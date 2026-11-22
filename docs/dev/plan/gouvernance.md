@@ -25,7 +25,8 @@ Objectif : que n'importe quel agent (Claude Code, Codex, Gemini CLI, Cursor, Cop
 
 Garde-fous :
 
-- Aucune écriture directe sur la branche principale, aucun `force push` (protection de branche GitHub dès que le dépôt est public).
+- Aucune écriture directe sur la branche principale, ni `force push` ni réécriture d'historique dessus (protection de branche GitHub dès que le dépôt est public).
+- Sur une branche de tâche, le rebase et `git push --force-with-lease` sont autorisés, jamais `--force` sans garde.
 - Interdits : ajouter une dépendance sans ADR et sans vérifier sa licence (compatible AGPL), ajouter du suivi ou un service tiers, modifier une migration déjà publiée, modifier les fixtures partagées sans mettre à jour `core` et `core_dart` dans la même PR, désactiver ou assouplir un test pour passer au vert, écrire un secret ou une donnée personnelle dans le dépôt.
 - Fichiers générés (client, export OpenAPI, modèles Dart) jamais modifiés à la main : on régénère.
 - Une tâche trop grande ou ambiguë est découpée ou remontée en commentaire d'issue ou en issue `question`, pas devinée.
