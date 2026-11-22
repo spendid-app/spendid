@@ -1,6 +1,6 @@
 # Analyse des projets existants
 
-Aucun projet open source examiné ne combine écriture hors-ligne, application mobile native et répartitions riches : c'est la place de Spendid. « Non indiqué » veut dire que la page officielle ne le dit pas.
+Aucun projet open source examiné ne combine écriture hors-ligne, application mobile native et répartitions riches : c'est la place de spendid. « Non indiqué » veut dire que la page officielle ne le dit pas.
 
 ## Concurrents
 
@@ -18,6 +18,6 @@ Settle Up n'a pas pu être analysé : sa page ne s'affiche qu'avec JavaScript.
 ## Ce qu'on en tire
 
 - **Split Pro** est le meilleur modèle fonctionnel : types de répartition, activité avec modifications et suppressions, montants en entiers, comptes désactivables, dépenses récurrentes. Son point faible : pas de mode hors-ligne.
-- **Spliit** montre le minimum viable (groupe par lien, « qui es-tu ? ») ; Spendid garde cette idée pour les participants, mais avec des comptes.
+- **Spliit** montre le minimum viable (groupe par lien, « qui es-tu ? ») ; spendid garde cette idée pour les participants, mais avec des comptes.
 - **Cospend** prouve qu'on peut tenir des participants indépendants des comptes et produire un plan de remboursement, mais dépend de Nextcloud.
-- **Tricount** : l'offre est gratuite, sans pub ni plafond de dépenses. Plusieurs payeurs par dépense et formats d'export ne sont pas confirmés par les pages officielles : Spendid garde plusieurs payeurs, CSV et JSON dans tous les cas.
+- **Tricount** : l'offre est gratuite, sans pub ni plafond de dépenses. Plusieurs payeurs par dépense et formats d'export ne sont pas confirmés par les pages officielles : spendid garde plusieurs payeurs, CSV et JSON dans tous les cas.

@@ -1,4 +1,4 @@
-# Spendid : plan de conception
+# spendid : plan de conception
 
 Référence de tous les agents et contributeurs. Toute déviation passe par un ADR (`docs/dev/decisions/`).
 
@@ -44,7 +44,7 @@ L'API est en camelCase, la base en snake_case ; les noms sont identiques sauf ce
 
 ## Vision et décisions
 
-Spendid est une alternative à Tricount gratuite, open source (AGPL-3.0) et auto-hébergeable : même workflow (groupe, dépenses, soldes, remboursements), sans l'intégration bunq, sans publicité, sans suivi, sans service tiers obligatoire.
+spendid est une alternative à Tricount gratuite, open source (AGPL-3.0) et auto-hébergeable : même workflow (groupe, dépenses, soldes, remboursements), sans l'intégration bunq, sans publicité, sans suivi, sans service tiers obligatoire.
 
 | Sujet | Décision |
 | --- | --- |
@@ -67,4 +67,4 @@ Spendid est une alternative à Tricount gratuite, open source (AGPL-3.0) et auto
 
 **Hors périmètre pour l'instant** : conversion de devises, intégration bancaire, fonctionnalités absentes de Tricount, iOS publié, OIDC, PDF, local-first avec CRDT, notifications push natives en v1.
 
-Nom et domaine « Spendid » : non réservés, à traiter avant la phase 8. Pas d'identité visuelle particulière en v1. Traductions : fichiers dans le dépôt d'abord, un outil comme Crowdin quand une troisième langue arrive. Photo de profil du compte en v1.
+Nom et domaine « spendid » : non réservés, à traiter avant la phase 8. Pas d'identité visuelle particulière en v1. Traductions : fichiers dans le dépôt d'abord, un outil comme Crowdin quand une troisième langue arrive. Photo de profil du compte en v1.

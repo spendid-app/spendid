@@ -1,6 +1,6 @@
 openapi: 3.1.0
 info:
-  title: Spendid API
+  title: spendid API
   version: 0.2.0-draft
   description: >
     Esquisse de l'API. La vraie spécification sort des routes zod-openapi du serveur et est exportée dans

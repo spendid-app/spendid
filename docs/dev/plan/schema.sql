@@ -1,4 +1,4 @@
--- Spendid : schéma de référence, PostgreSQL 18.
+-- spendid : schéma de référence, PostgreSQL 18.
 -- La migration 0001 en dérive (version portable PostgreSQL + SQLite : voir donnees-api.md, « PostgreSQL et SQLite »).
 -- Conventions : identifiants UUIDv7 générés par le client pour tout ce qui est créé dans un groupe ;
 -- horodatages en timestamptz ; montants en bigint (unités mineures, dans la devise du groupe) ;

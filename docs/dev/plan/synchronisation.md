@@ -78,7 +78,7 @@ Une transaction par lot de mutations, par groupe :
 - Tombstones : conservés 90 jours ; un client absent plus longtemps reçoit `resetRequired`. La purge avance `min_valid_seq`. La même tâche supprime les `applied_mutations` de plus de 90 jours (un client absent plus longtemps repart d'un snapshot, il ne renvoie donc plus ces mutations) et les groupes supprimés depuis plus de 90 jours.
 - Reprise après crash : tout état `inflight` au démarrage repasse `pending`.
 - Taille : lot de 50 mutations et 1 MiB maximum ; au-delà, le client découpe. Les photos passent par une route dédiée (upload séparé, référencé ensuite par la mutation) et sont des mutations en deux temps : l'upload est réessayé indépendamment.
-- Version : chaque requête porte `X-Spendid-Client` (plate-forme et version) ; le serveur répond 426 sous la version minimale supportée (voir Exploitation).
+- Version : chaque requête porte `x-spendid-client` (plate-forme et version) ; le serveur répond 426 sous la version minimale supportée (voir Exploitation).
 - Test de référence : un scénario partagé (fixtures JSON de sessions à plusieurs clients, coupures réseau, renvois, conflits) joue le protocole contre un vrai serveur depuis les tests TS et depuis les tests Dart, et vérifie que tous les clients convergent vers le même état.
 
 ### Pagination (dès la v1)

@@ -6,7 +6,7 @@ Un seul dépôt, deux outils : Bun pour tout le TypeScript (`packages/*`) et les
 spendid/
 ├─ .claude/                 CLAUDE.md, hooks, skills (check, i18n, new-endpoint, tests)
 ├─ .github/workflows/       quality, tests, build, release-android, docs
-├─ bruno/Spendid/           collection de requêtes, tenue à jour avec l'API
+├─ bruno/spendid/           collection de requêtes, tenue à jour avec l'API
 ├─ docs/dev/               plan (la référence), architecture, ADR, playbooks, glossaire
 ├─ docker/                  Dockerfile, compose.yaml, compose.test.yaml, minimal.env, complete.env
 ├─ package.json             workspaces Bun, scripts lint/format/typecheck/knip
