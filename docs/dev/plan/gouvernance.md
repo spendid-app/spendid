@@ -18,7 +18,7 @@ Objectif : que n'importe quel agent (Claude Code, Codex, Gemini CLI, Cursor, Cop
 
 ## Flux de travail et garde-fous
 
-1. Une branche et une PR par issue, nommées `type/numéro_nom` (type des Conventional Commits, numéro de l'issue, nom en kebab-case repris de son titre, ex. `feat/42_expense-form`). La PR est petite, contient `Closes #42` et suit le modèle de PR : issue liée, ce qui change, comment vérifier, captures pour l'interface, cases de la définition de terminé.
+1. Une branche et une PR par issue, nommées `type/numéro_nom` (type des Conventional Commits, numéro de l'issue, nom court en kebab-case et en anglais, ex. `feat/42_expense-form`). La PR est petite, contient `Closes #42` et suit le modèle de PR : issue liée, ce qui change, comment vérifier, captures pour l'interface, cases de la définition de terminé.
 2. Définition de terminé (dans `AGENTS.md`) : `check` vert, tests ajoutés pour tout comportement, client généré à jour, i18n complète (en et fr), documentation touchée si le comportement visible change, ADR si décision, issue liée par `Closes`.
 3. CI obligatoire : format, lint, types, knip, tests, vérification des fichiers générés, audit des dépendances. Fusion en squash. Un agent ne fusionne pas sa propre PR : le mainteneur ou un autre agent (liste de contrôle `docs/dev/playbooks/review.md`) valide, ce qui limite l'effet « même modèle, mêmes angles morts ».
 4. Commits en Conventional Commits ; la mention de l'agent (co-auteur) est facultative et neutre vis-à-vis de l'outil.
