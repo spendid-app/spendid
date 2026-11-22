@@ -18,7 +18,7 @@ Relative sizes, without durations: S, M, L, XL. Risk says how likely we are to g
 
 ## Offline synchronization
 
-The protocol is in [synchronisation.md](synchronisation.md).
+The protocol is in [synchronization.md](synchronization.md).
 
 - **Log numbers without gaps.** A global counter can publish number 12 before 11 (two transactions finishing out of order), and a client that read 12 misses 11 forever. Approach: a `groups.change_seq` counter incremented under a row lock in the same transaction as the write; a group's writes are serialized.
 - **Two clients, one protocol.** TypeScript (Dexie) and Dart (Drift) implement the same state machine, aligned by JSON scenarios in `fixtures/` (two devices, disconnection, replay, conflict) and property tests: whatever the delivery order, all devices converge to the same state.

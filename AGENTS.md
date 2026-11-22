@@ -80,15 +80,15 @@ Run from the repository root (Bun 1.4.5, see `packageManager` in `package.json`)
 | File                               | For                                                |
 | ---------------------------------- | -------------------------------------------------- |
 | `docs/dev/plan/README.md`          | principles, field vocabulary, vision and decisions |
-| `docs/dev/plan/gouvernance.md`     | detailed working rules                             |
+| `docs/dev/plan/governance.md`      | detailed working rules                             |
 | `docs/dev/plan/roadmap.md`         | phases, gates and tasks of phases 0 and 1          |
 | `docs/dev/plan/monorepo.md`        | layout and dependency rules                        |
 | `docs/dev/plan/stack.md`           | technical choices per layer                        |
-| `docs/dev/plan/fonctionnel.md`     | screens and business rules                         |
-| `docs/dev/plan/donnees-api.md`     | data model and routes                              |
-| `docs/dev/plan/synchronisation.md` | offline synchronization protocol                   |
+| `docs/dev/plan/functional.md`      | screens and business rules                         |
+| `docs/dev/plan/data-api.md`        | data model and routes                              |
+| `docs/dev/plan/synchronization.md` | offline synchronization protocol                   |
 | `docs/dev/plan/tests.md`           | testing strategy                                   |
-| `docs/dev/plan/securite.md`        | threat model, authentication, privacy              |
+| `docs/dev/plan/security.md`        | threat model, authentication, privacy              |
 | `docs/dev/glossary.md`             | fixed vocabulary                                   |
 | `docs/dev/decisions/`              | ADRs: decisions and deviations from the plan       |
 | `docs/dev/playbooks/`              | step-by-step procedures (`check`, `review`)        |

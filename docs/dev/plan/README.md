@@ -4,22 +4,22 @@ Reference for all agents and contributors. Any deviation goes through an ADR (`d
 
 ## Where to read what
 
-| File                                       | Content                                             |
-| ------------------------------------------ | --------------------------------------------------- |
-| [analyse.md](analyse.md)                   | analysis of existing projects (context, background) |
-| [stack.md](stack.md)                       | technical choices per layer                         |
-| [monorepo.md](monorepo.md)                 | layout and dependency rules                         |
-| [fonctionnel.md](fonctionnel.md)           | navigation, screens, business rules                 |
-| [donnees-api.md](donnees-api.md)           | data model, routes, PostgreSQL and SQLite           |
-| [schema.sql](schema.sql)                   | reference SQL schema (PostgreSQL 18)                |
-| [openapi.yaml](openapi.yaml)               | API sketch (OpenAPI 3.1)                            |
-| [synchronisation.md](synchronisation.md)   | offline synchronization protocol                    |
-| [points-complexes.md](points-complexes.md) | hard problems and ways to solve them                |
-| [tests.md](tests.md)                       | testing strategy                                    |
-| [securite.md](securite.md)                 | threat model, authentication, privacy               |
-| [exploitation.md](exploitation.md)         | environment variables, deployment, backup           |
-| [gouvernance.md](gouvernance.md)           | working rules for agents and humans                 |
-| [roadmap.md](roadmap.md)                   | phases, gates and tasks of phases 0 and 1           |
+| File                                     | Content                                             |
+| ---------------------------------------- | --------------------------------------------------- |
+| [analysis.md](analysis.md)               | analysis of existing projects (context, background) |
+| [stack.md](stack.md)                     | technical choices per layer                         |
+| [monorepo.md](monorepo.md)               | layout and dependency rules                         |
+| [functional.md](functional.md)           | navigation, screens, business rules                 |
+| [data-api.md](data-api.md)               | data model, routes, PostgreSQL and SQLite           |
+| [schema.sql](schema.sql)                 | reference SQL schema (PostgreSQL 18)                |
+| [openapi.yaml](openapi.yaml)             | API sketch (OpenAPI 3.1)                            |
+| [synchronization.md](synchronization.md) | offline synchronization protocol                    |
+| [hard-problems.md](hard-problems.md)     | hard problems and ways to solve them                |
+| [tests.md](tests.md)                     | testing strategy                                    |
+| [security.md](security.md)               | threat model, authentication, privacy               |
+| [operations.md](operations.md)           | environment variables, deployment, backup           |
+| [governance.md](governance.md)           | working rules for agents and humans                 |
+| [roadmap.md](roadmap.md)                 | phases, gates and tasks of phases 0 and 1           |
 
 ## Guiding principles
 

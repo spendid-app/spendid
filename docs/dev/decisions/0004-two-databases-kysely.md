@@ -6,7 +6,7 @@
 
 ## Context
 
-spendid targets self-hosting: a small deployment should work without a database server, while a busier instance wants PostgreSQL. The plan (`stack.md`, `donnees-api.md`) keeps both. A heavy ORM or two separate sets of queries would double the work and the risk of divergence.
+spendid targets self-hosting: a small deployment should work without a database server, while a busier instance wants PostgreSQL. The plan (`stack.md`, `data-api.md`) keeps both. A heavy ORM or two separate sets of queries would double the work and the risk of divergence.
 
 ## Decision
 
