@@ -11,3 +11,9 @@ export const MARKDOWN_ROOT_FILES: readonly string[] = ["README.md", "AGENTS.md"]
 
 /** Extension of the files parsed for links and anchors. */
 export const MARKDOWN_EXTENSION = ".md";
+
+/**
+ * Markdown files (relative to the repository root, forward slashes) that are not checked.
+ * The ADR template holds placeholder links (`NNNN-title.md`) that are meant to be filled in.
+ */
+export const MARKDOWN_IGNORED_FILES: readonly string[] = ["docs/dev/decisions/0000-template.md"];

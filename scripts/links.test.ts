@@ -74,4 +74,10 @@ describe("checkLinks", () => {
 
     expect(run().map((problem) => problem.file)).toEqual(["README.md"]);
   });
+
+  test("skips the ignored ADR template", () => {
+    write("docs/dev/decisions/0000-template.md", "[placeholder](NNNN-title.md)\n");
+
+    expect(run()).toEqual([]);
+  });
 });
