@@ -32,7 +32,7 @@ erDiagram
 
 | Route | Usage |
 | --- | --- |
-| `/auth/*` | better-auth : inscription, connexion, session, jeton bearer |
+| `/auth/*` | servi par better-auth et documenté à part : inscription, connexion, session, jeton bearer |
 | `GET /v1/server` | version, mode d'inscription, fournisseurs push, limites effectives |
 | `GET, POST /v1/groups` ; `GET, DELETE /v1/groups/:id` | liste (paginée), création avec UUID client, lecture, suppression logique (owner). Les modifications passent par les mutations. Groupe supprimé : 410 `group_deleted` pour les anciens membres |
 | `GET /v1/invitations/:token` ; `POST /v1/invitations/:token/join` | aperçu du groupe, puis rejoindre en choisissant un participant ou en en créant un |
@@ -87,7 +87,7 @@ Le serveur supporte les deux bases dès la v1, via Kysely (query builder typé).
 Cette esquisse fixe la forme générale de l'API. La vraie spécification sort des routes `zod-openapi` du serveur et est exportée dans `packages/client/openapi.json`. Le fichier de travail est `openapi.yaml`, à côté de ce document.
 
 - Pas de PUT ni de PATCH par ressource : toutes les écritures de groupe passent par `POST /groups/{groupId}/mutations`, une seule porte d'entrée pour la file d'envoi. Exceptions : création, import et suppression d'un groupe, actions de membres (rejoindre, quitter, retirer, transférer), pièces jointes, moyens de paiement.
-- Montants : entiers en unités mineures, plafonnés à 10^12, dans la devise du groupe. `/auth/*` est servi par better-auth et documenté à part.
+- Montants : entiers en unités mineures, plafonnés à 10^12, dans la devise du groupe.
 - OpenAPI 3.1 : le générateur Dart devra l'accepter, y compris l'union discriminée des mutations (`oneOf` sur `type`), ce que vérifie le spike de la phase 0.
 
 L'esquisse complète est dans [`openapi.yaml`](openapi.yaml).

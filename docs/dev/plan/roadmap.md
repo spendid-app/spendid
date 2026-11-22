@@ -14,7 +14,6 @@ Le plan suit neuf phases, chacune close par une porte à franchir avant la suiva
 | 7 Distribution Android | APK signé, F-Droid ou IzzyOnDroid, relais FCM optionnel | une personne extérieure installe et utilise l'appli |
 | 8 Finitions et v1 | site et documentation terminés, nom et domaine réservés, test de charge, passe d'accessibilité | v1.0 publiée |
 
-- **Pas de durées** : seulement l’ordre et la taille relative.
 - **Chaque phase livre** le code, ses tests, sa page de documentation et la mise à jour de la collection Bruno. Phase 0 crée le `CLAUDE.md` du projet et les skills `check`, `new-endpoint`, `tests` et `i18n`.
 - **Le site VitePress** est créé en phase 0 et alimenté à chaque phase ; la phase 8 le termine.
 - **Les fixtures** (splits, soldes, scénarios de synchro) naissent en phase 0 (répartition, soldes) et en phase 1 (synchro), et servent ensuite à Dart en phase 5.

@@ -27,7 +27,6 @@ Référence de tous les agents et contributeurs. Toute déviation passe par un A
 2. **Une devise par groupe, pas de conversion.** Tous les montants sont des entiers en unités mineures dans la devise du groupe.
 3. **Identifiants UUIDv7 créés par le client** : la création hors-ligne ne demande rien au serveur.
 4. **Les tâches vivent dans les issues GitHub**, nulle part ailleurs.
-5. **Anti-objectifs** : publicité, analytics, suivi, dépendance obligatoire à un service tiers.
 
 ## Vocabulaire des champs
 

@@ -18,9 +18,9 @@ Tailles relatives, sans durée : S, M, L, XL. Le risque dit à quel point on peu
 
 ## Synchronisation hors-ligne
 
-C'est le point qui peut faire rater le projet : il est conçu en premier et testé le plus. Le protocole est dans [synchronisation.md](synchronisation.md).
+Le protocole est dans [synchronisation.md](synchronisation.md).
 
-- **Numéros du journal sans trous.** Un compteur global peut publier le numéro 12 avant le 11 (deux transactions qui se terminent dans le désordre), et un client qui a lu 12 rate 11 pour toujours. Piste : un compteur `groups.change_seq` incrémenté sous verrou de ligne dans la même transaction que l'écriture ; les écritures d'un groupe se sérialisent, ce qui est sans coût pour des dépenses.
+- **Numéros du journal sans trous.** Un compteur global peut publier le numéro 12 avant le 11 (deux transactions qui se terminent dans le désordre), et un client qui a lu 12 rate 11 pour toujours. Piste : un compteur `groups.change_seq` incrémenté sous verrou de ligne dans la même transaction que l'écriture ; les écritures d'un groupe se sérialisent.
 - **Deux clients, un protocole.** TypeScript (Dexie) et Dart (Drift) implémentent la même machine à états, accordée par des scénarios JSON dans `fixtures/` (deux appareils, déconnexion, rejeu, conflit) et des tests de propriétés : quel que soit l'ordre de livraison, tous les appareils convergent vers le même état.
 
 ## Soldes et plan de remboursement

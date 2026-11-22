@@ -13,8 +13,6 @@ Aucun projet open source examiné ne combine écriture hors-ligne, application m
 | [Spliit](https://github.com/spliit-app/spliit) | MIT | oui (Docker, Vercel) | non (PWA) | une devise par défaut | inégales | non, groupe par lien | S3, optionnel |
 | [Cospend](https://github.com/julien-nc/cospend-nc) | AGPL-3.0 | oui, comme app Nextcloud | web non indiqué ; clients Android et iOS tiers | devises créées par projet | montants personnalisés | compte Nextcloud ou lien public | liens vers fichiers Nextcloud |
 
-Settle Up n'a pas pu être analysé : sa page ne s'affiche qu'avec JavaScript.
-
 ## Ce qu'on en tire
 
 - **Split Pro** est le meilleur modèle fonctionnel : types de répartition, activité avec modifications et suppressions, montants en entiers, comptes désactivables, dépenses récurrentes. Son point faible : pas de mode hors-ligne.
