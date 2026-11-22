@@ -2,19 +2,19 @@
 
 Tailles relatives, sans durée : S, M, L, XL. Le risque dit à quel point on peut se tromper en l'écrivant.
 
-| Point | Taille | Risque | Piste en bref |
-| --- | --- | --- | --- |
-| Synchronisation hors-ligne | XL | haut | journal par groupe, file d'envoi, `rev` par entité, mêmes règles en Dart et en TypeScript |
-| Soldes et plan de remboursement | L | moyen | entiers, arrondi déterministe, deux implémentations, fixtures communes |
-| Client Dart généré | M | haut | spike en phase 0 sur l'OpenAPI réel (dont l'union des mutations), repli sur un client écrit à la main |
-| Notifications multi-fournisseurs | L | moyen | le push ne porte que « groupe X changé », le texte est construit sur l'appareil |
-| Participants sans compte et rattachement | M | moyen | un participant ne se rattache qu'à un compte, premier arrivé premier servi |
-| Pièces jointes hors-ligne | M | faible | file d'envoi séparée, contenu adressé par sha256, compression côté appareil |
-| Temps réel SSE derrière un proxy | S | moyen | un flux par utilisateur, battement de cœur, guide proxy |
-| Authentification web et mobile | M | faible | cookie pour le web, bearer pour Flutter, `Origin` listé pour le mobile |
-| Suppression et rétention | S | moyen | marqueurs de suppression, purge après délai, resynchro complète au-delà |
-| Saisie des montants | S | faible | exposant par devise, séparateurs selon la langue |
-| Publication Android | M | moyen | variantes `google` et `foss`, signature, F-Droid |
+| Point                                    | Taille | Risque | Piste en bref                                                                                         |
+| ---------------------------------------- | ------ | ------ | ----------------------------------------------------------------------------------------------------- |
+| Synchronisation hors-ligne               | XL     | haut   | journal par groupe, file d'envoi, `rev` par entité, mêmes règles en Dart et en TypeScript             |
+| Soldes et plan de remboursement          | L      | moyen  | entiers, arrondi déterministe, deux implémentations, fixtures communes                                |
+| Client Dart généré                       | M      | haut   | spike en phase 0 sur l'OpenAPI réel (dont l'union des mutations), repli sur un client écrit à la main |
+| Notifications multi-fournisseurs         | L      | moyen  | le push ne porte que « groupe X changé », le texte est construit sur l'appareil                       |
+| Participants sans compte et rattachement | M      | moyen  | un participant ne se rattache qu'à un compte, premier arrivé premier servi                            |
+| Pièces jointes hors-ligne                | M      | faible | file d'envoi séparée, contenu adressé par sha256, compression côté appareil                           |
+| Temps réel SSE derrière un proxy         | S      | moyen  | un flux par utilisateur, battement de cœur, guide proxy                                               |
+| Authentification web et mobile           | M      | faible | cookie pour le web, bearer pour Flutter, `Origin` listé pour le mobile                                |
+| Suppression et rétention                 | S      | moyen  | marqueurs de suppression, purge après délai, resynchro complète au-delà                               |
+| Saisie des montants                      | S      | faible | exposant par devise, séparateurs selon la langue                                                      |
+| Publication Android                      | M      | moyen  | variantes `google` et `foss`, signature, F-Droid                                                      |
 
 ## Synchronisation hors-ligne
 
