@@ -52,7 +52,7 @@ erDiagram
 | `GET, POST /v1/users/me/payment-methods` ; `DELETE /v1/users/me/payment-methods/:id` | mes moyens de paiement (valeurs masquées) |
 | `GET /v1/groups/:id/participants/:pid/payment-methods` | lecture à la demande selon la règle de visibilité (journalisée, jamais mise en cache) |
 
-Rôles de groupe : `owner` (supprime le groupe, régénère le lien, retire des comptes, transfère la propriété) et `member` ; tous deux modifient les dépenses, comme dans Tricount. Les réglages d'instance sont des variables d'environnement (voir Exploitation), sans écran d'administration en v1.
+Rôles de groupe : `owner` (supprime le groupe, régénère le lien, retire des comptes, transfère la propriété) et `member` ; tous deux modifient les dépenses. Les réglages d'instance sont des variables d'environnement (voir Exploitation), sans écran d'administration en v1.
 
 ### Schéma SQL
 
