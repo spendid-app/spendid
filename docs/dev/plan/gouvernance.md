@@ -1,38 +1,38 @@
-# Gouvernance du dépôt (valable pour tout agent IA)
+# Repository governance (valid for any AI agent)
 
-Objectif : que n'importe quel agent (Claude Code, Codex, Gemini CLI, Cursor, Copilot…) ou un humain puisse prendre le travail sans contexte préalable. La vérité vit dans les fichiers Markdown du dépôt et dans les issues GitHub ; les fichiers propres à un outil ne sont que des pointeurs.
+Goal: that any agent (Claude Code, Codex, Gemini CLI, Cursor, Copilot…) or a human can pick up the work without prior context. The truth lives in the repository's Markdown files and in GitHub issues; tool-specific files are only pointers.
 
-## Instructions et procédures
+## Instructions and procedures
 
-- `AGENTS.md` à la racine : source unique des consignes pour agents. Contenu : présentation en 10 lignes, commandes (installer, lint, formater, typer, tester, générer), conventions par paquet, règles de revue, interdits, liste des documents à lire. Des `AGENTS.md` courts dans les paquets qui ont des règles propres (`server`, `web`, `mobile`, `core`), sans répéter la racine.
-- `CLAUDE.md`, `GEMINI.md`, `.cursor/rules`, `.github/copilot-instructions.md` : un pointeur vers `AGENTS.md`, aucun contenu propre. Un test de CI vérifie qu'ils ne divergent pas.
-- Les procédures répétitives (vérifier, ajouter un endpoint, ajouter une chaîne i18n, écrire des tests, publier une version, relire une PR) sont du Markdown simple dans `docs/dev/playbooks/*.md` : étapes numérotées, commandes exactes, critères de fin. Pour Claude Code, `.claude/skills/<nom>/SKILL.md` ne contient qu'un titre, une description et « suis `docs/dev/playbooks/<nom>.md` ».
-- Les commandes de vérification sont des scripts du dépôt (`bun run check`, `just check` ou un `Makefile`) : le même script tourne en local, en CI et chez n'importe quel agent.
+- `AGENTS.md` at the root: single source of instructions for agents. Content: 10-line presentation, commands (install, lint, format, typecheck, test, generate), per-package conventions, review rules, prohibitions, list of documents to read. Short `AGENTS.md` files in the packages that have their own rules (`server`, `web`, `mobile`, `core`), without repeating the root.
+- `CLAUDE.md`, `GEMINI.md`, `.cursor/rules`, `.github/copilot-instructions.md`: a pointer to `AGENTS.md`, no content of their own. A CI test checks that they do not diverge.
+- Repetitive procedures (check, add an endpoint, add an i18n string, write tests, publish a release, review a PR) are plain Markdown in `docs/dev/playbooks/*.md`: numbered steps, exact commands, completion criteria. For Claude Code, `.claude/skills/<name>/SKILL.md` only contains a title, a description and "follow `docs/dev/playbooks/<name>.md`".
+- Verification commands are scripts of the repository (`bun run check`, `just check` or a `Makefile`): the same script runs locally, in CI and with any agent.
 
-## Contexte, décisions et tâches
+## Context, decisions and tasks
 
-- Le plan (`docs/dev/plan/`) est la référence. Toute déviation passe par un ADR court dans `docs/dev/decisions/NNNN-titre.md` (contexte, décision, conséquences). La mémoire propre à un outil n'est jamais la seule trace d'une décision.
-- `docs/dev/glossary.md` : vocabulaire fixé (groupe, participant, membre, dépense, remboursement, solde, plan de remboursement, journal, outbox).
-- Les tâches vivent uniquement dans GitHub : une issue par tâche (modèle « tâche » : critères d'acceptation, tests exigés, dépendances par relations d'issues), un jalon par phase, un Projet GitHub avec ses champs (type, priorité, effort S/M/L/XL, statut) et une issue parente par phase ou par grosse tâche pour suivre la progression. Aucun fichier du dépôt ne tient l'état des tâches.
-- Un agent lit l'issue avec `gh` ou l'outil GitHub, prend la première issue ouverte dont les dépendances sont fermées, et la ferme par `Closes #N` dans sa PR. Les questions ouvertes sont des issues étiquetées `question`.
+- The plan (`docs/dev/plan/`) is the reference. Any deviation goes through a short ADR in `docs/dev/decisions/NNNN-title.md` (context, decision, consequences). A tool's own memory is never the only trace of a decision.
+- `docs/dev/glossary.md`: fixed vocabulary (group, participant, member, expense, reimbursement, balance, settlement plan, log, outbox).
+- Tasks live only in GitHub: one issue per task ("task" template: acceptance criteria, required tests, dependencies through issue relations), one milestone per phase, a GitHub Project with its fields (type, priority, effort S/M/L/XL, status) and a parent issue per phase or per large task to track progress. No file in the repository holds task state.
+- An agent reads the issue with `gh` or the GitHub tool, takes the first open issue whose dependencies are closed, and closes it with `Closes #N` in its PR. Open questions are issues labeled `question`.
 
-## Flux de travail et garde-fous
+## Workflow and safeguards
 
-1. Une branche et une PR par issue, nommées `type/numéro_nom` (type des Conventional Commits, numéro de l'issue, nom court en kebab-case et en anglais, ex. `feat/42_expense-form`). La PR est petite, contient `Closes #42` et suit le modèle de PR : issue liée, ce qui change, comment vérifier, captures pour l'interface, cases de la définition de terminé.
-2. Définition de terminé (dans `AGENTS.md`) : `check` vert, tests ajoutés pour tout comportement, client généré à jour, i18n complète (en et fr), documentation touchée si le comportement visible change, ADR si décision, issue liée par `Closes`.
-3. CI obligatoire : format, lint, types, knip, tests, vérification des fichiers générés, audit des dépendances. Fusion en squash. Un agent ne fusionne pas sa propre PR : le mainteneur ou un autre agent (liste de contrôle `docs/dev/playbooks/review.md`) valide.
-4. Commits en Conventional Commits ; la mention de l'agent (co-auteur) est facultative et neutre vis-à-vis de l'outil.
+1. One branch and one PR per issue, named `type/number_name` (Conventional Commits type, issue number, short name in kebab-case and in English, e.g. `feat/42_expense-form`). The PR is small, contains `Closes #42` and follows the PR template: linked issue, what changes, how to verify, screenshots for the interface, checkboxes of the definition of done.
+2. Definition of done (in `AGENTS.md`): `check` green, tests added for any behavior, generated client up to date, complete i18n (en and fr), documentation updated if visible behavior changes, ADR if a decision was made, issue linked with `Closes`.
+3. Mandatory CI: format, lint, types, knip, tests, generated-files check, dependency audit. Squash merge. An agent does not merge its own PR: the maintainer or another agent (checklist `docs/dev/playbooks/review.md`) approves.
+4. Commits follow Conventional Commits; the agent mention (co-author) is optional and tool-neutral.
 
-Garde-fous :
+Safeguards:
 
-- Aucune écriture directe sur la branche principale, ni `force push` ni réécriture d'historique dessus (protection de branche GitHub dès que le dépôt est public).
-- Sur une branche de tâche, le rebase et `git push --force-with-lease` sont autorisés, jamais `--force` sans garde.
-- Interdits : ajouter une dépendance sans ADR et sans vérifier sa licence (compatible AGPL), ajouter du suivi ou un service tiers, modifier une migration déjà publiée, modifier les fixtures partagées sans mettre à jour `core` et `core_dart` dans la même PR, désactiver ou assouplir un test pour passer au vert, écrire un secret ou une donnée personnelle dans le dépôt.
-- Fichiers générés (client, export OpenAPI, modèles Dart) jamais modifiés à la main : on régénère.
-- Une tâche trop grande ou ambiguë est découpée ou remontée en commentaire d'issue ou en issue `question`, pas devinée.
+- No direct write to the main branch, no `force push` or history rewrite on it (GitHub branch protection as soon as the repository is public).
+- On a task branch, rebase and `git push --force-with-lease` are allowed, never an unguarded `--force`.
+- Prohibited: adding a dependency without an ADR and without checking its license (AGPL-compatible), adding tracking or a third-party service, editing an already published migration, editing the shared fixtures without updating `core` and `core_dart` in the same PR, disabling or loosening a test to turn it green, writing a secret or personal data in the repository.
+- Generated files (client, OpenAPI export, Dart models) are never edited by hand: regenerate.
+- A task that is too large or ambiguous is split or raised in an issue comment or in a `question` issue, not guessed.
 
-## Contribution et licence
+## Contribution and license
 
-- `LICENSE` (AGPL-3.0), `CONTRIBUTING.md` (qui reprend la définition de terminé), `CODE_OF_CONDUCT.md`, `SECURITY.md`, modèles d'issues et de PR, `CODEOWNERS`.
-- DCO (`Signed-off-by`) plutôt qu'un CLA. Un fichier `THIRD_PARTY_LICENSES` généré par la CI liste les dépendances et leurs licences.
-- Changelog généré à partir des Conventional Commits, publié avec chaque version.
+- `LICENSE` (AGPL-3.0), `CONTRIBUTING.md` (which restates the definition of done), `CODE_OF_CONDUCT.md`, `SECURITY.md`, issue and PR templates, `CODEOWNERS`.
+- DCO (`Signed-off-by`) rather than a CLA. A `THIRD_PARTY_LICENSES` file generated by CI lists the dependencies and their licenses.
+- Changelog generated from Conventional Commits, published with each release.

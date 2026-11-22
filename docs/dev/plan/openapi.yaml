@@ -3,9 +3,9 @@ info:
   title: spendid API
   version: 0.2.0-draft
   description: >
-    Esquisse de l'API. La vraie spécification sort des routes zod-openapi du serveur et est exportée dans
-    packages/client/openapi.json. Le serveur est la source de vérité : le client envoie des entrées (jamais de
-    parts calculées), le serveur répond avec les valeurs stockées. Une seule devise par groupe, pas de conversion.
+    Sketch of the API. The real specification comes out of the server's zod-openapi routes and is exported to
+    packages/client/openapi.json. The server is the source of truth: the client sends inputs (never computed
+    shares), the server answers with the stored values. A single currency per group, no conversion.
   license: { name: AGPL-3.0-only }
 servers:
   - url: /v1

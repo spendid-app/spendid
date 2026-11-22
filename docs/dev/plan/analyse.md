@@ -1,21 +1,21 @@
-# Analyse des projets existants
+# Analysis of existing projects
 
-Aucun projet open source examiné ne combine écriture hors-ligne, application mobile native et répartitions riches : c'est la place de spendid. « Non indiqué » veut dire que la page officielle ne le dit pas.
+No open-source project examined combines offline writes, a native mobile app and rich splits: that is spendid's place. "Not stated" means the official page does not say.
 
-## Concurrents
+## Competitors
 
-| Produit                                            | Licence                   | Auto-hébergement         | Hors-ligne                                     | Devises                                                  | Répartitions                                         | Compte                          | Pièces jointes                |
-| -------------------------------------------------- | ------------------------- | ------------------------ | ---------------------------------------------- | -------------------------------------------------------- | ---------------------------------------------------- | ------------------------------- | ----------------------------- |
-| [Tricount](https://tricount.com/features)          | non indiquée (lié à bunq) | non                      | oui, synchro au retour du réseau               | conversion vers une devise, source des taux non indiquée | égale par défaut, part modifiable par personne       | non indiqué                     | photos de reçus               |
-| [Splitwise](https://www.splitwise.com/)            | propriétaire              | non                      | oui                                            | 100+ ; conversion auto réservée à Pro                    | égale, inégale, %, parts                             | oui                             | scan de reçus (Pro)           |
-| [Splid](https://splid.app/english)                 | non indiquée              | non                      | oui (groupe hors-ligne ou synchro)             | 150+, conversion auto                                    | non indiquées                                        | non requis                      | non indiquées                 |
-| [Split Pro](https://github.com/oss-apps/split-pro) | MIT                       | oui (Docker, Compose)    | non (PWA)                                      | conversion via fournisseur configuré                     | égale, %, parts, exacte, ajustements, remboursements | oui (e-mail, Google, OIDC)      | disque local ou S3            |
-| [Spliit](https://github.com/spliit-app/spliit)     | MIT                       | oui (Docker, Vercel)     | non (PWA)                                      | une devise par défaut                                    | inégales                                             | non, groupe par lien            | S3, optionnel                 |
-| [Cospend](https://github.com/julien-nc/cospend-nc) | AGPL-3.0                  | oui, comme app Nextcloud | web non indiqué ; clients Android et iOS tiers | devises créées par projet                                | montants personnalisés                               | compte Nextcloud ou lien public | liens vers fichiers Nextcloud |
+| Product                                            | License                   | Self-hosting            | Offline                                             | Currencies                                         | Splits                                              | Account                          | Attachments              |
+| -------------------------------------------------- | ------------------------- | ----------------------- | --------------------------------------------------- | -------------------------------------------------- | --------------------------------------------------- | -------------------------------- | ------------------------ |
+| [Tricount](https://tricount.com/features)          | not stated (tied to bunq) | no                      | yes, syncs when the network returns                 | conversion to one currency, rate source not stated | even by default, share editable per person          | not stated                       | receipt photos           |
+| [Splitwise](https://www.splitwise.com/)            | proprietary               | no                      | yes                                                 | 100+; automatic conversion reserved to Pro         | even, uneven, %, shares                             | yes                              | receipt scanning (Pro)   |
+| [Splid](https://splid.app/english)                 | not stated                | no                      | yes (offline group or sync)                         | 150+, automatic conversion                         | not stated                                          | not required                     | not stated               |
+| [Split Pro](https://github.com/oss-apps/split-pro) | MIT                       | yes (Docker, Compose)   | no (PWA)                                            | conversion through a configured provider           | even, %, shares, exact, adjustments, reimbursements | yes (e-mail, Google, OIDC)       | local disk or S3         |
+| [Spliit](https://github.com/spliit-app/spliit)     | MIT                       | yes (Docker, Vercel)    | no (PWA)                                            | one default currency                               | uneven                                              | no, group by link                | S3, optional             |
+| [Cospend](https://github.com/julien-nc/cospend-nc) | AGPL-3.0                  | yes, as a Nextcloud app | web not stated; third-party Android and iOS clients | currencies created per project                     | custom amounts                                      | Nextcloud account or public link | links to Nextcloud files |
 
-## Ce qu'on en tire
+## What we take from them
 
-- **Split Pro** est le meilleur modèle fonctionnel : types de répartition, activité avec modifications et suppressions, montants en entiers, comptes désactivables, dépenses récurrentes. Son point faible : pas de mode hors-ligne.
-- **Spliit** montre le minimum viable (groupe par lien, « qui es-tu ? ») ; spendid garde cette idée pour les participants, mais avec des comptes.
-- **Cospend** prouve qu'on peut tenir des participants indépendants des comptes et produire un plan de remboursement, mais dépend de Nextcloud.
-- **Tricount** : l'offre est gratuite, sans pub ni plafond de dépenses. Plusieurs payeurs par dépense et formats d'export ne sont pas confirmés par les pages officielles : spendid garde plusieurs payeurs, CSV et JSON dans tous les cas.
+- **Split Pro** is the best functional model: split types, activity with edits and deletions, integer amounts, deactivatable accounts, recurring expenses. Its weak point: no offline mode.
+- **Spliit** shows the minimum viable product (group by link, "who are you?"); spendid keeps that idea for participants, but with accounts.
+- **Cospend** proves that participants can be kept independent of accounts and that a settlement plan can be produced, but it depends on Nextcloud.
+- **Tricount**: the offer is free, with no ads and no expense cap. Multiple payers per expense and export formats are not confirmed by the official pages: spendid keeps multiple payers, CSV and JSON in any case.
