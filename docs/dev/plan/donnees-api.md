@@ -30,27 +30,27 @@ erDiagram
 
 ### Routes
 
-| Route | Usage |
-| --- | --- |
-| `/auth/*` | servi par better-auth et documenté à part : inscription, connexion, session, jeton bearer |
-| `GET /v1/server` | version, mode d'inscription, fournisseurs push, limites effectives |
-| `GET, POST /v1/groups` ; `GET, DELETE /v1/groups/:id` | liste (paginée), création avec UUID client, lecture, suppression logique (owner). Les modifications passent par les mutations. Groupe supprimé : 410 `group_deleted` pour les anciens membres |
-| `GET /v1/invitations/:token` ; `POST /v1/invitations/:token/join` | aperçu du groupe, puis rejoindre en choisissant un participant ou en en créant un |
-| `POST /v1/groups/:id/invitation/regenerate` | révoque le lien et en crée un autre (rôle owner) |
-| `POST /v1/groups/:id/leave` ; `POST /v1/groups/:id/transfer-ownership` ; `DELETE /v1/groups/:id/members/:userId` | quitter, transférer la propriété, retirer un compte (owner) ; en ligne seulement |
-| GET `/v1/groups/:id/participants`, `/categories` | lecture ; les écritures passent par mutations |
-| `POST /v1/groups/:id/mutations` | lot ordonné (50 au plus) d'écritures de la file d'envoi (groupe, dépenses, participants, catégories), réponse par opération : appliquée, conflit ou rejetée (`replayed` si déjà vue) |
-| `GET /v1/groups/:id/changes?since=N` | tout ce qui a changé depuis le numéro N, paginé |
-| `GET /v1/groups/:id/snapshot?cursor=` | état complet pour le premier chargement, paginé par curseur ; le client rattrape ensuite par `changes` |
-| `GET /v1/events` | flux SSE unique de l'utilisateur : « le groupe X est passé au numéro N ». Simple signal, sans rejeu : après une coupure, le client resynchronise tous ses groupes |
-| `GET /v1/groups/:id/balances` | soldes et plan de remboursement calculés côté serveur (contrôle et clients sans copie locale) |
-| `POST, GET, DELETE /v1/groups/:id/expenses/:eid/attachments` | pièces jointes |
-| `GET /v1/groups/:id/export.csv`, `GET /v1/groups/:id/export.json`, `POST /v1/groups/import` | export CSV, export JSON d'un groupe, import d'un export JSON (crée un nouveau groupe) |
-| `POST, DELETE /v1/push/subscriptions` | appareils enregistrés |
-| `/v1/users/me` | profil, préférences, suppression du compte |
-| `GET /v1/users/me/export` | export JSON des données du compte |
-| `GET, POST /v1/users/me/payment-methods` ; `DELETE /v1/users/me/payment-methods/:id` | mes moyens de paiement (valeurs masquées) |
-| `GET /v1/groups/:id/participants/:pid/payment-methods` | lecture à la demande selon la règle de visibilité (journalisée, jamais mise en cache) |
+| Route                                                                                                            | Usage                                                                                                                                                                                         |
+| ---------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/auth/*`                                                                                                        | servi par better-auth et documenté à part : inscription, connexion, session, jeton bearer                                                                                                     |
+| `GET /v1/server`                                                                                                 | version, mode d'inscription, fournisseurs push, limites effectives                                                                                                                            |
+| `GET, POST /v1/groups` ; `GET, DELETE /v1/groups/:id`                                                            | liste (paginée), création avec UUID client, lecture, suppression logique (owner). Les modifications passent par les mutations. Groupe supprimé : 410 `group_deleted` pour les anciens membres |
+| `GET /v1/invitations/:token` ; `POST /v1/invitations/:token/join`                                                | aperçu du groupe, puis rejoindre en choisissant un participant ou en en créant un                                                                                                             |
+| `POST /v1/groups/:id/invitation/regenerate`                                                                      | révoque le lien et en crée un autre (rôle owner)                                                                                                                                              |
+| `POST /v1/groups/:id/leave` ; `POST /v1/groups/:id/transfer-ownership` ; `DELETE /v1/groups/:id/members/:userId` | quitter, transférer la propriété, retirer un compte (owner) ; en ligne seulement                                                                                                              |
+| GET `/v1/groups/:id/participants`, `/categories`                                                                 | lecture ; les écritures passent par mutations                                                                                                                                                 |
+| `POST /v1/groups/:id/mutations`                                                                                  | lot ordonné (50 au plus) d'écritures de la file d'envoi (groupe, dépenses, participants, catégories), réponse par opération : appliquée, conflit ou rejetée (`replayed` si déjà vue)          |
+| `GET /v1/groups/:id/changes?since=N`                                                                             | tout ce qui a changé depuis le numéro N, paginé                                                                                                                                               |
+| `GET /v1/groups/:id/snapshot?cursor=`                                                                            | état complet pour le premier chargement, paginé par curseur ; le client rattrape ensuite par `changes`                                                                                        |
+| `GET /v1/events`                                                                                                 | flux SSE unique de l'utilisateur : « le groupe X est passé au numéro N ». Simple signal, sans rejeu : après une coupure, le client resynchronise tous ses groupes                             |
+| `GET /v1/groups/:id/balances`                                                                                    | soldes et plan de remboursement calculés côté serveur (contrôle et clients sans copie locale)                                                                                                 |
+| `POST, GET, DELETE /v1/groups/:id/expenses/:eid/attachments`                                                     | pièces jointes                                                                                                                                                                                |
+| `GET /v1/groups/:id/export.csv`, `GET /v1/groups/:id/export.json`, `POST /v1/groups/import`                      | export CSV, export JSON d'un groupe, import d'un export JSON (crée un nouveau groupe)                                                                                                         |
+| `POST, DELETE /v1/push/subscriptions`                                                                            | appareils enregistrés                                                                                                                                                                         |
+| `/v1/users/me`                                                                                                   | profil, préférences, suppression du compte                                                                                                                                                    |
+| `GET /v1/users/me/export`                                                                                        | export JSON des données du compte                                                                                                                                                             |
+| `GET, POST /v1/users/me/payment-methods` ; `DELETE /v1/users/me/payment-methods/:id`                             | mes moyens de paiement (valeurs masquées)                                                                                                                                                     |
+| `GET /v1/groups/:id/participants/:pid/payment-methods`                                                           | lecture à la demande selon la règle de visibilité (journalisée, jamais mise en cache)                                                                                                         |
 
 Rôles de groupe : `owner` (supprime le groupe, régénère le lien, retire des comptes, transfère la propriété) et `member` ; tous deux modifient les dépenses. Les réglages d'instance sont des variables d'environnement (voir Exploitation), sans écran d'administration en v1.
 

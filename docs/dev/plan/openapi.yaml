@@ -18,7 +18,11 @@ paths:
       summary: Instance configuration (version, registration mode, features, effective limits)
       security: []
       responses:
-        '200': { description: ServerInfo, content: { application/json: { schema: { $ref: '#/components/schemas/ServerInfo' } } } }
+        "200":
+          {
+            description: ServerInfo,
+            content: { application/json: { schema: { $ref: "#/components/schemas/ServerInfo" } } },
+          }
   /events:
     get:
       summary: >
@@ -26,54 +30,91 @@ paths:
         "group X is now at seq N" (a hint to synchronize). No replay: after a disconnection the client
         synchronizes all its groups. Heartbeat comment every 25 s.
       responses:
-        '200': { description: Event stream, content: { text/event-stream: { schema: { type: string } } } }
+        "200":
+          {
+            description: Event stream,
+            content: { text/event-stream: { schema: { type: string } } },
+          }
   /groups:
     get:
       summary: Groups of the current user (cursor pagination)
       parameters:
-        - { $ref: '#/components/parameters/Limit' }
-        - { $ref: '#/components/parameters/Cursor' }
+        - { $ref: "#/components/parameters/Limit" }
+        - { $ref: "#/components/parameters/Cursor" }
       responses:
-        '200': { description: Groups, content: { application/json: { schema: { $ref: '#/components/schemas/GroupPage' } } } }
+        "200":
+          {
+            description: Groups,
+            content: { application/json: { schema: { $ref: "#/components/schemas/GroupPage" } } },
+          }
     post:
       summary: Create a group (the client generates the id)
-      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/GroupCreate' } } } }
+      requestBody:
+        {
+          required: true,
+          content: { application/json: { schema: { $ref: "#/components/schemas/GroupCreate" } } },
+        }
       responses:
-        '201': { description: Created, content: { application/json: { schema: { $ref: '#/components/schemas/Group' } } } }
+        "201":
+          {
+            description: Created,
+            content: { application/json: { schema: { $ref: "#/components/schemas/Group" } } },
+          }
   /groups/import:
     post:
       summary: Import a group JSON export as a new group (the export ids are kept unless they collide)
       requestBody: { required: true, content: { application/json: { schema: { type: object } } } }
       responses:
-        '201': { description: Created, content: { application/json: { schema: { $ref: '#/components/schemas/Group' } } } }
+        "201":
+          {
+            description: Created,
+            content: { application/json: { schema: { $ref: "#/components/schemas/Group" } } },
+          }
   /groups/{groupId}:
     parameters:
-      - { $ref: '#/components/parameters/GroupId' }
+      - { $ref: "#/components/parameters/GroupId" }
     get:
       summary: One group
       responses:
-        '200': { description: Group, content: { application/json: { schema: { $ref: '#/components/schemas/Group' } } } }
-        '404': { description: Unknown group or not a member, content: { application/json: { schema: { $ref: '#/components/schemas/ErrorBody' } } } }
-        '410': { description: The group was deleted (only for former members; code group_deleted), content: { application/json: { schema: { $ref: '#/components/schemas/ErrorBody' } } } }
+        "200":
+          {
+            description: Group,
+            content: { application/json: { schema: { $ref: "#/components/schemas/Group" } } },
+          }
+        "404":
+          {
+            description: Unknown group or not a member,
+            content: { application/json: { schema: { $ref: "#/components/schemas/ErrorBody" } } },
+          }
+        "410":
+          {
+            description: The group was deleted (only for former members; code group_deleted),
+            content: { application/json: { schema: { $ref: "#/components/schemas/ErrorBody" } } },
+          }
     delete:
       summary: Delete the group (owner only, soft delete)
       responses:
-        '204': { description: Deleted }
+        "204": { description: Deleted }
   /groups/{groupId}/snapshot:
     get:
       summary: >
         Full state of the group, paginated by cursor. seq is read on the first page; later pages are read
         later, so the client catches up with /changes?since=<seq of the first page> (idempotent upsert on rev).
       parameters:
-        - { $ref: '#/components/parameters/GroupId' }
-        - { $ref: '#/components/parameters/Cursor' }
+        - { $ref: "#/components/parameters/GroupId" }
+        - { $ref: "#/components/parameters/Cursor" }
       responses:
-        '200': { description: A page of the snapshot, content: { application/json: { schema: { $ref: '#/components/schemas/SnapshotPage' } } } }
+        "200":
+          {
+            description: A page of the snapshot,
+            content:
+              { application/json: { schema: { $ref: "#/components/schemas/SnapshotPage" } } },
+          }
   /groups/{groupId}/mutations:
     post:
       summary: Apply an ordered batch of writes from the client outbox (idempotent per mutationId)
       parameters:
-        - { $ref: '#/components/parameters/GroupId' }
+        - { $ref: "#/components/parameters/GroupId" }
       requestBody:
         required: true
         content:
@@ -82,9 +123,10 @@ paths:
               type: object
               required: [mutations]
               properties:
-                mutations: { type: array, maxItems: 50, items: { $ref: '#/components/schemas/Mutation' } }
+                mutations:
+                  { type: array, maxItems: 50, items: { $ref: "#/components/schemas/Mutation" } }
       responses:
-        '200':
+        "200":
           description: One result per mutation, in order
           content:
             application/json:
@@ -92,78 +134,116 @@ paths:
                 type: object
                 required: [results]
                 properties:
-                  results: { type: array, items: { $ref: '#/components/schemas/MutationResult' } }
+                  results: { type: array, items: { $ref: "#/components/schemas/MutationResult" } }
   /groups/{groupId}/changes:
     get:
       summary: Changes of the group after a sequence number
       parameters:
-        - { $ref: '#/components/parameters/GroupId' }
-        - { name: since, in: query, required: true, schema: { type: integer, format: int64, minimum: 0 } }
-        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 500, default: 200 } }
+        - { $ref: "#/components/parameters/GroupId" }
+        - {
+            name: since,
+            in: query,
+            required: true,
+            schema: { type: integer, format: int64, minimum: 0 },
+          }
+        - {
+            name: limit,
+            in: query,
+            schema: { type: integer, minimum: 1, maximum: 500, default: 200 },
+          }
       responses:
-        '200': { description: A page of changes, content: { application/json: { schema: { $ref: '#/components/schemas/ChangesPage' } } } }
+        "200":
+          {
+            description: A page of changes,
+            content: { application/json: { schema: { $ref: "#/components/schemas/ChangesPage" } } },
+          }
   /groups/{groupId}/balances:
     get:
       summary: Balances and settlement plan computed by the server (source of truth)
       parameters:
-        - { $ref: '#/components/parameters/GroupId' }
+        - { $ref: "#/components/parameters/GroupId" }
       responses:
-        '200': { description: Balances, content: { application/json: { schema: { $ref: '#/components/schemas/Balances' } } } }
+        "200":
+          {
+            description: Balances,
+            content: { application/json: { schema: { $ref: "#/components/schemas/Balances" } } },
+          }
   /groups/{groupId}/export.csv:
     get:
       summary: CSV export of the group's expenses
       parameters:
-        - { $ref: '#/components/parameters/GroupId' }
+        - { $ref: "#/components/parameters/GroupId" }
       responses:
-        '200': { description: CSV, content: { text/csv: { schema: { type: string } } } }
+        "200": { description: CSV, content: { text/csv: { schema: { type: string } } } }
   /groups/{groupId}/export.json:
     get:
       summary: JSON export of the group (no payment methods, no accounts), re-importable
       parameters:
-        - { $ref: '#/components/parameters/GroupId' }
+        - { $ref: "#/components/parameters/GroupId" }
       responses:
-        '200': { description: Export, content: { application/json: { schema: { type: object } } } }
+        "200": { description: Export, content: { application/json: { schema: { type: object } } } }
   /groups/{groupId}/invitation/regenerate:
     post:
       summary: Revoke the invitation link and create another (owner only)
       parameters:
-        - { $ref: '#/components/parameters/GroupId' }
+        - { $ref: "#/components/parameters/GroupId" }
       responses:
-        '200': { description: New token, content: { application/json: { schema: { type: object, required: [token], properties: { token: { type: string } } } } } }
+        "200":
+          {
+            description: New token,
+            content:
+              {
+                application/json:
+                  {
+                    schema:
+                      { type: object, required: [token], properties: { token: { type: string } } },
+                  },
+              },
+          }
   /groups/{groupId}/leave:
     post:
       summary: Leave the group (the owner must transfer ownership first, unless they are the last member)
       parameters:
-        - { $ref: '#/components/parameters/GroupId' }
+        - { $ref: "#/components/parameters/GroupId" }
       responses:
-        '204': { description: Left }
+        "204": { description: Left }
   /groups/{groupId}/transfer-ownership:
     post:
       summary: Transfer ownership to another member (owner only)
       parameters:
-        - { $ref: '#/components/parameters/GroupId' }
+        - { $ref: "#/components/parameters/GroupId" }
       requestBody:
         required: true
         content:
           application/json:
-            schema: { type: object, required: [userId], properties: { userId: { $ref: '#/components/schemas/Uuid' } } }
+            schema:
+              {
+                type: object,
+                required: [userId],
+                properties: { userId: { $ref: "#/components/schemas/Uuid" } },
+              }
       responses:
-        '204': { description: Transferred }
+        "204": { description: Transferred }
   /groups/{groupId}/members/{userId}:
     delete:
       summary: Remove an account from the group (owner only; its participant stays, unlinked)
       parameters:
-        - { $ref: '#/components/parameters/GroupId' }
-        - { name: userId, in: path, required: true, schema: { $ref: '#/components/schemas/Uuid' } }
+        - { $ref: "#/components/parameters/GroupId" }
+        - { name: userId, in: path, required: true, schema: { $ref: "#/components/schemas/Uuid" } }
       responses:
-        '204': { description: Removed }
+        "204": { description: Removed }
   /invitations/{token}:
     get:
       summary: Preview a group before joining
       parameters:
         - { name: token, in: path, required: true, schema: { type: string } }
       responses:
-        '200': { description: Title and participants that can be claimed, content: { application/json: { schema: { $ref: '#/components/schemas/InvitationPreview' } } } }
+        "200":
+          {
+            description: Title and participants that can be claimed,
+            content:
+              { application/json: { schema: { $ref: "#/components/schemas/InvitationPreview" } } },
+          }
   /invitations/{token}/join:
     post:
       summary: Join by claiming a participant or creating a new one
@@ -176,107 +256,191 @@ paths:
             schema:
               type: object
               properties:
-                participantId: { $ref: '#/components/schemas/Uuid' }
+                participantId: { $ref: "#/components/schemas/Uuid" }
                 newParticipantName: { type: string, minLength: 1, maxLength: 60 }
       responses:
-        '200': { description: Joined, content: { application/json: { schema: { $ref: '#/components/schemas/Group' } } } }
-        '409': { description: The participant is already linked to another account, content: { application/json: { schema: { $ref: '#/components/schemas/ErrorBody' } } } }
+        "200":
+          {
+            description: Joined,
+            content: { application/json: { schema: { $ref: "#/components/schemas/Group" } } },
+          }
+        "409":
+          {
+            description: The participant is already linked to another account,
+            content: { application/json: { schema: { $ref: "#/components/schemas/ErrorBody" } } },
+          }
   /groups/{groupId}/expenses/{expenseId}/attachments:
     parameters:
-      - { $ref: '#/components/parameters/GroupId' }
-      - { name: expenseId, in: path, required: true, schema: { $ref: '#/components/schemas/Uuid' } }
+      - { $ref: "#/components/parameters/GroupId" }
+      - { name: expenseId, in: path, required: true, schema: { $ref: "#/components/schemas/Uuid" } }
     post:
       summary: Upload a receipt photo (multipart)
       responses:
-        '201': { description: Stored, content: { application/json: { schema: { $ref: '#/components/schemas/Media' } } } }
-        '413': { description: Larger than the configured limit }
+        "201":
+          {
+            description: Stored,
+            content: { application/json: { schema: { $ref: "#/components/schemas/Media" } } },
+          }
+        "413": { description: Larger than the configured limit }
     get:
       summary: List the photos of an expense
       responses:
-        '200': { description: Photos, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/Media' } } } } }
+        "200":
+          {
+            description: Photos,
+            content:
+              {
+                application/json:
+                  { schema: { type: array, items: { $ref: "#/components/schemas/Media" } } },
+              },
+          }
   /groups/{groupId}/expenses/{expenseId}/attachments/{mediaId}:
     parameters:
-      - { $ref: '#/components/parameters/GroupId' }
-      - { name: expenseId, in: path, required: true, schema: { $ref: '#/components/schemas/Uuid' } }
-      - { name: mediaId, in: path, required: true, schema: { $ref: '#/components/schemas/Uuid' } }
+      - { $ref: "#/components/parameters/GroupId" }
+      - { name: expenseId, in: path, required: true, schema: { $ref: "#/components/schemas/Uuid" } }
+      - { name: mediaId, in: path, required: true, schema: { $ref: "#/components/schemas/Uuid" } }
     get:
       summary: Download a photo (authenticated route, never a public URL)
       responses:
-        '200': { description: Image, content: { image/webp: { schema: { type: string, format: binary } } } }
+        "200":
+          {
+            description: Image,
+            content: { image/webp: { schema: { type: string, format: binary } } },
+          }
     delete:
       summary: Delete a photo
       responses:
-        '204': { description: Deleted }
+        "204": { description: Deleted }
   /push/subscriptions:
     post:
       summary: Register a device for notifications
       responses:
-        '204': { description: Registered }
+        "204": { description: Registered }
     delete:
       summary: Unregister a device
       responses:
-        '204': { description: Unregistered }
+        "204": { description: Unregistered }
   /users/me:
     get:
       summary: Current user and preferences
       responses:
-        '200': { description: User, content: { application/json: { schema: { $ref: '#/components/schemas/User' } } } }
+        "200":
+          {
+            description: User,
+            content: { application/json: { schema: { $ref: "#/components/schemas/User" } } },
+          }
     delete:
       summary: Flag the account for deletion after the retention delay
       responses:
-        '204': { description: Flagged }
+        "204": { description: Flagged }
   /users/me/export:
     get:
       summary: Export of the account's data (profile, groups, expenses) as JSON
       responses:
-        '200': { description: Export, content: { application/json: { schema: { type: object } } } }
+        "200": { description: Export, content: { application/json: { schema: { type: object } } } }
   /users/me/payment-methods:
     get:
       summary: List my own payment methods (values masked)
       tags: [payment-methods]
       responses:
-        '200': { description: Payment methods, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/PaymentMethodMasked' } } } } }
+        "200":
+          {
+            description: Payment methods,
+            content:
+              {
+                application/json:
+                  {
+                    schema:
+                      { type: array, items: { $ref: "#/components/schemas/PaymentMethodMasked" } },
+                  },
+              },
+          }
     post:
       summary: Add a payment method (value encrypted at rest)
       tags: [payment-methods]
-      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/PaymentMethodInput' } } } }
+      requestBody:
+        {
+          required: true,
+          content:
+            { application/json: { schema: { $ref: "#/components/schemas/PaymentMethodInput" } } },
+        }
       responses:
-        '201': { description: Created, content: { application/json: { schema: { $ref: '#/components/schemas/PaymentMethodMasked' } } } }
+        "201":
+          {
+            description: Created,
+            content:
+              {
+                application/json: { schema: { $ref: "#/components/schemas/PaymentMethodMasked" } },
+              },
+          }
   /users/me/payment-methods/{paymentMethodId}:
     delete:
       summary: Delete one of my payment methods
       tags: [payment-methods]
       parameters:
-        - { name: paymentMethodId, in: path, required: true, schema: { $ref: '#/components/schemas/Uuid' } }
+        - {
+            name: paymentMethodId,
+            in: path,
+            required: true,
+            schema: { $ref: "#/components/schemas/Uuid" },
+          }
       responses:
-        '204': { description: Deleted }
+        "204": { description: Deleted }
   /groups/{groupId}/participants/{participantId}/payment-methods:
     get:
       summary: Read a participant's payment methods on demand (only if the settlement plan has a transfer to them; logged, never cached offline)
       tags: [payment-methods]
       parameters:
-        - { $ref: '#/components/parameters/GroupId' }
-        - { name: participantId, in: path, required: true, schema: { $ref: '#/components/schemas/Uuid' } }
+        - { $ref: "#/components/parameters/GroupId" }
+        - {
+            name: participantId,
+            in: path,
+            required: true,
+            schema: { $ref: "#/components/schemas/Uuid" },
+          }
       responses:
-        '200': { description: Payment methods in clear, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/PaymentMethodClear' } } } } }
-        '404': { description: Not found or not allowed }
+        "200":
+          {
+            description: Payment methods in clear,
+            content:
+              {
+                application/json:
+                  {
+                    schema:
+                      { type: array, items: { $ref: "#/components/schemas/PaymentMethodClear" } },
+                  },
+              },
+          }
+        "404": { description: Not found or not allowed }
 components:
   securitySchemes:
     cookieAuth: { type: apiKey, in: cookie, name: better-auth.session_token }
     bearerAuth: { type: http, scheme: bearer }
   parameters:
-    GroupId: { name: groupId, in: path, required: true, schema: { $ref: '#/components/schemas/Uuid' } }
-    Limit: { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 500, default: 50 } }
-    Cursor: { name: cursor, in: query, description: Opaque cursor from nextCursor, schema: { type: string } }
+    GroupId:
+      { name: groupId, in: path, required: true, schema: { $ref: "#/components/schemas/Uuid" } }
+    Limit:
+      { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 500, default: 50 } }
+    Cursor:
+      {
+        name: cursor,
+        in: query,
+        description: Opaque cursor from nextCursor,
+        schema: { type: string },
+      }
   schemas:
     Uuid: { type: string, format: uuid }
-    CurrencyCode: { type: string, pattern: '^[A-Z]{3}$' }
+    CurrencyCode: { type: string, pattern: "^[A-Z]{3}$" }
     MinorUnits: { type: integer, format: int64, minimum: 0, maximum: 1000000000000 }
     ErrorBody:
       type: object
       required: [code, message]
       properties:
-        code: { type: string, description: 'Stable business code, e.g. name_taken, invalid_reference, possible_duplicate, group_deleted, client_too_old' }
+        code:
+          {
+            type: string,
+            description: "Stable business code, e.g. name_taken, invalid_reference, possible_duplicate, group_deleted, client_too_old",
+          }
         message: { type: string }
     ServerInfo:
       type: object
@@ -297,50 +461,50 @@ components:
       type: object
       required: [id, displayName, locale]
       properties:
-        id: { $ref: '#/components/schemas/Uuid' }
+        id: { $ref: "#/components/schemas/Uuid" }
         displayName: { type: string, minLength: 1, maxLength: 60 }
         locale: { type: string }
-        avatarUrl: { type: [string, 'null'] }
+        avatarUrl: { type: [string, "null"] }
     GroupCreate:
       type: object
       required: [id, title, currencyCode]
       properties:
-        id: { $ref: '#/components/schemas/Uuid' }
+        id: { $ref: "#/components/schemas/Uuid" }
         title: { type: string, minLength: 1, maxLength: 80 }
-        description: { type: [string, 'null'], maxLength: 1024 }
-        icon: { type: [string, 'null'], maxLength: 32 }
-        currencyCode: { $ref: '#/components/schemas/CurrencyCode' }
+        description: { type: [string, "null"], maxLength: 1024 }
+        icon: { type: [string, "null"], maxLength: 32 }
+        currencyCode: { $ref: "#/components/schemas/CurrencyCode" }
     Group:
       type: object
       required: [id, title, currencyCode, role, archived, changeSeq, rev]
       properties:
-        id: { $ref: '#/components/schemas/Uuid' }
+        id: { $ref: "#/components/schemas/Uuid" }
         title: { type: string, minLength: 1, maxLength: 80 }
-        description: { type: [string, 'null'], maxLength: 1024 }
-        icon: { type: [string, 'null'], maxLength: 32 }
-        currencyCode: { $ref: '#/components/schemas/CurrencyCode' }
+        description: { type: [string, "null"], maxLength: 1024 }
+        icon: { type: [string, "null"], maxLength: 32 }
+        currencyCode: { $ref: "#/components/schemas/CurrencyCode" }
         role: { type: string, enum: [owner, member] }
         archived: { type: boolean }
-        participantId: { type: [string, 'null'], format: uuid }
+        participantId: { type: [string, "null"], format: uuid }
         changeSeq: { type: integer, format: int64 }
         rev: { type: integer, minimum: 1 }
     GroupPage:
       type: object
       required: [items, nextCursor]
       properties:
-        items: { type: array, items: { $ref: '#/components/schemas/Group' } }
-        nextCursor: { type: [string, 'null'] }
+        items: { type: array, items: { $ref: "#/components/schemas/Group" } }
+        nextCursor: { type: [string, "null"] }
     InvitationPreview:
       type: object
       required: [title, participants]
       properties:
         title: { type: string }
-        participants: { type: array, items: { $ref: '#/components/schemas/Participant' } }
+        participants: { type: array, items: { $ref: "#/components/schemas/Participant" } }
     Participant:
       type: object
       required: [id, name, archived, linked, rev]
       properties:
-        id: { $ref: '#/components/schemas/Uuid' }
+        id: { $ref: "#/components/schemas/Uuid" }
         name: { type: string, minLength: 1, maxLength: 60 }
         archived: { type: boolean }
         linked: { type: boolean }
@@ -349,7 +513,7 @@ components:
       type: object
       required: [id, name, icon, position, rev]
       properties:
-        id: { $ref: '#/components/schemas/Uuid' }
+        id: { $ref: "#/components/schemas/Uuid" }
         name: { type: string, minLength: 1, maxLength: 40 }
         icon: { type: string }
         position: { type: integer }
@@ -358,23 +522,23 @@ components:
       type: object
       required: [userId, participantId, role]
       properties:
-        userId: { $ref: '#/components/schemas/Uuid' }
-        participantId: { $ref: '#/components/schemas/Uuid' }
+        userId: { $ref: "#/components/schemas/Uuid" }
+        participantId: { $ref: "#/components/schemas/Uuid" }
         role: { type: string, enum: [owner, member] }
     Media:
       type: object
       required: [id, expenseId, mime, size]
       properties:
-        id: { $ref: '#/components/schemas/Uuid' }
-        expenseId: { $ref: '#/components/schemas/Uuid' }
+        id: { $ref: "#/components/schemas/Uuid" }
+        expenseId: { $ref: "#/components/schemas/Uuid" }
         mime: { type: string, enum: [image/jpeg, image/png, image/webp] }
         size: { type: integer }
     Payer:
       type: object
       required: [participantId, amountMinor]
       properties:
-        participantId: { $ref: '#/components/schemas/Uuid' }
-        amountMinor: { $ref: '#/components/schemas/MinorUnits' }
+        participantId: { $ref: "#/components/schemas/Uuid" }
+        amountMinor: { $ref: "#/components/schemas/MinorUnits" }
     ShareInput:
       description: >
         Input of the client. even: participantId only. shares: weight (1 to 1000). percentages: basisPoints
@@ -382,101 +546,101 @@ components:
       type: object
       required: [participantId]
       properties:
-        participantId: { $ref: '#/components/schemas/Uuid' }
+        participantId: { $ref: "#/components/schemas/Uuid" }
         weight: { type: integer, minimum: 1, maximum: 1000 }
         basisPoints: { type: integer, minimum: 1, maximum: 10000 }
-        amountMinor: { $ref: '#/components/schemas/MinorUnits' }
+        amountMinor: { $ref: "#/components/schemas/MinorUnits" }
     Share:
       description: Share stored by the server (largest remainder rounding).
       type: object
       required: [participantId, shareMinor]
       properties:
-        participantId: { $ref: '#/components/schemas/Uuid' }
-        shareMinor: { $ref: '#/components/schemas/MinorUnits' }
+        participantId: { $ref: "#/components/schemas/Uuid" }
+        shareMinor: { $ref: "#/components/schemas/MinorUnits" }
         weight: { type: integer, minimum: 1 }
         basisPoints: { type: integer, minimum: 1, maximum: 10000 }
-        inputAmountMinor: { $ref: '#/components/schemas/MinorUnits' }
+        inputAmountMinor: { $ref: "#/components/schemas/MinorUnits" }
     ExpenseInput:
       type: object
       required: [type, title, date, amountMinor, splitMethod, payers, shares]
       properties:
         type: { type: string, enum: [expense, reimbursement] }
         title: { type: string, minLength: 1, maxLength: 128 }
-        description: { type: [string, 'null'], maxLength: 1024 }
+        description: { type: [string, "null"], maxLength: 1024 }
         date: { type: string, format: date }
-        amountMinor: { $ref: '#/components/schemas/MinorUnits' }
+        amountMinor: { $ref: "#/components/schemas/MinorUnits" }
         splitMethod: { type: string, enum: [even, shares, amounts, percentages] }
-        categoryId: { type: [string, 'null'], format: uuid }
-        payers: { type: array, minItems: 1, items: { $ref: '#/components/schemas/Payer' } }
-        shares: { type: array, minItems: 1, items: { $ref: '#/components/schemas/ShareInput' } }
+        categoryId: { type: [string, "null"], format: uuid }
+        payers: { type: array, minItems: 1, items: { $ref: "#/components/schemas/Payer" } }
+        shares: { type: array, minItems: 1, items: { $ref: "#/components/schemas/ShareInput" } }
     Expense:
       type: object
       required: [id, type, title, date, amountMinor, splitMethod, payers, shares, rev]
       properties:
-        id: { $ref: '#/components/schemas/Uuid' }
+        id: { $ref: "#/components/schemas/Uuid" }
         type: { type: string, enum: [expense, reimbursement] }
         title: { type: string, minLength: 1, maxLength: 128 }
-        description: { type: [string, 'null'], maxLength: 1024 }
+        description: { type: [string, "null"], maxLength: 1024 }
         date: { type: string, format: date }
-        amountMinor: { $ref: '#/components/schemas/MinorUnits' }
+        amountMinor: { $ref: "#/components/schemas/MinorUnits" }
         splitMethod: { type: string, enum: [even, shares, amounts, percentages] }
-        categoryId: { type: [string, 'null'], format: uuid }
-        payers: { type: array, minItems: 1, items: { $ref: '#/components/schemas/Payer' } }
-        shares: { type: array, minItems: 1, items: { $ref: '#/components/schemas/Share' } }
+        categoryId: { type: [string, "null"], format: uuid }
+        payers: { type: array, minItems: 1, items: { $ref: "#/components/schemas/Payer" } }
+        shares: { type: array, minItems: 1, items: { $ref: "#/components/schemas/Share" } }
         rev: { type: integer, minimum: 1 }
     SnapshotPage:
       type: object
       required: [seq, nextCursor]
       properties:
         seq: { type: integer, format: int64, description: Group seq read on the first page }
-        group: { $ref: '#/components/schemas/Group' }
-        participants: { type: array, items: { $ref: '#/components/schemas/Participant' } }
-        categories: { type: array, items: { $ref: '#/components/schemas/Category' } }
-        memberships: { type: array, items: { $ref: '#/components/schemas/Membership' } }
-        expenses: { type: array, items: { $ref: '#/components/schemas/Expense' } }
-        media: { type: array, items: { $ref: '#/components/schemas/Media' } }
-        nextCursor: { type: [string, 'null'] }
+        group: { $ref: "#/components/schemas/Group" }
+        participants: { type: array, items: { $ref: "#/components/schemas/Participant" } }
+        categories: { type: array, items: { $ref: "#/components/schemas/Category" } }
+        memberships: { type: array, items: { $ref: "#/components/schemas/Membership" } }
+        expenses: { type: array, items: { $ref: "#/components/schemas/Expense" } }
+        media: { type: array, items: { $ref: "#/components/schemas/Media" } }
+        nextCursor: { type: [string, "null"] }
     Mutation:
       description: >
         One write of the client outbox. Discriminated union on type (generated clients must support oneOf).
         Creation never conflicts (client UUID). baseRev is the rev the client edited; null for a creation.
       oneOf:
-        - { $ref: '#/components/schemas/GroupUpdateMutation' }
-        - { $ref: '#/components/schemas/ParticipantUpsertMutation' }
-        - { $ref: '#/components/schemas/ParticipantDeleteMutation' }
-        - { $ref: '#/components/schemas/CategoryUpsertMutation' }
-        - { $ref: '#/components/schemas/CategoryDeleteMutation' }
-        - { $ref: '#/components/schemas/ExpenseUpsertMutation' }
-        - { $ref: '#/components/schemas/ExpenseDeleteMutation' }
+        - { $ref: "#/components/schemas/GroupUpdateMutation" }
+        - { $ref: "#/components/schemas/ParticipantUpsertMutation" }
+        - { $ref: "#/components/schemas/ParticipantDeleteMutation" }
+        - { $ref: "#/components/schemas/CategoryUpsertMutation" }
+        - { $ref: "#/components/schemas/CategoryDeleteMutation" }
+        - { $ref: "#/components/schemas/ExpenseUpsertMutation" }
+        - { $ref: "#/components/schemas/ExpenseDeleteMutation" }
       discriminator:
         propertyName: type
         mapping:
-          group.update: '#/components/schemas/GroupUpdateMutation'
-          participant.upsert: '#/components/schemas/ParticipantUpsertMutation'
-          participant.delete: '#/components/schemas/ParticipantDeleteMutation'
-          category.upsert: '#/components/schemas/CategoryUpsertMutation'
-          category.delete: '#/components/schemas/CategoryDeleteMutation'
-          expense.upsert: '#/components/schemas/ExpenseUpsertMutation'
-          expense.delete: '#/components/schemas/ExpenseDeleteMutation'
+          group.update: "#/components/schemas/GroupUpdateMutation"
+          participant.upsert: "#/components/schemas/ParticipantUpsertMutation"
+          participant.delete: "#/components/schemas/ParticipantDeleteMutation"
+          category.upsert: "#/components/schemas/CategoryUpsertMutation"
+          category.delete: "#/components/schemas/CategoryDeleteMutation"
+          expense.upsert: "#/components/schemas/ExpenseUpsertMutation"
+          expense.delete: "#/components/schemas/ExpenseDeleteMutation"
     GroupUpdateMutation:
       type: object
       required: [type, mutationId, baseRev]
       properties:
         type: { const: group.update }
-        mutationId: { $ref: '#/components/schemas/Uuid' }
+        mutationId: { $ref: "#/components/schemas/Uuid" }
         baseRev: { type: integer, minimum: 1 }
         title: { type: string, minLength: 1, maxLength: 80 }
-        description: { type: [string, 'null'], maxLength: 1024 }
-        icon: { type: [string, 'null'], maxLength: 32 }
-        currencyCode: { $ref: '#/components/schemas/CurrencyCode' }
+        description: { type: [string, "null"], maxLength: 1024 }
+        icon: { type: [string, "null"], maxLength: 32 }
+        currencyCode: { $ref: "#/components/schemas/CurrencyCode" }
     ParticipantUpsertMutation:
       type: object
       required: [type, mutationId, entityId, name]
       properties:
         type: { const: participant.upsert }
-        mutationId: { $ref: '#/components/schemas/Uuid' }
-        entityId: { $ref: '#/components/schemas/Uuid' }
-        baseRev: { type: [integer, 'null'], minimum: 1 }
+        mutationId: { $ref: "#/components/schemas/Uuid" }
+        entityId: { $ref: "#/components/schemas/Uuid" }
+        baseRev: { type: [integer, "null"], minimum: 1 }
         name: { type: string, minLength: 1, maxLength: 60 }
         archived: { type: boolean }
     ParticipantDeleteMutation:
@@ -484,17 +648,17 @@ components:
       required: [type, mutationId, entityId, baseRev]
       properties:
         type: { const: participant.delete }
-        mutationId: { $ref: '#/components/schemas/Uuid' }
-        entityId: { $ref: '#/components/schemas/Uuid' }
+        mutationId: { $ref: "#/components/schemas/Uuid" }
+        entityId: { $ref: "#/components/schemas/Uuid" }
         baseRev: { type: integer, minimum: 1 }
     CategoryUpsertMutation:
       type: object
       required: [type, mutationId, entityId, name, icon]
       properties:
         type: { const: category.upsert }
-        mutationId: { $ref: '#/components/schemas/Uuid' }
-        entityId: { $ref: '#/components/schemas/Uuid' }
-        baseRev: { type: [integer, 'null'], minimum: 1 }
+        mutationId: { $ref: "#/components/schemas/Uuid" }
+        entityId: { $ref: "#/components/schemas/Uuid" }
+        baseRev: { type: [integer, "null"], minimum: 1 }
         name: { type: string, minLength: 1, maxLength: 40 }
         icon: { type: string }
         position: { type: integer }
@@ -503,17 +667,17 @@ components:
       required: [type, mutationId, entityId, baseRev]
       properties:
         type: { const: category.delete }
-        mutationId: { $ref: '#/components/schemas/Uuid' }
-        entityId: { $ref: '#/components/schemas/Uuid' }
+        mutationId: { $ref: "#/components/schemas/Uuid" }
+        entityId: { $ref: "#/components/schemas/Uuid" }
         baseRev: { type: integer, minimum: 1 }
     ExpenseUpsertMutation:
       type: object
       required: [type, mutationId, entityId, expense]
       properties:
         type: { const: expense.upsert }
-        mutationId: { $ref: '#/components/schemas/Uuid' }
-        entityId: { $ref: '#/components/schemas/Uuid' }
-        baseRev: { type: [integer, 'null'], minimum: 1 }
+        mutationId: { $ref: "#/components/schemas/Uuid" }
+        entityId: { $ref: "#/components/schemas/Uuid" }
+        baseRev: { type: [integer, "null"], minimum: 1 }
         baseSeq:
           type: integer
           format: int64
@@ -521,60 +685,68 @@ components:
             Last group seq known by the client. Required for a reimbursement creation: if another reimbursement
             with the same payer and beneficiary was created after this seq, the result is a conflict
             (code possible_duplicate).
-        expense: { $ref: '#/components/schemas/ExpenseInput' }
+        expense: { $ref: "#/components/schemas/ExpenseInput" }
     ExpenseDeleteMutation:
       type: object
       required: [type, mutationId, entityId, baseRev]
       properties:
         type: { const: expense.delete }
-        mutationId: { $ref: '#/components/schemas/Uuid' }
-        entityId: { $ref: '#/components/schemas/Uuid' }
+        mutationId: { $ref: "#/components/schemas/Uuid" }
+        entityId: { $ref: "#/components/schemas/Uuid" }
         baseRev: { type: integer, minimum: 1 }
     MutationResult:
       type: object
       required: [mutationId, status, replayed]
       properties:
-        mutationId: { $ref: '#/components/schemas/Uuid' }
+        mutationId: { $ref: "#/components/schemas/Uuid" }
         status: { type: string, enum: [applied, conflict, rejected] }
-        replayed: { type: boolean, description: True when the mutationId was already seen and the stored result is returned }
-        code: { type: [string, 'null'], description: 'Business code for conflict and rejected: name_taken, invalid_reference, possible_duplicate, limit_reached...' }
-        rev: { type: [integer, 'null'] }
-        seq: { type: [integer, 'null'], format: int64 }
+        replayed:
+          {
+            type: boolean,
+            description: True when the mutationId was already seen and the stored result is returned,
+          }
+        code:
+          {
+            type: [string, "null"],
+            description: "Business code for conflict and rejected: name_taken, invalid_reference, possible_duplicate, limit_reached...",
+          }
+        rev: { type: [integer, "null"] }
+        seq: { type: [integer, "null"], format: int64 }
         current:
           description: Current server version of the entity (for a conflict)
           oneOf:
-            - { $ref: '#/components/schemas/Group' }
-            - { $ref: '#/components/schemas/Participant' }
-            - { $ref: '#/components/schemas/Category' }
-            - { $ref: '#/components/schemas/Expense' }
-            - { type: 'null' }
+            - { $ref: "#/components/schemas/Group" }
+            - { $ref: "#/components/schemas/Participant" }
+            - { $ref: "#/components/schemas/Category" }
+            - { $ref: "#/components/schemas/Expense" }
+            - { type: "null" }
     Change:
       type: object
       required: [seq, entity, entityId, op, at]
       properties:
         seq: { type: integer, format: int64 }
         entity: { type: string, enum: [group, participant, category, expense, membership, media] }
-        entityId: { $ref: '#/components/schemas/Uuid' }
+        entityId: { $ref: "#/components/schemas/Uuid" }
         op: { type: string, enum: [upsert, delete] }
-        rev: { type: [integer, 'null'] }
+        rev: { type: [integer, "null"] }
         data:
           description: Current state of the entity (null for a tombstone)
           oneOf:
-            - { $ref: '#/components/schemas/Group' }
-            - { $ref: '#/components/schemas/Participant' }
-            - { $ref: '#/components/schemas/Category' }
-            - { $ref: '#/components/schemas/Expense' }
-            - { $ref: '#/components/schemas/Membership' }
-            - { $ref: '#/components/schemas/Media' }
-            - { type: 'null' }
-        summary: { type: object, description: 'Activity feed: title, amountMinor, changed fields' }
-        actorUserId: { type: [string, 'null'], format: uuid }
+            - { $ref: "#/components/schemas/Group" }
+            - { $ref: "#/components/schemas/Participant" }
+            - { $ref: "#/components/schemas/Category" }
+            - { $ref: "#/components/schemas/Expense" }
+            - { $ref: "#/components/schemas/Membership" }
+            - { $ref: "#/components/schemas/Media" }
+            - { type: "null" }
+        summary: { type: object, description: "Activity feed: title, amountMinor, changed fields" }
+        actorUserId: { type: [string, "null"], format: uuid }
         at: { type: string, format: date-time }
     ChangesPage:
       type: object
       required: [changes, nextSeq, hasMore, resetRequired]
       properties:
-        changes: { type: array, items: { $ref: '#/components/schemas/Change' } }
+        changes: { type: array, items: { $ref: "#/components/schemas/Change" } }
         nextSeq: { type: integer, format: int64 }
         hasMore: { type: boolean }
         resetRequired: { type: boolean }
@@ -582,14 +754,14 @@ components:
       type: object
       required: [currencyCode, balances, transfers]
       properties:
-        currencyCode: { $ref: '#/components/schemas/CurrencyCode' }
+        currencyCode: { $ref: "#/components/schemas/CurrencyCode" }
         balances:
           type: array
           items:
             type: object
             required: [participantId, balanceMinor]
             properties:
-              participantId: { $ref: '#/components/schemas/Uuid' }
+              participantId: { $ref: "#/components/schemas/Uuid" }
               balanceMinor: { type: integer, format: int64 }
         transfers:
           type: array
@@ -597,9 +769,9 @@ components:
             type: object
             required: [from, to, amountMinor]
             properties:
-              from: { $ref: '#/components/schemas/Uuid' }
-              to: { $ref: '#/components/schemas/Uuid' }
-              amountMinor: { $ref: '#/components/schemas/MinorUnits' }
+              from: { $ref: "#/components/schemas/Uuid" }
+              to: { $ref: "#/components/schemas/Uuid" }
+              amountMinor: { $ref: "#/components/schemas/MinorUnits" }
     PaymentMethodInput:
       type: object
       required: [kind, label, value]
@@ -611,7 +783,7 @@ components:
       type: object
       required: [id, kind, label, maskedValue]
       properties:
-        id: { $ref: '#/components/schemas/Uuid' }
+        id: { $ref: "#/components/schemas/Uuid" }
         kind: { type: string, enum: [iban, phone, paypal, link] }
         label: { type: string }
         maskedValue: { type: string }

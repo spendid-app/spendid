@@ -1,0 +1,12 @@
+{
+  "name": "@spendid/shared",
+  "private": true,
+  "description": "Constants and types shared by the server and the web client.",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit"
+  }
+}
