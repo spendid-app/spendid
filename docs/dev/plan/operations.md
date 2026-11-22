@@ -1,0 +1,51 @@
+# Operations
+
+### Environment variables
+
+A variable is read in a single module (`utils/vars.ts`), validated by zod at startup (the server refuses to start with a clear message) and listed in `docker/complete.env`; the mandatory ones also in `docker/minimal.env`.
+
+| Variable                                     | Required    | Role                                                                                                                             |
+| -------------------------------------------- | ----------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| `DATABASE_URL`                               | yes         | postgres://… or sqlite:///data/spendid.db                                                                                        |
+| `BASE_URL`                                   | yes         | Public URL of the instance (links, cookies, CORS)                                                                                |
+| `SECRET_KEY`                                 | yes         | Secret of at least 32 bytes: signatures, payment-method encryption                                                               |
+| `WEB_URLS`                                   | no          | Additional allowed origins (default: `BASE_URL`)                                                                                 |
+| `REGISTRATION`                               | no          | `open` (default), `invite`, `closed`                                                                                             |
+| `INVITE_CODE`                                | if `invite` | Registration code                                                                                                                |
+| `SMTP_URL`, `SMTP_FROM`                      | no          | E-mails (verification, reset); without them, no e-mail verification and forgotten passwords go through an administration command |
+| `STORAGE_DIR`                                | no          | Media folder (default `/data/media`)                                                                                             |
+| `LIMIT_PARTICIPANTS`, `LIMIT_EXPENSES`       | no          | Per-group limits (defaults: 100 and 10,000)                                                                                      |
+| `LIMIT_PHOTOS_PER_EXPENSE`, `LIMIT_PHOTO_MB` | no          | Attachment limits (defaults: 5 and 5)                                                                                            |
+| `PUSH_WEBPUSH`                               | no          | `true` enables Web Push (VAPID keys generated on first start and stored in the database)                                         |
+| `PUSH_UNIFIEDPUSH`                           | no          | `true` enables UnifiedPush                                                                                                       |
+| `PUSH_FCM_RELAY_URL`, `PUSH_FCM_RELAY_TOKEN` | no          | Enables FCM through a relay (the project's or another)                                                                           |
+| `MIN_CLIENT_VERSION`                         | no          | Minimum version of accepted mobile clients                                                                                       |
+| `LOG_LEVEL`                                  | no          | `info` by default                                                                                                                |
+| `TRUST_PROXY`                                | no          | Reads the real IP from `X-Forwarded-For`                                                                                         |
+| `PORT`                                       | no          | 3000 by default                                                                                                                  |
+
+### Deployment
+
+- Single image `ghcr.io/<org>/spendid` (server + static web served by Hono), multi-architecture amd64 and arm64 built by buildx in CI (Raspberry Pi and ARM servers included), non-root user, `HEALTHCHECK` on `/health`, read-only filesystem except `/data`.
+- `docker/compose.yaml`: `spendid` and `postgres:18` services, `pgdata` and `media` volumes, `restart: unless-stopped`, secrets through files. Example `compose.minimal.yaml` (4 variables) and `compose.complete.yaml`.
+- Reverse proxy examples in the docs: Caddy (recommended: automatic HTTPS), Traefik (Docker labels) and nginx. Common point of attention: disable buffering and lengthen the read timeout for the SSE route (`/events`), forward `X-Forwarded-*`.
+
+### Backup and restore
+
+- What to back up: the database (PostgreSQL, or SQLite through VACUUM INTO triggered by a server command, never by copying the file while it is being written), the media folder, and the value of `SECRET_KEY` (separately).
+- Documentation: scheduled `pg_dump -Fc` (example backup container and cron), copy of the media folder, step-by-step restore procedure, and a restore test recommended.
+- After a restore, clients with a `lastSeq` greater than the restored log receive `resetRequired` and resynchronize from the snapshot; their pending mutations are replayed.
+- JSON group export: a user feature, not an instance backup (no payment methods, no accounts).
+
+### Updates and compatibility
+
+- Semantic versioning, a changelog per version, image tags `x.y.z` and `x.y`. No `latest` tag: the docs and compose examples always pin a version.
+- The server must always accept mobile clients of the previous minor version. Otherwise `MIN_CLIENT_VERSION` makes it answer 426 and the app shows "update required" without losing the outbox.
+- Database migrations forward only, in two steps for destructive changes (add, migrate, remove one version later). No version rollback without restoring the backup.
+- Android app update: publication on GitHub Releases (signed APK, published key fingerprint), F-Droid or IzzyOnDroid for the foss flavor, Play Store for the google flavor later.
+
+### Observability
+
+- JSON logs on stdout (LogLayer), without personal data or amounts. Routes `/health` (alive) and `/ready` (database reachable, migrations up to date).
+- Prometheus metrics on `/metrics` disabled by default (number of requests, durations, SSE connections, job queue size), protected by a token.
+- Indicative sizing: a small instance (1 vCPU, 512 MiB) is enough for a few hundred users; each SSE connection costs a few tens of KiB.

@@ -1,30 +1,30 @@
-# Arborescence du monorepo
+# Monorepo layout
 
-Un seul dépôt, deux outils : Bun pour tout le TypeScript (`packages/*`) et les workspaces pub de Dart pour les paquets Dart. Les deux se rejoignent par l'OpenAPI et par des jeux de tests JSON communs.
+A single repository, two tools: Bun for all the TypeScript (`packages/*`) and Dart pub workspaces for the Dart packages. The two meet through the OpenAPI and shared JSON test sets.
 
 ```text
 spendid/
 ├─ .claude/                 CLAUDE.md, hooks, skills (check, i18n, new-endpoint, tests)
 ├─ .github/workflows/       quality, tests, build, release-android, docs
-├─ bruno/spendid/           collection de requêtes, tenue à jour avec l'API
-├─ docs/dev/               plan (la référence), architecture, ADR, playbooks, glossaire
+├─ bruno/spendid/           request collection, kept up to date with the API
+├─ docs/dev/               plan (the reference), architecture, ADRs, playbooks, glossary
 ├─ docker/                  Dockerfile, compose.yaml, compose.test.yaml, minimal.env, complete.env
-├─ package.json             workspaces Bun, scripts lint/format/typecheck/knip
-├─ pubspec.yaml             workspace Dart (core_dart, client_dart, mobile)
+├─ package.json             Bun workspaces, lint/format/typecheck/knip scripts
+├─ pubspec.yaml             Dart workspace (core_dart, client_dart, mobile)
 ├─ knip.json, .oxlintrc.json, .oxfmtrc.json
 └─ packages/
-   ├─ server/               API, auth, synchro, temps réel, tâches
+   ├─ server/               API, auth, sync, real time, jobs
    │  ├─ migrations/        0001_init.ts, 0002_….ts (Kysely)
    │  ├─ src/
    │  │  ├─ routes/         groups, expenses, balances, sync, invitations, attachments, push, admin…
-   │  │  ├─ services/       un par domaine (groups, expenses, sync, settlement, push, mail…)
+   │  │  ├─ services/       one per domain (groups, expenses, sync, settlement, push, mail…)
    │  │  ├─ repositories/   Kysely
-   │  │  ├─ models/         schémas zod
+   │  │  ├─ models/         zod schemas
    │  │  ├─ middlewares/    authentication, group-member, require-group-role, route-logger
-   │  │  ├─ realtime/       flux SSE par utilisateur (multiplexe ses groupes)
-   │  │  ├─ jobs/           file en base : notifications, purge des tombstones et des mutations appliquées, groupes vides, comptes supprimés
-   │  │  ├─ push/           fournisseurs webpush, unifiedpush, fcm (via relais)
-   │  │  ├─ storage/        pièces jointes sur disque
+   │  │  ├─ realtime/       per-user SSE stream (multiplexes their groups)
+   │  │  ├─ jobs/           database-backed queue: notifications, purge of tombstones and applied mutations, empty groups, deleted accounts
+   │  │  ├─ push/           webpush, unifiedpush, fcm (via relay) providers
+   │  │  ├─ storage/        attachments on disk
    │  │  ├─ utils/          vars.ts, errors.ts, openapi.ts, logger.ts
    │  │  └─ dev/            seed, export-openapi
    │  └─ tests/
@@ -33,40 +33,40 @@ spendid/
    │     ├─ components/     groups, expenses, balances, settle, stats, members, settings, auth
    │     ├─ composables/    useOnline, useSync, useCurrencyFormat…
    │     ├─ stores/         Pinia
-   │     ├─ sync/           base Dexie, file d'envoi, curseurs, SSE
+   │     ├─ sync/           Dexie database, outbox, cursors, SSE
    │     ├─ router/, services/, locales/, assets/, __tests__/
-   ├─ core/                 TypeScript pur, sans dépendance, importé par le serveur et le web
+   ├─ core/                 pure TypeScript, dependency-free, imported by the server and the web
    │  └─ src/
-   │     ├─ money/          devises ISO 4217, exposants, formatage, arrondi
-   │     ├─ splits/         calcul des parts (égale, parts, montants, pourcentages)
-   │     └─ settlement/     soldes et plan de remboursement
-   ├─ shared/               constantes et types communs au serveur et au web
+   │     ├─ money/          ISO 4217 currencies, exponents, formatting, rounding
+   │     ├─ splits/         share computation (even, shares, amounts, percentages)
+   │     └─ settlement/     balances and settlement plan
+   ├─ shared/               constants and types shared by the server and the web
    │  └─ src/
-   │     └─ constants/      limites par défaut (réglables par `LIMIT_*`), longueurs de champs, plafonds des poids…
-   ├─ fixtures/             jeux de tests JSON communs TS et Dart (splits, soldes, synchro)
-   ├─ client/               client TypeScript généré (openapi.json + src/)
-   ├─ client_dart/          client Dart généré depuis le même openapi.json
-   ├─ core_dart/            les mêmes algorithmes que core, en Dart, testés sur fixtures/
-   ├─ mobile/               application Flutter
+   │     └─ constants/      default limits (adjustable through `LIMIT_*`), field lengths, weight caps…
+   ├─ fixtures/             JSON test sets shared by TS and Dart (splits, balances, sync)
+   ├─ client/               generated TypeScript client (openapi.json + src/)
+   ├─ client_dart/          Dart client generated from the same openapi.json
+   ├─ core_dart/            the same algorithms as core, in Dart, tested on fixtures/
+   ├─ mobile/               Flutter application
    │  ├─ lib/
    │  │  ├─ core/           network, database (Drift), sync, auth, push, l10n
    │  │  ├─ features/       auth, groups, expenses, balances, settle, stats, join, settings
    │  │  └─ widgets/
-   │  ├─ android/           variantes google et foss
+   │  ├─ android/           google and foss variants
    │  └─ test/, integration_test/
-   ├─ push-relay/           petit service Hono optionnel qui détient la clé FCM (phase tardive)
-   └─ site/                 VitePress : accueil, documentation, installation, références
+   ├─ push-relay/           small optional Hono service that holds the FCM key (late phase)
+   └─ site/                 VitePress: home, documentation, installation, references
       └─ docs/{en,fr}/
 ```
 
-**Règles de dépendance**
+**Dependency rules**
 
-- `shared` ne dépend de rien du serveur ni du web. `server` et `web` dépendent de `shared` et de `client`.
-- Toute modification de l'API régénère `client` et `client_dart` ; la CI échoue si l'un des deux est en retard.
-- `core` et `core_dart` sont deux implémentations voulues (le mobile calcule hors-ligne, pour l'affichage) ; elles ne s'accordent que par `fixtures/` : un cas ajouté là est testé des deux côtés. Le serveur reste la source de vérité des valeurs stockées.
-- `push-relay` est déployé séparément de l'image principale ; l'image `spendid` n'en dépend pas.
+- `shared` depends on nothing from the server or the web. `server` and `web` depend on `shared` and `client`.
+- Any API change regenerates `client` and `client_dart`; CI fails if either is out of date.
+- `core` and `core_dart` are two intentional implementations (the mobile app computes offline, for display); they only agree through `fixtures/`: a case added there is tested on both sides. The server remains the source of truth for stored values.
+- `push-relay` is deployed separately from the main image; the `spendid` image does not depend on it.
 
-Dépendances entre paquets (les flèches pointillées sont des fichiers produits ou partagés, pas des imports) :
+Dependencies between packages (dashed arrows are produced or shared files, not imports):
 
 ```mermaid
 flowchart TD
@@ -80,8 +80,8 @@ flowchart TD
   client_dart --> mobile
   server -.->|"openapi.json"| client
   server -.->|"openapi.json"| client_dart
-  fixtures -.->|"cas communs"| core
-  fixtures -.->|"cas communs"| core_dart
+  fixtures -.->|"shared cases"| core
+  fixtures -.->|"shared cases"| core_dart
   site["site (VitePress)"]
-  relay["push-relay (déployé à part)"]
+  relay["push-relay (deployed separately)"]
 ```

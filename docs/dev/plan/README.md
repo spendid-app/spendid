@@ -1,69 +1,69 @@
-# spendid : plan de conception
+# spendid: design plan
 
-Référence de tous les agents et contributeurs. Toute déviation passe par un ADR (`docs/dev/decisions/`).
+Reference for all agents and contributors. Any deviation goes through an ADR (`docs/dev/decisions/`).
 
-## Où lire quoi
+## Where to read what
 
-| Fichier                                    | Contenu                                              |
-| ------------------------------------------ | ---------------------------------------------------- |
-| [analyse.md](analyse.md)                   | analyse des projets existants (contexte, historique) |
-| [stack.md](stack.md)                       | choix techniques par couche                          |
-| [monorepo.md](monorepo.md)                 | arborescence et règles de dépendance                 |
-| [fonctionnel.md](fonctionnel.md)           | navigation, écrans, règles métier                    |
-| [donnees-api.md](donnees-api.md)           | modèle de données, routes, PostgreSQL et SQLite      |
-| [schema.sql](schema.sql)                   | schéma SQL de référence (PostgreSQL 18)              |
-| [openapi.yaml](openapi.yaml)               | esquisse de l'API (OpenAPI 3.1)                      |
-| [synchronisation.md](synchronisation.md)   | protocole de synchronisation hors-ligne              |
-| [points-complexes.md](points-complexes.md) | points difficiles et pistes de résolution            |
-| [tests.md](tests.md)                       | stratégie de tests                                   |
-| [securite.md](securite.md)                 | modèle de menace, authentification, vie privée       |
-| [exploitation.md](exploitation.md)         | variables d'environnement, déploiement, sauvegarde   |
-| [gouvernance.md](gouvernance.md)           | règles de travail pour agents et humains             |
-| [roadmap.md](roadmap.md)                   | phases, portes et tâches des phases 0 et 1           |
+| File                                     | Content                                             |
+| ---------------------------------------- | --------------------------------------------------- |
+| [analysis.md](analysis.md)               | analysis of existing projects (context, background) |
+| [stack.md](stack.md)                     | technical choices per layer                         |
+| [monorepo.md](monorepo.md)               | layout and dependency rules                         |
+| [functional.md](functional.md)           | navigation, screens, business rules                 |
+| [data-api.md](data-api.md)               | data model, routes, PostgreSQL and SQLite           |
+| [schema.sql](schema.sql)                 | reference SQL schema (PostgreSQL 18)                |
+| [openapi.yaml](openapi.yaml)             | API sketch (OpenAPI 3.1)                            |
+| [synchronization.md](synchronization.md) | offline synchronization protocol                    |
+| [hard-problems.md](hard-problems.md)     | hard problems and ways to solve them                |
+| [tests.md](tests.md)                     | testing strategy                                    |
+| [security.md](security.md)               | threat model, authentication, privacy               |
+| [operations.md](operations.md)           | environment variables, deployment, backup           |
+| [governance.md](governance.md)           | working rules for agents and humans                 |
+| [roadmap.md](roadmap.md)                 | phases, gates and tasks of phases 0 and 1           |
 
-## Principes directeurs
+## Guiding principles
 
-1. **Le serveur est la source de vérité.** Il valide, calcule les parts (plus grand reste), attribue `rev` et `seq` et fait foi pour les soldes. Les clients envoient des intentions (entrées de saisie) et ne calculent localement que pour afficher hors-ligne ; à la synchronisation, les valeurs du serveur remplacent leurs estimations.
-2. **Une devise par groupe, pas de conversion.** Tous les montants sont des entiers en unités mineures dans la devise du groupe.
-3. **Identifiants UUIDv7 créés par le client** : la création hors-ligne ne demande rien au serveur.
-4. **Les tâches vivent dans les issues GitHub**, nulle part ailleurs.
+1. **The server is the source of truth.** It validates, computes the shares (largest remainder), assigns `rev` and `seq`, and is authoritative for balances. Clients send intents (input entries) and only compute locally to display data offline; on synchronization, the server's values replace their estimates.
+2. **One currency per group, no conversion.** All amounts are integers in minor units, in the group's currency.
+3. **UUIDv7 identifiers created by the client**: creating data offline requires nothing from the server.
+4. **Tasks live in GitHub issues**, nowhere else.
 
-## Vocabulaire des champs
+## Field vocabulary
 
-L'API est en camelCase, la base en snake_case ; les noms sont identiques sauf cette table.
+The API uses camelCase, the database uses snake_case; names are identical except for this table.
 
-| Concept                       | Base                                                      | API                                                        |
-| ----------------------------- | --------------------------------------------------------- | ---------------------------------------------------------- |
-| Groupe                        | `groups.title`, `groups.currency`                         | `title`, `currencyCode`                                    |
-| Dépense : type, montant, date | `type` (`expense`, `reimbursement`), `amount`, `spent_at` | `type`, `amountMinor`, `date`                              |
-| Mode de répartition           | `split_method`                                            | `splitMethod` : `even`, `shares`, `amounts`, `percentages` |
-| Texte libre                   | `description` (groupe et dépense)                         | `description`                                              |
-| Part calculée                 | `expense_shares.amount`                                   | `shareMinor` (réponse seulement)                           |
-| Entrées de répartition        | `expense_shares.weight`                                   | `weight`, `basisPoints` ou `amountMinor` (`ShareInput`)    |
+| Concept                     | Database                                                  | API                                                       |
+| --------------------------- | --------------------------------------------------------- | --------------------------------------------------------- |
+| Group                       | `groups.title`, `groups.currency`                         | `title`, `currencyCode`                                   |
+| Expense: type, amount, date | `type` (`expense`, `reimbursement`), `amount`, `spent_at` | `type`, `amountMinor`, `date`                             |
+| Split method                | `split_method`                                            | `splitMethod`: `even`, `shares`, `amounts`, `percentages` |
+| Free text                   | `description` (group and expense)                         | `description`                                             |
+| Computed share              | `expense_shares.amount`                                   | `shareMinor` (response only)                              |
+| Split inputs                | `expense_shares.weight`                                   | `weight`, `basisPoints` or `amountMinor` (`ShareInput`)   |
 
-## Vision et décisions
+## Vision and decisions
 
-spendid est une alternative à Tricount gratuite, open source (AGPL-3.0) et auto-hébergeable : même workflow (groupe, dépenses, soldes, remboursements), sans l'intégration bunq.
+spendid is a free, open-source (AGPL-3.0), self-hostable alternative to Tricount: same workflow (group, expenses, balances, settlements), without the bunq integration.
 
-| Sujet             | Décision                                                                                                                                                      |
-| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Mobile            | Flutter natif, Android publié. iOS préparé mais non publié (pas de Mac ni de compte Apple)                                                                    |
-| Web               | Vue 3 + Nuxt UI, installable en PWA                                                                                                                           |
-| Comptes           | Obligatoires. Les participants d'un groupe peuvent exister sans compte (ajoutés par nom, rattachés plus tard)                                                 |
-| Hors-ligne        | Écriture hors-ligne avec file d'envoi et journal de changements par groupe (serveur maître)                                                                   |
-| Répartition       | Plusieurs payeurs ; répartition égale, par parts, par montants, par pourcentages                                                                              |
-| Devises           | Une seule devise par groupe, choisie à la création                                                                                                            |
-| Hébergement       | Auto-hébergement d'abord (Docker Compose, PostgreSQL ou SQLite). Instance publique non exclue, non visée. Une seule instance du serveur par déploiement en v1 |
-| Notifications     | Fil d'activité, e-mail via SMTP optionnel, Web Push. Ensuite UnifiedPush, puis FCM via un relais optionnel opéré par le projet                                |
-| Temps réel        | SSE : un seul flux par utilisateur, qui signale « le groupe X a changé » et déclenche une synchronisation                                                     |
-| Pièces jointes    | Photos sur un volume local du serveur, limites réglées par l'admin                                                                                            |
-| Export            | CSV d'un groupe, export JSON d'un groupe (réimportable), export JSON des données du compte. Pas de PDF en v1                                                  |
-| Authentification  | E-mail et mot de passe. Inscription ouverte, sur invitation ou fermée (réglage admin). Pas d'OIDC en v1                                                       |
-| Lien d'invitation | Unique, sans expiration, révocable et régénérable                                                                                                             |
-| Licence et site   | AGPL-3.0. Site vitrine et documentation : un seul site VitePress dans le monorepo                                                                             |
+| Topic            | Decision                                                                                                                                             |
+| ---------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Mobile           | Native Flutter, Android published. iOS prepared but not published (no Mac or Apple account)                                                          |
+| Web              | Vue 3 + Nuxt UI, installable as a PWA                                                                                                                |
+| Accounts         | Required. Group participants can exist without an account (added by name, linked later)                                                              |
+| Offline          | Offline writes with an outbox and a per-group change log (server is the master)                                                                      |
+| Splitting        | Multiple payers; even, by shares, by amounts, by percentages                                                                                         |
+| Currencies       | A single currency per group, chosen at creation                                                                                                      |
+| Hosting          | Self-hosting first (Docker Compose, PostgreSQL or SQLite). Public instance not excluded, not targeted. A single server instance per deployment in v1 |
+| Notifications    | Activity feed, optional e-mail via SMTP, Web Push. Then UnifiedPush, then FCM through an optional relay operated by the project                      |
+| Real time        | SSE: one stream per user, which signals "group X changed" and triggers a synchronization                                                             |
+| Attachments      | Photos on a local volume of the server, limits set by the admin                                                                                      |
+| Export           | CSV of a group, JSON export of a group (re-importable), JSON export of the account data. No PDF in v1                                                |
+| Authentication   | E-mail and password. Registration open, invitation-only or closed (admin setting). No OIDC in v1                                                     |
+| Invitation link  | Single, non-expiring, revocable and regenerable                                                                                                      |
+| License and site | AGPL-3.0. Showcase site and documentation: a single VitePress site in the monorepo                                                                   |
 
-**Anti-objectifs** : publicité, analytics, suivi, dépendance obligatoire à un service tiers.
+**Non-goals**: advertising, analytics, tracking, mandatory dependency on a third-party service.
 
-**Hors périmètre pour l'instant** : conversion de devises, intégration bancaire, fonctionnalités absentes de Tricount, iOS publié, OIDC, PDF, local-first avec CRDT, notifications push natives en v1.
+**Out of scope for now**: currency conversion, bank integration, features absent from Tricount, published iOS, OIDC, PDF, local-first with CRDTs, native push notifications in v1.
 
-Nom et domaine « spendid » : non réservés, à traiter avant la phase 8. Pas d'identité visuelle particulière en v1. Traductions : fichiers dans le dépôt d'abord, un outil comme Crowdin quand une troisième langue arrive. Photo de profil du compte en v1.
+Name and domain "spendid": not reserved, to be handled before phase 8. No particular visual identity in v1. Translations: files in the repository first, a tool such as Crowdin when a third language arrives. Account profile photo in v1.

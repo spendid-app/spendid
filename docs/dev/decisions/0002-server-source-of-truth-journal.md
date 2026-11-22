@@ -6,7 +6,7 @@
 
 ## Context
 
-Users must be able to enter expenses offline, on the web as well as on mobile. The rejected alternatives are local-first with CRDTs (complex, out of scope) and clients that compute balances on their own (two implementations that drift apart). The plan (`synchronisation.md`, `donnees-api.md`) details the protocol.
+Users must be able to enter expenses offline, on the web as well as on mobile. The rejected alternatives are local-first with CRDTs (complex, out of scope) and clients that compute balances on their own (two implementations that drift apart). The plan (`synchronization.md`, `data-api.md`) details the protocol.
 
 ## Decision
 

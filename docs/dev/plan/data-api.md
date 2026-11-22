@@ -1,0 +1,93 @@
+# Data model and API
+
+Three ideas structure the model: identifiers are UUID v7 created by the client (so offline creation is possible), amounts are integers in minor units, and every write in a group leaves a row in a log numbered per group. The server is the source of truth: it validates, computes the shares, assigns `rev` and `seq`; clients only send intents.
+
+```mermaid
+erDiagram
+  users ||--o{ memberships : "is a member"
+  groups ||--o{ memberships : "has members"
+  groups ||--o{ participants : "contains"
+  participants ||--o| memberships : "is linked to"
+  groups ||--o{ categories : "defines"
+  groups ||--o{ expenses : "contains"
+  categories ||--o{ expenses : "classifies"
+  expenses ||--|{ expense_payers : "paid by"
+  expenses ||--|{ expense_shares : "split between"
+  participants ||--o{ expense_payers : "pays"
+  participants ||--o{ expense_shares : "owes"
+  expenses ||--o{ media : "has photos"
+  groups ||--o{ change_log : "logs"
+  groups ||--o{ applied_mutations : "remembers"
+  users ||--o{ devices : "owns"
+  users ||--o{ payment_methods : "owns"
+```
+
+### Computation and retention constraints
+
+- **Server-side balances** by SQL aggregate (sum paid minus sum owed per participant), without loading the expenses, for `GET /v1/groups/:id/balances`.
+- **Deferred account deletion.** `users.deletion_requested_at`; logging in again before the delay cancels it; a job purges after 30 days.
+- **Empty groups.** A job deletes groups with no member account after 30 days.
+
+### Routes
+
+| Route                                                                                                          | Usage                                                                                                                                                                           |
+| -------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/auth/*`                                                                                                      | served by better-auth and documented separately: sign-up, sign-in, session, bearer token                                                                                        |
+| `GET /v1/server`                                                                                               | version, registration mode, push providers, effective limits                                                                                                                    |
+| `GET, POST /v1/groups`; `GET, DELETE /v1/groups/:id`                                                           | list (paginated), creation with client UUID, read, logical deletion (owner). Edits go through mutations. Deleted group: 410 `group_deleted` for former members                  |
+| `GET /v1/invitations/:token`; `POST /v1/invitations/:token/join`                                               | group preview, then join by choosing a participant or creating one                                                                                                              |
+| `POST /v1/groups/:id/invitation/regenerate`                                                                    | revokes the link and creates another (owner role)                                                                                                                               |
+| `POST /v1/groups/:id/leave`; `POST /v1/groups/:id/transfer-ownership`; `DELETE /v1/groups/:id/members/:userId` | leave, transfer ownership, remove an account (owner); online only                                                                                                               |
+| GET `/v1/groups/:id/participants`, `/categories`                                                               | read; writes go through mutations                                                                                                                                               |
+| `POST /v1/groups/:id/mutations`                                                                                | ordered batch (50 at most) of outbox writes (group, expenses, participants, categories), one response per operation: applied, conflict or rejected (`replayed` if already seen) |
+| `GET /v1/groups/:id/changes?since=N`                                                                           | everything that changed since number N, paginated                                                                                                                               |
+| `GET /v1/groups/:id/snapshot?cursor=`                                                                          | full state for the first load, cursor-paginated; the client then catches up through `changes`                                                                                   |
+| `GET /v1/events`                                                                                               | single SSE stream per user: "group X moved to number N". A mere signal, no replay: after a disconnection, the client resynchronizes all its groups                              |
+| `GET /v1/groups/:id/balances`                                                                                  | balances and settlement plan computed server-side (check, and clients without a local copy)                                                                                     |
+| `POST, GET, DELETE /v1/groups/:id/expenses/:eid/attachments`                                                   | attachments                                                                                                                                                                     |
+| `GET /v1/groups/:id/export.csv`, `GET /v1/groups/:id/export.json`, `POST /v1/groups/import`                    | CSV export, JSON export of a group, import of a JSON export (creates a new group)                                                                                               |
+| `POST, DELETE /v1/push/subscriptions`                                                                          | registered devices                                                                                                                                                              |
+| `/v1/users/me`                                                                                                 | profile, preferences, account deletion                                                                                                                                          |
+| `GET /v1/users/me/export`                                                                                      | JSON export of the account data                                                                                                                                                 |
+| `GET, POST /v1/users/me/payment-methods`; `DELETE /v1/users/me/payment-methods/:id`                            | my payment methods (values masked)                                                                                                                                              |
+| `GET /v1/groups/:id/participants/:pid/payment-methods`                                                         | read on demand according to the visibility rule (logged, never cached)                                                                                                          |
+
+Group roles: `owner` (deletes the group, regenerates the link, removes accounts, transfers ownership) and `member`; both edit expenses. Instance settings are environment variables (see Operations), with no admin screen in v1.
+
+### SQL schema
+
+The reference schema (PostgreSQL 18) is in [`schema.sql`](schema.sql), from which migration 0001 derives (portable version: next section). Conventions: UUIDv7 identifiers generated by the client for everything created in a group, timestamps in `timestamptz`, amounts in `bigint` (minor units, in the group's currency), no Postgres ENUM (`text` columns with `CHECK`).
+
+Notes:
+
+- Sums (payers equal amount, shares equal amount) are not checked by a trigger but by the code, at the end of each mutation (see [synchronization](synchronization.md)).
+- The activity feed is derived from `change_log` and its `summary` column, without a table of its own. A reimbursement is an expense of type `reimbursement`, with no dedicated table. Background jobs live in the `jobs` table.
+- The `users` table is better-auth's, extended; its other tables (`account`, `session`, `verification`) are generated by its CLI in the same migration.
+
+### PostgreSQL and SQLite
+
+The server supports both databases from v1, through Kysely (typed query builder). The schema above is the reference in PostgreSQL; these rules give its portable version, which serves as migration 0001 on both databases.
+
+- Data access: Kysely with the PostgreSQL dialect (`pg`) and a SQLite dialect on `bun:sqlite` (spike in phase 0: community dialect or small in-house dialect). The `Database` type is written by hand. No database-specific SQL outside `db/dialect/`, which holds the few differences.
+- Portable types: identifiers as `text` (UUID in lowercase), timestamps as `bigint` (milliseconds since the epoch, UTC) so that sorting and comparison are identical, expense dates as `text` `YYYY-MM-DD`, JSON as serialized `text`, binaries as `blob`/`bytea`, booleans converted by a Kysely plugin (`boolean` on PostgreSQL, `integer` 0/1 on SQLite), currency as `text` with `CHECK (length(currency) = 3)`.
+- Case-insensitive uniqueness: a `name_key` column (name normalized and lowercased by the application) with a partial unique index (`WHERE archived = false`, supported by both databases), instead of indexes on `lower(...)`.
+- Composite keys `(id, group_id)`: kept in both databases (foreign keys enabled in SQLite by `PRAGMA foreign_keys = ON`). `ON DELETE SET NULL (category_id)` does not exist in SQLite: the reset of the category is done by the application in the same transaction as the deletion, with a log entry for each affected expense.
+- Payer and share sums: checked by the code at the end of each mutation, in its savepoint (the server computes the shares with `core`, compares to the sum of the payers), tested on both databases. No deferred trigger: a check done at commit would fail the whole batch instead of a single mutation.
+- Log counter and group lock: a single mechanism for both, `UPDATE groups SET change_seq = change_seq + 1 WHERE id = ? RETURNING change_seq`, which serializes the writes of a group. PostgreSQL locks the row; SQLite has only one writer at a time, so write transactions start with `BEGIN IMMEDIATE`.
+- Background jobs: a small queue in a `jobs` table (type, payload, `run_at`, state, attempts, retry with backoff), which takes its jobs with `FOR UPDATE SKIP LOCKED` on PostgreSQL and simply in an exclusive transaction on SQLite. Jobs are rare (tombstone purge, account deletion, empty-group cleanup, push and e-mail sending).
+- SQLite settings: WAL mode, `foreign_keys = ON`, `busy_timeout = 5000`, `synchronous = NORMAL`. A single server instance per file.
+- Migrations: Kysely's Migrator, with a small wrapper that keeps the fingerprint of each migration and refuses a migration modified after publication. Advisory lock on PostgreSQL so that a single instance migrates.
+- The minimal compose uses SQLite (a single container, a single file to back up); the complete compose uses PostgreSQL.
+- When to choose which (to put in the docs): SQLite for a family or small-team instance, PostgreSQL for many users. SSE, rate limiting and signals are in memory, hence a single server instance in v1; multi-instance (`LISTEN/NOTIFY`, database-backed limiting) is postponed. There is no automatic migration from one database to the other in v1; the JSON group export allows moving from one to the other group by group.
+- Authentication: better-auth relies on Kysely and accepts PostgreSQL and SQLite; to confirm in the phase 0 spike, otherwise its tables go through an adapter. Its user table is the only one: it is called `users` (`modelName`), its identifiers are UUIDs (`generateId`), and `display_name`, `locale`, `avatar_key`, `deletion_requested_at` are added to it through `additionalFields`.
+- A conformance test compares the results of the same scenarios on both databases (the complete integration suite runs on both: see [tests.md](tests.md)).
+
+### OpenAPI specification (sketch)
+
+This sketch fixes the general shape of the API. The real specification comes out of the server's `zod-openapi` routes and is exported to `packages/client/openapi.json`. The working file is `openapi.yaml`, next to this document.
+
+- No PUT or PATCH per resource: all group writes go through `POST /groups/{groupId}/mutations`, a single entry point for the outbox. Exceptions: creating, importing and deleting a group, member actions (join, leave, remove, transfer), attachments, payment methods.
+- Amounts: integers in minor units, capped at 10^12, in the group's currency.
+- OpenAPI 3.1: the Dart generator will have to accept it, including the discriminated union of mutations (`oneOf` on `type`), which the phase 0 spike verifies.
+
+The full sketch is in [`openapi.yaml`](openapi.yaml).
