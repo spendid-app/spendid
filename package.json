@@ -9,11 +9,14 @@
     "lint": "oxlint --deny-warnings",
     "format": "oxfmt",
     "format:check": "oxfmt --check",
-    "typecheck": "bun run --filter '*' typecheck",
+    "typecheck": "bun run --filter '*' typecheck && tsc --noEmit --project scripts",
     "knip": "knip",
-    "check": "bun run lint && bun run format:check && bun run typecheck && bun run knip"
+    "check": "bun run lint && bun run format:check && bun run typecheck && bun run knip && bun run check:agents",
+    "check:agents": "bun scripts/check-agents.ts",
+    "test:scripts": "bun test scripts"
   },
   "devDependencies": {
+    "@types/bun": "1.4.5",
     "knip": "6.48.0",
     "oxfmt": "0.79.0",
     "oxlint": "1.94.0",

@@ -1,0 +1,57 @@
+name: Bug report
+description: Something does not work as expected.
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for taking the time to report a bug. Please do not report security vulnerabilities here: see the security policy instead.
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened?
+      description: Describe the problem and what you expected instead.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: What did you do, step by step?
+      placeholder: |
+        1. Open a group
+        2. Add an expense
+        3. …
+    validations:
+      required: true
+  - type: dropdown
+    id: client
+    attributes:
+      label: Where did it happen?
+      options:
+        - Web app
+        - Android app
+        - Server / API
+        - Not sure
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: App or server version, if you know it.
+    validations:
+      required: false
+  - type: textarea
+    id: environment
+    attributes:
+      label: Environment
+      description: Browser or phone model, operating system, self-hosted setup (database, reverse proxy), anything that may matter.
+    validations:
+      required: false
+  - type: textarea
+    id: extra
+    attributes:
+      label: Screenshots or logs
+      description: Drag files here or paste text. Remove any personal data first.
+    validations:
+      required: false

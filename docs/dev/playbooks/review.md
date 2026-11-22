@@ -1,0 +1,57 @@
+# Playbook: review a PR
+
+For the maintainer or for an agent that did not write the PR. An agent never merges its own PR.
+
+## Steps
+
+1. Read the PR and its linked issue:
+
+   ```sh
+   gh pr view <number>
+   gh issue view <issue number>
+   ```
+
+2. Check the frame: the PR contains `Closes #N`, handles a single issue, the branch is named `type/number_name`, and the assignee, labels, milestone and Project match the issue.
+3. Check out the branch in a clean folder and replay the verification (playbook `docs/dev/playbooks/check.md`):
+
+   ```sh
+   gh pr checkout <number>
+   bun install --frozen-lockfile
+   bun run check
+   bun run test:scripts
+   ```
+
+4. Read the diff commit by commit:
+
+   ```sh
+   gh pr diff <number>
+   ```
+
+5. Apply the checklist:
+   - The change meets the acceptance criteria of the issue, nothing more.
+   - Tests cover every added behavior; a bug-fix test fails without the fix.
+   - No test disabled or weakened, no lint rule ignored without a written reason.
+   - No dependency added without an ADR and a license compatible with AGPL-3.0.
+   - No generated file edited by hand, no published migration edited.
+   - No secret, no personal data, no tracking or third-party service.
+   - No attribution to an AI tool in commits, the PR or files.
+   - Commits follow Conventional Commits, one per topic, with `Refs #N`.
+   - The code follows the conventions of `AGENTS.md`: named types, named typed functions, JSDoc, no hard-coded configuration.
+   - Visible text goes through i18n; documentation and changelog follow when visible behavior changes; an ADR exists for any deviation from the plan.
+   - Workflow actions stay pinned by SHA and limited to the allowed actions.
+   - Everything committed or public is in English (except `docs/dev/plan/`).
+
+6. Give the verdict: precise comments on the relevant lines, then approval or a request for changes.
+
+   ```sh
+   gh pr review <number> --approve
+   gh pr review <number> --request-changes --body "<reasons>"
+   ```
+
+7. Do not merge if you are the author. The maintainer squash-merges once CI is green.
+
+## Done when
+
+- Every checklist item is ticked or commented in the PR.
+- `bun run check` and `bun run test:scripts` were replayed on the branch and their output read.
+- A verdict (approval or requested changes) is posted.

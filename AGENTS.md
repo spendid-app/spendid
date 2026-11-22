@@ -1,0 +1,97 @@
+# AGENTS.md
+
+Single source of instructions for every agent (Claude Code, Codex, Gemini CLI, Cursor, Copilot…) and for humans. `CLAUDE.md`, `GEMINI.md`, `.cursor/rules/agents.mdc` and `.github/copilot-instructions.md` are only pointers to this file: add nothing to them (CI fails otherwise).
+
+## Overview
+
+- spendid is a Tricount alternative: free, open source (AGPL-3.0), self-hostable.
+- Same workflow: groups, expenses, balances, reimbursements. No bank integration.
+- The server (Bun + Hono) is the source of truth; clients send intents.
+- Clients: web (Vue 3, PWA) and mobile (Flutter, Android). Offline writes go through an outbox.
+- One currency per group, amounts as integers (minor units), UUIDv7 identifiers created by the client.
+- Databases: PostgreSQL or SQLite, through Kysely. Real time: one SSE stream per user.
+- Monorepo: Bun for TypeScript (`packages/*`), pub workspaces for Dart.
+- Non-goals: advertising, analytics, tracking, mandatory dependency on a third-party service.
+- The design plan (`docs/dev/plan/`, written in French) is the reference; any deviation goes through an ADR.
+- Tasks live in GitHub issues, nowhere else.
+
+## Commands
+
+Run from the repository root (Bun 1.4.5, see `packageManager` in `package.json`).
+
+| Command                | Purpose                                                |
+| ---------------------- | ------------------------------------------------------ |
+| `bun install`          | install dependencies (`--frozen-lockfile` in CI)       |
+| `bun run lint`         | oxlint, warnings fail                                  |
+| `bun run format`       | format the whole repository with oxfmt                 |
+| `bun run format:check` | check formatting without changing files                |
+| `bun run typecheck`    | `tsc --noEmit` in every package, then in `scripts/`    |
+| `bun run knip`         | report unused files, exports and dependencies          |
+| `bun run check:agents` | check that pointer files do not diverge from this file |
+| `bun run test:scripts` | test the repository scripts (`scripts/*.test.ts`)      |
+| `bun run check`        | lint, format:check, typecheck, knip and check:agents   |
+
+`bun run check` is the exit gate: the same script runs locally, in CI and for any agent. Test, generation and release commands are added here with the packages that introduce them. Step-by-step procedure: `docs/dev/playbooks/check.md`.
+
+## Conventions
+
+- Everything committed or public is in English: code, identifiers, comments, documentation, commit messages, issues and pull requests. The only exception is `docs/dev/plan/`, the French design plan, which is the reference and is not translated.
+- Conventional Commits, one commit per topic, body ending with `Refs #N`. Branches and PRs are named `type/number_name` (e.g. `feat/42_expense-form`); one PR per issue with `Closes #N`.
+- Strict TypeScript. Named types rather than inline object types, never `any`, named functions with explicit return types.
+- Every exported entity is documented (JSDoc). Few comments, only when the code cannot explain itself.
+- Braces always; blank line before `return`, `if`, `for`, `switch`, `try`; log and error messages are full sentences ending with a period.
+- No hard-coded configuration value (URL, limit, label): declare it in one central place and read it from there.
+- Prefer platform APIs and libraries already in use over home-grown code (parsing, dates, escaping).
+- All user-visible text goes through i18n (en and fr); only the source language is edited unless asked.
+- Amounts: integers in minor units; the API is camelCase, the database snake_case.
+- Rules specific to a package live in its own `AGENTS.md` (`packages/<name>/AGENTS.md`), without repeating this one.
+
+## Definition of done
+
+1. `bun run check` is green and its output has been read.
+2. Tests added for every behavior; a bug-fix test fails without the fix.
+3. Generated client up to date if the API changes.
+4. i18n complete (en and fr) if visible text changes.
+5. Documentation updated if visible behavior changes.
+6. ADR if a decision deviates from the plan.
+7. PR linked to its issue with `Closes #N`.
+
+## Review rules
+
+- The checklist is `docs/dev/playbooks/review.md`.
+- An agent never merges its own PR: the maintainer or another agent approves. Squash merge.
+- A PR stays small and handles a single issue; a task that is too large or ambiguous is split or raised as an issue comment or a `question` issue, not guessed.
+- Rebase and `git push --force-with-lease` are allowed on a task branch.
+
+## Prohibited
+
+- Writing directly to the main branch, rewriting its history or force-pushing to it. Never `--force` without a lease.
+- Adding a dependency without an ADR and a license check (compatible with AGPL-3.0).
+- Adding tracking, analytics or a third-party service.
+- Editing an already published migration: add a new file.
+- Changing shared fixtures without updating `core` and `core_dart` in the same PR.
+- Disabling or weakening a test to get to green.
+- Hand-editing a generated file (client, OpenAPI export, Dart models): regenerate it.
+- Committing a secret or personal data.
+- Adding an attribution to an AI agent or tool (`Co-Authored-By`, "Generated with…") in a commit, PR or file.
+
+## Documents to read
+
+| File                               | For                                                |
+| ---------------------------------- | -------------------------------------------------- |
+| `docs/dev/plan/README.md`          | principles, field vocabulary, vision and decisions |
+| `docs/dev/plan/gouvernance.md`     | detailed working rules                             |
+| `docs/dev/plan/roadmap.md`         | phases, gates and tasks of phases 0 and 1          |
+| `docs/dev/plan/monorepo.md`        | layout and dependency rules                        |
+| `docs/dev/plan/stack.md`           | technical choices per layer                        |
+| `docs/dev/plan/fonctionnel.md`     | screens and business rules                         |
+| `docs/dev/plan/donnees-api.md`     | data model and routes                              |
+| `docs/dev/plan/synchronisation.md` | offline synchronization protocol                   |
+| `docs/dev/plan/tests.md`           | testing strategy                                   |
+| `docs/dev/plan/securite.md`        | threat model, authentication, privacy              |
+| `docs/dev/glossary.md`             | fixed vocabulary                                   |
+| `docs/dev/decisions/`              | ADRs: decisions and deviations from the plan       |
+| `docs/dev/playbooks/`              | step-by-step procedures (`check`, `review`)        |
+| `CONTRIBUTING.md`, `SECURITY.md`   | contributing (DCO) and vulnerability reporting     |
+
+Before starting: read the issue (`gh issue view N`) and the plan files that concern the subject.

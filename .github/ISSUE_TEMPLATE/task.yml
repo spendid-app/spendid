@@ -1,0 +1,46 @@
+name: Task (maintainers)
+description: Planned work item, written by maintainers and contributors.
+body:
+  - type: textarea
+    id: context
+    attributes:
+      label: Context
+      description: Why this task exists, with the plan files to read.
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Acceptance criteria
+      description: One checkbox per verifiable criterion.
+      value: |
+        - [ ]
+    validations:
+      required: true
+  - type: textarea
+    id: tests
+    attributes:
+      label: Required tests
+      description: The tests to write, at the lowest level where the behavior reproduces.
+      value: |
+        - [ ]
+    validations:
+      required: true
+  - type: textarea
+    id: dependencies
+    attributes:
+      label: Dependencies
+      description: Blocking issues (also declared with GitHub issue relationships).
+    validations:
+      required: false
+  - type: dropdown
+    id: size
+    attributes:
+      label: Size
+      options:
+        - S
+        - M
+        - L
+        - XL
+    validations:
+      required: true
