@@ -1,0 +1,52 @@
+# Playbook: verify a change
+
+Follow it before declaring a change done, and before opening or updating a PR. Commands run from the repository root; the same script runs in CI.
+
+## Steps
+
+1. Go to the repository root and install dependencies from the frozen lockfile:
+
+   ```sh
+   bun install --frozen-lockfile
+   ```
+
+2. Format the whole repository (this modifies files):
+
+   ```sh
+   bun run format
+   ```
+
+3. Run the full check (lint, format, types, dead code, agent pointers):
+
+   ```sh
+   bun run check
+   ```
+
+4. Run the tests of the repository scripts:
+
+   ```sh
+   bun run test:scripts
+   ```
+
+5. Read the output of every command in full. A warning is a failure (`oxlint --deny-warnings`).
+6. On failure, fix the cause, then restart from step 2. Never disable, weaken or ignore a rule or a test to get to green.
+7. If CI fails while the local run passes, reproduce on a clean clone with `bun install --frozen-lockfile`.
+
+## Commands by topic
+
+| Failure        | Command                |
+| -------------- | ---------------------- |
+| Lint           | `bun run lint`         |
+| Formatting     | `bun run format:check` |
+| Types          | `bun run typecheck`    |
+| Dead code      | `bun run knip`         |
+| Agent pointers | `bun run check:agents` |
+| Script tests   | `bun run test:scripts` |
+
+## Done when
+
+- `bun install --frozen-lockfile` finishes without modifying `bun.lock`.
+- `bun run check` exits with code 0.
+- `bun run test:scripts` exits with code 0.
+- `git status` shows no file modified by `bun run format` that is not committed.
+- The output was read, not only the exit code.
