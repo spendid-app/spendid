@@ -43,7 +43,7 @@ L'API est en camelCase, la base en snake_case ; les noms sont identiques sauf ce
 
 ## Vision et décisions
 
-spendid est une alternative à Tricount gratuite, open source (AGPL-3.0) et auto-hébergeable : même workflow (groupe, dépenses, soldes, remboursements), sans l'intégration bunq, sans publicité, sans suivi, sans service tiers obligatoire.
+spendid est une alternative à Tricount gratuite, open source (AGPL-3.0) et auto-hébergeable : même workflow (groupe, dépenses, soldes, remboursements), sans l'intégration bunq.
 
 | Sujet | Décision |
 | --- | --- |
@@ -52,7 +52,7 @@ spendid est une alternative à Tricount gratuite, open source (AGPL-3.0) et auto
 | Comptes | Obligatoires. Les participants d'un groupe peuvent exister sans compte (ajoutés par nom, rattachés plus tard) |
 | Hors-ligne | Écriture hors-ligne avec file d'envoi et journal de changements par groupe (serveur maître) |
 | Répartition | Plusieurs payeurs ; répartition égale, par parts, par montants, par pourcentages |
-| Devises | Une seule devise par groupe, choisie à la création. Pas de conversion en v1 (reportée) |
+| Devises | Une seule devise par groupe, choisie à la création |
 | Hébergement | Auto-hébergement d'abord (Docker Compose, PostgreSQL ou SQLite). Instance publique non exclue, non visée. Une seule instance du serveur par déploiement en v1 |
 | Notifications | Fil d'activité, e-mail via SMTP optionnel, Web Push. Ensuite UnifiedPush, puis FCM via un relais optionnel opéré par le projet |
 | Temps réel | SSE : un seul flux par utilisateur, qui signale « le groupe X a changé » et déclenche une synchronisation |

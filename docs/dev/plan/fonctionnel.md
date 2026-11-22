@@ -1,6 +1,6 @@
 # Spécification fonctionnelle
 
-Le workflow général est celui de Tricount, sans chercher la copie exacte : on liste ses groupes, **on entre dans un groupe**, et c'est là qu'on crée une dépense. Un bouton d'ajout global qui demande le groupe ensuite, comme Splitwise, viendra plus tard.
+Le workflow général est celui de Tricount : on liste ses groupes, **on entre dans un groupe**, et c'est là qu'on crée une dépense. Un bouton d'ajout global qui demande le groupe ensuite, comme Splitwise, viendra plus tard.
 
 ### Carte de navigation
 
@@ -51,13 +51,13 @@ Connexion / inscription  (mobile : choix du serveur avant)
 | --- | --- |
 | Création d'un groupe | Le créateur est `owner` et son participant est créé et lié automatiquement (son nom de compte). Les catégories par défaut sont copiées dans le groupe : Courses, Restaurant, Logement, Transport, Voyage, Loisirs, Santé, Cadeaux, Factures, Autre |
 | Devise du groupe | Unique, choisie à la création (ISO 4217), modifiable tant qu'il n'y a aucune dépense, ensuite verrouillée. Tous les montants du groupe sont dans cette devise ; il n'y a pas de conversion |
-| Dépense : champs | Titre de 1 à 128 caractères, montant strictement positif jusqu'à 10^12 unités mineures, date au jour près (sans fuseau, aujourd'hui par défaut), au moins un payeur, au moins une personne concernée |
+| Dépense : champs | Titre, montant strictement positif jusqu'à 10^12 unités mineures, date au jour près (sans fuseau, aujourd'hui par défaut), au moins un payeur, au moins une personne concernée |
 | Payeurs | Un montant par payeur ; la somme des payeurs vaut le montant total |
-| Longueurs et plafonds | Titre de groupe 1 à 80, nom de participant 1 à 60, nom de catégorie 1 à 40, titre de dépense 1 à 128, description 1 à 1024, nom affiché 1 à 60 caractères ; poids de part de 1 à 1000, pourcentage de 1 à 10 000 points de base |
+| Longueurs et limites | Titre de groupe 1 à 80, nom de participant 1 à 60, nom de catégorie 1 à 40, titre de dépense 1 à 128, description 1 à 1024, nom affiché 1 à 60 caractères ; poids de part de 1 à 1000, pourcentage de 1 à 10 000 points de base. Par groupe : 100 participants et 10 000 dépenses ; par dépense : 5 photos de 5 Mio au plus. Ces quatre limites sont des valeurs par défaut, réglables par l'admin (variables `LIMIT_*`) et servies aux clients par `GET /v1/server` |
 | Répartition | Égale : tous les concernés. Parts : poids entiers. Montants : leur somme vaut le total. Pourcentages : leur somme vaut 100 %. Le reste est réparti au plus grand reste. Le client n'envoie que les entrées (mode, poids, pourcentages ou montants) ; le serveur calcule et stocke les parts, et son résultat fait foi |
-| Modification et suppression | Tout membre peut modifier ou supprimer toute dépense, comme dans Tricount ; le fil d'activité garde la trace (titre, montant, champs modifiés). La suppression est logique : la dépense disparaît des écrans et des soldes mais reste en base jusqu'à la purge des tombstones (90 jours). Pas de restauration depuis l'interface en v1 |
+| Modification et suppression | Tout membre peut modifier ou supprimer toute dépense ; le fil d'activité garde la trace (titre, montant, champs modifiés). La suppression est logique : la dépense disparaît des écrans et des soldes mais reste en base jusqu'à la purge des tombstones (90 jours). Pas de restauration depuis l'interface en v1 |
 | Remboursement | Une dépense de type `reimbursement` : un payeur, un bénéficiaire, un montant. Depuis l'onglet Remboursements, « marquer comme remboursé » préremplit le montant proposé, que l'on peut réduire pour un paiement partiel. Un remboursement est exclu des statistiques par catégorie. Si un autre remboursement du même payeur au même bénéficiaire a été créé depuis la dernière synchronisation du client, le serveur répond « conflit : doublon possible » (`possible_duplicate`) et l'utilisateur choisit de garder le sien ou de l'abandonner |
-| Soldes | Solde = payé moins dû, dans la devise du groupe ; positif = on lui doit |
+| Soldes | Solde = payé moins dû ; positif = on lui doit |
 | Participants | Nom unique dans le groupe, sans tenir compte de la casse. Un participant utilisé par une dépense ne se supprime pas : on l'archive (il n'apparaît plus pour les nouvelles dépenses). Un participant lié à un compte ne se supprime pas tant que le compte est membre. La réactivation d'un participant archivé est refusée si son nom est pris (`name_taken`) |
 | Rejoindre | Le lien montre le titre et les participants non liés ; on choisit qui on est, ou on crée un participant. Un participant ne peut être réclamé que par un compte : si quelqu'un l'a pris entre-temps, on choisit à nouveau. Un membre déjà dans le groupe est simplement redirigé |
 | Quitter un groupe | Un membre peut partir : son participant reste, délié de tout compte. Le `owner` ne peut partir qu'après avoir transféré la propriété à un membre, ou s'il est le dernier membre (le groupe vide est alors nettoyé après le délai) |
@@ -68,5 +68,4 @@ Connexion / inscription  (mobile : choix du serveur avant)
 | Recherche | Locale, sur titre, description, payeur et catégorie ; filtres par catégorie, participant et période |
 | Stats | Totaux par catégorie, par mois (barres), payé et dû par participant ; période tout, année ou mois ; les remboursements sont exclus des totaux par catégorie |
 | Fil d'activité | Dépense ajoutée, modifiée ou supprimée, participant arrivé ou parti, tiré du journal de synchronisation (chaque entrée garde un résumé : titre, montant, champs modifiés) |
-| Limites | 100 participants par groupe, 10 000 dépenses par groupe, 5 photos par dépense, 5 Mio par photo ; ce sont des valeurs par défaut, réglables par l'admin (variables `LIMIT_*`) et servies aux clients par `GET /v1/server` |
 | Photo de profil | Facultative, jpeg, png ou webp, 5 Mio au plus, réencodée et réduite par sharp (EXIF supprimé). Visible des membres des groupes communs ; sans photo, initiales colorées. Modifiable en ligne seulement, depuis le profil |

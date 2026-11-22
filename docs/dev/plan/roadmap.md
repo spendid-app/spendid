@@ -1,6 +1,6 @@
 # Roadmap
 
-Le plan suit neuf phases, chacune close par une porte à franchir avant la suivante. La synchronisation passe avant le mobile parce que l’appli Flutter en dépend, et les spikes les plus risqués (client Dart, Web Push sous Bun, SSE derrière un proxy) sont en phase 0 pour échouer tôt.
+Neuf phases, chacune close par une porte à franchir avant la suivante. Les spikes (client Dart, bases de données, Web Push sous Bun, SSE derrière un proxy) sont en phase 0.
 
 | Phase | Contenu | Porte |
 | --- | --- | --- |

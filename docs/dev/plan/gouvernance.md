@@ -11,8 +11,8 @@ Objectif : que n'importe quel agent (Claude Code, Codex, Gemini CLI, Cursor, Cop
 
 ## Contexte, décisions et tâches
 
-- Le plan (`docs/dev/plan/`) est la référence. Toute déviation passe par un ADR court dans `docs/dev/decisions/NNNN-titre.md` (contexte, décision, conséquences), pour que l'agent suivant ait la raison, pas seulement le résultat. La mémoire propre à un outil n'est jamais la seule trace d'une décision.
-- `docs/dev/glossary.md` : vocabulaire fixé (groupe, participant, membre, dépense, remboursement, solde, plan de remboursement, journal, outbox) pour que les agents n'inventent pas de synonymes.
+- Le plan (`docs/dev/plan/`) est la référence. Toute déviation passe par un ADR court dans `docs/dev/decisions/NNNN-titre.md` (contexte, décision, conséquences). La mémoire propre à un outil n'est jamais la seule trace d'une décision.
+- `docs/dev/glossary.md` : vocabulaire fixé (groupe, participant, membre, dépense, remboursement, solde, plan de remboursement, journal, outbox).
 - Les tâches vivent uniquement dans GitHub : une issue par tâche (modèle « tâche » : critères d'acceptation, tests exigés, dépendances par relations d'issues), un jalon par phase, un Projet GitHub avec ses champs (type, priorité, effort S/M/L/XL, statut) et une issue parente par phase ou par grosse tâche pour suivre la progression. Aucun fichier du dépôt ne tient l'état des tâches.
 - Un agent lit l'issue avec `gh` ou l'outil GitHub, prend la première issue ouverte dont les dépendances sont fermées, et la ferme par `Closes #N` dans sa PR. Les questions ouvertes sont des issues étiquetées `question`.
 

@@ -46,7 +46,7 @@ flowchart LR
 | Génération de clients | hey-api (TypeScript) + générateur Dart | le client Dart est un point à valider par un spike en phase 0, notamment pour l'union discriminée (`oneOf`) des mutations |
 | Workspace Dart | pub workspaces (Dart 3.6+) | pour `core_dart` et `client_dart` |
 | CI | GitHub Actions : lint, format, typecheck, knip, client à jour, tests, build Docker | + Flutter (analyse, tests, APK) |
-| Mise à jour des dépendances | Renovate ou Dependabot | au choix |
+| Mise à jour des dépendances | Dependabot |  |
 
 ### Serveur
 
@@ -87,7 +87,7 @@ flowchart LR
 | Framework | Flutter stable, Dart |  |
 | État | Riverpod avec générateur |  |
 | Navigation | go\_router |  |
-| Base locale et file d'envoi | Drift (SQLite) | indispensable pour la synchro |
+| Base locale et file d'envoi | Drift (SQLite) |  |
 | HTTP | dio + client généré depuis l'OpenAPI |  |
 | Jeton de session | flutter\_secure\_storage |  |
 | SSE | flux HTTP avec reconnexion |  |

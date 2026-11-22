@@ -1,6 +1,6 @@
 # Points complexes et pistes de résolution
 
-Tailles relatives, sans durée : S, M, L, XL. Le risque dit à quel point on peut se tromper en l'écrivant ; les trois premières lignes cumulent taille et risque et passent en premier dans la roadmap.
+Tailles relatives, sans durée : S, M, L, XL. Le risque dit à quel point on peut se tromper en l'écrivant.
 
 | Point | Taille | Risque | Piste en bref |
 | --- | --- | --- | --- |

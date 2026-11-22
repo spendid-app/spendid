@@ -6,7 +6,7 @@ Ce protocole est le même pour le web (Dexie) et le mobile (Drift) : un client n
 
 - Par groupe : `lastSeq` (dernier numéro de journal appliqué), les entités (participants, catégories, dépenses avec leurs payeurs et parts, médias), et l'outbox.
 - Outbox : file ordonnée de mutations `{mutationId (UUIDv7), type, payload, baseRev?, createdAt, state, attempts, lastError?}`. États : `pending` (à envoyer), `inflight` (envoyée, réponse inconnue), `conflict` (rejetée, en attente d'une décision de l'utilisateur), `rejected` (rejet définitif, par exemple droit perdu), puis supprimée quand le serveur l'a acquittée et que le journal l'a rattrapée.
-- Affichage = état serveur connu + mutations de l'outbox rejouées par-dessus (mise à jour optimiste). Les soldes affichés sont une estimation locale (`core` ou `core_dart`) : dès qu'une synchronisation réussit, les valeurs du serveur (parts, `rev`) remplacent les estimations. Le serveur est la source de vérité.
+- Affichage = état serveur connu + mutations de l'outbox rejouées par-dessus (mise à jour optimiste). Les soldes affichés sont une estimation locale (`core` ou `core_dart`) : dès qu'une synchronisation réussit, les valeurs du serveur (parts, `rev`) remplacent les estimations.
 
 États d'une mutation dans l'outbox :
 
@@ -64,7 +64,7 @@ Une transaction par lot de mutations, par groupe :
 ### Conflits
 
 - Création : jamais de conflit (UUID client). Un doublon de nom de participant ou de catégorie renvoie `rejected` avec le code `name_taken`.
-- Mise à jour avec `baseRev` inférieure à la `rev` serveur : `conflict`. Si la mutation ne touche que des champs que l'autre modification n'a pas changés, le serveur ne fusionne pas pour autant : le client reçoit l'état courant et propose à l'utilisateur « garder ma version » (la mutation repart avec la nouvelle `baseRev`) ou « prendre la version du serveur » (l'outbox est purgée de cette mutation). Pas de fusion automatique en v1 (Tricount ne fait rien de plus fin).
+- Mise à jour avec `baseRev` inférieure à la `rev` serveur : `conflict`. Si la mutation ne touche que des champs que l'autre modification n'a pas changés, le serveur ne fusionne pas pour autant : le client reçoit l'état courant et propose à l'utilisateur « garder ma version » (la mutation repart avec la nouvelle `baseRev`) ou « prendre la version du serveur » (l'outbox est purgée de cette mutation). Pas de fusion automatique en v1.
 - Modification d'une dépense supprimée : `conflict` avec tombstone, l'utilisateur choisit entre abandonner et recréer.
 - Suppression d'une entité déjà supprimée : `applied` sans effet (aucune ligne de journal).
 - Référence invalide (participant archivé ou supprimé entre-temps) : `rejected` avec `invalid_reference`, l'écran de conflit montre la dépense et propose de la corriger.
@@ -75,7 +75,7 @@ Une transaction par lot de mutations, par groupe :
 
 - Horloge : le serveur ne se fie jamais à l'heure du client pour l'ordre (seul `seq` compte) ; `createdAt` de l'outbox ne sert qu'à l'affichage.
 - Ordre : les mutations d'un même client sont appliquées dans l'ordre d'envoi ; entre clients, l'ordre est celui du verrou de groupe.
-- Tombstones : conservés 90 jours ; un client absent plus longtemps reçoit `resetRequired`. La purge avance `min_valid_seq`. La même tâche supprime les `applied_mutations` de plus de 90 jours (un client absent plus longtemps repart d'un snapshot, il ne renvoie donc plus ces mutations) et les groupes supprimés depuis plus de 90 jours.
+- Purge à 90 jours : tombstones, `applied_mutations` et groupes supprimés. La purge avance `min_valid_seq` ; un client absent plus longtemps reçoit `resetRequired` et repart d'un snapshot.
 - Reprise après crash : tout état `inflight` au démarrage repasse `pending`.
 - Taille : lot de 50 mutations et 1 MiB maximum ; au-delà, le client découpe. Les photos passent par une route dédiée (upload séparé, référencé ensuite par la mutation) et sont des mutations en deux temps : l'upload est réessayé indépendamment.
 - Version : chaque requête porte `x-spendid-client` (plate-forme et version) ; le serveur répond 426 sous la version minimale supportée (voir Exploitation).
@@ -89,4 +89,4 @@ Principe : chaque appareil réplique tout le groupe, et on pagine le transfert e
 - Listes locales : dépenses (curseur sur date puis id), fil d'activité (curseur sur `seq`) et groupes, par pages de 50 lues dans Dexie ou Drift, avec défilement infini.
 - Recherche, filtres, statistiques et soldes : calculés en local sur le groupe entier, donc corrects hors ligne ; aucune recherche côté serveur.
 - Routes de liste du serveur (`GET /groups`, exports) : paginées par curseur opaque (`limit`, `cursor`), réponse `{items, nextCursor}`.
-- Hors périmètre v1 : synchronisation partielle (seulement les dépenses récentes), qui casserait la recherche hors ligne et obligerait à calculer les soldes côté serveur. À reconsidérer si les limites de taille montent.
+- Hors périmètre v1 : synchronisation partielle (seulement les dépenses récentes), qui casserait la recherche hors ligne et obligerait à calculer les soldes côté serveur.
