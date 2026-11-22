@@ -39,7 +39,7 @@ For the maintainer or for an agent that did not write the PR. An agent never mer
    - The code follows the conventions of `AGENTS.md`: named types, named typed functions, JSDoc, no hard-coded configuration.
    - Visible text goes through i18n; documentation and changelog follow when visible behavior changes; an ADR exists for any deviation from the plan.
    - Workflow actions stay pinned by SHA and limited to the allowed actions.
-   - Everything committed or public is in English (except `docs/dev/plan/`).
+   - Everything committed or public is in English.
 
 6. Give the verdict: precise comments on the relevant lines, then approval or a request for changes.
 

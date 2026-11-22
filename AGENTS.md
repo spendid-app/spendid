@@ -12,7 +12,7 @@ Single source of instructions for every agent (Claude Code, Codex, Gemini CLI, C
 - Databases: PostgreSQL or SQLite, through Kysely. Real time: one SSE stream per user.
 - Monorepo: Bun for TypeScript (`packages/*`), pub workspaces for Dart.
 - Non-goals: advertising, analytics, tracking, mandatory dependency on a third-party service.
-- The design plan (`docs/dev/plan/`, written in French) is the reference; any deviation goes through an ADR.
+- The design plan (`docs/dev/plan/`) is the reference; any deviation goes through an ADR.
 - Tasks live in GitHub issues, nowhere else.
 
 ## Commands
@@ -35,7 +35,7 @@ Run from the repository root (Bun 1.4.5, see `packageManager` in `package.json`)
 
 ## Conventions
 
-- Everything committed or public is in English: code, identifiers, comments, documentation, commit messages, issues and pull requests. The only exception is `docs/dev/plan/`, the French design plan, which is the reference and is not translated.
+- Everything committed or public is in English: code, identifiers, comments, documentation, commit messages, issues and pull requests.
 - Conventional Commits, one commit per topic, body ending with `Refs #N`. Branches and PRs are named `type/number_name` (e.g. `feat/42_expense-form`); one PR per issue with `Closes #N`.
 - Strict TypeScript. Named types rather than inline object types, never `any`, named functions with explicit return types.
 - Every exported entity is documented (JSDoc). Few comments, only when the code cannot explain itself.

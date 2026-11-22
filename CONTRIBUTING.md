@@ -1,6 +1,6 @@
 # Contributing to spendid
 
-Thank you for your interest. The detailed instructions, shared by humans and agents, are in [AGENTS.md](AGENTS.md); the design plan is in `docs/dev/plan/` (in French). The [code of conduct](CODE_OF_CONDUCT.md) applies to every exchange.
+Thank you for your interest. The detailed instructions, shared by humans and agents, are in [AGENTS.md](AGENTS.md); the design plan is in `docs/dev/plan/`. The [code of conduct](CODE_OF_CONDUCT.md) applies to every exchange.
 
 Everything committed or public (code, documentation, commits, issues, pull requests) is written in English.
 

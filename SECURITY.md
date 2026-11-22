@@ -16,4 +16,4 @@ The project is still being designed: only the latest released version receives f
 
 ## Scope
 
-The threat model and the privacy rules are described in `docs/dev/plan/securite.md` (in French). Never put real secrets or personal data in a public report.
+The threat model and the privacy rules are described in `docs/dev/plan/securite.md`. Never put real secrets or personal data in a public report.
