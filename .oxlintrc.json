@@ -24,6 +24,8 @@
     "**/dist/**",
     "**/coverage/**",
     "packages/web/auto-imports.d.ts",
-    "packages/web/components.d.ts"
+    "packages/web/components.d.ts",
+    "packages/mobile/**",
+    "packages/core_dart/**"
   ]
 }
