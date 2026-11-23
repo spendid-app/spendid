@@ -103,6 +103,11 @@ paths:
       parameters:
         - { $ref: "#/components/parameters/GroupId" }
         - { $ref: "#/components/parameters/Cursor" }
+        - {
+            name: limit,
+            in: query,
+            schema: { type: integer, minimum: 1, maximum: 500, default: 500 },
+          }
       responses:
         "200":
           {
@@ -110,6 +115,7 @@ paths:
             content:
               { application/json: { schema: { $ref: "#/components/schemas/SnapshotPage" } } },
           }
+        "426": { $ref: "#/components/responses/ClientTooOld" }
   /groups/{groupId}/mutations:
     post:
       summary: Apply an ordered batch of writes from the client outbox (idempotent per mutationId)
@@ -135,6 +141,7 @@ paths:
                 required: [results]
                 properties:
                   results: { type: array, items: { $ref: "#/components/schemas/MutationResult" } }
+        "426": { $ref: "#/components/responses/ClientTooOld" }
   /groups/{groupId}/changes:
     get:
       summary: Changes of the group after a sequence number
@@ -149,7 +156,7 @@ paths:
         - {
             name: limit,
             in: query,
-            schema: { type: integer, minimum: 1, maximum: 500, default: 200 },
+            schema: { type: integer, minimum: 1, maximum: 500, default: 500 },
           }
       responses:
         "200":
@@ -157,6 +164,7 @@ paths:
             description: A page of changes,
             content: { application/json: { schema: { $ref: "#/components/schemas/ChangesPage" } } },
           }
+        "426": { $ref: "#/components/responses/ClientTooOld" }
   /groups/{groupId}/balances:
     get:
       summary: Balances and settlement plan computed by the server (source of truth)
@@ -416,6 +424,10 @@ components:
   securitySchemes:
     cookieAuth: { type: apiKey, in: cookie, name: better-auth.session_token }
     bearerAuth: { type: http, scheme: bearer }
+  responses:
+    ClientTooOld:
+      description: The client version (header x-spendid-client) is below the minimum supported version (code client_too_old)
+      content: { application/json: { schema: { $ref: "#/components/schemas/ErrorBody" } } }
   parameters:
     GroupId:
       { name: groupId, in: path, required: true, schema: { $ref: "#/components/schemas/Uuid" } }
@@ -432,15 +444,26 @@ components:
     Uuid: { type: string, format: uuid }
     CurrencyCode: { type: string, pattern: "^[A-Z]{3}$" }
     MinorUnits: { type: integer, format: int64, minimum: 0, maximum: 1000000000000 }
+    ErrorCode:
+      description: >
+        Stable business code. group_deleted (410) and client_too_old (426) are HTTP errors (ErrorBody);
+        the others are carried by a mutation result (name_taken, invalid_reference and limit_reached with
+        status rejected, possible_duplicate with status conflict).
+      type: string
+      enum:
+        [
+          name_taken,
+          invalid_reference,
+          possible_duplicate,
+          limit_reached,
+          group_deleted,
+          client_too_old,
+        ]
     ErrorBody:
       type: object
       required: [code, message]
       properties:
-        code:
-          {
-            type: string,
-            description: "Stable business code, e.g. name_taken, invalid_reference, possible_duplicate, group_deleted, client_too_old",
-          }
+        code: { $ref: "#/components/schemas/ErrorCode" }
         message: { type: string }
     ServerInfo:
       type: object
@@ -706,10 +729,10 @@ components:
             description: True when the mutationId was already seen and the stored result is returned,
           }
         code:
-          {
-            type: [string, "null"],
-            description: "Business code for conflict and rejected: name_taken, invalid_reference, possible_duplicate, limit_reached...",
-          }
+          description: Business code for conflict and rejected
+          oneOf:
+            - { $ref: "#/components/schemas/ErrorCode" }
+            - { type: "null" }
         rev: { type: [integer, "null"] }
         seq: { type: [integer, "null"], format: int64 }
         current:

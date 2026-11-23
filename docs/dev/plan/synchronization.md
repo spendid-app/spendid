@@ -71,6 +71,19 @@ One transaction per batch of mutations, per group:
 - Duplicate reimbursement: the mutation carries `baseSeq` (last `seq` known to the client). If another reimbursement from the same payer to the same payee was created after this `seq`, `conflict` with the code `possible_duplicate`; the user keeps theirs or drops it.
 - Deleted group or lost access: 410 `group_deleted` for former members of a deleted group, 404 if the account was removed or the group is unknown. The client purges its copy and warns the user if mutations were pending.
 
+### Business error codes
+
+Stable codes, listed in `ErrorCode` in `openapi.yaml` and in `ERROR_CODES` in `packages/shared`.
+
+| Code                 | Carried by                 | Cause                                                                                   |
+| -------------------- | -------------------------- | --------------------------------------------------------------------------------------- |
+| `name_taken`         | mutation result `rejected` | Participant or category name already used in the group (case-insensitive)               |
+| `invalid_reference`  | mutation result `rejected` | Reference to an archived or deleted participant, or to an entity of a rejected mutation |
+| `possible_duplicate` | mutation result `conflict` | Another reimbursement from the same payer to the same payee since `baseSeq`             |
+| `limit_reached`      | mutation result `rejected` | A per-group or per-expense limit (participants, expenses, photos) would be exceeded     |
+| `group_deleted`      | HTTP 410                   | The group was deleted (former members only)                                             |
+| `client_too_old`     | HTTP 426                   | Client version below `MIN_CLIENT_VERSION`                                               |
+
 ### Edge cases and guarantees
 
 - Clock: the server never relies on the client's time for ordering (only `seq` counts); the outbox's `createdAt` is only used for display.
