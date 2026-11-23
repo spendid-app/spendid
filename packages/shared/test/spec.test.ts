@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
 
 import {
+  AVATAR_MAX_BYTES,
   BASIS_POINTS_BOUNDS,
   type Bounds,
   BYTES_PER_MIB,
@@ -17,6 +18,7 @@ import {
   EXPENSE_TYPES,
   GROUP_TITLE_LENGTH,
   ICON_MAX_LENGTH,
+  IMAGE_MIME_TYPES,
   MAX_AMOUNT_MINOR,
   MAX_MUTATIONS_PER_BATCH,
   MEMBER_ROLES,
@@ -34,6 +36,7 @@ import {
   openApiProperty,
   openApiResponseDescription,
   openApiSchema,
+  profilePhotoRule,
 } from "./plan";
 
 /** OpenAPI schema name and property name. */
@@ -161,6 +164,10 @@ describe("limits match the plan", () => {
     expect(columnCheck("media", "size").max).toBeNull();
   });
 
+  test("profile photo size matches the Profile photo rule of functional.md", () => {
+    expect(AVATAR_MAX_BYTES).toBe(profilePhotoRule().maxMiB * BYTES_PER_MIB);
+  });
+
   test("amount cap matches MinorUnits and the expenses.amount CHECK", () => {
     expect(openApiSchema("MinorUnits").maximum).toBe(MAX_AMOUNT_MINOR);
     expect(columnCheck("expenses", "amount").max).toBe(MAX_AMOUNT_MINOR);
@@ -216,6 +223,12 @@ describe("enumerations match the plan", () => {
   test("member roles match memberships.role and Group.role", () => {
     expect(columnCheck("memberships", "role").values).toEqual([...MEMBER_ROLES]);
     expect(openApiProperty("Group", "role").enum).toEqual([...MEMBER_ROLES]);
+  });
+
+  test("image MIME types match media.mime, Media.mime and the profile photo formats", () => {
+    expect(columnCheck("media", "mime").values).toEqual([...IMAGE_MIME_TYPES]);
+    expect(openApiProperty("Media", "mime").enum).toEqual([...IMAGE_MIME_TYPES]);
+    expect(profilePhotoRule().formats.map((format) => `image/${format}`)).toEqual([...IMAGE_MIME_TYPES]);
   });
 
   test("expense types match expenses.type and ExpenseInput.type", () => {

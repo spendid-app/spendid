@@ -18,6 +18,7 @@ export {
   PARTICIPANT_NAME_LENGTH,
 } from "./constants/lengths";
 export {
+  AVATAR_MAX_BYTES,
   BASIS_POINTS_BOUNDS,
   DEFAULT_SERVER_LIMITS,
   MAX_AMOUNT_MINOR,
@@ -44,6 +45,7 @@ export { CURRENCY_CODE_PATTERN, type CurrencyCode } from "./types/currency";
 export { EXPENSE_TYPES, type ExpenseType, SPLIT_METHODS, type SplitMethod } from "./types/expenses";
 export { MEMBER_ROLES, type MemberRole } from "./types/groups";
 export type { Uuid } from "./types/identifiers";
+export { IMAGE_MIME_TYPES, type ImageMimeType } from "./types/media";
 export {
   CHANGE_ENTITIES,
   CHANGE_OPS,
