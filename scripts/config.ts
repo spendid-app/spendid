@@ -17,3 +17,10 @@ export const MARKDOWN_EXTENSION = ".md";
  * The ADR template holds placeholder links (`NNNN-title.md`) that are meant to be filled in.
  */
 export const MARKDOWN_IGNORED_FILES: readonly string[] = ["docs/dev/decisions/0000-template.md"];
+
+/** ISO 4217 "list one" (current currencies and funds) published by the SIX Group, the maintenance agency. */
+export const ISO_4217_LIST_URL =
+  "https://www.six-group.com/dam/download/financial-information/data-center/iso-currrency/lists/list-one.xml";
+
+/** Maximum time, in milliseconds, to wait for the ISO 4217 list before giving up. */
+export const ISO_4217_FETCH_TIMEOUT_MS = 30_000;

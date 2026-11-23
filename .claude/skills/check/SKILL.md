@@ -1,6 +1,6 @@
 ---
 name: check
-description: Verify a change before declaring it done (install, format, lint, types, knip, script tests).
+description: Verify a change before declaring it done (install, format, lint, types, knip, script and package tests).
 ---
 
 # check
