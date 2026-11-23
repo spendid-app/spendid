@@ -18,12 +18,7 @@ export {
 } from "./money/errors";
 export { formatMoney, parseMoney } from "./money/format";
 export { MAX_AMOUNT_MINOR_UNITS } from "./money/limits";
-export {
-  fromBigIntMinorUnits,
-  fromMinorUnits,
-  type Money,
-  toBigIntMinorUnits,
-} from "./money/money";
+export { fromBigIntMinorUnits, fromMinorUnits, type Money, toBigIntMinorUnits } from "./money/money";
 export {
   addMoney,
   type Comparison,
@@ -50,9 +45,4 @@ export {
   WeightOutOfRangeError,
 } from "./splits/errors";
 export { computeShares } from "./splits/split";
-export {
-  type ParticipantShare,
-  type ShareInput,
-  SPLIT_METHODS,
-  type SplitMethod,
-} from "./splits/types";
+export { type ParticipantShare, type ShareInput, SPLIT_METHODS, type SplitMethod } from "./splits/types";

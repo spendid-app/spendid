@@ -2,14 +2,7 @@
  * Entities recorded in the change log (`change_log.entity` in `docs/dev/plan/schema.sql`, `Change.entity`
  * in `docs/dev/plan/openapi.yaml`).
  */
-export const CHANGE_ENTITIES = [
-  "group",
-  "participant",
-  "category",
-  "expense",
-  "membership",
-  "media",
-] as const;
+export const CHANGE_ENTITIES = ["group", "participant", "category", "expense", "membership", "media"] as const;
 
 /** Entity of a change log entry, one of {@link CHANGE_ENTITIES}. */
 export type ChangeEntity = (typeof CHANGE_ENTITIES)[number];

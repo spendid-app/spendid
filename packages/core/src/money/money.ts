@@ -34,7 +34,10 @@ export function fromBigIntMinorUnits(amount: bigint, currency: string): Money {
     throw new AmountOverflowError(amount, MAX_AMOUNT_MINOR_UNITS);
   }
 
-  return Object.freeze({ amount: Number(amount), currency });
+  return Object.freeze({
+    amount: Number(amount),
+    currency,
+  });
 }
 
 /**
@@ -50,9 +53,7 @@ export function fromBigIntMinorUnits(amount: bigint, currency: string): Money {
  */
 export function fromMinorUnits(amount: number, currency: string): Money {
   if (!Number.isSafeInteger(amount)) {
-    throw new InvalidAmountError(
-      `The amount ${amount} is not a safe integer number of minor units.`,
-    );
+    throw new InvalidAmountError(`The amount ${amount} is not a safe integer number of minor units.`);
   }
 
   return fromBigIntMinorUnits(BigInt(amount), currency);
@@ -69,9 +70,7 @@ export function fromMinorUnits(amount: number, currency: string): Money {
  */
 export function toBigIntMinorUnits(money: Money): bigint {
   if (!Number.isSafeInteger(money.amount)) {
-    throw new InvalidAmountError(
-      `The amount ${money.amount} is not a safe integer number of minor units.`,
-    );
+    throw new InvalidAmountError(`The amount ${money.amount} is not a safe integer number of minor units.`);
   }
 
   return BigInt(money.amount);

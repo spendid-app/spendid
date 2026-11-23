@@ -98,9 +98,7 @@ export class MissingShareValueError extends SplitError {
    * @param method - The split method that requires it.
    */
   constructor(participantId: string, field: string, method: string) {
-    super(
-      `The participant "${participantId}" has no ${field}, required by the ${method} split method.`,
-    );
+    super(`The participant "${participantId}" has no ${field}, required by the ${method} split method.`);
   }
 }
 

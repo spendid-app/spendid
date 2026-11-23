@@ -4,12 +4,7 @@ import { dirname, extname, join, relative, resolve } from "node:path";
 import GithubSlugger from "github-slugger";
 import { Lexer, type Token, type Tokens } from "marked";
 
-import {
-  MARKDOWN_DIRECTORIES,
-  MARKDOWN_EXTENSION,
-  MARKDOWN_IGNORED_FILES,
-  MARKDOWN_ROOT_FILES,
-} from "./config";
+import { MARKDOWN_DIRECTORIES, MARKDOWN_EXTENSION, MARKDOWN_IGNORED_FILES, MARKDOWN_ROOT_FILES } from "./config";
 
 /** A broken relative link found in a Markdown file. */
 export type LinkProblem = {
@@ -74,9 +69,7 @@ export function collectMarkdownFiles(root: string): string[] {
     }
   }
 
-  return files.filter(
-    (file) => !MARKDOWN_IGNORED_FILES.includes(relative(root, file).replaceAll("\\", "/")),
-  );
+  return files.filter((file) => !MARKDOWN_IGNORED_FILES.includes(relative(root, file).replaceAll("\\", "/")));
 }
 
 /**
@@ -233,7 +226,11 @@ export function checkLinks(root: string, files: readonly string[]): LinkProblem[
       const fragment = hashIndex === -1 ? "" : href.slice(hashIndex + 1);
       const target = pathPart === "" ? file : resolve(dirname(file), decode(pathPart));
       const report = (reason: string): void => {
-        problems.push({ file: relative(root, file), href, reason });
+        problems.push({
+          file: relative(root, file),
+          href,
+          reason,
+        });
       };
 
       if (!existsSync(target)) {

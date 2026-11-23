@@ -51,10 +51,7 @@ function compareForLeftover(a: PartialShare, b: PartialShare): number {
  * weights of at least 1.
  * @returns The share of each participant, in the order of `weights`.
  */
-export function allocateLargestRemainder(
-  total: bigint,
-  weights: readonly ParticipantValue[],
-): ParticipantValue[] {
+export function allocateLargestRemainder(total: bigint, weights: readonly ParticipantValue[]): ParticipantValue[] {
   let weightSum = 0n;
 
   for (const entry of weights) {
@@ -68,7 +65,11 @@ export function allocateLargestRemainder(
     const product = total * entry.value;
     const quotient = product / weightSum;
 
-    partials.push({ participantId: entry.participantId, quotient, remainder: product % weightSum });
+    partials.push({
+      participantId: entry.participantId,
+      quotient,
+      remainder: product % weightSum,
+    });
     leftover -= quotient;
   }
 

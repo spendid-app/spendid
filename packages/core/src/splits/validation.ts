@@ -16,12 +16,7 @@ import {
   WeightOutOfRangeError,
 } from "./errors";
 import type { ParticipantValue } from "./largest-remainder";
-import {
-  BASIS_POINTS_BOUNDS,
-  type Bounds,
-  PERCENTAGES_TOTAL_BASIS_POINTS,
-  SHARE_WEIGHT_BOUNDS,
-} from "./limits";
+import { BASIS_POINTS_BOUNDS, type Bounds, PERCENTAGES_TOTAL_BASIS_POINTS, SHARE_WEIGHT_BOUNDS } from "./limits";
 import { isCanonicalParticipantId } from "./participants";
 import { SPLIT_METHODS, type ShareInput, type SplitMethod } from "./types";
 
@@ -58,12 +53,7 @@ export function assertKnownMethod(method: SplitMethod): void {
   }
 }
 
-function requireValue<T>(
-  value: T | undefined,
-  participantId: string,
-  field: string,
-  method: SplitMethod,
-): T {
+function requireValue<T>(value: T | undefined, participantId: string, field: string, method: SplitMethod): T {
   if (value === undefined) {
     throw new MissingShareValueError(participantId, field, method);
   }
@@ -172,7 +162,10 @@ export function readParticipantValues(
     }
 
     seen.add(participantId);
-    values.push({ participantId, value: readValue(method, input, currency) });
+    values.push({
+      participantId,
+      value: readValue(method, input, currency),
+    });
   }
 
   const sum = sumValues(values);

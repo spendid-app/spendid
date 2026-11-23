@@ -30,11 +30,7 @@ paths:
         "group X is now at seq N" (a hint to synchronize). No replay: after a disconnection the client
         synchronizes all its groups. Heartbeat comment every 25 s.
       responses:
-        "200":
-          {
-            description: Event stream,
-            content: { text/event-stream: { schema: { type: string } } },
-          }
+        "200": { description: Event stream, content: { text/event-stream: { schema: { type: string } } } }
   /groups:
     get:
       summary: Groups of the current user (cursor pagination)
@@ -43,44 +39,28 @@ paths:
         - { $ref: "#/components/parameters/Cursor" }
       responses:
         "200":
-          {
-            description: Groups,
-            content: { application/json: { schema: { $ref: "#/components/schemas/GroupPage" } } },
-          }
+          { description: Groups, content: { application/json: { schema: { $ref: "#/components/schemas/GroupPage" } } } }
     post:
       summary: Create a group (the client generates the id)
       requestBody:
-        {
-          required: true,
-          content: { application/json: { schema: { $ref: "#/components/schemas/GroupCreate" } } },
-        }
+        { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/GroupCreate" } } } }
       responses:
         "201":
-          {
-            description: Created,
-            content: { application/json: { schema: { $ref: "#/components/schemas/Group" } } },
-          }
+          { description: Created, content: { application/json: { schema: { $ref: "#/components/schemas/Group" } } } }
   /groups/import:
     post:
       summary: Import a group JSON export as a new group (the export ids are kept unless they collide)
       requestBody: { required: true, content: { application/json: { schema: { type: object } } } }
       responses:
         "201":
-          {
-            description: Created,
-            content: { application/json: { schema: { $ref: "#/components/schemas/Group" } } },
-          }
+          { description: Created, content: { application/json: { schema: { $ref: "#/components/schemas/Group" } } } }
   /groups/{groupId}:
     parameters:
       - { $ref: "#/components/parameters/GroupId" }
     get:
       summary: One group
       responses:
-        "200":
-          {
-            description: Group,
-            content: { application/json: { schema: { $ref: "#/components/schemas/Group" } } },
-          }
+        "200": { description: Group, content: { application/json: { schema: { $ref: "#/components/schemas/Group" } } } }
         "404":
           {
             description: Unknown group or not a member,
@@ -103,17 +83,12 @@ paths:
       parameters:
         - { $ref: "#/components/parameters/GroupId" }
         - { $ref: "#/components/parameters/Cursor" }
-        - {
-            name: limit,
-            in: query,
-            schema: { type: integer, minimum: 1, maximum: 500, default: 500 },
-          }
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 500, default: 500 } }
       responses:
         "200":
           {
             description: A page of the snapshot,
-            content:
-              { application/json: { schema: { $ref: "#/components/schemas/SnapshotPage" } } },
+            content: { application/json: { schema: { $ref: "#/components/schemas/SnapshotPage" } } },
           }
         "426": { $ref: "#/components/responses/ClientTooOld" }
   /groups/{groupId}/mutations:
@@ -129,8 +104,7 @@ paths:
               type: object
               required: [mutations]
               properties:
-                mutations:
-                  { type: array, maxItems: 50, items: { $ref: "#/components/schemas/Mutation" } }
+                mutations: { type: array, maxItems: 50, items: { $ref: "#/components/schemas/Mutation" } }
       responses:
         "200":
           description: One result per mutation, in order
@@ -147,17 +121,8 @@ paths:
       summary: Changes of the group after a sequence number
       parameters:
         - { $ref: "#/components/parameters/GroupId" }
-        - {
-            name: since,
-            in: query,
-            required: true,
-            schema: { type: integer, format: int64, minimum: 0 },
-          }
-        - {
-            name: limit,
-            in: query,
-            schema: { type: integer, minimum: 1, maximum: 500, default: 500 },
-          }
+        - { name: since, in: query, required: true, schema: { type: integer, format: int64, minimum: 0 } }
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 500, default: 500 } }
       responses:
         "200":
           {
@@ -202,10 +167,7 @@ paths:
             content:
               {
                 application/json:
-                  {
-                    schema:
-                      { type: object, required: [token], properties: { token: { type: string } } },
-                  },
+                  { schema: { type: object, required: [token], properties: { token: { type: string } } } },
               },
           }
   /groups/{groupId}/leave:
@@ -224,12 +186,7 @@ paths:
         required: true
         content:
           application/json:
-            schema:
-              {
-                type: object,
-                required: [userId],
-                properties: { userId: { $ref: "#/components/schemas/Uuid" } },
-              }
+            schema: { type: object, required: [userId], properties: { userId: { $ref: "#/components/schemas/Uuid" } } }
       responses:
         "204": { description: Transferred }
   /groups/{groupId}/members/{userId}:
@@ -249,8 +206,7 @@ paths:
         "200":
           {
             description: Title and participants that can be claimed,
-            content:
-              { application/json: { schema: { $ref: "#/components/schemas/InvitationPreview" } } },
+            content: { application/json: { schema: { $ref: "#/components/schemas/InvitationPreview" } } },
           }
   /invitations/{token}/join:
     post:
@@ -268,10 +224,7 @@ paths:
                 newParticipantName: { type: string, minLength: 1, maxLength: 60 }
       responses:
         "200":
-          {
-            description: Joined,
-            content: { application/json: { schema: { $ref: "#/components/schemas/Group" } } },
-          }
+          { description: Joined, content: { application/json: { schema: { $ref: "#/components/schemas/Group" } } } }
         "409":
           {
             description: The participant is already linked to another account,
@@ -285,10 +238,7 @@ paths:
       summary: Upload a receipt photo (multipart)
       responses:
         "201":
-          {
-            description: Stored,
-            content: { application/json: { schema: { $ref: "#/components/schemas/Media" } } },
-          }
+          { description: Stored, content: { application/json: { schema: { $ref: "#/components/schemas/Media" } } } }
         "413": { description: Larger than the configured limit }
     get:
       summary: List the photos of an expense
@@ -296,11 +246,7 @@ paths:
         "200":
           {
             description: Photos,
-            content:
-              {
-                application/json:
-                  { schema: { type: array, items: { $ref: "#/components/schemas/Media" } } },
-              },
+            content: { application/json: { schema: { type: array, items: { $ref: "#/components/schemas/Media" } } } },
           }
   /groups/{groupId}/expenses/{expenseId}/attachments/{mediaId}:
     parameters:
@@ -310,11 +256,7 @@ paths:
     get:
       summary: Download a photo (authenticated route, never a public URL)
       responses:
-        "200":
-          {
-            description: Image,
-            content: { image/webp: { schema: { type: string, format: binary } } },
-          }
+        "200": { description: Image, content: { image/webp: { schema: { type: string, format: binary } } } }
     delete:
       summary: Delete a photo
       responses:
@@ -332,11 +274,7 @@ paths:
     get:
       summary: Current user and preferences
       responses:
-        "200":
-          {
-            description: User,
-            content: { application/json: { schema: { $ref: "#/components/schemas/User" } } },
-          }
+        "200": { description: User, content: { application/json: { schema: { $ref: "#/components/schemas/User" } } } }
     delete:
       summary: Flag the account for deletion after the retention delay
       responses:
@@ -357,10 +295,7 @@ paths:
             content:
               {
                 application/json:
-                  {
-                    schema:
-                      { type: array, items: { $ref: "#/components/schemas/PaymentMethodMasked" } },
-                  },
+                  { schema: { type: array, items: { $ref: "#/components/schemas/PaymentMethodMasked" } } },
               },
           }
     post:
@@ -369,29 +304,20 @@ paths:
       requestBody:
         {
           required: true,
-          content:
-            { application/json: { schema: { $ref: "#/components/schemas/PaymentMethodInput" } } },
+          content: { application/json: { schema: { $ref: "#/components/schemas/PaymentMethodInput" } } },
         }
       responses:
         "201":
           {
             description: Created,
-            content:
-              {
-                application/json: { schema: { $ref: "#/components/schemas/PaymentMethodMasked" } },
-              },
+            content: { application/json: { schema: { $ref: "#/components/schemas/PaymentMethodMasked" } } },
           }
   /users/me/payment-methods/{paymentMethodId}:
     delete:
       summary: Delete one of my payment methods
       tags: [payment-methods]
       parameters:
-        - {
-            name: paymentMethodId,
-            in: path,
-            required: true,
-            schema: { $ref: "#/components/schemas/Uuid" },
-          }
+        - { name: paymentMethodId, in: path, required: true, schema: { $ref: "#/components/schemas/Uuid" } }
       responses:
         "204": { description: Deleted }
   /groups/{groupId}/participants/{participantId}/payment-methods:
@@ -400,12 +326,7 @@ paths:
       tags: [payment-methods]
       parameters:
         - { $ref: "#/components/parameters/GroupId" }
-        - {
-            name: participantId,
-            in: path,
-            required: true,
-            schema: { $ref: "#/components/schemas/Uuid" },
-          }
+        - { name: participantId, in: path, required: true, schema: { $ref: "#/components/schemas/Uuid" } }
       responses:
         "200":
           {
@@ -413,10 +334,7 @@ paths:
             content:
               {
                 application/json:
-                  {
-                    schema:
-                      { type: array, items: { $ref: "#/components/schemas/PaymentMethodClear" } },
-                  },
+                  { schema: { type: array, items: { $ref: "#/components/schemas/PaymentMethodClear" } } },
               },
           }
         "404": { description: Not found or not allowed }
@@ -429,17 +347,9 @@ components:
       description: The client version (header x-spendid-client) is below the minimum supported version (code client_too_old)
       content: { application/json: { schema: { $ref: "#/components/schemas/ErrorBody" } } }
   parameters:
-    GroupId:
-      { name: groupId, in: path, required: true, schema: { $ref: "#/components/schemas/Uuid" } }
-    Limit:
-      { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 500, default: 50 } }
-    Cursor:
-      {
-        name: cursor,
-        in: query,
-        description: Opaque cursor from nextCursor,
-        schema: { type: string },
-      }
+    GroupId: { name: groupId, in: path, required: true, schema: { $ref: "#/components/schemas/Uuid" } }
+    Limit: { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 500, default: 50 } }
+    Cursor: { name: cursor, in: query, description: Opaque cursor from nextCursor, schema: { type: string } }
   schemas:
     Uuid: { type: string, format: uuid }
     CurrencyCode: { type: string, pattern: "^[A-Z]{3}$" }
@@ -450,15 +360,7 @@ components:
         the others are carried by a mutation result (name_taken, invalid_reference and limit_reached with
         status rejected, possible_duplicate with status conflict).
       type: string
-      enum:
-        [
-          name_taken,
-          invalid_reference,
-          possible_duplicate,
-          limit_reached,
-          group_deleted,
-          client_too_old,
-        ]
+      enum: [name_taken, invalid_reference, possible_duplicate, limit_reached, group_deleted, client_too_old]
     ErrorBody:
       type: object
       required: [code, message]
@@ -724,10 +626,7 @@ components:
         mutationId: { $ref: "#/components/schemas/Uuid" }
         status: { type: string, enum: [applied, conflict, rejected] }
         replayed:
-          {
-            type: boolean,
-            description: True when the mutationId was already seen and the stored result is returned,
-          }
+          { type: boolean, description: True when the mutationId was already seen and the stored result is returned }
         code:
           description: Business code for conflict and rejected
           oneOf:

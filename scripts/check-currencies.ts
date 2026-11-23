@@ -37,9 +37,7 @@ async function main(): Promise<void> {
     return;
   }
 
-  process.stdout.write(
-    `${list.exponents.size} currencies match the ISO 4217 list published on ${list.published}.\n`,
-  );
+  process.stdout.write(`${list.exponents.size} currencies match the ISO 4217 list published on ${list.published}.\n`);
 }
 
 await main();

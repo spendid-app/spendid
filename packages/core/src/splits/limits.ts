@@ -15,7 +15,10 @@ export type Bounds = {
  * Allowed weight of a participant in the `shares` split method: an integer from 1 to 1000
  * ("Lengths and limits" in `docs/dev/plan/functional.md`, `ShareInput.weight` in `openapi.yaml`).
  */
-export const SHARE_WEIGHT_BOUNDS: Bounds = Object.freeze({ min: 1, max: 1000 });
+export const SHARE_WEIGHT_BOUNDS: Bounds = Object.freeze({
+  min: 1,
+  max: 1000,
+});
 
 /**
  * Sum of the basis points of a `percentages` split: 10,000 basis points make 100%

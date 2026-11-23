@@ -18,7 +18,10 @@ import {
 } from "../../src/index";
 
 const CAP = BigInt(MAX_AMOUNT_MINOR_UNITS);
-const amount = fc.integer({ min: -MAX_AMOUNT_MINOR_UNITS, max: MAX_AMOUNT_MINOR_UNITS });
+const amount = fc.integer({
+  min: -MAX_AMOUNT_MINOR_UNITS,
+  max: MAX_AMOUNT_MINOR_UNITS,
+});
 const money = fc
   .tuple(amount, fc.constantFrom(...CURRENCY_EXPONENTS.keys()))
   .map(([value, currency]) => fromMinorUnits(value, currency));
@@ -53,9 +56,7 @@ describe("money properties", () => {
   test("addition is commutative", () => {
     fc.assert(
       fc.property(amount, amount, (a, b) => {
-        expect(orOverflow(() => addMoney(eur(a), eur(b)))).toEqual(
-          orOverflow(() => addMoney(eur(b), eur(a))),
-        );
+        expect(orOverflow(() => addMoney(eur(a), eur(b)))).toEqual(orOverflow(() => addMoney(eur(b), eur(a))));
       }),
     );
   });
@@ -74,9 +75,7 @@ describe("money properties", () => {
           }
         }
 
-        expect(toBigInt(orOverflow(() => sumMoney([eur(a), eur(b), eur(c)], "EUR")))).toBe(
-          expected(exact),
-        );
+        expect(toBigInt(orOverflow(() => sumMoney([eur(a), eur(b), eur(c)], "EUR")))).toBe(expected(exact));
       }),
       { examples: [[MAX_AMOUNT_MINOR_UNITS, 1, -1]] },
     );
@@ -104,12 +103,8 @@ describe("money properties", () => {
       fc.property(amount, amount, fc.array(amount, { maxLength: 20 }), (a, b, list) => {
         const exactSum = list.reduce((total, value) => total + BigInt(value), 0n);
 
-        expect(toBigInt(orOverflow(() => addMoney(eur(a), eur(b))))).toBe(
-          expected(BigInt(a) + BigInt(b)),
-        );
-        expect(toBigInt(orOverflow(() => subtractMoney(eur(a), eur(b))))).toBe(
-          expected(BigInt(a) - BigInt(b)),
-        );
+        expect(toBigInt(orOverflow(() => addMoney(eur(a), eur(b))))).toBe(expected(BigInt(a) + BigInt(b)));
+        expect(toBigInt(orOverflow(() => subtractMoney(eur(a), eur(b))))).toBe(expected(BigInt(a) - BigInt(b)));
         expect(toBigInt(negateMoney(eur(a)))).toBe(-BigInt(a));
         expect(toBigInt(orOverflow(() => sumMoney(list.map(eur), "EUR")))).toBe(expected(exactSum));
       }),

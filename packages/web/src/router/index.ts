@@ -6,7 +6,13 @@ const ROUTE_NAMES = {
   home: "home",
 } as const;
 
-const routes: RouteRecordRaw[] = [{ path: "/", name: ROUTE_NAMES.home, component: HomePage }];
+const routes: RouteRecordRaw[] = [
+  {
+    path: "/",
+    name: ROUTE_NAMES.home,
+    component: HomePage,
+  },
+];
 
 /**
  * Creates the router of the application, with the HTML5 history.
@@ -14,5 +20,8 @@ const routes: RouteRecordRaw[] = [{ path: "/", name: ROUTE_NAMES.home, component
  * @returns The vue-router instance.
  */
 export function createAppRouter(): Router {
-  return createRouter({ history: createWebHistory(import.meta.env.BASE_URL), routes });
+  return createRouter({
+    history: createWebHistory(import.meta.env.BASE_URL),
+    routes,
+  });
 }
