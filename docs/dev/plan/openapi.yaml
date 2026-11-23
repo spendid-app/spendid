@@ -356,11 +356,23 @@ components:
     MinorUnits: { type: integer, format: int64, minimum: 0, maximum: 1000000000000 }
     ErrorCode:
       description: >
-        Stable business code. group_deleted (410) and client_too_old (426) are HTTP errors (ErrorBody);
-        the others are carried by a mutation result (name_taken, invalid_reference and limit_reached with
-        status rejected, possible_duplicate with status conflict).
+        Stable business code. invalid_request (400), not_found (404), group_deleted (410), client_too_old (426)
+        and internal_error (500) are HTTP errors (ErrorBody); the others are carried by a mutation result
+        (name_taken, invalid_reference and limit_reached with status rejected, possible_duplicate with status
+        conflict).
       type: string
-      enum: [name_taken, invalid_reference, possible_duplicate, limit_reached, group_deleted, client_too_old]
+      enum:
+        [
+          name_taken,
+          invalid_reference,
+          possible_duplicate,
+          limit_reached,
+          group_deleted,
+          client_too_old,
+          invalid_request,
+          not_found,
+          internal_error,
+        ]
     ErrorBody:
       type: object
       required: [code, message]

@@ -40,6 +40,21 @@ export const ERROR_CODES = {
     httpStatus: 426,
     mutationStatus: null,
   },
+  /** The request does not match the schema of its route: parameters, query, headers or body. */
+  invalid_request: {
+    httpStatus: 400,
+    mutationStatus: null,
+  },
+  /** The route or the resource does not exist, or the account is not allowed to know that it exists. */
+  not_found: {
+    httpStatus: 404,
+    mutationStatus: null,
+  },
+  /** An unexpected server error; its details are logged on the server, never sent to the client. */
+  internal_error: {
+    httpStatus: 500,
+    mutationStatus: null,
+  },
 } as const satisfies Readonly<Record<string, ErrorCodeContract>>;
 
 /** Business error code, one of the keys of {@link ERROR_CODES}. */

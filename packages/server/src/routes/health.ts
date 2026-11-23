@@ -1,6 +1,7 @@
-import { OpenAPIHono, createRoute } from "@hono/zod-openapi";
+import { createRoute } from "@hono/zod-openapi";
 import { healthSchema } from "../models/health";
 import { getHealth } from "../services/health";
+import { createRouter } from "../utils/router";
 
 /** Path of the liveness route, used by the container `HEALTHCHECK`. */
 export const HEALTH_PATH = "/health";
@@ -17,6 +18,6 @@ const healthRoute = createRoute({
 });
 
 /** Liveness route, outside the versioned API. */
-export const healthRouter = new OpenAPIHono().openapi(healthRoute, function handleHealth(c) {
+export const healthRouter = createRouter().openapi(healthRoute, function handleHealth(c) {
   return c.json(getHealth(), 200);
 });
