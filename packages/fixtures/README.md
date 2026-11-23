@@ -88,8 +88,7 @@ A reimbursement is an expense of type `reimbursement` with exactly one payer, wh
 
 A runner builds every amount as a money value of the expense currency, gives each expense `repeat` times, computes the balances in the case currency, then the plan from those balances, and compares either both (identifiers, amounts and order) or the `code` of the error raised, whether it comes from building a money value or from the balances.
 
-Differences with the starting list of the plan (`docs/dev/plan/hard-problems.md`, 12 cases):
+Notes:
 
-- 20 cases: the situations of the plan (empty list, lone creditor in `three-participants-even-split`, crossed expenses, chain reduced to one transfer, ties, very large amounts, non-optimal case), those of #16 (one expense between two participants, multiple payers, full and partial reimbursements, ties given in two input orders, ten participants reaching n − 1 transfers) and one error case per main rule.
 - `balance-beyond-2-pow-53` uses `repeat` so that 9009 expenses fit in a few lines.
-- The checks of the plan's own input (`balance.duplicate_balance`, `balance.sum_not_zero`) never fail on balances computed from expenses; unit tests cover them.
+- The checks of the settlement plan's own input (`balance.duplicate_balance`, `balance.sum_not_zero`) never fail on balances computed from expenses; unit tests cover them.
