@@ -24,7 +24,7 @@ erDiagram
 
 ### Computation and retention constraints
 
-- **Server-side balances** by SQL aggregate (sum paid minus sum owed per participant), without loading the expenses, for `GET /v1/groups/:id/balances`.
+- **Server-side balances** by SQL aggregate (sum paid minus sum owed per participant), without loading the expenses, for `GET /v1/groups/:id/balances`. A balance is a sum over a group, so it can exceed 10^12 (the cap of one amount) and 2^53: `balanceMinor` and the transfer `amountMinor` of that route are decimal strings, not JSON numbers, and `core` handles them as `bigint`.
 - **Deferred account deletion.** `users.deletion_requested_at`; logging in again before the delay cancels it; a job purges after 30 days.
 - **Empty groups.** A job deletes groups with no member account after 30 days.
 
