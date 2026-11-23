@@ -1,7 +1,7 @@
 /**
  * Entry point of `@spendid/core`: pure business algorithms shared by the server and the web
- * client. For now, the money module: currencies, the `Money` type, operations, neutral formatting
- * and typed errors.
+ * client. For now, the money module (currencies, the `Money` type, operations, neutral formatting
+ * and typed errors) and the split module (shares of an expense by largest remainder).
  *
  * @module
  */
@@ -33,3 +33,26 @@ export {
   subtractMoney,
   sumMoney,
 } from "./money/operations";
+export {
+  AmountsSumMismatchError,
+  BasisPointsOutOfRangeError,
+  DuplicateParticipantError,
+  InvalidParticipantIdError,
+  InvalidTotalError,
+  MissingShareValueError,
+  NegativeShareAmountError,
+  NoParticipantsError,
+  PercentagesSumMismatchError,
+  SPLIT_ERROR_CODES,
+  SplitError,
+  type SplitErrorCode,
+  UnknownSplitMethodError,
+  WeightOutOfRangeError,
+} from "./splits/errors";
+export { computeShares } from "./splits/split";
+export {
+  type ParticipantShare,
+  type ShareInput,
+  SPLIT_METHODS,
+  type SplitMethod,
+} from "./splits/types";

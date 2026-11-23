@@ -1,0 +1,472 @@
+{
+  "description": "Expense split cases shared by core (TypeScript) and core_dart (Dart). Format: README.md.",
+  "cases": [
+    {
+      "name": "even-ten-euros-three-ways",
+      "description": "10.00 split evenly between 3 participants given out of order: 3.34, 3.33, 3.33, the extra cent goes to the smallest identifier.",
+      "currency": "EUR",
+      "total": "1000",
+      "method": "even",
+      "inputs": [
+        {
+          "participantId": "0193a8c2-5e10-7cc1-9a3e-4f2b8d6e1a02"
+        },
+        {
+          "participantId": "0193a8c2-5e10-7cc1-9a3e-4f2b8d6e1a03"
+        },
+        {
+          "participantId": "0193a8c2-5e10-7cc1-9a3e-4f2b8d6e1a01"
+        }
+      ],
+      "expected": {
+        "shares": [
+          {
+            "participantId": "0193a8c2-5e10-7cc1-9a3e-4f2b8d6e1a01",
+            "amount": "334"
+          },
+          {
+            "participantId": "0193a8c2-5e10-7cc1-9a3e-4f2b8d6e1a02",
+            "amount": "333"
+          },
+          {
+            "participantId": "0193a8c2-5e10-7cc1-9a3e-4f2b8d6e1a03",
+            "amount": "333"
+          }
+        ]
+      }
+    },
+    {
+      "name": "shares-weighted",
+      "description": "100.00 split by weights 3, 2, 1: the leftover cent goes to the largest remainder (weight 1, largest identifier), not to the smallest identifier.",
+      "currency": "EUR",
+      "total": "10000",
+      "method": "shares",
+      "inputs": [
+        {
+          "participantId": "0193a8c2-5e10-7cc1-9a3e-4f2b8d6e1a01",
+          "weight": 3
+        },
+        {
+          "participantId": "0193a8c2-5e10-7cc1-9a3e-4f2b8d6e1a02",
+          "weight": 2
+        },
+        {
+          "participantId": "0193a8c2-5e10-7cc1-9a3e-4f2b8d6e1a03",
+          "weight": 1
+        }
+      ],
+      "expected": {
+        "shares": [
+          {
+            "participantId": "0193a8c2-5e10-7cc1-9a3e-4f2b8d6e1a01",
+            "amount": "5000"
+          },
+          {
+            "participantId": "0193a8c2-5e10-7cc1-9a3e-4f2b8d6e1a02",
+            "amount": "3333"
+          },
+          {
+            "participantId": "0193a8c2-5e10-7cc1-9a3e-4f2b8d6e1a03",
+            "amount": "1667"
+          }
+        ]
+      }
+    },
+    {
+      "name": "percentages-basis-points",
+      "description": "10.00 split by 3333, 3333 and 3334 basis points: the leftover cent goes to the largest remainder (3334 basis points), not to the smallest identifier.",
+      "currency": "EUR",
+      "total": "1000",
+      "method": "percentages",
+      "inputs": [
+        {
+          "participantId": "0193a8c2-5e10-7cc1-9a3e-4f2b8d6e1a01",
+          "basisPoints": 3333
+        },
+        {
+          "participantId": "0193a8c2-5e10-7cc1-9a3e-4f2b8d6e1a02",
+          "basisPoints": 3333
+        },
+        {
+          "participantId": "0193a8c2-5e10-7cc1-9a3e-4f2b8d6e1a03",
+          "basisPoints": 3334
+        }
+      ],
+      "expected": {
+        "shares": [
+          {
+            "participantId": "0193a8c2-5e10-7cc1-9a3e-4f2b8d6e1a01",
+            "amount": "333"
+          },
+          {
+            "participantId": "0193a8c2-5e10-7cc1-9a3e-4f2b8d6e1a02",
+            "amount": "333"
+          },
+          {
+            "participantId": "0193a8c2-5e10-7cc1-9a3e-4f2b8d6e1a03",
+            "amount": "334"
+          }
+        ]
+      }
+    },
+    {
+      "name": "amounts-exact",
+      "description": "Exact amounts 6.00, 0.00 and 4.00 for a total of 10.00 are kept as given; a zero amount is allowed.",
+      "currency": "EUR",
+      "total": "1000",
+      "method": "amounts",
+      "inputs": [
+        {
+          "participantId": "0193a8c2-5e10-7cc1-9a3e-4f2b8d6e1a03",
+          "amount": "400"
+        },
+        {
+          "participantId": "0193a8c2-5e10-7cc1-9a3e-4f2b8d6e1a01",
+          "amount": "600"
+        },
+        {
+          "participantId": "0193a8c2-5e10-7cc1-9a3e-4f2b8d6e1a02",
+          "amount": "0"
+        }
+      ],
+      "expected": {
+        "shares": [
+          {
+            "participantId": "0193a8c2-5e10-7cc1-9a3e-4f2b8d6e1a01",
+            "amount": "600"
+          },
+          {
+            "participantId": "0193a8c2-5e10-7cc1-9a3e-4f2b8d6e1a02",
+            "amount": "0"
+          },
+          {
+            "participantId": "0193a8c2-5e10-7cc1-9a3e-4f2b8d6e1a03",
+            "amount": "400"
+          }
+        ]
+      }
+    },
+    {
+      "name": "tie-by-identifier-first-order",
+      "description": "2.00 split evenly between 3 equal remainders: the 2 leftover cents go to the 2 smallest identifiers (...0009 < ...000a < ...0010); input in descending order.",
+      "currency": "EUR",
+      "total": "200",
+      "method": "even",
+      "inputs": [
+        {
+          "participantId": "0193a8c2-5e10-7cc1-9a3e-000000000010"
+        },
+        {
+          "participantId": "0193a8c2-5e10-7cc1-9a3e-00000000000a"
+        },
+        {
+          "participantId": "0193a8c2-5e10-7cc1-9a3e-000000000009"
+        }
+      ],
+      "expected": {
+        "shares": [
+          {
+            "participantId": "0193a8c2-5e10-7cc1-9a3e-000000000009",
+            "amount": "67"
+          },
+          {
+            "participantId": "0193a8c2-5e10-7cc1-9a3e-00000000000a",
+            "amount": "67"
+          },
+          {
+            "participantId": "0193a8c2-5e10-7cc1-9a3e-000000000010",
+            "amount": "66"
+          }
+        ]
+      }
+    },
+    {
+      "name": "tie-by-identifier-second-order",
+      "description": "Same split as tie-by-identifier-first-order with the input in another order: the result is the same.",
+      "currency": "EUR",
+      "total": "200",
+      "method": "even",
+      "inputs": [
+        {
+          "participantId": "0193a8c2-5e10-7cc1-9a3e-00000000000a"
+        },
+        {
+          "participantId": "0193a8c2-5e10-7cc1-9a3e-000000000009"
+        },
+        {
+          "participantId": "0193a8c2-5e10-7cc1-9a3e-000000000010"
+        }
+      ],
+      "expected": {
+        "shares": [
+          {
+            "participantId": "0193a8c2-5e10-7cc1-9a3e-000000000009",
+            "amount": "67"
+          },
+          {
+            "participantId": "0193a8c2-5e10-7cc1-9a3e-00000000000a",
+            "amount": "67"
+          },
+          {
+            "participantId": "0193a8c2-5e10-7cc1-9a3e-000000000010",
+            "amount": "66"
+          }
+        ]
+      }
+    },
+    {
+      "name": "single-participant",
+      "description": "A single participant gets the whole total, whatever its weight (JPY, no decimal digit).",
+      "currency": "JPY",
+      "total": "12345",
+      "method": "shares",
+      "inputs": [
+        {
+          "participantId": "0193a8c2-5e10-7cc1-9a3e-4f2b8d6e1a01",
+          "weight": 7
+        }
+      ],
+      "expected": {
+        "shares": [
+          {
+            "participantId": "0193a8c2-5e10-7cc1-9a3e-4f2b8d6e1a01",
+            "amount": "12345"
+          }
+        ]
+      }
+    },
+    {
+      "name": "total-2-pow-53-minus-1",
+      "description": "A total of 2^53 - 1 minor units split between 3 participants is rejected: it exceeds the 10^12 cap of an amount, so it cannot be built. The case that breaks floating-point arithmetic within the limits is percentages-beyond-2-pow-53.",
+      "currency": "EUR",
+      "total": "9007199254740991",
+      "method": "even",
+      "inputs": [
+        {
+          "participantId": "0193a8c2-5e10-7cc1-9a3e-4f2b8d6e1a01"
+        },
+        {
+          "participantId": "0193a8c2-5e10-7cc1-9a3e-4f2b8d6e1a02"
+        },
+        {
+          "participantId": "0193a8c2-5e10-7cc1-9a3e-4f2b8d6e1a03"
+        }
+      ],
+      "expected": {
+        "error": "money.amount_overflow"
+      }
+    },
+    {
+      "name": "cap-total",
+      "description": "The cap total of 10^12 minor units split by weights 1000, 999 and 7.",
+      "currency": "EUR",
+      "total": "1000000000000",
+      "method": "shares",
+      "inputs": [
+        {
+          "participantId": "0193a8c2-5e10-7cc1-9a3e-4f2b8d6e1a01",
+          "weight": 1000
+        },
+        {
+          "participantId": "0193a8c2-5e10-7cc1-9a3e-4f2b8d6e1a02",
+          "weight": 999
+        },
+        {
+          "participantId": "0193a8c2-5e10-7cc1-9a3e-4f2b8d6e1a03",
+          "weight": 7
+        }
+      ],
+      "expected": {
+        "shares": [
+          {
+            "participantId": "0193a8c2-5e10-7cc1-9a3e-4f2b8d6e1a01",
+            "amount": "498504486540"
+          },
+          {
+            "participantId": "0193a8c2-5e10-7cc1-9a3e-4f2b8d6e1a02",
+            "amount": "498005982054"
+          },
+          {
+            "participantId": "0193a8c2-5e10-7cc1-9a3e-4f2b8d6e1a03",
+            "amount": "3489531406"
+          }
+        ]
+      }
+    },
+    {
+      "name": "percentages-beyond-2-pow-53",
+      "description": "9645861223.75 split by 9767, 146 and 87 basis points: total x 9767 exceeds 2^53, and floating-point arithmetic gives the leftover cent to the wrong participant while keeping the right sum.",
+      "currency": "EUR",
+      "total": "964586122375",
+      "method": "percentages",
+      "inputs": [
+        {
+          "participantId": "0193a8c2-5e10-7cc1-9a3e-4f2b8d6e1a01",
+          "basisPoints": 9767
+        },
+        {
+          "participantId": "0193a8c2-5e10-7cc1-9a3e-4f2b8d6e1a02",
+          "basisPoints": 146
+        },
+        {
+          "participantId": "0193a8c2-5e10-7cc1-9a3e-4f2b8d6e1a03",
+          "basisPoints": 87
+        }
+      ],
+      "expected": {
+        "shares": [
+          {
+            "participantId": "0193a8c2-5e10-7cc1-9a3e-4f2b8d6e1a01",
+            "amount": "942111265724"
+          },
+          {
+            "participantId": "0193a8c2-5e10-7cc1-9a3e-4f2b8d6e1a02",
+            "amount": "14082957387"
+          },
+          {
+            "participantId": "0193a8c2-5e10-7cc1-9a3e-4f2b8d6e1a03",
+            "amount": "8391899264"
+          }
+        ]
+      }
+    },
+    {
+      "name": "fewer-units-than-participants",
+      "description": "2 yen split evenly between 3 participants: the 2 smallest identifiers get 1, the last one gets 0.",
+      "currency": "JPY",
+      "total": "2",
+      "method": "even",
+      "inputs": [
+        {
+          "participantId": "01942000-0000-7000-8000-000000000000"
+        },
+        {
+          "participantId": "0193a8c3-0000-7000-8000-000000000000"
+        },
+        {
+          "participantId": "0193a8c2-5e10-7cc1-9a3e-4f2b8d6e1a00"
+        }
+      ],
+      "expected": {
+        "shares": [
+          {
+            "participantId": "0193a8c2-5e10-7cc1-9a3e-4f2b8d6e1a00",
+            "amount": "1"
+          },
+          {
+            "participantId": "0193a8c3-0000-7000-8000-000000000000",
+            "amount": "1"
+          },
+          {
+            "participantId": "01942000-0000-7000-8000-000000000000",
+            "amount": "0"
+          }
+        ]
+      }
+    },
+    {
+      "name": "zero-weight",
+      "description": "A weight of 0 is rejected: weights go from 1 to 1000.",
+      "currency": "EUR",
+      "total": "1000",
+      "method": "shares",
+      "inputs": [
+        {
+          "participantId": "0193a8c2-5e10-7cc1-9a3e-4f2b8d6e1a01",
+          "weight": 1
+        },
+        {
+          "participantId": "0193a8c2-5e10-7cc1-9a3e-4f2b8d6e1a02",
+          "weight": 0
+        },
+        {
+          "participantId": "0193a8c2-5e10-7cc1-9a3e-4f2b8d6e1a03",
+          "weight": 2
+        }
+      ],
+      "expected": {
+        "error": "split.weight_out_of_range"
+      }
+    },
+    {
+      "name": "percentages-not-10000",
+      "description": "3333 basis points for each of 3 participants sum to 9999, not 10000: rejected.",
+      "currency": "EUR",
+      "total": "1000",
+      "method": "percentages",
+      "inputs": [
+        {
+          "participantId": "0193a8c2-5e10-7cc1-9a3e-4f2b8d6e1a01",
+          "basisPoints": 3333
+        },
+        {
+          "participantId": "0193a8c2-5e10-7cc1-9a3e-4f2b8d6e1a02",
+          "basisPoints": 3333
+        },
+        {
+          "participantId": "0193a8c2-5e10-7cc1-9a3e-4f2b8d6e1a03",
+          "basisPoints": 3333
+        }
+      ],
+      "expected": {
+        "error": "split.percentages_sum_mismatch"
+      }
+    },
+    {
+      "name": "amounts-not-total",
+      "description": "Amounts of 6.00 and 3.00 do not sum to the total of 10.00: rejected.",
+      "currency": "EUR",
+      "total": "1000",
+      "method": "amounts",
+      "inputs": [
+        {
+          "participantId": "0193a8c2-5e10-7cc1-9a3e-4f2b8d6e1a01",
+          "amount": "600"
+        },
+        {
+          "participantId": "0193a8c2-5e10-7cc1-9a3e-4f2b8d6e1a02",
+          "amount": "300"
+        }
+      ],
+      "expected": {
+        "error": "split.amounts_sum_mismatch"
+      }
+    },
+    {
+      "name": "duplicate-participant",
+      "description": "A participant listed twice is rejected.",
+      "currency": "EUR",
+      "total": "1000",
+      "method": "even",
+      "inputs": [
+        {
+          "participantId": "0193a8c2-5e10-7cc1-9a3e-4f2b8d6e1a01"
+        },
+        {
+          "participantId": "0193a8c2-5e10-7cc1-9a3e-4f2b8d6e1a02"
+        },
+        {
+          "participantId": "0193a8c2-5e10-7cc1-9a3e-4f2b8d6e1a01"
+        }
+      ],
+      "expected": {
+        "error": "split.duplicate_participant"
+      }
+    },
+    {
+      "name": "zero-total",
+      "description": "A total of 0 is rejected: the amount of an expense is strictly positive.",
+      "currency": "EUR",
+      "total": "0",
+      "method": "even",
+      "inputs": [
+        {
+          "participantId": "0193a8c2-5e10-7cc1-9a3e-4f2b8d6e1a01"
+        }
+      ],
+      "expected": {
+        "error": "split.invalid_total"
+      }
+    }
+  ]
+}
