@@ -29,12 +29,13 @@ Run from the repository root (Bun 1.4.5, see `packageManager` in `package.json`)
 | `bun run knip`             | report unused files, exports and dependencies                         |
 | `bun run check:agents`     | check that pointer files do not diverge from this file                |
 | `bun run check:dart-docs`  | check that Dart doc comments start with a one-line summary            |
+| `bun run check:adrs`       | check ADR numbering (unique, sequential), fields and sections         |
 | `bun run test:scripts`     | test the repository scripts (`scripts/*.test.ts`)                     |
 | `bun run test`             | run the `test` script of every package (`bun test`)                   |
 | `bun run test:web`         | test the web client (Vitest in `packages/web`)                        |
 | `bun run test:server`      | test the server (`bun test` in `packages/server`)                     |
 | `bun run check:currencies` | compare the ISO 4217 table of `core` with the official list (network) |
-| `bun run check`            | lint, format:check, typecheck, knip, check:agents, check:dart-docs    |
+| `bun run check`            | lint, format:check, typecheck, knip, check:agents, dart-docs, adrs    |
 
 `bun run check` is the exit gate: the same script runs locally, in CI and for any agent. Test, generation and release commands are added here with the packages that introduce them. Step-by-step procedure: `docs/dev/playbooks/check.md`.
 

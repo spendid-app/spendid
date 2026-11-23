@@ -47,3 +47,9 @@ export const DART_EXTENSION = ".dart";
 
 /** File name suffixes of generated Dart files, never checked. */
 export const DART_GENERATED_SUFFIXES: readonly string[] = [".g.dart", ".freezed.dart", ".mocks.dart"];
+
+/** Directory of the architecture decision records, relative to the repository root. */
+export const ADR_DIRECTORY = "docs/dev/decisions";
+
+/** File name of the ADR template, which sets the fields and sections of every ADR. */
+export const ADR_TEMPLATE_FILE = "0000-template.md";

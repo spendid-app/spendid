@@ -16,7 +16,7 @@ Follow it before declaring a change done, and before opening or updating a PR. C
    bun run format
    ```
 
-3. Run the full check (lint, format, types, dead code, agent pointers, Dart doc comments):
+3. Run the full check (lint, format, types, dead code, agent pointers, Dart doc comments, ADRs):
 
    ```sh
    bun run check
@@ -43,6 +43,7 @@ Follow it before declaring a change done, and before opening or updating a PR. C
 | Dead code         | `bun run knip`            |
 | Agent pointers    | `bun run check:agents`    |
 | Dart doc comments | `bun run check:dart-docs` |
+| ADRs              | `bun run check:adrs`      |
 | Script tests      | `bun run test:scripts`    |
 | Package tests     | `bun run test`            |
 

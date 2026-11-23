@@ -28,5 +28,6 @@ jobs:
       - run: bun run knip
       - run: bun run check:agents
       - run: bun run check:dart-docs
+      - run: bun run check:adrs
       - run: bun run test:scripts
       - run: bun run test
