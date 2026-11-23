@@ -1,0 +1,237 @@
+import { describe, expect, test } from "bun:test";
+
+import {
+  BASIS_POINTS_BOUNDS,
+  type Bounds,
+  BYTES_PER_MIB,
+  CATEGORY_NAME_LENGTH,
+  CHANGE_ENTITIES,
+  CHANGE_OPS,
+  CHANGES_PAGE_SIZE,
+  CURRENCY_CODE_PATTERN,
+  DEFAULT_SERVER_LIMITS,
+  DESCRIPTION_LENGTH,
+  DISPLAY_NAME_LENGTH,
+  ERROR_CODES,
+  EXPENSE_TITLE_LENGTH,
+  EXPENSE_TYPES,
+  GROUP_TITLE_LENGTH,
+  ICON_MAX_LENGTH,
+  MAX_AMOUNT_MINOR,
+  MAX_MUTATIONS_PER_BATCH,
+  MEMBER_ROLES,
+  MUTATION_RESULT_STATUSES,
+  PARTICIPANT_NAME_LENGTH,
+  SHARE_WEIGHT_BOUNDS,
+  SPLIT_METHODS,
+} from "../src";
+import {
+  columnCheck,
+  environmentDefaults,
+  openApiOperation,
+  openApiProperty,
+  openApiSchema,
+} from "./plan";
+
+/** OpenAPI schema name and property name. */
+type SchemaProperty = readonly [schema: string, property: string];
+
+/** A length constant and where the plan declares it. */
+type LengthCase = {
+  readonly name: string;
+  readonly bounds: Bounds;
+  readonly table: string;
+  readonly column: string;
+  readonly properties: readonly SchemaProperty[];
+};
+
+const lengthCases: readonly LengthCase[] = [
+  {
+    name: "group title",
+    bounds: GROUP_TITLE_LENGTH,
+    table: "groups",
+    column: "title",
+    properties: [
+      ["GroupCreate", "title"],
+      ["Group", "title"],
+      ["GroupUpdateMutation", "title"],
+    ],
+  },
+  {
+    name: "participant name",
+    bounds: PARTICIPANT_NAME_LENGTH,
+    table: "participants",
+    column: "name",
+    properties: [
+      ["Participant", "name"],
+      ["ParticipantUpsertMutation", "name"],
+    ],
+  },
+  {
+    name: "category name",
+    bounds: CATEGORY_NAME_LENGTH,
+    table: "categories",
+    column: "name",
+    properties: [
+      ["Category", "name"],
+      ["CategoryUpsertMutation", "name"],
+    ],
+  },
+  {
+    name: "expense title",
+    bounds: EXPENSE_TITLE_LENGTH,
+    table: "expenses",
+    column: "title",
+    properties: [
+      ["ExpenseInput", "title"],
+      ["Expense", "title"],
+    ],
+  },
+  {
+    name: "display name",
+    bounds: DISPLAY_NAME_LENGTH,
+    table: "users",
+    column: "display_name",
+    properties: [["User", "displayName"]],
+  },
+];
+
+describe("field lengths match the plan", () => {
+  for (const lengthCase of lengthCases) {
+    test(`${lengthCase.name} matches schema.sql`, () => {
+      const check = columnCheck(lengthCase.table, lengthCase.column);
+
+      expect({ min: check.minLength, max: check.max }).toEqual({ ...lengthCase.bounds });
+    });
+
+    for (const [schema, property] of lengthCase.properties) {
+      test(`${lengthCase.name} matches ${schema}.${property} in openapi.yaml`, () => {
+        const { minLength, maxLength } = openApiProperty(schema, property);
+
+        expect({ min: minLength, max: maxLength }).toEqual({ ...lengthCase.bounds });
+      });
+    }
+  }
+
+  test("description matches schema.sql and openapi.yaml", () => {
+    expect(columnCheck("groups", "description").max).toBe(DESCRIPTION_LENGTH.max);
+    expect(columnCheck("expenses", "description").max).toBe(DESCRIPTION_LENGTH.max);
+
+    for (const schema of [
+      "GroupCreate",
+      "Group",
+      "GroupUpdateMutation",
+      "ExpenseInput",
+      "Expense",
+    ]) {
+      expect(openApiProperty(schema, "description").maxLength).toBe(DESCRIPTION_LENGTH.max);
+    }
+  });
+
+  test("icon matches openapi.yaml", () => {
+    for (const schema of ["GroupCreate", "Group", "GroupUpdateMutation"]) {
+      expect(openApiProperty(schema, "icon").maxLength).toBe(ICON_MAX_LENGTH);
+    }
+  });
+});
+
+describe("limits match the plan", () => {
+  test("default server limits match the LIMIT_* defaults of operations.md", () => {
+    const [participants, expenses] = environmentDefaults("LIMIT_PARTICIPANTS");
+    const [photos, photoMib] = environmentDefaults("LIMIT_PHOTOS_PER_EXPENSE");
+
+    expect(DEFAULT_SERVER_LIMITS).toEqual({
+      participantsPerGroup: participants ?? Number.NaN,
+      expensesPerGroup: expenses ?? Number.NaN,
+      photosPerExpense: photos ?? Number.NaN,
+      photoBytes: (photoMib ?? Number.NaN) * BYTES_PER_MIB,
+    });
+  });
+
+  test("default server limits have the keys of ServerInfo.limits", () => {
+    const required = openApiProperty("ServerInfo", "limits").required ?? [];
+
+    expect(Object.keys(DEFAULT_SERVER_LIMITS).toSorted()).toEqual([...required].toSorted());
+  });
+
+  test("photo size matches the media.size CHECK of schema.sql", () => {
+    expect(columnCheck("media", "size").max).toBe(DEFAULT_SERVER_LIMITS.photoBytes);
+  });
+
+  test("amount cap matches MinorUnits and the expenses.amount CHECK", () => {
+    expect(openApiSchema("MinorUnits").maximum).toBe(MAX_AMOUNT_MINOR);
+    expect(columnCheck("expenses", "amount").max).toBe(MAX_AMOUNT_MINOR);
+  });
+
+  test("share weight bounds match ShareInput.weight", () => {
+    const { minimum, maximum } = openApiProperty("ShareInput", "weight");
+
+    expect({ min: minimum, max: maximum }).toEqual({ ...SHARE_WEIGHT_BOUNDS });
+  });
+
+  test("basis point bounds match ShareInput and Share", () => {
+    for (const schema of ["ShareInput", "Share"]) {
+      const { minimum, maximum } = openApiProperty(schema, "basisPoints");
+
+      expect({ min: minimum, max: maximum }).toEqual({ ...BASIS_POINTS_BOUNDS });
+    }
+  });
+
+  test("mutation batch size matches the mutations route", () => {
+    const body = openApiOperation("/groups/{groupId}/mutations", "post").requestBody;
+    const schema = body?.content["application/json"]?.schema;
+
+    expect(schema?.properties?.["mutations"]?.maxItems).toBe(MAX_MUTATIONS_PER_BATCH);
+  });
+
+  test("changes page size matches the largest limit of the changes route", () => {
+    const parameters = openApiOperation("/groups/{groupId}/changes", "get").parameters ?? [];
+    const limit = parameters.find((parameter) => parameter.name === "limit");
+
+    expect(limit?.schema?.maximum).toBe(CHANGES_PAGE_SIZE);
+  });
+
+  test("currency code pattern matches CurrencyCode", () => {
+    expect(openApiSchema("CurrencyCode").pattern).toBe(CURRENCY_CODE_PATTERN.source);
+  });
+});
+
+describe("enumerations match the plan", () => {
+  test("member roles match memberships.role and Group.role", () => {
+    expect(columnCheck("memberships", "role").values).toEqual([...MEMBER_ROLES]);
+    expect(openApiProperty("Group", "role").enum).toEqual([...MEMBER_ROLES]);
+  });
+
+  test("expense types match expenses.type and ExpenseInput.type", () => {
+    expect(columnCheck("expenses", "type").values).toEqual([...EXPENSE_TYPES]);
+    expect(openApiProperty("ExpenseInput", "type").enum).toEqual([...EXPENSE_TYPES]);
+  });
+
+  test("split methods match expenses.split_method and ExpenseInput.splitMethod", () => {
+    expect(columnCheck("expenses", "split_method").values).toEqual([...SPLIT_METHODS]);
+    expect(openApiProperty("ExpenseInput", "splitMethod").enum).toEqual([...SPLIT_METHODS]);
+  });
+
+  test("change entities and operations match change_log and Change", () => {
+    expect(columnCheck("change_log", "entity").values).toEqual([...CHANGE_ENTITIES]);
+    expect(openApiProperty("Change", "entity").enum).toEqual([...CHANGE_ENTITIES]);
+    expect(columnCheck("change_log", "op").values).toEqual([...CHANGE_OPS]);
+    expect(openApiProperty("Change", "op").enum).toEqual([...CHANGE_OPS]);
+  });
+
+  test("mutation result statuses match MutationResult.status", () => {
+    expect(openApiProperty("MutationResult", "status").enum).toEqual([...MUTATION_RESULT_STATUSES]);
+  });
+});
+
+describe("error codes match the plan", () => {
+  test("ERROR_CODES lists the codes named in ErrorBody.code and MutationResult.code", () => {
+    const descriptions = [
+      openApiProperty("ErrorBody", "code").description ?? "",
+      openApiProperty("MutationResult", "code").description ?? "",
+    ].join(" ");
+    const named = new Set(descriptions.match(/\b[a-z]+(?:_[a-z]+)+\b/g));
+
+    expect(Object.keys(ERROR_CODES).toSorted()).toEqual([...named].toSorted());
+  });
+});
