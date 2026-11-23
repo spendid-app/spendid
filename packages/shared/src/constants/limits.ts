@@ -36,6 +36,14 @@ export const DEFAULT_SERVER_LIMITS: ServerLimits = {
 };
 
 /**
+ * Largest profile photo, in bytes: 5 MiB.
+ *
+ * See the "Profile photo" rule in `docs/dev/plan/functional.md`. Unlike {@link DEFAULT_SERVER_LIMITS}.photoBytes, the
+ * admin does not adjust it with `LIMIT_PHOTO_MB`: it is the same on every instance.
+ */
+export const AVATAR_MAX_BYTES = 5 * BYTES_PER_MIB;
+
+/**
  * Largest amount of an expense, payer or share, in minor units of the group's currency: 10^12.
  *
  * See `MinorUnits` in `docs/dev/plan/openapi.yaml` and the `expenses.amount` CHECK in `docs/dev/plan/schema.sql`.
