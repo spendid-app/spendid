@@ -16,11 +16,13 @@
     "check:openapi": "redocly lint --config redocly.yaml",
     "check:docs": "bun run check:links && bun run check:openapi",
     "check:agents": "bun scripts/check-agents.ts",
+    "check:currencies": "bun scripts/check-currencies.ts",
     "test": "bun run --filter '*' test",
     "test:scripts": "bun test scripts"
   },
   "devDependencies": {
     "@redocly/cli": "2.82.0",
+    "@spendid/core": "workspace:*",
     "@types/bun": "1.4.5",
     "github-slugger": "2.0.0",
     "knip": "6.48.0",

@@ -19,18 +19,19 @@ Single source of instructions for every agent (Claude Code, Codex, Gemini CLI, C
 
 Run from the repository root (Bun 1.4.5, see `packageManager` in `package.json`).
 
-| Command                | Purpose                                                |
-| ---------------------- | ------------------------------------------------------ |
-| `bun install`          | install dependencies (`--frozen-lockfile` in CI)       |
-| `bun run lint`         | oxlint, warnings fail                                  |
-| `bun run format`       | format the whole repository with oxfmt                 |
-| `bun run format:check` | check formatting without changing files                |
-| `bun run typecheck`    | `tsc --noEmit` in every package, then in `scripts/`    |
-| `bun run knip`         | report unused files, exports and dependencies          |
-| `bun run check:agents` | check that pointer files do not diverge from this file |
-| `bun run test:scripts` | test the repository scripts (`scripts/*.test.ts`)      |
-| `bun run test`         | run the `test` script of every package (`bun test`)    |
-| `bun run check`        | lint, format:check, typecheck, knip and check:agents   |
+| Command                    | Purpose                                                               |
+| -------------------------- | --------------------------------------------------------------------- |
+| `bun install`              | install dependencies (`--frozen-lockfile` in CI)                      |
+| `bun run lint`             | oxlint, warnings fail                                                 |
+| `bun run format`           | format the whole repository with oxfmt                                |
+| `bun run format:check`     | check formatting without changing files                               |
+| `bun run typecheck`        | `tsc --noEmit` in every package, then in `scripts/`                   |
+| `bun run knip`             | report unused files, exports and dependencies                         |
+| `bun run check:agents`     | check that pointer files do not diverge from this file                |
+| `bun run test:scripts`     | test the repository scripts (`scripts/*.test.ts`)                     |
+| `bun run test`             | run the `test` script of every package (`bun test`)                   |
+| `bun run check:currencies` | compare the ISO 4217 table of `core` with the official list (network) |
+| `bun run check`            | lint, format:check, typecheck, knip and check:agents                  |
 
 `bun run check` is the exit gate: the same script runs locally, in CI and for any agent. Test, generation and release commands are added here with the packages that introduce them. Step-by-step procedure: `docs/dev/playbooks/check.md`.
 
