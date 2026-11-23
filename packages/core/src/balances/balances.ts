@@ -3,6 +3,10 @@ import { compareParticipantIds } from "../splits/participants";
 import type { ExpenseEntry, ParticipantBalance } from "./types";
 import { readExpense } from "./validation";
 
+function addToBalance(balances: Map<string, bigint>, participantId: string, delta: bigint): void {
+  balances.set(participantId, (balances.get(participantId) ?? 0n) + delta);
+}
+
 /**
  * Computes the balance of each participant of a group: what they paid minus what they owe, over all its expenses.
  *
@@ -53,17 +57,17 @@ export function computeBalances(expenses: readonly ExpenseEntry[], currency: str
 
   const balances = new Map<string, bigint>();
 
-  expenses.forEach((entry, index) => {
+  for (const [index, entry] of expenses.entries()) {
     const { paid, owed } = readExpense(entry, index, currency);
 
     for (const { participantId, units } of paid) {
-      balances.set(participantId, (balances.get(participantId) ?? 0n) + units);
+      addToBalance(balances, participantId, units);
     }
 
     for (const { participantId, units } of owed) {
-      balances.set(participantId, (balances.get(participantId) ?? 0n) - units);
+      addToBalance(balances, participantId, -units);
     }
-  });
+  }
 
   return Object.freeze(
     [...balances]

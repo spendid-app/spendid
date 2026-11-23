@@ -15,7 +15,6 @@ import {
   AmountsSumMismatchError,
   BasisPointsOutOfRangeError,
   DuplicateParticipantError,
-  InvalidParticipantIdError,
   InvalidTotalError,
   MissingShareValueError,
   NegativeShareAmountError,
@@ -25,7 +24,7 @@ import {
   WeightOutOfRangeError,
 } from "./errors";
 import type { ParticipantValue } from "./largest-remainder";
-import { isCanonicalParticipantId } from "./participants";
+import { readParticipantId } from "./participants";
 import type { ShareInput } from "./types";
 
 /**
@@ -159,11 +158,7 @@ export function readParticipantValues(
   const values: ParticipantValue[] = [];
 
   for (const input of inputs) {
-    const { participantId } = input;
-
-    if (!isCanonicalParticipantId(participantId)) {
-      throw new InvalidParticipantIdError(participantId);
-    }
+    const participantId = readParticipantId(input.participantId);
 
     if (seen.has(participantId)) {
       throw new DuplicateParticipantError(participantId);

@@ -17,9 +17,9 @@ export interface Payer {
  * The shares are already computed (by `computeShares` or as stored by the server), not split inputs.
  *
  * A reimbursement is an entry of type `reimbursement` with exactly one payer, the participant who pays the money back,
- * and exactly one share, the payee who receives it, both of the whole total. For example, B paying back 5.00 EUR to A is
- * `{ type: "reimbursement", total: 5.00, payers: [{ B, 5.00 }], shares: [{ A, 5.00 }] }`: B's balance goes up by 5.00
- * and A's goes down by 5.00, as for any expense.
+ * and exactly one share, the payee who receives it, both of the whole total. For example, B paying back 5.00 EUR to A
+ * is `{ type: "reimbursement", total: 5.00, payers: [{ B, 5.00 }], shares: [{ A, 5.00 }] }`: B's balance goes up by
+ * 5.00 and A's goes down by 5.00, as for any expense.
  */
 export interface ExpenseEntry {
   /** `expense` or `reimbursement`. */

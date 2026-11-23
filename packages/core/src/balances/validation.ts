@@ -2,8 +2,8 @@ import { EXPENSE_TYPES } from "@spendid/shared";
 
 import { CurrencyMismatchError } from "../money/errors";
 import { type Money, toBigIntMinorUnits } from "../money/money";
-import { DuplicateParticipantError, InvalidParticipantIdError, NegativeShareAmountError } from "../splits/errors";
-import { isCanonicalParticipantId } from "../splits/participants";
+import { DuplicateParticipantError, NegativeShareAmountError } from "../splits/errors";
+import { readParticipantId } from "../splits/participants";
 import type { ParticipantShare } from "../splits/types";
 import { readTotal } from "../splits/validation";
 import {
@@ -25,19 +25,11 @@ interface ParticipantUnits {
 }
 
 /** What each participant paid and owes in one expense, once its rules are checked. */
-export interface ExpenseUnits {
+interface ExpenseUnits {
   /** The payers, in input order. */
   readonly paid: readonly ParticipantUnits[];
   /** The shares, in input order. */
   readonly owed: readonly ParticipantUnits[];
-}
-
-function readIdentifier(participantId: string): string {
-  if (!isCanonicalParticipantId(participantId)) {
-    throw new InvalidParticipantIdError(participantId);
-  }
-
-  return participantId;
 }
 
 function readUnits(amount: Money, currency: string): bigint {
@@ -59,16 +51,11 @@ function sumUnits(entries: readonly ParticipantUnits[]): bigint {
 }
 
 function assertReimbursementShape(entry: ExpenseEntry, index: number): void {
-  const [payer] = entry.payers;
-  const [payee] = entry.shares;
+  if (entry.payers.length !== 1 || entry.shares.length !== 1) {
+    throw new InvalidReimbursementError(index);
+  }
 
-  if (
-    entry.payers.length !== 1 ||
-    entry.shares.length !== 1 ||
-    payer === undefined ||
-    payee === undefined ||
-    payer.participantId === payee.participantId
-  ) {
+  if (entry.payers[0]?.participantId === entry.shares[0]?.participantId) {
     throw new InvalidReimbursementError(index);
   }
 }
@@ -78,7 +65,7 @@ function readPayers(payers: readonly Payer[], index: number, currency: string): 
   const paid: ParticipantUnits[] = [];
 
   for (const payer of payers) {
-    const participantId = readIdentifier(payer.participantId);
+    const participantId = readParticipantId(payer.participantId);
 
     if (seen.has(participantId)) {
       throw new DuplicatePayerError(index, participantId);
@@ -106,7 +93,7 @@ function readShares(shares: readonly ParticipantShare[], currency: string): Part
   const owed: ParticipantUnits[] = [];
 
   for (const share of shares) {
-    const participantId = readIdentifier(share.participantId);
+    const participantId = readParticipantId(share.participantId);
 
     if (seen.has(participantId)) {
       throw new DuplicateParticipantError(participantId);
@@ -132,9 +119,7 @@ function readShares(shares: readonly ParticipantShare[], currency: string): Part
 /**
  * Checks one expense against the rules of the balances and reads its amounts.
  *
- * Checks run in this order and stop at the first failure: the type, the total (currency, then range), the shape of a
- * reimbursement, each payer then the sum of the payers, each share then the sum of the shares. An empty list of payers
- * or shares sums to zero, below any valid total, so it fails at the sum.
+ * The order of the checks is the one specified by `computeBalances`.
  *
  * @param entry - The expense.
  * @param index - Its position in the list, from 0, for the error messages.

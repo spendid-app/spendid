@@ -1,12 +1,11 @@
-import { InvalidParticipantIdError } from "../splits/errors";
-import { compareParticipantIds, isCanonicalParticipantId } from "../splits/participants";
+import { compareParticipantIds, readParticipantId } from "../splits/participants";
 import { BalancesSumNotZeroError, DuplicateBalanceError } from "./errors";
 import type { ParticipantBalance, Transfer } from "./types";
 
 /** A creditor or a debtor while the settlement plan is built, with the amount still due to them or by them. */
 interface Party {
   readonly participantId: string;
-  /** Minor units still to receive (creditor) or to pay (debtor), always positive until they are settled. */
+  /** Minor units still to receive (creditor) or to pay (debtor); zero once the party is settled. */
   remaining: bigint;
 }
 
@@ -27,7 +26,7 @@ function pickFirst(parties: readonly Party[]): Party | undefined {
   let first: Party | undefined;
 
   for (const party of parties) {
-    if (first === undefined || compareForSettlement(party, first) < 0) {
+    if (party.remaining > 0n && (first === undefined || compareForSettlement(party, first) < 0)) {
       first = party;
     }
   }
@@ -39,17 +38,15 @@ function assertValidBalances(balances: readonly ParticipantBalance[]): void {
   const seen = new Set<string>();
   let sum = 0n;
 
-  for (const { participantId, amount } of balances) {
-    if (!isCanonicalParticipantId(participantId)) {
-      throw new InvalidParticipantIdError(participantId);
-    }
+  for (const balance of balances) {
+    const participantId = readParticipantId(balance.participantId);
 
     if (seen.has(participantId)) {
       throw new DuplicateBalanceError(participantId);
     }
 
     seen.add(participantId);
-    sum += amount;
+    sum += balance.amount;
   }
 
   if (sum !== 0n) {
@@ -84,8 +81,8 @@ function assertValidBalances(balances: readonly ParticipantBalance[]): void {
  * for n participants with a non-zero balance, and none when every balance is zero. The amounts never increase from one
  * transfer to the next.
  *
- * The greedy method does not always find the shortest plan: finding the minimum number of transfers means splitting the balances into as
- * many groups summing to zero as possible, an NP-hard problem. For balances −6, −5, +2, +4, +5, the greedy plan makes 4
+ * The greedy method does not always find the shortest plan: finding the minimum number of transfers means splitting
+ * the balances into as many groups summing to zero as possible, an NP-hard problem. For balances −6, −5, +2, +4, +5, the greedy plan makes 4
  * transfers (−6 pays 5 to +5, −5 pays 4 to +4, then −6 and −5 each pay 1 to +2) where 3 suffice (−5 pays +5, −6 pays 4
  * to +4 and 2 to +2). This is accepted: the greedy plan is simple, identical in every implementation and never longer
  * than n − 1.
@@ -99,23 +96,28 @@ function assertValidBalances(balances: readonly ParticipantBalance[]): void {
 export function computeSettlementPlan(balances: readonly ParticipantBalance[]): readonly Transfer[] {
   assertValidBalances(balances);
 
-  let creditors: Party[] = balances
+  const creditors: Party[] = balances
     .filter(({ amount }) => amount > 0n)
     .map(({ participantId, amount }) => ({
       participantId,
       remaining: amount,
     }));
-  let debtors: Party[] = balances
+  const debtors: Party[] = balances
     .filter(({ amount }) => amount < 0n)
     .map(({ participantId, amount }) => ({
       participantId,
       remaining: -amount,
     }));
   const transfers: Transfer[] = [];
-  let creditor = pickFirst(creditors);
-  let debtor = pickFirst(debtors);
 
-  while (creditor !== undefined && debtor !== undefined) {
+  for (;;) {
+    const creditor = pickFirst(creditors);
+    const debtor = pickFirst(debtors);
+
+    if (creditor === undefined || debtor === undefined) {
+      break;
+    }
+
     const amount = creditor.remaining < debtor.remaining ? creditor.remaining : debtor.remaining;
 
     transfers.push(
@@ -127,10 +129,6 @@ export function computeSettlementPlan(balances: readonly ParticipantBalance[]): 
     );
     creditor.remaining -= amount;
     debtor.remaining -= amount;
-    creditors = creditors.filter(({ remaining }) => remaining > 0n);
-    debtors = debtors.filter(({ remaining }) => remaining > 0n);
-    creditor = pickFirst(creditors);
-    debtor = pickFirst(debtors);
   }
 
   return Object.freeze(transfers);
