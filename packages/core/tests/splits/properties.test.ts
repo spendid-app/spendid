@@ -91,8 +91,9 @@ function partition(sum: number, count: number, allowZero: boolean): fc.Arbitrary
 }
 
 /**
- * Basis points of `count` participants (at most 20), half of the time with one dominant
- * participant so that `total × basis points` often exceeds 2^53.
+ * Basis points of `count` participants, at most 20.
+ *
+ * Half of the time, one participant dominates so that `total × basis points` often exceeds 2^53.
  */
 function basisPoints(count: number): fc.Arbitrary<number[]> {
   if (count === 1) {

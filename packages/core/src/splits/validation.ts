@@ -122,11 +122,11 @@ function sumValues(values: readonly ParticipantValue[]): bigint {
 }
 
 /**
- * Reads the inputs of a split and returns the integer value of each participant: 1 in the `even`
- * method, the weight, the basis points, or the amount in minor units. Checks run in this order and
- * stop at the first failure: at least one input; then, input by input, the identifier (canonical
- * form, not seen before) and the field of the method; then the sum of the basis points or of the
- * amounts.
+ * Reads the inputs of a split and returns the integer value of each participant.
+ *
+ * The value is 1 in the `even` method, else the weight, the basis points, or the amount in minor units. Checks run in
+ * this order and stop at the first failure: at least one input; then, input by input, the identifier (canonical form,
+ * not seen before) and the field of the method; then the sum of the basis points or of the amounts.
  *
  * @param total - The total of the split, in minor units, already checked by {@link readTotal}.
  * @param currency - The currency of the total.

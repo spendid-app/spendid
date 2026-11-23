@@ -1,6 +1,7 @@
 /**
- * Entities recorded in the change log (`change_log.entity` in `docs/dev/plan/schema.sql`, `Change.entity`
- * in `docs/dev/plan/openapi.yaml`).
+ * Entities recorded in the change log.
+ *
+ * See `change_log.entity` in `docs/dev/plan/schema.sql` and `Change.entity` in `docs/dev/plan/openapi.yaml`.
  */
 export const CHANGE_ENTITIES = ["group", "participant", "category", "expense", "membership", "media"] as const;
 
@@ -14,8 +15,9 @@ export const CHANGE_OPS = ["upsert", "delete"] as const;
 export type ChangeOp = (typeof CHANGE_OPS)[number];
 
 /**
- * Statuses of a mutation result returned by `POST /groups/{id}/mutations` (`MutationResult.status` in
- * `docs/dev/plan/openapi.yaml`).
+ * Statuses of a mutation result returned by `POST /groups/{id}/mutations`.
+ *
+ * See `MutationResult.status` in `docs/dev/plan/openapi.yaml`.
  */
 export const MUTATION_RESULT_STATUSES = ["applied", "conflict", "rejected"] as const;
 
@@ -23,9 +25,10 @@ export const MUTATION_RESULT_STATUSES = ["applied", "conflict", "rejected"] as c
 export type MutationResultStatus = (typeof MUTATION_RESULT_STATUSES)[number];
 
 /**
- * States of a mutation in the client outbox (`docs/dev/plan/synchronization.md`, "A client's local
- * state"): `pending` to send, `inflight` sent with an unknown response, `acked` applied and waiting for the
- * log, `conflict` waiting for a user decision, `rejected` final.
+ * States of a mutation in the client outbox.
+ *
+ * `pending` to send, `inflight` sent with an unknown response, `acked` applied and waiting for the log, `conflict`
+ * waiting for a user decision, `rejected` final. See "A client's local state" in `docs/dev/plan/synchronization.md`.
  */
 export const OUTBOX_STATES = ["pending", "inflight", "acked", "conflict", "rejected"] as const;
 

@@ -9,8 +9,9 @@ export type ErrorCodeContract = {
 };
 
 /**
- * Stable business error codes of the API, sent in `ErrorBody.code` or `MutationResult.code`
- * (`docs/dev/plan/openapi.yaml`, `docs/dev/plan/synchronization.md`, "Conflicts").
+ * Stable business error codes of the API, sent in `ErrorBody.code` or `MutationResult.code`.
+ *
+ * See `docs/dev/plan/openapi.yaml` and "Conflicts" in `docs/dev/plan/synchronization.md`.
  */
 export const ERROR_CODES = {
   /** A participant or category name is already used in the group, case-insensitive. */
@@ -18,10 +19,7 @@ export const ERROR_CODES = {
     httpStatus: null,
     mutationStatus: "rejected",
   },
-  /**
-   * The mutation references an archived or deleted participant, or an entity created by a rejected
-   * mutation of the same batch.
-   */
+  /** The mutation references an archived or deleted participant, or an entity of a rejected mutation of its batch. */
   invalid_reference: {
     httpStatus: null,
     mutationStatus: "rejected",

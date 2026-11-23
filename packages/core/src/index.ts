@@ -1,7 +1,8 @@
 /**
- * Entry point of `@spendid/core`: pure business algorithms shared by the server and the web
- * client. For now, the money module (currencies, the `Money` type, operations, neutral formatting
- * and typed errors) and the split module (shares of an expense by largest remainder).
+ * Entry point of `@spendid/core`: pure business algorithms shared by the server and the web client.
+ *
+ * For now, the money module (currencies, the `Money` type, operations, neutral formatting and typed errors) and the
+ * split module (shares of an expense by largest remainder).
  *
  * @module
  */

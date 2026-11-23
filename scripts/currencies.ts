@@ -22,9 +22,10 @@ const CODE_PATTERN = /<Ccy>([A-Z]{3})<\/Ccy>/u;
 const MINOR_UNITS_PATTERN = /<CcyMnrUnts>(\d+)<\/CcyMnrUnts>/u;
 
 /**
- * Extracts the exponents from the XML of the ISO 4217 list one. The file is machine-generated
- * with a fixed structure, so targeted patterns are enough. Entries without a numeric minor unit
- * (`N.A.`: precious metals, XDR, XXX…) are skipped, as in `CURRENCY_EXPONENTS`.
+ * Extracts the exponents from the XML of the ISO 4217 list one.
+ *
+ * The file is machine-generated with a fixed structure, so targeted patterns are enough. Entries without a numeric
+ * minor unit (`N.A.`: precious metals, XDR, XXX…) are skipped, as in `CURRENCY_EXPONENTS`.
  *
  * @param xml Content of `list-one.xml`.
  * @returns The publication date and the exponents.

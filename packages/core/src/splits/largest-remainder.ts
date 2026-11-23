@@ -1,8 +1,9 @@
 import { compareParticipantIds } from "./participants";
 
 /**
- * A participant and a non-negative integer: its weight on the way in (1 in the `even` method,
- * the weight, the basis points or the amount), its share in minor units on the way out.
+ * A participant and a non-negative integer: its weight on the way in, its share in minor units on the way out.
+ *
+ * The weight is 1 in the `even` method, else the weight, the basis points or the amount.
  */
 export interface ParticipantValue {
   /** Identifier of the participant, in lowercase canonical form. */
@@ -19,9 +20,10 @@ interface PartialShare {
 }
 
 /**
- * Orders two partial shares for the leftover units: larger remainder first, then smaller
- * identifier first. Identifiers are distinct, so this is a total order and the ranking does not
- * depend on the input order or on the stability of the sort.
+ * Orders two partial shares for the leftover units: larger remainder first, then smaller identifier first.
+ *
+ * Identifiers are distinct, so this is a total order and the ranking does not depend on the input order or on the
+ * stability of the sort.
  */
 function compareForLeftover(a: PartialShare, b: PartialShare): number {
   if (a.remainder !== b.remainder) {
@@ -32,8 +34,9 @@ function compareForLeftover(a: PartialShare, b: PartialShare): number {
 }
 
 /**
- * Splits `total` minor units in proportion to integer weights by the largest remainder method,
- * with exact `bigint` arithmetic only:
+ * Splits `total` minor units in proportion to integer weights by the largest remainder method.
+ *
+ * The computation uses exact `bigint` arithmetic only:
  *
  * 1. `W` is the sum of the weights.
  * 2. For each participant, `p = total × weight`, `quotient = floor(p / W)` and

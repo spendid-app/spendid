@@ -1,15 +1,14 @@
 import type { Money } from "../money/money";
 
 /**
- * Split methods of an expense ("Splitting" in `docs/dev/plan/functional.md`,
- * `expenses.split_method` in `schema.sql`).
+ * Split methods of an expense ("Splitting" in `docs/dev/plan/functional.md`, `expenses.split_method` in `schema.sql`).
  *
  * TODO(#18): import this list from `@spendid/shared` once the package exports it.
  */
 export const SPLIT_METHODS = Object.freeze(["even", "shares", "amounts", "percentages"] as const);
 
 /**
- * Split method of an expense, one of {@link SPLIT_METHODS}:
+ * Split method of an expense, one of {@link SPLIT_METHODS}.
  *
  * - `even`: every participant weighs the same;
  * - `shares`: integer weights;
@@ -19,9 +18,10 @@ export const SPLIT_METHODS = Object.freeze(["even", "shares", "amounts", "percen
 export type SplitMethod = (typeof SPLIT_METHODS)[number];
 
 /**
- * Input of one participant of a split, as sent by a client (`ShareInput` in
- * `docs/dev/plan/openapi.yaml`, with the amount as a {@link Money}). Only the field of the split
- * method is read; the other fields are ignored.
+ * Input of one participant of a split, as sent by a client.
+ *
+ * `ShareInput` in `docs/dev/plan/openapi.yaml`, with the amount as a {@link Money}. Only the field of the split method
+ * is read; the other fields are ignored.
  */
 export interface ShareInput {
   /** Identifier of the participant: a UUID in lowercase canonical form. */

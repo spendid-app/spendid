@@ -1,8 +1,9 @@
 import type { Bounds } from "./bounds";
 
 /**
- * Length of a group title, in characters (`groups.title` CHECK in `docs/dev/plan/schema.sql`, "Lengths and
- * limits" in `functional.md`).
+ * Length of a group title, in characters.
+ *
+ * See the `groups.title` CHECK in `docs/dev/plan/schema.sql` and "Lengths and limits" in `functional.md`.
  */
 export const GROUP_TITLE_LENGTH: Bounds = {
   min: 1,
@@ -30,8 +31,9 @@ export const EXPENSE_TITLE_LENGTH: Bounds = {
 };
 
 /**
- * Length of a group or expense description, in characters, when present ("Lengths and limits" in
- * `functional.md`; `description` CHECK in `docs/dev/plan/schema.sql`). A missing description is `null`.
+ * Length of a group or expense description, in characters, when present; a missing description is `null`.
+ *
+ * See "Lengths and limits" in `functional.md` and the `description` CHECK in `docs/dev/plan/schema.sql`.
  */
 export const DESCRIPTION_LENGTH: Bounds = {
   min: 1,

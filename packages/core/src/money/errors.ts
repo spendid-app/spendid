@@ -56,6 +56,7 @@ export class CurrencyMismatchError extends MoneyError {
 
 /**
  * Raised when an amount is not a safe integer or a decimal string is not in the canonical form.
+ *
  * Its message is a full sentence explaining why the amount is invalid.
  */
 export class InvalidAmountError extends MoneyError {

@@ -190,8 +190,9 @@ function lex(path: string): Token[] {
 }
 
 /**
- * Checks every relative link of the given Markdown files: the target must exist and, for
- * Markdown targets, the `#anchor` must match one of their headings or HTML ids.
+ * Checks every relative link of the given Markdown files.
+ *
+ * The target must exist and, for Markdown targets, the `#anchor` must match one of their headings or HTML ids.
  *
  * @param root Absolute path of the repository root, used to report relative paths.
  * @param files Absolute paths of the Markdown files to check.
