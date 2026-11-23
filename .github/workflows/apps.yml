@@ -83,6 +83,8 @@ jobs:
       - run: flutter pub get
       - name: Check Dart formatting
         run: dart format --output=none --set-exit-if-changed packages/core_dart packages/mobile/lib packages/mobile/test
+      - name: Analyze the lint configuration
+        run: dart analyze analysis_options.yaml
       - name: Analyze core_dart
         working-directory: packages/core_dart
         run: dart analyze --fatal-infos
