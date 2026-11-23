@@ -39,3 +39,17 @@ export {
   SNAPSHOT_PAGE_SIZE,
 } from "./constants/sync";
 export { BYTES_PER_MIB } from "./constants/units";
+export { CURRENCY_CODE_PATTERN, type CurrencyCode } from "./types/currency";
+export { EXPENSE_TYPES, type ExpenseType, SPLIT_METHODS, type SplitMethod } from "./types/expenses";
+export { MEMBER_ROLES, type MemberRole } from "./types/groups";
+export type { Uuid } from "./types/identifiers";
+export {
+  CHANGE_ENTITIES,
+  CHANGE_OPS,
+  type ChangeEntity,
+  type ChangeOp,
+  MUTATION_RESULT_STATUSES,
+  type MutationResultStatus,
+  OUTBOX_STATES,
+  type OutboxState,
+} from "./types/sync";
