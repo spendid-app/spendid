@@ -1,0 +1,16 @@
+{
+  "name": "@spendid/core",
+  "private": true,
+  "description": "Pure business algorithms shared by the server and the web client: money, splits, settlement.",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "bun test"
+  },
+  "devDependencies": {
+    "fast-check": "4.10.2"
+  }
+}
