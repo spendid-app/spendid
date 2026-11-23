@@ -6,3 +6,36 @@
 
 /** Name of the application, written in lowercase everywhere. */
 export const APP_NAME = "spendid";
+
+export type { Bounds } from "./constants/bounds";
+export {
+  CATEGORY_NAME_LENGTH,
+  DESCRIPTION_LENGTH,
+  DISPLAY_NAME_LENGTH,
+  EXPENSE_TITLE_LENGTH,
+  GROUP_TITLE_LENGTH,
+  ICON_MAX_LENGTH,
+  PARTICIPANT_NAME_LENGTH,
+} from "./constants/lengths";
+export {
+  BASIS_POINTS_BOUNDS,
+  DEFAULT_SERVER_LIMITS,
+  MAX_AMOUNT_MINOR,
+  PERCENTAGES_TOTAL_BASIS_POINTS,
+  SHARE_WEIGHT_BOUNDS,
+  type ServerLimits,
+} from "./constants/limits";
+export {
+  ACCOUNT_DELETION_DELAY_DAYS,
+  APPLIED_MUTATION_RETENTION_DAYS,
+  EMPTY_GROUP_RETENTION_DAYS,
+  TOMBSTONE_RETENTION_DAYS,
+} from "./constants/retention";
+export {
+  CHANGES_PAGE_SIZE,
+  LOCAL_LIST_PAGE_SIZE,
+  MAX_MUTATION_BATCH_BYTES,
+  MAX_MUTATIONS_PER_BATCH,
+  SNAPSHOT_PAGE_SIZE,
+} from "./constants/sync";
+export { BYTES_PER_MIB } from "./constants/units";
