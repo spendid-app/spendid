@@ -12,12 +12,18 @@
     "typecheck": "bun run --filter '*' typecheck && tsc --noEmit --project scripts",
     "knip": "knip",
     "check": "bun run lint && bun run format:check && bun run typecheck && bun run knip && bun run check:agents",
+    "check:links": "bun scripts/check-links.ts",
+    "check:openapi": "redocly lint --config redocly.yaml",
+    "check:docs": "bun run check:links && bun run check:openapi",
     "check:agents": "bun scripts/check-agents.ts",
     "test:scripts": "bun test scripts"
   },
   "devDependencies": {
+    "@redocly/cli": "2.82.0",
     "@types/bun": "1.4.5",
+    "github-slugger": "2.0.0",
     "knip": "6.48.0",
+    "marked": "18.2.1",
     "oxfmt": "0.79.0",
     "oxlint": "1.94.0",
     "typescript": "7.0.2"
