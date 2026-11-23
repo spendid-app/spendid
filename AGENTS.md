@@ -29,6 +29,7 @@ Run from the repository root (Bun 1.4.5, see `packageManager` in `package.json`)
 | `bun run knip`         | report unused files, exports and dependencies          |
 | `bun run check:agents` | check that pointer files do not diverge from this file |
 | `bun run test:scripts` | test the repository scripts (`scripts/*.test.ts`)      |
+| `bun run test`         | run the `test` script of every package (`bun test`)    |
 | `bun run check`        | lint, format:check, typecheck, knip and check:agents   |
 
 `bun run check` is the exit gate: the same script runs locally, in CI and for any agent. Test, generation and release commands are added here with the packages that introduce them. Step-by-step procedure: `docs/dev/playbooks/check.md`.

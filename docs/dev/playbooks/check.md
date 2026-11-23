@@ -22,10 +22,11 @@ Follow it before declaring a change done, and before opening or updating a PR. C
    bun run check
    ```
 
-4. Run the tests of the repository scripts:
+4. Run the tests of the repository scripts, then the tests of every package (each with its own runner):
 
    ```sh
    bun run test:scripts
+   bun run test
    ```
 
 5. Read the output of every command in full. A warning is a failure (`oxlint --deny-warnings`).
@@ -42,11 +43,12 @@ Follow it before declaring a change done, and before opening or updating a PR. C
 | Dead code      | `bun run knip`         |
 | Agent pointers | `bun run check:agents` |
 | Script tests   | `bun run test:scripts` |
+| Package tests  | `bun run test`         |
 
 ## Done when
 
 - `bun install --frozen-lockfile` finishes without modifying `bun.lock`.
 - `bun run check` exits with code 0.
-- `bun run test:scripts` exits with code 0.
+- `bun run test:scripts` and `bun run test` exit with code 0.
 - `git status` shows no file modified by `bun run format` that is not committed.
 - The output was read, not only the exit code.
