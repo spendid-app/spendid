@@ -203,3 +203,33 @@ export function environmentDefaults(variable: string): number[] {
 
   return defaults.split(" and ").map((value) => Number(value.replaceAll(",", "")));
 }
+
+/** The "Profile photo" rule of `functional.md`, as read from its table row. */
+export type ProfilePhotoRule = {
+  /** Largest size in MiB, from "at most 5 MiB". */
+  readonly maxMiB: number;
+  /** Accepted formats in the order of the row, from "jpeg, png or webp". */
+  readonly formats: readonly string[];
+};
+
+/**
+ * Returns the profile photo rule written in the business rules table of `functional.md`.
+ *
+ * @returns The size limit and the accepted formats.
+ */
+export function profilePhotoRule(): ProfilePhotoRule {
+  const row = readPlanFile("functional.md")
+    .split("\n")
+    .find((line) => line.startsWith("| Profile photo"));
+  const maxMiB = row === undefined ? undefined : /at most (\d+) MiB/.exec(row)?.[1];
+  const formats = row === undefined ? undefined : /Optional, ([a-z, ]+?), at most/.exec(row)?.[1];
+
+  if (maxMiB === undefined || formats === undefined) {
+    throw new Error("The Profile photo rule of functional.md has no size limit or no formats.");
+  }
+
+  return {
+    maxMiB: Number(maxMiB),
+    formats: formats.split(/, | or /),
+  };
+}
