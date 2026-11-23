@@ -11,7 +11,19 @@
     "eqeqeq": "error",
     "curly": "error",
     "typescript/no-explicit-any": "error",
-    "typescript/consistent-type-imports": "error"
+    "typescript/consistent-type-imports": "error",
+    "import/no-unassigned-import": [
+      "error",
+      {
+        "allow": ["**/*.css"]
+      }
+    ]
   },
-  "ignorePatterns": ["**/node_modules/**", "**/dist/**", "**/coverage/**"]
+  "ignorePatterns": [
+    "**/node_modules/**",
+    "**/dist/**",
+    "**/coverage/**",
+    "packages/web/auto-imports.d.ts",
+    "packages/web/components.d.ts"
+  ]
 }

@@ -30,6 +30,7 @@ Run from the repository root (Bun 1.4.5, see `packageManager` in `package.json`)
 | `bun run check:agents`     | check that pointer files do not diverge from this file                |
 | `bun run test:scripts`     | test the repository scripts (`scripts/*.test.ts`)                     |
 | `bun run test`             | run the `test` script of every package (`bun test`)                   |
+| `bun run test:web`         | test the web client (Vitest in `packages/web`)                        |
 | `bun run test:server`      | test the server (`bun test` in `packages/server`)                     |
 | `bun run check:currencies` | compare the ISO 4217 table of `core` with the official list (network) |
 | `bun run check`            | lint, format:check, typecheck, knip and check:agents                  |
