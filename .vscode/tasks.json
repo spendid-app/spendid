@@ -1,0 +1,142 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "Setup",
+      "detail": "Install the Bun dependencies, the pinned Flutter SDK and the Dart packages.",
+      "dependsOrder": "sequence",
+      "dependsOn": ["Install (Bun)", "Install (Flutter SDK)", "Install (Dart packages)"],
+      "problemMatcher": []
+    },
+    {
+      "label": "Install (Bun)",
+      "type": "shell",
+      "command": "bun install --frozen-lockfile",
+      "problemMatcher": []
+    },
+    {
+      "label": "Install (Flutter SDK)",
+      "type": "shell",
+      "command": "fvm install",
+      "problemMatcher": []
+    },
+    {
+      "label": "Install (Dart packages)",
+      "type": "shell",
+      "command": "fvm flutter pub get",
+      "problemMatcher": []
+    },
+    {
+      "label": "Server (dev)",
+      "type": "shell",
+      "command": "bun run dev",
+      "options": {
+        "cwd": "${workspaceFolder}/packages/server"
+      },
+      "isBackground": true,
+      "problemMatcher": []
+    },
+    {
+      "label": "Web (dev)",
+      "type": "shell",
+      "command": "bun run dev",
+      "options": {
+        "cwd": "${workspaceFolder}/packages/web"
+      },
+      "isBackground": true,
+      "problemMatcher": []
+    },
+    {
+      "label": "Check",
+      "detail": "Lint, format, typecheck, knip and the repository checks.",
+      "type": "shell",
+      "command": "bun run check",
+      "group": "build",
+      "problemMatcher": []
+    },
+    {
+      "label": "Format",
+      "type": "shell",
+      "command": "bun run format",
+      "problemMatcher": []
+    },
+    {
+      "label": "Test (all)",
+      "detail": "Tests of the scripts and of every TypeScript package.",
+      "type": "shell",
+      "command": "bun run test:scripts && bun run test",
+      "group": {
+        "kind": "test",
+        "isDefault": true
+      },
+      "problemMatcher": []
+    },
+    {
+      "label": "Test (core)",
+      "type": "shell",
+      "command": "bun run test",
+      "options": {
+        "cwd": "${workspaceFolder}/packages/core"
+      },
+      "group": "test",
+      "problemMatcher": []
+    },
+    {
+      "label": "Test (shared)",
+      "type": "shell",
+      "command": "bun run test",
+      "options": {
+        "cwd": "${workspaceFolder}/packages/shared"
+      },
+      "group": "test",
+      "problemMatcher": []
+    },
+    {
+      "label": "Test (server)",
+      "type": "shell",
+      "command": "bun run test",
+      "options": {
+        "cwd": "${workspaceFolder}/packages/server"
+      },
+      "group": "test",
+      "problemMatcher": []
+    },
+    {
+      "label": "Test (web)",
+      "type": "shell",
+      "command": "bun run test",
+      "options": {
+        "cwd": "${workspaceFolder}/packages/web"
+      },
+      "group": "test",
+      "problemMatcher": []
+    },
+    {
+      "label": "Test (core_dart)",
+      "type": "shell",
+      "command": "fvm dart test",
+      "options": {
+        "cwd": "${workspaceFolder}/packages/core_dart"
+      },
+      "group": "test",
+      "problemMatcher": []
+    },
+    {
+      "label": "Test (mobile)",
+      "type": "shell",
+      "command": "fvm flutter test",
+      "options": {
+        "cwd": "${workspaceFolder}/packages/mobile"
+      },
+      "group": "test",
+      "problemMatcher": []
+    },
+    {
+      "label": "Analyze (Dart)",
+      "detail": "Dart analysis and formatting check of core_dart and mobile, as in CI.",
+      "type": "shell",
+      "command": "fvm dart analyze --fatal-infos packages/core_dart packages/mobile && fvm dart format --output=none --set-exit-if-changed packages/core_dart packages/mobile/lib packages/mobile/test",
+      "problemMatcher": []
+    }
+  ]
+}

@@ -1,0 +1,66 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "Server (debug)",
+      "type": "bun",
+      "request": "launch",
+      "program": "${workspaceFolder}/packages/server/src/index.ts",
+      "cwd": "${workspaceFolder}/packages/server",
+      "watchMode": true
+    },
+    {
+      "name": "Web (dev + Chrome)",
+      "type": "node-terminal",
+      "request": "launch",
+      "command": "bun run dev",
+      "cwd": "${workspaceFolder}/packages/web",
+      "env": {
+        "NO_COLOR": "1"
+      },
+      "serverReadyAction": {
+        "pattern": "Local:\\s+(https?://\\S+)",
+        "uriFormat": "%s",
+        "action": "debugWithChrome",
+        "webRoot": "${workspaceFolder}/packages/web"
+      }
+    },
+    {
+      "name": "Mobile (foss)",
+      "type": "dart",
+      "request": "launch",
+      "program": "lib/main.dart",
+      "cwd": "${workspaceFolder}/packages/mobile",
+      "toolArgs": ["--flavor", "foss"]
+    },
+    {
+      "name": "Mobile (google)",
+      "type": "dart",
+      "request": "launch",
+      "program": "lib/main.dart",
+      "cwd": "${workspaceFolder}/packages/mobile",
+      "toolArgs": ["--flavor", "google"]
+    },
+    {
+      "name": "Test (core_dart)",
+      "type": "dart",
+      "request": "launch",
+      "program": "test/",
+      "cwd": "${workspaceFolder}/packages/core_dart"
+    },
+    {
+      "name": "Test (mobile)",
+      "type": "dart",
+      "request": "launch",
+      "program": "test/",
+      "cwd": "${workspaceFolder}/packages/mobile"
+    }
+  ],
+  "compounds": [
+    {
+      "name": "Server + Web",
+      "configurations": ["Server (debug)", "Web (dev + Chrome)"],
+      "stopAll": true
+    }
+  ]
+}
