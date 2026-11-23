@@ -3,7 +3,7 @@
 Complements the root `AGENTS.md` without repeating it.
 
 - Content: pure business algorithms imported by the server and the web client: `src/money/` (ISO 4217 currencies, `Money`, operations, neutral formatting, errors) and `src/splits/` (shares of an expense by largest remainder, `computeShares`); settlement comes next.
-- Pure TypeScript, no runtime dependency, no I/O, no `Intl`: localized formatting belongs to the clients.
+- Pure TypeScript, no I/O, no `Intl`: localized formatting belongs to the clients. The only runtime dependency is `@spendid/shared`: limits (`MAX_AMOUNT_MINOR`, weight and basis point bounds) and `SPLIT_METHODS` are imported from there, never redeclared here.
 - Amounts are integers in minor units. Any product or running total that may exceed 2^53 is computed in `bigint` (`toBigIntMinorUnits`, `fromBigIntMinorUnits`).
 - `core_dart` reimplements the same API: keep it plain functions over frozen objects, without type tricks, and update both sides with `fixtures/`. The JSDoc of `computeShares` is the specification of the split algorithm and of its validation order: change it together with the code and `packages/fixtures/split.json`.
 - Expected values in `packages/fixtures/` come from an independent oracle (exact rationals, another language), never from the code under test.

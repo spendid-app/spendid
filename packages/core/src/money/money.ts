@@ -1,6 +1,7 @@
+import { MAX_AMOUNT_MINOR } from "@spendid/shared";
+
 import { getCurrencyExponent } from "./currencies";
 import { AmountOverflowError, InvalidAmountError } from "./errors";
-import { MAX_AMOUNT_MINOR_UNITS } from "./limits";
 
 /**
  * An amount of money: an integer number of minor units (cents for EUR, yen for JPY) in one ISO 4217 currency.
@@ -8,7 +9,7 @@ import { MAX_AMOUNT_MINOR_UNITS } from "./limits";
  * Values are frozen; operations return new values.
  *
  * Always build a `Money` through {@link fromMinorUnits} or `parseMoney`, which guarantee that
- * `amount` is a safe integer within ±{@link MAX_AMOUNT_MINOR_UNITS} and that `currency` is known.
+ * `amount` is a safe integer within ±{@link MAX_AMOUNT_MINOR} and that `currency` is known.
  */
 export interface Money {
   /** Integer number of minor units, negative for a debt, never `-0`. */
@@ -23,16 +24,16 @@ export interface Money {
  * @param amount - Number of minor units.
  * @param currency - ISO 4217 code.
  * @returns The frozen value.
- * @throws {AmountOverflowError} If `|amount|` exceeds {@link MAX_AMOUNT_MINOR_UNITS}.
+ * @throws {AmountOverflowError} If `|amount|` exceeds {@link MAX_AMOUNT_MINOR}.
  * @throws {UnknownCurrencyError} If the currency is not known.
  */
 export function fromBigIntMinorUnits(amount: bigint, currency: string): Money {
   getCurrencyExponent(currency);
 
-  const cap = BigInt(MAX_AMOUNT_MINOR_UNITS);
+  const cap = BigInt(MAX_AMOUNT_MINOR);
 
   if (amount > cap || amount < -cap) {
-    throw new AmountOverflowError(amount, MAX_AMOUNT_MINOR_UNITS);
+    throw new AmountOverflowError(amount, MAX_AMOUNT_MINOR);
   }
 
   return Object.freeze({
@@ -48,7 +49,7 @@ export function fromBigIntMinorUnits(amount: bigint, currency: string): Money {
  * @param currency - ISO 4217 code.
  * @returns The frozen value.
  * @throws {InvalidAmountError} If `amount` is not a safe integer.
- * @throws {AmountOverflowError} If `|amount|` exceeds {@link MAX_AMOUNT_MINOR_UNITS}.
+ * @throws {AmountOverflowError} If `|amount|` exceeds {@link MAX_AMOUNT_MINOR}.
  * @throws {UnknownCurrencyError} If the currency is not known.
  */
 export function fromMinorUnits(amount: number, currency: string): Money {

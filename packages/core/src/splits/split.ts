@@ -1,7 +1,9 @@
+import type { SplitMethod } from "@spendid/shared";
+
 import { fromBigIntMinorUnits, type Money } from "../money/money";
 import { allocateLargestRemainder } from "./largest-remainder";
 import { compareParticipantIds } from "./participants";
-import type { ParticipantShare, ShareInput, SplitMethod } from "./types";
+import type { ParticipantShare, ShareInput } from "./types";
 import { assertKnownMethod, readParticipantValues, readTotal } from "./validation";
 
 /**

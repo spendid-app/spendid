@@ -1,6 +1,15 @@
+import {
+  BASIS_POINTS_BOUNDS,
+  type Bounds,
+  MAX_AMOUNT_MINOR,
+  PERCENTAGES_TOTAL_BASIS_POINTS,
+  SHARE_WEIGHT_BOUNDS,
+  SPLIT_METHODS,
+  type SplitMethod,
+} from "@spendid/shared";
+
 import { getCurrencyExponent } from "../money/currencies";
 import { CurrencyMismatchError } from "../money/errors";
-import { MAX_AMOUNT_MINOR_UNITS } from "../money/limits";
 import { type Money, toBigIntMinorUnits } from "../money/money";
 import {
   AmountsSumMismatchError,
@@ -16,9 +25,8 @@ import {
   WeightOutOfRangeError,
 } from "./errors";
 import type { ParticipantValue } from "./largest-remainder";
-import { BASIS_POINTS_BOUNDS, type Bounds, PERCENTAGES_TOTAL_BASIS_POINTS, SHARE_WEIGHT_BOUNDS } from "./limits";
 import { isCanonicalParticipantId } from "./participants";
-import { SPLIT_METHODS, type ShareInput, type SplitMethod } from "./types";
+import type { ShareInput } from "./types";
 
 /**
  * Reads the total of a split.
@@ -34,8 +42,8 @@ export function readTotal(total: Money): bigint {
 
   const units = toBigIntMinorUnits(total);
 
-  if (units <= 0n || units > BigInt(MAX_AMOUNT_MINOR_UNITS)) {
-    throw new InvalidTotalError(units, MAX_AMOUNT_MINOR_UNITS);
+  if (units <= 0n || units > BigInt(MAX_AMOUNT_MINOR)) {
+    throw new InvalidTotalError(units, MAX_AMOUNT_MINOR);
   }
 
   return units;

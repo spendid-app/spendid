@@ -42,16 +42,16 @@ export const AVATAR_MAX_BYTES = 5 * BYTES_PER_MIB;
 export const MAX_AMOUNT_MINOR = 1_000_000_000_000;
 
 /** Allowed weight of a participant in the `shares` split method: integer from 1 to 1000. */
-export const SHARE_WEIGHT_BOUNDS: Bounds = {
+export const SHARE_WEIGHT_BOUNDS: Bounds = Object.freeze({
   min: 1,
   max: 1000,
-};
+});
 
 /** Sum of the basis points of a `percentages` split: 10,000 basis points make 100%. */
 export const PERCENTAGES_TOTAL_BASIS_POINTS = 10_000;
 
 /** Allowed percentage of a participant in the `percentages` split method, in basis points: from 1 to 10,000. */
-export const BASIS_POINTS_BOUNDS: Bounds = {
+export const BASIS_POINTS_BOUNDS: Bounds = Object.freeze({
   min: 1,
   max: PERCENTAGES_TOTAL_BASIS_POINTS,
-};
+});

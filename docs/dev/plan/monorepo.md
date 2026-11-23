@@ -39,7 +39,7 @@ spendid/
    │     ├─ stores/         Pinia
    │     ├─ sync/           Dexie database, outbox, cursors, SSE
    │     ├─ router/, services/, locales/, assets/, __tests__/
-   ├─ core/                 pure TypeScript, dependency-free, imported by the server and the web
+   ├─ core/                 pure TypeScript, no third-party dependency, imported by the server and the web
    │  └─ src/
    │     ├─ money/          ISO 4217 currencies, exponents, formatting, rounding
    │     ├─ splits/         share computation (even, shares, amounts, percentages)
@@ -67,7 +67,7 @@ spendid/
 
 **Dependency rules**
 
-- `shared` depends on nothing from the server or the web. `server` and `web` depend on `shared` and `client`.
+- `shared` depends on nothing from the server, the web or `core`. `server` and `web` depend on `shared` and `client`. `core` depends only on `shared`, for its limits and split methods (ADR 0011).
 - Any API change regenerates `client` and `client_dart`; CI fails if either is out of date.
 - `core` and `core_dart` are two intentional implementations (the mobile app computes offline, for display); they only agree through `fixtures/`: a case added there is tested on both sides. The server remains the source of truth for stored values.
 - `push-relay` is deployed separately from the main image; the `spendid` image does not depend on it.
@@ -76,6 +76,7 @@ Dependencies between packages (dashed arrows are produced or shared files, not i
 
 ```mermaid
 flowchart TD
+  shared --> core
   shared --> server
   shared --> web
   core --> server

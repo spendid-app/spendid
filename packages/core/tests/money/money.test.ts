@@ -1,11 +1,11 @@
 import { describe, expect, test } from "bun:test";
 
+import { MAX_AMOUNT_MINOR } from "@spendid/shared";
 import {
   AmountOverflowError,
   fromBigIntMinorUnits,
   fromMinorUnits,
   InvalidAmountError,
-  MAX_AMOUNT_MINOR_UNITS,
   type Money,
   MONEY_ERROR_CODES,
   MoneyError,
@@ -25,13 +25,13 @@ describe("fromMinorUnits", () => {
   });
 
   test("accepts the cap in both directions", () => {
-    expect(fromMinorUnits(MAX_AMOUNT_MINOR_UNITS, "EUR").amount).toBe(10 ** 12);
-    expect(fromMinorUnits(-MAX_AMOUNT_MINOR_UNITS, "EUR").amount).toBe(-(10 ** 12));
+    expect(fromMinorUnits(MAX_AMOUNT_MINOR, "EUR").amount).toBe(10 ** 12);
+    expect(fromMinorUnits(-MAX_AMOUNT_MINOR, "EUR").amount).toBe(-(10 ** 12));
   });
 
   test("rejects an amount beyond the cap", () => {
-    expect(() => fromMinorUnits(MAX_AMOUNT_MINOR_UNITS + 1, "EUR")).toThrow(AmountOverflowError);
-    expect(() => fromMinorUnits(-MAX_AMOUNT_MINOR_UNITS - 1, "EUR")).toThrow(AmountOverflowError);
+    expect(() => fromMinorUnits(MAX_AMOUNT_MINOR + 1, "EUR")).toThrow(AmountOverflowError);
+    expect(() => fromMinorUnits(-MAX_AMOUNT_MINOR - 1, "EUR")).toThrow(AmountOverflowError);
   });
 
   test.each([1.5, Number.NaN, Number.POSITIVE_INFINITY, 2 ** 53])("rejects %p", (amount) => {
@@ -47,7 +47,7 @@ describe("fromMinorUnits", () => {
   });
 
   test("gives the overflow error a stable code and a full sentence", () => {
-    const error = new AmountOverflowError(10n ** 12n + 1n, MAX_AMOUNT_MINOR_UNITS);
+    const error = new AmountOverflowError(10n ** 12n + 1n, MAX_AMOUNT_MINOR);
 
     expect(error).toBeInstanceOf(MoneyError);
     expect(error.code).toBe(MONEY_ERROR_CODES.amountOverflow);

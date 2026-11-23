@@ -1,14 +1,8 @@
 import { describe, expect, test } from "bun:test";
 
+import { SPLIT_METHODS } from "@spendid/shared";
 import fixtureFile from "../../../fixtures/split.json" with { type: "json" };
-import {
-  computeShares,
-  fromBigIntMinorUnits,
-  MoneyError,
-  type ShareInput,
-  SPLIT_METHODS,
-  SplitError,
-} from "../../src/index";
+import { computeShares, fromBigIntMinorUnits, MoneyError, type ShareInput, SplitError } from "../../src/index";
 
 /** One input of a fixture case, as written in `split.json`. */
 type FixtureInput = {
