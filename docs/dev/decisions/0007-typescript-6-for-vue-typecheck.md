@@ -1,4 +1,4 @@
-# 0006. TypeScript 6 for the type check of the web client
+# 0007. TypeScript 6 for the type check of the web client
 
 - Status: accepted
 - Date: 2026-11-23
