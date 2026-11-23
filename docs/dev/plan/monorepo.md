@@ -2,13 +2,16 @@
 
 A single repository, two tools: Bun for all the TypeScript (`packages/*`) and Dart pub workspaces for the Dart packages. The two meet through the OpenAPI and shared JSON test sets.
 
+This is the target layout: a folder appears with the first task that needs it, so some are still missing from the repository.
+
 ```text
 spendid/
-├─ .claude/                 CLAUDE.md, hooks, skills (check, i18n, new-endpoint, tests)
-├─ .github/workflows/       quality, tests, build, release-android, docs
+├─ .claude/                 hooks, skills (check, review, i18n, new-endpoint, tests)
+├─ .github/workflows/       quality, apps, docs, currencies; later tests, build, release-android
 ├─ bruno/spendid/           request collection, kept up to date with the API
 ├─ docs/dev/               plan (the reference), architecture, ADRs, playbooks, glossary
-├─ docker/                  Dockerfile, compose.yaml, compose.test.yaml, minimal.env, complete.env
+├─ docker/                  Dockerfile, compose.yaml, compose.minimal.yaml, compose.test.yaml, minimal.env, complete.env
+├─ AGENTS.md                instructions for agents and humans; CLAUDE.md, GEMINI.md and the others point to it
 ├─ package.json             Bun workspaces, lint/format/typecheck/knip scripts
 ├─ pubspec.yaml             Dart workspace (core_dart, client_dart, mobile)
 ├─ knip.json, .oxlintrc.json, .oxfmtrc.json
@@ -18,7 +21,8 @@ spendid/
    │  ├─ src/
    │  │  ├─ routes/         groups, expenses, balances, sync, invitations, attachments, push, admin…
    │  │  ├─ services/       one per domain (groups, expenses, sync, settlement, push, mail…)
-   │  │  ├─ repositories/   Kysely
+   │  │  ├─ repositories/   Kysely, portable queries only
+   │  │  ├─ db/             Kysely instance; dialect/ holds the few PostgreSQL and SQLite differences (ADR 0009)
    │  │  ├─ models/         zod schemas
    │  │  ├─ middlewares/    authentication, group-member, require-group-role, route-logger
    │  │  ├─ realtime/       per-user SSE stream (multiplexes their groups)
@@ -42,7 +46,9 @@ spendid/
    │     └─ settlement/     balances and settlement plan
    ├─ shared/               constants and types shared by the server and the web
    │  └─ src/
-   │     └─ constants/      default limits (adjustable through `LIMIT_*`), field lengths, weight caps…
+   │     ├─ constants/      default limits (adjustable through `LIMIT_*`), field lengths, weight caps…
+   │     ├─ errors/         business error codes
+   │     └─ types/          types shared by the server and the web
    ├─ fixtures/             JSON test sets shared by TS and Dart (splits, balances, sync)
    ├─ client/               generated TypeScript client (openapi.json + src/)
    ├─ client_dart/          Dart client generated from the same openapi.json

@@ -22,9 +22,10 @@ const CODE_PATTERN = /<Ccy>([A-Z]{3})<\/Ccy>/u;
 const MINOR_UNITS_PATTERN = /<CcyMnrUnts>(\d+)<\/CcyMnrUnts>/u;
 
 /**
- * Extracts the exponents from the XML of the ISO 4217 list one. The file is machine-generated
- * with a fixed structure, so targeted patterns are enough. Entries without a numeric minor unit
- * (`N.A.`: precious metals, XDR, XXX…) are skipped, as in `CURRENCY_EXPONENTS`.
+ * Extracts the exponents from the XML of the ISO 4217 list one.
+ *
+ * The file is machine-generated with a fixed structure, so targeted patterns are enough. Entries without a numeric
+ * minor unit (`N.A.`: precious metals, XDR, XXX…) are skipped, as in `CURRENCY_EXPONENTS`.
  *
  * @param xml Content of `list-one.xml`.
  * @returns The publication date and the exponents.
@@ -46,7 +47,10 @@ export function parseIsoList(xml: string): IsoCurrencyList {
     throw new Error("The ISO 4217 list contains no currency with a minor unit.");
   }
 
-  return { published: PUBLISHED_PATTERN.exec(xml)?.[1] ?? "", exponents };
+  return {
+    published: PUBLISHED_PATTERN.exec(xml)?.[1] ?? "",
+    exponents,
+  };
 }
 
 /**
@@ -56,15 +60,14 @@ export function parseIsoList(xml: string): IsoCurrencyList {
  * @param table Exponents of the table under test.
  * @returns The sorted differences, all empty when both sides agree.
  */
-export function diffCurrencies(
-  iso: ReadonlyMap<string, number>,
-  table: ReadonlyMap<string, number>,
-): CurrencyDiff {
+export function diffCurrencies(iso: ReadonlyMap<string, number>, table: ReadonlyMap<string, number>): CurrencyDiff {
   const missing = [...iso.keys()].filter((code) => !table.has(code));
   const extra = [...table.keys()].filter((code) => !iso.has(code));
-  const changed = [...iso.keys()].filter(
-    (code) => table.has(code) && iso.get(code) !== table.get(code),
-  );
+  const changed = [...iso.keys()].filter((code) => table.has(code) && iso.get(code) !== table.get(code));
 
-  return { missing: missing.toSorted(), extra: extra.toSorted(), changed: changed.toSorted() };
+  return {
+    missing: missing.toSorted(),
+    extra: extra.toSorted(),
+    changed: changed.toSorted(),
+  };
 }

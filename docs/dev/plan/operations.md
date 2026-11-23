@@ -27,7 +27,8 @@ A variable is read in a single module (`utils/vars.ts`), validated by zod at sta
 ### Deployment
 
 - Single image `ghcr.io/<org>/spendid` (server + static web served by Hono), multi-architecture amd64 and arm64 built by buildx in CI (Raspberry Pi and ARM servers included), non-root user, `HEALTHCHECK` on `/health`, read-only filesystem except `/data`.
-- `docker/compose.yaml`: `spendid` and `postgres:18` services, `pgdata` and `media` volumes, `restart: unless-stopped`, secrets through files. Example `compose.minimal.yaml` (4 variables) and `compose.complete.yaml`.
+- `docker/compose.yaml` (complete): `spendid` and `postgres:18` services, `pgdata` and `media` volumes, `restart: unless-stopped`, secrets through files, every variable in `complete.env`.
+- `docker/compose.minimal.yaml`: `spendid` alone on SQLite (a single container, a single `/data` volume), with the 3 required variables (`DATABASE_URL`, `BASE_URL`, `SECRET_KEY`) in `minimal.env`.
 - Reverse proxy examples in the docs: Caddy (recommended: automatic HTTPS), Traefik (Docker labels) and nginx. Common point of attention: disable buffering and lengthen the read timeout for the SSE route (`/events`), forward `X-Forwarded-*`.
 
 ### Backup and restore

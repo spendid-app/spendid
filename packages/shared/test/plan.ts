@@ -181,8 +181,7 @@ export function columnCheck(table: string, column: string): ColumnCheck {
   return {
     minLength: between?.[1] === undefined ? null : Number(between[1]),
     max: max === undefined ? null : Number(max),
-    values:
-      values === undefined ? null : values.split(",").map((value) => value.trim().slice(1, -1)),
+    values: values === undefined ? null : values.split(",").map((value) => value.trim().slice(1, -1)),
   };
 }
 

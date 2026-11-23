@@ -55,8 +55,8 @@ sequenceDiagram
 
 One transaction per batch of mutations, per group:
 
-1. `SELECT ... FROM groups WHERE id = $1 FOR UPDATE`: serializes the group's writes and protects the counter.
-2. Check the caller's membership; otherwise 403.
+1. The group lock is the log counter itself ([ADR 0004](../decisions/0004-two-databases-kysely.md)): the first `UPDATE groups SET change_seq = change_seq + 1 WHERE id = $1 RETURNING change_seq` of the transaction locks the group row until commit on PostgreSQL, and SQLite write transactions start with `BEGIN IMMEDIATE` (a single writer). No `SELECT ... FOR UPDATE`, which SQLite does not have.
+2. Membership was already checked by the membership middleware: a non-member receives 404, a former member of a deleted group 410 `group_deleted` (see [security](security.md)).
 3. For each mutation: if `(group_id, mutation_id)` exists in `applied_mutations`, return the stored `result`; otherwise validate (zod schema, business rules, limits), compare `baseRev` to `rev` for updates and deletions, apply (the server computes the shares from the client's inputs), increment `groups.change_seq`, write the `change_log` row with its summary, store the result.
 4. Sums (payers, shares) are checked at the end of each mutation, in its savepoint: an invalid mutation is rejected alone, without failing the batch. A mutation that references an entity created by a rejected mutation of the same batch is rejected in turn (`invalid_reference`).
 5. After commit: emit the SSE signal to the devices of the group's members (through each user's stream) and schedule the push notification.

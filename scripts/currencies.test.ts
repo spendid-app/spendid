@@ -19,7 +19,11 @@ describe("parseIsoList", () => {
     const list = parseIsoList(XML);
 
     expect(list.published).toBe("2026-09-17");
-    expect(Object.fromEntries(list.exponents)).toEqual({ CLF: 4, EUR: 2, JPY: 0 });
+    expect(Object.fromEntries(list.exponents)).toEqual({
+      CLF: 4,
+      EUR: 2,
+      JPY: 0,
+    });
   });
 
   test("rejects a file without any currency", () => {
@@ -37,7 +41,11 @@ describe("diffCurrencies", () => {
   ]);
 
   test("reports nothing when both sides agree", () => {
-    expect(diffCurrencies(iso, new Map(iso))).toEqual({ missing: [], extra: [], changed: [] });
+    expect(diffCurrencies(iso, new Map(iso))).toEqual({
+      missing: [],
+      extra: [],
+      changed: [],
+    });
   });
 
   test("reports missing, extra and changed currencies, sorted", () => {

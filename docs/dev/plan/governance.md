@@ -4,7 +4,7 @@ Goal: that any agent (Claude Code, Codex, Gemini CLI, Cursor, Copilot…) or a h
 
 ## Instructions and procedures
 
-- `AGENTS.md` at the root: single source of instructions for agents. Content: 10-line presentation, commands (install, lint, format, typecheck, test, generate), per-package conventions, review rules, prohibitions, list of documents to read. Short `AGENTS.md` files in the packages that have their own rules (`server`, `web`, `mobile`, `core`), without repeating the root.
+- `AGENTS.md` at the root: single source of instructions for agents. Content: 10-line presentation, commands (install, lint, format, typecheck, test, generate), per-package conventions, review rules, prohibitions, list of documents to read. Short `AGENTS.md` files in the packages that have their own rules (`core`, `core_dart`, `mobile`, `server`, `shared`, `web`), without repeating the root.
 - `CLAUDE.md`, `GEMINI.md`, `.cursor/rules`, `.github/copilot-instructions.md`: a pointer to `AGENTS.md`, no content of their own. A CI test checks that they do not diverge.
 - Repetitive procedures (check, add an endpoint, add an i18n string, write tests, publish a release, review a PR) are plain Markdown in `docs/dev/playbooks/*.md`: numbered steps, exact commands, completion criteria. For Claude Code, `.claude/skills/<name>/SKILL.md` only contains a title, a description and "follow `docs/dev/playbooks/<name>.md`".
 - Verification commands are scripts of the repository (`bun run check`, `just check` or a `Makefile`): the same script runs locally, in CI and with any agent.
@@ -21,7 +21,7 @@ Goal: that any agent (Claude Code, Codex, Gemini CLI, Cursor, Copilot…) or a h
 1. One branch and one PR per issue, named `type/number_name` (Conventional Commits type, issue number, short name in kebab-case and in English, e.g. `feat/42_expense-form`). The PR is small, contains `Closes #42` and follows the PR template: linked issue, what changes, how to verify, screenshots for the interface, checkboxes of the definition of done.
 2. Definition of done (in `AGENTS.md`): `check` green, tests added for any behavior, generated client up to date, complete i18n (en and fr), documentation updated if visible behavior changes, ADR if a decision was made, issue linked with `Closes`.
 3. Mandatory CI: format, lint, types, knip, tests, generated-files check, dependency audit. Squash merge. An agent does not merge its own PR: the maintainer or another agent (checklist `docs/dev/playbooks/review.md`) approves.
-4. Commits follow Conventional Commits; the agent mention (co-author) is optional and tool-neutral.
+4. Commits follow Conventional Commits. No attribution to an AI agent or tool (`Co-Authored-By`, "Generated with…") in a commit, a PR or a file, as `AGENTS.md` prohibits.
 
 Safeguards:
 

@@ -28,12 +28,14 @@ Run from the repository root (Bun 1.4.5, see `packageManager` in `package.json`)
 | `bun run typecheck`        | `tsc --noEmit` in every package, then in `scripts/`                   |
 | `bun run knip`             | report unused files, exports and dependencies                         |
 | `bun run check:agents`     | check that pointer files do not diverge from this file                |
+| `bun run check:dart-docs`  | check that Dart doc comments start with a one-line summary            |
+| `bun run check:adrs`       | check ADR numbering (unique, sequential), fields and sections         |
 | `bun run test:scripts`     | test the repository scripts (`scripts/*.test.ts`)                     |
 | `bun run test`             | run the `test` script of every package (`bun test`)                   |
 | `bun run test:web`         | test the web client (Vitest in `packages/web`)                        |
 | `bun run test:server`      | test the server (`bun test` in `packages/server`)                     |
 | `bun run check:currencies` | compare the ISO 4217 table of `core` with the official list (network) |
-| `bun run check`            | lint, format:check, typecheck, knip and check:agents                  |
+| `bun run check`            | lint, format:check, typecheck, knip, check:agents, dart-docs, adrs    |
 
 `bun run check` is the exit gate: the same script runs locally, in CI and for any agent. Test, generation and release commands are added here with the packages that introduce them. Step-by-step procedure: `docs/dev/playbooks/check.md`.
 
@@ -45,6 +47,9 @@ Dart packages (`packages/core_dart`, `packages/mobile`) form a pub workspace (ro
 - Conventional Commits, one commit per topic, body ending with `Refs #N`. Branches and PRs are named `type/number_name` (e.g. `feat/42_expense-form`); one PR per issue with `Closes #N`.
 - Strict TypeScript. Named types rather than inline object types, never `any`, named functions with explicit return types.
 - Every exported entity is documented (JSDoc). Few comments, only when the code cannot explain itself.
+- A JSDoc, DartDoc (`///`) or block comment starts with a summary: one sentence of at most 120 characters, ending with a period and alone on the first line; then a blank line, then the optional details. Checked by `spendid/comment-summary` (oxlint) and `bun run check:dart-docs`.
+- Formatting width: 120 columns (oxfmt, `.editorconfig`, `dart format`). An object literal with two or more properties has one property per line, even when it would fit on one (`spendid/multiline-objects`; `bun run lint --fix` breaks the lines, `bun run format` indents them). Destructuring, imports and type literals are not concerned. In Dart, a trailing comma keeps a collection or an argument list expanded (`trailing_commas: preserve`).
+- The repository's own lint rules live in `scripts/oxlint-plugin.ts`, their limits in `scripts/config.ts`.
 - Braces always; blank line before `return`, `if`, `for`, `switch`, `try`; log and error messages are full sentences ending with a period.
 - No hard-coded configuration value (URL, limit, label): declare it in one central place and read it from there.
 - Prefer platform APIs and libraries already in use over home-grown code (parsing, dates, escaping).

@@ -5,9 +5,10 @@ import type { ParticipantShare, ShareInput, SplitMethod } from "./types";
 import { assertKnownMethod, readParticipantValues, readTotal } from "./validation";
 
 /**
- * Computes the share owed by each participant of an expense. Pure and deterministic: the result
- * depends only on the total, the method and the set of inputs, never on the order of `inputs`.
- * `core_dart` implements the same steps and both pass `packages/fixtures/split.json`.
+ * Computes the share owed by each participant of an expense.
+ *
+ * Pure and deterministic: the result depends only on the total, the method and the set of inputs, never on the order of
+ * `inputs`. `core_dart` implements the same steps and both pass `packages/fixtures/split.json`.
  *
  * Validation, in this order, stopping at the first failure:
  *

@@ -4,8 +4,9 @@ import { ISO_4217_FETCH_TIMEOUT_MS, ISO_4217_LIST_URL } from "./config";
 import { diffCurrencies, parseIsoList } from "./currencies";
 
 /**
- * Downloads the official ISO 4217 list, compares it with `CURRENCY_EXPONENTS` and sets the exit
- * code to 1 on any difference, so that a scheduled workflow flags an outdated table.
+ * Downloads the official ISO 4217 list and sets the exit code to 1 if it differs from `CURRENCY_EXPONENTS`.
+ *
+ * A scheduled workflow runs it to flag an outdated table.
  */
 async function main(): Promise<void> {
   const response = await fetch(ISO_4217_LIST_URL, {
@@ -37,9 +38,7 @@ async function main(): Promise<void> {
     return;
   }
 
-  process.stdout.write(
-    `${list.exponents.size} currencies match the ISO 4217 list published on ${list.published}.\n`,
-  );
+  process.stdout.write(`${list.exponents.size} currencies match the ISO 4217 list published on ${list.published}.\n`);
 }
 
 await main();

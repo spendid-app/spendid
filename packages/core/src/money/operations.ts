@@ -46,8 +46,10 @@ export function negateMoney(a: Money): Money {
 }
 
 /**
- * Sums a list of amounts of one currency. The running total is kept in `bigint`, so only the
- * final result is checked against the cap, whatever the order of the items.
+ * Sums a list of amounts of one currency.
+ *
+ * The running total is kept in `bigint`, so only the final result is checked against the cap, whatever the order of the
+ * items.
  *
  * @param items - The amounts to add, possibly empty.
  * @param currency - ISO 4217 code of the result, required so that an empty list sums to zero.
@@ -90,8 +92,9 @@ export function compareMoney(a: Money, b: Money): Comparison {
 }
 
 /**
- * Tells whether two amounts are equal. Unlike {@link compareMoney}, amounts of different
- * currencies are simply not equal.
+ * Tells whether two amounts are equal.
+ *
+ * Unlike {@link compareMoney}, amounts of different currencies are simply not equal.
  *
  * @returns `true` if both the amount and the currency are equal.
  */

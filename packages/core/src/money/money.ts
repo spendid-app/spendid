@@ -3,8 +3,9 @@ import { AmountOverflowError, InvalidAmountError } from "./errors";
 import { MAX_AMOUNT_MINOR_UNITS } from "./limits";
 
 /**
- * An amount of money: an integer number of minor units (cents for EUR, yen for JPY) in one
- * ISO 4217 currency. Values are frozen; operations return new values.
+ * An amount of money: an integer number of minor units (cents for EUR, yen for JPY) in one ISO 4217 currency.
+ *
+ * Values are frozen; operations return new values.
  *
  * Always build a `Money` through {@link fromMinorUnits} or `parseMoney`, which guarantee that
  * `amount` is a safe integer within ±{@link MAX_AMOUNT_MINOR_UNITS} and that `currency` is known.
@@ -34,12 +35,14 @@ export function fromBigIntMinorUnits(amount: bigint, currency: string): Money {
     throw new AmountOverflowError(amount, MAX_AMOUNT_MINOR_UNITS);
   }
 
-  return Object.freeze({ amount: Number(amount), currency });
+  return Object.freeze({
+    amount: Number(amount),
+    currency,
+  });
 }
 
 /**
- * Builds a {@link Money} from an integer number of minor units, for example
- * `fromMinorUnits(1050, "EUR")` for 10.50 EUR.
+ * Builds a {@link Money} from an integer number of minor units: `fromMinorUnits(1050, "EUR")` is 10.50 EUR.
  *
  * @param amount - Integer number of minor units; `-0` is stored as `0`.
  * @param currency - ISO 4217 code.
@@ -50,17 +53,16 @@ export function fromBigIntMinorUnits(amount: bigint, currency: string): Money {
  */
 export function fromMinorUnits(amount: number, currency: string): Money {
   if (!Number.isSafeInteger(amount)) {
-    throw new InvalidAmountError(
-      `The amount ${amount} is not a safe integer number of minor units.`,
-    );
+    throw new InvalidAmountError(`The amount ${amount} is not a safe integer number of minor units.`);
   }
 
   return fromBigIntMinorUnits(BigInt(amount), currency);
 }
 
 /**
- * Returns the amount of a {@link Money} as a `bigint`, for computations whose intermediate
- * results may exceed 2^53 (for example `total × weight` before a division).
+ * Returns the amount of a {@link Money} as a `bigint`, for computations whose intermediate results may exceed 2^53.
+ *
+ * For example `total × weight` before a division.
  *
  * @param money - The value to convert.
  * @returns The number of minor units.
@@ -69,9 +71,7 @@ export function fromMinorUnits(amount: number, currency: string): Money {
  */
 export function toBigIntMinorUnits(money: Money): bigint {
   if (!Number.isSafeInteger(money.amount)) {
-    throw new InvalidAmountError(
-      `The amount ${money.amount} is not a safe integer number of minor units.`,
-    );
+    throw new InvalidAmountError(`The amount ${money.amount} is not a safe integer number of minor units.`);
   }
 
   return BigInt(money.amount);

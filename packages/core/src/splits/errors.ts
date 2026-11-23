@@ -19,8 +19,9 @@ export const SPLIT_ERROR_CODES = {
 export type SplitErrorCode = (typeof SPLIT_ERROR_CODES)[keyof typeof SPLIT_ERROR_CODES];
 
 /**
- * Base class of every error raised by the split module because of its inputs, carrying a stable
- * {@link code}. A currency mismatch is a `CurrencyMismatchError` of the money module.
+ * Base class of every error raised by the split module because of its inputs, carrying a stable {@link code}.
+ *
+ * A currency mismatch is a `CurrencyMismatchError` of the money module.
  */
 export abstract class SplitError extends Error {
   /** Stable code of the error, independent of the message wording. */
@@ -98,9 +99,7 @@ export class MissingShareValueError extends SplitError {
    * @param method - The split method that requires it.
    */
   constructor(participantId: string, field: string, method: string) {
-    super(
-      `The participant "${participantId}" has no ${field}, required by the ${method} split method.`,
-    );
+    super(`The participant "${participantId}" has no ${field}, required by the ${method} split method.`);
   }
 }
 

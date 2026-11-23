@@ -16,7 +16,7 @@ Follow it before declaring a change done, and before opening or updating a PR. C
    bun run format
    ```
 
-3. Run the full check (lint, format, types, dead code, agent pointers):
+3. Run the full check (lint, format, types, dead code, agent pointers, Dart doc comments, ADRs):
 
    ```sh
    bun run check
@@ -29,21 +29,23 @@ Follow it before declaring a change done, and before opening or updating a PR. C
    bun run test
    ```
 
-5. Read the output of every command in full. A warning is a failure (`oxlint --deny-warnings`).
+5. Read the output of every command in full. A warning is a failure (`oxlint --deny-warnings`). A one-line object with several properties is fixed by `bun run lint --fix`, then `bun run format`.
 6. On failure, fix the cause, then restart from step 2. Never disable, weaken or ignore a rule or a test to get to green.
 7. If CI fails while the local run passes, reproduce on a clean clone with `bun install --frozen-lockfile`.
 
 ## Commands by topic
 
-| Failure        | Command                |
-| -------------- | ---------------------- |
-| Lint           | `bun run lint`         |
-| Formatting     | `bun run format:check` |
-| Types          | `bun run typecheck`    |
-| Dead code      | `bun run knip`         |
-| Agent pointers | `bun run check:agents` |
-| Script tests   | `bun run test:scripts` |
-| Package tests  | `bun run test`         |
+| Failure           | Command                   |
+| ----------------- | ------------------------- |
+| Lint              | `bun run lint`            |
+| Formatting        | `bun run format:check`    |
+| Types             | `bun run typecheck`       |
+| Dead code         | `bun run knip`            |
+| Agent pointers    | `bun run check:agents`    |
+| Dart doc comments | `bun run check:dart-docs` |
+| ADRs              | `bun run check:adrs`      |
+| Script tests      | `bun run test:scripts`    |
+| Package tests     | `bun run test`            |
 
 ## Done when
 

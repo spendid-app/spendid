@@ -104,14 +104,20 @@ describe("field lengths match the plan", () => {
     test(`${lengthCase.name} matches schema.sql`, () => {
       const check = columnCheck(lengthCase.table, lengthCase.column);
 
-      expect({ min: check.minLength, max: check.max }).toEqual({ ...lengthCase.bounds });
+      expect({
+        min: check.minLength,
+        max: check.max,
+      }).toEqual({ ...lengthCase.bounds });
     });
 
     for (const [schema, property] of lengthCase.properties) {
       test(`${lengthCase.name} matches ${schema}.${property} in openapi.yaml`, () => {
         const { minLength, maxLength } = openApiProperty(schema, property);
 
-        expect({ min: minLength, max: maxLength }).toEqual({ ...lengthCase.bounds });
+        expect({
+          min: minLength,
+          max: maxLength,
+        }).toEqual({ ...lengthCase.bounds });
       });
     }
   }
@@ -120,13 +126,7 @@ describe("field lengths match the plan", () => {
     expect(columnCheck("groups", "description").max).toBe(DESCRIPTION_LENGTH.max);
     expect(columnCheck("expenses", "description").max).toBe(DESCRIPTION_LENGTH.max);
 
-    for (const schema of [
-      "GroupCreate",
-      "Group",
-      "GroupUpdateMutation",
-      "ExpenseInput",
-      "Expense",
-    ]) {
+    for (const schema of ["GroupCreate", "Group", "GroupUpdateMutation", "ExpenseInput", "Expense"]) {
       expect(openApiProperty(schema, "description").maxLength).toBe(DESCRIPTION_LENGTH.max);
     }
   });
@@ -169,14 +169,20 @@ describe("limits match the plan", () => {
   test("share weight bounds match ShareInput.weight", () => {
     const { minimum, maximum } = openApiProperty("ShareInput", "weight");
 
-    expect({ min: minimum, max: maximum }).toEqual({ ...SHARE_WEIGHT_BOUNDS });
+    expect({
+      min: minimum,
+      max: maximum,
+    }).toEqual({ ...SHARE_WEIGHT_BOUNDS });
   });
 
   test("basis point bounds match ShareInput and Share", () => {
     for (const schema of ["ShareInput", "Share"]) {
       const { minimum, maximum } = openApiProperty(schema, "basisPoints");
 
-      expect({ min: minimum, max: maximum }).toEqual({ ...BASIS_POINTS_BOUNDS });
+      expect({
+        min: minimum,
+        max: maximum,
+      }).toEqual({ ...BASIS_POINTS_BOUNDS });
     }
   });
 
@@ -236,9 +242,7 @@ describe("enumerations match the plan", () => {
 
 describe("error codes match the plan", () => {
   test("ERROR_CODES lists the codes of the ErrorCode enum", () => {
-    expect(Object.keys(ERROR_CODES).toSorted()).toEqual(
-      [...(openApiSchema("ErrorCode").enum ?? [])].toSorted(),
-    );
+    expect(Object.keys(ERROR_CODES).toSorted()).toEqual([...(openApiSchema("ErrorCode").enum ?? [])].toSorted());
   });
 
   test("HTTP statuses of ERROR_CODES are declared in openapi.yaml", () => {

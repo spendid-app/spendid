@@ -16,12 +16,7 @@ import {
   WeightOutOfRangeError,
 } from "./errors";
 import type { ParticipantValue } from "./largest-remainder";
-import {
-  BASIS_POINTS_BOUNDS,
-  type Bounds,
-  PERCENTAGES_TOTAL_BASIS_POINTS,
-  SHARE_WEIGHT_BOUNDS,
-} from "./limits";
+import { BASIS_POINTS_BOUNDS, type Bounds, PERCENTAGES_TOTAL_BASIS_POINTS, SHARE_WEIGHT_BOUNDS } from "./limits";
 import { isCanonicalParticipantId } from "./participants";
 import { SPLIT_METHODS, type ShareInput, type SplitMethod } from "./types";
 
@@ -58,12 +53,7 @@ export function assertKnownMethod(method: SplitMethod): void {
   }
 }
 
-function requireValue<T>(
-  value: T | undefined,
-  participantId: string,
-  field: string,
-  method: SplitMethod,
-): T {
+function requireValue<T>(value: T | undefined, participantId: string, field: string, method: SplitMethod): T {
   if (value === undefined) {
     throw new MissingShareValueError(participantId, field, method);
   }
@@ -132,11 +122,11 @@ function sumValues(values: readonly ParticipantValue[]): bigint {
 }
 
 /**
- * Reads the inputs of a split and returns the integer value of each participant: 1 in the `even`
- * method, the weight, the basis points, or the amount in minor units. Checks run in this order and
- * stop at the first failure: at least one input; then, input by input, the identifier (canonical
- * form, not seen before) and the field of the method; then the sum of the basis points or of the
- * amounts.
+ * Reads the inputs of a split and returns the integer value of each participant.
+ *
+ * The value is 1 in the `even` method, else the weight, the basis points, or the amount in minor units. Checks run in
+ * this order and stop at the first failure: at least one input; then, input by input, the identifier (canonical form,
+ * not seen before) and the field of the method; then the sum of the basis points or of the amounts.
  *
  * @param total - The total of the split, in minor units, already checked by {@link readTotal}.
  * @param currency - The currency of the total.
@@ -172,7 +162,10 @@ export function readParticipantValues(
     }
 
     seen.add(participantId);
-    values.push({ participantId, value: readValue(method, input, currency) });
+    values.push({
+      participantId,
+      value: readValue(method, input, currency),
+    });
   }
 
   const sum = sumValues(values);

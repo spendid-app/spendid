@@ -1,7 +1,12 @@
-import { resolve } from "node:path";
+import { dirname, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
 
-/** Repository root, resolved from the location of this file. */
-export const REPO_ROOT: string = resolve(import.meta.dir, "..");
+/**
+ * Repository root, resolved from the location of this file.
+ *
+ * Built from `import.meta.url` rather than a Bun API so that the oxlint plugin can import this module from Node.js.
+ */
+export const REPO_ROOT: string = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 
 /** Directories (relative to the repository root) scanned recursively for Markdown files. */
 export const MARKDOWN_DIRECTORIES: readonly string[] = ["docs"];
@@ -14,6 +19,7 @@ export const MARKDOWN_EXTENSION = ".md";
 
 /**
  * Markdown files (relative to the repository root, forward slashes) that are not checked.
+ *
  * The ADR template holds placeholder links (`NNNN-title.md`) that are meant to be filled in.
  */
 export const MARKDOWN_IGNORED_FILES: readonly string[] = ["docs/dev/decisions/0000-template.md"];
@@ -24,3 +30,27 @@ export const ISO_4217_LIST_URL =
 
 /** Maximum time, in milliseconds, to wait for the ISO 4217 list before giving up. */
 export const ISO_4217_FETCH_TIMEOUT_MS = 30_000;
+
+/** Maximum length, in characters, of the summary line of a JSDoc, DartDoc or block comment. */
+export const COMMENT_SUMMARY_MAX_LENGTH = 120;
+
+/** Number of properties from which an object literal is written one property per line. */
+export const OBJECT_EXPANSION_MIN_PROPERTIES = 2;
+
+/** Directories (relative to the repository root) scanned recursively for Dart files. */
+export const DART_DIRECTORIES: readonly string[] = ["packages/core_dart", "packages/mobile"];
+
+/** Directory names skipped while scanning for Dart files: tool caches, build outputs and native projects. */
+export const DART_IGNORED_DIRECTORIES: readonly string[] = [".dart_tool", "build", "android"];
+
+/** Extension of the Dart files whose doc comments are checked. */
+export const DART_EXTENSION = ".dart";
+
+/** File name suffixes of generated Dart files, never checked. */
+export const DART_GENERATED_SUFFIXES: readonly string[] = [".g.dart", ".freezed.dart", ".mocks.dart"];
+
+/** Directory of the architecture decision records, relative to the repository root. */
+export const ADR_DIRECTORY = "docs/dev/decisions";
+
+/** File name of the ADR template, which sets the fields and sections of every ADR. */
+export const ADR_TEMPLATE_FILE = "0000-template.md";

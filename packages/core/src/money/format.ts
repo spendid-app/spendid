@@ -3,10 +3,11 @@ import { InvalidAmountError } from "./errors";
 import { fromBigIntMinorUnits, type Money, toBigIntMinorUnits } from "./money";
 
 /**
- * Formats an amount as a neutral decimal string: optional `-`, integer part without leading
- * zeros, then a `.` and exactly as many digits as the currency exponent (no `.` when the exponent
- * is 0). No currency symbol, no thousands separator: localized display belongs to the clients,
- * through `Intl.NumberFormat`.
+ * Formats an amount as a neutral decimal string, without currency symbol or thousands separator.
+ *
+ * The string is an optional `-`, the integer part without leading zeros, then a `.` and exactly as many digits as the
+ * currency exponent (no `.` when the exponent is 0). Localized display belongs to the clients, through
+ * `Intl.NumberFormat`.
  *
  * @example formatMoney(fromMinorUnits(-1050, "EUR")) === "-10.50"
  * @example formatMoney(fromMinorUnits(1500, "JPY")) === "1500"
@@ -29,10 +30,10 @@ export function formatMoney(money: Money): string {
 }
 
 /**
- * Parses a decimal string in the canonical form produced by {@link formatMoney}, without going
- * through floating-point numbers. Parsing is strict: no `+`, no spaces, no leading zeros, no
- * `-0`, no exponent notation, and exactly as many decimal digits as the currency exponent
- * (`"10.50"` for EUR, not `"10.5"`). Clients normalize user input before calling it.
+ * Parses a decimal string in the canonical form produced by {@link formatMoney}, without floating-point numbers.
+ *
+ * Parsing is strict: no `+`, no spaces, no leading zeros, no `-0`, no exponent notation, and exactly as many decimal
+ * digits as the currency exponent (`"10.50"` for EUR, not `"10.5"`). Clients normalize user input before calling it.
  *
  * @example parseMoney("10.50", "EUR") is 1050 minor units of EUR
  * @param text - The decimal string.

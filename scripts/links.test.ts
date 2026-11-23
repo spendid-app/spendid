@@ -34,7 +34,10 @@ beforeEach(() => {
 });
 
 afterEach(() => {
-  rmSync(root, { recursive: true, force: true });
+  rmSync(root, {
+    recursive: true,
+    force: true,
+  });
 });
 
 describe("checkLinks", () => {
@@ -54,7 +57,11 @@ describe("checkLinks", () => {
     write("docs/a.md", "[cassé](missing.md)\n");
 
     expect(run()).toEqual([
-      { file: join("docs", "a.md"), href: "missing.md", reason: "target file not found" },
+      {
+        file: join("docs", "a.md"),
+        href: "missing.md",
+        reason: "target file not found",
+      },
     ]);
   });
 

@@ -38,8 +38,14 @@ export type PointerProblem = {
 
 /** The pointer files of the repository. */
 export const POINTERS: readonly PointerSpec[] = [
-  { path: "CLAUDE.md", expected: `@${AGENTS_FILE}` },
-  { path: "GEMINI.md", expected: `@${AGENTS_FILE}` },
+  {
+    path: "CLAUDE.md",
+    expected: `@${AGENTS_FILE}`,
+  },
+  {
+    path: "GEMINI.md",
+    expected: `@${AGENTS_FILE}`,
+  },
   {
     path: ".cursor/rules/agents.mdc",
     expected: [
@@ -93,11 +99,17 @@ async function checkFile(root: string, spec: FileSpec): Promise<PointerProblem |
   const content = await readIfExists(root, spec.path);
 
   if (content === undefined) {
-    return { path: spec.path, reason: "missing" };
+    return {
+      path: spec.path,
+      reason: "missing",
+    };
   }
 
   if (spec.expected !== undefined && normalize(content) !== spec.expected) {
-    return { path: spec.path, reason: "diverges" };
+    return {
+      path: spec.path,
+      reason: "diverges",
+    };
   }
 
   return undefined;
@@ -115,7 +127,10 @@ export async function findPointerProblems(
   pointers: readonly PointerSpec[] = POINTERS,
 ): Promise<PointerProblem[]> {
   const checks = await Promise.all([
-    checkFile(root, { path: AGENTS_FILE, expected: undefined }),
+    checkFile(root, {
+      path: AGENTS_FILE,
+      expected: undefined,
+    }),
     ...pointers.map((pointer) => checkFile(root, pointer)),
   ]);
 

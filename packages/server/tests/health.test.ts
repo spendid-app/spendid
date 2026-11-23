@@ -20,6 +20,9 @@ describe("GET /v1/doc", () => {
     const response = await app.request(`${API_PREFIX}${OPENAPI_DOC_PATH}`);
 
     expect(response.status).toBe(200);
-    expect(await response.json()).toMatchObject({ openapi: OPENAPI_VERSION, paths: {} });
+    expect(await response.json()).toMatchObject({
+      openapi: OPENAPI_VERSION,
+      paths: {},
+    });
   });
 });

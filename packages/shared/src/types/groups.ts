@@ -1,6 +1,7 @@
 /**
- * Roles of an account in a group: `owner` deletes the group, regenerates the link and removes accounts
- * (`memberships.role` in `docs/dev/plan/schema.sql`, `docs/dev/plan/security.md`).
+ * Roles of an account in a group: `owner` deletes the group, regenerates the link and removes accounts.
+ *
+ * See `memberships.role` in `docs/dev/plan/schema.sql` and `docs/dev/plan/security.md`.
  */
 export const MEMBER_ROLES = ["owner", "member"] as const;
 

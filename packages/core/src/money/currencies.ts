@@ -1,8 +1,9 @@
 import { UnknownCurrencyError } from "./errors";
 
 /**
- * ISO 4217 currency codes in use, mapped to their exponent (number of digits after the decimal
- * point in the minor unit: 0 for JPY, 2 for EUR, 3 for KWD, 4 for CLF).
+ * ISO 4217 currency codes in use, mapped to their exponent: 0 for JPY, 2 for EUR, 3 for KWD, 4 for CLF.
+ *
+ * The exponent is the number of digits after the decimal point in the minor unit.
  *
  * Source: ISO 4217 list one (current currency and funds), published by the SIX Group as
  * maintenance agency, edition of 2026-09-17, retrieved on 2026-11-23 from
@@ -180,8 +181,7 @@ export const CURRENCY_EXPONENTS: ReadonlyMap<string, number> = new Map([
 ]);
 
 /**
- * Tells whether `code` is a known ISO 4217 currency code (uppercase, as listed in
- * {@link CURRENCY_EXPONENTS}).
+ * Tells whether `code` is a known ISO 4217 currency code (uppercase, as listed in {@link CURRENCY_EXPONENTS}).
  *
  * @param code - The code to check, for example `"EUR"`.
  * @returns `true` if the code is known.

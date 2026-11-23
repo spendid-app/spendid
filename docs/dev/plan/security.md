@@ -42,4 +42,4 @@ We protect: a group's data against non-members, payment methods against any data
 - Docker images pinned by version and digest, `bun install --frozen-lockfile`, `pub get` with lockfile, Dependabot, `bun audit` and `osv-scanner` in CI.
 - No secret in the repository; sensitive variables (`SECRET_KEY`, database password, SMTP) can also be passed by file (`*_FILE`) for Docker secrets. `SECRET_KEY` rotation documented (re-encryption command).
 - Reporting policy: `SECURITY.md` with the contact address security@maelchiotti.dev and GitHub's private reporting feature; `CODE_OF_CONDUCT.md` names conduct@maelchiotti.dev. The general contact address is contact@maelchiotti.dev.
-- Automated security tests: an integration test walks all the OpenAPI routes with a non-member account and requires 404/403, another verifies that no synchronization response or export contains a payment method.
+- Automated security tests: an integration test walks all the OpenAPI routes with a non-member account and requires 404 (410 `group_deleted` for former members of a deleted group), another verifies that no synchronization response or export contains a payment method.

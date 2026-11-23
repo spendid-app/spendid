@@ -34,13 +34,10 @@ describe("currencies", () => {
     expect(getCurrencyExponent(code)).toBe(exponent);
   });
 
-  test.each(["XAU", "XXX", "XTS", "HRK", "eur", "EURO", "", "constructor", "__proto__"])(
-    "rejects %p",
-    (code) => {
-      expect(isCurrencyCode(code)).toBe(false);
-      expect(() => getCurrencyExponent(code)).toThrow(UnknownCurrencyError);
-    },
-  );
+  test.each(["XAU", "XXX", "XTS", "HRK", "eur", "EURO", "", "constructor", "__proto__"])("rejects %p", (code) => {
+    expect(isCurrencyCode(code)).toBe(false);
+    expect(() => getCurrencyExponent(code)).toThrow(UnknownCurrencyError);
+  });
 
   test("gives the unknown currency error a stable code and a full sentence", () => {
     const error = new UnknownCurrencyError("ABC");

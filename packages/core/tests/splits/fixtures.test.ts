@@ -51,9 +51,7 @@ function toShareInput(input: FixtureInput, currency: string): ShareInput {
     participantId: input.participantId,
     ...(input.weight === undefined ? {} : { weight: input.weight }),
     ...(input.basisPoints === undefined ? {} : { basisPoints: input.basisPoints }),
-    ...(input.amount === undefined
-      ? {}
-      : { amount: fromBigIntMinorUnits(BigInt(input.amount), currency) }),
+    ...(input.amount === undefined ? {} : { amount: fromBigIntMinorUnits(BigInt(input.amount), currency) }),
   };
 }
 
@@ -96,12 +94,9 @@ describe("split fixtures", () => {
     expect(new Set(names).size).toBe(names.length);
   });
 
-  test.each(file.cases.map((fixture) => [fixture.name, fixture] as const))(
-    "%s",
-    (_name, fixture) => {
-      expect(run(fixture)).toEqual(fixture.expected);
-    },
-  );
+  test.each(file.cases.map((fixture) => [fixture.name, fixture] as const))("%s", (_name, fixture) => {
+    expect(run(fixture)).toEqual(fixture.expected);
+  });
 
   test("expects shares that sum to the total", () => {
     for (const fixture of file.cases) {
