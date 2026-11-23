@@ -47,7 +47,7 @@ spendid is a free, open-source (AGPL-3.0), self-hostable alternative to Tricount
 
 | Topic            | Decision                                                                                                                                             |
 | ---------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Mobile           | Native Flutter, Android only. No iOS project for now (no Mac or Apple account)                                                                       |
+| Mobile           | Native Flutter, Android only. No iOS project for now (no Mac or Apple account, [ADR 0008](../decisions/0008-flutter-lints-and-no-ios-project.md))    |
 | Web              | Vue 3 + Nuxt UI, installable as a PWA                                                                                                                |
 | Accounts         | Required. Group participants can exist without an account (added by name, linked later)                                                              |
 | Offline          | Offline writes with an outbox and a per-group change log (server is the master)                                                                      |

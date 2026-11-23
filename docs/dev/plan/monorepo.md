@@ -4,11 +4,12 @@ A single repository, two tools: Bun for all the TypeScript (`packages/*`) and Da
 
 ```text
 spendid/
-├─ .claude/                 CLAUDE.md, hooks, skills (check, i18n, new-endpoint, tests)
+├─ .claude/                 hooks, skills (check, review, i18n, new-endpoint, tests)
 ├─ .github/workflows/       quality, tests, build, release-android, docs
 ├─ bruno/spendid/           request collection, kept up to date with the API
 ├─ docs/dev/               plan (the reference), architecture, ADRs, playbooks, glossary
 ├─ docker/                  Dockerfile, compose.yaml, compose.test.yaml, minimal.env, complete.env
+├─ AGENTS.md                instructions for agents and humans; CLAUDE.md, GEMINI.md and the others point to it
 ├─ package.json             Bun workspaces, lint/format/typecheck/knip scripts
 ├─ pubspec.yaml             Dart workspace (core_dart, client_dart, mobile)
 ├─ knip.json, .oxlintrc.json, .oxfmtrc.json
@@ -42,7 +43,9 @@ spendid/
    │     └─ settlement/     balances and settlement plan
    ├─ shared/               constants and types shared by the server and the web
    │  └─ src/
-   │     └─ constants/      default limits (adjustable through `LIMIT_*`), field lengths, weight caps…
+   │     ├─ constants/      default limits (adjustable through `LIMIT_*`), field lengths, weight caps…
+   │     ├─ errors/         business error codes
+   │     └─ types/          types shared by the server and the web
    ├─ fixtures/             JSON test sets shared by TS and Dart (splits, balances, sync)
    ├─ client/               generated TypeScript client (openapi.json + src/)
    ├─ client_dart/          Dart client generated from the same openapi.json

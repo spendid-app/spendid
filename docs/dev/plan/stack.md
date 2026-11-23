@@ -37,16 +37,16 @@ flowchart LR
 
 ### Common to the monorepo
 
-| Layer               | Choice                                                                                | Note                                                                                                                       |
-| ------------------- | ------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
-| Runtime and manager | Bun (workspaces `packages/*`)                                                         |                                                                                                                            |
-| Language            | Strict TypeScript                                                                     |                                                                                                                            |
-| Lint, format        | oxlint, oxfmt                                                                         |                                                                                                                            |
-| Dead code           | knip                                                                                  |                                                                                                                            |
-| Client generation   | hey-api (TypeScript) + Dart generator                                                 | the Dart client is a point to validate with a spike in phase 0, notably for the discriminated union (`oneOf`) of mutations |
-| Dart workspace      | pub workspaces (Dart 3.6+)                                                            | for `core_dart` and `client_dart`                                                                                          |
-| CI                  | GitHub Actions: lint, format, typecheck, knip, client up to date, tests, Docker build | + Flutter (analysis, tests, APK)                                                                                           |
-| Dependency updates  | Dependabot                                                                            |                                                                                                                            |
+| Layer               | Choice                                                                                | Note                                                                                                                            |
+| ------------------- | ------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| Runtime and manager | Bun (workspaces `packages/*`)                                                         |                                                                                                                                 |
+| Language            | Strict TypeScript                                                                     | the web client type-checks its `.vue` files with TypeScript 6 ([ADR 0007](../decisions/0007-typescript-6-for-vue-typecheck.md)) |
+| Lint, format        | oxlint, oxfmt                                                                         |                                                                                                                                 |
+| Dead code           | knip                                                                                  |                                                                                                                                 |
+| Client generation   | hey-api (TypeScript) + Dart generator                                                 | the Dart client is a point to validate with a spike in phase 0, notably for the discriminated union (`oneOf`) of mutations      |
+| Dart workspace      | pub workspaces (Dart 3.6+)                                                            | for `core_dart`, `client_dart` and `mobile`                                                                                     |
+| CI                  | GitHub Actions: lint, format, typecheck, knip, client up to date, tests, Docker build | + Flutter (analysis, tests, APK)                                                                                                |
+| Dependency updates  | Dependabot                                                                            |                                                                                                                                 |
 
 ### Server
 
@@ -82,22 +82,22 @@ flowchart LR
 
 ### Mobile (Flutter, Android)
 
-| Layer                     | Choice                                                                                                   | Note                             |
-| ------------------------- | -------------------------------------------------------------------------------------------------------- | -------------------------------- |
-| Framework                 | Flutter stable, Dart                                                                                     |                                  |
-| State                     | Riverpod with generator                                                                                  |                                  |
-| Navigation                | go\_router                                                                                               |                                  |
-| Local database and outbox | Drift (SQLite)                                                                                           |                                  |
-| HTTP                      | dio + client generated from the OpenAPI                                                                  |                                  |
-| Session token             | flutter\_secure\_storage                                                                                 |                                  |
-| SSE                       | HTTP stream with reconnection                                                                            |                                  |
-| Background sync           | workmanager + connectivity\_plus                                                                         |                                  |
-| i18n                      | slang                                                                                                    |                                  |
-| Charts, colors            | fl\_chart, dynamic\_color                                                                                |                                  |
-| Photos                    | image\_picker, compression before upload                                                                 |                                  |
-| Notifications             | flutter\_local\_notifications; `unifiedpush` (all variants); firebase\_messaging (`google` variant only) |                                  |
-| Android variants          | `google` and `foss`                                                                                      | F-Droid rejects Google libraries |
-| Lint, tests               | flutter\_lints (strict), flutter\_test, mocktail, golden tests                                           |                                  |
+| Layer                     | Choice                                                                                                   | Note                                                              |
+| ------------------------- | -------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------- |
+| Framework                 | Flutter stable, Dart                                                                                     |                                                                   |
+| State                     | Riverpod with generator                                                                                  |                                                                   |
+| Navigation                | go\_router                                                                                               |                                                                   |
+| Local database and outbox | Drift (SQLite)                                                                                           |                                                                   |
+| HTTP                      | dio + client generated from the OpenAPI                                                                  |                                                                   |
+| Session token             | flutter\_secure\_storage                                                                                 |                                                                   |
+| SSE                       | HTTP stream with reconnection                                                                            |                                                                   |
+| Background sync           | workmanager + connectivity\_plus                                                                         |                                                                   |
+| i18n                      | slang                                                                                                    |                                                                   |
+| Charts, colors            | fl\_chart, dynamic\_color                                                                                |                                                                   |
+| Photos                    | image\_picker, compression before upload                                                                 |                                                                   |
+| Notifications             | flutter\_local\_notifications; `unifiedpush` (all variants); firebase\_messaging (`google` variant only) |                                                                   |
+| Android variants          | `google` and `foss`                                                                                      | F-Droid rejects Google libraries                                  |
+| Lint, tests               | flutter\_lints (strict), flutter\_test, mocktail, golden tests                                           | [ADR 0008](../decisions/0008-flutter-lints-and-no-ios-project.md) |
 
 ### Site and documentation
 
