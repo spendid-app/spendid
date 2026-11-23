@@ -9,7 +9,7 @@ Everything committed or public (code, documentation, commits, issues, pull reque
 1. Pick or open an issue. Tasks live only in GitHub issues; take one whose dependencies are closed.
 2. Create a branch `type/number_name` from `main`: a [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/) type, the issue number, a short kebab-case name in English (e.g. `feat/42_expense-form`).
 3. Make Conventional Commits, one per topic, each with a `Signed-off-by` line (see below).
-4. Before pushing: `bun install --frozen-lockfile`, `bun run format`, `bun run check` and `bun run test:scripts` (playbook `docs/dev/playbooks/check.md`).
+4. Before pushing: `bun install --frozen-lockfile`, `bun run format`, `bun run check`, `bun run test:scripts` and `bun run test` (playbook `docs/dev/playbooks/check.md`).
 5. Open a small PR linked to its issue with `Closes #N`, following the PR template. It is squash-merged after the maintainer approves; the author does not merge their own PR.
 
 Rebase and `git push --force-with-lease` are allowed on your branch, never on `main`.

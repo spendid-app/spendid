@@ -127,7 +127,7 @@ CREATE TABLE media (
   group_id uuid NOT NULL REFERENCES groups ON DELETE CASCADE,
   expense_id uuid,
   mime text NOT NULL CHECK (mime IN ('image/jpeg','image/png','image/webp')),
-  size integer NOT NULL CHECK (size <= 5242880),
+  size integer NOT NULL CHECK (size > 0),   -- the upper bound is the LIMIT_PHOTO_MB setting, checked by the server
   sha256 bytea NOT NULL,
   storage_key text NOT NULL,
   thumb_key text NOT NULL,
