@@ -8,11 +8,7 @@ export type ErrorCodeContract = {
   readonly mutationStatus: Exclude<MutationResultStatus, "applied"> | null;
 };
 
-/**
- * Stable business error codes of the API, sent in `ErrorBody.code` or `MutationResult.code`.
- *
- * See `docs/dev/plan/openapi.yaml` and "Conflicts" in `docs/dev/plan/synchronization.md`.
- */
+/** Stable business error codes of the API, sent in `ErrorBody.code` or `MutationResult.code`. */
 export const ERROR_CODES = {
   /** A participant or category name is already used in the group, case-insensitive. */
   name_taken: {
