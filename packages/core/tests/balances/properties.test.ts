@@ -8,8 +8,9 @@ import {
   type ExpenseEntry,
   fromMinorUnits,
   type ParticipantBalance,
-  type Transfer,
 } from "../../src/index";
+import { participantIds, partition, total } from "../arbitraries";
+import { settle } from "./settle";
 
 /** A group: its participants and its expenses, all in EUR. */
 type Group = {
@@ -17,76 +18,15 @@ type Group = {
   readonly expenses: readonly ExpenseEntry[];
 };
 
-/** A participant who still has money to pay or to receive while a plan is replayed. */
-type Remaining = {
-  readonly participantId: string;
-  readonly amount: bigint;
-};
-
 const CURRENCY = "EUR";
 
 /** Number of runs of the properties over a group of 9,000 to 10,000 repeated expenses, slower than the others. */
 const LARGE_GROUP_RUNS = 20;
 
-const total = fc.oneof(
-  fc.integer({
-    min: 1,
-    max: 1000,
-  }),
-  fc.integer({
-    min: 1,
-    max: MAX_AMOUNT_MINOR,
-  }),
-  fc.integer({
-    min: MAX_AMOUNT_MINOR - 1000,
-    max: MAX_AMOUNT_MINOR,
-  }),
-);
-
-/** Distinct identifiers; some share a long prefix so that ties are decided late in the string. */
-const ids = fc.uniqueArray(
-  fc.oneof(
-    fc.uuid(),
-    fc
-      .integer({
-        min: 0,
-        max: 0xff,
-      })
-      .map((suffix) => `0193a8c2-5e10-7cc1-9a3e-4f2b8d6e1a${suffix.toString(16).padStart(2, "0")}`),
-  ),
-  {
-    minLength: 2,
-    maxLength: 12,
-  },
-);
-
-/** Splits `sum` into `count` integers, all positive or, if `allowZero`, zero or positive. */
-function partition(sum: number, count: number, allowZero: boolean): fc.Arbitrary<number[]> {
-  if (count === 1) {
-    return fc.constant([sum]);
-  }
-
-  const cut = fc.integer({
-    min: allowZero ? 0 : 1,
-    max: allowZero ? sum : sum - 1,
-  });
-  const cuts = allowZero
-    ? fc.array(cut, {
-        minLength: count - 1,
-        maxLength: count - 1,
-      })
-    : fc.uniqueArray(cut, {
-        minLength: count - 1,
-        maxLength: count - 1,
-      });
-
-  return cuts.map((points) => {
-    const sorted = points.toSorted((a, b) => a - b);
-    const bounds = [0, ...sorted, sum];
-
-    return sorted.concat(sum).map((point, index) => point - (bounds[index] ?? 0));
-  });
-}
+const ids = participantIds({
+  minLength: 2,
+  maxLength: 12,
+});
 
 function participantsOf(group: readonly string[], maxCount: number): fc.Arbitrary<string[]> {
   return fc.shuffledSubarray([...group], {
@@ -281,18 +221,6 @@ function nonZeroCount(balances: readonly ParticipantBalance[]): number {
   return balances.filter(({ amount }) => amount !== 0n).length;
 }
 
-/** Applies transfers to balances: the debtor's balance goes up, the creditor's goes down. */
-function settle(balances: readonly ParticipantBalance[], transfers: readonly Transfer[]): Map<string, bigint> {
-  const left = new Map(balances.map(({ participantId, amount }) => [participantId, amount]));
-
-  for (const { from, to, amount } of transfers) {
-    left.set(from, (left.get(from) ?? 0n) + amount);
-    left.set(to, (left.get(to) ?? 0n) - amount);
-  }
-
-  return left;
-}
-
 /** Paid minus owed per participant, recomputed here from the expenses without the module. */
 function paidMinusOwed(expenses: readonly ExpenseEntry[]): Map<string, bigint> {
   const expected = new Map<string, bigint>();
@@ -311,7 +239,7 @@ function paidMinusOwed(expenses: readonly ExpenseEntry[]): Map<string, bigint> {
 }
 
 /** The first of `parties` by the greedy order: largest amount, then smallest identifier. */
-function expectedFirst(parties: readonly Remaining[]): Remaining | undefined {
+function expectedFirst(parties: readonly ParticipantBalance[]): ParticipantBalance | undefined {
   return parties.toSorted((a, b) => {
     if (a.amount !== b.amount) {
       return a.amount > b.amount ? -1 : 1;

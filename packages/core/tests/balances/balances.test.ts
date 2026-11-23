@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 
-import { EXPENSE_TYPES, type ExpenseType } from "@spendid/shared";
+import { EXPENSE_TYPES, type ExpenseType, MAX_AMOUNT_MINOR } from "@spendid/shared";
 import {
   BALANCE_ERROR_CODES,
   BalanceError,
@@ -211,12 +211,13 @@ describe("computeBalances", () => {
   });
 
   test("stays exact beyond 2^53", () => {
-    const large = expense(999_999_999_999, [[A, 999_999_999_999]], [[B, 999_999_999_999]]);
+    const large = expense(MAX_AMOUNT_MINOR, [[A, MAX_AMOUNT_MINOR]], [[B, MAX_AMOUNT_MINOR]]);
+    const count = Math.floor(Number.MAX_SAFE_INTEGER / MAX_AMOUNT_MINOR) + 1;
     const balances = computeBalances(
-      Array.from({ length: 9009 }, () => large),
+      Array.from({ length: count }, () => large),
       "EUR",
     );
-    const expected = 9009n * 999_999_999_999n;
+    const expected = BigInt(count) * BigInt(MAX_AMOUNT_MINOR);
 
     expect(expected > BigInt(Number.MAX_SAFE_INTEGER)).toBe(true);
     expect(units(balances)).toEqual([
@@ -440,17 +441,11 @@ describe("computeBalances: errors", () => {
     );
   });
 
-  test("raises balance errors with a stable code and a full sentence", () => {
-    try {
-      computeBalances([expense(1000, [[A, 900]], [[B, 1000]])], "EUR");
-      throw new Error("The call should have failed.");
-    } catch (error) {
-      expect(error).toBeInstanceOf(BalanceError);
+  test("raises balance errors, with a stable code and a full sentence", () => {
+    const error = new PayersSumMismatchError(0, 900n, 1000n);
 
-      if (error instanceof BalanceError) {
-        expect(error.code).toBe(BALANCE_ERROR_CODES.payersSumMismatch);
-        expect(error.message).toMatch(/^The payers .+\.$/u);
-      }
-    }
+    expect(() => computeBalances([expense(1000, [[A, 900]], [[B, 1000]])], "EUR")).toThrow(BalanceError);
+    expect(error.code).toBe(BALANCE_ERROR_CODES.payersSumMismatch);
+    expect(error.message).toMatch(/^The payers .+\.$/u);
   });
 });

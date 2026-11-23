@@ -8,6 +8,7 @@ import {
   type ParticipantBalance,
   type Transfer,
 } from "../../src/index";
+import { settle } from "./settle";
 
 const A = "0193a8c2-5e10-7cc1-9a3e-4f2b8d6e1a01";
 const B = "0193a8c2-5e10-7cc1-9a3e-4f2b8d6e1a02";
@@ -30,18 +31,6 @@ function balances(...entries: (readonly [participantId: string, amount: bigint])
 
 function units(transfers: readonly Transfer[]): TransferUnits[] {
   return transfers.map(({ from, to, amount }) => [from, to, amount]);
-}
-
-/** Applies transfers to balances and returns what is left for each participant. */
-function settle(start: readonly ParticipantBalance[], transfers: readonly Transfer[]): Map<string, bigint> {
-  const left = new Map(start.map(({ participantId, amount }) => [participantId, amount]));
-
-  for (const { from, to, amount } of transfers) {
-    left.set(from, (left.get(from) ?? 0n) + amount);
-    left.set(to, (left.get(to) ?? 0n) - amount);
-  }
-
-  return left;
 }
 
 describe("computeSettlementPlan", () => {
