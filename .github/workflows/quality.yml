@@ -14,7 +14,7 @@ concurrency:
 
 jobs:
   check:
-    name: Lint, format, typecheck, knip, tests
+    name: Lint, format, typecheck, knip, checks, tests
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -27,5 +27,6 @@ jobs:
       - run: bun run typecheck
       - run: bun run knip
       - run: bun run check:agents
+      - run: bun run check:dart-docs
       - run: bun run test:scripts
       - run: bun run test

@@ -1,6 +1,7 @@
 {
   "$schema": "./node_modules/oxlint/configuration_schema.json",
   "plugins": ["typescript", "unicorn", "oxc", "import"],
+  "jsPlugins": ["./scripts/oxlint-plugin.ts"],
   "categories": {
     "correctness": "error",
     "suspicious": "error",
@@ -10,6 +11,8 @@
     "no-console": "error",
     "eqeqeq": "error",
     "curly": "error",
+    "spendid/comment-summary": "error",
+    "spendid/multiline-objects": "error",
     "typescript/no-explicit-any": "error",
     "typescript/consistent-type-imports": "error",
     "import/no-unassigned-import": [
