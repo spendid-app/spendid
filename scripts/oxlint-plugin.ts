@@ -3,6 +3,8 @@
  *
  * - `spendid/comment-summary`: a JSDoc or block comment starts with a one-sentence summary of at most
  *   {@link COMMENT_SUMMARY_MAX_LENGTH} characters, alone on its line.
+ * - `spendid/no-plan-reference`: no comment cites the design documents or a decision record (paths, file names,
+ *   numbers and phrases defined in `config.ts`); the tooling that reads them is exempted in `.oxlintrc.json`.
  * - `spendid/multiline-objects`: an object literal with at least {@link OBJECT_EXPANSION_MIN_PROPERTIES} properties
  *   has one property per line. The fix only inserts line breaks; oxfmt then indents, and keeps the object expanded
  *   (`objectWrap: "preserve"`).
@@ -13,8 +15,15 @@
  * @module
  */
 
-import { blockCommentLines, describeCommentProblem, findCommentProblem } from "./comments.ts";
-import { COMMENT_SUMMARY_MAX_LENGTH, OBJECT_EXPANSION_MIN_PROPERTIES } from "./config.ts";
+import {
+  blockCommentLines,
+  describeCommentProblem,
+  describePlanReference,
+  findCommentProblem,
+  findPlanReference,
+  readPlanReferenceDefinition,
+} from "./comments.ts";
+import { COMMENT_SUMMARY_MAX_LENGTH, OBJECT_EXPANSION_MIN_PROPERTIES, REPO_ROOT } from "./config.ts";
 
 /** Line (from 1) and column (from 0) of a position in the source. */
 type Position = {
@@ -86,7 +95,7 @@ type Visitor = {
 /** A lint rule, in the ESLint format that oxlint accepts. */
 type Rule = {
   readonly meta: {
-    readonly type: "layout";
+    readonly type: "layout" | "suggestion";
     readonly docs: {
       readonly description: string;
     };
@@ -150,6 +159,41 @@ const commentSummary: Rule = {
               messageId: "problem",
               data: {
                 message: describeCommentProblem(problem.reason, COMMENT_SUMMARY_MAX_LENGTH),
+              },
+            });
+          }
+        }
+      },
+    };
+  },
+};
+
+/** What counts as a reference to the design documents, read once when oxlint loads the plugin. */
+const planReferences = readPlanReferenceDefinition(REPO_ROOT);
+
+/** Rule `no-plan-reference`: no comment, line or block, cites the design documents or a decision record. */
+const noPlanReference: Rule = {
+  meta: {
+    type: "suggestion",
+    docs: {
+      description: "Forbid comments that cite the design documents or a decision record.",
+    },
+    messages: {
+      reference: "{{message}}",
+    },
+  },
+  create(context: RuleContext): Visitor {
+    return {
+      Program(): void {
+        for (const comment of context.sourceCode.getAllComments()) {
+          const reference = comment.type === "Shebang" ? undefined : findPlanReference(comment.value, planReferences);
+
+          if (reference !== undefined) {
+            context.report({
+              loc: comment.loc,
+              messageId: "reference",
+              data: {
+                message: describePlanReference(reference),
               },
             });
           }
@@ -233,6 +277,7 @@ const plugin: Plugin = {
   rules: {
     "comment-summary": commentSummary,
     "multiline-objects": multilineObjects,
+    "no-plan-reference": noPlanReference,
   },
 };
 

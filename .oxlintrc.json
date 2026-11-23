@@ -13,6 +13,7 @@
     "curly": "error",
     "spendid/comment-summary": "error",
     "spendid/multiline-objects": "error",
+    "spendid/no-plan-reference": "error",
     "typescript/no-explicit-any": "error",
     "typescript/consistent-type-imports": "error",
     "import/no-unassigned-import": [
@@ -28,5 +29,13 @@
     "**/coverage/**",
     "packages/mobile/**",
     "packages/core_dart/**"
+  ],
+  "overrides": [
+    {
+      "files": ["scripts/check-adrs.ts", "scripts/check-adrs.test.ts", "packages/shared/test/**"],
+      "rules": {
+        "spendid/no-plan-reference": "off"
+      }
+    }
   ]
 }

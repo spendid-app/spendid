@@ -1,12 +1,85 @@
 /**
- * Checks the shape of a comment: a one-sentence summary on the first line, then a blank line.
+ * Checks the comments: a one-sentence summary on the first line, and no reference to the design documents.
  *
- * Shared by the oxlint plugin (JSDoc and block comments of TypeScript and Vue files) and by the check of Dart doc
- * comments. It works on the text lines of a comment, markers already removed, and uses no Bun API so that oxlint
- * can load it from Node.js.
+ * Shared by the oxlint plugin (comments of TypeScript and Vue files) and by the check of Dart comments. It works on
+ * the text of a comment, markers already removed, and uses no Bun API so that oxlint can load it from Node.js.
  *
  * @module
  */
+
+import { existsSync, readdirSync } from "node:fs";
+import { join } from "node:path";
+
+import { ADR_DIRECTORY, PLAN_DIRECTORY, PLAN_REFERENCE_IGNORED_FILES, PLAN_REFERENCE_PATTERNS } from "./config.ts";
+
+/** What counts as a reference to the design documents in a comment. */
+export type PlanReferenceDefinition = {
+  /** Directories whose path is a reference, relative to the repository root, with forward slashes. */
+  readonly directories: readonly string[];
+  /** File names of the design documents that are a reference even without their directory. */
+  readonly fileNames: ReadonlySet<string>;
+  /** Phrases and numbers that are a reference. */
+  readonly patterns: readonly RegExp[];
+};
+
+/** A file name that no directory precedes: matches `name.ext` alone, not the one of `dir/name.ext`. */
+const BARE_FILE_NAME = /(?<![\w./-])[\w-]+\.[a-z]+\b/g;
+
+/**
+ * Reads what counts as a reference: the configured directories and patterns, and the file names found on disk.
+ *
+ * @param root - Repository root.
+ * @returns The definition used by the oxlint plugin and by the check of Dart comments.
+ */
+export function readPlanReferenceDefinition(root: string): PlanReferenceDefinition {
+  const directory = join(root, PLAN_DIRECTORY);
+  const fileNames = existsSync(directory)
+    ? readdirSync(directory, {
+        withFileTypes: true,
+      })
+        .filter((entry) => entry.isFile() && !PLAN_REFERENCE_IGNORED_FILES.includes(entry.name))
+        .map((entry) => entry.name)
+    : [];
+
+  return {
+    directories: [PLAN_DIRECTORY, ADR_DIRECTORY],
+    fileNames: new Set(fileNames),
+    patterns: PLAN_REFERENCE_PATTERNS,
+  };
+}
+
+/**
+ * Finds the first reference to the design documents in the text of a comment.
+ *
+ * @param text - Text of the comment.
+ * @param definition - What counts as a reference.
+ * @returns The reference as written in the comment, or `undefined` when the comment cites none.
+ */
+export function findPlanReference(text: string, definition: PlanReferenceDefinition): string | undefined {
+  const directory = definition.directories.find((path) => text.includes(path));
+
+  if (directory !== undefined) {
+    return directory;
+  }
+
+  const fileName = text.match(BARE_FILE_NAME)?.find((name) => definition.fileNames.has(name));
+
+  if (fileName !== undefined) {
+    return fileName;
+  }
+
+  return definition.patterns.map((pattern) => pattern.exec(text)?.[0]).find((match) => match !== undefined);
+}
+
+/**
+ * Describes a reference for the person who reads the diagnostic.
+ *
+ * @param reference - The reference, as written in the comment.
+ * @returns A full sentence that says what to change.
+ */
+export function describePlanReference(reference: string): string {
+  return `The comment cites the design documents ("${reference}"): state the rule in plain words or remove it.`;
+}
 
 /** Why a comment breaks the rule. */
 export type CommentProblemReason = "empty" | "too-long" | "no-period" | "no-blank-line";
@@ -26,11 +99,47 @@ export type DartDocComment = {
   readonly lines: readonly string[];
 };
 
+/** A Dart comment line: a `//` or `///` line. */
+export type DartLineComment = {
+  /** Line of the comment, starting at 1. */
+  readonly line: number;
+  /** Text of the comment, without its slashes and the spaces around it. */
+  readonly text: string;
+};
+
 /** Characters that may end the summary sentence. */
 const SENTENCE_ENDINGS: readonly string[] = [".", "?", "!"];
 
 /** Marker of a Dart doc comment line. */
 const DART_DOC_MARKER = "///";
+
+/** Marker of a Dart line comment, which also starts a doc comment. */
+const DART_LINE_COMMENT_MARKER = "//";
+
+/**
+ * Finds the lines of a Dart source that are comments: `//` and `///` lines.
+ *
+ * Only the lines that start with the marker count: a comment after code on the same line, or a `/* *\/` block, is
+ * not found. Like {@link findDartDocComments}, a line of a multiline string that starts with `//` would be taken for a
+ * comment.
+ *
+ * @param source - Content of a Dart file.
+ * @returns The comment lines, in source order.
+ */
+export function findDartLineComments(source: string): DartLineComment[] {
+  return source.split(/\r?\n/).flatMap((line, index) => {
+    const text = line.trim();
+
+    return text.startsWith(DART_LINE_COMMENT_MARKER)
+      ? [
+          {
+            line: index + 1,
+            text: text.replace(/^\/+/, "").trim(),
+          },
+        ]
+      : [];
+  });
+}
 
 /**
  * Describes a problem for the person who reads the diagnostic.

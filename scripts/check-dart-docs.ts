@@ -1,8 +1,10 @@
 /**
- * Checks that every Dart doc comment (`///`) starts with a one-sentence summary alone on its line.
+ * Checks the Dart comments: doc comments start with a summary, and no comment cites the design documents.
  *
- * The same rule as `spendid/comment-summary` for TypeScript and Vue, which oxlint cannot apply to Dart files. The
- * scanned folders, the skipped ones and the maximum length are declared in `config.ts`.
+ * The same rules as `spendid/comment-summary` and `spendid/no-plan-reference` for TypeScript and Vue, which oxlint
+ * cannot apply to Dart files: the summary rule covers the doc comments (`///`), the reference rule every `//` line.
+ * The scanned folders, the skipped ones, the maximum length and what counts as a reference are declared in
+ * `config.ts`.
  *
  * @module
  */
@@ -10,7 +12,16 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join, relative } from "node:path";
 
-import { type CommentProblemReason, describeCommentProblem, findCommentProblem, findDartDocComments } from "./comments";
+import {
+  type CommentProblemReason,
+  describeCommentProblem,
+  describePlanReference,
+  findCommentProblem,
+  findDartDocComments,
+  findDartLineComments,
+  findPlanReference,
+  readPlanReferenceDefinition,
+} from "./comments";
 import {
   COMMENT_SUMMARY_MAX_LENGTH,
   DART_DIRECTORIES,
@@ -20,14 +31,22 @@ import {
   REPO_ROOT,
 } from "./config";
 
-/** A Dart doc comment that breaks the rule. */
+/** Why a Dart comment breaks a rule: a problem of the summary, or a reference to the design documents. */
+export type DartDocProblemReason = CommentProblemReason | "plan-reference";
+
+/** A Dart comment that breaks a rule. */
 export type DartDocProblem = {
   /** File of the comment, relative to the checked root, with forward slashes. */
   readonly file: string;
   /** Line of the problem, starting at 1. */
   readonly line: number;
-  readonly reason: CommentProblemReason;
+  readonly reason: DartDocProblemReason;
+  /** The reference, as written in the comment, for a `plan-reference` problem. */
+  readonly reference?: string;
 };
+
+/** What counts as a reference to the design documents, read once from the repository. */
+const planReferences = readPlanReferenceDefinition(REPO_ROOT);
 
 /**
  * Tells whether a file is a hand-written Dart file.
@@ -80,7 +99,7 @@ export function collectDartFiles(root: string, directories: readonly string[] = 
 }
 
 /**
- * Lists the doc comments of a Dart source that break the rule.
+ * Lists the comments of a Dart source that break a rule.
  *
  * @param file - Name of the file, written in each problem.
  * @param source - Content of the file.
@@ -88,6 +107,19 @@ export function collectDartFiles(root: string, directories: readonly string[] = 
  */
 export function findDartDocProblems(file: string, source: string): DartDocProblem[] {
   const problems: DartDocProblem[] = [];
+
+  for (const comment of findDartLineComments(source)) {
+    const reference = findPlanReference(comment.text, planReferences);
+
+    if (reference !== undefined) {
+      problems.push({
+        file,
+        line: comment.line,
+        reason: "plan-reference",
+        reference,
+      });
+    }
+  }
 
   for (const comment of findDartDocComments(source)) {
     const problem = findCommentProblem(comment.lines, COMMENT_SUMMARY_MAX_LENGTH);
@@ -101,7 +133,21 @@ export function findDartDocProblems(file: string, source: string): DartDocProble
     }
   }
 
-  return problems;
+  return problems.toSorted((left, right) => left.line - right.line);
+}
+
+/**
+ * Describes a problem for the person who reads the diagnostic.
+ *
+ * @param problem - A comment that breaks a rule.
+ * @returns A full sentence that says what to change.
+ */
+function describeProblem(problem: DartDocProblem): string {
+  if (problem.reason === "plan-reference") {
+    return describePlanReference(problem.reference ?? "");
+  }
+
+  return describeCommentProblem(problem.reason, COMMENT_SUMMARY_MAX_LENGTH);
 }
 
 /**
@@ -109,7 +155,7 @@ export function findDartDocProblems(file: string, source: string): DartDocProble
  *
  * @param root - Repository root.
  * @param directories - Directories to scan, relative to the root.
- * @returns The process exit code: 0 when every doc comment follows the rule, 1 otherwise.
+ * @returns The process exit code: 0 when every comment follows the rules, 1 otherwise.
  */
 export function main(root: string, directories: readonly string[] = DART_DIRECTORIES): number {
   const files = collectDartFiles(root, directories);
@@ -118,18 +164,18 @@ export function main(root: string, directories: readonly string[] = DART_DIRECTO
   );
 
   for (const problem of problems) {
-    process.stderr.write(
-      `${problem.file}:${problem.line}: ${describeCommentProblem(problem.reason, COMMENT_SUMMARY_MAX_LENGTH)}\n`,
-    );
+    process.stderr.write(`${problem.file}:${problem.line}: ${describeProblem(problem)}\n`);
   }
 
   if (problems.length > 0) {
-    process.stderr.write(`${problems.length} Dart doc comment(s) break the summary rule.\n`);
+    process.stderr.write(`${problems.length} Dart comment(s) break the summary or the reference rule.\n`);
 
     return 1;
   }
 
-  process.stdout.write(`${files.length} Dart file(s) checked, every doc comment starts with a summary.\n`);
+  process.stdout.write(
+    `${files.length} Dart file(s) checked: summaries present, no reference to the design documents.\n`,
+  );
 
   return 0;
 }

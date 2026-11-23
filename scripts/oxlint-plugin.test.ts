@@ -58,6 +58,7 @@ async function lint(filename: string, code: string, fix = false): Promise<Diagno
     rules: {
       "spendid/comment-summary": "error",
       "spendid/multiline-objects": "error",
+      "spendid/no-plan-reference": "error",
     },
   };
 
@@ -207,6 +208,28 @@ describe("comment-summary", () => {
 
   test("ignores tool directives and tag-only comments", async () => {
     const code = "/* eslint-disable */\n/** @type {number} */\nexport const a = /* #__PURE__ */ Number(1);\n";
+
+    expect(await lint("a.ts", code)).toEqual([]);
+  });
+});
+
+describe("no-plan-reference", () => {
+  test("rejects a line comment and a JSDoc that cite the design documents", async () => {
+    const code =
+      "// As in `functional.md`.\nexport const a = 1;\n\n/**\n * Summary.\n *\n * See ADR 0004.\n */\nexport const b = 2;\n";
+
+    expect(await lint("a.ts", code)).toEqual(expected("no-plan-reference", "a.ts", [1, 4]));
+  });
+
+  test("checks the comments of a Vue component", async () => {
+    const code =
+      '<template><p /></template>\n<script setup lang="ts">\n// See docs/dev/plan.\nconst a = 1;\nvoid a;\n</script>\n';
+
+    expect(await lint("a.vue", code)).toEqual(expected("no-plan-reference", "a.vue", [3]));
+  });
+
+  test("accepts a comment that states its rule and a string that holds a path", async () => {
+    const code = '/** The admin does not adjust it. */\nexport const a = "docs/dev/plan/schema.sql";\n';
 
     expect(await lint("a.ts", code)).toEqual([]);
   });
