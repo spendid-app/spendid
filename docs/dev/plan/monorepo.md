@@ -2,13 +2,15 @@
 
 A single repository, two tools: Bun for all the TypeScript (`packages/*`) and Dart pub workspaces for the Dart packages. The two meet through the OpenAPI and shared JSON test sets.
 
+This is the target layout: a folder appears with the first task that needs it, so some are still missing from the repository.
+
 ```text
 spendid/
 ├─ .claude/                 hooks, skills (check, review, i18n, new-endpoint, tests)
-├─ .github/workflows/       quality, tests, build, release-android, docs
+├─ .github/workflows/       quality, apps, docs, currencies; later tests, build, release-android
 ├─ bruno/spendid/           request collection, kept up to date with the API
 ├─ docs/dev/               plan (the reference), architecture, ADRs, playbooks, glossary
-├─ docker/                  Dockerfile, compose.yaml, compose.test.yaml, minimal.env, complete.env
+├─ docker/                  Dockerfile, compose.yaml, compose.minimal.yaml, compose.test.yaml, minimal.env, complete.env
 ├─ AGENTS.md                instructions for agents and humans; CLAUDE.md, GEMINI.md and the others point to it
 ├─ package.json             Bun workspaces, lint/format/typecheck/knip scripts
 ├─ pubspec.yaml             Dart workspace (core_dart, client_dart, mobile)
