@@ -1,0 +1,100 @@
+name: Apps
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: apps-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  server:
+    name: Server starts and answers /health
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      PORT: 3000
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version-file: package.json
+      - run: bun install --frozen-lockfile
+      - run: bun run test:server
+      - name: Start the server
+        run: bun run --filter @spendid/server start > server.log 2>&1 &
+      - name: Request /health
+        run: curl --fail --silent --show-error --retry 30 --retry-delay 1 --retry-connrefused "http://localhost:${PORT}/health"
+      - name: Show the server log
+        if: always()
+        run: cat server.log
+
+  web:
+    name: Web builds and passes its tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version-file: package.json
+      - run: bun install --frozen-lockfile
+      - run: bun run --filter @spendid/web typecheck
+      - run: bun run --filter @spendid/web build
+      - run: bun run test:web
+
+  mobile:
+    name: Mobile analyzes, passes its tests and builds
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Read the Flutter version from .fvmrc
+        id: flutter
+        run: echo "version=$(jq --raw-output .flutter .fvmrc)" >> "$GITHUB_OUTPUT"
+      - name: Cache Flutter, pub and Gradle
+        id: cache
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/flutter
+            ~/.pub-cache
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: flutter-${{ runner.os }}-${{ steps.flutter.outputs.version }}-${{ hashFiles('pubspec.lock', 'packages/mobile/android/**/*.gradle.kts', 'packages/mobile/android/gradle/wrapper/gradle-wrapper.properties') }}
+          restore-keys: flutter-${{ runner.os }}-${{ steps.flutter.outputs.version }}-
+      - name: Install Flutter
+        if: steps.cache.outputs.cache-hit != 'true'
+        env:
+          FLUTTER_VERSION: ${{ steps.flutter.outputs.version }}
+        run: |
+          if [ ! -x ~/flutter/bin/flutter ]; then
+            git clone --depth 1 --branch "$FLUTTER_VERSION" https://github.com/flutter/flutter.git ~/flutter
+          fi
+      - name: Add Flutter to the path
+        run: echo "$HOME/flutter/bin" >> "$GITHUB_PATH"
+      - run: flutter config --no-analytics --no-cli-animations
+      - run: flutter --version
+      - run: flutter pub get
+      - name: Check Dart formatting
+        run: dart format --output=none --set-exit-if-changed packages/core_dart packages/mobile/lib packages/mobile/test
+      - name: Analyze core_dart
+        working-directory: packages/core_dart
+        run: dart analyze --fatal-infos
+      - name: Test core_dart
+        working-directory: packages/core_dart
+        run: dart test
+      - name: Analyze the mobile app
+        working-directory: packages/mobile
+        run: flutter analyze
+      - name: Test the mobile app
+        working-directory: packages/mobile
+        run: flutter test
+      - name: Build the foss variant in debug
+        working-directory: packages/mobile
+        run: flutter build apk --flavor foss --debug

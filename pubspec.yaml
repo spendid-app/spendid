@@ -1,0 +1,10 @@
+name: spendid_workspace
+description: Pub workspace of the Dart packages of spendid.
+publish_to: none
+
+environment:
+  sdk: ^3.13.0
+
+workspace:
+  - packages/core_dart
+  - packages/mobile

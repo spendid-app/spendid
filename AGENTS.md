@@ -30,10 +30,14 @@ Run from the repository root (Bun 1.4.5, see `packageManager` in `package.json`)
 | `bun run check:agents`     | check that pointer files do not diverge from this file                |
 | `bun run test:scripts`     | test the repository scripts (`scripts/*.test.ts`)                     |
 | `bun run test`             | run the `test` script of every package (`bun test`)                   |
+| `bun run test:web`         | test the web client (Vitest in `packages/web`)                        |
+| `bun run test:server`      | test the server (`bun test` in `packages/server`)                     |
 | `bun run check:currencies` | compare the ISO 4217 table of `core` with the official list (network) |
 | `bun run check`            | lint, format:check, typecheck, knip and check:agents                  |
 
 `bun run check` is the exit gate: the same script runs locally, in CI and for any agent. Test, generation and release commands are added here with the packages that introduce them. Step-by-step procedure: `docs/dev/playbooks/check.md`.
+
+Dart packages (`packages/core_dart`, `packages/mobile`) form a pub workspace (root `pubspec.yaml`, versioned `pubspec.lock`). The Flutter version is pinned in `.fvmrc`: run `fvm flutter pub get` at the root, then `fvm flutter analyze`, `fvm flutter test` and `fvm dart format --set-exit-if-changed .` in each package. They are not covered by oxlint or oxfmt.
 
 ## Conventions
 

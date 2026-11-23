@@ -18,7 +18,9 @@
     "check:agents": "bun scripts/check-agents.ts",
     "check:currencies": "bun scripts/check-currencies.ts",
     "test": "bun run --filter '*' test",
-    "test:scripts": "bun test scripts"
+    "test:scripts": "bun test scripts",
+    "test:server": "bun run --filter @spendid/server test",
+    "test:web": "bun run --filter @spendid/web test"
   },
   "devDependencies": {
     "@redocly/cli": "2.82.0",
