@@ -356,10 +356,10 @@ components:
     MinorUnits: { type: integer, format: int64, minimum: 0, maximum: 1000000000000 }
     AggregateMinorUnits:
       description: >
-        Sum of amounts over a group, in minor units, as a decimal string: it can exceed 10^12 and 2^53, where a
-        JSON number is no longer exact.
+        Strictly positive amount that can exceed 10^12 and 2^53 (a transfer can be as large as a balance), in minor
+        units, as a decimal string: a JSON number is no longer exact there.
       type: string
-      pattern: "^(0|[1-9][0-9]*)$"
+      pattern: "^[1-9][0-9]*$"
     SignedAggregateMinorUnits:
       description: Balance in minor units, as a decimal string; negative when the participant owes.
       type: string
