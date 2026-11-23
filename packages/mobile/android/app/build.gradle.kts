@@ -4,6 +4,19 @@ plugins {
     id("dev.flutter.flutter-gradle-plugin")
 }
 
+// Release signing values: each one is read from a Gradle property (`-P`, `~/.gradle/gradle.properties`), then from
+// an environment variable. A release build fails when one is missing; debug builds use the debug key and need none.
+val releaseSigningSources = mapOf(
+    "spendid.release.storeFile" to "SPENDID_RELEASE_STORE_FILE",
+    "spendid.release.storePassword" to "SPENDID_RELEASE_STORE_PASSWORD",
+    "spendid.release.keyAlias" to "SPENDID_RELEASE_KEY_ALIAS",
+    "spendid.release.keyPassword" to "SPENDID_RELEASE_KEY_PASSWORD",
+)
+val releaseSigning = releaseSigningSources.mapValues { (property, variable) ->
+    providers.gradleProperty(property).orElse(providers.environmentVariable(variable))
+}
+val missingReleaseSigning = releaseSigningSources.filterKeys { !releaseSigning.getValue(it).isPresent }
+
 android {
     namespace = "app.spendid.spendid"
     compileSdk = flutter.compileSdkVersion
@@ -40,12 +53,39 @@ android {
         }
     }
 
-    buildTypes {
-        release {
-            // Release signing is configured with the release workflow; debug keys until then.
-            signingConfig = signingConfigs.getByName("debug")
+    signingConfigs {
+        if (missingReleaseSigning.isEmpty()) {
+            create("release") {
+                storeFile = file(releaseSigning.getValue("spendid.release.storeFile").get())
+                storePassword = releaseSigning.getValue("spendid.release.storePassword").get()
+                keyAlias = releaseSigning.getValue("spendid.release.keyAlias").get()
+                keyPassword = releaseSigning.getValue("spendid.release.keyPassword").get()
+            }
         }
     }
+
+    buildTypes {
+        release {
+            // Never the debug key: without a release configuration, checkReleaseSigning stops the build.
+            signingConfig = signingConfigs.findByName("release")
+        }
+    }
+}
+
+val checkReleaseSigning = tasks.register("checkReleaseSigning") {
+    description = "Fails when a value of the release signing configuration is missing."
+    val missing = missingReleaseSigning.map { (property, variable) -> "$property (or $variable)" }
+    doLast {
+        if (missing.isNotEmpty()) {
+            throw GradleException(
+                "The release signing configuration is incomplete. Set ${missing.joinToString(", ")}.",
+            )
+        }
+    }
+}
+
+tasks.matching { it.name.startsWith("pre") && it.name.endsWith("ReleaseBuild") }.configureEach {
+    dependsOn(checkReleaseSigning)
 }
 
 kotlin {
