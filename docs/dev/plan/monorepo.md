@@ -19,7 +19,8 @@ spendid/
    │  ├─ src/
    │  │  ├─ routes/         groups, expenses, balances, sync, invitations, attachments, push, admin…
    │  │  ├─ services/       one per domain (groups, expenses, sync, settlement, push, mail…)
-   │  │  ├─ repositories/   Kysely
+   │  │  ├─ repositories/   Kysely, portable queries only
+   │  │  ├─ db/             Kysely instance; dialect/ holds the few PostgreSQL and SQLite differences (ADR 0009)
    │  │  ├─ models/         zod schemas
    │  │  ├─ middlewares/    authentication, group-member, require-group-role, route-logger
    │  │  ├─ realtime/       per-user SSE stream (multiplexes their groups)
