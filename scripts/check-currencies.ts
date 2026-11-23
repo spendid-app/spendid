@@ -1,10 +1,10 @@
-import { CURRENCY_EXPONENTS } from "@spendid/core";
+import { CURRENCY_CODES, getCurrencyExponent } from "@spendid/core";
 
 import { ISO_4217_FETCH_TIMEOUT_MS, ISO_4217_LIST_URL } from "./config";
 import { diffCurrencies, parseIsoList } from "./currencies";
 
 /**
- * Downloads the official ISO 4217 list and sets the exit code to 1 if it differs from `CURRENCY_EXPONENTS`.
+ * Downloads the official ISO 4217 list and sets the exit code to 1 if it differs from the table of `core`.
  *
  * A scheduled workflow runs it to flag an outdated table.
  */
@@ -18,13 +18,13 @@ async function main(): Promise<void> {
   }
 
   const list = parseIsoList(await response.text());
-  const diff = diffCurrencies(list.exponents, CURRENCY_EXPONENTS);
+  const table = new Map(CURRENCY_CODES.map((code) => [code, getCurrencyExponent(code)]));
+  const diff = diffCurrencies(list.exponents, table);
   const problems = [
     ...diff.missing.map((code) => `${code}: in the ISO list, missing from the table.`),
     ...diff.extra.map((code) => `${code}: in the table, absent from the ISO list.`),
     ...diff.changed.map(
-      (code) =>
-        `${code}: exponent ${CURRENCY_EXPONENTS.get(code)} in the table, ${list.exponents.get(code)} in the ISO list.`,
+      (code) => `${code}: exponent ${table.get(code)} in the table, ${list.exponents.get(code)} in the ISO list.`,
     ),
   ];
 

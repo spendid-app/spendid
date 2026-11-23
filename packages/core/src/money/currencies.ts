@@ -12,7 +12,7 @@ import { UnknownCurrencyError } from "./errors";
  * because they cannot be expressed in integer minor units. `bun run check:currencies` compares
  * this table with the published list and runs weekly in CI.
  */
-export const CURRENCY_EXPONENTS: ReadonlyMap<string, number> = new Map([
+const CURRENCY_EXPONENTS: ReadonlyMap<string, number> = new Map([
   ["AED", 2],
   ["AFN", 2],
   ["ALL", 2],
@@ -181,7 +181,14 @@ export const CURRENCY_EXPONENTS: ReadonlyMap<string, number> = new Map([
 ]);
 
 /**
- * Tells whether `code` is a known ISO 4217 currency code (uppercase, as listed in {@link CURRENCY_EXPONENTS}).
+ * Known ISO 4217 currency codes, sorted; frozen, so a consumer cannot add or remove a currency.
+ *
+ * The exponents stay private: read them through {@link getCurrencyExponent}.
+ */
+export const CURRENCY_CODES: readonly string[] = Object.freeze([...CURRENCY_EXPONENTS.keys()].toSorted());
+
+/**
+ * Tells whether `code` is a known ISO 4217 currency code (uppercase, as listed in {@link CURRENCY_CODES}).
  *
  * @param code - The code to check, for example `"EUR"`.
  * @returns `true` if the code is known.
@@ -195,7 +202,7 @@ export function isCurrencyCode(code: string): boolean {
  *
  * @param code - An ISO 4217 code, for example `"EUR"`.
  * @returns The exponent, for example `2` for EUR and `0` for JPY.
- * @throws {UnknownCurrencyError} If the code is not in {@link CURRENCY_EXPONENTS}.
+ * @throws {UnknownCurrencyError} If the code is not in {@link CURRENCY_CODES}.
  */
 export function getCurrencyExponent(code: string): number {
   const exponent = CURRENCY_EXPONENTS.get(code);

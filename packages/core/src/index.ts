@@ -7,7 +7,7 @@
  * @module
  */
 
-export { CURRENCY_EXPONENTS, getCurrencyExponent, isCurrencyCode } from "./money/currencies";
+export { CURRENCY_CODES, getCurrencyExponent, isCurrencyCode } from "./money/currencies";
 export {
   AmountOverflowError,
   CurrencyMismatchError,

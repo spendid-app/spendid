@@ -6,7 +6,7 @@ import {
   AmountOverflowError,
   compareMoney,
   type Comparison,
-  CURRENCY_EXPONENTS,
+  CURRENCY_CODES,
   formatMoney,
   fromMinorUnits,
   MAX_AMOUNT_MINOR_UNITS,
@@ -23,7 +23,7 @@ const amount = fc.integer({
   max: MAX_AMOUNT_MINOR_UNITS,
 });
 const money = fc
-  .tuple(amount, fc.constantFrom(...CURRENCY_EXPONENTS.keys()))
+  .tuple(amount, fc.constantFrom(...CURRENCY_CODES))
   .map(([value, currency]) => fromMinorUnits(value, currency));
 
 function eur(value: number): Money {
