@@ -2,11 +2,12 @@
 
 Complements the root `AGENTS.md` without repeating it.
 
-- Content: pure business algorithms imported by the server and the web client. For now `src/money/` (ISO 4217 currencies, `Money`, operations, neutral formatting, errors); splits and settlement come next.
+- Content: pure business algorithms imported by the server and the web client: `src/money/` (ISO 4217 currencies, `Money`, operations, neutral formatting, errors) and `src/splits/` (shares of an expense by largest remainder, `computeShares`); settlement comes next.
 - Pure TypeScript, no runtime dependency, no I/O, no `Intl`: localized formatting belongs to the clients.
 - Amounts are integers in minor units. Any product or running total that may exceed 2^53 is computed in `bigint` (`toBigIntMinorUnits`, `fromBigIntMinorUnits`).
-- `core_dart` reimplements the same API: keep it plain functions over frozen objects, without type tricks, and update both sides with `fixtures/`.
+- `core_dart` reimplements the same API: keep it plain functions over frozen objects, without type tricks, and update both sides with `fixtures/`. The JSDoc of `computeShares` is the specification of the split algorithm and of its validation order: change it together with the code and `packages/fixtures/split.json`.
+- Expected values in `packages/fixtures/` come from an independent oracle (exact rationals, another language), never from the code under test.
 - The ISO 4217 table is compared with the official SIX list by `bun run check:currencies`, run weekly by `.github/workflows/currencies.yml`: on a difference, update `CURRENCY_EXPONENTS` and its JSDoc (edition and retrieval dates).
-- Errors extend `MoneyError` and carry a stable `code`; messages are full sentences ending with a period.
+- Errors extend the base class of their module (`MoneyError`, `SplitError`) and carry a stable `code`; messages are full sentences ending with a period. A module reuses the errors of another rather than duplicating them (a split raises `CurrencyMismatchError`).
 - Single entry point: `src/index.ts`. Every export is documented (JSDoc) and used (knip).
-- Tests in `tests/`, run with `bun run --filter @spendid/core test`: unit tests per operation and fast-check properties for every law.
+- Tests in `tests/`, run with `bun run --filter @spendid/core test`: unit tests per operation, fast-check properties for every law, and every case of the shared fixtures.
