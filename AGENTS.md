@@ -103,6 +103,6 @@ Dart packages (`packages/core_dart`, `packages/mobile`) form a pub workspace (ro
 | `docs/dev/glossary.md`             | fixed vocabulary                                   |
 | `docs/dev/decisions/`              | ADRs: decisions and deviations from the plan       |
 | `docs/dev/playbooks/`              | step-by-step procedures (`check`, `review`, `ide`) |
-| `CONTRIBUTING.md`, `SECURITY.md`   | contributing (DCO) and vulnerability reporting     |
+| `CONTRIBUTING.md`, `SECURITY.md`   | contributing and vulnerability reporting           |
 
 Before starting: read the issue (`gh issue view N`) and the plan files that concern the subject.
