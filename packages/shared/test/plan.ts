@@ -9,6 +9,7 @@ export type JsonSchema = {
   readonly minLength?: number;
   readonly maxLength?: number;
   readonly minimum?: number;
+  readonly default?: number;
   readonly maximum?: number;
   readonly maxItems?: number;
   readonly pattern?: string;
@@ -26,6 +27,7 @@ type OpenApiParameter = {
 
 /** Subset of an OpenAPI operation. */
 type OpenApiOperation = {
+  readonly responses?: Readonly<Record<string, unknown>>;
   readonly parameters?: readonly OpenApiParameter[];
   readonly requestBody?: {
     readonly content: Readonly<Record<string, { readonly schema: JsonSchema }>>;
@@ -35,7 +37,10 @@ type OpenApiOperation = {
 /** Subset of the OpenAPI document of the plan. */
 type OpenApiDocument = {
   readonly paths: Readonly<Record<string, Readonly<Record<string, OpenApiOperation>>>>;
-  readonly components: { readonly schemas: Readonly<Record<string, JsonSchema>> };
+  readonly components: {
+    readonly schemas: Readonly<Record<string, JsonSchema>>;
+    readonly responses: Readonly<Record<string, { readonly description: string }>>;
+  };
 };
 
 /** Integer constraints of a column CHECK in the SQL schema. */
@@ -112,6 +117,40 @@ export function openApiOperation(path: string, method: string): OpenApiOperation
   }
 
   return operation;
+}
+
+/**
+ * Returns the schema of a query parameter of an operation.
+ *
+ * @param path Route path.
+ * @param method Lowercase HTTP method.
+ * @param name Parameter name.
+ * @returns The parameter schema.
+ */
+export function openApiParameter(path: string, method: string, name: string): JsonSchema {
+  const parameter = openApiOperation(path, method).parameters?.find((entry) => entry.name === name);
+
+  if (parameter?.schema === undefined) {
+    throw new Error(`The OpenAPI operation ${method} ${path} has no parameter ${name}.`);
+  }
+
+  return parameter.schema;
+}
+
+/**
+ * Returns the description of a reusable response of the OpenAPI document.
+ *
+ * @param name Response name under `components.responses`.
+ * @returns The description.
+ */
+export function openApiResponseDescription(name: string): string {
+  const response = openApi.components.responses[name];
+
+  if (response === undefined) {
+    throw new Error(`The OpenAPI response ${name} does not exist.`);
+  }
+
+  return response.description;
 }
 
 /**

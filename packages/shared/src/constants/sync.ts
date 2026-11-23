@@ -12,12 +12,15 @@ export const MAX_MUTATIONS_PER_BATCH = 50;
  */
 export const MAX_MUTATION_BATCH_BYTES = BYTES_PER_MIB;
 
-/** Number of rows per `/snapshot` page (`docs/dev/plan/synchronization.md`, "Pagination"). */
+/**
+ * Number of rows per `/snapshot` page: the default and largest `limit` (`docs/dev/plan/openapi.yaml`,
+ * `docs/dev/plan/synchronization.md`, "Pagination").
+ */
 export const SNAPSHOT_PAGE_SIZE = 500;
 
 /**
- * Number of log entries per `/changes` page, also the largest accepted `limit`
- * (`docs/dev/plan/synchronization.md`, "Pagination").
+ * Number of log entries per `/changes` page: the default and largest `limit` (`docs/dev/plan/openapi.yaml`,
+ * `docs/dev/plan/synchronization.md`, "Pagination").
  */
 export const CHANGES_PAGE_SIZE = 500;
 

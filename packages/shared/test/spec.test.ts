@@ -23,13 +23,16 @@ import {
   MUTATION_RESULT_STATUSES,
   PARTICIPANT_NAME_LENGTH,
   SHARE_WEIGHT_BOUNDS,
+  SNAPSHOT_PAGE_SIZE,
   SPLIT_METHODS,
 } from "../src";
 import {
   columnCheck,
   environmentDefaults,
   openApiOperation,
+  openApiParameter,
   openApiProperty,
+  openApiResponseDescription,
   openApiSchema,
 } from "./plan";
 
@@ -154,8 +157,8 @@ describe("limits match the plan", () => {
     expect(Object.keys(DEFAULT_SERVER_LIMITS).toSorted()).toEqual([...required].toSorted());
   });
 
-  test("photo size matches the media.size CHECK of schema.sql", () => {
-    expect(columnCheck("media", "size").max).toBe(DEFAULT_SERVER_LIMITS.photoBytes);
+  test("schema.sql does not hard-code the adjustable photo size", () => {
+    expect(columnCheck("media", "size").max).toBeNull();
   });
 
   test("amount cap matches MinorUnits and the expenses.amount CHECK", () => {
@@ -184,11 +187,18 @@ describe("limits match the plan", () => {
     expect(schema?.properties?.["mutations"]?.maxItems).toBe(MAX_MUTATIONS_PER_BATCH);
   });
 
-  test("changes page size matches the largest limit of the changes route", () => {
-    const parameters = openApiOperation("/groups/{groupId}/changes", "get").parameters ?? [];
-    const limit = parameters.find((parameter) => parameter.name === "limit");
+  test("changes page size matches the limit of the changes route", () => {
+    const limit = openApiParameter("/groups/{groupId}/changes", "get", "limit");
 
-    expect(limit?.schema?.maximum).toBe(CHANGES_PAGE_SIZE);
+    expect(limit.maximum).toBe(CHANGES_PAGE_SIZE);
+    expect(limit.default).toBe(CHANGES_PAGE_SIZE);
+  });
+
+  test("snapshot page size matches the limit of the snapshot route", () => {
+    const limit = openApiParameter("/groups/{groupId}/snapshot", "get", "limit");
+
+    expect(limit.maximum).toBe(SNAPSHOT_PAGE_SIZE);
+    expect(limit.default).toBe(SNAPSHOT_PAGE_SIZE);
   });
 
   test("currency code pattern matches CurrencyCode", () => {
@@ -225,13 +235,16 @@ describe("enumerations match the plan", () => {
 });
 
 describe("error codes match the plan", () => {
-  test("ERROR_CODES lists the codes named in ErrorBody.code and MutationResult.code", () => {
-    const descriptions = [
-      openApiProperty("ErrorBody", "code").description ?? "",
-      openApiProperty("MutationResult", "code").description ?? "",
-    ].join(" ");
-    const named = new Set(descriptions.match(/\b[a-z]+(?:_[a-z]+)+\b/g));
+  test("ERROR_CODES lists the codes of the ErrorCode enum", () => {
+    expect(Object.keys(ERROR_CODES).toSorted()).toEqual(
+      [...(openApiSchema("ErrorCode").enum ?? [])].toSorted(),
+    );
+  });
 
-    expect(Object.keys(ERROR_CODES).toSorted()).toEqual([...named].toSorted());
+  test("HTTP statuses of ERROR_CODES are declared in openapi.yaml", () => {
+    expect(openApiResponseDescription("ClientTooOld")).toContain(`code client_too_old`);
+    expect(ERROR_CODES.client_too_old.httpStatus).toBe(426);
+    expect(ERROR_CODES.group_deleted.httpStatus).toBe(410);
+    expect(openApiOperation("/groups/{groupId}", "get").responses?.["410"]).toBeDefined();
   });
 });
