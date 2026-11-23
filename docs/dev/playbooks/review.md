@@ -19,6 +19,7 @@ For the maintainer or for an agent that did not write the PR. An agent never mer
    bun install --frozen-lockfile
    bun run check
    bun run test:scripts
+   bun run test
    ```
 
 4. Read the diff commit by commit:
@@ -53,5 +54,5 @@ For the maintainer or for an agent that did not write the PR. An agent never mer
 ## Done when
 
 - Every checklist item is ticked or commented in the PR.
-- `bun run check` and `bun run test:scripts` were replayed on the branch and their output read.
+- `bun run check`, `bun run test:scripts` and `bun run test` were replayed on the branch and their output read.
 - A verdict (approval or requested changes) is posted.
