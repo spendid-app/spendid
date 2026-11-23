@@ -97,7 +97,7 @@ flowchart LR
 | Photos                    | image\_picker, compression before upload                                                                 |                                  |
 | Notifications             | flutter\_local\_notifications; `unifiedpush` (all variants); firebase\_messaging (`google` variant only) |                                  |
 | Android variants          | `google` and `foss`                                                                                      | F-Droid rejects Google libraries |
-| Lint, tests               | very\_good\_analysis, flutter\_test, mocktail, golden tests                                              |                                  |
+| Lint, tests               | flutter\_lints (strict), flutter\_test, mocktail, golden tests                                           |                                  |
 
 ### Site and documentation
 
