@@ -8,6 +8,8 @@ export default defineConfig({
     vue(),
     ui({
       ui: { icons: uiIcons },
+      autoImport: false,
+      components: false,
       icon: { clientBundle: { scan: true } },
     }),
   ],

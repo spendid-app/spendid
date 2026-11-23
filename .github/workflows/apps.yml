@@ -46,8 +46,6 @@ jobs:
       - run: bun install --frozen-lockfile
       - run: bun run --filter @spendid/web typecheck
       - run: bun run --filter @spendid/web build
-      - name: Check that the generated declarations are up to date
-        run: git diff --exit-code -- packages/web/auto-imports.d.ts packages/web/components.d.ts
       - run: bun run test:web
 
   mobile:
