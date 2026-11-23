@@ -65,8 +65,32 @@ describe("findDartDocProblems", () => {
     expect(findDartDocProblems("a.dart", "/// Summary.\n/// Details.\nconst a = 1;\n")).toEqual(expected);
   });
 
-  test("ignores regular comments", () => {
+  test("ignores the summary rule in regular comments", () => {
     expect(findDartDocProblems("a.dart", "// a regular\n// comment\nconst a = 1;\n")).toEqual([]);
+  });
+
+  test("rejects a doc or a regular comment that cites the design documents", () => {
+    const source = "/// Summary.\n///\n/// See ADR 0004.\nconst a = 1;\n\n// As in `functional.md`.\nconst b = 2;\n";
+    const expected: DartDocProblem[] = [
+      {
+        file: "a.dart",
+        line: 3,
+        reason: "plan-reference",
+        reference: "ADR 0004",
+      },
+      {
+        file: "a.dart",
+        line: 6,
+        reason: "plan-reference",
+        reference: "functional.md",
+      },
+    ];
+
+    expect(findDartDocProblems("a.dart", source)).toEqual(expected);
+  });
+
+  test("accepts comments that state their rule", () => {
+    expect(findDartDocProblems("a.dart", "/// Summary.\n///\n/// One currency per group.\n// Plain.\n")).toEqual([]);
   });
 });
 
@@ -86,6 +110,12 @@ describe("collectDartFiles", () => {
 describe("main", () => {
   test("returns 1 when a doc comment breaks the rule", async () => {
     await write(`${DIRECTORY}/lib/a.dart`, "/// Summary\nconst a = 1;\n");
+
+    expect(main(root, [DIRECTORY])).toBe(1);
+  });
+
+  test("returns 1 when a comment cites the design documents", async () => {
+    await write(`${DIRECTORY}/lib/a.dart`, "// See docs/dev/plan.\nconst a = 1;\n");
 
     expect(main(root, [DIRECTORY])).toBe(1);
   });

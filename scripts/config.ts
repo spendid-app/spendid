@@ -52,5 +52,24 @@ export const DART_GENERATED_SUFFIXES: readonly string[] = [".g.dart", ".freezed.
 /** Directory of the architecture decision records, relative to the repository root. */
 export const ADR_DIRECTORY = "docs/dev/decisions";
 
+/** Directory of the design documents that code comments must not cite, relative to the repository root. */
+export const PLAN_DIRECTORY = "docs/dev/plan";
+
+/** Design document names too common to be a reference on their own: every package has its own README. */
+export const PLAN_REFERENCE_IGNORED_FILES: readonly string[] = ["README.md"];
+
+/**
+ * Phrases and numbers that cite the design documents or a decision record in a comment.
+ *
+ * The paths of {@link PLAN_DIRECTORY} and {@link ADR_DIRECTORY} and the names of the files of the first one are
+ * references too, without being listed here.
+ */
+export const PLAN_REFERENCE_PATTERNS: readonly RegExp[] = [
+  /\b(?:the|design) plan\b/i,
+  /\bplan's\b/i,
+  /\bADR[ -]?\d+\b/i,
+  /\b\d{4}-[a-z0-9]+(?:-[a-z0-9]+)*\.md\b/,
+];
+
 /** File name of the ADR template, which sets the fields and sections of every ADR. */
 export const ADR_TEMPLATE_FILE = "0000-template.md";

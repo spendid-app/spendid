@@ -28,7 +28,7 @@ Run from the repository root (Bun 1.4.5, see `packageManager` in `package.json`)
 | `bun run typecheck`        | `tsc --noEmit` in every package, then in `scripts/`                   |
 | `bun run knip`             | report unused files, exports and dependencies                         |
 | `bun run check:agents`     | check that pointer files do not diverge from this file                |
-| `bun run check:dart-docs`  | check that Dart doc comments start with a one-line summary            |
+| `bun run check:dart-docs`  | check Dart comments: one-line doc summary, no plan or ADR reference   |
 | `bun run check:adrs`       | check ADR numbering (unique, sequential), fields and sections         |
 | `bun run test:scripts`     | test the repository scripts (`scripts/*.test.ts`)                     |
 | `bun run test`             | run the `test` script of every package (`bun test`)                   |
@@ -47,6 +47,7 @@ Dart packages (`packages/core_dart`, `packages/mobile`) form a pub workspace (ro
 - Conventional Commits, one commit per topic, body ending with `Refs #N`. Branches and PRs are named `type/number_name` (e.g. `feat/42_expense-form`); one PR per issue with `Closes #N`.
 - Strict TypeScript. Named types rather than inline object types, never `any`, named functions with explicit return types.
 - Every exported entity is documented (JSDoc). Few comments, only when the code cannot explain itself.
+- Comments never cite the plan or an ADR (path, file name, section or number): the code follows them, so a comment states the rule itself. Checked by `spendid/no-plan-reference` (oxlint, tooling that reads the plan exempted in `.oxlintrc.json`) and `bun run check:dart-docs`.
 - A JSDoc, DartDoc (`///`) or block comment starts with a summary: one sentence of at most 120 characters, ending with a period and alone on the first line; then a blank line, then the optional details. Checked by `spendid/comment-summary` (oxlint) and `bun run check:dart-docs`.
 - Formatting width: 120 columns (oxfmt, `.editorconfig`, `dart format`). An object literal with two or more properties has one property per line, even when it would fit on one (`spendid/multiline-objects`; `bun run lint --fix` breaks the lines, `bun run format` indents them). Destructuring, imports and type literals are not concerned. In Dart, a trailing comma keeps a collection or an argument list expanded (`trailing_commas: preserve`).
 - The repository's own lint rules live in `scripts/oxlint-plugin.ts`, their limits in `scripts/config.ts`.
