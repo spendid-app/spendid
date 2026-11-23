@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 
 import {
-  CURRENCY_EXPONENTS,
+  CURRENCY_CODES,
   getCurrencyExponent,
   isCurrencyCode,
   MONEY_ERROR_CODES,
@@ -10,14 +10,31 @@ import {
 
 describe("currencies", () => {
   test("lists the 165 ISO 4217 codes that have a minor unit", () => {
-    expect(CURRENCY_EXPONENTS.size).toBe(165);
+    expect(CURRENCY_CODES).toHaveLength(165);
   });
 
-  test("uses uppercase three-letter codes and exponents among 0, 2, 3 and 4", () => {
-    for (const [code, exponent] of CURRENCY_EXPONENTS) {
+  test("uses sorted uppercase three-letter codes and exponents among 0, 2, 3 and 4", () => {
+    expect(CURRENCY_CODES).toEqual(CURRENCY_CODES.toSorted());
+
+    for (const code of CURRENCY_CODES) {
       expect(code).toMatch(/^[A-Z]{3}$/u);
-      expect([0, 2, 3, 4]).toContain(exponent);
+      expect(isCurrencyCode(code)).toBe(true);
+      expect([0, 2, 3, 4]).toContain(getCurrencyExponent(code));
     }
+  });
+
+  test("cannot be changed by a consumer", () => {
+    const codes = CURRENCY_CODES as string[];
+
+    expect(Object.isFrozen(CURRENCY_CODES)).toBe(true);
+    expect(() => codes.push("ABC")).toThrow(TypeError);
+    expect(() => {
+      codes[0] = "ABC";
+    }).toThrow(TypeError);
+    expect(() => codes.pop()).toThrow(TypeError);
+    expect(CURRENCY_CODES).toHaveLength(165);
+    expect(isCurrencyCode("ABC")).toBe(false);
+    expect(getCurrencyExponent("AED")).toBe(2);
   });
 
   test.each([

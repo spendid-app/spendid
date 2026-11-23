@@ -1,15 +1,15 @@
 import { describe, expect, test } from "bun:test";
 import * as fc from "fast-check";
 
+import { MAX_AMOUNT_MINOR } from "@spendid/shared";
 import {
   addMoney,
   AmountOverflowError,
   compareMoney,
   type Comparison,
-  CURRENCY_EXPONENTS,
+  CURRENCY_CODES,
   formatMoney,
   fromMinorUnits,
-  MAX_AMOUNT_MINOR_UNITS,
   type Money,
   negateMoney,
   parseMoney,
@@ -17,13 +17,13 @@ import {
   sumMoney,
 } from "../../src/index";
 
-const CAP = BigInt(MAX_AMOUNT_MINOR_UNITS);
+const CAP = BigInt(MAX_AMOUNT_MINOR);
 const amount = fc.integer({
-  min: -MAX_AMOUNT_MINOR_UNITS,
-  max: MAX_AMOUNT_MINOR_UNITS,
+  min: -MAX_AMOUNT_MINOR,
+  max: MAX_AMOUNT_MINOR,
 });
 const money = fc
-  .tuple(amount, fc.constantFrom(...CURRENCY_EXPONENTS.keys()))
+  .tuple(amount, fc.constantFrom(...CURRENCY_CODES))
   .map(([value, currency]) => fromMinorUnits(value, currency));
 
 function eur(value: number): Money {
@@ -77,7 +77,7 @@ describe("money properties", () => {
 
         expect(toBigInt(orOverflow(() => sumMoney([eur(a), eur(b), eur(c)], "EUR")))).toBe(expected(exact));
       }),
-      { examples: [[MAX_AMOUNT_MINOR_UNITS, 1, -1]] },
+      { examples: [[MAX_AMOUNT_MINOR, 1, -1]] },
     );
   });
 

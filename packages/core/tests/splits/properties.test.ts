@@ -1,14 +1,8 @@
 import { describe, expect, test } from "bun:test";
 import * as fc from "fast-check";
 
-import {
-  computeShares,
-  fromMinorUnits,
-  MAX_AMOUNT_MINOR_UNITS,
-  type Money,
-  type ParticipantShare,
-  type ShareInput,
-} from "../../src/index";
+import { MAX_AMOUNT_MINOR } from "@spendid/shared";
+import { computeShares, fromMinorUnits, type Money, type ParticipantShare, type ShareInput } from "../../src/index";
 
 /** A split method whose shares are rounded by largest remainder. */
 type RoundedMethod = "even" | "shares" | "percentages";
@@ -37,11 +31,11 @@ const total = fc.oneof(
   }),
   fc.integer({
     min: 1,
-    max: MAX_AMOUNT_MINOR_UNITS,
+    max: MAX_AMOUNT_MINOR,
   }),
   fc.integer({
-    min: MAX_AMOUNT_MINOR_UNITS - 1000,
-    max: MAX_AMOUNT_MINOR_UNITS,
+    min: MAX_AMOUNT_MINOR - 1000,
+    max: MAX_AMOUNT_MINOR,
   }),
 );
 

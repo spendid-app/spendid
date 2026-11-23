@@ -18,6 +18,9 @@
     },
     "packages/core": {
       "name": "@spendid/core",
+      "dependencies": {
+        "@spendid/shared": "workspace:*",
+      },
       "devDependencies": {
         "fast-check": "4.10.2",
       },
@@ -26,6 +29,7 @@
       "name": "@spendid/server",
       "dependencies": {
         "@hono/zod-openapi": "1.6.3",
+        "@spendid/shared": "workspace:*",
         "hono": "4.13.20",
         "zod": "4.6.7",
       },

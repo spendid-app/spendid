@@ -264,4 +264,14 @@ describe("error codes match the plan", () => {
     expect(ERROR_CODES.group_deleted.httpStatus).toBe(410);
     expect(openApiOperation("/groups/{groupId}", "get").responses?.["410"]).toBeDefined();
   });
+
+  test.each([
+    ["invalid_request", 400],
+    ["not_found", 404],
+    ["internal_error", 500],
+  ] as const)("%s is an HTTP error with status %d", (code, status) => {
+    expect(openApiSchema("ErrorCode").description).toContain(`${code} (${status})`);
+    expect(ERROR_CODES[code].httpStatus).toBe(status);
+    expect(ERROR_CODES[code].mutationStatus).toBeNull();
+  });
 });

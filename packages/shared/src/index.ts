@@ -1,5 +1,5 @@
 /**
- * Entry point of `@spendid/shared`: constants and types shared by the server and the web client.
+ * Entry point of `@spendid/shared`: constants and types shared by the server, the web client and `core`.
  *
  * @module
  */

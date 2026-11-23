@@ -1,23 +1,6 @@
 import type { Money } from "../money/money";
 
 /**
- * Split methods of an expense.
- *
- * TODO(#18): import this list from `@spendid/shared` once the package exports it.
- */
-export const SPLIT_METHODS = Object.freeze(["even", "shares", "amounts", "percentages"] as const);
-
-/**
- * Split method of an expense, one of {@link SPLIT_METHODS}.
- *
- * - `even`: every participant weighs the same;
- * - `shares`: integer weights;
- * - `percentages`: basis points that sum to 10,000;
- * - `amounts`: the amount of each participant is given and their sum equals the total.
- */
-export type SplitMethod = (typeof SPLIT_METHODS)[number];
-
-/**
  * Input of one participant of a split, as sent by a client.
  *
  * The `ShareInput` of the API, with the amount as a {@link Money}. Only the field of the split method is read; the

@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test";
 
+import { MAX_AMOUNT_MINOR, type SplitMethod } from "@spendid/shared";
 import {
   AmountsSumMismatchError,
   BasisPointsOutOfRangeError,
@@ -10,7 +11,6 @@ import {
   InvalidAmountError,
   InvalidParticipantIdError,
   InvalidTotalError,
-  MAX_AMOUNT_MINOR_UNITS,
   MissingShareValueError,
   type Money,
   NegativeShareAmountError,
@@ -19,7 +19,6 @@ import {
   PercentagesSumMismatchError,
   SPLIT_ERROR_CODES,
   SplitError,
-  type SplitMethod,
   UnknownCurrencyError,
   UnknownSplitMethodError,
   WeightOutOfRangeError,
@@ -131,7 +130,7 @@ describe("computeShares: shares", () => {
   });
 
   test("splits the cap total exactly", () => {
-    const shares = computeShares(eur(MAX_AMOUNT_MINOR_UNITS), "shares", [
+    const shares = computeShares(eur(MAX_AMOUNT_MINOR), "shares", [
       {
         participantId: A,
         weight: 1000,
@@ -224,14 +223,14 @@ describe("computeShares: percentages", () => {
   test("accepts a single participant with 10,000 basis points", () => {
     expect(
       units(
-        computeShares(eur(MAX_AMOUNT_MINOR_UNITS), "percentages", [
+        computeShares(eur(MAX_AMOUNT_MINOR), "percentages", [
           {
             participantId: A,
             basisPoints: 10_000,
           },
         ]),
       ),
-    ).toEqual([[A, MAX_AMOUNT_MINOR_UNITS]]);
+    ).toEqual([[A, MAX_AMOUNT_MINOR]]);
   });
 
   test.each([0, 10_001, 33.5])("rejects the basis points %p", (basisPoints) => {
@@ -462,7 +461,7 @@ describe("computeShares: common rules", () => {
 describe("split errors", () => {
   test.each([
     [
-      new InvalidTotalError(0n, MAX_AMOUNT_MINOR_UNITS),
+      new InvalidTotalError(0n, MAX_AMOUNT_MINOR),
       SPLIT_ERROR_CODES.invalidTotal,
       "The total 0 is not a positive amount of at most 1000000000000 minor units.",
     ],

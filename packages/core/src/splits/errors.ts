@@ -1,4 +1,4 @@
-import type { Bounds } from "./limits";
+import type { Bounds } from "@spendid/shared";
 
 /** Stable codes of the split errors, safe to compare, log or send to a client. */
 export const SPLIT_ERROR_CODES = {

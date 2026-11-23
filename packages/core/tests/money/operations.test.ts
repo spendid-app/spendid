@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test";
 
+import { MAX_AMOUNT_MINOR } from "@spendid/shared";
 import {
   addMoney,
   AmountOverflowError,
@@ -7,7 +8,6 @@ import {
   CurrencyMismatchError,
   equalsMoney,
   fromMinorUnits,
-  MAX_AMOUNT_MINOR_UNITS,
   type Money,
   MONEY_ERROR_CODES,
   negateMoney,
@@ -20,7 +20,7 @@ function eur(amount: number): Money {
   return fromMinorUnits(amount, "EUR");
 }
 
-const max = eur(MAX_AMOUNT_MINOR_UNITS);
+const max = eur(MAX_AMOUNT_MINOR);
 
 describe("addMoney", () => {
   test("adds two amounts", () => {
@@ -53,7 +53,7 @@ describe("subtractMoney", () => {
 describe("negateMoney", () => {
   test("negates an amount", () => {
     expect(negateMoney(eur(5))).toEqual(eur(-5));
-    expect(negateMoney(max)).toEqual(eur(-MAX_AMOUNT_MINOR_UNITS));
+    expect(negateMoney(max)).toEqual(eur(-MAX_AMOUNT_MINOR));
   });
 
   test("keeps zero positive", () => {

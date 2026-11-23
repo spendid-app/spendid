@@ -1,11 +1,11 @@
 import { describe, expect, test } from "bun:test";
 
+import { MAX_AMOUNT_MINOR } from "@spendid/shared";
 import {
   AmountOverflowError,
   formatMoney,
   fromMinorUnits,
   InvalidAmountError,
-  MAX_AMOUNT_MINOR_UNITS,
   parseMoney,
   UnknownCurrencyError,
 } from "../../src/index";
@@ -22,8 +22,8 @@ describe("formatMoney", () => {
     [0, "JPY", "0"],
     [1234, "KWD", "1.234"],
     [1, "CLF", "0.0001"],
-    [MAX_AMOUNT_MINOR_UNITS, "EUR", "10000000000.00"],
-    [-MAX_AMOUNT_MINOR_UNITS, "JPY", "-1000000000000"],
+    [MAX_AMOUNT_MINOR, "EUR", "10000000000.00"],
+    [-MAX_AMOUNT_MINOR, "JPY", "-1000000000000"],
   ])("formats %p %s as %p", (amount, currency, text) => {
     expect(formatMoney(fromMinorUnits(amount, currency))).toBe(text);
   });
@@ -37,7 +37,7 @@ describe("parseMoney", () => {
     ["1500", "JPY", 1500],
     ["1.234", "KWD", 1234],
     ["-0.0001", "CLF", -1],
-    ["10000000000.00", "EUR", MAX_AMOUNT_MINOR_UNITS],
+    ["10000000000.00", "EUR", MAX_AMOUNT_MINOR],
   ])("parses %p in %s", (text, currency, amount) => {
     expect(parseMoney(text, currency)).toEqual(fromMinorUnits(amount, currency));
   });
