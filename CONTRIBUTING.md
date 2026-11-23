@@ -6,6 +6,8 @@ Everything committed or public (code, documentation, commits, issues, pull reque
 
 ## Workflow
 
+Set up your editor once with the playbook `docs/dev/playbooks/ide.md` (VS Code, WebStorm, Android Studio).
+
 1. Pick or open an issue. Tasks live only in GitHub issues; take one whose dependencies are closed.
 2. Create a branch `type/number_name` from `main`: a [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/) type, the issue number, a short kebab-case name in English (e.g. `feat/42_expense-form`).
 3. Make Conventional Commits, one per topic, each with a `Signed-off-by` line (see below).

@@ -1,0 +1,15 @@
+{
+  "recommendations": [
+    "oxc.oxc-vscode",
+    "vue.volar",
+    "oven.bun-vscode",
+    "vitest.explorer",
+    "bradlc.vscode-tailwindcss",
+    "dart-code.dart-code",
+    "dart-code.flutter",
+    "editorconfig.editorconfig",
+    "github.vscode-github-actions",
+    "bierner.markdown-mermaid"
+  ],
+  "unwantedRecommendations": ["dbaeumer.vscode-eslint", "esbenp.prettier-vscode"]
+}

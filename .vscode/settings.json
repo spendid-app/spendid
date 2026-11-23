@@ -1,0 +1,33 @@
+{
+  "editor.defaultFormatter": "oxc.oxc-vscode",
+  "editor.formatOnSave": false,
+  "editor.codeActionsOnSave": {
+    "source.fixAll.oxc": "always",
+    "source.format.oxc": "always"
+  },
+  "[dart]": {
+    "editor.defaultFormatter": "dart-code.dart-code",
+    "editor.formatOnSave": true,
+    "editor.codeActionsOnSave": {
+      "source.organizeImports": "explicit"
+    }
+  },
+  "dart.flutterSdkPath": ".fvm/flutter_sdk",
+  "typescript.tsdk": "packages/web/node_modules/typescript/lib",
+  "typescript.enablePromptUseWorkspaceTsdk": true,
+  "bun.test.filePattern": "{packages/core,packages/server,packages/shared,scripts}/**/*.test.ts",
+  "files.associations": {
+    "*.css": "tailwindcss"
+  },
+  "editor.quickSuggestions": {
+    "strings": "on"
+  },
+  "tailwindCSS.classAttributes": ["class", "ui"],
+  "tailwindCSS.experimental.classRegex": [["ui:\\s*{([^)]*)\\s*}", "(?:'|\"|`)([^']*)(?:'|\"|`)"]],
+  "search.exclude": {
+    "**/.dart_tool": true,
+    "**/build": true,
+    "bun.lock": true,
+    "pubspec.lock": true
+  }
+}
