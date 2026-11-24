@@ -1,4 +1,4 @@
-# 0017. The Docker image runs the sources on the distroless Bun image
+# 0017. The Docker image runs the sources on the Bun slim image
 
 - Status: accepted
 - Date: 2026-11-24
@@ -16,18 +16,19 @@ Rejected options:
 
 ## Decision
 
-`docker/Dockerfile` has two stages, both on the official images of the Bun version pinned in `package.json`:
+`docker/Dockerfile` has three stages, all on the official images of the Bun version pinned in `package.json`:
 
 - `build`, on `oven/bun:<version>-slim`, installs the production dependencies of `@spendid/server` from the frozen lockfile and copies the sources of `server` and `shared`, without a build step.
-- `runtime`, on `oven/bun:<version>-distroless`, receives that tree, runs as the unprivileged user 65532, stores its data in the `/data` volume and checks its liveness with `src/healthcheck.ts`, since the image has neither a shell nor curl.
+- `runtime`, the last stage and so the default target, continues from `build`: the Debian slim base keeps a shell and a package manager, which self-hosters use to debug in or to install tools. It runs as the unprivileged user 65532 and stores its data in the `/data` volume.
+- `runtime-distroless`, on `oven/bun:<version>-distroless`, receives the same tree: smaller (about 58 MB compressed against 81 MB), with no shell and no package manager. It is published with the `-distroless` tag suffix, for example `0.1.0-distroless`.
 
-Both images are pinned by digest. License check: Bun and its images are MIT; the distroless base comes from Google's distroless project, Apache-2.0, with Debian packages under their free licenses. All are compatible with AGPL-3.0, and none is linked into the code of spendid.
+Both runtime stages check their liveness with `src/healthcheck.ts`, since the distroless image has no curl. Both bases are pinned by digest. License check: Bun and its images are MIT; the distroless base comes from Google's distroless project, Apache-2.0, with Debian packages under their free licenses. All are compatible with AGPL-3.0, and none is linked into the code of spendid.
 
-The compose files only name the image, `ghcr.io/spendid-app/spendid:<x.y.z>`, pinned to a version. The CI builds it on native amd64 and arm64 runners, without publishing it, tags it as the compose file expects, and starts the minimal compose to request `/health`.
+The compose files only name the image, `ghcr.io/spendid-app/spendid:<x.y.z>`, pinned to a version; `SPENDID_TAG` picks another tag such as `0.1.0-distroless`. The CI builds both variants on native amd64 and arm64 runners, without publishing them, tags each one as the compose file expects, and starts the minimal compose to request `/health`.
 
 ## Consequences
 
 - The image runs exactly the sources that the tests run, and a native dependency only needs its platform binary installed by `bun install`.
-- The image holds no shell: debugging goes through `docker run --entrypoint bun` or a temporary slim image.
+- Most similar self-hosted applications ship a Debian or Alpine base, so the default image favors support over size; the distroless variant stays available for those who want the smallest surface.
 - A Bun upgrade changes three places: `packageManager` and the two image tags and digests of the Dockerfile.
 - Until the first release is published, the compose file cannot pull its image: the CI and a local build tag the image under the expected name. Publishing is a separate task.

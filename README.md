@@ -70,7 +70,7 @@ Until the first release is published, build the image under the name the Compose
 docker build --file docker/Dockerfile --tag ghcr.io/spendid-app/spendid:0.1.0 .
 ```
 
-The image is `ghcr.io/spendid-app/spendid`, built from [`docker/Dockerfile`](docker/Dockerfile) for amd64 and arm64.
+The image is `ghcr.io/spendid-app/spendid`, built from [`docker/Dockerfile`](docker/Dockerfile) for amd64 and arm64. Its `-distroless` variant (`SPENDID_TAG=0.1.0-distroless`) is smaller, with no shell.
 
 ## Documentation
 
