@@ -66,6 +66,7 @@ export function computeShares(
   assertKnownMethod(method);
 
   const values = readParticipantValues(totalUnits, total.currency, method, inputs);
+  // Stryker disable next-line ConditionalExpression: amounts that sum to the total come out of the allocation unchanged.
   const shares = method === "amounts" ? values : allocateLargestRemainder(totalUnits, values);
 
   return Object.freeze(

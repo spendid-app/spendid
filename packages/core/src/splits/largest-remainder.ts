@@ -1,3 +1,4 @@
+import { compareOrdered } from "../compare";
 import { compareParticipantIds } from "./participants";
 
 /**
@@ -26,11 +27,7 @@ interface PartialShare {
  * stability of the sort.
  */
 function compareForLeftover(a: PartialShare, b: PartialShare): number {
-  if (a.remainder !== b.remainder) {
-    return a.remainder > b.remainder ? -1 : 1;
-  }
-
-  return compareParticipantIds(a.participantId, b.participantId);
+  return compareOrdered(b.remainder, a.remainder) || compareParticipantIds(a.participantId, b.participantId);
 }
 
 /**

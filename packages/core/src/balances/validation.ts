@@ -55,6 +55,7 @@ function assertReimbursementShape(entry: ExpenseEntry, index: number): void {
     throw new InvalidReimbursementError(index);
   }
 
+  // Stryker disable next-line OptionalChaining: both lists hold exactly one entry here.
   if (entry.payers[0]?.participantId === entry.shares[0]?.participantId) {
     throw new InvalidReimbursementError(index);
   }

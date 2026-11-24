@@ -1,3 +1,4 @@
+import { compareOrdered } from "../compare";
 import type { Comparison } from "../money/operations";
 import { InvalidParticipantIdError } from "./errors";
 
@@ -30,9 +31,5 @@ export function readParticipantId(participantId: string): string {
  * @returns `-1` if `a` comes first, `0` if they are equal, `1` if `b` comes first.
  */
 export function compareParticipantIds(a: string, b: string): Comparison {
-  if (a < b) {
-    return -1;
-  }
-
-  return a > b ? 1 : 0;
+  return compareOrdered(a, b);
 }
