@@ -24,7 +24,8 @@ FROM oven/bun:1.4.5-distroless@sha256:3a210956422ad81cf7532e1fc1f2eb9275d6ef4c23
 
 LABEL org.opencontainers.image.title="spendid" \
       org.opencontainers.image.description="Free and open source alternative to Tricount: groups, expenses, balances." \
-      org.opencontainers.image.source="https://github.com/spendid-app/spendid"
+      org.opencontainers.image.source="https://github.com/spendid-app/spendid" \
+      org.opencontainers.image.licenses="AGPL-3.0-or-later"
 
 ENV NODE_ENV=production \
     PORT=3000
