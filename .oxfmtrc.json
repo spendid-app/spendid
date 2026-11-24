@@ -2,5 +2,11 @@
   "$schema": "./node_modules/oxfmt/configuration_schema.json",
   "printWidth": 120,
   "proseWrap": "preserve",
-  "ignorePatterns": ["bun.lock", "pubspec.lock", "packages/mobile/**", "packages/core_dart/**"]
+  "ignorePatterns": [
+    "bun.lock",
+    "pubspec.lock",
+    "packages/mobile/**",
+    "packages/core_dart/**",
+    "packages/client_dart/**"
+  ]
 }

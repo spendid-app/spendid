@@ -38,10 +38,12 @@ export const COMMENT_SUMMARY_MAX_LENGTH = 120;
 export const OBJECT_EXPANSION_MIN_PROPERTIES = 2;
 
 /** Directories (relative to the repository root) scanned recursively for Dart files. */
-export const DART_DIRECTORIES: readonly string[] = ["packages/core_dart", "packages/mobile"];
+export const DART_DIRECTORIES: readonly string[] = ["packages/client_dart", "packages/core_dart", "packages/mobile"];
 
-/** Directory names skipped while scanning for Dart files: tool caches, build outputs and native projects. */
-export const DART_IGNORED_DIRECTORIES: readonly string[] = [".dart_tool", "build", "android"];
+/**
+ * Directory names skipped while scanning for Dart files: tool caches, build outputs, native projects and generated code.
+ */
+export const DART_IGNORED_DIRECTORIES: readonly string[] = [".dart_tool", "build", "android", "generated"];
 
 /** Extension of the Dart files whose doc comments are checked. */
 export const DART_EXTENSION = ".dart";

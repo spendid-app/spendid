@@ -1,0 +1,8 @@
+swagger_parser:
+  schema_path: ../../docs/dev/plan/openapi.yaml
+  output_directory: lib/src/generated
+  generation:
+    http_client: dio
+    serializer: plain
+    use_presence_records: true
+    page_width: 120

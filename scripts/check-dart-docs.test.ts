@@ -95,12 +95,13 @@ describe("findDartDocProblems", () => {
 });
 
 describe("collectDartFiles", () => {
-  test("skips generated files, caches, builds and native projects", async () => {
+  test("skips generated files and folders, caches, builds and native projects", async () => {
     await write(`${DIRECTORY}/lib/a.dart`, "");
     await write(`${DIRECTORY}/lib/a.g.dart`, "");
     await write(`${DIRECTORY}/.dart_tool/b.dart`, "");
     await write(`${DIRECTORY}/build/c.dart`, "");
     await write(`${DIRECTORY}/android/d.dart`, "");
+    await write(`${DIRECTORY}/lib/src/generated/f.dart`, "");
     await write(`${DIRECTORY}/lib/e.txt`, "");
 
     expect(collectDartFiles(root, [DIRECTORY, "missing"])).toEqual([join(root, DIRECTORY, "lib", "a.dart")]);
