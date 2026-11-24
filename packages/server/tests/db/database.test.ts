@@ -1,0 +1,85 @@
+import { Database } from "bun:sqlite";
+import { afterAll, beforeAll, describe, expect, test } from "bun:test";
+import { fileURLToPath } from "node:url";
+import { sql } from "kysely";
+import { openDatabase } from "../../src/db/database";
+import { parseInt8 } from "../../src/db/dialect/postgres";
+import { openEmptyDatabase } from "./databases";
+import type { TestDatabase } from "./databases";
+
+/** Result row of a `pragma` query. */
+type PragmaRow = Record<string, string | number>;
+
+/** Settings every SQLite connection must have, as SQLite reports them (`synchronous = normal` is 1). */
+const EXPECTED_PRAGMAS: Readonly<Record<string, string | number>> = {
+  journal_mode: "wal",
+  foreign_keys: 1,
+  busy_timeout: 5000,
+  synchronous: 1,
+};
+
+describe("openDatabase", () => {
+  test("refuses a URL that is neither PostgreSQL nor SQLite", () => {
+    expect(() => openDatabase("mysql://localhost/spendid")).toThrow(
+      "The database URL must start with postgres://, postgresql:// or sqlite://.",
+    );
+  });
+
+  test("opens PostgreSQL lazily, without connecting", async () => {
+    const { db, kind } = openDatabase("postgres://localhost:1/unreachable_test");
+
+    expect(kind).toBe("postgres");
+    await db.destroy();
+  });
+});
+
+describe("SQLite connection", () => {
+  let database: TestDatabase;
+
+  beforeAll(async () => {
+    database = await openEmptyDatabase("sqlite");
+  });
+
+  afterAll(async () => {
+    await database.db.destroy();
+  });
+
+  test("applies the connection settings", async () => {
+    const names = Object.keys(EXPECTED_PRAGMAS);
+    const results = await Promise.all(
+      names.map((name) => sql<PragmaRow>`select * from ${sql.raw(`pragma_${name}`)}`.execute(database.db)),
+    );
+    const actual = Object.fromEntries(
+      names.map((name, index) => [name, Object.values(results[index]?.rows[0] ?? {})[0]]),
+    );
+
+    expect(actual).toEqual(EXPECTED_PRAGMAS);
+  });
+
+  test("starts transactions with the write lock, even before their first write", async () => {
+    const other = new Database(fileURLToPath(database.url.replace(/^sqlite:/, "file:")));
+
+    try {
+      await database.db.transaction().execute(async (trx) => {
+        await sql`select 1`.execute(trx);
+
+        expect(() => other.run("begin immediate")).toThrow("database is locked");
+      });
+    } finally {
+      other.close();
+    }
+  });
+});
+
+describe("parseInt8", () => {
+  test("converts a PostgreSQL bigint to a number", () => {
+    expect(parseInt8("0")).toBe(0);
+    expect(parseInt8("-42")).toBe(-42);
+    expect(parseInt8(String(Number.MAX_SAFE_INTEGER))).toBe(Number.MAX_SAFE_INTEGER);
+  });
+
+  test("refuses a bigint that a number cannot hold exactly", () => {
+    expect(() => parseInt8("9007199254740993")).toThrow(RangeError);
+    expect(() => parseInt8("-9223372036854775808")).toThrow(RangeError);
+  });
+});
