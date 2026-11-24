@@ -36,6 +36,7 @@ Run from the repository root (Bun 1.4.5, see `packageManager` in `package.json`)
 | `bun run test:server`      | test the server (`bun test` in `packages/server`)                                |
 | `bun run mutation`         | mutation tests of `core`, 100 % required (Linux, macOS or WSL)                   |
 | `bun run check:currencies` | compare the ISO 4217 table of `core` with the official list (network)            |
+| `bun run check:audit`      | audit dependencies: any advisory in production, high and above in dev (network)  |
 | `bun run db:test:up`       | start the test PostgreSQL of `docker/compose.test.yaml` and wait for it (Docker) |
 | `bun run db:test:down`     | stop the test PostgreSQL and drop its data                                       |
 | `bun run check`            | lint, format:check, typecheck, knip, check:agents, dart-docs, adrs               |

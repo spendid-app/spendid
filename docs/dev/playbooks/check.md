@@ -57,6 +57,7 @@ A surviving mutant is listed with its line: add the missing test, or simplify th
 | ADRs              | `bun run check:adrs`      |
 | Script tests      | `bun run test:scripts`    |
 | Package tests     | `bun run test`            |
+| Dependency audit  | `bun run check:audit`     |
 
 ## Done when
 
