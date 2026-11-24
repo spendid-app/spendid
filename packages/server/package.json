@@ -2,6 +2,7 @@
   "name": "@spendid/server",
   "private": true,
   "description": "spendid API server: Bun and Hono, source of truth of every group.",
+  "license": "AGPL-3.0-or-later",
   "type": "module",
   "scripts": {
     "dev": "bun --watch src/index.ts",

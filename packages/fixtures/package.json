@@ -2,6 +2,7 @@
   "name": "@spendid/fixtures",
   "private": true,
   "description": "JSON test cases shared by core and core_dart, with the JSON Schema of each file.",
+  "license": "AGPL-3.0-or-later",
   "type": "module",
   "scripts": {
     "typecheck": "tsc --noEmit",
