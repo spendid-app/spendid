@@ -22,9 +22,10 @@ Follow it before declaring a change done, and before opening or updating a PR. C
    bun run check
    ```
 
-4. Run the tests of the repository scripts, then the tests of every package (each with its own runner):
+4. Start the test PostgreSQL (Docker; it keeps running until `bun run db:test:down`), then run the tests of the repository scripts and of every package (each with its own runner):
 
    ```sh
+   bun run db:test:up
    bun run test:scripts
    bun run test
    ```

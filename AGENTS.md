@@ -19,24 +19,26 @@ Single source of instructions for every agent (Claude Code, Codex, Gemini CLI, C
 
 Run from the repository root (Bun 1.4.5, see `packageManager` in `package.json`).
 
-| Command                    | Purpose                                                               |
-| -------------------------- | --------------------------------------------------------------------- |
-| `bun install`              | install dependencies (`--frozen-lockfile` in CI)                      |
-| `bun run lint`             | oxlint, warnings fail                                                 |
-| `bun run format`           | format the whole repository with oxfmt                                |
-| `bun run format:check`     | check formatting without changing files                               |
-| `bun run typecheck`        | `tsc --noEmit` in every package, then in `scripts/`                   |
-| `bun run knip`             | report unused files, exports and dependencies                         |
-| `bun run check:agents`     | check that pointer files do not diverge from this file                |
-| `bun run check:dart-docs`  | check Dart comments: one-line doc summary, no plan or ADR reference   |
-| `bun run check:adrs`       | check ADR numbering (unique, sequential), fields and sections         |
-| `bun run test:scripts`     | test the repository scripts (`scripts/*.test.ts`)                     |
-| `bun run test`             | run the `test` script of every package (`bun test`)                   |
-| `bun run test:web`         | test the web client (Vitest in `packages/web`)                        |
-| `bun run test:server`      | test the server (`bun test` in `packages/server`)                     |
-| `bun run mutation`         | mutation tests of `core`, 100 % required (Linux, macOS or WSL)        |
-| `bun run check:currencies` | compare the ISO 4217 table of `core` with the official list (network) |
-| `bun run check`            | lint, format:check, typecheck, knip, check:agents, dart-docs, adrs    |
+| Command                    | Purpose                                                                          |
+| -------------------------- | -------------------------------------------------------------------------------- |
+| `bun install`              | install dependencies (`--frozen-lockfile` in CI)                                 |
+| `bun run lint`             | oxlint, warnings fail                                                            |
+| `bun run format`           | format the whole repository with oxfmt                                           |
+| `bun run format:check`     | check formatting without changing files                                          |
+| `bun run typecheck`        | `tsc --noEmit` in every package, then in `scripts/`                              |
+| `bun run knip`             | report unused files, exports and dependencies                                    |
+| `bun run check:agents`     | check that pointer files do not diverge from this file                           |
+| `bun run check:dart-docs`  | check Dart comments: one-line doc summary, no plan or ADR reference              |
+| `bun run check:adrs`       | check ADR numbering (unique, sequential), fields and sections                    |
+| `bun run test:scripts`     | test the repository scripts (`scripts/*.test.ts`)                                |
+| `bun run test`             | run the `test` script of every package (`bun test`)                              |
+| `bun run test:web`         | test the web client (Vitest in `packages/web`)                                   |
+| `bun run test:server`      | test the server (`bun test` in `packages/server`)                                |
+| `bun run mutation`         | mutation tests of `core`, 100 % required (Linux, macOS or WSL)                   |
+| `bun run check:currencies` | compare the ISO 4217 table of `core` with the official list (network)            |
+| `bun run db:test:up`       | start the test PostgreSQL of `docker/compose.test.yaml` and wait for it (Docker) |
+| `bun run db:test:down`     | stop the test PostgreSQL and drop its data                                       |
+| `bun run check`            | lint, format:check, typecheck, knip, check:agents, dart-docs, adrs               |
 
 `bun run check` is the exit gate: the same script runs locally, in CI and for any agent. Test, generation and release commands are added here with the packages that introduce them. Step-by-step procedure: `docs/dev/playbooks/check.md`.
 
