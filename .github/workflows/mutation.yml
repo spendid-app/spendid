@@ -1,0 +1,44 @@
+name: Mutation
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "packages/core/**"
+      - "packages/shared/**"
+      - "packages/fixtures/**"
+      - "package.json"
+      - "bun.lock"
+      - ".github/workflows/mutation.yml"
+  pull_request:
+    paths:
+      - "packages/core/**"
+      - "packages/shared/**"
+      - "packages/fixtures/**"
+      - "package.json"
+      - "bun.lock"
+      - ".github/workflows/mutation.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mutation-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  core:
+    name: Every mutant of core is killed
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version-file: package.json
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+      - run: bun install --frozen-lockfile
+      - run: bun run mutation
