@@ -27,6 +27,12 @@
         "fast-check": "4.10.2",
       },
     },
+    "packages/fixtures": {
+      "name": "@spendid/fixtures",
+      "devDependencies": {
+        "ajv": "8.20.0",
+      },
+    },
     "packages/server": {
       "name": "@spendid/server",
       "dependencies": {
@@ -443,6 +449,8 @@
     "@sindresorhus/merge-streams": ["@sindresorhus/merge-streams@4.0.0", "", {}, "sha512-tlqY9xq5ukxTUZBmoOp+m61cqwQD5pHJtFY3Mn8CA8ps6yghLH/Hw8UPdqg4OLmFW3IFlcXnQNmo/dh8HzXYIQ=="],
 
     "@spendid/core": ["@spendid/core@workspace:packages/core"],
+
+    "@spendid/fixtures": ["@spendid/fixtures@workspace:packages/fixtures"],
 
     "@spendid/server": ["@spendid/server@workspace:packages/server"],
 

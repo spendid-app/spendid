@@ -2,7 +2,13 @@
 
 JSON test cases shared by `core` (TypeScript) and `core_dart` (Dart). Both implementations run every case and must give the same results. A new algorithm case is added here first, then both implementations pass it (`docs/dev/plan/tests.md`).
 
-This folder holds data only: it has no `package.json` and nothing imports it as a package. The JSON schema that validates these files and the CI cross-validation come with P0-07 (#17).
+The files are data; the package `@spendid/fixtures` only holds their JSON Schemas and the tests that check them. Nothing imports it.
+
+## Schemas
+
+Each data file has a JSON Schema (dialect 2020-12) in `schemas/`: `split.json` is validated by `schemas/split.schema.json`, and so on. A schema checks the shape of a file (fields, types, formats, the fields each split method allows), not the business rules: the fixtures hold invalid inputs on purpose, and their expected errors are checked by the runners.
+
+`bun run --filter @spendid/fixtures test` checks that every data file has a schema and matches it, and that malformed cases are rejected. A new data file comes with its schema, and a new rule of the format with a malformed case in `tests/schemas.test.ts`.
 
 ## Rules for every file
 
