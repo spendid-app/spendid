@@ -6,7 +6,7 @@ info:
     Sketch of the API. The real specification comes out of the server's zod-openapi routes and is exported to
     packages/client/openapi.json. The server is the source of truth: the client sends inputs (never computed
     shares), the server answers with the stored values. A single currency per group, no conversion.
-  license: { name: AGPL-3.0-only, identifier: AGPL-3.0-only }
+  license: { name: AGPL-3.0-or-later, identifier: AGPL-3.0-or-later }
 servers:
   - url: /v1
 security:

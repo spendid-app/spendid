@@ -32,7 +32,7 @@ For the maintainer or for an agent that did not write the PR. An agent never mer
    - The change meets the acceptance criteria of the issue, nothing more.
    - Tests cover every added behavior; a bug-fix test fails without the fix.
    - No test disabled or weakened, no lint rule ignored without a written reason.
-   - No dependency added without an ADR and a license compatible with AGPL-3.0.
+   - No dependency added without an ADR and a license compatible with AGPL-3.0-or-later.
    - No generated file edited by hand, no published migration edited.
    - No secret, no personal data, no tracking or third-party service.
    - No attribution to an AI tool in commits, the PR or files.

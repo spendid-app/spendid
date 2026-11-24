@@ -2,6 +2,7 @@
   "name": "@spendid/web",
   "private": true,
   "description": "spendid web client: Vue 3 and Nuxt UI progressive web app.",
+  "license": "AGPL-3.0-or-later",
   "type": "module",
   "scripts": {
     "dev": "vite",

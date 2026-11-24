@@ -28,7 +28,7 @@ Rebase and `git push --force-with-lease` are allowed on your branch, never on `m
 
 ## License
 
-By contributing, you agree that your contribution is distributed under the [AGPL-3.0](LICENSE) license.
+By contributing, you agree that your contribution is distributed under the [AGPL-3.0-or-later](LICENSE) license, that is the GNU Affero General Public License, either version 3 of the License, or (at your option) any later version.
 
 ## Security
 

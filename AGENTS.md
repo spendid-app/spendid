@@ -4,7 +4,7 @@ Single source of instructions for every agent (Claude Code, Codex, Gemini CLI, C
 
 ## Overview
 
-- spendid is a Tricount alternative: free, open source (AGPL-3.0), self-hostable.
+- spendid is a Tricount alternative: free, open source (AGPL-3.0-or-later), self-hostable.
 - Same workflow: groups, expenses, balances, reimbursements. No bank integration.
 - The server (Bun + Hono) is the source of truth; clients send intents.
 - Clients: web (Vue 3, PWA) and mobile (Flutter, Android). Offline writes go through an outbox.
@@ -79,7 +79,7 @@ Dart packages (`packages/client_dart`, `packages/core_dart`, `packages/mobile`) 
 ## Prohibited
 
 - Writing directly to the main branch, rewriting its history or force-pushing to it. Never `--force` without a lease.
-- Adding a dependency without an ADR and a license check (compatible with AGPL-3.0).
+- Adding a dependency without an ADR and a license check (compatible with AGPL-3.0-or-later).
 - Adding tracking, analytics or a third-party service.
 - Editing an already published migration: add a new file.
 - Changing shared fixtures without updating `core` and `core_dart` in the same PR.

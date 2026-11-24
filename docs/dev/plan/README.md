@@ -43,7 +43,7 @@ The API uses camelCase, the database uses snake_case; names are identical except
 
 ## Vision and decisions
 
-spendid is a free, open-source (AGPL-3.0), self-hostable alternative to Tricount: same workflow (group, expenses, balances, settlements), without the bunq integration.
+spendid is a free, open-source (AGPL-3.0-or-later), self-hostable alternative to Tricount: same workflow (group, expenses, balances, settlements), without the bunq integration.
 
 | Topic            | Decision                                                                                                                                             |
 | ---------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -60,7 +60,7 @@ spendid is a free, open-source (AGPL-3.0), self-hostable alternative to Tricount
 | Export           | CSV of a group, JSON export of a group (re-importable), JSON export of the account data. No PDF in v1                                                |
 | Authentication   | E-mail and password. Registration open, invitation-only or closed (admin setting). No OIDC in v1                                                     |
 | Invitation link  | Single, non-expiring, revocable and regenerable                                                                                                      |
-| License and site | AGPL-3.0. Showcase site and documentation: a single VitePress site in the monorepo                                                                   |
+| License and site | AGPL-3.0-or-later. Showcase site and documentation: a single VitePress site in the monorepo                                                          |
 
 **Non-goals**: advertising, analytics, tracking, mandatory dependency on a third-party service.
 
