@@ -1,0 +1,15 @@
+name: client_dart
+description: Dart client of the spendid API, generated from its OpenAPI document.
+publish_to: none
+resolution: workspace
+
+environment:
+  sdk: ^3.13.0
+
+dependencies:
+  dio: 5.11.1
+
+dev_dependencies:
+  flutter_lints: 6.0.0
+  swagger_parser: 2.3.0
+  test: 1.31.1

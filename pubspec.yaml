@@ -6,5 +6,6 @@ environment:
   sdk: ^3.13.0
 
 workspace:
+  - packages/client_dart
   - packages/core_dart
   - packages/mobile
