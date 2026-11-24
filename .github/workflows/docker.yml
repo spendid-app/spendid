@@ -33,21 +33,32 @@ env:
 
 jobs:
   image:
-    name: Image builds on ${{ matrix.arch }} and the minimal compose answers /health
+    name: ${{ matrix.variant }} image builds on ${{ matrix.arch }} and the minimal compose answers /health
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 15
     strategy:
       fail-fast: false
       matrix:
+        arch: [amd64, arm64]
+        variant: [default, distroless]
         include:
           - arch: amd64
             runner: ubuntu-24.04
           - arch: arm64
             runner: ubuntu-24.04-arm
+          - variant: default
+            target: runtime
+            suffix: ""
+          - variant: distroless
+            target: runtime-distroless
+            suffix: "-distroless"
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Build the image under the tag the compose file expects
-        run: docker build --file docker/Dockerfile --tag "$(docker compose config --images)" .
+        run: |
+          image="$(docker compose config --images)"
+          docker build --file docker/Dockerfile --target "${{ matrix.target }}" --tag "${image}${{ matrix.suffix }}" .
+          echo "SPENDID_TAG=${image##*:}${{ matrix.suffix }}" >> "$GITHUB_ENV"
       - name: Check the image architecture
         run: test "$(docker image inspect "$(docker compose config --images)" --format '{{.Architecture}}')" = "${{ matrix.arch }}"
       - name: Start the minimal compose
