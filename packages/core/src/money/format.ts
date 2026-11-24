@@ -18,6 +18,7 @@ export function formatMoney(money: Money): string {
   const exponent = getCurrencyExponent(money.currency);
   const amount = toBigIntMinorUnits(money);
   const sign = amount < 0n ? "-" : "";
+  // Stryker disable next-line EqualityOperator: the opposite of zero is zero.
   const digits = (amount < 0n ? -amount : amount).toString().padStart(exponent + 1, "0");
 
   if (exponent === 0) {
