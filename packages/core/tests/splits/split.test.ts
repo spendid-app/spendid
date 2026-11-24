@@ -401,6 +401,15 @@ describe("computeShares: common rules", () => {
     expect(() => computeShares(total, "even", [{ participantId: A }])).toThrow(UnknownCurrencyError);
   });
 
+  test("reports an unknown currency before an invalid total", () => {
+    const total: Money = {
+      amount: 0,
+      currency: "ABC",
+    };
+
+    expect(() => computeShares(total, "even", [{ participantId: A }])).toThrow(UnknownCurrencyError);
+  });
+
   test("rejects an unknown method", () => {
     expect(() => computeShares(eur(100), UNKNOWN_METHOD as SplitMethod, [{ participantId: A }])).toThrow(
       UnknownSplitMethodError,
