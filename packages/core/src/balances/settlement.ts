@@ -1,37 +1,44 @@
+import { compareOrdered } from "../compare";
 import { compareParticipantIds, readParticipantId } from "../splits/participants";
 import { BalancesSumNotZeroError, DuplicateBalanceError } from "./errors";
 import type { ParticipantBalance, Transfer } from "./types";
 
-/** A creditor or a debtor while the settlement plan is built, with the amount still due to them or by them. */
+/** A participant with a balance still to settle while the settlement plan is built. */
 interface Party {
   readonly participantId: string;
-  /** Minor units still to receive (creditor) or to pay (debtor); zero once the party is settled. */
-  remaining: bigint;
+  /** Minor units still to settle: positive for a creditor, negative for a debtor, never zero while the party is listed. */
+  balance: bigint;
 }
 
 /**
- * Orders two parties of the same side: larger remaining amount first, then smaller identifier first.
+ * Orders two parties for the creditor side: larger balance first, then smaller identifier first.
  *
  * Identifiers are distinct, so this is a total order and the choice never depends on the input order.
  */
-function compareForSettlement(a: Party, b: Party): number {
-  if (a.remaining !== b.remaining) {
-    return a.remaining > b.remaining ? -1 : 1;
-  }
-
-  return compareParticipantIds(a.participantId, b.participantId);
+function compareCreditors(a: Party, b: Party): number {
+  return compareOrdered(b.balance, a.balance) || compareParticipantIds(a.participantId, b.participantId);
 }
 
-function pickFirst(parties: readonly Party[]): Party | undefined {
-  let first: Party | undefined;
+/**
+ * Orders two parties for the debtor side: smaller balance (the largest debt) first, then smaller identifier first.
+ *
+ * Identifiers are distinct, so this is a total order and the choice never depends on the input order.
+ */
+function compareDebtors(a: Party, b: Party): number {
+  return compareOrdered(a.balance, b.balance) || compareParticipantIds(a.participantId, b.participantId);
+}
 
-  for (const party of parties) {
-    if (party.remaining > 0n && (first === undefined || compareForSettlement(party, first) < 0)) {
-      first = party;
-    }
+/** Returns the party that comes first according to `compare`, among a non-empty list. */
+function pickFirst(parties: readonly Party[], compare: (a: Party, b: Party) => number): Party {
+  // Stryker disable next-line EqualityOperator: the identifiers are distinct, so two parties never compare as equal.
+  return parties.reduce((first, party) => (compare(party, first) < 0 ? party : first));
+}
+
+/** Takes a party out of the list once its balance is settled. */
+function removeIfSettled(parties: Party[], party: Party): void {
+  if (party.balance === 0n) {
+    parties.splice(parties.indexOf(party), 1);
   }
-
-  return first;
 }
 
 function assertValidBalances(balances: readonly ParticipantBalance[]): void {
@@ -75,7 +82,7 @@ function assertValidBalances(balances: readonly ParticipantBalance[]): void {
  *    UUIDs).
  * 3. The debtor pays the creditor the smaller of their two amounts. Both amounts decrease by it, and whoever reaches
  *    zero is settled and leaves (both if the amounts were equal).
- * 4. Repeat from step 2 until no creditor is left. The balances sum to zero, so no debtor is left either.
+ * 4. Repeat from step 2 until nobody is left. The balances sum to zero, so creditors and debtors run out together.
  *
  * Each transfer settles at least one participant and the last one settles two, so there are at most n − 1 transfers
  * for n participants with a non-zero balance, and none when every balance is zero. The amounts never increase from one
@@ -101,29 +108,20 @@ function assertValidBalances(balances: readonly ParticipantBalance[]): void {
 export function computeSettlementPlan(balances: readonly ParticipantBalance[]): readonly Transfer[] {
   assertValidBalances(balances);
 
-  const creditors: Party[] = balances
-    .filter(({ amount }) => amount > 0n)
+  const parties: Party[] = balances
+    .filter(({ amount }) => amount !== 0n)
     .map(({ participantId, amount }) => ({
       participantId,
-      remaining: amount,
-    }));
-  const debtors: Party[] = balances
-    .filter(({ amount }) => amount < 0n)
-    .map(({ participantId, amount }) => ({
-      participantId,
-      remaining: -amount,
+      balance: amount,
     }));
   const transfers: Transfer[] = [];
 
-  for (;;) {
-    const creditor = pickFirst(creditors);
-    const debtor = pickFirst(debtors);
-
-    if (creditor === undefined || debtor === undefined) {
-      break;
-    }
-
-    const amount = creditor.remaining < debtor.remaining ? creditor.remaining : debtor.remaining;
+  while (parties.length > 0) {
+    const creditor = pickFirst(parties, compareCreditors);
+    const debtor = pickFirst(parties, compareDebtors);
+    const owed = -debtor.balance;
+    // Stryker disable next-line EqualityOperator: when both amounts are equal, either one is the amount.
+    const amount = creditor.balance < owed ? creditor.balance : owed;
 
     transfers.push(
       Object.freeze({
@@ -132,8 +130,10 @@ export function computeSettlementPlan(balances: readonly ParticipantBalance[]): 
         amount,
       }),
     );
-    creditor.remaining -= amount;
-    debtor.remaining -= amount;
+    creditor.balance -= amount;
+    debtor.balance += amount;
+    removeIfSettled(parties, creditor);
+    removeIfSettled(parties, debtor);
   }
 
   return Object.freeze(transfers);
