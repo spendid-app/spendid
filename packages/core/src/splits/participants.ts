@@ -1,18 +1,24 @@
 import type { Comparison } from "../money/operations";
+import { InvalidParticipantIdError } from "./errors";
 
 const CANONICAL_UUID = /^[\da-f]{8}-[\da-f]{4}-[\da-f]{4}-[\da-f]{4}-[\da-f]{12}$/u;
 
 /**
- * Tells whether a participant identifier is a UUID in lowercase canonical form.
+ * Checks that a participant identifier is a UUID in lowercase canonical form.
  *
  * The form is `xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx` with lowercase hexadecimal digits, the only one for which
  * {@link compareParticipantIds} matches the byte order of the UUID.
  *
  * @param participantId - The identifier to check.
- * @returns `true` if the identifier is in lowercase canonical form.
+ * @returns The identifier, unchanged.
+ * @throws {InvalidParticipantIdError} If the identifier is not in lowercase canonical form.
  */
-export function isCanonicalParticipantId(participantId: string): boolean {
-  return CANONICAL_UUID.test(participantId);
+export function readParticipantId(participantId: string): string {
+  if (!CANONICAL_UUID.test(participantId)) {
+    throw new InvalidParticipantIdError(participantId);
+  }
+
+  return participantId;
 }
 
 /**

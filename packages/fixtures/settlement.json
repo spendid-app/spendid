@@ -1,0 +1,1263 @@
+{
+  "description": "Balance and settlement plan cases shared by core (TypeScript) and core_dart (Dart). Format: README.md.",
+  "cases": [
+    {
+      "name": "empty-list",
+      "description": "No expense: no balance and an empty plan.",
+      "currency": "EUR",
+      "expenses": [],
+      "expected": {
+        "balances": [],
+        "transfers": []
+      }
+    },
+    {
+      "name": "two-participants-one-expense",
+      "description": "A pays 10.00 split evenly with B: A is owed 5.00, B owes 5.00 and pays A once.",
+      "currency": "EUR",
+      "expenses": [
+        {
+          "type": "expense",
+          "total": "1000",
+          "payers": [
+            {
+              "participantId": "0193a8c2-5e10-7cc1-9a3e-4f2b8d6e1a01",
+              "amount": "1000"
+            }
+          ],
+          "shares": [
+            {
+              "participantId": "0193a8c2-5e10-7cc1-9a3e-4f2b8d6e1a01",
+              "amount": "500"
+            },
+            {
+              "participantId": "0193a8c2-5e10-7cc1-9a3e-4f2b8d6e1a02",
+              "amount": "500"
+            }
+          ]
+        }
+      ],
+      "expected": {
+        "balances": [
+          {
+            "participantId": "0193a8c2-5e10-7cc1-9a3e-4f2b8d6e1a01",
+            "amount": "500"
+          },
+          {
+            "participantId": "0193a8c2-5e10-7cc1-9a3e-4f2b8d6e1a02",
+            "amount": "-500"
+          }
+        ],
+        "transfers": [
+          {
+            "from": "0193a8c2-5e10-7cc1-9a3e-4f2b8d6e1a02",
+            "to": "0193a8c2-5e10-7cc1-9a3e-4f2b8d6e1a01",
+            "amount": "500"
+          }
+        ]
+      }
+    },
+    {
+      "name": "three-participants-even-split",
+      "description": "A pays 10.00 split 3.34, 3.33, 3.33: a lone creditor, two equal debts paid by the smallest identifier first.",
+      "currency": "EUR",
+      "expenses": [
+        {
+          "type": "expense",
+          "total": "1000",
+          "payers": [
+            {
+              "participantId": "0193a8c2-5e10-7cc1-9a3e-4f2b8d6e1a01",
+              "amount": "1000"
+            }
+          ],
+          "shares": [
+            {
+              "participantId": "0193a8c2-5e10-7cc1-9a3e-4f2b8d6e1a01",
+              "amount": "334"
+            },
+            {
+              "participantId": "0193a8c2-5e10-7cc1-9a3e-4f2b8d6e1a03",
+              "amount": "333"
+            },
+            {
+              "participantId": "0193a8c2-5e10-7cc1-9a3e-4f2b8d6e1a02",
+              "amount": "333"
+            }
+          ]
+        }
+      ],
+      "expected": {
+        "balances": [
+          {
+            "participantId": "0193a8c2-5e10-7cc1-9a3e-4f2b8d6e1a01",
+            "amount": "666"
+          },
+          {
+            "participantId": "0193a8c2-5e10-7cc1-9a3e-4f2b8d6e1a02",
+            "amount": "-333"
+          },
+          {
+            "participantId": "0193a8c2-5e10-7cc1-9a3e-4f2b8d6e1a03",
+            "amount": "-333"
+          }
+        ],
+        "transfers": [
+          {
+            "from": "0193a8c2-5e10-7cc1-9a3e-4f2b8d6e1a02",
+            "to": "0193a8c2-5e10-7cc1-9a3e-4f2b8d6e1a01",
+            "amount": "333"
+          },
+          {
+            "from": "0193a8c2-5e10-7cc1-9a3e-4f2b8d6e1a03",
+            "to": "0193a8c2-5e10-7cc1-9a3e-4f2b8d6e1a01",
+            "amount": "333"
+          }
+        ]
+      }
+    },
+    {
+      "name": "multiple-payers",
+      "description": "A pays 6.00 and B 4.00 of an expense split evenly in 4: each payer is credited with their own amount.",
+      "currency": "EUR",
+      "expenses": [
+        {
+          "type": "expense",
+          "total": "1000",
+          "payers": [
+            {
+              "participantId": "0193a8c2-5e10-7cc1-9a3e-4f2b8d6e1a01",
+              "amount": "600"
+            },
+            {
+              "participantId": "0193a8c2-5e10-7cc1-9a3e-4f2b8d6e1a02",
+              "amount": "400"
+            }
+          ],
+          "shares": [
+            {
+              "participantId": "0193a8c2-5e10-7cc1-9a3e-4f2b8d6e1a01",
+              "amount": "250"
+            },
+            {
+              "participantId": "0193a8c2-5e10-7cc1-9a3e-4f2b8d6e1a02",
+              "amount": "250"
+            },
+            {
+              "participantId": "0193a8c2-5e10-7cc1-9a3e-4f2b8d6e1a03",
+              "amount": "250"
+            },
+            {
+              "participantId": "0193a8c2-5e10-7cc1-9a3e-4f2b8d6e1a04",
+              "amount": "250"
+            }
+          ]
+        }
+      ],
+      "expected": {
+        "balances": [
+          {
+            "participantId": "0193a8c2-5e10-7cc1-9a3e-4f2b8d6e1a01",
+            "amount": "350"
+          },
+          {
+            "participantId": "0193a8c2-5e10-7cc1-9a3e-4f2b8d6e1a02",
+            "amount": "150"
+          },
+          {
+            "participantId": "0193a8c2-5e10-7cc1-9a3e-4f2b8d6e1a03",
+            "amount": "-250"
+          },
+          {
+            "participantId": "0193a8c2-5e10-7cc1-9a3e-4f2b8d6e1a04",
+            "amount": "-250"
+          }
+        ],
+        "transfers": [
+          {
+            "from": "0193a8c2-5e10-7cc1-9a3e-4f2b8d6e1a03",
+            "to": "0193a8c2-5e10-7cc1-9a3e-4f2b8d6e1a01",
+            "amount": "250"
+          },
+          {
+            "from": "0193a8c2-5e10-7cc1-9a3e-4f2b8d6e1a04",
+            "to": "0193a8c2-5e10-7cc1-9a3e-4f2b8d6e1a02",
+            "amount": "150"
+          },
+          {
+            "from": "0193a8c2-5e10-7cc1-9a3e-4f2b8d6e1a04",
+            "to": "0193a8c2-5e10-7cc1-9a3e-4f2b8d6e1a01",
+            "amount": "100"
+          }
+        ]
+      }
+    },
+    {
+      "name": "crossed-expenses",
+      "description": "A pays 9.00 for B, then B pays 4.00 for A: the debts net out to one transfer of 5.00.",
+      "currency": "EUR",
+      "expenses": [
+        {
+          "type": "expense",
+          "total": "900",
+          "payers": [
+            {
+              "participantId": "0193a8c2-5e10-7cc1-9a3e-4f2b8d6e1a01",
+              "amount": "900"
+            }
+          ],
+          "shares": [
+            {
+              "participantId": "0193a8c2-5e10-7cc1-9a3e-4f2b8d6e1a02",
+              "amount": "900"
+            }
+          ]
+        },
+        {
+          "type": "expense",
+          "total": "400",
+          "payers": [
+            {
+              "participantId": "0193a8c2-5e10-7cc1-9a3e-4f2b8d6e1a02",
+              "amount": "400"
+            }
+          ],
+          "shares": [
+            {
+              "participantId": "0193a8c2-5e10-7cc1-9a3e-4f2b8d6e1a01",
+              "amount": "400"
+            }
+          ]
+        }
+      ],
+      "expected": {
+        "balances": [
+          {
+            "participantId": "0193a8c2-5e10-7cc1-9a3e-4f2b8d6e1a01",
+            "amount": "500"
+          },
+          {
+            "participantId": "0193a8c2-5e10-7cc1-9a3e-4f2b8d6e1a02",
+            "amount": "-500"
+          }
+        ],
+        "transfers": [
+          {
+            "from": "0193a8c2-5e10-7cc1-9a3e-4f2b8d6e1a02",
+            "to": "0193a8c2-5e10-7cc1-9a3e-4f2b8d6e1a01",
+            "amount": "500"
+          }
+        ]
+      }
+    },
+    {
+      "name": "chain-reduced-to-one-transfer",
+      "description": "A pays 5.00 for B and B pays 5.00 for C: B is settled and C pays A directly.",
+      "currency": "EUR",
+      "expenses": [
+        {
+          "type": "expense",
+          "total": "500",
+          "payers": [
+            {
+              "participantId": "0193a8c2-5e10-7cc1-9a3e-4f2b8d6e1a01",
+              "amount": "500"
+            }
+          ],
+          "shares": [
+            {
+              "participantId": "0193a8c2-5e10-7cc1-9a3e-4f2b8d6e1a02",
+              "amount": "500"
+            }
+          ]
+        },
+        {
+          "type": "expense",
+          "total": "500",
+          "payers": [
+            {
+              "participantId": "0193a8c2-5e10-7cc1-9a3e-4f2b8d6e1a02",
+              "amount": "500"
+            }
+          ],
+          "shares": [
+            {
+              "participantId": "0193a8c2-5e10-7cc1-9a3e-4f2b8d6e1a03",
+              "amount": "500"
+            }
+          ]
+        }
+      ],
+      "expected": {
+        "balances": [
+          {
+            "participantId": "0193a8c2-5e10-7cc1-9a3e-4f2b8d6e1a01",
+            "amount": "500"
+          },
+          {
+            "participantId": "0193a8c2-5e10-7cc1-9a3e-4f2b8d6e1a02",
+            "amount": "0"
+          },
+          {
+            "participantId": "0193a8c2-5e10-7cc1-9a3e-4f2b8d6e1a03",
+            "amount": "-500"
+          }
+        ],
+        "transfers": [
+          {
+            "from": "0193a8c2-5e10-7cc1-9a3e-4f2b8d6e1a03",
+            "to": "0193a8c2-5e10-7cc1-9a3e-4f2b8d6e1a01",
+            "amount": "500"
+          }
+        ]
+      }
+    },
+    {
+      "name": "reimbursement-settles-debt",
+      "description": "B reimburses the 5.00 it owes A: both balances are back to zero and the plan is empty, everyone is settled.",
+      "currency": "EUR",
+      "expenses": [
+        {
+          "type": "expense",
+          "total": "1000",
+          "payers": [
+            {
+              "participantId": "0193a8c2-5e10-7cc1-9a3e-4f2b8d6e1a01",
+              "amount": "1000"
+            }
+          ],
+          "shares": [
+            {
+              "participantId": "0193a8c2-5e10-7cc1-9a3e-4f2b8d6e1a01",
+              "amount": "500"
+            },
+            {
+              "participantId": "0193a8c2-5e10-7cc1-9a3e-4f2b8d6e1a02",
+              "amount": "500"
+            }
+          ]
+        },
+        {
+          "type": "reimbursement",
+          "total": "500",
+          "payers": [
+            {
+              "participantId": "0193a8c2-5e10-7cc1-9a3e-4f2b8d6e1a02",
+              "amount": "500"
+            }
+          ],
+          "shares": [
+            {
+              "participantId": "0193a8c2-5e10-7cc1-9a3e-4f2b8d6e1a01",
+              "amount": "500"
+            }
+          ]
+        }
+      ],
+      "expected": {
+        "balances": [
+          {
+            "participantId": "0193a8c2-5e10-7cc1-9a3e-4f2b8d6e1a01",
+            "amount": "0"
+          },
+          {
+            "participantId": "0193a8c2-5e10-7cc1-9a3e-4f2b8d6e1a02",
+            "amount": "0"
+          }
+        ],
+        "transfers": []
+      }
+    },
+    {
+      "name": "partial-reimbursement",
+      "description": "B reimburses 3.00 of the 5.00 it owes A: 2.00 is left to pay.",
+      "currency": "EUR",
+      "expenses": [
+        {
+          "type": "expense",
+          "total": "1000",
+          "payers": [
+            {
+              "participantId": "0193a8c2-5e10-7cc1-9a3e-4f2b8d6e1a01",
+              "amount": "1000"
+            }
+          ],
+          "shares": [
+            {
+              "participantId": "0193a8c2-5e10-7cc1-9a3e-4f2b8d6e1a01",
+              "amount": "500"
+            },
+            {
+              "participantId": "0193a8c2-5e10-7cc1-9a3e-4f2b8d6e1a02",
+              "amount": "500"
+            }
+          ]
+        },
+        {
+          "type": "reimbursement",
+          "total": "300",
+          "payers": [
+            {
+              "participantId": "0193a8c2-5e10-7cc1-9a3e-4f2b8d6e1a02",
+              "amount": "300"
+            }
+          ],
+          "shares": [
+            {
+              "participantId": "0193a8c2-5e10-7cc1-9a3e-4f2b8d6e1a01",
+              "amount": "300"
+            }
+          ]
+        }
+      ],
+      "expected": {
+        "balances": [
+          {
+            "participantId": "0193a8c2-5e10-7cc1-9a3e-4f2b8d6e1a01",
+            "amount": "200"
+          },
+          {
+            "participantId": "0193a8c2-5e10-7cc1-9a3e-4f2b8d6e1a02",
+            "amount": "-200"
+          }
+        ],
+        "transfers": [
+          {
+            "from": "0193a8c2-5e10-7cc1-9a3e-4f2b8d6e1a02",
+            "to": "0193a8c2-5e10-7cc1-9a3e-4f2b8d6e1a01",
+            "amount": "200"
+          }
+        ]
+      }
+    },
+    {
+      "name": "tie-by-identifier-first-order",
+      "description": "Two creditors and two debtors with equal balances: ties go to the smallest identifier (...000a, ...0009), not to the input order.",
+      "currency": "EUR",
+      "expenses": [
+        {
+          "type": "expense",
+          "total": "600",
+          "payers": [
+            {
+              "participantId": "0193a8c2-5e10-7cc1-9a3e-00000000000a",
+              "amount": "600"
+            }
+          ],
+          "shares": [
+            {
+              "participantId": "0193a8c2-5e10-7cc1-9a3e-000000000009",
+              "amount": "500"
+            },
+            {
+              "participantId": "0193a8c2-5e10-7cc1-9a3e-000000000012",
+              "amount": "100"
+            }
+          ]
+        },
+        {
+          "type": "expense",
+          "total": "600",
+          "payers": [
+            {
+              "participantId": "0193a8c2-5e10-7cc1-9a3e-000000000010",
+              "amount": "600"
+            }
+          ],
+          "shares": [
+            {
+              "participantId": "0193a8c2-5e10-7cc1-9a3e-00000000000b",
+              "amount": "500"
+            },
+            {
+              "participantId": "0193a8c2-5e10-7cc1-9a3e-000000000012",
+              "amount": "100"
+            }
+          ]
+        },
+        {
+          "type": "expense",
+          "total": "100",
+          "payers": [
+            {
+              "participantId": "0193a8c2-5e10-7cc1-9a3e-000000000011",
+              "amount": "100"
+            }
+          ],
+          "shares": [
+            {
+              "participantId": "0193a8c2-5e10-7cc1-9a3e-000000000012",
+              "amount": "100"
+            }
+          ]
+        }
+      ],
+      "expected": {
+        "balances": [
+          {
+            "participantId": "0193a8c2-5e10-7cc1-9a3e-000000000009",
+            "amount": "-500"
+          },
+          {
+            "participantId": "0193a8c2-5e10-7cc1-9a3e-00000000000a",
+            "amount": "600"
+          },
+          {
+            "participantId": "0193a8c2-5e10-7cc1-9a3e-00000000000b",
+            "amount": "-500"
+          },
+          {
+            "participantId": "0193a8c2-5e10-7cc1-9a3e-000000000010",
+            "amount": "600"
+          },
+          {
+            "participantId": "0193a8c2-5e10-7cc1-9a3e-000000000011",
+            "amount": "100"
+          },
+          {
+            "participantId": "0193a8c2-5e10-7cc1-9a3e-000000000012",
+            "amount": "-300"
+          }
+        ],
+        "transfers": [
+          {
+            "from": "0193a8c2-5e10-7cc1-9a3e-000000000009",
+            "to": "0193a8c2-5e10-7cc1-9a3e-00000000000a",
+            "amount": "500"
+          },
+          {
+            "from": "0193a8c2-5e10-7cc1-9a3e-00000000000b",
+            "to": "0193a8c2-5e10-7cc1-9a3e-000000000010",
+            "amount": "500"
+          },
+          {
+            "from": "0193a8c2-5e10-7cc1-9a3e-000000000012",
+            "to": "0193a8c2-5e10-7cc1-9a3e-00000000000a",
+            "amount": "100"
+          },
+          {
+            "from": "0193a8c2-5e10-7cc1-9a3e-000000000012",
+            "to": "0193a8c2-5e10-7cc1-9a3e-000000000010",
+            "amount": "100"
+          },
+          {
+            "from": "0193a8c2-5e10-7cc1-9a3e-000000000012",
+            "to": "0193a8c2-5e10-7cc1-9a3e-000000000011",
+            "amount": "100"
+          }
+        ]
+      }
+    },
+    {
+      "name": "tie-by-identifier-second-order",
+      "description": "Same expenses as tie-by-identifier-first-order with every list reversed: same balances and same plan.",
+      "currency": "EUR",
+      "expenses": [
+        {
+          "type": "expense",
+          "total": "100",
+          "payers": [
+            {
+              "participantId": "0193a8c2-5e10-7cc1-9a3e-000000000011",
+              "amount": "100"
+            }
+          ],
+          "shares": [
+            {
+              "participantId": "0193a8c2-5e10-7cc1-9a3e-000000000012",
+              "amount": "100"
+            }
+          ]
+        },
+        {
+          "type": "expense",
+          "total": "600",
+          "payers": [
+            {
+              "participantId": "0193a8c2-5e10-7cc1-9a3e-000000000010",
+              "amount": "600"
+            }
+          ],
+          "shares": [
+            {
+              "participantId": "0193a8c2-5e10-7cc1-9a3e-000000000012",
+              "amount": "100"
+            },
+            {
+              "participantId": "0193a8c2-5e10-7cc1-9a3e-00000000000b",
+              "amount": "500"
+            }
+          ]
+        },
+        {
+          "type": "expense",
+          "total": "600",
+          "payers": [
+            {
+              "participantId": "0193a8c2-5e10-7cc1-9a3e-00000000000a",
+              "amount": "600"
+            }
+          ],
+          "shares": [
+            {
+              "participantId": "0193a8c2-5e10-7cc1-9a3e-000000000012",
+              "amount": "100"
+            },
+            {
+              "participantId": "0193a8c2-5e10-7cc1-9a3e-000000000009",
+              "amount": "500"
+            }
+          ]
+        }
+      ],
+      "expected": {
+        "balances": [
+          {
+            "participantId": "0193a8c2-5e10-7cc1-9a3e-000000000009",
+            "amount": "-500"
+          },
+          {
+            "participantId": "0193a8c2-5e10-7cc1-9a3e-00000000000a",
+            "amount": "600"
+          },
+          {
+            "participantId": "0193a8c2-5e10-7cc1-9a3e-00000000000b",
+            "amount": "-500"
+          },
+          {
+            "participantId": "0193a8c2-5e10-7cc1-9a3e-000000000010",
+            "amount": "600"
+          },
+          {
+            "participantId": "0193a8c2-5e10-7cc1-9a3e-000000000011",
+            "amount": "100"
+          },
+          {
+            "participantId": "0193a8c2-5e10-7cc1-9a3e-000000000012",
+            "amount": "-300"
+          }
+        ],
+        "transfers": [
+          {
+            "from": "0193a8c2-5e10-7cc1-9a3e-000000000009",
+            "to": "0193a8c2-5e10-7cc1-9a3e-00000000000a",
+            "amount": "500"
+          },
+          {
+            "from": "0193a8c2-5e10-7cc1-9a3e-00000000000b",
+            "to": "0193a8c2-5e10-7cc1-9a3e-000000000010",
+            "amount": "500"
+          },
+          {
+            "from": "0193a8c2-5e10-7cc1-9a3e-000000000012",
+            "to": "0193a8c2-5e10-7cc1-9a3e-00000000000a",
+            "amount": "100"
+          },
+          {
+            "from": "0193a8c2-5e10-7cc1-9a3e-000000000012",
+            "to": "0193a8c2-5e10-7cc1-9a3e-000000000010",
+            "amount": "100"
+          },
+          {
+            "from": "0193a8c2-5e10-7cc1-9a3e-000000000012",
+            "to": "0193a8c2-5e10-7cc1-9a3e-000000000011",
+            "amount": "100"
+          }
+        ]
+      }
+    },
+    {
+      "name": "greedy-not-optimal",
+      "description": "Balances -6, -5, +2, +4, +5: the greedy plan makes 4 transfers where 3 suffice (-5 pays +5). Accepted, not a bug.",
+      "currency": "EUR",
+      "expenses": [
+        {
+          "type": "expense",
+          "total": "1100",
+          "payers": [
+            {
+              "participantId": "0193a8c2-5e10-7cc1-9a3e-4f2b8d6e1a01",
+              "amount": "200"
+            },
+            {
+              "participantId": "0193a8c2-5e10-7cc1-9a3e-4f2b8d6e1a02",
+              "amount": "400"
+            },
+            {
+              "participantId": "0193a8c2-5e10-7cc1-9a3e-4f2b8d6e1a03",
+              "amount": "500"
+            }
+          ],
+          "shares": [
+            {
+              "participantId": "0193a8c2-5e10-7cc1-9a3e-4f2b8d6e1a04",
+              "amount": "600"
+            },
+            {
+              "participantId": "0193a8c2-5e10-7cc1-9a3e-4f2b8d6e1a05",
+              "amount": "500"
+            }
+          ]
+        }
+      ],
+      "expected": {
+        "balances": [
+          {
+            "participantId": "0193a8c2-5e10-7cc1-9a3e-4f2b8d6e1a01",
+            "amount": "200"
+          },
+          {
+            "participantId": "0193a8c2-5e10-7cc1-9a3e-4f2b8d6e1a02",
+            "amount": "400"
+          },
+          {
+            "participantId": "0193a8c2-5e10-7cc1-9a3e-4f2b8d6e1a03",
+            "amount": "500"
+          },
+          {
+            "participantId": "0193a8c2-5e10-7cc1-9a3e-4f2b8d6e1a04",
+            "amount": "-600"
+          },
+          {
+            "participantId": "0193a8c2-5e10-7cc1-9a3e-4f2b8d6e1a05",
+            "amount": "-500"
+          }
+        ],
+        "transfers": [
+          {
+            "from": "0193a8c2-5e10-7cc1-9a3e-4f2b8d6e1a04",
+            "to": "0193a8c2-5e10-7cc1-9a3e-4f2b8d6e1a03",
+            "amount": "500"
+          },
+          {
+            "from": "0193a8c2-5e10-7cc1-9a3e-4f2b8d6e1a05",
+            "to": "0193a8c2-5e10-7cc1-9a3e-4f2b8d6e1a02",
+            "amount": "400"
+          },
+          {
+            "from": "0193a8c2-5e10-7cc1-9a3e-4f2b8d6e1a04",
+            "to": "0193a8c2-5e10-7cc1-9a3e-4f2b8d6e1a01",
+            "amount": "100"
+          },
+          {
+            "from": "0193a8c2-5e10-7cc1-9a3e-4f2b8d6e1a05",
+            "to": "0193a8c2-5e10-7cc1-9a3e-4f2b8d6e1a01",
+            "amount": "100"
+          }
+        ]
+      }
+    },
+    {
+      "name": "balance-beyond-2-pow-53",
+      "description": "A pays 9,999,999,999.99 for B 9009 times: balances of ±9,008,999,999,990,991 minor units, odd and beyond 2^53.",
+      "currency": "EUR",
+      "expenses": [
+        {
+          "type": "expense",
+          "total": "999999999999",
+          "repeat": 9009,
+          "payers": [
+            {
+              "participantId": "0193a8c2-5e10-7cc1-9a3e-4f2b8d6e1a01",
+              "amount": "999999999999"
+            }
+          ],
+          "shares": [
+            {
+              "participantId": "0193a8c2-5e10-7cc1-9a3e-4f2b8d6e1a02",
+              "amount": "999999999999"
+            }
+          ]
+        }
+      ],
+      "expected": {
+        "balances": [
+          {
+            "participantId": "0193a8c2-5e10-7cc1-9a3e-4f2b8d6e1a01",
+            "amount": "9008999999990991"
+          },
+          {
+            "participantId": "0193a8c2-5e10-7cc1-9a3e-4f2b8d6e1a02",
+            "amount": "-9008999999990991"
+          }
+        ],
+        "transfers": [
+          {
+            "from": "0193a8c2-5e10-7cc1-9a3e-4f2b8d6e1a02",
+            "to": "0193a8c2-5e10-7cc1-9a3e-4f2b8d6e1a01",
+            "amount": "9008999999990991"
+          }
+        ]
+      }
+    },
+    {
+      "name": "ten-participants-nine-transfers",
+      "description": "Ten participants with distinct non-zero balances: the plan reaches the bound of n - 1 = 9 transfers.",
+      "currency": "EUR",
+      "expenses": [
+        {
+          "type": "expense",
+          "total": "4000",
+          "payers": [
+            {
+              "participantId": "0193a8c2-5e10-7cc1-9a3e-4f2b8d6e1b00",
+              "amount": "4000"
+            }
+          ],
+          "shares": [
+            {
+              "participantId": "0193a8c2-5e10-7cc1-9a3e-4f2b8d6e1b00",
+              "amount": "400"
+            },
+            {
+              "participantId": "0193a8c2-5e10-7cc1-9a3e-4f2b8d6e1b01",
+              "amount": "400"
+            },
+            {
+              "participantId": "0193a8c2-5e10-7cc1-9a3e-4f2b8d6e1b02",
+              "amount": "400"
+            },
+            {
+              "participantId": "0193a8c2-5e10-7cc1-9a3e-4f2b8d6e1b03",
+              "amount": "400"
+            },
+            {
+              "participantId": "0193a8c2-5e10-7cc1-9a3e-4f2b8d6e1b04",
+              "amount": "400"
+            },
+            {
+              "participantId": "0193a8c2-5e10-7cc1-9a3e-4f2b8d6e1b05",
+              "amount": "400"
+            },
+            {
+              "participantId": "0193a8c2-5e10-7cc1-9a3e-4f2b8d6e1b06",
+              "amount": "400"
+            },
+            {
+              "participantId": "0193a8c2-5e10-7cc1-9a3e-4f2b8d6e1b07",
+              "amount": "400"
+            },
+            {
+              "participantId": "0193a8c2-5e10-7cc1-9a3e-4f2b8d6e1b08",
+              "amount": "400"
+            },
+            {
+              "participantId": "0193a8c2-5e10-7cc1-9a3e-4f2b8d6e1b09",
+              "amount": "400"
+            }
+          ]
+        },
+        {
+          "type": "expense",
+          "total": "2310",
+          "payers": [
+            {
+              "participantId": "0193a8c2-5e10-7cc1-9a3e-4f2b8d6e1b01",
+              "amount": "2000"
+            },
+            {
+              "participantId": "0193a8c2-5e10-7cc1-9a3e-4f2b8d6e1b02",
+              "amount": "310"
+            }
+          ],
+          "shares": [
+            {
+              "participantId": "0193a8c2-5e10-7cc1-9a3e-4f2b8d6e1b03",
+              "amount": "770"
+            },
+            {
+              "participantId": "0193a8c2-5e10-7cc1-9a3e-4f2b8d6e1b04",
+              "amount": "770"
+            },
+            {
+              "participantId": "0193a8c2-5e10-7cc1-9a3e-4f2b8d6e1b05",
+              "amount": "770"
+            }
+          ]
+        },
+        {
+          "type": "expense",
+          "total": "1290",
+          "payers": [
+            {
+              "participantId": "0193a8c2-5e10-7cc1-9a3e-4f2b8d6e1b06",
+              "amount": "1290"
+            }
+          ],
+          "shares": [
+            {
+              "participantId": "0193a8c2-5e10-7cc1-9a3e-4f2b8d6e1b07",
+              "amount": "650"
+            },
+            {
+              "participantId": "0193a8c2-5e10-7cc1-9a3e-4f2b8d6e1b08",
+              "amount": "410"
+            },
+            {
+              "participantId": "0193a8c2-5e10-7cc1-9a3e-4f2b8d6e1b09",
+              "amount": "230"
+            }
+          ]
+        },
+        {
+          "type": "expense",
+          "total": "530",
+          "payers": [
+            {
+              "participantId": "0193a8c2-5e10-7cc1-9a3e-4f2b8d6e1b03",
+              "amount": "530"
+            }
+          ],
+          "shares": [
+            {
+              "participantId": "0193a8c2-5e10-7cc1-9a3e-4f2b8d6e1b02",
+              "amount": "530"
+            }
+          ]
+        },
+        {
+          "type": "expense",
+          "total": "170",
+          "payers": [
+            {
+              "participantId": "0193a8c2-5e10-7cc1-9a3e-4f2b8d6e1b09",
+              "amount": "170"
+            }
+          ],
+          "shares": [
+            {
+              "participantId": "0193a8c2-5e10-7cc1-9a3e-4f2b8d6e1b04",
+              "amount": "170"
+            }
+          ]
+        }
+      ],
+      "expected": {
+        "balances": [
+          {
+            "participantId": "0193a8c2-5e10-7cc1-9a3e-4f2b8d6e1b00",
+            "amount": "3600"
+          },
+          {
+            "participantId": "0193a8c2-5e10-7cc1-9a3e-4f2b8d6e1b01",
+            "amount": "1600"
+          },
+          {
+            "participantId": "0193a8c2-5e10-7cc1-9a3e-4f2b8d6e1b02",
+            "amount": "-620"
+          },
+          {
+            "participantId": "0193a8c2-5e10-7cc1-9a3e-4f2b8d6e1b03",
+            "amount": "-640"
+          },
+          {
+            "participantId": "0193a8c2-5e10-7cc1-9a3e-4f2b8d6e1b04",
+            "amount": "-1340"
+          },
+          {
+            "participantId": "0193a8c2-5e10-7cc1-9a3e-4f2b8d6e1b05",
+            "amount": "-1170"
+          },
+          {
+            "participantId": "0193a8c2-5e10-7cc1-9a3e-4f2b8d6e1b06",
+            "amount": "890"
+          },
+          {
+            "participantId": "0193a8c2-5e10-7cc1-9a3e-4f2b8d6e1b07",
+            "amount": "-1050"
+          },
+          {
+            "participantId": "0193a8c2-5e10-7cc1-9a3e-4f2b8d6e1b08",
+            "amount": "-810"
+          },
+          {
+            "participantId": "0193a8c2-5e10-7cc1-9a3e-4f2b8d6e1b09",
+            "amount": "-460"
+          }
+        ],
+        "transfers": [
+          {
+            "from": "0193a8c2-5e10-7cc1-9a3e-4f2b8d6e1b04",
+            "to": "0193a8c2-5e10-7cc1-9a3e-4f2b8d6e1b00",
+            "amount": "1340"
+          },
+          {
+            "from": "0193a8c2-5e10-7cc1-9a3e-4f2b8d6e1b05",
+            "to": "0193a8c2-5e10-7cc1-9a3e-4f2b8d6e1b00",
+            "amount": "1170"
+          },
+          {
+            "from": "0193a8c2-5e10-7cc1-9a3e-4f2b8d6e1b07",
+            "to": "0193a8c2-5e10-7cc1-9a3e-4f2b8d6e1b01",
+            "amount": "1050"
+          },
+          {
+            "from": "0193a8c2-5e10-7cc1-9a3e-4f2b8d6e1b08",
+            "to": "0193a8c2-5e10-7cc1-9a3e-4f2b8d6e1b00",
+            "amount": "810"
+          },
+          {
+            "from": "0193a8c2-5e10-7cc1-9a3e-4f2b8d6e1b03",
+            "to": "0193a8c2-5e10-7cc1-9a3e-4f2b8d6e1b06",
+            "amount": "640"
+          },
+          {
+            "from": "0193a8c2-5e10-7cc1-9a3e-4f2b8d6e1b02",
+            "to": "0193a8c2-5e10-7cc1-9a3e-4f2b8d6e1b01",
+            "amount": "550"
+          },
+          {
+            "from": "0193a8c2-5e10-7cc1-9a3e-4f2b8d6e1b09",
+            "to": "0193a8c2-5e10-7cc1-9a3e-4f2b8d6e1b00",
+            "amount": "280"
+          },
+          {
+            "from": "0193a8c2-5e10-7cc1-9a3e-4f2b8d6e1b09",
+            "to": "0193a8c2-5e10-7cc1-9a3e-4f2b8d6e1b06",
+            "amount": "180"
+          },
+          {
+            "from": "0193a8c2-5e10-7cc1-9a3e-4f2b8d6e1b02",
+            "to": "0193a8c2-5e10-7cc1-9a3e-4f2b8d6e1b06",
+            "amount": "70"
+          }
+        ]
+      }
+    },
+    {
+      "name": "payers-sum-mismatch",
+      "description": "The payers sum to 9.00 for a total of 10.00.",
+      "currency": "EUR",
+      "expenses": [
+        {
+          "type": "expense",
+          "total": "1000",
+          "payers": [
+            {
+              "participantId": "0193a8c2-5e10-7cc1-9a3e-4f2b8d6e1a01",
+              "amount": "900"
+            }
+          ],
+          "shares": [
+            {
+              "participantId": "0193a8c2-5e10-7cc1-9a3e-4f2b8d6e1a01",
+              "amount": "500"
+            },
+            {
+              "participantId": "0193a8c2-5e10-7cc1-9a3e-4f2b8d6e1a02",
+              "amount": "500"
+            }
+          ]
+        }
+      ],
+      "expected": {
+        "error": "balance.payers_sum_mismatch"
+      }
+    },
+    {
+      "name": "shares-sum-mismatch",
+      "description": "The shares sum to 9.00 for a total of 10.00.",
+      "currency": "EUR",
+      "expenses": [
+        {
+          "type": "expense",
+          "total": "1000",
+          "payers": [
+            {
+              "participantId": "0193a8c2-5e10-7cc1-9a3e-4f2b8d6e1a01",
+              "amount": "1000"
+            }
+          ],
+          "shares": [
+            {
+              "participantId": "0193a8c2-5e10-7cc1-9a3e-4f2b8d6e1a01",
+              "amount": "500"
+            },
+            {
+              "participantId": "0193a8c2-5e10-7cc1-9a3e-4f2b8d6e1a02",
+              "amount": "400"
+            }
+          ]
+        }
+      ],
+      "expected": {
+        "error": "balance.shares_sum_mismatch"
+      }
+    },
+    {
+      "name": "currency-mismatch",
+      "description": "An expense in USD in a EUR group.",
+      "currency": "EUR",
+      "expenses": [
+        {
+          "type": "expense",
+          "total": "1000",
+          "payers": [
+            {
+              "participantId": "0193a8c2-5e10-7cc1-9a3e-4f2b8d6e1a01",
+              "amount": "1000"
+            }
+          ],
+          "shares": [
+            {
+              "participantId": "0193a8c2-5e10-7cc1-9a3e-4f2b8d6e1a01",
+              "amount": "500"
+            },
+            {
+              "participantId": "0193a8c2-5e10-7cc1-9a3e-4f2b8d6e1a02",
+              "amount": "500"
+            }
+          ]
+        },
+        {
+          "type": "expense",
+          "total": "1000",
+          "currency": "USD",
+          "payers": [
+            {
+              "participantId": "0193a8c2-5e10-7cc1-9a3e-4f2b8d6e1a02",
+              "amount": "1000"
+            }
+          ],
+          "shares": [
+            {
+              "participantId": "0193a8c2-5e10-7cc1-9a3e-4f2b8d6e1a01",
+              "amount": "500"
+            },
+            {
+              "participantId": "0193a8c2-5e10-7cc1-9a3e-4f2b8d6e1a02",
+              "amount": "500"
+            }
+          ]
+        }
+      ],
+      "expected": {
+        "error": "money.currency_mismatch"
+      }
+    },
+    {
+      "name": "duplicate-payer",
+      "description": "A appears twice among the payers of one expense.",
+      "currency": "EUR",
+      "expenses": [
+        {
+          "type": "expense",
+          "total": "1000",
+          "payers": [
+            {
+              "participantId": "0193a8c2-5e10-7cc1-9a3e-4f2b8d6e1a01",
+              "amount": "500"
+            },
+            {
+              "participantId": "0193a8c2-5e10-7cc1-9a3e-4f2b8d6e1a01",
+              "amount": "500"
+            }
+          ],
+          "shares": [
+            {
+              "participantId": "0193a8c2-5e10-7cc1-9a3e-4f2b8d6e1a01",
+              "amount": "500"
+            },
+            {
+              "participantId": "0193a8c2-5e10-7cc1-9a3e-4f2b8d6e1a02",
+              "amount": "500"
+            }
+          ]
+        }
+      ],
+      "expected": {
+        "error": "balance.duplicate_payer"
+      }
+    },
+    {
+      "name": "zero-payer-amount",
+      "description": "A payer with a zero amount: a payer pays at least one minor unit.",
+      "currency": "EUR",
+      "expenses": [
+        {
+          "type": "expense",
+          "total": "1000",
+          "payers": [
+            {
+              "participantId": "0193a8c2-5e10-7cc1-9a3e-4f2b8d6e1a01",
+              "amount": "1000"
+            },
+            {
+              "participantId": "0193a8c2-5e10-7cc1-9a3e-4f2b8d6e1a02",
+              "amount": "0"
+            }
+          ],
+          "shares": [
+            {
+              "participantId": "0193a8c2-5e10-7cc1-9a3e-4f2b8d6e1a01",
+              "amount": "500"
+            },
+            {
+              "participantId": "0193a8c2-5e10-7cc1-9a3e-4f2b8d6e1a02",
+              "amount": "500"
+            }
+          ]
+        }
+      ],
+      "expected": {
+        "error": "balance.invalid_payer_amount"
+      }
+    },
+    {
+      "name": "negative-share",
+      "description": "A share of -1.00 balanced by a share of 11.00: a share is never negative.",
+      "currency": "EUR",
+      "expenses": [
+        {
+          "type": "expense",
+          "total": "1000",
+          "payers": [
+            {
+              "participantId": "0193a8c2-5e10-7cc1-9a3e-4f2b8d6e1a01",
+              "amount": "1000"
+            }
+          ],
+          "shares": [
+            {
+              "participantId": "0193a8c2-5e10-7cc1-9a3e-4f2b8d6e1a01",
+              "amount": "1100"
+            },
+            {
+              "participantId": "0193a8c2-5e10-7cc1-9a3e-4f2b8d6e1a02",
+              "amount": "-100"
+            }
+          ]
+        }
+      ],
+      "expected": {
+        "error": "split.negative_amount"
+      }
+    },
+    {
+      "name": "reimbursement-to-self",
+      "description": "A reimbursement whose payer is also its payee.",
+      "currency": "EUR",
+      "expenses": [
+        {
+          "type": "reimbursement",
+          "total": "500",
+          "payers": [
+            {
+              "participantId": "0193a8c2-5e10-7cc1-9a3e-4f2b8d6e1a01",
+              "amount": "500"
+            }
+          ],
+          "shares": [
+            {
+              "participantId": "0193a8c2-5e10-7cc1-9a3e-4f2b8d6e1a01",
+              "amount": "500"
+            }
+          ]
+        }
+      ],
+      "expected": {
+        "error": "balance.invalid_reimbursement"
+      }
+    }
+  ]
+}

@@ -354,6 +354,16 @@ components:
     Uuid: { type: string, format: uuid }
     CurrencyCode: { type: string, pattern: "^[A-Z]{3}$" }
     MinorUnits: { type: integer, format: int64, minimum: 0, maximum: 1000000000000 }
+    AggregateMinorUnits:
+      description: >
+        Strictly positive amount that can exceed 10^12 and 2^53 (a transfer can be as large as a balance), in minor
+        units, as a decimal string: a JSON number is no longer exact there.
+      type: string
+      pattern: "^[1-9][0-9]*$"
+    SignedAggregateMinorUnits:
+      description: Balance in minor units, as a decimal string; negative when the participant owes.
+      type: string
+      pattern: "^(0|-?[1-9][0-9]*)$"
     ErrorCode:
       description: >
         Stable business code. invalid_request (400), not_found (404), group_deleted (410), client_too_old (426)
@@ -696,7 +706,7 @@ components:
             required: [participantId, balanceMinor]
             properties:
               participantId: { $ref: "#/components/schemas/Uuid" }
-              balanceMinor: { type: integer, format: int64 }
+              balanceMinor: { $ref: "#/components/schemas/SignedAggregateMinorUnits" }
         transfers:
           type: array
           items:
@@ -705,7 +715,7 @@ components:
             properties:
               from: { $ref: "#/components/schemas/Uuid" }
               to: { $ref: "#/components/schemas/Uuid" }
-              amountMinor: { $ref: "#/components/schemas/MinorUnits" }
+              amountMinor: { $ref: "#/components/schemas/AggregateMinorUnits" }
     PaymentMethodInput:
       type: object
       required: [kind, label, value]

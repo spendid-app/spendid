@@ -1,0 +1,451 @@
+import { describe, expect, test } from "bun:test";
+
+import { EXPENSE_TYPES, type ExpenseType, MAX_AMOUNT_MINOR } from "@spendid/shared";
+import {
+  BALANCE_ERROR_CODES,
+  BalanceError,
+  computeBalances,
+  computeShares,
+  CurrencyMismatchError,
+  DuplicateParticipantError,
+  DuplicatePayerError,
+  type ExpenseEntry,
+  fromMinorUnits,
+  InvalidAmountError,
+  InvalidParticipantIdError,
+  InvalidPayerAmountError,
+  InvalidReimbursementError,
+  InvalidTotalError,
+  type Money,
+  NegativeShareAmountError,
+  type ParticipantBalance,
+  PayersSumMismatchError,
+  SharesSumMismatchError,
+  UnknownCurrencyError,
+  UnknownExpenseTypeError,
+} from "../../src/index";
+
+const A = "0193a8c2-5e10-7cc1-9a3e-4f2b8d6e1a01";
+const B = "0193a8c2-5e10-7cc1-9a3e-4f2b8d6e1a02";
+const C = "0193a8c2-5e10-7cc1-9a3e-4f2b8d6e1a03";
+
+/** A balance reduced to its participant and its number of minor units, for readable assertions. */
+type BalanceUnits = readonly [participantId: string, amount: bigint];
+
+/** A payer or a share as a pair of participant and minor units, to write expenses briefly. */
+type Amounts = readonly (readonly [participantId: string, amount: number])[];
+
+function eur(amount: number): Money {
+  return fromMinorUnits(amount, "EUR");
+}
+
+function expense(total: number, paid: Amounts, owed: Amounts, type: ExpenseType = "expense"): ExpenseEntry {
+  return {
+    type,
+    total: eur(total),
+    payers: paid.map(([participantId, amount]) => ({
+      participantId,
+      amount: eur(amount),
+    })),
+    shares: owed.map(([participantId, amount]) => ({
+      participantId,
+      share: eur(amount),
+    })),
+  };
+}
+
+function reimbursement(payer: string, payee: string, amount: number): ExpenseEntry {
+  return expense(amount, [[payer, amount]], [[payee, amount]], "reimbursement");
+}
+
+function units(balances: readonly ParticipantBalance[]): BalanceUnits[] {
+  return balances.map(({ participantId, amount }) => [participantId, amount]);
+}
+
+describe("computeBalances", () => {
+  test("returns no balance for no expense", () => {
+    expect(computeBalances([], "EUR")).toEqual([]);
+  });
+
+  test("credits what each participant paid and debits what they owe", () => {
+    const balances = computeBalances(
+      [
+        expense(
+          1000,
+          [[A, 1000]],
+          [
+            [A, 500],
+            [B, 500],
+          ],
+        ),
+      ],
+      "EUR",
+    );
+
+    expect(units(balances)).toEqual([
+      [A, 500n],
+      [B, -500n],
+    ]);
+  });
+
+  test("credits each payer of an expense with their own amount", () => {
+    const balances = computeBalances(
+      [
+        expense(
+          900,
+          [
+            [B, 600],
+            [A, 300],
+          ],
+          [
+            [A, 300],
+            [B, 300],
+            [C, 300],
+          ],
+        ),
+      ],
+      "EUR",
+    );
+
+    expect(units(balances)).toEqual([
+      [A, 0n],
+      [B, 300n],
+      [C, -300n],
+    ]);
+  });
+
+  test("moves a reimbursement from the payer's debt to the payee's credit", () => {
+    const debt = expense(
+      1000,
+      [[A, 1000]],
+      [
+        [A, 500],
+        [B, 500],
+      ],
+    );
+
+    expect(units(computeBalances([debt, reimbursement(B, A, 300)], "EUR"))).toEqual([
+      [A, 200n],
+      [B, -200n],
+    ]);
+    expect(units(computeBalances([debt, reimbursement(B, A, 500)], "EUR"))).toEqual([
+      [A, 0n],
+      [B, 0n],
+    ]);
+  });
+
+  test("keeps a participant whose only share is zero, with a zero balance", () => {
+    const balances = computeBalances(
+      [
+        expense(
+          100,
+          [[A, 100]],
+          [
+            [B, 100],
+            [C, 0],
+          ],
+        ),
+      ],
+      "EUR",
+    );
+
+    expect(units(balances)).toEqual([
+      [A, 100n],
+      [B, -100n],
+      [C, 0n],
+    ]);
+  });
+
+  test("accepts the shares computed by computeShares", () => {
+    const shares = computeShares(eur(1000), "even", [{ participantId: C }, { participantId: A }, { participantId: B }]);
+    const balances = computeBalances(
+      [
+        {
+          type: "expense",
+          total: eur(1000),
+          payers: [
+            {
+              participantId: C,
+              amount: eur(1000),
+            },
+          ],
+          shares,
+        },
+      ],
+      "EUR",
+    );
+
+    expect(units(balances)).toEqual([
+      [A, -334n],
+      [B, -333n],
+      [C, 667n],
+    ]);
+  });
+
+  test("returns frozen balances sorted by identifier, whatever the input order", () => {
+    const first = expense(
+      700,
+      [[C, 700]],
+      [
+        [B, 400],
+        [A, 300],
+      ],
+    );
+    const second = expense(200, [[A, 200]], [[C, 200]]);
+    const forward = computeBalances([first, second], "EUR");
+    const backward = computeBalances(
+      [
+        second,
+        {
+          ...first,
+          shares: first.shares.toReversed(),
+        },
+      ],
+      "EUR",
+    );
+
+    expect(Object.isFrozen(forward)).toBe(true);
+    expect(forward.every((entry) => Object.isFrozen(entry))).toBe(true);
+    expect(forward.map(({ participantId }) => participantId)).toEqual([A, B, C]);
+    expect(backward).toEqual(forward);
+  });
+
+  test("stays exact beyond 2^53", () => {
+    const large = expense(MAX_AMOUNT_MINOR, [[A, MAX_AMOUNT_MINOR]], [[B, MAX_AMOUNT_MINOR]]);
+    const count = Math.floor(Number.MAX_SAFE_INTEGER / MAX_AMOUNT_MINOR) + 1;
+    const balances = computeBalances(
+      Array.from({ length: count }, () => large),
+      "EUR",
+    );
+    const expected = BigInt(count) * BigInt(MAX_AMOUNT_MINOR);
+
+    expect(expected > BigInt(Number.MAX_SAFE_INTEGER)).toBe(true);
+    expect(units(balances)).toEqual([
+      [A, expected],
+      [B, -expected],
+    ]);
+  });
+});
+
+describe("computeBalances: errors", () => {
+  const valid = expense(
+    1000,
+    [[A, 1000]],
+    [
+      [A, 500],
+      [B, 500],
+    ],
+  );
+
+  test("rejects an unknown group currency", () => {
+    expect(() => computeBalances([], "XYZ")).toThrow(UnknownCurrencyError);
+  });
+
+  test("rejects an unknown expense type", () => {
+    const unknown = {
+      ...valid,
+      type: "gift" as ExpenseType,
+    };
+
+    expect(() => computeBalances([valid, unknown], "EUR")).toThrow(
+      new UnknownExpenseTypeError(1, "gift", EXPENSE_TYPES),
+    );
+  });
+
+  test("rejects a total in another currency", () => {
+    const usd = {
+      ...valid,
+      total: fromMinorUnits(1000, "USD"),
+    };
+
+    expect(() => computeBalances([usd], "EUR")).toThrow(new CurrencyMismatchError("EUR", "USD"));
+  });
+
+  test("rejects a total that is not strictly positive", () => {
+    expect(() => computeBalances([expense(0, [], [])], "EUR")).toThrow(InvalidTotalError);
+    expect(() => computeBalances([expense(-100, [[A, -100]], [[B, -100]])], "EUR")).toThrow(InvalidTotalError);
+  });
+
+  test("rejects an amount that was not built by the money module", () => {
+    const forged = {
+      ...valid,
+      total: {
+        amount: 10.5,
+        currency: "EUR",
+      },
+    };
+
+    expect(() => computeBalances([forged], "EUR")).toThrow(InvalidAmountError);
+  });
+
+  test("rejects a reimbursement without exactly one payer and one other payee", () => {
+    const shapes: ExpenseEntry[] = [
+      expense(
+        500,
+        [
+          [B, 300],
+          [C, 200],
+        ],
+        [[A, 500]],
+        "reimbursement",
+      ),
+      expense(
+        500,
+        [[B, 500]],
+        [
+          [A, 300],
+          [C, 200],
+        ],
+        "reimbursement",
+      ),
+      expense(500, [], [[A, 500]], "reimbursement"),
+      expense(500, [[B, 500]], [], "reimbursement"),
+      reimbursement(A, A, 500),
+    ];
+
+    for (const shape of shapes) {
+      expect(() => computeBalances([shape], "EUR")).toThrow(new InvalidReimbursementError(0));
+    }
+  });
+
+  test("rejects a payer identifier that is not in lowercase canonical form", () => {
+    const upper = A.toUpperCase();
+
+    expect(() => computeBalances([expense(1000, [[upper, 1000]], [[B, 1000]])], "EUR")).toThrow(
+      new InvalidParticipantIdError(upper),
+    );
+  });
+
+  test("rejects a participant who appears twice among the payers", () => {
+    const twice = expense(
+      1000,
+      [
+        [A, 500],
+        [A, 500],
+      ],
+      [[B, 1000]],
+    );
+
+    expect(() => computeBalances([twice], "EUR")).toThrow(new DuplicatePayerError(0, A));
+  });
+
+  test("rejects a payer amount in another currency", () => {
+    const usd: ExpenseEntry = {
+      ...valid,
+      payers: [
+        {
+          participantId: A,
+          amount: fromMinorUnits(1000, "USD"),
+        },
+      ],
+    };
+
+    expect(() => computeBalances([usd], "EUR")).toThrow(new CurrencyMismatchError("EUR", "USD"));
+  });
+
+  test("rejects a payer amount that is not strictly positive", () => {
+    const zero = expense(
+      1000,
+      [
+        [A, 1000],
+        [B, 0],
+      ],
+      [[B, 1000]],
+    );
+    const negative = expense(
+      1000,
+      [
+        [A, 1100],
+        [B, -100],
+      ],
+      [[B, 1000]],
+    );
+
+    expect(() => computeBalances([zero], "EUR")).toThrow(new InvalidPayerAmountError(0, B, 0n));
+    expect(() => computeBalances([negative], "EUR")).toThrow(new InvalidPayerAmountError(0, B, -100n));
+  });
+
+  test("rejects payers that do not sum to the total, or no payer at all", () => {
+    expect(() => computeBalances([expense(1000, [[A, 900]], [[B, 1000]])], "EUR")).toThrow(
+      new PayersSumMismatchError(0, 900n, 1000n),
+    );
+    expect(() => computeBalances([expense(1000, [], [[B, 1000]])], "EUR")).toThrow(
+      new PayersSumMismatchError(0, 0n, 1000n),
+    );
+  });
+
+  test("rejects a share identifier that is not in lowercase canonical form", () => {
+    expect(() => computeBalances([expense(1000, [[A, 1000]], [["b", 1000]])], "EUR")).toThrow(
+      new InvalidParticipantIdError("b"),
+    );
+  });
+
+  test("rejects a participant who appears twice among the shares", () => {
+    const twice = expense(
+      1000,
+      [[A, 1000]],
+      [
+        [B, 500],
+        [B, 500],
+      ],
+    );
+
+    expect(() => computeBalances([twice], "EUR")).toThrow(new DuplicateParticipantError(B));
+  });
+
+  test("rejects a share in another currency", () => {
+    const usd: ExpenseEntry = {
+      ...valid,
+      shares: [
+        {
+          participantId: B,
+          share: fromMinorUnits(1000, "USD"),
+        },
+      ],
+    };
+
+    expect(() => computeBalances([usd], "EUR")).toThrow(new CurrencyMismatchError("EUR", "USD"));
+  });
+
+  test("rejects a negative share", () => {
+    const negative = expense(
+      1000,
+      [[A, 1000]],
+      [
+        [A, 1100],
+        [B, -100],
+      ],
+    );
+
+    expect(() => computeBalances([negative], "EUR")).toThrow(new NegativeShareAmountError(B, -100n));
+  });
+
+  test("rejects shares that do not sum to the total, or no share at all", () => {
+    expect(() => computeBalances([expense(1000, [[A, 1000]], [[B, 900]])], "EUR")).toThrow(
+      new SharesSumMismatchError(0, 900n, 1000n),
+    );
+    expect(() => computeBalances([expense(1000, [[A, 1000]], [])], "EUR")).toThrow(
+      new SharesSumMismatchError(0, 0n, 1000n),
+    );
+  });
+
+  test("reports the first broken rule, in input order", () => {
+    const badPayers = expense(1000, [[A, 900]], [[B, 900]]);
+    const badShares = expense(1000, [[A, 1000]], [[B, 900]]);
+
+    expect(() => computeBalances([valid, badShares, badPayers], "EUR")).toThrow(
+      new SharesSumMismatchError(1, 900n, 1000n),
+    );
+    expect(() => computeBalances([valid, badPayers, badShares], "EUR")).toThrow(
+      new PayersSumMismatchError(1, 900n, 1000n),
+    );
+  });
+
+  test("raises balance errors, with a stable code and a full sentence", () => {
+    const error = new PayersSumMismatchError(0, 900n, 1000n);
+
+    expect(() => computeBalances([expense(1000, [[A, 900]], [[B, 1000]])], "EUR")).toThrow(BalanceError);
+    expect(error.code).toBe(BALANCE_ERROR_CODES.payersSumMismatch);
+    expect(error.message).toMatch(/^The payers .+\.$/u);
+  });
+});
