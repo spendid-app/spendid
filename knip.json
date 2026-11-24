@@ -3,6 +3,9 @@
   "workspaces": {
     ".": {},
     "packages/*": {},
+    "packages/core": {
+      "ignoreDependencies": ["@hughescr/stryker-bun-runner", "@stryker-mutator/bun-runner"]
+    },
     "packages/web": {
       "ignoreDependencies": ["@iconify-json/tabler"]
     }

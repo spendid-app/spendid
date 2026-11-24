@@ -5,6 +5,8 @@ node_modules/
 dist/
 coverage/
 *.tsbuildinfo
+.stryker-tmp/
+reports/
 
 # Local environment (example files are versioned)
 .env

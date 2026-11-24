@@ -20,6 +20,7 @@
     "check:adrs": "bun scripts/check-adrs.ts",
     "check:currencies": "bun scripts/check-currencies.ts",
     "test": "bun run --filter '*' test",
+    "mutation": "bun run --filter @spendid/core mutation",
     "test:scripts": "bun test scripts",
     "test:server": "bun run --filter @spendid/server test",
     "test:web": "bun run --filter @spendid/web test"

@@ -33,6 +33,16 @@ Follow it before declaring a change done, and before opening or updating a PR. C
 6. On failure, fix the cause, then restart from step 2. Never disable, weaken or ignore a rule or a test to get to green.
 7. If CI fails while the local run passes, reproduce on a clean clone with `bun install --frozen-lockfile`.
 
+## Mutation tests of `core`
+
+When you change `packages/core`, `packages/shared` or `packages/fixtures`, also run the mutation tests (about two minutes, Linux, macOS or WSL; CI runs them too):
+
+```sh
+bun run mutation
+```
+
+A surviving mutant is listed with its line: add the missing test, or simplify the code if no behavior depends on it. See `packages/core/AGENTS.md`.
+
 ## Commands by topic
 
 | Failure           | Command                   |

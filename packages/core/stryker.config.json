@@ -1,0 +1,21 @@
+{
+  "$schema": "https://raw.githubusercontent.com/stryker-mutator/stryker-js/master/packages/core/schema/stryker-core.json",
+  "appendPlugins": ["@hughescr/stryker-bun-runner"],
+  "testRunner": "bun",
+  "coverageAnalysis": "perTest",
+  "mutate": ["src/**/*.ts", "!src/index.ts"],
+  "mutator": {
+    "excludedMutations": ["StringLiteral"]
+  },
+  "inPlace": true,
+  "concurrency": 1,
+  "reporters": ["clear-text", "html"],
+  "htmlReporter": {
+    "fileName": "reports/mutation/mutation.html"
+  },
+  "thresholds": {
+    "high": 100,
+    "low": 100,
+    "break": 100
+  }
+}
