@@ -82,10 +82,15 @@ function assertValidBalances(balances: readonly ParticipantBalance[]): void {
  * transfer to the next.
  *
  * The greedy method does not always find the shortest plan: finding the minimum number of transfers means splitting
- * the balances into as many groups summing to zero as possible, an NP-hard problem. For balances −6, −5, +2, +4, +5, the greedy plan makes 4
- * transfers (−6 pays 5 to +5, −5 pays 4 to +4, then −6 and −5 each pay 1 to +2) where 3 suffice (−5 pays +5, −6 pays 4
- * to +4 and 2 to +2). This is accepted: the greedy plan is simple, identical in every implementation and never longer
- * than n − 1.
+ * the balances into as many groups summing to zero as possible, an NP-hard problem. For balances −6, −5, +2, +4, +5,
+ * the greedy plan makes 4 transfers (−6 pays 5 to +5, −5 pays 4 to +4, then −6 and −5 each pay 1 to +2) where 3
+ * suffice (−5 pays +5, −6 pays 4 to +4 and 2 to +2). This is accepted: the greedy plan is simple, identical in every
+ * implementation and never longer than n − 1.
+ *
+ * Each step scans every remaining balance, so the cost grows with the square of the number of participants. This is
+ * negligible at the default limit of 100 participants per group, but an administrator can raise that limit
+ * (`participantsPerGroup`): beyond a few thousand participants, replace the scans with two priority queues, one per
+ * side, ordered by amount then identifier so that the transfers stay identical.
  *
  * @param balances - One balance per participant, as returned by `computeBalances` or aggregated by the server.
  * @returns The frozen transfers, in the order the steps above produce them.
