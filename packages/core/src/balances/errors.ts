@@ -79,7 +79,8 @@ export class InvalidPayerAmountError extends BalanceError {
    */
   constructor(index: number, participantId: string, amount: bigint) {
     super(
-      `The payer "${participantId}" of the expense at index ${index} pays ${amount} minor units instead of a positive amount.`,
+      `The payer "${participantId}" of the expense at index ${index} pays ${amount} minor units ` +
+        "instead of a positive amount.",
     );
   }
 }
