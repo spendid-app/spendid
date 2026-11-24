@@ -55,6 +55,23 @@ bun run test    # tests of every package
 `bun run check` is the same gate locally and in CI. The other commands, the Dart workflow and the conventions are
 described in [AGENTS.md](AGENTS.md); the step-by-step procedure is in the [check playbook](docs/dev/playbooks/check.md).
 
+## Running with Docker
+
+The minimal Compose file starts the server alone, with its data in SQLite on a Docker volume:
+
+```sh
+docker compose --file docker/compose.minimal.yaml up --detach --wait
+curl http://localhost:3000/health
+```
+
+Until the first release is published, build the image under the name the Compose file expects:
+
+```sh
+docker build --file docker/Dockerfile --tag ghcr.io/spendid-app/spendid:0.1.0 .
+```
+
+The image is `ghcr.io/spendid-app/spendid`, built from [`docker/Dockerfile`](docker/Dockerfile) for amd64 and arm64. Its `-distroless` variant (`SPENDID_TAG=0.1.0-distroless`) is smaller, with no shell.
+
 ## Documentation
 
 - [Design plan](docs/dev/plan/README.md): vision, stack, data model, synchronization protocol, security, roadmap.

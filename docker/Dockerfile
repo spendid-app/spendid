@@ -1,0 +1,71 @@
+# spendid server image: Bun runs the TypeScript sources, without a build step.
+# Build from the repository root: docker build --file docker/Dockerfile .
+
+# Installs the production dependencies of the server and copies its sources.
+FROM oven/bun:1.4.5-slim@sha256:b780593f3e10918cbdaec3d5a08d52224b9198069a65eb47812085c2ec007643 AS build
+
+WORKDIR /app
+
+# Every workspace manifest is needed for the frozen lockfile to match.
+COPY package.json bun.lock ./
+COPY packages/core/package.json packages/core/
+COPY packages/fixtures/package.json packages/fixtures/
+COPY packages/server/package.json packages/server/
+COPY packages/shared/package.json packages/shared/
+COPY packages/web/package.json packages/web/
+RUN bun install --frozen-lockfile --production --ignore-scripts --filter @spendid/server
+
+COPY packages/shared/src packages/shared/src
+COPY packages/server/src packages/server/src
+RUN mkdir /data
+
+# Variant built with --target runtime-distroless: the same server on a distroless base, smaller, with no shell and
+# no package manager. Runs as an unprivileged user.
+FROM oven/bun:1.4.5-distroless@sha256:3a210956422ad81cf7532e1fc1f2eb9275d6ef4c2337a9d25d530f798e80726a AS runtime-distroless
+
+LABEL org.opencontainers.image.title="spendid" \
+      org.opencontainers.image.description="Free and open source alternative to Tricount: groups, expenses, balances." \
+      org.opencontainers.image.source="https://github.com/spendid-app/spendid" \
+      org.opencontainers.image.licenses="AGPL-3.0-or-later"
+
+ENV NODE_ENV=production \
+    PORT=3000
+
+COPY --from=build /app /app
+COPY --from=build --chown=65532:65532 /data /data
+
+USER 65532:65532
+WORKDIR /app/packages/server
+VOLUME /data
+EXPOSE ${PORT}
+
+HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --start-interval=1s --retries=3 \
+  CMD ["bun", "src/healthcheck.ts"]
+
+ENTRYPOINT ["bun"]
+CMD ["src/index.ts"]
+
+# Default image, the last stage: the same server on Debian slim, with a shell to debug in
+# (docker exec -it <container> sh) and a package manager to install tools. Runs as an unprivileged user.
+FROM build AS runtime
+
+LABEL org.opencontainers.image.title="spendid" \
+      org.opencontainers.image.description="Free and open source alternative to Tricount: groups, expenses, balances." \
+      org.opencontainers.image.source="https://github.com/spendid-app/spendid" \
+      org.opencontainers.image.licenses="AGPL-3.0-or-later"
+
+ENV NODE_ENV=production \
+    PORT=3000
+
+RUN chown 65532:65532 /data
+
+USER 65532:65532
+WORKDIR /app/packages/server
+VOLUME /data
+EXPOSE ${PORT}
+
+HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --start-interval=1s --retries=3 \
+  CMD ["bun", "src/healthcheck.ts"]
+
+ENTRYPOINT ["bun"]
+CMD ["src/index.ts"]
