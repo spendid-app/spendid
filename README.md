@@ -9,7 +9,7 @@ Free, open source and self-hostable app to share expenses in a group: who paid w
 
 spendid follows the workflow of apps like Tricount: you create a group, add expenses, see the balances and settle up.
 
-- **Free and open source**, under the [AGPL-3.0](LICENSE).
+- **Free and open source**, under the [AGPL-3.0-or-later](LICENSE).
 - **Self-hostable**: one server, with PostgreSQL or SQLite.
 - **No advertising, no analytics, no tracking**, and no mandatory third-party service.
 - **The server is the source of truth.** Clients send what the user entered; the server computes and stores the result.
@@ -68,4 +68,6 @@ Every change starts from a GitHub issue. Read [CONTRIBUTING.md](CONTRIBUTING.md)
 
 ## License
 
-[AGPL-3.0](LICENSE).
+spendid is free software: you can redistribute it and/or modify it under the terms of the [GNU Affero General Public License](LICENSE) as published by the Free Software Foundation, either version 3 of the License, or (at your option) any later version.
+
+SPDX identifier: `AGPL-3.0-or-later`.
