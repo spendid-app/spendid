@@ -1,0 +1,62 @@
+name: Docker
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "docker/**"
+      - "packages/server/**"
+      - "packages/shared/**"
+      - "package.json"
+      - "bun.lock"
+      - ".github/workflows/docker.yml"
+  pull_request:
+    paths:
+      - "docker/**"
+      - "packages/server/**"
+      - "packages/shared/**"
+      - "package.json"
+      - "bun.lock"
+      - ".github/workflows/docker.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: docker-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  COMPOSE_FILE: docker/compose.minimal.yaml
+  HEALTH_URL: http://localhost:3000/health
+
+jobs:
+  image:
+    name: Image builds on ${{ matrix.arch }} and the minimal compose answers /health
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: amd64
+            runner: ubuntu-24.04
+          - arch: arm64
+            runner: ubuntu-24.04-arm
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Build the image
+        run: docker compose build
+      - name: Check the image architecture
+        run: test "$(docker image inspect "$(docker compose config --images)" --format '{{.Architecture}}')" = "${{ matrix.arch }}"
+      - name: Start the minimal compose
+        run: docker compose up --detach --wait --wait-timeout 60
+      - name: Request /health
+        run: curl --fail --silent --show-error "$HEALTH_URL"
+      - name: Show the server logs
+        if: failure()
+        run: docker compose logs
+      - name: Stop the minimal compose
+        if: always()
+        run: docker compose down --volumes
