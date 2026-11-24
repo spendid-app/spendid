@@ -1,0 +1,147 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Split fixtures",
+  "description": "Expense split cases: a total, a method and its inputs, then the expected shares or the stable code of the expected error.",
+  "type": "object",
+  "required": ["description", "cases"],
+  "additionalProperties": false,
+  "properties": {
+    "description": { "$ref": "#/$defs/text" },
+    "cases": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "$ref": "#/$defs/case" }
+    }
+  },
+  "$defs": {
+    "text": {
+      "type": "string",
+      "minLength": 1
+    },
+    "name": {
+      "description": "Kebab-case name of a case, unique in its file.",
+      "type": "string",
+      "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+    },
+    "uuid": {
+      "description": "UUID in lowercase canonical form.",
+      "type": "string",
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+    },
+    "currency": {
+      "description": "ISO 4217 alphabetic code.",
+      "type": "string",
+      "pattern": "^[A-Z]{3}$"
+    },
+    "minorUnits": {
+      "description": "Integer amount in minor units, as a decimal string so that values beyond 2^53 survive every JSON parser.",
+      "type": "string",
+      "pattern": "^-?(?:0|[1-9][0-9]*)$"
+    },
+    "errorCode": {
+      "description": "Stable code of an error: a module, a dot, then a snake_case name.",
+      "type": "string",
+      "pattern": "^[a-z]+(?:_[a-z]+)*\\.[a-z]+(?:_[a-z]+)*$"
+    },
+    "evenInput": {
+      "type": "object",
+      "required": ["participantId"],
+      "additionalProperties": false,
+      "properties": {
+        "participantId": { "$ref": "#/$defs/uuid" }
+      }
+    },
+    "sharesInput": {
+      "type": "object",
+      "required": ["participantId", "weight"],
+      "additionalProperties": false,
+      "properties": {
+        "participantId": { "$ref": "#/$defs/uuid" },
+        "weight": { "type": "integer" }
+      }
+    },
+    "percentagesInput": {
+      "type": "object",
+      "required": ["participantId", "basisPoints"],
+      "additionalProperties": false,
+      "properties": {
+        "participantId": { "$ref": "#/$defs/uuid" },
+        "basisPoints": { "type": "integer" }
+      }
+    },
+    "amountsInput": {
+      "type": "object",
+      "required": ["participantId", "amount"],
+      "additionalProperties": false,
+      "properties": {
+        "participantId": { "$ref": "#/$defs/uuid" },
+        "amount": { "$ref": "#/$defs/minorUnits" }
+      }
+    },
+    "share": {
+      "type": "object",
+      "required": ["participantId", "amount"],
+      "additionalProperties": false,
+      "properties": {
+        "participantId": { "$ref": "#/$defs/uuid" },
+        "amount": { "$ref": "#/$defs/minorUnits" }
+      }
+    },
+    "expected": {
+      "description": "Either the shares, sorted by participant identifier, or the stable code of the expected error.",
+      "oneOf": [
+        {
+          "type": "object",
+          "required": ["shares"],
+          "additionalProperties": false,
+          "properties": {
+            "shares": {
+              "type": "array",
+              "items": { "$ref": "#/$defs/share" }
+            }
+          }
+        },
+        {
+          "type": "object",
+          "required": ["error"],
+          "additionalProperties": false,
+          "properties": {
+            "error": { "$ref": "#/$defs/errorCode" }
+          }
+        }
+      ]
+    },
+    "case": {
+      "type": "object",
+      "required": ["name", "description", "currency", "total", "method", "inputs", "expected"],
+      "additionalProperties": false,
+      "properties": {
+        "name": { "$ref": "#/$defs/name" },
+        "description": { "$ref": "#/$defs/text" },
+        "currency": { "$ref": "#/$defs/currency" },
+        "total": { "$ref": "#/$defs/minorUnits" },
+        "method": { "enum": ["even", "shares", "percentages", "amounts"] },
+        "inputs": { "type": "array" },
+        "expected": { "$ref": "#/$defs/expected" }
+      },
+      "allOf": [
+        {
+          "if": { "properties": { "method": { "const": "even" } } },
+          "then": { "properties": { "inputs": { "type": "array", "items": { "$ref": "#/$defs/evenInput" } } } }
+        },
+        {
+          "if": { "properties": { "method": { "const": "shares" } } },
+          "then": { "properties": { "inputs": { "type": "array", "items": { "$ref": "#/$defs/sharesInput" } } } }
+        },
+        {
+          "if": { "properties": { "method": { "const": "percentages" } } },
+          "then": { "properties": { "inputs": { "type": "array", "items": { "$ref": "#/$defs/percentagesInput" } } } }
+        },
+        {
+          "if": { "properties": { "method": { "const": "amounts" } } },
+          "then": { "properties": { "inputs": { "type": "array", "items": { "$ref": "#/$defs/amountsInput" } } } }
+        }
+      ]
+    }
+  }
+}
