@@ -28,7 +28,8 @@
     "**/dist/**",
     "**/coverage/**",
     "packages/mobile/**",
-    "packages/core_dart/**"
+    "packages/core_dart/**",
+    "packages/client_dart/**"
   ],
   "overrides": [
     {

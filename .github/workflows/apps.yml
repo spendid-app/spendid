@@ -82,9 +82,18 @@ jobs:
       - run: flutter --version
       - run: flutter pub get
       - name: Check Dart formatting
-        run: dart format --output=none --set-exit-if-changed packages/core_dart packages/mobile/lib packages/mobile/test
+        run: dart format --output=none --set-exit-if-changed packages/client_dart/lib/client_dart.dart packages/client_dart/test packages/core_dart packages/mobile/lib packages/mobile/test
       - name: Analyze the lint configuration
         run: dart analyze analysis_options.yaml
+      - name: Check that the generated Dart client is up to date
+        working-directory: packages/client_dart
+        run: dart run swagger_parser --check
+      - name: Analyze client_dart
+        working-directory: packages/client_dart
+        run: dart analyze --fatal-infos
+      - name: Test client_dart
+        working-directory: packages/client_dart
+        run: dart test
       - name: Analyze core_dart
         working-directory: packages/core_dart
         run: dart analyze --fatal-infos

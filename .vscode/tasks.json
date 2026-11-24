@@ -133,9 +133,9 @@
     },
     {
       "label": "Analyze (Dart)",
-      "detail": "Dart analysis and formatting check of core_dart and mobile, as in CI.",
+      "detail": "Dart analysis and formatting check of client_dart, core_dart and mobile, as in CI.",
       "type": "shell",
-      "command": "fvm dart analyze --fatal-infos packages/core_dart packages/mobile && fvm dart format --output=none --set-exit-if-changed packages/core_dart packages/mobile/lib packages/mobile/test",
+      "command": "fvm dart analyze --fatal-infos packages/client_dart packages/core_dart packages/mobile && fvm dart format --output=none --set-exit-if-changed packages/client_dart/lib/client_dart.dart packages/client_dart/test packages/core_dart packages/mobile/lib packages/mobile/test",
       "problemMatcher": []
     }
   ]
