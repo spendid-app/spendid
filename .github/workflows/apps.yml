@@ -82,7 +82,7 @@ jobs:
         run: echo "$HOME/flutter/bin" >> "$GITHUB_PATH"
       - run: flutter config --no-analytics --no-cli-animations
       - run: flutter --version
-      - run: flutter pub get
+      - run: flutter pub get --enforce-lockfile
       - name: Check Dart formatting
         run: dart format --output=none --set-exit-if-changed packages/client_dart/lib/client_dart.dart packages/client_dart/test packages/core_dart packages/mobile/lib packages/mobile/test
       - name: Analyze the lint configuration
