@@ -190,6 +190,7 @@ CREATE TABLE jobs (                    -- job queue (e-mails, push, purges, acco
   run_at timestamptz NOT NULL DEFAULT now(),
   state text NOT NULL DEFAULT 'queued' CHECK (state IN ('queued','running','done','failed')),
   attempts integer NOT NULL DEFAULT 0,
+  locked_until timestamptz,          -- lease of a running job; once past, another worker takes the job again
   last_error text,
   created_at timestamptz NOT NULL DEFAULT now()
 );
