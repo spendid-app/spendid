@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { DEFAULT_PORT, readVars } from "../src/utils/vars";
+import { DEFAULT_PORT, DEFAULT_TEST_DATABASE_URL, readTestVars, readVars } from "../src/utils/vars";
 
 describe("readVars", () => {
   test("uses the default port when PORT is not set", () => {
@@ -13,5 +13,19 @@ describe("readVars", () => {
   test("refuses a PORT that is not a valid port number", () => {
     expect(() => readVars({ PORT: "not-a-port" })).toThrow();
     expect(() => readVars({ PORT: "70000" })).toThrow();
+  });
+});
+
+describe("readTestVars", () => {
+  test("uses the default test database when TEST_DATABASE_URL is not set", () => {
+    expect(readTestVars({}).TEST_DATABASE_URL).toBe(DEFAULT_TEST_DATABASE_URL);
+  });
+
+  test("refuses a database whose name does not end with _test", () => {
+    expect(() => readTestVars({ TEST_DATABASE_URL: "postgres://localhost:5433/spendid" })).toThrow();
+  });
+
+  test("refuses a database that is not PostgreSQL", () => {
+    expect(() => readTestVars({ TEST_DATABASE_URL: "mysql://localhost:5433/spendid_test" })).toThrow();
   });
 });
