@@ -1,0 +1,19 @@
+# Minimal spendid instance: a single container, data in SQLite on the spendid-data volume.
+# Start it from the repository root: docker compose --file docker/compose.minimal.yaml up --detach --wait
+
+name: spendid
+
+services:
+  server:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile
+    image: spendid:local
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    volumes:
+      - spendid-data:/data
+
+volumes:
+  spendid-data:
