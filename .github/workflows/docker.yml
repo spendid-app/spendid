@@ -46,8 +46,8 @@ jobs:
             runner: ubuntu-24.04-arm
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - name: Build the image
-        run: docker compose build
+      - name: Build the image under the tag the compose file expects
+        run: docker build --file docker/Dockerfile --tag "$(docker compose config --images)" .
       - name: Check the image architecture
         run: test "$(docker image inspect "$(docker compose config --images)" --format '{{.Architecture}}')" = "${{ matrix.arch }}"
       - name: Start the minimal compose

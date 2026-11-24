@@ -64,7 +64,13 @@ docker compose --file docker/compose.minimal.yaml up --detach --wait
 curl http://localhost:3000/health
 ```
 
-The image is built from [`docker/Dockerfile`](docker/Dockerfile), for amd64 and arm64.
+Until the first release is published, build the image under the name the Compose file expects:
+
+```sh
+docker build --file docker/Dockerfile --tag ghcr.io/spendid-app/spendid:0.1.0 .
+```
+
+The image is `ghcr.io/spendid-app/spendid`, built from [`docker/Dockerfile`](docker/Dockerfile) for amd64 and arm64.
 
 ## Documentation
 

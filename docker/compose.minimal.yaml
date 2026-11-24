@@ -1,14 +1,11 @@
 # Minimal spendid instance: a single container, data in SQLite on the spendid-data volume.
-# Start it from the repository root: docker compose --file docker/compose.minimal.yaml up --detach --wait
+# Start it with: docker compose --file docker/compose.minimal.yaml up --detach --wait
 
 name: spendid
 
 services:
   server:
-    build:
-      context: ..
-      dockerfile: docker/Dockerfile
-    image: spendid:local
+    image: ghcr.io/spendid-app/spendid:0.1.0
     restart: unless-stopped
     ports:
       - "3000:3000"
