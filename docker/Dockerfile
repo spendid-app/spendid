@@ -19,8 +19,9 @@ COPY packages/shared/src packages/shared/src
 COPY packages/server/src packages/server/src
 RUN mkdir /data
 
-# Runs the server as an unprivileged user on a distroless image: no shell, no package manager.
-FROM oven/bun:1.4.5-distroless@sha256:3a210956422ad81cf7532e1fc1f2eb9275d6ef4c2337a9d25d530f798e80726a AS runtime
+# Variant built with --target runtime-distroless: the same server on a distroless base, smaller, with no shell and
+# no package manager. Runs as an unprivileged user.
+FROM oven/bun:1.4.5-distroless@sha256:3a210956422ad81cf7532e1fc1f2eb9275d6ef4c2337a9d25d530f798e80726a AS runtime-distroless
 
 LABEL org.opencontainers.image.title="spendid" \
       org.opencontainers.image.description="Free and open source alternative to Tricount: groups, expenses, balances." \
@@ -32,6 +33,31 @@ ENV NODE_ENV=production \
 
 COPY --from=build /app /app
 COPY --from=build --chown=65532:65532 /data /data
+
+USER 65532:65532
+WORKDIR /app/packages/server
+VOLUME /data
+EXPOSE ${PORT}
+
+HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --start-interval=1s --retries=3 \
+  CMD ["bun", "src/healthcheck.ts"]
+
+ENTRYPOINT ["bun"]
+CMD ["src/index.ts"]
+
+# Default image, the last stage: the same server on Debian slim, with a shell to debug in
+# (docker exec -it <container> sh) and a package manager to install tools. Runs as an unprivileged user.
+FROM build AS runtime
+
+LABEL org.opencontainers.image.title="spendid" \
+      org.opencontainers.image.description="Free and open source alternative to Tricount: groups, expenses, balances." \
+      org.opencontainers.image.source="https://github.com/spendid-app/spendid" \
+      org.opencontainers.image.licenses="AGPL-3.0-or-later"
+
+ENV NODE_ENV=production \
+    PORT=3000
+
+RUN chown 65532:65532 /data
 
 USER 65532:65532
 WORKDIR /app/packages/server
