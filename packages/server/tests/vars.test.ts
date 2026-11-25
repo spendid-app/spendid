@@ -28,4 +28,17 @@ describe("readTestVars", () => {
   test("refuses a database that is not PostgreSQL", () => {
     expect(() => readTestVars({ TEST_DATABASE_URL: "mysql://localhost:5433/spendid_test" })).toThrow();
   });
+
+  test("leaves the browser push test off when PUSH_BROWSER_TEST is not set", () => {
+    expect(readTestVars({}).PUSH_BROWSER_TEST).toBe(false);
+  });
+
+  test("reads PUSH_BROWSER_TEST as a boolean", () => {
+    expect(readTestVars({ PUSH_BROWSER_TEST: "1" }).PUSH_BROWSER_TEST).toBe(true);
+    expect(readTestVars({ PUSH_BROWSER_TEST: "false" }).PUSH_BROWSER_TEST).toBe(false);
+  });
+
+  test("refuses a PUSH_BROWSER_TEST that is not a boolean", () => {
+    expect(() => readTestVars({ PUSH_BROWSER_TEST: "maybe" })).toThrow();
+  });
 });
