@@ -5,30 +5,14 @@ import { HEALTH_PATH } from "../src/routes/health";
 
 const app = createApp();
 
-/**
- * Sends a request to the application in memory, without a listening port.
- *
- * @param url - URL to request.
- * @returns The response of the application.
- */
 async function requestApp(url: string): Promise<Response> {
   return app.request(url);
 }
 
-/**
- * Answers every request with an error status.
- *
- * @returns A 503 response.
- */
 async function answerUnavailable(): Promise<Response> {
   return new Response(null, { status: 503 });
 }
 
-/**
- * Fails every request as an unreachable server does.
- *
- * @returns Never: the promise is rejected.
- */
 async function refuseConnection(): Promise<Response> {
   throw new Error("Connection refused.");
 }

@@ -22,12 +22,6 @@ const EXTERNAL_HREF = /^(?:[a-z][a-z0-9+.-]*:|\/\/)/i;
 /** Matches explicit `id` and `name` attributes of inline or block HTML. */
 const HTML_ANCHOR = /\b(?:id|name)=["']([^"']+)["']/gi;
 
-/**
- * Recursively lists the Markdown files under a directory.
- *
- * @param directory Absolute path of the directory to scan.
- * @returns Absolute paths of the Markdown files found, sorted.
- */
 function listMarkdownFiles(directory: string): string[] {
   const files: string[] = [];
 
@@ -72,12 +66,6 @@ export function collectMarkdownFiles(root: string): string[] {
   return files.filter((file) => !MARKDOWN_IGNORED_FILES.includes(relative(root, file).replaceAll("\\", "/")));
 }
 
-/**
- * Applies a visitor to every token of a tree, children included.
- *
- * @param tokens Tokens to walk.
- * @param visit Callback invoked for each token.
- */
 function walk(tokens: readonly Token[], visit: (token: Token) => void): void {
   for (const token of tokens) {
     visit(token);
@@ -104,9 +92,6 @@ function walk(tokens: readonly Token[], visit: (token: Token) => void): void {
 
 /**
  * Extracts the rendered text of inline tokens, without Markdown syntax (as GitHub slugs it).
- *
- * @param tokens Inline tokens of a heading.
- * @returns Plain text of the heading.
  */
 function plainText(tokens: readonly Token[]): string {
   let text = "";
@@ -125,10 +110,7 @@ function plainText(tokens: readonly Token[]): string {
 }
 
 /**
- * Computes the anchors a Markdown document exposes: GitHub heading slugs and explicit HTML ids.
- *
- * @param tokens Lexed tokens of the document.
- * @returns Set of anchor names, without the leading `#`.
+ * Returns GitHub heading slugs and explicit HTML ids, without the leading `#`.
  */
 function collectAnchors(tokens: readonly Token[]): Set<string> {
   const anchors = new Set<string>();
@@ -147,12 +129,6 @@ function collectAnchors(tokens: readonly Token[]): Set<string> {
   return anchors;
 }
 
-/**
- * Collects the destinations of all links and images of a document.
- *
- * @param tokens Lexed tokens of the document.
- * @returns Destinations as written in the source, references already resolved.
- */
 function collectHrefs(tokens: readonly Token[]): string[] {
   const hrefs: string[] = [];
 
@@ -166,10 +142,7 @@ function collectHrefs(tokens: readonly Token[]): string[] {
 }
 
 /**
- * Decodes a URL component, leaving it untouched when it is not valid percent-encoding.
- *
- * @param value Encoded component.
- * @returns Decoded component.
+ * Leaves the component untouched when it is not valid percent-encoding.
  */
 function decode(value: string): string {
   try {
@@ -179,12 +152,6 @@ function decode(value: string): string {
   }
 }
 
-/**
- * Lexes a Markdown file.
- *
- * @param path Absolute path of the file.
- * @returns Block tokens of the document.
- */
 function lex(path: string): Token[] {
   return new Lexer().lex(readFileSync(path, "utf8"));
 }

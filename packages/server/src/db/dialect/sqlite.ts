@@ -24,35 +24,19 @@ const SQLITE_PRAGMAS: Readonly<Record<string, string | number>> = {
  * `BEGIN IMMEDIATE` takes the write lock at once, so `busy_timeout` applies and writers queue up.
  */
 class ImmediateSqliteDriver extends SqliteDriver {
-  /**
-   * Starts a transaction holding the write lock.
-   *
-   * @param connection - Connection the transaction runs on.
-   */
   override async beginTransaction(connection: DatabaseConnection): Promise<void> {
     await connection.executeQuery(CompiledQuery.raw("begin immediate"));
   }
 }
 
-/** Kysely SQLite dialect on `bun:sqlite` whose transactions hold the write lock from their start. */
 class ImmediateSqliteDialect extends SqliteDialect {
   readonly #config: SqliteDialectConfig;
 
-  /**
-   * Creates the dialect.
-   *
-   * @param config - Kysely SQLite configuration, holding the open database.
-   */
   constructor(config: SqliteDialectConfig) {
     super(config);
     this.#config = config;
   }
 
-  /**
-   * Creates the driver that starts transactions with `BEGIN IMMEDIATE`.
-   *
-   * @returns The driver.
-   */
   override createDriver(): Driver {
     return new ImmediateSqliteDriver(this.#config);
   }
@@ -82,13 +66,9 @@ export function createSqliteDialect(path: string): SqliteDialect {
 }
 
 /**
- * Exposes a `bun:sqlite` database through the interface the Kysely SQLite driver calls.
+ * The driver passes the bindings as one array, while `bun:sqlite` declares them as separate arguments.
  *
- * The driver passes the bindings as one array, while `bun:sqlite` declares them as separate arguments; the
- * statements behave the same, only their declared types differ.
- *
- * @param database - Open `bun:sqlite` database.
- * @returns The same database, typed for Kysely.
+ * The statements behave the same: only their declared types differ.
  */
 function toKyselyDatabase(database: Database): SqliteDatabase {
   return {
@@ -108,14 +88,7 @@ function toKyselyDatabase(database: Database): SqliteDatabase {
   };
 }
 
-/**
- * Types the parameters of a Kysely query as `bun:sqlite` bindings.
- *
- * Kysely only passes values it can bind: strings, numbers, bigints, booleans, null and byte arrays.
- *
- * @param parameters - Parameters of the compiled query.
- * @returns The same values, as bindings.
- */
+/** Kysely only passes values it can bind: strings, numbers, bigints, booleans, null and byte arrays. */
 function toBindings(parameters: ReadonlyArray<unknown>): SQLQueryBindings[] {
   return parameters as SQLQueryBindings[];
 }

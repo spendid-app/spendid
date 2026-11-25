@@ -1,7 +1,6 @@
 import { MAX_AMOUNT_MINOR } from "@spendid/shared";
 import * as fc from "fast-check";
 
-/** Bounds on the number of participants of a generated list. */
 type ParticipantCount = {
   readonly minLength: number;
   readonly maxLength: number;

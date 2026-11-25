@@ -30,7 +30,6 @@ function eur(value: number): Money {
   return fromMinorUnits(value, "EUR");
 }
 
-/** Runs an operation and returns its result, or `undefined` if it exceeded the cap. */
 function orOverflow(operation: () => Money): Money | undefined {
   try {
     return operation();

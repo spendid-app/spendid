@@ -12,21 +12,12 @@ export const NOT_FOUND_MESSAGE = "The requested route does not exist.";
 /** Message of the body answered for an unexpected error; the details stay in the server logs. */
 export const INTERNAL_ERROR_MESSAGE = "An unexpected error occurred on the server.";
 
-/** Outcome of the validation of one part of a request, as passed to the validation hook. */
 type ValidationResult = {
   readonly success: boolean;
   readonly target: string;
   readonly error?: z.ZodError;
 };
 
-/**
- * Answers with the error body, using the HTTP status declared for the code.
- *
- * @param c - Context of the request.
- * @param code - Stable code of the error.
- * @param message - Full sentence sent to the client.
- * @returns The error response.
- */
 function respondWithError(c: Context, code: HttpErrorCode, message: string): Response {
   const body: ErrorBody = {
     code,
@@ -36,13 +27,6 @@ function respondWithError(c: Context, code: HttpErrorCode, message: string): Res
   return c.json(body, ERROR_CODES[code].httpStatus);
 }
 
-/**
- * Builds the message of a validation error: the target and path of each issue, then its message.
- *
- * @param target - Validated part of the request: `json`, `query`, `param`, `header`…
- * @param error - The validation error.
- * @returns A full sentence listing every issue.
- */
 function describeValidationError(target: string, error: z.ZodError): string {
   const issues = error.issues.map(function describeIssue(issue): string {
     const path = [target, ...issue.path.map(String)].join(".");

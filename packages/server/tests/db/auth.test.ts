@@ -6,19 +6,15 @@ import { sql } from "kysely";
 import { DATABASE_KINDS, openEmptyDatabase } from "./databases";
 import type { TestDatabase } from "./databases";
 
-/** Address better-auth builds its URLs from in the tests. */
 const BASE_URL = "http://localhost:3000";
 
-/** Byte length of the random secret better-auth signs its cookies with. */
 const SECRET_BYTES = 32;
 
-/** Credentials of the account the tests create. */
 const ACCOUNT = {
   email: "alice@example.org",
   password: "correct horse battery",
 };
 
-/** Row of the `users` table, read back with the column names of the database. */
 type UserRow = {
   id: string;
   email: string;
@@ -26,12 +22,6 @@ type UserRow = {
   email_verified: boolean | number;
 };
 
-/**
- * Options of better-auth that do not depend on the database.
- *
- * The user table is `users`, with snake_case columns and UUIDv7 identifiers, extended with the fields of spendid.
- * Telemetry is disabled.
- */
 const AUTH_OPTIONS = {
   baseURL: BASE_URL,
   emailAndPassword: { enabled: true },
@@ -64,11 +54,6 @@ const AUTH_OPTIONS = {
   telemetry: { enabled: false },
 } satisfies BetterAuthOptions;
 
-/**
- * Generates the secret better-auth signs its cookies with.
- *
- * @returns A random hexadecimal string.
- */
 function randomSecret(): string {
   return Buffer.from(crypto.getRandomValues(new Uint8Array(SECRET_BYTES))).toString("hex");
 }

@@ -3,38 +3,27 @@ import { compareParticipantIds, readParticipantId } from "../splits/participants
 import { BalancesSumNotZeroError, DuplicateBalanceError } from "./errors";
 import type { ParticipantBalance, Transfer } from "./types";
 
-/** A participant with a balance still to settle while the settlement plan is built. */
 interface Party {
   readonly participantId: string;
   /** Minor units still to settle: positive for a creditor, negative for a debtor, never zero while the party is listed. */
   balance: bigint;
 }
 
-/**
- * Orders two parties for the creditor side: larger balance first, then smaller identifier first.
- *
- * Identifiers are distinct, so this is a total order and the choice never depends on the input order.
- */
+/** Identifiers are distinct, so this is a total order and the choice never depends on the input order. */
 function compareCreditors(a: Party, b: Party): number {
   return compareOrdered(b.balance, a.balance) || compareParticipantIds(a.participantId, b.participantId);
 }
 
-/**
- * Orders two parties for the debtor side: smaller balance (the largest debt) first, then smaller identifier first.
- *
- * Identifiers are distinct, so this is a total order and the choice never depends on the input order.
- */
+/** Identifiers are distinct, so this is a total order and the choice never depends on the input order. */
 function compareDebtors(a: Party, b: Party): number {
   return compareOrdered(a.balance, b.balance) || compareParticipantIds(a.participantId, b.participantId);
 }
 
-/** Returns the party that comes first according to `compare`, among a non-empty list. */
 function pickFirst(parties: readonly Party[], compare: (a: Party, b: Party) => number): Party {
   // Stryker disable next-line EqualityOperator: the identifiers are distinct, so two parties never compare as equal.
   return parties.reduce((first, party) => (compare(party, first) < 0 ? party : first));
 }
 
-/** Takes a party out of the list once its balance is settled. */
 function removeIfSettled(parties: Party[], party: Party): void {
   if (party.balance === 0n) {
     parties.splice(parties.indexOf(party), 1);

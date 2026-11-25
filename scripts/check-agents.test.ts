@@ -9,18 +9,11 @@ const REPOSITORY_ROOT = join(import.meta.dir, "..");
 
 let root = "";
 
-/**
- * Writes a file under the temporary root, creating its folders.
- *
- * @param path - Path relative to the temporary root.
- * @param content - Content of the file.
- */
 async function write(path: string, content: string): Promise<void> {
   await mkdir(dirname(join(root, path)), { recursive: true });
   await writeFile(join(root, path), content);
 }
 
-/** Writes `AGENTS.md` and every pointer with its expected content. */
 async function writeValidRepository(): Promise<void> {
   await write(AGENTS_FILE, "# Agents\n");
 

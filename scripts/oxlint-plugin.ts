@@ -1,16 +1,9 @@
 /**
  * Oxlint plugin with the style rules that neither oxlint nor oxfmt provide.
  *
- * - `spendid/comment-summary`: a JSDoc or block comment starts with a one-sentence summary of at most
- *   {@link COMMENT_SUMMARY_MAX_LENGTH} characters, alone on its line.
- * - `spendid/no-plan-reference`: no comment cites the design documents or a decision record (paths, file names,
- *   numbers and phrases defined in `config.ts`); the tooling that reads them is exempted in `.oxlintrc.json`.
- * - `spendid/multiline-objects`: an object literal with at least {@link OBJECT_EXPANSION_MIN_PROPERTIES} properties
- *   has one property per line. The fix only inserts line breaks; oxfmt then indents, and keeps the object expanded
- *   (`objectWrap: "preserve"`).
- *
- * Loaded by oxlint through `jsPlugins` in `.oxlintrc.json`. Imports use the `.ts` extension so that Node.js can load
- * the plugin with its type stripping, as Bun does.
+ * The fix of `multiline-objects` only inserts line breaks: oxfmt then indents, and keeps the object expanded
+ * (`objectWrap: "preserve"`). Imports use the `.ts` extension so that Node.js can load the plugin with its type
+ * stripping, as Bun does.
  *
  * @module
  */
@@ -31,41 +24,34 @@ type Position = {
   readonly column: number;
 };
 
-/** Start and end of a node, token or comment. */
 type SourceLocation = {
   readonly start: Position;
   readonly end: Position;
 };
 
-/** What a rule reads of a node, a token or a comment. */
 type Located = {
   readonly loc: SourceLocation;
   readonly range: readonly [number, number];
 };
 
-/** A comment of the source, as oxlint gives it. */
 type SourceComment = Located & {
   readonly type: "Line" | "Block" | "Shebang";
   readonly value: string;
 };
 
-/** An object literal: `{ a: 1, ...b }`. */
 type ObjectExpression = Located & {
   readonly properties: readonly Located[];
 };
 
-/** A change to the source proposed by a fix. */
 type Fix = {
   readonly range: readonly [number, number];
   readonly text: string;
 };
 
-/** What a fix may use to build its changes. */
 type RuleFixer = {
   insertTextBefore(target: Located, text: string): Fix;
 };
 
-/** A diagnostic reported by a rule. */
 type Report = {
   readonly loc: SourceLocation;
   readonly messageId: string;
@@ -73,26 +59,22 @@ type Report = {
   readonly fix?: (fixer: RuleFixer) => Fix[];
 };
 
-/** What a rule reads of the source. */
 type SourceCode = {
   getAllComments(): SourceComment[];
   getFirstToken(node: Located): Located | null;
   getLastToken(node: Located): Located | null;
 };
 
-/** What oxlint gives to a rule. */
 type RuleContext = {
   readonly sourceCode: SourceCode;
   report(report: Report): void;
 };
 
-/** The handlers of a rule, by node type. */
 type Visitor = {
   Program?(): void;
   ObjectExpression?(node: ObjectExpression): void;
 };
 
-/** A lint rule, in the ESLint format that oxlint accepts. */
 type Rule = {
   readonly meta: {
     readonly type: "layout" | "suggestion";
@@ -105,7 +87,6 @@ type Rule = {
   create(context: RuleContext): Visitor;
 };
 
-/** An oxlint plugin: a name and its rules. */
 type Plugin = {
   readonly meta: {
     readonly name: string;
@@ -113,15 +94,8 @@ type Plugin = {
   readonly rules: Readonly<Record<string, Rule>>;
 };
 
-/** Starts of the block comments that are tool directives rather than documentation. */
 const DIRECTIVE_PREFIXES: readonly string[] = ["eslint", "oxlint", "#__", "istanbul", "webpack"];
 
-/**
- * Tells whether a comment is checked by `comment-summary`: a block comment that is not a tool directive.
- *
- * @param comment - Comment of the source.
- * @returns `true` when the comment must follow the summary rule.
- */
 function isCheckedComment(comment: SourceComment): boolean {
   if (comment.type !== "Block") {
     return false;
@@ -132,7 +106,6 @@ function isCheckedComment(comment: SourceComment): boolean {
   return !DIRECTIVE_PREFIXES.some((prefix) => text.startsWith(prefix));
 }
 
-/** Rule `comment-summary`: a one-sentence summary on the first line of every JSDoc and block comment. */
 const commentSummary: Rule = {
   meta: {
     type: "layout",
@@ -168,10 +141,8 @@ const commentSummary: Rule = {
   },
 };
 
-/** What counts as a reference to the design documents, read once when oxlint loads the plugin. */
 const planReferences = readPlanReferenceDefinition(REPO_ROOT);
 
-/** Rule `no-plan-reference`: no comment, line or block, cites the design documents or a decision record. */
 const noPlanReference: Rule = {
   meta: {
     type: "suggestion",
@@ -205,11 +176,6 @@ const noPlanReference: Rule = {
 
 /**
  * Lists the properties and the closing brace of an object that start on the line where the previous one ends.
- *
- * @param open - Opening brace of the object.
- * @param properties - Properties of the object, in source order.
- * @param close - Closing brace of the object.
- * @returns The elements before which a line break is missing.
  */
 function findMissingBreaks(open: Located, properties: readonly Located[], close: Located): Located[] {
   const missing: Located[] = [];
@@ -226,7 +192,6 @@ function findMissingBreaks(open: Located, properties: readonly Located[], close:
   return missing;
 }
 
-/** Rule `multiline-objects`: an object literal with several properties has one property per line. */
 const multilineObjects: Rule = {
   meta: {
     type: "layout",
@@ -269,7 +234,6 @@ const multilineObjects: Rule = {
   },
 };
 
-/** The `spendid` plugin, referenced by `jsPlugins` in `.oxlintrc.json`. */
 const plugin: Plugin = {
   meta: {
     name: "spendid",

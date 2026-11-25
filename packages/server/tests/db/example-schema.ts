@@ -2,29 +2,22 @@ import { sql } from "kysely";
 import type { Generated, Kysely, Transaction } from "kysely";
 import type { Migration } from "kysely/migration";
 
-/** Row of the example `groups` table: only the log counter of the group. */
 type GroupsTable = {
-  /** Identifier of the group. */
   id: string;
   /** Number of the last log entry of the group, incremented under the row lock. */
   change_seq: Generated<number>;
 };
 
-/** Row of the example `change_log` table: one entry per write to a group. */
 type ChangeLogTable = {
-  /** Group the entry belongs to. */
   group_id: string;
   /** Number of the entry, contiguous within the group. */
   seq: number;
-  /** Time of the write, in milliseconds since the epoch. */
   created_at: number;
 };
 
 /** Schema created by the example migration, written by hand as Kysely expects it. */
 export type ExampleSchema = {
-  /** Groups and their log counter. */
   groups: GroupsTable;
-  /** Log entries of the groups. */
   change_log: ChangeLogTable;
 };
 

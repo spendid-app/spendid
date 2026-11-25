@@ -7,7 +7,7 @@ import { participantIds, partition, total } from "../arbitraries";
 /** A split method whose shares are rounded by largest remainder. */
 type RoundedMethod = "even" | "shares" | "percentages";
 
-/** A generated split with one integer weight per participant (1 in the `even` method). */
+/** Every weight is 1 in the `even` method. */
 type WeightedSplit = {
   readonly method: RoundedMethod;
   readonly total: number;
@@ -15,7 +15,6 @@ type WeightedSplit = {
   readonly weights: readonly number[];
 };
 
-/** A generated `amounts` split: amounts that sum to the total. */
 type AmountsSplit = {
   readonly total: number;
   readonly ids: readonly string[];

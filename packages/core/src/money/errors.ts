@@ -34,7 +34,6 @@ export class UnknownCurrencyError extends MoneyError {
   override readonly name = "UnknownCurrencyError";
   readonly code = MONEY_ERROR_CODES.unknownCurrency;
 
-  /** @param currency - The unknown code. */
   constructor(currency: string) {
     super(`The currency "${currency}" is not a known ISO 4217 code.`);
   }

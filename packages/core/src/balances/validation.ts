@@ -16,19 +16,13 @@ import {
 } from "./errors";
 import type { ExpenseEntry, Payer } from "./types";
 
-/** An amount of one participant in one expense, in minor units. */
 interface ParticipantUnits {
-  /** Identifier of the participant, in lowercase canonical form. */
   readonly participantId: string;
-  /** Number of minor units. */
   readonly units: bigint;
 }
 
-/** What each participant paid and owes in one expense, once its rules are checked. */
 interface ExpenseUnits {
-  /** The payers, in input order. */
   readonly paid: readonly ParticipantUnits[];
-  /** The shares, in input order. */
   readonly owed: readonly ParticipantUnits[];
 }
 

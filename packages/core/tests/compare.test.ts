@@ -3,7 +3,6 @@ import { describe, expect, test } from "bun:test";
 import { compareOrdered } from "../src/compare";
 import type { Comparison } from "../src/index";
 
-/** Two values and the expected result of comparing them. */
 type ComparisonCase<T> = readonly [a: T, b: T, expected: Comparison];
 
 const INTEGER_CASES: readonly ComparisonCase<bigint>[] = [

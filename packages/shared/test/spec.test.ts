@@ -39,10 +39,8 @@ import {
   profilePhotoRule,
 } from "./plan";
 
-/** OpenAPI schema name and property name. */
 type SchemaProperty = readonly [schema: string, property: string];
 
-/** A length constant and where the plan declares it. */
 type LengthCase = {
   readonly name: string;
   readonly bounds: Bounds;

@@ -27,7 +27,6 @@ function eur(amount: number): Money {
   return fromMinorUnits(amount, "EUR");
 }
 
-/** One valid input per split method, for a single participant and a total of 1.00 EUR. */
 const VALID_INPUT: Readonly<Record<SplitMethod, ShareInput>> = {
   even: { participantId: A },
   shares: {

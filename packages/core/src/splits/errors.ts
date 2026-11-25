@@ -47,10 +47,6 @@ export class UnknownSplitMethodError extends SplitError {
   override readonly name = "UnknownSplitMethodError";
   readonly code = SPLIT_ERROR_CODES.unknownMethod;
 
-  /**
-   * @param method - The rejected method.
-   * @param known - The known methods.
-   */
   constructor(method: string, known: readonly string[]) {
     super(`The split method "${method}" is not one of ${known.join(", ")}.`);
   }
@@ -71,7 +67,6 @@ export class InvalidParticipantIdError extends SplitError {
   override readonly name = "InvalidParticipantIdError";
   readonly code = SPLIT_ERROR_CODES.invalidParticipantId;
 
-  /** @param participantId - The rejected identifier. */
   constructor(participantId: string) {
     super(`The participant identifier "${participantId}" is not a lowercase canonical UUID.`);
   }
@@ -82,7 +77,6 @@ export class DuplicateParticipantError extends SplitError {
   override readonly name = "DuplicateParticipantError";
   readonly code = SPLIT_ERROR_CODES.duplicateParticipant;
 
-  /** @param participantId - The repeated identifier. */
   constructor(participantId: string) {
     super(`The participant "${participantId}" appears more than once in the split.`);
   }
@@ -94,7 +88,6 @@ export class MissingShareValueError extends SplitError {
   readonly code = SPLIT_ERROR_CODES.missingValue;
 
   /**
-   * @param participantId - The participant without a value.
    * @param field - The missing field, for example `"weight"`.
    * @param method - The split method that requires it.
    */
@@ -108,11 +101,6 @@ export class WeightOutOfRangeError extends SplitError {
   override readonly name = "WeightOutOfRangeError";
   readonly code = SPLIT_ERROR_CODES.weightOutOfRange;
 
-  /**
-   * @param participantId - The participant of the weight.
-   * @param weight - The rejected weight.
-   * @param bounds - The allowed range.
-   */
   constructor(participantId: string, weight: number, bounds: Bounds) {
     super(
       `The weight ${weight} of the participant "${participantId}" is not an integer from ${bounds.min} to ${bounds.max}.`,
@@ -125,11 +113,6 @@ export class BasisPointsOutOfRangeError extends SplitError {
   override readonly name = "BasisPointsOutOfRangeError";
   readonly code = SPLIT_ERROR_CODES.basisPointsOutOfRange;
 
-  /**
-   * @param participantId - The participant of the basis points.
-   * @param basisPoints - The rejected basis points.
-   * @param bounds - The allowed range.
-   */
   constructor(participantId: string, basisPoints: number, bounds: Bounds) {
     super(
       `The basis points ${basisPoints} of the participant "${participantId}" are not an integer from ${bounds.min} to ${bounds.max}.`,
@@ -143,7 +126,6 @@ export class NegativeShareAmountError extends SplitError {
   readonly code = SPLIT_ERROR_CODES.negativeAmount;
 
   /**
-   * @param participantId - The participant of the amount.
    * @param amount - The rejected amount, in minor units.
    */
   constructor(participantId: string, amount: bigint) {
@@ -156,10 +138,6 @@ export class PercentagesSumMismatchError extends SplitError {
   override readonly name = "PercentagesSumMismatchError";
   readonly code = SPLIT_ERROR_CODES.percentagesSumMismatch;
 
-  /**
-   * @param sum - The sum of the basis points.
-   * @param expected - The required sum.
-   */
   constructor(sum: bigint, expected: number) {
     super(`The basis points sum to ${sum} instead of ${expected}.`);
   }

@@ -29,7 +29,6 @@ const B = "0193a8c2-5e10-7cc1-9a3e-4f2b8d6e1a02";
 const C = "0193a8c2-5e10-7cc1-9a3e-4f2b8d6e1a03";
 const UNKNOWN_METHOD: string = "random";
 
-/** A share reduced to its participant and its number of minor units, for readable assertions. */
 type ShareUnits = readonly [participantId: string, amount: number];
 
 function eur(amount: number): Money {

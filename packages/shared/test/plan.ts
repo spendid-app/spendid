@@ -1,7 +1,6 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
-/** Directory of the design plan, the reference the constants are checked against. */
 const PLAN_DIR = join(import.meta.dir, "..", "..", "..", "docs", "dev", "plan");
 
 /** Subset of a JSON Schema read from the OpenAPI document. */
@@ -19,13 +18,11 @@ export type JsonSchema = {
   readonly properties?: Readonly<Record<string, JsonSchema>>;
 };
 
-/** Query or path parameter of an OpenAPI operation. */
 type OpenApiParameter = {
   readonly name?: string;
   readonly schema?: JsonSchema;
 };
 
-/** Subset of an OpenAPI operation. */
 type OpenApiOperation = {
   readonly responses?: Readonly<Record<string, unknown>>;
   readonly parameters?: readonly OpenApiParameter[];
@@ -34,7 +31,6 @@ type OpenApiOperation = {
   };
 };
 
-/** Subset of the OpenAPI document of the plan. */
 type OpenApiDocument = {
   readonly paths: Readonly<Record<string, Readonly<Record<string, OpenApiOperation>>>>;
   readonly components: {
@@ -53,20 +49,12 @@ export type ColumnCheck = {
   readonly values: readonly string[] | null;
 };
 
-/**
- * Reads a file of the plan.
- *
- * @param name File name inside `docs/dev/plan`.
- * @returns The file content.
- */
 function readPlanFile(name: string): string {
   return readFileSync(join(PLAN_DIR, name), "utf8");
 }
 
-/** OpenAPI document of the plan, parsed once. */
 const openApi = Bun.YAML.parse(readPlanFile("openapi.yaml")) as OpenApiDocument;
 
-/** SQL schema of the plan. */
 const schemaSql = readPlanFile("schema.sql");
 
 /**

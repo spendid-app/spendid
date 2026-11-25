@@ -15,12 +15,7 @@ export class ApiError extends Error {
   /** Stable code sent in the error body; its HTTP status is the one declared for it. */
   readonly code: HttpErrorCode;
 
-  /**
-   * Creates a business error.
-   *
-   * @param code - Stable code of the error.
-   * @param message - Full sentence sent to the client; it must not reveal internal details.
-   */
+  /** @param message - Full sentence sent to the client; it must not reveal internal details. */
   constructor(code: HttpErrorCode, message: string) {
     super(message);
     this.name = "ApiError";

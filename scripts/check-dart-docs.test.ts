@@ -6,17 +6,10 @@ import { dirname, join } from "node:path";
 import { collectDartFiles, type DartDocProblem, findDartDocProblems, main } from "./check-dart-docs";
 import { REPO_ROOT } from "./config";
 
-/** Directory scanned in the temporary roots. */
 const DIRECTORY = "packages/app";
 
 let root = "";
 
-/**
- * Writes a file under the temporary root, creating its folders.
- *
- * @param path - Path relative to the temporary root.
- * @param content - Content of the file.
- */
 async function write(path: string, content: string): Promise<void> {
   await mkdir(dirname(join(root, path)), {
     recursive: true,

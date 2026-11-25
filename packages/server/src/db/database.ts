@@ -7,7 +7,6 @@ import { createSqliteDialect } from "./dialect/sqlite";
 /** Database engines the server supports, named as better-auth names them. */
 export type DatabaseKind = "postgres" | "sqlite";
 
-/** URL schemes of the database URL, mapped to their engine. */
 const URL_SCHEMES: Readonly<Record<string, DatabaseKind>> = {
   "postgres:": "postgres",
   "postgresql:": "postgres",
@@ -18,17 +17,9 @@ const URL_SCHEMES: Readonly<Record<string, DatabaseKind>> = {
 export type OpenDatabase<Schema> = {
   /** Query builder, holding the connection pool or the SQLite connection. */
   readonly db: Kysely<Schema>;
-  /** Engine behind the instance. */
   readonly kind: DatabaseKind;
 };
 
-/**
- * Returns the engine a database URL points to.
- *
- * @param url - `postgres://…` or `sqlite:///path/to/file.db`.
- * @returns The engine.
- * @throws {Error} When the scheme is neither PostgreSQL nor SQLite.
- */
 function databaseKind(url: string): DatabaseKind {
   const kind = URL_SCHEMES[new URL(url).protocol];
 
@@ -39,13 +30,6 @@ function databaseKind(url: string): DatabaseKind {
   return kind;
 }
 
-/**
- * Creates the Kysely dialect of a database URL.
- *
- * @param url - `postgres://…` or `sqlite:///path/to/file.db`.
- * @param kind - Engine the URL points to.
- * @returns The dialect.
- */
 function createDialect(url: string, kind: DatabaseKind): Dialect {
   if (kind === "postgres") {
     return createPostgresDialect(url);

@@ -45,25 +45,12 @@ export type DartDocProblem = {
   readonly reference?: string;
 };
 
-/** What counts as a reference to the design documents, read once from the repository. */
 const planReferences = readPlanReferenceDefinition(REPO_ROOT);
 
-/**
- * Tells whether a file is a hand-written Dart file.
- *
- * @param name - Name of the file.
- * @returns `true` for a `.dart` file that no generator produced.
- */
 function isCheckedDartFile(name: string): boolean {
   return name.endsWith(DART_EXTENSION) && !DART_GENERATED_SUFFIXES.some((suffix) => name.endsWith(suffix));
 }
 
-/**
- * Recursively lists the hand-written Dart files under a directory, skipping caches, builds and native projects.
- *
- * @param directory - Absolute path of the directory to scan.
- * @returns Absolute paths of the Dart files found, sorted.
- */
 function listDartFiles(directory: string): string[] {
   const files: string[] = [];
 
@@ -136,12 +123,6 @@ export function findDartDocProblems(file: string, source: string): DartDocProble
   return problems.toSorted((left, right) => left.line - right.line);
 }
 
-/**
- * Describes a problem for the person who reads the diagnostic.
- *
- * @param problem - A comment that breaks a rule.
- * @returns A full sentence that says what to change.
- */
 function describeProblem(problem: DartDocProblem): string {
   if (problem.reason === "plan-reference") {
     return describePlanReference(problem.reference ?? "");

@@ -12,7 +12,6 @@ import {
 import { participantIds, partition, total } from "../arbitraries";
 import { settle } from "./settle";
 
-/** A group: its participants and its expenses, all in EUR. */
 type Group = {
   readonly ids: readonly string[];
   readonly expenses: readonly ExpenseEntry[];
@@ -174,7 +173,6 @@ const balanceList: fc.Arbitrary<ParticipantBalance[]> = ids.chain((participants)
     }),
 );
 
-/** A settled group: every participant has a zero balance. */
 const settledList: fc.Arbitrary<ParticipantBalance[]> = ids.map((participants) =>
   participants.map((participantId) => ({
     participantId,
@@ -189,7 +187,6 @@ function permutation<T>(items: readonly T[]): fc.Arbitrary<T[]> {
   });
 }
 
-/** The same group with its expenses, and the payers and shares of each, in another order. */
 function shuffled(base: Group): fc.Arbitrary<Group> {
   return fc
     .tuple(
@@ -238,7 +235,6 @@ function paidMinusOwed(expenses: readonly ExpenseEntry[]): Map<string, bigint> {
   return expected;
 }
 
-/** The first of `parties` by the greedy order: largest amount, then smallest identifier. */
 function expectedFirst(parties: readonly ParticipantBalance[]): ParticipantBalance | undefined {
   return parties.toSorted((a, b) => {
     if (a.amount !== b.amount) {
@@ -296,7 +292,6 @@ describe("balance properties", () => {
 });
 
 describe("settlement properties", () => {
-  /** Balances from random expenses, given directly, or all zero. */
   const anyBalances = fc.oneof(
     {
       arbitrary: group.map(balancesOf),

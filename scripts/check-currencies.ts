@@ -3,11 +3,6 @@ import { CURRENCY_CODES, getCurrencyExponent } from "@spendid/core";
 import { ISO_4217_FETCH_TIMEOUT_MS, ISO_4217_LIST_URL } from "./config";
 import { diffCurrencies, parseIsoList } from "./currencies";
 
-/**
- * Downloads the official ISO 4217 list and sets the exit code to 1 if it differs from the table of `core`.
- *
- * A scheduled workflow runs it to flag an outdated table.
- */
 async function main(): Promise<void> {
   const response = await fetch(ISO_4217_LIST_URL, {
     signal: AbortSignal.timeout(ISO_4217_FETCH_TIMEOUT_MS),

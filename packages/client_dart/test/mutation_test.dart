@@ -3,10 +3,8 @@ import 'dart:convert';
 import 'package:client_dart/client_dart.dart';
 import 'package:test/test.dart';
 
-/// Mutation identifier shared by the cases.
 const String mutationId = '0190a0b2-0000-7000-8000-000000000001';
 
-/// Entity identifier shared by the cases.
 const String entityId = '0190a0b2-0000-7000-8000-000000000002';
 
 /// Names the wire tag of a mutation through an exhaustive switch on the sealed union.
@@ -22,7 +20,6 @@ String tagOf(Mutation mutation) {
   };
 }
 
-/// Decodes a JSON text as a mutation.
 Mutation decode(String text) {
   return Mutation.fromJson(jsonDecode(text) as Map<String, Object?>);
 }

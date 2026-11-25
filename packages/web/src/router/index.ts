@@ -1,7 +1,6 @@
 import { createRouter, createWebHistory, type Router, type RouteRecordRaw } from "vue-router";
 import HomePage from "../pages/HomePage.vue";
 
-/** Names of the routes, used instead of paths when navigating. */
 const ROUTE_NAMES = {
   home: "home",
 } as const;

@@ -3,7 +3,6 @@ import { z } from "@hono/zod-openapi";
 /** Port the server listens on when `PORT` is not set. */
 export const DEFAULT_PORT = 3000;
 
-/** Schema of the environment variables read by the server. */
 const varsSchema = z.object({
   PORT: z.coerce.number().int().min(1).max(65_535).default(DEFAULT_PORT),
 });
@@ -21,10 +20,9 @@ export function readVars(env: NodeJS.ProcessEnv = process.env): Vars {
   return varsSchema.parse(env);
 }
 
-/** PostgreSQL test database used when `TEST_DATABASE_URL` is not set: port 5433, name ending with `_test`. */
+/** PostgreSQL test database used when `TEST_DATABASE_URL` is not set. */
 export const DEFAULT_TEST_DATABASE_URL = "postgres://spendid:spendid@localhost:5433/spendid_test";
 
-/** Schema of the environment variables read by the server tests only. */
 const testVarsSchema = z.object({
   TEST_DATABASE_URL: z
     .url({ protocol: /^postgres(ql)?$/ })
