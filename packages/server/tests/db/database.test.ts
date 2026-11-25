@@ -40,7 +40,7 @@ describe("SQLite connection", () => {
   });
 
   afterAll(async () => {
-    await database.db.destroy();
+    await database.destroy();
   });
 
   test("applies the connection settings", async () => {

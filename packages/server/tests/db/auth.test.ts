@@ -66,7 +66,7 @@ describe.each(DATABASE_KINDS)("better-auth on %s", (kind) => {
   });
 
   afterAll(async () => {
-    await database.db.destroy();
+    await database.destroy();
   });
 
   test("creates its tables, signs up and signs in through the shared Kysely instance", async () => {

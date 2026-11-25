@@ -82,7 +82,7 @@ describe.each(DATABASE_KINDS)("log counter on %s", (kind) => {
   });
 
   afterAll(async () => {
-    await database.db.destroy();
+    await database.destroy();
   });
 
   test("20 concurrent writers get contiguous numbers", async () => {
