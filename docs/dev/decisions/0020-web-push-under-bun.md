@@ -27,7 +27,7 @@ The spike code is `packages/server/src/push/webpush.ts` and the tests of `packag
 
 3. **Offline check.** `tests/push/webpush.test.ts` builds the request with `generateRequestDetails` and checks it without a push service: the ES256 VAPID token verifies with the public key in WebCrypto, its `aud` is the origin of the endpoint, its `exp` is within 24 hours; the `aes128gcm` body, decrypted as a browser does, gives back the payload, and another key cannot decrypt it.
 4. **What a browser needs to receive push in a test.** Chromium refuses push in incognito contexts, so Playwright's `newContext` fails with `Registration failed - permission denied`: the test uses a persistent profile. The default headless shell has no push service (`push service not available`): the test uses the `chromium` channel, the full browser in its new headless mode. Playwright's Firefox fails to subscribe (`Error retrieving push subscription`), so only Chromium is tested.
-5. **Flaky registrations.** About one fresh FCM registration in four hung or got 410 (`push subscription has unsubscribed or expired`) at once; a new profile then succeeds. The browser test retries up to 3 times, each attempt with a new profile.
+5. **Flaky registrations.** Some fresh FCM registrations hang or get 410 (`push subscription has unsubscribed or expired`) at once, locally about one in four, in CI two attempts in a row once; an attempt that succeeds took up to 43 s on a CI runner. A new profile then succeeds: the browser test retries up to 3 times, each attempt with a new profile and 90 s.
 6. **Types.** `web-push` 4.0.0 ships no declarations and `@types/web-push` describes the 3.x API: `src/push/web-push.d.ts` declares the three functions used.
 
 ### Hand-written fallback

@@ -9,7 +9,7 @@ import { readTestVars } from "../../src/utils/vars";
 import { TEST_VAPID_SUBJECT } from "./receiver";
 
 /** Time given to one attempt: start the browser, subscribe, send and receive. */
-const PUSH_TIMEOUT_MS = 45_000;
+const PUSH_TIMEOUT_MS = 90_000;
 
 /**
  * Attempts before the test fails.
