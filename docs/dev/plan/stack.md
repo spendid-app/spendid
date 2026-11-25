@@ -59,7 +59,7 @@ flowchart LR
 | Real time         | SSE via Hono's `streamSSE`, one stream per user              | replaces WebSocket/Hocuspocus; unbuffered proxy setting to document                                        |
 | Background jobs   | Job queue in the database (`jobs` table)                     | e-mails, Web Push, cleanup; no Redis                                                                       |
 | E-mail            | nodemailer, SMTP configured by the admin, optional           |                                                                                                            |
-| Web Push          | `web-push` (VAPID), keys generated on first start            | to test under Bun                                                                                          |
+| Web Push          | `web-push` (VAPID), keys generated on first start            | validated under Bun, fallback described ([ADR 0020](../decisions/0020-web-push-under-bun.md))              |
 | Attachments       | local volume, type check by signature, thumbnails with sharp | S3-compatible later                                                                                        |
 | API documentation | Scalar at `/v1/reference`                                    |                                                                                                            |
 | Logs              | LogLayer + LogTape, redaction                                |                                                                                                            |
