@@ -1,0 +1,41 @@
+name: SSE proxy
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "packages/server/spikes/sse-proxy/**"
+      - "packages/site/docs/en/self-hosting/reverse-proxy/**"
+      - "docker/compose.sse-proxy.yaml"
+      - "package.json"
+      - "bun.lock"
+      - ".github/workflows/sse-proxy.yml"
+  pull_request:
+    paths:
+      - "packages/server/spikes/sse-proxy/**"
+      - "packages/site/docs/en/self-hosting/reverse-proxy/**"
+      - "docker/compose.sse-proxy.yaml"
+      - "package.json"
+      - "bun.lock"
+      - ".github/workflows/sse-proxy.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: sse-proxy-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  smoke:
+    name: SSE stream crosses Caddy, nginx and Traefik and resumes after a cut
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version-file: package.json
+      - run: bun install --frozen-lockfile
+      - run: bun run smoke:sse-proxy
