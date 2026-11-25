@@ -1258,6 +1258,290 @@
       "expected": {
         "error": "balance.invalid_reimbursement"
       }
+    },
+    {
+      "name": "reimbursement-with-two-payers",
+      "description": "A reimbursement paid by A and C to B: a reimbursement has exactly one payer, even when its sums are right.",
+      "currency": "EUR",
+      "expenses": [
+        {
+          "type": "reimbursement",
+          "total": "500",
+          "payers": [
+            {
+              "participantId": "0193a8c2-5e10-7cc1-9a3e-4f2b8d6e1a01",
+              "amount": "300"
+            },
+            {
+              "participantId": "0193a8c2-5e10-7cc1-9a3e-4f2b8d6e1a03",
+              "amount": "200"
+            }
+          ],
+          "shares": [
+            {
+              "participantId": "0193a8c2-5e10-7cc1-9a3e-4f2b8d6e1a02",
+              "amount": "500"
+            }
+          ]
+        }
+      ],
+      "expected": {
+        "error": "balance.invalid_reimbursement"
+      }
+    },
+    {
+      "name": "duplicate-share",
+      "description": "B appears twice among the shares of one expense, even though the shares sum to the total.",
+      "currency": "EUR",
+      "expenses": [
+        {
+          "type": "expense",
+          "total": "1000",
+          "payers": [
+            {
+              "participantId": "0193a8c2-5e10-7cc1-9a3e-4f2b8d6e1a01",
+              "amount": "1000"
+            }
+          ],
+          "shares": [
+            {
+              "participantId": "0193a8c2-5e10-7cc1-9a3e-4f2b8d6e1a02",
+              "amount": "500"
+            },
+            {
+              "participantId": "0193a8c2-5e10-7cc1-9a3e-4f2b8d6e1a02",
+              "amount": "500"
+            }
+          ]
+        }
+      ],
+      "expected": {
+        "error": "split.duplicate_participant"
+      }
+    },
+    {
+      "name": "invalid-total",
+      "description": "An expense with a zero total, no payer and no share: the total of an expense is strictly positive.",
+      "currency": "EUR",
+      "expenses": [
+        {
+          "type": "expense",
+          "total": "0",
+          "payers": [],
+          "shares": []
+        }
+      ],
+      "expected": {
+        "error": "split.invalid_total"
+      }
+    },
+    {
+      "name": "unknown-group-currency",
+      "description": "A group whose currency is not in ISO 4217 is rejected, even without any expense.",
+      "currency": "ZZZ",
+      "expenses": [],
+      "expected": {
+        "error": "money.unknown_currency"
+      }
+    },
+    {
+      "name": "currency-mismatch-before-invalid-total",
+      "description": "A zero total in USD in a EUR group: the currency of the total is checked before its amount.",
+      "currency": "EUR",
+      "expenses": [
+        {
+          "type": "expense",
+          "total": "0",
+          "currency": "USD",
+          "payers": [],
+          "shares": []
+        }
+      ],
+      "expected": {
+        "error": "money.currency_mismatch"
+      }
+    },
+    {
+      "name": "invalid-total-before-reimbursement-shape",
+      "description": "A reimbursement with a zero total, no payer and no share: the total is checked before the shape of a reimbursement.",
+      "currency": "EUR",
+      "expenses": [
+        {
+          "type": "reimbursement",
+          "total": "0",
+          "payers": [],
+          "shares": []
+        }
+      ],
+      "expected": {
+        "error": "split.invalid_total"
+      }
+    },
+    {
+      "name": "reimbursement-shape-before-payers",
+      "description": "A reimbursement whose two payers are both A: the shape of a reimbursement is checked before its payers.",
+      "currency": "EUR",
+      "expenses": [
+        {
+          "type": "reimbursement",
+          "total": "500",
+          "payers": [
+            {
+              "participantId": "0193a8c2-5e10-7cc1-9a3e-4f2b8d6e1a01",
+              "amount": "250"
+            },
+            {
+              "participantId": "0193a8c2-5e10-7cc1-9a3e-4f2b8d6e1a01",
+              "amount": "250"
+            }
+          ],
+          "shares": [
+            {
+              "participantId": "0193a8c2-5e10-7cc1-9a3e-4f2b8d6e1a02",
+              "amount": "500"
+            }
+          ]
+        }
+      ],
+      "expected": {
+        "error": "balance.invalid_reimbursement"
+      }
+    },
+    {
+      "name": "duplicate-payer-before-payer-amount",
+      "description": "The second payer repeats A with a zero amount: the identifier of a payer is checked before its amount.",
+      "currency": "EUR",
+      "expenses": [
+        {
+          "type": "expense",
+          "total": "1000",
+          "payers": [
+            {
+              "participantId": "0193a8c2-5e10-7cc1-9a3e-4f2b8d6e1a01",
+              "amount": "1000"
+            },
+            {
+              "participantId": "0193a8c2-5e10-7cc1-9a3e-4f2b8d6e1a01",
+              "amount": "0"
+            }
+          ],
+          "shares": [
+            {
+              "participantId": "0193a8c2-5e10-7cc1-9a3e-4f2b8d6e1a02",
+              "amount": "1000"
+            }
+          ]
+        }
+      ],
+      "expected": {
+        "error": "balance.duplicate_payer"
+      }
+    },
+    {
+      "name": "payers-before-shares",
+      "description": "The payers sum to 9.00 for a total of 10.00 and B appears twice among the shares: the payers are checked before the shares.",
+      "currency": "EUR",
+      "expenses": [
+        {
+          "type": "expense",
+          "total": "1000",
+          "payers": [
+            {
+              "participantId": "0193a8c2-5e10-7cc1-9a3e-4f2b8d6e1a01",
+              "amount": "900"
+            }
+          ],
+          "shares": [
+            {
+              "participantId": "0193a8c2-5e10-7cc1-9a3e-4f2b8d6e1a02",
+              "amount": "500"
+            },
+            {
+              "participantId": "0193a8c2-5e10-7cc1-9a3e-4f2b8d6e1a02",
+              "amount": "500"
+            }
+          ]
+        }
+      ],
+      "expected": {
+        "error": "balance.payers_sum_mismatch"
+      }
+    },
+    {
+      "name": "negative-share-before-shares-sum",
+      "description": "Shares of -1.00 and 5.00 for a total of 10.00: the sign of each share is checked before their sum.",
+      "currency": "EUR",
+      "expenses": [
+        {
+          "type": "expense",
+          "total": "1000",
+          "payers": [
+            {
+              "participantId": "0193a8c2-5e10-7cc1-9a3e-4f2b8d6e1a01",
+              "amount": "1000"
+            }
+          ],
+          "shares": [
+            {
+              "participantId": "0193a8c2-5e10-7cc1-9a3e-4f2b8d6e1a02",
+              "amount": "-100"
+            },
+            {
+              "participantId": "0193a8c2-5e10-7cc1-9a3e-4f2b8d6e1a03",
+              "amount": "500"
+            }
+          ]
+        }
+      ],
+      "expected": {
+        "error": "split.negative_amount"
+      }
+    },
+    {
+      "name": "first-expense-fault-wins",
+      "description": "The first expense has shares summing to 9.00 for 10.00, the second a duplicate payer: expenses are checked in input order.",
+      "currency": "EUR",
+      "expenses": [
+        {
+          "type": "expense",
+          "total": "1000",
+          "payers": [
+            {
+              "participantId": "0193a8c2-5e10-7cc1-9a3e-4f2b8d6e1a01",
+              "amount": "1000"
+            }
+          ],
+          "shares": [
+            {
+              "participantId": "0193a8c2-5e10-7cc1-9a3e-4f2b8d6e1a02",
+              "amount": "900"
+            }
+          ]
+        },
+        {
+          "type": "expense",
+          "total": "1000",
+          "payers": [
+            {
+              "participantId": "0193a8c2-5e10-7cc1-9a3e-4f2b8d6e1a01",
+              "amount": "500"
+            },
+            {
+              "participantId": "0193a8c2-5e10-7cc1-9a3e-4f2b8d6e1a01",
+              "amount": "500"
+            }
+          ],
+          "shares": [
+            {
+              "participantId": "0193a8c2-5e10-7cc1-9a3e-4f2b8d6e1a02",
+              "amount": "1000"
+            }
+          ]
+        }
+      ],
+      "expected": {
+        "error": "balance.shares_sum_mismatch"
+      }
     }
   ]
 }

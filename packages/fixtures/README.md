@@ -16,6 +16,7 @@ Each data file has a JSON Schema (dialect 2020-12) in `schemas/`: `split.json` i
 - Identifiers are UUID strings in lowercase canonical form.
 - An expected error is given by its stable code (`split.weight_out_of_range`, `money.amount_overflow`…), never by its message.
 - Each case has a unique kebab-case `name` and a short `description` of what it proves.
+- Each error code a file can express has a case that breaks only that rule; cases named `…-before-…` (and `first-expense-fault-wins`) break two rules at once to pin the validation order: the first rule checked wins.
 - Expected values come from the independent oracle (see below), never from the implementation under test.
 
 ## Oracle

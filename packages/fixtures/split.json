@@ -467,6 +467,183 @@
       "expected": {
         "error": "split.invalid_total"
       }
+    },
+    {
+      "name": "no-participants",
+      "description": "An even split without any participant is rejected.",
+      "currency": "EUR",
+      "total": "1000",
+      "method": "even",
+      "inputs": [],
+      "expected": {
+        "error": "split.no_participants"
+      }
+    },
+    {
+      "name": "basis-points-out-of-range",
+      "description": "0 basis points is rejected even though the basis points sum to 10000: basis points go from 1 to 10000.",
+      "currency": "EUR",
+      "total": "1000",
+      "method": "percentages",
+      "inputs": [
+        {
+          "participantId": "0193a8c2-5e10-7cc1-9a3e-4f2b8d6e1a01",
+          "basisPoints": 0
+        },
+        {
+          "participantId": "0193a8c2-5e10-7cc1-9a3e-4f2b8d6e1a02",
+          "basisPoints": 10000
+        }
+      ],
+      "expected": {
+        "error": "split.basis_points_out_of_range"
+      }
+    },
+    {
+      "name": "negative-amount",
+      "description": "An amount of -1.00 is rejected even though the amounts sum to the total: an amount is never negative.",
+      "currency": "EUR",
+      "total": "1000",
+      "method": "amounts",
+      "inputs": [
+        {
+          "participantId": "0193a8c2-5e10-7cc1-9a3e-4f2b8d6e1a01",
+          "amount": "-100"
+        },
+        {
+          "participantId": "0193a8c2-5e10-7cc1-9a3e-4f2b8d6e1a02",
+          "amount": "1100"
+        }
+      ],
+      "expected": {
+        "error": "split.negative_amount"
+      }
+    },
+    {
+      "name": "weight-above-maximum",
+      "description": "A weight of 1001 is rejected: weights go from 1 to 1000.",
+      "currency": "EUR",
+      "total": "1000",
+      "method": "shares",
+      "inputs": [
+        {
+          "participantId": "0193a8c2-5e10-7cc1-9a3e-4f2b8d6e1a01",
+          "weight": 1001
+        },
+        {
+          "participantId": "0193a8c2-5e10-7cc1-9a3e-4f2b8d6e1a02",
+          "weight": 1
+        }
+      ],
+      "expected": {
+        "error": "split.weight_out_of_range"
+      }
+    },
+    {
+      "name": "unknown-currency",
+      "description": "A total in a currency that is not in ISO 4217 is rejected.",
+      "currency": "ZZZ",
+      "total": "1000",
+      "method": "even",
+      "inputs": [
+        {
+          "participantId": "0193a8c2-5e10-7cc1-9a3e-4f2b8d6e1a01"
+        }
+      ],
+      "expected": {
+        "error": "money.unknown_currency"
+      }
+    },
+    {
+      "name": "invalid-total-before-no-participants",
+      "description": "A zero total without any participant: the total is checked before the inputs.",
+      "currency": "EUR",
+      "total": "0",
+      "method": "even",
+      "inputs": [],
+      "expected": {
+        "error": "split.invalid_total"
+      }
+    },
+    {
+      "name": "duplicate-participant-before-weight",
+      "description": "The second input repeats the first identifier with a weight of 0: the identifier of an input is checked before its weight.",
+      "currency": "EUR",
+      "total": "1000",
+      "method": "shares",
+      "inputs": [
+        {
+          "participantId": "0193a8c2-5e10-7cc1-9a3e-4f2b8d6e1a01",
+          "weight": 1
+        },
+        {
+          "participantId": "0193a8c2-5e10-7cc1-9a3e-4f2b8d6e1a01",
+          "weight": 0
+        }
+      ],
+      "expected": {
+        "error": "split.duplicate_participant"
+      }
+    },
+    {
+      "name": "weight-before-later-duplicate",
+      "description": "The first input has a weight of 0 and the second repeats its identifier: inputs are checked in input order.",
+      "currency": "EUR",
+      "total": "1000",
+      "method": "shares",
+      "inputs": [
+        {
+          "participantId": "0193a8c2-5e10-7cc1-9a3e-4f2b8d6e1a01",
+          "weight": 0
+        },
+        {
+          "participantId": "0193a8c2-5e10-7cc1-9a3e-4f2b8d6e1a01",
+          "weight": 1
+        }
+      ],
+      "expected": {
+        "error": "split.weight_out_of_range"
+      }
+    },
+    {
+      "name": "basis-points-range-before-sum",
+      "description": "10001 and 1 basis points: the range of each input is checked before the sum of 10000.",
+      "currency": "EUR",
+      "total": "1000",
+      "method": "percentages",
+      "inputs": [
+        {
+          "participantId": "0193a8c2-5e10-7cc1-9a3e-4f2b8d6e1a01",
+          "basisPoints": 10001
+        },
+        {
+          "participantId": "0193a8c2-5e10-7cc1-9a3e-4f2b8d6e1a02",
+          "basisPoints": 1
+        }
+      ],
+      "expected": {
+        "error": "split.basis_points_out_of_range"
+      }
+    },
+    {
+      "name": "negative-amount-before-sum",
+      "description": "Amounts of -1.00 and 5.00 for a total of 10.00: the sign of each amount is checked before their sum.",
+      "currency": "EUR",
+      "total": "1000",
+      "method": "amounts",
+      "inputs": [
+        {
+          "participantId": "0193a8c2-5e10-7cc1-9a3e-4f2b8d6e1a01",
+          "amount": "-100"
+        },
+        {
+          "participantId": "0193a8c2-5e10-7cc1-9a3e-4f2b8d6e1a02",
+          "amount": "500"
+        }
+      ],
+      "expected": {
+        "error": "split.negative_amount"
+      }
     }
   ]
 }
