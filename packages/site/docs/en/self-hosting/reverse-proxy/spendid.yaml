@@ -1,0 +1,14 @@
+# spendid behind Traefik, dynamic configuration: route the domain to the server container.
+# Replace spendid.example.com with your domain; spendid:3000 is the server container.
+http:
+  routers:
+    spendid:
+      rule: Host(`spendid.example.com`)
+      entryPoints:
+        - web
+      service: spendid
+  services:
+    spendid:
+      loadBalancer:
+        servers:
+          - url: http://spendid:3000

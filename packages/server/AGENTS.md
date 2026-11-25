@@ -8,4 +8,5 @@ Complements the root `AGENTS.md` without repeating it.
 - Every router is created with `createRouter` (`src/utils/router.ts`), so validation errors use the error body. Errors are answered only by the global handler of `src/middlewares/errors.ts`: throw an `ApiError` with a shared error code for a business error; anything else becomes a logged 500 `internal_error`.
 - Tests use `bun test` and call the application through `app.request`, never a listening port.
 - Database code goes through `openDatabase` (`src/db/database.ts`); on SQLite, a process opens each file once and shares that Kysely instance. Database tests run on both engines: a temporary SQLite file, and the PostgreSQL of `TEST_DATABASE_URL` (default `postgres://spendid:spendid@localhost:5433/spendid_test`, whose `public` schema the tests drop). `bun run db:test:up` at the root starts that database from `docker/compose.test.yaml`.
+- `spikes/` holds the code of the spikes, outside `src/` and out of the image; its tests live in `tests/spikes/`.
 - Verify with `bun run --filter @spendid/server test` and `bun run --filter @spendid/server typecheck`, then `bun run check` at the root.

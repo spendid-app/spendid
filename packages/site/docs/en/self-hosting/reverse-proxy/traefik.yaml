@@ -1,0 +1,9 @@
+# spendid behind Traefik, static configuration: one HTTP entry point and the file provider of spendid.yaml.
+# Add your TLS entry point and certificate resolver (see the guide); Traefik flushes SSE responses as they arrive.
+entryPoints:
+  web:
+    address: ":80"
+
+providers:
+  file:
+    filename: /etc/traefik/spendid.yaml
