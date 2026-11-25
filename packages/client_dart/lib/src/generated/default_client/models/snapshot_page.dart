@@ -6,6 +6,9 @@ class SnapshotPage {
   const SnapshotPage({
     /// Group seq read on the first page
     required this.seq,
+
+    /// entryId of the log entry at seq (null when seq is 0)
+    this.entryId,
     this.group,
     this.participants,
     this.categories,
@@ -22,6 +25,7 @@ class SnapshotPage {
     }
     return SnapshotPage(
       seq: _readJsonInteger(json["seq"]),
+      entryId: json.containsKey("entryId") ? (value: json["entryId"] as String?) : null,
       group: json.containsKey("group") ? Group.fromJson(json["group"] as Map<String, Object?>) : null,
       participants: json.containsKey("participants")
           ? (json["participants"] as List<Object?>)
@@ -55,6 +59,9 @@ class SnapshotPage {
   /// Group seq read on the first page
   final int seq;
 
+  /// entryId of the log entry at seq (null when seq is 0)
+  final ({String? value})? entryId;
+
   final Group? group;
 
   final List<Participant>? participants;
@@ -71,6 +78,7 @@ class SnapshotPage {
 
   static const _knownKeys = <String>{
     "seq",
+    "entryId",
     "group",
     "participants",
     "categories",
@@ -86,6 +94,7 @@ class SnapshotPage {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     "seq": this.seq,
+    if (this.entryId case final record?) "entryId": record.value,
     if (this.group != null) "group": this.group?.toJson(),
     if (this.participants != null) "participants": this.participants?.map((item) => item.toJson()).toList(),
     if (this.categories != null) "categories": this.categories?.map((item) => item.toJson()).toList(),

@@ -9,6 +9,7 @@ import 'uuid.dart';
 class Change {
   const Change({
     required this.seq,
+    required this.entryId,
     required this.entity,
     required this.entityId,
     required this.op,
@@ -25,11 +26,15 @@ class Change {
   });
 
   factory Change.fromJson(Map<String, Object?> json) {
+    if (!json.containsKey("entryId")) {
+      throw ArgumentError("Missing required property: entryId");
+    }
     if (!json.containsKey("entityId")) {
       throw ArgumentError("Missing required property: entityId");
     }
     return Change(
       seq: _readJsonInteger(json["seq"]),
+      entryId: Uuid.fromJson(json["entryId"]),
       entity: ChangeEntity.fromJson(json["entity"]),
       entityId: Uuid.fromJson(json["entityId"]),
       op: ChangeOp.fromJson(json["op"]),
@@ -46,6 +51,8 @@ class Change {
   }
 
   final int seq;
+
+  final Uuid entryId;
 
   final ChangeEntity entity;
 
@@ -65,7 +72,18 @@ class Change {
 
   final DateTime at;
 
-  static const _knownKeys = <String>{"seq", "entity", "entityId", "op", "rev", "data", "summary", "actorUserId", "at"};
+  static const _knownKeys = <String>{
+    "seq",
+    "entryId",
+    "entity",
+    "entityId",
+    "op",
+    "rev",
+    "data",
+    "summary",
+    "actorUserId",
+    "at",
+  };
 
   final Map<String, Object?> additionalProperties;
 
@@ -73,6 +91,7 @@ class Change {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     "seq": this.seq,
+    "entryId": this.entryId.toJson(),
     "entity": this.entity.toJson(),
     "entityId": this.entityId.toJson(),
     "op": this.op.toJson(),
