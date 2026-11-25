@@ -139,6 +139,14 @@ export function findDartLineComments(source: string): DartLineComment[] {
   });
 }
 
+const PROBLEM_DESCRIPTIONS: Readonly<Record<CommentProblemReason, (maxLength: number) => string>> = {
+  empty: () => "The comment is empty: write a one-sentence summary or remove it.",
+  "too-long": (maxLength) =>
+    `The summary on the first line of the comment is longer than ${maxLength} characters: shorten it.`,
+  "no-period": () => "The first line of the comment must be a whole sentence ending with a period.",
+  "no-blank-line": () => "The summary must be alone on its line: add a blank line between the summary and the details.",
+};
+
 /**
  * Describes a problem for the person who reads the diagnostic.
  *
@@ -147,23 +155,7 @@ export function findDartLineComments(source: string): DartLineComment[] {
  * @returns A full sentence that says what to change.
  */
 export function describeCommentProblem(reason: CommentProblemReason, maxLength: number): string {
-  switch (reason) {
-    case "empty": {
-      return "The comment is empty: write a one-sentence summary or remove it.";
-    }
-
-    case "too-long": {
-      return `The summary on the first line of the comment is longer than ${maxLength} characters: shorten it.`;
-    }
-
-    case "no-period": {
-      return "The first line of the comment must be a whole sentence ending with a period.";
-    }
-
-    case "no-blank-line": {
-      return "The summary must be alone on its line: add a blank line between the summary and the details.";
-    }
-  }
+  return PROBLEM_DESCRIPTIONS[reason](maxLength);
 }
 
 /**

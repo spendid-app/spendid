@@ -127,7 +127,7 @@ function readShares(shares: readonly ParticipantShare[], currency: string): Part
  */
 export function readExpense(entry: ExpenseEntry, index: number, currency: string): ExpenseUnits {
   if (!EXPENSE_TYPES.includes(entry.type)) {
-    throw new UnknownExpenseTypeError(index, String(entry.type), EXPENSE_TYPES);
+    throw new UnknownExpenseTypeError(index, entry.type, EXPENSE_TYPES);
   }
 
   if (entry.total.currency !== currency) {

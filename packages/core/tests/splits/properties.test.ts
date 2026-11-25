@@ -100,30 +100,26 @@ function eur(amount: number): Money {
   return fromMinorUnits(amount, "EUR");
 }
 
+type InputBuilder = (participantId: string, weight: number) => ShareInput;
+
+const INPUT_BUILDERS: Readonly<Record<WeightedSplit["method"], InputBuilder>> = {
+  even: (participantId) => ({ participantId }),
+
+  shares: (participantId, weight) => ({
+    participantId,
+    weight,
+  }),
+
+  percentages: (participantId, weight) => ({
+    participantId,
+    basisPoints: weight,
+  }),
+};
+
 function inputsOf(split: WeightedSplit): ShareInput[] {
-  return split.ids.map((participantId, index) => {
-    const weight = split.weights[index] ?? 0;
+  const build = INPUT_BUILDERS[split.method];
 
-    switch (split.method) {
-      case "even": {
-        return { participantId };
-      }
-
-      case "shares": {
-        return {
-          participantId,
-          weight,
-        };
-      }
-
-      case "percentages": {
-        return {
-          participantId,
-          basisPoints: weight,
-        };
-      }
-    }
-  });
+  return split.ids.map((participantId, index) => build(participantId, split.weights[index] ?? 0));
 }
 
 function sharesOf(split: WeightedSplit): readonly ParticipantShare[] {

@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { buildWebPushRequest, generateVapidKeys } from "../../src/push/webpush";
+import { rejectionOf } from "../rejection";
 import {
   MAX_VAPID_TOKEN_LIFETIME,
   TEST_VAPID_SUBJECT,
@@ -56,14 +57,14 @@ describe("web-push under Bun", () => {
     expect(request.headers["Content-Encoding"]).toBe("aes128gcm");
     expect(Buffer.from(body).includes(PAYLOAD)).toBe(false);
     expect(await decryptPushBody(subscription, body)).toBe(PAYLOAD);
-    await expect(
-      decryptPushBody(
-        {
-          ...other,
-          keys: subscription.keys,
-        },
-        body,
-      ),
-    ).rejects.toThrow();
+    const wrongKeyAttempt = decryptPushBody(
+      {
+        ...other,
+        keys: subscription.keys,
+      },
+      body,
+    );
+
+    expect(await rejectionOf(wrongKeyAttempt)).toBeInstanceOf(Error);
   });
 });

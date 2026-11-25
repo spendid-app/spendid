@@ -56,7 +56,7 @@ export function readTotal(total: Money): bigint {
  */
 export function assertKnownMethod(method: SplitMethod): void {
   if (!SPLIT_METHODS.includes(method)) {
-    throw new UnknownSplitMethodError(String(method), SPLIT_METHODS);
+    throw new UnknownSplitMethodError(method, SPLIT_METHODS);
   }
 }
 
@@ -72,50 +72,50 @@ function isIntegerWithin(value: number, bounds: Bounds): boolean {
   return Number.isInteger(value) && value >= bounds.min && value <= bounds.max;
 }
 
+type ValueReader = (input: ShareInput, currency: string) => bigint;
+
+const VALUE_READERS: Readonly<Record<SplitMethod, ValueReader>> = {
+  even: () => 1n,
+
+  shares: (input) => {
+    const weight = requireValue(input.weight, input.participantId, "weight", "shares");
+
+    if (!isIntegerWithin(weight, SHARE_WEIGHT_BOUNDS)) {
+      throw new WeightOutOfRangeError(input.participantId, weight, SHARE_WEIGHT_BOUNDS);
+    }
+
+    return BigInt(weight);
+  },
+
+  percentages: (input) => {
+    const basisPoints = requireValue(input.basisPoints, input.participantId, "basisPoints", "percentages");
+
+    if (!isIntegerWithin(basisPoints, BASIS_POINTS_BOUNDS)) {
+      throw new BasisPointsOutOfRangeError(input.participantId, basisPoints, BASIS_POINTS_BOUNDS);
+    }
+
+    return BigInt(basisPoints);
+  },
+
+  amounts: (input, currency) => {
+    const amount = requireValue(input.amount, input.participantId, "amount", "amounts");
+
+    if (amount.currency !== currency) {
+      throw new CurrencyMismatchError(currency, amount.currency);
+    }
+
+    const units = toBigIntMinorUnits(amount);
+
+    if (units < 0n) {
+      throw new NegativeShareAmountError(input.participantId, units);
+    }
+
+    return units;
+  },
+};
+
 function readValue(method: SplitMethod, input: ShareInput, currency: string): bigint {
-  const { participantId } = input;
-
-  switch (method) {
-    case "even": {
-      return 1n;
-    }
-
-    case "shares": {
-      const weight = requireValue(input.weight, participantId, "weight", method);
-
-      if (!isIntegerWithin(weight, SHARE_WEIGHT_BOUNDS)) {
-        throw new WeightOutOfRangeError(participantId, weight, SHARE_WEIGHT_BOUNDS);
-      }
-
-      return BigInt(weight);
-    }
-
-    case "percentages": {
-      const basisPoints = requireValue(input.basisPoints, participantId, "basisPoints", method);
-
-      if (!isIntegerWithin(basisPoints, BASIS_POINTS_BOUNDS)) {
-        throw new BasisPointsOutOfRangeError(participantId, basisPoints, BASIS_POINTS_BOUNDS);
-      }
-
-      return BigInt(basisPoints);
-    }
-
-    case "amounts": {
-      const amount = requireValue(input.amount, participantId, "amount", method);
-
-      if (amount.currency !== currency) {
-        throw new CurrencyMismatchError(currency, amount.currency);
-      }
-
-      const units = toBigIntMinorUnits(amount);
-
-      if (units < 0n) {
-        throw new NegativeShareAmountError(participantId, units);
-      }
-
-      return units;
-    }
-  }
+  return VALUE_READERS[method](input, currency);
 }
 
 function sumValues(values: readonly ParticipantValue[]): bigint {

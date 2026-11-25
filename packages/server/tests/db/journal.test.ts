@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from "bun:test";
 import { join } from "node:path";
+import { rejectionOf } from "../rejection";
 import { appendLogEntry, applyBatch } from "./example-schema";
 import type { ExampleMutationResult } from "./example-schema";
 import { DATABASE_KINDS, migrateToLatest, openEmptyDatabase } from "./databases";
@@ -189,7 +190,7 @@ describe.each(DATABASE_KINDS)("log counter on %s", (kind) => {
       })
       .execute();
 
-    await expect(duplicate).rejects.toThrow();
+    expect(await rejectionOf(duplicate)).toBeInstanceOf(Error);
   });
 
   if (kind === "sqlite") {
