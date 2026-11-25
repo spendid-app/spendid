@@ -8,25 +8,14 @@ import type { PushSubscription } from "../../src/push/webpush";
 import { readTestVars } from "../../src/utils/vars";
 import { TEST_VAPID_SUBJECT } from "./receiver";
 
-/** Time given to one attempt: start the browser, subscribe, send and receive. */
 const PUSH_TIMEOUT_MS = 90_000;
 
-/**
- * Attempts before the test fails.
- *
- * A fresh registration at the push service of Chromium sometimes hangs or is answered 410 at once, so each attempt
- * starts again from a new profile.
- */
+/** A fresh registration at the push service of Chromium sometimes hangs or gets a 410: retry with a new profile. */
 const PUSH_ATTEMPTS = 3;
 
-/** Path of the service worker served to the browser. */
 const SERVICE_WORKER_PATH = "/sw.js";
 
-/**
- * Service worker of the test page: shows each push message and passes its text to the page.
- *
- * `userVisibleOnly` subscriptions must show a notification for every message, so the worker does both.
- */
+/** Shows each message, as a `userVisibleOnly` subscription requires, then forwards its text to the page. */
 const SERVICE_WORKER = `
 self.addEventListener("push", (event) => {
   const text = event.data ? event.data.text() : "";
@@ -39,50 +28,35 @@ self.addEventListener("push", (event) => {
 });
 `;
 
-/** Test page: keeps the first message forwarded by the service worker. */
 const PAGE = `<!doctype html>
 <script>
   window.received = new Promise((resolve) => navigator.serviceWorker.addEventListener("message", (event) => resolve(event.data)));
 </script>`;
 
-/** Result of one push sent to the browser. */
 type PushOutcome = {
   status: number;
   received: string;
 };
 
-/** Options that `subscribeInPage` receives from the test. */
 type SubscribeOptions = {
   applicationServerKey: string;
   serviceWorkerPath: string;
 };
 
-/** Part of the browser push subscription that the test reads. */
 type BrowserSubscription = { toJSON(): unknown };
 
-/** Part of the browser service worker registration that the test uses. */
 type BrowserRegistration = {
   pushManager: {
     subscribe(options: { userVisibleOnly: boolean; applicationServerKey: string }): Promise<BrowserSubscription>;
   };
 };
 
-/**
- * Browser globals that the page functions use.
- *
- * The server compiles without the DOM library, so the page functions read these globals through this type.
- */
+/** Browser globals read by the page functions, since the server compiles without the DOM library. */
 type PageGlobals = {
   navigator: { serviceWorker: { register(path: string): Promise<BrowserRegistration>; ready: Promise<unknown> } };
   received: Promise<string>;
 };
 
-/**
- * Serves the test page and its service worker, on localhost so that the browser treats it as a secure context.
- *
- * @param request - Request of the browser.
- * @returns The service worker or the page.
- */
 function serveTestPage(request: Request): Response {
   if (new URL(request.url).pathname === SERVICE_WORKER_PATH) {
     return new Response(SERVICE_WORKER, { headers: { "content-type": "text/javascript" } });
@@ -91,12 +65,6 @@ function serveTestPage(request: Request): Response {
   return new Response(PAGE, { headers: { "content-type": "text/html" } });
 }
 
-/**
- * Registers the service worker and subscribes to push in the page.
- *
- * @param options - VAPID public key of the server and path of the service worker.
- * @returns The subscription, as the web app would send it to the server.
- */
 async function subscribeInPage({
   applicationServerKey,
   serviceWorkerPath,
@@ -112,21 +80,10 @@ async function subscribeInPage({
   return subscription.toJSON() as PushSubscription;
 }
 
-/**
- * Waits in the page for the first message forwarded by the service worker.
- *
- * @returns The text of the message.
- */
 async function receivedInPage(): Promise<string> {
   return (globalThis as unknown as PageGlobals).received;
 }
 
-/**
- * Subscribes a fresh Chromium profile to push, sends it a message from Bun and waits for its service worker.
- *
- * @param payload - Text of the message.
- * @returns The HTTP status of the push service and the text that the service worker received.
- */
 async function pushThroughChromium(payload: string): Promise<PushOutcome> {
   const server = Bun.serve({
     port: 0,

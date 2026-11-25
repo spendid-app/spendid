@@ -1,17 +1,16 @@
 /**
- * Types of the part of `web-push` that the server uses.
+ * Declarations of the functions of `web-push` that the server calls.
  *
- * The package ships no declarations and `@types/web-push` describes the 3.x API, so only the functions called by
- * `webpush.ts` are declared here.
+ * The package ships no types and `@types/web-push` describes the 3.x API.
  */
 declare module "web-push" {
-  /** Keys of a browser subscription, base64url. */
+  /** Keys of a browser subscription. */
   export type PushSubscriptionKeys = {
     p256dh: string;
     auth: string;
   };
 
-  /** Browser subscription, as returned by `PushSubscription.toJSON()`. */
+  /** Subscription as returned by `PushSubscription.toJSON()` in the browser. */
   export type PushSubscription = {
     endpoint: string;
     keys: PushSubscriptionKeys;

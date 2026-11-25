@@ -4,21 +4,18 @@ import type { PushSubscription, RequestDetails, VapidDetails, VapidKeys } from "
 export type { PushSubscription, RequestDetails, VapidDetails, VapidKeys };
 
 /**
- * Generates a VAPID key pair for the server.
+ * Generates the VAPID key pair of the server.
  *
- * @returns The public key, given to browsers when they subscribe, and the private key that signs every request.
+ * @returns The public key, which browsers need to subscribe, and the private key, which must stay secret.
  */
 export function generateVapidKeys(): VapidKeys {
   return generateVAPIDKeys();
 }
 
 /**
- * Builds the encrypted, VAPID-signed request of a push message without sending it.
+ * Builds the signed and encrypted request of a push message without sending it.
  *
- * @param subscription - Subscription of the browser.
- * @param payload - Text of the message, encrypted for the browser with aes128gcm.
- * @param vapid - Keys and subject of the server.
- * @returns The method, headers, body and endpoint of the request.
+ * Only the browser of the subscription can read the payload.
  */
 export function buildWebPushRequest(
   subscription: PushSubscription,
@@ -31,10 +28,8 @@ export function buildWebPushRequest(
 /**
  * Sends a push message to a browser through its push service.
  *
- * @param subscription - Subscription of the browser.
- * @param payload - Text of the message, encrypted for the browser with aes128gcm.
- * @param vapid - Keys and subject of the server.
  * @returns The HTTP status of the push service, 201 when it accepted the message.
+ * @throws When the push service answers with an error status, for example 410 when the subscription has expired.
  */
 export async function sendWebPush(
   subscription: PushSubscription,
