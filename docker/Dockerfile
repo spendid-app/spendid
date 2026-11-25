@@ -6,17 +6,10 @@ FROM oven/bun:1.4.5-slim@sha256:b780593f3e10918cbdaec3d5a08d52224b9198069a65eb47
 
 WORKDIR /app
 
-# Every workspace manifest is needed for the frozen lockfile to match.
-COPY package.json bun.lock ./
-COPY packages/core/package.json packages/core/
-COPY packages/fixtures/package.json packages/fixtures/
-COPY packages/server/package.json packages/server/
-COPY packages/shared/package.json packages/shared/
-COPY packages/web/package.json packages/web/
+# The allow-list of Dockerfile.dockerignore is the only list of what the image contains: every workspace manifest, which
+# the frozen lockfile needs to match, and the sources and migrations the server runs.
+COPY . .
 RUN bun install --frozen-lockfile --production --ignore-scripts --filter @spendid/server
-
-COPY packages/shared/src packages/shared/src
-COPY packages/server/src packages/server/src
 RUN mkdir /data
 
 # Variant built with --target runtime-distroless: the same server on a distroless base, smaller, with no shell and
