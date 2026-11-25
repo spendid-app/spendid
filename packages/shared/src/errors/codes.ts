@@ -30,6 +30,45 @@ export const ERROR_CODES = {
     httpStatus: null,
     mutationStatus: "rejected",
   },
+  /** The currency of an expense is not the currency of its group. */
+  currency_mismatch: {
+    httpStatus: null,
+    mutationStatus: "rejected",
+  },
+  /** The currency of a group cannot change once the group has an expense, deleted expenses included. */
+  currency_locked: {
+    httpStatus: null,
+    mutationStatus: "rejected",
+  },
+  /** The participant cannot be deleted: an expense uses it, or it is linked to a member's account. */
+  participant_in_use: {
+    httpStatus: null,
+    mutationStatus: "rejected",
+  },
+  /**
+   * The mutation breaks a rule of the money, split or balance computations.
+   *
+   * `MutationResult.detail` carries the stable code of the broken rule, for example `split.amounts_sum_mismatch`.
+   */
+  invalid_mutation: {
+    httpStatus: null,
+    mutationStatus: "rejected",
+  },
+  /** The participant claimed through an invitation link is already linked to another account. */
+  participant_taken: {
+    httpStatus: 409,
+    mutationStatus: null,
+  },
+  /** The account joining through an invitation link is already a member of the group. */
+  already_member: {
+    httpStatus: 409,
+    mutationStatus: null,
+  },
+  /** The owner cannot leave the group before transferring ownership to another member. */
+  ownership_transfer_required: {
+    httpStatus: 409,
+    mutationStatus: null,
+  },
   /** The group was deleted; only sent to its former members. */
   group_deleted: {
     httpStatus: 410,
@@ -45,9 +84,29 @@ export const ERROR_CODES = {
     httpStatus: 400,
     mutationStatus: null,
   },
+  /** The request carries no valid session or token. */
+  unauthenticated: {
+    httpStatus: 401,
+    mutationStatus: null,
+  },
+  /** The account is authenticated but its role does not allow the action, for example an owner-only action. */
+  forbidden: {
+    httpStatus: 403,
+    mutationStatus: null,
+  },
   /** The route or the resource does not exist, or the account is not allowed to know that it exists. */
   not_found: {
     httpStatus: 404,
+    mutationStatus: null,
+  },
+  /** The request body is larger than the limit of its route. */
+  payload_too_large: {
+    httpStatus: 413,
+    mutationStatus: null,
+  },
+  /** Too many requests from the same client or account in the window of the rate limit. */
+  rate_limited: {
+    httpStatus: 429,
     mutationStatus: null,
   },
   /** An unexpected server error; its details are logged on the server, never sent to the client. */

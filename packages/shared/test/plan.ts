@@ -23,8 +23,12 @@ type OpenApiParameter = {
   readonly schema?: JsonSchema;
 };
 
+type OpenApiResponse = {
+  readonly description: string;
+};
+
 type OpenApiOperation = {
-  readonly responses?: Readonly<Record<string, unknown>>;
+  readonly responses?: Readonly<Record<string, OpenApiResponse>>;
   readonly parameters?: readonly OpenApiParameter[];
   readonly requestBody?: {
     readonly content: Readonly<Record<string, { readonly schema: JsonSchema }>>;
@@ -35,7 +39,7 @@ type OpenApiDocument = {
   readonly paths: Readonly<Record<string, Readonly<Record<string, OpenApiOperation>>>>;
   readonly components: {
     readonly schemas: Readonly<Record<string, JsonSchema>>;
-    readonly responses: Readonly<Record<string, { readonly description: string }>>;
+    readonly responses: Readonly<Record<string, OpenApiResponse>>;
   };
 };
 
@@ -105,6 +109,24 @@ export function openApiOperation(path: string, method: string): OpenApiOperation
   }
 
   return operation;
+}
+
+/**
+ * Returns the description of a response of an operation of the OpenAPI document.
+ *
+ * @param path Route path.
+ * @param method Lowercase HTTP method.
+ * @param status HTTP status of the response, as written in the document.
+ * @returns The description of the response.
+ */
+export function openApiOperationResponseDescription(path: string, method: string, status: string): string {
+  const response = openApiOperation(path, method).responses?.[status];
+
+  if (response === undefined) {
+    throw new Error(`The OpenAPI operation ${method} ${path} has no ${status} response.`);
+  }
+
+  return response.description;
 }
 
 /**

@@ -15,6 +15,9 @@ class MutationResult {
 
     /// Business code for conflict and rejected
     this.code,
+
+    /// Stable code of the money, split or balance rule that the mutation breaks (for example split.amounts_sum_mismatch), for the code invalid_mutation; null otherwise
+    this.detail,
     this.rev,
     this.seq,
 
@@ -32,6 +35,7 @@ class MutationResult {
       status: MutationResultStatus.fromJson(json["status"]),
       replayed: json["replayed"] as bool,
       code: json.containsKey("code") ? (value: json["code"] == null ? null : ErrorCode.fromJson(json["code"])) : null,
+      detail: json.containsKey("detail") ? (value: json["detail"] as String?) : null,
       rev: json.containsKey("rev") ? (value: json["rev"] == null ? null : _readJsonInteger(json["rev"])) : null,
       seq: json.containsKey("seq") ? (value: json["seq"] == null ? null : _readJsonInteger(json["seq"])) : null,
       current: json.containsKey("current")
@@ -54,6 +58,9 @@ class MutationResult {
   /// Business code for conflict and rejected
   final ({ErrorCode? value})? code;
 
+  /// Stable code of the money, split or balance rule that the mutation breaks (for example split.amounts_sum_mismatch), for the code invalid_mutation; null otherwise
+  final ({String? value})? detail;
+
   final ({int? value})? rev;
 
   final ({int? value})? seq;
@@ -61,7 +68,7 @@ class MutationResult {
   /// Current server version of the entity (for a conflict)
   final ({MutationResultCurrent? value})? current;
 
-  static const _knownKeys = <String>{"mutationId", "status", "replayed", "code", "rev", "seq", "current"};
+  static const _knownKeys = <String>{"mutationId", "status", "replayed", "code", "detail", "rev", "seq", "current"};
 
   final Map<String, Object?> additionalProperties;
 
@@ -72,6 +79,7 @@ class MutationResult {
     "status": this.status.toJson(),
     "replayed": this.replayed,
     if (this.code case final record?) "code": record.value?.toJson(),
+    if (this.detail case final record?) "detail": record.value,
     if (this.rev case final record?) "rev": record.value,
     if (this.seq case final record?) "seq": record.value,
     if (this.current case final record?) "current": record.value?.toJson(),
