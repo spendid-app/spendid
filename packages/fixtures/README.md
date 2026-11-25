@@ -18,6 +18,7 @@ Each data file has a JSON Schema (dialect 2020-12) in `schemas/`: `split.json` i
 - Each case has a unique kebab-case `name` and a short `description` of what it proves.
 - Each error code a file can express has a case that breaks only that rule; cases named `…-before-…` (and `first-expense-fault-wins`) break two rules at once to pin the validation order: the first rule checked wins.
 - Expected values come from the independent oracle (see below), never from the implementation under test.
+- The runners of `core` list the exact names of the cases of each file, in file order: a case added, removed or renamed is a change of that list too.
 
 ## Oracle
 
@@ -36,7 +37,7 @@ bun run fixtures:oracle --write  # replace the expected outcome of every case th
 bun run --filter @spendid/fixtures test  # the oracle tests, including its agreement with every case
 ```
 
-To add a case: write its inputs with any valid `expected` (for example `{ "error": "oracle.pending" }`), run `bun run fixtures:oracle --write`, check the computed outcome by hand in the diff.
+To add a case: write its inputs with any valid `expected` (for example `{ "error": "oracle.pending" }`), run `bun run fixtures:oracle --write`, check the computed outcome by hand in the diff, then add its name to the list of the matching runner (`packages/core/tests/*/fixtures.test.ts`).
 
 ## `split.json`
 
