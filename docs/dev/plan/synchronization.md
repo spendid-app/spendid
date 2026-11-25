@@ -4,8 +4,8 @@ This protocol is the same for the web (Dexie) and the mobile app (Drift): a clie
 
 ### A client's local state
 
-- Per group: `lastSeq` (last log number applied), the entities (participants, categories, expenses with their payers and shares, media), and the outbox.
-- Outbox: ordered queue of mutations `{mutationId (UUIDv7), type, payload, baseRev?, createdAt, state, attempts, lastError?}`. States: `pending` (to send), `inflight` (sent, response unknown), `conflict` (rejected, waiting for a user decision), `rejected` (final rejection, for example lost permission), then deleted once the server has acknowledged it and the log has caught up with it.
+- Per group: `lastSeq` (last log number applied) and `lastEntryId` (the `entryId` of that entry), the entities (participants, categories, expenses with their payers and shares, media), and the outbox.
+- Outbox: ordered queue of mutations `{mutationId (UUIDv7), type, payload, baseRev?, createdAt, state, attempts, lastError?}`. Five states: `pending` (to send), `inflight` (sent, response unknown), `acked` (applied by the server, replayed or not, kept until the log has caught up with it, then deleted), `conflict` (rejected, waiting for a user decision) and `rejected` (final rejection, for example lost permission).
 - Display = known server state + outbox mutations replayed on top (optimistic update). The balances displayed are a local estimate (`core` or `core_dart`): as soon as a synchronization succeeds, the server's values (shares, `rev`) replace the estimates.
 
 States of a mutation in the outbox:
@@ -29,8 +29,8 @@ stateDiagram-v2
 1. Triggers: app opening, network back, SSE signal, end of a local action, Android background job (workmanager, every 15 min at best), notification received.
 2. Sending: if the group's outbox has `pending` mutations, send a batch (50 at most, in creation order) to `POST /mutations`. Only one synchronization at a time per group (local lock).
 3. Response: one result per mutation, `applied` (with the log number and the new `rev`), `conflict` (stale `baseRev`, with the current version) or `rejected` (business error code). A `mutationId` already seen returns the stored result with `replayed: true`. On a network error, `inflight` mutations go back to `pending`: idempotency on `mutationId` makes resending safe.
-4. Catching up: `GET /changes?since=lastSeq` returns the paginated log entries (500) with the current state of the entities mentioned, or their tombstone. The client applies them in a local transaction, then advances `lastSeq`. While `hasMore` is true, loop.
-5. If the response is `resetRequired` (the client is behind `min_valid_seq`, or the group was recreated from a backup), load `/snapshot` page by page (the `seq` of the first page is kept), replace the group's local data, catch up with `/changes?since=<seq of the first page>` (applying is an idempotent upsert: a state is ignored if the local `rev` is greater than or equal), then replay the outbox on top.
+4. Catching up: `GET /changes?since=lastSeq&sinceEntryId=lastEntryId` returns the paginated log entries (500), each with its `entryId`, with the current state of the entities mentioned, or their tombstone. While `hasMore` is true, the client requests the next page and keeps the pages in memory; once `hasMore` is false, it applies every page in one local transaction and advances `lastSeq` and `lastEntryId` to the last entry, as it does with the snapshot. An interrupted catch-up leaves the local copy unchanged.
+5. If the response is `resetRequired` (`since` is below `min_valid_seq`, or the log has no entry at `since` with this `entryId`: see [restore detection](#restore-detection)), load `/snapshot` page by page (the `seq` and `entryId` of the first page are kept), replace the group's local data in one local transaction, catch up with `/changes?since=<seq of the first page>` (applying is an idempotent upsert: a state is ignored if the local `rev` is greater than or equal), then replay the outbox on top.
 
 ```mermaid
 sequenceDiagram
@@ -53,13 +53,21 @@ sequenceDiagram
 
 ### Applying a mutation on the server
 
-One transaction per batch of mutations, per group:
+One transaction per batch of mutations, per group. Membership was already checked by the membership middleware: a non-member receives 404, a former member of a deleted group 410 `group_deleted` (see [security](security.md)). The batch then runs in this exact order:
 
-1. The group lock is the log counter itself ([ADR 0004](../decisions/0004-two-databases-kysely.md)): the first `UPDATE groups SET change_seq = change_seq + 1 WHERE id = $1 RETURNING change_seq` of the transaction locks the group row until commit on PostgreSQL, and SQLite write transactions start with `BEGIN IMMEDIATE` (a single writer). No `SELECT ... FOR UPDATE`, which SQLite does not have.
-2. Membership was already checked by the membership middleware: a non-member receives 404, a former member of a deleted group 410 `group_deleted` (see [security](security.md)).
-3. For each mutation: if `(group_id, mutation_id)` exists in `applied_mutations`, return the stored `result`; otherwise validate (zod schema, business rules, limits), compare `baseRev` to `rev` for updates and deletions, apply (the server computes the shares from the client's inputs), increment `groups.change_seq`, write the `change_log` row with its summary, store the result.
-4. Sums (payers, shares) are checked at the end of each mutation, in its savepoint: an invalid mutation is rejected alone, without failing the batch. A mutation that references an entity created by a rejected mutation of the same batch is rejected in turn (`invalid_reference`).
-5. After commit: emit the SSE signal to the devices of the group's members (through each user's stream) and schedule the push notification.
+1. Take the group lock without consuming a number: `UPDATE groups SET change_seq = change_seq WHERE id = $1`. On PostgreSQL it locks the group row until commit, at `READ COMMITTED`; SQLite write transactions start with `BEGIN IMMEDIATE` (a single writer), and the same statement runs there too. No `SELECT ... FOR UPDATE`, which SQLite does not have. Every read below happens under the lock, so none can be stale.
+2. For each mutation, in sending order, in its own savepoint:
+   1. Look up `(group_id, mutation_id)` in `applied_mutations`: if it exists, return the stored `result` with `replayed: true` and go to the next mutation.
+   2. Validate (zod schema, business rules, limits, references), compare `baseRev` to `rev` for updates and deletions, apply (the server computes the shares from the client's inputs) and check the sums (payers, shares).
+   3. For each log row the mutation writes: increment the counter with `UPDATE groups SET change_seq = change_seq + 1 WHERE id = $1 RETURNING change_seq`, then insert the `change_log` row with this number, a random `entry_id` and its summary. The number is the `RETURNING` value, never one read earlier.
+   4. Store the result in `applied_mutations`.
+3. Commit, then emit the SSE signal to the devices of the group's members (through each user's stream) and schedule the push notification.
+
+A replayed mutation, a conflict, a rejection and a deletion without effect write no log row, so they consume no number; a mutation that fails after its increment rolls back to its savepoint, counter included. An invalid mutation is rejected alone, without failing the batch. A mutation that references an entity created by a rejected mutation of the same batch is rejected in turn (`invalid_reference`).
+
+### Restore detection
+
+A backup restore can bring the log back to an earlier number: new writes then reuse `seq` numbers that clients already saw, with other content, and a client catching up from its `lastSeq` would miss them forever. Each `change_log` row therefore gets a random `entry_id` (UUID), returned as `entryId` with each entry and with the `seq` of the first snapshot page. The client sends `sinceEntryId` with `since`: when the log has no entry at `since`, or one with another `entry_id`, the server answers `resetRequired` and the client restarts from the snapshot. With `since=0`, there is no entry to compare and `sinceEntryId` is omitted.
 
 ### Conflicts
 
@@ -67,7 +75,7 @@ One transaction per batch of mutations, per group:
 - Update with a `baseRev` lower than the server's `rev`: `conflict`. If the mutation only touches fields that the other change did not alter, the server still does not merge: the client receives the current state and offers the user "keep my version" (the mutation is resent with the new `baseRev`) or "take the server's version" (this mutation is removed from the outbox). No automatic merge in v1.
 - Edit of a deleted expense: `conflict` with tombstone, the user chooses between giving up and recreating.
 - Deletion of an already deleted entity: `applied` with no effect (no log row).
-- Invalid reference (participant archived or deleted in the meantime): `rejected` with `invalid_reference`, the conflict screen shows the expense and offers to fix it.
+- Archived participant: a mutation may keep a participant that is archived if it already appears in the previous version of the expense (as a payer or in a share). A new reference to an archived participant, or a reference to a deleted one, is `rejected` with `invalid_reference`; the conflict screen shows the expense and offers to fix it.
 - Duplicate reimbursement: the mutation carries `baseSeq` (last `seq` known to the client). If another reimbursement from the same payer to the same payee was created after this `seq`, `conflict` with the code `possible_duplicate`; the user keeps theirs or drops it.
 - Deleted group or lost access: 410 `group_deleted` for former members of a deleted group, 404 if the account was removed or the group is unknown. The client purges its copy and warns the user if mutations were pending.
 
@@ -78,7 +86,7 @@ Stable codes, listed in `ErrorCode` in `openapi.yaml` and in `ERROR_CODES` in `p
 | Code                 | Carried by                 | Cause                                                                                   |
 | -------------------- | -------------------------- | --------------------------------------------------------------------------------------- |
 | `name_taken`         | mutation result `rejected` | Participant or category name already used in the group (case-insensitive)               |
-| `invalid_reference`  | mutation result `rejected` | Reference to an archived or deleted participant, or to an entity of a rejected mutation |
+| `invalid_reference`  | mutation result `rejected` | New use of an archived participant, a deleted one, or any entity of a rejected mutation |
 | `possible_duplicate` | mutation result `conflict` | Another reimbursement from the same payer to the same payee since `baseSeq`             |
 | `limit_reached`      | mutation result `rejected` | A per-group or per-expense limit (participants, expenses, photos) would be exceeded     |
 | `group_deleted`      | HTTP 410                   | The group was deleted (former members only)                                             |
@@ -88,7 +96,7 @@ Stable codes, listed in `ErrorCode` in `openapi.yaml` and in `ERROR_CODES` in `p
 
 - Clock: the server never relies on the client's time for ordering (only `seq` counts); the outbox's `createdAt` is only used for display.
 - Order: a client's mutations are applied in sending order; between clients, the order is that of the group lock.
-- 90-day purge: tombstones, `applied_mutations` and deleted groups. The purge advances `min_valid_seq`; a client absent for longer receives `resetRequired` and restarts from a snapshot.
+- Retention: the log is kept in full. The 90-day purge removes only the data of deleted entities (tombstones), `applied_mutations` and deleted groups; the `delete` row of a purged entity stays, without data, which is enough for a client to catch up, so the purge does not require `resetRequired`. `min_valid_seq` stays for the restore case and for a purge of old log rows if one is ever added: a client whose `since` is below it receives `resetRequired`.
 - Recovery after a crash: any `inflight` state at startup goes back to `pending`.
 - Size: batch of 50 mutations and 1 MiB at most; beyond that, the client splits. Photos go through a dedicated route (separate upload, then referenced by the mutation) and are two-step mutations: the upload is retried independently.
 - Version: each request carries `x-spendid-client` (platform and version); the server answers 426 below the minimum supported version (see Operations).

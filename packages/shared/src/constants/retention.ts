@@ -1,15 +1,11 @@
 /**
- * Days a tombstone (deleted expense, deleted group) stays in the database and in the log before the purge.
+ * Days the data of a deleted expense or group stays in the database before the purge.
  *
- * The purge then raises the group's `min_valid_seq`: a client whose cursor is below it restarts from a snapshot.
+ * The log keeps the `delete` row of a purged expense, so a client catching up still receives the deletion.
  */
 export const TOMBSTONE_RETENTION_DAYS = 90;
 
-/**
- * Days an applied mutation result is kept for idempotent replays.
- *
- * Beyond it, a client restarts from a snapshot.
- */
+/** Days an applied mutation result is kept for idempotent replays. */
 export const APPLIED_MUTATION_RETENTION_DAYS = 90;
 
 /** Days between an account deletion request and its purge; logging in again cancels it. */

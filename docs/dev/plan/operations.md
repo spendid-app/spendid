@@ -35,7 +35,7 @@ A variable is read in a single module (`utils/vars.ts`), validated by zod at sta
 
 - What to back up: the database (PostgreSQL, or SQLite through VACUUM INTO triggered by a server command, never by copying the file while it is being written), the media folder, and the value of `SECRET_KEY` (separately).
 - Documentation: scheduled `pg_dump -Fc` (example backup container and cron), copy of the media folder, step-by-step restore procedure, and a restore test recommended.
-- After a restore, clients with a `lastSeq` greater than the restored log receive `resetRequired` and resynchronize from the snapshot; their pending mutations are replayed.
+- After a restore, the log of a group may end before the `lastSeq` of its clients, and new writes then reuse numbers that clients already saw. Each log entry carries a random `entry_id` and a client sends the one it holds with its `since`: when the entry at that number is missing or has another `entry_id`, the server answers `resetRequired`, the client resynchronizes from the snapshot and its pending mutations are replayed. No step of the restore procedure is needed for this.
 - JSON group export: a user feature, not an instance backup (no payment methods, no accounts).
 
 ### Updates and compatibility
