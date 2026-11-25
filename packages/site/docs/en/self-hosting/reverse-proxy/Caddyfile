@@ -1,0 +1,5 @@
+# spendid behind Caddy: HTTPS and HTTP/2 are automatic, and Caddy flushes SSE responses as they arrive.
+# Replace spendid.example.com with your domain, or set SPENDID_ADDRESS; spendid:3000 is the server container.
+{$SPENDID_ADDRESS:spendid.example.com} {
+	reverse_proxy spendid:3000
+}
