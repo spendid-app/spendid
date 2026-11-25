@@ -1,7 +1,6 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
-/** Path of the reference API contract, from this folder. */
 const CONTRACT_PATH = join(import.meta.dir, "..", "..", "..", "docs", "dev", "plan", "openapi.yaml");
 
 /** Subset of a JSON Schema of the API contract. */

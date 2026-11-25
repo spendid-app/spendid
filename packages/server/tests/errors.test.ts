@@ -8,13 +8,10 @@ import { API_PREFIX, OPENAPI_DOC_PATH } from "../src/utils/openapi";
 import { createRouter } from "../src/utils/router";
 import { type ContractSchema, type OpenApiDocument, contractSchema } from "./contract";
 
-/** Prefix of the routes mounted by these tests only. */
 const TEST_PREFIX = "/test";
 
-/** Secret carried by the unexpected error, which must never reach the client. */
 const SECRET = "the database password is hunter2";
 
-/** A valid UUIDv7 for the path parameter of the echo route. */
 const VALID_ID = "01936b2e-8f6c-7c3a-9d4e-1f2a3b4c5d6e";
 
 const echoRoute = createRoute({
@@ -38,11 +35,6 @@ const echoRoute = createRoute({
   },
 });
 
-/**
- * Builds the application with extra routes that validate their input or throw.
- *
- * @returns The application under test.
- */
 function createTestApp(): OpenAPIHono {
   const app = createApp();
   const router = createRouter()
@@ -63,25 +55,13 @@ function createTestApp(): OpenAPIHono {
 
 const app = createTestApp();
 
-/**
- * Reads an error response and validates its body against the server schema of the error body.
- *
- * @param response - The response to read.
- * @returns The error body.
- */
+/** Also checks the content type and validates the body against the server schema of the error body. */
 async function readErrorBody(response: Response): Promise<ErrorBody> {
   expect(response.headers.get("content-type")).toContain("application/json");
 
   return errorBodySchema.parse(await response.json());
 }
 
-/**
- * Sends a raw JSON body to the echo route.
- *
- * @param id - Path parameter.
- * @param body - Raw request body.
- * @returns The response.
- */
 async function postEcho(id: string, body: string): Promise<Response> {
   return await app.request(`${TEST_PREFIX}/echo/${id}`, {
     method: "POST",
@@ -90,12 +70,6 @@ async function postEcho(id: string, body: string): Promise<Response> {
   });
 }
 
-/**
- * Reads a named schema of the OpenAPI document served by the server.
- *
- * @param name - Name of the schema.
- * @returns The schema, or `undefined` if the document has none of that name.
- */
 async function servedSchema(name: string): Promise<ContractSchema | undefined> {
   const response = await app.request(`${API_PREFIX}${OPENAPI_DOC_PATH}`);
   const document = (await response.json()) as OpenApiDocument;

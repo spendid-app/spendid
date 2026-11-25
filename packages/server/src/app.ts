@@ -5,11 +5,7 @@ import { healthRouter } from "./routes/health";
 import { API_PREFIX, API_TITLE, API_VERSION, OPENAPI_DOC_PATH, OPENAPI_VERSION } from "./utils/openapi";
 import { createRouter } from "./utils/router";
 
-/**
- * Builds the versioned API. Its routes are the only ones written in the OpenAPI document.
- *
- * @returns The `/v1` application.
- */
+/** Only the routes of the versioned API are written in the OpenAPI document. */
 function createApi(): OpenAPIHono {
   const api = createRouter();
 

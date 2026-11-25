@@ -7,7 +7,6 @@ import { parseInt8 } from "../../src/db/dialect/postgres";
 import { openEmptyDatabase } from "./databases";
 import type { TestDatabase } from "./databases";
 
-/** Result row of a `pragma` query. */
 type PragmaRow = Record<string, string | number>;
 
 /** Settings every SQLite connection must have, as SQLite reports them (`synchronous = normal` is 1). */

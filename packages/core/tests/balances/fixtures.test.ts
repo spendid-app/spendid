@@ -12,13 +12,11 @@ import {
   SplitError,
 } from "../../src/index";
 
-/** A payer or a share of a fixture expense, as written in `settlement.json`. */
 type FixtureAmount = {
   readonly participantId: string;
   readonly amount: string;
 };
 
-/** One expense of a fixture case. */
 type FixtureExpense = {
   readonly type: string;
   readonly total: string;
@@ -28,23 +26,19 @@ type FixtureExpense = {
   readonly shares: readonly FixtureAmount[];
 };
 
-/** One expected transfer of a fixture case. */
 type FixtureTransfer = {
   readonly from: string;
   readonly to: string;
   readonly amount: string;
 };
 
-/** Expected balances and plan of a fixture case. */
 type FixtureSettlement = {
   readonly balances: readonly FixtureAmount[];
   readonly transfers: readonly FixtureTransfer[];
 };
 
-/** Expected outcome of a fixture case: the balances and the settlement plan, or the stable code of an error. */
 type FixtureExpectation = FixtureSettlement | { readonly error: string };
 
-/** One case of `settlement.json`; the format is documented in `packages/fixtures/README.md`. */
 type FixtureCase = {
   readonly name: string;
   readonly description: string;
@@ -53,7 +47,6 @@ type FixtureCase = {
   readonly expected: FixtureExpectation;
 };
 
-/** The whole `settlement.json` file. */
 type FixtureFile = {
   readonly description: string;
   readonly cases: readonly FixtureCase[];

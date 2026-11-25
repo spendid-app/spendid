@@ -2,10 +2,8 @@ import { createI18n, type I18n } from "vue-i18n";
 import { SOURCE_LOCALE } from "./config/i18n";
 import enUS from "./locales/en-US.json";
 
-/** Shape of the messages, taken from the source locale. */
 type MessageSchema = typeof enUS;
 
-/** Messages of every locale shipped with the application. */
 type AppMessages = Record<typeof SOURCE_LOCALE, MessageSchema>;
 
 /** Empty format map: the skeleton declares no date-time or number format yet. */

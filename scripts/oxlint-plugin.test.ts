@@ -4,26 +4,20 @@ import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 
-/** Resolves the packages of the repository from this file. */
 const require = createRequire(import.meta.url);
 
-/** Entry point of the oxlint command line, run with the current Bun as in `bun run lint`. */
 const OXLINT_BIN = join(dirname(require.resolve("oxlint/package.json")), "bin", "oxlint");
 
-/** Entry point of the oxfmt command line, which finishes the layout after a fix. */
 const OXFMT_BIN = join(dirname(require.resolve("oxfmt/package.json")), "bin", "oxfmt");
 
-/** The plugin under test, referenced by absolute path from the temporary configuration. */
 const PLUGIN_PATH = join(import.meta.dir, "oxlint-plugin.ts");
 
-/** One diagnostic of the JSON output of oxlint, reduced to what the tests compare. */
 type Diagnostic = {
   readonly code: string;
   readonly filename: string;
   readonly line: number;
 };
 
-/** A diagnostic as oxlint writes it with `--format json`. */
 type RawDiagnostic = {
   readonly code: string;
   readonly filename: string;
@@ -34,7 +28,6 @@ type RawDiagnostic = {
   }[];
 };
 
-/** The JSON output of oxlint. */
 type OxlintOutput = {
   readonly diagnostics: readonly RawDiagnostic[];
 };
@@ -42,12 +35,7 @@ type OxlintOutput = {
 let root = "";
 
 /**
- * Lints one file with only the rules of the plugin enabled.
- *
- * @param filename - Name of the file, whose extension selects the parser.
- * @param code - Content of the file.
- * @param fix - Whether to apply the fixes to the file.
- * @returns The diagnostics left after the run.
+ * Lints with only the rules of the plugin enabled; the extension of `filename` selects the parser.
  */
 async function lint(filename: string, code: string, fix = false): Promise<Diagnostic[]> {
   const config = {
@@ -78,13 +66,6 @@ async function lint(filename: string, code: string, fix = false): Promise<Diagno
   }));
 }
 
-/**
- * Lints one file, applies the fixes, formats it with oxfmt and returns its new content.
- *
- * @param filename - Name of the file.
- * @param code - Content of the file before the fixes.
- * @returns The content of the file after the fixes and the formatter.
- */
 async function fixed(filename: string, code: string): Promise<string> {
   await lint(filename, code, true);
   Bun.spawnSync([process.execPath, "--bun", OXFMT_BIN, filename], {
@@ -94,14 +75,6 @@ async function fixed(filename: string, code: string): Promise<string> {
   return readFile(join(root, filename), "utf8");
 }
 
-/**
- * Builds the expected diagnostics of one rule.
- *
- * @param rule - Name of the rule, without the plugin prefix.
- * @param filename - File of the diagnostics.
- * @param lines - Line of each expected diagnostic.
- * @returns The expected diagnostics.
- */
 function expected(rule: string, filename: string, lines: readonly number[]): Diagnostic[] {
   return lines.map((line) => ({
     code: `spendid(${rule})`,

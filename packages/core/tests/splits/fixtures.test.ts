@@ -4,7 +4,6 @@ import { SPLIT_METHODS } from "@spendid/shared";
 import fixtureFile from "../../../fixtures/split.json" with { type: "json" };
 import { computeShares, fromBigIntMinorUnits, MoneyError, type ShareInput, SplitError } from "../../src/index";
 
-/** One input of a fixture case, as written in `split.json`. */
 type FixtureInput = {
   readonly participantId: string;
   readonly weight?: number;
@@ -12,16 +11,13 @@ type FixtureInput = {
   readonly amount?: string;
 };
 
-/** One expected share of a fixture case. */
 type FixtureShare = {
   readonly participantId: string;
   readonly amount: string;
 };
 
-/** Expected outcome of a fixture case: the shares, or the stable code of an error. */
 type FixtureExpectation = { readonly shares: readonly FixtureShare[] } | { readonly error: string };
 
-/** One case of `split.json`; the format is documented in `packages/fixtures/README.md`. */
 type FixtureCase = {
   readonly name: string;
   readonly description: string;
@@ -32,7 +28,6 @@ type FixtureCase = {
   readonly expected: FixtureExpectation;
 };
 
-/** The whole `split.json` file. */
 type FixtureFile = {
   readonly description: string;
   readonly cases: readonly FixtureCase[];

@@ -7,12 +7,6 @@ import { checkLinks, collectMarkdownFiles, type LinkProblem } from "./links";
 
 let root = "";
 
-/**
- * Writes a file in the temporary repository, creating its directories.
- *
- * @param path Path relative to the temporary root.
- * @param content File content.
- */
 function write(path: string, content: string): void {
   const absolute = join(root, path);
 
@@ -20,11 +14,6 @@ function write(path: string, content: string): void {
   writeFileSync(absolute, content);
 }
 
-/**
- * Runs the checker on the temporary repository.
- *
- * @returns The broken links found.
- */
 function run(): LinkProblem[] {
   return checkLinks(root, collectMarkdownFiles(root));
 }

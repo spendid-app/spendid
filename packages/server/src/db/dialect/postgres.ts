@@ -2,7 +2,6 @@ import { PostgresDialect } from "kysely";
 import { Pool, types } from "pg";
 import type { CustomTypesConfig } from "pg";
 
-/** Largest number of PostgreSQL connections the server keeps open. */
 const POSTGRES_POOL_SIZE = 10;
 
 /**
@@ -25,16 +24,8 @@ export function parseInt8(value: string): number {
   return result;
 }
 
-/** Arguments `pg` passes to look up the parser of a column type. */
 type TypeParserArguments = Parameters<CustomTypesConfig["getTypeParser"]>;
 
-/**
- * Returns the parser of a PostgreSQL type: `int8` becomes a number, every other type keeps the parser of `pg`.
- *
- * @param oid - Identifier of the PostgreSQL type.
- * @param format - Format the value is sent in.
- * @returns The function that converts a sent value.
- */
 function getTypeParser(oid: TypeParserArguments[0], format?: TypeParserArguments[1]): (value: string) => unknown {
   if (oid === types.builtins.INT8) {
     return parseInt8;

@@ -13,20 +13,11 @@ import {
 } from "./check-adrs";
 import { ADR_DIRECTORY, ADR_TEMPLATE_FILE, REPO_ROOT } from "./config";
 
-/** The template of the repository, which the tests use as the reference. */
 const TEMPLATE_SOURCE = readFileSync(join(REPO_ROOT, ADR_DIRECTORY, ADR_TEMPLATE_FILE), "utf8");
 
 /** Numbers of the ADRs that the tests consider existing. */
-const NUMBERS: ReadonlySet<string> = new Set(["0001", "0002"]);
+const EXISTING_NUMBERS: ReadonlySet<string> = new Set(["0001", "0002"]);
 
-/**
- * Writes an ADR that follows the template, with the parts that a test changes.
- *
- * @param number - Number of the ADR, in the title.
- * @param status - Value of the status field.
- * @param sections - Second-level sections.
- * @returns The content of the ADR.
- */
 function adr(number = "0002", status = "accepted", sections = ["Context", "Decision", "Consequences"]): string {
   return [
     `# ${number}. A decision`,
@@ -39,19 +30,14 @@ function adr(number = "0002", status = "accepted", sections = ["Context", "Decis
   ].join("\n");
 }
 
-/**
- * Checks one ADR named `0002-a-decision.md` against the template of the repository.
- *
- * @param source - Content of the ADR.
- * @returns The messages of the problems found.
- */
+/** Checks the source as an ADR named `0002-a-decision.md`. */
 function messages(source: string): string[] {
   const file: AdrFile = {
     file: "0002-a-decision.md",
     source,
   };
 
-  return checkAdr(file, readTemplate(TEMPLATE_SOURCE), NUMBERS).map((problem) => problem.message);
+  return checkAdr(file, readTemplate(TEMPLATE_SOURCE), EXISTING_NUMBERS).map((problem) => problem.message);
 }
 
 describe("readTemplate", () => {
@@ -101,7 +87,7 @@ describe("checkAdr", () => {
       source: adr(),
     };
 
-    expect(checkAdr(file, readTemplate(TEMPLATE_SOURCE), NUMBERS)).toHaveLength(1);
+    expect(checkAdr(file, readTemplate(TEMPLATE_SOURCE), EXISTING_NUMBERS)).toHaveLength(1);
   });
 });
 

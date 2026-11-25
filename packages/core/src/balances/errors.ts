@@ -32,8 +32,6 @@ export class UnknownExpenseTypeError extends BalanceError {
 
   /**
    * @param index - Position of the expense in the list, from 0.
-   * @param type - The rejected type.
-   * @param known - The known types.
    */
   constructor(index: number, type: string, known: readonly string[]) {
     super(`The expense at index ${index} has the type "${type}", which is not one of ${known.join(", ")}.`);
@@ -58,7 +56,6 @@ export class DuplicatePayerError extends BalanceError {
 
   /**
    * @param index - Position of the expense in the list, from 0.
-   * @param participantId - The repeated identifier.
    */
   constructor(index: number, participantId: string) {
     super(
@@ -74,7 +71,6 @@ export class InvalidPayerAmountError extends BalanceError {
 
   /**
    * @param index - Position of the expense in the list, from 0.
-   * @param participantId - The payer.
    * @param amount - The rejected amount, in minor units.
    */
   constructor(index: number, participantId: string, amount: bigint) {
@@ -120,7 +116,6 @@ export class DuplicateBalanceError extends BalanceError {
   override readonly name = "DuplicateBalanceError";
   readonly code = BALANCE_ERROR_CODES.duplicateBalance;
 
-  /** @param participantId - The repeated identifier. */
   constructor(participantId: string) {
     super(`The participant "${participantId}" has more than one balance.`);
   }

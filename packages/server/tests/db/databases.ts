@@ -18,11 +18,6 @@ export const DATABASE_KINDS: readonly DatabaseKind[] = ["sqlite", "postgres"];
 /** Name the example migration is recorded under. */
 export const EXAMPLE_MIGRATION_NAME = "0001_example";
 
-/**
- * Returns the URL of an empty SQLite file in a new temporary directory.
- *
- * @returns A `sqlite://` URL.
- */
 function temporarySqliteUrl(): string {
   const directory = mkdtempSync(join(tmpdir(), "spendid-test-"));
   return pathToFileURL(join(directory, "spendid.db")).href.replace(/^file:/, "sqlite:");
@@ -30,7 +25,6 @@ function temporarySqliteUrl(): string {
 
 /** Empty test database with its URL, so that another process can open the same one. */
 export type TestDatabase = OpenDatabase<ExampleSchema> & {
-  /** URL the database was opened from. */
   readonly url: string;
 };
 

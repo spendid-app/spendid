@@ -21,7 +21,6 @@ export type PointerSpec = {
   readonly expected: string;
 };
 
-/** A file to check: its path and, when it has one, the only content it may hold. */
 type FileSpec = {
   readonly path: string;
   readonly expected: string | undefined;
@@ -73,13 +72,6 @@ export function normalize(content: string): string {
   return content.replaceAll("\r\n", "\n").trimEnd();
 }
 
-/**
- * Reads a file relative to the root, or `undefined` when it does not exist.
- *
- * @param root - Repository root.
- * @param path - Path relative to the root.
- * @returns The content of the file, or `undefined` when it cannot be read.
- */
 async function readIfExists(root: string, path: string): Promise<string | undefined> {
   try {
     return await readFile(join(root, path), "utf8");
@@ -88,13 +80,6 @@ async function readIfExists(root: string, path: string): Promise<string | undefi
   }
 }
 
-/**
- * Checks one file: it must exist and, when an expected content is given, match it.
- *
- * @param root - Repository root.
- * @param spec - Path and expected content (`undefined` when only the existence matters).
- * @returns The problem found, or `undefined` when the file is valid.
- */
 async function checkFile(root: string, spec: FileSpec): Promise<PointerProblem | undefined> {
   const content = await readIfExists(root, spec.path);
 

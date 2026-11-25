@@ -107,10 +107,8 @@ export type DartLineComment = {
   readonly text: string;
 };
 
-/** Characters that may end the summary sentence. */
 const SENTENCE_ENDINGS: readonly string[] = [".", "?", "!"];
 
-/** Marker of a Dart doc comment line. */
 const DART_DOC_MARKER = "///";
 
 /** Marker of a Dart line comment, which also starts a doc comment. */

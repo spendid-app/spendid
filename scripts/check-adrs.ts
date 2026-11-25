@@ -46,10 +46,8 @@ const FIELD = /^([A-Z][A-Za-z ]*): (.+)$/;
 /** Accepted statuses: proposed, accepted, or superseded by a link to the ADR that replaces it. */
 const STATUS = /^(?:proposed|accepted|superseded by \[(\d{4})\]\((\d{4})-[a-z0-9-]+\.md\))$/;
 
-/** A calendar date in ISO 8601 form. */
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 
-/** A GitHub issue reference. */
 const ISSUE = /^#\d+$/;
 
 /**
@@ -70,27 +68,12 @@ export function readTemplate(source: string): AdrTemplate {
   };
 }
 
-/**
- * Lists the text of the headings of one level.
- *
- * @param tokens - Top-level tokens of a document.
- * @param depth - Level of the headings to keep.
- * @returns The text of the headings, in order.
- */
 function headings(tokens: readonly Token[], depth: number): string[] {
   return tokens
     .filter((token): token is Tokens.Heading => token.type === "heading" && token.depth === depth)
     .map((heading) => heading.text);
 }
 
-/**
- * Checks the value of one field of an ADR.
- *
- * @param name - Name of the field.
- * @param value - Value written after the colon.
- * @param numbers - Numbers of the existing ADRs, for the `superseded by` status.
- * @returns A full sentence when the value is invalid, `undefined` otherwise.
- */
 function checkField(name: string, value: string, numbers: ReadonlySet<string>): string | undefined {
   switch (name) {
     case "Status": {

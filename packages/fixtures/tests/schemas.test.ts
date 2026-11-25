@@ -4,34 +4,25 @@ import { basename, join } from "node:path";
 
 import Ajv2020, { type ValidateFunction } from "ajv/dist/2020";
 
-/** Folder of the data files, the root of the package. */
 const FIXTURES_DIRECTORY = join(import.meta.dir, "..");
 
-/** Folder of the JSON Schema files, one per data file. */
 const SCHEMAS_DIRECTORY = join(FIXTURES_DIRECTORY, "schemas");
 
 /** Suffix of a schema file: `split.schema.json` validates `split.json`. */
 const SCHEMA_SUFFIX = ".schema.json";
 
-/** JSON files of the package root that configure the package and are not fixtures. */
-const PACKAGE_FILES: ReadonlySet<string> = new Set(["package.json", "tsconfig.json"]);
+const PACKAGE_CONFIG_FILES: ReadonlySet<string> = new Set(["package.json", "tsconfig.json"]);
 
-/** A JSON value whose shape is still unknown. */
 type JsonObject = Readonly<Record<string, unknown>>;
 
-/** A fixture file with the shape every data file shares: a description and a list of cases. */
 type FixtureDocument = {
   readonly description: string;
   readonly cases: readonly JsonObject[];
 };
 
-/** A malformed variant of the first case of a fixture file, which its schema must reject. */
 type MalformedCase = {
-  /** What is wrong with the case, as the test title. */
   readonly title: string;
-  /** Data file the case belongs to, as `split.json`. */
   readonly file: string;
-  /** Builds the malformed case from the valid one. */
   readonly build: (valid: JsonObject) => JsonObject;
 };
 
@@ -46,7 +37,7 @@ function readJson(path: string): unknown {
 
 function dataFiles(): string[] {
   return readdirSync(FIXTURES_DIRECTORY)
-    .filter((file) => file.endsWith(".json") && !PACKAGE_FILES.has(file))
+    .filter((file) => file.endsWith(".json") && !PACKAGE_CONFIG_FILES.has(file))
     .toSorted();
 }
 
@@ -108,10 +99,8 @@ function firstItem(valid: JsonObject, key: string): JsonObject {
   return list[0] as JsonObject;
 }
 
-/** Identifier of the participant used by the malformed settlement cases. */
 const PARTICIPANT_ID = "0193a8c2-5e10-7cc1-9a3e-4f2b8d6e1a01";
 
-/** A well-formed settlement expense, which a malformed case breaks on one field. */
 const VALID_EXPENSE: JsonObject = {
   type: "expense",
   total: "100",
@@ -129,7 +118,6 @@ const VALID_EXPENSE: JsonObject = {
   ],
 };
 
-/** Malformed cases, each breaking one rule of the format. */
 const MALFORMED_CASES: readonly MalformedCase[] = [
   {
     title: "an amount written as a JSON number",

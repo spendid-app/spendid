@@ -19,7 +19,6 @@ const T9 = "0193a8c2-5e10-7cc1-9a3e-000000000009";
 const TA = "0193a8c2-5e10-7cc1-9a3e-00000000000a";
 const T10 = "0193a8c2-5e10-7cc1-9a3e-000000000010";
 
-/** A transfer reduced to its debtor, creditor and minor units, for readable assertions. */
 type TransferUnits = readonly [from: string, to: string, amount: bigint];
 
 function balances(...entries: (readonly [participantId: string, amount: bigint])[]): ParticipantBalance[] {

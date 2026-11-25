@@ -29,10 +29,8 @@ const A = "0193a8c2-5e10-7cc1-9a3e-4f2b8d6e1a01";
 const B = "0193a8c2-5e10-7cc1-9a3e-4f2b8d6e1a02";
 const C = "0193a8c2-5e10-7cc1-9a3e-4f2b8d6e1a03";
 
-/** A balance reduced to its participant and its number of minor units, for readable assertions. */
 type BalanceUnits = readonly [participantId: string, amount: bigint];
 
-/** A payer or a share as a pair of participant and minor units, to write expenses briefly. */
 type Amounts = readonly (readonly [participantId: string, amount: number])[];
 
 function eur(amount: number): Money {

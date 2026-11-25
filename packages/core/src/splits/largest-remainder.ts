@@ -13,19 +13,13 @@ export interface ParticipantValue {
   readonly value: bigint;
 }
 
-/** Floor share and remainder of one participant, before the leftover units are handed out. */
 interface PartialShare {
   readonly participantId: string;
   readonly quotient: bigint;
   readonly remainder: bigint;
 }
 
-/**
- * Orders two partial shares for the leftover units: larger remainder first, then smaller identifier first.
- *
- * Identifiers are distinct, so this is a total order and the ranking does not depend on the input order or on the
- * stability of the sort.
- */
+/** Identifiers are distinct, so this is a total order: the ranking never depends on the input order or sort stability. */
 function compareForLeftover(a: PartialShare, b: PartialShare): number {
   return compareOrdered(b.remainder, a.remainder) || compareParticipantIds(a.participantId, b.participantId);
 }
