@@ -20,11 +20,14 @@
     "check:dart-docs": "bun scripts/check-dart-docs.ts",
     "check:adrs": "bun scripts/check-adrs.ts",
     "check:currencies": "bun scripts/check-currencies.ts",
+    "check:audit": "bun audit --production && bun audit --audit-level=high",
     "test": "bun run --filter '*' test",
     "mutation": "bun run --filter @spendid/core mutation",
     "test:scripts": "bun test scripts",
     "test:server": "bun run --filter @spendid/server test",
-    "test:web": "bun run --filter @spendid/web test"
+    "test:web": "bun run --filter @spendid/web test",
+    "db:test:up": "docker compose --file docker/compose.test.yaml up --detach --wait",
+    "db:test:down": "docker compose --file docker/compose.test.yaml down"
   },
   "devDependencies": {
     "@redocly/cli": "2.82.0",
