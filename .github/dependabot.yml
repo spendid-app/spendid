@@ -26,6 +26,10 @@ updates:
     groups:
       pub:
         update-types: [minor, patch]
+    # test 1.32.0 needs test_api 0.7.14, but the pinned Flutter SDK provides 0.7.12: lift when Flutter is upgraded (#97).
+    ignore:
+      - dependency-name: test
+        versions: [">=1.32.0"]
 
   - package-ecosystem: github-actions
     directory: /
