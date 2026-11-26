@@ -1,4 +1,4 @@
-# 0021. Type-aware lint rules for async code
+# 0022. Type-aware lint rules for async code
 
 - Status: accepted
 - Date: 2026-11-26
