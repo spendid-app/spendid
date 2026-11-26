@@ -12,6 +12,12 @@ const COMPOSE_PATH = join(import.meta.dir, "..", "..", "..", "..", "docker", "co
 
 const CONTAINER_PORT = 5432;
 
+/** Connections a full pool opens at once. */
+const POOL_CONNECTIONS = 10;
+
+/** The test waits for the helper's timeout before the rejection, which is longer than the default of Bun. */
+const LEFT_OPEN_TEST_TIMEOUT_MS = 10_000;
+
 /** Major version of PostgreSQL the server supports. */
 const POSTGRES_MAJOR = 18;
 
@@ -135,14 +141,37 @@ describe("test PostgreSQL", () => {
     }
   });
 
-  test("drops a database that still has open connections", async () => {
+  test("drops a database whose pool has opened many connections", async () => {
     const database = await openEmptyDatabase("postgres");
 
-    await sql`select 1`.execute(database.db);
+    await Promise.all(Array.from({ length: POOL_CONNECTIONS }, () => sql`select pg_sleep(0.01)`.execute(database.db)));
     await database.destroy();
 
     expect(await databaseNames()).not.toContain(new URL(database.url).pathname.slice(1));
   });
+
+  test(
+    "refuses to drop a database a test left a connection open on, until it is closed",
+    async () => {
+      const database = await openEmptyDatabase("postgres");
+      const name = new URL(database.url).pathname.slice(1);
+      const leftOpen = openDatabase<unknown>(database.url);
+
+      await sql`select 1`.execute(leftOpen.db);
+
+      const message = String(await rejectionOf(database.destroy()));
+
+      expect(message).toContain(`The test database ${name} still has 1 open connection(s)`);
+      expect(message).toContain("Close every connection a test opens before calling destroy().");
+      expect(await databaseNames()).toContain(name);
+
+      await leftOpen.db.destroy();
+      await database.destroy();
+
+      expect(await databaseNames()).not.toContain(name);
+    },
+    LEFT_OPEN_TEST_TIMEOUT_MS,
+  );
 
   test("refuses a URL whose database name does not end with _test", async () => {
     const refusal = openEmptyDatabase("postgres", {

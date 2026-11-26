@@ -49,7 +49,7 @@ Follow it for every change that adds or fixes a behavior: it says where the test
      });
      ```
 
-     `DATABASE_KINDS`, `openEmptyDatabase` and `TestDatabase` come from `tests/db/databases.ts`. On PostgreSQL, `openEmptyDatabase` creates a database with a random name ending in `_test` on the server of `TEST_DATABASE_URL`, and `destroy()` drops it: never share a database between files, never write to the database of `TEST_DATABASE_URL` itself.
+     `DATABASE_KINDS`, `openEmptyDatabase` and `TestDatabase` come from `tests/db/databases.ts`. On PostgreSQL, `openEmptyDatabase` creates a database with a random name ending in `_test` on the server of `TEST_DATABASE_URL`, and `destroy()` drops it once every connection is closed (it rejects if a test left one open): never share a database between files, never write to the database of `TEST_DATABASE_URL` itself.
 
    - Check an error by its status and the `code` of its body (`ErrorBody`), never by its message. Business codes come from `ERROR_CODES` of `@spendid/shared`.
    - Check a success body with its zod response schema (`schema.parse(await response.json())`), so the test also proves the served shape.
