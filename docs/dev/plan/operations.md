@@ -2,7 +2,7 @@
 
 ### Environment variables
 
-A variable is read in a single module (`utils/vars.ts`), validated by zod at startup (the server refuses to start with a clear message) and listed in `docker/complete.env`; the mandatory ones also in `docker/minimal.env`.
+A variable is read in a single module (`utils/vars.ts`), validated by zod at startup (the server refuses to start with a clear message, for example for a limit above its maximum) and listed in `docker/complete.env`; the mandatory ones also in `docker/minimal.env`.
 
 | Variable                                     | Required    | Role                                                                                                                             |
 | -------------------------------------------- | ----------- | -------------------------------------------------------------------------------------------------------------------------------- |
@@ -10,12 +10,12 @@ A variable is read in a single module (`utils/vars.ts`), validated by zod at sta
 | `BASE_URL`                                   | yes         | Public URL of the instance (links, cookies, CORS)                                                                                |
 | `SECRET_KEY`                                 | yes         | Secret of at least 32 bytes: signatures, payment-method encryption                                                               |
 | `WEB_URLS`                                   | no          | Additional allowed origins (default: `BASE_URL`)                                                                                 |
-| `REGISTRATION`                               | no          | `open` (default), `invite`, `closed`                                                                                             |
+| `REGISTRATION`                               | no          | `open` (default), `invite` (`INVITE_CODE` or a valid group invitation link), `closed` (no sign-up, even with a link)             |
 | `INVITE_CODE`                                | if `invite` | Registration code                                                                                                                |
 | `SMTP_URL`, `SMTP_FROM`                      | no          | E-mails (verification, reset); without them, no e-mail verification and forgotten passwords go through an administration command |
 | `STORAGE_DIR`                                | no          | Media folder (default `/data/media`)                                                                                             |
-| `LIMIT_PARTICIPANTS`, `LIMIT_EXPENSES`       | no          | Per-group limits (defaults: 100 and 10,000)                                                                                      |
-| `LIMIT_PHOTOS_PER_EXPENSE`, `LIMIT_PHOTO_MB` | no          | Attachment limits (defaults: 5 and 5)                                                                                            |
+| `LIMIT_PARTICIPANTS`, `LIMIT_EXPENSES`       | no          | Per-group limits (defaults: 100 and 10,000; maximums: 1,000 and 1,000,000, so that a balance stays below 2^63)                   |
+| `LIMIT_PHOTOS_PER_EXPENSE`, `LIMIT_PHOTO_MB` | no          | Attachment limits (defaults: 5 and 5; maximums: 20 and 20)                                                                       |
 | `PUSH_WEBPUSH`                               | no          | `true` enables Web Push (VAPID keys generated on first start and stored in the database)                                         |
 | `PUSH_UNIFIEDPUSH`                           | no          | `true` enables UnifiedPush                                                                                                       |
 | `PUSH_FCM_RELAY_URL`, `PUSH_FCM_RELAY_TOKEN` | no          | Enables FCM through a relay (the project's or another)                                                                           |

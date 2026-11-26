@@ -9,6 +9,8 @@ class ShareInput {
     required this.participantId,
     this.weight,
     this.basisPoints,
+
+    /// Amount in minor units of the group currency, zero allowed (a computed or entered share).
     this.amountMinor,
     this.additionalProperties = const {},
   });
@@ -35,6 +37,7 @@ class ShareInput {
 
   final int? basisPoints;
 
+  /// Amount in minor units of the group currency, zero allowed (a computed or entered share).
   final MinorUnits? amountMinor;
 
   static const _knownKeys = <String>{"participantId", "weight", "basisPoints", "amountMinor"};

@@ -24,13 +24,15 @@ import {
   MEMBER_ROLES,
   MUTATION_RESULT_STATUSES,
   PARTICIPANT_NAME_LENGTH,
+  SERVER_LIMIT_MAXIMUMS,
+  type ServerLimits,
   SHARE_WEIGHT_BOUNDS,
   SNAPSHOT_PAGE_SIZE,
   SPLIT_METHODS,
 } from "../src";
 import {
   columnCheck,
-  environmentDefaults,
+  environmentValues,
   openApiOperation,
   openApiOperationResponseDescription,
   openApiParameter,
@@ -41,6 +43,31 @@ import {
 } from "./plan";
 
 type SchemaProperty = readonly [schema: string, property: string];
+
+type HttpMethod = "get" | "put" | "patch" | "delete";
+
+type RouteCase = readonly [method: HttpMethod, path: string];
+
+const LIMIT_KEYS: readonly (keyof ServerLimits)[] = [
+  "participantsPerGroup",
+  "expensesPerGroup",
+  "photosPerExpense",
+  "photoBytes",
+];
+
+const LARGEST_SIGNED_64_BIT = 2n ** 63n - 1n;
+
+function limitsOfOperations(kind: "defaults" | "maximums"): ServerLimits {
+  const [participants, expenses] = environmentValues("LIMIT_PARTICIPANTS", kind);
+  const [photos, photoMib] = environmentValues("LIMIT_PHOTOS_PER_EXPENSE", kind);
+
+  return {
+    participantsPerGroup: participants ?? Number.NaN,
+    expensesPerGroup: expenses ?? Number.NaN,
+    photosPerExpense: photos ?? Number.NaN,
+    photoBytes: (photoMib ?? Number.NaN) * BYTES_PER_MIB,
+  };
+}
 
 type LengthCase = {
   readonly name: string;
@@ -97,7 +124,10 @@ const lengthCases: readonly LengthCase[] = [
     bounds: DISPLAY_NAME_LENGTH,
     table: "users",
     column: "display_name",
-    properties: [["User", "displayName"]],
+    properties: [
+      ["User", "displayName"],
+      ["UserUpdate", "displayName"],
+    ],
   },
 ];
 
@@ -142,15 +172,21 @@ describe("field lengths match the plan", () => {
 
 describe("limits match the plan", () => {
   test("default server limits match the LIMIT_* defaults of operations.md", () => {
-    const [participants, expenses] = environmentDefaults("LIMIT_PARTICIPANTS");
-    const [photos, photoMib] = environmentDefaults("LIMIT_PHOTOS_PER_EXPENSE");
+    expect(DEFAULT_SERVER_LIMITS).toEqual(limitsOfOperations("defaults"));
+  });
 
-    expect(DEFAULT_SERVER_LIMITS).toEqual({
-      participantsPerGroup: participants ?? Number.NaN,
-      expensesPerGroup: expenses ?? Number.NaN,
-      photosPerExpense: photos ?? Number.NaN,
-      photoBytes: (photoMib ?? Number.NaN) * BYTES_PER_MIB,
-    });
+  test("server limit maximums match the LIMIT_* maximums of operations.md", () => {
+    expect(SERVER_LIMIT_MAXIMUMS).toEqual(limitsOfOperations("maximums"));
+  });
+
+  test.each(LIMIT_KEYS)("default %s is within its maximum", (key) => {
+    expect(DEFAULT_SERVER_LIMITS[key]).toBeLessThanOrEqual(SERVER_LIMIT_MAXIMUMS[key]);
+  });
+
+  test("a balance stays within a signed 64-bit integer at the maximum number of expenses", () => {
+    const largestBalance = BigInt(SERVER_LIMIT_MAXIMUMS.expensesPerGroup) * BigInt(MAX_AMOUNT_MINOR);
+
+    expect(largestBalance <= LARGEST_SIGNED_64_BIT).toBe(true);
   });
 
   test("default server limits have the keys of ServerInfo.limits", () => {
@@ -167,9 +203,39 @@ describe("limits match the plan", () => {
     expect(AVATAR_MAX_BYTES).toBe(profilePhotoRule().maxMiB * BYTES_PER_MIB);
   });
 
-  test("amount cap matches MinorUnits and the expenses.amount CHECK", () => {
+  test("amount cap matches MinorUnits, PositiveMinorUnits and the expenses.amount CHECK", () => {
     expect(openApiSchema("MinorUnits").maximum).toBe(MAX_AMOUNT_MINOR);
+    expect(openApiSchema("PositiveMinorUnits").maximum).toBe(MAX_AMOUNT_MINOR);
     expect(columnCheck("expenses", "amount").max).toBe(MAX_AMOUNT_MINOR);
+  });
+
+  test("PositiveMinorUnits starts at 1 and MinorUnits at 0, like the amount CHECKs", () => {
+    expect(openApiSchema("PositiveMinorUnits").minimum).toBe(1);
+    expect(columnCheck("expenses", "amount").greaterThan).toBe(0);
+    expect(columnCheck("expense_payers", "amount").greaterThan).toBe(0);
+    expect(openApiSchema("MinorUnits").minimum).toBe(0);
+    expect(columnCheck("expense_shares", "amount").greaterThan).toBeNull();
+  });
+
+  test.each([
+    ["ExpenseInput", "amountMinor"],
+    ["Expense", "amountMinor"],
+    ["Payer", "amountMinor"],
+  ] as const)("%s.%s is a strictly positive amount", (schema, property) => {
+    expect(openApiProperty(schema, property).$ref).toBe("#/components/schemas/PositiveMinorUnits");
+  });
+
+  test.each([
+    ["ShareInput", "amountMinor"],
+    ["Share", "shareMinor"],
+    ["Share", "inputAmountMinor"],
+  ] as const)("%s.%s is an amount that can be zero", (schema, property) => {
+    expect(openApiProperty(schema, property).$ref).toBe("#/components/schemas/MinorUnits");
+  });
+
+  test("an expense input carries a required currency code", () => {
+    expect(openApiProperty("ExpenseInput", "currencyCode").$ref).toBe("#/components/schemas/CurrencyCode");
+    expect(openApiSchema("ExpenseInput").required).toContain("currencyCode");
   });
 
   test("share weight bounds match ShareInput.weight", () => {
@@ -293,5 +359,20 @@ describe("error codes match the plan", () => {
     const status = String(ERROR_CODES[code].httpStatus);
 
     expect(openApiOperationResponseDescription(path, method, status)).toContain(`code ${code}`);
+  });
+});
+
+describe("routes outside the group log are declared in the sketch", () => {
+  const routes: readonly RouteCase[] = [
+    ["put", "/groups/{groupId}/archive"],
+    ["delete", "/groups/{groupId}/archive"],
+    ["patch", "/users/me"],
+    ["put", "/users/me/avatar"],
+    ["delete", "/users/me/avatar"],
+    ["get", "/users/me/payment-method-reads"],
+  ];
+
+  test.each(routes)("%s %s exists", (method, path) => {
+    expect(openApiOperation(path, method).responses).toBeDefined();
   });
 });

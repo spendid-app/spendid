@@ -7,9 +7,13 @@ import 'uuid.dart';
 class Share {
   const Share({
     required this.participantId,
+
+    /// Amount in minor units of the group currency, zero allowed (a computed or entered share).
     required this.shareMinor,
     this.weight,
     this.basisPoints,
+
+    /// Amount in minor units of the group currency, zero allowed (a computed or entered share).
     this.inputAmountMinor,
     this.additionalProperties = const {},
   });
@@ -36,12 +40,14 @@ class Share {
 
   final Uuid participantId;
 
+  /// Amount in minor units of the group currency, zero allowed (a computed or entered share).
   final MinorUnits shareMinor;
 
   final int? weight;
 
   final int? basisPoints;
 
+  /// Amount in minor units of the group currency, zero allowed (a computed or entered share).
   final MinorUnits? inputAmountMinor;
 
   static const _knownKeys = <String>{"participantId", "shareMinor", "weight", "basisPoints", "inputAmountMinor"};

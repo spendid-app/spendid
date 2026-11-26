@@ -47,7 +47,7 @@ void main() {
     test('decodes an expense creation with its nested input', () {
       final mutation = decode(
         '{"type":"expense.upsert","mutationId":"$mutationId","entityId":"$entityId","baseRev":null,"baseSeq":12,'
-        '"expense":{"type":"reimbursement","title":"Back","date":"2026-11-24","amountMinor":1500,'
+        '"expense":{"type":"reimbursement","title":"Back","date":"2026-11-24","amountMinor":1500,"currencyCode":"EUR",'
         '"splitMethod":"amounts","payers":[{"participantId":"$entityId","amountMinor":1500}],'
         '"shares":[{"participantId":"$mutationId","amountMinor":1500}]}}',
       );
@@ -56,6 +56,7 @@ void main() {
       final upsert = mutation as ExpenseUpsertMutation;
       expect(upsert.baseSeq, 12);
       expect(upsert.expense.amountMinor.value, 1500);
+      expect(upsert.expense.currencyCode.value, 'EUR');
     });
 
     test('writes the wire tag of a variant built in Dart', () {
