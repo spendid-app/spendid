@@ -1,10 +1,18 @@
 import { describe, expect, test } from "vitest";
-import enUS from "../locales/en-US.json";
-import frFR from "../locales/fr-FR.json";
+import { SOURCE_LOCALE } from "../config/i18n";
 
 interface MessageTree {
   [key: string]: string | MessageTree;
 }
+
+type LocaleFiles = Record<string, MessageTree>;
+
+const LOCALE_FILES: LocaleFiles = import.meta.glob<MessageTree>("../locales/*.json", {
+  eager: true,
+  import: "default",
+});
+
+const SOURCE_FILE = `../locales/${SOURCE_LOCALE}.json`;
 
 function flattenKeys(tree: MessageTree, prefix: string = ""): string[] {
   return Object.entries(tree).flatMap(([key, value]): string[] => {
@@ -20,6 +28,18 @@ function orphanKeys(source: MessageTree, translation: MessageTree): string[] {
 
   return flattenKeys(translation).filter((key) => !sourceKeys.has(key));
 }
+
+function readLocale(file: string): MessageTree {
+  const messages = LOCALE_FILES[file];
+
+  if (messages === undefined) {
+    throw new Error(`The locale file ${file} does not exist.`);
+  }
+
+  return messages;
+}
+
+const TRANSLATION_FILES: string[] = Object.keys(LOCALE_FILES).filter((file) => file !== SOURCE_FILE);
 
 const SOURCE: MessageTree = {
   home: {
@@ -54,7 +74,12 @@ describe("orphanKeys", () => {
 });
 
 describe("locales", () => {
-  test("define no key that the source locale lacks", () => {
-    expect(orphanKeys(enUS, frFR)).toEqual([]);
+  test("include the source locale and at least one translation", () => {
+    expect(Object.keys(LOCALE_FILES)).toContain(SOURCE_FILE);
+    expect(TRANSLATION_FILES).not.toEqual([]);
+  });
+
+  test.each(TRANSLATION_FILES)("%s defines no key that the source locale lacks", (file) => {
+    expect(orphanKeys(readLocale(SOURCE_FILE), readLocale(file))).toEqual([]);
   });
 });
