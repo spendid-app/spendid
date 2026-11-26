@@ -13,7 +13,7 @@ Goal: that any agent (Claude Code, Codex, Gemini CLI, Cursor, Copilot…) or a h
 
 - The plan (`docs/dev/plan/`) is the reference. Any deviation goes through a short ADR in `docs/dev/decisions/NNNN-title.md` (context, decision, consequences). A tool's own memory is never the only trace of a decision.
 - `docs/dev/glossary.md`: fixed vocabulary (group, participant, member, expense, reimbursement, balance, settlement plan, log, outbox).
-- Tasks live only in GitHub: one issue per task ("task" template: acceptance criteria, required tests, dependencies through issue relations), one milestone per phase, a GitHub Project with its fields (type, priority, effort S/M/L/XL, status) and a parent issue per phase or per large task to track progress. No file in the repository holds task state.
+- Tasks live only in GitHub: one issue per task ("task" template: acceptance criteria, required tests, dependencies through issue relations), one milestone per phase, an issue type, a priority and an effort (S/M/L/XL) on each issue (issue type and issue fields of the organization), a GitHub Project that tracks their status, and a parent issue per phase or per large task to track progress. No file in the repository holds task state.
 - An agent reads the issue with `gh` or the GitHub tool, takes the first open issue whose dependencies are closed, and closes it with `Closes #N` in its PR. Open questions are issues labeled `question`.
 
 ## Workflow and safeguards
