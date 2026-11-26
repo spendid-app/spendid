@@ -1,0 +1,57 @@
+# Playbook: add an API route
+
+Follow it for every route of the versioned API (`/v1`) of `packages/server`. The layering and transaction rules it applies are in `packages/server/AGENTS.md` (section "Layering and transactions"); commands run from the repository root.
+
+A write to a group's data (expense, reimbursement, participant, category, group settings) is not a route: it is a mutation type of `POST /groups/{groupId}/mutations`, applied by the batch of the synchronization protocol (`docs/dev/plan/synchronization.md`). This playbook covers the other routes: accounts, invitations, exports, media, push subscriptions, payment methods.
+
+## Steps
+
+1. Read the issue, then the route in the API contract `docs/dev/plan/openapi.yaml` (path, parameters, bodies, statuses), its business rules in `docs/dev/plan/functional.md` and its access rules in `docs/dev/plan/security.md`. The contract is the reference: a route that is missing from it or must differ from it goes through an ADR that updates the contract in the same change.
+
+2. List the errors the route can answer. Each one is a code of `ERROR_CODES` (`packages/shared/src/errors/codes.ts`) with the status declared for it: `invalid_request` (400) for an invalid input, `unauthenticated` (401), `forbidden` (403) for an owner-only action, `not_found` (404) for a resource the caller may not see, `group_deleted` (410), `participant_taken`, `already_member` or `ownership_transfer_required` (409), `payload_too_large` (413), `rate_limited` (429). A new business rule gets a new code: add it to `ERROR_CODES` with its status and to the `ErrorCode` enum of the contract together, then run the tests of `shared`, which compare both:
+
+   ```sh
+   bun run --filter @spendid/shared test
+   ```
+
+3. Write the zod schemas in `packages/server/src/models/<resource>.ts`: path parameters, query, request body and response body, in camelCase, each named with `.openapi("<Name>")` as in the contract, with its type exported through `z.infer`. Limits and lengths come from the constants of `@spendid/shared`, never from a literal. Identifiers are `z.uuid()`, amounts integers in minor units.
+
+4. Write the repository functions in `packages/server/src/repositories/<table>.ts`. Each takes an `Executor` (`src/db/schema.ts`) as its first parameter, writes portable Kysely queries only, calls a function of `src/db/dialect/` for the rare difference, and maps rows (snake_case) to the types of `models/` (camelCase). A new table or column comes with a new migration in `packages/server/migrations/` and the matching change of the `Database` type; never edit a published migration.
+
+5. Write the service function in `packages/server/src/services/<resource>.ts`. It checks the business rules, throws `ApiError` (`src/utils/errors.ts`) with the code of step 2 and a full sentence that reveals no internal detail, opens the transaction with `writeTransaction` when it writes and passes it to every repository call, and runs the effects outside the database (SSE signal, push, job worker wake-up) after the commit.
+
+6. Declare the route in `packages/server/src/routes/<resource>.ts` with `createRoute`: the schemas of step 3 under `request`, and under `responses` the success status and one entry per error status of step 2, whose content is the `ErrorBody` schema (`src/models/error.ts`). Create its router with `createRouter()` (`src/utils/router.ts`), never `new OpenAPIHono()`. The handler reads `c.req.valid(...)`, calls the service and answers with `c.json(body, status)`; it holds no rule and no query.
+
+7. Mount the router on the versioned API in `createApi` (`packages/server/src/app.ts`) with `api.route("/", <resource>Router)`, never on the root application, so the route is served under `/v1` and written in the OpenAPI document of `/v1/doc`.
+
+8. Write the tests in `packages/server/tests/<resource>.test.ts` (playbook `docs/dev/playbooks/tests.md`, section "Server"): through `app.request`, on both databases (`describe.each(DATABASE_KINDS)` with `openEmptyDatabase(kind)` in `beforeAll` and `destroy()` in `afterAll`), with:
+   - the success case, whose body is parsed by the response schema of step 3 (`schema.parse(await response.json())`), so the served shape is the declared one;
+   - one test per business rule and per error code of step 2, checking the status and `code` of the error body;
+   - the input refused with 400 `invalid_request` (one invalid field is enough: the schema is tested by the validation hook);
+   - the route in the document: `GET /v1/doc` lists its path and method.
+
+9. Add the route to the authorization tests, which walk the roles against the routes (`docs/dev/plan/tests.md`, "Authorization"): for a route under `/groups/{groupId}`, a non-member gets 404, a former member of a deleted group 410 `group_deleted`, a member an owner-only action 403 `forbidden`; a route that requires an account answers 401 `unauthenticated` without one. Until the shared matrix test exists, these cases go in the route's own test file.
+
+10. Add a request for the route to the Bruno collection `bruno/spendid/` (one `.bru` file per route, in a folder per resource), with an example body that the server accepts. The first route that needs the collection creates it.
+
+11. Regenerate the generated clients when they exist (never edit them by hand); until the OpenAPI export and the clients are added, there is nothing to regenerate.
+
+12. Verify (playbook `docs/dev/playbooks/check.md`):
+
+    ```sh
+    bun run format
+    bun run check
+    bun run test:server
+    bun run test
+    ```
+
+    `bun run test:server` needs the test PostgreSQL: `bun run db:test:up` once, or `TEST_DATABASE_URL` pointing to another server whose database name ends in `_test`.
+
+## Done when
+
+- The route is declared with `createRoute` on the `/v1` application and matches the contract, or an ADR updates the contract.
+- Every error it answers uses a code of `ERROR_CODES` with its declared status; a new code is in `ERROR_CODES` and in the contract.
+- The route holds no rule and no query, the service opens the only transaction, the repositories take an `Executor` and stay portable.
+- The tests cover the success case, each business rule, each error code and the authorization cases, on SQLite and PostgreSQL.
+- The Bruno request exists, and the generated clients are up to date if they exist.
+- `bun run check`, `bun run test:scripts` and `bun run test` exit with code 0 and their output was read.

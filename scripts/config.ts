@@ -75,3 +75,12 @@ export const PLAN_REFERENCE_PATTERNS: readonly RegExp[] = [
 
 /** File name of the ADR template, which sets the fields and sections of every ADR. */
 export const ADR_TEMPLATE_FILE = "0000-template.md";
+
+/** Directory of the playbooks, the step-by-step procedures, relative to the repository root. */
+export const PLAYBOOK_DIRECTORY = "docs/dev/playbooks";
+
+/** Directory of the Claude Code skills, one folder per playbook, relative to the repository root. */
+export const SKILL_DIRECTORY = ".claude/skills";
+
+/** File name of a Claude Code skill inside its folder. */
+export const SKILL_FILE = "SKILL.md";
