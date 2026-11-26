@@ -1,0 +1,19 @@
+{
+  "name": "@spendid/site",
+  "private": true,
+  "description": "Showcase site and documentation, built with VitePress.",
+  "license": "AGPL-3.0-or-later",
+  "type": "module",
+  "scripts": {
+    "dev": "vitepress dev",
+    "build": "vitepress build",
+    "preview": "vitepress preview",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "mermaid": "11.17.2",
+    "vitepress": "2.0.0-alpha.21",
+    "vitepress-mermaid-renderer": "1.2.3",
+    "vue": "3.5.46"
+  }
+}

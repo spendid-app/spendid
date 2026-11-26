@@ -74,6 +74,8 @@ spendid/
 
 Dependencies between packages (dashed arrows are produced or shared files, not imports):
 
+<!-- #region package-dependencies -->
+
 ```mermaid
 flowchart TD
   shared --> core
@@ -92,3 +94,5 @@ flowchart TD
   site["site (VitePress)"]
   relay["push-relay (deployed separately)"]
 ```
+
+<!-- #endregion package-dependencies -->

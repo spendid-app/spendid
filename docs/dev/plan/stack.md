@@ -4,6 +4,8 @@ Exact versions are frozen when the repository is initialized, on the latest stab
 
 Overview (dashed arrows are optional or asynchronous):
 
+<!-- #region architecture-overview -->
+
 ```mermaid
 flowchart LR
   subgraph Clients
@@ -34,6 +36,8 @@ flowchart LR
   RELAY -.->|"FCM"| M
   JOBS -.-> SMTP
 ```
+
+<!-- #endregion architecture-overview -->
 
 ### Common to the monorepo
 
@@ -101,7 +105,7 @@ flowchart LR
 
 ### Site and documentation
 
-| Layer                | Choice                                                                                                        |
-| -------------------- | ------------------------------------------------------------------------------------------------------------- |
-| Showcase site + docs | VitePress, a single site, custom home pages, local search, en/fr, Mermaid diagrams (vitepress-plugin-mermaid) |
-| API reference        | Scalar served by the server, linked from the docs                                                             |
+| Layer                | Choice                                                                                                                                                                                |
+| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Showcase site + docs | VitePress, a single site, custom home pages, local search, en/fr, Mermaid diagrams (vitepress-mermaid-renderer, [ADR 0024](../decisions/0024-vitepress-site-and-mermaid-renderer.md)) |
+| API reference        | Scalar served by the server, linked from the docs                                                                                                                                     |

@@ -1,0 +1,10 @@
+# AGENTS.md of `@spendid/site`
+
+Complements the root `AGENTS.md` without repeating it.
+
+- VitePress 2 (`.vitepress/config.ts`, theme in `.vitepress/theme/`), pages in `docs/en/` and `docs/fr/`. English pages are served from the root (a rewrite drops `en/`), French pages from `/fr/`. A page added in English gets its sidebar entry in both locales once the French page exists; until then the French section links to the English page.
+- The site imports no workspace package. It documents the project; it does not run its code.
+- Mermaid diagrams are plain ` ```mermaid ` blocks, rendered in the browser by `vitepress-mermaid-renderer`, which the theme loads on demand and keeps in step with the page language and the dark mode. The toolbar text of a new locale goes into `.vitepress/theme/index.ts`.
+- The diagrams of the design plan are not copied: `docs/*/development/architecture.md` includes them from `docs/dev/plan/` through `<!--@include: …#region-->`, between `<!-- #region name -->` and `<!-- #endregion name -->` markers in the plan. A marker that is renamed or removed fails `bun run site:build`, so the CI of the docs catches it.
+- The reverse proxy files of `docs/en/self-hosting/reverse-proxy/` are read unchanged by `bun run smoke:sse-proxy`; the guide includes them with `<<<` rather than copying them.
+- Verify with `bun run site:build` (a dead link fails the build) and `bun run check` at the root; `bun run site:dev` serves the site locally.

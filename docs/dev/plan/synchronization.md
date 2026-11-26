@@ -10,6 +10,8 @@ This protocol is the same for the web (Dexie) and the mobile app (Drift): a clie
 
 States of a mutation in the outbox:
 
+<!-- #region outbox-states -->
+
 ```mermaid
 stateDiagram-v2
   [*] --> pending: local action
@@ -24,6 +26,8 @@ stateDiagram-v2
   rejected --> [*]: removed from the queue
 ```
 
+<!-- #endregion outbox-states -->
+
 ### Synchronization cycle
 
 1. Triggers: app opening, network back, SSE signal, end of a local action, Android background job (workmanager, every 15 min at best), notification received.
@@ -31,6 +35,8 @@ stateDiagram-v2
 3. Response: one result per mutation, `applied` (with the log number and the new `rev`), `conflict` (stale `baseRev`, with the current version) or `rejected` (business error code). A `mutationId` already seen returns the stored result with `replayed: true`. On a network error, `inflight` mutations go back to `pending`: idempotency on `mutationId` makes resending safe.
 4. Catching up: `GET /changes?since=lastSeq&sinceEntryId=lastEntryId` returns the paginated log entries (500), each with its `entryId`, with the current state of the entities mentioned, or their tombstone. While `hasMore` is true, the client requests the next page and keeps the pages in memory; once `hasMore` is false, it applies every page in one local transaction and advances `lastSeq` and `lastEntryId` to the last entry, as it does with the snapshot. An interrupted catch-up leaves the local copy unchanged.
 5. If the response is `resetRequired` (`since` is below `min_valid_seq`, or the log has no entry at `since` with this `entryId`: see [restore detection](#restore-detection)), load `/snapshot` page by page (the `seq` and `entryId` of the first page are kept), replace the group's local data in one local transaction, catch up with `/changes?since=<seq of the first page>` (applying is an idempotent upsert: a state is ignored if the local `rev` is greater than or equal), then replay the outbox on top.
+
+<!-- #region synchronization-cycle -->
 
 ```mermaid
 sequenceDiagram
@@ -50,6 +56,8 @@ sequenceDiagram
   end
   O->>O: apply, advance lastSeq, replay the outbox
 ```
+
+<!-- #endregion synchronization-cycle -->
 
 ### Applying a mutation on the server
 

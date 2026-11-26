@@ -39,6 +39,8 @@ hey-api only produces TypeScript. Candidates: openapi-generator (dart-dio) or sw
 
 The payload sent by a provider only contains the group identifier and the log number. The device synchronizes, then builds the notification itself in the user's language. Consequences: the FCM relay and the UnifiedPush distributors see no content, and the same code serves the three providers. The optional FCM relay only carries this identifier, records nothing and its code is in the repository. On Android, notifications are sorted into type channels (new expense, edit, reimbursement), adjustable in the system settings.
 
+<!-- #region notifications -->
+
 ```mermaid
 sequenceDiagram
   participant A as Author's device
@@ -53,6 +55,8 @@ sequenceDiagram
   S-->>B: changes
   B->>B: notification built in the user's language
 ```
+
+<!-- #endregion notifications -->
 
 ## Real-time SSE
 

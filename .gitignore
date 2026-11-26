@@ -6,6 +6,7 @@ dist/
 coverage/
 *.tsbuildinfo
 .stryker-tmp/
+.vitepress/cache/
 reports/
 
 # Local environment (example files are versioned)
