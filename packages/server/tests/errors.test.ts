@@ -1,5 +1,8 @@
-import { describe, expect, spyOn, test } from "bun:test";
+import { type Mock, describe, expect, spyOn, test } from "bun:test";
 import { type OpenAPIHono, createRoute, z } from "@hono/zod-openapi";
+import type { ContentfulStatusCode } from "hono/utils/http-status";
+import { bodyLimit } from "hono/body-limit";
+import { HTTPException } from "hono/http-exception";
 import { createApp } from "../src/app";
 import { INTERNAL_ERROR_MESSAGE, NOT_FOUND_MESSAGE } from "../src/middlewares/errors";
 import { type ErrorBody, errorBodySchema } from "../src/models/error";
@@ -13,6 +16,28 @@ const TEST_PREFIX = "/test";
 const SECRET = "the database password is hunter2";
 
 const VALID_ID = "01936b2e-8f6c-7c3a-9d4e-1f2a3b4c5d6e";
+
+const BODY_LIMIT_BYTES = 8;
+
+const UNKNOWN_EXCEPTION_STATUS = 418;
+
+const RETRY_AFTER_SECONDS = "30";
+
+type StderrSpy = Mock<typeof process.stderr.write>;
+
+function throwHttpException(
+  status: ContentfulStatusCode,
+  message: string,
+  headers: Readonly<Record<string, string>> = {},
+): never {
+  throw new HTTPException(status, {
+    message,
+    res: new Response(message, {
+      status,
+      headers,
+    }),
+  });
+}
 
 const echoRoute = createRoute({
   method: "post",
@@ -46,6 +71,18 @@ function createTestApp(): OpenAPIHono {
     })
     .get("/deleted", function handleDeleted(): Response {
       throw new ApiError("group_deleted", "The group was deleted.");
+    })
+    .post("/limited", bodyLimit({ maxSize: BODY_LIMIT_BYTES }), function handleLimited(c): Response {
+      return c.body(null, 204);
+    })
+    .get("/unauthenticated", function rejectUnauthenticated(): never {
+      throwHttpException(401, "Missing bearer token", { "www-authenticate": "Bearer" });
+    })
+    .get("/rate-limited", function rejectRateLimited(): never {
+      throwHttpException(429, "", { "retry-after": RETRY_AFTER_SECONDS });
+    })
+    .get("/teapot", function rejectWithUnknownStatus(): never {
+      throwHttpException(UNKNOWN_EXCEPTION_STATUS, SECRET);
     });
 
   app.route(TEST_PREFIX, router);
@@ -60,6 +97,19 @@ async function readErrorBody(response: Response): Promise<ErrorBody> {
   expect(response.headers.get("content-type")).toContain("application/json");
 
   return errorBodySchema.parse(await response.json());
+}
+
+/** Runs a request while capturing the standard error output, so that logged errors can be checked. */
+async function withCapturedStderr<Result>(run: (stderr: StderrSpy) => Promise<Result>): Promise<Result> {
+  const stderr = spyOn(process.stderr, "write").mockImplementation(function ignoreOutput(): boolean {
+    return true;
+  });
+
+  try {
+    return await run(stderr);
+  } finally {
+    stderr.mockRestore();
+  }
 }
 
 async function postEcho(id: string, body: string): Promise<Response> {
@@ -140,11 +190,7 @@ describe("thrown errors", () => {
   });
 
   test("log an unexpected error and answer 500 internal_error without its details", async () => {
-    const stderr = spyOn(process.stderr, "write").mockImplementation(function ignoreOutput(): boolean {
-      return true;
-    });
-
-    try {
+    await withCapturedStderr(async function checkCrash(stderr): Promise<void> {
       const response = await app.request(`${TEST_PREFIX}/crash`);
       const text = await response.text();
       const logged = String(stderr.mock.calls[0]?.[0]);
@@ -158,9 +204,72 @@ describe("thrown errors", () => {
       expect(stderr).toHaveBeenCalledTimes(1);
       expect(logged).toContain(`GET ${TEST_PREFIX}/crash`);
       expect(logged).toContain(SECRET);
-    } finally {
-      stderr.mockRestore();
-    }
+    });
+  });
+});
+
+describe("HTTP exceptions", () => {
+  test("answer 413 payload_too_large for a body over the limit of bodyLimit, without logging it", async () => {
+    await withCapturedStderr(async function checkBodyLimit(stderr): Promise<void> {
+      const response = await app.request(`${TEST_PREFIX}/limited`, {
+        method: "POST",
+        body: "x".repeat(BODY_LIMIT_BYTES + 1),
+      });
+
+      expect(response.status).toBe(413);
+      expect(await readErrorBody(response)).toEqual({
+        code: "payload_too_large",
+        message: "The request body is larger than the limit of its route.",
+      });
+      expect(stderr).not.toHaveBeenCalled();
+    });
+  });
+
+  test("let a body within the limit of bodyLimit through", async () => {
+    const response = await app.request(`${TEST_PREFIX}/limited`, {
+      method: "POST",
+      body: "x".repeat(BODY_LIMIT_BYTES),
+    });
+
+    expect(response.status).toBe(204);
+  });
+
+  test("answer a 401 raised by a middleware with unauthenticated, its message and its headers", async () => {
+    const response = await app.request(`${TEST_PREFIX}/unauthenticated`);
+
+    expect(response.status).toBe(401);
+    expect(response.headers.get("www-authenticate")).toBe("Bearer");
+    expect(await readErrorBody(response)).toEqual({
+      code: "unauthenticated",
+      message: "The request is not authenticated (Missing bearer token).",
+    });
+  });
+
+  test("answer a 429 raised by a middleware with rate_limited and its headers", async () => {
+    const response = await app.request(`${TEST_PREFIX}/rate-limited`);
+
+    expect(response.status).toBe(429);
+    expect(response.headers.get("retry-after")).toBe(RETRY_AFTER_SECONDS);
+    expect(await readErrorBody(response)).toEqual({
+      code: "rate_limited",
+      message: "Too many requests were sent; retry later.",
+    });
+  });
+
+  test("log an exception whose status has no code and answer 500 internal_error without its details", async () => {
+    await withCapturedStderr(async function checkUnknownStatus(stderr): Promise<void> {
+      const response = await app.request(`${TEST_PREFIX}/teapot`);
+      const text = await response.text();
+
+      expect(response.status).toBe(500);
+      expect(text).not.toContain(SECRET);
+      expect(errorBodySchema.parse(JSON.parse(text))).toEqual({
+        code: "internal_error",
+        message: INTERNAL_ERROR_MESSAGE,
+      });
+      expect(stderr).toHaveBeenCalledTimes(1);
+      expect(String(stderr.mock.calls[0]?.[0])).toContain(SECRET);
+    });
   });
 });
 

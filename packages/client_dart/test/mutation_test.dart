@@ -89,5 +89,17 @@ void main() {
       expect(result.status, MutationResultStatus.conflict);
       expect(result.current?.value, isA<Category>());
     });
+
+    test('decodes the rule broken by an invalid mutation', () {
+      final result = MutationResult.fromJson(
+        jsonDecode(
+          '{"mutationId":"$mutationId","status":"rejected","replayed":false,"code":"invalid_mutation",'
+          '"detail":"split.amounts_sum_mismatch"}',
+        ) as Map<String, Object?>,
+      );
+
+      expect(result.code?.value, ErrorCode.invalidMutation);
+      expect(result.detail?.value, 'split.amounts_sum_mismatch');
+    });
   });
 }

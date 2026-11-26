@@ -4,7 +4,7 @@ import 'error_code.dart';
 
 class ErrorBody {
   const ErrorBody({
-    /// Stable business code. invalid_request (400), not_found (404), group_deleted (410), client_too_old (426) and internal_error (500) are HTTP errors (ErrorBody); the others are carried by a mutation result (name_taken, invalid_reference and limit_reached with status rejected, possible_duplicate with status conflict).
+    /// Stable business code. HTTP errors (ErrorBody): invalid_request (400), unauthenticated (401), forbidden (403), not_found (404), participant_taken (409), already_member (409), ownership_transfer_required (409), group_deleted (410), payload_too_large (413), client_too_old (426), rate_limited (429) and internal_error (500). Mutation results, with their status: name_taken (rejected), invalid_reference (rejected), possible_duplicate (conflict), limit_reached (rejected), currency_mismatch (rejected), currency_locked (rejected), participant_in_use (rejected) and invalid_mutation (rejected), whose detail carries the code of the broken rule.
     required this.code,
     required this.message,
     this.additionalProperties = const {},
@@ -19,7 +19,7 @@ class ErrorBody {
     },
   );
 
-  /// Stable business code. invalid_request (400), not_found (404), group_deleted (410), client_too_old (426) and internal_error (500) are HTTP errors (ErrorBody); the others are carried by a mutation result (name_taken, invalid_reference and limit_reached with status rejected, possible_duplicate with status conflict).
+  /// Stable business code. HTTP errors (ErrorBody): invalid_request (400), unauthenticated (401), forbidden (403), not_found (404), participant_taken (409), already_member (409), ownership_transfer_required (409), group_deleted (410), payload_too_large (413), client_too_old (426), rate_limited (429) and internal_error (500). Mutation results, with their status: name_taken (rejected), invalid_reference (rejected), possible_duplicate (conflict), limit_reached (rejected), currency_mismatch (rejected), currency_locked (rejected), participant_in_use (rejected) and invalid_mutation (rejected), whose detail carries the code of the broken rule.
   final ErrorCode code;
 
   final String message;

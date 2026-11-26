@@ -226,10 +226,10 @@ paths:
         "200":
           { description: Joined, content: { application/json: { schema: { $ref: "#/components/schemas/Group" } } } }
         "409":
-          {
-            description: The participant is already linked to another account,
-            content: { application/json: { schema: { $ref: "#/components/schemas/ErrorBody" } } },
-          }
+          description: >
+            The participant is already linked to another account (code participant_taken), or the account is already
+            a member of the group (code already_member)
+          content: { application/json: { schema: { $ref: "#/components/schemas/ErrorBody" } } }
   /groups/{groupId}/expenses/{expenseId}/attachments:
     parameters:
       - { $ref: "#/components/parameters/GroupId" }
@@ -239,7 +239,11 @@ paths:
       responses:
         "201":
           { description: Stored, content: { application/json: { schema: { $ref: "#/components/schemas/Media" } } } }
-        "413": { description: Larger than the configured limit }
+        "413":
+          {
+            description: Larger than the configured limit (code payload_too_large),
+            content: { application/json: { schema: { $ref: "#/components/schemas/ErrorBody" } } },
+          }
     get:
       summary: List the photos of an expense
       responses:
@@ -366,10 +370,13 @@ components:
       pattern: "^(0|-?[1-9][0-9]*)$"
     ErrorCode:
       description: >
-        Stable business code. invalid_request (400), not_found (404), group_deleted (410), client_too_old (426)
-        and internal_error (500) are HTTP errors (ErrorBody); the others are carried by a mutation result
-        (name_taken, invalid_reference and limit_reached with status rejected, possible_duplicate with status
-        conflict).
+        Stable business code. HTTP errors (ErrorBody): invalid_request (400), unauthenticated (401),
+        forbidden (403), not_found (404), participant_taken (409), already_member (409),
+        ownership_transfer_required (409), group_deleted (410), payload_too_large (413), client_too_old (426),
+        rate_limited (429) and internal_error (500). Mutation results, with their status: name_taken (rejected),
+        invalid_reference (rejected), possible_duplicate (conflict), limit_reached (rejected),
+        currency_mismatch (rejected), currency_locked (rejected), participant_in_use (rejected) and
+        invalid_mutation (rejected), whose detail carries the code of the broken rule.
       type: string
       enum:
         [
@@ -377,10 +384,21 @@ components:
           invalid_reference,
           possible_duplicate,
           limit_reached,
+          currency_mismatch,
+          currency_locked,
+          participant_in_use,
+          invalid_mutation,
+          participant_taken,
+          already_member,
+          ownership_transfer_required,
           group_deleted,
           client_too_old,
           invalid_request,
+          unauthenticated,
+          forbidden,
           not_found,
+          payload_too_large,
+          rate_limited,
           internal_error,
         ]
     ErrorBody:
@@ -654,6 +672,11 @@ components:
           oneOf:
             - { $ref: "#/components/schemas/ErrorCode" }
             - { type: "null" }
+        detail:
+          description: >
+            Stable code of the money, split or balance rule that the mutation breaks (for example
+            split.amounts_sum_mismatch), for the code invalid_mutation; null otherwise
+          type: [string, "null"]
         rev: { type: [integer, "null"] }
         seq: { type: [integer, "null"], format: int64 }
         current:
