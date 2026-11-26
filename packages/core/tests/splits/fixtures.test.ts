@@ -35,6 +35,35 @@ type FixtureFile = {
 
 const file: FixtureFile = fixtureFile;
 
+const CASE_NAMES: readonly string[] = [
+  "even-ten-euros-three-ways",
+  "shares-weighted",
+  "percentages-basis-points",
+  "amounts-exact",
+  "tie-by-identifier-first-order",
+  "tie-by-identifier-second-order",
+  "single-participant",
+  "total-2-pow-53-minus-1",
+  "cap-total",
+  "percentages-beyond-2-pow-53",
+  "fewer-units-than-participants",
+  "zero-weight",
+  "percentages-not-10000",
+  "amounts-not-total",
+  "duplicate-participant",
+  "zero-total",
+  "no-participants",
+  "basis-points-out-of-range",
+  "negative-amount",
+  "weight-above-maximum",
+  "unknown-currency",
+  "invalid-total-before-no-participants",
+  "duplicate-participant-before-weight",
+  "weight-before-later-duplicate",
+  "basis-points-range-before-sum",
+  "negative-amount-before-sum",
+];
+
 function toShareInput(input: FixtureInput, currency: string): ShareInput {
   return {
     participantId: input.participantId,
@@ -76,10 +105,10 @@ function run(fixture: FixtureCase): FixtureExpectation {
 }
 
 describe("split fixtures", () => {
-  test("has cases with unique names", () => {
+  test("has exactly the known cases, with unique names", () => {
     const names = file.cases.map((fixture) => fixture.name);
 
-    expect(names.length).toBeGreaterThanOrEqual(11);
+    expect(names).toEqual([...CASE_NAMES]);
     expect(new Set(names).size).toBe(names.length);
   });
 

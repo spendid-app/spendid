@@ -30,6 +30,9 @@
     },
     "packages/fixtures": {
       "name": "@spendid/fixtures",
+      "dependencies": {
+        "@spendid/shared": "workspace:*",
+      },
       "devDependencies": {
         "ajv": "8.20.0",
       },

@@ -2,7 +2,7 @@
 
 JSON test cases shared by `core` (TypeScript) and `core_dart` (Dart). Both implementations run every case and must give the same results. A new algorithm case is added here first, then both implementations pass it (`docs/dev/plan/tests.md`).
 
-The files are data; the package `@spendid/fixtures` only holds their JSON Schemas and the tests that check them. Nothing imports it.
+The files are data; the package `@spendid/fixtures` only holds their JSON Schemas, the oracle that computes their expected values, and the tests of both. Nothing imports it.
 
 ## Schemas
 
@@ -16,7 +16,28 @@ Each data file has a JSON Schema (dialect 2020-12) in `schemas/`: `split.json` i
 - Identifiers are UUID strings in lowercase canonical form.
 - An expected error is given by its stable code (`split.weight_out_of_range`, `money.amount_overflow`…), never by its message.
 - Each case has a unique kebab-case `name` and a short `description` of what it proves.
-- Expected values come from an independent oracle, never from the implementation under test.
+- Each error code a file can express has a case that breaks only that rule; cases named `…-before-…` (and `first-expense-fault-wins`) break two rules at once to pin the validation order: the first rule checked wins.
+- Expected values come from the independent oracle (see below), never from the implementation under test.
+- The runners of `core` list the exact names of the cases of each file, in file order: a case added, removed or renamed is a change of that list too.
+
+## Oracle
+
+`oracle/` computes the expected outcome of every case with a different algorithm from `core`, deliberately in TypeScript so that it runs with the rest of the tests and needs no other toolchain. It never imports `core`, only the limits of `@spendid/shared`, and follows the rules of the JSDoc of `computeShares` and `computeBalances` with its own code:
+
+- shares are exact fractions over `bigint` (`total × weight / Σ weights`), floored, the leftover units going to the largest fractional parts;
+- ties are broken on the 16 bytes parsed from each UUID, not on the strings;
+- known currencies come from the platform (`Intl.supportedValuesOf`), not from the table of `core`, so an unknown currency is tested with a code in neither list (`ZZZ`);
+- the settlement plan sorts every remaining creditor and debtor at each step.
+
+Commands, from the repository root:
+
+```sh
+bun run fixtures:oracle          # compare every case with the oracle, exit 1 on a difference
+bun run fixtures:oracle --write  # replace the expected outcome of every case that differs
+bun run --filter @spendid/fixtures test  # the oracle tests, including its agreement with every case
+```
+
+To add a case: write its inputs with any valid `expected` (for example `{ "error": "oracle.pending" }`), run `bun run fixtures:oracle --write`, check the computed outcome by hand in the diff, then add its name to the list of the matching runner (`packages/core/tests/*/fixtures.test.ts`).
 
 ## `split.json`
 

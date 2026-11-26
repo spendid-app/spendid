@@ -54,6 +54,40 @@ type FixtureFile = {
 
 const file: FixtureFile = fixtureFile;
 
+const CASE_NAMES: readonly string[] = [
+  "empty-list",
+  "two-participants-one-expense",
+  "three-participants-even-split",
+  "multiple-payers",
+  "crossed-expenses",
+  "chain-reduced-to-one-transfer",
+  "reimbursement-settles-debt",
+  "partial-reimbursement",
+  "tie-by-identifier-first-order",
+  "tie-by-identifier-second-order",
+  "greedy-not-optimal",
+  "balance-beyond-2-pow-53",
+  "ten-participants-nine-transfers",
+  "payers-sum-mismatch",
+  "shares-sum-mismatch",
+  "currency-mismatch",
+  "duplicate-payer",
+  "zero-payer-amount",
+  "negative-share",
+  "reimbursement-to-self",
+  "reimbursement-with-two-payers",
+  "duplicate-share",
+  "invalid-total",
+  "unknown-group-currency",
+  "currency-mismatch-before-invalid-total",
+  "invalid-total-before-reimbursement-shape",
+  "reimbursement-shape-before-payers",
+  "duplicate-payer-before-payer-amount",
+  "payers-before-shares",
+  "negative-share-before-shares-sum",
+  "first-expense-fault-wins",
+];
+
 function toEntry(expense: FixtureExpense, groupCurrency: string): ExpenseEntry {
   const type = EXPENSE_TYPES.find((candidate) => candidate === expense.type);
 
@@ -111,10 +145,10 @@ function settlementOf(fixture: FixtureCase): FixtureSettlement | undefined {
 }
 
 describe("settlement fixtures", () => {
-  test("has cases with unique names", () => {
+  test("has exactly the known cases, with unique names", () => {
     const names = file.cases.map((fixture) => fixture.name);
 
-    expect(names.length).toBeGreaterThanOrEqual(12);
+    expect(names).toEqual([...CASE_NAMES]);
     expect(new Set(names).size).toBe(names.length);
   });
 
