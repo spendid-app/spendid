@@ -1,10 +1,17 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from "bun:test";
 import { join } from "node:path";
-import { appendLogEntry } from "./example-schema";
+import { appendLogEntry, applyBatch } from "./example-schema";
+import type { ExampleMutationResult } from "./example-schema";
 import { DATABASE_KINDS, migrateToLatest, openEmptyDatabase } from "./databases";
 import type { TestDatabase } from "./databases";
 
 const GROUP_ID = "0190a5c0-0000-7000-8000-000000000001";
+
+const BATCH = [
+  "0190a5c0-0000-7000-8000-000000000101",
+  "0190a5c0-0000-7000-8000-000000000102",
+  "0190a5c0-0000-7000-8000-000000000103",
+];
 
 const WRITER_COUNT = 20;
 
@@ -70,12 +77,23 @@ describe.each(DATABASE_KINDS)("log counter on %s", (kind) => {
     return seq;
   }
 
+  /** Sends a batch in a transaction of its own, which stays open after the batch so that a parallel copy queues. */
+  function sendBatch(mutationIds: readonly string[]): Promise<ExampleMutationResult[]> {
+    return database.db.transaction().execute(async (trx) => {
+      const results = await applyBatch(trx, GROUP_ID, mutationIds);
+      await Bun.sleep(HOLD_MS);
+
+      return results;
+    });
+  }
+
   beforeAll(async () => {
     database = await openEmptyDatabase(kind);
     await migrateToLatest(database.db);
   });
 
   beforeEach(async () => {
+    await database.db.deleteFrom("applied_mutations").execute();
     await database.db.deleteFrom("change_log").execute();
     await database.db.deleteFrom("groups").execute();
     await database.db.insertInto("groups").values({ id: GROUP_ID }).execute();
@@ -132,6 +150,31 @@ describe.each(DATABASE_KINDS)("log counter on %s", (kind) => {
     }
 
     expect(await readSeqs()).toEqual(contiguous(WRITER_COUNT));
+  });
+
+  test("the same batch sent twice in parallel applies once, then replays", async () => {
+    const outcomes = await Promise.all([sendBatch(BATCH), sendBatch(BATCH)]);
+    const applied = outcomes.filter((results) => results.every((result) => !result.replayed));
+    const replayed = outcomes.filter((results) => results.every((result) => result.replayed));
+
+    expect(applied).toHaveLength(1);
+    expect(replayed).toHaveLength(1);
+    expect(applied[0]?.map((result) => result.mutationId)).toEqual(BATCH);
+    expect(applied[0]?.map((result) => result.seq)).toEqual(contiguous(BATCH.length));
+    expect(replayed[0]?.map((result) => result.mutationId)).toEqual(BATCH);
+    expect(replayed[0]?.map((result) => result.seq)).toEqual(contiguous(BATCH.length));
+    expect(await readSeqs()).toEqual(contiguous(BATCH.length));
+    expect(await readCounter()).toBe(BATCH.length);
+  });
+
+  test("a replayed mutation in a batch consumes no number", async () => {
+    await sendBatch(BATCH.slice(0, 1));
+
+    const results = await sendBatch(BATCH);
+
+    expect(results.map((result) => result.replayed)).toEqual([true, false, false]);
+    expect(results.map((result) => result.seq)).toEqual(contiguous(BATCH.length));
+    expect(await readSeqs()).toEqual(contiguous(BATCH.length));
   });
 
   test("a duplicate number is refused by the primary key", async () => {

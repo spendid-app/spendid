@@ -122,6 +122,12 @@ paths:
       parameters:
         - { $ref: "#/components/parameters/GroupId" }
         - { name: since, in: query, required: true, schema: { type: integer, format: int64, minimum: 0 } }
+        - {
+            name: sinceEntryId,
+            in: query,
+            description: "entryId of the entry at since held by the client (absent when since is 0); resetRequired if it differs",
+            schema: { $ref: "#/components/schemas/Uuid" },
+          }
         - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 500, default: 500 } }
       responses:
         "200":
@@ -558,6 +564,8 @@ components:
       required: [seq, nextCursor]
       properties:
         seq: { type: integer, format: int64, description: Group seq read on the first page }
+        entryId:
+          { type: [string, "null"], format: uuid, description: "entryId of the log entry at seq (null when seq is 0)" }
         group: { $ref: "#/components/schemas/Group" }
         participants: { type: array, items: { $ref: "#/components/schemas/Participant" } }
         categories: { type: array, items: { $ref: "#/components/schemas/Category" } }
@@ -689,9 +697,10 @@ components:
             - { type: "null" }
     Change:
       type: object
-      required: [seq, entity, entityId, op, at]
+      required: [seq, entryId, entity, entityId, op, at]
       properties:
         seq: { type: integer, format: int64 }
+        entryId: { $ref: "#/components/schemas/Uuid" }
         entity: { type: string, enum: [group, participant, category, expense, membership, media] }
         entityId: { $ref: "#/components/schemas/Uuid" }
         op: { type: string, enum: [upsert, delete] }

@@ -38,7 +38,7 @@ CREATE TABLE groups (
   description text CHECK (char_length(description) <= 1024),
   join_token text NOT NULL UNIQUE,
   change_seq bigint NOT NULL DEFAULT 0,      -- log counter, incremented under a row lock
-  min_valid_seq bigint NOT NULL DEFAULT 0,   -- below this: resetRequired (tombstone purge)
+  min_valid_seq bigint NOT NULL DEFAULT 0,   -- below this: resetRequired (no purge raises it in v1)
   rev integer NOT NULL DEFAULT 1,
   created_by uuid REFERENCES users ON DELETE SET NULL,
   created_at timestamptz NOT NULL DEFAULT now(),
@@ -137,6 +137,7 @@ CREATE TABLE media (
 CREATE TABLE change_log (
   group_id uuid NOT NULL REFERENCES groups ON DELETE CASCADE,
   seq bigint NOT NULL,
+  entry_id uuid NOT NULL,               -- random: a client detects a restored log whose entry at its seq differs
   entity text NOT NULL CHECK (entity IN ('group','participant','category','expense','membership','media')),
   entity_id uuid NOT NULL,
   op text NOT NULL CHECK (op IN ('upsert','delete')),
@@ -146,7 +147,7 @@ CREATE TABLE change_log (
   PRIMARY KEY (group_id, seq)
 );
 -- The log does not store the full data: /changes rereads the current state of the entities mentioned.
--- Purged with min_valid_seq (90 days).
+-- Kept in full: the 90-day purge removes the data of deleted entities, and their delete rows stay.
 
 CREATE TABLE applied_mutations (
   group_id uuid NOT NULL REFERENCES groups ON DELETE CASCADE,
@@ -155,7 +156,7 @@ CREATE TABLE applied_mutations (
   applied_at timestamptz NOT NULL DEFAULT now(),
   PRIMARY KEY (group_id, mutation_id)
 );
--- Purged by the same job as the tombstones: beyond 90 days, a client restarts from a snapshot.
+-- Purged after 90 days by the same job as the data of deleted entities.
 
 CREATE TABLE payment_methods (
   id uuid PRIMARY KEY,

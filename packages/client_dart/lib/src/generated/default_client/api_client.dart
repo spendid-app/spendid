@@ -438,6 +438,9 @@ class ApiClient {
     Options? options,
     required models.Uuid groupId,
     required int since,
+
+    /// entryId of the entry at since held by the client (absent when since is 0); resetRequired if it differs
+    models.Uuid? sinceEntryId,
     int? limit,
   }) async {
     if (const {'', '.', '..'}.contains(Uri.encodeComponent((groupId.toJson()).toString()))) {
@@ -453,7 +456,11 @@ class ApiClient {
     final response = await _transport.request<dynamic>(
       "/groups/" + Uri.encodeComponent((groupId.toJson()).toString()) + "/changes",
       options: _options,
-      queryParameters: <String, Object?>{"since": since, if (limit != null) "limit": limit},
+      queryParameters: <String, Object?>{
+        "since": since,
+        if (sinceEntryId != null) "sinceEntryId": sinceEntryId.toJson(),
+        if (limit != null) "limit": limit,
+      },
       cancelToken: cancelToken,
     );
     return models.ChangesPage.fromJson(response.data as Map<String, Object?>);

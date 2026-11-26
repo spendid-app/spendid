@@ -36,6 +36,7 @@ describe.each(DATABASE_KINDS)("example migration on %s", (kind) => {
     expect(columns).toMatchObject({
       groups: ["change_seq", "id"],
       change_log: ["created_at", "group_id", "seq"],
+      applied_mutations: ["group_id", "mutation_id", "seq"],
     });
   });
 
