@@ -43,7 +43,7 @@ Run from the repository root (Bun 1.4.5, see `packageManager` in `package.json`)
 | `bun run db:test:down`     | stop the test PostgreSQL and drop its data                                       |
 | `bun run check`            | lint, format:check, typecheck, knip, check:agents, dart-docs, adrs               |
 
-`bun run check` is the exit gate: the same script runs locally, in CI and for any agent. Test, generation and release commands are added here with the packages that introduce them. Step-by-step procedure: `docs/dev/playbooks/check.md`.
+`bun run check` is the exit gate: the same script runs locally, in CI and for any agent. Test, generation and release commands are added here with the packages that introduce them. Step-by-step procedure: `docs/dev/playbooks/check.md`; adding a route, writing tests and adding a visible text have theirs (`new-endpoint`, `tests`, `i18n`).
 
 Dart packages (`packages/client_dart`, `packages/core_dart`, `packages/mobile`) form a pub workspace (root `pubspec.yaml`, versioned `pubspec.lock`). The Flutter version is pinned in `.fvmrc`: run `fvm flutter pub get` at the root, then `fvm flutter analyze`, `fvm flutter test` and `fvm dart format --set-exit-if-changed .` in each package. They are not covered by oxlint or oxfmt.
 
@@ -114,7 +114,7 @@ Dart packages (`packages/client_dart`, `packages/core_dart`, `packages/mobile`) 
 | `docs/dev/plan/security.md`        | threat model, authentication, privacy              |
 | `docs/dev/glossary.md`             | fixed vocabulary                                   |
 | `docs/dev/decisions/`              | ADRs: decisions and deviations from the plan       |
-| `docs/dev/playbooks/`              | step-by-step procedures (`check`, `review`, `ide`) |
+| `docs/dev/playbooks/`              | step-by-step procedures, each with its skill       |
 | `CONTRIBUTING.md`, `SECURITY.md`   | contributing and vulnerability reporting           |
 
 Before starting: read the issue (`gh issue view N`) and the plan files that concern the subject.
