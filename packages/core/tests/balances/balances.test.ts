@@ -24,6 +24,7 @@ import {
   UnknownCurrencyError,
   UnknownExpenseTypeError,
 } from "../../src/index";
+import { callUnchecked } from "../unchecked";
 
 const A = "0193a8c2-5e10-7cc1-9a3e-4f2b8d6e1a01";
 const B = "0193a8c2-5e10-7cc1-9a3e-4f2b8d6e1a02";
@@ -242,10 +243,10 @@ describe("computeBalances: errors", () => {
   test("rejects an unknown expense type", () => {
     const unknown = {
       ...valid,
-      type: "gift" as ExpenseType,
+      type: "gift",
     };
 
-    expect(() => computeBalances([valid, unknown], "EUR")).toThrow(
+    expect(() => callUnchecked(computeBalances, [valid, unknown], "EUR")).toThrow(
       new UnknownExpenseTypeError(1, "gift", EXPENSE_TYPES),
     );
   });

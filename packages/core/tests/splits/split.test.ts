@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 
-import { MAX_AMOUNT_MINOR, type SplitMethod } from "@spendid/shared";
+import { MAX_AMOUNT_MINOR } from "@spendid/shared";
 import {
   AmountsSumMismatchError,
   BasisPointsOutOfRangeError,
@@ -23,6 +23,7 @@ import {
   UnknownSplitMethodError,
   WeightOutOfRangeError,
 } from "../../src/index";
+import { callUnchecked } from "../unchecked";
 
 const A = "0193a8c2-5e10-7cc1-9a3e-4f2b8d6e1a01";
 const B = "0193a8c2-5e10-7cc1-9a3e-4f2b8d6e1a02";
@@ -410,7 +411,7 @@ describe("computeShares: common rules", () => {
   });
 
   test("rejects an unknown method", () => {
-    expect(() => computeShares(eur(100), UNKNOWN_METHOD as SplitMethod, [{ participantId: A }])).toThrow(
+    expect(() => callUnchecked(computeShares, eur(100), UNKNOWN_METHOD, [{ participantId: A }])).toThrow(
       UnknownSplitMethodError,
     );
   });
@@ -437,8 +438,8 @@ describe("computeShares: common rules", () => {
   });
 
   test("reports the first failure in the documented order", () => {
-    expect(() => computeShares(eur(0), UNKNOWN_METHOD as SplitMethod, [])).toThrow(InvalidTotalError);
-    expect(() => computeShares(eur(100), UNKNOWN_METHOD as SplitMethod, [])).toThrow(UnknownSplitMethodError);
+    expect(() => callUnchecked(computeShares, eur(0), UNKNOWN_METHOD, [])).toThrow(InvalidTotalError);
+    expect(() => callUnchecked(computeShares, eur(100), UNKNOWN_METHOD, [])).toThrow(UnknownSplitMethodError);
     expect(() =>
       computeShares(eur(100), "shares", [
         {
