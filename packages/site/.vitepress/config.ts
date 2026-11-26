@@ -1,0 +1,229 @@
+import { defineConfig, type DefaultTheme, type LocaleSpecificConfig, type UserConfig } from "vitepress";
+
+/** Public repository of the project, linked from the navigation bar and the footer. */
+const REPOSITORY_URL = "https://github.com/spendid-app/spendid";
+
+/** Path prefix of the French pages; English pages are served from the root. */
+const FRENCH_PREFIX = "/fr/";
+
+type LocaleConfig = LocaleSpecificConfig<DefaultTheme.Config> & {
+  label: string;
+  link?: string;
+};
+
+type LocalSearchLocales = Record<string, Partial<Omit<DefaultTheme.LocalSearchOptions, "locales">>>;
+
+function englishLocale(): LocaleConfig {
+  return {
+    label: "English",
+    lang: "en",
+    description: "Share expenses with your groups: a free, open-source and self-hostable Tricount alternative.",
+    themeConfig: {
+      nav: [
+        {
+          text: "Guide",
+          link: "/guide/",
+        },
+        {
+          text: "Self-hosting",
+          link: "/self-hosting/",
+        },
+        {
+          text: "Development",
+          link: "/development/",
+        },
+      ],
+      sidebar: {
+        "/guide/": [
+          {
+            text: "Guide",
+            items: [
+              {
+                text: "Overview",
+                link: "/guide/",
+              },
+            ],
+          },
+        ],
+        "/self-hosting/": [
+          {
+            text: "Self-hosting",
+            items: [
+              {
+                text: "Overview",
+                link: "/self-hosting/",
+              },
+              {
+                text: "Reverse proxy",
+                link: "/self-hosting/reverse-proxy",
+              },
+            ],
+          },
+        ],
+        "/development/": [
+          {
+            text: "Development",
+            items: [
+              {
+                text: "Run the project",
+                link: "/development/",
+              },
+              {
+                text: "Architecture",
+                link: "/development/architecture",
+              },
+            ],
+          },
+        ],
+      },
+      footer: {
+        message: "Released under the AGPL-3.0-or-later license.",
+      },
+    },
+  };
+}
+
+function frenchLocale(): LocaleConfig {
+  return {
+    label: "Français",
+    lang: "fr",
+    link: FRENCH_PREFIX,
+    description:
+      "Partagez les dépenses de vos groupes : une alternative à Tricount libre, open source et auto-hébergeable.",
+    themeConfig: {
+      nav: [
+        {
+          text: "Guide",
+          link: "/fr/guide/",
+        },
+        {
+          text: "Auto-hébergement",
+          link: "/fr/self-hosting/",
+        },
+        {
+          text: "Développement",
+          link: "/fr/development/",
+        },
+      ],
+      sidebar: {
+        "/fr/guide/": [
+          {
+            text: "Guide",
+            items: [
+              {
+                text: "Présentation",
+                link: "/fr/guide/",
+              },
+            ],
+          },
+        ],
+        "/fr/self-hosting/": [
+          {
+            text: "Auto-hébergement",
+            items: [
+              {
+                text: "Présentation",
+                link: "/fr/self-hosting/",
+              },
+            ],
+          },
+        ],
+        "/fr/development/": [
+          {
+            text: "Développement",
+            items: [
+              {
+                text: "Lancer le projet",
+                link: "/fr/development/",
+              },
+              {
+                text: "Architecture",
+                link: "/fr/development/architecture",
+              },
+            ],
+          },
+        ],
+      },
+      footer: {
+        message: "Publié sous licence AGPL-3.0-or-later.",
+      },
+      outline: {
+        label: "Sur cette page",
+      },
+      docFooter: {
+        prev: "Page précédente",
+        next: "Page suivante",
+      },
+      returnToTopLabel: "Retour en haut",
+      sidebarMenuLabel: "Menu",
+      darkModeSwitchLabel: "Thème",
+      lightModeSwitchTitle: "Passer au thème clair",
+      darkModeSwitchTitle: "Passer au thème sombre",
+      langMenuLabel: "Changer de langue",
+      skipToContentLabel: "Aller au contenu",
+      notFound: {
+        title: "Page introuvable",
+        quote: "Cette page n'existe pas ou a été déplacée.",
+        linkLabel: "Aller à l'accueil",
+        linkText: "Retour à l'accueil",
+      },
+    },
+  };
+}
+
+function searchLocales(): LocalSearchLocales {
+  return {
+    fr: {
+      translations: {
+        button: {
+          buttonText: "Rechercher",
+          buttonAriaLabel: "Rechercher",
+        },
+        modal: {
+          displayDetails: "Afficher les détails",
+          resetButtonTitle: "Effacer la recherche",
+          backButtonTitle: "Fermer la recherche",
+          noResultsText: "Aucun résultat pour",
+          footer: {
+            selectText: "choisir",
+            navigateText: "naviguer",
+            closeText: "fermer",
+          },
+        },
+      },
+    },
+  };
+}
+
+function siteConfig(): UserConfig<DefaultTheme.Config> {
+  return {
+    title: "spendid",
+    srcDir: "docs",
+    // The English pages live in docs/en/ next to docs/fr/, and are served from the root.
+    rewrites: {
+      "en/:rest*": ":rest*",
+    },
+    cleanUrls: true,
+    lastUpdated: false,
+    locales: {
+      root: englishLocale(),
+      fr: frenchLocale(),
+    },
+    themeConfig: {
+      socialLinks: [
+        {
+          icon: "github",
+          link: REPOSITORY_URL,
+        },
+      ],
+      search: {
+        provider: "local",
+        options: {
+          locales: searchLocales(),
+        },
+      },
+    },
+  };
+}
+
+export default defineConfig(siteConfig());
