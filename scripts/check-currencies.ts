@@ -1,11 +1,7 @@
 import { readFileSync } from "node:fs";
 
 import { CURRENCIES_FIXTURE_FILE, ISO_4217_FETCH_TIMEOUT_MS, ISO_4217_LIST_URL } from "./config";
-import { diffCurrencies, parseIsoList } from "./currencies";
-
-type CurrenciesFile = {
-  readonly currencies: Readonly<Record<string, number>>;
-};
+import { diffCurrencies, parseCurrencyTable, parseIsoList } from "./currencies";
 
 async function main(): Promise<void> {
   const response = await fetch(ISO_4217_LIST_URL, {
@@ -17,8 +13,7 @@ async function main(): Promise<void> {
   }
 
   const list = parseIsoList(await response.text());
-  const file = JSON.parse(readFileSync(CURRENCIES_FIXTURE_FILE, "utf8")) as CurrenciesFile;
-  const table = new Map(Object.entries(file.currencies));
+  const table = parseCurrencyTable(readFileSync(CURRENCIES_FIXTURE_FILE, "utf8"));
   const diff = diffCurrencies(list.exponents, table);
   const problems = [
     ...diff.missing.map((code) => `${code}: in the ISO list, missing from the table.`),

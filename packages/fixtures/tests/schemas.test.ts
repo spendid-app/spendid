@@ -35,6 +35,16 @@ function readJson(path: string): unknown {
   return JSON.parse(readFileSync(path, "utf8"));
 }
 
+function validTable(file: string): JsonObject {
+  const table = readJson(join(FIXTURES_DIRECTORY, file));
+
+  if (!isJsonObject(table) || !validatorOf(file)(table)) {
+    throw new Error(`The table file "${file}" does not match its schema.`);
+  }
+
+  return table;
+}
+
 function dataFiles(): string[] {
   return readdirSync(FIXTURES_DIRECTORY)
     .filter((file) => file.endsWith(".json") && !PACKAGE_CONFIG_FILES.has(file))
@@ -334,7 +344,7 @@ describe("fixture tables", () => {
   test.each(MALFORMED_TABLES.map((malformed) => [malformed.file, malformed.title, malformed] as const))(
     "%s rejects %s",
     (_file, _title, malformed) => {
-      const valid = readJson(join(FIXTURES_DIRECTORY, malformed.file)) as JsonObject;
+      const valid = validTable(malformed.file);
       const document: unknown = JSON.parse(JSON.stringify(malformed.build(valid)));
 
       expect(validatorOf(malformed.file)(document)).toBe(false);
