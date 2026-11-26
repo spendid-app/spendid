@@ -20,80 +20,28 @@ The server already sends `Cache-Control: no-cache` and `X-Accel-Buffering: no` o
 
 ## Caddy
 
-[Caddyfile](./reverse-proxy/Caddyfile):
+`Caddyfile`:
 
-```caddy
-{$SPENDID_ADDRESS:spendid.example.com} {
-	reverse_proxy spendid:3000
-}
-```
+<<< ./reverse-proxy/Caddyfile{txt}
 
 Nothing else is needed: Caddy obtains the certificate, serves HTTP/2, flushes `text/event-stream` responses at once and sets no timeout on them. Its `encode` directive can stay on: it does not hold the events.
 
 ## nginx
 
-[nginx.conf](./reverse-proxy/nginx.conf), to put in `/etc/nginx/conf.d/`:
+`nginx.conf`, to put in `/etc/nginx/conf.d/`:
 
-```nginx
-server {
-    listen 80;
-    server_name spendid.example.com;
-
-    location / {
-        proxy_pass http://spendid:3000;
-        proxy_http_version 1.1;
-        proxy_set_header Connection "";
-        proxy_set_header Host $host;
-        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
-        proxy_set_header X-Forwarded-Proto $scheme;
-    }
-
-    location /v1/events {
-        proxy_pass http://spendid:3000;
-        proxy_http_version 1.1;
-        proxy_set_header Connection "";
-        proxy_set_header Host $host;
-        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
-        proxy_set_header X-Forwarded-Proto $scheme;
-        proxy_buffering off;
-        proxy_cache off;
-        gzip off;
-        proxy_read_timeout 60s;
-    }
-}
-```
+<<< ./reverse-proxy/nginx.conf{nginx}
 
 For HTTPS, change `listen 80;` to `listen 443 ssl;`, add `http2 on;` and your `ssl_certificate` and `ssl_certificate_key` lines (for example from Certbot), and redirect port 80 to HTTPS in a second `server` block. Keep `proxy_read_timeout` above 25 s.
 
 ## Traefik
 
-Static configuration, [traefik.yaml](./reverse-proxy/traefik.yaml):
+Static configuration, `traefik.yaml`:
 
-```yaml
-entryPoints:
-  web:
-    address: ":80"
+<<< ./reverse-proxy/traefik.yaml{yaml}
 
-providers:
-  file:
-    filename: /etc/traefik/spendid.yaml
-```
+Dynamic configuration, `spendid.yaml`:
 
-Dynamic configuration, [spendid.yaml](./reverse-proxy/spendid.yaml):
-
-```yaml
-http:
-  routers:
-    spendid:
-      rule: Host(`spendid.example.com`)
-      entryPoints:
-        - web
-      service: spendid
-  services:
-    spendid:
-      loadBalancer:
-        servers:
-          - url: http://spendid:3000
-```
+<<< ./reverse-proxy/spendid.yaml{yaml}
 
 Traefik flushes `text/event-stream` responses at once, and its `compress` middleware skips them. Its entry point `readTimeout` (60 s by default) only covers reading the request, so it does not cut the stream; never set `respondingTimeouts.writeTimeout` on the entry point that serves spendid. For HTTPS, add a `websecure` entry point on `:443` with a certificate resolver and point the router to it: Traefik then serves HTTP/2. With the Docker provider, the same router and service are declared as labels on the `spendid` container.
