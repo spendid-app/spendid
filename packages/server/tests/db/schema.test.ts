@@ -72,7 +72,9 @@ async function insertMember(groupId: string, name: string): Promise<Member> {
   };
 }
 
-async function countInGroup(table: "memberships" | "participants", groupId: string): Promise<number> {
+type GroupTable = "memberships" | "participants" | "expenses" | "expense_payers" | "expense_shares";
+
+async function countInGroup(table: GroupTable, groupId: string): Promise<number> {
   const { rows } = await sql<CountRow>`SELECT count(*)::int AS count FROM ${sql.table(table)}
     WHERE group_id = ${groupId}`.execute(database.db);
 
@@ -115,6 +117,25 @@ describe("schema.sql on PostgreSQL", () => {
     await sql`DELETE FROM groups WHERE id = ${groupId}`.execute(database.db);
 
     expect(await countInGroup("memberships", groupId)).toBe(0);
+    expect(await countInGroup("participants", groupId)).toBe(0);
+  });
+
+  test("deleting a group deletes its expenses with their payers and shares", async () => {
+    const groupId = await insertGroup();
+    const alice = await insertMember(groupId, "alice");
+    const expenseId = newId();
+
+    await sql`INSERT INTO expenses (id, group_id, type, title, amount, spent_at, split_method)
+      VALUES (${expenseId}, ${groupId}, 'expense', 'Dinner', 3000, '2026-11-26', 'even')`.execute(database.db);
+    await sql`INSERT INTO expense_payers (expense_id, group_id, participant_id, amount)
+      VALUES (${expenseId}, ${groupId}, ${alice.participantId}, 3000)`.execute(database.db);
+    await sql`INSERT INTO expense_shares (expense_id, group_id, participant_id, amount)
+      VALUES (${expenseId}, ${groupId}, ${alice.participantId}, 3000)`.execute(database.db);
+    await sql`DELETE FROM groups WHERE id = ${groupId}`.execute(database.db);
+
+    expect(await countInGroup("expenses", groupId)).toBe(0);
+    expect(await countInGroup("expense_payers", groupId)).toBe(0);
+    expect(await countInGroup("expense_shares", groupId)).toBe(0);
     expect(await countInGroup("participants", groupId)).toBe(0);
   });
 
