@@ -28,6 +28,9 @@ export const MARKDOWN_IGNORED_FILES: readonly string[] = ["docs/dev/decisions/00
 export const ISO_4217_LIST_URL =
   "https://www.six-group.com/dam/download/financial-information/data-center/iso-currrency/lists/list-one.xml";
 
+/** JSON table of the ISO 4217 currencies shared with the Dart packages, compared with the official list. */
+export const CURRENCIES_FIXTURE_FILE: string = resolve(REPO_ROOT, "packages/fixtures/currencies.json");
+
 /** Maximum time, in milliseconds, to wait for the ISO 4217 list before giving up. */
 export const ISO_4217_FETCH_TIMEOUT_MS = 30_000;
 

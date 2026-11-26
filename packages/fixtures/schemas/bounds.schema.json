@@ -1,0 +1,58 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Bounds of the money algorithms",
+  "description": "The largest amount, the inclusive bounds of the split inputs, the total of a percentages split and the split methods.",
+  "type": "object",
+  "required": [
+    "description",
+    "maxAmountMinor",
+    "shareWeight",
+    "basisPoints",
+    "percentagesTotalBasisPoints",
+    "splitMethods"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "description": {
+      "type": "string",
+      "minLength": 1
+    },
+    "maxAmountMinor": {
+      "description": "Largest amount of an expense, payer or share, in minor units.",
+      "$ref": "#/$defs/positiveInteger"
+    },
+    "shareWeight": {
+      "description": "Allowed weight of a participant in the shares method.",
+      "$ref": "#/$defs/bounds"
+    },
+    "basisPoints": {
+      "description": "Allowed percentage of a participant in the percentages method, in basis points.",
+      "$ref": "#/$defs/bounds"
+    },
+    "percentagesTotalBasisPoints": {
+      "description": "Required sum of the basis points of a percentages split.",
+      "$ref": "#/$defs/positiveInteger"
+    },
+    "splitMethods": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": { "enum": ["even", "shares", "amounts", "percentages"] }
+    }
+  },
+  "$defs": {
+    "positiveInteger": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "bounds": {
+      "type": "object",
+      "required": ["min", "max"],
+      "additionalProperties": false,
+      "properties": {
+        "min": { "$ref": "#/$defs/positiveInteger" },
+        "max": { "$ref": "#/$defs/positiveInteger" }
+      }
+    }
+  }
+}

@@ -7,6 +7,19 @@ import {
   MONEY_ERROR_CODES,
   UnknownCurrencyError,
 } from "../../src/index";
+import currenciesFile from "../../../fixtures/currencies.json" with { type: "json" };
+
+describe("the currency table follows packages/fixtures/currencies.json", () => {
+  test("lists the same codes", () => {
+    expect([...CURRENCY_CODES]).toEqual(Object.keys(currenciesFile.currencies).toSorted());
+  });
+
+  test("gives the same exponent to every code", () => {
+    for (const [code, exponent] of Object.entries(currenciesFile.currencies)) {
+      expect(getCurrencyExponent(code)).toBe(exponent);
+    }
+  });
+});
 
 describe("currencies", () => {
   test("lists the 165 ISO 4217 codes that have a minor unit", () => {

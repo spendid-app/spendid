@@ -251,3 +251,88 @@ describe("fixture schemas", () => {
     },
   );
 });
+
+type MalformedTable = {
+  readonly title: string;
+  readonly file: string;
+  readonly build: (valid: JsonObject) => JsonObject;
+};
+
+const MALFORMED_TABLES: readonly MalformedTable[] = [
+  {
+    title: "a currency code in lowercase",
+    file: "currencies.json",
+    build: (valid) => ({
+      ...valid,
+      currencies: { eur: 2 },
+    }),
+  },
+  {
+    title: "an exponent that no currency has",
+    file: "currencies.json",
+    build: (valid) => ({
+      ...valid,
+      currencies: { EUR: 1 },
+    }),
+  },
+  {
+    title: "an exponent written as a string",
+    file: "currencies.json",
+    build: (valid) => ({
+      ...valid,
+      currencies: { EUR: "2" },
+    }),
+  },
+  {
+    title: "a missing publication date",
+    file: "currencies.json",
+    build: (valid) => ({
+      ...valid,
+      published: undefined,
+    }),
+  },
+  {
+    title: "a missing bound",
+    file: "bounds.json",
+    build: (valid) => ({
+      ...valid,
+      shareWeight: { min: 1 },
+    }),
+  },
+  {
+    title: "a bound written as a string",
+    file: "bounds.json",
+    build: (valid) => ({
+      ...valid,
+      maxAmountMinor: "1000000000000",
+    }),
+  },
+  {
+    title: "an unknown split method",
+    file: "bounds.json",
+    build: (valid) => ({
+      ...valid,
+      splitMethods: ["even", "random"],
+    }),
+  },
+  {
+    title: "a split method listed twice",
+    file: "bounds.json",
+    build: (valid) => ({
+      ...valid,
+      splitMethods: ["even", "even"],
+    }),
+  },
+];
+
+describe("fixture tables", () => {
+  test.each(MALFORMED_TABLES.map((malformed) => [malformed.file, malformed.title, malformed] as const))(
+    "%s rejects %s",
+    (_file, _title, malformed) => {
+      const valid = readJson(join(FIXTURES_DIRECTORY, malformed.file)) as JsonObject;
+      const document: unknown = JSON.parse(JSON.stringify(malformed.build(valid)));
+
+      expect(validatorOf(malformed.file)(document)).toBe(false);
+    },
+  );
+});
