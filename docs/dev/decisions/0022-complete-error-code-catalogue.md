@@ -16,19 +16,22 @@ Rejected options: one generic code per HTTP status (clients could not tell `part
 
 `ErrorCode` gains one code per case, declared in `ERROR_CODES` of `@spendid/shared` with the HTTP status or the mutation status that carries it, and added to the contract ([openapi.yaml](../plan/openapi.yaml)) in the same change:
 
-| Code                          | Carried by                 | Cause                                                                                 |
-| ----------------------------- | -------------------------- | ------------------------------------------------------------------------------------- |
-| `unauthenticated`             | HTTP 401                   | No valid session or token                                                             |
-| `forbidden`                   | HTTP 403                   | The role of the account does not allow the action (owner-only actions)                |
-| `participant_taken`           | HTTP 409                   | The participant claimed through an invitation is already linked to another account    |
-| `already_member`              | HTTP 409                   | The account joining through an invitation is already a member of the group            |
-| `ownership_transfer_required` | HTTP 409                   | The owner leaves the group before transferring ownership, and is not the last member  |
-| `payload_too_large`           | HTTP 413                   | The request body is larger than the limit of its route                                |
-| `rate_limited`                | HTTP 429                   | Too many requests in the window of the rate limit                                     |
-| `currency_mismatch`           | mutation result `rejected` | The currency of an expense is not the currency of its group                           |
-| `currency_locked`             | mutation result `rejected` | The currency of a group changes while the group has an expense, deleted ones included |
-| `participant_in_use`          | mutation result `rejected` | The participant to delete is used by an expense or linked to a member's account       |
-| `invalid_mutation`            | mutation result `rejected` | The mutation breaks a rule of `core`; `detail` carries the code of that rule          |
+| Code                          | Carried by                           | Cause                                                                                        |
+| ----------------------------- | ------------------------------------ | -------------------------------------------------------------------------------------------- |
+| `unauthenticated`             | HTTP 401                             | No valid session or token                                                                    |
+| `forbidden`                   | HTTP 403                             | The role of the account does not allow the action (owner-only actions)                       |
+| `participant_taken`           | HTTP 409                             | The participant claimed through an invitation is already linked to another account           |
+| `already_member`              | HTTP 409                             | The account joining through an invitation is already a member of the group                   |
+| `ownership_transfer_required` | HTTP 409                             | The owner leaves the group before transferring ownership, and is not the last member         |
+| `payload_too_large`           | HTTP 413                             | The request body is larger than the limit of its route                                       |
+| `limit_reached`               | HTTP 409, mutation result `rejected` | A limit would be exceeded: one photo too many on an expense (HTTP), or a limit of a mutation |
+| `rate_limited`                | HTTP 429                             | Too many requests in the window of the rate limit                                            |
+| `currency_mismatch`           | mutation result `rejected`           | The currency of an expense is not the currency of its group                                  |
+| `currency_locked`             | mutation result `rejected`           | The currency of a group changes while the group has an expense, deleted ones included        |
+| `participant_in_use`          | mutation result `rejected`           | The participant to delete is used by an expense or linked to a member's account              |
+| `invalid_mutation`            | mutation result `rejected`           | The mutation breaks a rule of `core`; `detail` carries the code of that rule                 |
+
+`limit_reached` is carried both by a rejected mutation result and by HTTP 409: the photos of an expense are uploaded with a plain HTTP route, which answers 409 `limit_reached` when the expense already has the maximum number of photos, and 413 `payload_too_large` for a photo that is too large.
 
 Errors of `core` map to a mutation result by one rule: when the inputs of a mutation make a function of `core` raise one of its errors (a money, split or balance error, each carrying a stable `code`), the mutation is `rejected` with `code` `invalid_mutation` and `detail` set to the `code` of that error, for example `split.amounts_sum_mismatch`. `MutationResult.detail` is null for every other code. The server checks its own rules first (references, names, limits, currency) and answers them with their dedicated codes, so `detail` only ever carries a code of `core`. `detail` is a string, not an enum: the generated clients stay stable when `core` adds a rule, and a client that does not know a `detail` still handles `invalid_mutation`.
 
