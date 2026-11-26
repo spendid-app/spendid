@@ -1,0 +1,89 @@
+# Playbook: write and run tests
+
+Follow it for every change that adds or fixes a behavior: it says where the test goes, how to write it and how to run its suite. The strategy behind it is `docs/dev/plan/tests.md`; commands run from the repository root.
+
+## Rules
+
+- Every added behavior has a test; every fixed bug leaves a regression test, at the lowest level where it reproduces, and that test fails without the fix (run it once before the fix to see it fail).
+- No database mock: server tests talk to a real SQLite and a real PostgreSQL, the same test on both.
+- An algorithm shared by `core` and `core_dart` gets its case in `packages/fixtures/` first, then both implementations pass it.
+- A law (sum of balances is zero, shares sum to the total, same result whatever the input order) is a fast-check property, not a handful of examples.
+- Never disable, skip, weaken or delete a test to get to green; never lower a threshold.
+
+## Where a test goes
+
+| Change                                        | Test                                                                                         | Run with                                                  |
+| --------------------------------------------- | -------------------------------------------------------------------------------------------- | --------------------------------------------------------- |
+| Algorithm of `core` (money, splits, balances) | `packages/core/tests/<module>/`: unit tests, fast-check properties, the cases of `fixtures/` | `bun run --filter @spendid/core test`, `bun run mutation` |
+| Shared constant or type of `shared`           | `packages/shared/test/`                                                                      | `bun run --filter @spendid/shared test`                   |
+| Fixture file or its JSON Schema               | `packages/fixtures/tests/`; the cases themselves run in `core` and `core_dart`               | `bun run --filter @spendid/fixtures test`                 |
+| Route, service or repository of the server    | `packages/server/tests/<resource>.test.ts`; database code in `packages/server/tests/db/`     | `bun run test:server`                                     |
+| Error handling of the server                  | `packages/server/tests/errors.test.ts`                                                       | `bun run test:server`                                     |
+| Component, page or store of the web client    | `packages/web/src/__tests__/<Name>.test.ts`                                                  | `bun run test:web`                                        |
+| Algorithm of `core_dart`                      | `packages/core_dart/test/`                                                                   | `fvm dart test` in `packages/core_dart`                   |
+| Hand-written code of `client_dart`            | `packages/client_dart/test/`                                                                 | `fvm dart test` in `packages/client_dart`                 |
+| Screen or widget of the mobile application    | `packages/mobile/test/features/<feature>/`                                                   | `fvm flutter test` in `packages/mobile`                   |
+| Script or lint rule of the repository         | `scripts/<name>.test.ts`                                                                     | `bun run test:scripts`                                    |
+
+## Steps
+
+1. Pick the row of the table above and open an existing test of the same folder as a model: same imports, same helpers, same naming (`describe` per unit, `test` named after the behavior, as a sentence).
+
+2. Write the test before or with the code. For a bug, write the test first and run it to see it fail for the reason of the bug.
+
+3. Server tests (Bun `bun test`):
+   - Call the application through `app.request` (`createApp()` of `src/app.ts`), never a listening port. Only a browser test needs a port.
+   - Run every database test on both engines, each test file on a database of its own:
+
+     ```ts
+     describe.each(DATABASE_KINDS)("<subject> on %s", (kind) => {
+       let database: TestDatabase;
+
+       beforeAll(async () => {
+         database = await openEmptyDatabase(kind);
+       });
+
+       afterAll(async () => {
+         await database.destroy();
+       });
+     });
+     ```
+
+     `DATABASE_KINDS`, `openEmptyDatabase` and `TestDatabase` come from `tests/db/databases.ts`. On PostgreSQL, `openEmptyDatabase` creates a database with a random name ending in `_test` on the server of `TEST_DATABASE_URL`, and `destroy()` drops it: never share a database between files, never write to the database of `TEST_DATABASE_URL` itself.
+
+   - Check an error by its status and the `code` of its body (`ErrorBody`), never by its message. Business codes come from `ERROR_CODES` of `@spendid/shared`.
+   - Check a success body with its zod response schema (`schema.parse(await response.json())`), so the test also proves the served shape.
+   - A route under `/groups/{groupId}` also gets its authorization cases (playbook `docs/dev/playbooks/new-endpoint.md`, step 9).
+   - Use fixed UUIDv7 literals and fixed timestamps rather than random or current values, unless the test is about them.
+
+4. `core` tests: one file per operation for the unit tests, the properties in a `properties.test.ts` with the arbitraries of `tests/arbitraries.ts`, and the shared cases read from `packages/fixtures/*.json` by a `fixtures.test.ts`. A new fixture case updates `core` and `core_dart` in the same PR; its expected values come from an independent oracle, never from the code under test.
+
+5. Web tests (Vitest, Vue Test Utils, jsdom): mount the component with the plugins it needs (`createAppI18n()` of `src/i18n.ts`, Nuxt UI), and read expected texts from `src/locales/en-US.json` rather than repeating them.
+
+6. Dart and Flutter tests: `package:test` for `core_dart` and `client_dart`, `flutter_test` for `mobile`. Never test the generated code of `client_dart` (`lib/src/generated/`): regenerate it.
+
+7. Run the suite of the row, then everything (playbook `docs/dev/playbooks/check.md`). The server suite needs the test PostgreSQL:
+
+   ```sh
+   bun run db:test:up
+   bun run test:scripts
+   bun run test
+   ```
+
+   `bun run db:test:up` starts PostgreSQL 18 on port 5433 (Docker) and waits for it; it keeps running until `bun run db:test:down`. To use another server, set `TEST_DATABASE_URL` (`postgres://user:password@host:port/<name>_test`, a user allowed to create databases). Dart packages: `fvm flutter test` (`mobile`) or `fvm dart test` (`core_dart`, `client_dart`) in each package folder.
+
+8. A change to `packages/core`, `packages/shared` or `packages/fixtures` also runs the mutation tests (Linux, macOS or WSL; CI runs them on each such change). Every mutant must be killed:
+
+   ```sh
+   bun run mutation
+   ```
+
+9. Read the output in full: a skipped test, a warning or a test that did not run is not a pass.
+
+## Done when
+
+- Every added behavior and every fixed bug has its test, in the folder of the table above.
+- A bug-fix test was seen failing without the fix.
+- Database tests run on SQLite and PostgreSQL, each file on its own database.
+- `bun run test:scripts` and `bun run test` exit with code 0, the Dart suites pass for a Dart change, and `bun run mutation` kills every mutant for a change to `core`, `shared` or `fixtures`.
+- No test was disabled, skipped or weakened.
