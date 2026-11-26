@@ -1,13 +1,25 @@
 import type { OpenAPIHono } from "@hono/zod-openapi";
+import { VERSIONED_CLIENT_PATHS, requireClientVersion } from "./middlewares/client-version";
 import { handleError, handleNotFound } from "./middlewares/errors";
 import { errorBodySchema } from "./models/error";
 import { healthRouter } from "./routes/health";
 import { API_PREFIX, API_TITLE, API_VERSION, OPENAPI_DOC_PATH, OPENAPI_VERSION } from "./utils/openapi";
 import { createRouter } from "./utils/router";
 
+/** Settings of the application, read from the environment variables. */
+export type AppConfig = {
+  /** Oldest client version the synchronization routes accept; every version when undefined. */
+  readonly minClientVersion?: string | undefined;
+};
+
 /** Only the routes of the versioned API are written in the OpenAPI document. */
-function createApi(): OpenAPIHono {
+function createApi(config: AppConfig): OpenAPIHono {
   const api = createRouter();
+  const checkClientVersion = requireClientVersion(config.minClientVersion);
+
+  for (const path of VERSIONED_CLIENT_PATHS) {
+    api.use(path, checkClientVersion);
+  }
 
   api.openAPIRegistry.register("ErrorBody", errorBodySchema);
   api.doc31(OPENAPI_DOC_PATH, {
@@ -26,13 +38,14 @@ function createApi(): OpenAPIHono {
  *
  * Unknown routes, validation errors and thrown errors are all answered with the error body.
  *
+ * @param config - Settings of the application; none by default.
  * @returns The Hono application, ready to be served or called through `app.request`.
  */
-export function createApp(): OpenAPIHono {
+export function createApp(config: AppConfig = {}): OpenAPIHono {
   const app = createRouter();
 
   app.route("/", healthRouter);
-  app.route(API_PREFIX, createApi());
+  app.route(API_PREFIX, createApi(config));
   app.notFound(handleNotFound);
   app.onError(handleError);
 
