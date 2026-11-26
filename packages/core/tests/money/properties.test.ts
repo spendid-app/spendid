@@ -125,7 +125,9 @@ describe("money properties", () => {
   test("comparison agrees with the sign of the exact difference", () => {
     fc.assert(
       fc.property(amount, amount, (a, b) => {
-        expect(compareMoney(eur(a), eur(b))).toBe(Math.sign(a - b) as Comparison);
+        const sign: Comparison = a < b ? -1 : a > b ? 1 : 0;
+
+        expect(compareMoney(eur(a), eur(b))).toBe(sign);
       }),
     );
   });

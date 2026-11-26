@@ -19,6 +19,7 @@ import {
   UnknownSplitMethodError,
   WeightOutOfRangeError,
 } from "../src/index";
+import { callUnchecked } from "./unchecked";
 
 const A = "0193a8c2-5e10-7cc1-9a3e-4f2b8d6e1a01";
 const B = "0193a8c2-5e10-7cc1-9a3e-4f2b8d6e1a02";
@@ -130,7 +131,7 @@ describe("core follows the limits of @spendid/shared", () => {
       expect(computeShares(eur(100), method, [VALID_INPUT[method]])).toHaveLength(1);
     }
 
-    expect(() => computeShares(eur(100), "random" as SplitMethod, [{ participantId: A }])).toThrow(
+    expect(() => callUnchecked(computeShares, eur(100), "random", [{ participantId: A }])).toThrow(
       new UnknownSplitMethodError("random", SPLIT_METHODS),
     );
   });

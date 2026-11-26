@@ -47,7 +47,7 @@ function schemaFiles(): string[] {
     .toSorted();
 }
 
-function validatorOf(file: string): ValidateFunction {
+function validatorOf(file: string): ValidateFunction<FixtureDocument> {
   const schemaPath = join(SCHEMAS_DIRECTORY, `${basename(file, ".json")}${SCHEMA_SUFFIX}`);
   const schema = readJson(schemaPath);
 
@@ -55,7 +55,7 @@ function validatorOf(file: string): ValidateFunction {
     throw new Error(`The schema "${schemaPath}" is not a JSON object.`);
   }
 
-  return ajv.compile(schema);
+  return ajv.compile<FixtureDocument>(schema);
 }
 
 function fixtureDocument(file: string): FixtureDocument {
@@ -65,7 +65,7 @@ function fixtureDocument(file: string): FixtureDocument {
     throw new Error(`The fixture file "${file}" does not match its schema.`);
   }
 
-  return document as FixtureDocument;
+  return document;
 }
 
 /**
@@ -89,14 +89,19 @@ function malformedDocument(malformed: MalformedCase): unknown {
   );
 }
 
+function isJsonObject(value: unknown): value is JsonObject {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
 function firstItem(valid: JsonObject, key: string): JsonObject {
   const list = valid[key];
+  const first: unknown = Array.isArray(list) ? list[0] : undefined;
 
-  if (!Array.isArray(list) || typeof list[0] !== "object" || list[0] === null) {
+  if (!isJsonObject(first)) {
     throw new Error(`The first case has no object in "${key}".`);
   }
 
-  return list[0] as JsonObject;
+  return first;
 }
 
 const PARTICIPANT_ID = "0193a8c2-5e10-7cc1-9a3e-4f2b8d6e1a01";

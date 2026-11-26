@@ -4,6 +4,7 @@ import { fileURLToPath } from "node:url";
 import { sql } from "kysely";
 import { openDatabase } from "../../src/db/database";
 import { parseInt8 } from "../../src/db/dialect/postgres";
+import { rejectionOf } from "../rejection";
 import { openEmptyDatabase } from "./databases";
 import type { TestDatabase } from "./databases";
 
@@ -53,6 +54,30 @@ describe("SQLite connection", () => {
     );
 
     expect(actual).toEqual(EXPECTED_PRAGMAS);
+  });
+
+  test.each([
+    ["a string", "spendid", "spendid"],
+    ["a number", 42, 42],
+    ["a bigint", 42n, 42],
+    ["a boolean", true, 1],
+    ["null", null, null],
+  ])("binds %s", async (_type, value, stored) => {
+    const { rows } = await sql<{ value: unknown }>`select ${value} as value`.execute(database.db);
+
+    expect(rows).toEqual([{ value: stored }]);
+  });
+
+  test("binds bytes", async () => {
+    const { rows } = await sql<{ value: unknown }>`select ${new Uint8Array([1, 2, 3])} as value`.execute(database.db);
+
+    expect(rows).toEqual([{ value: new Uint8Array([1, 2, 3]) }]);
+  });
+
+  test("refuses a parameter that SQLite cannot bind", async () => {
+    const reason = await rejectionOf(sql`select ${new Date()} as value`.execute(database.db));
+
+    expect(reason).toBeInstanceOf(TypeError);
   });
 
   test("starts transactions with the write lock, even before their first write", async () => {

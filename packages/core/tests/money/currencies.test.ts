@@ -37,14 +37,10 @@ describe("currencies", () => {
   });
 
   test("cannot be changed by a consumer", () => {
-    const codes = CURRENCY_CODES as string[];
-
     expect(Object.isFrozen(CURRENCY_CODES)).toBe(true);
-    expect(() => codes.push("ABC")).toThrow(TypeError);
-    expect(() => {
-      codes[0] = "ABC";
-    }).toThrow(TypeError);
-    expect(() => codes.pop()).toThrow(TypeError);
+    expect(() => Reflect.apply(Array.prototype.push, CURRENCY_CODES, ["ABC"])).toThrow(TypeError);
+    expect(() => Object.assign(CURRENCY_CODES, { 0: "ABC" })).toThrow(TypeError);
+    expect(() => Reflect.apply(Array.prototype.pop, CURRENCY_CODES, [])).toThrow(TypeError);
     expect(CURRENCY_CODES).toHaveLength(165);
     expect(isCurrencyCode("ABC")).toBe(false);
     expect(getCurrencyExponent("AED")).toBe(2);

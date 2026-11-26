@@ -60,7 +60,32 @@ function readPlanFile(name: string): string {
   return readFileSync(join(PLAN_DIR, name), "utf8");
 }
 
-const openApi = Bun.YAML.parse(readPlanFile("openapi.yaml")) as OpenApiDocument;
+function isRecord(value: unknown): value is Readonly<Record<string, unknown>> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+/** Checks the levels the helpers below navigate; deeper values are read defensively and compared by the tests. */
+function isOpenApiDocument(value: unknown): value is OpenApiDocument {
+  if (!isRecord(value) || !isRecord(value["components"])) {
+    return false;
+  }
+
+  return (
+    isRecord(value["paths"]) && isRecord(value["components"]["schemas"]) && isRecord(value["components"]["responses"])
+  );
+}
+
+function readOpenApiDocument(): OpenApiDocument {
+  const document: unknown = Bun.YAML.parse(readPlanFile("openapi.yaml"));
+
+  if (!isOpenApiDocument(document)) {
+    throw new Error("The OpenAPI document has no paths, component schemas and component responses.");
+  }
+
+  return document;
+}
+
+const openApi = readOpenApiDocument();
 
 const schemaSql = readPlanFile("schema.sql");
 

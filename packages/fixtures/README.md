@@ -10,6 +10,8 @@ Each data file has a JSON Schema (dialect 2020-12) in `schemas/`: `split.json` i
 
 `bun run --filter @spendid/fixtures test` checks that every data file has a schema and matches it, and that malformed cases are rejected. Every `*.json` file of the package folder is a data file. A new data file comes with its schema, and a new rule of the format with a malformed case in `tests/schemas.test.ts`.
 
+The oracle command reads `split.json` and `settlement.json` through these schemas (`oracle/documents.ts`) and refuses a file that does not match, instead of trusting its shape.
+
 ## Rules for every file
 
 - Language-neutral: amounts are decimal **strings** of minor units (`"1000"` for 10.00 EUR), never JSON numbers, so that values beyond 2^53 survive every JSON parser. Small bounded integers (weights, basis points) are JSON numbers.

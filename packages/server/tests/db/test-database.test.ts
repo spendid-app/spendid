@@ -2,6 +2,7 @@ import { afterAll, describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { sql } from "kysely";
+import { z } from "zod";
 import { openDatabase } from "../../src/db/database";
 import { DEFAULT_TEST_DATABASE_URL, readTestVars } from "../../src/utils/vars";
 import { rejectionOf } from "../rejection";
@@ -14,15 +15,18 @@ const CONTAINER_PORT = 5432;
 /** Major version of PostgreSQL the server supports. */
 const POSTGRES_MAJOR = 18;
 
-type ComposeService = {
-  readonly image: string;
-  readonly environment: Readonly<Record<string, string>>;
-  readonly ports: readonly string[];
-};
+const composeFileParser = z.object({
+  services: z.record(
+    z.string(),
+    z.object({
+      image: z.string(),
+      environment: z.record(z.string(), z.string()),
+      ports: z.array(z.string()),
+    }),
+  ),
+});
 
-type ComposeFile = {
-  readonly services: Readonly<Record<string, ComposeService>>;
-};
+type ComposeService = z.infer<typeof composeFileParser>["services"][string];
 
 type VersionRow = {
   readonly version: string;
@@ -41,7 +45,7 @@ type TableRow = {
 };
 
 function readPostgresService(): ComposeService {
-  const compose = Bun.YAML.parse(readFileSync(COMPOSE_PATH, "utf8")) as ComposeFile;
+  const compose = composeFileParser.parse(Bun.YAML.parse(readFileSync(COMPOSE_PATH, "utf8")));
   const service = compose.services["postgres"];
 
   if (service === undefined) {

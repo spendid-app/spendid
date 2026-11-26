@@ -3,7 +3,8 @@ import { copyFileSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-import type { FixtureDocument, SettlementCase, SplitCase } from "../oracle/fixtures";
+import { readSettlementDocument, readSplitDocument } from "../oracle/documents";
+import type { SettlementCase, SplitCase } from "../oracle/fixtures";
 import { FIXTURES_DIRECTORY, main } from "../oracle/main";
 import { compareRationals, floor, integer, rational, subtract } from "../oracle/rational";
 import { settlementOracle } from "../oracle/settlement";
@@ -16,14 +17,10 @@ const C = "0193a8c2-5e10-7cc1-9a3e-4f2b8d6e1a03";
 
 const PENDING = { error: "oracle.pending" };
 
-function readFixtureFile(file: string): unknown {
-  return JSON.parse(readFileSync(join(FIXTURES_DIRECTORY, file), "utf8"));
-}
+const SPLIT_CASES: readonly SplitCase[] = readSplitDocument(join(FIXTURES_DIRECTORY, "split.json")).cases;
 
-const SPLIT_CASES: readonly SplitCase[] = (readFixtureFile("split.json") as FixtureDocument<SplitCase>).cases;
-
-const SETTLEMENT_CASES: readonly SettlementCase[] = (
-  readFixtureFile("settlement.json") as FixtureDocument<SettlementCase>
+const SETTLEMENT_CASES: readonly SettlementCase[] = readSettlementDocument(
+  join(FIXTURES_DIRECTORY, "settlement.json"),
 ).cases;
 
 function splitCase(fields: Pick<SplitCase, "total" | "method" | "inputs">): SplitCase {
@@ -380,7 +377,7 @@ describe("settlement oracle", () => {
 
 function withPendingFirstSplitCase(directory: string): void {
   const path = join(directory, "split.json");
-  const document = JSON.parse(readFileSync(path, "utf8")) as FixtureDocument<SplitCase>;
+  const document = readSplitDocument(path);
   const [first, ...others] = document.cases;
   const changed = {
     ...document,
@@ -441,5 +438,13 @@ describe("oracle command", () => {
     expect(readFileSync(join(directory, "split.json"), "utf8")).toBe(
       readFileSync(join(FIXTURES_DIRECTORY, "split.json"), "utf8"),
     );
+  });
+
+  test("refuses a file that does not match its schema", () => {
+    const directory = copyOfFixtures();
+
+    writeFileSync(join(directory, "split.json"), JSON.stringify({ description: "No cases." }));
+
+    expect(() => main([], directory)).toThrow(/does not match its schema/u);
   });
 });
