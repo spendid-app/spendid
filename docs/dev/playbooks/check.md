@@ -32,7 +32,7 @@ Follow it before declaring a change done, and before opening or updating a PR. C
 
    Each database test file creates its own PostgreSQL database (random name ending in `_test`) on that server and drops it at the end, so several test runs, in any worktree, may share the server at the same time. A crashed run leaves its databases behind: they bother nobody, and `bun run db:test:down` drops them with the server.
 
-5. Read the output of every command in full. A warning is a failure (`oxlint --deny-warnings`). A one-line object with several properties is fixed by `bun run lint --fix`, then `bun run format`.
+5. Read the output of every command in full. A warning is a failure (`oxlint --deny-warnings`). The lint is type-aware (`--type-aware`): a forgotten `await`, a promise used as a condition or in a callback that expects a value, an `await` of a value that is not a promise and a `switch` that misses a case fail it. Fix the code; do not add an `await` on a non-promise or disable the rule. A one-line object with several properties is fixed by `bun run lint --fix`, then `bun run format`.
 6. On failure, fix the cause, then restart from step 2. Never disable, weaken or ignore a rule or a test to get to green.
 7. If CI fails while the local run passes, reproduce on a clean clone with `bun install --frozen-lockfile`.
 

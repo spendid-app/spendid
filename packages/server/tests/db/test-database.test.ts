@@ -4,6 +4,7 @@ import { join } from "node:path";
 import { sql } from "kysely";
 import { openDatabase } from "../../src/db/database";
 import { DEFAULT_TEST_DATABASE_URL, readTestVars } from "../../src/utils/vars";
+import { rejectionOf } from "../rejection";
 import { openEmptyDatabase } from "./databases";
 
 const COMPOSE_PATH = join(import.meta.dir, "..", "..", "..", "..", "docker", "compose.test.yaml");
@@ -140,8 +141,10 @@ describe("test PostgreSQL", () => {
   });
 
   test("refuses a URL whose database name does not end with _test", async () => {
-    await expect(
-      openEmptyDatabase("postgres", { TEST_DATABASE_URL: "postgres://spendid:spendid@localhost:5433/spendid" }),
-    ).rejects.toThrow("The test database name must end with _test.");
+    const refusal = openEmptyDatabase("postgres", {
+      TEST_DATABASE_URL: "postgres://spendid:spendid@localhost:5433/spendid",
+    });
+
+    expect(String(await rejectionOf(refusal))).toContain("The test database name must end with _test.");
   });
 });

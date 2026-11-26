@@ -1,4 +1,5 @@
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
+import { rejectionOf } from "../rejection";
 import { DATABASE_KINDS, EXAMPLE_MIGRATION_NAME, migrateToLatest, openEmptyDatabase } from "./databases";
 import type { TestDatabase } from "./databases";
 
@@ -50,7 +51,7 @@ describe.each(DATABASE_KINDS)("example migration on %s", (kind) => {
       })
       .execute();
 
-    await expect(orphan).rejects.toThrow();
+    expect(await rejectionOf(orphan)).toBeInstanceOf(Error);
   });
 
   test("returns bigint columns as numbers", async () => {

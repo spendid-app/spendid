@@ -22,7 +22,7 @@ Run from the repository root (Bun 1.4.5, see `packageManager` in `package.json`)
 | Command                    | Purpose                                                                          |
 | -------------------------- | -------------------------------------------------------------------------------- |
 | `bun install`              | install dependencies (`--frozen-lockfile` in CI)                                 |
-| `bun run lint`             | oxlint, warnings fail                                                            |
+| `bun run lint`             | oxlint with type-aware rules, warnings fail                                      |
 | `bun run format`           | format the whole repository with oxfmt                                           |
 | `bun run format:check`     | check formatting without changing files                                          |
 | `bun run typecheck`        | `tsc --noEmit` in every package, then in `scripts/`                              |
@@ -60,6 +60,7 @@ Dart packages (`packages/client_dart`, `packages/core_dart`, `packages/mobile`) 
   - A JSDoc, DartDoc (`///`) or block comment starts with a summary: one sentence of at most 120 characters, ending with a period and alone on the first line; then a blank line, then the optional details. Checked by `spendid/comment-summary` (oxlint) and `bun run check:dart-docs`.
 - Formatting width: 120 columns (oxfmt, `.editorconfig`, `dart format`). An object literal with two or more properties has one property per line, even when it would fit on one (`spendid/multiline-objects`; `bun run lint --fix` breaks the lines, `bun run format` indents them). Destructuring, imports and type literals are not concerned. In Dart, a trailing comma keeps a collection or an argument list expanded (`trailing_commas: preserve`).
 - The repository's own lint rules live in `scripts/oxlint-plugin.ts`, their limits in `scripts/config.ts`.
+- Every promise is awaited, returned or explicitly handled; `bun run lint` runs oxlint with `--type-aware` (`oxlint-tsgolint`) and fails on `no-floating-promises`, `no-misused-promises`, `await-thenable` and `switch-exhaustiveness-check`. In tests, `expect(...).rejects` is not awaited (its type is `void`): use `rejectionOf` (`packages/server/tests/rejection.ts`).
 - Braces always; blank line before `return`, `if`, `for`, `switch`, `try`; log and error messages are full sentences ending with a period.
 - No hard-coded configuration value (URL, limit, label): declare it in one central place and read it from there.
 - Prefer platform APIs and libraries already in use over home-grown code (parsing, dates, escaping).
