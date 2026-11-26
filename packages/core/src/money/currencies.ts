@@ -9,8 +9,9 @@ import { UnknownCurrencyError } from "./errors";
  * maintenance agency, edition of 2026-09-17, retrieved on 2026-11-23 from
  * https://www.six-group.com/en/products-services/financial-information/data-standards.html.
  * Codes without a minor unit in that list ("N.A.": precious metals, XDR, XTS, XXX…) are left out
- * because they cannot be expressed in integer minor units. `bun run check:currencies` compares
- * this table with the published list and runs weekly in CI.
+ * because they cannot be expressed in integer minor units. `packages/fixtures/currencies.json` holds the same table
+ * for `core_dart`, and a test fails when the two differ. `bun run check:currencies` compares that file with the
+ * published list and runs weekly in CI.
  */
 const CURRENCY_EXPONENTS: ReadonlyMap<string, number> = new Map([
   ["AED", 2],

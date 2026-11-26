@@ -1,0 +1,14 @@
+{
+  "description": "Limits of the money algorithms: the largest amount, the bounds of the split inputs, the total of a percentages split and the split methods. Amounts are in minor units.",
+  "maxAmountMinor": 1000000000000,
+  "shareWeight": {
+    "min": 1,
+    "max": 1000
+  },
+  "basisPoints": {
+    "min": 1,
+    "max": 10000
+  },
+  "percentagesTotalBasisPoints": 10000,
+  "splitMethods": ["even", "shares", "amounts", "percentages"]
+}

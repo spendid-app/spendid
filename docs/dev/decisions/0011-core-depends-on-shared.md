@@ -14,7 +14,7 @@ Rejected option: keeping both copies with a test that compares them. The duplica
 
 `core` depends on `@spendid/shared` as a workspace dependency and imports these constants and the `Bounds` type from it; its own copies are deleted. "Dependency-free" now means no third-party runtime dependency: `shared` is part of the repository and has no dependency itself. `shared` freezes the constants that `core` reads, as `core` did.
 
-`core_dart` cannot import TypeScript: it declares its own copies of these values when it implements the same algorithms, kept in sync with `core` by the shared fixtures.
+`core_dart` cannot import TypeScript: when it implements the same algorithms it reads these values from `packages/fixtures/bounds.json`, the JSON copy of the constants. A `shared` test fails when the file and the TypeScript constants differ.
 
 ## Consequences
 

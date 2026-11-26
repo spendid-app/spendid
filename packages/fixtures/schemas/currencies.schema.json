@@ -1,0 +1,39 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "ISO 4217 currency table",
+  "description": "Currency codes that have a minor unit, mapped to their exponent, with the edition of the official list they come from.",
+  "type": "object",
+  "required": ["description", "source", "published", "retrieved", "currencies"],
+  "additionalProperties": false,
+  "properties": {
+    "description": { "$ref": "#/$defs/text" },
+    "source": { "$ref": "#/$defs/text" },
+    "published": {
+      "description": "Publication date of the official list this table matches (YYYY-MM-DD).",
+      "$ref": "#/$defs/date"
+    },
+    "retrieved": {
+      "description": "Date the official list was last compared with this table (YYYY-MM-DD).",
+      "$ref": "#/$defs/date"
+    },
+    "currencies": {
+      "type": "object",
+      "minProperties": 1,
+      "propertyNames": { "pattern": "^[A-Z]{3}$" },
+      "additionalProperties": {
+        "description": "Number of digits after the decimal point in the minor unit.",
+        "enum": [0, 2, 3, 4]
+      }
+    }
+  },
+  "$defs": {
+    "text": {
+      "type": "string",
+      "minLength": 1
+    },
+    "date": {
+      "type": "string",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+    }
+  }
+}

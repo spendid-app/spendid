@@ -1,6 +1,6 @@
 # fixtures
 
-JSON test cases shared by `core` (TypeScript) and `core_dart` (Dart). Both implementations run every case and must give the same results. A new algorithm case is added here first, then both implementations pass it (`docs/dev/plan/tests.md`).
+JSON test cases shared by `core` (TypeScript) and `core_dart` (Dart). From phase 5, both implementations run every case and must give the same results; until then `core_dart` only loads and validates every file (`packages/core_dart/test/fixtures_test.dart`) and lists the cases it skips. A new algorithm case is added here first, then both implementations pass it (`docs/dev/plan/tests.md`).
 
 The files are data; the package `@spendid/fixtures` only holds their JSON Schemas, the oracle that computes their expected values, and the tests of both. Nothing imports it.
 
@@ -8,7 +8,7 @@ The files are data; the package `@spendid/fixtures` only holds their JSON Schema
 
 Each data file has a JSON Schema (dialect 2020-12) in `schemas/`: `split.json` is validated by `schemas/split.schema.json`, and so on. A schema checks the shape of a file (fields, types, formats, the fields each split method allows), not the business rules: the fixtures hold invalid inputs on purpose, and their expected errors are checked by the runners.
 
-`bun run --filter @spendid/fixtures test` checks that every data file has a schema and matches it, and that malformed cases are rejected. A new data file comes with its schema, and a new rule of the format with a malformed case in `tests/schemas.test.ts`.
+`bun run --filter @spendid/fixtures test` checks that every data file has a schema and matches it, and that malformed cases are rejected. Every `*.json` file of the package folder is a data file. A new data file comes with its schema, and a new rule of the format with a malformed case in `tests/schemas.test.ts`.
 
 ## Rules for every file
 
@@ -119,3 +119,23 @@ Notes:
 
 - `balance-beyond-2-pow-53` uses `repeat` so that 9009 expenses fit in a few lines.
 - The checks of the settlement plan's own input (`balance.duplicate_balance`, `balance.sum_not_zero`) never fail on balances computed from expenses; unit tests cover them.
+
+## `currencies.json`
+
+The ISO 4217 currencies that have a minor unit, mapped to their exponent (the number of digits after the decimal point: 0 for JPY, 2 for EUR, 3 for KWD, 4 for CLF).
+
+```jsonc
+{
+  "description": "…",
+  "source": "…", // the official list and the codes left out
+  "published": "2026-09-17", // publication date of the official list this table matches
+  "retrieved": "2026-11-23", // date of the last comparison
+  "currencies": { "EUR": 2, "JPY": 0 },
+}
+```
+
+`bun run check:currencies` compares this file with the list published by the SIX Group and runs weekly in CI. `core` keeps the same table as a TypeScript constant (`packages/core/src/money/currencies.ts`) and a test fails when the two differ; `core_dart` reads this file. When the list changes, update both, and the two dates here.
+
+## `bounds.json`
+
+The limits of the money algorithms, copied from `@spendid/shared` (`packages/shared/src/constants/limits.ts`) for `core_dart`: the largest amount (`maxAmountMinor`), the inclusive bounds of a share weight (`shareWeight`) and of a percentage in basis points (`basisPoints`), the total of a percentages split (`percentagesTotalBasisPoints`) and the split methods (`splitMethods`). They are small integers, so JSON numbers. A test of `shared` fails when the file and the TypeScript constants differ.

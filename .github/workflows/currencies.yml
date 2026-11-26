@@ -7,6 +7,7 @@ on:
   pull_request:
     paths:
       - "packages/core/src/money/currencies.ts"
+      - "packages/fixtures/currencies.json"
       - "scripts/*currencies*"
       - ".github/workflows/currencies.yml"
 
