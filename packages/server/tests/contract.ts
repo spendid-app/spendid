@@ -1,25 +1,45 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import { z } from "zod";
 
 const CONTRACT_PATH = join(import.meta.dir, "..", "..", "..", "docs", "dev", "plan", "openapi.yaml");
 
+const contractSchemaParser = z.object({
+  type: z.union([z.string(), z.array(z.string())]).optional(),
+  enum: z.array(z.string()).optional(),
+  required: z.array(z.string()).optional(),
+  get properties() {
+    return z.record(z.string(), contractSchemaParser).optional();
+  },
+  $ref: z.string().optional(),
+});
+
+const openApiDocumentParser = z.object({
+  components: z
+    .object({
+      schemas: z.record(z.string(), contractSchemaParser).optional(),
+    })
+    .optional(),
+});
+
 /** Subset of a JSON Schema of the API contract. */
-export type ContractSchema = {
-  readonly type?: string;
-  readonly enum?: readonly string[];
-  readonly required?: readonly string[];
-  readonly properties?: Readonly<Record<string, ContractSchema>>;
-  readonly $ref?: string;
-};
+export type ContractSchema = z.infer<typeof contractSchemaParser>;
 
 /** Subset of an OpenAPI document: its named schemas. */
-export type OpenApiDocument = {
-  readonly components?: {
-    readonly schemas?: Readonly<Record<string, ContractSchema>>;
-  };
-};
+export type OpenApiDocument = z.infer<typeof openApiDocumentParser>;
 
-const contract = Bun.YAML.parse(readFileSync(CONTRACT_PATH, "utf8")) as OpenApiDocument;
+/**
+ * Reads the subset of an OpenAPI document that the tests compare.
+ *
+ * @param document - The parsed JSON or YAML of the document.
+ * @returns The document, without the parts the tests ignore.
+ * @throws {z.ZodError} If the named schemas are not shaped as the tests expect.
+ */
+export function parseOpenApiDocument(document: unknown): OpenApiDocument {
+  return openApiDocumentParser.parse(document);
+}
+
+const contract = parseOpenApiDocument(Bun.YAML.parse(readFileSync(CONTRACT_PATH, "utf8")));
 
 /**
  * Reads a named schema of the reference API contract.

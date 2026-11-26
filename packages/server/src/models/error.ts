@@ -1,7 +1,17 @@
 import { z } from "@hono/zod-openapi";
 import { ERROR_CODES, type ErrorCode } from "@spendid/shared";
 
-const errorCodeSchema = z.enum(Object.keys(ERROR_CODES) as [ErrorCode, ...ErrorCode[]]).openapi("ErrorCode");
+function isErrorCode(code: string): code is ErrorCode {
+  return Object.hasOwn(ERROR_CODES, code);
+}
+
+const [firstErrorCode, ...otherErrorCodes] = Object.keys(ERROR_CODES).filter(isErrorCode);
+
+if (firstErrorCode === undefined) {
+  throw new Error("The catalogue of error codes is empty.");
+}
+
+const errorCodeSchema = z.enum([firstErrorCode, ...otherErrorCodes]).openapi("ErrorCode");
 
 /** Body of every error response of the server. */
 export const errorBodySchema = z

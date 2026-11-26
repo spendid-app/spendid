@@ -88,7 +88,25 @@ function toKyselyDatabase(database: Database): SqliteDatabase {
   };
 }
 
-/** Kysely only passes values it can bind: strings, numbers, bigints, booleans, null and byte arrays. */
+function isBinding(parameter: unknown): parameter is SQLQueryBindings {
+  return (
+    parameter === null ||
+    parameter instanceof Uint8Array ||
+    ["string", "number", "bigint", "boolean"].includes(typeof parameter)
+  );
+}
+
+/**
+ * Checks that every parameter is a value SQLite binds: a string, a number, a bigint, a boolean, null or bytes.
+ *
+ * @throws {TypeError} If a parameter is of another type, such as a `Date`, that the driver would store as it likes.
+ */
 function toBindings(parameters: ReadonlyArray<unknown>): SQLQueryBindings[] {
-  return parameters as SQLQueryBindings[];
+  const bindings = parameters.filter(isBinding);
+
+  if (bindings.length !== parameters.length) {
+    throw new TypeError("A query parameter has a type SQLite cannot bind.");
+  }
+
+  return bindings;
 }

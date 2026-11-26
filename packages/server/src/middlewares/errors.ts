@@ -28,7 +28,12 @@ const HTTP_EXCEPTION_MESSAGES = {
 
 type HttpExceptionCode = keyof typeof HTTP_EXCEPTION_MESSAGES;
 
-const HTTP_EXCEPTION_CODES = Object.keys(HTTP_EXCEPTION_MESSAGES) as readonly HttpExceptionCode[];
+function isHttpExceptionCode(code: string): code is HttpExceptionCode {
+  return Object.hasOwn(HTTP_EXCEPTION_MESSAGES, code);
+}
+
+const HTTP_EXCEPTION_CODES: readonly HttpExceptionCode[] =
+  Object.keys(HTTP_EXCEPTION_MESSAGES).filter(isHttpExceptionCode);
 
 /** Headers of the exception response that describe its own body, replaced by those of the error body. */
 const BODY_HEADERS: ReadonlySet<string> = new Set(["content-length", "content-type"]);

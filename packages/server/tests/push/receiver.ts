@@ -1,3 +1,5 @@
+import { z } from "zod";
+
 /** Subject that the tests give as the VAPID contact of the server. */
 export const TEST_VAPID_SUBJECT = "mailto:push-test@example.invalid";
 
@@ -26,12 +28,14 @@ export type TestSubscription = {
   privateKey: CryptoKey;
 };
 
+const vapidClaimsParser = z.object({
+  aud: z.string(),
+  exp: z.number(),
+  sub: z.string(),
+});
+
 /** Claims of a VAPID token. */
-export type VapidClaims = {
-  aud: string;
-  exp: number;
-  sub: string;
-};
+export type VapidClaims = z.infer<typeof vapidClaimsParser>;
 
 const encoder = new TextEncoder();
 
@@ -155,5 +159,5 @@ export async function verifyVapidToken(token: string, publicKey: string): Promis
     throw new Error("The VAPID token signature does not match the public key.");
   }
 
-  return JSON.parse(Buffer.from(claims, "base64url").toString("utf8")) as VapidClaims;
+  return vapidClaimsParser.parse(JSON.parse(Buffer.from(claims, "base64url").toString("utf8")));
 }

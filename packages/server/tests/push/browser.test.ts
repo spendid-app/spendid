@@ -3,8 +3,8 @@ import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { chromium } from "playwright";
+import { z } from "zod";
 import { generateVapidKeys, sendWebPush } from "../../src/push/webpush";
-import type { PushSubscription } from "../../src/push/webpush";
 import { readTestVars } from "../../src/utils/vars";
 import { TEST_VAPID_SUBJECT } from "./receiver";
 
@@ -28,9 +28,18 @@ self.addEventListener("push", (event) => {
 });
 `;
 
+/** The page registers the service worker on demand and exposes, as globals, `subscribe` and the first message received. */
 const PAGE = `<!doctype html>
 <script>
   window.received = new Promise((resolve) => navigator.serviceWorker.addEventListener("message", (event) => resolve(event.data)));
+
+  window.subscribe = async ({ applicationServerKey, serviceWorkerPath }) => {
+    const registration = await navigator.serviceWorker.register(serviceWorkerPath);
+    await navigator.serviceWorker.ready;
+    const subscription = await registration.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey });
+
+    return subscription.toJSON();
+  };
 </script>`;
 
 type PushOutcome = {
@@ -38,24 +47,13 @@ type PushOutcome = {
   received: string;
 };
 
-type SubscribeOptions = {
-  applicationServerKey: string;
-  serviceWorkerPath: string;
-};
-
-type BrowserSubscription = { toJSON(): unknown };
-
-type BrowserRegistration = {
-  pushManager: {
-    subscribe(options: { userVisibleOnly: boolean; applicationServerKey: string }): Promise<BrowserSubscription>;
-  };
-};
-
-/** Browser globals read by the page functions, since the server compiles without the DOM library. */
-type PageGlobals = {
-  navigator: { serviceWorker: { register(path: string): Promise<BrowserRegistration>; ready: Promise<unknown> } };
-  received: Promise<string>;
-};
+const subscriptionParser = z.object({
+  endpoint: z.string(),
+  keys: z.object({
+    p256dh: z.string(),
+    auth: z.string(),
+  }),
+});
 
 function serveTestPage(request: Request): Response {
   if (new URL(request.url).pathname === SERVICE_WORKER_PATH) {
@@ -63,25 +61,6 @@ function serveTestPage(request: Request): Response {
   }
 
   return new Response(PAGE, { headers: { "content-type": "text/html" } });
-}
-
-async function subscribeInPage({
-  applicationServerKey,
-  serviceWorkerPath,
-}: SubscribeOptions): Promise<PushSubscription> {
-  const { serviceWorker } = (globalThis as unknown as PageGlobals).navigator;
-  const registration = await serviceWorker.register(serviceWorkerPath);
-  await serviceWorker.ready;
-  const subscription = await registration.pushManager.subscribe({
-    userVisibleOnly: true,
-    applicationServerKey,
-  });
-
-  return subscription.toJSON() as PushSubscription;
-}
-
-async function receivedInPage(): Promise<string> {
-  return (globalThis as unknown as PageGlobals).received;
 }
 
 async function pushThroughChromium(payload: string): Promise<PushOutcome> {
@@ -104,10 +83,14 @@ async function pushThroughChromium(payload: string): Promise<PushOutcome> {
       const page = await context.newPage();
       await page.goto(server.url.href);
       const keys = generateVapidKeys();
-      const subscription = await page.evaluate(subscribeInPage, {
-        applicationServerKey: keys.publicKey,
-        serviceWorkerPath: SERVICE_WORKER_PATH,
-      });
+      const subscription = subscriptionParser.parse(
+        await page.evaluate(
+          `subscribe(${JSON.stringify({
+            applicationServerKey: keys.publicKey,
+            serviceWorkerPath: SERVICE_WORKER_PATH,
+          })})`,
+        ),
+      );
       const status = await sendWebPush(subscription, payload, {
         ...keys,
         subject: TEST_VAPID_SUBJECT,
@@ -115,7 +98,7 @@ async function pushThroughChromium(payload: string): Promise<PushOutcome> {
 
       return {
         status,
-        received: await page.evaluate(receivedInPage),
+        received: z.string().parse(await page.evaluate("received")),
       };
     } finally {
       await context.close();

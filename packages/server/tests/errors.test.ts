@@ -9,7 +9,7 @@ import { type ErrorBody, errorBodySchema } from "../src/models/error";
 import { ApiError } from "../src/utils/errors";
 import { API_PREFIX, OPENAPI_DOC_PATH } from "../src/utils/openapi";
 import { createRouter } from "../src/utils/router";
-import { type ContractSchema, type OpenApiDocument, contractSchema } from "./contract";
+import { type ContractSchema, contractSchema, parseOpenApiDocument } from "./contract";
 
 const TEST_PREFIX = "/test";
 
@@ -122,7 +122,7 @@ async function postEcho(id: string, body: string): Promise<Response> {
 
 async function servedSchema(name: string): Promise<ContractSchema | undefined> {
   const response = await app.request(`${API_PREFIX}${OPENAPI_DOC_PATH}`);
-  const document = (await response.json()) as OpenApiDocument;
+  const document = parseOpenApiDocument(await response.json());
 
   return document.components?.schemas?.[name];
 }
