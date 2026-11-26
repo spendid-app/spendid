@@ -16,11 +16,15 @@ const C = "0193a8c2-5e10-7cc1-9a3e-4f2b8d6e1a03";
 
 const PENDING = { error: "oracle.pending" };
 
-function readCases<Case>(file: string): readonly Case[] {
-  const document = JSON.parse(readFileSync(join(FIXTURES_DIRECTORY, file), "utf8")) as FixtureDocument<Case>;
-
-  return document.cases;
+function readFixtureFile(file: string): unknown {
+  return JSON.parse(readFileSync(join(FIXTURES_DIRECTORY, file), "utf8"));
 }
+
+const SPLIT_CASES: readonly SplitCase[] = (readFixtureFile("split.json") as FixtureDocument<SplitCase>).cases;
+
+const SETTLEMENT_CASES: readonly SettlementCase[] = (
+  readFixtureFile("settlement.json") as FixtureDocument<SettlementCase>
+).cases;
 
 function splitCase(fields: Pick<SplitCase, "total" | "method" | "inputs">): SplitCase {
   return {
@@ -222,7 +226,7 @@ describe("split oracle", () => {
     ).toEqual({ error: "money.amount_overflow" });
   });
 
-  test.each(readCases<SplitCase>("split.json").map((fixture) => [fixture.name, fixture] as const))(
+  test.each(SPLIT_CASES.map((fixture) => [fixture.name, fixture] as const))(
     "agrees with split.json on %s",
     (_name, fixture) => {
       expect(splitOracle(fixture)).toEqual(fixture.expected);
@@ -366,7 +370,7 @@ describe("settlement oracle", () => {
     ).toEqual({ error: "split.invalid_participant_id" });
   });
 
-  test.each(readCases<SettlementCase>("settlement.json").map((fixture) => [fixture.name, fixture] as const))(
+  test.each(SETTLEMENT_CASES.map((fixture) => [fixture.name, fixture] as const))(
     "agrees with settlement.json on %s",
     (_name, fixture) => {
       expect(settlementOracle(fixture)).toEqual(fixture.expected);
