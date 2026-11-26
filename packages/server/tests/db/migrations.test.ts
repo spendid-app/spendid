@@ -10,7 +10,7 @@ describe.each(DATABASE_KINDS)("example migration on %s", (kind) => {
   });
 
   afterAll(async () => {
-    await database.db.destroy();
+    await database.destroy();
   });
 
   test("applies once, then has nothing left to apply", async () => {

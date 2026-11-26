@@ -4,6 +4,7 @@ import { join } from "node:path";
 import { sql } from "kysely";
 import { openDatabase } from "../../src/db/database";
 import { DEFAULT_TEST_DATABASE_URL, readTestVars } from "../../src/utils/vars";
+import { openEmptyDatabase } from "./databases";
 
 const COMPOSE_PATH = join(import.meta.dir, "..", "..", "..", "..", "docker", "compose.test.yaml");
 
@@ -24,6 +25,18 @@ type ComposeFile = {
 
 type VersionRow = {
   readonly version: string;
+};
+
+type NameRow = {
+  readonly datname: string;
+};
+
+type CreateRoleRow = {
+  readonly can_create: boolean;
+};
+
+type TableRow = {
+  readonly table_name: string;
 };
 
 function readPostgresService(): ComposeService {
@@ -67,5 +80,68 @@ describe("test PostgreSQL", () => {
     const { rows } = await sql<VersionRow>`select current_setting('server_version') as version`.execute(db);
 
     expect(rows[0]?.version).toStartWith(`${POSTGRES_MAJOR}.`);
+  });
+
+  test("lets its user create databases", async () => {
+    const { rows } = await sql<CreateRoleRow>`
+      select rolcreatedb or rolsuper as can_create from pg_roles where rolname = current_user
+    `.execute(db);
+
+    expect(rows[0]?.can_create).toBe(true);
+  });
+
+  async function databaseNames(): Promise<string[]> {
+    const { rows } = await sql<NameRow>`select datname from pg_database`.execute(db);
+
+    return rows.map((row) => row.datname);
+  }
+
+  test("gives each opened database its own random name ending in _test, and drops it on destroy", async () => {
+    const first = await openEmptyDatabase("postgres");
+    const second = await openEmptyDatabase("postgres");
+    const names = [first, second].map((database) => new URL(database.url).pathname.slice(1));
+
+    expect(names[0]).not.toBe(names[1]);
+
+    const accessPoint = new URL(readTestVars().TEST_DATABASE_URL).pathname.slice(1);
+    const existing = await databaseNames();
+
+    for (const name of names) {
+      expect(name).toEndWith("_test");
+      expect(name).not.toBe(accessPoint);
+      expect(existing).toContain(name);
+    }
+
+    await sql`create table only_in_first (id integer)`.execute(first.db);
+
+    const { rows } = await sql<TableRow>`
+      select table_name from information_schema.tables where table_schema = 'public'
+    `.execute(second.db);
+
+    expect(rows).toEqual([]);
+
+    await first.destroy();
+    await second.destroy();
+
+    const remaining = await databaseNames();
+
+    for (const name of names) {
+      expect(remaining).not.toContain(name);
+    }
+  });
+
+  test("drops a database that still has open connections", async () => {
+    const database = await openEmptyDatabase("postgres");
+
+    await sql`select 1`.execute(database.db);
+    await database.destroy();
+
+    expect(await databaseNames()).not.toContain(new URL(database.url).pathname.slice(1));
+  });
+
+  test("refuses a URL whose database name does not end with _test", async () => {
+    await expect(
+      openEmptyDatabase("postgres", { TEST_DATABASE_URL: "postgres://spendid:spendid@localhost:5433/spendid" }),
+    ).rejects.toThrow("The test database name must end with _test.");
   });
 });
