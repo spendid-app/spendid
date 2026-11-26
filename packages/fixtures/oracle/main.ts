@@ -1,7 +1,8 @@
-import { readFileSync, writeFileSync } from "node:fs";
+import { writeFileSync } from "node:fs";
 import { basename, join } from "node:path";
 
-import type { FixtureDocument, SettlementCase, SplitCase } from "./fixtures";
+import { readSettlementDocument, readSplitDocument } from "./documents";
+import type { FixtureDocument } from "./fixtures";
 import { settlementOracle } from "./settlement";
 import { splitOracle } from "./split";
 
@@ -16,10 +17,6 @@ type NamedCase = {
   readonly name: string;
   readonly expected: unknown;
 };
-
-function readJson(path: string): unknown {
-  return JSON.parse(readFileSync(path, "utf8"));
-}
 
 function checkFile<Case extends NamedCase>(
   path: string,
@@ -73,8 +70,8 @@ export function main(args: readonly string[], directory: string = FIXTURES_DIREC
   const splitPath = join(directory, "split.json");
   const settlementPath = join(directory, "settlement.json");
   const differences =
-    checkFile(splitPath, readJson(splitPath) as FixtureDocument<SplitCase>, splitOracle, write) +
-    checkFile(settlementPath, readJson(settlementPath) as FixtureDocument<SettlementCase>, settlementOracle, write);
+    checkFile(splitPath, readSplitDocument(splitPath), splitOracle, write) +
+    checkFile(settlementPath, readSettlementDocument(settlementPath), settlementOracle, write);
 
   return differences === 0 || write ? 0 : 1;
 }
