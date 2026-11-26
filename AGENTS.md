@@ -27,7 +27,7 @@ Run from the repository root (Bun 1.4.5, see `packageManager` in `package.json`)
 | `bun run format:check`     | check formatting without changing files                                          |
 | `bun run typecheck`        | `tsc --noEmit` in every package, then in `scripts/`                              |
 | `bun run knip`             | report unused files, exports and dependencies                                    |
-| `bun run check:agents`     | check that pointer files do not diverge from this file                           |
+| `bun run check:agents`     | check pointer files against this file, and that every playbook has its skill     |
 | `bun run check:dart-docs`  | check Dart comments: one-line doc summary, no plan or ADR reference              |
 | `bun run check:adrs`       | check ADR numbering (unique, sequential), fields and sections                    |
 | `bun run test:scripts`     | test the repository scripts (`scripts/*.test.ts`)                                |

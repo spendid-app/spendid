@@ -3,7 +3,18 @@ import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 
-import { AGENTS_FILE, findPointerProblems, main, normalize, POINTERS, type PointerProblem } from "./check-agents";
+import {
+  AGENTS_FILE,
+  findPointerProblems,
+  findSkillProblems,
+  main,
+  normalize,
+  POINTERS,
+  type PointerProblem,
+  skillPath,
+  skillPointer,
+} from "./check-agents";
+import { PLAYBOOK_DIRECTORY } from "./config";
 
 const REPOSITORY_ROOT = join(import.meta.dir, "..");
 
@@ -18,6 +29,19 @@ async function writeValidRepository(): Promise<void> {
   await write(AGENTS_FILE, "# Agents\n");
 
   await Promise.all(POINTERS.map((pointer) => write(pointer.path, `${pointer.expected}\n`)));
+}
+
+const PLAYBOOK = "check";
+
+const DESCRIPTION = "Verify a change before declaring it done.";
+
+async function writePlaybook(name: string): Promise<void> {
+  await write(`${PLAYBOOK_DIRECTORY}/${name}.md`, `# Playbook: ${name}\n`);
+}
+
+async function writePlaybookWithSkill(name: string): Promise<void> {
+  await writePlaybook(name);
+  await write(skillPath(name), `${skillPointer(name, DESCRIPTION)}\n`);
 }
 
 beforeEach(async () => {
@@ -116,6 +140,126 @@ describe("findPointerProblems", () => {
   });
 });
 
+describe("findSkillProblems", () => {
+  test("accepts a repository without playbooks or skills", async () => {
+    expect(await findSkillProblems(root)).toEqual([]);
+  });
+
+  test("accepts playbooks whose skills only reference them", async () => {
+    await writePlaybookWithSkill(PLAYBOOK);
+    await writePlaybookWithSkill("review");
+
+    expect(await findSkillProblems(root)).toEqual([]);
+  });
+
+  test("ignores line endings and trailing whitespace", async () => {
+    await writePlaybook(PLAYBOOK);
+    await write(skillPath(PLAYBOOK), `${skillPointer(PLAYBOOK, DESCRIPTION).replaceAll("\n", "\r\n")}\r\n\r\n`);
+
+    expect(await findSkillProblems(root)).toEqual([]);
+  });
+
+  test("reports a playbook without a skill", async () => {
+    await writePlaybook(PLAYBOOK);
+
+    const expected: PointerProblem[] = [
+      {
+        path: skillPath(PLAYBOOK),
+        reason: "missing",
+      },
+    ];
+
+    expect(await findSkillProblems(root)).toEqual(expected);
+  });
+
+  test("rejects a skill that holds instructions of its own", async () => {
+    await writePlaybook(PLAYBOOK);
+    await write(skillPath(PLAYBOOK), `${skillPointer(PLAYBOOK, DESCRIPTION)}\n\nRun the tests twice.\n`);
+
+    const expected: PointerProblem[] = [
+      {
+        path: skillPath(PLAYBOOK),
+        reason: "diverges",
+      },
+    ];
+
+    expect(await findSkillProblems(root)).toEqual(expected);
+  });
+
+  test("rejects a skill that points to another playbook", async () => {
+    await writePlaybook(PLAYBOOK);
+    await write(skillPath(PLAYBOOK), `${skillPointer(PLAYBOOK, DESCRIPTION).replace("check.md", "review.md")}\n`);
+
+    const expected: PointerProblem[] = [
+      {
+        path: skillPath(PLAYBOOK),
+        reason: "diverges",
+      },
+    ];
+
+    expect(await findSkillProblems(root)).toEqual(expected);
+  });
+
+  test("rejects a skill named after another playbook", async () => {
+    await writePlaybook(PLAYBOOK);
+    await write(skillPath(PLAYBOOK), `${skillPointer("review", DESCRIPTION).replace("review.md", "check.md")}\n`);
+
+    const expected: PointerProblem[] = [
+      {
+        path: skillPath(PLAYBOOK),
+        reason: "diverges",
+      },
+    ];
+
+    expect(await findSkillProblems(root)).toEqual(expected);
+  });
+
+  test("rejects a skill without a description", async () => {
+    await writePlaybook(PLAYBOOK);
+    await write(skillPath(PLAYBOOK), `${skillPointer(PLAYBOOK, "")}\n`);
+
+    const expected: PointerProblem[] = [
+      {
+        path: skillPath(PLAYBOOK),
+        reason: "diverges",
+      },
+    ];
+
+    expect(await findSkillProblems(root)).toEqual(expected);
+  });
+
+  test("reports a skill whose playbook does not exist", async () => {
+    await writePlaybookWithSkill(PLAYBOOK);
+    await write(skillPath("release"), `${skillPointer("release", DESCRIPTION)}\n`);
+
+    const expected: PointerProblem[] = [
+      {
+        path: skillPath("release"),
+        reason: "orphan",
+      },
+    ];
+
+    expect(await findSkillProblems(root)).toEqual(expected);
+  });
+});
+
+describe("skillPointer", () => {
+  test("holds the name, the description and the path of the playbook", () => {
+    expect(skillPointer(PLAYBOOK, DESCRIPTION)).toBe(
+      [
+        "---",
+        "name: check",
+        `description: ${DESCRIPTION}`,
+        "---",
+        "",
+        "# check",
+        "",
+        "Follow `docs/dev/playbooks/check.md`.",
+      ].join("\n"),
+    );
+  });
+});
+
 describe("normalize", () => {
   test("converts CRLF and trims the end", () => {
     expect(normalize("a\r\nb\r\n\r\n")).toBe("a\nb");
@@ -130,8 +274,16 @@ describe("main", () => {
     expect(await main(root)).toBe(1);
   });
 
+  test("returns 1 when a playbook has no skill", async () => {
+    await writeValidRepository();
+    await writePlaybook(PLAYBOOK);
+
+    expect(await main(root)).toBe(1);
+  });
+
   test("returns 0 on a valid repository", async () => {
     await writeValidRepository();
+    await writePlaybookWithSkill(PLAYBOOK);
 
     expect(await main(root)).toBe(0);
   });
@@ -140,5 +292,9 @@ describe("main", () => {
 describe("the repository", () => {
   test("has pointers in sync with AGENTS.md", async () => {
     expect(await findPointerProblems(REPOSITORY_ROOT)).toEqual([]);
+  });
+
+  test("has a skill for every playbook, and no other skill", async () => {
+    expect(await findSkillProblems(REPOSITORY_ROOT)).toEqual([]);
   });
 });
