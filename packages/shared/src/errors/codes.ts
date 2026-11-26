@@ -25,9 +25,13 @@ export const ERROR_CODES = {
     httpStatus: null,
     mutationStatus: "conflict",
   },
-  /** A limit of the instance (participants, expenses, photos) would be exceeded. */
+  /**
+   * A limit of the instance (participants, expenses, photos) would be exceeded.
+   *
+   * Carried by a rejected mutation result, and by HTTP 409 when an upload exceeds the photo limit of an expense.
+   */
   limit_reached: {
-    httpStatus: null,
+    httpStatus: 409,
     mutationStatus: "rejected",
   },
   /** The currency of an expense is not the currency of its group. */

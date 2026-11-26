@@ -264,6 +264,11 @@ paths:
       responses:
         "201":
           { description: Stored, content: { application/json: { schema: { $ref: "#/components/schemas/Media" } } } }
+        "409":
+          {
+            description: The expense already has the maximum number of photos (code limit_reached),
+            content: { application/json: { schema: { $ref: "#/components/schemas/ErrorBody" } } },
+          }
         "413":
           {
             description: Larger than the configured limit (code payload_too_large),
@@ -449,9 +454,9 @@ components:
       description: >
         Stable business code. HTTP errors (ErrorBody): invalid_request (400), unauthenticated (401),
         forbidden (403), not_found (404), participant_taken (409), already_member (409),
-        ownership_transfer_required (409), group_deleted (410), payload_too_large (413), client_too_old (426),
-        rate_limited (429) and internal_error (500). Mutation results, with their status: name_taken (rejected),
-        invalid_reference (rejected), possible_duplicate (conflict), limit_reached (rejected),
+        ownership_transfer_required (409), limit_reached (409), group_deleted (410), payload_too_large (413),
+        client_too_old (426), rate_limited (429) and internal_error (500). Mutation results, with their status:
+        name_taken (rejected), invalid_reference (rejected), possible_duplicate (conflict), limit_reached (rejected),
         currency_mismatch (rejected), currency_locked (rejected), participant_in_use (rejected) and
         invalid_mutation (rejected), whose detail carries the code of the broken rule.
       type: string

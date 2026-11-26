@@ -326,12 +326,25 @@ describe("error codes match the plan", () => {
     expect(Object.keys(ERROR_CODES).toSorted()).toEqual([...(openApiSchema("ErrorCode").enum ?? [])].toSorted());
   });
 
-  test.each(contracts)("%s is carried either by an HTTP error or by a mutation result", (_code, contract) => {
-    expect([contract.httpStatus, contract.mutationStatus].filter((status) => status !== null)).toHaveLength(1);
+  test.each(contracts)("%s is carried by an HTTP error, a mutation result or both", (_code, contract) => {
+    expect([contract.httpStatus, contract.mutationStatus].filter((status) => status !== null).length).toBeGreaterThan(
+      0,
+    );
   });
 
-  test.each(contracts)("%s appears in ErrorCode with its HTTP or mutation status", (code, contract) => {
-    expect(errorCodeDescription).toContain(`${code} (${contract.httpStatus ?? contract.mutationStatus})`);
+  test.each(contracts)("%s appears in ErrorCode with each of its HTTP and mutation statuses", (code, contract) => {
+    for (const status of [contract.httpStatus, contract.mutationStatus]) {
+      if (status !== null) {
+        expect(errorCodeDescription).toContain(`${code} (${status})`);
+      }
+    }
+  });
+
+  test("limit_reached is carried by a rejected mutation result and by HTTP 409", () => {
+    expect(ERROR_CODES.limit_reached).toEqual({
+      httpStatus: 409,
+      mutationStatus: "rejected",
+    });
   });
 
   test("the mutation statuses of ERROR_CODES are statuses of MutationResult", () => {
@@ -354,6 +367,7 @@ describe("error codes match the plan", () => {
   test.each([
     ["/invitations/{token}/join", "post", "participant_taken"],
     ["/invitations/{token}/join", "post", "already_member"],
+    ["/groups/{groupId}/expenses/{expenseId}/attachments", "post", "limit_reached"],
     ["/groups/{groupId}/expenses/{expenseId}/attachments", "post", "payload_too_large"],
   ] as const)("the response of %s %s names the code %s", (path, method, code) => {
     const status = String(ERROR_CODES[code].httpStatus);
