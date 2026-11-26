@@ -3,5 +3,7 @@
 !package.json
 !bun.lock
 !packages/*/package.json
-!packages/server/src/
+!packages/core/src/
 !packages/shared/src/
+!packages/server/src/
+!packages/server/migrations/

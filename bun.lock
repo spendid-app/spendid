@@ -37,6 +37,7 @@
       "name": "@spendid/server",
       "dependencies": {
         "@hono/zod-openapi": "1.6.3",
+        "@spendid/core": "workspace:*",
         "@spendid/shared": "workspace:*",
         "hono": "4.13.20",
         "kysely": "0.29.9",

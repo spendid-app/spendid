@@ -5,6 +5,7 @@ on:
     branches: [main]
     paths:
       - "docker/**"
+      - "packages/core/**"
       - "packages/server/**"
       - "packages/shared/**"
       - "package.json"
@@ -13,6 +14,7 @@ on:
   pull_request:
     paths:
       - "docker/**"
+      - "packages/core/**"
       - "packages/server/**"
       - "packages/shared/**"
       - "package.json"
@@ -61,6 +63,10 @@ jobs:
           echo "SPENDID_TAG=${image##*:}${{ matrix.suffix }}" >> "$GITHUB_ENV"
       - name: Check the image architecture
         run: test "$(docker image inspect "$(docker compose config --images)" --format '{{.Architecture}}')" = "${{ matrix.arch }}"
+      - name: Load core from the image
+        run: |
+          docker run --rm --entrypoint bun "$(docker compose config --images)" \
+            --eval 'const core = await import("@spendid/core"); if (typeof core.computeBalances !== "function") process.exit(1);'
       - name: Start the minimal compose
         run: docker compose up --detach --wait --wait-timeout 60
       - name: Request /health

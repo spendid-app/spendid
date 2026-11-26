@@ -6,7 +6,7 @@
 
 ## Context
 
-The server is distributed as a Docker image built for amd64 and arm64, started by `docker/compose.minimal.yaml` with SQLite (`docs/dev/plan/roadmap.md`, `docs/dev/plan/data-api.md`). Images are pinned by version and digest (`docs/dev/plan/security.md`). At runtime the server needs Bun itself (`bun:sqlite` is built in), its JavaScript dependencies (`pg`, `kysely`, `hono`, `zod`) and the sources of `@spendid/server` and `@spendid/shared`; later dependencies such as sharp ship native binaries.
+The server is distributed as a Docker image built for amd64 and arm64, started by `docker/compose.minimal.yaml` with SQLite (`docs/dev/plan/roadmap.md`, `docs/dev/plan/data-api.md`). Images are pinned by version and digest (`docs/dev/plan/security.md`). At runtime the server needs Bun itself (`bun:sqlite` is built in), its JavaScript dependencies (`pg`, `kysely`, `hono`, `zod`) and the sources of `@spendid/server`, `@spendid/core` and `@spendid/shared`; later dependencies such as sharp ship native binaries.
 
 Rejected options:
 
@@ -18,7 +18,7 @@ Rejected options:
 
 `docker/Dockerfile` has three stages, all on the official images of the Bun version pinned in `package.json`:
 
-- `build`, on `oven/bun:<version>-slim`, installs the production dependencies of `@spendid/server` from the frozen lockfile and copies the sources of `server` and `shared`, without a build step.
+- `build`, on `oven/bun:<version>-slim`, installs the production dependencies of `@spendid/server` from the frozen lockfile and copies the sources of `server`, `shared` and `core` and the server migrations, without a build step.
 - `runtime`, the last stage and so the default target, continues from `build`: the Debian slim base keeps a shell and a package manager, which self-hosters use to debug in or to install tools. It runs as the unprivileged user 65532 and stores its data in the `/data` volume.
 - `runtime-distroless`, on `oven/bun:<version>-distroless`, receives the same tree: smaller (about 58 MB compressed against 81 MB), with no shell and no package manager. It is published with the `-distroless` tag suffix, for example `0.1.0-distroless`.
 
