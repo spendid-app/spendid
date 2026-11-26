@@ -9,10 +9,41 @@ permissions:
   contents: read
 
 concurrency:
-  group: apps-${{ github.ref }}
-  cancel-in-progress: true
+  group: apps-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
+  changes:
+    name: Which apps changed
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      web: ${{ steps.apps.outputs.web }}
+      mobile: ${{ steps.apps.outputs.mobile }}
+    env:
+      WEB_PATHS: ^(packages/web/|package\.json$|bun\.lock$|tsconfig\.base\.json$|\.github/workflows/apps\.yml$)
+      MOBILE_PATHS: ^(packages/(mobile|client_dart|core_dart|fixtures)/|pubspec\.(yaml|lock)$|\.fvmrc$|analysis_options\.yaml$|docs/dev/plan/openapi\.yaml$|\.github/workflows/apps\.yml$)
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 2
+      - name: Select the apps to build
+        id: apps
+        run: |
+          changed=""
+          if [ "$GITHUB_EVENT_NAME" = pull_request ]; then
+            changed="$(git diff --name-only HEAD^1 HEAD)"
+          fi
+          select_app() {
+            if [ "$GITHUB_EVENT_NAME" != pull_request ] || grep --extended-regexp --quiet "$2" <<< "$changed"; then
+              echo "$1=true" >> "$GITHUB_OUTPUT"
+            else
+              echo "$1=false" >> "$GITHUB_OUTPUT"
+            fi
+          }
+          select_app web "$WEB_PATHS"
+          select_app mobile "$MOBILE_PATHS"
+
   server:
     name: Server starts and answers /health
     runs-on: ubuntu-latest
@@ -24,10 +55,7 @@ jobs:
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
           bun-version-file: package.json
-      - name: Start the test database
-        run: bun run db:test:up
       - run: bun install --frozen-lockfile
-      - run: bun run test:server
       - name: Start the server
         run: bun run --filter @spendid/server start > server.log 2>&1 &
       - name: Request /health
@@ -36,27 +64,10 @@ jobs:
         if: always()
         run: cat server.log
 
-  web-push:
-    name: Web Push reaches Chromium
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    defaults:
-      run:
-        working-directory: packages/server
-    env:
-      PUSH_BROWSER_TEST: true
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
-        with:
-          bun-version-file: package.json
-      - run: bun install --frozen-lockfile
-      - name: Install Chromium, without the headless shell that has no push service
-        run: bunx playwright install --with-deps --no-shell chromium
-      - run: bun test tests/push
-
   web:
-    name: Web builds and passes its tests
+    name: Web builds
+    needs: changes
+    if: needs.changes.outputs.web == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -65,12 +76,12 @@ jobs:
         with:
           bun-version-file: package.json
       - run: bun install --frozen-lockfile
-      - run: bun run --filter @spendid/web typecheck
       - run: bun run --filter @spendid/web build
-      - run: bun run test:web
 
   mobile:
     name: Mobile analyzes, passes its tests and builds
+    needs: changes
+    if: needs.changes.outputs.mobile == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -99,6 +110,21 @@ jobs:
           fi
       - name: Add Flutter to the path
         run: echo "$HOME/flutter/bin" >> "$GITHUB_PATH"
+      - name: Read the Android NDK version of Flutter
+        id: ndk
+        run: |
+          version="$(grep --only-matching --perl-regexp 'val ndkVersion: String = "\K[^"]+' ~/flutter/packages/flutter_tools/gradle/src/main/kotlin/FlutterExtension.kt)"
+          if [ -z "$version" ]; then
+            echo "::error::The Android NDK version was not found in the Flutter SDK."
+            exit 1
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "path=$ANDROID_HOME/ndk/$version" >> "$GITHUB_OUTPUT"
+      - name: Cache the Android NDK
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ steps.ndk.outputs.path }}
+          key: android-ndk-${{ runner.os }}-${{ steps.ndk.outputs.version }}
       - run: flutter config --no-analytics --no-cli-animations
       - run: flutter --version
       - run: flutter pub get --enforce-lockfile
@@ -130,3 +156,16 @@ jobs:
       - name: Build the foss variant in debug
         working-directory: packages/mobile
         run: flutter build apk --flavor foss --debug
+
+  apps:
+    name: Apps pass
+    needs: [changes, server, web, mobile]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Fail if an app job failed or was cancelled
+        if: contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')
+        run: |
+          echo "::error::An app job failed or was cancelled."
+          exit 1

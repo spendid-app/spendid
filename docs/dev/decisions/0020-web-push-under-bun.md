@@ -44,7 +44,7 @@ A sender on WebCrypto alone (about 100 lines, no dependency) was written and ver
 - The server sends Web Push with `web-push`, through `src/push/webpush.ts` (`generateVapidKeys`, `buildWebPushRequest`, `sendWebPush`); the push provider and the jobs build on it.
 - The hand-written fallback is not needed today: it stays described above and replaces `web-push` behind the same three functions if a Bun or `web-push` release breaks it, or if the package is abandoned.
 - VAPID keys are never committed: the tests generate them at run time, and the server will generate them on first start and store them in the database, as planned.
-- `tests/push/browser.test.ts` runs only when `PUSH_BROWSER_TEST` is true (read by `readTestVars`), since it needs a Chromium download and Google's push service. The `Web Push reaches Chromium` job of `apps.yml` sets it and installs Chromium without the headless shell; `bun run test` skips it.
+- `tests/push/browser.test.ts` runs only when `PUSH_BROWSER_TEST` is true (read by `readTestVars`), since it needs a Chromium download and Google's push service. The `Web Push reaches Chromium` job of `web-push.yml` sets it and installs Chromium without the headless shell; it runs on `main` when the push code changes and every week, not on pull requests; `bun run test` skips it.
 
 ### Dependencies
 
