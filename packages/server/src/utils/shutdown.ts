@@ -1,0 +1,83 @@
+import { logError, logInfo } from "./logger";
+
+/** Stream a client keeps open, such as an SSE stream, which the server closes when it stops. */
+export type OpenStream = {
+  readonly close: () => void | Promise<void>;
+};
+
+/** Streams open at a given time, so that the shutdown closes them before the server exits. */
+export class OpenStreams {
+  readonly #streams = new Set<OpenStream>();
+
+  /**
+   * Registers a stream until it ends.
+   *
+   * @param stream - Stream that was just opened.
+   * @returns Unregisters the stream, to call when it ends on its own.
+   */
+  add(stream: OpenStream): () => void {
+    this.#streams.add(stream);
+
+    return (): void => {
+      this.#streams.delete(stream);
+    };
+  }
+
+  /** Closes every registered stream and forgets them, resolving once they are all closed. */
+  async closeAll(): Promise<void> {
+    const streams = [...this.#streams];
+
+    this.#streams.clear();
+    await Promise.all(streams.map(async (stream) => await stream.close()));
+  }
+}
+
+/** What the shutdown stops, closes and ends, in that order. */
+export type ShutdownTargets = {
+  /** HTTP server: `stop` refuses new connections and resolves once the open ones have ended. */
+  readonly server: { readonly stop: () => Promise<void> };
+  readonly streams: OpenStreams;
+  /** Database: `destroy` closes the PostgreSQL pool or the SQLite file. */
+  readonly database: { readonly destroy: () => Promise<void> };
+  /** Ends the process with an exit code. */
+  readonly exit: (code: number) => void;
+};
+
+/**
+ * Stops the server cleanly, then exits.
+ *
+ * It refuses new requests, closes the open streams, waits for the requests in progress and closes the database.
+ *
+ * @param targets - What to stop and how to exit.
+ * @returns Resolves once `exit` was called: with 0, or with 1 after logging the error when a step failed.
+ */
+export async function shutdown(targets: ShutdownTargets): Promise<void> {
+  logInfo("The server is stopping.");
+
+  try {
+    const stopped = targets.server.stop();
+
+    await targets.streams.closeAll();
+    await stopped;
+    await targets.database.destroy();
+  } catch (error) {
+    logError("The server could not stop cleanly.", error);
+    targets.exit(1);
+
+    return;
+  }
+
+  logInfo("The server stopped.");
+  targets.exit(0);
+}
+
+/**
+ * Runs {@link shutdown} when the process receives `SIGTERM`, as `docker stop` sends it.
+ *
+ * @param targets - What to stop and how to exit.
+ */
+export function stopOnSigterm(targets: ShutdownTargets): void {
+  process.once("SIGTERM", function handleSigterm(): void {
+    void shutdown(targets);
+  });
+}
