@@ -52,7 +52,7 @@ L'image du serveur se construit depuis `docker/Dockerfile`, avec deux cibles : `
 docker build --file docker/Dockerfile --target runtime --tag spendid .
 ```
 
-`docker/compose.minimal.yaml` démarre un seul conteneur, avec ses données dans SQLite, à l'écoute sur le port 3000 :
+`docker/compose.minimal.yaml` démarre un seul conteneur, avec ses données dans SQLite, à l'écoute sur le port 3000. Il lit les trois variables obligatoires dans `docker/minimal.env` : renseignez d'abord `SECRET_KEY` (au moins 32 octets, par exemple `openssl rand -base64 48`). `docker/complete.env` liste toutes les variables avec leur valeur par défaut.
 
 ```sh
 docker compose --file docker/compose.minimal.yaml up --detach --wait
@@ -63,14 +63,14 @@ curl http://localhost:3000/health
 
 ## Par paquet
 
-| Paquet                     | Commandes                                                                                                     |
-| -------------------------- | ------------------------------------------------------------------------------------------------------------- |
-| `core`                     | `bun run --filter @spendid/core test`, `bun run mutation`                                                     |
-| `shared`, `fixtures`       | `bun run --filter @spendid/shared test`, `bun run --filter @spendid/fixtures test`                            |
-| `server`                   | `bun run --filter @spendid/server dev` (port 3000, recharge à chaque modification), `bun run test:server`     |
-| `web`                      | `bun run --filter @spendid/web dev`, `bun run --filter @spendid/web build`, `bun run test:web`                |
-| `site`                     | `bun run site:dev`, `bun run site:build` (échoue sur un lien mort)                                            |
-| `core_dart`, `client_dart` | dans le dossier du paquet : `fvm dart test`, `fvm flutter analyze`, `fvm dart format --set-exit-if-changed .` |
-| `mobile`                   | dans `packages/mobile` : `fvm flutter test`, `fvm flutter analyze`, `fvm dart format --set-exit-if-changed .` |
+| Paquet                     | Commandes                                                                                                                                                     |
+| -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `core`                     | `bun run --filter @spendid/core test`, `bun run mutation`                                                                                                     |
+| `shared`, `fixtures`       | `bun run --filter @spendid/shared test`, `bun run --filter @spendid/fixtures test`                                                                            |
+| `server`                   | `bun run --filter @spendid/server dev` (port 3000, recharge à chaque modification, lit `packages/server/.env` : copiez `.env.example`), `bun run test:server` |
+| `web`                      | `bun run --filter @spendid/web dev`, `bun run --filter @spendid/web build`, `bun run test:web`                                                                |
+| `site`                     | `bun run site:dev`, `bun run site:build` (échoue sur un lien mort)                                                                                            |
+| `core_dart`, `client_dart` | dans le dossier du paquet : `fvm dart test`, `fvm flutter analyze`, `fvm dart format --set-exit-if-changed .`                                                 |
+| `mobile`                   | dans `packages/mobile` : `fvm flutter test`, `fvm flutter analyze`, `fvm dart format --set-exit-if-changed .`                                                 |
 
 Chaque paquet qui a ses propres règles a un `AGENTS.md` à côté de son `package.json` ou de son `pubspec.yaml`.

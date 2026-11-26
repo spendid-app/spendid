@@ -1,5 +1,5 @@
 import { HEALTH_PATH } from "./routes/health";
-import { logError } from "./utils/logger";
+import { configureLogging, logError, logWarning } from "./utils/logger";
 import { readVars } from "./utils/vars";
 
 /** Host the health check calls: the loopback of the container, where the server listens on every interface. */
@@ -21,7 +21,7 @@ export function healthCheckUrl(port: number): string {
 /**
  * Tells whether the server answers its liveness route with a success status.
  *
- * A failed request or an error status is logged on the standard error output, which the container runtime keeps.
+ * A failed request or an error status is logged, and the container runtime keeps the output of the health check.
  *
  * @param url - URL of the liveness route.
  * @param fetcher - Function that sends the request, `fetch` by default.
@@ -32,7 +32,7 @@ export async function isHealthy(url: string, fetcher: Fetcher = fetch): Promise<
     const response = await fetcher(url);
 
     if (!response.ok) {
-      process.stderr.write(`The liveness route answered with the status ${response.status}.\n`);
+      logWarning(`The liveness route answered with the status ${response.status}.`);
     }
 
     return response.ok;
@@ -44,7 +44,11 @@ export async function isHealthy(url: string, fetcher: Fetcher = fetch): Promise<
 }
 
 if (import.meta.main) {
-  const healthy = await isHealthy(healthCheckUrl(readVars().PORT));
+  const vars = readVars();
+
+  configureLogging(vars.LOG_LEVEL);
+
+  const healthy = await isHealthy(healthCheckUrl(vars.PORT));
 
   process.exit(healthy ? 0 : 1);
 }
