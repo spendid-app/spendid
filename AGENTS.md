@@ -92,7 +92,7 @@ Dart packages (`packages/client_dart`, `packages/core_dart`, `packages/mobile`) 
 - Adding a dependency without an ADR and a license check (compatible with AGPL-3.0-or-later).
 - Adding tracking, analytics or a third-party service.
 - Editing an already published migration: add a new file.
-- Changing shared fixtures without updating `core` and `core_dart` in the same PR.
+- Changing shared fixtures without updating `core` in the same PR, and `core_dart` too from phase 5 (until then it only loads and validates them).
 - Disabling or weakening a test to get to green.
 - Hand-editing a generated file (client, OpenAPI export, Dart models): regenerate it.
 - Committing a secret or personal data.

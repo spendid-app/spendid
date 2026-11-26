@@ -27,7 +27,7 @@ Safeguards:
 
 - No direct write to the main branch, no `force push` or history rewrite on it (GitHub branch protection as soon as the repository is public).
 - On a task branch, rebase and `git push --force-with-lease` are allowed, never an unguarded `--force`.
-- Prohibited: adding a dependency without an ADR and without checking its license (AGPL-3.0-or-later compatible), adding tracking or a third-party service, editing an already published migration, editing the shared fixtures without updating `core` and `core_dart` in the same PR, disabling or loosening a test to turn it green, writing a secret or personal data in the repository.
+- Prohibited: adding a dependency without an ADR and without checking its license (AGPL-3.0-or-later compatible), adding tracking or a third-party service, editing an already published migration, editing the shared fixtures without updating `core` in the same PR (and `core_dart` too from phase 5: until then it only loads and validates them), disabling or loosening a test to turn it green, writing a secret or personal data in the repository.
 - Generated files (client, OpenAPI export, Dart models) are never edited by hand: regenerate.
 - A task that is too large or ambiguous is split or raised in an issue comment or in a `question` issue, not guessed.
 

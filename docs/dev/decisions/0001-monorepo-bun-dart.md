@@ -14,9 +14,11 @@ A single repository, two toolchains: Bun and its workspaces (`packages/*`) for a
 
 The money algorithms (splits, balances, settlement plan) exist as two deliberate implementations, `core` (TypeScript) and `core_dart`, because the mobile app computes offline. They agree only through `fixtures/`.
 
+The rule "a fixture passes on both sides" applies from phase 5, when `core_dart` implements the algorithms. Until then `core_dart` only loads and validates every fixture file and marks their cases as skipped, so what remains to implement is visible. The data both sides need (the ISO 4217 table and the bounds of the money algorithms) is already shared as JSON in `packages/fixtures`, so phase 5 starts from one source and not two hand-kept copies.
+
 ## Consequences
 
 - An API change and its clients, or a business rule and its fixtures, ship in the same PR.
-- CI fails if a generated client is out of date or if a fixture is only passed on one side.
+- CI fails if a generated client is out of date. From phase 5 it also fails if a fixture is only passed on one side; until then the `core_dart` test lists the skipped cases.
 - Two toolchains to install and maintain (Bun and Dart), each with its own test runner.
 - The duplication of `core` and `core_dart` is accepted; the server remains the source of truth for stored values (see [0002](0002-server-source-of-truth-journal.md)).
