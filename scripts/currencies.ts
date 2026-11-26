@@ -1,3 +1,5 @@
+import { isJsonObject } from "./oxlint-output";
+
 /** Minor-unit exponents of the ISO 4217 list, by currency code, plus its publication date. */
 export interface IsoCurrencyList {
   /** Publication date of the list (`YYYY-MM-DD`), empty when the attribute is missing. */
@@ -51,6 +53,34 @@ export function parseIsoList(xml: string): IsoCurrencyList {
     published: PUBLISHED_PATTERN.exec(xml)?.[1] ?? "",
     exponents,
   };
+}
+
+/**
+ * Reads the currency table of `packages/fixtures/currencies.json`.
+ *
+ * @param json Content of the file.
+ * @returns The exponents by currency code.
+ * @throws If the file has no `currencies` object, or if one of its exponents is not a non-negative integer.
+ */
+export function parseCurrencyTable(json: string): ReadonlyMap<string, number> {
+  const file: unknown = JSON.parse(json);
+  const currencies = isJsonObject(file) ? file["currencies"] : undefined;
+
+  if (!isJsonObject(currencies)) {
+    throw new Error("The currency table has no currencies object.");
+  }
+
+  const table = new Map<string, number>();
+
+  for (const [code, exponent] of Object.entries(currencies)) {
+    if (typeof exponent !== "number" || !Number.isInteger(exponent) || exponent < 0) {
+      throw new Error(`The exponent of ${code} in the currency table is not a non-negative integer.`);
+    }
+
+    table.set(code, exponent);
+  }
+
+  return table;
 }
 
 /**
