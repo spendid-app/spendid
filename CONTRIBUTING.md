@@ -21,7 +21,7 @@ Rebase and `git push --force-with-lease` are allowed on your branch, never on `m
 - `bun run check` is green and its output was read.
 - Tests added for every behavior; a bug-fix test fails without the fix.
 - Generated client up to date if the API changes.
-- i18n complete in English if visible text changes (French optional: a missing key falls back to English).
+- i18n complete in English if visible text changes (the other languages optional: a missing key falls back to English).
 - Documentation up to date if visible behavior changes.
 - ADR (`docs/dev/decisions/`) if a decision deviates from the plan.
 - PR linked to its issue with `Closes #N`.

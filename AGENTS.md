@@ -65,7 +65,7 @@ Dart packages (`packages/client_dart`, `packages/core_dart`, `packages/mobile`) 
 - Braces always; blank line before `return`, `if`, `for`, `switch`, `try`; log and error messages are full sentences ending with a period.
 - No hard-coded configuration value (URL, limit, label): declare it in one central place and read it from there.
 - Prefer platform APIs and libraries already in use over home-grown code (parsing, dates, escaping).
-- All user-visible text goes through i18n (English complete, French optional); only the source language is edited unless asked.
+- All user-visible text goes through i18n (English complete, the other languages optional); only the source language is edited unless asked.
 - Amounts: integers in minor units; the API is camelCase, the database snake_case.
 - Rules specific to a package live in its own `AGENTS.md` (`packages/<name>/AGENTS.md`), without repeating this one.
 
@@ -74,7 +74,7 @@ Dart packages (`packages/client_dart`, `packages/core_dart`, `packages/mobile`) 
 1. `bun run check` is green and its output has been read.
 2. Tests added for every behavior; a bug-fix test fails without the fix.
 3. Generated client up to date if the API changes.
-4. i18n complete in English if visible text changes (French optional: a missing key falls back to English).
+4. i18n complete in English if visible text changes (the other languages optional: a missing key falls back to English).
 5. Documentation updated if visible behavior changes.
 6. ADR if a decision deviates from the plan.
 7. PR linked to its issue with `Closes #N`.
