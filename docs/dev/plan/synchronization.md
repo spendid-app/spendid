@@ -83,17 +83,17 @@ A backup restore can bring the log back to an earlier number: new writes then re
 
 Stable codes, listed in `ErrorCode` in `openapi.yaml` and in `ERROR_CODES` in `packages/shared`.
 
-| Code                 | Carried by                 | Cause                                                                                   |
-| -------------------- | -------------------------- | --------------------------------------------------------------------------------------- |
-| `name_taken`         | mutation result `rejected` | Participant or category name already used in the group (case-insensitive)               |
-| `invalid_reference`  | mutation result `rejected` | New use of an archived participant, a deleted one, or any entity of a rejected mutation |
-| `possible_duplicate` | mutation result `conflict` | Another reimbursement from the same payer to the same payee since `baseSeq`             |
-| `limit_reached`      | mutation result `rejected` | A per-group or per-expense limit (participants, expenses, photos) would be exceeded     |
-| `currency_mismatch`  | mutation result `rejected` | The expense `currencyCode` is not the currency of the group                             |
-| `currency_locked`    | mutation result `rejected` | The group currency changes while the group has an expense, deleted expenses included    |
-| `group_deleted`      | HTTP 410                   | The group was deleted (former members only)                                             |
-| `client_too_old`     | HTTP 426                   | Client version below `MIN_CLIENT_VERSION`                                               |
-| `payload_too_large`  | HTTP 413                   | A request body or an uploaded file is larger than the limit of its route                |
+| Code                 | Carried by                              | Cause                                                                                                                                           |
+| -------------------- | --------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| `name_taken`         | mutation result `rejected`              | Participant or category name already used in the group (case-insensitive)                                                                       |
+| `invalid_reference`  | mutation result `rejected`              | New use of an archived participant, a deleted one, or any entity of a rejected mutation                                                         |
+| `possible_duplicate` | mutation result `conflict`              | Another reimbursement from the same payer to the same payee since `baseSeq`                                                                     |
+| `limit_reached`      | mutation result `rejected` and HTTP 409 | A per-group or per-expense limit (participants, expenses, photos) would be exceeded (HTTP 409 for a photo upload over the limit of its expense) |
+| `currency_mismatch`  | mutation result `rejected`              | The expense `currencyCode` is not the currency of the group                                                                                     |
+| `currency_locked`    | mutation result `rejected`              | The group currency changes while the group has an expense, deleted expenses included                                                            |
+| `group_deleted`      | HTTP 410                                | The group was deleted (former members only)                                                                                                     |
+| `client_too_old`     | HTTP 426                                | Client version below `MIN_CLIENT_VERSION`                                                                                                       |
+| `payload_too_large`  | HTTP 413                                | A request body or an uploaded file is larger than the limit of its route                                                                        |
 
 ### Edge cases and guarantees
 

@@ -72,6 +72,9 @@ function createTestApp(): OpenAPIHono {
     .get("/deleted", function handleDeleted(): Response {
       throw new ApiError("group_deleted", "The group was deleted.");
     })
+    .get("/limit-reached", function handleLimitReached(): Response {
+      throw new ApiError("limit_reached", "The expense already has the maximum number of photos.");
+    })
     .post("/limited", bodyLimit({ maxSize: BODY_LIMIT_BYTES }), function handleLimited(c): Response {
       return c.body(null, 204);
     })
@@ -186,6 +189,16 @@ describe("thrown errors", () => {
     expect(await readErrorBody(response)).toEqual({
       code: "group_deleted",
       message: "The group was deleted.",
+    });
+  });
+
+  test("answer limit_reached with HTTP 409", async () => {
+    const response = await app.request(`${TEST_PREFIX}/limit-reached`);
+
+    expect(response.status).toBe(409);
+    expect(await readErrorBody(response)).toEqual({
+      code: "limit_reached",
+      message: "The expense already has the maximum number of photos.",
     });
   });
 
