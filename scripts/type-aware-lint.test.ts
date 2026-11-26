@@ -4,6 +4,8 @@ import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 
+import { isJsonObject, parseOxlintOutput } from "./oxlint-output";
+
 const require = createRequire(import.meta.url);
 
 const OXLINT_BIN = join(dirname(require.resolve("oxlint/package.json")), "bin", "oxlint");
@@ -18,24 +20,16 @@ const PLUGIN_PATH = join(import.meta.dir, "oxlint-plugin.ts");
 
 const SCRATCH_FILE = "scratch.ts";
 
-type RawDiagnostic = {
-  readonly code: string;
-  readonly filename: string;
-};
-
-type OxlintOutput = {
-  readonly diagnostics: readonly RawDiagnostic[];
-};
-
-type RepositoryConfig = {
-  readonly jsPlugins: readonly string[];
-};
-
 let root = "";
 
 /** Lints a scratch file with the configuration of the repository and returns the codes of its diagnostics. */
 async function lintScratch(code: string): Promise<string[]> {
-  const repositoryConfig = JSON.parse(await readFile(REPOSITORY_CONFIG, "utf8")) as RepositoryConfig;
+  const repositoryConfig: unknown = JSON.parse(await readFile(REPOSITORY_CONFIG, "utf8"));
+
+  if (!isJsonObject(repositoryConfig)) {
+    throw new Error("The configuration of the repository is not a JSON object.");
+  }
+
   const config = {
     ...repositoryConfig,
     jsPlugins: [PLUGIN_PATH.replaceAll("\\", "/")],
@@ -65,7 +59,7 @@ async function lintScratch(code: string): Promise<string[]> {
       OXLINT_TSGOLINT_PATH: TSGOLINT_BIN,
     },
   });
-  const output = JSON.parse(result.stdout.toString()) as OxlintOutput;
+  const output = parseOxlintOutput(result.stdout.toString());
 
   return output.diagnostics.map((diagnostic) => diagnostic.code);
 }
@@ -142,6 +136,12 @@ describe("type-aware rules", () => {
     ].join("\n");
 
     expect(await lintScratch(code)).toEqual(["typescript(switch-exhaustiveness-check)"]);
+  });
+
+  test("an assertion that narrows a type is reported", async () => {
+    const code = ["export function run(value: unknown): string {", "  return value as string;", "}", ""].join("\n");
+
+    expect(await lintScratch(code)).toEqual(["typescript(no-unsafe-type-assertion)"]);
   });
 
   test("awaited, handled and exhaustive code is accepted", async () => {
