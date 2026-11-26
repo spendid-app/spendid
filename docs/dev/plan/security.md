@@ -34,7 +34,8 @@ We protect: a group's data against non-members, payment methods against any data
 ### Personal data and GDPR
 
 - Data collected: e-mail, display name, group content, devices (name, platform, push endpoint). No telemetry, no tracker, including in the mobile app (the foss flavor ships no Google library).
-- Account deletion: the request revokes every session of the account; 30-day grace period, cancelled only by signing in again, then deletion of the account, devices and payment methods; the linked participant in each group is kept so as not to skew balances, anonymized as "Former member".
+- Account deletion: the request revokes every session of the account; 30-day grace period, cancelled only by signing in again, then deletion of the account, devices and payment methods; the linked participant in each group is kept so as not to skew balances, and anonymized.
+- Anonymization, for each group of the account and in one transaction: (1) the participant is archived, renamed with a neutral name that is unique in the group (`former-` and four random characters, for example `former-7k2q`) and flagged `anonymized`, so nothing of the account stays in the name; (2) if the account was the `owner`, ownership passes to the oldest other member; (3) the account is deleted, which removes its membership. Clients show the translated "Former member" label for a participant with the `anonymized` flag: no English label is stored in the data, and an anonymized participant cannot be reactivated.
 - Export: the user can download their data (profile, groups, expenses) as JSON. The CSV export of a group prefixes with an apostrophe every cell that starts with `=`, `+`, `-` or `@`, so that a spreadsheet never runs user text as a formula.
 
 ### Supply chain and secrets
