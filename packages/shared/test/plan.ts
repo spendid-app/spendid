@@ -5,6 +5,7 @@ const PLAN_DIR = join(import.meta.dir, "..", "..", "..", "docs", "dev", "plan");
 
 /** Subset of a JSON Schema read from the OpenAPI document. */
 export type JsonSchema = {
+  readonly $ref?: string;
   readonly minLength?: number;
   readonly maxLength?: number;
   readonly minimum?: number;
@@ -49,6 +50,8 @@ export type ColumnCheck = {
   readonly minLength: number | null;
   /** Upper bound of `BETWEEN min AND max` or `<= max`, if any. */
   readonly max: number | null;
+  /** Exclusive lower bound of `> min`, if any. */
+  readonly greaterThan: number | null;
   /** Values of `IN (...)`, if any. */
   readonly values: readonly string[] | null;
 };
@@ -185,33 +188,39 @@ export function columnCheck(table: string, column: string): ColumnCheck {
 
   const between = /BETWEEN (\d+) AND (\d+)/.exec(definition);
   const atMost = /<= (\d+)/.exec(definition);
+  const greaterThan = / > (\d+)/.exec(definition)?.[1];
   const max = between?.[2] ?? atMost?.[1];
   const values = /IN \(([^)]*)\)/.exec(definition)?.[1];
 
   return {
     minLength: between?.[1] === undefined ? null : Number(between[1]),
     max: max === undefined ? null : Number(max),
+    greaterThan: greaterThan === undefined ? null : Number(greaterThan),
     values: values === undefined ? null : values.split(",").map((value) => value.trim().slice(1, -1)),
   };
 }
 
+type EnvironmentValueKind = "defaults" | "maximums";
+
 /**
- * Returns the default values given in a row of the environment variable table of `operations.md`.
+ * Returns the default or maximum values given in a row of the environment variable table of `operations.md`.
  *
  * @param variable Name of a variable listed in the row.
- * @returns The defaults in their order, from "defaults: 100 and 10,000".
+ * @param kind Which values to read.
+ * @returns The values in their order, from "defaults: 100 and 10,000" or "maximums: 1,000 and 1,000,000".
+ * @throws {Error} If the row of the variable lists no values of this kind.
  */
-export function environmentDefaults(variable: string): number[] {
+export function environmentValues(variable: string, kind: EnvironmentValueKind): number[] {
   const row = readPlanFile("operations.md")
     .split("\n")
     .find((line) => line.includes(`\`${variable}\``));
-  const defaults = row === undefined ? undefined : /defaults: ([^)]*)\)/.exec(row)?.[1];
+  const values = row === undefined ? undefined : new RegExp(String.raw`${kind}: ([\d,]+ and [\d,]+)`).exec(row)?.[1];
 
-  if (defaults === undefined) {
-    throw new Error(`The variable ${variable} has no defaults in operations.md.`);
+  if (values === undefined) {
+    throw new Error(`The variable ${variable} has no ${kind} in operations.md.`);
   }
 
-  return defaults.split(" and ").map((value) => Number(value.replaceAll(",", "")));
+  return values.split(" and ").map((value) => Number(value.replaceAll(",", "")));
 }
 
 /** The "Profile photo" rule of `functional.md`, as read from its table row. */

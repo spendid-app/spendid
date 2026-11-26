@@ -2,7 +2,7 @@
 
 import 'dart:convert' as convert;
 
-import 'package:dio/dio.dart' show Dio, Options, ResponseType, ResponseBody, CancelToken;
+import 'package:dio/dio.dart' show Dio, Options, ResponseType, ResponseBody, CancelToken, FormData, MultipartFile;
 
 import 'models/balances.dart' as models show Balances;
 import 'models/change_data.dart' as models show Group, Media;
@@ -29,6 +29,7 @@ import 'models/post_invitations_by_token_join_request.dart' as models show PostI
 import 'models/server_info.dart' as models show ServerInfo;
 import 'models/snapshot_page.dart' as models show SnapshotPage;
 import 'models/user.dart' as models show User;
+import 'models/user_update.dart' as models show UserUpdate;
 import 'models/uuid.dart' as models show Uuid;
 
 class ApiClient {
@@ -220,7 +221,7 @@ class ApiClient {
     return models.Group.fromJson(response.data as Map<String, Object?>);
   }
 
-  /// Import a group JSON export as a new group (the export ids are kept unless they collide)
+  /// Import a group JSON export as a new group. Every identifier of the export is regenerated, so importing the same file twice creates two independent groups.
   Future<models.Group> postGroupsImport({
     Map<String, Object?> extra = const {
       "openapi.servers": [
@@ -503,7 +504,7 @@ class ApiClient {
     return models.Balances.fromJson(response.data as Map<String, Object?>);
   }
 
-  /// CSV export of the group's expenses
+  /// CSV export of the group's expenses. A cell that starts with =, +, - or @ is prefixed with an apostrophe, so that a spreadsheet shows it as text instead of running it as a formula.
   Future<String> getGroupsByGroupIdExportCsv({
     Map<String, Object?> extra = const {
       "openapi.servers": [
@@ -612,6 +613,78 @@ class ApiClient {
       cancelToken: cancelToken,
     );
     return models.PostGroupsByGroupIdInvitationRegenerateResponse200.fromJson(response.data as Map<String, Object?>);
+  }
+
+  /// Archive the group for the current user only. The archive is personal: it is outside the group log, so it changes no seq and other members see nothing.
+  Future<void> putGroupsByGroupIdArchive({
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "/v1"},
+      ],
+      "openapi.security": [
+        {"cookieAuth": []},
+        {"bearerAuth": []},
+      ],
+      "openapi.securitySchemes": {
+        "cookieAuth": {"type": "apiKey", "name": "better-auth.session_token", "in": "cookie"},
+        "bearerAuth": {"type": "http", "scheme": "bearer"},
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+    required models.Uuid groupId,
+  }) async {
+    if (const {'', '.', '..'}.contains(Uri.encodeComponent((groupId.toJson()).toString()))) {
+      throw ArgumentError('Invalid path segment.');
+    }
+    final _options = (options ?? Options()).copyWith(
+      method: "PUT",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      headers: {...?options?.headers, 'Accept': "application/json"},
+      validateStatus: (status) => status != null && (status == 204),
+    );
+    await _transport.request<dynamic>(
+      "/groups/" + Uri.encodeComponent((groupId.toJson()).toString()) + "/archive",
+      options: _options,
+      cancelToken: cancelToken,
+    );
+  }
+
+  /// Unarchive the group for the current user only (personal, outside the group log)
+  Future<void> deleteGroupsByGroupIdArchive({
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "/v1"},
+      ],
+      "openapi.security": [
+        {"cookieAuth": []},
+        {"bearerAuth": []},
+      ],
+      "openapi.securitySchemes": {
+        "cookieAuth": {"type": "apiKey", "name": "better-auth.session_token", "in": "cookie"},
+        "bearerAuth": {"type": "http", "scheme": "bearer"},
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+    required models.Uuid groupId,
+  }) async {
+    if (const {'', '.', '..'}.contains(Uri.encodeComponent((groupId.toJson()).toString()))) {
+      throw ArgumentError('Invalid path segment.');
+    }
+    final _options = (options ?? Options()).copyWith(
+      method: "DELETE",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      headers: {...?options?.headers, 'Accept': "application/json"},
+      validateStatus: (status) => status != null && (status == 204),
+    );
+    await _transport.request<dynamic>(
+      "/groups/" + Uri.encodeComponent((groupId.toJson()).toString()) + "/archive",
+      options: _options,
+      cancelToken: cancelToken,
+    );
   }
 
   /// Leave the group (the owner must transfer ownership first, unless they are the last member)
@@ -862,7 +935,7 @@ class ApiClient {
     return (response.data as List<Object?>).map((item) => models.Media.fromJson(item as Map<String, Object?>)).toList();
   }
 
-  /// Upload a receipt photo (multipart)
+  /// Upload a receipt photo (multipart). The client sends its photos from a queue separate from the outbox, once the mutation that creates the expense is acknowledged, and retries each upload on its own.
   Future<models.Media> postGroupsByGroupIdExpensesByExpenseIdAttachments({
     Map<String, Object?> extra = const {
       "openapi.servers": [
@@ -1091,7 +1164,7 @@ class ApiClient {
     return models.User.fromJson(response.data as Map<String, Object?>);
   }
 
-  /// Flag the account for deletion after the retention delay
+  /// Request the deletion of the account after the retention delay. Every session of the account is revoked; only a new sign-in before the end of the delay cancels the request.
   Future<void> deleteUsersMe({
     Map<String, Object?> extra = const {
       "openapi.servers": [
@@ -1117,6 +1190,116 @@ class ApiClient {
       validateStatus: (status) => status != null && (status == 204),
     );
     await _transport.request<dynamic>("/users/me", options: _options, cancelToken: cancelToken);
+  }
+
+  /// Update my display name or language (outside any group log)
+  Future<models.User> patchUsersMe({
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "/v1"},
+      ],
+      "openapi.security": [
+        {"cookieAuth": []},
+        {"bearerAuth": []},
+      ],
+      "openapi.securitySchemes": {
+        "cookieAuth": {"type": "apiKey", "name": "better-auth.session_token", "in": "cookie"},
+        "bearerAuth": {"type": "http", "scheme": "bearer"},
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+    required models.UserUpdate body,
+  }) async {
+    final _options = (options ?? Options()).copyWith(
+      method: "PATCH",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      contentType: "application/json",
+      headers: {
+        for (final entry in (options?.headers ?? const <String, Object?>{}).entries)
+          if (entry.key.toLowerCase() != 'content-type') entry.key: entry.value,
+        'Accept': "application/json",
+      },
+      validateStatus: (status) => status != null && (status == 200),
+    );
+    final response = await _transport.request<dynamic>(
+      "/users/me",
+      options: _options,
+      data: convert.jsonEncode(body),
+      cancelToken: cancelToken,
+    );
+    return models.User.fromJson(response.data as Map<String, Object?>);
+  }
+
+  /// Replace my profile photo (multipart, jpeg, png or webp, at most 5 MiB), re-encoded and downscaled by the server, EXIF stripped
+  Future<models.User> putUsersMeAvatar({
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "/v1"},
+      ],
+      "openapi.security": [
+        {"cookieAuth": []},
+        {"bearerAuth": []},
+      ],
+      "openapi.securitySchemes": {
+        "cookieAuth": {"type": "apiKey", "name": "better-auth.session_token", "in": "cookie"},
+        "bearerAuth": {"type": "http", "scheme": "bearer"},
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+    required MultipartFile file,
+  }) async {
+    final _options = (options ?? Options()).copyWith(
+      method: "PUT",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      contentType: "multipart/form-data",
+      headers: {
+        for (final entry in (options?.headers ?? const <String, Object?>{}).entries)
+          if (entry.key.toLowerCase() != 'content-type') entry.key: entry.value,
+        'Accept': "application/json",
+      },
+      validateStatus: (status) => status != null && (status == 200),
+    );
+    final formData = FormData();
+    formData.files.add(MapEntry("file", file));
+    final response = await _transport.request<dynamic>(
+      "/users/me/avatar",
+      options: _options,
+      data: formData,
+      cancelToken: cancelToken,
+    );
+    return models.User.fromJson(response.data as Map<String, Object?>);
+  }
+
+  /// Remove my profile photo (initials are shown instead)
+  Future<void> deleteUsersMeAvatar({
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "/v1"},
+      ],
+      "openapi.security": [
+        {"cookieAuth": []},
+        {"bearerAuth": []},
+      ],
+      "openapi.securitySchemes": {
+        "cookieAuth": {"type": "apiKey", "name": "better-auth.session_token", "in": "cookie"},
+        "bearerAuth": {"type": "http", "scheme": "bearer"},
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+  }) async {
+    final _options = (options ?? Options()).copyWith(
+      method: "DELETE",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      headers: {...?options?.headers, 'Accept': "application/json"},
+      validateStatus: (status) => status != null && (status == 204),
+    );
+    await _transport.request<dynamic>("/users/me/avatar", options: _options, cancelToken: cancelToken);
   }
 
   /// Export of the account's data (profile, groups, expenses) as JSON

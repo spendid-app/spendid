@@ -23,6 +23,7 @@ export {
   DEFAULT_SERVER_LIMITS,
   MAX_AMOUNT_MINOR,
   PERCENTAGES_TOTAL_BASIS_POINTS,
+  SERVER_LIMIT_MAXIMUMS,
   SHARE_WEIGHT_BOUNDS,
   type ServerLimits,
 } from "./constants/limits";

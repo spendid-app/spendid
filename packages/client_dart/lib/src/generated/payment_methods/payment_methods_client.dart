@@ -8,6 +8,7 @@ import '../default_client/models/uuid.dart' as models show Uuid;
 import 'models/payment_method_clear.dart' as models show PaymentMethodClear;
 import 'models/payment_method_input.dart' as models show PaymentMethodInput;
 import 'models/payment_method_masked.dart' as models show PaymentMethodMasked;
+import 'models/payment_method_read_page.dart' as models show PaymentMethodReadPage;
 
 class PaymentMethodsClient {
   PaymentMethodsClient(this._transport);
@@ -125,7 +126,45 @@ class PaymentMethodsClient {
     );
   }
 
-  /// Read a participant's payment methods on demand (only if the settlement plan has a transfer to them; logged, never cached offline)
+  /// Access log of my payment methods, newest first (cursor pagination)
+  Future<models.PaymentMethodReadPage> getUsersMePaymentMethodReads({
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "/v1"},
+      ],
+      "openapi.security": [
+        {"cookieAuth": []},
+        {"bearerAuth": []},
+      ],
+      "openapi.securitySchemes": {
+        "cookieAuth": {"type": "apiKey", "name": "better-auth.session_token", "in": "cookie"},
+        "bearerAuth": {"type": "http", "scheme": "bearer"},
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+    int? limit,
+
+    /// Opaque cursor from nextCursor
+    String? cursor,
+  }) async {
+    final _options = (options ?? Options()).copyWith(
+      method: "GET",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      headers: {...?options?.headers, 'Accept': "application/json"},
+      validateStatus: (status) => status != null && (status == 200),
+    );
+    final response = await _transport.request<dynamic>(
+      "/users/me/payment-method-reads",
+      options: _options,
+      queryParameters: <String, Object?>{if (limit != null) "limit": limit, if (cursor != null) "cursor": cursor},
+      cancelToken: cancelToken,
+    );
+    return models.PaymentMethodReadPage.fromJson(response.data as Map<String, Object?>);
+  }
+
+  /// Read on demand the payment methods of the account linked to a participant. Only allowed when the current settlement plan has a transfer from the reader's participant to that participant (the reader is its debtor). Each read is logged for the owner of the payment methods; never cached offline.
   Future<List<models.PaymentMethodClear>> getGroupsByGroupIdParticipantsByParticipantIdPaymentMethods({
     Map<String, Object?> extra = const {
       "openapi.servers": [

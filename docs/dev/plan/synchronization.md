@@ -89,8 +89,11 @@ Stable codes, listed in `ErrorCode` in `openapi.yaml` and in `ERROR_CODES` in `p
 | `invalid_reference`  | mutation result `rejected` | New use of an archived participant, a deleted one, or any entity of a rejected mutation |
 | `possible_duplicate` | mutation result `conflict` | Another reimbursement from the same payer to the same payee since `baseSeq`             |
 | `limit_reached`      | mutation result `rejected` | A per-group or per-expense limit (participants, expenses, photos) would be exceeded     |
+| `currency_mismatch`  | mutation result `rejected` | The expense `currencyCode` is not the currency of the group                             |
+| `currency_locked`    | mutation result `rejected` | The group currency changes while the group has an expense, deleted expenses included    |
 | `group_deleted`      | HTTP 410                   | The group was deleted (former members only)                                             |
 | `client_too_old`     | HTTP 426                   | Client version below `MIN_CLIENT_VERSION`                                               |
+| `payload_too_large`  | HTTP 413                   | A request body or an uploaded file is larger than the limit of its route                |
 
 ### Edge cases and guarantees
 
@@ -98,7 +101,7 @@ Stable codes, listed in `ErrorCode` in `openapi.yaml` and in `ERROR_CODES` in `p
 - Order: a client's mutations are applied in sending order; between clients, the order is that of the group lock.
 - Retention: the log is kept in full. The 90-day purge removes only the data of deleted entities (tombstones), `applied_mutations` and deleted groups; the `delete` row of a purged entity stays, without data, which is enough for a client to catch up, so the purge does not require `resetRequired`. `min_valid_seq` stays for the restore case and for a purge of old log rows if one is ever added: a client whose `since` is below it receives `resetRequired`.
 - Recovery after a crash: any `inflight` state at startup goes back to `pending`.
-- Size: batch of 50 mutations and 1 MiB at most; beyond that, the client splits. Photos go through a dedicated route (separate upload, then referenced by the mutation) and are two-step mutations: the upload is retried independently.
+- Size: batch of 50 mutations and 1 MiB at most; beyond that, the client splits. Photos go through a dedicated route under the expense, from a queue separate from the outbox: the client uploads them once the mutation that creates the expense is acknowledged, and retries each upload independently.
 - Version: each request carries `x-spendid-client` (platform and version); the server answers 426 below the minimum supported version (see Operations).
 - Reference test: a shared scenario (JSON fixtures of multi-client sessions, network cuts, resends, conflicts) plays the protocol against a real server from the TS tests and from the Dart tests, and verifies that all clients converge to the same state.
 

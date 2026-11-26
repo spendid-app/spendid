@@ -203,7 +203,7 @@ const MALFORMED_CASES: readonly MalformedCase[] = [
     }),
   },
   {
-    title: "a transfer without a recipient",
+    title: "a transfer without a payee",
     file: "settlement.json",
     build: (valid) => ({
       ...valid,

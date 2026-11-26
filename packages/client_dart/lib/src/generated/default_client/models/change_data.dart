@@ -6,8 +6,8 @@ import 'expense_type.dart';
 import 'group_role.dart';
 import 'media_mime.dart';
 import 'membership_role.dart';
-import 'minor_units.dart';
 import 'payer.dart';
+import 'positive_minor_units.dart';
 import 'share.dart';
 import 'uuid.dart';
 
@@ -308,6 +308,8 @@ class Expense implements MutationResultCurrent, ChangeData {
     required this.title,
     this.description,
     required this.date,
+
+    /// Strictly positive amount in minor units of the group currency (an expense total, a payer).
     required this.amountMinor,
     required this.splitMethod,
     this.categoryId,
@@ -330,7 +332,7 @@ class Expense implements MutationResultCurrent, ChangeData {
       title: json["title"] as String,
       description: json.containsKey("description") ? (value: json["description"] as String?) : null,
       date: json["date"] as String,
-      amountMinor: MinorUnits.fromJson(json["amountMinor"]),
+      amountMinor: PositiveMinorUnits.fromJson(json["amountMinor"]),
       splitMethod: ExpenseSplitMethod.fromJson(json["splitMethod"]),
       categoryId: json.containsKey("categoryId") ? (value: json["categoryId"] as String?) : null,
       payers: (json["payers"] as List<Object?>).map((item) => Payer.fromJson(item as Map<String, Object?>)).toList(),
@@ -353,7 +355,8 @@ class Expense implements MutationResultCurrent, ChangeData {
 
   final String date;
 
-  final MinorUnits amountMinor;
+  /// Strictly positive amount in minor units of the group currency (an expense total, a payer).
+  final PositiveMinorUnits amountMinor;
 
   final ExpenseSplitMethod splitMethod;
 
@@ -406,7 +409,7 @@ sealed class MutationResultCurrent {
       if (_matches15(json)) "Participant",
       if (_matches22(json)) "Category",
       if (_matches29(json)) "Expense",
-      if (_matches54(json)) "Null",
+      if (_matches55(json)) "Null",
     ];
     if (matches.length != 1) {
       throw FormatException("Expected exactly one MutationResultCurrent variant. Matches: " + matches.toString());
@@ -441,13 +444,13 @@ class MutationResultCurrentNull implements MutationResultCurrent {
 sealed class ChangeData {
   factory ChangeData.fromJson(Object? json) {
     final matches = <String>[
-      if (_matches55(json)) "Group",
-      if (_matches56(json)) "Participant",
-      if (_matches57(json)) "Category",
-      if (_matches58(json)) "Expense",
-      if (_matches59(json)) "Membership",
-      if (_matches64(json)) "Media",
-      if (_matches70(json)) "Null",
+      if (_matches56(json)) "Group",
+      if (_matches57(json)) "Participant",
+      if (_matches58(json)) "Category",
+      if (_matches59(json)) "Expense",
+      if (_matches60(json)) "Membership",
+      if (_matches65(json)) "Media",
+      if (_matches71(json)) "Null",
     ];
     if (matches.length != 1) {
       throw FormatException("Expected exactly one ChangeData variant. Matches: " + matches.toString());
@@ -606,7 +609,7 @@ bool _matches34(Object? value) =>
 bool _matches35(Object? value) => ((value is String));
 bool _matches36(Object? value) => (_matches42(value));
 bool _matches42(Object? value) =>
-    (value is! num || (value >= 0)) &&
+    (value is! num || (value >= 1)) &&
     (value is! num || (value <= 1000000000000)) &&
     ((value is num && (value is int || (value.isFinite && value == value.truncateToDouble()))));
 bool _matches37(Object? value) =>
@@ -642,7 +645,11 @@ bool _matches46(Object? value) =>
         _matches53(value["inputAmountMinor"])) &&
     ((value is Map<String, Object?>));
 bool _matches49(Object? value) => (_matches13(value));
-bool _matches50(Object? value) => (_matches42(value));
+bool _matches50(Object? value) => (_matches54(value));
+bool _matches54(Object? value) =>
+    (value is! num || (value >= 0)) &&
+    (value is! num || (value <= 1000000000000)) &&
+    ((value is num && (value is int || (value.isFinite && value == value.truncateToDouble()))));
 bool _matches51(Object? value) =>
     (value is! num || (value >= 1)) &&
     ((value is num && (value is int || (value.isFinite && value == value.truncateToDouble()))));
@@ -650,45 +657,45 @@ bool _matches52(Object? value) =>
     (value is! num || (value >= 1)) &&
     (value is! num || (value <= 10000)) &&
     ((value is num && (value is int || (value.isFinite && value == value.truncateToDouble()))));
-bool _matches53(Object? value) => (_matches42(value));
+bool _matches53(Object? value) => (_matches54(value));
 bool _matches41(Object? value) =>
     (value is! num || (value >= 1)) &&
     ((value is num && (value is int || (value.isFinite && value == value.truncateToDouble()))));
-bool _matches54(Object? value) => ((value == null));
-bool _matches55(Object? value) => (_matches2(value));
-bool _matches56(Object? value) => (_matches16(value));
-bool _matches57(Object? value) => (_matches23(value));
-bool _matches58(Object? value) => (_matches30(value));
-bool _matches59(Object? value) => (_matches60(value));
-bool _matches60(Object? value) =>
+bool _matches55(Object? value) => ((value == null));
+bool _matches56(Object? value) => (_matches2(value));
+bool _matches57(Object? value) => (_matches16(value));
+bool _matches58(Object? value) => (_matches23(value));
+bool _matches59(Object? value) => (_matches30(value));
+bool _matches60(Object? value) => (_matches61(value));
+bool _matches61(Object? value) =>
     (value is! Map<String, Object?> || value.containsKey("userId")) &&
     (value is! Map<String, Object?> || value.containsKey("participantId")) &&
     (value is! Map<String, Object?> || value.containsKey("role")) &&
-    (value is! Map<String, Object?> || !value.containsKey("userId") || _matches61(value["userId"])) &&
-    (value is! Map<String, Object?> || !value.containsKey("participantId") || _matches62(value["participantId"])) &&
-    (value is! Map<String, Object?> || !value.containsKey("role") || _matches63(value["role"])) &&
+    (value is! Map<String, Object?> || !value.containsKey("userId") || _matches62(value["userId"])) &&
+    (value is! Map<String, Object?> || !value.containsKey("participantId") || _matches63(value["participantId"])) &&
+    (value is! Map<String, Object?> || !value.containsKey("role") || _matches64(value["role"])) &&
     ((value is Map<String, Object?>));
-bool _matches61(Object? value) => (_matches13(value));
 bool _matches62(Object? value) => (_matches13(value));
-bool _matches63(Object? value) => (const <Object?>["owner", "member"].contains(value)) && ((value is String));
-bool _matches64(Object? value) => (_matches65(value));
-bool _matches65(Object? value) =>
+bool _matches63(Object? value) => (_matches13(value));
+bool _matches64(Object? value) => (const <Object?>["owner", "member"].contains(value)) && ((value is String));
+bool _matches65(Object? value) => (_matches66(value));
+bool _matches66(Object? value) =>
     (value is! Map<String, Object?> || value.containsKey("id")) &&
     (value is! Map<String, Object?> || value.containsKey("expenseId")) &&
     (value is! Map<String, Object?> || value.containsKey("mime")) &&
     (value is! Map<String, Object?> || value.containsKey("size")) &&
-    (value is! Map<String, Object?> || !value.containsKey("id") || _matches66(value["id"])) &&
-    (value is! Map<String, Object?> || !value.containsKey("expenseId") || _matches67(value["expenseId"])) &&
-    (value is! Map<String, Object?> || !value.containsKey("mime") || _matches68(value["mime"])) &&
-    (value is! Map<String, Object?> || !value.containsKey("size") || _matches69(value["size"])) &&
+    (value is! Map<String, Object?> || !value.containsKey("id") || _matches67(value["id"])) &&
+    (value is! Map<String, Object?> || !value.containsKey("expenseId") || _matches68(value["expenseId"])) &&
+    (value is! Map<String, Object?> || !value.containsKey("mime") || _matches69(value["mime"])) &&
+    (value is! Map<String, Object?> || !value.containsKey("size") || _matches70(value["size"])) &&
     ((value is Map<String, Object?>));
-bool _matches66(Object? value) => (_matches13(value));
 bool _matches67(Object? value) => (_matches13(value));
-bool _matches68(Object? value) =>
-    (const <Object?>["image/jpeg", "image/png", "image/webp"].contains(value)) && ((value is String));
+bool _matches68(Object? value) => (_matches13(value));
 bool _matches69(Object? value) =>
+    (const <Object?>["image/jpeg", "image/png", "image/webp"].contains(value)) && ((value is String));
+bool _matches70(Object? value) =>
     ((value is num && (value is int || (value.isFinite && value == value.truncateToDouble()))));
-bool _matches70(Object? value) => ((value == null));
+bool _matches71(Object? value) => ((value == null));
 int _readJsonInteger(Object? value) {
   if (value is int) {
     return value;

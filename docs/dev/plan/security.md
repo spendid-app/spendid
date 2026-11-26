@@ -8,7 +8,7 @@ We protect: a group's data against non-members, payment methods against any data
 
 - Passwords hashed by better-auth (scrypt), minimum length 10, no composition rules. E-mail verification only if an SMTP is configured. Rate limiting on sign-in, sign-up and reset (per IP and per account, in memory).
 - Web: `HttpOnly`, `Secure`, `SameSite=Lax` session cookie, `Origin` check on every write. Mobile: bearer token stored in the keystore (flutter\_secure\_storage). Each device has its own session, revocable from the settings; changing the password revokes the others.
-- Registrations can be closed or subject to an invitation code defined by an environment variable. There is no administrator role in the app in v1: administration goes only through environment variables.
+- Registrations can be closed or subject to an invitation code defined by an environment variable. In invitation mode, a valid group invitation link also works as a registration code; when registrations are closed, it does not. There is no administrator role in the app in v1: administration goes only through environment variables.
 
 ### Authorization
 
@@ -21,7 +21,7 @@ We protect: a group's data against non-members, payment methods against any data
 
 - Encrypted storage: AES-256-GCM, random 96-bit nonce, the key derived (HKDF) from the `SECRET_KEY` variable with a context specific to payment methods; `key_version` allows rotation. `SECRET_KEY` is kept separately from backups.
 - They belong to an account, not to a group. Outside the synchronization log, outside the snapshot, outside JSON group exports and backups, outside application logs and error reports (list of fields to mask in LogLayer).
-- Default visibility: only members of a group whose settlement plan contains a transfer to this account can read its payment methods, and only on explicit request (on-demand `GET`, no preloading). Each read by another account is recorded in an access log that the owner can consult.
+- Default visibility: only the debtor of a transfer to the owner of the payment methods can read them, that is a member whose participant pays the owner's participant in the current settlement plan of a shared group, and only on explicit request (on-demand `GET`, no preloading). Each read by another account is recorded in an access log that the owner consults through `GET /v1/users/me/payment-method-reads`.
 - No offline reading: the response is cached neither in Dexie nor in Drift.
 - Validation: IBAN (mod 97 key), phone E.164, PayPal (e-mail or name), link in https only, domains neither resolved nor tracked by the server. Display masked by default with "show" and "copy" actions.
 
@@ -34,8 +34,8 @@ We protect: a group's data against non-members, payment methods against any data
 ### Personal data and GDPR
 
 - Data collected: e-mail, display name, group content, devices (name, platform, push endpoint). No telemetry, no tracker, including in the mobile app (the foss flavor ships no Google library).
-- Account deletion: 30-day grace period (cancellable), then deletion of the account, devices and payment methods; the linked participant in each group is kept so as not to skew balances, anonymized as "Former member".
-- Export: the user can download their data (profile, groups, expenses) as JSON.
+- Account deletion: the request revokes every session of the account; 30-day grace period, cancelled only by signing in again, then deletion of the account, devices and payment methods; the linked participant in each group is kept so as not to skew balances, anonymized as "Former member".
+- Export: the user can download their data (profile, groups, expenses) as JSON. The CSV export of a group prefixes with an apostrophe every cell that starts with `=`, `+`, `-` or `@`, so that a spreadsheet never runs user text as a formula.
 
 ### Supply chain and secrets
 

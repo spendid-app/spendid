@@ -7,6 +7,8 @@ import 'server_info_registration.dart';
 class ServerInfo {
   const ServerInfo({
     required this.version,
+
+    /// open: anyone can sign up. invite: signing up needs the INVITE_CODE of the instance or a valid group invitation link. closed: nobody can sign up, not even with an invitation link.
     required this.registration,
     required this.pushProviders,
     required this.limits,
@@ -28,6 +30,7 @@ class ServerInfo {
 
   final String version;
 
+  /// open: anyone can sign up. invite: signing up needs the INVITE_CODE of the instance or a valid group invitation link. closed: nobody can sign up, not even with an invitation link.
   final ServerInfoRegistration registration;
 
   final List<ServerInfoPushProvidersItem> pushProviders;

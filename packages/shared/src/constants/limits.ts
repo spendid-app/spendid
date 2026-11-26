@@ -31,6 +31,23 @@ export const DEFAULT_SERVER_LIMITS: ServerLimits = {
 };
 
 /**
+ * Largest values the admin can give to the per-instance limits.
+ *
+ * The server refuses to start when a `LIMIT_*` variable exceeds its maximum. The expense maximum keeps every balance
+ * below 2^63 even when each expense reaches {@link MAX_AMOUNT_MINOR}.
+ */
+export const SERVER_LIMIT_MAXIMUMS: ServerLimits = {
+  /** 1,000 participants per group. */
+  participantsPerGroup: 1000,
+  /** 1,000,000 expenses per group. */
+  expensesPerGroup: 1_000_000,
+  /** 20 photos per expense. */
+  photosPerExpense: 20,
+  /** 20 MiB per photo, in bytes. */
+  photoBytes: 20 * BYTES_PER_MIB,
+};
+
+/**
  * Largest profile photo, in bytes: 5 MiB.
  *
  * Unlike {@link DEFAULT_SERVER_LIMITS}.photoBytes, the admin does not adjust it with `LIMIT_PHOTO_MB`: it is the same

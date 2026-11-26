@@ -58,6 +58,8 @@ class GroupUpdateMutation implements Mutation {
     this.title,
     this.description,
     this.icon,
+
+    /// New currency of the group. Rejected (code currency_locked) as soon as the group has an expense, deleted expenses included.
     this.currencyCode,
     this.additionalProperties = const {},
   });
@@ -93,6 +95,7 @@ class GroupUpdateMutation implements Mutation {
 
   final ({String? value})? icon;
 
+  /// New currency of the group. Rejected (code currency_locked) as soon as the group has an expense, deleted expenses included.
   final CurrencyCode? currencyCode;
 
   static const _knownKeys = <String>{"type", "mutationId", "baseRev", "title", "description", "icon", "currencyCode"};
@@ -353,7 +356,7 @@ class ExpenseUpsertMutation implements Mutation {
     required this.entityId,
     this.baseRev,
 
-    /// Last group seq known by the client. Required for a reimbursement creation: if another reimbursement with the same payer and beneficiary was created after this seq, the result is a conflict (code possible_duplicate).
+    /// Last group seq known by the client. Required for a reimbursement creation: if another reimbursement with the same payer and payee was created after this seq, the result is a conflict (code possible_duplicate).
     this.baseSeq,
     required this.expense,
     this.additionalProperties = const {},
@@ -390,7 +393,7 @@ class ExpenseUpsertMutation implements Mutation {
 
   final ({int? value})? baseRev;
 
-  /// Last group seq known by the client. Required for a reimbursement creation: if another reimbursement with the same payer and beneficiary was created after this seq, the result is a conflict (code possible_duplicate).
+  /// Last group seq known by the client. Required for a reimbursement creation: if another reimbursement with the same payer and payee was created after this seq, the result is a conflict (code possible_duplicate).
   final int? baseSeq;
 
   final ExpenseInput expense;
