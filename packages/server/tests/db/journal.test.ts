@@ -2,8 +2,8 @@ import { afterAll, beforeAll, beforeEach, describe, expect, test } from "bun:tes
 import { join } from "node:path";
 import { rejectionOf } from "../rejection";
 import { appendLogEntry, applyBatch } from "./example-schema";
-import type { ExampleMutationResult } from "./example-schema";
-import { DATABASE_KINDS, migrateToLatest, openEmptyDatabase } from "./databases";
+import type { ExampleMutationResult, ExampleSchema } from "./example-schema";
+import { DATABASE_KINDS, migrateExampleSchema, openEmptyDatabase } from "./databases";
 import type { TestDatabase } from "./databases";
 
 const GROUP_ID = "0190a5c0-0000-7000-8000-000000000001";
@@ -33,7 +33,7 @@ function contiguous(count: number): number[] {
 }
 
 describe.each(DATABASE_KINDS)("log counter on %s", (kind) => {
-  let database: TestDatabase;
+  let database: TestDatabase<ExampleSchema>;
 
   async function readSeqs(): Promise<number[]> {
     const rows = await database.db
@@ -89,8 +89,8 @@ describe.each(DATABASE_KINDS)("log counter on %s", (kind) => {
   }
 
   beforeAll(async () => {
-    database = await openEmptyDatabase(kind);
-    await migrateToLatest(database.db);
+    database = await openEmptyDatabase<ExampleSchema>(kind);
+    await migrateExampleSchema(database.db);
   });
 
   beforeEach(async () => {

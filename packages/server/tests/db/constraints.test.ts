@@ -1,0 +1,553 @@
+import { afterAll, beforeAll, describe, expect, test } from "bun:test";
+import { sql } from "kysely";
+import type { Insertable, RawBuilder } from "kysely";
+import { migrateToLatest } from "../../src/db/migrator";
+import type { Database } from "../../src/db/schema";
+import { rejectionOf } from "../rejection";
+import { DATABASE_KINDS, openEmptyDatabase } from "./databases";
+import type { TestDatabase } from "./databases";
+
+const NOW = 1_764_000_000_000;
+
+const NOW_ISO = new Date(NOW).toISOString();
+
+/** Tables that belong to better-auth, whose dates are its own. */
+const AUTH_TABLES: ReadonlySet<string> = new Set(["users", "session", "account", "verification"]);
+
+const GROUP_TABLES = [
+  "memberships",
+  "participants",
+  "categories",
+  "expenses",
+  "expense_payers",
+  "expense_shares",
+  "change_log",
+  "applied_mutations",
+] as const;
+
+type GroupTable = (typeof GROUP_TABLES)[number];
+
+type ParticipantFlags = Pick<Insertable<Database["participants"]>, "archived" | "anonymized">;
+
+type Member = {
+  readonly userId: string;
+  readonly participantId: string;
+};
+
+type InvalidWrite = readonly [description: string, statement: (row: CheckedRows) => RawBuilder<unknown>];
+
+/** Rows that each check constraint test tries to update with a value out of range. */
+type CheckedRows = {
+  readonly userId: string;
+  readonly groupId: string;
+  readonly expenseId: string;
+  readonly deviceId: string;
+  readonly jobId: string;
+};
+
+type TwoGroups = {
+  readonly groupId: string;
+  readonly expenseId: string;
+  readonly ownParticipantId: string;
+  readonly otherParticipantId: string;
+};
+
+let lastId = 0;
+
+/** Returns a new fixed UUIDv7, the same on every run. */
+function nextId(): string {
+  lastId += 1;
+
+  return `0190a5c0-0000-7000-8000-${lastId.toString(16).padStart(12, "0")}`;
+}
+
+/** Stands for the normalization of the application, which lowercases a name into its key. */
+function nameKey(name: string): string {
+  return name.toLowerCase();
+}
+
+async function expectConstraintViolation(write: Promise<unknown>): Promise<void> {
+  expect(String(await rejectionOf(write))).toMatch(/constraint/i);
+}
+
+/** Writes that a check constraint refuses, each on a row that was valid until then. */
+const INVALID_WRITES: readonly InvalidWrite[] = [
+  ["an empty display name", (rows) => sql`update users set display_name = '' where id = ${rows.userId}`],
+  ["an empty group title", (rows) => sql`update groups set title = '' where id = ${rows.groupId}`],
+  [
+    "a group title of 81 characters",
+    (rows) => sql`update groups set title = ${"x".repeat(81)} where id = ${rows.groupId}`,
+  ],
+  ["a currency of four letters", (rows) => sql`update groups set currency = 'EURO' where id = ${rows.groupId}`],
+  [
+    "a description of 1025 characters",
+    (rows) => sql`update groups set description = ${"x".repeat(1025)} where id = ${rows.groupId}`,
+  ],
+  ["an empty participant name", (rows) => sql`update participants set name = '' where group_id = ${rows.groupId}`],
+  ["an empty category name", (rows) => sql`update categories set name = '' where group_id = ${rows.groupId}`],
+  ["an unknown member role", (rows) => sql`update memberships set role = 'admin' where group_id = ${rows.groupId}`],
+  ["an expense amount of zero", (rows) => sql`update expenses set amount = 0 where id = ${rows.expenseId}`],
+  [
+    "an expense amount above 10^12",
+    (rows) => sql`update expenses set amount = 1000000000001 where id = ${rows.expenseId}`,
+  ],
+  ["an unknown expense type", (rows) => sql`update expenses set type = 'gift' where id = ${rows.expenseId}`],
+  ["an unknown split method", (rows) => sql`update expenses set split_method = 'random' where id = ${rows.expenseId}`],
+  ["a payer amount of zero", (rows) => sql`update expense_payers set amount = 0 where group_id = ${rows.groupId}`],
+  ["a negative share", (rows) => sql`update expense_shares set amount = -1 where group_id = ${rows.groupId}`],
+  ["an unknown platform", (rows) => sql`update devices set platform = 'windows' where id = ${rows.deviceId}`],
+  ["an unknown push provider", (rows) => sql`update devices set push_provider = 'apns' where id = ${rows.deviceId}`],
+  ["an unknown job state", (rows) => sql`update jobs set state = 'lost' where id = ${rows.jobId}`],
+];
+
+describe.each(DATABASE_KINDS)("constraints of the schema on %s", (kind) => {
+  let database: TestDatabase;
+
+  async function insertUser(): Promise<string> {
+    const id = nextId();
+
+    await database.db
+      .insertInto("users")
+      .values({
+        id,
+        display_name: "Alice",
+        email: `${id}@example.org`,
+        email_verified: false,
+        created_at: NOW_ISO,
+        updated_at: NOW_ISO,
+      })
+      .execute();
+
+    return id;
+  }
+
+  async function insertGroup(): Promise<string> {
+    const id = nextId();
+
+    await database.db
+      .insertInto("groups")
+      .values({
+        id,
+        title: "Trip",
+        currency: "EUR",
+        join_token: id,
+        created_at: NOW,
+      })
+      .execute();
+
+    return id;
+  }
+
+  function insertParticipant(
+    groupId: string,
+    name: string,
+    flags: ParticipantFlags = {},
+    id: string = nextId(),
+  ): Promise<unknown> {
+    return database.db
+      .insertInto("participants")
+      .values({
+        id,
+        group_id: groupId,
+        name,
+        name_key: nameKey(name),
+        ...flags,
+      })
+      .execute();
+  }
+
+  async function addParticipant(groupId: string, name: string, flags: ParticipantFlags = {}): Promise<string> {
+    const id = nextId();
+
+    await insertParticipant(groupId, name, flags, id);
+
+    return id;
+  }
+
+  function insertMembership(groupId: string, participantId: string, userId: string): Promise<unknown> {
+    return database.db
+      .insertInto("memberships")
+      .values({
+        group_id: groupId,
+        participant_id: participantId,
+        user_id: userId,
+        joined_at: NOW,
+      })
+      .execute();
+  }
+
+  async function addMember(groupId: string, name: string): Promise<Member> {
+    const userId = await insertUser();
+    const participantId = await addParticipant(groupId, name);
+
+    await insertMembership(groupId, participantId, userId);
+
+    return {
+      userId,
+      participantId,
+    };
+  }
+
+  async function addCategory(groupId: string, name: string): Promise<string> {
+    const id = nextId();
+
+    await database.db
+      .insertInto("categories")
+      .values({
+        id,
+        group_id: groupId,
+        name,
+        name_key: nameKey(name),
+        icon: "🍕",
+      })
+      .execute();
+
+    return id;
+  }
+
+  async function addExpense(groupId: string, categoryId: string | null = null): Promise<string> {
+    const id = nextId();
+
+    await database.db
+      .insertInto("expenses")
+      .values({
+        id,
+        group_id: groupId,
+        type: "expense",
+        title: "Dinner",
+        amount: 3000,
+        spent_at: "2026-11-26",
+        category_id: categoryId,
+        split_method: "even",
+        created_at: NOW,
+        updated_at: NOW,
+      })
+      .execute();
+
+    return id;
+  }
+
+  function insertPayer(groupId: string, expenseId: string, participantId: string): Promise<unknown> {
+    return database.db
+      .insertInto("expense_payers")
+      .values({
+        expense_id: expenseId,
+        group_id: groupId,
+        participant_id: participantId,
+        amount: 3000,
+      })
+      .execute();
+  }
+
+  function insertShare(groupId: string, expenseId: string, participantId: string): Promise<unknown> {
+    return database.db
+      .insertInto("expense_shares")
+      .values({
+        expense_id: expenseId,
+        group_id: groupId,
+        participant_id: participantId,
+        amount: 3000,
+      })
+      .execute();
+  }
+
+  /** A group with an expense and a participant, and a participant of another group. */
+  async function twoGroups(): Promise<TwoGroups> {
+    const groupId = await insertGroup();
+    const otherGroupId = await insertGroup();
+
+    return {
+      groupId,
+      expenseId: await addExpense(groupId),
+      ownParticipantId: await addParticipant(groupId, "Alice"),
+      otherParticipantId: await addParticipant(otherGroupId, "Bob"),
+    };
+  }
+
+  async function countInGroup(table: GroupTable, groupId: string): Promise<number> {
+    const rows = await database.db.selectFrom(table).select("group_id").where("group_id", "=", groupId).execute();
+
+    return rows.length;
+  }
+
+  beforeAll(async () => {
+    database = await openEmptyDatabase(kind);
+    await migrateToLatest(database);
+  });
+
+  afterAll(async () => {
+    await database.destroy();
+  });
+
+  describe("composite keys", () => {
+    test("refuse a payer whose participant belongs to another group", async () => {
+      const { groupId, expenseId, ownParticipantId, otherParticipantId } = await twoGroups();
+
+      await insertPayer(groupId, expenseId, ownParticipantId);
+      await expectConstraintViolation(insertPayer(groupId, expenseId, otherParticipantId));
+    });
+
+    test("refuse a share whose participant belongs to another group", async () => {
+      const { groupId, expenseId, ownParticipantId, otherParticipantId } = await twoGroups();
+
+      await insertShare(groupId, expenseId, ownParticipantId);
+      await expectConstraintViolation(insertShare(groupId, expenseId, otherParticipantId));
+    });
+
+    test("refuse a membership whose participant belongs to another group", async () => {
+      const { groupId, ownParticipantId, otherParticipantId } = await twoGroups();
+
+      await insertMembership(groupId, ownParticipantId, await insertUser());
+      await expectConstraintViolation(insertMembership(groupId, otherParticipantId, await insertUser()));
+    });
+
+    test("refuse an expense whose category belongs to another group", async () => {
+      const groupId = await insertGroup();
+      const otherCategoryId = await addCategory(await insertGroup(), "Food");
+
+      await addExpense(groupId, await addCategory(groupId, "Food"));
+      await expectConstraintViolation(addExpense(groupId, otherCategoryId));
+    });
+  });
+
+  describe("participant names", () => {
+    test("are unique within a group, whatever their case", async () => {
+      const groupId = await insertGroup();
+
+      await insertParticipant(groupId, "Alice");
+      await expectConstraintViolation(insertParticipant(groupId, "ALICE"));
+    });
+
+    test("may repeat in another group", async () => {
+      await insertParticipant(await insertGroup(), "Alice");
+      await insertParticipant(await insertGroup(), "Alice");
+    });
+
+    test("are freed by archiving, and an archived participant cannot take back a name in use", async () => {
+      const groupId = await insertGroup();
+      const archivedId = await addParticipant(groupId, "Bob");
+      const reactivate = (): Promise<unknown> =>
+        database.db
+          .updateTable("participants")
+          .set({ archived: false })
+          .where("group_id", "=", groupId)
+          .where("id", "=", archivedId)
+          .execute();
+
+      await database.db
+        .updateTable("participants")
+        .set({ archived: true })
+        .where("group_id", "=", groupId)
+        .where("id", "=", archivedId)
+        .execute();
+      await insertParticipant(groupId, "bob");
+      await insertParticipant(groupId, "BOB", { archived: true });
+      await expectConstraintViolation(reactivate());
+    });
+  });
+
+  test("category names are unique within a group, whatever their case", async () => {
+    const groupId = await insertGroup();
+
+    await addCategory(groupId, "Food");
+    await expectConstraintViolation(addCategory(groupId, "food"));
+  });
+
+  describe("deletion", () => {
+    test("of a group deletes its memberships, participants, categories, expenses and log rows", async () => {
+      const groupId = await insertGroup();
+      const member = await addMember(groupId, "Alice");
+      const expenseId = await addExpense(groupId, await addCategory(groupId, "Food"));
+
+      await insertPayer(groupId, expenseId, member.participantId);
+      await insertShare(groupId, expenseId, member.participantId);
+      await database.db
+        .insertInto("change_log")
+        .values({
+          group_id: groupId,
+          seq: 1,
+          entry_id: nextId(),
+          entity: "expense",
+          entity_id: expenseId,
+          op: "upsert",
+          created_at: NOW,
+        })
+        .execute();
+      await database.db
+        .insertInto("applied_mutations")
+        .values({
+          group_id: groupId,
+          mutation_id: nextId(),
+          result: "{}",
+          applied_at: NOW,
+        })
+        .execute();
+
+      expect(await Promise.all(GROUP_TABLES.map((table) => countInGroup(table, groupId)))).toEqual(
+        GROUP_TABLES.map(() => 1),
+      );
+
+      await database.db.deleteFrom("groups").where("id", "=", groupId).execute();
+
+      expect(await Promise.all(GROUP_TABLES.map((table) => countInGroup(table, groupId)))).toEqual(
+        GROUP_TABLES.map(() => 0),
+      );
+    });
+
+    test("of a participant alone is refused while a membership links it to an account", async () => {
+      const groupId = await insertGroup();
+      const member = await addMember(groupId, "Alice");
+      const unlinkedId = await addParticipant(groupId, "Bob");
+
+      await database.db.deleteFrom("participants").where("id", "=", unlinkedId).execute();
+      await expectConstraintViolation(
+        database.db.deleteFrom("participants").where("id", "=", member.participantId).execute(),
+      );
+    });
+
+    test("of a category is refused while an expense uses it", async () => {
+      const groupId = await insertGroup();
+      const categoryId = await addCategory(groupId, "Food");
+
+      await addExpense(groupId, categoryId);
+      await expectConstraintViolation(database.db.deleteFrom("categories").where("id", "=", categoryId).execute());
+    });
+
+    test("of a session deletes its device", async () => {
+      const userId = await insertUser();
+      const sessionId = nextId();
+
+      await database.db
+        .insertInto("session")
+        .values({
+          id: sessionId,
+          user_id: userId,
+          token: sessionId,
+          expires_at: NOW_ISO,
+          created_at: NOW_ISO,
+          updated_at: NOW_ISO,
+        })
+        .execute();
+      await database.db
+        .insertInto("devices")
+        .values({
+          id: nextId(),
+          user_id: userId,
+          session_id: sessionId,
+          label: "Phone",
+          platform: "android",
+          created_at: NOW,
+        })
+        .execute();
+      await database.db.deleteFrom("session").where("id", "=", sessionId).execute();
+
+      expect(await database.db.selectFrom("devices").select("id").where("user_id", "=", userId).execute()).toEqual([]);
+    });
+  });
+
+  describe("anonymized participants", () => {
+    test("are refused unless archived", async () => {
+      const groupId = await insertGroup();
+      const activeId = await addParticipant(groupId, "Alice");
+
+      await insertParticipant(groupId, "former-7k2q", {
+        archived: true,
+        anonymized: true,
+      });
+      await expectConstraintViolation(insertParticipant(groupId, "former-m9xd", { anonymized: true }));
+      await expectConstraintViolation(
+        database.db.updateTable("participants").set({ anonymized: true }).where("id", "=", activeId).execute(),
+      );
+    });
+
+    test("coexist within a group", async () => {
+      const groupId = await insertGroup();
+      const anonymized = {
+        archived: true,
+        anonymized: true,
+      };
+
+      await insertParticipant(groupId, "former-7k2q", anonymized);
+      await insertParticipant(groupId, "former-m9xd", anonymized);
+
+      const rows = await database.db
+        .selectFrom("participants")
+        .select("name")
+        .where("group_id", "=", groupId)
+        .where("anonymized", "=", true)
+        .orderBy("name")
+        .execute();
+
+      expect(rows).toEqual([{ name: "former-7k2q" }, { name: "former-m9xd" }]);
+    });
+  });
+
+  describe("check constraints", () => {
+    let rows: CheckedRows;
+
+    beforeAll(async () => {
+      const groupId = await insertGroup();
+      const member = await addMember(groupId, "Alice");
+      const expenseId = await addExpense(groupId, await addCategory(groupId, "Food"));
+      const sessionId = nextId();
+      const deviceId = nextId();
+      const jobId = nextId();
+
+      await insertPayer(groupId, expenseId, member.participantId);
+      await insertShare(groupId, expenseId, member.participantId);
+      await database.db
+        .insertInto("session")
+        .values({
+          id: sessionId,
+          user_id: member.userId,
+          token: sessionId,
+          expires_at: NOW_ISO,
+          created_at: NOW_ISO,
+          updated_at: NOW_ISO,
+        })
+        .execute();
+      await database.db
+        .insertInto("devices")
+        .values({
+          id: deviceId,
+          user_id: member.userId,
+          session_id: sessionId,
+          label: "Phone",
+          platform: "web",
+          push_provider: "webpush",
+          created_at: NOW,
+        })
+        .execute();
+      await database.db
+        .insertInto("jobs")
+        .values({
+          id: jobId,
+          type: "purge",
+          run_at: NOW,
+          created_at: NOW,
+        })
+        .execute();
+      rows = {
+        userId: member.userId,
+        groupId,
+        expenseId,
+        deviceId,
+        jobId,
+      };
+    });
+
+    test.each(INVALID_WRITES)("refuse %s", async (_description, statement) => {
+      await expectConstraintViolation(statement(rows).execute(database.db));
+    });
+  });
+
+  test("no timestamp of spendid's tables has a default: the application writes them", async () => {
+    const tables = await database.db.introspection.getTables();
+    const timestamps = tables
+      .filter((table) => !AUTH_TABLES.has(table.name))
+      .flatMap((table) => table.columns.filter((column) => column.name.endsWith("_at")));
+
+    expect(timestamps.length).toBeGreaterThan(0);
+    expect(timestamps.filter((column) => column.hasDefaultValue)).toEqual([]);
+  });
+});

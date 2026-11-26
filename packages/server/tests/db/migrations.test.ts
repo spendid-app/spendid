@@ -1,13 +1,14 @@
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { rejectionOf } from "../rejection";
-import { DATABASE_KINDS, EXAMPLE_MIGRATION_NAME, migrateToLatest, openEmptyDatabase } from "./databases";
+import { DATABASE_KINDS, EXAMPLE_MIGRATION_NAME, migrateExampleSchema, openEmptyDatabase } from "./databases";
 import type { TestDatabase } from "./databases";
+import type { ExampleSchema } from "./example-schema";
 
 describe.each(DATABASE_KINDS)("example migration on %s", (kind) => {
-  let database: TestDatabase;
+  let database: TestDatabase<ExampleSchema>;
 
   beforeAll(async () => {
-    database = await openEmptyDatabase(kind);
+    database = await openEmptyDatabase<ExampleSchema>(kind);
   });
 
   afterAll(async () => {
@@ -15,8 +16,8 @@ describe.each(DATABASE_KINDS)("example migration on %s", (kind) => {
   });
 
   test("applies once, then has nothing left to apply", async () => {
-    const first = await migrateToLatest(database.db);
-    const second = await migrateToLatest(database.db);
+    const first = await migrateExampleSchema(database.db);
+    const second = await migrateExampleSchema(database.db);
 
     expect(first).toEqual([
       {
