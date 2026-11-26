@@ -21,6 +21,7 @@ Thumbs.db
 # Dart and Flutter (lockfiles are versioned; package-specific rules live next to each package)
 .dart_tool/
 .fvm/
+packages/*/build/
 
 # IDEs: only the shared settings are versioned (docs/dev/playbooks/ide.md)
 .idea/*

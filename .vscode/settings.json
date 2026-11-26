@@ -15,7 +15,7 @@
   "dart.flutterSdkPath": ".fvm/flutter_sdk",
   "typescript.tsdk": "packages/web/node_modules/typescript/lib",
   "typescript.enablePromptUseWorkspaceTsdk": true,
-  "bun.test.filePattern": "{packages/core,packages/server,packages/shared,scripts}/**/*.test.ts",
+  "bun.test.filePattern": "{packages/core,packages/fixtures,packages/server,packages/shared,scripts}/**/*.test.ts",
   "files.associations": {
     "*.css": "tailwindcss"
   },

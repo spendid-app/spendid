@@ -48,9 +48,12 @@ mobile app, [fvm](https://fvm.app) (the Flutter version is pinned in [`.fvmrc`](
 
 ```sh
 bun install
-bun run check   # lint, format, typecheck, unused code, agent files, Dart doc comments, ADRs
-bun run test    # tests of every package
+bun run check        # lint, format, typecheck, unused code, agent files, Dart doc comments, ADRs
+bun run db:test:up   # test PostgreSQL (Docker), needed by the server tests
+bun run test         # tests of every package
 ```
+
+`bun run mutation` (mutation tests of `core`) does not run on native Windows: use WSL, Linux or macOS.
 
 `bun run check` is the same gate locally and in CI. The other commands, the Dart workflow and the conventions are
 described in [AGENTS.md](AGENTS.md); the step-by-step procedure is in the [check playbook](docs/dev/playbooks/check.md).
