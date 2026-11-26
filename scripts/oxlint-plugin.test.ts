@@ -4,6 +4,8 @@ import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 
+import { parseOxlintOutput } from "./oxlint-output";
+
 const require = createRequire(import.meta.url);
 
 const OXLINT_BIN = join(dirname(require.resolve("oxlint/package.json")), "bin", "oxlint");
@@ -16,20 +18,6 @@ type Diagnostic = {
   readonly code: string;
   readonly filename: string;
   readonly line: number;
-};
-
-type RawDiagnostic = {
-  readonly code: string;
-  readonly filename: string;
-  readonly labels: readonly {
-    readonly span: {
-      readonly line: number;
-    };
-  }[];
-};
-
-type OxlintOutput = {
-  readonly diagnostics: readonly RawDiagnostic[];
 };
 
 let root = "";
@@ -57,7 +45,7 @@ async function lint(filename: string, code: string, fix = false): Promise<Diagno
   const result = Bun.spawnSync(args, {
     cwd: root,
   });
-  const output = JSON.parse(result.stdout.toString()) as OxlintOutput;
+  const output = parseOxlintOutput(result.stdout.toString());
 
   return output.diagnostics.map((diagnostic) => ({
     code: diagnostic.code,

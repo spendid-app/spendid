@@ -66,6 +66,22 @@ export function collectMarkdownFiles(root: string): string[] {
   return files.filter((file) => !MARKDOWN_IGNORED_FILES.includes(relative(root, file).replaceAll("\\", "/")));
 }
 
+function isList(token: Token): token is Tokens.List {
+  return token.type === "list";
+}
+
+function isTable(token: Token): token is Tokens.Table {
+  return token.type === "table";
+}
+
+function isHeading(token: Token): token is Tokens.Heading {
+  return token.type === "heading";
+}
+
+function isLinkOrImage(token: Token): token is Tokens.Link | Tokens.Image {
+  return token.type === "link" || token.type === "image";
+}
+
 function walk(tokens: readonly Token[], visit: (token: Token) => void): void {
   for (const token of tokens) {
     visit(token);
@@ -74,16 +90,14 @@ function walk(tokens: readonly Token[], visit: (token: Token) => void): void {
       walk(token.tokens, visit);
     }
 
-    if (token.type === "list") {
-      for (const item of (token as Tokens.List).items) {
+    if (isList(token)) {
+      for (const item of token.items) {
         walk(item.tokens, visit);
       }
     }
 
-    if (token.type === "table") {
-      const table = token as Tokens.Table;
-
-      for (const cell of [...table.header, ...table.rows.flat()]) {
+    if (isTable(token)) {
+      for (const cell of [...token.header, ...token.rows.flat()]) {
         walk(cell.tokens, visit);
       }
     }
@@ -117,8 +131,8 @@ function collectAnchors(tokens: readonly Token[]): Set<string> {
   const slugger = new GithubSlugger();
 
   walk(tokens, (token) => {
-    if (token.type === "heading") {
-      anchors.add(slugger.slug(plainText((token as Tokens.Heading).tokens)));
+    if (isHeading(token)) {
+      anchors.add(slugger.slug(plainText(token.tokens)));
     } else if (token.type === "html") {
       for (const match of token.raw.matchAll(HTML_ANCHOR)) {
         anchors.add(match[1] ?? "");
@@ -133,8 +147,8 @@ function collectHrefs(tokens: readonly Token[]): string[] {
   const hrefs: string[] = [];
 
   walk(tokens, (token) => {
-    if (token.type === "link" || token.type === "image") {
-      hrefs.push((token as Tokens.Link).href);
+    if (isLinkOrImage(token)) {
+      hrefs.push(token.href);
     }
   });
 
