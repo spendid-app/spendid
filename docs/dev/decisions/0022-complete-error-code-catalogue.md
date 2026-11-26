@@ -1,4 +1,4 @@
-# 0021. Complete error code catalogue and invalid mutations
+# 0022. Complete error code catalogue and invalid mutations
 
 - Status: accepted
 - Date: 2026-11-26
