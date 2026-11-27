@@ -4,6 +4,8 @@ const UUID_BYTE_LENGTH = 16;
 
 const HEX_RADIX = 16;
 
+const HEX_DIGITS_PER_BYTE = 2;
+
 /** Tells whether an identifier is a UUID in lowercase canonical form. */
 export function isCanonicalUuid(id: string): boolean {
   return CANONICAL_UUID.test(id);
@@ -22,7 +24,7 @@ export function uuidBytes(id: string): Uint8Array {
   const hex = id.replaceAll("-", "");
 
   return Uint8Array.from({ length: UUID_BYTE_LENGTH }, (_, index) =>
-    Number.parseInt(hex.slice(2 * index, 2 * index + 2), HEX_RADIX),
+    Number.parseInt(hex.slice(HEX_DIGITS_PER_BYTE * index, HEX_DIGITS_PER_BYTE * (index + 1)), HEX_RADIX),
   );
 }
 
