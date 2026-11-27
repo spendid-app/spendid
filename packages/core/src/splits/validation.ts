@@ -11,6 +11,7 @@ import {
 import { getCurrencyExponent } from "../money/currencies";
 import { CurrencyMismatchError } from "../money/errors";
 import { type Money, toBigIntMinorUnits } from "../money/money";
+import { sumBigInts } from "../sum";
 import {
   AmountsSumMismatchError,
   BasisPointsOutOfRangeError,
@@ -30,7 +31,6 @@ import type { ShareInput } from "./types";
 /**
  * Reads the total of a split.
  *
- * @param total - The total to split.
  * @returns Its number of minor units, from 1 to the amount cap.
  * @throws {UnknownCurrencyError} If the currency is not known.
  * @throws {InvalidAmountError} If the amount is not a safe integer.
@@ -51,7 +51,6 @@ export function readTotal(total: Money): bigint {
 /**
  * Checks that a split method is known, for callers that bypass the type system.
  *
- * @param method - The method to check.
  * @throws {UnknownSplitMethodError} If it is not one of {@link SPLIT_METHODS}.
  */
 export function assertKnownMethod(method: SplitMethod): void {
@@ -118,16 +117,6 @@ function readValue(method: SplitMethod, input: ShareInput, currency: string): bi
   return VALUE_READERS[method](input, currency);
 }
 
-function sumValues(values: readonly ParticipantValue[]): bigint {
-  let sum = 0n;
-
-  for (const entry of values) {
-    sum += entry.value;
-  }
-
-  return sum;
-}
-
 /**
  * Reads the inputs of a split and returns the integer value of each participant.
  *
@@ -138,7 +127,6 @@ function sumValues(values: readonly ParticipantValue[]): bigint {
  * @param total - The total of the split, in minor units, already checked by {@link readTotal}.
  * @param currency - The currency of the total.
  * @param method - A known split method.
- * @param inputs - The inputs of the participants.
  * @returns One value per input, in input order.
  * @throws {SplitError} If an input breaks a rule of the method (see the error classes).
  * @throws {CurrencyMismatchError} If an amount is not in the currency of the total.
@@ -171,7 +159,7 @@ export function readParticipantValues(
     });
   }
 
-  const sum = sumValues(values);
+  const sum = sumBigInts(values.map((entry) => entry.value));
 
   if (method === "percentages" && sum !== BigInt(PERCENTAGES_TOTAL_BASIS_POINTS)) {
     throw new PercentagesSumMismatchError(sum, PERCENTAGES_TOTAL_BASIS_POINTS);

@@ -1,3 +1,4 @@
+import { compareOrdered } from "../compare";
 import { CurrencyMismatchError } from "./errors";
 import { fromBigIntMinorUnits, type Money, toBigIntMinorUnits } from "./money";
 
@@ -81,14 +82,7 @@ export function sumMoney(items: readonly Money[], currency: string): Money {
 export function compareMoney(a: Money, b: Money): Comparison {
   assertSameCurrency(a, b);
 
-  const left = toBigIntMinorUnits(a);
-  const right = toBigIntMinorUnits(b);
-
-  if (left < right) {
-    return -1;
-  }
-
-  return left > right ? 1 : 0;
+  return compareOrdered(toBigIntMinorUnits(a), toBigIntMinorUnits(b));
 }
 
 /**

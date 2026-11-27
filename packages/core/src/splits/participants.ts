@@ -10,7 +10,6 @@ const CANONICAL_UUID = /^[\da-f]{8}-[\da-f]{4}-[\da-f]{4}-[\da-f]{4}-[\da-f]{12}
  * The form is `xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx` with lowercase hexadecimal digits, the only one for which
  * {@link compareParticipantIds} matches the byte order of the UUID.
  *
- * @param participantId - The identifier to check.
  * @returns The identifier, unchanged.
  * @throws {InvalidParticipantIdError} If the identifier is not in lowercase canonical form.
  */

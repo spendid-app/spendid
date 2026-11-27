@@ -46,7 +46,6 @@ import { assertKnownMethod, readParticipantValues, readTotal } from "./validatio
  * to the smallest identifier.
  *
  * @param total - Amount of the expense.
- * @param method - Split method.
  * @param inputs - One input per participant concerned.
  * @returns One frozen share per participant, in the currency of the total, sorted by identifier
  * (smallest first, as in step 4), whatever the order of `inputs`.

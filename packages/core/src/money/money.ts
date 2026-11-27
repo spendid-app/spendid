@@ -65,7 +65,6 @@ export function fromMinorUnits(amount: number, currency: string): Money {
  *
  * For example `total × weight` before a division.
  *
- * @param money - The value to convert.
  * @returns The number of minor units.
  * @throws {InvalidAmountError} If the value was not built by this module and its amount is not a
  * safe integer.
