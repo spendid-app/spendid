@@ -24,6 +24,7 @@ import {
   MEMBER_ROLES,
   MUTATION_RESULT_STATUSES,
   PARTICIPANT_NAME_LENGTH,
+  PASSWORD_LENGTH,
   SERVER_LIMIT_MAXIMUMS,
   type ServerLimits,
   SHARE_WEIGHT_BOUNDS,
@@ -39,6 +40,7 @@ import {
   openApiProperty,
   openApiResponseDescription,
   openApiSchema,
+  passwordMinLength,
   profilePhotoRule,
 } from "./plan";
 
@@ -201,6 +203,10 @@ describe("limits match the plan", () => {
 
   test("profile photo size matches the Profile photo rule of functional.md", () => {
     expect(AVATAR_MAX_BYTES).toBe(profilePhotoRule().maxMiB * BYTES_PER_MIB);
+  });
+
+  test("password minimum length matches the authentication section of security.md", () => {
+    expect(PASSWORD_LENGTH.min).toBe(passwordMinLength());
   });
 
   test("amount cap matches MinorUnits, PositiveMinorUnits and the expenses.amount CHECK", () => {

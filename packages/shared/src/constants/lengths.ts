@@ -38,3 +38,13 @@ export const DISPLAY_NAME_LENGTH: Bounds = {
 
 /** Maximum length of a group icon (an emoji), in characters. */
 export const ICON_MAX_LENGTH = 32;
+
+/**
+ * Length of an account password, in characters, without any composition rule.
+ *
+ * The maximum bounds the work of hashing a password that an unauthenticated request sends.
+ */
+export const PASSWORD_LENGTH: Bounds = {
+  min: 10,
+  max: 128,
+};

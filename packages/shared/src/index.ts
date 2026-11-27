@@ -16,6 +16,7 @@ export {
   GROUP_TITLE_LENGTH,
   ICON_MAX_LENGTH,
   PARTICIPANT_NAME_LENGTH,
+  PASSWORD_LENGTH,
 } from "./constants/lengths";
 export {
   AVATAR_MAX_BYTES,
