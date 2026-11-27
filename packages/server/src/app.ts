@@ -1,4 +1,5 @@
 import type { OpenAPIHono } from "@hono/zod-openapi";
+import type { MiddlewareHandler } from "hono";
 import { bodyLimit } from "hono/body-limit";
 import { AUTH_PREFIX, createAuth } from "./auth/auth";
 import type { AuthSettings, ServerAuth } from "./auth/auth";
@@ -49,31 +50,33 @@ type Accounts = ServerAuth & {
   readonly config: AccountsConfig;
 };
 
+function createAccounts(config: AccountsConfig): Accounts {
+  return {
+    ...createAuth(config.database, config),
+    config,
+  };
+}
+
+function useOnPaths(api: OpenAPIHono, paths: readonly string[], middleware: MiddlewareHandler): void {
+  for (const path of paths) {
+    api.use(path, middleware);
+  }
+}
+
+/** Serves the routes of the signed-in account, behind the session check. */
+function mountAccountRoutes(api: OpenAPIHono, accounts: Accounts): void {
+  useOnPaths(api, ACCOUNT_PATHS, requireAccount(accounts.auth));
+  api.route(
+    "/",
+    createUsersRouter({
+      db: accounts.config.database.db,
+      writeAccount: accounts.writeAccount,
+    }),
+  );
+}
+
 /** Only the routes of the versioned API are written in the OpenAPI document. */
-function createApi(config: AppConfig, accounts: Accounts | undefined): OpenAPIHono {
-  const api = createRouter();
-  const checkClientVersion = requireClientVersion(config.minClientVersion);
-
-  for (const path of VERSIONED_CLIENT_PATHS) {
-    api.use(path, checkClientVersion);
-  }
-
-  if (accounts !== undefined) {
-    const checkSession = requireAccount(accounts.auth);
-
-    for (const path of ACCOUNT_PATHS) {
-      api.use(path, checkSession);
-    }
-
-    api.route(
-      "/",
-      createUsersRouter({
-        db: accounts.config.database.db,
-        writeAccount: accounts.writeAccount,
-      }),
-    );
-  }
-
+function serveOpenApiDocument(api: OpenAPIHono): void {
   api.openAPIRegistry.register("ErrorBody", errorBodySchema);
   api.doc31(OPENAPI_DOC_PATH, {
     openapi: OPENAPI_VERSION,
@@ -82,6 +85,18 @@ function createApi(config: AppConfig, accounts: Accounts | undefined): OpenAPIHo
       version: API_VERSION,
     },
   });
+}
+
+function createApi(config: AppConfig, accounts: Accounts | undefined): OpenAPIHono {
+  const api = createRouter();
+
+  useOnPaths(api, VERSIONED_CLIENT_PATHS, requireClientVersion(config.minClientVersion));
+
+  if (accounts !== undefined) {
+    mountAccountRoutes(api, accounts);
+  }
+
+  serveOpenApiDocument(api);
 
   return api;
 }
@@ -116,13 +131,7 @@ function mountAuth(app: OpenAPIHono, accounts: Accounts): void {
  */
 export function createApp(config: AppConfig = {}): OpenAPIHono {
   const app = createRouter();
-  const accounts =
-    config.accounts === undefined
-      ? undefined
-      : {
-          ...createAuth(config.accounts.database, config.accounts),
-          config: config.accounts,
-        };
+  const accounts = config.accounts === undefined ? undefined : createAccounts(config.accounts);
 
   app.use("*", logRequests);
 
