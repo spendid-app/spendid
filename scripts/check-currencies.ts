@@ -1,9 +1,15 @@
 import { readFileSync } from "node:fs";
 
 import { CURRENCIES_FIXTURE_FILE, ISO_4217_FETCH_TIMEOUT_MS, ISO_4217_LIST_URL } from "./config";
-import { diffCurrencies, parseCurrencyTable, parseIsoList } from "./currencies";
+import {
+  type CurrencyDiff,
+  diffCurrencies,
+  type IsoCurrencyList,
+  parseCurrencyTable,
+  parseIsoList,
+} from "./currencies";
 
-async function main(): Promise<void> {
+async function downloadIsoList(): Promise<IsoCurrencyList> {
   const response = await fetch(ISO_4217_LIST_URL, {
     signal: AbortSignal.timeout(ISO_4217_FETCH_TIMEOUT_MS),
   });
@@ -12,16 +18,27 @@ async function main(): Promise<void> {
     throw new Error(`Downloading ${ISO_4217_LIST_URL} failed with HTTP status ${response.status}.`);
   }
 
-  const list = parseIsoList(await response.text());
-  const table = parseCurrencyTable(readFileSync(CURRENCIES_FIXTURE_FILE, "utf8"));
-  const diff = diffCurrencies(list.exponents, table);
-  const problems = [
+  return parseIsoList(await response.text());
+}
+
+function describeDifferences(
+  diff: CurrencyDiff,
+  table: ReadonlyMap<string, number>,
+  iso: ReadonlyMap<string, number>,
+): string[] {
+  return [
     ...diff.missing.map((code) => `${code}: in the ISO list, missing from the table.`),
     ...diff.extra.map((code) => `${code}: in the table, absent from the ISO list.`),
     ...diff.changed.map(
-      (code) => `${code}: exponent ${table.get(code)} in the table, ${list.exponents.get(code)} in the ISO list.`,
+      (code) => `${code}: exponent ${table.get(code)} in the table, ${iso.get(code)} in the ISO list.`,
     ),
   ];
+}
+
+async function main(): Promise<void> {
+  const list = await downloadIsoList();
+  const table = parseCurrencyTable(readFileSync(CURRENCIES_FIXTURE_FILE, "utf8"));
+  const problems = describeDifferences(diffCurrencies(list.exponents, table), table, list.exponents);
 
   if (problems.length > 0) {
     problems.push(

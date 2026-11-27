@@ -4,7 +4,8 @@ import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 
-import { isJsonObject, parseOxlintOutput } from "./oxlint-output";
+import { isJsonObject } from "./json";
+import { parseOxlintOutput } from "./oxlint-output";
 
 const require = createRequire(import.meta.url);
 

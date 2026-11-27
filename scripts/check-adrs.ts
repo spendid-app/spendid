@@ -13,7 +13,7 @@ import { join } from "node:path";
 
 import { Lexer, type Token, type Tokens } from "marked";
 
-import { ADR_DIRECTORY, ADR_TEMPLATE_FILE, REPO_ROOT } from "./config";
+import { ADR_DIRECTORY, ADR_TEMPLATE_FILE, MARKDOWN_EXTENSION, REPO_ROOT } from "./config";
 
 /** An ADR that breaks a rule. */
 export type AdrProblem = {
@@ -50,21 +50,23 @@ const DATE = /^\d{4}-\d{2}-\d{2}$/;
 
 const ISSUE = /^#\d+$/;
 
+const ADR_NUMBER_DIGITS = 4;
+
+const TITLE_DEPTH = 1;
+
+const SECTION_DEPTH = 2;
+
 /**
  * Reads the field names and section titles that the template sets.
  *
- * @param source - Content of the template.
  * @returns The fields of the list under the title and the second-level sections, in order.
  */
 export function readTemplate(source: string): AdrTemplate {
   const tokens = Lexer.lex(source);
-  const list = tokens.find((token): token is Tokens.List => token.type === "list");
-  const fields = (list?.items ?? []).map((item) => FIELD.exec(item.text)?.[1] ?? item.text);
-  const sections = headings(tokens, 2);
 
   return {
-    fields,
-    sections,
+    fields: fieldItems(tokens).map((item) => FIELD.exec(item.text)?.[1] ?? item.text),
+    sections: headings(tokens, SECTION_DEPTH),
   };
 }
 
@@ -72,6 +74,15 @@ function headings(tokens: readonly Token[], depth: number): string[] {
   return tokens
     .filter((token): token is Tokens.Heading => token.type === "heading" && token.depth === depth)
     .map((heading) => heading.text);
+}
+
+/** Items of the first list of the file: the fields under the title. */
+function fieldItems(tokens: readonly Token[]): Tokens.ListItem[] {
+  return tokens.find((token): token is Tokens.List => token.type === "list")?.items ?? [];
+}
+
+function formatAdrNumber(value: number): string {
+  return String(value).padStart(ADR_NUMBER_DIGITS, "0");
 }
 
 function checkField(name: string, value: string, numbers: ReadonlySet<string>): string | undefined {
@@ -108,16 +119,45 @@ function checkField(name: string, value: string, numbers: ReadonlySet<string>): 
   }
 }
 
+function checkTitle(tokens: readonly Token[], number: string): string[] {
+  const titles = headings(tokens, TITLE_DEPTH);
+
+  return titles.length === 1 && titles[0]?.startsWith(`${number}. `) === true
+    ? []
+    : [`The file must have one title of the form "# ${number}. Title".`];
+}
+
+function checkFields(tokens: readonly Token[], template: AdrTemplate, numbers: ReadonlySet<string>): string[] {
+  const fields = fieldItems(tokens).map((item) => FIELD.exec(item.text));
+  const names = fields.map((field) => field?.[1] ?? "");
+  const order =
+    names.join("|") === template.fields.join("|")
+      ? []
+      : [`The list under the title must hold the fields ${template.fields.join(", ")}, in this order.`];
+  const values = fields.flatMap((field) => {
+    const [, name = "", value = ""] = field ?? [];
+    const message = checkField(name, value, numbers);
+
+    return message === undefined ? [] : [message];
+  });
+
+  return [...order, ...values];
+}
+
+function checkSections(tokens: readonly Token[], template: AdrTemplate): string[] {
+  return headings(tokens, SECTION_DEPTH).join("|") === template.sections.join("|")
+    ? []
+    : [`The sections must be ${template.sections.join(", ")}, in this order.`];
+}
+
 /**
  * Checks one ADR against the template: title, fields and sections.
  *
- * @param adr - Name and content of the ADR.
- * @param template - Fields and sections that the ADR must hold.
  * @param numbers - Numbers of the existing ADRs.
  * @returns The problems of this ADR, empty when it follows the template.
  */
 export function checkAdr(adr: AdrFile, template: AdrTemplate, numbers: ReadonlySet<string>): AdrProblem[] {
-  const number = ADR_FILE_NAME.exec(adr.file)?.[1];
+  const number = adrNumberOf(adr.file);
 
   if (number === undefined) {
     return [
@@ -128,39 +168,64 @@ export function checkAdr(adr: AdrFile, template: AdrTemplate, numbers: ReadonlyS
     ];
   }
 
-  const messages: string[] = [];
   const tokens = Lexer.lex(adr.source);
-  const titles = headings(tokens, 1);
-
-  if (titles.length !== 1 || !titles[0]?.startsWith(`${number}. `)) {
-    messages.push(`The file must have one title of the form "# ${number}. Title".`);
-  }
-
-  const list = tokens.find((token): token is Tokens.List => token.type === "list");
-  const fields = (list?.items ?? []).map((item) => FIELD.exec(item.text));
-  const names = fields.map((field) => field?.[1] ?? "");
-
-  if (names.join("|") !== template.fields.join("|")) {
-    messages.push(`The list under the title must hold the fields ${template.fields.join(", ")}, in this order.`);
-  }
-
-  for (const field of fields) {
-    const [, name = "", value = ""] = field ?? [];
-    const message = checkField(name, value, numbers);
-
-    if (message !== undefined) {
-      messages.push(message);
-    }
-  }
-
-  if (headings(tokens, 2).join("|") !== template.sections.join("|")) {
-    messages.push(`The sections must be ${template.sections.join(", ")}, in this order.`);
-  }
+  const messages = [
+    ...checkTitle(tokens, number),
+    ...checkFields(tokens, template, numbers),
+    ...checkSections(tokens, template),
+  ];
 
   return messages.map((message) => ({
     file: adr.file,
     message,
   }));
+}
+
+function adrNumberOf(file: string): string | undefined {
+  return ADR_FILE_NAME.exec(file)?.[1];
+}
+
+function findDuplicateNumbers(files: readonly string[]): AdrProblem[] {
+  const problems: AdrProblem[] = [];
+  const firstFileByNumber = new Map<number, string>();
+
+  for (const file of files) {
+    const number = adrNumberOf(file);
+
+    if (number === undefined) {
+      continue;
+    }
+
+    const other = firstFileByNumber.get(Number(number));
+
+    if (other === undefined) {
+      firstFileByNumber.set(Number(number), file);
+    } else {
+      problems.push({
+        file,
+        message: `The number ${number} is already used by ${other}.`,
+      });
+    }
+  }
+
+  return problems;
+}
+
+function findMissingNumbers(numbers: ReadonlySet<number>): AdrProblem[] {
+  const problems: AdrProblem[] = [];
+
+  for (let expected = 1; expected <= Math.max(0, ...numbers); expected += 1) {
+    if (!numbers.has(expected)) {
+      const missing = formatAdrNumber(expected);
+
+      problems.push({
+        file: missing,
+        message: `The number ${missing} is missing: numbers must follow each other.`,
+      });
+    }
+  }
+
+  return problems;
 }
 
 /**
@@ -170,50 +235,24 @@ export function checkAdr(adr: AdrFile, template: AdrTemplate, numbers: ReadonlyS
  * @returns The numbering problems, empty when the numbers are 0001 to N.
  */
 export function checkNumbering(files: readonly string[]): AdrProblem[] {
-  const problems: AdrProblem[] = [];
-  const seen = new Map<number, string>();
+  const numbers = files.flatMap((file) => {
+    const number = adrNumberOf(file);
 
-  for (const file of files) {
-    const number = ADR_FILE_NAME.exec(file)?.[1];
+    return number === undefined ? [] : [Number(number)];
+  });
 
-    if (number === undefined) {
-      continue;
-    }
-
-    const other = seen.get(Number(number));
-
-    if (other === undefined) {
-      seen.set(Number(number), file);
-    } else {
-      problems.push({
-        file,
-        message: `The number ${number} is already used by ${other}.`,
-      });
-    }
-  }
-
-  for (let expected = 1; expected <= Math.max(0, ...seen.keys()); expected += 1) {
-    if (!seen.has(expected)) {
-      problems.push({
-        file: String(expected).padStart(4, "0"),
-        message: `The number ${String(expected).padStart(4, "0")} is missing: numbers must follow each other.`,
-      });
-    }
-  }
-
-  return problems;
+  return [...findDuplicateNumbers(files), ...findMissingNumbers(new Set(numbers))];
 }
 
 /**
  * Checks every ADR of a set against the template and the numbering rules.
  *
- * @param templateSource - Content of the template.
  * @param adrs - The ADRs, template excluded.
  * @returns Every problem found, empty when the ADRs are consistent.
  */
 export function findAdrProblems(templateSource: string, adrs: readonly AdrFile[]): AdrProblem[] {
   const template = readTemplate(templateSource);
-  const numbers = new Set(adrs.map((adr) => ADR_FILE_NAME.exec(adr.file)?.[1] ?? ""));
+  const numbers = new Set(adrs.map((adr) => adrNumberOf(adr.file) ?? ""));
 
   return [...checkNumbering(adrs.map((adr) => adr.file)), ...adrs.flatMap((adr) => checkAdr(adr, template, numbers))];
 }
@@ -221,13 +260,12 @@ export function findAdrProblems(templateSource: string, adrs: readonly AdrFile[]
 /**
  * Runs the check on the decisions directory of a root and reports the result on the standard streams.
  *
- * @param root - Repository root.
  * @returns The process exit code: 0 when every ADR follows the rules, 1 otherwise.
  */
 export function main(root: string): number {
   const directory = join(root, ADR_DIRECTORY);
   const adrs = readdirSync(directory)
-    .filter((file) => file.endsWith(".md") && file !== ADR_TEMPLATE_FILE)
+    .filter((file) => file.endsWith(MARKDOWN_EXTENSION) && file !== ADR_TEMPLATE_FILE)
     .toSorted()
     .map((file) => ({
       file,

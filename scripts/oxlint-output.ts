@@ -1,3 +1,5 @@
+import { isJsonObject } from "./json";
+
 /** A diagnostic of `oxlint --format json`, reduced to the fields the tests read. */
 type OxlintDiagnostic = {
   readonly code: string;
@@ -13,11 +15,6 @@ type OxlintDiagnostic = {
 export type OxlintOutput = {
   readonly diagnostics: readonly OxlintDiagnostic[];
 };
-
-/** Tells whether a value is a JSON object (not null, not an array). */
-export function isJsonObject(value: unknown): value is Readonly<Record<string, unknown>> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
-}
 
 function isLabel(value: unknown): boolean {
   return isJsonObject(value) && isJsonObject(value["span"]) && typeof value["span"]["line"] === "number";
