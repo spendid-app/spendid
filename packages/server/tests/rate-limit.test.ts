@@ -92,7 +92,7 @@ describe("RateLimiter", () => {
 });
 
 describe("default limits", () => {
-  test("cover sign-in, sign-up and password reset, per address, and per account where the body names one", () => {
+  test("cover sign-in, sign-up, password reset and verification e-mails, per address, and per account where the body names one", () => {
     expect(
       Object.fromEntries(
         Object.entries(DEFAULT_AUTH_RATE_RULES).map(([path, rule]) => [path, rule.perAccount !== undefined]),
@@ -102,6 +102,7 @@ describe("default limits", () => {
       "/sign-up/email": true,
       "/request-password-reset": true,
       "/reset-password": false,
+      "/send-verification-email": true,
     });
   });
 });
@@ -123,6 +124,10 @@ const RULES: AuthRateRules = {
     perAccount: LIMIT,
   },
   "/reset-password": { perIp: LIMIT },
+  "/send-verification-email": {
+    perIp: LIMIT,
+    perAccount: LIMIT,
+  },
 };
 
 async function postFrom(app: OpenAPIHono, address: string, path: string, body: unknown): Promise<Response> {
@@ -255,6 +260,16 @@ describe.each(DATABASE_KINDS)("rate limits of authentication on %s", (kind) => {
       }),
       "60",
     );
+  });
+
+  test("a verification e-mail beyond the limit of an account answers 429 rate_limited, from any address", async () => {
+    const app = appWithClock(manualClock());
+    const body = { email: "erin@example.org" };
+
+    await postFrom(app, "192.0.2.21", "/send-verification-email", body);
+    await postFrom(app, "192.0.2.22", "/send-verification-email", body);
+
+    await expectRateLimited(await postFrom(app, "192.0.2.23", "/send-verification-email", body), "60");
   });
 
   test("a new window lets the requests through again", async () => {

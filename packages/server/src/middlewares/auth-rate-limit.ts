@@ -16,7 +16,7 @@ export type AuthRateRules = Readonly<Record<string, AuthRateRule>>;
 
 const MINUTE_MS = 60_000;
 
-/** Limits of sign-in, sign-up and password reset, the routes that guess or spend a password or send an e-mail. */
+/** Limits of the routes that guess or spend a password or send an e-mail: sign-in, sign-up, reset, verification. */
 export const DEFAULT_AUTH_RATE_RULES: AuthRateRules = {
   "/sign-in/email": {
     perIp: {
@@ -52,6 +52,16 @@ export const DEFAULT_AUTH_RATE_RULES: AuthRateRules = {
     perIp: {
       max: 5,
       windowMs: MINUTE_MS,
+    },
+  },
+  "/send-verification-email": {
+    perIp: {
+      max: 5,
+      windowMs: MINUTE_MS,
+    },
+    perAccount: {
+      max: 3,
+      windowMs: 15 * MINUTE_MS,
     },
   },
 };
@@ -92,7 +102,7 @@ function longestWait(decisions: readonly RateDecision[]): number | undefined {
 }
 
 /**
- * Limits the sign-ins, sign-ups and password resets of each client address and of each account, in memory.
+ * Limits the sign-ins, sign-ups, password resets and verification e-mails of each address and account, in memory.
  *
  * A request beyond a limit is refused with 429 and a `retry-after` header, before better-auth reads it.
  *
