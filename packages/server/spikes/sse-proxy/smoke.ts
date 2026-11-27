@@ -24,6 +24,11 @@ const REPO_ROOT = join(import.meta.dir, "..", "..", "..", "..");
 /** Headers of every request: the proxies route on the domain of their configuration. */
 const HEADERS: Record<string, string> = { Host: PUBLIC_HOST };
 
+/** Delay between two attempts to reach a proxy that is still starting. */
+const PROXY_POLL_INTERVAL_MS = 500;
+
+const MS_PER_SECOND = 1000;
+
 /** A proxy under test with the subscriber that listens through it. */
 type Lane = {
   proxy: ProxyTarget;
@@ -60,7 +65,6 @@ async function compose(...args: string[]): Promise<void> {
 /**
  * Waits until a proxy forwards the liveness route to the server.
  *
- * @param lane - Proxy to wait for.
  * @param deadline - Time after which the wait fails, in milliseconds since the epoch.
  */
 async function waitForProxy(lane: Lane, deadline: number = Date.now() + READY_DEADLINE_MS): Promise<void> {
@@ -78,16 +82,13 @@ async function waitForProxy(lane: Lane, deadline: number = Date.now() + READY_DE
     throw new Error(`${lane.proxy.service} did not forward ${HEALTH_PATH} within ${READY_DEADLINE_MS} ms.`);
   }
 
-  await Bun.sleep(500);
+  await Bun.sleep(PROXY_POLL_INTERVAL_MS);
 
   return waitForProxy(lane, deadline);
 }
 
 /**
  * Tells whether an entry is the `ready` event.
- *
- * @param entry - Entry to test.
- * @returns Whether it is.
  */
 function isReady(entry: StreamEntry): boolean {
   return entry.kind === "event" && entry.event === READY_EVENT;
@@ -95,9 +96,6 @@ function isReady(entry: StreamEntry): boolean {
 
 /**
  * Tells whether an entry is a cut of the stream.
- *
- * @param entry - Entry to test.
- * @returns Whether it is.
  */
 function isClosed(entry: StreamEntry): boolean {
   return entry.kind === "closed";
@@ -105,9 +103,6 @@ function isClosed(entry: StreamEntry): boolean {
 
 /**
  * Tells whether an entry is a heartbeat comment.
- *
- * @param entry - Entry to test.
- * @returns Whether it is.
  */
 function isHeartbeat(entry: StreamEntry): boolean {
   return entry.kind === "comment" && entry.text === HEARTBEAT_COMMENT;
@@ -116,7 +111,6 @@ function isHeartbeat(entry: StreamEntry): boolean {
 /**
  * Emits a signal through the proxy and checks that it comes back on the stream in time.
  *
- * @param lane - Proxy to go through.
  * @param groupId - Group named in the signal, unique per check.
  * @returns The delay between the emission and the reception, in milliseconds.
  */
@@ -145,8 +139,6 @@ async function checkSignal(lane: Lane, groupId: string): Promise<number> {
 
 /**
  * Keeps a stream silent apart from its heartbeats, longer than the default proxy timeouts, and checks it stays open.
- *
- * @param lane - Proxy to go through.
  */
 async function checkHold(lane: Lane): Promise<void> {
   const from = lane.subscriber.entries.length;
@@ -169,7 +161,6 @@ async function checkHold(lane: Lane): Promise<void> {
 /**
  * Cuts a stream with an action, then checks that the subscriber reconnects and receives a new signal.
  *
- * @param lane - Proxy to go through.
  * @param from - Index of the entries before the cut.
  * @param groupId - Group named in the signal after the resume.
  * @returns The delay of the signal after the resume.
@@ -184,8 +175,6 @@ async function checkResume(lane: Lane, from: number, groupId: string): Promise<n
 
 /**
  * Runs the checks that do not cut anything on one proxy: first signal, silent hold, signal after the hold.
- *
- * @param lane - Proxy to go through.
  */
 async function checkLane(lane: Lane): Promise<void> {
   const name = lane.proxy.service;
@@ -195,14 +184,13 @@ async function checkLane(lane: Lane): Promise<void> {
   await lane.subscriber.waitFor(isReady, 0, READY_DEADLINE_MS);
   report(`${name}: signal received in ${await checkSignal(lane, `${name}-first`)} ms.`);
   await checkHold(lane);
-  report(`${name}: stream still open after ${HOLD_MS / 1000} s of heartbeats only.`);
+  report(`${name}: stream still open after ${HOLD_MS / MS_PER_SECOND} s of heartbeats only.`);
   report(`${name}: signal received in ${await checkSignal(lane, `${name}-after-hold`)} ms after the hold.`);
 }
 
 /**
  * Cuts every stream with an action, then checks that each subscriber resumes and receives a new signal.
  *
- * @param lanes - Proxies to go through.
  * @param cause - What cut the streams, for the report and the signal names.
  * @param cut - Action that cuts the streams.
  */

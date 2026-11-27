@@ -55,7 +55,6 @@ function fillPlaceholders(text: string, parameters: MessageParameters): string {
  * @param locale - BCP 47 tag of the reader's language, such as `en-US`.
  * @param key - Text to translate.
  * @param parameters - Values of its `{name}` placeholders.
- * @returns The translated text.
  */
 export function translate(locale: string, key: MessageKey, parameters: MessageParameters = {}): string {
   const text = TEXTS.get(locale)?.get(key) ?? TEXTS.get(SOURCE_LOCALE)?.get(key) ?? key;

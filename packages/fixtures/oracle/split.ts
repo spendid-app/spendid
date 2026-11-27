@@ -103,6 +103,22 @@ function computeSplit(fixture: SplitCase): SplitExpectation {
 
   assertValidTotal(total);
 
+  const participants = readParticipants(fixture, amounts);
+
+  assertWeightSum(fixture.method, sumOf(participants.map(({ weight }) => weight)), total);
+
+  const shares =
+    fixture.method === "amounts"
+      ? participants.map(({ participantId, weight }) => ({
+          participantId,
+          amount: String(weight),
+        }))
+      : allocate(total, participants);
+
+  return { shares: shares.toSorted((a, b) => compareUuids(a.participantId, b.participantId)) };
+}
+
+function readParticipants(fixture: SplitCase, amounts: readonly (bigint | undefined)[]): WeightedParticipant[] {
   if (fixture.inputs.length === 0) {
     throw new RuleViolation("split.no_participants");
   }
@@ -124,25 +140,18 @@ function computeSplit(fixture: SplitCase): SplitExpectation {
       weight: readWeight(fixture.method, input, amounts[index]),
     };
   });
-  const weightSum = sumOf(participants.map(({ weight }) => weight));
 
-  if (fixture.method === "percentages" && weightSum !== BigInt(PERCENTAGES_TOTAL_BASIS_POINTS)) {
+  return participants;
+}
+
+function assertWeightSum(method: string, weightSum: bigint, total: bigint): void {
+  if (method === "percentages" && weightSum !== BigInt(PERCENTAGES_TOTAL_BASIS_POINTS)) {
     throw new RuleViolation("split.percentages_sum_mismatch");
   }
 
-  if (fixture.method === "amounts" && weightSum !== total) {
+  if (method === "amounts" && weightSum !== total) {
     throw new RuleViolation("split.amounts_sum_mismatch");
   }
-
-  const shares =
-    fixture.method === "amounts"
-      ? participants.map(({ participantId, weight }) => ({
-          participantId,
-          amount: String(weight),
-        }))
-      : allocate(total, participants);
-
-  return { shares: shares.toSorted((a, b) => compareUuids(a.participantId, b.participantId)) };
 }
 
 /**

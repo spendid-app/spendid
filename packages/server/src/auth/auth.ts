@@ -3,6 +3,7 @@ import type { Auth, BetterAuthOptions, User } from "better-auth";
 import { createAuthMiddleware } from "better-auth/api";
 import { bearer } from "better-auth/plugins/bearer";
 import { PASSWORD_LENGTH } from "@spendid/shared";
+import type { Kysely } from "kysely";
 import type { OpenDatabase } from "../db/database";
 import type { Database } from "../db/schema";
 import type { Mailer } from "../mail/mailer";
@@ -18,17 +19,12 @@ import { ApiError } from "../utils/errors";
 import { SOURCE_LOCALE } from "../utils/i18n";
 import { createLogger } from "../utils/logger";
 import type { ScopedLogger } from "../utils/logger";
+import { CHANGE_PASSWORD_PATH, SIGN_IN_PATH, SIGN_UP_PATH } from "./paths";
 
 const log = createLogger("auth");
 
 /** Path under which better-auth serves its routes. */
 export const AUTH_PREFIX = "/auth";
-
-const SIGN_UP_PATH = "/sign-up/email";
-
-const SIGN_IN_PATH = "/sign-in/email";
-
-const CHANGE_PASSWORD_PATH = "/change-password";
 
 /** Routes of better-auth that would change a profile or an account outside the rules of spendid. */
 const DISABLED_PATHS = ["/update-user", "/change-email", "/delete-user"];
@@ -177,6 +173,55 @@ function parseSignUp(body: unknown): SignUp {
   return result.data;
 }
 
+type AuthHook = NonNullable<NonNullable<BetterAuthOptions["hooks"]>["before"]>;
+
+/** Body of a sign-up as better-auth reads it, once spendid has checked it. */
+type SignUpBody = {
+  readonly name: string;
+  readonly locale?: string;
+};
+
+async function prepareSignUp(
+  db: Kysely<Database>,
+  registration: RegistrationPolicy,
+  body: unknown,
+): Promise<SignUpBody> {
+  const signUp = parseSignUp(body);
+
+  await checkRegistration(db, registration, signUp.registrationCode);
+
+  return {
+    name: signUp.name,
+    ...(signUp.locale === undefined ? {} : { locale: signUp.locale }),
+  };
+}
+
+/** Checks a sign-up against the rules of spendid, and makes every password change revoke the other sessions. */
+function beforeAuthHook(db: Kysely<Database>, registration: RegistrationPolicy): AuthHook {
+  return createAuthMiddleware(async (ctx) => {
+    if (ctx.path === SIGN_UP_PATH) {
+      return { context: { body: await prepareSignUp(db, registration, ctx.body) } };
+    }
+
+    if (ctx.path === CHANGE_PASSWORD_PATH) {
+      return { context: { body: { revokeOtherSessions: true } } };
+    }
+
+    return undefined;
+  });
+}
+
+/** Cancels the pending deletion of an account that signs in. */
+function afterAuthHook(db: Kysely<Database>): AuthHook {
+  return createAuthMiddleware(async (ctx) => {
+    const signedIn = ctx.path === SIGN_IN_PATH ? ctx.context.newSession : null;
+
+    if (signedIn !== null && (await cancelAccountDeletion(db, signedIn.user.id))) {
+      log.info("A sign-in cancelled the pending deletion of an account.", { userId: signedIn.user.id });
+    }
+  });
+}
+
 function emailOptions(mailer: Mailer | undefined): Pick<BetterAuthOptions, "emailAndPassword" | "emailVerification"> {
   const passwordRules = {
     enabled: true,
@@ -213,7 +258,6 @@ function emailOptions(mailer: Mailer | undefined): Pick<BetterAuthOptions, "emai
  * error handler of the server answers them with the error body.
  *
  * @param database - Open database, shared with the rest of the server.
- * @param settings - Settings of authentication.
  * @returns The instance and the writes of the account columns better-auth owns.
  */
 export function createAuth(database: OpenDatabase<Database>, settings: AuthSettings): ServerAuth {
@@ -247,35 +291,8 @@ export function createAuth(database: OpenDatabase<Database>, settings: AuthSetti
       },
     },
     hooks: {
-      before: createAuthMiddleware(async (ctx) => {
-        if (ctx.path === SIGN_UP_PATH) {
-          const signUp = parseSignUp(ctx.body);
-
-          await checkRegistration(db, settings.registration, signUp.registrationCode);
-
-          return {
-            context: {
-              body: {
-                name: signUp.name,
-                ...(signUp.locale === undefined ? {} : { locale: signUp.locale }),
-              },
-            },
-          };
-        }
-
-        if (ctx.path === CHANGE_PASSWORD_PATH) {
-          return { context: { body: { revokeOtherSessions: true } } };
-        }
-
-        return undefined;
-      }),
-      after: createAuthMiddleware(async (ctx) => {
-        const signedIn = ctx.path === SIGN_IN_PATH ? ctx.context.newSession : null;
-
-        if (signedIn !== null && (await cancelAccountDeletion(db, signedIn.user.id))) {
-          log.info("A sign-in cancelled the pending deletion of an account.", { userId: signedIn.user.id });
-        }
-      }),
+      before: beforeAuthHook(db, settings.registration),
+      after: afterAuthHook(db),
     },
   };
   const auth = betterAuth(options);

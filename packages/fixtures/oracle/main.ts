@@ -18,12 +18,17 @@ type NamedCase = {
   readonly expected: unknown;
 };
 
-function checkFile<Case extends NamedCase>(
+/** A fixture file with the outcome the oracle gives for each case, and how many cases it changed. */
+type OracleComparison<Case> = {
+  readonly document: FixtureDocument<Case>;
+  readonly differences: number;
+};
+
+function compareWithOracle<Case extends NamedCase>(
   path: string,
   document: FixtureDocument<Case>,
   oracle: (fixture: Case) => unknown,
-  write: boolean,
-): number {
+): OracleComparison<Case> {
   const file = basename(path);
   let differences = 0;
   const cases = document.cases.map((fixture) => {
@@ -44,18 +49,21 @@ function checkFile<Case extends NamedCase>(
     };
   });
 
-  if (write && differences > 0) {
-    const updated = {
-      ...document,
-      cases,
-    };
-
-    writeFileSync(path, `${JSON.stringify(updated, null, JSON_INDENT)}\n`);
-  }
-
   process.stdout.write(`${file}: ${document.cases.length} case(s), ${differences} difference(s) with the oracle.\n`);
 
-  return differences;
+  return {
+    document: {
+      ...document,
+      cases,
+    },
+    differences,
+  };
+}
+
+function rewriteIfChanged<Case>(path: string, comparison: OracleComparison<Case>): void {
+  if (comparison.differences > 0) {
+    writeFileSync(path, `${JSON.stringify(comparison.document, null, JSON_INDENT)}\n`);
+  }
 }
 
 /**
@@ -69,11 +77,17 @@ export function main(args: readonly string[], directory: string = FIXTURES_DIREC
   const write = args.includes(WRITE_FLAG);
   const splitPath = join(directory, "split.json");
   const settlementPath = join(directory, "settlement.json");
-  const differences =
-    checkFile(splitPath, readSplitDocument(splitPath), splitOracle, write) +
-    checkFile(settlementPath, readSettlementDocument(settlementPath), settlementOracle, write);
+  const split = compareWithOracle(splitPath, readSplitDocument(splitPath), splitOracle);
+  const settlement = compareWithOracle(settlementPath, readSettlementDocument(settlementPath), settlementOracle);
 
-  return differences === 0 || write ? 0 : 1;
+  if (write) {
+    rewriteIfChanged(splitPath, split);
+    rewriteIfChanged(settlementPath, settlement);
+
+    return 0;
+  }
+
+  return split.differences + settlement.differences === 0 ? 0 : 1;
 }
 
 if (import.meta.main) {

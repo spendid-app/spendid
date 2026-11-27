@@ -5,7 +5,6 @@ import type { Executor } from "../db/schema";
  *
  * A regenerated link no longer matches: the group holds only its current token.
  *
- * @param executor - Database or transaction to read from.
  * @param token - Token of the invitation link.
  * @returns Whether a group that is not deleted has this token.
  */

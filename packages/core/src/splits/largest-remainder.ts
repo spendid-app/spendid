@@ -1,4 +1,5 @@
 import { compareOrdered } from "../compare";
+import { sumBigInts } from "../sum";
 import { compareParticipantIds } from "./participants";
 
 /**
@@ -46,12 +47,7 @@ function compareForLeftover(a: PartialShare, b: PartialShare): number {
  * @returns The share of each participant, in the order of `weights`.
  */
 export function allocateLargestRemainder(total: bigint, weights: readonly ParticipantValue[]): ParticipantValue[] {
-  let weightSum = 0n;
-
-  for (const entry of weights) {
-    weightSum += entry.value;
-  }
-
+  const weightSum = sumBigInts(weights.map((entry) => entry.value));
   let leftover = total;
   const partials: PartialShare[] = [];
 

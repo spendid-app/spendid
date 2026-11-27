@@ -28,7 +28,6 @@ const BARE_FILE_NAME = /(?<![\w./-])[\w-]+\.[a-z]+\b/g;
 /**
  * Reads what counts as a reference: the configured directories and patterns, and the file names found on disk.
  *
- * @param root - Repository root.
  * @returns The definition used by the oxlint plugin and by the check of Dart comments.
  */
 export function readPlanReferenceDefinition(root: string): PlanReferenceDefinition {
@@ -51,7 +50,6 @@ export function readPlanReferenceDefinition(root: string): PlanReferenceDefiniti
 /**
  * Finds the first reference to the design documents in the text of a comment.
  *
- * @param text - Text of the comment.
  * @param definition - What counts as a reference.
  * @returns The reference as written in the comment, or `undefined` when the comment cites none.
  */

@@ -9,7 +9,6 @@ import { handleValidation } from "../middlewares/errors";
  * errors with the raw shape of zod.
  *
  * @typeParam RouterEnv - Variables the middlewares in front of the router set, such as the signed-in account.
- * @returns An empty router.
  */
 export function createRouter<RouterEnv extends Env = Env>(): OpenAPIHono<RouterEnv> {
   return new OpenAPIHono<RouterEnv>({ defaultHook: handleValidation });

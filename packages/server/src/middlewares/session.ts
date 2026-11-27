@@ -21,7 +21,6 @@ export type AccountEnv = {
  * A revoked or expired session counts as none. When better-auth extends the session, the refreshed cookie is sent
  * with the response.
  *
- * @param auth - better-auth instance of the server.
  * @returns The middleware, which sets `c.var.account` and throws `unauthenticated` without a valid session.
  */
 export function requireAccount(auth: Auth): MiddlewareHandler<AccountEnv> {

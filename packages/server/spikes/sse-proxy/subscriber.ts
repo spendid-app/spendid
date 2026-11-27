@@ -36,7 +36,6 @@ type Waiter = {
  *
  * Only the fields the spike uses are read: `event`, `data` and comments; `id` and `retry` are ignored.
  *
- * @param block - Lines of the block.
  * @returns The entry, or `undefined` for a block without any event or comment.
  */
 export function parseBlock(block: string): StreamEntry | undefined {
@@ -119,7 +118,6 @@ export class Subscriber {
   /**
    * Creates a subscriber; nothing is opened before {@link Subscriber.start}.
    *
-   * @param url - URL of the stream.
    * @param headers - Headers of every request, such as `Host`.
    */
   constructor(url: string, headers: Record<string, string>) {
@@ -144,7 +142,6 @@ export class Subscriber {
    * @param predicate - Entry to wait for.
    * @param from - First index to look at; entries already received from there count.
    * @param timeoutMs - Longest wait.
-   * @returns The matching entry.
    */
   waitFor(predicate: EntryPredicate, from: number, timeoutMs: number): Promise<StreamEntry> {
     const found = this.entries.slice(from).find(predicate);
@@ -175,8 +172,6 @@ export class Subscriber {
 
   /**
    * Records an entry and settles the waiters it matches.
-   *
-   * @param entry - Entry received.
    */
   private record(entry: StreamEntry): void {
     const index = this.entries.push(entry) - 1;

@@ -37,7 +37,7 @@ For the maintainer or for an agent that did not write the PR. An agent never mer
    - No secret, no personal data, no tracking or third-party service.
    - No attribution to an AI tool in commits, the PR or files.
    - Commits follow Conventional Commits, one per topic, with `Refs #N`.
-   - The code follows the conventions of `AGENTS.md`: named types, named typed functions, JSDoc, no hard-coded configuration.
+   - The code follows the conventions of `AGENTS.md`: named types, named typed functions, no hard-coded configuration.
    - Visible text goes through i18n; documentation and changelog follow when visible behavior changes; an ADR exists for any deviation from the plan.
    - Workflow actions stay pinned by SHA and limited to the allowed actions.
    - Everything committed or public is in English.

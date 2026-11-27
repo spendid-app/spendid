@@ -54,12 +54,26 @@ function sumOf(amounts: readonly BuiltAmount[]): bigint {
   return amounts.reduce((sum, { units }) => sum + units, 0n);
 }
 
-function checkParticipants(
-  amounts: readonly BuiltAmount[],
-  duplicate: string,
-  isValidAmount: (units: bigint) => boolean,
-  invalidAmount: string,
-): void {
+/** Rules of the payers or of the shares of an expense, with the code of each rule. */
+type ParticipantRules = {
+  readonly duplicateCode: string;
+  readonly isValidAmount: (units: bigint) => boolean;
+  readonly invalidAmountCode: string;
+};
+
+const PAYER_RULES: ParticipantRules = {
+  duplicateCode: "balance.duplicate_payer",
+  isValidAmount: (units) => units > 0n,
+  invalidAmountCode: "balance.invalid_payer_amount",
+};
+
+const SHARE_RULES: ParticipantRules = {
+  duplicateCode: "split.duplicate_participant",
+  isValidAmount: (units) => units >= 0n,
+  invalidAmountCode: "split.negative_amount",
+};
+
+function checkParticipants(amounts: readonly BuiltAmount[], rules: ParticipantRules): void {
   const seen = new Set<string>();
 
   for (const { participantId, units } of amounts) {
@@ -68,15 +82,24 @@ function checkParticipants(
     }
 
     if (seen.has(participantId)) {
-      throw new RuleViolation(duplicate);
+      throw new RuleViolation(rules.duplicateCode);
     }
 
     seen.add(participantId);
 
-    if (!isValidAmount(units)) {
-      throw new RuleViolation(invalidAmount);
+    if (!rules.isValidAmount(units)) {
+      throw new RuleViolation(rules.invalidAmountCode);
     }
   }
+}
+
+function isInvalidReimbursement(expense: BuiltExpense): boolean {
+  return (
+    expense.type === "reimbursement" &&
+    (expense.payers.length !== 1 ||
+      expense.shares.length !== 1 ||
+      expense.payers[0]?.participantId === expense.shares[0]?.participantId)
+  );
 }
 
 function checkExpense(expense: BuiltExpense, groupCurrency: string): void {
@@ -90,22 +113,17 @@ function checkExpense(expense: BuiltExpense, groupCurrency: string): void {
 
   assertValidTotal(expense.total);
 
-  if (
-    expense.type === "reimbursement" &&
-    (expense.payers.length !== 1 ||
-      expense.shares.length !== 1 ||
-      expense.payers[0]?.participantId === expense.shares[0]?.participantId)
-  ) {
+  if (isInvalidReimbursement(expense)) {
     throw new RuleViolation("balance.invalid_reimbursement");
   }
 
-  checkParticipants(expense.payers, "balance.duplicate_payer", (units) => units > 0n, "balance.invalid_payer_amount");
+  checkParticipants(expense.payers, PAYER_RULES);
 
   if (sumOf(expense.payers) !== expense.total) {
     throw new RuleViolation("balance.payers_sum_mismatch");
   }
 
-  checkParticipants(expense.shares, "split.duplicate_participant", (units) => units >= 0n, "split.negative_amount");
+  checkParticipants(expense.shares, SHARE_RULES);
 
   if (sumOf(expense.shares) !== expense.total) {
     throw new RuleViolation("balance.shares_sum_mismatch");

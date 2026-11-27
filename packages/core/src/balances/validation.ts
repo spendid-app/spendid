@@ -6,6 +6,7 @@ import { DuplicateParticipantError, NegativeShareAmountError } from "../splits/e
 import { readParticipantId } from "../splits/participants";
 import type { ParticipantShare } from "../splits/types";
 import { readTotal } from "../splits/validation";
+import { sumBigInts } from "../sum";
 import {
   DuplicatePayerError,
   InvalidPayerAmountError,
@@ -32,16 +33,6 @@ function readUnits(amount: Money, currency: string): bigint {
   }
 
   return toBigIntMinorUnits(amount);
-}
-
-function sumUnits(entries: readonly ParticipantUnits[]): bigint {
-  let sum = 0n;
-
-  for (const entry of entries) {
-    sum += entry.units;
-  }
-
-  return sum;
 }
 
 function assertReimbursementShape(entry: ExpenseEntry, index: number): void {
@@ -116,7 +107,6 @@ function readShares(shares: readonly ParticipantShare[], currency: string): Part
  *
  * The order of the checks is the one specified by `computeBalances`.
  *
- * @param entry - The expense.
  * @param index - Its position in the list, from 0, for the error messages.
  * @param currency - The currency of the group, already known to be valid.
  * @returns What each payer paid and what each participant owes, in minor units.
@@ -141,14 +131,14 @@ export function readExpense(entry: ExpenseEntry, index: number, currency: string
   }
 
   const paid = readPayers(entry.payers, index, currency);
-  const paidSum = sumUnits(paid);
+  const paidSum = sumBigInts(paid.map((payer) => payer.units));
 
   if (paidSum !== total) {
     throw new PayersSumMismatchError(index, paidSum, total);
   }
 
   const owed = readShares(entry.shares, currency);
-  const owedSum = sumUnits(owed);
+  const owedSum = sumBigInts(owed.map((share) => share.units));
 
   if (owedSum !== total) {
     throw new SharesSumMismatchError(index, owedSum, total);

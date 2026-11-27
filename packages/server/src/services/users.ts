@@ -18,9 +18,7 @@ export type AccountWriter = (userId: string, fields: AccountFields) => Promise<v
 /**
  * Reads the profile of the signed-in account.
  *
- * @param db - Database to read from.
  * @param userId - Signed-in account.
- * @returns The profile.
  * @throws {ApiError} `unauthenticated` when the account no longer exists.
  */
 export async function getProfile(db: Kysely<Database>, userId: string): Promise<User> {
@@ -65,7 +63,6 @@ export async function updateProfile(
  *
  * Every device is signed out at once; only a new sign-in before the end of the delay cancels the request.
  *
- * @param db - Database to write to.
  * @param userId - Account to delete.
  * @param requestedAt - Time of the request, in milliseconds since the epoch.
  */
@@ -79,7 +76,6 @@ export async function requestAccountDeletion(db: Kysely<Database>, userId: strin
 /**
  * Cancels the pending deletion of an account after it signed in again.
  *
- * @param db - Database to write to.
  * @param userId - Account that signed in.
  * @returns Whether a pending deletion was cancelled.
  */

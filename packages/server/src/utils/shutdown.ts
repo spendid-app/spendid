@@ -50,7 +50,6 @@ export type ShutdownTargets = {
  *
  * It refuses new requests, closes the open streams, waits for the requests in progress and closes the database.
  *
- * @param targets - What to stop and how to exit.
  * @returns Resolves once `exit` was called: with 0, or with 1 after logging the error when a step failed.
  */
 export async function shutdown(targets: ShutdownTargets): Promise<void> {
@@ -79,8 +78,6 @@ export async function shutdown(targets: ShutdownTargets): Promise<void> {
 
 /**
  * Runs {@link shutdown} when the process receives `SIGTERM`, as `docker stop` sends it.
- *
- * @param targets - What to stop and how to exit.
  */
 export function stopOnSigterm(targets: ShutdownTargets): void {
   process.once("SIGTERM", function handleSigterm(): void {

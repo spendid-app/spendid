@@ -12,9 +12,6 @@ export type Fetcher = (url: string) => Promise<Response>;
 
 /**
  * Builds the URL of the liveness route of the local server.
- *
- * @param port - Port the server listens on.
- * @returns The URL of the liveness route.
  */
 export function healthCheckUrl(port: number): string {
   return `http://${HEALTH_CHECK_HOST}:${port}${HEALTH_PATH}`;

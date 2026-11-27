@@ -41,7 +41,7 @@ function listMarkdownFiles(directory: string): string[] {
 /**
  * Collects the Markdown files to check: configured directories and root files that exist.
  *
- * @param root Absolute path of the repository root.
+ * @param root - Absolute path of the repository root.
  * @returns Absolute paths of the files to check.
  */
 export function collectMarkdownFiles(root: string): string[] {
@@ -108,19 +108,19 @@ function walk(tokens: readonly Token[], visit: (token: Token) => void): void {
  * Extracts the rendered text of inline tokens, without Markdown syntax (as GitHub slugs it).
  */
 function plainText(tokens: readonly Token[]): string {
-  let text = "";
+  return tokens.map(tokenText).join("");
+}
 
-  for (const token of tokens) {
-    if ("tokens" in token && token.tokens) {
-      text += plainText(token.tokens);
-    } else if (token.type === "html") {
-      continue;
-    } else if ("text" in token && typeof token.text === "string") {
-      text += token.text;
-    }
+function tokenText(token: Token): string {
+  if ("tokens" in token && token.tokens) {
+    return plainText(token.tokens);
   }
 
-  return text;
+  if (token.type === "html" || !("text" in token) || typeof token.text !== "string") {
+    return "";
+  }
+
+  return token.text;
 }
 
 /**
@@ -170,21 +170,30 @@ function lex(path: string): Token[] {
   return new Lexer().lex(readFileSync(path, "utf8"));
 }
 
-/**
- * Checks every relative link of the given Markdown files.
- *
- * The target must exist and, for Markdown targets, the `#anchor` must match one of their headings or HTML ids.
- *
- * @param root Absolute path of the repository root, used to report relative paths.
- * @param files Absolute paths of the Markdown files to check.
- * @returns The broken links found, in file order.
- */
-export function checkLinks(root: string, files: readonly string[]): LinkProblem[] {
-  const problems: LinkProblem[] = [];
-  const anchorsCache = new Map<string, Set<string>>();
+/** Path and `#fragment` of a link destination, the query left out. */
+type HrefParts = {
+  readonly path: string;
+  readonly fragment: string;
+};
 
-  const anchorsOf = (path: string): Set<string> => {
-    const cached = anchorsCache.get(path);
+function splitHref(href: string): HrefParts {
+  const hashIndex = href.indexOf("#");
+  const withoutFragment = hashIndex === -1 ? href : href.slice(0, hashIndex);
+
+  return {
+    path: withoutFragment.split("?")[0] ?? "",
+    fragment: hashIndex === -1 ? "" : href.slice(hashIndex + 1),
+  };
+}
+
+type AnchorLookup = (path: string) => ReadonlySet<string>;
+
+/** Reads the anchors of each Markdown file once, however many links point to it. */
+function createAnchorLookup(): AnchorLookup {
+  const anchorsByPath = new Map<string, Set<string>>();
+
+  return function anchorsOf(path: string): ReadonlySet<string> {
+    const cached = anchorsByPath.get(path);
 
     if (cached) {
       return cached;
@@ -192,41 +201,60 @@ export function checkLinks(root: string, files: readonly string[]): LinkProblem[
 
     const anchors = collectAnchors(lex(path));
 
-    anchorsCache.set(path, anchors);
+    anchorsByPath.set(path, anchors);
 
     return anchors;
   };
+}
 
-  for (const file of files) {
-    for (const href of collectHrefs(lex(file))) {
-      if (EXTERNAL_HREF.test(href)) {
-        continue;
-      }
+function hasAnchor(target: string, fragment: string, anchorsOf: AnchorLookup): boolean {
+  return (
+    fragment === "" ||
+    extname(target) !== MARKDOWN_EXTENSION ||
+    !statSync(target).isFile() ||
+    anchorsOf(target).has(decode(fragment))
+  );
+}
 
-      const hashIndex = href.indexOf("#");
-      const pathPart = (hashIndex === -1 ? href : href.slice(0, hashIndex)).split("?")[0] ?? "";
-      const fragment = hashIndex === -1 ? "" : href.slice(hashIndex + 1);
-      const target = pathPart === "" ? file : resolve(dirname(file), decode(pathPart));
-      const report = (reason: string): void => {
-        problems.push({
-          file: relative(root, file),
-          href,
-          reason,
-        });
-      };
+/** Why a relative link is broken, or `undefined` when its target and anchor exist. */
+function findLinkProblem(file: string, href: string, anchorsOf: AnchorLookup): string | undefined {
+  const { path, fragment } = splitHref(href);
+  const target = path === "" ? file : resolve(dirname(file), decode(path));
 
-      if (!existsSync(target)) {
-        report("target file not found");
-      } else if (
-        fragment !== "" &&
-        extname(target) === MARKDOWN_EXTENSION &&
-        statSync(target).isFile() &&
-        !anchorsOf(target).has(decode(fragment))
-      ) {
-        report("anchor not found in target");
-      }
-    }
+  if (!existsSync(target)) {
+    return "target file not found";
   }
 
-  return problems;
+  return hasAnchor(target, fragment, anchorsOf) ? undefined : "anchor not found in target";
+}
+
+/**
+ * Checks every relative link of the given Markdown files.
+ *
+ * The target must exist and, for Markdown targets, the `#anchor` must match one of their headings or HTML ids.
+ *
+ * @param root - Absolute path of the repository root, used to report relative paths.
+ * @param files - Absolute paths of the Markdown files to check.
+ * @returns The broken links found, in file order.
+ */
+export function checkLinks(root: string, files: readonly string[]): LinkProblem[] {
+  const anchorsOf = createAnchorLookup();
+
+  return files.flatMap((file) =>
+    collectHrefs(lex(file))
+      .filter((href) => !EXTERNAL_HREF.test(href))
+      .flatMap((href) => {
+        const reason = findLinkProblem(file, href, anchorsOf);
+
+        return reason === undefined
+          ? []
+          : [
+              {
+                file: relative(root, file),
+                href,
+                reason,
+              },
+            ];
+      }),
+  );
 }

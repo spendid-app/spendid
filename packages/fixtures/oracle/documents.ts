@@ -43,8 +43,6 @@ function readDocument<Case>(path: string, validate: ValidateFunction<FixtureDocu
 /**
  * Reads `split.json` or a file of the same format, checked against its JSON Schema.
  *
- * @param path - Path of the file.
- * @returns The document.
  * @throws {Error} If the file is not valid JSON or does not match the schema.
  */
 export function readSplitDocument(path: string): FixtureDocument<SplitCase> {
@@ -54,8 +52,6 @@ export function readSplitDocument(path: string): FixtureDocument<SplitCase> {
 /**
  * Reads `settlement.json` or a file of the same format, checked against its JSON Schema.
  *
- * @param path - Path of the file.
- * @returns The document.
  * @throws {Error} If the file is not valid JSON or does not match the schema.
  */
 export function readSettlementDocument(path: string): FixtureDocument<SettlementCase> {

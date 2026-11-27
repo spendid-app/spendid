@@ -44,7 +44,6 @@ export class ModifiedMigrationError extends Error {
   /** Name of the migration, its file name without the extension. */
   readonly migrationName: string;
 
-  /** @param migrationName - Name of the modified migration. */
   constructor(migrationName: string) {
     super(
       `The migration ${migrationName} was modified after it was applied: restore its file and add a new migration instead.`,
@@ -126,6 +125,26 @@ function toMigration(file: MigrationFile, columns: DialectColumns): Migration {
   };
 }
 
+function createMigrator(database: OpenDatabase<Database>, files: readonly MigrationFile[]): Migrator {
+  const columns = DIALECT_COLUMNS[database.kind];
+  const migrations = Object.fromEntries(files.map((file) => [file.name, toMigration(file, columns)]));
+
+  return new Migrator({
+    db: database.db,
+    provider: { getMigrations: () => Promise.resolve(migrations) },
+  });
+}
+
+function logResults(results: readonly MigrationResult[]): void {
+  for (const result of results) {
+    log.debug("A migration was run.", {
+      migration: result.migrationName,
+      direction: result.direction,
+      status: result.status,
+    });
+  }
+}
+
 /**
  * Applies the pending migrations of a folder with the Kysely Migrator, after checking the applied ones.
  *
@@ -149,24 +168,11 @@ export async function migrateToLatest(
   const files = await readMigrationFiles(directory);
 
   checkFingerprints(files, await readFingerprints(database.db.withTables<FingerprintSchema>()));
-
-  const columns = DIALECT_COLUMNS[database.kind];
-  const migrations = Object.fromEntries(files.map((file) => [file.name, toMigration(file, columns)]));
-  const migrator = new Migrator({
-    db: database.db,
-    provider: { getMigrations: () => Promise.resolve(migrations) },
-  });
   log.debug("The migrations are checked.", { found: files.length });
 
-  const { error, results = [] } = await migrator.migrateToLatest();
+  const { error, results = [] } = await createMigrator(database, files).migrateToLatest();
 
-  for (const result of results) {
-    log.debug("A migration was run.", {
-      migration: result.migrationName,
-      direction: result.direction,
-      status: result.status,
-    });
-  }
+  logResults(results);
 
   if (error !== undefined) {
     throw error;

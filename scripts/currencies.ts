@@ -1,4 +1,4 @@
-import { isJsonObject } from "./oxlint-output";
+import { isJsonObject } from "./json";
 
 /** Minor-unit exponents of the ISO 4217 list, by currency code, plus its publication date. */
 export interface IsoCurrencyList {
@@ -29,7 +29,7 @@ const MINOR_UNITS_PATTERN = /<CcyMnrUnts>(\d+)<\/CcyMnrUnts>/u;
  * The file is machine-generated with a fixed structure, so targeted patterns are enough. Entries without a numeric
  * minor unit (`N.A.`: precious metals, XDR, XXX…) are skipped, as in `CURRENCY_EXPONENTS`.
  *
- * @param xml Content of `list-one.xml`.
+ * @param xml - Content of `list-one.xml`.
  * @returns The publication date and the exponents.
  * @throws If the file contains no currency with a minor unit.
  */
@@ -58,7 +58,6 @@ export function parseIsoList(xml: string): IsoCurrencyList {
 /**
  * Reads the currency table of `packages/fixtures/currencies.json`.
  *
- * @param json Content of the file.
  * @returns The exponents by currency code.
  * @throws If the file has no `currencies` object, or if one of its exponents is not a non-negative integer.
  */
@@ -86,8 +85,8 @@ export function parseCurrencyTable(json: string): ReadonlyMap<string, number> {
 /**
  * Compares the ISO 4217 exponents with a currency table.
  *
- * @param iso Exponents of the official list.
- * @param table Exponents of the table under test.
+ * @param iso - Exponents of the official list.
+ * @param table - Exponents of the table under test.
  * @returns The sorted differences, all empty when both sides agree.
  */
 export function diffCurrencies(iso: ReadonlyMap<string, number>, table: ReadonlyMap<string, number>): CurrencyDiff {

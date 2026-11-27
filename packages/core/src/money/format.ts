@@ -11,7 +11,6 @@ import { fromBigIntMinorUnits, type Money, toBigIntMinorUnits } from "./money";
  *
  * @example formatMoney(fromMinorUnits(-1050, "EUR")) === "-10.50"
  * @example formatMoney(fromMinorUnits(1500, "JPY")) === "1500"
- * @param money - The amount to format.
  * @returns The canonical decimal string, accepted back by {@link parseMoney}.
  */
 export function formatMoney(money: Money): string {
@@ -37,9 +36,7 @@ export function formatMoney(money: Money): string {
  * digits as the currency exponent (`"10.50"` for EUR, not `"10.5"`). Clients normalize user input before calling it.
  *
  * @example parseMoney("10.50", "EUR") is 1050 minor units of EUR
- * @param text - The decimal string.
  * @param currency - ISO 4217 code that gives the expected number of decimal digits.
- * @returns The parsed value.
  * @throws {UnknownCurrencyError} If the currency is not known.
  * @throws {InvalidAmountError} If `text` is not in the canonical form.
  * @throws {AmountOverflowError} If the amount exceeds the cap.

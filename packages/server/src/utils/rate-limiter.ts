@@ -1,3 +1,5 @@
+import { MS_PER_SECOND } from "./time";
+
 /** Largest number of requests a key may make in a window. */
 export type RateLimit = {
   readonly max: number;
@@ -17,8 +19,6 @@ type Window = {
   count: number;
   readonly endsAt: number;
 };
-
-const MS_PER_SECOND = 1000;
 
 /** Reads the current time, in milliseconds since the epoch. */
 export type Clock = () => number;
@@ -45,7 +45,6 @@ export class RateLimiter {
    * A refused request is counted too, so a client that keeps retrying does not shorten its wait.
    *
    * @param key - Who makes the request, with the rule it falls under.
-   * @param limit - Limit of the rule.
    * @returns Whether the request is allowed, and otherwise how long to wait.
    */
   consume(key: string, limit: RateLimit): RateDecision {

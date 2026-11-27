@@ -74,7 +74,6 @@ function listDartFiles(directory: string): string[] {
 /**
  * Collects the Dart files to check in the configured directories that exist.
  *
- * @param root - Repository root.
  * @param directories - Directories to scan, relative to the root.
  * @returns Absolute paths of the files to check.
  */
@@ -134,7 +133,6 @@ function describeProblem(problem: DartDocProblem): string {
 /**
  * Runs the check on the Dart files of a root and reports the result on the standard streams.
  *
- * @param root - Repository root.
  * @param directories - Directories to scan, relative to the root.
  * @returns The process exit code: 0 when every comment follows the rules, 1 otherwise.
  */

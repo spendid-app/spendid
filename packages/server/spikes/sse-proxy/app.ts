@@ -31,10 +31,7 @@ type Registry = Map<string, Set<SSEStreamingApi>>;
 /**
  * Adds a stream to the registry and returns the function that removes it.
  *
- * @param registry - Open streams.
  * @param userId - Owner of the stream.
- * @param stream - Stream to add.
- * @returns The function that removes the stream.
  */
 function register(registry: Registry, userId: string, stream: SSEStreamingApi): () => void {
   const streams = registry.get(userId) ?? new Set<SSEStreamingApi>();
@@ -54,7 +51,6 @@ function register(registry: Registry, userId: string, stream: SSEStreamingApi): 
 /**
  * Keeps a stream open: writes a heartbeat comment at each interval until the client goes away.
  *
- * @param stream - Stream to keep open.
  * @param heartbeatMs - Interval between two heartbeats.
  * @returns A promise settled when the client goes away.
  */
@@ -79,7 +75,6 @@ function keepAlive(stream: SSEStreamingApi, heartbeatMs: number): Promise<void> 
  * The `X-Accel-Buffering: no` header turns nginx buffering off for this response even when the proxy keeps it on.
  *
  * @param options - Heartbeat interval.
- * @returns The Hono application.
  */
 export function createEventsApp(options: EventsAppOptions): Hono {
   const registry: Registry = new Map();

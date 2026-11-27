@@ -12,7 +12,7 @@
 import type { Dirent } from "node:fs";
 import { readdir, readFile } from "node:fs/promises";
 import { join } from "node:path";
-import { PLAYBOOK_DIRECTORY, SKILL_DIRECTORY, SKILL_FILE } from "./config";
+import { PLAYBOOK_DIRECTORY, REPO_ROOT, SKILL_DIRECTORY, SKILL_FILE } from "./config";
 
 /** Path of the single source of instructions, relative to the repository root. */
 export const AGENTS_FILE = "AGENTS.md";
@@ -111,7 +111,6 @@ async function checkFile(root: string, spec: FileSpec): Promise<PointerProblem |
 /**
  * Lists the pointer files that are missing or that hold more than a reference to `AGENTS.md`.
  *
- * @param root - Repository root.
  * @param pointers - Pointer files to check.
  * @returns The problems found, empty when every pointer is valid and `AGENTS.md` exists.
  */
@@ -159,7 +158,6 @@ export function skillPointer(name: string, description: string): string {
 /**
  * Path of the skill of a playbook.
  *
- * @param name - Name of the playbook.
  * @returns The path of its `SKILL.md`, relative to the repository root.
  */
 export function skillPath(name: string): string {
@@ -215,7 +213,6 @@ async function checkSkill(root: string, name: string): Promise<PointerProblem | 
 /**
  * Lists the playbooks without a valid skill, and the skills without a playbook.
  *
- * @param root - Repository root.
  * @returns The problems found, empty when every playbook has exactly its skill.
  */
 export async function findSkillProblems(root: string): Promise<PointerProblem[]> {
@@ -234,7 +231,6 @@ export async function findSkillProblems(root: string): Promise<PointerProblem[]>
 /**
  * Runs the check on the repository and reports the result on the standard streams.
  *
- * @param root - Repository root.
  * @returns The process exit code: 0 when every pointer and every skill is valid, 1 otherwise.
  */
 export async function main(root: string): Promise<number> {
@@ -262,5 +258,5 @@ export async function main(root: string): Promise<number> {
 }
 
 if (import.meta.main) {
-  process.exit(await main(join(import.meta.dir, "..")));
+  process.exit(await main(REPO_ROOT));
 }
