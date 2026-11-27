@@ -91,8 +91,6 @@ function describeValidationError(target: string, error: z.ZodError): string {
  *
  * Installed as the default hook of every OpenAPI router, so that validation errors share the error body.
  *
- * @param result - Outcome of the validation.
- * @param c - Context of the request.
  * @returns A 400 response with the `invalid_request` code, or nothing when the validation succeeded.
  */
 export function handleValidation(result: ValidationResult, c: Context): Response | undefined {
@@ -106,7 +104,6 @@ export function handleValidation(result: ValidationResult, c: Context): Response
 /**
  * Answers a request that matches no route.
  *
- * @param c - Context of the request.
  * @returns A 404 response with the `not_found` code.
  */
 export function handleNotFound(c: Context): Response {
@@ -121,8 +118,6 @@ export function handleNotFound(c: Context): Response {
  * status has no such code is an unexpected error.
  *
  * @param error - The error thrown while handling the request.
- * @param c - Context of the request.
- * @returns The error response.
  */
 export function handleError(error: Error, c: Context): Response {
   if (error instanceof ApiError) {

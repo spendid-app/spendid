@@ -32,7 +32,6 @@ function socketAddress(c: Context): string | undefined {
  * Behind a trusted reverse proxy (`TRUST_PROXY`), it is the last address of `X-Forwarded-For`; otherwise, or
  * without that header, the address of the connection.
  *
- * @param c - Context of the request.
  * @param trustProxy - Whether `X-Forwarded-For` comes from a trusted reverse proxy.
  * @returns The address, or {@link UNKNOWN_CLIENT_IP} when the request came through no connection.
  */

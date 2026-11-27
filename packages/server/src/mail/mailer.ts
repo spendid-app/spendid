@@ -13,7 +13,6 @@ export type Mailer = {
   /**
    * Sends one e-mail.
    *
-   * @param message - E-mail to send.
    * @throws {Error} The server refused the e-mail or could not be reached.
    */
   readonly send: (message: MailMessage) => Promise<void>;
@@ -33,7 +32,6 @@ export type SmtpSettings = {
  * It opens a connection for each e-mail, so it holds nothing open between two of them.
  *
  * @param settings - SMTP server and sender.
- * @returns The mailer.
  */
 export function createSmtpMailer(settings: SmtpSettings): Mailer {
   const transport = createTransport(settings.url, { from: settings.from });

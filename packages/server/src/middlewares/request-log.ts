@@ -11,9 +11,6 @@ const LAST_MATCHED_ROUTE = -1;
  *
  * The line carries the pattern of the matched route (`/v1/invitations/:token`), never the path of the request, which
  * may hold an invitation token; nor the query, headers or body.
- *
- * @param c - Context of the request.
- * @param next - Runs the rest of the handlers.
  */
 export const logRequests: MiddlewareHandler = async function logRequests(c, next): Promise<void> {
   const startedAt = performance.now();

@@ -26,8 +26,6 @@ function sumOfPart(eb: ExpressionBuilder<Database, "expenses">, part: ExpensePar
 /**
  * Reads the amount of an expense with the sums of its payers and of its shares, in one query.
  *
- * @param executor - Database or transaction to read from.
- * @param groupId - Group of the expense.
  * @param expenseId - Expense to read, deleted or not.
  * @returns The totals, or `undefined` when the group has no such expense.
  */

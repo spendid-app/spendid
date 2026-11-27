@@ -27,7 +27,6 @@ function allowedOrigins(vars: Vars): string[] {
  *
  * @param vars - Validated environment variables.
  * @param mailer - Sends the e-mails when `SMTP_URL` is set; `undefined` otherwise.
- * @returns The settings.
  * @throws {Error} `REGISTRATION` is `invite` without `INVITE_CODE`, which `readVars` already refuses.
  */
 export function authSettings(vars: Vars, mailer: Mailer | undefined): AuthSettings {
