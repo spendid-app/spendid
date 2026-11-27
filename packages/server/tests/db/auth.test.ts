@@ -3,6 +3,7 @@ import { betterAuth } from "better-auth";
 import type { BetterAuthOptions } from "better-auth";
 import { getMigrations } from "better-auth/db/migration";
 import type { ColumnMetadata, Kysely } from "kysely";
+import { AUTH_SCHEMA_OPTIONS } from "../../src/auth/auth";
 import { migrateToLatest } from "../../src/db/migrator";
 import type { Database } from "../../src/db/schema";
 import { DATABASE_KINDS, openEmptyDatabase } from "./databases";
@@ -32,73 +33,11 @@ type AuthDatabaseOptions = {
   readonly transaction: true;
 };
 
-/** better-auth's tables mapped onto the columns of migration 0001: snake_case, `name` stored as `display_name`. */
+/** The server's mapping of better-auth's tables onto the columns of migration 0001, with e-mail sign-in. */
 const AUTH_OPTIONS = {
+  ...AUTH_SCHEMA_OPTIONS,
   baseURL: BASE_URL,
   emailAndPassword: { enabled: true },
-  user: {
-    modelName: "users",
-    fields: {
-      name: "display_name",
-      emailVerified: "email_verified",
-      createdAt: "created_at",
-      updatedAt: "updated_at",
-    },
-    additionalFields: {
-      locale: {
-        type: "string",
-        required: true,
-        defaultValue: "en-US",
-        fieldName: "locale",
-      },
-      avatarKey: {
-        type: "string",
-        required: false,
-        input: false,
-        fieldName: "avatar_key",
-      },
-      deletionRequestedAt: {
-        type: "number",
-        bigint: true,
-        required: false,
-        input: false,
-        fieldName: "deletion_requested_at",
-      },
-    },
-  },
-  session: {
-    fields: {
-      userId: "user_id",
-      expiresAt: "expires_at",
-      createdAt: "created_at",
-      updatedAt: "updated_at",
-      ipAddress: "ip_address",
-      userAgent: "user_agent",
-    },
-  },
-  account: {
-    fields: {
-      accountId: "account_id",
-      providerId: "provider_id",
-      userId: "user_id",
-      accessToken: "access_token",
-      refreshToken: "refresh_token",
-      idToken: "id_token",
-      accessTokenExpiresAt: "access_token_expires_at",
-      refreshTokenExpiresAt: "refresh_token_expires_at",
-      createdAt: "created_at",
-      updatedAt: "updated_at",
-    },
-  },
-  verification: {
-    fields: {
-      expiresAt: "expires_at",
-      createdAt: "created_at",
-      updatedAt: "updated_at",
-    },
-  },
-  advanced: { database: { generateId: () => Bun.randomUUIDv7() } },
-  telemetry: { enabled: false },
 } satisfies BetterAuthOptions;
 
 function randomSecret(): string {
