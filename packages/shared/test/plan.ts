@@ -277,3 +277,20 @@ export function profilePhotoRule(): ProfilePhotoRule {
     formats: formats.split(/, | or /),
   };
 }
+
+/**
+ * Returns the minimum password length written in the authentication section of `security.md`.
+ *
+ * @returns The minimum number of characters of a password.
+ */
+export function passwordMinLength(): number {
+  const length = /Passwords hashed by better-auth \(scrypt\), minimum length (\d+)/.exec(
+    readPlanFile("security.md"),
+  )?.[1];
+
+  if (length === undefined) {
+    throw new Error("The authentication section of security.md gives no minimum password length.");
+  }
+
+  return Number(length);
+}

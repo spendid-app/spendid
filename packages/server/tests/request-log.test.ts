@@ -63,6 +63,7 @@ describe("request log", () => {
         properties: {
           apiPrefix: "/v1",
           minClientVersion: "1.2.0",
+          accounts: false,
         },
       },
     ]);

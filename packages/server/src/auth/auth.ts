@@ -1,0 +1,291 @@
+import { betterAuth } from "better-auth";
+import type { Auth, BetterAuthOptions, User } from "better-auth";
+import { createAuthMiddleware } from "better-auth/api";
+import { bearer } from "better-auth/plugins/bearer";
+import { PASSWORD_LENGTH } from "@spendid/shared";
+import type { OpenDatabase } from "../db/database";
+import type { Database } from "../db/schema";
+import type { Mailer } from "../mail/mailer";
+import { signUpSchema } from "../models/users";
+import type { SignUp } from "../models/users";
+import { sendPasswordResetEmail, sendVerificationEmail } from "../services/emails";
+import type { EmailRecipient } from "../services/emails";
+import { checkRegistration } from "../services/registration";
+import type { RegistrationPolicy } from "../services/registration";
+import { cancelAccountDeletion } from "../services/users";
+import type { AccountWriter } from "../services/users";
+import { ApiError } from "../utils/errors";
+import { SOURCE_LOCALE } from "../utils/i18n";
+import { createLogger } from "../utils/logger";
+import type { ScopedLogger } from "../utils/logger";
+
+const log = createLogger("auth");
+
+/** Path under which better-auth serves its routes. */
+export const AUTH_PREFIX = "/auth";
+
+const SIGN_UP_PATH = "/sign-up/email";
+
+const SIGN_IN_PATH = "/sign-in/email";
+
+const CHANGE_PASSWORD_PATH = "/change-password";
+
+/** Routes of better-auth that would change a profile or an account outside the rules of spendid. */
+const DISABLED_PATHS = ["/update-user", "/change-email", "/delete-user"];
+
+/**
+ * Lowest level of better-auth's own logs that reach the server logs.
+ *
+ * Its `info` lines name the e-mail address of a sign-up attempt, which stays out of the logs.
+ */
+const AUTH_LOG_LEVEL = "warn";
+
+/**
+ * Tables and columns of better-auth, mapped onto those of the migrations: snake_case, `name` stored as `display_name`.
+ *
+ * The migrations hold the schema; better-auth never creates or changes a table.
+ */
+export const AUTH_SCHEMA_OPTIONS = {
+  user: {
+    modelName: "users",
+    fields: {
+      name: "display_name",
+      emailVerified: "email_verified",
+      createdAt: "created_at",
+      updatedAt: "updated_at",
+    },
+    additionalFields: {
+      locale: {
+        type: "string",
+        required: true,
+        defaultValue: SOURCE_LOCALE,
+        fieldName: "locale",
+      },
+      avatarKey: {
+        type: "string",
+        required: false,
+        input: false,
+        fieldName: "avatar_key",
+      },
+      deletionRequestedAt: {
+        type: "number",
+        bigint: true,
+        required: false,
+        input: false,
+        fieldName: "deletion_requested_at",
+      },
+    },
+  },
+  session: {
+    fields: {
+      userId: "user_id",
+      expiresAt: "expires_at",
+      createdAt: "created_at",
+      updatedAt: "updated_at",
+      ipAddress: "ip_address",
+      userAgent: "user_agent",
+    },
+  },
+  account: {
+    fields: {
+      accountId: "account_id",
+      providerId: "provider_id",
+      userId: "user_id",
+      accessToken: "access_token",
+      refreshToken: "refresh_token",
+      idToken: "id_token",
+      accessTokenExpiresAt: "access_token_expires_at",
+      refreshTokenExpiresAt: "refresh_token_expires_at",
+      createdAt: "created_at",
+      updatedAt: "updated_at",
+    },
+  },
+  verification: {
+    fields: {
+      expiresAt: "expires_at",
+      createdAt: "created_at",
+      updatedAt: "updated_at",
+    },
+  },
+  advanced: { database: { generateId: (): string => Bun.randomUUIDv7() } },
+  telemetry: { enabled: false },
+} satisfies BetterAuthOptions;
+
+/** Settings of authentication, read from the environment variables. */
+export type AuthSettings = {
+  /** Public URL of the instance, `BASE_URL`; better-auth serves its routes under {@link AUTH_PREFIX} of it. */
+  readonly baseUrl: string;
+  /** Secret that signs the session tokens, `SECRET_KEY`. */
+  readonly secret: string;
+  /** Origins allowed to send a write with the session cookie and to receive the links of the e-mails. */
+  readonly allowedOrigins: readonly string[];
+  readonly registration: RegistrationPolicy;
+  /** Whether `X-Forwarded-For` gives the address of the client, behind a trusted reverse proxy. */
+  readonly trustProxy: boolean;
+  /** Sends the verification and reset e-mails; without one, e-mails are neither verified nor sent. */
+  readonly mailer?: Mailer | undefined;
+};
+
+/** better-auth instance of the server, with the session check and the writes spendid needs from it. */
+export type ServerAuth = {
+  readonly auth: Auth;
+  /** Writes the columns of an account that better-auth owns. */
+  readonly writeAccount: AccountWriter;
+};
+
+function writeAuthLog(logger: ScopedLogger, level: string, message: string, args: readonly unknown[]): void {
+  const sentence = message.endsWith(".") ? message : `${message}.`;
+
+  if (level === "error") {
+    logger.error(`better-auth: ${sentence}`, args[0]);
+  } else {
+    logger.warning(`better-auth: ${sentence}`);
+  }
+}
+
+/** Link of an e-mail that better-auth builds, with the account it goes to. */
+type AuthEmailData = {
+  readonly user: User;
+  readonly url: string;
+};
+
+type EmailSender = (mailer: Mailer, recipient: EmailRecipient, url: string) => Promise<void>;
+
+function recipientOf(user: User): EmailRecipient {
+  return {
+    email: user.email,
+    name: user.name,
+    locale: "locale" in user && typeof user.locale === "string" ? user.locale : SOURCE_LOCALE,
+  };
+}
+
+function sendWith(mailer: Mailer, send: EmailSender): (data: AuthEmailData) => Promise<void> {
+  return async function sendAuthEmail({ user, url }): Promise<void> {
+    await send(mailer, recipientOf(user), url);
+  };
+}
+
+function parseSignUp(body: unknown): SignUp {
+  const result = signUpSchema.safeParse(body);
+
+  if (!result.success) {
+    const issues = result.error.issues.map((issue) => `${issue.path.join(".")}: ${issue.message}`);
+
+    throw new ApiError("invalid_request", `The sign-up is invalid (${issues.join("; ")}).`);
+  }
+
+  return result.data;
+}
+
+function emailOptions(mailer: Mailer | undefined): Pick<BetterAuthOptions, "emailAndPassword" | "emailVerification"> {
+  const passwordRules = {
+    enabled: true,
+    minPasswordLength: PASSWORD_LENGTH.min,
+    maxPasswordLength: PASSWORD_LENGTH.max,
+    revokeSessionsOnPasswordReset: true,
+  };
+
+  if (mailer === undefined) {
+    return { emailAndPassword: passwordRules };
+  }
+
+  return {
+    emailAndPassword: {
+      ...passwordRules,
+      requireEmailVerification: true,
+      sendResetPassword: sendWith(mailer, sendPasswordResetEmail),
+    },
+    emailVerification: {
+      sendOnSignUp: true,
+      sendVerificationEmail: sendWith(mailer, sendVerificationEmail),
+    },
+  };
+}
+
+/**
+ * Creates the better-auth instance of the server, on the server's own Kysely instance.
+ *
+ * Accounts sign up and sign in with an e-mail and a password. The web gets a `Secure`, `HttpOnly`, `SameSite=Lax`
+ * session cookie, the mobile app the same session as a bearer token (`set-auth-token` header). Each sign-in opens a
+ * session of its own; changing the password always revokes the other sessions, and a password reset revokes all of
+ * them. A sign-up must pass the registration policy, and a sign-in cancels a pending deletion of the account.
+ * Errors of spendid's checks (registration, sign-up fields) are thrown out of better-auth's handler, so that the
+ * error handler of the server answers them with the error body.
+ *
+ * @param database - Open database, shared with the rest of the server.
+ * @param settings - Settings of authentication.
+ * @returns The instance and the writes of the account columns better-auth owns.
+ */
+export function createAuth(database: OpenDatabase<Database>, settings: AuthSettings): ServerAuth {
+  const { db } = database;
+  const options: BetterAuthOptions = {
+    ...AUTH_SCHEMA_OPTIONS,
+    ...emailOptions(settings.mailer),
+    appName: "spendid",
+    baseURL: settings.baseUrl,
+    basePath: AUTH_PREFIX,
+    secret: settings.secret,
+    trustedOrigins: [...settings.allowedOrigins],
+    database: {
+      db,
+      type: database.kind,
+      transaction: true,
+    },
+    disabledPaths: DISABLED_PATHS,
+    rateLimit: { enabled: false },
+    plugins: [bearer({ requireSignature: true })],
+    advanced: {
+      ...AUTH_SCHEMA_OPTIONS.advanced,
+      useSecureCookies: true,
+      ipAddress: settings.trustProxy ? { ipAddressHeaders: ["x-forwarded-for"] } : { disableIpTracking: true },
+    },
+    onAPIError: { throw: true },
+    logger: {
+      level: AUTH_LOG_LEVEL,
+      log: (level, message, ...args) => {
+        writeAuthLog(log, level, message, args);
+      },
+    },
+    hooks: {
+      before: createAuthMiddleware(async (ctx) => {
+        if (ctx.path === SIGN_UP_PATH) {
+          const signUp = parseSignUp(ctx.body);
+
+          await checkRegistration(db, settings.registration, signUp.registrationCode);
+
+          return {
+            context: {
+              body: {
+                name: signUp.name,
+                ...(signUp.locale === undefined ? {} : { locale: signUp.locale }),
+              },
+            },
+          };
+        }
+
+        if (ctx.path === CHANGE_PASSWORD_PATH) {
+          return { context: { body: { revokeOtherSessions: true } } };
+        }
+
+        return undefined;
+      }),
+      after: createAuthMiddleware(async (ctx) => {
+        const signedIn = ctx.path === SIGN_IN_PATH ? ctx.context.newSession : null;
+
+        if (signedIn !== null && (await cancelAccountDeletion(db, signedIn.user.id))) {
+          log.info("A sign-in cancelled the pending deletion of an account.", { userId: signedIn.user.id });
+        }
+      }),
+    },
+  };
+  const auth = betterAuth(options);
+
+  return {
+    auth,
+    writeAccount: async (userId, fields) => {
+      const context = await auth.$context;
+
+      await context.internalAdapter.updateUser(userId, fields);
+    },
+  };
+}

@@ -1,4 +1,5 @@
 import { OpenAPIHono } from "@hono/zod-openapi";
+import type { Env } from "hono";
 import { handleValidation } from "../middlewares/errors";
 
 /**
@@ -7,8 +8,9 @@ import { handleValidation } from "../middlewares/errors";
  * Every router of the server is created here: a router built with `new OpenAPIHono()` would answer validation
  * errors with the raw shape of zod.
  *
+ * @typeParam RouterEnv - Variables the middlewares in front of the router set, such as the signed-in account.
  * @returns An empty router.
  */
-export function createRouter(): OpenAPIHono {
-  return new OpenAPIHono({ defaultHook: handleValidation });
+export function createRouter<RouterEnv extends Env = Env>(): OpenAPIHono<RouterEnv> {
+  return new OpenAPIHono<RouterEnv>({ defaultHook: handleValidation });
 }

@@ -135,6 +135,13 @@ const varsSchema = z
       .default(DEFAULT_LOG_LEVEL),
     TRUST_PROXY: z.stringbool({ error: "TRUST_PROXY must be true or false." }).default(false),
     PORT: z.coerce.number().int().min(1).max(65_535).default(DEFAULT_PORT),
+    BETTER_AUTH_TELEMETRY: z
+      .stringbool({ error: "BETTER_AUTH_TELEMETRY must be true or false." })
+      .optional()
+      .refine(
+        (enabled) => enabled !== true,
+        "BETTER_AUTH_TELEMETRY must stay unset or false: spendid sends no telemetry.",
+      ),
     POSTGRES_POOL_SIZE: z.coerce
       .number()
       .int("POSTGRES_POOL_SIZE must be an integer.")

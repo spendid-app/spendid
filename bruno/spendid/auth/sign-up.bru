@@ -1,0 +1,24 @@
+meta {
+  name: Sign up
+  type: http
+  seq: 1
+}
+
+post {
+  url: {{baseUrl}}/auth/sign-up/email
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "email": "{{email}}",
+    "password": "{{password}}",
+    "name": "Alice",
+    "locale": "en-US"
+  }
+}
+
+docs {
+  With REGISTRATION=invite, add "registrationCode": the INVITE_CODE or the token of a group invitation link.
+}

@@ -188,6 +188,19 @@ describe("readVars", () => {
   test("refuses a POSTGRES_POOL_SIZE below 1", () => {
     expect(readVarsError(withRequiredVars({ POSTGRES_POOL_SIZE: "0" }))).toContain("POSTGRES_POOL_SIZE");
   });
+
+  test("refuses BETTER_AUTH_TELEMETRY set to a true value, which would turn on better-auth's telemetry", () => {
+    expect(readVarsError(withRequiredVars({ BETTER_AUTH_TELEMETRY: "true" }))).toContain(
+      "BETTER_AUTH_TELEMETRY must stay unset or false: spendid sends no telemetry.",
+    );
+    expect(readVarsError(withRequiredVars({ BETTER_AUTH_TELEMETRY: "1" }))).toContain("BETTER_AUTH_TELEMETRY");
+  });
+
+  test("accepts BETTER_AUTH_TELEMETRY set to false", () => {
+    expect(readVars(withRequiredVars({ BETTER_AUTH_TELEMETRY: "false" }))).toMatchObject({
+      BETTER_AUTH_TELEMETRY: false,
+    });
+  });
 });
 
 describe("LIMIT_* variables", () => {

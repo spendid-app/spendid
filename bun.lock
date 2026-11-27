@@ -45,16 +45,17 @@
         "@logtape/redaction": "2.3.13",
         "@spendid/core": "workspace:*",
         "@spendid/shared": "workspace:*",
+        "better-auth": "1.7.27",
         "hono": "4.13.20",
         "kysely": "0.29.9",
         "loglayer": "9.4.0",
+        "nodemailer": "10.6.1",
         "pg": "8.23.1",
         "web-push": "4.0.0",
         "zod": "4.6.7",
       },
       "devDependencies": {
         "@types/pg": "8.23.1",
-        "better-auth": "1.7.27",
         "playwright": "1.65.1",
       },
     },
@@ -1416,6 +1417,8 @@
     "node-mock-http": ["node-mock-http@1.0.5", "", {}, "sha512-KQyt/wLjG3TAc7DOUhpqWzgd4ERxR80JOlTK5VE5R1S12IaPVN5qkj4klBce9HPG1Njuup4Sb5bljaT34lIyjw=="],
 
     "node-releases": ["node-releases@2.0.65", "", {}, "sha512-PfvofsGQ+MiOQIPkX9fU8ELUWmy5zL74CdQaph/ismKszfFkfwXaw0cGiwbwym2hT9k5+mdyl8O5WQ1MD8EHmA=="],
+
+    "nodemailer": ["nodemailer@10.6.1", "", {}, "sha512-d7kfFfS/tR4Aca+SBvRaQ+MXKNv7d2JiRe5TxaRcFT/kYMh4GGPnW9aKksTIEvyEbA7d/7HYWE4YPDEHxzJj/g=="],
 
     "nopt": ["nopt@10.0.1", "", { "dependencies": { "abbrev": "^5.0.0" }, "bin": { "nopt": "bin/nopt.js" } }, "sha512-df3sBr/6ax9hSGuC3CspvLlbnX8cP5L5nZwXF8cGN8l0zSWR6BvzmQ6jPUKjvo6+/xdpkNvEcucBNUdBeeV13g=="],
 

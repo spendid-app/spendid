@@ -1,0 +1,26 @@
+meta {
+  name: Sign in
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{baseUrl}}/auth/sign-in/email
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "email": "{{email}}",
+    "password": "{{password}}"
+  }
+}
+
+script:post-response {
+  bru.setVar("token", res.getHeader("set-auth-token"));
+}
+
+docs {
+  Keeps the bearer token of the new session in the token variable, which the other requests send.
+}

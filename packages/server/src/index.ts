@@ -1,5 +1,9 @@
 import { createApp } from "./app";
+import { authSettings } from "./auth/settings";
 import { openDatabase } from "./db/database";
+import type { Database } from "./db/schema";
+import { createSmtpMailer } from "./mail/mailer";
+import type { Mailer } from "./mail/mailer";
 import { serveOptions } from "./server";
 import { configureLogging, createLogger } from "./utils/logger";
 import { OpenStreams, stopOnSigterm } from "./utils/shutdown";
@@ -19,6 +23,15 @@ function readVarsOrExit(): Vars {
   }
 }
 
+function createMailer(vars: Vars): Mailer | undefined {
+  return vars.SMTP_URL === undefined || vars.SMTP_FROM === undefined
+    ? undefined
+    : createSmtpMailer({
+        url: vars.SMTP_URL,
+        from: vars.SMTP_FROM,
+      });
+}
+
 function exitProcess(code: number): void {
   process.exit(code);
 }
@@ -33,16 +46,25 @@ log.debug("The configuration is read.", {
   port: vars.PORT,
   postgresPoolSize: vars.POSTGRES_POOL_SIZE,
   minClientVersion: vars.MIN_CLIENT_VERSION ?? null,
+  registration: vars.REGISTRATION,
+  smtp: vars.SMTP_URL !== undefined,
+  trustProxy: vars.TRUST_PROXY,
 });
 
-const { db } = openDatabase<unknown>(vars.DATABASE_URL, { postgresPoolSize: vars.POSTGRES_POOL_SIZE });
-const app = createApp({ minClientVersion: vars.MIN_CLIENT_VERSION });
+const database = openDatabase<Database>(vars.DATABASE_URL, { postgresPoolSize: vars.POSTGRES_POOL_SIZE });
+const app = createApp({
+  minClientVersion: vars.MIN_CLIENT_VERSION,
+  accounts: {
+    ...authSettings(vars, createMailer(vars)),
+    database,
+  },
+});
 const server = Bun.serve(serveOptions(vars.PORT, app.fetch));
 
 stopOnSigterm({
   server,
   streams: new OpenStreams(),
-  database: db,
+  database: database.db,
   exit: exitProcess,
 });
 log.info(`The server listens on port ${server.port}.`);

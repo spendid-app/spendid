@@ -1,0 +1,88 @@
+import type { Kysely } from "kysely";
+import type { Database } from "../db/schema";
+import { writeTransaction } from "../db/transaction";
+import type { User, UserUpdate } from "../models/users";
+import { deleteUserSessions } from "../repositories/sessions";
+import { clearDeletionRequest, markDeletionRequested, readProfile } from "../repositories/users";
+import { ApiError } from "../utils/errors";
+
+type AccountFields = {
+  /** Display name, better-auth's `name`. */
+  readonly name?: string;
+  readonly locale?: string;
+};
+
+/** Writes the columns of an account that better-auth owns. */
+export type AccountWriter = (userId: string, fields: AccountFields) => Promise<void>;
+
+/**
+ * Reads the profile of the signed-in account.
+ *
+ * @param db - Database to read from.
+ * @param userId - Signed-in account.
+ * @returns The profile.
+ * @throws {ApiError} `unauthenticated` when the account no longer exists.
+ */
+export async function getProfile(db: Kysely<Database>, userId: string): Promise<User> {
+  const profile = await readProfile(db, userId);
+
+  if (profile === undefined) {
+    throw new ApiError("unauthenticated", "The account of this session no longer exists.");
+  }
+
+  return {
+    ...profile,
+    avatarUrl: null,
+  };
+}
+
+/**
+ * Changes the display name or the language of the signed-in account, outside any group log.
+ *
+ * @param db - Database to read the profile back from.
+ * @param writeAccount - Writes the changed columns.
+ * @param userId - Signed-in account.
+ * @param update - Validated change, with at least one field.
+ * @returns The profile after the change.
+ * @throws {ApiError} `unauthenticated` when the account no longer exists.
+ */
+export async function updateProfile(
+  db: Kysely<Database>,
+  writeAccount: AccountWriter,
+  userId: string,
+  update: UserUpdate,
+): Promise<User> {
+  await writeAccount(userId, {
+    ...(update.displayName === undefined ? {} : { name: update.displayName }),
+    ...(update.locale === undefined ? {} : { locale: update.locale }),
+  });
+
+  return await getProfile(db, userId);
+}
+
+/**
+ * Records the deletion request of an account and revokes every one of its sessions, in one transaction.
+ *
+ * Every device is signed out at once; only a new sign-in before the end of the delay cancels the request.
+ *
+ * @param db - Database to write to.
+ * @param userId - Account to delete.
+ * @param requestedAt - Time of the request, in milliseconds since the epoch.
+ */
+export async function requestAccountDeletion(db: Kysely<Database>, userId: string, requestedAt: number): Promise<void> {
+  await writeTransaction(db, async (trx) => {
+    await markDeletionRequested(trx, userId, requestedAt);
+    await deleteUserSessions(trx, userId);
+  });
+}
+
+/**
+ * Cancels the pending deletion of an account after it signed in again.
+ *
+ * @param db - Database to write to.
+ * @param userId - Account that signed in.
+ * @returns Whether a pending deletion was cancelled.
+ */
+export async function cancelAccountDeletion(db: Kysely<Database>, userId: string): Promise<boolean> {
+  return await clearDeletionRequest(db, userId);
+}
