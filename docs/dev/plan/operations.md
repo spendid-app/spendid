@@ -2,7 +2,7 @@
 
 ### Environment variables
 
-A variable is read in a single module (`utils/vars.ts`), validated by zod at startup (the server refuses to start with a clear message, for example for a limit above its maximum) and listed in `docker/complete.env`; the mandatory ones also in `docker/minimal.env`.
+A variable is read in a single module (`utils/vars.ts`), validated by zod at startup (the server refuses to start with a clear message, for example for a limit above its maximum) and listed in `docker/complete.env`; the mandatory ones also in `docker/minimal.env`. An empty value counts as unset. `SECRET_KEY`, `DATABASE_URL` (which carries the database password) and `SMTP_URL` can instead be given as `<name>_FILE`, the path of a file whose content is the value (Docker secrets); setting both a variable and its `_FILE` is refused.
 
 | Variable                                     | Required    | Role                                                                                                                             |
 | -------------------------------------------- | ----------- | -------------------------------------------------------------------------------------------------------------------------------- |
@@ -19,10 +19,11 @@ A variable is read in a single module (`utils/vars.ts`), validated by zod at sta
 | `PUSH_WEBPUSH`                               | no          | `true` enables Web Push (VAPID keys generated on first start and stored in the database)                                         |
 | `PUSH_UNIFIEDPUSH`                           | no          | `true` enables UnifiedPush                                                                                                       |
 | `PUSH_FCM_RELAY_URL`, `PUSH_FCM_RELAY_TOKEN` | no          | Enables FCM through a relay (the project's or another)                                                                           |
-| `MIN_CLIENT_VERSION`                         | no          | Minimum version of accepted mobile clients                                                                                       |
-| `LOG_LEVEL`                                  | no          | `info` by default                                                                                                                |
+| `MIN_CLIENT_VERSION`                         | no          | Minimum version of accepted mobile clients (`major.minor.patch`)                                                                 |
+| `LOG_LEVEL`                                  | no          | `trace`, `debug`, `info` (default), `warning`, `error` or `fatal`                                                                |
 | `TRUST_PROXY`                                | no          | Reads the real IP from `X-Forwarded-For`                                                                                         |
 | `PORT`                                       | no          | 3000 by default                                                                                                                  |
+| `POSTGRES_POOL_SIZE`                         | no          | Connections of the PostgreSQL pool (default 10)                                                                                  |
 
 ### Deployment
 
@@ -41,12 +42,13 @@ A variable is read in a single module (`utils/vars.ts`), validated by zod at sta
 ### Updates and compatibility
 
 - Semantic versioning, a changelog per version, image tags `x.y.z` and `x.y`. No `latest` tag: the docs and compose examples always pin a version.
-- The server must always accept mobile clients of the previous minor version. Otherwise `MIN_CLIENT_VERSION` makes it answer 426 and the app shows "update required" without losing the outbox.
+- The server must always accept mobile clients of the previous minor version. Otherwise `MIN_CLIENT_VERSION` makes it answer 426 and the app shows "update required" without losing the outbox. The client sends `x-spendid-client: <platform>/<major>.<minor>.<patch>` (for example `android/1.4.0`); the snapshot, changes and mutations routes compare its version, accept a request without the header and answer 400 `invalid_request` to a malformed one.
 - Database migrations forward only, in two steps for destructive changes (add, migrate, remove one version later). No version rollback without restoring the backup.
 - Android app update: publication on GitHub Releases (signed APK, published key fingerprint), F-Droid or IzzyOnDroid for the foss flavor, Play Store for the google flavor later.
 
 ### Observability
 
-- JSON logs on stdout (LogLayer), without personal data or amounts. Routes `/health` (alive) and `/ready` (database reachable, migrations up to date).
+- JSON logs on stdout (LogLayer over LogTape, one JSON object per line), without personal data or amounts. The fields of one list (payment methods, passwords, tokens, cookies, secrets, e-mails, phone numbers, URLs carrying a password) are masked at any depth of a logged object or error. Routes `/health` (alive) and `/ready` (database reachable, migrations up to date).
+- `SIGTERM` (`docker stop`) stops the server cleanly: it refuses new requests, closes the open SSE streams, waits for the requests in progress, closes the database, then exits with code 0.
 - Prometheus metrics on `/metrics` disabled by default (number of requests, durations, SSE connections, job queue size), protected by a token.
 - Indicative sizing: a small instance (1 vCPU, 512 MiB) is enough for a few hundred users; each SSE connection costs a few tens of KiB.

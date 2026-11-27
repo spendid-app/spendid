@@ -1,13 +1,10 @@
-# Minimal spendid instance: a single container, data in SQLite on the spendid-data volume.
-# Start it with: docker compose --file docker/compose.minimal.yaml up --detach --wait
-# SPENDID_TAG picks another tag of the image, for example 0.1.0-distroless for the smaller variant without a shell.
-
 name: spendid
 
 services:
   server:
     image: ghcr.io/spendid-app/spendid:${SPENDID_TAG:-0.1.0}
     restart: unless-stopped
+    env_file: minimal.env
     ports:
       - "3000:3000"
     volumes:

@@ -2,8 +2,6 @@ import { PostgresDialect } from "kysely";
 import { Pool, types } from "pg";
 import type { CustomTypesConfig } from "pg";
 
-const POSTGRES_POOL_SIZE = 10;
-
 /**
  * Converts a PostgreSQL `bigint` (`int8`) sent as text into a number.
  *
@@ -41,12 +39,13 @@ function getTypeParser(oid: TypeParserArguments[0], format?: TypeParserArguments
  * committed counter, whereas `REPEATABLE READ` would make it fail with a serialization error.
  *
  * @param connectionString - `postgres://` URL of the database.
+ * @param poolSize - Largest number of connections the pool opens at once.
  * @returns The dialect, which owns the pool and closes it when Kysely is destroyed.
  */
-export function createPostgresDialect(connectionString: string): PostgresDialect {
+export function createPostgresDialect(connectionString: string, poolSize: number): PostgresDialect {
   const pool = new Pool({
     connectionString,
-    max: POSTGRES_POOL_SIZE,
+    max: poolSize,
     types: { getTypeParser },
   });
 

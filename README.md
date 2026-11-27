@@ -60,7 +60,8 @@ described in [AGENTS.md](AGENTS.md); the step-by-step procedure is in the [check
 
 ## Running with Docker
 
-The minimal Compose file starts the server alone, with its data in SQLite on a Docker volume:
+The minimal Compose file starts the server alone, with its data in SQLite on a Docker volume. It reads its three
+required variables from `docker/minimal.env`: set `SECRET_KEY` there first (`openssl rand -base64 48`).
 
 ```sh
 docker compose --file docker/compose.minimal.yaml up --detach --wait

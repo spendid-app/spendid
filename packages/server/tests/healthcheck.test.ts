@@ -1,7 +1,8 @@
-import { describe, expect, spyOn, test } from "bun:test";
+import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { createApp } from "../src/app";
 import { healthCheckUrl, isHealthy } from "../src/healthcheck";
 import { HEALTH_PATH } from "../src/routes/health";
+import { type CapturedLogs, captureLogs, stopCapturingLogs } from "./logs";
 
 const app = createApp();
 
@@ -24,29 +25,30 @@ describe("healthCheckUrl", () => {
 });
 
 describe("isHealthy", () => {
+  let logs: CapturedLogs;
+
+  beforeEach(() => {
+    logs = captureLogs();
+  });
+
+  afterEach(stopCapturingLogs);
+
   test("is true when the server answers the liveness route", async () => {
     expect(await isHealthy(healthCheckUrl(3000), requestApp)).toBe(true);
+    expect(logs.lines).toEqual([]);
   });
 
   test("is false when the liveness route answers an error status", async () => {
-    const stderr = spyOn(process.stderr, "write").mockReturnValue(true);
-
-    try {
-      expect(await isHealthy(healthCheckUrl(3000), answerUnavailable)).toBe(false);
-      expect(stderr).toHaveBeenCalledWith("The liveness route answered with the status 503.\n");
-    } finally {
-      stderr.mockRestore();
-    }
+    expect(await isHealthy(healthCheckUrl(3000), answerUnavailable)).toBe(false);
+    expect(logs.parsed().map((line) => [line.level, line.message])).toEqual([
+      ["WARN", "The liveness route answered with the status 503."],
+    ]);
   });
 
   test("is false when the server cannot be reached", async () => {
-    const stderr = spyOn(process.stderr, "write").mockReturnValue(true);
-
-    try {
-      expect(await isHealthy(healthCheckUrl(3000), refuseConnection)).toBe(false);
-      expect(stderr).toHaveBeenCalledTimes(1);
-    } finally {
-      stderr.mockRestore();
-    }
+    expect(await isHealthy(healthCheckUrl(3000), refuseConnection)).toBe(false);
+    expect(logs.parsed().map((line) => [line.level, line.message])).toEqual([
+      ["ERROR", "The liveness route could not be reached."],
+    ]);
   });
 });

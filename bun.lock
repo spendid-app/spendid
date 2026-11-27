@@ -40,10 +40,14 @@
       "name": "@spendid/server",
       "dependencies": {
         "@hono/zod-openapi": "1.6.3",
+        "@loglayer/transport-logtape": "2.3.0",
+        "@logtape/logtape": "2.3.13",
+        "@logtape/redaction": "2.3.13",
         "@spendid/core": "workspace:*",
         "@spendid/shared": "workspace:*",
         "hono": "4.13.20",
         "kysely": "0.29.9",
+        "loglayer": "9.4.0",
         "pg": "8.23.1",
         "web-push": "4.0.0",
         "zod": "4.6.7",
@@ -286,6 +290,22 @@
     "@jridgewell/sourcemap-codec": ["@jridgewell/sourcemap-codec@1.6.0", "", {}, "sha512-T7jf+5zgsZHwNJ4lvQ7/aezbyk0nNX+zJVWpmHA7VYsEx7a7qr5Rg5IbtJFqkgze5Y2sruq1RUY8Q837Od7iFw=="],
 
     "@jridgewell/trace-mapping": ["@jridgewell/trace-mapping@0.3.31", "", { "dependencies": { "@jridgewell/resolve-uri": "^3.1.0", "@jridgewell/sourcemap-codec": "^1.4.14" } }, "sha512-zzNR+SdQSDJzc8joaeP8QQoCQr8NuYx2dIIytl1QeBEZHJ9uW6hebsrYgbz8hJwUQao3TWCMtmfV8Nu1twOLAw=="],
+
+    "@loglayer/context-manager": ["@loglayer/context-manager@2.3.0", "", { "dependencies": { "@loglayer/shared": "4.4.0" } }, "sha512-bStCSDKUk88ZHTloOR+eE+Jfnfcs+jfI2hNSrcchorwi2UHS8AYHWMm9o2Ov3tSQ4v64je9JDeTVLgoeL+JHvw=="],
+
+    "@loglayer/log-level-manager": ["@loglayer/log-level-manager@2.3.0", "", { "dependencies": { "@loglayer/shared": "4.4.0" } }, "sha512-tkiKKa5yBnWqCLUWFZraNAotaHxGlb8yqTUpYS1o5Qv3XeTPoNkI87oDwI8V8m63yvKLPrXsZtNas2pIiFldCQ=="],
+
+    "@loglayer/plugin": ["@loglayer/plugin@3.3.0", "", { "dependencies": { "@loglayer/shared": "4.4.0" } }, "sha512-qSEgukxOXrQsUPPUbcrOBGymowBfobTK+vC3+eDRx1dEqlhCl1YxTn8zIJjQKV+nZJyCRTzgPTvEfvceFO+QnQ=="],
+
+    "@loglayer/shared": ["@loglayer/shared@4.4.0", "", {}, "sha512-9C6zpO9RXjfjddR+Bbk+h5NiLDL2wNlno5jLplzhw+Jaj2gO2Dv53rxrgdRmBP5/DgSHNCZu6FdOq8ankSYdGA=="],
+
+    "@loglayer/transport": ["@loglayer/transport@3.3.0", "", { "dependencies": { "@loglayer/shared": "4.4.0" } }, "sha512-fFh4XaX24FiyZtpzOjBP2PScA3sQk1rfka287FsYXkGMm2/n74BOVj6/D/oLaiI+cJMy7fv3dtyy5sUtNil5UQ=="],
+
+    "@loglayer/transport-logtape": ["@loglayer/transport-logtape@2.3.0", "", { "dependencies": { "@loglayer/transport": "3.3.0" }, "peerDependencies": { "@logtape/logtape": "*" } }, "sha512-LNEc5mwIgQ5r2R0ckd/mzZiaHKOltaDleqvBPl6dy4OciKSDeumvr/O/urcLE1GGrNSkmSZmRh1u2mS0RvXK8w=="],
+
+    "@logtape/logtape": ["@logtape/logtape@2.3.13", "", {}, "sha512-FLa7HiA/7OsfkSjVHzL7J1sZWw1OuRi5n9HSmGydUtFs84UwgceXdRtXSW7B98og8H0OMulhyfOGLqTObXpSMw=="],
+
+    "@logtape/redaction": ["@logtape/redaction@2.3.13", "", { "peerDependencies": { "@logtape/logtape": "^2.3.13" } }, "sha512-c2bMbsMgoOwuFLLCfkjvwAixl/6xkbGuK37ilLu+jFd0xVIxw0a8aYhL2Z+o/LED1skIAysnmMAxrBsyghFMzA=="],
 
     "@mermaid-js/parser": ["@mermaid-js/parser@1.2.1", "", { "dependencies": { "@chevrotain/types": "~11.1.2" } }, "sha512-n12NohV3mrUyUL2o93IgG/ifeW9FTyeJn3zDxkhwa8MJ9Fxg3HQMlA3RiGmD/3UnJvheztkjjQAjA2T4LmUcpw=="],
 
@@ -1322,6 +1342,8 @@
     "lodash-es": ["lodash-es@4.18.1", "", {}, "sha512-J8xewKD/Gk22OZbhpOVSwcs60zhd95ESDwezOFuA3/099925PdHJ7OFHNTGtajL3AlZkykD32HykiMo+BIBI8A=="],
 
     "lodash.groupby": ["lodash.groupby@4.6.0", "", {}, "sha512-5dcWxm23+VAoz+awKmBaiBvzox8+RqMgFhi7UvX9DHZr2HdxHXM/Wrf8cfKpsW37RNrvtPn6hSwNqurSILbmJw=="],
+
+    "loglayer": ["loglayer@9.4.0", "", { "dependencies": { "@loglayer/context-manager": "2.3.0", "@loglayer/log-level-manager": "2.3.0", "@loglayer/plugin": "3.3.0", "@loglayer/shared": "4.4.0", "@loglayer/transport": "3.3.0" } }, "sha512-abAZY0TkGw1LOA8n0yGJbRi9R0upRWymYBZItWfiktXMTHqdgCpHukONoX/Byfbt1RfRdw/GjT/PwrztePYOcw=="],
 
     "lru-cache": ["lru-cache@11.5.3", "", {}, "sha512-U4N8FgzmWxc8k1VH8Kr6lQg18U7Fjvby6wXHVRX/ZZ7IwWbRMgrRbP0Wrb5q5NVinryp4SQampHKdvtecItxUg=="],
 

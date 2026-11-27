@@ -1,23 +1,219 @@
+import { readFileSync } from "node:fs";
 import { z } from "@hono/zod-openapi";
+import type { LogLevel } from "@logtape/logtape";
+import { BYTES_PER_MIB, DEFAULT_SERVER_LIMITS, SERVER_LIMIT_MAXIMUMS } from "@spendid/shared";
 
 /** Port the server listens on when `PORT` is not set. */
 export const DEFAULT_PORT = 3000;
 
-const varsSchema = z.object({
-  PORT: z.coerce.number().int().min(1).max(65_535).default(DEFAULT_PORT),
-});
+/** Connections of the PostgreSQL pool when `POSTGRES_POOL_SIZE` is not set. */
+export const DEFAULT_POSTGRES_POOL_SIZE = 10;
+
+const DEFAULT_STORAGE_DIR = "/data/media";
+
+/** Smallest length of `SECRET_KEY`, in bytes of its UTF-8 encoding. */
+export const SECRET_KEY_MIN_BYTES = 32;
+
+const LOG_LEVELS = ["trace", "debug", "info", "warning", "error", "fatal"] as const satisfies readonly LogLevel[];
+
+/** Log level when `LOG_LEVEL` is not set, also used to report invalid variables. */
+export const DEFAULT_LOG_LEVEL = "info" satisfies LogLevel;
+
+const VERSION_PATTERN = /^\d+\.\d+\.\d+$/;
+
+/** Variables that can also be given as the path of a file holding the value, in `<name>_FILE`, for Docker secrets. */
+export const FILE_VARIABLES = ["SECRET_KEY", "DATABASE_URL", "SMTP_URL"] as const;
+
+const FILE_SUFFIX = "_FILE";
+
+/** Final line break that editors and `echo` add to a secret file, and that is not part of the value. */
+const FINAL_LINE_BREAK = /\r?\n$/;
+
+const REGISTRATION_MODES = ["open", "invite", "closed"] as const;
+
+const encoder = new TextEncoder();
+
+/** Raised when an environment variable is missing or invalid; its message names every faulty variable. */
+export class InvalidVarsError extends Error {
+  /** @param problems - One full sentence per faulty variable. */
+  constructor(problems: readonly string[]) {
+    super(`The environment variables are invalid: ${problems.join(" ")}`);
+    this.name = "InvalidVarsError";
+  }
+}
+
+function limitSchema(name: string, defaultValue: number, maximum: number): z.ZodDefault<z.ZodCoercedNumber> {
+  return z.coerce
+    .number()
+    .int(`${name} must be an integer.`)
+    .min(1, `${name} must be at least 1.`)
+    .max(maximum, `${name} must be at most ${maximum}.`)
+    .default(defaultValue);
+}
+
+function splitUrlList(urls: string): string[] {
+  return urls
+    .split(",")
+    .map((url) => url.trim())
+    .filter((url) => url !== "");
+}
+
+const varsSchema = z
+  .object({
+    DATABASE_URL: z.url({
+      protocol: /^(postgres(ql)?|sqlite)$/,
+      error: "DATABASE_URL must be a postgres://, postgresql:// or sqlite:// URL.",
+    }),
+    BASE_URL: z.url({
+      protocol: /^https?$/,
+      error: "BASE_URL must be an http:// or https:// URL.",
+    }),
+    SECRET_KEY: z
+      .string({ error: "SECRET_KEY is required." })
+      .refine(
+        (key) => encoder.encode(key).length >= SECRET_KEY_MIN_BYTES,
+        `SECRET_KEY must be at least ${SECRET_KEY_MIN_BYTES} bytes long.`,
+      ),
+    WEB_URLS: z
+      .string()
+      .transform(splitUrlList)
+      .pipe(
+        z.array(
+          z.url({
+            protocol: /^https?$/,
+            error: "WEB_URLS must list http:// or https:// URLs.",
+          }),
+        ),
+      )
+      .default([]),
+    REGISTRATION: z.enum(REGISTRATION_MODES, { error: "REGISTRATION must be open, invite or closed." }).default("open"),
+    INVITE_CODE: z.string().optional(),
+    SMTP_URL: z
+      .url({
+        protocol: /^smtps?$/,
+        error: "SMTP_URL must be an smtp:// or smtps:// URL.",
+      })
+      .optional(),
+    SMTP_FROM: z.string().optional(),
+    STORAGE_DIR: z.string().default(DEFAULT_STORAGE_DIR),
+    LIMIT_PARTICIPANTS: limitSchema(
+      "LIMIT_PARTICIPANTS",
+      DEFAULT_SERVER_LIMITS.participantsPerGroup,
+      SERVER_LIMIT_MAXIMUMS.participantsPerGroup,
+    ),
+    LIMIT_EXPENSES: limitSchema(
+      "LIMIT_EXPENSES",
+      DEFAULT_SERVER_LIMITS.expensesPerGroup,
+      SERVER_LIMIT_MAXIMUMS.expensesPerGroup,
+    ),
+    LIMIT_PHOTOS_PER_EXPENSE: limitSchema(
+      "LIMIT_PHOTOS_PER_EXPENSE",
+      DEFAULT_SERVER_LIMITS.photosPerExpense,
+      SERVER_LIMIT_MAXIMUMS.photosPerExpense,
+    ),
+    LIMIT_PHOTO_MB: limitSchema(
+      "LIMIT_PHOTO_MB",
+      DEFAULT_SERVER_LIMITS.photoBytes / BYTES_PER_MIB,
+      SERVER_LIMIT_MAXIMUMS.photoBytes / BYTES_PER_MIB,
+    ),
+    PUSH_WEBPUSH: z.stringbool({ error: "PUSH_WEBPUSH must be true or false." }).default(false),
+    PUSH_UNIFIEDPUSH: z.stringbool({ error: "PUSH_UNIFIEDPUSH must be true or false." }).default(false),
+    PUSH_FCM_RELAY_URL: z
+      .url({
+        protocol: /^https$/,
+        error: "PUSH_FCM_RELAY_URL must be an https:// URL.",
+      })
+      .optional(),
+    PUSH_FCM_RELAY_TOKEN: z.string().optional(),
+    MIN_CLIENT_VERSION: z
+      .string()
+      .regex(VERSION_PATTERN, "MIN_CLIENT_VERSION must be a version such as 1.4.0.")
+      .optional(),
+    LOG_LEVEL: z
+      .enum(LOG_LEVELS, { error: `LOG_LEVEL must be one of ${LOG_LEVELS.join(", ")}.` })
+      .default(DEFAULT_LOG_LEVEL),
+    TRUST_PROXY: z.stringbool({ error: "TRUST_PROXY must be true or false." }).default(false),
+    PORT: z.coerce.number().int().min(1).max(65_535).default(DEFAULT_PORT),
+    POSTGRES_POOL_SIZE: z.coerce
+      .number()
+      .int("POSTGRES_POOL_SIZE must be an integer.")
+      .min(1, "POSTGRES_POOL_SIZE must be at least 1.")
+      .default(DEFAULT_POSTGRES_POOL_SIZE),
+  })
+  .refine((vars) => vars.REGISTRATION !== "invite" || vars.INVITE_CODE !== undefined, {
+    path: ["INVITE_CODE"],
+    error: "INVITE_CODE is required when REGISTRATION is invite.",
+  })
+  .refine((vars) => (vars.SMTP_URL === undefined) === (vars.SMTP_FROM === undefined), {
+    path: ["SMTP_FROM"],
+    error: "SMTP_URL and SMTP_FROM must be set together.",
+  })
+  .refine((vars) => (vars.PUSH_FCM_RELAY_URL === undefined) === (vars.PUSH_FCM_RELAY_TOKEN === undefined), {
+    path: ["PUSH_FCM_RELAY_TOKEN"],
+    error: "PUSH_FCM_RELAY_URL and PUSH_FCM_RELAY_TOKEN must be set together.",
+  });
 
 /** Validated environment variables of the server. */
 export type Vars = z.infer<typeof varsSchema>;
 
+/** An empty variable, as `NAME=` in an env file, counts as unset, so that its default applies. */
+function withoutEmptyValues(env: NodeJS.ProcessEnv): NodeJS.ProcessEnv {
+  return Object.fromEntries(Object.entries(env).filter(([, value]) => value !== undefined && value !== ""));
+}
+
+function readSecretFile(name: string, path: string): string {
+  try {
+    return readFileSync(path, "utf8").replace(FINAL_LINE_BREAK, "");
+  } catch {
+    throw new InvalidVarsError([`${name}${FILE_SUFFIX} names a file that cannot be read.`]);
+  }
+}
+
+function withFileValues(env: NodeJS.ProcessEnv): NodeJS.ProcessEnv {
+  const resolved = { ...env };
+
+  for (const name of FILE_VARIABLES) {
+    const path = env[`${name}${FILE_SUFFIX}`];
+
+    if (path === undefined) {
+      continue;
+    }
+
+    if (env[name] !== undefined) {
+      throw new InvalidVarsError([`Set ${name} or ${name}${FILE_SUFFIX}, not both.`]);
+    }
+
+    resolved[name] = readSecretFile(name, path);
+  }
+
+  return resolved;
+}
+
+function describeIssue(issue: z.core.$ZodIssue): string {
+  const message = issue.message.endsWith(".") ? issue.message : `${issue.message}.`;
+
+  return `${issue.path.join(".")}: ${message}`;
+}
+
 /**
  * Reads and validates the environment variables of the server.
  *
+ * An empty variable counts as unset. A variable of {@link FILE_VARIABLES} can instead be given as `<name>_FILE`, the
+ * path of a file whose content, without its final line break, is the value.
+ *
  * @param env - Environment to read, `process.env` by default.
  * @returns The validated variables, with their defaults applied.
+ * @throws {InvalidVarsError} A variable is missing or invalid, both a variable and its `_FILE` are set, or a `_FILE`
+ * cannot be read.
  */
 export function readVars(env: NodeJS.ProcessEnv = process.env): Vars {
-  return varsSchema.parse(env);
+  const result = varsSchema.safeParse(withFileValues(withoutEmptyValues(env)));
+
+  if (!result.success) {
+    throw new InvalidVarsError(result.error.issues.map(describeIssue));
+  }
+
+  return result.data;
 }
 
 /** PostgreSQL test database used when `TEST_DATABASE_URL` is not set. */

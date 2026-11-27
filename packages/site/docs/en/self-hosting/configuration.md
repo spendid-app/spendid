@@ -1,0 +1,103 @@
+# Configuration
+
+The server is configured only through environment variables, read and checked once at startup. When a value is missing or invalid, the server refuses to start, logs which variables are wrong (never their values) and exits with code 1.
+
+`docker/minimal.env` holds the three required variables and `docker/complete.env` lists all of them. An empty value, such as `LIMIT_EXPENSES=` in an env file, counts as unset: the default applies.
+
+## Required variables
+
+| Variable       | Format                                                                                | Role                                                                 |
+| -------------- | ------------------------------------------------------------------------------------- | -------------------------------------------------------------------- |
+| `DATABASE_URL` | `postgres://user:password@host:5432/name`, `postgresql://…` or `sqlite:///data/db.db` | The database, see [Database](#database). Can be given as a file      |
+| `BASE_URL`     | `http://…` or `https://…` URL                                                         | Public URL of the instance, as browsers and the app reach it         |
+| `SECRET_KEY`   | text of at least 32 bytes                                                             | Signatures and encryption of payment methods. Can be given as a file |
+
+Generate a key with `openssl rand -base64 48`. Keep it apart from your backups: without it, stored payment methods cannot be decrypted.
+
+## Server
+
+| Variable             | Default | Min | Max     | Role                                                                                                                      |
+| -------------------- | ------- | --- | ------- | ------------------------------------------------------------------------------------------------------------------------- |
+| `PORT`               | `3000`  | `1` | `65535` | Port the server listens on                                                                                                |
+| `WEB_URLS`           | empty   |     |         | Additional allowed origins, comma-separated `http(s)://` URLs. Without it, only `BASE_URL` is allowed                     |
+| `TRUST_PROXY`        | `false` |     |         | `true` reads the real IP of a client from `X-Forwarded-For`; set it only behind a reverse proxy you control               |
+| `MIN_CLIENT_VERSION` | none    |     |         | Oldest accepted version of the mobile app, as `major.minor.patch` (for example `1.4.0`). Without it, every version passes |
+
+The app sends its platform and version in the `x-spendid-client` header (`android/1.4.0`). Below `MIN_CLIENT_VERSION`, the synchronization routes answer 426 `client_too_old` and the app shows "update required" without losing its pending changes. A request without the header (web, scripts) is accepted; a malformed one is refused with 400.
+
+## Database
+
+| Variable             | Default | Min | Role                                                    |
+| -------------------- | ------- | --- | ------------------------------------------------------- |
+| `DATABASE_URL`       | none    |     | See [Required variables](#required-variables)           |
+| `POSTGRES_POOL_SIZE` | `10`    | `1` | Connections of the PostgreSQL pool; ignored with SQLite |
+
+With SQLite, the path follows the file URL form: `sqlite:///data/spendid.db` opens `/data/spendid.db`, on the `/data` volume of the image.
+
+## Registration
+
+| Variable       | Default | Allowed values             | Role                                                                                                                                   |
+| -------------- | ------- | -------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| `REGISTRATION` | `open`  | `open`, `invite`, `closed` | `open`: anyone can sign up. `invite`: `INVITE_CODE` or a valid group invitation link is needed. `closed`: no sign-up, even with a link |
+| `INVITE_CODE`  | none    | any text                   | Registration code. Required when `REGISTRATION` is `invite`                                                                            |
+
+## E-mail
+
+| Variable    | Default | Format                                              | Role                                |
+| ----------- | ------- | --------------------------------------------------- | ----------------------------------- |
+| `SMTP_URL`  | none    | `smtp://user:password@host:587` or `smtps://…`      | SMTP server. Can be given as a file |
+| `SMTP_FROM` | none    | an address, such as `spendid <noreply@example.com>` | Sender of the e-mails               |
+
+Set both or neither. Without them, no e-mail is sent: addresses are not verified and a forgotten password goes through an administration command.
+
+## Storage and limits
+
+| Variable                   | Default       | Min | Max       | Role                                 |
+| -------------------------- | ------------- | --- | --------- | ------------------------------------ |
+| `STORAGE_DIR`              | `/data/media` |     |           | Folder of the attachments and photos |
+| `LIMIT_PARTICIPANTS`       | `100`         | `1` | `1000`    | Participants per group               |
+| `LIMIT_EXPENSES`           | `10000`       | `1` | `1000000` | Expenses per group                   |
+| `LIMIT_PHOTOS_PER_EXPENSE` | `5`           | `1` | `20`      | Photos per expense                   |
+| `LIMIT_PHOTO_MB`           | `5`           | `1` | `20`      | Size of a photo, in MiB              |
+
+A value above its maximum stops the startup, with a message that names the variable and its maximum (`LIMIT_EXPENSES must be at most 1000000.`). The maximums keep the balance of a group below 2^63.
+
+## Push notifications
+
+| Variable               | Default | Role                                                                       |
+| ---------------------- | ------- | -------------------------------------------------------------------------- |
+| `PUSH_WEBPUSH`         | `false` | `true` enables Web Push; the server generates its keys on the first start  |
+| `PUSH_UNIFIEDPUSH`     | `false` | `true` enables UnifiedPush                                                 |
+| `PUSH_FCM_RELAY_URL`   | none    | `https://` URL of a relay that forwards to FCM (the project's or your own) |
+| `PUSH_FCM_RELAY_TOKEN` | none    | Token the relay expects. Set it together with `PUSH_FCM_RELAY_URL`         |
+
+Booleans accept `true`, `false`, `1`, `0`, `yes`, `no`, `on` and `off`.
+
+## Logs
+
+| Variable    | Default | Allowed values                                        | Role                               |
+| ----------- | ------- | ----------------------------------------------------- | ---------------------------------- |
+| `LOG_LEVEL` | `info`  | `trace`, `debug`, `info`, `warning`, `error`, `fatal` | Lowest level written to the output |
+
+Logs are JSON lines on the standard output, one object per line, without personal data or amounts. The values of fields that can carry a secret (passwords, tokens, cookies, payment methods, e-mail addresses, phone numbers, database and SMTP URLs) are replaced by `[masked]`, at any depth.
+
+## Secrets as files
+
+`SECRET_KEY`, `DATABASE_URL` (it carries the database password) and `SMTP_URL` can be given as a file, which keeps them out of the environment of the container. Set `<NAME>_FILE` to the path of a file instead of the variable itself; the content of the file, without its final line break, is the value. Giving both a variable and its `_FILE` is refused.
+
+```yaml
+services:
+  server:
+    environment:
+      SECRET_KEY_FILE: /run/secrets/spendid_secret_key
+    secrets:
+      - spendid_secret_key
+
+secrets:
+  spendid_secret_key:
+    file: ./secret_key.txt
+```
+
+## Stopping the server
+
+On `SIGTERM`, which `docker stop` sends, the server stops accepting requests, closes the open real-time streams, waits for the requests in progress, closes the database, then exits with code 0.

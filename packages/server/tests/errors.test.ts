@@ -1,4 +1,4 @@
-import { type Mock, describe, expect, spyOn, test } from "bun:test";
+import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { type OpenAPIHono, createRoute, z } from "@hono/zod-openapi";
 import type { ContentfulStatusCode } from "hono/utils/http-status";
 import { bodyLimit } from "hono/body-limit";
@@ -10,10 +10,19 @@ import { ApiError } from "../src/utils/errors";
 import { API_PREFIX, OPENAPI_DOC_PATH } from "../src/utils/openapi";
 import { createRouter } from "../src/utils/router";
 import { type ContractSchema, contractSchema, parseOpenApiDocument } from "./contract";
+import { type CapturedLogs, captureLogs, stopCapturingLogs } from "./logs";
 
 const TEST_PREFIX = "/test";
 
 const SECRET = "the database password is hunter2";
+
+/** Values of masked fields carried by a thrown error, which must not reach the logs. */
+const MASKED_SECRETS = {
+  password: "correct-horse-battery-staple",
+  token: "session-token-5f2b",
+  iban: "FR7630006000011234567890189",
+  cookie: "better-auth.session_token=abc123",
+} as const;
 
 const VALID_ID = "01936b2e-8f6c-7c3a-9d4e-1f2a3b4c5d6e";
 
@@ -22,8 +31,6 @@ const BODY_LIMIT_BYTES = 8;
 const UNKNOWN_EXCEPTION_STATUS = 418;
 
 const RETRY_AFTER_SECONDS = "30";
-
-type StderrSpy = Mock<typeof process.stderr.write>;
 
 function throwHttpException(
   status: ContentfulStatusCode,
@@ -69,6 +76,16 @@ function createTestApp(): OpenAPIHono {
     .get("/crash", function handleCrash(): Response {
       throw new Error(SECRET);
     })
+    .get("/crash-with-secrets", function handleCrashWithSecrets(): Response {
+      throw Object.assign(new Error("The payment method could not be decrypted."), {
+        password: MASKED_SECRETS.password,
+        request: { headers: { cookie: MASKED_SECRETS.cookie } },
+        cause: Object.assign(new Error("The session is invalid."), {
+          token: MASKED_SECRETS.token,
+          paymentMethod: { iban: MASKED_SECRETS.iban },
+        }),
+      });
+    })
     .get("/deleted", function handleDeleted(): Response {
       throw new ApiError("group_deleted", "The group was deleted.");
     })
@@ -100,19 +117,6 @@ async function readErrorBody(response: Response): Promise<ErrorBody> {
   expect(response.headers.get("content-type")).toContain("application/json");
 
   return errorBodySchema.parse(await response.json());
-}
-
-/** Runs a request while capturing the standard error output, so that logged errors can be checked. */
-async function withCapturedStderr<Result>(run: (stderr: StderrSpy) => Promise<Result>): Promise<Result> {
-  const stderr = spyOn(process.stderr, "write").mockImplementation(function ignoreOutput(): boolean {
-    return true;
-  });
-
-  try {
-    return await run(stderr);
-  } finally {
-    stderr.mockRestore();
-  }
 }
 
 async function postEcho(id: string, body: string): Promise<Response> {
@@ -182,6 +186,14 @@ describe("validation errors", () => {
 });
 
 describe("thrown errors", () => {
+  let logs: CapturedLogs;
+
+  beforeEach(() => {
+    logs = captureLogs();
+  });
+
+  afterEach(stopCapturingLogs);
+
   test("answer a business error with its code and the status declared for it", async () => {
     const response = await app.request(`${TEST_PREFIX}/deleted`);
 
@@ -203,39 +215,58 @@ describe("thrown errors", () => {
   });
 
   test("log an unexpected error and answer 500 internal_error without its details", async () => {
-    await withCapturedStderr(async function checkCrash(stderr): Promise<void> {
-      const response = await app.request(`${TEST_PREFIX}/crash`);
-      const text = await response.text();
-      const logged = String(stderr.mock.calls[0]?.[0]);
+    const response = await app.request(`${TEST_PREFIX}/crash`);
+    const text = await response.text();
 
-      expect(response.status).toBe(500);
-      expect(text).not.toContain(SECRET);
-      expect(errorBodySchema.parse(JSON.parse(text))).toEqual({
-        code: "internal_error",
-        message: INTERNAL_ERROR_MESSAGE,
-      });
-      expect(stderr).toHaveBeenCalledTimes(1);
-      expect(logged).toContain(`GET ${TEST_PREFIX}/crash`);
-      expect(logged).toContain(SECRET);
+    expect(response.status).toBe(500);
+    expect(text).not.toContain(SECRET);
+    expect(errorBodySchema.parse(JSON.parse(text))).toEqual({
+      code: "internal_error",
+      message: INTERNAL_ERROR_MESSAGE,
     });
+    expect(logs.lines).toHaveLength(1);
+
+    const [line] = logs.parsed();
+
+    expect(line?.level).toBe("ERROR");
+    expect(line?.message).toContain(`GET ${TEST_PREFIX}/crash`);
+    expect(logs.lines[0]).toContain(SECRET);
+  });
+
+  test("log an unexpected error without the values of its masked fields, nested or in its cause", async () => {
+    const response = await app.request(`${TEST_PREFIX}/crash-with-secrets`);
+
+    expect(response.status).toBe(500);
+    expect(logs.lines).toHaveLength(1);
+    expect(logs.lines[0]).toContain("The session is invalid.");
+
+    for (const secret of Object.values(MASKED_SECRETS)) {
+      expect(logs.lines[0]).not.toContain(secret);
+    }
   });
 });
 
 describe("HTTP exceptions", () => {
-  test("answer 413 payload_too_large for a body over the limit of bodyLimit, without logging it", async () => {
-    await withCapturedStderr(async function checkBodyLimit(stderr): Promise<void> {
-      const response = await app.request(`${TEST_PREFIX}/limited`, {
-        method: "POST",
-        body: "x".repeat(BODY_LIMIT_BYTES + 1),
-      });
+  let logs: CapturedLogs;
 
-      expect(response.status).toBe(413);
-      expect(await readErrorBody(response)).toEqual({
-        code: "payload_too_large",
-        message: "The request body is larger than the limit of its route.",
-      });
-      expect(stderr).not.toHaveBeenCalled();
+  beforeEach(() => {
+    logs = captureLogs();
+  });
+
+  afterEach(stopCapturingLogs);
+
+  test("answer 413 payload_too_large for a body over the limit of bodyLimit, without logging it", async () => {
+    const response = await app.request(`${TEST_PREFIX}/limited`, {
+      method: "POST",
+      body: "x".repeat(BODY_LIMIT_BYTES + 1),
     });
+
+    expect(response.status).toBe(413);
+    expect(await readErrorBody(response)).toEqual({
+      code: "payload_too_large",
+      message: "The request body is larger than the limit of its route.",
+    });
+    expect(logs.lines).toEqual([]);
   });
 
   test("let a body within the limit of bodyLimit through", async () => {
@@ -270,19 +301,17 @@ describe("HTTP exceptions", () => {
   });
 
   test("log an exception whose status has no code and answer 500 internal_error without its details", async () => {
-    await withCapturedStderr(async function checkUnknownStatus(stderr): Promise<void> {
-      const response = await app.request(`${TEST_PREFIX}/teapot`);
-      const text = await response.text();
+    const response = await app.request(`${TEST_PREFIX}/teapot`);
+    const text = await response.text();
 
-      expect(response.status).toBe(500);
-      expect(text).not.toContain(SECRET);
-      expect(errorBodySchema.parse(JSON.parse(text))).toEqual({
-        code: "internal_error",
-        message: INTERNAL_ERROR_MESSAGE,
-      });
-      expect(stderr).toHaveBeenCalledTimes(1);
-      expect(String(stderr.mock.calls[0]?.[0])).toContain(SECRET);
+    expect(response.status).toBe(500);
+    expect(text).not.toContain(SECRET);
+    expect(errorBodySchema.parse(JSON.parse(text))).toEqual({
+      code: "internal_error",
+      message: INTERNAL_ERROR_MESSAGE,
     });
+    expect(logs.lines).toHaveLength(1);
+    expect(logs.lines[0]).toContain(SECRET);
   });
 });
 

@@ -4,7 +4,9 @@ import { fileURLToPath } from "node:url";
 import { sql } from "kysely";
 import { openDatabase } from "../../src/db/database";
 import { parseInt8 } from "../../src/db/dialect/postgres";
+import { readVars } from "../../src/utils/vars";
 import { rejectionOf } from "../rejection";
+import { withRequiredVars } from "../required-vars";
 import { openEmptyDatabase } from "./databases";
 import type { TestDatabase } from "./databases";
 
@@ -30,6 +32,42 @@ describe("openDatabase", () => {
 
     expect(kind).toBe("postgres");
     await db.destroy();
+  });
+});
+
+/** Pool size of the test, smaller than the number of queries it runs at once. */
+const TEST_POOL_SIZE = 2;
+
+const CONCURRENT_QUERIES = 6;
+
+describe("PostgreSQL pool", () => {
+  let database: TestDatabase;
+
+  beforeAll(async () => {
+    database = await openEmptyDatabase("postgres");
+  });
+
+  afterAll(async () => {
+    await database.destroy();
+  });
+
+  test("opens at most POSTGRES_POOL_SIZE connections", async () => {
+    const vars = readVars(withRequiredVars({ POSTGRES_POOL_SIZE: String(TEST_POOL_SIZE) }));
+    const { db } = openDatabase<unknown>(database.url, { postgresPoolSize: vars.POSTGRES_POOL_SIZE });
+
+    try {
+      const results = await Promise.all(
+        Array.from(
+          { length: CONCURRENT_QUERIES },
+          async () => await sql<{ pid: number }>`select pg_backend_pid() as pid, pg_sleep(0.05)`.execute(db),
+        ),
+      );
+      const backends = new Set(results.map((result) => result.rows[0]?.pid));
+
+      expect(backends.size).toBe(TEST_POOL_SIZE);
+    } finally {
+      await db.destroy();
+    }
   });
 });
 

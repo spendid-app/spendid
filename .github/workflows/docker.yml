@@ -67,6 +67,8 @@ jobs:
         run: |
           docker run --rm --entrypoint bun "$(docker compose config --images)" \
             --eval 'const core = await import("@spendid/core"); if (typeof core.computeBalances !== "function") process.exit(1);'
+      - name: Generate the secret key of the minimal compose
+        run: sed --in-place "s|^SECRET_KEY=.*|SECRET_KEY=$(openssl rand -base64 48)|" docker/minimal.env
       - name: Start the minimal compose
         run: docker compose up --detach --wait --wait-timeout 60
       - name: Request /health
