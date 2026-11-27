@@ -1,0 +1,103 @@
+# Configuration
+
+Le serveur se configure uniquement par des variables d'environnement, lues et vérifiées une seule fois au démarrage. Si une valeur manque ou est invalide, le serveur refuse de démarrer, journalise les variables en cause (jamais leurs valeurs) et quitte avec le code 1.
+
+`docker/minimal.env` contient les trois variables obligatoires et `docker/complete.env` les liste toutes. Une valeur vide, comme `LIMIT_EXPENSES=` dans un fichier env, compte comme absente : la valeur par défaut s'applique.
+
+## Variables obligatoires
+
+| Variable       | Format                                                                               | Rôle                                                                                       |
+| -------------- | ------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------ |
+| `DATABASE_URL` | `postgres://user:password@host:5432/nom`, `postgresql://…` ou `sqlite:///data/db.db` | La base de données, voir [Base de données](#base-de-donnees). Peut être donnée par fichier |
+| `BASE_URL`     | URL `http://…` ou `https://…`                                                        | URL publique de l'instance, telle que les navigateurs et l'app l'atteignent                |
+| `SECRET_KEY`   | texte d'au moins 32 octets                                                           | Signatures et chiffrement des moyens de paiement. Peut être donnée par fichier             |
+
+Générez une clé avec `openssl rand -base64 48`. Conservez-la à part de vos sauvegardes : sans elle, les moyens de paiement enregistrés ne peuvent plus être déchiffrés.
+
+## Serveur
+
+| Variable             | Défaut  | Min | Max     | Rôle                                                                                                                                  |
+| -------------------- | ------- | --- | ------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| `PORT`               | `3000`  | `1` | `65535` | Port d'écoute du serveur                                                                                                              |
+| `WEB_URLS`           | vide    |     |         | Origines supplémentaires autorisées, URL `http(s)://` séparées par des virgules. Sans elle, seule `BASE_URL` est autorisée            |
+| `TRUST_PROXY`        | `false` |     |         | `true` lit l'IP réelle d'un client dans `X-Forwarded-For` ; à activer seulement derrière un reverse proxy que vous maîtrisez          |
+| `MIN_CLIENT_VERSION` | aucune  |     |         | Plus ancienne version acceptée de l'app mobile, au format `major.minor.patch` (par exemple `1.4.0`). Sans elle, toutes sont acceptées |
+
+L'app envoie sa plateforme et sa version dans l'en-tête `x-spendid-client` (`android/1.4.0`). En dessous de `MIN_CLIENT_VERSION`, les routes de synchronisation répondent 426 `client_too_old` et l'app affiche « mise à jour requise » sans perdre ses modifications en attente. Une requête sans l'en-tête (web, scripts) est acceptée ; un en-tête mal formé est refusé avec un 400.
+
+## Base de données
+
+| Variable             | Défaut | Min | Rôle                                                   |
+| -------------------- | ------ | --- | ------------------------------------------------------ |
+| `DATABASE_URL`       | aucune |     | Voir [Variables obligatoires](#variables-obligatoires) |
+| `POSTGRES_POOL_SIZE` | `10`   | `1` | Connexions du pool PostgreSQL ; ignorée avec SQLite    |
+
+Avec SQLite, le chemin suit la forme d'une URL de fichier : `sqlite:///data/spendid.db` ouvre `/data/spendid.db`, sur le volume `/data` de l'image.
+
+## Inscription
+
+| Variable       | Défaut | Valeurs autorisées         | Rôle                                                                                                                                                                |
+| -------------- | ------ | -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `REGISTRATION` | `open` | `open`, `invite`, `closed` | `open` : tout le monde peut s'inscrire. `invite` : il faut `INVITE_CODE` ou un lien d'invitation de groupe valide. `closed` : aucune inscription, même avec un lien |
+| `INVITE_CODE`  | aucune | texte libre                | Code d'inscription. Obligatoire quand `REGISTRATION` vaut `invite`                                                                                                  |
+
+## E-mail
+
+| Variable    | Défaut | Format                                             | Rôle                                       |
+| ----------- | ------ | -------------------------------------------------- | ------------------------------------------ |
+| `SMTP_URL`  | aucune | `smtp://user:password@host:587` ou `smtps://…`     | Serveur SMTP. Peut être donnée par fichier |
+| `SMTP_FROM` | aucune | une adresse, comme `spendid <noreply@example.com>` | Expéditeur des e-mails                     |
+
+À définir ensemble ou pas du tout. Sans elles, aucun e-mail n'est envoyé : les adresses ne sont pas vérifiées et un mot de passe oublié passe par une commande d'administration.
+
+## Stockage et limites
+
+| Variable                   | Défaut        | Min | Max       | Rôle                                 |
+| -------------------------- | ------------- | --- | --------- | ------------------------------------ |
+| `STORAGE_DIR`              | `/data/media` |     |           | Dossier des pièces jointes et photos |
+| `LIMIT_PARTICIPANTS`       | `100`         | `1` | `1000`    | Participants par groupe              |
+| `LIMIT_EXPENSES`           | `10000`       | `1` | `1000000` | Dépenses par groupe                  |
+| `LIMIT_PHOTOS_PER_EXPENSE` | `5`           | `1` | `20`      | Photos par dépense                   |
+| `LIMIT_PHOTO_MB`           | `5`           | `1` | `20`      | Taille d'une photo, en Mio           |
+
+Une valeur au-dessus de son maximum interrompt le démarrage, avec un message qui nomme la variable et son maximum (`LIMIT_EXPENSES must be at most 1000000.`). Les maximums gardent le solde d'un groupe sous 2^63.
+
+## Notifications push
+
+| Variable               | Défaut  | Rôle                                                                        |
+| ---------------------- | ------- | --------------------------------------------------------------------------- |
+| `PUSH_WEBPUSH`         | `false` | `true` active Web Push ; le serveur génère ses clés au premier démarrage    |
+| `PUSH_UNIFIEDPUSH`     | `false` | `true` active UnifiedPush                                                   |
+| `PUSH_FCM_RELAY_URL`   | aucune  | URL `https://` d'un relais qui transmet à FCM (celui du projet ou le vôtre) |
+| `PUSH_FCM_RELAY_TOKEN` | aucune  | Jeton attendu par le relais. À définir avec `PUSH_FCM_RELAY_URL`            |
+
+Les booléens acceptent `true`, `false`, `1`, `0`, `yes`, `no`, `on` et `off`.
+
+## Journaux
+
+| Variable    | Défaut | Valeurs autorisées                                    | Rôle                               |
+| ----------- | ------ | ----------------------------------------------------- | ---------------------------------- |
+| `LOG_LEVEL` | `info` | `trace`, `debug`, `info`, `warning`, `error`, `fatal` | Niveau le plus bas écrit en sortie |
+
+Les journaux sont des lignes JSON sur la sortie standard, un objet par ligne, sans donnée personnelle ni montant. Les valeurs des champs susceptibles de porter un secret (mots de passe, jetons, cookies, moyens de paiement, adresses e-mail, numéros de téléphone, URL de base de données et SMTP) sont remplacées par `[masked]`, à toute profondeur.
+
+## Secrets dans des fichiers
+
+`SECRET_KEY`, `DATABASE_URL` (elle contient le mot de passe de la base) et `SMTP_URL` peuvent être données par un fichier, ce qui les garde hors de l'environnement du conteneur. Définissez `<NOM>_FILE` avec le chemin d'un fichier à la place de la variable elle-même ; le contenu du fichier, sans son retour à la ligne final, est la valeur. Donner à la fois une variable et son `_FILE` est refusé.
+
+```yaml
+services:
+  server:
+    environment:
+      SECRET_KEY_FILE: /run/secrets/spendid_secret_key
+    secrets:
+      - spendid_secret_key
+
+secrets:
+  spendid_secret_key:
+    file: ./secret_key.txt
+```
+
+## Arrêt du serveur
+
+Sur `SIGTERM`, que `docker stop` envoie, le serveur cesse d'accepter des requêtes, ferme les flux temps réel ouverts, attend les requêtes en cours, ferme la base de données, puis quitte avec le code 0.

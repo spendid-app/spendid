@@ -54,6 +54,10 @@ function englishLocale(): LocaleConfig {
                 link: "/self-hosting/",
               },
               {
+                text: "Configuration",
+                link: "/self-hosting/configuration",
+              },
+              {
                 text: "Reverse proxy",
                 link: "/self-hosting/reverse-proxy",
               },
@@ -124,6 +128,10 @@ function frenchLocale(): LocaleConfig {
               {
                 text: "Présentation",
                 link: "/fr/self-hosting/",
+              },
+              {
+                text: "Configuration",
+                link: "/fr/self-hosting/configuration",
               },
             ],
           },

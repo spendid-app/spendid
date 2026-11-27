@@ -4,4 +4,5 @@ This section will explain how to install and operate your own spendid server: co
 
 Available today:
 
+- [Configuration](./configuration): every environment variable, with its default, its limits and the secrets given as files.
 - [Reverse proxy](./reverse-proxy): put Caddy, nginx or Traefik in front of the server, with the settings the real-time stream needs.
