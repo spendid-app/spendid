@@ -1,10 +1,12 @@
 {
-  "verification": {
-    "subject": "Confirm your e-mail address for spendid",
-    "body": "Hello {name},\n\nTo finish creating your spendid account, confirm your e-mail address by opening this link:\n\n{url}\n\nIf you did not create a spendid account, you can ignore this e-mail."
-  },
-  "passwordReset": {
-    "subject": "Reset your spendid password",
-    "body": "Hello {name},\n\nTo choose a new password for your spendid account, open this link:\n\n{url}\n\nChanging your password signs out every other device. If you did not ask to reset your password, you can ignore this e-mail: your password stays the same."
+  "emails": {
+    "verification": {
+      "subject": "Confirm your e-mail address for spendid",
+      "body": "Hello {name},\n\nTo finish creating your spendid account, confirm your e-mail address by opening this link:\n\n{url}\n\nIf you did not create a spendid account, you can ignore this e-mail."
+    },
+    "passwordReset": {
+      "subject": "Reset your spendid password",
+      "body": "Hello {name},\n\nTo choose a new password for your spendid account, open this link:\n\n{url}\n\nChanging your password signs out every other device. If you did not ask to reset your password, you can ignore this e-mail: your password stays the same."
+    }
   }
 }

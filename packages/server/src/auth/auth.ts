@@ -6,15 +6,16 @@ import { PASSWORD_LENGTH } from "@spendid/shared";
 import type { OpenDatabase } from "../db/database";
 import type { Database } from "../db/schema";
 import type { Mailer } from "../mail/mailer";
-import { composeEmail, SOURCE_LOCALE } from "../mail/messages";
-import type { EmailKind } from "../mail/messages";
 import { signUpSchema } from "../models/users";
 import type { SignUp } from "../models/users";
+import { sendPasswordResetEmail, sendVerificationEmail } from "../services/emails";
+import type { EmailRecipient } from "../services/emails";
 import { checkRegistration } from "../services/registration";
 import type { RegistrationPolicy } from "../services/registration";
 import { cancelAccountDeletion } from "../services/users";
 import type { AccountWriter } from "../services/users";
 import { ApiError } from "../utils/errors";
+import { SOURCE_LOCALE } from "../utils/i18n";
 import { createLogger } from "../utils/logger";
 import type { ScopedLogger } from "../utils/logger";
 
@@ -142,22 +143,25 @@ function writeAuthLog(logger: ScopedLogger, level: string, message: string, args
   }
 }
 
-function localeOf(user: User): string {
-  return "locale" in user && typeof user.locale === "string" ? user.locale : SOURCE_LOCALE;
+/** Link of an e-mail that better-auth builds, with the account it goes to. */
+type AuthEmailData = {
+  readonly user: User;
+  readonly url: string;
+};
+
+type EmailSender = (mailer: Mailer, recipient: EmailRecipient, url: string) => Promise<void>;
+
+function recipientOf(user: User): EmailRecipient {
+  return {
+    email: user.email,
+    name: user.name,
+    locale: "locale" in user && typeof user.locale === "string" ? user.locale : SOURCE_LOCALE,
+  };
 }
 
-function emailSender(mailer: Mailer, kind: EmailKind): (data: { user: User; url: string }) => Promise<void> {
-  return async function sendEmail({ user, url }): Promise<void> {
-    const email = composeEmail(kind, localeOf(user), {
-      name: user.name,
-      url,
-    });
-
-    await mailer.send({
-      to: user.email,
-      ...email,
-    });
-    log.debug("An e-mail was sent.", { kind });
+function sendWith(mailer: Mailer, send: EmailSender): (data: AuthEmailData) => Promise<void> {
+  return async function sendAuthEmail({ user, url }): Promise<void> {
+    await send(mailer, recipientOf(user), url);
   };
 }
 
@@ -189,11 +193,11 @@ function emailOptions(mailer: Mailer | undefined): Pick<BetterAuthOptions, "emai
     emailAndPassword: {
       ...passwordRules,
       requireEmailVerification: true,
-      sendResetPassword: emailSender(mailer, "passwordReset"),
+      sendResetPassword: sendWith(mailer, sendPasswordResetEmail),
     },
     emailVerification: {
       sendOnSignUp: true,
-      sendVerificationEmail: emailSender(mailer, "verification"),
+      sendVerificationEmail: sendWith(mailer, sendVerificationEmail),
     },
   };
 }

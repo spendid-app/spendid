@@ -21,7 +21,7 @@ const displayNameSchema = z
 const localeSchema = z
   .string()
   .max(LOCALE_MAX_LENGTH, `The locale must have at most ${LOCALE_MAX_LENGTH} characters.`)
-  .refine(isLocaleTag, "The locale must be a BCP 47 language tag such as fr-FR.")
+  .refine(isLocaleTag, "The locale must be a BCP 47 language tag such as en-US.")
   .transform((tag) => Intl.getCanonicalLocales(tag)[0] ?? tag);
 
 /** Profile of the signed-in account, outside any group. */

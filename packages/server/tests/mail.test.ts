@@ -1,39 +1,6 @@
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import type { Socket, TCPSocketListener } from "bun";
 import { createSmtpMailer } from "../src/mail/mailer";
-import { composeEmail } from "../src/mail/messages";
-import enUS from "../src/mail/locales/en-US.json";
-
-const PARAMETERS = {
-  name: "Alice",
-  url: "https://spendid.example.com/auth/verify-email?token=abc",
-};
-
-describe("composeEmail", () => {
-  test("writes the English e-mail with the name and the link in place", () => {
-    const email = composeEmail("verification", "en-US", PARAMETERS);
-
-    expect(email.subject).toBe(enUS.verification.subject);
-    expect(email.text).toContain("Hello Alice,");
-    expect(email.text).toContain(PARAMETERS.url);
-    expect(email.text).not.toMatch(/\{(name|url)\}/);
-  });
-
-  test("falls back to English for a language without translations", () => {
-    expect(composeEmail("passwordReset", "fr-FR", PARAMETERS)).toEqual(
-      composeEmail("passwordReset", "en-US", PARAMETERS),
-    );
-  });
-
-  test("leaves a placeholder-like text of the parameters as it is", () => {
-    const email = composeEmail("passwordReset", "en-US", {
-      name: "{url}",
-      url: PARAMETERS.url,
-    });
-
-    expect(email.text).toContain("Hello {url},");
-  });
-});
 
 /** Text of the messages received by the SMTP server, from its headers to the end of its body. */
 type ReceivedMessages = string[];
