@@ -15,8 +15,6 @@ const routes: RouteRecordRaw[] = [
 
 /**
  * Creates the router of the application, with the HTML5 history.
- *
- * @returns The vue-router instance.
  */
 export function createAppRouter(): Router {
   return createRouter({
