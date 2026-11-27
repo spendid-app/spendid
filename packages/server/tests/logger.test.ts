@@ -1,6 +1,8 @@
 import { afterEach, describe, expect, test } from "bun:test";
-import { MASKED_VALUE, logError, logInfo, logWarning } from "../src/utils/logger";
+import { MASKED_VALUE, createLogger } from "../src/utils/logger";
 import { captureLogs, stopCapturingLogs } from "./logs";
+
+const log = createLogger("init");
 
 const PASSWORD = "correct-horse-battery-staple";
 
@@ -16,7 +18,7 @@ describe("log lines", () => {
   test("are JSON lines with the level, the message and the fields", () => {
     const logs = captureLogs();
 
-    logInfo("The group was created.", { participants: 3 });
+    log.info("The group was created.", { participants: 3 });
 
     expect(logs.lines).toHaveLength(1);
     expect(logs.lines[0]).toEndWith("}\n");
@@ -32,8 +34,8 @@ describe("log lines", () => {
   test("below the configured level are not written", () => {
     const logs = captureLogs("warning");
 
-    logInfo("The group was created.");
-    logWarning("The push service answered slowly.");
+    log.info("The group was created.");
+    log.warning("The push service answered slowly.");
 
     expect(logs.parsed().map((line) => line.message)).toEqual(["The push service answered slowly."]);
   });
@@ -42,7 +44,7 @@ describe("log lines", () => {
     const logs = captureLogs();
 
     stopCapturingLogs();
-    logError("An error nobody listens to.", new Error("Ignored."));
+    log.error("An error nobody listens to.", new Error("Ignored."));
 
     expect(logs.lines).toEqual([]);
   });
@@ -52,7 +54,7 @@ describe("masked fields", () => {
   test("never write their value, at the top level or nested in objects and arrays", () => {
     const logs = captureLogs();
 
-    logInfo("A request was received.", {
+    log.info("A request was received.", {
       password: PASSWORD,
       request: {
         headers: {
@@ -88,7 +90,7 @@ describe("masked fields", () => {
     const cause = Object.assign(new Error("The token was refused."), { token: TOKEN });
     const error = Object.assign(new Error("The sign-in failed.", { cause }), { details: { password: PASSWORD } });
 
-    logError("The sign-in could not be completed.", error);
+    log.error("The sign-in could not be completed.", error);
 
     const [line] = logs.lines;
 
@@ -101,7 +103,7 @@ describe("masked fields", () => {
   test("never write their value from a thrown value that is not an error", () => {
     const logs = captureLogs();
 
-    logError("A library threw an object.", { secret: SECRET_KEY });
+    log.error("A library threw an object.", { secret: SECRET_KEY });
 
     expect(logs.lines[0]).not.toContain(SECRET_KEY);
   });

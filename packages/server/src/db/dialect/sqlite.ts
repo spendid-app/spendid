@@ -1,7 +1,20 @@
 import { Database } from "bun:sqlite";
 import type { SQLQueryBindings } from "bun:sqlite";
-import { CompiledQuery, SqliteDialect, SqliteDriver } from "kysely";
-import type { DatabaseConnection, Driver, SqliteDatabase, SqliteDialectConfig, SqliteStatement } from "kysely";
+import { CompiledQuery, SqliteAdapter, SqliteDialect, SqliteDriver } from "kysely";
+import type {
+  DatabaseConnection,
+  DialectAdapter,
+  Driver,
+  KyselyPlugin,
+  PluginTransformQueryArgs,
+  PluginTransformResultArgs,
+  QueryResult,
+  RootOperationNode,
+  SqliteDatabase,
+  SqliteDialectConfig,
+  SqliteStatement,
+  UnknownRow,
+} from "kysely";
 
 /**
  * Settings applied to every SQLite connection when it is opened.
@@ -29,6 +42,17 @@ class ImmediateSqliteDriver extends SqliteDriver {
   }
 }
 
+/**
+ * SQLite adapter that declares transactional DDL, which SQLite supports and Kysely does not declare for it.
+ *
+ * The Migrator then runs the pending migrations in one transaction, so a migration that fails leaves nothing behind.
+ */
+class TransactionalDdlSqliteAdapter extends SqliteAdapter {
+  override get supportsTransactionalDdl(): boolean {
+    return true;
+  }
+}
+
 class ImmediateSqliteDialect extends SqliteDialect {
   readonly #config: SqliteDialectConfig;
 
@@ -39,6 +63,45 @@ class ImmediateSqliteDialect extends SqliteDialect {
 
   override createDriver(): Driver {
     return new ImmediateSqliteDriver(this.#config);
+  }
+
+  override createAdapter(): DialectAdapter {
+    return new TransactionalDdlSqliteAdapter();
+  }
+}
+
+/**
+ * Kysely plugin that reads the 0 and 1 SQLite stores for a boolean back as `false` and `true`.
+ *
+ * It matches a column of a result row by its name alone, whatever its table or alias, and leaves any other value of
+ * that column, such as `null`, as it is.
+ */
+export class SqliteBooleanPlugin implements KyselyPlugin {
+  readonly #columns: ReadonlySet<string>;
+
+  /** @param columns - Names of the result columns to read as booleans. */
+  constructor(columns: Iterable<string>) {
+    this.#columns = new Set(columns);
+  }
+
+  transformQuery(args: PluginTransformQueryArgs): RootOperationNode {
+    return args.node;
+  }
+
+  transformResult(args: PluginTransformResultArgs): Promise<QueryResult<UnknownRow>> {
+    return Promise.resolve({
+      ...args.result,
+      rows: args.result.rows.map((row) => this.#readBooleans(row)),
+    });
+  }
+
+  #readBooleans(row: UnknownRow): UnknownRow {
+    return Object.fromEntries(
+      Object.entries(row).map(([name, value]) => [
+        name,
+        this.#columns.has(name) && (value === 0 || value === 1) ? value === 1 : value,
+      ]),
+    );
   }
 }
 

@@ -28,7 +28,7 @@ describe("isHealthy", () => {
   let logs: CapturedLogs;
 
   beforeEach(() => {
-    logs = captureLogs();
+    logs = captureLogs("info");
   });
 
   afterEach(stopCapturingLogs);

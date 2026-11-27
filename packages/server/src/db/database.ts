@@ -1,9 +1,12 @@
 import { fileURLToPath } from "node:url";
 import { Kysely } from "kysely";
-import type { Dialect } from "kysely";
 import { createPostgresDialect } from "./dialect/postgres";
-import { createSqliteDialect } from "./dialect/sqlite";
+import { createSqliteDialect, SqliteBooleanPlugin } from "./dialect/sqlite";
+import { createLogger } from "../utils/logger";
+import { BOOLEAN_COLUMNS } from "./schema";
 import { DEFAULT_POSTGRES_POOL_SIZE } from "../utils/vars";
+
+const log = createLogger("db");
 
 /** Database engines the server supports, named as better-auth names them. */
 export type DatabaseKind = "postgres" | "sqlite";
@@ -39,20 +42,26 @@ function databaseKind(url: string): DatabaseKind {
   return kind;
 }
 
-function createDialect(url: string, kind: DatabaseKind, options: DatabaseOptions): Dialect {
+function createKysely<Schema>(url: string, kind: DatabaseKind, options: DatabaseOptions): Kysely<Schema> {
   if (kind === "postgres") {
-    return createPostgresDialect(url, options.postgresPoolSize);
+    return new Kysely<Schema>({ dialect: createPostgresDialect(url, options.postgresPoolSize) });
   }
 
   // URL refuses to switch a non-special scheme such as sqlite: to file:, so the prefix is replaced as text.
-  return createSqliteDialect(fileURLToPath(url.replace(/^sqlite:/, "file:")));
+  const path = fileURLToPath(url.replace(/^sqlite:/, "file:"));
+
+  return new Kysely<Schema>({
+    dialect: createSqliteDialect(path),
+    plugins: [new SqliteBooleanPlugin(Object.values(BOOLEAN_COLUMNS).flat())],
+  });
 }
 
 /**
  * Opens the database a URL points to.
  *
  * The SQLite path is read as a file URL, so `sqlite:///data/spendid.db` opens `/data/spendid.db` and
- * `sqlite:///C:/data/spendid.db` opens `C:\data\spendid.db`.
+ * `sqlite:///C:/data/spendid.db` opens `C:\data\spendid.db`. On SQLite, the columns of `BOOLEAN_COLUMNS` read back as
+ * booleans, as they do on PostgreSQL.
  *
  * @param url - `postgres://…` or `sqlite:///path/to/file.db`.
  * @param options - Settings of the connection; the defaults of the environment variables when omitted.
@@ -63,9 +72,15 @@ export function openDatabase<Schema>(
   options: DatabaseOptions = DEFAULT_DATABASE_OPTIONS,
 ): OpenDatabase<Schema> {
   const kind = databaseKind(url);
+  const db = createKysely<Schema>(url, kind, options);
+
+  log.debug("The database is opened.", {
+    kind,
+    postgresPoolSize: kind === "postgres" ? options.postgresPoolSize : null,
+  });
 
   return {
-    db: new Kysely<Schema>({ dialect: createDialect(url, kind, options) }),
+    db,
     kind,
   };
 }

@@ -1,6 +1,8 @@
 import { HEALTH_PATH } from "./routes/health";
-import { configureLogging, logError, logWarning } from "./utils/logger";
+import { configureLogging, createLogger } from "./utils/logger";
 import { readVars } from "./utils/vars";
+
+const log = createLogger("health");
 
 /** Host the health check calls: the loopback of the container, where the server listens on every interface. */
 const HEALTH_CHECK_HOST = "127.0.0.1";
@@ -32,12 +34,12 @@ export async function isHealthy(url: string, fetcher: Fetcher = fetch): Promise<
     const response = await fetcher(url);
 
     if (!response.ok) {
-      logWarning(`The liveness route answered with the status ${response.status}.`);
+      log.warning(`The liveness route answered with the status ${response.status}.`);
     }
 
     return response.ok;
   } catch (error) {
-    logError("The liveness route could not be reached.", error);
+    log.error("The liveness route could not be reached.", error);
 
     return false;
   }

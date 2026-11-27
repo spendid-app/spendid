@@ -8,6 +8,7 @@ import type { Kysely } from "kysely";
 import type { MigrationResult } from "kysely/migration";
 import { openDatabase } from "../../src/db/database";
 import type { DatabaseKind, OpenDatabase } from "../../src/db/database";
+import type { Database } from "../../src/db/schema";
 import { readTestVars } from "../../src/utils/vars";
 import { exampleMigration } from "./example-schema";
 import type { ExampleSchema } from "./example-schema";
@@ -33,7 +34,7 @@ const BACKEND_EXIT_TIMEOUT_MS = 3000;
 const BACKEND_EXIT_POLL_MS = 10;
 
 /** Empty test database with its URL, so that another process can open the same one. */
-export type TestDatabase = OpenDatabase<ExampleSchema> & {
+export type TestDatabase<Schema = Database> = OpenDatabase<Schema> & {
   readonly url: string;
   /**
    * Closes the pool, waits for its connections to end, then drops the PostgreSQL database.
@@ -121,14 +122,14 @@ async function dropWhenNoBackendIsOpen(adminUrl: string, name: string): Promise<
   });
 }
 
-async function openEmptyPostgresDatabase(env: NodeJS.ProcessEnv): Promise<TestDatabase> {
+async function openEmptyPostgresDatabase<Schema>(env: NodeJS.ProcessEnv): Promise<TestDatabase<Schema>> {
   const adminUrl = readTestVars(env).TEST_DATABASE_URL;
   const name = randomTestDatabaseName();
   const url = withDatabaseName(adminUrl, name);
 
   await runAdministration(adminUrl, (db) => sql`create database ${sql.id(name)}`.execute(db));
 
-  const database = openDatabase<ExampleSchema>(url);
+  const database = openDatabase<Schema>(url);
   let poolClosed: Promise<void> | undefined;
 
   return {
@@ -142,9 +143,9 @@ async function openEmptyPostgresDatabase(env: NodeJS.ProcessEnv): Promise<TestDa
   };
 }
 
-function openEmptySqliteDatabase(): TestDatabase {
+function openEmptySqliteDatabase<Schema>(): TestDatabase<Schema> {
   const url = temporarySqliteUrl();
-  const database = openDatabase<ExampleSchema>(url);
+  const database = openDatabase<Schema>(url);
 
   return {
     ...database,
@@ -164,11 +165,11 @@ function openEmptySqliteDatabase(): TestDatabase {
  * @returns The open database, to destroy at the end of the test file.
  * @throws {Error} The name of the database of `TEST_DATABASE_URL` does not end with `_test`.
  */
-export async function openEmptyDatabase(
+export async function openEmptyDatabase<Schema = Database>(
   kind: DatabaseKind,
   env: NodeJS.ProcessEnv = process.env,
-): Promise<TestDatabase> {
-  return kind === "sqlite" ? openEmptySqliteDatabase() : await openEmptyPostgresDatabase(env);
+): Promise<TestDatabase<Schema>> {
+  return kind === "sqlite" ? openEmptySqliteDatabase<Schema>() : await openEmptyPostgresDatabase<Schema>(env);
 }
 
 /**
@@ -178,7 +179,7 @@ export async function openEmptyDatabase(
  * @returns The migrations applied by this call.
  * @throws {Error} The error of the migration that failed.
  */
-export async function migrateToLatest(db: Kysely<ExampleSchema>): Promise<MigrationResult[]> {
+export async function migrateExampleSchema(db: Kysely<ExampleSchema>): Promise<MigrationResult[]> {
   const migrator = new Migrator({
     db,
     provider: {

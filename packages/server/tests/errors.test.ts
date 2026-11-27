@@ -189,7 +189,7 @@ describe("thrown errors", () => {
   let logs: CapturedLogs;
 
   beforeEach(() => {
-    logs = captureLogs();
+    logs = captureLogs("info");
   });
 
   afterEach(stopCapturingLogs);
@@ -250,7 +250,7 @@ describe("HTTP exceptions", () => {
   let logs: CapturedLogs;
 
   beforeEach(() => {
-    logs = captureLogs();
+    logs = captureLogs("info");
   });
 
   afterEach(stopCapturingLogs);

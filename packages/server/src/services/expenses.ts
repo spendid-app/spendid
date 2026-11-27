@@ -1,0 +1,52 @@
+import type { Transaction } from "kysely";
+import type { Database } from "../db/schema";
+import { readExpenseTotals } from "../repositories/expenses";
+
+/** Part of an expense whose amounts must sum to the amount of the expense. */
+export type ExpensePartName = "payers" | "shares";
+
+/** Raised when the payers or the shares of an expense do not sum to its amount. */
+export class ExpenseSumMismatchError extends Error {
+  /** First part found whose sum differs from the amount. */
+  readonly part: ExpensePartName;
+
+  /**
+   * Names the part whose sum differs but neither amount, so that the message can be logged.
+   *
+   * @param expenseId - Expense whose sums differ.
+   * @param part - Part whose sum differs.
+   */
+  constructor(expenseId: string, part: ExpensePartName) {
+    super(`The ${part} of the expense ${expenseId} do not sum to its amount.`);
+    this.name = "ExpenseSumMismatchError";
+    this.part = part;
+  }
+}
+
+/**
+ * Checks that the payers of an expense and its shares each sum to its amount, as it stands in the transaction.
+ *
+ * A mutation calls it last, inside its savepoint: when it throws, rolling back to the savepoint undoes that mutation
+ * alone and leaves the transaction usable for the next ones.
+ *
+ * @param trx - Transaction of the mutation.
+ * @param groupId - Group of the expense.
+ * @param expenseId - Expense the mutation wrote.
+ * @throws {ExpenseSumMismatchError} The payers or the shares do not sum to the amount.
+ * @throws {Error} The group has no such expense.
+ */
+export async function checkExpenseSums(trx: Transaction<Database>, groupId: string, expenseId: string): Promise<void> {
+  const totals = await readExpenseTotals(trx, groupId, expenseId);
+
+  if (totals === undefined) {
+    throw new Error(`The expense ${expenseId} of the group ${groupId} does not exist.`);
+  }
+
+  if (totals.paid !== totals.amount) {
+    throw new ExpenseSumMismatchError(expenseId, "payers");
+  }
+
+  if (totals.owed !== totals.amount) {
+    throw new ExpenseSumMismatchError(expenseId, "shares");
+  }
+}

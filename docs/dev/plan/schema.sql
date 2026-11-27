@@ -120,7 +120,7 @@ CREATE INDEX expenses_group_date ON expenses (group_id, spent_at DESC) WHERE del
 
 CREATE TABLE expense_payers (
   expense_id uuid NOT NULL,
-  group_id uuid NOT NULL,
+  group_id uuid NOT NULL REFERENCES groups ON DELETE CASCADE,   -- deleted with the group, before its participants are checked
   participant_id uuid NOT NULL,
   amount bigint NOT NULL CHECK (amount > 0),
   PRIMARY KEY (expense_id, participant_id),
@@ -130,7 +130,7 @@ CREATE TABLE expense_payers (
 
 CREATE TABLE expense_shares (          -- share owed per participant, computed by the server (largest remainder)
   expense_id uuid NOT NULL,
-  group_id uuid NOT NULL,
+  group_id uuid NOT NULL REFERENCES groups ON DELETE CASCADE,   -- deleted with the group, before its participants are checked
   participant_id uuid NOT NULL,
   weight bigint NOT NULL DEFAULT 1,    -- client input: shares (1 to 1000), basis points (1 to 10000), entered amount, or 1 in even mode
   amount bigint NOT NULL CHECK (amount >= 0),
