@@ -23,6 +23,10 @@ Generate a key with `openssl rand -base64 48`. Keep it apart from your backups: 
 | `TRUST_PROXY`        | `false` |     |         | `true` reads the real IP of a client from `X-Forwarded-For`; set it only behind a reverse proxy you control               |
 | `MIN_CLIENT_VERSION` | none    |     |         | Oldest accepted version of the mobile app, as `major.minor.patch` (for example `1.4.0`). Without it, every version passes |
 
+A write (any method but `GET`, `HEAD` and `OPTIONS`) whose `Origin` is neither that of `BASE_URL` nor one of `WEB_URLS` is refused with 403, as is a write that carries the session cookie without an `Origin`. Sign-in, sign-up and password reset are limited per IP address and per account, in the memory of the server; beyond the limit they answer 429 with a `retry-after` header. Behind a reverse proxy, set `TRUST_PROXY` so that the limit counts each client rather than the proxy.
+
+`BETTER_AUTH_TELEMETRY`, read by the authentication library, must stay unset or `false`: the server refuses to start when it turns telemetry on.
+
 The app sends its platform and version in the `x-spendid-client` header (`android/1.4.0`). Below `MIN_CLIENT_VERSION`, the synchronization routes answer 426 `client_too_old` and the app shows "update required" without losing its pending changes. A request without the header (web, scripts) is accepted; a malformed one is refused with 400.
 
 ## Database
@@ -48,7 +52,7 @@ With SQLite, the path follows the file URL form: `sqlite:///data/spendid.db` ope
 | `SMTP_URL`  | none    | `smtp://user:password@host:587` or `smtps://…`      | SMTP server. Can be given as a file |
 | `SMTP_FROM` | none    | an address, such as `spendid <noreply@example.com>` | Sender of the e-mails               |
 
-Set both or neither. Without them, no e-mail is sent: addresses are not verified and a forgotten password goes through an administration command.
+Set both or neither. Without them, no e-mail is sent: addresses are not verified and a forgotten password goes through an administration command. With them, a new account confirms its address through the link of an e-mail before it can sign in, and a forgotten password is reset through an e-mailed link, which signs out every device of the account.
 
 ## Storage and limits
 

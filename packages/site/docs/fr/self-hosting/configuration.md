@@ -23,6 +23,10 @@ Générez une clé avec `openssl rand -base64 48`. Conservez-la à part de vos s
 | `TRUST_PROXY`        | `false` |     |         | `true` lit l'IP réelle d'un client dans `X-Forwarded-For` ; à activer seulement derrière un reverse proxy que vous maîtrisez          |
 | `MIN_CLIENT_VERSION` | aucune  |     |         | Plus ancienne version acceptée de l'app mobile, au format `major.minor.patch` (par exemple `1.4.0`). Sans elle, toutes sont acceptées |
 
+Une écriture (toute méthode sauf `GET`, `HEAD` et `OPTIONS`) dont l'`Origin` n'est ni celle de `BASE_URL` ni l'une de `WEB_URLS` est refusée avec un 403, de même qu'une écriture qui porte le cookie de session sans `Origin`. La connexion, l'inscription et la réinitialisation du mot de passe sont limitées par adresse IP et par compte, dans la mémoire du serveur ; au-delà de la limite, elles répondent 429 avec un en-tête `retry-after`. Derrière un reverse proxy, activez `TRUST_PROXY` pour que la limite compte chaque client et non le proxy.
+
+`BETTER_AUTH_TELEMETRY`, lue par la bibliothèque d'authentification, doit rester absente ou valoir `false` : le serveur refuse de démarrer quand elle active la télémétrie.
+
 L'app envoie sa plateforme et sa version dans l'en-tête `x-spendid-client` (`android/1.4.0`). En dessous de `MIN_CLIENT_VERSION`, les routes de synchronisation répondent 426 `client_too_old` et l'app affiche « mise à jour requise » sans perdre ses modifications en attente. Une requête sans l'en-tête (web, scripts) est acceptée ; un en-tête mal formé est refusé avec un 400.
 
 ## Base de données
@@ -48,7 +52,7 @@ Avec SQLite, le chemin suit la forme d'une URL de fichier : `sqlite:///data/spen
 | `SMTP_URL`  | aucune | `smtp://user:password@host:587` ou `smtps://…`     | Serveur SMTP. Peut être donnée par fichier |
 | `SMTP_FROM` | aucune | une adresse, comme `spendid <noreply@example.com>` | Expéditeur des e-mails                     |
 
-À définir ensemble ou pas du tout. Sans elles, aucun e-mail n'est envoyé : les adresses ne sont pas vérifiées et un mot de passe oublié passe par une commande d'administration.
+À définir ensemble ou pas du tout. Sans elles, aucun e-mail n'est envoyé : les adresses ne sont pas vérifiées et un mot de passe oublié passe par une commande d'administration. Avec elles, un nouveau compte confirme son adresse par le lien d'un e-mail avant de pouvoir se connecter, et un mot de passe oublié se réinitialise par un lien envoyé par e-mail, ce qui déconnecte tous les appareils du compte.
 
 ## Stockage et limites
 

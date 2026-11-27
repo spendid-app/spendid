@@ -415,7 +415,7 @@ paths:
         "404": { description: Not found or not allowed }
 components:
   securitySchemes:
-    cookieAuth: { type: apiKey, in: cookie, name: better-auth.session_token }
+    cookieAuth: { type: apiKey, in: cookie, name: __Secure-better-auth.session_token }
     bearerAuth: { type: http, scheme: bearer }
   responses:
     ClientTooOld:
