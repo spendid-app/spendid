@@ -2,9 +2,11 @@ import { fileURLToPath } from "node:url";
 import { Kysely } from "kysely";
 import { createPostgresDialect } from "./dialect/postgres";
 import { createSqliteDialect, SqliteBooleanPlugin } from "./dialect/sqlite";
-import { logDebug } from "../utils/logger";
+import { createLogger } from "../utils/logger";
 import { BOOLEAN_COLUMNS } from "./schema";
 import { DEFAULT_POSTGRES_POOL_SIZE } from "../utils/vars";
+
+const log = createLogger("db");
 
 /** Database engines the server supports, named as better-auth names them. */
 export type DatabaseKind = "postgres" | "sqlite";
@@ -72,7 +74,7 @@ export function openDatabase<Schema>(
   const kind = databaseKind(url);
   const db = createKysely<Schema>(url, kind, options);
 
-  logDebug("The database is opened.", {
+  log.debug("The database is opened.", {
     kind,
     postgresPoolSize: kind === "postgres" ? options.postgresPoolSize : null,
   });

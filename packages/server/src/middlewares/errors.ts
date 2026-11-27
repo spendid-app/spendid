@@ -4,7 +4,9 @@ import type { z } from "@hono/zod-openapi";
 import { ERROR_CODES } from "@spendid/shared";
 import type { ErrorBody } from "../models/error";
 import { ApiError, type HttpErrorCode } from "../utils/errors";
-import { logError } from "../utils/logger";
+import { createLogger } from "../utils/logger";
+
+const log = createLogger("http");
 
 /** Message of the body answered for an unknown route. */
 export const NOT_FOUND_MESSAGE = "The requested route does not exist.";
@@ -137,7 +139,7 @@ export function handleError(error: Error, c: Context): Response {
     }
   }
 
-  logError(`Unexpected error while handling ${c.req.method} ${c.req.path}.`, error);
+  log.error(`Unexpected error while handling ${c.req.method} ${c.req.path}.`, error);
 
   return respondWithError(c, "internal_error", INTERNAL_ERROR_MESSAGE);
 }

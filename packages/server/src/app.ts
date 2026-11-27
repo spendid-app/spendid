@@ -5,8 +5,10 @@ import { logRequests } from "./middlewares/request-log";
 import { errorBodySchema } from "./models/error";
 import { healthRouter } from "./routes/health";
 import { API_PREFIX, API_TITLE, API_VERSION, OPENAPI_DOC_PATH, OPENAPI_VERSION } from "./utils/openapi";
-import { logDebug } from "./utils/logger";
+import { createLogger } from "./utils/logger";
 import { createRouter } from "./utils/router";
+
+const log = createLogger("init");
 
 /** Settings of the application, read from the environment variables. */
 export type AppConfig = {
@@ -51,7 +53,7 @@ export function createApp(config: AppConfig = {}): OpenAPIHono {
   app.route(API_PREFIX, createApi(config));
   app.notFound(handleNotFound);
   app.onError(handleError);
-  logDebug("The application is built.", {
+  log.debug("The application is built.", {
     apiPrefix: API_PREFIX,
     minClientVersion: config.minClientVersion ?? null,
   });

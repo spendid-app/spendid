@@ -4,11 +4,13 @@ import { pathToFileURL } from "node:url";
 import type { Kysely } from "kysely";
 import { Migrator } from "kysely/migration";
 import type { Migration, MigrationResult } from "kysely/migration";
-import { logDebug } from "../utils/logger";
+import { createLogger } from "../utils/logger";
 import type { OpenDatabase } from "./database";
 import { DIALECT_COLUMNS } from "./dialect/columns";
 import type { DialectColumns } from "./dialect/columns";
 import type { Database } from "./schema";
+
+const log = createLogger("db");
 
 /** Folder of the migration files of the server. */
 export const MIGRATIONS_DIRECTORY = join(import.meta.dir, "..", "..", "migrations");
@@ -154,12 +156,12 @@ export async function migrateToLatest(
     db: database.db,
     provider: { getMigrations: () => Promise.resolve(migrations) },
   });
-  logDebug("The migrations are checked.", { found: files.length });
+  log.debug("The migrations are checked.", { found: files.length });
 
   const { error, results = [] } = await migrator.migrateToLatest();
 
   for (const result of results) {
-    logDebug("A migration was run.", {
+    log.debug("A migration was run.", {
       migration: result.migrationName,
       direction: result.direction,
       status: result.status,
@@ -171,7 +173,7 @@ export async function migrateToLatest(
   }
 
   if (results.length === 0) {
-    logDebug("The database is up to date: no migration to apply.");
+    log.debug("The database is up to date: no migration to apply.");
   }
 
   return results;
