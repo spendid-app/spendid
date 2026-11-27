@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { z } from "@hono/zod-openapi";
 import type { LogLevel } from "@logtape/logtape";
 import { BYTES_PER_MIB, DEFAULT_SERVER_LIMITS, SERVER_LIMIT_MAXIMUMS } from "@spendid/shared";
+import type { LogFormat } from "./logger";
 
 /** Port the server listens on when `PORT` is not set. */
 export const DEFAULT_PORT = 3000;
@@ -238,4 +239,17 @@ export type TestVars = z.infer<typeof testVarsSchema>;
  */
 export function readTestVars(env: NodeJS.ProcessEnv = process.env): TestVars {
   return testVarsSchema.parse(env);
+}
+
+/**
+ * Picks the layout of the logs from the environment.
+ *
+ * It is JSON lines when `NODE_ENV` is `production`, as in the Docker image, and readable text otherwise, as in
+ * `bun run dev`.
+ *
+ * @param env - Environment to read, `process.env` by default.
+ * @returns The format to give to `configureLogging`.
+ */
+export function readLogFormat(env: NodeJS.ProcessEnv = process.env): LogFormat {
+  return env["NODE_ENV"] === "production" ? "json" : "pretty";
 }

@@ -2,6 +2,7 @@ import { resetSync } from "@logtape/logtape";
 import type { LogLevel } from "@logtape/logtape";
 import { z } from "zod";
 import { configureLogging } from "../src/utils/logger";
+import type { LogFormat } from "../src/utils/logger";
 
 const logLineSchema = z.object({
   level: z.string(),
@@ -21,14 +22,19 @@ export type CapturedLogs = {
  * Sends the logs of the server to memory instead of the standard output, until {@link stopCapturingLogs}.
  *
  * @param level - Lowest level captured; every level by default.
+ * @param format - Layout of the captured lines; JSON lines by default, which `parsed` reads.
  * @returns The captured lines, which grow as the server logs.
  */
-export function captureLogs(level: LogLevel = "trace"): CapturedLogs {
+export function captureLogs(level: LogLevel = "trace", format: LogFormat = "json"): CapturedLogs {
   const lines: string[] = [];
 
-  configureLogging(level, function keepLine(line: string): void {
-    lines.push(line);
-  });
+  configureLogging(
+    level,
+    function keepLine(line: string): void {
+      lines.push(line);
+    },
+    format,
+  );
 
   return {
     lines,

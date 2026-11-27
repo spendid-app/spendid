@@ -37,7 +37,7 @@ describe("shutdown", () => {
 
   beforeEach(async () => {
     database = await openEmptyDatabase("sqlite");
-    logs = captureLogs();
+    logs = captureLogs("info");
   });
 
   afterEach(async () => {
@@ -81,6 +81,20 @@ describe("shutdown", () => {
     expect(steps).toEqual(["stop server", "close first stream", "close second stream", "close database", "exit 0"]);
     expect(await rejectionOf(sql`select 1`.execute(database.db))).toBeInstanceOf(Error);
     expect(logs.parsed().map((line) => line.message)).toEqual(["The server is stopping.", "The server stopped."]);
+  });
+
+  test("logs each step of the shutdown at the debug level, in order", async () => {
+    logs = captureLogs("debug");
+    await shutdown(targets([], waitForExit(), new OpenStreams()));
+
+    expect(logs.parsed().map((line) => [line.level, line.message])).toEqual([
+      ["INFO", "The server is stopping."],
+      ["DEBUG", "The server no longer accepts connections; the open streams are closing."],
+      ["DEBUG", "The open streams are closed; waiting for the requests in progress."],
+      ["DEBUG", "The requests in progress are done; the database is closing."],
+      ["DEBUG", "The database is closed."],
+      ["INFO", "The server stopped."],
+    ]);
   });
 
   test("does not close a stream that ended before the shutdown", async () => {

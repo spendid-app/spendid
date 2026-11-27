@@ -2,6 +2,7 @@ import { fileURLToPath } from "node:url";
 import { Kysely } from "kysely";
 import { createPostgresDialect } from "./dialect/postgres";
 import { createSqliteDialect, SqliteBooleanPlugin } from "./dialect/sqlite";
+import { logDebug } from "../utils/logger";
 import { BOOLEAN_COLUMNS } from "./schema";
 import { DEFAULT_POSTGRES_POOL_SIZE } from "../utils/vars";
 
@@ -69,9 +70,15 @@ export function openDatabase<Schema>(
   options: DatabaseOptions = DEFAULT_DATABASE_OPTIONS,
 ): OpenDatabase<Schema> {
   const kind = databaseKind(url);
+  const db = createKysely<Schema>(url, kind, options);
+
+  logDebug("The database is opened.", {
+    kind,
+    postgresPoolSize: kind === "postgres" ? options.postgresPoolSize : null,
+  });
 
   return {
-    db: createKysely<Schema>(url, kind, options),
+    db,
     kind,
   };
 }

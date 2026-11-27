@@ -79,7 +79,7 @@ Les booléens acceptent `true`, `false`, `1`, `0`, `yes`, `no`, `on` et `off`.
 | ----------- | ------ | ----------------------------------------------------- | ---------------------------------- |
 | `LOG_LEVEL` | `info` | `trace`, `debug`, `info`, `warning`, `error`, `fatal` | Niveau le plus bas écrit en sortie |
 
-Les journaux sont des lignes JSON sur la sortie standard, un objet par ligne, sans donnée personnelle ni montant. Les valeurs des champs susceptibles de porter un secret (mots de passe, jetons, cookies, moyens de paiement, adresses e-mail, numéros de téléphone, URL de base de données et SMTP) sont remplacées par `[masked]`, à toute profondeur.
+Les journaux vont sur la sortie standard, sans donnée personnelle ni montant. Avec `NODE_ENV=production`, comme dans l’image Docker, ce sont des lignes JSON, un objet par ligne. Sinon, comme avec `bun run dev`, c’est du texte coloré, une ligne par événement avec ses champs sous la forme `nom=valeur`. Le niveau `debug` ajoute les étapes du serveur : configuration lue, base ouverte, migrations, une ligne par requête (méthode, motif de la route, statut et durée, jamais le chemin, la requête ni le corps) et les étapes de l’arrêt. Les valeurs des champs susceptibles de porter un secret (mots de passe, jetons, cookies, moyens de paiement, adresses e-mail, numéros de téléphone, URL de base de données et SMTP) sont remplacées par `[masked]`, à toute profondeur.
 
 ## Secrets dans des fichiers
 

@@ -1,4 +1,4 @@
-import { logError, logInfo } from "./logger";
+import { logDebug, logError, logInfo } from "./logger";
 
 /** Stream a client keeps open, such as an SSE stream, which the server closes when it stops. */
 export type OpenStream = {
@@ -57,9 +57,13 @@ export async function shutdown(targets: ShutdownTargets): Promise<void> {
   try {
     const stopped = targets.server.stop();
 
+    logDebug("The server no longer accepts connections; the open streams are closing.");
     await targets.streams.closeAll();
+    logDebug("The open streams are closed; waiting for the requests in progress.");
     await stopped;
+    logDebug("The requests in progress are done; the database is closing.");
     await targets.database.destroy();
+    logDebug("The database is closed.");
   } catch (error) {
     logError("The server could not stop cleanly.", error);
     targets.exit(1);

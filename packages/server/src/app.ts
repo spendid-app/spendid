@@ -1,9 +1,11 @@
 import type { OpenAPIHono } from "@hono/zod-openapi";
 import { VERSIONED_CLIENT_PATHS, requireClientVersion } from "./middlewares/client-version";
 import { handleError, handleNotFound } from "./middlewares/errors";
+import { logRequests } from "./middlewares/request-log";
 import { errorBodySchema } from "./models/error";
 import { healthRouter } from "./routes/health";
 import { API_PREFIX, API_TITLE, API_VERSION, OPENAPI_DOC_PATH, OPENAPI_VERSION } from "./utils/openapi";
+import { logDebug } from "./utils/logger";
 import { createRouter } from "./utils/router";
 
 /** Settings of the application, read from the environment variables. */
@@ -44,10 +46,15 @@ function createApi(config: AppConfig): OpenAPIHono {
 export function createApp(config: AppConfig = {}): OpenAPIHono {
   const app = createRouter();
 
+  app.use("*", logRequests);
   app.route("/", healthRouter);
   app.route(API_PREFIX, createApi(config));
   app.notFound(handleNotFound);
   app.onError(handleError);
+  logDebug("The application is built.", {
+    apiPrefix: API_PREFIX,
+    minClientVersion: config.minClientVersion ?? null,
+  });
 
   return app;
 }

@@ -1,5 +1,5 @@
 import { LogTapeTransport } from "@loglayer/transport-logtape";
-import { configureSync, getJsonLinesFormatter, getLogger } from "@logtape/logtape";
+import { configureSync, getAnsiColorFormatter, getJsonLinesFormatter, getLogger } from "@logtape/logtape";
 import type { LogLevel, LogRecord, Sink } from "@logtape/logtape";
 import { redactByField } from "@logtape/redaction";
 import { LogLayer } from "loglayer";
@@ -33,6 +33,16 @@ const LOGTAPE_META_CATEGORY = ["logtape", "meta"];
 
 /** Writes one formatted log line. */
 export type LineWriter = (line: string) => void;
+
+/** Layout of the log lines: one JSON object per line for machines, or colored text for a person reading a terminal. */
+export type LogFormat = "json" | "pretty";
+
+type LineFormatter = (record: LogRecord) => string;
+
+const PRETTY_HEAD_FORMATTER = getAnsiColorFormatter({
+  timestamp: "time",
+  level: "ABBR",
+});
 
 type SerializedError = Record<string, unknown>;
 
@@ -70,24 +80,42 @@ function serializeThrown(thrown: unknown): SerializedError {
   return thrown instanceof Error ? serializeError(thrown) : { thrown };
 }
 
+/** Colored line of the head formatter, followed by the fields of the record as `name=value` pairs. */
+function formatPretty(record: LogRecord): string {
+  const head = PRETTY_HEAD_FORMATTER(record).trimEnd();
+  const fields = Object.entries(record.properties).map(([name, value]) => `${name}=${JSON.stringify(value)}`);
+
+  return fields.length === 0
+    ? `${head}
+`
+    : `${head} ${fields.join(" ")}
+`;
+}
+
+const LINE_FORMATTERS: Readonly<Record<LogFormat, () => LineFormatter>> = {
+  json: getJsonLinesFormatter,
+  pretty: () => formatPretty,
+};
+
 const logger = new LogLayer({
   transport: new LogTapeTransport({ logger: getLogger(LOG_CATEGORY) }),
   errorSerializer: serializeThrown,
 });
 
 /**
- * Sends the logs to a writer as JSON lines, from a level up, with the fields of {@link MASKED_FIELDS} masked.
+ * Sends the logs to a writer, from a level up, with the fields of {@link MASKED_FIELDS} masked before any formatting.
  *
  * Until it is called, logs are dropped. A new call replaces the previous configuration.
  *
  * @param level - Lowest level written.
  * @param write - Receives each line, ending with a line break; standard output by default.
+ * @param format - Layout of the lines: JSON lines by default.
  */
-export function configureLogging(level: LogLevel, write: LineWriter = writeToStdout): void {
-  const format = getJsonLinesFormatter();
+export function configureLogging(level: LogLevel, write: LineWriter = writeToStdout, format: LogFormat = "json"): void {
+  const formatRecord = LINE_FORMATTERS[format]();
 
   function writeRecord(record: LogRecord): void {
-    write(format(record));
+    write(formatRecord(record));
   }
 
   const sink: Sink = redactByField(writeRecord, {
@@ -115,6 +143,24 @@ export function configureLogging(level: LogLevel, write: LineWriter = writeToStd
 
 /** Fields logged with a message; the masked ones are replaced at any depth. */
 export type LogData = Readonly<Record<string, unknown>>;
+
+/**
+ * Logs a detail of what the server is doing, for a person following it step by step.
+ *
+ * Fields never carry a request body, a credential or a URL with one; masking only covers the names of {@link MASKED_FIELDS}.
+ *
+ * @param message - Full sentence describing the step.
+ * @param data - Fields that give its details.
+ */
+export function logDebug(message: string, data?: LogData): void {
+  if (data === undefined) {
+    logger.debug(message);
+
+    return;
+  }
+
+  logger.withMetadata(data).debug(message);
+}
 
 /**
  * Logs an event of the normal operation of the server.
