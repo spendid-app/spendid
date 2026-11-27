@@ -1,4 +1,5 @@
 import { SSE_HEARTBEAT_MS } from "./utils/sse";
+import { MS_PER_SECOND } from "./utils/time";
 
 /**
  * Seconds a connection may stay silent before Bun closes it.
@@ -7,8 +8,6 @@ import { SSE_HEARTBEAT_MS } from "./utils/sse";
  * heartbeats.
  */
 const IDLE_TIMEOUT_SECONDS = 60;
-
-const MS_PER_SECOND = 1000;
 
 if (IDLE_TIMEOUT_SECONDS * MS_PER_SECOND <= SSE_HEARTBEAT_MS) {
   throw new Error("The idle timeout of the server must be longer than the SSE heartbeat interval.");
@@ -29,7 +28,6 @@ export type ServeOptions = {
  * Builds the options of `Bun.serve` for the application.
  *
  * @param port - Port to listen on, on every interface.
- * @param fetch - Handler of the requests.
  * @returns The options, with an idle timeout that keeps SSE streams open between two heartbeats.
  */
 export function serveOptions(port: number, fetch: FetchHandler): ServeOptions {

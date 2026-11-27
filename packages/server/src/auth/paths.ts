@@ -1,0 +1,17 @@
+/** Path of the e-mail sign-up route of better-auth, under the authentication prefix. */
+export const SIGN_UP_PATH = "/sign-up/email";
+
+/** Path of the e-mail sign-in route of better-auth, under the authentication prefix. */
+export const SIGN_IN_PATH = "/sign-in/email";
+
+/** Path of the route of better-auth that sends a password reset e-mail. */
+export const REQUEST_PASSWORD_RESET_PATH = "/request-password-reset";
+
+/** Path of the route of better-auth that sets a new password from a reset link. */
+export const RESET_PASSWORD_PATH = "/reset-password";
+
+/** Path of the route of better-auth that sends the e-mail verification link again. */
+export const SEND_VERIFICATION_EMAIL_PATH = "/send-verification-email";
+
+/** Path of the route of better-auth that changes the password of the signed-in account. */
+export const CHANGE_PASSWORD_PATH = "/change-password";

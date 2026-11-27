@@ -1,8 +1,17 @@
 import type { Context, MiddlewareHandler } from "hono";
 import { createMiddleware } from "hono/factory";
 import { HTTPException } from "hono/http-exception";
+import { ERROR_CODES } from "@spendid/shared";
+import {
+  REQUEST_PASSWORD_RESET_PATH,
+  RESET_PASSWORD_PATH,
+  SEND_VERIFICATION_EMAIL_PATH,
+  SIGN_IN_PATH,
+  SIGN_UP_PATH,
+} from "../auth/paths";
 import { clientIp } from "../utils/client-ip";
 import type { RateDecision, RateLimit, RateLimiter } from "../utils/rate-limiter";
+import { MS_PER_MINUTE } from "../utils/time";
 
 /** Limits of one route: per client address, and per account named by the `email` of the body. */
 type AuthRateRule = {
@@ -14,54 +23,54 @@ type AuthRateRule = {
 /** Limits of the authentication routes, keyed by their path under the authentication prefix. */
 export type AuthRateRules = Readonly<Record<string, AuthRateRule>>;
 
-const MINUTE_MS = 60_000;
+const QUARTER_HOUR_MS = 15 * MS_PER_MINUTE;
 
 /** Limits of the routes that guess or spend a password or send an e-mail: sign-in, sign-up, reset, verification. */
 export const DEFAULT_AUTH_RATE_RULES: AuthRateRules = {
-  "/sign-in/email": {
+  [SIGN_IN_PATH]: {
     perIp: {
       max: 20,
-      windowMs: MINUTE_MS,
+      windowMs: MS_PER_MINUTE,
     },
     perAccount: {
       max: 5,
-      windowMs: MINUTE_MS,
+      windowMs: MS_PER_MINUTE,
     },
   },
-  "/sign-up/email": {
+  [SIGN_UP_PATH]: {
     perIp: {
       max: 5,
-      windowMs: MINUTE_MS,
-    },
-    perAccount: {
-      max: 3,
-      windowMs: MINUTE_MS,
-    },
-  },
-  "/request-password-reset": {
-    perIp: {
-      max: 5,
-      windowMs: MINUTE_MS,
+      windowMs: MS_PER_MINUTE,
     },
     perAccount: {
       max: 3,
-      windowMs: 15 * MINUTE_MS,
+      windowMs: MS_PER_MINUTE,
     },
   },
-  "/reset-password": {
+  [REQUEST_PASSWORD_RESET_PATH]: {
     perIp: {
       max: 5,
-      windowMs: MINUTE_MS,
-    },
-  },
-  "/send-verification-email": {
-    perIp: {
-      max: 5,
-      windowMs: MINUTE_MS,
+      windowMs: MS_PER_MINUTE,
     },
     perAccount: {
       max: 3,
-      windowMs: 15 * MINUTE_MS,
+      windowMs: QUARTER_HOUR_MS,
+    },
+  },
+  [RESET_PASSWORD_PATH]: {
+    perIp: {
+      max: 5,
+      windowMs: MS_PER_MINUTE,
+    },
+  },
+  [SEND_VERIFICATION_EMAIL_PATH]: {
+    perIp: {
+      max: 5,
+      windowMs: MS_PER_MINUTE,
+    },
+    perAccount: {
+      max: 3,
+      windowMs: QUARTER_HOUR_MS,
     },
   },
 };
@@ -101,6 +110,28 @@ function longestWait(decisions: readonly RateDecision[]): number | undefined {
   return waits.length === 0 ? undefined : Math.max(...waits);
 }
 
+/** Counts the request against the limit of its address, and of its account when the rule has one. */
+async function consumeLimits(
+  c: Context,
+  settings: AuthRateLimitSettings,
+  [path, rule]: readonly [string, AuthRateRule],
+): Promise<RateDecision[]> {
+  const account = rule.perAccount === undefined ? undefined : await accountOf(c.req.raw);
+  const decisions = [settings.limiter.consume(`${path} ip ${clientIp(c, settings.trustProxy)}`, rule.perIp)];
+
+  if (account !== undefined && rule.perAccount !== undefined) {
+    decisions.push(settings.limiter.consume(`${path} account ${account}`, rule.perAccount));
+  }
+
+  return decisions;
+}
+
+function rateLimitedException(retryAfterSeconds: number): HTTPException {
+  return new HTTPException(ERROR_CODES.rate_limited.httpStatus, {
+    res: new Response(null, { headers: { "retry-after": String(retryAfterSeconds) } }),
+  });
+}
+
 /**
  * Limits the sign-ins, sign-ups, password resets and verification e-mails of each address and account, in memory.
  *
@@ -114,18 +145,10 @@ export function limitAuthRequests(settings: AuthRateLimitSettings): MiddlewareHa
     const matched = c.req.method === "POST" ? ruleOf(c, settings) : undefined;
 
     if (matched !== undefined) {
-      const [path, rule] = matched;
-      const account = rule.perAccount === undefined ? undefined : await accountOf(c.req.raw);
-      const decisions = [settings.limiter.consume(`${path} ip ${clientIp(c, settings.trustProxy)}`, rule.perIp)];
-
-      if (account !== undefined && rule.perAccount !== undefined) {
-        decisions.push(settings.limiter.consume(`${path} account ${account}`, rule.perAccount));
-      }
-
-      const retryAfter = longestWait(decisions);
+      const retryAfter = longestWait(await consumeLimits(c, settings, matched));
 
       if (retryAfter !== undefined) {
-        throw new HTTPException(429, { res: new Response(null, { headers: { "retry-after": String(retryAfter) } }) });
+        throw rateLimitedException(retryAfter);
       }
     }
 
