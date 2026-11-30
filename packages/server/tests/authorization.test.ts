@@ -1,19 +1,26 @@
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
-import { createRoute, z } from "@hono/zod-openapi";
+import { z } from "@hono/zod-openapi";
 import type { OpenAPIHono } from "@hono/zod-openapi";
-import { MEMBER_ROLES } from "@spendid/shared";
+import { ERROR_CODES } from "@spendid/shared";
 import { migrateToLatest } from "../src/db/migrator";
-import type { InvitationEnv } from "../src/middlewares/invitation";
-import { requireOwner } from "../src/middlewares/membership";
-import type { GroupEnv } from "../src/middlewares/membership";
 import { errorBodySchema } from "../src/models/error";
+import type { HttpErrorCode } from "../src/utils/errors";
 import { API_PREFIX, API_TITLE, API_VERSION, OPENAPI_DOC_PATH, OPENAPI_VERSION } from "../src/utils/openapi";
-import { createRouter } from "../src/utils/router";
 import { PASSWORD, WEB_ORIGIN, bearer, createAccountsApp, signInForToken, signUp } from "./accounts";
 import { DATABASE_KINDS, openEmptyDatabase } from "./db/databases";
 import type { TestDatabase } from "./db/databases";
 import { deleteGroup, insertGroup, participantIdOf, regenerateJoinToken, removeMember, userIdOf } from "./groups";
-import type { GroupFixture } from "./groups";
+import type { FixtureMember, GroupFixture } from "./groups";
+import {
+  GROUP_PROBE_PATH,
+  MEMBER_PROBE_PATH,
+  OWNER_PROBE_BODY,
+  OWNER_PROBE_PATH,
+  createGroupProbeRouter,
+  createInvitationProbeRouter,
+  invitationBodySchema,
+  membershipBodySchema,
+} from "./probe-routes";
 
 /** Signing up and signing in the accounts of the matrix hashes six passwords on each database. */
 const SETUP_TIMEOUT_MS = 30_000;
@@ -44,6 +51,15 @@ type AuthorizationRow = DocumentedRoute & {
   readonly request?: (group: GroupFixture) => RowRequest;
 };
 
+/** Outcome of each route, by `METHOD path`: the status, followed by the error code when the call failed. */
+type RouteOutcomes = Record<string, string>;
+
+/** Outcomes of the preview and of the join of an invitation link. */
+type InvitationOutcomes = {
+  readonly preview: string;
+  readonly join: string;
+};
+
 /**
  * Rows of the routes of the application under `/groups/{groupId}`.
  *
@@ -52,149 +68,46 @@ type AuthorizationRow = DocumentedRoute & {
  */
 const GROUP_ROUTE_ROWS: readonly AuthorizationRow[] = [];
 
-const documentSchema = z.object({
-  paths: z.record(z.string(), z.record(z.string(), z.unknown())),
-});
-
-const membershipBodySchema = z.object({
-  userId: z.string(),
-  group: z.object({
-    id: z.string(),
-    title: z.string(),
-    currency: z.string(),
-  }),
-  role: z.enum(MEMBER_ROLES),
-  participantId: z.string(),
-});
-
-const invitationBodySchema = z.object({ groupId: z.string() });
-
-const ownerProbeBodySchema = z.object({ confirmed: z.literal(true) });
-
-const membershipContent = { "application/json": { schema: membershipBodySchema } };
-
-const invitationContent = { "application/json": { schema: invitationBodySchema } };
-
-const groupParams = z.object({ groupId: z.string() });
-
-const tokenParams = z.object({ token: z.string() });
-
-/**
- * Creates routes of a group that exist only in this test, behind the middlewares of the application.
- *
- * They answer the membership the middleware gave them. `PUT /groups/{groupId}` checks the path of the group itself,
- * which the contract does not use with this method.
- */
-function createGroupProbeRouter(): OpenAPIHono<GroupEnv> {
-  const membershipResponses = {
-    200: {
-      description: "The membership of the caller.",
-      content: membershipContent,
-    },
-  };
-
-  return createRouter<GroupEnv>()
-    .openapi(
-      createRoute({
-        method: "put",
-        path: "/groups/{groupId}",
-        request: { params: groupParams },
-        responses: membershipResponses,
-      }),
-      function handleGroupProbe(c) {
-        return c.json(c.var.membership, 200);
-      },
-    )
-    .openapi(
-      createRoute({
-        method: "get",
-        path: "/groups/{groupId}/probe",
-        request: { params: groupParams },
-        responses: membershipResponses,
-      }),
-      function handleMemberProbe(c) {
-        return c.json(c.var.membership, 200);
-      },
-    )
-    .openapi(
-      createRoute({
-        method: "post",
-        path: "/groups/{groupId}/probe/owner",
-        middleware: [requireOwner],
-        request: {
-          params: groupParams,
-          body: {
-            required: true,
-            content: { "application/json": { schema: ownerProbeBodySchema } },
-          },
-        },
-        responses: membershipResponses,
-      }),
-      function handleOwnerProbe(c) {
-        return c.json(c.var.membership, 200);
-      },
-    );
-}
-
-/**
- * Creates the invitation routes of the contract, which exist only in this test until the group routes serve them.
- *
- * They answer the invitation the middleware resolved. A route of the application on the same path answers first.
- */
-function createInvitationProbeRouter(): OpenAPIHono<InvitationEnv> {
-  const invitationResponses = {
-    200: {
-      description: "The invitation resolved from the token.",
-      content: invitationContent,
-    },
-  };
-
-  return createRouter<InvitationEnv>()
-    .openapi(
-      createRoute({
-        method: "get",
-        path: "/invitations/{token}",
-        request: { params: tokenParams },
-        responses: invitationResponses,
-      }),
-      function handlePreviewProbe(c) {
-        return c.json(c.var.invitation, 200);
-      },
-    )
-    .openapi(
-      createRoute({
-        method: "post",
-        path: "/invitations/{token}/join",
-        request: { params: tokenParams },
-        responses: invitationResponses,
-      }),
-      function handleJoinProbe(c) {
-        return c.json(c.var.invitation, 200);
-      },
-    );
-}
-
+/** Rows of the probe routes, which run the middlewares until the application has routes of its own. */
 const PROBE_ROWS: readonly AuthorizationRow[] = [
   {
     method: "put",
-    path: "/groups/{groupId}",
+    path: GROUP_PROBE_PATH,
     ownerOnly: false,
     successStatus: 200,
   },
   {
     method: "get",
-    path: "/groups/{groupId}/probe",
+    path: MEMBER_PROBE_PATH,
     ownerOnly: false,
     successStatus: 200,
   },
   {
     method: "post",
-    path: "/groups/{groupId}/probe/owner",
+    path: OWNER_PROBE_PATH,
     ownerOnly: true,
     successStatus: 200,
-    request: () => ({ body: { confirmed: true } }),
+    request: () => ({ body: OWNER_PROBE_BODY }),
   },
 ];
+
+const documentSchema = z.object({
+  paths: z.record(z.string(), z.record(z.string(), z.unknown())),
+});
+
+function errorOutcome(code: HttpErrorCode): string {
+  return `${ERROR_CODES[code].httpStatus} ${code}`;
+}
+
+const UNAUTHENTICATED = errorOutcome("unauthenticated");
+
+const FORBIDDEN = errorOutcome("forbidden");
+
+const NOT_FOUND = errorOutcome("not_found");
+
+const GROUP_DELETED = errorOutcome("group_deleted");
+
+const UNKNOWN_TOKEN = "unknown-token";
 
 function routeKey(route: DocumentedRoute): string {
   return `${route.method.toUpperCase()} ${route.path}`;
@@ -220,7 +133,7 @@ function documentedGroupRoutes(document: unknown): DocumentedRoute[] {
     );
 }
 
-/** Keys of the routes that one list has and the other has not. */
+/** Keys of the routes of a list that another list lacks. */
 function keysMissingFrom(routes: readonly DocumentedRoute[], from: readonly DocumentedRoute[]): string[] {
   const present = new Set(from.map(routeKey));
 
@@ -232,11 +145,19 @@ function fillPath(path: string, params: Readonly<Record<string, string>>): strin
     const value = params[name];
 
     if (value === undefined) {
-      throw new Error(`The row of ${path} gives no value for the parameter ${name}.`);
+      throw new Error(`The path ${path} needs a value for the parameter ${name}.`);
     }
 
     return encodeURIComponent(value);
   });
+}
+
+function previewPath(token: string): string {
+  return `${API_PREFIX}/invitations/${encodeURIComponent(token)}`;
+}
+
+function joinPath(token: string): string {
+  return `${previewPath(token)}/join`;
 }
 
 /** Reads the status of a response, followed by the code of its error body when it failed. */
@@ -248,34 +169,93 @@ async function outcome(response: Response): Promise<string> {
   return `${response.status} ${errorBodySchema.parse(await response.json()).code}`;
 }
 
-function expectedForAll(rows: readonly AuthorizationRow[], expected: string): Record<string, string> {
+/** Lists the probe routes in the OpenAPI document of their own router. */
+function probeRoutes(): DocumentedRoute[] {
+  return documentedGroupRoutes(
+    createGroupProbeRouter().getOpenAPI31Document({
+      openapi: OPENAPI_VERSION,
+      info: {
+        title: API_TITLE,
+        version: API_VERSION,
+      },
+    }),
+  );
+}
+
+function sameOutcomeForAll(rows: readonly AuthorizationRow[], expected: string): RouteOutcomes {
   return Object.fromEntries(rows.map((row) => [routeKey(row), expected]));
 }
 
-type AccountName = "owner" | "member" | "outsider" | "stranger" | "removed" | "former";
+function sameOutcomeForPreviewAndJoin(expected: string): InvitationOutcomes {
+  return {
+    preview: expected,
+    join: expected,
+  };
+}
+
+type AccountName = "owner" | "member" | "outsider" | "otherGroupMember" | "removedMember" | "formerMember";
 
 type TestAccount = {
   readonly userId: string;
   readonly token: string;
 };
 
+/** Headers of a write from the web client, signed in as the account when there is one. */
+function requestHeaders(account: TestAccount | undefined): Record<string, string> {
+  return {
+    origin: WEB_ORIGIN,
+    ...(account === undefined ? {} : bearer(account.token)),
+  };
+}
+
+/** Builds a request as the account, with a JSON body when there is one. */
+function requestInit(method: string, account: TestAccount | undefined, body: unknown): RequestInit {
+  if (body === undefined) {
+    return {
+      method,
+      headers: requestHeaders(account),
+    };
+  }
+
+  return {
+    method,
+    headers: {
+      ...requestHeaders(account),
+      "content-type": "application/json",
+    },
+    body: JSON.stringify(body),
+  };
+}
+
+function asOwner(account: TestAccount): FixtureMember {
+  return {
+    userId: account.userId,
+    role: "owner",
+  };
+}
+
+function asMember(account: TestAccount): FixtureMember {
+  return {
+    userId: account.userId,
+    role: "member",
+  };
+}
+
 describe.each(DATABASE_KINDS)("authorization of the group routes on %s", (kind) => {
   const rows: readonly AuthorizationRow[] = [...GROUP_ROUTE_ROWS, ...PROBE_ROWS];
-  const groupProbeRouter = createGroupProbeRouter();
   let database: TestDatabase;
   let app: OpenAPIHono;
   let accounts: Record<AccountName, TestAccount>;
-  /** Group of `owner` and `member`, from which `removed` was removed and whose link `outsider` held. */
-  let shared: GroupFixture;
-  /** Group of `stranger` only. */
-  let other: GroupFixture;
-  /** Group deleted while `former` was a member of it, after `removed` was removed from it. */
-  let deleted: GroupFixture;
+  /** Group of `owner` and `member`, which `removedMember` left and whose link `outsider` held before it was revoked. */
+  let sharedGroup: GroupFixture;
+  let otherGroup: GroupFixture;
+  /** Group deleted while `formerMember` was a member of it, after `removedMember` was removed from it. */
+  let deletedGroup: GroupFixture;
   let revokedToken: string;
   let currentToken: string;
 
   async function signUpAccount(name: AccountName): Promise<TestAccount> {
-    const email = `${name}@example.org`;
+    const email = `${name.toLowerCase()}@example.org`;
 
     await signUp(app, {
       email,
@@ -289,94 +269,108 @@ describe.each(DATABASE_KINDS)("authorization of the group routes on %s", (kind) 
     };
   }
 
+  async function signUpAccounts(): Promise<Record<AccountName, TestAccount>> {
+    return {
+      owner: await signUpAccount("owner"),
+      member: await signUpAccount("member"),
+      outsider: await signUpAccount("outsider"),
+      otherGroupMember: await signUpAccount("otherGroupMember"),
+      removedMember: await signUpAccount("removedMember"),
+      formerMember: await signUpAccount("formerMember"),
+    };
+  }
+
+  async function insertSharedGroup(): Promise<void> {
+    sharedGroup = await insertGroup(database.db, "Shared", [
+      asOwner(accounts.owner),
+      asMember(accounts.member),
+      asMember(accounts.removedMember),
+    ]);
+    await removeMember(database.db, sharedGroup.id, accounts.removedMember.userId);
+    revokedToken = sharedGroup.joinToken;
+    currentToken = await regenerateJoinToken(database.db, sharedGroup.id);
+  }
+
+  async function insertDeletedGroup(): Promise<void> {
+    deletedGroup = await insertGroup(database.db, "Deleted", [
+      asMember(accounts.formerMember),
+      asMember(accounts.removedMember),
+    ]);
+    await removeMember(database.db, deletedGroup.id, accounts.removedMember.userId);
+    await deleteGroup(database.db, deletedGroup.id);
+  }
+
+  function unknownGroup(): GroupFixture {
+    return {
+      ...sharedGroup,
+      id: Bun.randomUUIDv7(),
+    };
+  }
+
   async function callRoute(
     row: AuthorizationRow,
     group: GroupFixture,
     account: TestAccount | undefined,
   ): Promise<Response> {
     const { params = {}, body } = row.request?.(group) ?? {};
-    const headers: Record<string, string> = {
-      origin: WEB_ORIGIN,
-      ...(account === undefined ? {} : bearer(account.token)),
-      ...(body === undefined ? {} : { "content-type": "application/json" }),
-    };
+    const path = fillPath(row.path, {
+      ...params,
+      groupId: group.id,
+    });
 
-    return await app.request(
-      `${API_PREFIX}${fillPath(row.path, {
-        ...params,
-        groupId: group.id,
-      })}`,
-      {
-        method: row.method.toUpperCase(),
-        headers,
-        ...(body === undefined ? {} : { body: JSON.stringify(body) }),
-      },
-    );
+    return await app.request(`${API_PREFIX}${path}`, requestInit(row.method.toUpperCase(), account, body));
   }
 
   /** Calls every row on one group as one account, and reads the outcome of each route. */
-  async function outcomes(
-    selected: readonly AuthorizationRow[],
-    group: GroupFixture,
-    account: TestAccount | undefined,
-  ): Promise<Record<string, string>> {
+  async function outcomes(group: GroupFixture, account: TestAccount | undefined): Promise<RouteOutcomes> {
     const results = await Promise.all(
-      selected.map(async (row) => [routeKey(row), await outcome(await callRoute(row, group, account))] as const),
+      rows.map(async (row) => [routeKey(row), await outcome(await callRoute(row, group, account))] as const),
     );
 
     return Object.fromEntries(results);
   }
 
   /** Calls every row as an allowed account, each on a new group of `owner` and `member`, since a route may delete it. */
-  async function outcomesOnNewGroups(
-    selected: readonly AuthorizationRow[],
-    name: AccountName,
-  ): Promise<Record<string, string>> {
+  async function outcomesOnNewGroups(account: TestAccount): Promise<RouteOutcomes> {
     const results = await Promise.all(
-      selected.map(async (row) => {
+      rows.map(async (row) => {
         const group = await insertGroup(database.db, routeKey(row), [
-          {
-            userId: accounts.owner.userId,
-            role: "owner",
-          },
-          {
-            userId: accounts.member.userId,
-            role: "member",
-          },
+          asOwner(accounts.owner),
+          asMember(accounts.member),
         ]);
 
-        return [routeKey(row), await outcome(await callRoute(row, group, accounts[name]))] as const;
+        return [routeKey(row), await outcome(await callRoute(row, group, account))] as const;
       }),
     );
 
     return Object.fromEntries(results);
   }
 
-  async function callInvitation(
-    method: "GET" | "POST",
-    path: string,
-    account: TestAccount | undefined,
-  ): Promise<Response> {
-    return await app.request(`${API_PREFIX}${path}`, {
-      method,
-      headers: {
-        origin: WEB_ORIGIN,
-        ...(account === undefined ? {} : bearer(account.token)),
-      },
-    });
+  async function previewAndJoin(token: string, account: TestAccount | undefined): Promise<[Response, Response]> {
+    const headers = requestHeaders(account);
+
+    return [
+      await app.request(previewPath(token), { headers }),
+      await app.request(joinPath(token), {
+        method: "POST",
+        headers,
+      }),
+    ];
   }
 
-  /** Previews and joins with a token, and reads the outcome of both. */
-  async function invitationOutcomes(token: string, account: TestAccount | undefined): Promise<string[]> {
-    const preview = await callInvitation("GET", `/invitations/${encodeURIComponent(token)}`, account);
-    const join = await callInvitation("POST", `/invitations/${encodeURIComponent(token)}/join`, account);
+  async function invitationOutcomes(token: string, account: TestAccount | undefined): Promise<InvitationOutcomes> {
+    const [preview, join] = await previewAndJoin(token, account);
 
-    return [await outcome(preview), await outcome(join)];
+    return {
+      preview: await outcome(preview),
+      join: await outcome(join),
+    };
   }
 
   /** Reads the membership that the middleware gives a route of the shared group. */
   async function membershipOf(account: TestAccount): Promise<z.infer<typeof membershipBodySchema>> {
-    const response = await app.request(`${API_PREFIX}/groups/${shared.id}/probe`, { headers: bearer(account.token) });
+    const path = fillPath(MEMBER_PROBE_PATH, { groupId: sharedGroup.id });
+    const response = await app.request(`${API_PREFIX}${path}`, { headers: bearer(account.token) });
 
     expect(response.status).toBe(200);
 
@@ -387,52 +381,12 @@ describe.each(DATABASE_KINDS)("authorization of the group routes on %s", (kind) 
     database = await openEmptyDatabase(kind);
     await migrateToLatest(database);
     app = createAccountsApp(database, { rateLimits: {} });
-    app.route(API_PREFIX, groupProbeRouter);
+    app.route(API_PREFIX, createGroupProbeRouter());
     app.route(API_PREFIX, createInvitationProbeRouter());
-
-    accounts = {
-      owner: await signUpAccount("owner"),
-      member: await signUpAccount("member"),
-      outsider: await signUpAccount("outsider"),
-      stranger: await signUpAccount("stranger"),
-      removed: await signUpAccount("removed"),
-      former: await signUpAccount("former"),
-    };
-    shared = await insertGroup(database.db, "Shared", [
-      {
-        userId: accounts.owner.userId,
-        role: "owner",
-      },
-      {
-        userId: accounts.member.userId,
-        role: "member",
-      },
-      {
-        userId: accounts.removed.userId,
-        role: "member",
-      },
-    ]);
-    await removeMember(database.db, shared.id, accounts.removed.userId);
-    revokedToken = shared.joinToken;
-    currentToken = await regenerateJoinToken(database.db, shared.id);
-    other = await insertGroup(database.db, "Other", [
-      {
-        userId: accounts.stranger.userId,
-        role: "owner",
-      },
-    ]);
-    deleted = await insertGroup(database.db, "Deleted", [
-      {
-        userId: accounts.former.userId,
-        role: "member",
-      },
-      {
-        userId: accounts.removed.userId,
-        role: "member",
-      },
-    ]);
-    await removeMember(database.db, deleted.id, accounts.removed.userId);
-    await deleteGroup(database.db, deleted.id);
+    accounts = await signUpAccounts();
+    await insertSharedGroup();
+    otherGroup = await insertGroup(database.db, "Other", [asOwner(accounts.otherGroupMember)]);
+    await insertDeletedGroup();
   }, SETUP_TIMEOUT_MS);
 
   afterAll(async () => {
@@ -448,141 +402,126 @@ describe.each(DATABASE_KINDS)("authorization of the group routes on %s", (kind) 
       expect(keysMissingFrom(GROUP_ROUTE_ROWS, documented)).toEqual([]);
     });
 
-    test("a route of a group without a row is reported", () => {
-      const documented = documentedGroupRoutes(
-        groupProbeRouter.getOpenAPI31Document({
-          openapi: OPENAPI_VERSION,
-          info: {
-            title: API_TITLE,
-            version: API_VERSION,
-          },
-        }),
-      );
+    describe("on the probe routes", () => {
+      test("every probe route has a row", () => {
+        expect(keysMissingFrom(probeRoutes(), PROBE_ROWS)).toEqual([]);
+      });
 
-      expect(keysMissingFrom(documented, PROBE_ROWS)).toEqual([]);
-      expect(keysMissingFrom(documented, [])).toEqual(PROBE_ROWS.map(routeKey));
+      test("a route of a group without a row is reported", () => {
+        expect(keysMissingFrom(probeRoutes(), [])).toEqual(PROBE_ROWS.map(routeKey));
+      });
     });
 
     test("without a session, every route answers 401 unauthenticated, before the membership is read", async () => {
-      const unknown = {
-        ...shared,
-        id: Bun.randomUUIDv7(),
-      };
-
-      expect(await outcomes(rows, shared, undefined)).toEqual(expectedForAll(rows, "401 unauthenticated"));
-      expect(await outcomes(rows, unknown, undefined)).toEqual(expectedForAll(rows, "401 unauthenticated"));
+      expect(await outcomes(sharedGroup, undefined)).toEqual(sameOutcomeForAll(rows, UNAUTHENTICATED));
+      expect(await outcomes(unknownGroup(), undefined)).toEqual(sameOutcomeForAll(rows, UNAUTHENTICATED));
     });
 
     test("a non-member gets 404 not_found on every route", async () => {
-      expect(await outcomes(rows, shared, accounts.outsider)).toEqual(expectedForAll(rows, "404 not_found"));
+      expect(await outcomes(sharedGroup, accounts.outsider)).toEqual(sameOutcomeForAll(rows, NOT_FOUND));
     });
 
     test("an unknown group answers 404 not_found on every route, as for a non-member", async () => {
-      const unknown = {
-        ...shared,
-        id: Bun.randomUUIDv7(),
-      };
-
-      expect(await outcomes(rows, unknown, accounts.owner)).toEqual(expectedForAll(rows, "404 not_found"));
+      expect(await outcomes(unknownGroup(), accounts.owner)).toEqual(sameOutcomeForAll(rows, NOT_FOUND));
     });
 
     test("a participant of another group gets 404 not_found on the group it does not belong to", async () => {
-      expect(await outcomes(rows, shared, accounts.stranger)).toEqual(expectedForAll(rows, "404 not_found"));
-      expect(await outcomes(rows, other, accounts.owner)).toEqual(expectedForAll(rows, "404 not_found"));
+      expect(await outcomes(sharedGroup, accounts.otherGroupMember)).toEqual(sameOutcomeForAll(rows, NOT_FOUND));
+      expect(await outcomes(otherGroup, accounts.owner)).toEqual(sameOutcomeForAll(rows, NOT_FOUND));
     });
 
     test("a removed member gets 404 not_found on every route", async () => {
-      expect(await outcomes(rows, shared, accounts.removed)).toEqual(expectedForAll(rows, "404 not_found"));
+      expect(await outcomes(sharedGroup, accounts.removedMember)).toEqual(sameOutcomeForAll(rows, NOT_FOUND));
     });
 
     test("a former member of a deleted group gets 410 group_deleted on every route", async () => {
-      expect(await outcomes(rows, deleted, accounts.former)).toEqual(expectedForAll(rows, "410 group_deleted"));
+      expect(await outcomes(deletedGroup, accounts.formerMember)).toEqual(sameOutcomeForAll(rows, GROUP_DELETED));
     });
 
     test("a deleted group answers 404 not_found to a non-member and to a member removed before the deletion", async () => {
-      expect(await outcomes(rows, deleted, accounts.outsider)).toEqual(expectedForAll(rows, "404 not_found"));
-      expect(await outcomes(rows, deleted, accounts.removed)).toEqual(expectedForAll(rows, "404 not_found"));
+      expect(await outcomes(deletedGroup, accounts.outsider)).toEqual(sameOutcomeForAll(rows, NOT_FOUND));
+      expect(await outcomes(deletedGroup, accounts.removedMember)).toEqual(sameOutcomeForAll(rows, NOT_FOUND));
     });
 
     test("a member gets 403 forbidden on every owner-only route and succeeds on the others", async () => {
       const expected = Object.fromEntries(
-        rows.map((row) => [routeKey(row), row.ownerOnly ? "403 forbidden" : String(row.successStatus)]),
+        rows.map((row) => [routeKey(row), row.ownerOnly ? FORBIDDEN : String(row.successStatus)]),
       );
 
-      expect(await outcomesOnNewGroups(rows, "member")).toEqual(expected);
+      expect(await outcomesOnNewGroups(accounts.member)).toEqual(expected);
     });
 
     test("the owner succeeds on every route", async () => {
       const expected = Object.fromEntries(rows.map((row) => [routeKey(row), String(row.successStatus)]));
 
-      expect(await outcomesOnNewGroups(rows, "owner")).toEqual(expected);
+      expect(await outcomesOnNewGroups(accounts.owner)).toEqual(expected);
     });
   });
 
   describe("membership middleware", () => {
     test("gives the route the account, the group, the role and the participant linked to the account", async () => {
       const group = {
-        id: shared.id,
-        title: shared.title,
-        currency: shared.currency,
+        id: sharedGroup.id,
+        title: sharedGroup.title,
+        currency: sharedGroup.currency,
       };
 
       expect(await membershipOf(accounts.owner)).toEqual({
         userId: accounts.owner.userId,
         group,
         role: "owner",
-        participantId: participantIdOf(shared, accounts.owner.userId),
+        participantId: participantIdOf(sharedGroup, accounts.owner.userId),
       });
       expect(await membershipOf(accounts.member)).toEqual({
         userId: accounts.member.userId,
         group,
         role: "member",
-        participantId: participantIdOf(shared, accounts.member.userId),
+        participantId: participantIdOf(sharedGroup, accounts.member.userId),
       });
     });
 
     test("the owner check answers 403 forbidden to a member before the request is validated", async () => {
-      const response = await app.request(`${API_PREFIX}/groups/${shared.id}/probe/owner`, {
+      const path = fillPath(OWNER_PROBE_PATH, { groupId: sharedGroup.id });
+      const response = await app.request(`${API_PREFIX}${path}`, {
         method: "POST",
-        headers: {
-          origin: WEB_ORIGIN,
-          ...bearer(accounts.member.token),
-        },
+        headers: requestHeaders(accounts.member),
       });
 
-      expect(await outcome(response)).toBe("403 forbidden");
+      expect(await outcome(response)).toBe(FORBIDDEN);
     });
   });
 
   describe("invitation links", () => {
     test("the current token of a group leads the preview and the join to the group", async () => {
-      const preview = await callInvitation("GET", `/invitations/${currentToken}`, accounts.outsider);
-      const join = await callInvitation("POST", `/invitations/${currentToken}/join`, accounts.outsider);
+      const [preview, join] = await previewAndJoin(currentToken, accounts.outsider);
 
       expect([preview.status, join.status]).toEqual([200, 200]);
-      expect(invitationBodySchema.parse(await preview.json())).toEqual({ groupId: shared.id });
-      expect(invitationBodySchema.parse(await join.json())).toEqual({ groupId: shared.id });
+      expect(invitationBodySchema.parse(await preview.json())).toEqual({ groupId: sharedGroup.id });
+      expect(invitationBodySchema.parse(await join.json())).toEqual({ groupId: sharedGroup.id });
     });
 
     test("an unknown token answers 404 not_found on the preview and on the join", async () => {
-      expect(await invitationOutcomes("unknown-token", accounts.outsider)).toEqual(["404 not_found", "404 not_found"]);
+      expect(await invitationOutcomes(UNKNOWN_TOKEN, accounts.outsider)).toEqual(
+        sameOutcomeForPreviewAndJoin(NOT_FOUND),
+      );
     });
 
     test("the holder of a revoked link gets 404 not_found on the preview, the join and the group routes", async () => {
-      expect(await invitationOutcomes(revokedToken, accounts.outsider)).toEqual(["404 not_found", "404 not_found"]);
-      expect(await outcomes(rows, shared, accounts.outsider)).toEqual(expectedForAll(rows, "404 not_found"));
+      expect(await invitationOutcomes(revokedToken, accounts.outsider)).toEqual(
+        sameOutcomeForPreviewAndJoin(NOT_FOUND),
+      );
+      expect(await outcomes(sharedGroup, accounts.outsider)).toEqual(sameOutcomeForAll(rows, NOT_FOUND));
     });
 
     test("the link of a deleted group answers 404 not_found on the preview and on the join", async () => {
-      expect(await invitationOutcomes(deleted.joinToken, accounts.former)).toEqual(["404 not_found", "404 not_found"]);
+      expect(await invitationOutcomes(deletedGroup.joinToken, accounts.formerMember)).toEqual(
+        sameOutcomeForPreviewAndJoin(NOT_FOUND),
+      );
     });
 
     test("without a session, the preview and the join answer 401 unauthenticated", async () => {
-      expect(await invitationOutcomes(currentToken, undefined)).toEqual(["401 unauthenticated", "401 unauthenticated"]);
-      expect(await invitationOutcomes("unknown-token", undefined)).toEqual([
-        "401 unauthenticated",
-        "401 unauthenticated",
-      ]);
+      expect(await invitationOutcomes(currentToken, undefined)).toEqual(sameOutcomeForPreviewAndJoin(UNAUTHENTICATED));
+      expect(await invitationOutcomes(UNKNOWN_TOKEN, undefined)).toEqual(sameOutcomeForPreviewAndJoin(UNAUTHENTICATED));
     });
   });
 });
