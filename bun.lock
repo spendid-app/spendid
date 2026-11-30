@@ -24,7 +24,7 @@
       "devDependencies": {
         "@hughescr/stryker-bun-runner": "1.6.0",
         "@stryker-mutator/core": "10.1.1",
-        "fast-check": "4.10.3",
+        "fast-check": "4.11.0",
       },
     },
     "packages/fixtures": {
@@ -41,8 +41,8 @@
       "dependencies": {
         "@hono/zod-openapi": "1.6.3",
         "@loglayer/transport-logtape": "2.3.0",
-        "@logtape/logtape": "2.3.13",
-        "@logtape/redaction": "2.3.13",
+        "@logtape/logtape": "2.4.2",
+        "@logtape/redaction": "2.4.2",
         "@spendid/core": "workspace:*",
         "@spendid/shared": "workspace:*",
         "better-auth": "1.7.27",
@@ -304,9 +304,9 @@
 
     "@loglayer/transport-logtape": ["@loglayer/transport-logtape@2.3.0", "", { "dependencies": { "@loglayer/transport": "3.3.0" }, "peerDependencies": { "@logtape/logtape": "*" } }, "sha512-LNEc5mwIgQ5r2R0ckd/mzZiaHKOltaDleqvBPl6dy4OciKSDeumvr/O/urcLE1GGrNSkmSZmRh1u2mS0RvXK8w=="],
 
-    "@logtape/logtape": ["@logtape/logtape@2.3.13", "", {}, "sha512-FLa7HiA/7OsfkSjVHzL7J1sZWw1OuRi5n9HSmGydUtFs84UwgceXdRtXSW7B98og8H0OMulhyfOGLqTObXpSMw=="],
+    "@logtape/logtape": ["@logtape/logtape@2.4.2", "", {}, "sha512-YJyC1gEMgWmTqJTRtKkjgasEbi8/0gP7Dj8n6bL46gQIAhpTY8uXJ+1QYMOgF5asotlGMvy3G7ejXUe45Yd1MQ=="],
 
-    "@logtape/redaction": ["@logtape/redaction@2.3.13", "", { "peerDependencies": { "@logtape/logtape": "^2.3.13" } }, "sha512-c2bMbsMgoOwuFLLCfkjvwAixl/6xkbGuK37ilLu+jFd0xVIxw0a8aYhL2Z+o/LED1skIAysnmMAxrBsyghFMzA=="],
+    "@logtape/redaction": ["@logtape/redaction@2.4.2", "", { "peerDependencies": { "@logtape/logtape": "^2.4.2" } }, "sha512-QERsPJYr+ZaHj+pPoGGMlDcpE+V27j05ImDyGRi6vxuAQ3uIBCJtUUrcs6jNwXWG90SEZw9C0dS0jeLFOayjrg=="],
 
     "@mermaid-js/parser": ["@mermaid-js/parser@1.2.1", "", { "dependencies": { "@chevrotain/types": "~11.1.2" } }, "sha512-n12NohV3mrUyUL2o93IgG/ifeW9FTyeJn3zDxkhwa8MJ9Fxg3HQMlA3RiGmD/3UnJvheztkjjQAjA2T4LmUcpw=="],
 
@@ -1150,7 +1150,7 @@
 
     "exsolve": ["exsolve@1.2.0", "", {}, "sha512-h1pQPR9XoeSMdntRNCjyTznaume4UpfXrULBnlkZ2CUM/G5eSa+pBByGldO5uR8dxbPC+OuJXsPPNf+JZ81ADg=="],
 
-    "fast-check": ["fast-check@4.10.3", "", { "dependencies": { "pure-rand": "^8.0.0" } }, "sha512-SBaU6nhh+sXxb05r2IHAKfxnR/1Pu6MqtHYaewM1BY6V5xzOxOk+4yoWO7WfeeyZG1iArFE6/DO/7iLYMUuOJg=="],
+    "fast-check": ["fast-check@4.11.0", "", { "dependencies": { "pure-rand": "^8.0.0" } }, "sha512-V4Uc238rhQOdQlc+Gz7JG6SGBtrWnWL8d/6RyiBeCMcNKMhF6DZ0KkAVHJSyNV5r4lA0PmIpZ6iRpTVoz4qjoA=="],
 
     "fast-deep-equal": ["fast-deep-equal@3.1.3", "", {}, "sha512-f3qQ9oQy9j2AhBe/H9VC91wLmKBCCU/gDOnKNAYG5hswO7BLKj09Hc5HYNz9cGI++xlpDCIgDaitVs03ATR84Q=="],
 
