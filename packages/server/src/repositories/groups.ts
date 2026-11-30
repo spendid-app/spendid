@@ -1,14 +1,14 @@
 import type { Executor } from "../db/schema";
 
 /**
- * Tells whether a token is the invitation link of a group that is not deleted.
+ * Finds the group whose current invitation link has a token, unless it is deleted.
  *
  * A regenerated link no longer matches: the group holds only its current token.
  *
  * @param token - Token of the invitation link.
- * @returns Whether a group that is not deleted has this token.
+ * @returns The identifier of the group, or `undefined` when no group that is not deleted has this token.
  */
-export async function isActiveJoinToken(executor: Executor, token: string): Promise<boolean> {
+export async function findJoinableGroupId(executor: Executor, token: string): Promise<string | undefined> {
   const row = await executor
     .selectFrom("groups")
     .select("id")
@@ -16,5 +16,5 @@ export async function isActiveJoinToken(executor: Executor, token: string): Prom
     .where("deleted_at", "is", null)
     .executeTakeFirst();
 
-  return row !== undefined;
+  return row?.id;
 }

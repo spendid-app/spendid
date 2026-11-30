@@ -9,6 +9,8 @@ import { DEFAULT_AUTH_RATE_RULES, limitAuthRequests } from "./middlewares/auth-r
 import type { AuthRateRules } from "./middlewares/auth-rate-limit";
 import { VERSIONED_CLIENT_PATHS, requireClientVersion } from "./middlewares/client-version";
 import { handleError, handleNotFound } from "./middlewares/errors";
+import { INVITATION_PATH, requireInvitation } from "./middlewares/invitation";
+import { GROUP_PATH, requireMembership } from "./middlewares/membership";
 import { rejectForeignOrigins } from "./middlewares/origin";
 import { logRequests } from "./middlewares/request-log";
 import { requireAccount } from "./middlewares/session";
@@ -27,7 +29,7 @@ const log = createLogger("init");
 const AUTH_BODY_LIMIT_BYTES = 64 * 1024;
 
 /** Paths of the versioned API, relative to it, that only a signed-in account may call. */
-const ACCOUNT_PATHS: readonly string[] = ["/users/*"];
+const ACCOUNT_PATHS: readonly string[] = ["/users/*", GROUP_PATH, INVITATION_PATH];
 
 /** Accounts of the server: the database they live in and the settings of authentication. */
 export type AccountsConfig = AuthSettings & {
@@ -63,13 +65,22 @@ function useOnPaths(api: OpenAPIHono, paths: readonly string[], middleware: Midd
   }
 }
 
-/** Serves the routes of the signed-in account, behind the session check. */
+/**
+ * Serves the routes of the signed-in account, behind the session check.
+ *
+ * The routes of a group also need a member of it, and the routes of an invitation link its current token; both checks
+ * run after the session check, so that a request without a session gets 401 before anything is read of the group.
+ */
 function mountAccountRoutes(api: OpenAPIHono, accounts: Accounts): void {
+  const { db } = accounts.config.database;
+
   useOnPaths(api, ACCOUNT_PATHS, requireAccount(accounts.auth));
+  api.use(GROUP_PATH, requireMembership(db));
+  api.use(INVITATION_PATH, requireInvitation(db));
   api.route(
     "/",
     createUsersRouter({
-      db: accounts.config.database.db,
+      db,
       writeAccount: accounts.writeAccount,
     }),
   );

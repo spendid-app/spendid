@@ -1,7 +1,7 @@
 import { timingSafeEqual } from "node:crypto";
 import type { Kysely } from "kysely";
 import type { Database } from "../db/schema";
-import { isActiveJoinToken } from "../repositories/groups";
+import { findJoinableGroupId } from "../repositories/groups";
 import { ApiError } from "../utils/errors";
 
 /** Who may create an account, from `REGISTRATION` and `INVITE_CODE`. */
@@ -26,7 +26,7 @@ function matchesInviteCode(code: string, inviteCode: string): boolean {
 }
 
 async function isValidRegistrationCode(db: Kysely<Database>, code: string, inviteCode: string): Promise<boolean> {
-  return matchesInviteCode(code, inviteCode) || (await isActiveJoinToken(db, code));
+  return matchesInviteCode(code, inviteCode) || (await findJoinableGroupId(db, code)) !== undefined;
 }
 
 /**
