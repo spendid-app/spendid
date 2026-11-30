@@ -28,6 +28,10 @@ function newJoinToken(): string {
   return randomBytes(JOIN_TOKEN_BYTES).toString("base64url");
 }
 
+function participantName(index: number): string {
+  return `Participant ${index + 1}`;
+}
+
 /**
  * Writes a group with one linked participant per member.
  *
@@ -71,8 +75,8 @@ export async function insertGroup(
       linkedMembers.map((member, index) => ({
         id: member.participantId,
         group_id: group.id,
-        name: `Participant ${index + 1}`,
-        name_key: `participant ${index + 1}`,
+        name: participantName(index),
+        name_key: participantName(index).toLowerCase(),
       })),
     )
     .execute();
