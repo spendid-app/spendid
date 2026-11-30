@@ -13,8 +13,8 @@
   "dependencies": {
     "@hono/zod-openapi": "1.6.3",
     "@loglayer/transport-logtape": "2.3.0",
-    "@logtape/logtape": "2.3.13",
-    "@logtape/redaction": "2.3.13",
+    "@logtape/logtape": "2.4.2",
+    "@logtape/redaction": "2.4.2",
     "@spendid/core": "workspace:*",
     "@spendid/shared": "workspace:*",
     "better-auth": "1.7.27",
