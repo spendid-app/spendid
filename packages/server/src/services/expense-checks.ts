@@ -1,6 +1,6 @@
 import type { Transaction } from "kysely";
 import type { Database } from "../db/schema";
-import { readExpenseTotals } from "../repositories/expenses";
+import { readExpenseTotals } from "../repositories/expense-reads";
 import { MutationRejection } from "../utils/errors";
 
 /** Part of an expense whose amounts must sum to the amount of the expense. */

@@ -6,7 +6,7 @@ import type { AppliedGroupUpdate, GroupChanges } from "../src/models/groups";
 import { lockGroup } from "../src/repositories/change-log";
 import { readGroupSettings } from "../src/repositories/groups";
 import type { GroupSettings } from "../src/repositories/groups";
-import { assertExpenseCurrency } from "../src/services/expenses";
+import { assertExpenseCurrency } from "../src/services/expense-checks";
 import { applyGroupUpdate } from "../src/services/group-settings";
 import { DATABASE_KINDS, openEmptyDatabase } from "./db/databases";
 import type { TestDatabase } from "./db/databases";

@@ -1,5 +1,4 @@
 import { z } from "@hono/zod-openapi";
-import { isCurrencyCode } from "@spendid/core";
 import {
   CURRENCY_CODE_PATTERN,
   DEFAULT_PAGE_LIMIT,
@@ -9,26 +8,13 @@ import {
   MAX_PAGE_LIMIT,
   MEMBER_ROLES,
 } from "@spendid/shared";
-import { clientIdSchema, iconSchema } from "./fields";
-
-/** ISO 4217 code of the only currency of a group. */
-const currencyCodeSchema = z
-  .string()
-  .regex(CURRENCY_CODE_PATTERN, "The currency code must be three uppercase letters.")
-  .refine(isCurrencyCode, "The currency code must be an ISO 4217 code in use.")
-  .openapi("CurrencyCode");
+import { clientIdSchema, currencyCodeSchema, descriptionSchema, iconSchema } from "./fields";
 
 const groupTitleSchema = z
   .string()
   .trim()
   .min(GROUP_TITLE_LENGTH.min, `The title must have at least ${GROUP_TITLE_LENGTH.min} character.`)
   .max(GROUP_TITLE_LENGTH.max, `The title must have at most ${GROUP_TITLE_LENGTH.max} characters.`);
-
-const descriptionSchema = z
-  .string()
-  .trim()
-  .min(DESCRIPTION_LENGTH.min, `The description must have at least ${DESCRIPTION_LENGTH.min} character.`)
-  .max(DESCRIPTION_LENGTH.max, `The description must have at most ${DESCRIPTION_LENGTH.max} characters.`);
 
 /** Path of a route of one group. */
 export const groupParamsSchema = z.object({ groupId: z.uuid() });

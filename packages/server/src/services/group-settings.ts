@@ -2,7 +2,7 @@ import type { Transaction } from "kysely";
 import type { Database } from "../db/schema";
 import type { AppliedGroupUpdate, GroupChanges } from "../models/groups";
 import { appendLogEntry } from "../repositories/change-log";
-import { hasAnyExpense } from "../repositories/expenses";
+import { hasAnyExpense } from "../repositories/expense-reads";
 import { readGroupSettings, writeGroupSettings } from "../repositories/groups";
 import type { GroupSettings } from "../repositories/groups";
 import { MutationRejection } from "../utils/errors";
