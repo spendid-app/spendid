@@ -3,7 +3,7 @@ import { readGroupSettings } from "../repositories/groups";
 import { findMemberGroup } from "../repositories/member-groups";
 import type { ConflictMutationCode } from "../utils/errors";
 import type { BatchContext } from "./batch-context";
-import { assertCreationNotRejected } from "./batch-dependencies";
+import { assertCreationNotRefused } from "./batch-dependencies";
 import type { EntityVersionReader } from "./entity-versions";
 
 /** What a conflict answers: its code, and the version of the entity that the server holds. */
@@ -116,7 +116,7 @@ export async function assertUpsertBase(
   const baseRev = mutation.baseRev ?? null;
 
   if (version === undefined) {
-    assertCreationNotRejected(batch, mutation.entityId);
+    assertCreationNotRefused(batch, mutation.entityId);
 
     if (baseRev !== null) {
       throw new MutationConflict("The mutation changes an entity that no longer exists.", {
@@ -160,7 +160,7 @@ export async function assertDeleteBase(
   const version = await readVersion(batch, mutation.entityId);
 
   if (version === undefined) {
-    assertCreationNotRejected(batch, mutation.entityId);
+    assertCreationNotRefused(batch, mutation.entityId);
 
     return;
   }

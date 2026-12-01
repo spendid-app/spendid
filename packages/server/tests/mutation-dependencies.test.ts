@@ -10,6 +10,7 @@ import {
   applied,
   conflict,
   insertBatchGroup,
+  insertOtherMember,
   mutationOf,
   readSeqs,
   recordingDependencies,
@@ -113,6 +114,55 @@ describe.each(DATABASE_KINDS)("dependencies within a mutation batch on %s", (kin
 
     expect(summaries(results)).toEqual([
       rejected("currency_mismatch"),
+      rejected("invalid_reference"),
+      rejected("invalid_reference"),
+    ]);
+  });
+
+  test("rejects every mutation on a reimbursement whose creation the batch answered as a possible duplicate", async () => {
+    const group = await insertBatchGroup(database.db, nextId);
+    const bob = await insertOtherMember(database.db, group, nextId, "Bob");
+    const bobId = bob.membership.participantId;
+    const reimbursementId = nextId();
+    const payback = {
+      ...evenExpense(bobId, [group.aliceId], 1500),
+      type: "reimbursement" as const,
+    };
+
+    await send(bob, [
+      mutationOf("expense.upsert", {
+        mutationId: nextId(),
+        entityId: nextId(),
+        baseSeq: 0,
+        expense: payback,
+      }),
+    ]);
+
+    const results = await send(group, [
+      mutationOf("expense.upsert", {
+        mutationId: nextId(),
+        entityId: reimbursementId,
+        baseSeq: 0,
+        expense: payback,
+      }),
+      mutationOf("expense.upsert", {
+        mutationId: nextId(),
+        entityId: reimbursementId,
+        baseRev: 1,
+        expense: {
+          ...payback,
+          title: "Payback, edited",
+        },
+      }),
+      mutationOf("expense.delete", {
+        mutationId: nextId(),
+        entityId: reimbursementId,
+        baseRev: 1,
+      }),
+    ]);
+
+    expect(summaries(results)).toEqual([
+      conflict(null, "possible_duplicate"),
       rejected("invalid_reference"),
       rejected("invalid_reference"),
     ]);

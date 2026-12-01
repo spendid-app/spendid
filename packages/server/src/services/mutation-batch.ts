@@ -98,7 +98,7 @@ export async function applyMutationBatch(
           actorUserId: membership.userId,
           now: dependencies.now(),
         },
-        rejectedCreations: new Set(),
+        refusedCreations: new Set(),
       },
       envelopes,
     );

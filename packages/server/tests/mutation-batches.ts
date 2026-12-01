@@ -94,6 +94,40 @@ export async function insertBatchGroup(db: Kysely<Database>, nextId: () => strin
 }
 
 /**
+ * Writes another member of a batch group, whose account is linked to a participant of its own.
+ *
+ * @param db - Migrated test database.
+ * @param group - Group to join.
+ * @param nextId - Sequence of identifiers of the test file.
+ * @param name - Name of the participant of the member.
+ * @returns The group as that member sends its batches; its participant is `membership.participantId`.
+ */
+export async function insertOtherMember(
+  db: Kysely<Database>,
+  group: BatchGroup,
+  nextId: () => string,
+  name: string,
+): Promise<BatchGroup> {
+  const participantId = nextId();
+  const userId = nextId();
+
+  await insertParticipantRow(db, group.groupId, {
+    id: participantId,
+    name,
+  });
+  await linkMember(db, group.groupId, participantId, userId);
+
+  return {
+    ...group,
+    membership: {
+      ...group.membership,
+      userId,
+      participantId,
+    },
+  };
+}
+
+/**
  * Builds the dependencies of the batches of a test, at a fixed time, with a listener that records what it is told.
  *
  * @param db - Migrated test database.

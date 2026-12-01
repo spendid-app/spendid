@@ -16,6 +16,6 @@ export type BatchContext = {
   readonly limits: MutationLimits;
   /** Actor and time of the log rows the batch writes. */
   readonly log: LogContext;
-  /** Entities whose creation a mutation of the batch asked for, and that was rejected. */
-  readonly rejectedCreations: Set<string>;
+  /** Entities whose creation a mutation of the batch asked for, and that the batch rejected or answered as a conflict. */
+  readonly refusedCreations: Set<string>;
 };

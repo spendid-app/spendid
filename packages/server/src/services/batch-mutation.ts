@@ -6,7 +6,7 @@ import { findStoredMutation, insertStoredMutation } from "../repositories/applie
 import { canonicalJson } from "../utils/canonical-json";
 import { MutationRejection } from "../utils/errors";
 import type { BatchContext } from "./batch-context";
-import { noteRejectedCreation } from "./batch-dependencies";
+import { noteRefusedCreation } from "./batch-dependencies";
 import { conflictOutcome, MutationConflict } from "./mutation-conflicts";
 import { applyMutation } from "./mutation-dispatch";
 import { rejectedOutcome } from "./mutation-outcomes";
@@ -76,7 +76,7 @@ async function storeRejection(
   envelope: MutationEnvelope,
   rejection: MutationRejection,
 ): Promise<MutationResult> {
-  noteRejectedCreation(batch, envelope);
+  noteRefusedCreation(batch, envelope);
 
   return await storeResult(batch, envelope, rejectedOutcome(rejection));
 }
@@ -86,6 +86,8 @@ async function applyNewMutation(batch: BatchContext, envelope: MutationEnvelope)
     return await inSavepoint(batch.trx, () => applyAndStore(batch, envelope));
   } catch (error) {
     if (error instanceof MutationConflict) {
+      noteRefusedCreation(batch, envelope);
+
       return newResult(envelope.mutationId, conflictOutcome(error));
     }
 
@@ -102,10 +104,10 @@ async function applyNewMutation(batch: BatchContext, envelope: MutationEnvelope)
  *
  * A new mutation runs in a savepoint of its own: it is validated with the schema of its type, applied by the service
  * of its type, and its result is stored with its writes. A rejected mutation rolls back to its savepoint, its log
- * numbers included, then its rejection is stored alone; a later mutation of the batch on the entity it would have
- * created is rejected with `invalid_reference`. A conflict writes nothing and is not stored, so that the client
- * can send the same mutation again on the version the conflict shows. An unexpected error rolls back the savepoint
- * and fails the batch.
+ * numbers included, then its rejection is stored alone. A conflict writes nothing and is not stored, so that the
+ * client can send the same mutation again on the version the conflict shows. After either, a later mutation of the
+ * batch on the entity it would have created is rejected with `invalid_reference`. An unexpected error rolls back the
+ * savepoint and fails the batch.
  *
  * @param batch - Batch the mutation belongs to, whose transaction holds the group lock.
  * @param envelope - Mutation as the client sent it, whose identifier and type the route checked.
@@ -130,7 +132,7 @@ export async function applyBatchMutation(batch: BatchContext, envelope: Mutation
  */
 function answerStoredMutation(batch: BatchContext, envelope: MutationEnvelope, stored: StoredMutation): MutationResult {
   if (stored.requestDigest !== null && stored.requestDigest !== requestDigestOf(envelope)) {
-    noteRejectedCreation(batch, envelope);
+    noteRefusedCreation(batch, envelope);
 
     return newResult(
       envelope.mutationId,
@@ -141,7 +143,7 @@ function answerStoredMutation(batch: BatchContext, envelope: MutationEnvelope, s
   }
 
   if (stored.result.status === "rejected") {
-    noteRejectedCreation(batch, envelope);
+    noteRefusedCreation(batch, envelope);
   }
 
   return {

@@ -20,7 +20,11 @@ export const ERROR_CODES = {
     httpStatus: 409,
     mutationStatus: "rejected",
   },
-  /** The mutation references an archived or deleted participant, or an entity of a rejected mutation of its batch. */
+  /**
+   * The mutation references an archived or deleted participant, or an entity its batch did not create.
+   *
+   * The batch did not create an entity when it rejected the mutation that created it, or answered it with a conflict.
+   */
   invalid_reference: {
     httpStatus: null,
     mutationStatus: "rejected",
