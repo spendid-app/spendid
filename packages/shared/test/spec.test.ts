@@ -353,6 +353,13 @@ describe("error codes match the plan", () => {
     });
   });
 
+  test("name_taken is carried by a rejected mutation result and by HTTP 409", () => {
+    expect(ERROR_CODES.name_taken).toEqual({
+      httpStatus: 409,
+      mutationStatus: "rejected",
+    });
+  });
+
   test("the mutation statuses of ERROR_CODES are statuses of MutationResult", () => {
     const mutationStatuses = contracts.flatMap(([, contract]) => contract.mutationStatus ?? []);
 
@@ -373,6 +380,9 @@ describe("error codes match the plan", () => {
   test.each([
     ["/invitations/{token}/join", "post", "participant_taken"],
     ["/invitations/{token}/join", "post", "already_member"],
+    ["/invitations/{token}/join", "post", "name_taken"],
+    ["/invitations/{token}/join", "post", "limit_reached"],
+    ["/invitations/{token}/join", "post", "rate_limited"],
     ["/groups/{groupId}/expenses/{expenseId}/attachments", "post", "limit_reached"],
     ["/groups/{groupId}/expenses/{expenseId}/attachments", "post", "payload_too_large"],
   ] as const)("the response of %s %s names the code %s", (path, method, code) => {

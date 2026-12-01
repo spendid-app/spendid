@@ -92,6 +92,9 @@ function createTestApp(): OpenAPIHono {
     .get("/limit-reached", function handleLimitReached(): Response {
       throw new ApiError("limit_reached", "The expense already has the maximum number of photos.");
     })
+    .get("/name-taken", function handleNameTaken(): Response {
+      throw new ApiError("name_taken", "The name is already used in the group.");
+    })
     .post("/limited", bodyLimit({ maxSize: BODY_LIMIT_BYTES }), function handleLimited(c): Response {
       return c.body(null, 204);
     })
@@ -211,6 +214,16 @@ describe("thrown errors", () => {
     expect(await readErrorBody(response)).toEqual({
       code: "limit_reached",
       message: "The expense already has the maximum number of photos.",
+    });
+  });
+
+  test("answer name_taken with HTTP 409", async () => {
+    const response = await app.request(`${TEST_PREFIX}/name-taken`);
+
+    expect(response.status).toBe(409);
+    expect(await readErrorBody(response)).toEqual({
+      code: "name_taken",
+      message: "The name is already used in the group.",
     });
   });
 

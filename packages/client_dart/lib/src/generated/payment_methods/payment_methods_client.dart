@@ -26,7 +26,7 @@ class PaymentMethodsClient {
         {"bearerAuth": []},
       ],
       "openapi.securitySchemes": {
-        "cookieAuth": {"type": "apiKey", "name": "better-auth.session_token", "in": "cookie"},
+        "cookieAuth": {"type": "apiKey", "name": "__Secure-better-auth.session_token", "in": "cookie"},
         "bearerAuth": {"type": "http", "scheme": "bearer"},
       },
     },
@@ -61,7 +61,7 @@ class PaymentMethodsClient {
         {"bearerAuth": []},
       ],
       "openapi.securitySchemes": {
-        "cookieAuth": {"type": "apiKey", "name": "better-auth.session_token", "in": "cookie"},
+        "cookieAuth": {"type": "apiKey", "name": "__Secure-better-auth.session_token", "in": "cookie"},
         "bearerAuth": {"type": "http", "scheme": "bearer"},
       },
     },
@@ -101,7 +101,7 @@ class PaymentMethodsClient {
         {"bearerAuth": []},
       ],
       "openapi.securitySchemes": {
-        "cookieAuth": {"type": "apiKey", "name": "better-auth.session_token", "in": "cookie"},
+        "cookieAuth": {"type": "apiKey", "name": "__Secure-better-auth.session_token", "in": "cookie"},
         "bearerAuth": {"type": "http", "scheme": "bearer"},
       },
     },
@@ -137,7 +137,7 @@ class PaymentMethodsClient {
         {"bearerAuth": []},
       ],
       "openapi.securitySchemes": {
-        "cookieAuth": {"type": "apiKey", "name": "better-auth.session_token", "in": "cookie"},
+        "cookieAuth": {"type": "apiKey", "name": "__Secure-better-auth.session_token", "in": "cookie"},
         "bearerAuth": {"type": "http", "scheme": "bearer"},
       },
     },
@@ -175,7 +175,7 @@ class PaymentMethodsClient {
         {"bearerAuth": []},
       ],
       "openapi.securitySchemes": {
-        "cookieAuth": {"type": "apiKey", "name": "better-auth.session_token", "in": "cookie"},
+        "cookieAuth": {"type": "apiKey", "name": "__Secure-better-auth.session_token", "in": "cookie"},
         "bearerAuth": {"type": "http", "scheme": "bearer"},
       },
     },

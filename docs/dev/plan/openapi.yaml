@@ -250,8 +250,12 @@ paths:
           { description: Joined, content: { application/json: { schema: { $ref: "#/components/schemas/Group" } } } }
         "409":
           description: >
-            The participant is already linked to another account (code participant_taken), or the account is already
-            a member of the group (code already_member)
+            The participant is already linked to another account (code participant_taken), the account is already
+            a member of the group (code already_member), the name of the new participant is already used in the
+            group (code name_taken), or the group already has the maximum number of participants (code limit_reached)
+          content: { application/json: { schema: { $ref: "#/components/schemas/ErrorBody" } } }
+        "429":
+          description: Too many joins from this account or address (code rate_limited)
           content: { application/json: { schema: { $ref: "#/components/schemas/ErrorBody" } } }
   /groups/{groupId}/expenses/{expenseId}/attachments:
     parameters:
@@ -453,7 +457,7 @@ components:
     ErrorCode:
       description: >
         Stable business code. HTTP errors (ErrorBody): invalid_request (400), unauthenticated (401),
-        forbidden (403), not_found (404), participant_taken (409), already_member (409),
+        forbidden (403), not_found (404), name_taken (409), participant_taken (409), already_member (409),
         ownership_transfer_required (409), limit_reached (409), group_deleted (410), payload_too_large (413),
         client_too_old (426), rate_limited (429) and internal_error (500). Mutation results, with their status:
         name_taken (rejected), invalid_reference (rejected), possible_duplicate (conflict), limit_reached (rejected),
