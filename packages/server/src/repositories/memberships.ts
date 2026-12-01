@@ -116,3 +116,69 @@ export async function isMember(executor: Executor, groupId: string, userId: stri
 
   return row !== undefined;
 }
+
+/** Role and participant of a member of a group. */
+export type MemberLink = {
+  readonly role: MemberRole;
+  readonly participantId: string;
+};
+
+/**
+ * Reads the role and the participant of a member of a group.
+ *
+ * @param groupId - Group to look in, deleted or not.
+ * @param userId - Member to read.
+ * @returns The link, or `undefined` when the account is not a member of the group.
+ */
+export async function findMemberLink(
+  executor: Executor,
+  groupId: string,
+  userId: string,
+): Promise<MemberLink | undefined> {
+  const row = await executor
+    .selectFrom("memberships")
+    .select(["role", "participant_id"])
+    .where("group_id", "=", groupId)
+    .where("user_id", "=", userId)
+    .executeTakeFirst();
+
+  if (row === undefined) {
+    return undefined;
+  }
+
+  return {
+    role: row.role,
+    participantId: row.participant_id,
+  };
+}
+
+/**
+ * Changes the role of a member of a group.
+ *
+ * @param groupId - Group of the member.
+ * @param userId - Member whose role changes.
+ * @param role - New role.
+ */
+export async function setMemberRole(
+  executor: Executor,
+  groupId: string,
+  userId: string,
+  role: MemberRole,
+): Promise<void> {
+  await executor
+    .updateTable("memberships")
+    .set({ role })
+    .where("group_id", "=", groupId)
+    .where("user_id", "=", userId)
+    .execute();
+}
+
+/**
+ * Removes the membership of an account: its participant stays in the group, linked to no account.
+ *
+ * @param groupId - Group the account leaves.
+ * @param userId - Account that leaves.
+ */
+export async function deleteMembership(executor: Executor, groupId: string, userId: string): Promise<void> {
+  await executor.deleteFrom("memberships").where("group_id", "=", groupId).where("user_id", "=", userId).execute();
+}

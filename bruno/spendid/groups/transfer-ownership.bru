@@ -1,0 +1,25 @@
+meta {
+  name: Transfer ownership
+  type: http
+  seq: 6
+}
+
+post {
+  url: {{baseUrl}}/v1/groups/{{groupId}}/transfer-ownership
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token}}
+}
+
+body:json {
+  {
+    "userId": "{{memberUserId}}"
+  }
+}
+
+docs {
+  Owner only. Set memberUserId to the identifier of another member of the group.
+}

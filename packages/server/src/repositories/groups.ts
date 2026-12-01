@@ -231,3 +231,28 @@ export async function readGroupTitle(executor: Executor, groupId: string): Promi
 export async function replaceJoinToken(executor: Executor, groupId: string, token: string): Promise<void> {
   await executor.updateTable("groups").set({ join_token: token }).where("id", "=", groupId).execute();
 }
+
+/**
+ * Deletes a group logically: its rows and its memberships stay, so that its former members can be told.
+ *
+ * @param groupId - Group to delete.
+ * @param deletedAt - Time of the deletion, in milliseconds since the epoch.
+ */
+export async function markGroupDeleted(executor: Executor, groupId: string, deletedAt: number): Promise<void> {
+  await executor.updateTable("groups").set({ deleted_at: deletedAt }).where("id", "=", groupId).execute();
+}
+
+/**
+ * Tells whether a group is deleted.
+ *
+ * @param groupId - Group to check, which exists.
+ */
+export async function isGroupDeleted(executor: Executor, groupId: string): Promise<boolean> {
+  const row = await executor
+    .selectFrom("groups")
+    .select("deleted_at")
+    .where("id", "=", groupId)
+    .executeTakeFirstOrThrow();
+
+  return row.deleted_at !== null;
+}

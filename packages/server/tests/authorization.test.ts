@@ -42,13 +42,25 @@ type RowRequest = {
   readonly body?: unknown;
 };
 
+/** What the request of a row is built from: the group it is sent on, and the `member` account of the matrix. */
+type RowTarget = {
+  readonly group: GroupFixture;
+  readonly memberId: string;
+};
+
 /** Row of the authorization matrix: who may call a route of a group, and how. */
 type AuthorizationRow = DocumentedRoute & {
   /** Whether only the owner may call the route; a member then gets 403 `forbidden`. */
   readonly ownerOnly: boolean;
   /** Status the route answers to an allowed account, on a group of its own made for the row. */
   readonly successStatus: number;
-  readonly request?: (group: GroupFixture) => RowRequest;
+  /**
+   * Whether the group made for the row has the caller as its only member, in its own role.
+   *
+   * For a route that the owner may call only as the last member, such as leaving; `owner` and `member` otherwise.
+   */
+  readonly callerAlone?: boolean;
+  readonly request?: (target: RowTarget) => RowRequest;
 };
 
 /** Outcome of each route, by `METHOD path`: the status, followed by the error code when the call failed. */
@@ -74,10 +86,37 @@ const GROUP_ROUTE_ROWS: readonly AuthorizationRow[] = [
     successStatus: 200,
   },
   {
+    method: "delete",
+    path: "/groups/{groupId}",
+    ownerOnly: true,
+    successStatus: 204,
+  },
+  {
     method: "post",
     path: "/groups/{groupId}/invitation/regenerate",
     ownerOnly: true,
     successStatus: 200,
+  },
+  {
+    method: "post",
+    path: "/groups/{groupId}/leave",
+    ownerOnly: false,
+    successStatus: 204,
+    callerAlone: true,
+  },
+  {
+    method: "post",
+    path: "/groups/{groupId}/transfer-ownership",
+    ownerOnly: true,
+    successStatus: 204,
+    request: ({ memberId }) => ({ body: { userId: memberId } }),
+  },
+  {
+    method: "delete",
+    path: "/groups/{groupId}/members/{userId}",
+    ownerOnly: true,
+    successStatus: 204,
+    request: ({ memberId }) => ({ params: { userId: memberId } }),
   },
 ];
 
@@ -328,7 +367,11 @@ describe.each(DATABASE_KINDS)("authorization of the group routes on %s", (kind) 
     group: GroupFixture,
     account: TestAccount | undefined,
   ): Promise<Response> {
-    const { params = {}, body } = row.request?.(group) ?? {};
+    const { params = {}, body } =
+      row.request?.({
+        group,
+        memberId: accounts.member.userId,
+      }) ?? {};
     const path = fillPath(row.path, {
       ...params,
       groupId: group.id,
@@ -346,14 +389,16 @@ describe.each(DATABASE_KINDS)("authorization of the group routes on %s", (kind) 
     return Object.fromEntries(results);
   }
 
-  /** Calls every row as an allowed account, each on a new group of `owner` and `member`, since a route may delete it. */
-  async function outcomesOnNewGroups(account: TestAccount): Promise<RouteOutcomes> {
+  /** Members of the group made for a row: the caller alone in its role, or `owner` and `member`. */
+  function rowMembers(row: AuthorizationRow, caller: FixtureMember): FixtureMember[] {
+    return row.callerAlone === true ? [caller] : [asOwner(accounts.owner), asMember(accounts.member)];
+  }
+
+  /** Calls every row as an allowed account, each on a new group of its own, since a route may delete it. */
+  async function outcomesOnNewGroups(caller: FixtureMember, account: TestAccount): Promise<RouteOutcomes> {
     const results = await Promise.all(
       rows.map(async (row) => {
-        const group = await insertGroup(database.db, routeKey(row), [
-          asOwner(accounts.owner),
-          asMember(accounts.member),
-        ]);
+        const group = await insertGroup(database.db, routeKey(row), rowMembers(row, caller));
 
         return [routeKey(row), await outcome(await callRoute(row, group, account))] as const;
       }),
@@ -458,13 +503,13 @@ describe.each(DATABASE_KINDS)("authorization of the group routes on %s", (kind) 
         rows.map((row) => [routeKey(row), row.ownerOnly ? FORBIDDEN : String(row.successStatus)]),
       );
 
-      expect(await outcomesOnNewGroups(accounts.member)).toEqual(expected);
+      expect(await outcomesOnNewGroups(asMember(accounts.member), accounts.member)).toEqual(expected);
     });
 
     test("the owner succeeds on every route", async () => {
       const expected = Object.fromEntries(rows.map((row) => [routeKey(row), String(row.successStatus)]));
 
-      expect(await outcomesOnNewGroups(accounts.owner)).toEqual(expected);
+      expect(await outcomesOnNewGroups(asOwner(accounts.owner), accounts.owner)).toEqual(expected);
     });
   });
 

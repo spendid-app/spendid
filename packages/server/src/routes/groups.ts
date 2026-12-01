@@ -13,7 +13,7 @@ import {
   groupSchema,
 } from "../models/groups";
 import { invitationTokenSchema } from "../models/invitations";
-import { createGroup, listGroups, readMemberGroup } from "../services/groups";
+import { createGroup, deleteGroup, listGroups, readMemberGroup } from "../services/groups";
 import { regenerateInvitation } from "../services/invitations";
 import { createRouter } from "../utils/router";
 import type { Clock } from "../utils/time";
@@ -83,6 +83,21 @@ const getGroupRoute = createRoute({
   },
 });
 
+const deleteGroupRoute = createRoute({
+  method: "delete",
+  path: "/groups/{groupId}",
+  summary: "Delete the group (owner only, soft delete)",
+  middleware: [requireOwner],
+  request: { params: groupParamsSchema },
+  responses: {
+    204: { description: "Deleted; its former members get 410 group_deleted on it from then on." },
+    401: unauthenticatedResponse,
+    403: ownerOnlyResponse,
+    404: groupNotFoundResponse,
+    410: groupDeletedResponse,
+  },
+});
+
 const regenerateInvitationRoute = createRoute({
   method: "post",
   path: "/groups/{groupId}/invitation/regenerate",
@@ -133,13 +148,18 @@ export function createGroupsRouter(dependencies: GroupsRouterDependencies): Open
  * @returns The router, to mount on the versioned API behind the session and membership checks.
  */
 export function createGroupRouter(dependencies: GroupsRouterDependencies): OpenAPIHono<GroupEnv> {
-  const { db } = dependencies;
+  const { db, now } = dependencies;
 
   return createRouter<GroupEnv>()
     .openapi(getGroupRoute, async function handleGetGroup(c) {
       const { group, userId } = c.var.membership;
 
       return c.json(await readMemberGroup(db, group.id, userId), 200);
+    })
+    .openapi(deleteGroupRoute, async function handleDeleteGroup(c) {
+      await deleteGroup(db, c.var.membership, now());
+
+      return c.body(null, 204);
     })
     .openapi(regenerateInvitationRoute, async function handleRegenerateInvitation(c) {
       return c.json(await regenerateInvitation(db, c.var.membership.group.id), 200);

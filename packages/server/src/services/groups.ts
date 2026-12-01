@@ -5,7 +5,13 @@ import type { Group, GroupCreate, GroupListQuery, GroupPage } from "../models/gr
 import type { NewCategory } from "../repositories/categories";
 import { insertCategories } from "../repositories/categories";
 import { lockGroup } from "../repositories/change-log";
-import { findMemberGroup, insertGroupIfAbsent, isCreatorOf, listMemberGroups } from "../repositories/groups";
+import {
+  findMemberGroup,
+  insertGroupIfAbsent,
+  isCreatorOf,
+  listMemberGroups,
+  markGroupDeleted,
+} from "../repositories/groups";
 import { insertMembership } from "../repositories/memberships";
 import { insertParticipant } from "../repositories/participants";
 import { readProfile } from "../repositories/users";
@@ -13,6 +19,8 @@ import { ApiError } from "../utils/errors";
 import { newJoinToken } from "../utils/tokens";
 import { defaultCategories } from "./default-categories";
 import { appendLogEntries, logEntry } from "./log-entries";
+import { lockAsOwner } from "./memberships";
+import type { GroupMembership } from "./memberships";
 import type { LogContext } from "./log-entries";
 
 /** Account that creates a group: its participant is named after it, its categories in its language. */
@@ -188,4 +196,28 @@ export async function listGroups(db: Kysely<Database>, userId: string, query: Gr
     items,
     nextCursor: groups.length > query.limit && last !== undefined ? last.id : null,
   };
+}
+
+/**
+ * Deletes a group logically, for every member.
+ *
+ * Its data and its memberships stay, so that its former members get 410 `group_deleted` on it from then on, while an
+ * account removed before the deletion keeps getting 404. The deletion writes a `group` log row.
+ *
+ * @param membership - Membership of the owner.
+ * @param now - Time of the deletion, in milliseconds since the epoch.
+ */
+export async function deleteGroup(db: Kysely<Database>, membership: GroupMembership, now: number): Promise<void> {
+  const { group, userId } = membership;
+
+  await writeTransaction(db, async (trx) => {
+    await lockAsOwner(trx, membership);
+    await markGroupDeleted(trx, group.id, now);
+    await appendLogEntries(trx, group.id, [
+      logEntry("group", group.id, "delete", {
+        actorUserId: userId,
+        now,
+      }),
+    ]);
+  });
 }
