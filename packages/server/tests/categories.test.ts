@@ -32,6 +32,13 @@ type ExpenseState = {
 
 const LATER = FIXTURE_NOW + 60_000;
 
+/** Summary of the log row of an expense whose category a deletion reset: the expense written by `insertExpenseRow`. */
+const RESET_SUMMARY = JSON.stringify({
+  title: "Dinner",
+  amountMinor: "3000",
+  fields: ["categoryId"],
+});
+
 const nextId = fixedIdSequence();
 
 describe("category mutation inputs", () => {
@@ -349,7 +356,7 @@ describe.each(DATABASE_KINDS)("category mutations on %s", (kind) => {
           entity: "expense",
           entity_id: firstId,
           op: "upsert",
-          summary: JSON.stringify({ fields: ["categoryId"] }),
+          summary: RESET_SUMMARY,
           created_at: LATER,
         },
         {
@@ -357,7 +364,7 @@ describe.each(DATABASE_KINDS)("category mutations on %s", (kind) => {
           entity: "expense",
           entity_id: secondId,
           op: "upsert",
-          summary: JSON.stringify({ fields: ["categoryId"] }),
+          summary: RESET_SUMMARY,
           created_at: LATER,
         },
         {

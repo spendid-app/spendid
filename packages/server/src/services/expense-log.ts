@@ -1,14 +1,7 @@
+import type { LoggedExpense } from "../models/expenses";
 import type { LogEntry } from "../repositories/change-log";
 import { logEntry } from "./log-entries";
 import type { LogContext } from "./log-entries";
-
-/** What the activity feed shows of an expense: its identifier, title and amount. */
-export type LoggedExpense = {
-  readonly id: string;
-  readonly title: string;
-  /** Amount of the expense, in minor units. */
-  readonly amountMinor: number;
-};
 
 /**
  * Builds the log row of a write of an expense, whose summary names the expense for the activity feed.

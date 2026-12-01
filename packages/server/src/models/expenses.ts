@@ -100,6 +100,14 @@ export type ExpenseFields = Pick<
   "type" | "title" | "description" | "date" | "amountMinor" | "splitMethod" | "categoryId"
 >;
 
+/** What the activity feed shows of an expense: its identifier, title and amount. */
+export type LoggedExpense = {
+  readonly id: string;
+  readonly title: string;
+  /** Amount of the expense, in minor units. */
+  readonly amountMinor: number;
+};
+
 /** Payer of an expense as the server stores it. */
 export type StoredPayer = {
   readonly participantId: string;

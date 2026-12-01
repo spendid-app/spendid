@@ -14,6 +14,7 @@ import { deleteCategory, insertCategories, updateCategory } from "../repositorie
 import type { CategoryChange } from "../repositories/category-writes";
 import { resetExpenseCategory } from "../repositories/expense-categories";
 import { MutationRejection } from "../utils/errors";
+import { expenseLogEntry } from "./expense-log";
 import { appendLogEntries, logEntry } from "./log-entries";
 import type { LogContext } from "./log-entries";
 
@@ -113,8 +114,9 @@ export async function applyCategoryUpsert(
 /**
  * Applies a `category.delete`: leaves its expenses without a category, deletes it for good, and writes the log rows.
  *
- * Each live expense of the category gets a new revision and its own log row, written before the row of the category;
- * deleted expenses only lose the reference. Deleting a category that is already gone does nothing.
+ * Each live expense of the category gets a new revision and its own log row, which names its title, its amount and the
+ * changed field `categoryId`, written before the row of the category; deleted expenses only lose the reference.
+ * Deleting a category that is already gone does nothing.
  *
  * @param trx - Transaction, or savepoint, of the mutation; the caller holds the group lock.
  * @param groupId - Group of the category.
@@ -132,13 +134,13 @@ export async function applyCategoryDelete(
     return { seq: null };
   }
 
-  const resetExpenseIds = await resetExpenseCategory(trx, groupId, categoryId, context.now);
+  const resetExpenses = await resetExpenseCategory(trx, groupId, categoryId, context.now);
 
   await deleteCategory(trx, groupId, categoryId);
   await appendLogEntries(
     trx,
     groupId,
-    resetExpenseIds.map((expenseId) => logEntry("expense", expenseId, "upsert", context, { fields: ["categoryId"] })),
+    resetExpenses.map((expense) => expenseLogEntry(expense, "upsert", context, ["categoryId"])),
   );
 
   const { seq } = await appendLogEntry(trx, groupId, logEntry("category", categoryId, "delete", context));
