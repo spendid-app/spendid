@@ -10,13 +10,13 @@ class MutationResult {
     required this.mutationId,
     required this.status,
 
-    /// True when the mutationId was already seen and the stored result is returned
+    /// True when the mutationId was already seen and the stored result is returned; a conflict is never stored
     required this.replayed,
 
     /// Business code for conflict and rejected
     this.code,
 
-    /// Stable code of the money, split or balance rule that the mutation breaks (for example split.amounts_sum_mismatch), for the code invalid_mutation; null otherwise
+    /// Stable code of the money, split or balance rule that the mutation breaks (for example split.amounts_sum_mismatch), for the code invalid_mutation; null otherwise, and for an invalid_mutation whose payload its schema refuses
     this.detail,
     this.rev,
     this.seq,
@@ -52,13 +52,13 @@ class MutationResult {
 
   final MutationResultStatus status;
 
-  /// True when the mutationId was already seen and the stored result is returned
+  /// True when the mutationId was already seen and the stored result is returned; a conflict is never stored
   final bool replayed;
 
   /// Business code for conflict and rejected
   final ({ErrorCode? value})? code;
 
-  /// Stable code of the money, split or balance rule that the mutation breaks (for example split.amounts_sum_mismatch), for the code invalid_mutation; null otherwise
+  /// Stable code of the money, split or balance rule that the mutation breaks (for example split.amounts_sum_mismatch), for the code invalid_mutation; null otherwise, and for an invalid_mutation whose payload its schema refuses
   final ({String? value})? detail;
 
   final ({int? value})? rev;

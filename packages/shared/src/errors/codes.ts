@@ -56,9 +56,10 @@ export const ERROR_CODES = {
     mutationStatus: "rejected",
   },
   /**
-   * The mutation breaks a rule of the money, split or balance computations.
+   * The mutation breaks a rule of the money, split or balance computations, or its payload does not match its type.
    *
-   * `MutationResult.detail` carries the stable code of the broken rule, for example `split.amounts_sum_mismatch`.
+   * `MutationResult.detail` carries the stable code of the broken rule, for example `split.amounts_sum_mismatch`, and is
+   * `null` for a payload that the schema of its type refuses or an unknown type.
    */
   invalid_mutation: {
     httpStatus: null,

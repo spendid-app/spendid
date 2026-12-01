@@ -11,7 +11,7 @@ import 'participant_delete_mutation_type.dart';
 import 'participant_upsert_mutation_type.dart';
 import 'uuid.dart';
 
-/// One write of the client outbox. Discriminated union on type (generated clients must support oneOf). Creation never conflicts (client UUID). baseRev is the rev the client edited; null for a creation.
+/// One write of the client outbox. Discriminated union on type (generated clients must support oneOf). Creation never conflicts (client UUID). baseRev is the rev the client edited; null for a creation. The route checks only mutationId and type of each item; a payload its schema refuses, or an unknown type, is rejected alone with invalid_mutation.
 sealed class Mutation {
   factory Mutation.fromJson(Map<String, Object?> json) {
     switch (json["type"]) {
