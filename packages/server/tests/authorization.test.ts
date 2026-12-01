@@ -98,6 +98,18 @@ const GROUP_ROUTE_ROWS: readonly AuthorizationRow[] = [
     successStatus: 200,
   },
   {
+    method: "put",
+    path: "/groups/{groupId}/archive",
+    ownerOnly: false,
+    successStatus: 204,
+  },
+  {
+    method: "delete",
+    path: "/groups/{groupId}/archive",
+    ownerOnly: false,
+    successStatus: 204,
+  },
+  {
     method: "post",
     path: "/groups/{groupId}/leave",
     ownerOnly: false,

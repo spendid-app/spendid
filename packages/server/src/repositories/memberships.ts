@@ -182,3 +182,24 @@ export async function setMemberRole(
 export async function deleteMembership(executor: Executor, groupId: string, userId: string): Promise<void> {
   await executor.deleteFrom("memberships").where("group_id", "=", groupId).where("user_id", "=", userId).execute();
 }
+
+/**
+ * Archives or unarchives a group for one of its members only.
+ *
+ * @param groupId - Group to archive.
+ * @param userId - Member whose archive changes.
+ * @param archived - Whether the group is archived for the member.
+ */
+export async function setMembershipArchived(
+  executor: Executor,
+  groupId: string,
+  userId: string,
+  archived: boolean,
+): Promise<void> {
+  await executor
+    .updateTable("memberships")
+    .set({ archived })
+    .where("group_id", "=", groupId)
+    .where("user_id", "=", userId)
+    .execute();
+}
