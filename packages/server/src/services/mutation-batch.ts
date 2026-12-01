@@ -23,15 +23,16 @@ export type MutationBatchDependencies = {
   readonly onGroupLogAdvanced: GroupLogListener;
 };
 
+/** Applies the mutations one after the other: each one reads what the ones before it wrote, in the same transaction. */
 async function applyInOrder(batch: BatchContext, envelopes: readonly MutationEnvelope[]): Promise<MutationResult[]> {
-  return await envelopes.reduce<Promise<MutationResult[]>>(async function applyAfter(
-    previous,
-    envelope,
-  ): Promise<MutationResult[]> {
-    const results = await previous;
+  const results: MutationResult[] = [];
 
-    return [...results, await applyBatchMutation(batch, envelope)];
-  }, Promise.resolve([]));
+  for (const envelope of envelopes) {
+    // oxlint-disable-next-line no-await-in-loop -- the savepoints of one transaction run one after the other
+    results.push(await applyBatchMutation(batch, envelope));
+  }
+
+  return results;
 }
 
 /** Number of the last log row a batch wrote; replayed results wrote none in this batch. */
