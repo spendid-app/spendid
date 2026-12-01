@@ -5,7 +5,7 @@ import 'dart:convert' as convert;
 import 'package:dio/dio.dart' show Dio, Options, ResponseType, ResponseBody, CancelToken, FormData, MultipartFile;
 
 import 'models/balances.dart' as models show Balances;
-import 'models/change_data.dart' as models show Group, Media;
+import 'models/change_data.dart' as models show Group, Participant, Category, Media;
 import 'models/changes_page.dart' as models show ChangesPage;
 import 'models/get_groups_by_group_id_export_json_response200.dart'
     as models
@@ -332,6 +332,84 @@ class ApiClient {
       options: _options,
       cancelToken: cancelToken,
     );
+  }
+
+  /// Participants of the group, archived and anonymized ones included (writes go through mutations)
+  Future<List<models.Participant>> getGroupsByGroupIdParticipants({
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "/v1"},
+      ],
+      "openapi.security": [
+        {"cookieAuth": []},
+        {"bearerAuth": []},
+      ],
+      "openapi.securitySchemes": {
+        "cookieAuth": {"type": "apiKey", "name": "__Secure-better-auth.session_token", "in": "cookie"},
+        "bearerAuth": {"type": "http", "scheme": "bearer"},
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+    required models.Uuid groupId,
+  }) async {
+    if (const {'', '.', '..'}.contains(Uri.encodeComponent((groupId.toJson()).toString()))) {
+      throw ArgumentError('Invalid path segment.');
+    }
+    final _options = (options ?? Options()).copyWith(
+      method: "GET",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      headers: {...?options?.headers, 'Accept': "application/json"},
+      validateStatus: (status) => status != null && (status == 200),
+    );
+    final response = await _transport.request<dynamic>(
+      "/groups/" + Uri.encodeComponent((groupId.toJson()).toString()) + "/participants",
+      options: _options,
+      cancelToken: cancelToken,
+    );
+    return (response.data as List<Object?>)
+        .map((item) => models.Participant.fromJson(item as Map<String, Object?>))
+        .toList();
+  }
+
+  /// Categories of the group (writes go through mutations)
+  Future<List<models.Category>> getGroupsByGroupIdCategories({
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "/v1"},
+      ],
+      "openapi.security": [
+        {"cookieAuth": []},
+        {"bearerAuth": []},
+      ],
+      "openapi.securitySchemes": {
+        "cookieAuth": {"type": "apiKey", "name": "__Secure-better-auth.session_token", "in": "cookie"},
+        "bearerAuth": {"type": "http", "scheme": "bearer"},
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+    required models.Uuid groupId,
+  }) async {
+    if (const {'', '.', '..'}.contains(Uri.encodeComponent((groupId.toJson()).toString()))) {
+      throw ArgumentError('Invalid path segment.');
+    }
+    final _options = (options ?? Options()).copyWith(
+      method: "GET",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      headers: {...?options?.headers, 'Accept': "application/json"},
+      validateStatus: (status) => status != null && (status == 200),
+    );
+    final response = await _transport.request<dynamic>(
+      "/groups/" + Uri.encodeComponent((groupId.toJson()).toString()) + "/categories",
+      options: _options,
+      cancelToken: cancelToken,
+    );
+    return (response.data as List<Object?>)
+        .map((item) => models.Category.fromJson(item as Map<String, Object?>))
+        .toList();
   }
 
   /// Full state of the group, paginated by cursor. seq is read on the first page; later pages are read later, so the client catches up with /changes?since=<seq of the first page> (idempotent upsert on rev).
