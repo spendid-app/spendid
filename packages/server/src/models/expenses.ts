@@ -94,6 +94,28 @@ type ExpenseUpsertMutation = z.infer<typeof expenseUpsertMutationSchema>;
 /** What an `expense.upsert` writes: the expense and the inputs of its split. */
 export type ExpenseUpsert = Pick<ExpenseUpsertMutation, "entityId" | "expense">;
 
+/** Payer of an expense as the server stores it. */
+export type StoredPayer = {
+  readonly participantId: string;
+  /** Amount paid, in minor units, strictly positive. */
+  readonly amount: number;
+};
+
+/** Share of an expense as the server stores it: the input the client entered and the share the server computed. */
+export type StoredShare = {
+  readonly participantId: string;
+  /** Weight, basis points or amount entered, depending on the split method; 1 for an even split. */
+  readonly input: number;
+  /** Share owed, in minor units, computed by the server; zero allowed. */
+  readonly amount: number;
+};
+
+/** Payers and shares of an expense as the server stores them; each sums to the amount of the expense. */
+export type ExpenseParts = {
+  readonly payers: readonly StoredPayer[];
+  readonly shares: readonly StoredShare[];
+};
+
 /** Logical deletion of an expense, sent through the mutations of the group. */
 export const expenseDeleteMutationSchema = z
   .object({

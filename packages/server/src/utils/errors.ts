@@ -36,11 +36,29 @@ export class ApiError extends Error {
 export class MutationRejection extends Error {
   /** Stable code of the rejected result. */
   readonly code: RejectedMutationCode;
+  /** Code of the rule of `core` that the mutation breaks, set by {@link CoreRuleRejection} only; `null` otherwise. */
+  readonly detail: string | null = null;
 
   /** @param message - Full sentence for the logs; it must not reveal internal details. */
   constructor(code: RejectedMutationCode, message: string) {
     super(message);
     this.name = "MutationRejection";
     this.code = code;
+  }
+}
+
+/**
+ * Mutation whose inputs break a rule of `core`: rejected with `invalid_mutation`, the code of the rule as its detail.
+ *
+ * The server checks its own rules first, each with its own code, so the detail only ever carries a code of `core`.
+ */
+export class CoreRuleRejection extends MutationRejection {
+  override readonly detail: string;
+
+  /** @param detail - Stable code of the broken rule, for example `split.amounts_sum_mismatch`. */
+  constructor(detail: string) {
+    super("invalid_mutation", `The inputs of the mutation break the rule ${detail} of core.`);
+    this.name = "CoreRuleRejection";
+    this.detail = detail;
   }
 }

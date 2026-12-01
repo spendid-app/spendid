@@ -34,3 +34,26 @@ export async function rejectionOf(promise: Promise<unknown>): Promise<unknown> {
 export function mutationRejectionCode(reason: unknown): RejectedMutationCode | undefined {
   return reason instanceof MutationRejection ? reason.code : undefined;
 }
+
+/** Code and detail of a mutation rejection, as a rejected result carries them. */
+export type RejectionOutcome = {
+  readonly code: RejectedMutationCode;
+  readonly detail: string | null;
+};
+
+/**
+ * Reads the code and the detail of a mutation rejection.
+ *
+ * @param reason - Reason of a rejected promise, or error thrown by a mutation.
+ * @returns The code and the detail, or `undefined` when the reason is not a {@link MutationRejection}.
+ */
+export function mutationRejectionOutcome(reason: unknown): RejectionOutcome | undefined {
+  if (!(reason instanceof MutationRejection)) {
+    return undefined;
+  }
+
+  return {
+    code: reason.code,
+    detail: reason.detail,
+  };
+}
