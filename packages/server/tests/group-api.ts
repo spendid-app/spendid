@@ -1,10 +1,12 @@
 import type { OpenAPIHono } from "@hono/zod-openapi";
+import type { MemberRole } from "@spendid/shared";
 import type { Kysely, Selectable } from "kysely";
 import type { Database } from "../src/db/schema";
 import { groupSchema } from "../src/models/groups";
 import type { Group } from "../src/models/groups";
 import { API_PREFIX } from "../src/utils/openapi";
 import { requestAs } from "./accounts";
+import type { TestAccount } from "./accounts";
 
 /** Body of `POST /v1/groups`. */
 export type GroupCreateBody = {
@@ -57,4 +59,58 @@ export async function createGroupAs(app: OpenAPIHono, token: string, body: Group
  */
 export async function readLog(db: Kysely<Database>, groupId: string): Promise<LogRow[]> {
   return await db.selectFrom("change_log").selectAll().where("group_id", "=", groupId).orderBy("seq").execute();
+}
+
+/**
+ * Reads the token of the invitation link of a group.
+ *
+ * @param db - Database of the application.
+ * @param groupId - Group whose link is read.
+ * @returns The token of the current link.
+ */
+export async function joinTokenOf(db: Kysely<Database>, groupId: string): Promise<string> {
+  const { join_token: token } = await db
+    .selectFrom("groups")
+    .select("join_token")
+    .where("id", "=", groupId)
+    .executeTakeFirstOrThrow();
+
+  return token;
+}
+
+/**
+ * Creates a group of the owner through the API and reads the token of its link.
+ *
+ * @param app - Application to call.
+ * @param db - Database of the application.
+ * @param owner - Account that creates the group.
+ * @param id - Identifier of the group.
+ * @returns The group as its owner sees it, and the token of its link.
+ */
+export async function ownerGroup(
+  app: OpenAPIHono,
+  db: Kysely<Database>,
+  owner: TestAccount,
+  id: string,
+): Promise<[Group, string]> {
+  const group = await createGroupAs(app, owner.token, {
+    id,
+    title: "Flat",
+    currencyCode: "EUR",
+  });
+
+  return [group, await joinTokenOf(db, group.id)];
+}
+
+/**
+ * Reads the role of each member of a group.
+ *
+ * @param db - Database of the application.
+ * @param groupId - Group whose members are read.
+ * @returns The role of each member, by account.
+ */
+export async function roles(db: Kysely<Database>, groupId: string): Promise<Record<string, MemberRole>> {
+  const rows = await db.selectFrom("memberships").select(["user_id", "role"]).where("group_id", "=", groupId).execute();
+
+  return Object.fromEntries(rows.map((row) => [row.user_id, row.role]));
 }

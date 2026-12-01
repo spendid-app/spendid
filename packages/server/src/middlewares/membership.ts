@@ -2,8 +2,8 @@ import type { MiddlewareHandler } from "hono";
 import { createMiddleware } from "hono/factory";
 import type { Kysely } from "kysely";
 import type { Database } from "../db/schema";
-import { assertOwner, readMembership } from "../services/memberships";
-import type { GroupMembership } from "../services/memberships";
+import type { GroupMembership } from "../models/memberships";
+import { assertOwner, readMembership } from "../services/membership-access";
 import type { AccountEnv } from "./session";
 
 /**

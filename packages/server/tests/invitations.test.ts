@@ -1,15 +1,13 @@
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
-import { z } from "@hono/zod-openapi";
 import type { OpenAPIHono } from "@hono/zod-openapi";
 import { DEFAULT_SERVER_LIMITS, PARTICIPANT_NAME_LENGTH } from "@spendid/shared";
 import { migrateToLatest } from "../src/db/migrator";
-import { errorBodySchema } from "../src/models/error";
 import { groupPageSchema, groupSchema } from "../src/models/groups";
 import type { Group } from "../src/models/groups";
 import { invitationPreviewSchema, invitationTokenSchema } from "../src/models/invitations";
 import type { InvitationPreview } from "../src/models/invitations";
-import { regenerateInvitation } from "../src/services/invitations";
-import { readMembership } from "../src/services/memberships";
+import { regenerateInvitation } from "../src/services/invitation-regeneration";
+import { readMembership } from "../src/services/membership-access";
 import { ApiError } from "../src/utils/errors";
 import { API_PREFIX, OPENAPI_DOC_PATH } from "../src/utils/openapi";
 import { MS_PER_MINUTE } from "../src/utils/time";
@@ -17,9 +15,13 @@ import { bearer, createAccountsApp, requestAs, signUpAccount } from "./accounts"
 import type { TestAccount } from "./accounts";
 import { DATABASE_KINDS, openEmptyDatabase } from "./db/databases";
 import type { TestDatabase } from "./db/databases";
-import { createGroupAs, groupPath, readLog } from "./group-api";
+import { errorCode } from "./error-body";
+import { createGroupAs, groupPath, joinTokenOf, ownerGroup, readLog } from "./group-api";
 import { removeMember } from "./groups";
+import { fixedIdSequence } from "./ids";
+import { joinPath, previewPath } from "./invitation-api";
 import { captureLogs, stopCapturingLogs } from "./logs";
+import { documentSchema } from "./openapi-document";
 import { rejectionOf } from "./rejection";
 
 /** Signing up and signing in the accounts of the file hashes passwords on each database. */
@@ -30,29 +32,7 @@ const NOW = 1_764_000_000_000;
 /** Number of the last log row of a group just created: the group, a participant, ten categories, a membership. */
 const CREATION_SEQ = 13;
 
-const documentSchema = z.object({ paths: z.record(z.string(), z.record(z.string(), z.unknown())) });
-
-let nextIdSuffix = 1;
-
-function nextId(): string {
-  const suffix = String(nextIdSuffix).padStart(12, "0");
-
-  nextIdSuffix += 1;
-
-  return `0190a5c0-0000-7000-8000-${suffix}`;
-}
-
-function previewPath(token: string): string {
-  return `${API_PREFIX}/invitations/${encodeURIComponent(token)}`;
-}
-
-function joinPath(token: string): string {
-  return `${previewPath(token)}/join`;
-}
-
-async function errorCode(response: Response): Promise<string> {
-  return errorBodySchema.parse(await response.json()).code;
-}
+const nextId = fixedIdSequence();
 
 describe.each(DATABASE_KINDS)("invitation links on %s", (kind) => {
   let database: TestDatabase;
@@ -61,27 +41,6 @@ describe.each(DATABASE_KINDS)("invitation links on %s", (kind) => {
 
   async function signUp(name: string): Promise<TestAccount> {
     return await signUpAccount(app, database, name);
-  }
-
-  async function joinTokenOf(groupId: string): Promise<string> {
-    const { join_token: token } = await database.db
-      .selectFrom("groups")
-      .select("join_token")
-      .where("id", "=", groupId)
-      .executeTakeFirstOrThrow();
-
-    return token;
-  }
-
-  /** Creates a group of the owner and reads the token of its link. */
-  async function ownerGroup(): Promise<[Group, string]> {
-    const group = await createGroupAs(app, owner.token, {
-      id: nextId(),
-      title: "Flat",
-      currencyCode: "EUR",
-    });
-
-    return [group, await joinTokenOf(group.id)];
   }
 
   async function insertParticipant(groupId: string, name: string, archived = false): Promise<string> {
@@ -153,7 +112,7 @@ describe.each(DATABASE_KINDS)("invitation links on %s", (kind) => {
 
   describe("GET /v1/invitations/{token}", () => {
     test("previews the title and the active participants linked to no account, by name", async () => {
-      const [group, token] = await ownerGroup();
+      const [group, token] = await ownerGroup(app, database.db, owner, nextId());
       const zoe = await insertParticipant(group.id, "Zoe");
       const ben = await insertParticipant(group.id, "Ben");
 
@@ -191,7 +150,7 @@ describe.each(DATABASE_KINDS)("invitation links on %s", (kind) => {
     let bruno: TestAccount;
 
     beforeAll(async () => {
-      [group, token] = await ownerGroup();
+      [group, token] = await ownerGroup(app, database.db, owner, nextId());
       ben = await insertParticipant(group.id, "Ben");
       await insertParticipant(group.id, "Zoe");
       former = await insertParticipant(group.id, "Former", true);
@@ -262,7 +221,7 @@ describe.each(DATABASE_KINDS)("invitation links on %s", (kind) => {
     test(
       "serves two accounts claiming the same participant at once one after the other",
       async () => {
-        const [other, otherToken] = await ownerGroup();
+        const [other, otherToken] = await ownerGroup(app, database.db, owner, nextId());
         const shared = await insertParticipant(other.id, "Shared");
         const [first, second] = [await signUp("First"), await signUp("Second")];
         const responses = await Promise.all([
@@ -293,7 +252,7 @@ describe.each(DATABASE_KINDS)("invitation links on %s", (kind) => {
     });
 
     test("refuses a participant of another group with 400 invalid_request", async () => {
-      const [other] = await ownerGroup();
+      const [other] = await ownerGroup(app, database.db, owner, nextId());
       const stranger = await insertParticipant(other.id, "Stranger");
       const fay = await signUp("Fay");
       const response = await join(token, fay, { participantId: stranger });
@@ -321,7 +280,7 @@ describe.each(DATABASE_KINDS)("invitation links on %s", (kind) => {
     });
 
     test("refuses a new participant beyond the participant limit with 409 limit_reached", async () => {
-      const [full, fullToken] = await ownerGroup();
+      const [full, fullToken] = await ownerGroup(app, database.db, owner, nextId());
       const limited = createAccountsApp(
         database,
         { rateLimits: {} },
@@ -368,7 +327,7 @@ describe.each(DATABASE_KINDS)("invitation links on %s", (kind) => {
 
   describe("current link of a group", () => {
     test("every member reads it, in the group, in the list of its groups and in the answer of its join", async () => {
-      const [group, token] = await ownerGroup();
+      const [group, token] = await ownerGroup(app, database.db, owner, nextId());
       const reader = await signUp("Reader");
       const member = await joined(token, reader, { newParticipantName: "Reader" });
       const list = await app.request(`${API_PREFIX}/groups`, { headers: bearer(reader.token) });
@@ -382,7 +341,7 @@ describe.each(DATABASE_KINDS)("invitation links on %s", (kind) => {
     });
 
     test("a non-member never gets it, and the preview of the link does not repeat it", async () => {
-      const [group, token] = await ownerGroup();
+      const [group, token] = await ownerGroup(app, database.db, owner, nextId());
       const stranger = await signUp("Stranger");
       const read = await app.request(groupPath(group.id), { headers: bearer(stranger.token) });
       const list = await app.request(`${API_PREFIX}/groups`, { headers: bearer(stranger.token) });
@@ -394,7 +353,7 @@ describe.each(DATABASE_KINDS)("invitation links on %s", (kind) => {
     });
 
     test("never reaches the server logs, from the preview, the join, the reads or the regeneration", async () => {
-      const [group, token] = await ownerGroup();
+      const [group, token] = await ownerGroup(app, database.db, owner, nextId());
       const guest = await signUp("Guest");
       const logs = captureLogs("debug");
 
@@ -418,7 +377,7 @@ describe.each(DATABASE_KINDS)("invitation links on %s", (kind) => {
 
   describe("ownership of a group without members", () => {
     test("the first account that joins a group emptied by departures becomes its owner", async () => {
-      const [group, token] = await ownerGroup();
+      const [group, token] = await ownerGroup(app, database.db, owner, nextId());
 
       await removeMember(database.db, group.id, owner.userId);
 
@@ -452,7 +411,7 @@ describe.each(DATABASE_KINDS)("invitation links on %s", (kind) => {
 
   describe("POST /v1/groups/{groupId}/invitation/regenerate", () => {
     test("revokes the previous link and returns a new 128-bit token", async () => {
-      const [group, oldToken] = await ownerGroup();
+      const [group, oldToken] = await ownerGroup(app, database.db, owner, nextId());
       const newToken = await regenerate(group.id);
       const max = await signUp("Max");
       const revoked = await join(oldToken, max, { newParticipantName: "Max" });
@@ -466,7 +425,7 @@ describe.each(DATABASE_KINDS)("invitation links on %s", (kind) => {
     });
 
     test("gives every member the new link, raises the rev and writes a group row naming the field only", async () => {
-      const [group, oldToken] = await ownerGroup();
+      const [group, oldToken] = await ownerGroup(app, database.db, owner, nextId());
       const member = await signUp("Nadia");
 
       await joined(oldToken, member, { newParticipantName: "Nadia" });
@@ -494,7 +453,7 @@ describe.each(DATABASE_KINDS)("invitation links on %s", (kind) => {
     });
 
     test("refuses an owner demoted after the membership check with 403 forbidden, under the group lock", async () => {
-      const [group, token] = await ownerGroup();
+      const [group, token] = await ownerGroup(app, database.db, owner, nextId());
       const heir = await signUp("Heir");
 
       await joined(token, heir, { newParticipantName: "Heir" });
@@ -510,7 +469,7 @@ describe.each(DATABASE_KINDS)("invitation links on %s", (kind) => {
       expect(reason instanceof ApiError ? reason.code : undefined).toBe("forbidden");
       expect(demoted.status).toBe(403);
       expect(await errorCode(demoted)).toBe("forbidden");
-      expect(await joinTokenOf(group.id)).toBe(token);
+      expect(await joinTokenOf(database.db, group.id)).toBe(token);
     });
   });
 
@@ -574,7 +533,7 @@ describe.each(DATABASE_KINDS)("invitation links on %s", (kind) => {
           },
         },
       });
-      const [, token] = await ownerGroup();
+      const [, token] = await ownerGroup(app, database.db, owner, nextId());
       const statuses = await Promise.all(
         [1, 2, 3].map(async () => {
           const response = await limited.request(previewPath(token), { headers: bearer(owner.token) });

@@ -116,4 +116,15 @@ export const groupUpdateMutationSchema = z
   .openapi("GroupUpdateMutation");
 
 /** Change of the settings of a group, sent through the mutations of the group. */
-export type GroupUpdateMutation = z.infer<typeof groupUpdateMutationSchema>;
+type GroupUpdateMutation = z.infer<typeof groupUpdateMutationSchema>;
+
+/** Settings of a group that a `group.update` may change; a field left out keeps its value. */
+export type GroupChanges = Pick<GroupUpdateMutation, "title" | "description" | "icon" | "currencyCode">;
+
+/** Outcome of an applied `group.update`. */
+export type AppliedGroupUpdate = {
+  /** New revision of the group. */
+  readonly rev: number;
+  /** Number of the log row of the change. */
+  readonly seq: number;
+};

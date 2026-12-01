@@ -1,9 +1,7 @@
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
-import { z } from "@hono/zod-openapi";
-import type { OpenAPIHono } from "@hono/zod-openapi";
+import type { OpenAPIHono, z } from "@hono/zod-openapi";
 import { DEFAULT_PAGE_LIMIT, GROUP_TITLE_LENGTH, MAX_PAGE_LIMIT } from "@spendid/shared";
 import { migrateToLatest } from "../src/db/migrator";
-import { errorBodySchema } from "../src/models/error";
 import { groupPageSchema, groupSchema } from "../src/models/groups";
 import type { Group } from "../src/models/groups";
 import enUS from "../src/locales/en-US.json";
@@ -12,9 +10,12 @@ import { FOREIGN_ORIGIN, bearer, createAccountsApp, requestAs, signUpAccount } f
 import type { TestAccount } from "./accounts";
 import { DATABASE_KINDS, openEmptyDatabase } from "./db/databases";
 import type { TestDatabase } from "./db/databases";
+import { errorCode } from "./error-body";
 import { createGroupAs, groupPath, readLog } from "./group-api";
 import type { GroupCreateBody } from "./group-api";
 import { deleteGroup } from "./groups";
+import { fixedIdSequence } from "./ids";
+import { documentSchema } from "./openapi-document";
 
 /** Signing up and signing in the accounts of the file hashes passwords on each database. */
 const SETUP_TIMEOUT_MS = 30_000;
@@ -28,18 +29,8 @@ const CREATION_LOG_ROWS = 13;
 
 const DEFAULT_CATEGORY_ICONS = ["🛒", "🍽️", "🏠", "🚗", "✈️", "🎉", "💊", "🎁", "🧾", "📦"];
 
-const documentSchema = z.object({ paths: z.record(z.string(), z.record(z.string(), z.unknown())) });
-
-let nextIdSuffix = 1;
-
 /** Fixed UUIDv7 literals, a new one for each group of the file. */
-function nextGroupId(): string {
-  const suffix = String(nextIdSuffix).padStart(12, "0");
-
-  nextIdSuffix += 1;
-
-  return `0190a5c0-0000-7000-8000-${suffix}`;
-}
+const nextGroupId = fixedIdSequence();
 
 function tripBody(id: string = nextGroupId()): GroupCreateBody {
   return {
@@ -49,10 +40,6 @@ function tripBody(id: string = nextGroupId()): GroupCreateBody {
     description: "Four days in May",
     icon: "🏖️",
   };
-}
-
-async function errorCode(response: Response): Promise<string> {
-  return errorBodySchema.parse(await response.json()).code;
 }
 
 describe.each(DATABASE_KINDS)("group creation and reads on %s", (kind) => {

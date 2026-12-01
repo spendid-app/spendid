@@ -2,8 +2,8 @@ import type { MiddlewareHandler } from "hono";
 import { createMiddleware } from "hono/factory";
 import type { Kysely } from "kysely";
 import type { Database } from "../db/schema";
+import type { Invitation } from "../models/invitations";
 import { readInvitation } from "../services/invitations";
-import type { Invitation } from "../services/invitations";
 import type { AccountEnv } from "./session";
 
 /** Path, relative to the versioned API, of every route of one invitation link: its preview and its join. */

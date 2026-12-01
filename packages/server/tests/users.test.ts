@@ -1,9 +1,7 @@
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
-import { z } from "@hono/zod-openapi";
 import type { OpenAPIHono } from "@hono/zod-openapi";
 import { DISPLAY_NAME_LENGTH } from "@spendid/shared";
 import { migrateToLatest } from "../src/db/migrator";
-import { errorBodySchema } from "../src/models/error";
 import { userSchema } from "../src/models/users";
 import { DATABASE_KINDS, openEmptyDatabase } from "./db/databases";
 import type { TestDatabase } from "./db/databases";
@@ -16,12 +14,8 @@ import {
   signInForToken,
   signUp,
 } from "./accounts";
-
-const documentSchema = z.object({ paths: z.record(z.string(), z.record(z.string(), z.unknown())) });
-
-async function errorCode(response: Response): Promise<string> {
-  return errorBodySchema.parse(await response.json()).code;
-}
+import { errorCode } from "./error-body";
+import { documentSchema } from "./openapi-document";
 
 describe.each(DATABASE_KINDS)("profile routes on %s", (kind) => {
   let database: TestDatabase;

@@ -3,21 +3,33 @@ import type { OpenAPIHono } from "@hono/zod-openapi";
 import type { Kysely } from "kysely";
 import type { Database } from "../db/schema";
 import type { InvitationEnv } from "../middlewares/invitation";
-import { groupSchema } from "../models/groups";
-import { invitationJoinSchema, invitationParamsSchema, invitationPreviewSchema } from "../models/invitations";
-import { joinGroup, previewInvitation } from "../services/invitations";
-import type { JoinLimits } from "../services/invitations";
+import { requireOwner } from "../middlewares/membership";
+import type { GroupEnv } from "../middlewares/membership";
+import { groupParamsSchema, groupSchema } from "../models/groups";
+import {
+  invitationJoinSchema,
+  invitationParamsSchema,
+  invitationPreviewSchema,
+  invitationTokenSchema,
+} from "../models/invitations";
+import { joinGroup } from "../services/group-join";
+import type { JoinLimits } from "../services/group-join";
+import { regenerateInvitation } from "../services/invitation-regeneration";
+import { previewInvitation } from "../services/invitations";
 import { createRouter } from "../utils/router";
 import type { Clock } from "../utils/time";
+import type { GroupsRouterDependencies } from "./groups";
 import {
   errorResponse,
   foreignOriginResponse,
+  groupDeletedResponse,
+  groupNotFoundResponse,
   invalidRequestResponse,
+  ownerOnlyResponse,
   rateLimitedResponse,
   unauthenticatedResponse,
+  unknownLinkResponse,
 } from "./responses";
-
-const unknownLinkResponse = errorResponse("Unknown or revoked link, or the group was deleted (code not_found).");
 
 const previewRoute = createRoute({
   method: "get",
@@ -63,6 +75,26 @@ const joinRoute = createRoute({
   },
 });
 
+const regenerateInvitationRoute = createRoute({
+  method: "post",
+  path: "/groups/{groupId}/invitation/regenerate",
+  summary: "Revoke the invitation link and create another (owner only)",
+  middleware: [requireOwner],
+  request: { params: groupParamsSchema },
+  responses: {
+    200: {
+      description:
+        "The token of the new link; the previous one no longer leads to the group. The group rev goes up and its " +
+        "log gets a group row, so every member reads the new link.",
+      content: { "application/json": { schema: invitationTokenSchema } },
+    },
+    401: unauthenticatedResponse,
+    403: ownerOnlyResponse,
+    404: groupNotFoundResponse,
+    410: groupDeletedResponse,
+  },
+});
+
 /** What the invitation routes need from the server. */
 export type InvitationsRouterDependencies = {
   readonly db: Kysely<Database>;
@@ -89,4 +121,18 @@ export function createInvitationsRouter(dependencies: InvitationsRouterDependenc
 
       return c.json(group, 200);
     });
+}
+
+/**
+ * Creates the route of the invitation link of one group that its owner calls: the regeneration of the link.
+ *
+ * @param dependencies - Database and clock.
+ * @returns The router, to mount on the versioned API behind the session and membership checks.
+ */
+export function createGroupInvitationRouter(dependencies: GroupsRouterDependencies): OpenAPIHono<GroupEnv> {
+  const { db, now } = dependencies;
+
+  return createRouter<GroupEnv>().openapi(regenerateInvitationRoute, async function handleRegenerateInvitation(c) {
+    return c.json(await regenerateInvitation(db, c.var.membership, now()), 200);
+  });
 }

@@ -1,6 +1,6 @@
 import type { Transaction } from "kysely";
 import type { Database } from "../db/schema";
-import type { GroupUpdateMutation } from "../models/groups";
+import type { AppliedGroupUpdate, GroupChanges } from "../models/groups";
 import { appendLogEntry } from "../repositories/change-log";
 import { hasAnyExpense } from "../repositories/expenses";
 import { readGroupSettings, writeGroupSettings } from "../repositories/groups";
@@ -8,17 +8,6 @@ import type { GroupSettings } from "../repositories/groups";
 import { MutationRejection } from "../utils/errors";
 import { logEntry } from "./log-entries";
 import type { LogContext } from "./log-entries";
-
-/** Settings of a group that a `group.update` may change; a field left out keeps its value. */
-export type GroupChanges = Pick<GroupUpdateMutation, "title" | "description" | "icon" | "currencyCode">;
-
-/** Outcome of an applied `group.update`. */
-export type AppliedGroupUpdate = {
-  /** New revision of the group. */
-  readonly rev: number;
-  /** Number of the log row of the change. */
-  readonly seq: number;
-};
 
 type ChangedField = keyof GroupChanges;
 

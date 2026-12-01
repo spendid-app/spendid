@@ -2,8 +2,8 @@ import { describe, expect, test } from "bun:test";
 import type { OpenAPIHono } from "@hono/zod-openapi";
 import { createApp } from "../src/app";
 import { CLIENT_HEADER } from "../src/middlewares/client-version";
-import { errorBodySchema } from "../src/models/error";
 import { API_PREFIX } from "../src/utils/openapi";
+import { errorCode } from "./error-body";
 
 const MIN_CLIENT_VERSION = "1.4.0";
 
@@ -30,10 +30,6 @@ async function requestSync(route: string, header?: string, testApp: OpenAPIHono 
   return await testApp.request(`${API_PREFIX}/groups/${GROUP_ID}/${route}`, {
     headers: header === undefined ? {} : { [CLIENT_HEADER]: header },
   });
-}
-
-async function errorCode(response: Response): Promise<string> {
-  return errorBodySchema.parse(await response.json()).code;
 }
 
 const OLDER_VERSIONS = ["1.3.9", "0.9.0", "1.0.12"];

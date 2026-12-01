@@ -19,9 +19,10 @@ import { rejectForeignOrigins } from "./middlewares/origin";
 import { logRequests } from "./middlewares/request-log";
 import { requireAccount } from "./middlewares/session";
 import { errorBodySchema } from "./models/error";
+import { createArchiveRouter } from "./routes/archive";
 import { createGroupRouter, createGroupsRouter } from "./routes/groups";
 import { healthRouter } from "./routes/health";
-import { createInvitationsRouter } from "./routes/invitations";
+import { createGroupInvitationRouter, createInvitationsRouter } from "./routes/invitations";
 import { createMembersRouter } from "./routes/members";
 import { createUsersRouter } from "./routes/users";
 import { API_PREFIX, API_TITLE, API_VERSION, OPENAPI_DOC_PATH, OPENAPI_VERSION } from "./utils/openapi";
@@ -116,7 +117,9 @@ function mountAccountRoutes(api: OpenAPIHono, accounts: Accounts, limits: Server
   );
   api.route("/", createGroupsRouter(groupDependencies));
   api.route("/", createGroupRouter(groupDependencies));
+  api.route("/", createGroupInvitationRouter(groupDependencies));
   api.route("/", createMembersRouter(groupDependencies));
+  api.route("/", createArchiveRouter(groupDependencies));
   api.route(
     "/",
     createInvitationsRouter({

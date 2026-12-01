@@ -12,9 +12,9 @@ import {
   groupParamsSchema,
   groupSchema,
 } from "../models/groups";
-import { invitationTokenSchema } from "../models/invitations";
-import { createGroup, deleteGroup, listGroups, readMemberGroup } from "../services/groups";
-import { regenerateInvitation } from "../services/invitations";
+import { createGroup } from "../services/group-creation";
+import { deleteGroup } from "../services/group-deletion";
+import { listGroups, readMemberGroup } from "../services/groups";
 import { createRouter } from "../utils/router";
 import type { Clock } from "../utils/time";
 import {
@@ -98,26 +98,6 @@ const deleteGroupRoute = createRoute({
   },
 });
 
-const regenerateInvitationRoute = createRoute({
-  method: "post",
-  path: "/groups/{groupId}/invitation/regenerate",
-  summary: "Revoke the invitation link and create another (owner only)",
-  middleware: [requireOwner],
-  request: { params: groupParamsSchema },
-  responses: {
-    200: {
-      description:
-        "The token of the new link; the previous one no longer leads to the group. The group rev goes up and its " +
-        "log gets a group row, so every member reads the new link.",
-      content: { "application/json": { schema: invitationTokenSchema } },
-    },
-    401: unauthenticatedResponse,
-    403: ownerOnlyResponse,
-    404: groupNotFoundResponse,
-    410: groupDeletedResponse,
-  },
-});
-
 /** What the group routes need from the server. */
 export type GroupsRouterDependencies = {
   readonly db: Kysely<Database>;
@@ -162,8 +142,5 @@ export function createGroupRouter(dependencies: GroupsRouterDependencies): OpenA
       await deleteGroup(db, c.var.membership, now());
 
       return c.body(null, 204);
-    })
-    .openapi(regenerateInvitationRoute, async function handleRegenerateInvitation(c) {
-      return c.json(await regenerateInvitation(db, c.var.membership, now()), 200);
     });
 }

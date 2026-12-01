@@ -8,17 +8,13 @@ import { userSchema, userUpdateSchema } from "../models/users";
 import { getProfile, updateProfile } from "../services/users";
 import type { AccountWriter } from "../services/users";
 import { createRouter } from "../utils/router";
+import { unauthenticatedResponse } from "./responses";
 
 const PROFILE_PATH = "/users/me";
 
 const errorContent = { "application/json": { schema: errorBodySchema } };
 
 const profileContent = { "application/json": { schema: userSchema } };
-
-const unauthenticatedResponse = {
-  description: "No valid session or token (code unauthenticated).",
-  content: errorContent,
-};
 
 const getProfileRoute = createRoute({
   method: "get",
