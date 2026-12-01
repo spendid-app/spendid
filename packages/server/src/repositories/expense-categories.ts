@@ -1,5 +1,6 @@
 import { sql } from "kysely";
 import type { Executor } from "../db/schema";
+import type { LoggedExpense } from "../models/expenses";
 
 /**
  * Leaves the expenses of a category without a category, before the category is deleted.
@@ -11,14 +12,14 @@ import type { Executor } from "../db/schema";
  * @param groupId - Group of the category.
  * @param categoryId - Category about to be deleted.
  * @param now - Time of the change, in milliseconds since the epoch.
- * @returns The live expenses whose category was reset, in the order of their identifiers.
+ * @returns The live expenses whose category was reset, with their title and amount, in the order of their identifiers.
  */
 export async function resetExpenseCategory(
   executor: Executor,
   groupId: string,
   categoryId: string,
   now: number,
-): Promise<string[]> {
+): Promise<LoggedExpense[]> {
   const live = await executor
     .updateTable("expenses")
     .set({
@@ -29,7 +30,7 @@ export async function resetExpenseCategory(
     .where("group_id", "=", groupId)
     .where("category_id", "=", categoryId)
     .where("deleted_at", "is", null)
-    .returning("id")
+    .returning(["id", "title", "amount"])
     .execute();
 
   await executor
@@ -39,5 +40,11 @@ export async function resetExpenseCategory(
     .where("category_id", "=", categoryId)
     .execute();
 
-  return live.map((row) => row.id).toSorted();
+  return live
+    .map((row) => ({
+      id: row.id,
+      title: row.title,
+      amountMinor: row.amount,
+    }))
+    .toSorted((a, b) => (a.id < b.id ? -1 : 1));
 }

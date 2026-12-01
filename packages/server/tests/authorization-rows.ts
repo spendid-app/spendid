@@ -104,6 +104,12 @@ export const GROUP_ROUTE_ROWS: readonly AuthorizationRow[] = [
     ownerOnly: false,
     successStatus: 200,
   },
+  {
+    method: "get",
+    path: "/groups/{groupId}/balances",
+    ownerOnly: false,
+    successStatus: 200,
+  },
 ];
 
 /** Rows of the probe routes, which run the middlewares until the application has routes of its own. */

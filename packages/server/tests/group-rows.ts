@@ -42,14 +42,15 @@ const EXPENSE_AMOUNT = 3000;
  *
  * @param db - Migrated test database.
  * @param groupId - Identifier of the group.
+ * @param currency - ISO 4217 code of the currency of the group.
  */
-export async function insertBareGroup(db: Kysely<Database>, groupId: string): Promise<void> {
+export async function insertBareGroup(db: Kysely<Database>, groupId: string, currency = "EUR"): Promise<void> {
   await db
     .insertInto("groups")
     .values({
       id: groupId,
       title: "Trip",
-      currency: "EUR",
+      currency,
       join_token: groupId,
       created_at: FIXTURE_NOW,
     })

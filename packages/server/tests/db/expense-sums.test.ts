@@ -4,7 +4,7 @@ import type { Transaction } from "kysely";
 import { migrateToLatest } from "../../src/db/migrator";
 import type { Database } from "../../src/db/schema";
 import { writeTransaction } from "../../src/db/transaction";
-import { checkExpenseSums, ExpenseSumMismatchError } from "../../src/services/expenses";
+import { checkExpenseSums, ExpenseSumMismatchError } from "../../src/services/expense-checks";
 import { rejectionOf } from "../rejection";
 import { DATABASE_KINDS, openEmptyDatabase } from "./databases";
 import type { TestDatabase } from "./databases";
