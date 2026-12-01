@@ -16,6 +16,16 @@ export type NewGroup = {
   readonly createdAt: number;
 };
 
+/** Settings of a group that a `group.update` changes, with the revision of the group. */
+export type GroupSettings = {
+  readonly title: string;
+  readonly description: string | null;
+  readonly icon: string | null;
+  /** ISO 4217 code of the only currency of the group. */
+  readonly currency: string;
+  readonly rev: number;
+};
+
 /** Where a page of the groups of an account starts and how long it is. */
 export type GroupPageRange = {
   /** Identifier of the last group of the previous page; the first page when undefined. */
@@ -164,4 +174,38 @@ export async function listMemberGroups(executor: Executor, userId: string, range
     .execute();
 
   return rows.map(toGroup);
+}
+
+/**
+ * Reads the settings of a group, deleted or not.
+ *
+ * @param groupId - Group to read.
+ * @returns The settings, or `undefined` when the group does not exist.
+ */
+export async function readGroupSettings(executor: Executor, groupId: string): Promise<GroupSettings | undefined> {
+  return await executor
+    .selectFrom("groups")
+    .select(["title", "description", "icon", "currency", "rev"])
+    .where("id", "=", groupId)
+    .executeTakeFirst();
+}
+
+/**
+ * Replaces the settings of a group and its revision.
+ *
+ * @param groupId - Group to change.
+ * @param settings - New settings, with the new revision.
+ */
+export async function writeGroupSettings(executor: Executor, groupId: string, settings: GroupSettings): Promise<void> {
+  await executor
+    .updateTable("groups")
+    .set({
+      title: settings.title,
+      description: settings.description,
+      icon: settings.icon,
+      currency: settings.currency,
+      rev: settings.rev,
+    })
+    .where("id", "=", groupId)
+    .execute();
 }

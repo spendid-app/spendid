@@ -51,3 +51,14 @@ export async function readExpenseTotals(
     owed: parseAggregate(row.owed),
   };
 }
+
+/**
+ * Tells whether a group has an expense, deleted expenses included.
+ *
+ * @param groupId - Group to check.
+ */
+export async function hasAnyExpense(executor: Executor, groupId: string): Promise<boolean> {
+  const row = await executor.selectFrom("expenses").select("id").where("group_id", "=", groupId).executeTakeFirst();
+
+  return row !== undefined;
+}

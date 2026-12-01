@@ -97,3 +97,21 @@ export const groupPageSchema = z
 
 /** One page of the groups of the signed-in account. */
 export type GroupPage = z.infer<typeof groupPageSchema>;
+
+/** Change of the settings of a group, sent through the mutations of the group. */
+export const groupUpdateMutationSchema = z
+  .object({
+    type: z.literal("group.update"),
+    mutationId: z.uuid(),
+    /** `rev` of the group that the client edited. */
+    baseRev: z.int().min(1),
+    title: groupTitleSchema.optional(),
+    description: descriptionSchema.nullable().optional(),
+    icon: iconSchema.nullable().optional(),
+    /** New currency, refused once the group has an expense, deleted expenses included. */
+    currencyCode: currencyCodeSchema.optional(),
+  })
+  .openapi("GroupUpdateMutation");
+
+/** Change of the settings of a group, sent through the mutations of the group. */
+export type GroupUpdateMutation = z.infer<typeof groupUpdateMutationSchema>;
