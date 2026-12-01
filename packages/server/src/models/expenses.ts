@@ -53,7 +53,7 @@ const shareInputSchema = z
   .openapi("ShareInput");
 
 /** Expense or reimbursement as a client enters it: the inputs of its split, never the shares. */
-export const expenseInputSchema = z
+const expenseInputSchema = z
   .object({
     type: z.enum(EXPENSE_TYPES),
     title: expenseTitleSchema,
@@ -93,6 +93,12 @@ type ExpenseUpsertMutation = z.infer<typeof expenseUpsertMutationSchema>;
 
 /** What an `expense.upsert` writes: the expense and the inputs of its split. */
 export type ExpenseUpsert = Pick<ExpenseUpsertMutation, "entityId" | "expense">;
+
+/** Fields of an expense other than its payers and shares, named as in the API. */
+export type ExpenseFields = Pick<
+  ExpenseInput,
+  "type" | "title" | "description" | "date" | "amountMinor" | "splitMethod" | "categoryId"
+>;
 
 /** Payer of an expense as the server stores it. */
 export type StoredPayer = {
