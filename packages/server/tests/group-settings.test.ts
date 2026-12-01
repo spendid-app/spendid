@@ -8,22 +8,17 @@ import { readGroupSettings } from "../src/repositories/groups";
 import type { GroupSettings } from "../src/repositories/groups";
 import { assertExpenseCurrency } from "../src/services/expenses";
 import { applyGroupUpdate } from "../src/services/group-settings";
-import { MutationRejection } from "../src/utils/errors";
 import { DATABASE_KINDS, openEmptyDatabase } from "./db/databases";
 import type { TestDatabase } from "./db/databases";
 import { readLog } from "./group-api";
 import { fixedIdSequence } from "./ids";
-import { rejectionOf } from "./rejection";
+import { mutationRejectionCode, rejectionOf } from "./rejection";
 
 const NOW = 1_764_000_000_000;
 
 const ACTOR_ID = "0190a5c0-0000-7000-8000-000000000201";
 
 const nextId = fixedIdSequence();
-
-function rejectionCode(reason: unknown): string | undefined {
-  return reason instanceof MutationRejection ? reason.code : undefined;
-}
 
 describe("currency of an expense", () => {
   test("an expense in the currency of its group passes", () => {
@@ -41,7 +36,7 @@ describe("currency of an expense", () => {
       reason = error;
     }
 
-    expect(rejectionCode(reason)).toBe("currency_mismatch");
+    expect(mutationRejectionCode(reason)).toBe("currency_mismatch");
   });
 });
 
@@ -179,7 +174,7 @@ describe.each(DATABASE_KINDS)("group.update on %s", (kind) => {
 
     const reason = await rejectionOf(update(groupId, { currencyCode: "USD" }));
 
-    expect(rejectionCode(reason)).toBe("currency_locked");
+    expect(mutationRejectionCode(reason)).toBe("currency_locked");
     expect(await settingsOf(groupId)).toMatchObject({
       currency: "EUR",
       rev: 1,
@@ -192,7 +187,7 @@ describe.each(DATABASE_KINDS)("group.update on %s", (kind) => {
 
     await insertExpense(groupId, NOW);
 
-    expect(rejectionCode(await rejectionOf(update(groupId, { currencyCode: "USD" })))).toBe("currency_locked");
+    expect(mutationRejectionCode(await rejectionOf(update(groupId, { currencyCode: "USD" })))).toBe("currency_locked");
     expect((await settingsOf(groupId))?.currency).toBe("EUR");
   });
 

@@ -92,6 +92,18 @@ export const GROUP_ROUTE_ROWS: readonly AuthorizationRow[] = [
     successStatus: 204,
     request: ({ memberId }) => ({ params: { userId: memberId } }),
   },
+  {
+    method: "get",
+    path: "/groups/{groupId}/participants",
+    ownerOnly: false,
+    successStatus: 200,
+  },
+  {
+    method: "get",
+    path: "/groups/{groupId}/categories",
+    ownerOnly: false,
+    successStatus: 200,
+  },
 ];
 
 /** Rows of the probe routes, which run the middlewares until the application has routes of its own. */

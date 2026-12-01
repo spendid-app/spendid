@@ -8,12 +8,8 @@ import { lockGroup } from "../repositories/change-log";
 import { findJoinableGroupId } from "../repositories/groups";
 import { countMembers, isMember } from "../repositories/membership-reads";
 import { insertMembership } from "../repositories/membership-writes";
-import {
-  countParticipants,
-  insertParticipant,
-  isParticipantNameTaken,
-  readClaimState,
-} from "../repositories/participants";
+import { countParticipants, isParticipantNameTaken, readClaimState } from "../repositories/participant-reads";
+import { insertParticipant } from "../repositories/participant-writes";
 import { ApiError } from "../utils/errors";
 import { readMemberGroup } from "./groups";
 import { notFoundError } from "./invitations";

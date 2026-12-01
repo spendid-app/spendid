@@ -9,9 +9,7 @@ import {
   MAX_PAGE_LIMIT,
   MEMBER_ROLES,
 } from "@spendid/shared";
-
-/** Identifier created by the client, stored in lowercase. */
-const clientIdSchema = z.uuid().toLowerCase();
+import { clientIdSchema, iconSchema } from "./fields";
 
 /** ISO 4217 code of the only currency of a group. */
 const currencyCodeSchema = z
@@ -31,11 +29,6 @@ const descriptionSchema = z
   .trim()
   .min(DESCRIPTION_LENGTH.min, `The description must have at least ${DESCRIPTION_LENGTH.min} character.`)
   .max(DESCRIPTION_LENGTH.max, `The description must have at most ${DESCRIPTION_LENGTH.max} characters.`);
-
-const iconSchema = z
-  .string()
-  .min(1, "The icon must not be empty.")
-  .max(ICON_MAX_LENGTH, `The icon must have at most ${ICON_MAX_LENGTH} characters.`);
 
 /** Path of a route of one group. */
 export const groupParamsSchema = z.object({ groupId: z.uuid() });

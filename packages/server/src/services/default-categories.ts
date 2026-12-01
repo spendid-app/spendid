@@ -1,4 +1,4 @@
-import type { NewCategory } from "../repositories/categories";
+import type { NewCategory } from "../repositories/category-writes";
 import { translate } from "../utils/i18n";
 
 /** Categories copied into every new group, in their order, each with the key of its name and its emoji. */

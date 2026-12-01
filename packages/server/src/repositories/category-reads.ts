@@ -1,0 +1,87 @@
+import type { Executor } from "../db/schema";
+import type { Category } from "../models/categories";
+import { nameKey } from "../utils/names";
+
+/** What a change of a category reads of its current state. */
+export type StoredCategory = {
+  readonly name: string;
+  readonly icon: string;
+  readonly position: number;
+  readonly rev: number;
+};
+
+/**
+ * Lists the categories of a group.
+ *
+ * @param groupId - Group whose categories are read.
+ * @returns The categories, in the order of their positions, then of their names.
+ */
+export async function listCategories(executor: Executor, groupId: string): Promise<Category[]> {
+  return await executor
+    .selectFrom("categories")
+    .select(["id", "name", "icon", "position", "rev"])
+    .where("group_id", "=", groupId)
+    .orderBy("position")
+    .orderBy("name_key")
+    .execute();
+}
+
+/**
+ * Reads the current state of a category of a group.
+ *
+ * @param groupId - Group of the category.
+ * @param categoryId - Category to read.
+ * @returns Its state, or `undefined` when the group has no such category.
+ */
+export async function readCategory(
+  executor: Executor,
+  groupId: string,
+  categoryId: string,
+): Promise<StoredCategory | undefined> {
+  return await executor
+    .selectFrom("categories")
+    .select(["name", "icon", "position", "rev"])
+    .where("group_id", "=", groupId)
+    .where("id", "=", categoryId)
+    .executeTakeFirst();
+}
+
+/**
+ * Tells whether another category of a group already has a name, case-insensitive.
+ *
+ * @param groupId - Group to look in.
+ * @param name - Name to look for, already trimmed.
+ * @param exceptId - Category left out of the search, the one being created or renamed.
+ */
+export async function isCategoryNameTaken(
+  executor: Executor,
+  groupId: string,
+  name: string,
+  exceptId: string,
+): Promise<boolean> {
+  const row = await executor
+    .selectFrom("categories")
+    .select("id")
+    .where("group_id", "=", groupId)
+    .where("name_key", "=", nameKey(name))
+    .where("id", "!=", exceptId)
+    .executeTakeFirst();
+
+  return row !== undefined;
+}
+
+/**
+ * Reads the place that a category added at the end of the list of a group gets.
+ *
+ * @param groupId - Group of the category.
+ * @returns One more than the largest position of the group, 0 for a group without categories.
+ */
+export async function nextCategoryPosition(executor: Executor, groupId: string): Promise<number> {
+  const row = await executor
+    .selectFrom("categories")
+    .select(({ fn }) => fn.max("position").as("last"))
+    .where("group_id", "=", groupId)
+    .executeTakeFirstOrThrow();
+
+  return row.last === null ? 0 : row.last + 1;
+}
