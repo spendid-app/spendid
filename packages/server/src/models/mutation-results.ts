@@ -1,8 +1,9 @@
 import { z } from "@hono/zod-openapi";
 import { MUTATION_RESULT_STATUSES } from "@spendid/shared";
+import type { ErrorCode } from "@spendid/shared";
 import { categorySchema } from "./categories";
 import type { Category } from "./categories";
-import { errorCodeSchema } from "./error";
+import { ERROR_CODE_SCHEMA_NAME } from "./error";
 import { expenseSchema } from "./expenses";
 import type { Expense } from "./expenses";
 import { groupSchema } from "./groups";
@@ -13,11 +14,22 @@ import type { Participant } from "./participants";
 /** Entity as the clients read it, sent with a conflict as the version the server holds. */
 export type CurrentVersion = Group | Participant | Category | Expense;
 
+/**
+ * Code of a conflict or of a rejection, `null` when the mutation is applied or conflicts on its base revision.
+ *
+ * A stored result is answered again as it was stored, so its code is read as any string: a code renamed or removed
+ * from the catalogue since still reaches the client, until the purge of the stored results, instead of failing the
+ * replay. The OpenAPI document describes it as a code of the catalogue, which every new result carries.
+ */
+const resultCodeSchema = z
+  .unknown()
+  .pipe(z.string().nullable())
+  .openapi({ oneOf: [{ $ref: `#/components/schemas/${ERROR_CODE_SCHEMA_NAME}` }, { type: "null" }] });
+
 const storedMutationResultSchema = z.object({
   mutationId: z.uuid(),
   status: z.enum(MUTATION_RESULT_STATUSES),
-  /** Code of a conflict or of a rejection, `null` when the mutation is applied or conflicts on its base revision. */
-  code: z.union([errorCodeSchema, z.null()]),
+  code: resultCodeSchema,
   /** Code of the rule of `core` that an `invalid_mutation` breaks, `null` otherwise. */
   detail: z.string().nullable(),
   /** Revision of the entity after an applied upsert, or the server's revision of a conflicting entity. */
@@ -53,8 +65,10 @@ export const mutationResultSchema = storedMutationResultSchema
 /** Result of one mutation of a batch. */
 export type MutationResult = z.infer<typeof mutationResultSchema>;
 
-/** What applying a mutation decides, before its identifier is attached to it. */
-export type MutationOutcome = Omit<StoredMutationResult, "mutationId">;
+/** What applying a mutation decides, before its identifier is attached to it; its code is one of the catalogue. */
+export type MutationOutcome = Omit<StoredMutationResult, "mutationId" | "code"> & {
+  readonly code: ErrorCode | null;
+};
 
 /** Response of `POST /groups/{groupId}/mutations`: one result per mutation, in the order of the batch. */
 export const mutationBatchResultSchema = z.object({ results: z.array(mutationResultSchema) });

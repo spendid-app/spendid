@@ -8,6 +8,7 @@ import type { Group } from "../src/models/groups";
 import { mutationBatchResultSchema } from "../src/models/mutation-results";
 import type { MutationResult } from "../src/models/mutation-results";
 import type { MutationEnvelope } from "../src/models/mutations";
+import { insertStoredResult } from "../src/repositories/applied-mutations";
 import { API_PREFIX, OPENAPI_DOC_PATH } from "../src/utils/openapi";
 import { WEB_ORIGIN, bearer, createAccountsApp, requestAs, signUpAccount } from "./accounts";
 import type { TestAccount } from "./accounts";
@@ -47,6 +48,9 @@ const documentedOperationSchema = z.object({
     }),
   }),
 });
+
+/** Code of a result as the OpenAPI document describes it. */
+const documentedResultCodeSchema = z.object({ properties: z.object({ code: z.unknown() }) });
 
 /** Schema with a discriminator, such as the union of the mutations. */
 const discriminatedSchema = z.object({ discriminator: z.object({ mapping: z.record(z.string(), z.string()) }) });
@@ -147,6 +151,34 @@ describe.each(DATABASE_KINDS)("mutations route on %s", (kind) => {
     ]);
   });
 
+  test("answers a result stored with a code the catalogue no longer has as it was stored", async () => {
+    const [group] = await newGroup();
+    const mutation = participantUpsert("Bob");
+
+    await insertStoredResult(
+      database.db,
+      group.id,
+      {
+        mutationId: mutation.mutationId,
+        status: "rejected",
+        code: "former_code",
+        detail: null,
+        rev: null,
+        seq: null,
+        current: null,
+      },
+      Date.now(),
+    );
+
+    const [result] = await postMutations(group.id, [mutation]);
+
+    expect(result).toMatchObject({
+      status: "rejected",
+      code: "former_code",
+      replayed: true,
+    });
+  });
+
   test("answers 413 payload_too_large to a body above the limit of the route", async () => {
     const [group, created] = await newGroup();
     const response = await post(group.id, {
@@ -223,6 +255,8 @@ describe.each(DATABASE_KINDS)("mutations route on %s", (kind) => {
       items: { allOf: [{ $ref: "#/components/schemas/Mutation" }] },
     });
     expect(Object.keys(servedMapping).toSorted()).toEqual(Object.keys(contractMapping).toSorted());
-    expect(document.components.schemas["MutationResult"]).toBeDefined();
+    expect(documentedResultCodeSchema.parse(document.components.schemas["MutationResult"]).properties.code).toEqual({
+      oneOf: [{ $ref: "#/components/schemas/ErrorCode" }, { type: "null" }],
+    });
   });
 });
