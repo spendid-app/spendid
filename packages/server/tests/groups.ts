@@ -14,7 +14,7 @@ export type FixtureMember = {
   readonly role: MemberRole;
 };
 
-/** Group written straight into the database, until the group routes exist. */
+/** Group written straight into the database, faster than the routes for the many groups of the authorization matrix. */
 export type GroupFixture = {
   readonly id: string;
   readonly title: string;
