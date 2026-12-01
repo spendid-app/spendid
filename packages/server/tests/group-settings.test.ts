@@ -12,21 +12,14 @@ import { MutationRejection } from "../src/utils/errors";
 import { DATABASE_KINDS, openEmptyDatabase } from "./db/databases";
 import type { TestDatabase } from "./db/databases";
 import { readLog } from "./group-api";
+import { fixedIdSequence } from "./ids";
 import { rejectionOf } from "./rejection";
 
 const NOW = 1_764_000_000_000;
 
 const ACTOR_ID = "0190a5c0-0000-7000-8000-000000000201";
 
-let nextIdSuffix = 1;
-
-function nextId(): string {
-  const suffix = String(nextIdSuffix).padStart(12, "0");
-
-  nextIdSuffix += 1;
-
-  return `0190a5c0-0000-7000-8000-${suffix}`;
-}
+const nextId = fixedIdSequence();
 
 function rejectionCode(reason: unknown): string | undefined {
   return reason instanceof MutationRejection ? reason.code : undefined;

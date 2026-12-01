@@ -1,6 +1,5 @@
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import type { OpenAPIHono } from "@hono/zod-openapi";
-import type { MemberRole } from "@spendid/shared";
 import { migrateToLatest } from "../src/db/migrator";
 import { groupSchema } from "../src/models/groups";
 import { invitationPreviewSchema } from "../src/models/invitations";
@@ -11,7 +10,8 @@ import { bearer, createAccountsApp, requestAs, signUpAccount } from "./accounts"
 import type { TestAccount } from "./accounts";
 import { DATABASE_KINDS, openEmptyDatabase } from "./db/databases";
 import type { TestDatabase } from "./db/databases";
-import { createGroupAs, readLog } from "./group-api";
+import { createGroupAs, ownerGroup, readLog, roles } from "./group-api";
+import { fixedIdSequence } from "./ids";
 import { rejectionOf } from "./rejection";
 
 /** Signing up and signing in the accounts of the file hashes passwords on each database. */
@@ -39,15 +39,7 @@ type TestGroup = {
   readonly participants: ReadonlyMap<string, string>;
 };
 
-let nextIdSuffix = 1;
-
-function nextId(): string {
-  const suffix = String(nextIdSuffix).padStart(12, "0");
-
-  nextIdSuffix += 1;
-
-  return `0190a5c0-0000-7000-8000-${suffix}`;
-}
+const nextId = fixedIdSequence();
 
 /** Draws the given suffixes in order, then fails, so that a test knows every name drawn. */
 function scriptedDraws(...suffixes: readonly string[]): SuffixDraw {
@@ -91,16 +83,7 @@ describe.each(DATABASE_KINDS)("anonymization of a deleted account on %s", (kind)
 
   /** Creates a group of the owner, which each account joins in turn with a participant of its own. */
   async function groupOf(members: readonly TestAccount[]): Promise<TestGroup> {
-    const group = await createGroupAs(app, owner.token, {
-      id: nextId(),
-      title: "Flat",
-      currencyCode: "EUR",
-    });
-    const { join_token: token } = await database.db
-      .selectFrom("groups")
-      .select("join_token")
-      .where("id", "=", group.id)
-      .executeTakeFirstOrThrow();
+    const [group, token] = await ownerGroup(app, database.db, owner, nextId());
     const joined = await Promise.all(
       members.map(async (member, index) => {
         const response = await requestAs(app, "POST", `${API_PREFIX}/invitations/${token}/join`, member.token, {
@@ -125,16 +108,6 @@ describe.each(DATABASE_KINDS)("anonymization of a deleted account on %s", (kind)
       .where("group_id", "=", groupId)
       .where("id", "=", participantId)
       .executeTakeFirstOrThrow();
-  }
-
-  async function roles(groupId: string): Promise<Record<string, MemberRole>> {
-    const rows = await database.db
-      .selectFrom("memberships")
-      .select(["user_id", "role"])
-      .where("group_id", "=", groupId)
-      .execute();
-
-    return Object.fromEntries(rows.map((row) => [row.user_id, row.role]));
   }
 
   async function setJoinedAt(groupId: string, account: TestAccount, joinedAt: number): Promise<void> {
@@ -180,7 +153,7 @@ describe.each(DATABASE_KINDS)("anonymization of a deleted account on %s", (kind)
       anonymized: true,
       rev: 2,
     });
-    expect(await roles(group.id)).toEqual({ [owner.userId]: "owner" });
+    expect(await roles(database.db, group.id)).toEqual({ [owner.userId]: "owner" });
     expect(log.map((row) => [row.entity, row.entity_id, row.op, row.actor_user_id, row.created_at])).toEqual([
       ["participant", participantId, "upsert", null, LATER],
       ["membership", bruno.userId, "delete", null, LATER],
@@ -221,7 +194,7 @@ describe.each(DATABASE_KINDS)("anonymization of a deleted account on %s", (kind)
 
     const log = (await readLog(database.db, group.id)).slice(before);
 
-    expect(await roles(group.id)).toEqual({
+    expect(await roles(database.db, group.id)).toEqual({
       [bruno.userId]: "member",
       [carol.userId]: "owner",
     });
@@ -254,7 +227,7 @@ describe.each(DATABASE_KINDS)("anonymization of a deleted account on %s", (kind)
 
     const heir = [bruno.userId, carol.userId].toSorted()[0] ?? "";
 
-    expect((await roles(group.id))[heir]).toBe("owner");
+    expect((await roles(database.db, group.id))[heir]).toBe("owner");
   });
 
   test("leaves the group without members after its last one, and the first account to join it becomes owner", async () => {
@@ -278,7 +251,7 @@ describe.each(DATABASE_KINDS)("anonymization of a deleted account on %s", (kind)
       newParticipantName: "Bruno",
     });
 
-    expect(await roles(group.id)).toEqual({ [bruno.userId]: "owner" });
+    expect(await roles(database.db, group.id)).toEqual({ [bruno.userId]: "owner" });
     expect(invitationPreviewSchema.parse(await preview.json()).participants).toEqual([]);
     expect(groupSchema.parse(await join.json()).role).toBe("owner");
   });
@@ -304,7 +277,7 @@ describe.each(DATABASE_KINDS)("anonymization of a deleted account on %s", (kind)
       anonymized: false,
       rev: 1,
     });
-    expect((await roles(group.id))[bruno.userId]).toBe("member");
+    expect((await roles(database.db, group.id))[bruno.userId]).toBe("member");
     expect(await readLog(database.db, group.id)).toEqual(before);
   });
 });

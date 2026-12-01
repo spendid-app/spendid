@@ -4,7 +4,6 @@ import { PASSWORD_LENGTH } from "@spendid/shared";
 import type { RegistrationPolicy } from "../src/services/registration";
 import { requestAccountDeletion } from "../src/services/users";
 import { migrateToLatest } from "../src/db/migrator";
-import { errorBodySchema } from "../src/models/error";
 import { DATABASE_KINDS, openEmptyDatabase } from "./db/databases";
 import type { TestDatabase } from "./db/databases";
 import {
@@ -20,6 +19,7 @@ import {
   signUp,
 } from "./accounts";
 import type { RecordingMailer } from "./accounts";
+import { errorCode } from "./error-body";
 
 const INVITE_CODE = "let-me-in-2026";
 
@@ -51,10 +51,6 @@ function newEmail(): string {
   accountNumber += 1;
 
   return `user${accountNumber}@example.org`;
-}
-
-async function errorCode(response: Response): Promise<string> {
-  return errorBodySchema.parse(await response.json()).code;
 }
 
 async function signUpWith(app: OpenAPIHono, registrationCode?: string): Promise<Response> {

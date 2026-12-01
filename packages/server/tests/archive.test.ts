@@ -1,5 +1,4 @@
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
-import { z } from "@hono/zod-openapi";
 import type { OpenAPIHono } from "@hono/zod-openapi";
 import { migrateToLatest } from "../src/db/migrator";
 import { groupSchema } from "../src/models/groups";
@@ -10,13 +9,12 @@ import type { TestAccount } from "./accounts";
 import { DATABASE_KINDS, openEmptyDatabase } from "./db/databases";
 import type { TestDatabase } from "./db/databases";
 import { createGroupAs, groupPath, readLog } from "./group-api";
+import { documentSchema } from "./openapi-document";
 
 /** Signing up and signing in the accounts of the file hashes passwords on each database. */
 const SETUP_TIMEOUT_MS = 30_000;
 
 const GROUP_ID = "0190a5c0-0000-7000-8000-000000000001";
-
-const documentSchema = z.object({ paths: z.record(z.string(), z.record(z.string(), z.unknown())) });
 
 describe.each(DATABASE_KINDS)("personal archive of a group on %s", (kind) => {
   let database: TestDatabase;

@@ -1,6 +1,5 @@
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
-import { z } from "@hono/zod-openapi";
-import type { OpenAPIHono } from "@hono/zod-openapi";
+import type { OpenAPIHono, z } from "@hono/zod-openapi";
 import { ERROR_CODES } from "@spendid/shared";
 import { migrateToLatest } from "../src/db/migrator";
 import { errorBodySchema } from "../src/models/error";
@@ -9,10 +8,13 @@ import { invitationPreviewSchema } from "../src/models/invitations";
 import type { HttpErrorCode } from "../src/utils/errors";
 import { API_PREFIX, API_TITLE, API_VERSION, OPENAPI_DOC_PATH, OPENAPI_VERSION } from "../src/utils/openapi";
 import { PASSWORD, WEB_ORIGIN, bearer, createAccountsApp, signInForToken, signUp } from "./accounts";
+import type { TestAccount } from "./accounts";
 import { DATABASE_KINDS, openEmptyDatabase } from "./db/databases";
 import type { TestDatabase } from "./db/databases";
 import { deleteGroup, insertGroup, participantIdOf, regenerateJoinToken, removeMember, userIdOf } from "./groups";
 import type { FixtureMember, GroupFixture } from "./groups";
+import { joinPath, previewPath } from "./invitation-api";
+import { documentSchema } from "./openapi-document";
 import {
   GROUP_PROBE_PATH,
   MEMBER_PROBE_PATH,
@@ -155,10 +157,6 @@ const PROBE_ROWS: readonly AuthorizationRow[] = [
   },
 ];
 
-const documentSchema = z.object({
-  paths: z.record(z.string(), z.record(z.string(), z.unknown())),
-});
-
 function errorOutcome(code: HttpErrorCode): string {
   return `${ERROR_CODES[code].httpStatus} ${code}`;
 }
@@ -219,14 +217,6 @@ function fillPath(path: string, params: Readonly<Record<string, string>>): strin
   });
 }
 
-function previewPath(token: string): string {
-  return `${API_PREFIX}/invitations/${encodeURIComponent(token)}`;
-}
-
-function joinPath(token: string): string {
-  return `${previewPath(token)}/join`;
-}
-
 /** Reads the status of a response, followed by the code of its error body when it failed. */
 async function outcome(response: Response): Promise<string> {
   if (response.ok) {
@@ -261,11 +251,6 @@ function sameOutcomeForPreviewAndJoin(expected: string): InvitationOutcomes {
 }
 
 type AccountName = "owner" | "member" | "outsider" | "otherGroupMember" | "removedMember" | "formerMember";
-
-type TestAccount = {
-  readonly userId: string;
-  readonly token: string;
-};
 
 /** Headers of a write from the web client, signed in as the account when there is one. */
 function requestHeaders(account: TestAccount | undefined): Record<string, string> {
