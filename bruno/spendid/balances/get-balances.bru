@@ -1,0 +1,20 @@
+meta {
+  name: Get the balances of a group
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/v1/groups/{{groupId}}/balances
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token}}
+}
+
+docs {
+  Balances computed by the server over the live expenses of the group, deleted ones excluded, with the settlement plan.
+  Balances and transfer amounts are decimal strings of minor units, since they can exceed 2^53.
+}

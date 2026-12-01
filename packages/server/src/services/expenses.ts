@@ -17,6 +17,7 @@ import type { StoredExpense } from "../repositories/expense-reads";
 import { insertExpense, markExpenseDeleted, replaceExpenseParts, updateExpense } from "../repositories/expense-writes";
 import { readGroupSettings } from "../repositories/groups";
 import { MutationRejection } from "../utils/errors";
+import { compareByParticipant } from "../utils/participant-ids";
 import { assertExpenseCurrency, checkExpenseSums } from "./expense-checks";
 import { expenseLogEntry } from "./expense-log";
 import { computeExpenseParts } from "./expense-parts";
@@ -73,24 +74,16 @@ function participantIdsOf(expense: ExpenseParticipants): string[] {
   return [...new Set([...expense.payers, ...expense.shares].map((part) => part.participantId))];
 }
 
-function compareParticipants(a: ParticipantPart, b: ParticipantPart): number {
-  if (a.participantId === b.participantId) {
-    return 0;
-  }
-
-  return a.participantId < b.participantId ? -1 : 1;
-}
-
 function payersKey(payers: readonly StoredPayer[]): string {
   return payers
-    .toSorted(compareParticipants)
+    .toSorted(compareByParticipant)
     .map((payer) => `${payer.participantId}:${payer.amount}`)
     .join(",");
 }
 
 function sharesKey(shares: readonly StoredShare[]): string {
   return shares
-    .toSorted(compareParticipants)
+    .toSorted(compareByParticipant)
     .map((share) => `${share.participantId}:${share.input}:${share.amount}`)
     .join(",");
 }

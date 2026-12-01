@@ -20,6 +20,7 @@ import { logRequests } from "./middlewares/request-log";
 import { requireAccount } from "./middlewares/session";
 import { errorBodySchema } from "./models/error";
 import { createArchiveRouter } from "./routes/archive";
+import { createBalancesRouter } from "./routes/balances";
 import { createCategoriesRouter } from "./routes/categories";
 import { createGroupRouter, createGroupsRouter } from "./routes/groups";
 import { healthRouter } from "./routes/health";
@@ -124,6 +125,7 @@ function mountAccountRoutes(api: OpenAPIHono, accounts: Accounts, limits: Server
   api.route("/", createArchiveRouter(groupDependencies));
   api.route("/", createParticipantsRouter(groupDependencies));
   api.route("/", createCategoriesRouter(groupDependencies));
+  api.route("/", createBalancesRouter(groupDependencies));
   api.route(
     "/",
     createInvitationsRouter({

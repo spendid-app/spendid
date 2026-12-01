@@ -190,8 +190,18 @@ paths:
       responses:
         "200":
           {
-            description: Balances,
+            description: Balances of the participants of the live expenses and the transfers that settle them,
             content: { application/json: { schema: { $ref: "#/components/schemas/Balances" } } },
+          }
+        "404":
+          {
+            description: Unknown group or not a member,
+            content: { application/json: { schema: { $ref: "#/components/schemas/ErrorBody" } } },
+          }
+        "410":
+          {
+            description: The group was deleted (only for former members; code group_deleted),
+            content: { application/json: { schema: { $ref: "#/components/schemas/ErrorBody" } } },
           }
   /groups/{groupId}/export.csv:
     get:
@@ -887,6 +897,10 @@ components:
         hasMore: { type: boolean }
         resetRequired: { type: boolean }
     Balances:
+      description: >
+        Balances aggregated by the server over the live expenses (deleted ones excluded): one per participant who pays
+        or owes in one of them, zeros included, in the order of the identifiers; then the transfers of the settlement
+        plan of core, in its order.
       type: object
       required: [currencyCode, balances, transfers]
       properties:

@@ -5,6 +5,7 @@ import type { AppliedDelete, AppliedUpsert } from "../src/models/mutations";
 import { applyExpenseDelete, applyExpenseUpsert } from "../src/services/expenses";
 import type { ExpenseLimits } from "../src/services/expenses";
 import type { LogContext } from "../src/services/log-entries";
+import { compareByParticipant } from "../src/utils/participant-ids";
 import { FIXTURE_CONTEXT, applyLocked } from "./group-rows";
 
 /** Limits of the expense mutations of the tests, high enough that only a test of the limit reaches them. */
@@ -90,5 +91,5 @@ export async function deleteExpense(
  * @returns A sorted copy.
  */
 export function byParticipant<Part extends ParticipantPart>(parts: readonly Part[]): Part[] {
-  return parts.toSorted((a, b) => (a.participantId < b.participantId ? -1 : 1));
+  return parts.toSorted(compareByParticipant);
 }
