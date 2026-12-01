@@ -1,7 +1,7 @@
-import type { MemberRole } from "@spendid/shared";
 import type { Kysely, Transaction } from "kysely";
 import type { Database } from "../db/schema";
 import { writeTransaction } from "../db/transaction";
+import type { GroupMembership, MemberLink } from "../models/memberships";
 import { lockGroup } from "../repositories/change-log";
 import { isGroupDeleted } from "../repositories/groups";
 import {
@@ -12,19 +12,9 @@ import {
   setMemberRole,
   setMembershipArchived,
 } from "../repositories/memberships";
-import type { MemberGroup, MemberLink } from "../repositories/memberships";
 import { ApiError } from "../utils/errors";
 import { appendLogEntries, logEntry } from "./log-entries";
 import type { LogContext } from "./log-entries";
-
-/** What a route of a group knows of its caller: the account, the group, its role and its participant. */
-export type GroupMembership = {
-  readonly userId: string;
-  readonly group: MemberGroup;
-  readonly role: MemberRole;
-  /** Participant of the group linked to the account. */
-  readonly participantId: string;
-};
 
 /**
  * Reads the membership of the signed-in account in a group, which every route of the group needs.

@@ -61,3 +61,10 @@ export const invitationTokenSchema = z
 
 /** Token of the current invitation link of a group. */
 export type InvitationToken = z.infer<typeof invitationTokenSchema>;
+
+/** Group that an invitation link lets an account preview and join. */
+export type Invitation = {
+  readonly groupId: string;
+  /** Token of the link, as the path gave it. */
+  readonly token: string;
+};

@@ -2,6 +2,7 @@ import type { Kysely, Transaction } from "kysely";
 import type { Database, Executor } from "../db/schema";
 import { writeTransaction } from "../db/transaction";
 import type { Group, GroupCreate, GroupListQuery, GroupPage } from "../models/groups";
+import type { GroupMembership } from "../models/memberships";
 import type { NewCategory } from "../repositories/categories";
 import { insertCategories } from "../repositories/categories";
 import { lockGroup } from "../repositories/change-log";
@@ -20,7 +21,6 @@ import { newJoinToken } from "../utils/tokens";
 import { defaultCategories } from "./default-categories";
 import { appendLogEntries, logEntry } from "./log-entries";
 import { lockAsOwner } from "./memberships";
-import type { GroupMembership } from "./memberships";
 import type { LogContext } from "./log-entries";
 
 /** Account that creates a group: its participant is named after it, its categories in its language. */

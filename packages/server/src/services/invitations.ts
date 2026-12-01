@@ -3,7 +3,8 @@ import type { Kysely, Transaction } from "kysely";
 import type { Database } from "../db/schema";
 import { writeTransaction } from "../db/transaction";
 import type { Group } from "../models/groups";
-import type { InvitationJoin, InvitationPreview, InvitationToken } from "../models/invitations";
+import type { Invitation, InvitationJoin, InvitationPreview, InvitationToken } from "../models/invitations";
+import type { GroupMembership } from "../models/memberships";
 import { lockGroup } from "../repositories/change-log";
 import { findJoinableGroupId, readGroupTitle, replaceJoinToken } from "../repositories/groups";
 import { countMembers, insertMembership, isMember } from "../repositories/memberships";
@@ -18,16 +19,8 @@ import { ApiError } from "../utils/errors";
 import { newJoinToken } from "../utils/tokens";
 import { readMemberGroup } from "./groups";
 import { lockAsOwner } from "./memberships";
-import type { GroupMembership } from "./memberships";
 import { appendLogEntries, logEntry } from "./log-entries";
 import type { LogContext } from "./log-entries";
-
-/** Group that an invitation link lets an account preview and join. */
-export type Invitation = {
-  readonly groupId: string;
-  /** Token of the link, as the path gave it. */
-  readonly token: string;
-};
 
 /** Limits that joining a group respects. */
 export type JoinLimits = {
