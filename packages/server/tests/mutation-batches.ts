@@ -169,3 +169,77 @@ export async function readCounter(db: Kysely<Database>, groupId: string): Promis
 export function contiguous(count: number): number[] {
   return Array.from({ length: count }, (_, index) => index + 1);
 }
+
+/** What a test compares of a result: everything but its identifier and the version a conflict holds. */
+export type ResultSummary = Omit<MutationResult, "mutationId" | "current">;
+
+/**
+ * Keeps what a test compares of each result.
+ *
+ * @param results - Results of a batch.
+ * @returns Their summaries, in order.
+ */
+export function summaries(results: readonly MutationResult[]): ResultSummary[] {
+  return results.map(({ status, replayed, code, detail, rev, seq }) => ({
+    status,
+    replayed,
+    code,
+    detail,
+    rev,
+    seq,
+  }));
+}
+
+/**
+ * Builds the summary of a new applied result.
+ *
+ * @param rev - Revision of the entity after an upsert, `null` after a deletion.
+ * @param seq - Number of the last log row, `null` when the mutation wrote none.
+ * @returns The summary.
+ */
+export function applied(rev: number | null, seq: number | null): ResultSummary {
+  return {
+    status: "applied",
+    replayed: false,
+    code: null,
+    detail: null,
+    rev,
+    seq,
+  };
+}
+
+/**
+ * Builds the summary of a new rejected result.
+ *
+ * @param code - Code of the rule broken.
+ * @param detail - Code of the rule of core, for `invalid_mutation`.
+ * @returns The summary.
+ */
+export function rejected(code: ResultSummary["code"], detail: string | null = null): ResultSummary {
+  return {
+    status: "rejected",
+    replayed: false,
+    code,
+    detail,
+    rev: null,
+    seq: null,
+  };
+}
+
+/**
+ * Builds the summary of a new conflicting result.
+ *
+ * @param rev - Revision of the entity on the server, `null` when it does not exist.
+ * @param code - Code of the conflict, `null` for a stale base revision.
+ * @returns The summary.
+ */
+export function conflict(rev: number | null, code: ResultSummary["code"] = null): ResultSummary {
+  return {
+    status: "conflict",
+    replayed: false,
+    code,
+    detail: null,
+    rev,
+    seq: null,
+  };
+}

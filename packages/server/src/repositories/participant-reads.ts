@@ -1,4 +1,5 @@
-import type { Executor } from "../db/schema";
+import type { SelectQueryBuilder } from "kysely";
+import type { Database, Executor } from "../db/schema";
 import type { Participant } from "../models/participants";
 import { nameKey } from "../utils/names";
 
@@ -120,14 +121,16 @@ export async function isParticipantNameTaken(
   return (await query.executeTakeFirst()) !== undefined;
 }
 
-/**
- * Lists the participants of a group, archived and anonymized ones included, with whether an account is linked.
- *
- * @param groupId - Group whose participants are read.
- * @returns The participants, in the order of their names.
- */
-export async function listParticipants(executor: Executor, groupId: string): Promise<Participant[]> {
-  const rows = await executor
+/** Row of a participant with the account linked to it, if any. */
+type LinkedParticipantRow = Omit<Participant, "linked"> & {
+  readonly user_id: string | null;
+};
+
+function selectLinkedParticipants(
+  executor: Executor,
+  groupId: string,
+): SelectQueryBuilder<Database, "participants" | "memberships", LinkedParticipantRow> {
+  return executor
     .selectFrom("participants")
     .leftJoin("memberships", (join) =>
       join
@@ -142,19 +145,52 @@ export async function listParticipants(executor: Executor, groupId: string): Pro
       "participants.rev",
       "memberships.user_id",
     ])
-    .where("participants.group_id", "=", groupId)
-    .orderBy("participants.name_key")
-    .orderBy("participants.id")
-    .execute();
+    .where("participants.group_id", "=", groupId);
+}
 
-  return rows.map((row) => ({
+function toParticipant(row: LinkedParticipantRow): Participant {
+  return {
     id: row.id,
     name: row.name,
     archived: row.archived,
     anonymized: row.anonymized,
     linked: row.user_id !== null,
     rev: row.rev,
-  }));
+  };
+}
+
+/**
+ * Lists the participants of a group, archived and anonymized ones included, with whether an account is linked.
+ *
+ * @param groupId - Group whose participants are read.
+ * @returns The participants, in the order of their names.
+ */
+export async function listParticipants(executor: Executor, groupId: string): Promise<Participant[]> {
+  const rows = await selectLinkedParticipants(executor, groupId)
+    .orderBy("participants.name_key")
+    .orderBy("participants.id")
+    .execute();
+
+  return rows.map(toParticipant);
+}
+
+/**
+ * Reads a participant of a group as the clients read it, with whether an account is linked.
+ *
+ * @param groupId - Group of the participant.
+ * @param participantId - Participant to read.
+ * @returns The participant, or `undefined` when the group has no such participant.
+ */
+export async function findParticipant(
+  executor: Executor,
+  groupId: string,
+  participantId: string,
+): Promise<Participant | undefined> {
+  const row = await selectLinkedParticipants(executor, groupId)
+    .where("participants.id", "=", participantId)
+    .executeTakeFirst();
+
+  return row === undefined ? undefined : toParticipant(row);
 }
 
 /** What a change of a participant reads of its current state. */

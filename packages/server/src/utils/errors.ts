@@ -10,6 +10,11 @@ export type RejectedMutationCode = {
   [Code in ErrorCode]: (typeof ERROR_CODES)[Code]["mutationStatus"] extends "rejected" ? Code : never;
 }[ErrorCode];
 
+/** Error code that a conflicting mutation result carries. */
+export type ConflictMutationCode = {
+  [Code in ErrorCode]: (typeof ERROR_CODES)[Code]["mutationStatus"] extends "conflict" ? Code : never;
+}[ErrorCode];
+
 /**
  * Business error thrown by a route, a service or a middleware and answered by the global error handler.
  *

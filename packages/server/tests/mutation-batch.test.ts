@@ -11,13 +11,16 @@ import { insertParticipantRow } from "./group-rows";
 import { fixedIdSequence } from "./ids";
 import { captureLogs, stopCapturingLogs } from "./logs";
 import {
+  applied,
   contiguous,
   insertBatchGroup,
   mutationOf,
   readCounter,
   readSeqs,
   recordingDependencies,
+  rejected,
   sendBatch,
+  summaries,
 } from "./mutation-batches";
 import type { BatchGroup } from "./mutation-batches";
 import { rejectionOf } from "./rejection";
@@ -26,42 +29,6 @@ const nextId = fixedIdSequence();
 
 /** Name of the trigger with which a test makes the database refuse to store one result. */
 const FAILING_TRIGGER = "refuse_stored_result";
-
-/** What a test compares of a result: everything but its identifier. */
-type ResultSummary = Omit<MutationResult, "mutationId" | "current">;
-
-function summaries(results: readonly MutationResult[]): ResultSummary[] {
-  return results.map(({ status, replayed, code, detail, rev, seq }) => ({
-    status,
-    replayed,
-    code,
-    detail,
-    rev,
-    seq,
-  }));
-}
-
-function applied(rev: number | null, seq: number | null): ResultSummary {
-  return {
-    status: "applied",
-    replayed: false,
-    code: null,
-    detail: null,
-    rev,
-    seq,
-  };
-}
-
-function rejected(code: ResultSummary["code"], detail: string | null = null): ResultSummary {
-  return {
-    status: "rejected",
-    replayed: false,
-    code,
-    detail,
-    rev: null,
-    seq: null,
-  };
-}
 
 function replayedCopy(result: MutationResult): MutationResult {
   return {

@@ -5,6 +5,7 @@ import type { Mutation, MutationEnvelope } from "../models/mutations";
 import { findStoredResult, insertStoredResult } from "../repositories/applied-mutations";
 import { MutationRejection } from "../utils/errors";
 import type { BatchContext } from "./batch-context";
+import { conflictOutcome, MutationConflict } from "./mutation-conflicts";
 import { applyMutation } from "./mutation-dispatch";
 import { rejectedOutcome } from "./mutation-outcomes";
 
@@ -75,6 +76,10 @@ async function applyNewMutation(batch: BatchContext, envelope: MutationEnvelope)
   try {
     return await inSavepoint(batch.trx, () => applyAndStore(batch, envelope));
   } catch (error) {
+    if (error instanceof MutationConflict) {
+      return newResult(envelope.mutationId, conflictOutcome(error));
+    }
+
     if (error instanceof MutationRejection) {
       return await storeRejection(batch, envelope, error);
     }
@@ -88,8 +93,9 @@ async function applyNewMutation(batch: BatchContext, envelope: MutationEnvelope)
  *
  * A new mutation runs in a savepoint of its own: it is validated with the schema of its type, applied by the service
  * of its type, and its result is stored with its writes. A rejected mutation rolls back to its savepoint, its log
- * numbers included, then its rejection is stored alone. An unexpected error rolls back the savepoint and fails the
- * batch.
+ * numbers included, then its rejection is stored alone. A conflict writes nothing and is not stored, so that the client
+ * can send the same mutation again on the version the conflict shows. An unexpected error rolls back the savepoint
+ * and fails the batch.
  *
  * @param batch - Batch the mutation belongs to, whose transaction holds the group lock.
  * @param envelope - Mutation as the client sent it, whose identifier and type the route checked.
