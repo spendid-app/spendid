@@ -110,6 +110,13 @@ export const GROUP_ROUTE_ROWS: readonly AuthorizationRow[] = [
     ownerOnly: false,
     successStatus: 200,
   },
+  {
+    method: "post",
+    path: "/groups/{groupId}/mutations",
+    ownerOnly: false,
+    successStatus: 200,
+    request: () => ({ body: { mutations: [] } }),
+  },
 ];
 
 /** Rows of the probe routes, which run the middlewares until the application has routes of its own. */

@@ -1,0 +1,64 @@
+meta {
+  name: Apply mutations
+  type: http
+  seq: 1
+}
+
+post {
+  url: {{baseUrl}}/v1/groups/{{groupId}}/mutations
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token}}
+}
+
+body:json {
+  {
+    "mutations": [
+      {
+        "type": "participant.upsert",
+        "mutationId": "{{participantMutationId}}",
+        "entityId": "{{participantId}}",
+        "name": "Bob"
+      },
+      {
+        "type": "category.upsert",
+        "mutationId": "{{categoryMutationId}}",
+        "entityId": "{{categoryId}}",
+        "name": "Souvenirs",
+        "icon": "🎁"
+      },
+      {
+        "type": "expense.upsert",
+        "mutationId": "{{expenseMutationId}}",
+        "entityId": "{{expenseId}}",
+        "expense": {
+          "type": "expense",
+          "title": "Tram tickets",
+          "date": "2026-05-02",
+          "amountMinor": 1200,
+          "currencyCode": "EUR",
+          "splitMethod": "even",
+          "categoryId": "{{categoryId}}",
+          "payers": [{ "participantId": "{{participantId}}", "amountMinor": 1200 }],
+          "shares": [{ "participantId": "{{participantId}}" }]
+        }
+      }
+    ]
+  }
+}
+
+script:pre-request {
+  const { v4 } = require("uuid");
+
+  for (const name of ["participantMutationId", "participantId", "categoryMutationId", "categoryId", "expenseMutationId", "expenseId"]) {
+    bru.setVar(name, v4());
+  }
+}
+
+docs {
+  Creates a participant, a category and an expense paid by that participant, in one batch, on a group in euros. Each
+  mutation gets one result, in order. Sending the same batch again answers the stored results with replayed true.
+}
