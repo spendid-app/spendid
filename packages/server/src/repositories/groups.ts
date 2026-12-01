@@ -1,4 +1,5 @@
 import type { MemberRole } from "@spendid/shared";
+import { sql } from "kysely";
 import type { SelectQueryBuilder } from "kysely";
 import type { Database, Executor } from "../db/schema";
 import type { Group } from "../models/groups";
@@ -40,6 +41,7 @@ type MemberGroupRow = {
   description: string | null;
   icon: string | null;
   currency: string;
+  join_token: string;
   change_seq: number;
   rev: number;
   role: MemberRole;
@@ -121,6 +123,7 @@ function selectMemberGroups(executor: Executor, userId: string): MemberGroupQuer
       "groups.description",
       "groups.icon",
       "groups.currency",
+      "groups.join_token",
       "groups.change_seq",
       "groups.rev",
       "memberships.role",
@@ -141,6 +144,7 @@ function toGroup(row: MemberGroupRow): Group {
     role: row.role,
     archived: row.archived,
     participantId: row.participant_id,
+    invitationToken: row.join_token,
     changeSeq: row.change_seq,
     rev: row.rev,
   };
@@ -223,13 +227,22 @@ export async function readGroupTitle(executor: Executor, groupId: string): Promi
 }
 
 /**
- * Replaces the invitation link of a group, which revokes the previous one.
+ * Replaces the invitation link of a group, which revokes the previous one, and raises the revision of the group.
+ *
+ * The link is part of the group as its members read it: the new revision makes their copies take the new link.
  *
  * @param groupId - Group whose link changes.
  * @param token - Token of the new link.
  */
 export async function replaceJoinToken(executor: Executor, groupId: string, token: string): Promise<void> {
-  await executor.updateTable("groups").set({ join_token: token }).where("id", "=", groupId).execute();
+  await executor
+    .updateTable("groups")
+    .set({
+      join_token: token,
+      rev: sql<number>`rev + 1`,
+    })
+    .where("id", "=", groupId)
+    .execute();
 }
 
 /**

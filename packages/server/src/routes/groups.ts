@@ -106,7 +106,9 @@ const regenerateInvitationRoute = createRoute({
   request: { params: groupParamsSchema },
   responses: {
     200: {
-      description: "The token of the new link; the previous one no longer leads to the group.",
+      description:
+        "The token of the new link; the previous one no longer leads to the group. The group rev goes up and its " +
+        "log gets a group row, so every member reads the new link.",
       content: { "application/json": { schema: invitationTokenSchema } },
     },
     401: unauthenticatedResponse,
@@ -162,6 +164,6 @@ export function createGroupRouter(dependencies: GroupsRouterDependencies): OpenA
       return c.body(null, 204);
     })
     .openapi(regenerateInvitationRoute, async function handleRegenerateInvitation(c) {
-      return c.json(await regenerateInvitation(db, c.var.membership), 200);
+      return c.json(await regenerateInvitation(db, c.var.membership, now()), 200);
     });
 }

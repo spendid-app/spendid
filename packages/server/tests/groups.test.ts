@@ -103,6 +103,11 @@ describe.each(DATABASE_KINDS)("group creation and reads on %s", (kind) => {
         .selectAll()
         .where("group_id", "=", body.id)
         .executeTakeFirstOrThrow();
+      const { join_token: token } = await database.db
+        .selectFrom("groups")
+        .select("join_token")
+        .where("id", "=", body.id)
+        .executeTakeFirstOrThrow();
 
       expect(response.status).toBe(201);
       expect(group).toEqual({
@@ -114,9 +119,11 @@ describe.each(DATABASE_KINDS)("group creation and reads on %s", (kind) => {
         role: "owner",
         archived: false,
         participantId: participant.id,
+        invitationToken: token,
         changeSeq: CREATION_LOG_ROWS,
         rev: 1,
       });
+      expect(token).toMatch(/^[\w-]{22}$/);
       expect(participant).toMatchObject({
         name: "Alice",
         name_key: "alice",
@@ -188,6 +195,7 @@ describe.each(DATABASE_KINDS)("group creation and reads on %s", (kind) => {
         }),
       });
       expect(rows.some((row) => row.summary.includes("Alice"))).toBe(false);
+      expect(rows.some((row) => row.summary.includes(group.invitationToken))).toBe(false);
     });
 
     test("stores an identifier sent in uppercase in lowercase", async () => {

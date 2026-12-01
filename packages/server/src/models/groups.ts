@@ -67,6 +67,8 @@ export const groupSchema = z
     archived: z.boolean(),
     /** Participant of the group linked to the member. */
     participantId: z.uuid(),
+    /** Token of the current invitation link, which every member may share; only the owner regenerates it. */
+    invitationToken: z.string(),
     /** Number of the last entry of the group log. */
     changeSeq: z.int().min(0),
     rev: z.int().min(1),

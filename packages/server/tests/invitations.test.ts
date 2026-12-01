@@ -4,7 +4,7 @@ import type { OpenAPIHono } from "@hono/zod-openapi";
 import { DEFAULT_SERVER_LIMITS, PARTICIPANT_NAME_LENGTH } from "@spendid/shared";
 import { migrateToLatest } from "../src/db/migrator";
 import { errorBodySchema } from "../src/models/error";
-import { groupSchema } from "../src/models/groups";
+import { groupPageSchema, groupSchema } from "../src/models/groups";
 import type { Group } from "../src/models/groups";
 import { invitationPreviewSchema, invitationTokenSchema } from "../src/models/invitations";
 import type { InvitationPreview } from "../src/models/invitations";
@@ -19,6 +19,7 @@ import { DATABASE_KINDS, openEmptyDatabase } from "./db/databases";
 import type { TestDatabase } from "./db/databases";
 import { createGroupAs, groupPath, readLog } from "./group-api";
 import { removeMember } from "./groups";
+import { captureLogs, stopCapturingLogs } from "./logs";
 import { rejectionOf } from "./rejection";
 
 /** Signing up and signing in the accounts of the file hashes passwords on each database. */
@@ -114,6 +115,14 @@ describe.each(DATABASE_KINDS)("invitation links on %s", (kind) => {
 
   async function joined(token: string, account: TestAccount, body: unknown): Promise<Group> {
     const response = await join(token, account, body);
+
+    expect(response.status).toBe(200);
+
+    return groupSchema.parse(await response.json());
+  }
+
+  async function readGroup(groupId: string, account: TestAccount): Promise<Group> {
+    const response = await app.request(groupPath(groupId), { headers: bearer(account.token) });
 
     expect(response.status).toBe(200);
 
@@ -357,6 +366,56 @@ describe.each(DATABASE_KINDS)("invitation links on %s", (kind) => {
     });
   });
 
+  describe("current link of a group", () => {
+    test("every member reads it, in the group, in the list of its groups and in the answer of its join", async () => {
+      const [group, token] = await ownerGroup();
+      const reader = await signUp("Reader");
+      const member = await joined(token, reader, { newParticipantName: "Reader" });
+      const list = await app.request(`${API_PREFIX}/groups`, { headers: bearer(reader.token) });
+      const listed = groupPageSchema.parse(await list.json()).items.find((item) => item.id === group.id);
+
+      expect(group.invitationToken).toBe(token);
+      expect(member.invitationToken).toBe(token);
+      expect((await readGroup(group.id, reader)).invitationToken).toBe(token);
+      expect((await readGroup(group.id, owner)).invitationToken).toBe(token);
+      expect(listed?.invitationToken).toBe(token);
+    });
+
+    test("a non-member never gets it, and the preview of the link does not repeat it", async () => {
+      const [group, token] = await ownerGroup();
+      const stranger = await signUp("Stranger");
+      const read = await app.request(groupPath(group.id), { headers: bearer(stranger.token) });
+      const list = await app.request(`${API_PREFIX}/groups`, { headers: bearer(stranger.token) });
+      const previewed = await app.request(previewPath(token), { headers: bearer(stranger.token) });
+      const bodies = [await read.text(), await list.text(), await previewed.text()];
+
+      expect([read.status, previewed.status]).toEqual([404, 200]);
+      expect(bodies.some((body) => body.includes(token))).toBe(false);
+    });
+
+    test("never reaches the server logs, from the preview, the join, the reads or the regeneration", async () => {
+      const [group, token] = await ownerGroup();
+      const guest = await signUp("Guest");
+      const logs = captureLogs("debug");
+
+      try {
+        await preview(token, guest);
+        await joined(token, guest, { newParticipantName: "Guest" });
+        await readGroup(group.id, guest);
+        await join(token, guest, { newParticipantName: "Guest again" });
+
+        const newToken = await regenerate(group.id);
+
+        await app.request(previewPath(newToken), { headers: bearer(guest.token) });
+
+        expect(logs.lines.length).toBeGreaterThan(0);
+        expect(logs.lines.some((line) => line.includes(token) || line.includes(newToken))).toBe(false);
+      } finally {
+        stopCapturingLogs();
+      }
+    });
+  });
+
   describe("ownership of a group without members", () => {
     test("the first account that joins a group emptied by departures becomes its owner", async () => {
       const [group, token] = await ownerGroup();
@@ -392,7 +451,7 @@ describe.each(DATABASE_KINDS)("invitation links on %s", (kind) => {
   });
 
   describe("POST /v1/groups/{groupId}/invitation/regenerate", () => {
-    test("revokes the previous link and returns a new 128-bit token, without a log row", async () => {
+    test("revokes the previous link and returns a new 128-bit token", async () => {
       const [group, oldToken] = await ownerGroup();
       const newToken = await regenerate(group.id);
       const max = await signUp("Max");
@@ -403,8 +462,35 @@ describe.each(DATABASE_KINDS)("invitation links on %s", (kind) => {
       expect(newToken).toMatch(/^[\w-]{22}$/);
       expect([revoked.status, revokedPreview.status]).toEqual([404, 404]);
       expect(await errorCode(revoked)).toBe("not_found");
-      expect(await readLog(database.db, group.id)).toHaveLength(CREATION_SEQ);
       expect((await joined(newToken, max, { newParticipantName: "Max" })).id).toBe(group.id);
+    });
+
+    test("gives every member the new link, raises the rev and writes a group row naming the field only", async () => {
+      const [group, oldToken] = await ownerGroup();
+      const member = await signUp("Nadia");
+
+      await joined(oldToken, member, { newParticipantName: "Nadia" });
+
+      const before = await readGroup(group.id, member);
+      const newToken = await regenerate(group.id);
+      const after = await readGroup(group.id, member);
+      const log = await readLog(database.db, group.id);
+
+      expect(after).toEqual({
+        ...before,
+        invitationToken: newToken,
+        changeSeq: before.changeSeq + 1,
+        rev: before.rev + 1,
+      });
+      expect(log.at(-1)).toMatchObject({
+        seq: before.changeSeq + 1,
+        entity: "group",
+        entity_id: group.id,
+        op: "upsert",
+        actor_user_id: owner.userId,
+        summary: JSON.stringify({ fields: ["invitationToken"] }),
+      });
+      expect(log.some((row) => [oldToken, newToken].some((token) => JSON.stringify(row).includes(token)))).toBe(false);
     });
 
     test("refuses an owner demoted after the membership check with 403 forbidden, under the group lock", async () => {
@@ -417,7 +503,7 @@ describe.each(DATABASE_KINDS)("invitation links on %s", (kind) => {
       const transfer = await requestAs(app, "POST", groupPath(group.id, "/transfer-ownership"), owner.token, {
         userId: heir.userId,
       });
-      const reason = await rejectionOf(regenerateInvitation(database.db, readBeforeDemotion));
+      const reason = await rejectionOf(regenerateInvitation(database.db, readBeforeDemotion, NOW));
       const demoted = await requestAs(app, "POST", groupPath(group.id, "/invitation/regenerate"), owner.token);
 
       expect(transfer.status).toBe(204);

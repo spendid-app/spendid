@@ -167,7 +167,9 @@ paths:
         "200": { description: Export, content: { application/json: { schema: { type: object } } } }
   /groups/{groupId}/invitation/regenerate:
     post:
-      summary: Revoke the invitation link and create another (owner only)
+      summary: >
+        Revoke the invitation link and create another (owner only). The group rev goes up and the log gets a group
+        row naming the field, so every member reads the new link in Group.invitationToken.
       parameters:
         - { $ref: "#/components/parameters/GroupId" }
       responses:
@@ -538,7 +540,7 @@ components:
         currencyCode: { $ref: "#/components/schemas/CurrencyCode" }
     Group:
       type: object
-      required: [id, title, currencyCode, role, archived, changeSeq, rev]
+      required: [id, title, currencyCode, role, archived, invitationToken, changeSeq, rev]
       properties:
         id: { $ref: "#/components/schemas/Uuid" }
         title: { type: string, minLength: 1, maxLength: 80 }
@@ -548,6 +550,12 @@ components:
         role: { type: string, enum: [owner, member] }
         archived: { type: boolean }
         participantId: { type: [string, "null"], format: uuid }
+        invitationToken:
+          description: >
+            Token of the current invitation link, which every member reads to show, copy and share the link. Only the
+            owner regenerates it: the regeneration raises rev and writes a group row in the log, so every member
+            catches up with the new link. The token never appears in a log row or its summary.
+          type: string
         changeSeq: { type: integer, format: int64 }
         rev: { type: integer, minimum: 1 }
     GroupPage:

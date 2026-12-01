@@ -13,3 +13,12 @@ get {
 auth:bearer {
   token: {{token}}
 }
+
+script:post-response {
+  bru.setVar("invitationToken", res.getBody().invitationToken);
+}
+
+docs {
+  Every member reads the token of the current invitation link in invitationToken; keeps it in the invitationToken
+  variable, which the invitation requests send.
+}

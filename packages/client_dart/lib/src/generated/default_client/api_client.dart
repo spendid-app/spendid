@@ -578,7 +578,7 @@ class ApiClient {
     return models.GetGroupsByGroupIdExportJsonResponse200.fromJson(response.data as Map<String, Object?>);
   }
 
-  /// Revoke the invitation link and create another (owner only)
+  /// Revoke the invitation link and create another (owner only). The group rev goes up and the log gets a group row naming the field, so every member reads the new link in Group.invitationToken.
   Future<models.PostGroupsByGroupIdInvitationRegenerateResponse200> postGroupsByGroupIdInvitationRegenerate({
     Map<String, Object?> extra = const {
       "openapi.servers": [
