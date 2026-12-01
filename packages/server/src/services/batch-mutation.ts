@@ -35,22 +35,24 @@ function parseMutation(envelope: MutationEnvelope): Mutation {
   return parsed.data;
 }
 
-/** Validates and applies a new mutation, then stores its result with its writes, in the savepoint of the caller. */
-async function applyAndStore(batch: BatchContext, envelope: MutationEnvelope): Promise<MutationResult> {
-  const outcome = await applyMutation(batch, parseMutation(envelope));
-  const result = newResult(envelope.mutationId, outcome);
-
+/** Stores the result of a new mutation, to answer it again when the mutation comes back, and returns it. */
+async function storeResult(batch: BatchContext, mutationId: string, outcome: MutationOutcome): Promise<MutationResult> {
   await insertStoredResult(
     batch.trx,
     batch.groupId,
     {
-      mutationId: envelope.mutationId,
+      mutationId,
       ...outcome,
     },
     batch.log.now,
   );
 
-  return result;
+  return newResult(mutationId, outcome);
+}
+
+/** Validates and applies a new mutation, then stores its result with its writes, in the savepoint of the caller. */
+async function applyAndStore(batch: BatchContext, envelope: MutationEnvelope): Promise<MutationResult> {
+  return await storeResult(batch, envelope.mutationId, await applyMutation(batch, parseMutation(envelope)));
 }
 
 async function storeRejection(
@@ -58,21 +60,9 @@ async function storeRejection(
   envelope: MutationEnvelope,
   rejection: MutationRejection,
 ): Promise<MutationResult> {
-  const outcome = rejectedOutcome(rejection);
-
   noteRejectedCreation(batch, envelope);
 
-  await insertStoredResult(
-    batch.trx,
-    batch.groupId,
-    {
-      mutationId: envelope.mutationId,
-      ...outcome,
-    },
-    batch.log.now,
-  );
-
-  return newResult(envelope.mutationId, outcome);
+  return await storeResult(batch, envelope.mutationId, rejectedOutcome(rejection));
 }
 
 async function applyNewMutation(batch: BatchContext, envelope: MutationEnvelope): Promise<MutationResult> {
