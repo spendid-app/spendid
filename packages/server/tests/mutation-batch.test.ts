@@ -1,4 +1,5 @@
 import { afterAll, afterEach, beforeAll, describe, expect, test } from "bun:test";
+import { join } from "node:path";
 import { sql } from "kysely";
 import type { DatabaseKind } from "../src/db/database";
 import { migrateToLatest } from "../src/db/migrator";
@@ -29,6 +30,30 @@ const nextId = fixedIdSequence();
 
 /** Name of the trigger with which a test makes the database refuse to store one result. */
 const FAILING_TRIGGER = "refuse_stored_result";
+
+/** Counter of a group and the number the listener of its log was told, as the listener saw them. */
+type ObservedAdvance = {
+  readonly committedCounter: number;
+  readonly lastSeq: number;
+};
+
+/**
+ * Reads the log counter of a group in another process, synchronously.
+ *
+ * The event loop of the test waits for the child: a transaction of the test that is still open when this runs cannot
+ * commit in the meantime, and the child, which sees only what is committed, reads the counter as it was before it.
+ */
+function readCommittedCounter(url: string, groupId: string): number {
+  const child = Bun.spawnSync([process.execPath, join(import.meta.dir, "db", "counter-reader.ts"), url, groupId], {
+    stderr: "pipe",
+  });
+
+  if (child.exitCode !== 0) {
+    throw new Error(`The reader of the counter failed: ${child.stderr.toString()}`);
+  }
+
+  return Number(child.stdout.toString());
+}
 
 describe.each(DATABASE_KINDS)("mutation batch on %s", (kind: DatabaseKind) => {
   let database: TestDatabase;
@@ -372,6 +397,38 @@ describe.each(DATABASE_KINDS)("mutation batch on %s", (kind: DatabaseKind) => {
         {
           groupId: group.groupId,
           lastSeq: 2,
+        },
+      ]);
+    });
+
+    test("is told once the transaction of the batch is committed, so that another connection sees the number", async () => {
+      const group = await newGroup();
+      const observed: ObservedAdvance[] = [];
+
+      await sendBatch(
+        {
+          ...recordingDependencies(database.db),
+          onGroupLogAdvanced: (groupId, lastSeq) => {
+            observed.push({
+              committedCounter: readCommittedCounter(database.url, groupId),
+              lastSeq,
+            });
+          },
+        },
+        group,
+        [
+          mutationOf("participant.upsert", {
+            mutationId: nextId(),
+            entityId: nextId(),
+            name: "Bob",
+          }),
+        ],
+      );
+
+      expect(observed).toEqual([
+        {
+          committedCounter: 1,
+          lastSeq: 1,
         },
       ]);
     });

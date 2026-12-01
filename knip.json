@@ -7,7 +7,7 @@
       "ignoreDependencies": ["@hughescr/stryker-bun-runner", "@stryker-mutator/bun-runner"]
     },
     "packages/server": {
-      "entry": ["tests/db/sqlite-writer.ts", "migrations/*.ts"]
+      "entry": ["tests/db/sqlite-writer.ts", "tests/db/counter-reader.ts", "migrations/*.ts"]
     },
     "packages/web": {
       "ignoreDependencies": ["@iconify-json/tabler"]
