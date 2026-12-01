@@ -4,7 +4,6 @@ import { requireOwner } from "../middlewares/membership";
 import type { GroupEnv } from "../middlewares/membership";
 import { groupParamsSchema } from "../models/groups";
 import { memberParamsSchema, ownershipTransferSchema } from "../models/members";
-import { archiveGroup } from "../services/group-archive";
 import { leaveGroup, removeMember, transferOwnership } from "../services/members";
 import { createRouter } from "../utils/router";
 import type { GroupsRouterDependencies } from "./groups";
@@ -74,41 +73,10 @@ const removeMemberRoute = createRoute({
   },
 });
 
-const archiveRoute = createRoute({
-  method: "put",
-  path: "/groups/{groupId}/archive",
-  summary:
-    "Archive the group for the current user only. The archive is personal: it is outside the group log, so it " +
-    "changes no seq and other members see nothing.",
-  request: { params: groupParamsSchema },
-  responses: {
-    204: { description: "Archived for the caller." },
-    401: unauthenticatedResponse,
-    403: foreignOriginResponse,
-    404: groupNotFoundResponse,
-    410: groupDeletedResponse,
-  },
-});
-
-const unarchiveRoute = createRoute({
-  method: "delete",
-  path: "/groups/{groupId}/archive",
-  summary: "Unarchive the group for the current user only (personal, outside the group log)",
-  request: { params: groupParamsSchema },
-  responses: {
-    204: { description: "Unarchived for the caller." },
-    401: unauthenticatedResponse,
-    403: foreignOriginResponse,
-    404: groupNotFoundResponse,
-    410: groupDeletedResponse,
-  },
-});
-
 /**
- * Creates the routes of the members of a group: leave, transfer, removal and the personal archive.
+ * Creates the routes of the members of a group: leave, transfer and removal.
  *
- * They are online only, outside the mutations of the group. Each writes its rows of the group log, except the
- * archive, which stays outside it.
+ * They are online only, outside the mutations of the group. Each writes its rows of the group log.
  *
  * @param dependencies - Database and clock.
  * @returns The router, to mount on the versioned API behind the session and membership checks.
@@ -129,16 +97,6 @@ export function createMembersRouter(dependencies: GroupsRouterDependencies): Ope
     })
     .openapi(removeMemberRoute, async function handleRemoveMember(c) {
       await removeMember(db, c.var.membership, c.req.valid("param").userId, now());
-
-      return c.body(null, 204);
-    })
-    .openapi(archiveRoute, async function handleArchive(c) {
-      await archiveGroup(db, c.var.membership, true);
-
-      return c.body(null, 204);
-    })
-    .openapi(unarchiveRoute, async function handleUnarchive(c) {
-      await archiveGroup(db, c.var.membership, false);
 
       return c.body(null, 204);
     });
