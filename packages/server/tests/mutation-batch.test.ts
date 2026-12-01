@@ -2,7 +2,6 @@ import { afterAll, afterEach, beforeAll, describe, expect, test } from "bun:test
 import { sql } from "kysely";
 import type { DatabaseKind } from "../src/db/database";
 import { migrateToLatest } from "../src/db/migrator";
-import type { MutationResult } from "../src/models/mutation-results";
 import { ApiError } from "../src/utils/errors";
 import { DATABASE_KINDS, openEmptyDatabase } from "./db/databases";
 import type { TestDatabase } from "./db/databases";
@@ -12,6 +11,7 @@ import { fixedIdSequence } from "./ids";
 import { captureLogs, stopCapturingLogs } from "./logs";
 import {
   applied,
+  asReplayed,
   contiguous,
   insertBatchGroup,
   mutationOf,
@@ -29,13 +29,6 @@ const nextId = fixedIdSequence();
 
 /** Name of the trigger with which a test makes the database refuse to store one result. */
 const FAILING_TRIGGER = "refuse_stored_result";
-
-function replayedCopy(result: MutationResult): MutationResult {
-  return {
-    ...result,
-    replayed: true,
-  };
-}
 
 describe.each(DATABASE_KINDS)("mutation batch on %s", (kind: DatabaseKind) => {
   let database: TestDatabase;
@@ -172,7 +165,7 @@ describe.each(DATABASE_KINDS)("mutation batch on %s", (kind: DatabaseKind) => {
     const second = await sendBatch(recordingDependencies(database.db), group, batch);
 
     expect(summaries(first)).toEqual([applied(1, 1), rejected("name_taken")]);
-    expect(second).toEqual(first.map(replayedCopy));
+    expect(second).toEqual(first.map(asReplayed));
     expect(await readSeqs(database.db, group.groupId)).toEqual([1]);
   });
 

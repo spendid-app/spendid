@@ -170,6 +170,19 @@ export function contiguous(count: number): number[] {
   return Array.from({ length: count }, (_, index) => index + 1);
 }
 
+/**
+ * Copies a result as the batch answers it again when its mutation is sent again.
+ *
+ * @param result - Result of the first time.
+ * @returns The same result, replayed.
+ */
+export function asReplayed(result: MutationResult): MutationResult {
+  return {
+    ...result,
+    replayed: true,
+  };
+}
+
 /** What a test compares of a result: everything but its identifier and the version a conflict holds. */
 export type ResultSummary = Omit<MutationResult, "mutationId" | "current">;
 
