@@ -2,7 +2,6 @@ import { createRoute, z } from "@hono/zod-openapi";
 import type { OpenAPIHono } from "@hono/zod-openapi";
 import { MEMBER_ROLES } from "@spendid/shared";
 import type { Context, TypedResponse } from "hono";
-import type { InvitationEnv } from "../src/middlewares/invitation";
 import { requireOwner } from "../src/middlewares/membership";
 import type { GroupEnv } from "../src/middlewares/membership";
 import { createRouter } from "../src/utils/router";
@@ -31,12 +30,7 @@ export const membershipBodySchema = z.object({
   participantId: z.string(),
 });
 
-/** Invitation that the invitation probes answer. */
-export const invitationBodySchema = z.object({ groupId: z.string() });
-
 const groupParams = z.object({ groupId: z.string() });
-
-const tokenParams = z.object({ token: z.string() });
 
 const membershipResponses = {
   200: {
@@ -45,21 +39,10 @@ const membershipResponses = {
   },
 };
 
-const invitationResponses = {
-  200: {
-    description: "The invitation resolved from the token.",
-    content: { "application/json": { schema: invitationBodySchema } },
-  },
-};
-
 type JsonResponse<Body> = Response & TypedResponse<Body, 200, "json">;
 
 function answerMembership(c: Context<GroupEnv>): JsonResponse<z.infer<typeof membershipBodySchema>> {
   return c.json(c.var.membership, 200);
-}
-
-function answerInvitation(c: Context<InvitationEnv>): JsonResponse<z.infer<typeof invitationBodySchema>> {
-  return c.json(c.var.invitation, 200);
 }
 
 /**
@@ -102,32 +85,5 @@ export function createGroupProbeRouter(): OpenAPIHono<GroupEnv> {
         responses: membershipResponses,
       }),
       answerMembership,
-    );
-}
-
-/**
- * Creates the invitation routes of the contract, which exist only in the tests until the group routes serve them.
- *
- * Each answers the invitation that the middleware resolved. A route of the application on the same path answers first.
- */
-export function createInvitationProbeRouter(): OpenAPIHono<InvitationEnv> {
-  return createRouter<InvitationEnv>()
-    .openapi(
-      createRoute({
-        method: "get",
-        path: "/invitations/{token}",
-        request: { params: tokenParams },
-        responses: invitationResponses,
-      }),
-      answerInvitation,
-    )
-    .openapi(
-      createRoute({
-        method: "post",
-        path: "/invitations/{token}/join",
-        request: { params: tokenParams },
-        responses: invitationResponses,
-      }),
-      answerInvitation,
     );
 }

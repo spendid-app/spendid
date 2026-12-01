@@ -1,0 +1,26 @@
+meta {
+  name: Join a group
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{baseUrl}}/v1/invitations/{{invitationToken}}/join
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token}}
+}
+
+body:json {
+  {
+    "newParticipantName": "Bruno"
+  }
+}
+
+docs {
+  Send "participantId" with the identifier of a participant of the preview to claim it, or "newParticipantName" to
+  create one. Sign in with another account than the owner's: a member gets 409 already_member.
+}

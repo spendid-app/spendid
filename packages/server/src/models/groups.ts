@@ -66,7 +66,7 @@ export const groupSchema = z
     /** Whether the member archived the group for themselves only. */
     archived: z.boolean(),
     /** Participant of the group linked to the member. */
-    participantId: z.uuid().nullable(),
+    participantId: z.uuid(),
     /** Number of the last entry of the group log. */
     changeSeq: z.int().min(0),
     rev: z.int().min(1),

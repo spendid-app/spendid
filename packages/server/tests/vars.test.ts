@@ -12,6 +12,7 @@ import {
   SECRET_KEY_MIN_BYTES,
   readTestVars,
   readVars,
+  serverLimits,
 } from "../src/utils/vars";
 import { REQUIRED_VARS, SECRET_KEY, withRequiredVars } from "./required-vars";
 
@@ -220,6 +221,28 @@ describe("LIMIT_* variables", () => {
 
   test.each(LIMITS)("%s is refused below 1", (name) => {
     expect(readVarsError(withRequiredVars({ [name]: "0" }))).toContain(name);
+  });
+
+  test("serverLimits gives the defaults without a LIMIT_* variable", () => {
+    expect(serverLimits(readVars(REQUIRED_VARS))).toEqual(DEFAULT_SERVER_LIMITS);
+  });
+
+  test("serverLimits reads every LIMIT_* variable, the photo size in bytes", () => {
+    const vars = readVars(
+      withRequiredVars({
+        LIMIT_PARTICIPANTS: "20",
+        LIMIT_EXPENSES: "300",
+        LIMIT_PHOTOS_PER_EXPENSE: "2",
+        LIMIT_PHOTO_MB: "3",
+      }),
+    );
+
+    expect(serverLimits(vars)).toEqual({
+      participantsPerGroup: 20,
+      expensesPerGroup: 300,
+      photosPerExpense: 2,
+      photoBytes: 3 * BYTES_PER_MIB,
+    });
   });
 });
 

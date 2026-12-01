@@ -1,4 +1,6 @@
 import type { OpenAPIHono } from "@hono/zod-openapi";
+import { DEFAULT_SERVER_LIMITS } from "@spendid/shared";
+import type { ServerLimits } from "@spendid/shared";
 import type { MiddlewareHandler } from "hono";
 import { bodyLimit } from "hono/body-limit";
 import { AUTH_PREFIX, createAuth } from "./auth/auth";
@@ -10,6 +12,8 @@ import type { AuthRateRules } from "./middlewares/auth-rate-limit";
 import { VERSIONED_CLIENT_PATHS, requireClientVersion } from "./middlewares/client-version";
 import { handleError, handleNotFound } from "./middlewares/errors";
 import { INVITATION_PATH, requireInvitation } from "./middlewares/invitation";
+import { DEFAULT_JOIN_RATE_RULE, JOIN_PATH, limitJoins } from "./middlewares/join-rate-limit";
+import type { JoinRateRule } from "./middlewares/join-rate-limit";
 import { GROUP_PATH, requireMembership } from "./middlewares/membership";
 import { rejectForeignOrigins } from "./middlewares/origin";
 import { logRequests } from "./middlewares/request-log";
@@ -17,6 +21,7 @@ import { requireAccount } from "./middlewares/session";
 import { errorBodySchema } from "./models/error";
 import { createGroupRouter, createGroupsRouter } from "./routes/groups";
 import { healthRouter } from "./routes/health";
+import { createInvitationsRouter } from "./routes/invitations";
 import { createUsersRouter } from "./routes/users";
 import { API_PREFIX, API_TITLE, API_VERSION, OPENAPI_DOC_PATH, OPENAPI_VERSION } from "./utils/openapi";
 import { createLogger } from "./utils/logger";
@@ -40,6 +45,8 @@ export type AccountsConfig = AuthSettings & {
   readonly database: OpenDatabase<Database>;
   /** Limits of the authentication routes; {@link DEFAULT_AUTH_RATE_RULES} by default. */
   readonly rateLimits?: AuthRateRules | undefined;
+  /** Limits of the joins through an invitation link; {@link DEFAULT_JOIN_RATE_RULE} by default. */
+  readonly joinRateRule?: JoinRateRule | undefined;
   /** Clock of the rate limits and of the timestamps the server writes, `Date.now` by default. */
   readonly now?: Clock | undefined;
 };
@@ -48,6 +55,8 @@ export type AccountsConfig = AuthSettings & {
 export type AppConfig = {
   /** Oldest client version the synchronization routes accept; every version when undefined. */
   readonly minClientVersion?: string | undefined;
+  /** Per-instance limits, from the `LIMIT_*` variables; {@link DEFAULT_SERVER_LIMITS} by default. */
+  readonly limits?: ServerLimits | undefined;
   /** Accounts and authentication; without them, the application serves neither `/auth` nor the account routes. */
   readonly accounts?: AccountsConfig | undefined;
 };
@@ -74,16 +83,28 @@ function useOnPaths(api: OpenAPIHono, paths: readonly string[], middleware: Midd
  *
  * The routes of a group also need a member of it, and the routes of an invitation link its current token; both checks
  * run after the session check, so that a request without a session gets 401 before anything is read of the group.
+ * The rate limit of the joins runs before the check of the token, so that an unknown token counts too.
  */
-function mountAccountRoutes(api: OpenAPIHono, accounts: Accounts): void {
-  const { db } = accounts.config.database;
+function mountAccountRoutes(api: OpenAPIHono, accounts: Accounts, limits: ServerLimits): void {
+  const { config } = accounts;
+  const { db } = config.database;
+  const now = config.now ?? Date.now;
   const groupDependencies = {
     db,
-    now: accounts.config.now ?? Date.now,
+    now,
   };
 
   useOnPaths(api, ACCOUNT_PATHS, requireAccount(accounts.auth));
   api.use(GROUP_PATH, requireMembership(db));
+  api.on(
+    "POST",
+    JOIN_PATH,
+    limitJoins({
+      rule: config.joinRateRule ?? DEFAULT_JOIN_RATE_RULE,
+      limiter: new RateLimiter(now),
+      trustProxy: config.trustProxy,
+    }),
+  );
   api.use(INVITATION_PATH, requireInvitation(db));
   api.route(
     "/",
@@ -94,6 +115,13 @@ function mountAccountRoutes(api: OpenAPIHono, accounts: Accounts): void {
   );
   api.route("/", createGroupsRouter(groupDependencies));
   api.route("/", createGroupRouter(groupDependencies));
+  api.route(
+    "/",
+    createInvitationsRouter({
+      ...groupDependencies,
+      limits,
+    }),
+  );
 }
 
 /** Only the routes of the versioned API are written in the OpenAPI document. */
@@ -114,7 +142,7 @@ function createApi(config: AppConfig, accounts: Accounts | undefined): OpenAPIHo
   useOnPaths(api, VERSIONED_CLIENT_PATHS, requireClientVersion(config.minClientVersion));
 
   if (accounts !== undefined) {
-    mountAccountRoutes(api, accounts);
+    mountAccountRoutes(api, accounts, config.limits ?? DEFAULT_SERVER_LIMITS);
   }
 
   serveOpenApiDocument(api);

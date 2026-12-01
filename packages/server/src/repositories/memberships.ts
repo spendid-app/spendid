@@ -84,3 +84,35 @@ export async function insertMembership(executor: Executor, membership: NewMember
     })
     .execute();
 }
+
+/**
+ * Counts the member accounts of a group.
+ *
+ * @param groupId - Group whose members are counted.
+ */
+export async function countMembers(executor: Executor, groupId: string): Promise<number> {
+  const row = await executor
+    .selectFrom("memberships")
+    .select(({ fn }) => fn.countAll<number>().as("count"))
+    .where("group_id", "=", groupId)
+    .executeTakeFirstOrThrow();
+
+  return row.count;
+}
+
+/**
+ * Tells whether an account is a member of a group, deleted or not.
+ *
+ * @param groupId - Group to look in.
+ * @param userId - Account to look for.
+ */
+export async function isMember(executor: Executor, groupId: string, userId: string): Promise<boolean> {
+  const row = await executor
+    .selectFrom("memberships")
+    .select("user_id")
+    .where("group_id", "=", groupId)
+    .where("user_id", "=", userId)
+    .executeTakeFirst();
+
+  return row !== undefined;
+}

@@ -1,0 +1,24 @@
+meta {
+  name: Regenerate the invitation link
+  type: http
+  seq: 4
+}
+
+post {
+  url: {{baseUrl}}/v1/groups/{{groupId}}/invitation/regenerate
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token}}
+}
+
+script:post-response {
+  bru.setVar("invitationToken", res.getBody().token);
+}
+
+docs {
+  Owner only. The previous link stops working; keeps the new token in the invitationToken variable, which the
+  invitation requests send.
+}

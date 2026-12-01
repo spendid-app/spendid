@@ -1,7 +1,9 @@
 import type { OpenAPIHono } from "@hono/zod-openapi";
 import { createApp } from "../src/app";
-import type { AccountsConfig } from "../src/app";
+import type { AccountsConfig, AppConfig } from "../src/app";
+import type { JoinRateRule } from "../src/middlewares/join-rate-limit";
 import type { MailMessage, Mailer } from "../src/mail/mailer";
+import { MS_PER_MINUTE } from "../src/utils/time";
 import type { TestDatabase } from "./db/databases";
 import { userIdOf } from "./groups";
 import { SECRET_KEY } from "./required-vars";
@@ -13,6 +15,18 @@ export const WEB_ORIGIN = new URL(BASE_URL).origin;
 
 /** Origin of a site that is not allowed to write. */
 export const FOREIGN_ORIGIN = "https://attacker.example.net";
+
+/** Limits of the joins high enough that only a test of the limit itself reaches them. */
+const TEST_JOIN_RATE_RULE: JoinRateRule = {
+  perAccount: {
+    max: 1000,
+    windowMs: MS_PER_MINUTE,
+  },
+  perIp: {
+    max: 1000,
+    windowMs: MS_PER_MINUTE,
+  },
+};
 
 /** A password that the password rules accept. */
 export const PASSWORD = "correct horse";
@@ -57,12 +71,20 @@ export function recordingMailer(): RecordingMailer {
 /**
  * Builds the application with accounts on a migrated test database, with open registration by default.
  *
+ * Joins through an invitation link are limited far above what a test sends, unless the overrides set their limits.
+ *
  * @param database - Migrated test database.
- * @param overrides - Settings that replace the defaults.
+ * @param overrides - Settings of the accounts that replace the defaults.
+ * @param appConfig - Other settings of the application, such as its limits.
  * @returns The application.
  */
-export function createAccountsApp(database: TestDatabase, overrides: Partial<AccountsConfig> = {}): OpenAPIHono {
+export function createAccountsApp(
+  database: TestDatabase,
+  overrides: Partial<AccountsConfig> = {},
+  appConfig: Omit<AppConfig, "accounts"> = {},
+): OpenAPIHono {
   return createApp({
+    ...appConfig,
     accounts: {
       database,
       baseUrl: BASE_URL,
@@ -70,6 +92,7 @@ export function createAccountsApp(database: TestDatabase, overrides: Partial<Acc
       allowedOrigins: [WEB_ORIGIN],
       registration: { mode: "open" },
       trustProxy: false,
+      joinRateRule: TEST_JOIN_RATE_RULE,
       ...overrides,
     },
   });

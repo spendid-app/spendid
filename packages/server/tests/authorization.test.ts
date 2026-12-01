@@ -4,6 +4,8 @@ import type { OpenAPIHono } from "@hono/zod-openapi";
 import { ERROR_CODES } from "@spendid/shared";
 import { migrateToLatest } from "../src/db/migrator";
 import { errorBodySchema } from "../src/models/error";
+import { groupSchema } from "../src/models/groups";
+import { invitationPreviewSchema } from "../src/models/invitations";
 import type { HttpErrorCode } from "../src/utils/errors";
 import { API_PREFIX, API_TITLE, API_VERSION, OPENAPI_DOC_PATH, OPENAPI_VERSION } from "../src/utils/openapi";
 import { PASSWORD, WEB_ORIGIN, bearer, createAccountsApp, signInForToken, signUp } from "./accounts";
@@ -17,8 +19,6 @@ import {
   OWNER_PROBE_BODY,
   OWNER_PROBE_PATH,
   createGroupProbeRouter,
-  createInvitationProbeRouter,
-  invitationBodySchema,
   membershipBodySchema,
 } from "./probe-routes";
 
@@ -73,6 +73,12 @@ const GROUP_ROUTE_ROWS: readonly AuthorizationRow[] = [
     ownerOnly: false,
     successStatus: 200,
   },
+  {
+    method: "post",
+    path: "/groups/{groupId}/invitation/regenerate",
+    ownerOnly: true,
+    successStatus: 200,
+  },
 ];
 
 /** Rows of the probe routes, which run the middlewares until the application has routes of its own. */
@@ -115,6 +121,9 @@ const NOT_FOUND = errorOutcome("not_found");
 const GROUP_DELETED = errorOutcome("group_deleted");
 
 const UNKNOWN_TOKEN = "unknown-token";
+
+/** Body of a join that an allowed account sends: it creates its own participant. */
+const JOIN_BODY = { newParticipantName: "Newcomer" };
 
 function routeKey(route: DocumentedRoute): string {
   return `${route.method.toUpperCase()} ${route.path}`;
@@ -354,14 +363,9 @@ describe.each(DATABASE_KINDS)("authorization of the group routes on %s", (kind) 
   }
 
   async function previewAndJoin(token: string, account: TestAccount | undefined): Promise<[Response, Response]> {
-    const headers = requestHeaders(account);
-
     return [
-      await app.request(previewPath(token), { headers }),
-      await app.request(joinPath(token), {
-        method: "POST",
-        headers,
-      }),
+      await app.request(previewPath(token), { headers: requestHeaders(account) }),
+      await app.request(joinPath(token), requestInit("POST", account, JOIN_BODY)),
     ];
   }
 
@@ -389,7 +393,6 @@ describe.each(DATABASE_KINDS)("authorization of the group routes on %s", (kind) 
     await migrateToLatest(database);
     app = createAccountsApp(database, { rateLimits: {} });
     app.route(API_PREFIX, createGroupProbeRouter());
-    app.route(API_PREFIX, createInvitationProbeRouter());
     accounts = await signUpAccounts();
     await insertSharedGroup();
     otherGroup = await insertGroup(database.db, "Other", [asOwner(accounts.otherGroupMember)]);
@@ -500,11 +503,15 @@ describe.each(DATABASE_KINDS)("authorization of the group routes on %s", (kind) 
 
   describe("invitation links", () => {
     test("the current token of a group leads the preview and the join to the group", async () => {
-      const [preview, join] = await previewAndJoin(currentToken, accounts.outsider);
+      const joinable = await insertGroup(database.db, "Joinable", [asOwner(accounts.owner)]);
+      const [preview, join] = await previewAndJoin(joinable.joinToken, accounts.outsider);
 
       expect([preview.status, join.status]).toEqual([200, 200]);
-      expect(invitationBodySchema.parse(await preview.json())).toEqual({ groupId: sharedGroup.id });
-      expect(invitationBodySchema.parse(await join.json())).toEqual({ groupId: sharedGroup.id });
+      expect(invitationPreviewSchema.parse(await preview.json()).title).toBe("Joinable");
+      expect(groupSchema.parse(await join.json())).toMatchObject({
+        id: joinable.id,
+        role: "member",
+      });
     });
 
     test("an unknown token answers 404 not_found on the preview and on the join", async () => {

@@ -2,6 +2,7 @@ import { createRoute } from "@hono/zod-openapi";
 import type { OpenAPIHono } from "@hono/zod-openapi";
 import type { Kysely } from "kysely";
 import type { Database } from "../db/schema";
+import { requireOwner } from "../middlewares/membership";
 import type { GroupEnv } from "../middlewares/membership";
 import type { AccountEnv } from "../middlewares/session";
 import {
@@ -11,14 +12,18 @@ import {
   groupParamsSchema,
   groupSchema,
 } from "../models/groups";
+import { invitationTokenSchema } from "../models/invitations";
 import { createGroup, listGroups, readMemberGroup } from "../services/groups";
+import { regenerateInvitation } from "../services/invitations";
 import { createRouter } from "../utils/router";
 import type { Clock } from "../utils/time";
 import {
+  errorResponse,
   foreignOriginResponse,
   groupDeletedResponse,
   groupNotFoundResponse,
   invalidRequestResponse,
+  ownerOnlyResponse,
   unauthenticatedResponse,
 } from "./responses";
 
@@ -54,10 +59,9 @@ const createGroupRoute = createRoute({
       description: "The group, with its creator as owner; the same answer when the creation is sent again.",
       content: groupContent,
     },
-    400: {
-      description: "The group is invalid, or its identifier is already used by another group (code invalid_request).",
-      content: invalidRequestResponse.content,
-    },
+    400: errorResponse(
+      "The group is invalid, or its identifier is already used by another group (code invalid_request).",
+    ),
     401: unauthenticatedResponse,
     403: foreignOriginResponse,
   },
@@ -74,6 +78,24 @@ const getGroupRoute = createRoute({
       content: groupContent,
     },
     401: unauthenticatedResponse,
+    404: groupNotFoundResponse,
+    410: groupDeletedResponse,
+  },
+});
+
+const regenerateInvitationRoute = createRoute({
+  method: "post",
+  path: "/groups/{groupId}/invitation/regenerate",
+  summary: "Revoke the invitation link and create another (owner only)",
+  middleware: [requireOwner],
+  request: { params: groupParamsSchema },
+  responses: {
+    200: {
+      description: "The token of the new link; the previous one no longer leads to the group.",
+      content: { "application/json": { schema: invitationTokenSchema } },
+    },
+    401: unauthenticatedResponse,
+    403: ownerOnlyResponse,
     404: groupNotFoundResponse,
     410: groupDeletedResponse,
   },
@@ -113,9 +135,13 @@ export function createGroupsRouter(dependencies: GroupsRouterDependencies): Open
 export function createGroupRouter(dependencies: GroupsRouterDependencies): OpenAPIHono<GroupEnv> {
   const { db } = dependencies;
 
-  return createRouter<GroupEnv>().openapi(getGroupRoute, async function handleGetGroup(c) {
-    const { group, userId } = c.var.membership;
+  return createRouter<GroupEnv>()
+    .openapi(getGroupRoute, async function handleGetGroup(c) {
+      const { group, userId } = c.var.membership;
 
-    return c.json(await readMemberGroup(db, group.id, userId), 200);
-  });
+      return c.json(await readMemberGroup(db, group.id, userId), 200);
+    })
+    .openapi(regenerateInvitationRoute, async function handleRegenerateInvitation(c) {
+      return c.json(await regenerateInvitation(db, c.var.membership.group.id), 200);
+    });
 }

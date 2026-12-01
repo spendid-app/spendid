@@ -209,3 +209,25 @@ export async function writeGroupSettings(executor: Executor, groupId: string, se
     .where("id", "=", groupId)
     .execute();
 }
+
+/**
+ * Reads the title of a group.
+ *
+ * @param groupId - Group to read, deleted or not.
+ * @returns The title, or `undefined` when the group does not exist.
+ */
+export async function readGroupTitle(executor: Executor, groupId: string): Promise<string | undefined> {
+  const row = await executor.selectFrom("groups").select("title").where("id", "=", groupId).executeTakeFirst();
+
+  return row?.title;
+}
+
+/**
+ * Replaces the invitation link of a group, which revokes the previous one.
+ *
+ * @param groupId - Group whose link changes.
+ * @param token - Token of the new link.
+ */
+export async function replaceJoinToken(executor: Executor, groupId: string, token: string): Promise<void> {
+  await executor.updateTable("groups").set({ join_token: token }).where("id", "=", groupId).execute();
+}
