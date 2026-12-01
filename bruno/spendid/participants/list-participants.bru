@@ -1,0 +1,20 @@
+meta {
+  name: List the participants of a group
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/v1/groups/{{groupId}}/participants
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token}}
+}
+
+docs {
+  Archived and anonymized participants are listed too. Participants are written through the mutations of the group,
+  never through a route of their own.
+}
