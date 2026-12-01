@@ -12,13 +12,10 @@ import {
   foreignOriginResponse,
   groupDeletedResponse,
   groupNotFoundResponse,
+  memberNotFoundResponse,
   ownerOnlyResponse,
   unauthenticatedResponse,
 } from "./responses";
-
-const memberNotFoundResponse = errorResponse(
-  "Unknown group, the caller is not a member of it, or the account named is not a member of it (code not_found).",
-);
 
 const leaveRoute = createRoute({
   method: "post",

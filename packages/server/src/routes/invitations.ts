@@ -15,9 +15,8 @@ import {
   invalidRequestResponse,
   rateLimitedResponse,
   unauthenticatedResponse,
+  unknownLinkResponse,
 } from "./responses";
-
-const unknownLinkResponse = errorResponse("Unknown or revoked link, or the group was deleted (code not_found).");
 
 const previewRoute = createRoute({
   method: "get",

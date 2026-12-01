@@ -39,10 +39,18 @@ export const groupNotFoundResponse = errorResponse(
   "Unknown group, or the account is not a member of it (code not_found).",
 );
 
+/** Response of a route of a group that names an account, when the caller or that account is not a member. */
+export const memberNotFoundResponse = errorResponse(
+  "Unknown group, the caller is not a member of it, or the account named is not a member of it (code not_found).",
+);
+
 /** Response of a route of a group to a former member of a deleted group. */
 export const groupDeletedResponse = errorResponse(
   "The group was deleted; only its former members learn it (code group_deleted).",
 );
+
+/** Response of a route of an invitation link to a link that is not current. */
+export const unknownLinkResponse = errorResponse("Unknown or revoked link, or the group was deleted (code not_found).");
 
 /** Response of a route whose input does not match its schema. */
 export const invalidRequestResponse = errorResponse("The request is invalid (code invalid_request).");
