@@ -36,7 +36,7 @@ export const DISPLAY_NAME_LENGTH: Bounds = {
   max: 60,
 };
 
-/** Maximum length of a group icon (an emoji), in characters. */
+/** Maximum length of a group or category icon (an emoji), in characters. */
 export const ICON_MAX_LENGTH = 32;
 
 /**
