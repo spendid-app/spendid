@@ -3,6 +3,7 @@ import { createApp } from "../src/app";
 import type { AccountsConfig } from "../src/app";
 import type { MailMessage, Mailer } from "../src/mail/mailer";
 import type { TestDatabase } from "./db/databases";
+import { userIdOf } from "./groups";
 import { SECRET_KEY } from "./required-vars";
 
 const BASE_URL = "https://spendid.example.com";
@@ -157,4 +158,79 @@ export function bearer(token: string): Record<string, string> {
  */
 export async function getProfileWith(app: OpenAPIHono, token: string): Promise<Response> {
   return await app.request("/v1/users/me", { headers: bearer(token) });
+}
+
+/** Account signed up and signed in by a test, with the bearer token of its session. */
+export type TestAccount = {
+  readonly userId: string;
+  readonly token: string;
+};
+
+/**
+ * Signs up an account named after its e-mail address, and signs it in.
+ *
+ * @param app - Application to call.
+ * @param database - Database of the application, to read the identifier of the account from.
+ * @param name - Display name; the address is the name in lowercase at example.org.
+ * @param locale - Language of the account; en-US by default.
+ * @returns The account and its token.
+ */
+export async function signUpAccount(
+  app: OpenAPIHono,
+  database: TestDatabase,
+  name: string,
+  locale?: string,
+): Promise<TestAccount> {
+  const email = `${name.toLowerCase().replaceAll(/[^a-z0-9]/g, "")}@example.org`;
+
+  await signUp(app, {
+    email,
+    password: PASSWORD,
+    name,
+    ...(locale === undefined ? {} : { locale }),
+  });
+
+  return {
+    userId: await userIdOf(database.db, email),
+    token: await signInForToken(app, email),
+  };
+}
+
+/**
+ * Sends a request from the web client of the instance as an account, with a JSON body when there is one.
+ *
+ * @param app - Application to call.
+ * @param method - HTTP method.
+ * @param path - Path of the route, with its prefix.
+ * @param token - Token of the session; none for a request without a session.
+ * @param body - Body, sent as JSON.
+ * @returns The response.
+ */
+export async function requestAs(
+  app: OpenAPIHono,
+  method: string,
+  path: string,
+  token: string | undefined,
+  body?: unknown,
+): Promise<Response> {
+  const headers: Record<string, string> = {
+    origin: WEB_ORIGIN,
+    ...(token === undefined ? {} : bearer(token)),
+  };
+
+  if (body === undefined) {
+    return await app.request(path, {
+      method,
+      headers,
+    });
+  }
+
+  return await app.request(path, {
+    method,
+    headers: {
+      ...headers,
+      "content-type": "application/json",
+    },
+    body: JSON.stringify(body),
+  });
 }

@@ -1,4 +1,5 @@
 import { MS_PER_SECOND } from "./time";
+import type { Clock } from "./time";
 
 /** Largest number of requests a key may make in a window. */
 export type RateLimit = {
@@ -19,9 +20,6 @@ type Window = {
   count: number;
   readonly endsAt: number;
 };
-
-/** Reads the current time, in milliseconds since the epoch. */
-export type Clock = () => number;
 
 /**
  * Counts requests per key in fixed windows, in the memory of the process.

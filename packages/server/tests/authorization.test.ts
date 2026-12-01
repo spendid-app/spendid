@@ -66,7 +66,14 @@ type InvitationOutcomes = {
  * Every route of a group adds its row here: the test fails while a route of the OpenAPI document of `/v1/doc` has
  * none, and while a row names a route that the document does not list.
  */
-const GROUP_ROUTE_ROWS: readonly AuthorizationRow[] = [];
+const GROUP_ROUTE_ROWS: readonly AuthorizationRow[] = [
+  {
+    method: "get",
+    path: "/groups/{groupId}",
+    ownerOnly: false,
+    successStatus: 200,
+  },
+];
 
 /** Rows of the probe routes, which run the middlewares until the application has routes of its own. */
 const PROBE_ROWS: readonly AuthorizationRow[] = [

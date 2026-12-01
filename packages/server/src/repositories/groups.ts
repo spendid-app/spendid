@@ -1,4 +1,43 @@
-import type { Executor } from "../db/schema";
+import type { MemberRole } from "@spendid/shared";
+import type { SelectQueryBuilder } from "kysely";
+import type { Database, Executor } from "../db/schema";
+import type { Group } from "../models/groups";
+
+/** Group to insert, with the token of its first invitation link. */
+export type NewGroup = {
+  readonly id: string;
+  readonly title: string;
+  readonly description: string | null;
+  readonly icon: string | null;
+  /** ISO 4217 code of the only currency of the group. */
+  readonly currency: string;
+  readonly joinToken: string;
+  readonly createdBy: string;
+  readonly createdAt: number;
+};
+
+/** Where a page of the groups of an account starts and how long it is. */
+export type GroupPageRange = {
+  /** Identifier of the last group of the previous page; the first page when undefined. */
+  readonly after: string | undefined;
+  readonly limit: number;
+};
+
+/** Columns of a group and of the membership of one of its members. */
+type MemberGroupRow = {
+  id: string;
+  title: string;
+  description: string | null;
+  icon: string | null;
+  currency: string;
+  change_seq: number;
+  rev: number;
+  role: MemberRole;
+  archived: boolean;
+  participant_id: string;
+};
+
+type MemberGroupQuery = SelectQueryBuilder<Database, "memberships" | "groups", MemberGroupRow>;
 
 /**
  * Finds the group whose current invitation link has a token, unless it is deleted.
@@ -17,4 +56,112 @@ export async function findJoinableGroupId(executor: Executor, token: string): Pr
     .executeTakeFirst();
 
   return row?.id;
+}
+
+/**
+ * Inserts a group unless a group already has its identifier.
+ *
+ * @param group - Group to insert.
+ * @returns Whether the group was inserted; `false` when its identifier was already taken.
+ */
+export async function insertGroupIfAbsent(executor: Executor, group: NewGroup): Promise<boolean> {
+  const result = await executor
+    .insertInto("groups")
+    .values({
+      id: group.id,
+      title: group.title,
+      description: group.description,
+      icon: group.icon,
+      currency: group.currency,
+      join_token: group.joinToken,
+      created_by: group.createdBy,
+      created_at: group.createdAt,
+    })
+    .onConflict((conflict) => conflict.column("id").doNothing())
+    .executeTakeFirst();
+
+  return result.numInsertedOrUpdatedRows === 1n;
+}
+
+/**
+ * Tells whether an account created a group that is not deleted.
+ *
+ * @param groupId - Group to check.
+ * @param userId - Account that may have created it.
+ */
+export async function isCreatorOf(executor: Executor, groupId: string, userId: string): Promise<boolean> {
+  const row = await executor
+    .selectFrom("groups")
+    .select("id")
+    .where("id", "=", groupId)
+    .where("created_by", "=", userId)
+    .where("deleted_at", "is", null)
+    .executeTakeFirst();
+
+  return row !== undefined;
+}
+
+function selectMemberGroups(executor: Executor, userId: string): MemberGroupQuery {
+  return executor
+    .selectFrom("memberships")
+    .innerJoin("groups", "groups.id", "memberships.group_id")
+    .select([
+      "groups.id",
+      "groups.title",
+      "groups.description",
+      "groups.icon",
+      "groups.currency",
+      "groups.change_seq",
+      "groups.rev",
+      "memberships.role",
+      "memberships.archived",
+      "memberships.participant_id",
+    ])
+    .where("memberships.user_id", "=", userId)
+    .where("groups.deleted_at", "is", null);
+}
+
+function toGroup(row: MemberGroupRow): Group {
+  return {
+    id: row.id,
+    title: row.title,
+    description: row.description,
+    icon: row.icon,
+    currencyCode: row.currency,
+    role: row.role,
+    archived: row.archived,
+    participantId: row.participant_id,
+    changeSeq: row.change_seq,
+    rev: row.rev,
+  };
+}
+
+/**
+ * Reads a group that is not deleted as one of its members sees it.
+ *
+ * @param groupId - Group to read.
+ * @param userId - Member whose role, archive and participant are read.
+ * @returns The group, or `undefined` when the account is not a member of it or the group is deleted.
+ */
+export async function findMemberGroup(executor: Executor, groupId: string, userId: string): Promise<Group | undefined> {
+  const row = await selectMemberGroups(executor, userId).where("groups.id", "=", groupId).executeTakeFirst();
+
+  return row === undefined ? undefined : toGroup(row);
+}
+
+/**
+ * Reads one page of the groups that an account is a member of, deleted groups left out, by identifier.
+ *
+ * @param userId - Member whose groups are read.
+ * @param range - Where the page starts and how many groups it holds at most.
+ * @returns The groups of the page, in the order of their identifiers.
+ */
+export async function listMemberGroups(executor: Executor, userId: string, range: GroupPageRange): Promise<Group[]> {
+  const query = selectMemberGroups(executor, userId);
+  const rows = await (range.after === undefined ? query : query.where("groups.id", ">", range.after))
+    .orderBy("groups.id")
+    .limit(range.limit)
+    .execute();
+
+  return rows.map(toGroup);
 }

@@ -15,28 +15,32 @@ import { rejectForeignOrigins } from "./middlewares/origin";
 import { logRequests } from "./middlewares/request-log";
 import { requireAccount } from "./middlewares/session";
 import { errorBodySchema } from "./models/error";
+import { createGroupRouter, createGroupsRouter } from "./routes/groups";
 import { healthRouter } from "./routes/health";
 import { createUsersRouter } from "./routes/users";
 import { API_PREFIX, API_TITLE, API_VERSION, OPENAPI_DOC_PATH, OPENAPI_VERSION } from "./utils/openapi";
 import { createLogger } from "./utils/logger";
 import { RateLimiter } from "./utils/rate-limiter";
-import type { Clock } from "./utils/rate-limiter";
 import { createRouter } from "./utils/router";
+import type { Clock } from "./utils/time";
 
 const log = createLogger("init");
 
 /** Largest body of an authentication request, far above any sign-up or sign-in. */
 const AUTH_BODY_LIMIT_BYTES = 64 * 1024;
 
+/** Path of the list and the creation of the groups of the signed-in account. */
+const GROUPS_PATH = "/groups";
+
 /** Paths of the versioned API, relative to it, that only a signed-in account may call. */
-const ACCOUNT_PATHS: readonly string[] = ["/users/*", GROUP_PATH, INVITATION_PATH];
+const ACCOUNT_PATHS: readonly string[] = ["/users/*", GROUPS_PATH, GROUP_PATH, INVITATION_PATH];
 
 /** Accounts of the server: the database they live in and the settings of authentication. */
 export type AccountsConfig = AuthSettings & {
   readonly database: OpenDatabase<Database>;
   /** Limits of the authentication routes; {@link DEFAULT_AUTH_RATE_RULES} by default. */
   readonly rateLimits?: AuthRateRules | undefined;
-  /** Clock of the rate limits, `Date.now` by default. */
+  /** Clock of the rate limits and of the timestamps the server writes, `Date.now` by default. */
   readonly now?: Clock | undefined;
 };
 
@@ -73,6 +77,10 @@ function useOnPaths(api: OpenAPIHono, paths: readonly string[], middleware: Midd
  */
 function mountAccountRoutes(api: OpenAPIHono, accounts: Accounts): void {
   const { db } = accounts.config.database;
+  const groupDependencies = {
+    db,
+    now: accounts.config.now ?? Date.now,
+  };
 
   useOnPaths(api, ACCOUNT_PATHS, requireAccount(accounts.auth));
   api.use(GROUP_PATH, requireMembership(db));
@@ -84,6 +92,8 @@ function mountAccountRoutes(api: OpenAPIHono, accounts: Accounts): void {
       writeAccount: accounts.writeAccount,
     }),
   );
+  api.route("/", createGroupsRouter(groupDependencies));
+  api.route("/", createGroupRouter(groupDependencies));
 }
 
 /** Only the routes of the versioned API are written in the OpenAPI document. */

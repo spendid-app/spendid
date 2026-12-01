@@ -10,6 +10,7 @@ import {
   CHANGE_OPS,
   CHANGES_PAGE_SIZE,
   CURRENCY_CODE_PATTERN,
+  DEFAULT_PAGE_LIMIT,
   DEFAULT_SERVER_LIMITS,
   DESCRIPTION_LENGTH,
   DISPLAY_NAME_LENGTH,
@@ -21,6 +22,7 @@ import {
   IMAGE_MIME_TYPES,
   MAX_AMOUNT_MINOR,
   MAX_MUTATIONS_PER_BATCH,
+  MAX_PAGE_LIMIT,
   MEMBER_ROLES,
   MUTATION_RESULT_STATUSES,
   PARTICIPANT_NAME_LENGTH,
@@ -37,6 +39,7 @@ import {
   openApiOperation,
   openApiOperationResponseDescription,
   openApiParameter,
+  openApiParameterComponent,
   openApiProperty,
   openApiResponseDescription,
   openApiSchema,
@@ -283,6 +286,13 @@ describe("limits match the plan", () => {
 
     expect(limit.maximum).toBe(SNAPSHOT_PAGE_SIZE);
     expect(limit.default).toBe(SNAPSHOT_PAGE_SIZE);
+  });
+
+  test("page limits match the Limit parameter of the cursor-paginated lists", () => {
+    const limit = openApiParameterComponent("Limit");
+
+    expect(limit.maximum).toBe(MAX_PAGE_LIMIT);
+    expect(limit.default).toBe(DEFAULT_PAGE_LIMIT);
   });
 
   test("currency code pattern matches CurrencyCode", () => {

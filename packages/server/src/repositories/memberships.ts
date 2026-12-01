@@ -56,3 +56,31 @@ export async function findMembership(
     participantId: row.participant_id,
   };
 }
+
+/** Membership to insert: an account linked to a participant of a group. */
+export type NewMembership = {
+  readonly groupId: string;
+  readonly userId: string;
+  readonly participantId: string;
+  readonly role: MemberRole;
+  /** Milliseconds since the epoch. */
+  readonly joinedAt: number;
+};
+
+/**
+ * Inserts a membership, not archived.
+ *
+ * @param membership - Membership to insert.
+ */
+export async function insertMembership(executor: Executor, membership: NewMembership): Promise<void> {
+  await executor
+    .insertInto("memberships")
+    .values({
+      group_id: membership.groupId,
+      user_id: membership.userId,
+      participant_id: membership.participantId,
+      role: membership.role,
+      joined_at: membership.joinedAt,
+    })
+    .execute();
+}
