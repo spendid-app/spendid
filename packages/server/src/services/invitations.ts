@@ -2,7 +2,7 @@ import type { Kysely } from "kysely";
 import type { Database } from "../db/schema";
 import type { Invitation, InvitationPreview } from "../models/invitations";
 import { findJoinableGroupId, readGroupTitle } from "../repositories/groups";
-import { listClaimableParticipants } from "../repositories/participants";
+import { listClaimableParticipants } from "../repositories/participant-reads";
 import { ApiError } from "../utils/errors";
 
 export function notFoundError(): ApiError {
