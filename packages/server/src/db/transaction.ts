@@ -1,6 +1,9 @@
 import { sql } from "kysely";
 import type { Kysely, Transaction } from "kysely";
+import { createLogger } from "../utils/logger";
 import type { Database } from "./schema";
+
+const log = createLogger("db");
 
 /**
  * Name of the savepoints of {@link inSavepoint}.
@@ -36,17 +39,32 @@ export async function writeTransaction<Result>(
  * @param trx - Transaction of the caller, which commits or rolls back the rest.
  * @param work - Part to run; every query it makes goes through `trx`.
  * @returns The result of `work`, its writes kept in the transaction.
- * @throws The error of `work`, once its writes are undone.
+ * @throws The error of `work`, once its writes are undone, or even when undoing them failed too: that failure, which
+ *   leaves the transaction lost, is logged, and the error of `work` stays the one that says why it failed.
  */
 export async function inSavepoint<Result>(trx: Transaction<Database>, work: () => Promise<Result>): Promise<Result> {
   await sql`savepoint ${sql.id(SAVEPOINT_NAME)}`.execute(trx);
 
+  let result: Result;
+
   try {
-    return await work();
+    result = await work();
   } catch (error) {
-    await sql`rollback to savepoint ${sql.id(SAVEPOINT_NAME)}`.execute(trx);
+    await undoSavepoint(trx);
     throw error;
-  } finally {
+  }
+
+  await sql`release savepoint ${sql.id(SAVEPOINT_NAME)}`.execute(trx);
+
+  return result;
+}
+
+/** Rolls back to the savepoint of a part that failed and releases it, logging a failure of its own instead of throwing. */
+async function undoSavepoint(trx: Transaction<Database>): Promise<void> {
+  try {
+    await sql`rollback to savepoint ${sql.id(SAVEPOINT_NAME)}`.execute(trx);
     await sql`release savepoint ${sql.id(SAVEPOINT_NAME)}`.execute(trx);
+  } catch (cleanupError) {
+    log.error("The savepoint of a part of a transaction that failed could not be rolled back.", cleanupError);
   }
 }
