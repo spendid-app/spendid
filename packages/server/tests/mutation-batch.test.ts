@@ -6,6 +6,7 @@ import { migrateToLatest } from "../src/db/migrator";
 import { insertStoredMutation } from "../src/repositories/applied-mutations";
 import { ApiError } from "../src/utils/errors";
 import { DATABASE_KINDS, openEmptyDatabase } from "./db/databases";
+import { FailingRollbackPlugin } from "./db/failing-rollback";
 import type { TestDatabase } from "./db/databases";
 import { evenExpense } from "./expense-mutations";
 import { insertParticipantRow } from "./group-rows";
@@ -25,7 +26,7 @@ import {
   summaries,
 } from "./mutation-batches";
 import type { BatchGroup } from "./mutation-batches";
-import { rejectionOf } from "./rejection";
+import { mutationRejectionCode, rejectionOf } from "./rejection";
 
 const nextId = fixedIdSequence();
 
@@ -607,6 +608,48 @@ describe.each(DATABASE_KINDS)("mutation batch on %s", (kind: DatabaseKind) => {
 
       expect(await readSeqs(database.db, group.groupId)).toEqual([1]);
     });
+  });
+
+  test("fails with the error of a mutation whose savepoint cannot be rolled back, and stores nothing", async () => {
+    const group = await newGroup();
+    const logs = captureLogs("error");
+    let failure: unknown;
+
+    try {
+      failure = await rejectionOf(
+        sendBatch(recordingDependencies(database.db.withPlugin(new FailingRollbackPlugin())), group, [
+          mutationOf("participant.upsert", {
+            mutationId: nextId(),
+            entityId: nextId(),
+            name: "Bob",
+          }),
+          mutationOf("participant.upsert", {
+            mutationId: nextId(),
+            entityId: nextId(),
+            name: "ALICE",
+          }),
+          mutationOf("category.upsert", {
+            mutationId: nextId(),
+            entityId: nextId(),
+            name: "Food",
+            icon: "🍕",
+          }),
+        ]),
+      );
+    } finally {
+      stopCapturingLogs();
+    }
+
+    const stored = await database.db
+      .selectFrom("applied_mutations")
+      .select("mutation_id")
+      .where("group_id", "=", group.groupId)
+      .execute();
+
+    expect(mutationRejectionCode(failure)).toBe("name_taken");
+    expect(logs.lines.join("\n")).toContain("could not be rolled back");
+    expect(stored).toEqual([]);
+    expect(await readCounter(database.db, group.groupId)).toBe(0);
   });
 
   describe("group lock", () => {

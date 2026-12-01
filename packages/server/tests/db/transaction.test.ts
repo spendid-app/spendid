@@ -1,23 +1,15 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from "bun:test";
-import { RawNode } from "kysely";
-import type {
-  KyselyPlugin,
-  PluginTransformQueryArgs,
-  PluginTransformResultArgs,
-  QueryResult,
-  RootOperationNode,
-  Transaction,
-  UnknownRow,
-} from "kysely";
+import type { Transaction } from "kysely";
 import { migrateToLatest } from "../../src/db/migrator";
 import type { Database } from "../../src/db/schema";
-import { inSavepoint, writeTransaction } from "../../src/db/transaction";
+import { inSavepoint, LostSavepointError, writeTransaction } from "../../src/db/transaction";
 import { appendLogEntry } from "../../src/repositories/change-log";
 import type { LogEntry } from "../../src/repositories/change-log";
 import { captureLogs, stopCapturingLogs } from "../logs";
 import { rejectionOf } from "../rejection";
 import { DATABASE_KINDS, openEmptyDatabase } from "./databases";
 import type { TestDatabase } from "./databases";
+import { FailingRollbackPlugin } from "./failing-rollback";
 
 const NOW = 1_764_000_000_000;
 
@@ -25,21 +17,6 @@ const FIRST_GROUP_ID = "0190a5c0-0000-7000-8000-000000000001";
 const SECOND_GROUP_ID = "0190a5c0-0000-7000-8000-000000000002";
 
 class WorkError extends Error {}
-
-/** Makes every rollback to a savepoint fail, as a connection lost at that moment would. */
-class FailingRollbackPlugin implements KyselyPlugin {
-  transformQuery(args: PluginTransformQueryArgs): RootOperationNode {
-    if (RawNode.is(args.node) && args.node.sqlFragments.some((fragment) => fragment.startsWith("rollback to"))) {
-      throw new Error("The test refuses to roll back to the savepoint.");
-    }
-
-    return args.node;
-  }
-
-  transformResult(args: PluginTransformResultArgs): Promise<QueryResult<UnknownRow>> {
-    return Promise.resolve(args.result);
-  }
-}
 
 const LOG_ENTRY: LogEntry = {
   entity: "group",
@@ -236,7 +213,7 @@ describe.each(DATABASE_KINDS)("inSavepoint on %s", (kind) => {
     expect(await readCounter()).toBe(2);
   });
 
-  test("rethrows the error of a part whose savepoint cannot be rolled back, and logs that failure", async () => {
+  test("fails as lost, with the error of the part as the cause, when its savepoint cannot be rolled back", async () => {
     const error = new WorkError("The part fails before its savepoint is lost.");
     const logs = captureLogs("error");
 
@@ -251,7 +228,8 @@ describe.each(DATABASE_KINDS)("inSavepoint on %s", (kind) => {
         ),
       );
 
-      expect(failure).toBe(error);
+      expect(failure).toBeInstanceOf(LostSavepointError);
+      expect(failure).toMatchObject({ cause: error });
       expect(logs.lines.join("\n")).toContain("could not be rolled back");
     } finally {
       stopCapturingLogs();

@@ -1,4 +1,4 @@
-import { inSavepoint } from "../db/transaction";
+import { inSavepoint, LostSavepointError } from "../db/transaction";
 import type { MutationOutcome, MutationResult, StoredMutation } from "../models/mutation-results";
 import { mutationSchema } from "../models/mutations";
 import type { Mutation, MutationEnvelope } from "../models/mutations";
@@ -85,6 +85,11 @@ async function applyNewMutation(batch: BatchContext, envelope: MutationEnvelope)
   try {
     return await inSavepoint(batch.trx, () => applyAndStore(batch, envelope));
   } catch (error) {
+    if (error instanceof LostSavepointError) {
+      // The transaction is unusable: the batch fails with the error of the mutation, and stores nothing of it.
+      throw error.cause;
+    }
+
     if (error instanceof MutationConflict) {
       noteRefusedCreation(batch, envelope);
 
