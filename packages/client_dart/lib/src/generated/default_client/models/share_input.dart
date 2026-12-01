@@ -3,7 +3,7 @@
 import 'minor_units.dart';
 import 'uuid.dart';
 
-/// Input of the client. even: participantId only. shares: weight (1 to 1000). percentages: basisPoints (1 to 10000, sum 10000). amounts: amountMinor (sum equals the total).
+/// Input of the client. even: participantId only. shares: weight (1 to 1000). percentages: basisPoints (1 to 10000, sum 10000). amounts: amountMinor (sum equals the total). The server computes the shares: any other field, such as a computed shareMinor, is refused.
 class ShareInput {
   const ShareInput({
     required this.participantId,
@@ -12,10 +12,12 @@ class ShareInput {
 
     /// Amount in minor units of the group currency, zero allowed (a computed or entered share).
     this.amountMinor,
-    this.additionalProperties = const {},
   });
 
   factory ShareInput.fromJson(Map<String, Object?> json) {
+    if (json.keys.any((key) => !_knownKeys.contains(key))) {
+      throw ArgumentError('Unexpected JSON property.');
+    }
     if (!json.containsKey("participantId")) {
       throw ArgumentError("Missing required property: participantId");
     }
@@ -24,10 +26,6 @@ class ShareInput {
       weight: json.containsKey("weight") ? _readJsonInteger(json["weight"]) : null,
       basisPoints: json.containsKey("basisPoints") ? _readJsonInteger(json["basisPoints"]) : null,
       amountMinor: json.containsKey("amountMinor") ? MinorUnits.fromJson(json["amountMinor"]) : null,
-      additionalProperties: {
-        for (final entry in json.entries)
-          if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-      },
     );
   }
 
@@ -42,11 +40,7 @@ class ShareInput {
 
   static const _knownKeys = <String>{"participantId", "weight", "basisPoints", "amountMinor"};
 
-  final Map<String, Object?> additionalProperties;
-
   Map<String, Object?> toJson() => {
-    for (final entry in additionalProperties.entries)
-      if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     "participantId": this.participantId.toJson(),
     if (this.weight != null) "weight": this.weight,
     if (this.basisPoints != null) "basisPoints": this.basisPoints,

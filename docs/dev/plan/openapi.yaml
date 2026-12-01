@@ -661,8 +661,10 @@ components:
     ShareInput:
       description: >
         Input of the client. even: participantId only. shares: weight (1 to 1000). percentages: basisPoints
-        (1 to 10000, sum 10000). amounts: amountMinor (sum equals the total).
+        (1 to 10000, sum 10000). amounts: amountMinor (sum equals the total). The server computes the shares: any
+        other field, such as a computed shareMinor, is refused.
       type: object
+      additionalProperties: false
       required: [participantId]
       properties:
         participantId: { $ref: "#/components/schemas/Uuid" }
