@@ -3,6 +3,7 @@ import { readGroupSettings } from "../repositories/groups";
 import { findMemberGroup } from "../repositories/member-groups";
 import type { ConflictMutationCode } from "../utils/errors";
 import type { BatchContext } from "./batch-context";
+import { assertCreationNotRejected } from "./batch-dependencies";
 import type { EntityVersionReader } from "./entity-versions";
 
 /** What a conflict answers: its code, and the version of the entity that the server holds. */
@@ -104,6 +105,7 @@ export async function assertGroupBase(batch: BatchContext, baseRev: number): Pro
  * @param mutation - Entity of the upsert and its base revision.
  * @returns Whether the upsert creates the entity or changes it.
  * @throws {MutationConflict} The upsert was not made on the version the server holds.
+ * @throws {MutationRejection} `invalid_reference` for an entity whose creation the batch rejected.
  */
 export async function assertUpsertBase(
   batch: BatchContext,
@@ -114,6 +116,8 @@ export async function assertUpsertBase(
   const baseRev = mutation.baseRev ?? null;
 
   if (version === undefined) {
+    assertCreationNotRejected(batch, mutation.entityId);
+
     if (baseRev !== null) {
       throw new MutationConflict("The mutation changes an entity that no longer exists.", {
         code: null,
@@ -146,6 +150,7 @@ export async function assertUpsertBase(
  * @param readVersion - Reads the version of the entity.
  * @param mutation - Entity of the deletion and its base revision.
  * @throws {MutationConflict} The entity is live at another revision.
+ * @throws {MutationRejection} `invalid_reference` for an entity whose creation the batch rejected.
  */
 export async function assertDeleteBase(
   batch: BatchContext,
@@ -154,7 +159,13 @@ export async function assertDeleteBase(
 ): Promise<void> {
   const version = await readVersion(batch, mutation.entityId);
 
-  if (version === undefined || version.current === null) {
+  if (version === undefined) {
+    assertCreationNotRejected(batch, mutation.entityId);
+
+    return;
+  }
+
+  if (version.current === null) {
     return;
   }
 

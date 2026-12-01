@@ -5,6 +5,7 @@ import type { Mutation, MutationEnvelope } from "../models/mutations";
 import { findStoredResult, insertStoredResult } from "../repositories/applied-mutations";
 import { MutationRejection } from "../utils/errors";
 import type { BatchContext } from "./batch-context";
+import { noteRejectedCreation } from "./batch-dependencies";
 import { conflictOutcome, MutationConflict } from "./mutation-conflicts";
 import { applyMutation } from "./mutation-dispatch";
 import { rejectedOutcome } from "./mutation-outcomes";
@@ -59,6 +60,8 @@ async function storeRejection(
 ): Promise<MutationResult> {
   const outcome = rejectedOutcome(rejection);
 
+  noteRejectedCreation(batch, envelope);
+
   await insertStoredResult(
     batch.trx,
     batch.groupId,
@@ -93,7 +96,8 @@ async function applyNewMutation(batch: BatchContext, envelope: MutationEnvelope)
  *
  * A new mutation runs in a savepoint of its own: it is validated with the schema of its type, applied by the service
  * of its type, and its result is stored with its writes. A rejected mutation rolls back to its savepoint, its log
- * numbers included, then its rejection is stored alone. A conflict writes nothing and is not stored, so that the client
+ * numbers included, then its rejection is stored alone; a later mutation of the batch on the entity it would have
+ * created is rejected with `invalid_reference`. A conflict writes nothing and is not stored, so that the client
  * can send the same mutation again on the version the conflict shows. An unexpected error rolls back the savepoint
  * and fails the batch.
  *
@@ -105,6 +109,10 @@ export async function applyBatchMutation(batch: BatchContext, envelope: Mutation
   const stored = await findStoredResult(batch.trx, batch.groupId, envelope.mutationId);
 
   if (stored !== undefined) {
+    if (stored.status === "rejected") {
+      noteRejectedCreation(batch, envelope);
+    }
+
     return {
       ...stored,
       replayed: true,
