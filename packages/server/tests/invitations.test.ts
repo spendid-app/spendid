@@ -8,6 +8,9 @@ import { groupSchema } from "../src/models/groups";
 import type { Group } from "../src/models/groups";
 import { invitationPreviewSchema, invitationTokenSchema } from "../src/models/invitations";
 import type { InvitationPreview } from "../src/models/invitations";
+import { regenerateInvitation } from "../src/services/invitations";
+import { readMembership } from "../src/services/memberships";
+import { ApiError } from "../src/utils/errors";
 import { API_PREFIX, OPENAPI_DOC_PATH } from "../src/utils/openapi";
 import { MS_PER_MINUTE } from "../src/utils/time";
 import { bearer, createAccountsApp, requestAs, signUpAccount } from "./accounts";
@@ -16,6 +19,7 @@ import { DATABASE_KINDS, openEmptyDatabase } from "./db/databases";
 import type { TestDatabase } from "./db/databases";
 import { createGroupAs, groupPath, readLog } from "./group-api";
 import { removeMember } from "./groups";
+import { rejectionOf } from "./rejection";
 
 /** Signing up and signing in the accounts of the file hashes passwords on each database. */
 const SETUP_TIMEOUT_MS = 60_000;
@@ -58,6 +62,16 @@ describe.each(DATABASE_KINDS)("invitation links on %s", (kind) => {
     return await signUpAccount(app, database, name);
   }
 
+  async function joinTokenOf(groupId: string): Promise<string> {
+    const { join_token: token } = await database.db
+      .selectFrom("groups")
+      .select("join_token")
+      .where("id", "=", groupId)
+      .executeTakeFirstOrThrow();
+
+    return token;
+  }
+
   /** Creates a group of the owner and reads the token of its link. */
   async function ownerGroup(): Promise<[Group, string]> {
     const group = await createGroupAs(app, owner.token, {
@@ -65,13 +79,8 @@ describe.each(DATABASE_KINDS)("invitation links on %s", (kind) => {
       title: "Flat",
       currencyCode: "EUR",
     });
-    const { join_token: token } = await database.db
-      .selectFrom("groups")
-      .select("join_token")
-      .where("id", "=", group.id)
-      .executeTakeFirstOrThrow();
 
-    return [group, token];
+    return [group, await joinTokenOf(group.id)];
   }
 
   async function insertParticipant(groupId: string, name: string, archived = false): Promise<string> {
@@ -396,6 +405,26 @@ describe.each(DATABASE_KINDS)("invitation links on %s", (kind) => {
       expect(await errorCode(revoked)).toBe("not_found");
       expect(await readLog(database.db, group.id)).toHaveLength(CREATION_SEQ);
       expect((await joined(newToken, max, { newParticipantName: "Max" })).id).toBe(group.id);
+    });
+
+    test("refuses an owner demoted after the membership check with 403 forbidden, under the group lock", async () => {
+      const [group, token] = await ownerGroup();
+      const heir = await signUp("Heir");
+
+      await joined(token, heir, { newParticipantName: "Heir" });
+
+      const readBeforeDemotion = await readMembership(database.db, owner.userId, group.id);
+      const transfer = await requestAs(app, "POST", groupPath(group.id, "/transfer-ownership"), owner.token, {
+        userId: heir.userId,
+      });
+      const reason = await rejectionOf(regenerateInvitation(database.db, readBeforeDemotion));
+      const demoted = await requestAs(app, "POST", groupPath(group.id, "/invitation/regenerate"), owner.token);
+
+      expect(transfer.status).toBe(204);
+      expect(reason instanceof ApiError ? reason.code : undefined).toBe("forbidden");
+      expect(demoted.status).toBe(403);
+      expect(await errorCode(demoted)).toBe("forbidden");
+      expect(await joinTokenOf(group.id)).toBe(token);
     });
   });
 

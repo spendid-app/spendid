@@ -17,6 +17,8 @@ import {
 import { ApiError } from "../utils/errors";
 import { newJoinToken } from "../utils/tokens";
 import { readMemberGroup } from "./groups";
+import { lockAsOwner } from "./memberships";
+import type { GroupMembership } from "./memberships";
 import { appendLogEntries, logEntry } from "./log-entries";
 import type { LogContext } from "./log-entries";
 
@@ -238,16 +240,23 @@ export async function joinGroup(
 /**
  * Replaces the invitation link of a group: the previous token no longer leads anywhere.
  *
- * The link is not part of the group log: the change writes no log row.
+ * Runs under the group lock, and checks under it that the caller is still the owner: an owner demoted by a transfer
+ * in the meantime is refused. The link is not part of the group log: the change writes no log row.
  *
- * @param groupId - Group whose link changes.
+ * @param membership - Membership of the owner.
  * @returns The token of the new link.
+ * @throws {ApiError} `forbidden` when the caller is no longer the owner, `group_deleted` or `not_found` when the
+ *   group was deleted or the caller removed in the meantime.
  */
-export async function regenerateInvitation(db: Kysely<Database>, groupId: string): Promise<InvitationToken> {
+export async function regenerateInvitation(
+  db: Kysely<Database>,
+  membership: GroupMembership,
+): Promise<InvitationToken> {
   const token = newJoinToken();
 
   await writeTransaction(db, async (trx) => {
-    await replaceJoinToken(trx, groupId, token);
+    await lockAsOwner(trx, membership);
+    await replaceJoinToken(trx, membership.group.id, token);
   });
 
   return { token };

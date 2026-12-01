@@ -162,6 +162,6 @@ export function createGroupRouter(dependencies: GroupsRouterDependencies): OpenA
       return c.body(null, 204);
     })
     .openapi(regenerateInvitationRoute, async function handleRegenerateInvitation(c) {
-      return c.json(await regenerateInvitation(db, c.var.membership.group.id), 200);
+      return c.json(await regenerateInvitation(db, c.var.membership), 200);
     });
 }
