@@ -6,7 +6,7 @@ import { clientIdSchema, iconSchema } from "./fields";
 const positionSchema = z.int().min(0);
 
 /** Category of a group, as the clients read it. */
-const categorySchema = z
+export const categorySchema = z
   .object({
     id: z.uuid(),
     name: z.string().min(CATEGORY_NAME_LENGTH.min).max(CATEGORY_NAME_LENGTH.max),

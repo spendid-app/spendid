@@ -11,7 +11,8 @@ if (firstErrorCode === undefined) {
   throw new Error("The catalogue of error codes is empty.");
 }
 
-const errorCodeSchema = z.enum([firstErrorCode, ...otherErrorCodes]).openapi("ErrorCode");
+/** Stable business code of an error body or of a mutation result. */
+export const errorCodeSchema = z.enum([firstErrorCode, ...otherErrorCodes]).openapi("ErrorCode");
 
 /** Body of every error response of the server. */
 export const errorBodySchema = z

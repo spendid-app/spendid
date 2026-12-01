@@ -1,6 +1,7 @@
 import { z } from "@hono/zod-openapi";
 import {
   BASIS_POINTS_BOUNDS,
+  DESCRIPTION_LENGTH,
   EXPENSE_TITLE_LENGTH,
   EXPENSE_TYPES,
   MAX_AMOUNT_MINOR,
@@ -86,6 +87,17 @@ export const expenseUpsertMutationSchema = z
     baseSeq: z.int().min(0).optional(),
     expense: expenseInputSchema,
   })
+  .superRefine(function requireBaseSeqOfReimbursement(mutation, context): void {
+    const isCreation = mutation.baseRev === null || mutation.baseRev === undefined;
+
+    if (isCreation && mutation.expense.type === "reimbursement" && mutation.baseSeq === undefined) {
+      context.addIssue({
+        code: "custom",
+        path: ["baseSeq"],
+        message: "The creation of a reimbursement needs the last number of the group log the client knows.",
+      });
+    }
+  })
   .openapi("ExpenseUpsertMutation");
 
 /** Creation or change of an expense, sent through the mutations of the group. */
@@ -129,6 +141,45 @@ export type ExpenseParts = {
   readonly payers: readonly StoredPayer[];
   readonly shares: readonly StoredShare[];
 };
+
+/**
+ * Share of an expense as the clients read it: the share the server computed, and the input entered for it.
+ *
+ * The input is the field of the split method: `weight` for `shares`, `basisPoints` for `percentages`,
+ * `inputAmountMinor` for `amounts`, none for `even`.
+ */
+const shareSchema = z
+  .object({
+    participantId: z.uuid(),
+    shareMinor: minorUnitsSchema,
+    weight: z.int().min(SHARE_WEIGHT_BOUNDS.min).max(SHARE_WEIGHT_BOUNDS.max).optional(),
+    basisPoints: z.int().min(BASIS_POINTS_BOUNDS.min).max(BASIS_POINTS_BOUNDS.max).optional(),
+    inputAmountMinor: minorUnitsSchema.optional(),
+  })
+  .openapi("Share");
+
+/** Share of an expense as the clients read it: the share the server computed, and the input entered for it. */
+export type Share = z.infer<typeof shareSchema>;
+
+/** Live expense or reimbursement as the clients read it, with its payers and the shares the server computed. */
+export const expenseSchema = z
+  .object({
+    id: z.uuid(),
+    type: z.enum(EXPENSE_TYPES),
+    title: z.string().min(EXPENSE_TITLE_LENGTH.min).max(EXPENSE_TITLE_LENGTH.max),
+    description: z.string().max(DESCRIPTION_LENGTH.max).nullable(),
+    date: z.iso.date(),
+    amountMinor: positiveMinorUnitsSchema,
+    splitMethod: z.enum(SPLIT_METHODS),
+    categoryId: z.uuid().nullable(),
+    payers: z.array(payerSchema).min(1),
+    shares: z.array(shareSchema).min(1),
+    rev: z.int().min(1),
+  })
+  .openapi("Expense");
+
+/** Live expense or reimbursement as the clients read it, with its payers and the shares the server computed. */
+export type Expense = z.infer<typeof expenseSchema>;
 
 /** Logical deletion of an expense, sent through the mutations of the group. */
 export const expenseDeleteMutationSchema = z

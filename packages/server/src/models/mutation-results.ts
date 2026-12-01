@@ -1,0 +1,60 @@
+import { z } from "@hono/zod-openapi";
+import { MUTATION_RESULT_STATUSES } from "@spendid/shared";
+import { categorySchema } from "./categories";
+import type { Category } from "./categories";
+import { errorCodeSchema } from "./error";
+import { expenseSchema } from "./expenses";
+import type { Expense } from "./expenses";
+import { groupSchema } from "./groups";
+import type { Group } from "./groups";
+import { participantSchema } from "./participants";
+import type { Participant } from "./participants";
+
+/** Entity as the clients read it, sent with a conflict as the version the server holds. */
+export type CurrentVersion = Group | Participant | Category | Expense;
+
+const storedMutationResultSchema = z.object({
+  mutationId: z.uuid(),
+  status: z.enum(MUTATION_RESULT_STATUSES),
+  /** Code of a conflict or of a rejection, `null` when the mutation is applied or conflicts on its base revision. */
+  code: z.union([errorCodeSchema, z.null()]),
+  /** Code of the rule of `core` that an `invalid_mutation` breaks, `null` otherwise. */
+  detail: z.string().nullable(),
+  /** Revision of the entity after an applied upsert, or the server's revision of a conflicting entity. */
+  rev: z.int().min(1).nullable(),
+  /** Number of the last log row of an applied mutation, `null` when it wrote none. */
+  seq: z.int().min(1).nullable(),
+  /** Version the server holds of the entity of a conflict, `null` for a tombstone or anything else than a conflict. */
+  current: z.union([groupSchema, participantSchema, categorySchema, expenseSchema, z.null()]),
+});
+
+/** Result of a mutation as the batch stores it, to answer it again when the client sends the mutation again. */
+export type StoredMutationResult = z.infer<typeof storedMutationResultSchema>;
+
+/**
+ * Reads a stored result back.
+ *
+ * @param json - JSON text the batch stored.
+ * @returns The result.
+ * @throws {z.ZodError} The text is not a stored result.
+ */
+export function parseStoredMutationResult(json: string): StoredMutationResult {
+  return storedMutationResultSchema.parse(JSON.parse(json));
+}
+
+/** Result of one mutation of a batch. */
+export const mutationResultSchema = storedMutationResultSchema
+  .extend({
+    /** Whether the mutation was already seen, so that the stored result is answered again. */
+    replayed: z.boolean(),
+  })
+  .openapi("MutationResult");
+
+/** Result of one mutation of a batch. */
+export type MutationResult = z.infer<typeof mutationResultSchema>;
+
+/** What applying a mutation decides, before its identifier is attached to it. */
+export type MutationOutcome = Omit<StoredMutationResult, "mutationId">;
+
+/** Response of `POST /groups/{groupId}/mutations`: one result per mutation, in the order of the batch. */
+export const mutationBatchResultSchema = z.object({ results: z.array(mutationResultSchema) });
