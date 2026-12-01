@@ -2,7 +2,7 @@ import type { Kysely } from "kysely";
 import type { Database } from "../db/schema";
 import { writeTransaction } from "../db/transaction";
 import type { GroupMembership } from "../models/memberships";
-import { setMembershipArchived } from "../repositories/memberships";
+import { setMembershipArchived } from "../repositories/membership-writes";
 
 /**
  * Archives or unarchives a group for the caller only: the other members see no change.

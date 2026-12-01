@@ -4,8 +4,9 @@ import type { Database } from "../db/schema";
 import { writeTransaction } from "../db/transaction";
 import { lockGroup } from "../repositories/change-log";
 import type { LogEntry } from "../repositories/change-log";
-import { deleteMembership, findMemberLink, findOldestOtherMember, setMemberRole } from "../repositories/memberships";
-import { anonymizeParticipant, isNameUsedByAnyParticipant } from "../repositories/participants";
+import { findMemberLink, findOldestOtherMember } from "../repositories/membership-reads";
+import { deleteMembership, setMemberRole } from "../repositories/membership-writes";
+import { anonymizeParticipant, isNameUsedByAnyParticipant } from "../repositories/participant-anonymization";
 import { appendLogEntries, logEntry } from "./log-entries";
 import type { LogContext } from "./log-entries";
 

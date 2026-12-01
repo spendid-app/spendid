@@ -6,7 +6,8 @@ import type { Group } from "../models/groups";
 import type { Invitation, InvitationJoin } from "../models/invitations";
 import { lockGroup } from "../repositories/change-log";
 import { findJoinableGroupId } from "../repositories/groups";
-import { countMembers, insertMembership, isMember } from "../repositories/memberships";
+import { countMembers, isMember } from "../repositories/membership-reads";
+import { insertMembership } from "../repositories/membership-writes";
 import {
   countParticipants,
   insertParticipant,

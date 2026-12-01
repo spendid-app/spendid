@@ -3,7 +3,7 @@ import type { Database } from "../db/schema";
 import type { GroupMembership, MemberLink } from "../models/memberships";
 import { lockGroup } from "../repositories/change-log";
 import { isGroupDeleted } from "../repositories/groups";
-import { findMemberLink, findMembership } from "../repositories/memberships";
+import { findMemberLink, findMembership } from "../repositories/membership-reads";
 import { ApiError } from "../utils/errors";
 
 /**

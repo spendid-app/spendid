@@ -1,7 +1,7 @@
 import type { Kysely } from "kysely";
 import type { Database, Executor } from "../db/schema";
 import type { Group, GroupListQuery, GroupPage } from "../models/groups";
-import { findMemberGroup, listMemberGroups } from "../repositories/groups";
+import { findMemberGroup, listMemberGroups } from "../repositories/member-groups";
 import { ApiError } from "../utils/errors";
 
 /**
