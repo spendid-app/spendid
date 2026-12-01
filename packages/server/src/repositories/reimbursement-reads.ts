@@ -1,4 +1,5 @@
-import type { Executor } from "../db/schema";
+import type { ExpressionBuilder, SelectQueryBuilder } from "kysely";
+import type { Database, Executor } from "../db/schema";
 
 /** Who pays whom back in a reimbursement. */
 export type ReimbursedPair = {
@@ -6,11 +7,23 @@ export type ReimbursedPair = {
   readonly payeeId: string;
 };
 
+/** Log rows of the expense of the outer query. */
+function logRowsOfExpense(
+  eb: ExpressionBuilder<Database, "expenses">,
+): SelectQueryBuilder<Database, "change_log" | "expenses", object> {
+  return eb
+    .selectFrom("change_log")
+    .whereRef("change_log.group_id", "=", "expenses.group_id")
+    .where("change_log.entity", "=", "expense")
+    .whereRef("change_log.entity_id", "=", "expenses.id");
+}
+
 /**
  * Finds the newest live reimbursement between two participants that a group created after a number of its log.
  *
  * A reimbursement was created after that number when its log holds no row at or before it: its first row, the one of
- * its creation, comes later.
+ * its creation, comes later. The newest is the one whose first row comes last, which orders the reimbursements of one
+ * batch too, although they share their creation time.
  *
  * @param groupId - Group of the reimbursements.
  * @param pair - Payer and payee of the reimbursement.
@@ -42,20 +55,9 @@ export async function findReimbursementCreatedAfter(
     .where("expense_payers.participant_id", "=", pair.payerId)
     .where("expense_shares.participant_id", "=", pair.payeeId)
     .where((eb) =>
-      eb.not(
-        eb.exists(
-          eb
-            .selectFrom("change_log")
-            .select("change_log.seq")
-            .whereRef("change_log.group_id", "=", "expenses.group_id")
-            .where("change_log.entity", "=", "expense")
-            .whereRef("change_log.entity_id", "=", "expenses.id")
-            .where("change_log.seq", "<=", afterSeq),
-        ),
-      ),
+      eb.not(eb.exists(logRowsOfExpense(eb).select("change_log.seq").where("change_log.seq", "<=", afterSeq))),
     )
-    .orderBy("expenses.created_at", "desc")
-    .orderBy("expenses.id", "desc")
+    .orderBy((eb) => logRowsOfExpense(eb).select((log) => log.fn.min("change_log.seq").as("first_seq")), "desc")
     .executeTakeFirst();
 
   return row?.id;

@@ -184,6 +184,34 @@ describe.each(DATABASE_KINDS)("duplicate reimbursements on %s", (kind) => {
     expect(summaries(results)).toEqual([applied(1, 1), conflict(null, "possible_duplicate")]);
   });
 
+  test("holds the reimbursement whose first log row comes last, even among those of one batch", async () => {
+    const group = await insertBatchGroup(database.db, nextId);
+    const bobId = nextId();
+    const smallerId = nextId();
+    const greaterId = nextId();
+
+    await insertParticipantRow(database.db, group.groupId, {
+      id: bobId,
+      name: "Bob",
+    });
+
+    const created = await send(
+      group,
+      reimbursement(bobId, group.aliceId, {
+        entityId: greaterId,
+        baseSeq: 0,
+      }),
+      reimbursement(bobId, group.aliceId, {
+        entityId: smallerId,
+        baseSeq: 1,
+      }),
+    );
+    const [result] = await send(group, reimbursement(bobId, group.aliceId, { baseSeq: 0 }));
+
+    expect(summaries(created)).toEqual([applied(1, 1), applied(1, 2)]);
+    expect(expenseSchema.parse(result?.current).id).toBe(smallerId);
+  });
+
   test("applies the duplicate kept by the user, sent again with the same mutationId and a newer baseSeq", async () => {
     const [group] = await groupWithReimbursement();
     const mutationId = nextId();
