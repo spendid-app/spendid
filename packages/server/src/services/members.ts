@@ -2,114 +2,14 @@ import type { Kysely, Transaction } from "kysely";
 import type { Database } from "../db/schema";
 import { writeTransaction } from "../db/transaction";
 import type { GroupMembership, MemberLink } from "../models/memberships";
-import { lockGroup } from "../repositories/change-log";
-import { isGroupDeleted } from "../repositories/groups";
-import {
-  countMembers,
-  deleteMembership,
-  findMemberLink,
-  findMembership,
-  setMemberRole,
-  setMembershipArchived,
-} from "../repositories/memberships";
+import { countMembers, deleteMembership, findMemberLink, setMemberRole } from "../repositories/memberships";
 import { ApiError } from "../utils/errors";
 import { appendLogEntries, logEntry } from "./log-entries";
 import type { LogContext } from "./log-entries";
-
-/**
- * Reads the membership of the signed-in account in a group, which every route of the group needs.
- *
- * An unknown group, a group the account never joined and a group it was removed from answer the same 404, so that
- * the existence of a group is never revealed. Only a member of a group when it was deleted learns that it was.
- *
- * @param userId - Signed-in account.
- * @param groupId - Group of the route, as the path gives it.
- * @returns The membership of the account in the group.
- * @throws {ApiError} `not_found` when the account is not a member of the group, `group_deleted` when the group was
- *   deleted.
- */
-export async function readMembership(db: Kysely<Database>, userId: string, groupId: string): Promise<GroupMembership> {
-  const membership = await findMembership(db, groupId, userId);
-
-  if (membership === undefined) {
-    throw new ApiError("not_found", "The group does not exist or is not shared with this account.");
-  }
-
-  if (membership.groupDeleted) {
-    throw new ApiError("group_deleted", "The group was deleted.");
-  }
-
-  return {
-    userId,
-    group: membership.group,
-    role: membership.role,
-    participantId: membership.participantId,
-  };
-}
-
-/**
- * Lets only the owner of the group go on.
- *
- * @param membership - Membership of the caller in the group.
- * @throws {ApiError} `forbidden` when the caller is a member without the `owner` role.
- */
-export function assertOwner(membership: GroupMembership): void {
-  if (membership.role !== "owner") {
-    throw new ApiError("forbidden", "Only the owner of the group can perform this action.");
-  }
-}
+import { lockAsOwner, lockMembership } from "./membership-access";
 
 function notMemberError(): ApiError {
   return new ApiError("not_found", "The account is not a member of the group.");
-}
-
-/**
- * Takes the group lock, then reads again the membership of the caller, which the middleware read before the lock.
- *
- * A write that changes the members of a group starts with it, so that two such writes never act on the same state:
- * a member removed or a group deleted in the meantime is answered as the middleware would have answered it.
- *
- * @param trx - Write transaction of the service.
- * @param membership - Membership of the caller, as the middleware read it.
- * @returns The role and the participant of the caller, under the lock.
- * @throws {ApiError} `group_deleted` when the group was deleted in the meantime, `not_found` when the caller is no
- *   longer a member.
- */
-async function lockMembership(trx: Transaction<Database>, membership: GroupMembership): Promise<MemberLink> {
-  const { group, userId } = membership;
-
-  await lockGroup(trx, group.id);
-
-  if (await isGroupDeleted(trx, group.id)) {
-    throw new ApiError("group_deleted", "The group was deleted.");
-  }
-
-  const link = await findMemberLink(trx, group.id, userId);
-
-  if (link === undefined) {
-    throw new ApiError("not_found", "The group does not exist or is not shared with this account.");
-  }
-
-  return link;
-}
-
-/**
- * Takes the group lock and checks, under it, that the caller is still the owner of the group.
- *
- * @param trx - Write transaction of the service.
- * @param membership - Membership of the caller, as the middleware read it.
- * @returns The role and the participant of the owner, under the lock.
- * @throws {ApiError} `forbidden` when the caller is no longer the owner, or an error of {@link lockMembership}.
- */
-export async function lockAsOwner(trx: Transaction<Database>, membership: GroupMembership): Promise<MemberLink> {
-  const link = await lockMembership(trx, membership);
-
-  assertOwner({
-    ...membership,
-    role: link.role,
-  });
-
-  return link;
 }
 
 function logContext(membership: GroupMembership, now: number): LogContext {
@@ -232,24 +132,5 @@ export async function removeMember(
         participantId: removed.participantId,
       }),
     ]);
-  });
-}
-
-/**
- * Archives or unarchives a group for the caller only: the other members see no change.
- *
- * The archive is outside the group log: it takes no lock, writes no log row and leaves the number of the group as it
- * is, so no member is told to synchronize.
- *
- * @param membership - Membership of the caller.
- * @param archived - Whether the group is archived for the caller.
- */
-export async function archiveGroup(
-  db: Kysely<Database>,
-  membership: GroupMembership,
-  archived: boolean,
-): Promise<void> {
-  await writeTransaction(db, async (trx) => {
-    await setMembershipArchived(trx, membership.group.id, membership.userId, archived);
   });
 }

@@ -4,7 +4,8 @@ import { requireOwner } from "../middlewares/membership";
 import type { GroupEnv } from "../middlewares/membership";
 import { groupParamsSchema } from "../models/groups";
 import { memberParamsSchema, ownershipTransferSchema } from "../models/members";
-import { archiveGroup, leaveGroup, removeMember, transferOwnership } from "../services/memberships";
+import { archiveGroup } from "../services/group-archive";
+import { leaveGroup, removeMember, transferOwnership } from "../services/members";
 import { createRouter } from "../utils/router";
 import type { GroupsRouterDependencies } from "./groups";
 import {

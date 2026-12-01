@@ -5,8 +5,9 @@ import type { Database } from "../db/schema";
 import type { InvitationEnv } from "../middlewares/invitation";
 import { groupSchema } from "../models/groups";
 import { invitationJoinSchema, invitationParamsSchema, invitationPreviewSchema } from "../models/invitations";
-import { joinGroup, previewInvitation } from "../services/invitations";
-import type { JoinLimits } from "../services/invitations";
+import { joinGroup } from "../services/group-join";
+import type { JoinLimits } from "../services/group-join";
+import { previewInvitation } from "../services/invitations";
 import { createRouter } from "../utils/router";
 import type { Clock } from "../utils/time";
 import {

@@ -13,8 +13,10 @@ import {
   groupSchema,
 } from "../models/groups";
 import { invitationTokenSchema } from "../models/invitations";
-import { createGroup, deleteGroup, listGroups, readMemberGroup } from "../services/groups";
-import { regenerateInvitation } from "../services/invitations";
+import { createGroup } from "../services/group-creation";
+import { deleteGroup } from "../services/group-deletion";
+import { listGroups, readMemberGroup } from "../services/groups";
+import { regenerateInvitation } from "../services/invitation-regeneration";
 import { createRouter } from "../utils/router";
 import type { Clock } from "../utils/time";
 import {
