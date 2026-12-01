@@ -108,15 +108,18 @@ async function lockMembership(trx: Transaction<Database>, membership: GroupMembe
  *
  * @param trx - Write transaction of the service.
  * @param membership - Membership of the caller, as the middleware read it.
+ * @returns The role and the participant of the owner, under the lock.
  * @throws {ApiError} `forbidden` when the caller is no longer the owner, or an error of {@link lockMembership}.
  */
-export async function lockAsOwner(trx: Transaction<Database>, membership: GroupMembership): Promise<void> {
+export async function lockAsOwner(trx: Transaction<Database>, membership: GroupMembership): Promise<MemberLink> {
   const link = await lockMembership(trx, membership);
 
   assertOwner({
     ...membership,
     role: link.role,
   });
+
+  return link;
 }
 
 function logContext(membership: GroupMembership, now: number): LogContext {
@@ -191,8 +194,7 @@ export async function transferOwnership(
   const { group, userId } = membership;
 
   await writeTransaction(db, async (trx) => {
-    await lockAsOwner(trx, membership);
-
+    const formerOwner = await lockAsOwner(trx, membership);
     const newOwner = await readOtherMember(trx, membership, newOwnerId);
     const context = logContext(membership, now);
 
@@ -200,7 +202,7 @@ export async function transferOwnership(
     await setMemberRole(trx, group.id, newOwnerId, "owner");
     await appendLogEntries(trx, group.id, [
       logEntry("membership", userId, "upsert", context, {
-        participantId: membership.participantId,
+        participantId: formerOwner.participantId,
         role: "member",
       }),
       logEntry("membership", newOwnerId, "upsert", context, {
