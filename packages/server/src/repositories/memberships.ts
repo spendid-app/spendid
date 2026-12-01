@@ -203,3 +203,42 @@ export async function setMembershipArchived(
     .where("user_id", "=", userId)
     .execute();
 }
+
+/** Account of a member of a group and the participant linked to it. */
+export type MemberAccount = {
+  readonly userId: string;
+  readonly participantId: string;
+};
+
+/**
+ * Finds the member of a group, other than an account, who joined it first.
+ *
+ * Members who joined at the same time are told apart by the smaller account identifier.
+ *
+ * @param groupId - Group to look in.
+ * @param userId - Account left out of the search.
+ * @returns The account and its participant, or `undefined` when the group has no other member.
+ */
+export async function findOldestOtherMember(
+  executor: Executor,
+  groupId: string,
+  userId: string,
+): Promise<MemberAccount | undefined> {
+  const row = await executor
+    .selectFrom("memberships")
+    .select(["user_id", "participant_id"])
+    .where("group_id", "=", groupId)
+    .where("user_id", "!=", userId)
+    .orderBy("joined_at")
+    .orderBy("user_id")
+    .executeTakeFirst();
+
+  if (row === undefined) {
+    return undefined;
+  }
+
+  return {
+    userId: row.user_id,
+    participantId: row.participant_id,
+  };
+}
