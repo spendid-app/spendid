@@ -28,6 +28,7 @@ export {
   SHARE_WEIGHT_BOUNDS,
   type ServerLimits,
 } from "./constants/limits";
+export { DEFAULT_PAGE_LIMIT, MAX_PAGE_LIMIT } from "./constants/pagination";
 export {
   ACCOUNT_DELETION_DELAY_DAYS,
   APPLIED_MUTATION_RETENTION_DAYS,

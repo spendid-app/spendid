@@ -4,6 +4,8 @@ import type { OpenAPIHono } from "@hono/zod-openapi";
 import { ERROR_CODES } from "@spendid/shared";
 import { migrateToLatest } from "../src/db/migrator";
 import { errorBodySchema } from "../src/models/error";
+import { groupSchema } from "../src/models/groups";
+import { invitationPreviewSchema } from "../src/models/invitations";
 import type { HttpErrorCode } from "../src/utils/errors";
 import { API_PREFIX, API_TITLE, API_VERSION, OPENAPI_DOC_PATH, OPENAPI_VERSION } from "../src/utils/openapi";
 import { PASSWORD, WEB_ORIGIN, bearer, createAccountsApp, signInForToken, signUp } from "./accounts";
@@ -17,8 +19,6 @@ import {
   OWNER_PROBE_BODY,
   OWNER_PROBE_PATH,
   createGroupProbeRouter,
-  createInvitationProbeRouter,
-  invitationBodySchema,
   membershipBodySchema,
 } from "./probe-routes";
 
@@ -42,13 +42,25 @@ type RowRequest = {
   readonly body?: unknown;
 };
 
+/** What the request of a row is built from: the group it is sent on, and the `member` account of the matrix. */
+type RowTarget = {
+  readonly group: GroupFixture;
+  readonly memberId: string;
+};
+
 /** Row of the authorization matrix: who may call a route of a group, and how. */
 type AuthorizationRow = DocumentedRoute & {
   /** Whether only the owner may call the route; a member then gets 403 `forbidden`. */
   readonly ownerOnly: boolean;
   /** Status the route answers to an allowed account, on a group of its own made for the row. */
   readonly successStatus: number;
-  readonly request?: (group: GroupFixture) => RowRequest;
+  /**
+   * Whether the group made for the row has the caller as its only member, in its own role.
+   *
+   * For a route that the owner may call only as the last member, such as leaving; `owner` and `member` otherwise.
+   */
+  readonly callerAlone?: boolean;
+  readonly request?: (target: RowTarget) => RowRequest;
 };
 
 /** Outcome of each route, by `METHOD path`: the status, followed by the error code when the call failed. */
@@ -66,7 +78,59 @@ type InvitationOutcomes = {
  * Every route of a group adds its row here: the test fails while a route of the OpenAPI document of `/v1/doc` has
  * none, and while a row names a route that the document does not list.
  */
-const GROUP_ROUTE_ROWS: readonly AuthorizationRow[] = [];
+const GROUP_ROUTE_ROWS: readonly AuthorizationRow[] = [
+  {
+    method: "get",
+    path: "/groups/{groupId}",
+    ownerOnly: false,
+    successStatus: 200,
+  },
+  {
+    method: "delete",
+    path: "/groups/{groupId}",
+    ownerOnly: true,
+    successStatus: 204,
+  },
+  {
+    method: "post",
+    path: "/groups/{groupId}/invitation/regenerate",
+    ownerOnly: true,
+    successStatus: 200,
+  },
+  {
+    method: "put",
+    path: "/groups/{groupId}/archive",
+    ownerOnly: false,
+    successStatus: 204,
+  },
+  {
+    method: "delete",
+    path: "/groups/{groupId}/archive",
+    ownerOnly: false,
+    successStatus: 204,
+  },
+  {
+    method: "post",
+    path: "/groups/{groupId}/leave",
+    ownerOnly: false,
+    successStatus: 204,
+    callerAlone: true,
+  },
+  {
+    method: "post",
+    path: "/groups/{groupId}/transfer-ownership",
+    ownerOnly: true,
+    successStatus: 204,
+    request: ({ memberId }) => ({ body: { userId: memberId } }),
+  },
+  {
+    method: "delete",
+    path: "/groups/{groupId}/members/{userId}",
+    ownerOnly: true,
+    successStatus: 204,
+    request: ({ memberId }) => ({ params: { userId: memberId } }),
+  },
+];
 
 /** Rows of the probe routes, which run the middlewares until the application has routes of its own. */
 const PROBE_ROWS: readonly AuthorizationRow[] = [
@@ -108,6 +172,9 @@ const NOT_FOUND = errorOutcome("not_found");
 const GROUP_DELETED = errorOutcome("group_deleted");
 
 const UNKNOWN_TOKEN = "unknown-token";
+
+/** Body of a join that an allowed account sends: it creates its own participant. */
+const JOIN_BODY = { newParticipantName: "Newcomer" };
 
 function routeKey(route: DocumentedRoute): string {
   return `${route.method.toUpperCase()} ${route.path}`;
@@ -312,7 +379,11 @@ describe.each(DATABASE_KINDS)("authorization of the group routes on %s", (kind) 
     group: GroupFixture,
     account: TestAccount | undefined,
   ): Promise<Response> {
-    const { params = {}, body } = row.request?.(group) ?? {};
+    const { params = {}, body } =
+      row.request?.({
+        group,
+        memberId: accounts.member.userId,
+      }) ?? {};
     const path = fillPath(row.path, {
       ...params,
       groupId: group.id,
@@ -330,14 +401,16 @@ describe.each(DATABASE_KINDS)("authorization of the group routes on %s", (kind) 
     return Object.fromEntries(results);
   }
 
-  /** Calls every row as an allowed account, each on a new group of `owner` and `member`, since a route may delete it. */
-  async function outcomesOnNewGroups(account: TestAccount): Promise<RouteOutcomes> {
+  /** Members of the group made for a row: the caller alone in its role, or `owner` and `member`. */
+  function rowMembers(row: AuthorizationRow, caller: FixtureMember): FixtureMember[] {
+    return row.callerAlone === true ? [caller] : [asOwner(accounts.owner), asMember(accounts.member)];
+  }
+
+  /** Calls every row as an allowed account, each on a new group of its own, since a route may delete it. */
+  async function outcomesOnNewGroups(caller: FixtureMember, account: TestAccount): Promise<RouteOutcomes> {
     const results = await Promise.all(
       rows.map(async (row) => {
-        const group = await insertGroup(database.db, routeKey(row), [
-          asOwner(accounts.owner),
-          asMember(accounts.member),
-        ]);
+        const group = await insertGroup(database.db, routeKey(row), rowMembers(row, caller));
 
         return [routeKey(row), await outcome(await callRoute(row, group, account))] as const;
       }),
@@ -347,14 +420,9 @@ describe.each(DATABASE_KINDS)("authorization of the group routes on %s", (kind) 
   }
 
   async function previewAndJoin(token: string, account: TestAccount | undefined): Promise<[Response, Response]> {
-    const headers = requestHeaders(account);
-
     return [
-      await app.request(previewPath(token), { headers }),
-      await app.request(joinPath(token), {
-        method: "POST",
-        headers,
-      }),
+      await app.request(previewPath(token), { headers: requestHeaders(account) }),
+      await app.request(joinPath(token), requestInit("POST", account, JOIN_BODY)),
     ];
   }
 
@@ -382,7 +450,6 @@ describe.each(DATABASE_KINDS)("authorization of the group routes on %s", (kind) 
     await migrateToLatest(database);
     app = createAccountsApp(database, { rateLimits: {} });
     app.route(API_PREFIX, createGroupProbeRouter());
-    app.route(API_PREFIX, createInvitationProbeRouter());
     accounts = await signUpAccounts();
     await insertSharedGroup();
     otherGroup = await insertGroup(database.db, "Other", [asOwner(accounts.otherGroupMember)]);
@@ -448,13 +515,13 @@ describe.each(DATABASE_KINDS)("authorization of the group routes on %s", (kind) 
         rows.map((row) => [routeKey(row), row.ownerOnly ? FORBIDDEN : String(row.successStatus)]),
       );
 
-      expect(await outcomesOnNewGroups(accounts.member)).toEqual(expected);
+      expect(await outcomesOnNewGroups(asMember(accounts.member), accounts.member)).toEqual(expected);
     });
 
     test("the owner succeeds on every route", async () => {
       const expected = Object.fromEntries(rows.map((row) => [routeKey(row), String(row.successStatus)]));
 
-      expect(await outcomesOnNewGroups(accounts.owner)).toEqual(expected);
+      expect(await outcomesOnNewGroups(asOwner(accounts.owner), accounts.owner)).toEqual(expected);
     });
   });
 
@@ -493,11 +560,15 @@ describe.each(DATABASE_KINDS)("authorization of the group routes on %s", (kind) 
 
   describe("invitation links", () => {
     test("the current token of a group leads the preview and the join to the group", async () => {
-      const [preview, join] = await previewAndJoin(currentToken, accounts.outsider);
+      const joinable = await insertGroup(database.db, "Joinable", [asOwner(accounts.owner)]);
+      const [preview, join] = await previewAndJoin(joinable.joinToken, accounts.outsider);
 
       expect([preview.status, join.status]).toEqual([200, 200]);
-      expect(invitationBodySchema.parse(await preview.json())).toEqual({ groupId: sharedGroup.id });
-      expect(invitationBodySchema.parse(await join.json())).toEqual({ groupId: sharedGroup.id });
+      expect(invitationPreviewSchema.parse(await preview.json()).title).toBe("Joinable");
+      expect(groupSchema.parse(await join.json())).toMatchObject({
+        id: joinable.id,
+        role: "member",
+      });
     });
 
     test("an unknown token answers 404 not_found on the preview and on the join", async () => {

@@ -1,0 +1,19 @@
+meta {
+  name: Preview an invitation
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/v1/invitations/{{invitationToken}}
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token}}
+}
+
+docs {
+  Run "Get a group" first: it keeps the token of the current link. The preview does not repeat the token.
+}

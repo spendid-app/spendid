@@ -1,4 +1,7 @@
+import { ERROR_CODES } from "@spendid/shared";
+import { HTTPException } from "hono/http-exception";
 import { MS_PER_SECOND } from "./time";
+import type { Clock } from "./time";
 
 /** Largest number of requests a key may make in a window. */
 export type RateLimit = {
@@ -19,9 +22,6 @@ type Window = {
   count: number;
   readonly endsAt: number;
 };
-
-/** Reads the current time, in milliseconds since the epoch. */
-export type Clock = () => number;
 
 /**
  * Counts requests per key in fixed windows, in the memory of the process.
@@ -91,4 +91,28 @@ export class RateLimiter {
 
     this.#nextSweepAt = now + windowMs;
   }
+}
+
+/**
+ * Reads the longest wait among the decisions of the limits a request falls under.
+ *
+ * @param decisions - Decisions of each limit, for one request.
+ * @returns Whole seconds to wait, or `undefined` when every limit allows the request.
+ */
+export function longestWait(decisions: readonly RateDecision[]): number | undefined {
+  const waits = decisions.flatMap((decision) => (decision.allowed ? [] : [decision.retryAfterSeconds]));
+
+  return waits.length === 0 ? undefined : Math.max(...waits);
+}
+
+/**
+ * Builds the refusal of a request beyond a rate limit, which the error handler answers with 429 `rate_limited`.
+ *
+ * @param retryAfterSeconds - Whole seconds until the request may be sent again, sent in `retry-after`.
+ * @returns The exception to throw.
+ */
+export function rateLimitedException(retryAfterSeconds: number): HTTPException {
+  return new HTTPException(ERROR_CODES.rate_limited.httpStatus, {
+    res: new Response(null, { headers: { "retry-after": String(retryAfterSeconds) } }),
+  });
 }

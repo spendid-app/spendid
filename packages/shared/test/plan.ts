@@ -41,6 +41,7 @@ type OpenApiDocument = {
   readonly components: {
     readonly schemas: Readonly<Record<string, JsonSchema>>;
     readonly responses: Readonly<Record<string, OpenApiResponse>>;
+    readonly parameters?: Readonly<Record<string, OpenApiParameter>>;
   };
 };
 
@@ -173,6 +174,22 @@ export function openApiParameter(path: string, method: string, name: string): Js
   }
 
   return parameter.schema;
+}
+
+/**
+ * Returns the schema of a reusable parameter of the OpenAPI document.
+ *
+ * @param name Parameter name under `components.parameters`.
+ * @returns The schema of the parameter.
+ */
+export function openApiParameterComponent(name: string): JsonSchema {
+  const schema = openApi.components.parameters?.[name]?.schema;
+
+  if (schema === undefined) {
+    throw new Error(`The OpenAPI parameter ${name} does not exist.`);
+  }
+
+  return schema;
 }
 
 /**

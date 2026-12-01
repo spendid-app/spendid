@@ -1,7 +1,5 @@
 import type { Context, MiddlewareHandler } from "hono";
 import { createMiddleware } from "hono/factory";
-import { HTTPException } from "hono/http-exception";
-import { ERROR_CODES } from "@spendid/shared";
 import {
   REQUEST_PASSWORD_RESET_PATH,
   RESET_PASSWORD_PATH,
@@ -10,6 +8,7 @@ import {
   SIGN_UP_PATH,
 } from "../auth/paths";
 import { clientIp } from "../utils/client-ip";
+import { longestWait, rateLimitedException } from "../utils/rate-limiter";
 import type { RateDecision, RateLimit, RateLimiter } from "../utils/rate-limiter";
 import { MS_PER_MINUTE } from "../utils/time";
 
@@ -104,12 +103,6 @@ async function accountOf(request: Request): Promise<string | undefined> {
   }
 }
 
-function longestWait(decisions: readonly RateDecision[]): number | undefined {
-  const waits = decisions.flatMap((decision) => (decision.allowed ? [] : [decision.retryAfterSeconds]));
-
-  return waits.length === 0 ? undefined : Math.max(...waits);
-}
-
 /** Counts the request against the limit of its address, and of its account when the rule has one. */
 async function consumeLimits(
   c: Context,
@@ -124,12 +117,6 @@ async function consumeLimits(
   }
 
   return decisions;
-}
-
-function rateLimitedException(retryAfterSeconds: number): HTTPException {
-  return new HTTPException(ERROR_CODES.rate_limited.httpStatus, {
-    res: new Response(null, { headers: { "retry-after": String(retryAfterSeconds) } }),
-  });
 }
 
 /**

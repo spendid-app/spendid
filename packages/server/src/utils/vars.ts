@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { z } from "@hono/zod-openapi";
 import type { LogLevel } from "@logtape/logtape";
 import { BYTES_PER_MIB, DEFAULT_SERVER_LIMITS, SERVER_LIMIT_MAXIMUMS } from "@spendid/shared";
+import type { ServerLimits } from "@spendid/shared";
 import type { LogFormat } from "./logger";
 
 /** Port the server listens on when `PORT` is not set. */
@@ -222,6 +223,21 @@ export function readVars(env: NodeJS.ProcessEnv = process.env): Vars {
   }
 
   return result.data;
+}
+
+/**
+ * Gathers the per-instance limits of the variables, in the shape served to clients.
+ *
+ * @param vars - Validated variables.
+ * @returns The limits, the size of a photo in bytes.
+ */
+export function serverLimits(vars: Vars): ServerLimits {
+  return {
+    participantsPerGroup: vars.LIMIT_PARTICIPANTS,
+    expensesPerGroup: vars.LIMIT_EXPENSES,
+    photosPerExpense: vars.LIMIT_PHOTOS_PER_EXPENSE,
+    photoBytes: vars.LIMIT_PHOTO_MB * BYTES_PER_MIB,
+  };
 }
 
 /** PostgreSQL test database used when `TEST_DATABASE_URL` is not set. */

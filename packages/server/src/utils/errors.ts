@@ -5,6 +5,11 @@ export type HttpErrorCode = {
   [Code in ErrorCode]: (typeof ERROR_CODES)[Code]["httpStatus"] extends number ? Code : never;
 }[ErrorCode];
 
+/** Error code that a rejected mutation result carries. */
+export type RejectedMutationCode = {
+  [Code in ErrorCode]: (typeof ERROR_CODES)[Code]["mutationStatus"] extends "rejected" ? Code : never;
+}[ErrorCode];
+
 /**
  * Business error thrown by a route, a service or a middleware and answered by the global error handler.
  *
@@ -19,6 +24,23 @@ export class ApiError extends Error {
   constructor(code: HttpErrorCode, message: string) {
     super(message);
     this.name = "ApiError";
+    this.code = code;
+  }
+}
+
+/**
+ * Business rule broken by a mutation, which the batch answers with a `rejected` result instead of an HTTP error.
+ *
+ * Thrown inside the savepoint of the mutation, so that rolling back to it undoes that mutation alone.
+ */
+export class MutationRejection extends Error {
+  /** Stable code of the rejected result. */
+  readonly code: RejectedMutationCode;
+
+  /** @param message - Full sentence for the logs; it must not reveal internal details. */
+  constructor(code: RejectedMutationCode, message: string) {
+    super(message);
+    this.name = "MutationRejection";
     this.code = code;
   }
 }

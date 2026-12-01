@@ -7,7 +7,7 @@ import type { Mailer } from "./mail/mailer";
 import { serveOptions } from "./server";
 import { configureLogging, createLogger } from "./utils/logger";
 import { OpenStreams, stopOnSigterm } from "./utils/shutdown";
-import { DEFAULT_LOG_LEVEL, readLogFormat, readVars } from "./utils/vars";
+import { DEFAULT_LOG_LEVEL, readLogFormat, readVars, serverLimits } from "./utils/vars";
 import type { Vars } from "./utils/vars";
 
 const log = createLogger("init");
@@ -54,6 +54,7 @@ log.debug("The configuration is read.", {
 const database = openDatabase<Database>(vars.DATABASE_URL, { postgresPoolSize: vars.POSTGRES_POOL_SIZE });
 const app = createApp({
   minClientVersion: vars.MIN_CLIENT_VERSION,
+  limits: serverLimits(vars),
   accounts: {
     ...authSettings(vars, createMailer(vars)),
     database,

@@ -10,6 +10,7 @@ import {
   CHANGE_OPS,
   CHANGES_PAGE_SIZE,
   CURRENCY_CODE_PATTERN,
+  DEFAULT_PAGE_LIMIT,
   DEFAULT_SERVER_LIMITS,
   DESCRIPTION_LENGTH,
   DISPLAY_NAME_LENGTH,
@@ -21,6 +22,7 @@ import {
   IMAGE_MIME_TYPES,
   MAX_AMOUNT_MINOR,
   MAX_MUTATIONS_PER_BATCH,
+  MAX_PAGE_LIMIT,
   MEMBER_ROLES,
   MUTATION_RESULT_STATUSES,
   PARTICIPANT_NAME_LENGTH,
@@ -37,6 +39,7 @@ import {
   openApiOperation,
   openApiOperationResponseDescription,
   openApiParameter,
+  openApiParameterComponent,
   openApiProperty,
   openApiResponseDescription,
   openApiSchema,
@@ -285,6 +288,13 @@ describe("limits match the plan", () => {
     expect(limit.default).toBe(SNAPSHOT_PAGE_SIZE);
   });
 
+  test("page limits match the Limit parameter of the cursor-paginated lists", () => {
+    const limit = openApiParameterComponent("Limit");
+
+    expect(limit.maximum).toBe(MAX_PAGE_LIMIT);
+    expect(limit.default).toBe(DEFAULT_PAGE_LIMIT);
+  });
+
   test("currency code pattern matches CurrencyCode", () => {
     expect(openApiSchema("CurrencyCode").pattern).toBe(CURRENCY_CODE_PATTERN.source);
   });
@@ -353,6 +363,13 @@ describe("error codes match the plan", () => {
     });
   });
 
+  test("name_taken is carried by a rejected mutation result and by HTTP 409", () => {
+    expect(ERROR_CODES.name_taken).toEqual({
+      httpStatus: 409,
+      mutationStatus: "rejected",
+    });
+  });
+
   test("the mutation statuses of ERROR_CODES are statuses of MutationResult", () => {
     const mutationStatuses = contracts.flatMap(([, contract]) => contract.mutationStatus ?? []);
 
@@ -373,6 +390,9 @@ describe("error codes match the plan", () => {
   test.each([
     ["/invitations/{token}/join", "post", "participant_taken"],
     ["/invitations/{token}/join", "post", "already_member"],
+    ["/invitations/{token}/join", "post", "name_taken"],
+    ["/invitations/{token}/join", "post", "limit_reached"],
+    ["/invitations/{token}/join", "post", "rate_limited"],
     ["/groups/{groupId}/expenses/{expenseId}/attachments", "post", "limit_reached"],
     ["/groups/{groupId}/expenses/{expenseId}/attachments", "post", "payload_too_large"],
   ] as const)("the response of %s %s names the code %s", (path, method, code) => {

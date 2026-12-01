@@ -120,7 +120,7 @@ class ApiClient {
         {"bearerAuth": []},
       ],
       "openapi.securitySchemes": {
-        "cookieAuth": {"type": "apiKey", "name": "better-auth.session_token", "in": "cookie"},
+        "cookieAuth": {"type": "apiKey", "name": "__Secure-better-auth.session_token", "in": "cookie"},
         "bearerAuth": {"type": "http", "scheme": "bearer"},
       },
     },
@@ -154,7 +154,7 @@ class ApiClient {
         {"bearerAuth": []},
       ],
       "openapi.securitySchemes": {
-        "cookieAuth": {"type": "apiKey", "name": "better-auth.session_token", "in": "cookie"},
+        "cookieAuth": {"type": "apiKey", "name": "__Secure-better-auth.session_token", "in": "cookie"},
         "bearerAuth": {"type": "http", "scheme": "bearer"},
       },
     },
@@ -192,7 +192,7 @@ class ApiClient {
         {"bearerAuth": []},
       ],
       "openapi.securitySchemes": {
-        "cookieAuth": {"type": "apiKey", "name": "better-auth.session_token", "in": "cookie"},
+        "cookieAuth": {"type": "apiKey", "name": "__Secure-better-auth.session_token", "in": "cookie"},
         "bearerAuth": {"type": "http", "scheme": "bearer"},
       },
     },
@@ -232,7 +232,7 @@ class ApiClient {
         {"bearerAuth": []},
       ],
       "openapi.securitySchemes": {
-        "cookieAuth": {"type": "apiKey", "name": "better-auth.session_token", "in": "cookie"},
+        "cookieAuth": {"type": "apiKey", "name": "__Secure-better-auth.session_token", "in": "cookie"},
         "bearerAuth": {"type": "http", "scheme": "bearer"},
       },
     },
@@ -272,7 +272,7 @@ class ApiClient {
         {"bearerAuth": []},
       ],
       "openapi.securitySchemes": {
-        "cookieAuth": {"type": "apiKey", "name": "better-auth.session_token", "in": "cookie"},
+        "cookieAuth": {"type": "apiKey", "name": "__Secure-better-auth.session_token", "in": "cookie"},
         "bearerAuth": {"type": "http", "scheme": "bearer"},
       },
     },
@@ -309,7 +309,7 @@ class ApiClient {
         {"bearerAuth": []},
       ],
       "openapi.securitySchemes": {
-        "cookieAuth": {"type": "apiKey", "name": "better-auth.session_token", "in": "cookie"},
+        "cookieAuth": {"type": "apiKey", "name": "__Secure-better-auth.session_token", "in": "cookie"},
         "bearerAuth": {"type": "http", "scheme": "bearer"},
       },
     },
@@ -345,7 +345,7 @@ class ApiClient {
         {"bearerAuth": []},
       ],
       "openapi.securitySchemes": {
-        "cookieAuth": {"type": "apiKey", "name": "better-auth.session_token", "in": "cookie"},
+        "cookieAuth": {"type": "apiKey", "name": "__Secure-better-auth.session_token", "in": "cookie"},
         "bearerAuth": {"type": "http", "scheme": "bearer"},
       },
     },
@@ -387,7 +387,7 @@ class ApiClient {
         {"bearerAuth": []},
       ],
       "openapi.securitySchemes": {
-        "cookieAuth": {"type": "apiKey", "name": "better-auth.session_token", "in": "cookie"},
+        "cookieAuth": {"type": "apiKey", "name": "__Secure-better-auth.session_token", "in": "cookie"},
         "bearerAuth": {"type": "http", "scheme": "bearer"},
       },
     },
@@ -431,7 +431,7 @@ class ApiClient {
         {"bearerAuth": []},
       ],
       "openapi.securitySchemes": {
-        "cookieAuth": {"type": "apiKey", "name": "better-auth.session_token", "in": "cookie"},
+        "cookieAuth": {"type": "apiKey", "name": "__Secure-better-auth.session_token", "in": "cookie"},
         "bearerAuth": {"type": "http", "scheme": "bearer"},
       },
     },
@@ -478,7 +478,7 @@ class ApiClient {
         {"bearerAuth": []},
       ],
       "openapi.securitySchemes": {
-        "cookieAuth": {"type": "apiKey", "name": "better-auth.session_token", "in": "cookie"},
+        "cookieAuth": {"type": "apiKey", "name": "__Secure-better-auth.session_token", "in": "cookie"},
         "bearerAuth": {"type": "http", "scheme": "bearer"},
       },
     },
@@ -515,7 +515,7 @@ class ApiClient {
         {"bearerAuth": []},
       ],
       "openapi.securitySchemes": {
-        "cookieAuth": {"type": "apiKey", "name": "better-auth.session_token", "in": "cookie"},
+        "cookieAuth": {"type": "apiKey", "name": "__Secure-better-auth.session_token", "in": "cookie"},
         "bearerAuth": {"type": "http", "scheme": "bearer"},
       },
     },
@@ -552,7 +552,7 @@ class ApiClient {
         {"bearerAuth": []},
       ],
       "openapi.securitySchemes": {
-        "cookieAuth": {"type": "apiKey", "name": "better-auth.session_token", "in": "cookie"},
+        "cookieAuth": {"type": "apiKey", "name": "__Secure-better-auth.session_token", "in": "cookie"},
         "bearerAuth": {"type": "http", "scheme": "bearer"},
       },
     },
@@ -578,7 +578,7 @@ class ApiClient {
     return models.GetGroupsByGroupIdExportJsonResponse200.fromJson(response.data as Map<String, Object?>);
   }
 
-  /// Revoke the invitation link and create another (owner only)
+  /// Revoke the invitation link and create another (owner only). The group rev goes up and the log gets a group row naming the field, so every member reads the new link in Group.invitationToken.
   Future<models.PostGroupsByGroupIdInvitationRegenerateResponse200> postGroupsByGroupIdInvitationRegenerate({
     Map<String, Object?> extra = const {
       "openapi.servers": [
@@ -589,7 +589,7 @@ class ApiClient {
         {"bearerAuth": []},
       ],
       "openapi.securitySchemes": {
-        "cookieAuth": {"type": "apiKey", "name": "better-auth.session_token", "in": "cookie"},
+        "cookieAuth": {"type": "apiKey", "name": "__Secure-better-auth.session_token", "in": "cookie"},
         "bearerAuth": {"type": "http", "scheme": "bearer"},
       },
     },
@@ -626,7 +626,7 @@ class ApiClient {
         {"bearerAuth": []},
       ],
       "openapi.securitySchemes": {
-        "cookieAuth": {"type": "apiKey", "name": "better-auth.session_token", "in": "cookie"},
+        "cookieAuth": {"type": "apiKey", "name": "__Secure-better-auth.session_token", "in": "cookie"},
         "bearerAuth": {"type": "http", "scheme": "bearer"},
       },
     },
@@ -662,7 +662,7 @@ class ApiClient {
         {"bearerAuth": []},
       ],
       "openapi.securitySchemes": {
-        "cookieAuth": {"type": "apiKey", "name": "better-auth.session_token", "in": "cookie"},
+        "cookieAuth": {"type": "apiKey", "name": "__Secure-better-auth.session_token", "in": "cookie"},
         "bearerAuth": {"type": "http", "scheme": "bearer"},
       },
     },
@@ -698,7 +698,7 @@ class ApiClient {
         {"bearerAuth": []},
       ],
       "openapi.securitySchemes": {
-        "cookieAuth": {"type": "apiKey", "name": "better-auth.session_token", "in": "cookie"},
+        "cookieAuth": {"type": "apiKey", "name": "__Secure-better-auth.session_token", "in": "cookie"},
         "bearerAuth": {"type": "http", "scheme": "bearer"},
       },
     },
@@ -734,7 +734,7 @@ class ApiClient {
         {"bearerAuth": []},
       ],
       "openapi.securitySchemes": {
-        "cookieAuth": {"type": "apiKey", "name": "better-auth.session_token", "in": "cookie"},
+        "cookieAuth": {"type": "apiKey", "name": "__Secure-better-auth.session_token", "in": "cookie"},
         "bearerAuth": {"type": "http", "scheme": "bearer"},
       },
     },
@@ -777,7 +777,7 @@ class ApiClient {
         {"bearerAuth": []},
       ],
       "openapi.securitySchemes": {
-        "cookieAuth": {"type": "apiKey", "name": "better-auth.session_token", "in": "cookie"},
+        "cookieAuth": {"type": "apiKey", "name": "__Secure-better-auth.session_token", "in": "cookie"},
         "bearerAuth": {"type": "http", "scheme": "bearer"},
       },
     },
@@ -820,7 +820,7 @@ class ApiClient {
         {"bearerAuth": []},
       ],
       "openapi.securitySchemes": {
-        "cookieAuth": {"type": "apiKey", "name": "better-auth.session_token", "in": "cookie"},
+        "cookieAuth": {"type": "apiKey", "name": "__Secure-better-auth.session_token", "in": "cookie"},
         "bearerAuth": {"type": "http", "scheme": "bearer"},
       },
     },
@@ -857,7 +857,7 @@ class ApiClient {
         {"bearerAuth": []},
       ],
       "openapi.securitySchemes": {
-        "cookieAuth": {"type": "apiKey", "name": "better-auth.session_token", "in": "cookie"},
+        "cookieAuth": {"type": "apiKey", "name": "__Secure-better-auth.session_token", "in": "cookie"},
         "bearerAuth": {"type": "http", "scheme": "bearer"},
       },
     },
@@ -901,7 +901,7 @@ class ApiClient {
         {"bearerAuth": []},
       ],
       "openapi.securitySchemes": {
-        "cookieAuth": {"type": "apiKey", "name": "better-auth.session_token", "in": "cookie"},
+        "cookieAuth": {"type": "apiKey", "name": "__Secure-better-auth.session_token", "in": "cookie"},
         "bearerAuth": {"type": "http", "scheme": "bearer"},
       },
     },
@@ -946,7 +946,7 @@ class ApiClient {
         {"bearerAuth": []},
       ],
       "openapi.securitySchemes": {
-        "cookieAuth": {"type": "apiKey", "name": "better-auth.session_token", "in": "cookie"},
+        "cookieAuth": {"type": "apiKey", "name": "__Secure-better-auth.session_token", "in": "cookie"},
         "bearerAuth": {"type": "http", "scheme": "bearer"},
       },
     },
@@ -991,7 +991,7 @@ class ApiClient {
         {"bearerAuth": []},
       ],
       "openapi.securitySchemes": {
-        "cookieAuth": {"type": "apiKey", "name": "better-auth.session_token", "in": "cookie"},
+        "cookieAuth": {"type": "apiKey", "name": "__Secure-better-auth.session_token", "in": "cookie"},
         "bearerAuth": {"type": "http", "scheme": "bearer"},
       },
     },
@@ -1041,7 +1041,7 @@ class ApiClient {
         {"bearerAuth": []},
       ],
       "openapi.securitySchemes": {
-        "cookieAuth": {"type": "apiKey", "name": "better-auth.session_token", "in": "cookie"},
+        "cookieAuth": {"type": "apiKey", "name": "__Secure-better-auth.session_token", "in": "cookie"},
         "bearerAuth": {"type": "http", "scheme": "bearer"},
       },
     },
@@ -1090,7 +1090,7 @@ class ApiClient {
         {"bearerAuth": []},
       ],
       "openapi.securitySchemes": {
-        "cookieAuth": {"type": "apiKey", "name": "better-auth.session_token", "in": "cookie"},
+        "cookieAuth": {"type": "apiKey", "name": "__Secure-better-auth.session_token", "in": "cookie"},
         "bearerAuth": {"type": "http", "scheme": "bearer"},
       },
     },
@@ -1118,7 +1118,7 @@ class ApiClient {
         {"bearerAuth": []},
       ],
       "openapi.securitySchemes": {
-        "cookieAuth": {"type": "apiKey", "name": "better-auth.session_token", "in": "cookie"},
+        "cookieAuth": {"type": "apiKey", "name": "__Secure-better-auth.session_token", "in": "cookie"},
         "bearerAuth": {"type": "http", "scheme": "bearer"},
       },
     },
@@ -1146,7 +1146,7 @@ class ApiClient {
         {"bearerAuth": []},
       ],
       "openapi.securitySchemes": {
-        "cookieAuth": {"type": "apiKey", "name": "better-auth.session_token", "in": "cookie"},
+        "cookieAuth": {"type": "apiKey", "name": "__Secure-better-auth.session_token", "in": "cookie"},
         "bearerAuth": {"type": "http", "scheme": "bearer"},
       },
     },
@@ -1175,7 +1175,7 @@ class ApiClient {
         {"bearerAuth": []},
       ],
       "openapi.securitySchemes": {
-        "cookieAuth": {"type": "apiKey", "name": "better-auth.session_token", "in": "cookie"},
+        "cookieAuth": {"type": "apiKey", "name": "__Secure-better-auth.session_token", "in": "cookie"},
         "bearerAuth": {"type": "http", "scheme": "bearer"},
       },
     },
@@ -1203,7 +1203,7 @@ class ApiClient {
         {"bearerAuth": []},
       ],
       "openapi.securitySchemes": {
-        "cookieAuth": {"type": "apiKey", "name": "better-auth.session_token", "in": "cookie"},
+        "cookieAuth": {"type": "apiKey", "name": "__Secure-better-auth.session_token", "in": "cookie"},
         "bearerAuth": {"type": "http", "scheme": "bearer"},
       },
     },
@@ -1243,7 +1243,7 @@ class ApiClient {
         {"bearerAuth": []},
       ],
       "openapi.securitySchemes": {
-        "cookieAuth": {"type": "apiKey", "name": "better-auth.session_token", "in": "cookie"},
+        "cookieAuth": {"type": "apiKey", "name": "__Secure-better-auth.session_token", "in": "cookie"},
         "bearerAuth": {"type": "http", "scheme": "bearer"},
       },
     },
@@ -1285,7 +1285,7 @@ class ApiClient {
         {"bearerAuth": []},
       ],
       "openapi.securitySchemes": {
-        "cookieAuth": {"type": "apiKey", "name": "better-auth.session_token", "in": "cookie"},
+        "cookieAuth": {"type": "apiKey", "name": "__Secure-better-auth.session_token", "in": "cookie"},
         "bearerAuth": {"type": "http", "scheme": "bearer"},
       },
     },
@@ -1313,7 +1313,7 @@ class ApiClient {
         {"bearerAuth": []},
       ],
       "openapi.securitySchemes": {
-        "cookieAuth": {"type": "apiKey", "name": "better-auth.session_token", "in": "cookie"},
+        "cookieAuth": {"type": "apiKey", "name": "__Secure-better-auth.session_token", "in": "cookie"},
         "bearerAuth": {"type": "http", "scheme": "bearer"},
       },
     },

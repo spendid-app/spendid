@@ -1,0 +1,15 @@
+meta {
+  name: Unarchive a group
+  type: http
+  seq: 10
+}
+
+delete {
+  url: {{baseUrl}}/v1/groups/{{groupId}}/archive
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token}}
+}

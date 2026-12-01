@@ -10,9 +10,14 @@ export type ErrorCodeContract = {
 
 /** Stable business error codes of the API, sent in `ErrorBody.code` or `MutationResult.code`. */
 export const ERROR_CODES = {
-  /** A participant or category name is already used in the group, case-insensitive. */
+  /**
+   * A participant or category name is already used in the group, case-insensitive.
+   *
+   * Carried by a rejected mutation result, and by HTTP 409 when joining through an invitation link creates a
+   * participant whose name is taken.
+   */
   name_taken: {
-    httpStatus: null,
+    httpStatus: 409,
     mutationStatus: "rejected",
   },
   /** The mutation references an archived or deleted participant, or an entity of a rejected mutation of its batch. */
@@ -28,7 +33,8 @@ export const ERROR_CODES = {
   /**
    * A limit of the instance (participants, expenses, photos) would be exceeded.
    *
-   * Carried by a rejected mutation result, and by HTTP 409 when an upload exceeds the photo limit of an expense.
+   * Carried by a rejected mutation result, and by HTTP 409 when an upload exceeds the photo limit of an expense or
+   * when joining through an invitation link creates a participant beyond the participant limit of the group.
    */
   limit_reached: {
     httpStatus: 409,

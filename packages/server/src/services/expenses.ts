@@ -1,6 +1,7 @@
 import type { Transaction } from "kysely";
 import type { Database } from "../db/schema";
 import { readExpenseTotals } from "../repositories/expenses";
+import { MutationRejection } from "../utils/errors";
 
 /** Part of an expense whose amounts must sum to the amount of the expense. */
 export type ExpensePartName = "payers" | "shares";
@@ -47,5 +48,24 @@ export async function checkExpenseSums(trx: Transaction<Database>, groupId: stri
 
   if (totals.owed !== totals.amount) {
     throw new ExpenseSumMismatchError(expenseId, "shares");
+  }
+}
+
+/**
+ * Checks that an expense was entered in the currency of its group.
+ *
+ * An expense entered offline before a change of the currency carries the old one: storing its amounts in the new
+ * currency would change their value.
+ *
+ * @param groupCurrency - ISO 4217 code of the currency of the group.
+ * @param expenseCurrency - `currencyCode` of the expense input.
+ * @throws {MutationRejection} `currency_mismatch` when the two currencies differ.
+ */
+export function assertExpenseCurrency(groupCurrency: string, expenseCurrency: string): void {
+  if (expenseCurrency !== groupCurrency) {
+    throw new MutationRejection(
+      "currency_mismatch",
+      `The expense is in ${expenseCurrency} while its group is in ${groupCurrency}.`,
+    );
   }
 }
