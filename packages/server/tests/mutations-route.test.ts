@@ -179,6 +179,45 @@ describe.each(DATABASE_KINDS)("mutations route on %s", (kind) => {
     });
   });
 
+  test("answers a stored result whose version no longer matches its schema without it, the rest kept", async () => {
+    const [group] = await newGroup();
+    const mutation = participantUpsert("Bob");
+
+    await database.db
+      .insertInto("applied_mutations")
+      .values({
+        group_id: group.id,
+        mutation_id: mutation.mutationId,
+        result: JSON.stringify({
+          mutationId: mutation.mutationId,
+          status: "applied",
+          code: null,
+          detail: null,
+          rev: 2,
+          seq: 5,
+          current: {
+            id: "not an identifier",
+            name: "",
+          },
+        }),
+        applied_at: Date.now(),
+      })
+      .execute();
+
+    const [result] = await postMutations(group.id, [mutation]);
+
+    expect(result).toEqual({
+      mutationId: mutation.mutationId,
+      status: "applied",
+      replayed: true,
+      code: null,
+      detail: null,
+      rev: 2,
+      seq: 5,
+      current: null,
+    });
+  });
+
   test("answers 413 payload_too_large to a body above the limit of the route", async () => {
     const [group, created] = await newGroup();
     const response = await post(group.id, {

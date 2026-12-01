@@ -26,7 +26,10 @@ const resultCodeSchema = z
   .pipe(z.string().nullable())
   .openapi({ oneOf: [{ $ref: `#/components/schemas/${ERROR_CODE_SCHEMA_NAME}` }, { type: "null" }] });
 
-const storedMutationResultSchema = z.object({
+/** Version the server holds of the entity of a conflict, `null` for a tombstone or anything else than a conflict. */
+const currentVersionSchema = z.union([groupSchema, participantSchema, categorySchema, expenseSchema, z.null()]);
+
+const resultSchema = z.object({
   mutationId: z.uuid(),
   status: z.enum(MUTATION_RESULT_STATUSES),
   code: resultCodeSchema,
@@ -36,9 +39,17 @@ const storedMutationResultSchema = z.object({
   rev: z.int().min(1).nullable(),
   /** Number of the last log row of an applied mutation, `null` when it wrote none. */
   seq: z.int().min(1).nullable(),
-  /** Version the server holds of the entity of a conflict, `null` for a tombstone or anything else than a conflict. */
-  current: z.union([groupSchema, participantSchema, categorySchema, expenseSchema, z.null()]),
+  current: currentVersionSchema,
 });
+
+/**
+ * Result as the batch reads it back from storage, to answer it again.
+ *
+ * A stored result must always be answered again, or the client could never get past its mutation: a version of the
+ * entity that the schemas of today refuse, stored by an older server, is answered as `null` and the rest of the result
+ * as it was stored. The batch stores only applied and rejected results, which hold no version.
+ */
+const storedMutationResultSchema = resultSchema.extend({ current: currentVersionSchema.catch(null) });
 
 /** Result of a mutation as the batch stores it, to answer it again when the client sends the mutation again. */
 export type StoredMutationResult = z.infer<typeof storedMutationResultSchema>;
@@ -55,7 +66,7 @@ export function parseStoredMutationResult(json: string): StoredMutationResult {
 }
 
 /** Result of one mutation of a batch. */
-export const mutationResultSchema = storedMutationResultSchema
+export const mutationResultSchema = resultSchema
   .extend({
     /** Whether the mutation was already seen, so that the stored result is answered again. */
     replayed: z.boolean(),
