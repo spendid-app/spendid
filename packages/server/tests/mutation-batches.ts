@@ -171,12 +171,12 @@ export function contiguous(count: number): number[] {
 }
 
 /**
- * Copies a result as the batch answers it again when its mutation is sent again.
+ * Copies a result, or its summary, as the batch answers it again when its mutation is sent again.
  *
  * @param result - Result of the first time.
  * @returns The same result, replayed.
  */
-export function asReplayed(result: MutationResult): MutationResult {
+export function asReplayed<Result extends Pick<MutationResult, "replayed">>(result: Result): Result {
   return {
     ...result,
     replayed: true,

@@ -8,7 +8,7 @@ import type { Group } from "../src/models/groups";
 import { mutationBatchResultSchema } from "../src/models/mutation-results";
 import type { MutationResult } from "../src/models/mutation-results";
 import type { MutationEnvelope } from "../src/models/mutations";
-import { insertStoredResult } from "../src/repositories/applied-mutations";
+import { insertStoredMutation } from "../src/repositories/applied-mutations";
 import { API_PREFIX, OPENAPI_DOC_PATH } from "../src/utils/openapi";
 import { WEB_ORIGIN, bearer, createAccountsApp, requestAs, signUpAccount } from "./accounts";
 import type { TestAccount } from "./accounts";
@@ -155,17 +155,20 @@ describe.each(DATABASE_KINDS)("mutations route on %s", (kind) => {
     const [group] = await newGroup();
     const mutation = participantUpsert("Bob");
 
-    await insertStoredResult(
+    await insertStoredMutation(
       database.db,
       group.id,
       {
-        mutationId: mutation.mutationId,
-        status: "rejected",
-        code: "former_code",
-        detail: null,
-        rev: null,
-        seq: null,
-        current: null,
+        result: {
+          mutationId: mutation.mutationId,
+          status: "rejected",
+          code: "former_code",
+          detail: null,
+          rev: null,
+          seq: null,
+          current: null,
+        },
+        requestDigest: null,
       },
       Date.now(),
     );

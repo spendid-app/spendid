@@ -172,6 +172,7 @@ CREATE TABLE applied_mutations (
   group_id uuid NOT NULL REFERENCES groups ON DELETE CASCADE,
   mutation_id uuid NOT NULL,
   result jsonb NOT NULL,                -- response replayed as is (with replayed = true) if the client retries
+  request_digest text,                  -- SHA-256 of the mutation as sent: the same mutationId with another mutation is rejected
   applied_at timestamptz NOT NULL DEFAULT now(),
   PRIMARY KEY (group_id, mutation_id)
 );

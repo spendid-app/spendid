@@ -1,14 +1,23 @@
 import { inSavepoint } from "../db/transaction";
-import type { MutationOutcome, MutationResult } from "../models/mutation-results";
+import type { MutationOutcome, MutationResult, StoredMutation } from "../models/mutation-results";
 import { mutationSchema } from "../models/mutations";
 import type { Mutation, MutationEnvelope } from "../models/mutations";
-import { findStoredResult, insertStoredResult } from "../repositories/applied-mutations";
+import { findStoredMutation, insertStoredMutation } from "../repositories/applied-mutations";
+import { canonicalJson } from "../utils/canonical-json";
 import { MutationRejection } from "../utils/errors";
 import type { BatchContext } from "./batch-context";
 import { noteRejectedCreation } from "./batch-dependencies";
 import { conflictOutcome, MutationConflict } from "./mutation-conflicts";
 import { applyMutation } from "./mutation-dispatch";
 import { rejectedOutcome } from "./mutation-outcomes";
+
+/** Algorithm of the digest that tells a mutation sent again from another one under the same mutationId. */
+const REQUEST_DIGEST_ALGORITHM = "sha256";
+
+/** Digest of a mutation as the client sent it, the same whatever the order of its fields. */
+function requestDigestOf(envelope: MutationEnvelope): string {
+  return new Bun.CryptoHasher(REQUEST_DIGEST_ALGORITHM).update(canonicalJson(envelope)).digest("hex");
+}
 
 function newResult(mutationId: string, outcome: MutationOutcome): MutationResult {
   return {
@@ -36,23 +45,30 @@ function parseMutation(envelope: MutationEnvelope): Mutation {
 }
 
 /** Stores the result of a new mutation, to answer it again when the mutation comes back, and returns it. */
-async function storeResult(batch: BatchContext, mutationId: string, outcome: MutationOutcome): Promise<MutationResult> {
-  await insertStoredResult(
+async function storeResult(
+  batch: BatchContext,
+  envelope: MutationEnvelope,
+  outcome: MutationOutcome,
+): Promise<MutationResult> {
+  await insertStoredMutation(
     batch.trx,
     batch.groupId,
     {
-      mutationId,
-      ...outcome,
+      result: {
+        mutationId: envelope.mutationId,
+        ...outcome,
+      },
+      requestDigest: requestDigestOf(envelope),
     },
     batch.log.now,
   );
 
-  return newResult(mutationId, outcome);
+  return newResult(envelope.mutationId, outcome);
 }
 
 /** Validates and applies a new mutation, then stores its result with its writes, in the savepoint of the caller. */
 async function applyAndStore(batch: BatchContext, envelope: MutationEnvelope): Promise<MutationResult> {
-  return await storeResult(batch, envelope.mutationId, await applyMutation(batch, parseMutation(envelope)));
+  return await storeResult(batch, envelope, await applyMutation(batch, parseMutation(envelope)));
 }
 
 async function storeRejection(
@@ -62,7 +78,7 @@ async function storeRejection(
 ): Promise<MutationResult> {
   noteRejectedCreation(batch, envelope);
 
-  return await storeResult(batch, envelope.mutationId, rejectedOutcome(rejection));
+  return await storeResult(batch, envelope, rejectedOutcome(rejection));
 }
 
 async function applyNewMutation(batch: BatchContext, envelope: MutationEnvelope): Promise<MutationResult> {
@@ -96,18 +112,40 @@ async function applyNewMutation(batch: BatchContext, envelope: MutationEnvelope)
  * @returns The result of the mutation; `replayed` when the group already had it.
  */
 export async function applyBatchMutation(batch: BatchContext, envelope: MutationEnvelope): Promise<MutationResult> {
-  const stored = await findStoredResult(batch.trx, batch.groupId, envelope.mutationId);
+  const stored = await findStoredMutation(batch.trx, batch.groupId, envelope.mutationId);
 
-  if (stored !== undefined) {
-    if (stored.status === "rejected") {
-      noteRejectedCreation(batch, envelope);
-    }
-
-    return {
-      ...stored,
-      replayed: true,
-    };
+  if (stored === undefined) {
+    return await applyNewMutation(batch, envelope);
   }
 
-  return await applyNewMutation(batch, envelope);
+  return answerStoredMutation(batch, envelope, stored);
+}
+
+/**
+ * Answers a mutation whose mutationId the group already stored a result for.
+ *
+ * The same mutation sent again gets its stored result, replayed. Another mutation sent under that mutationId is a bug
+ * of its client: it is rejected with `invalid_mutation`, without storing anything, and the stored result stays the one
+ * of the first mutation. A result stored before the digests is answered again whatever the mutation.
+ */
+function answerStoredMutation(batch: BatchContext, envelope: MutationEnvelope, stored: StoredMutation): MutationResult {
+  if (stored.requestDigest !== null && stored.requestDigest !== requestDigestOf(envelope)) {
+    noteRejectedCreation(batch, envelope);
+
+    return newResult(
+      envelope.mutationId,
+      rejectedOutcome(
+        new MutationRejection("invalid_mutation", "The mutationId was already used for another mutation of the group."),
+      ),
+    );
+  }
+
+  if (stored.result.status === "rejected") {
+    noteRejectedCreation(batch, envelope);
+  }
+
+  return {
+    ...stored.result,
+    replayed: true,
+  };
 }

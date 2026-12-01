@@ -3,6 +3,7 @@ import { join } from "node:path";
 import { sql } from "kysely";
 import type { DatabaseKind } from "../src/db/database";
 import { migrateToLatest } from "../src/db/migrator";
+import { insertStoredMutation } from "../src/repositories/applied-mutations";
 import { ApiError } from "../src/utils/errors";
 import { DATABASE_KINDS, openEmptyDatabase } from "./db/databases";
 import type { TestDatabase } from "./db/databases";
@@ -192,6 +193,101 @@ describe.each(DATABASE_KINDS)("mutation batch on %s", (kind: DatabaseKind) => {
     expect(summaries(first)).toEqual([applied(1, 1), rejected("name_taken")]);
     expect(second).toEqual(first.map(asReplayed));
     expect(await readSeqs(database.db, group.groupId)).toEqual([1]);
+  });
+
+  test("rejects a mutationId used again for another mutation, and keeps the result of the first one", async () => {
+    const group = await newGroup();
+    const mutationId = nextId();
+    const original = mutationOf("participant.upsert", {
+      mutationId,
+      entityId: nextId(),
+      name: "Bob",
+    });
+    const dependencies = recordingDependencies(database.db);
+
+    await sendBatch(dependencies, group, [original]);
+
+    const results = await sendBatch(dependencies, group, [
+      mutationOf("category.upsert", {
+        mutationId,
+        entityId: nextId(),
+        name: "Food",
+        icon: "🍕",
+      }),
+      {
+        ...original,
+        name: "Robert",
+      },
+      original,
+    ]);
+
+    expect(summaries(results)).toEqual([
+      rejected("invalid_mutation"),
+      rejected("invalid_mutation"),
+      asReplayed(applied(1, 1)),
+    ]);
+    expect(await readSeqs(database.db, group.groupId)).toEqual([1]);
+  });
+
+  test("answers a result stored without a digest again, whatever the mutation sent under its mutationId", async () => {
+    const group = await newGroup();
+    const mutationId = nextId();
+
+    await insertStoredMutation(
+      database.db,
+      group.groupId,
+      {
+        result: {
+          mutationId,
+          status: "applied",
+          code: null,
+          detail: null,
+          rev: 1,
+          seq: 1,
+          current: null,
+        },
+        requestDigest: null,
+      },
+      Date.now(),
+    );
+
+    const results = await sendBatch(recordingDependencies(database.db), group, [
+      mutationOf("category.upsert", {
+        mutationId,
+        entityId: nextId(),
+        name: "Food",
+        icon: "🍕",
+      }),
+    ]);
+
+    expect(summaries(results)).toEqual([asReplayed(applied(1, 1))]);
+  });
+
+  test("replays a mutation sent again with its fields in another order", async () => {
+    const group = await newGroup();
+    const mutationId = nextId();
+    const entityId = nextId();
+    const dependencies = recordingDependencies(database.db);
+
+    await sendBatch(dependencies, group, [
+      {
+        type: "participant.upsert",
+        mutationId,
+        entityId,
+        name: "Bob",
+      },
+    ]);
+
+    const results = await sendBatch(dependencies, group, [
+      {
+        name: "Bob",
+        entityId,
+        mutationId,
+        type: "participant.upsert",
+      },
+    ]);
+
+    expect(summaries(results)).toEqual([asReplayed(applied(1, 1))]);
   });
 
   test("answers the same mutation twice in one batch with its result, then replayed", async () => {
