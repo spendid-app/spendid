@@ -1,23 +1,9 @@
 import { z } from "@hono/zod-openapi";
-import { GROUP_TITLE_LENGTH, PARTICIPANT_NAME_LENGTH } from "@spendid/shared";
+import { GROUP_TITLE_LENGTH } from "@spendid/shared";
+import { participantSchema, participantNameSchema } from "./participants";
 
 /** Path of a route of an invitation link. */
 export const invitationParamsSchema = z.object({ token: z.string() });
-
-/** Participant of a group, as the clients read it. */
-const participantSchema = z
-  .object({
-    id: z.uuid(),
-    name: z.string().min(PARTICIPANT_NAME_LENGTH.min).max(PARTICIPANT_NAME_LENGTH.max),
-    archived: z.boolean(),
-    /** Whether an account of a member is linked to the participant. */
-    linked: z.boolean(),
-    rev: z.int().min(1),
-  })
-  .openapi("Participant");
-
-/** Participant of a group, as the clients read it. */
-export type Participant = z.infer<typeof participantSchema>;
 
 /** What an invitation link shows before joining: the title and the participants that can still be claimed. */
 export const invitationPreviewSchema = z
@@ -31,17 +17,11 @@ export const invitationPreviewSchema = z
 /** What an invitation link shows before joining: the title and the participants that can still be claimed. */
 export type InvitationPreview = z.infer<typeof invitationPreviewSchema>;
 
-const newParticipantNameSchema = z
-  .string()
-  .trim()
-  .min(PARTICIPANT_NAME_LENGTH.min, `The name must have at least ${PARTICIPANT_NAME_LENGTH.min} character.`)
-  .max(PARTICIPANT_NAME_LENGTH.max, `The name must have at most ${PARTICIPANT_NAME_LENGTH.max} characters.`);
-
 /** Choice of the account that joins: a participant to claim, or the name of a participant to create. */
 export const invitationJoinSchema = z
   .object({
     participantId: z.uuid().toLowerCase().optional(),
-    newParticipantName: newParticipantNameSchema.optional(),
+    newParticipantName: participantNameSchema.optional(),
   })
   .refine((join) => (join.participantId === undefined) !== (join.newParticipantName === undefined), {
     error: "The join must give either participantId or newParticipantName.",

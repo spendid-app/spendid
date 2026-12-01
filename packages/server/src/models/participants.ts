@@ -1,0 +1,61 @@
+import { z } from "@hono/zod-openapi";
+import { PARTICIPANT_NAME_LENGTH } from "@spendid/shared";
+import { clientIdSchema } from "./fields";
+
+/** Name of a participant that a client sends, trimmed. */
+export const participantNameSchema = z
+  .string()
+  .trim()
+  .min(PARTICIPANT_NAME_LENGTH.min, `The name must have at least ${PARTICIPANT_NAME_LENGTH.min} character.`)
+  .max(PARTICIPANT_NAME_LENGTH.max, `The name must have at most ${PARTICIPANT_NAME_LENGTH.max} characters.`);
+
+/** Participant of a group, as the clients read it. */
+export const participantSchema = z
+  .object({
+    id: z.uuid(),
+    name: z.string().min(PARTICIPANT_NAME_LENGTH.min).max(PARTICIPANT_NAME_LENGTH.max),
+    archived: z.boolean(),
+    /** Whether the account once linked to the participant was deleted; an anonymized participant stays archived. */
+    anonymized: z.boolean(),
+    /** Whether an account of a member is linked to the participant. */
+    linked: z.boolean(),
+    rev: z.int().min(1),
+  })
+  .openapi("Participant");
+
+/** Participant of a group, as the clients read it. */
+export type Participant = z.infer<typeof participantSchema>;
+
+/** Participants of a group, archived and anonymized ones included, in the order of their names. */
+export const participantListSchema = z.array(participantSchema);
+
+/** Creation or change of a participant, sent through the mutations of the group. */
+export const participantUpsertMutationSchema = z
+  .object({
+    type: z.literal("participant.upsert"),
+    mutationId: z.uuid(),
+    /** Participant to create or change, with the identifier the client generated. */
+    entityId: clientIdSchema,
+    /** `rev` of the participant that the client edited, `null` or left out for a creation. */
+    baseRev: z.int().min(1).nullable().optional(),
+    name: participantNameSchema,
+    /** Whether the participant is archived; left out, a creation is active and a change keeps the current state. */
+    archived: z.boolean().optional(),
+  })
+  .openapi("ParticipantUpsertMutation");
+
+/** Creation or change of a participant, sent through the mutations of the group. */
+type ParticipantUpsertMutation = z.infer<typeof participantUpsertMutationSchema>;
+
+/** What a `participant.upsert` writes: the participant, its name and whether it is archived. */
+export type ParticipantUpsert = Pick<ParticipantUpsertMutation, "entityId" | "name" | "archived">;
+
+/** Deletion of a participant that no expense and no member uses, sent through the mutations of the group. */
+export const participantDeleteMutationSchema = z
+  .object({
+    type: z.literal("participant.delete"),
+    mutationId: z.uuid(),
+    entityId: clientIdSchema,
+    baseRev: z.int().min(1),
+  })
+  .openapi("ParticipantDeleteMutation");
