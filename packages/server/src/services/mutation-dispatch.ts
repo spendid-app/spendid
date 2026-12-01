@@ -8,6 +8,7 @@ import { applyGroupUpdate } from "./group-settings";
 import { assertDeleteBase, assertGroupBase, assertUpsertBase } from "./mutation-conflicts";
 import { appliedDeleteOutcome, appliedUpsertOutcome } from "./mutation-outcomes";
 import { applyParticipantDelete, applyParticipantUpsert } from "./participants";
+import { assertNoDuplicateReimbursement } from "./reimbursement-duplicates";
 
 async function applyGroupMutation(batch: BatchContext, mutation: MutationOf<"group.update">): Promise<MutationOutcome> {
   const { baseRev, title, description, icon, currencyCode } = mutation;
@@ -71,7 +72,9 @@ async function applyExpenseUpsertMutation(
   batch: BatchContext,
   mutation: MutationOf<"expense.upsert">,
 ): Promise<MutationOutcome> {
-  await assertUpsertBase(batch, readExpenseVersion, mutation);
+  if ((await assertUpsertBase(batch, readExpenseVersion, mutation)) === "creation") {
+    await assertNoDuplicateReimbursement(batch, mutation);
+  }
 
   return appliedUpsertOutcome(await applyExpenseUpsert(batch.trx, batch.groupId, mutation, batch.limits, batch.log));
 }
