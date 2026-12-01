@@ -29,8 +29,7 @@ export class ExpenseSumMismatchError extends CoreRuleRejection {
    * @param part - Part whose sum differs.
    */
   constructor(expenseId: string, part: ExpensePartName) {
-    super(SUM_RULES[part]);
-    this.message = `The ${part} of the expense ${expenseId} do not sum to its amount.`;
+    super(SUM_RULES[part], `The ${part} of the expense ${expenseId} do not sum to its amount.`);
     this.name = "ExpenseSumMismatchError";
     this.part = part;
   }

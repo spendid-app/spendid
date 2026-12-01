@@ -225,7 +225,10 @@ describe.each(DATABASE_KINDS)("checkExpenseSums on %s", (kind) => {
     );
 
     expect(failure).toBeInstanceOf(ExpenseSumMismatchError);
-    expect(failure).toMatchObject({ part: "payers" });
+    expect(failure).toMatchObject({
+      part: "payers",
+      message: `The payers of the expense ${broken} do not sum to its amount.`,
+    });
     expect(mutationRejectionOutcome(failure)).toEqual({
       code: "invalid_mutation",
       detail: "balance.payers_sum_mismatch",

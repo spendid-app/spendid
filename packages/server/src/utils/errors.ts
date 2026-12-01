@@ -60,9 +60,12 @@ export class MutationRejection extends Error {
 export class CoreRuleRejection extends MutationRejection {
   override readonly detail: string;
 
-  /** @param detail - Stable code of the broken rule, for example `split.amounts_sum_mismatch`. */
-  constructor(detail: string) {
-    super("invalid_mutation", `The inputs of the mutation break the rule ${detail} of core.`);
+  /**
+   * @param detail - Stable code of the broken rule, for example `split.amounts_sum_mismatch`.
+   * @param message - Full sentence for the logs, naming the rule by default; it must not hold names or amounts.
+   */
+  constructor(detail: string, message = `The inputs of the mutation break the rule ${detail} of core.`) {
+    super("invalid_mutation", message);
     this.name = "CoreRuleRejection";
     this.detail = detail;
   }
