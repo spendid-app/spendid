@@ -31,11 +31,12 @@ function reimbursedPair(expense: ExpenseInput): ReimbursedPair | undefined {
 }
 
 /**
- * Checks that a new reimbursement does not repeat one created since the client last synchronized.
+ * Checks that a new reimbursement does not repeat one that another account created since the client last synced.
  *
- * Two members who record offline the same payment back would otherwise both count it. Any live reimbursement from the
- * same payer to the same payee that the group created after the `baseSeq` of the client counts, even one created
- * earlier in the same batch.
+ * Two members who record offline the same payment back would otherwise both count it. A live reimbursement from the
+ * same payer to the same payee that another account created after the `baseSeq` of the client counts. The
+ * reimbursements of the account that sends the batch never count, in the same batch or an earlier one: it knew about
+ * them, so another one is a partial repayment recorded on purpose, not a duplicate.
  *
  * @param batch - Batch of the mutation, whose transaction holds the group lock.
  * @param mutation - `expense.upsert` that creates its expense.
@@ -51,7 +52,10 @@ export async function assertNoDuplicateReimbursement(
     return;
   }
 
-  const duplicateId = await findReimbursementCreatedAfter(batch.trx, batch.groupId, pair, mutation.baseSeq);
+  const duplicateId = await findReimbursementCreatedAfter(batch.trx, batch.groupId, pair, {
+    afterSeq: mutation.baseSeq,
+    excludedCreatorId: batch.userId,
+  });
 
   if (duplicateId === undefined) {
     return;
@@ -64,7 +68,7 @@ export async function assertNoDuplicateReimbursement(
   }
 
   throw new MutationConflict(
-    "Another reimbursement between the same participants was created since the client synced.",
+    "Another account created a reimbursement between the same participants since the client synced.",
     {
       code: "possible_duplicate",
       rev: null,

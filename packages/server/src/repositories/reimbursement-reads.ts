@@ -7,6 +7,14 @@ export type ReimbursedPair = {
   readonly payeeId: string;
 };
 
+/** Reimbursements that a search for a possible duplicate looks at. */
+export type DuplicateSearch = {
+  /** Number of the log after which a creation counts. */
+  readonly afterSeq: number;
+  /** Account whose own reimbursements do not count: it knew about them when it sent the new one. */
+  readonly excludedCreatorId: string;
+};
+
 /** Log rows of the expense of the outer query. */
 function logRowsOfExpense(
   eb: ExpressionBuilder<Database, "expenses">,
@@ -19,22 +27,22 @@ function logRowsOfExpense(
 }
 
 /**
- * Finds the newest live reimbursement between two participants that a group created after a number of its log.
+ * Finds the newest live reimbursement between two participants that another account created after a number of the log.
  *
  * A reimbursement was created after that number when its log holds no row at or before it: its first row, the one of
  * its creation, comes later. The newest is the one whose first row comes last, which orders the reimbursements of one
- * batch too, although they share their creation time.
+ * batch too, although they share their creation time. A reimbursement created without an account, by a job, counts.
  *
  * @param groupId - Group of the reimbursements.
  * @param pair - Payer and payee of the reimbursement.
- * @param afterSeq - Number of the log after which a creation counts.
- * @returns The identifier of the reimbursement, or `undefined` when the group created none since.
+ * @param search - Number of the log after which a creation counts, and the account whose own creations do not.
+ * @returns The identifier of the reimbursement, or `undefined` when no other account created one since.
  */
 export async function findReimbursementCreatedAfter(
   executor: Executor,
   groupId: string,
   pair: ReimbursedPair,
-  afterSeq: number,
+  search: DuplicateSearch,
 ): Promise<string | undefined> {
   const row = await executor
     .selectFrom("expenses")
@@ -55,7 +63,10 @@ export async function findReimbursementCreatedAfter(
     .where("expense_payers.participant_id", "=", pair.payerId)
     .where("expense_shares.participant_id", "=", pair.payeeId)
     .where((eb) =>
-      eb.not(eb.exists(logRowsOfExpense(eb).select("change_log.seq").where("change_log.seq", "<=", afterSeq))),
+      eb.or([eb("expenses.created_by", "is", null), eb("expenses.created_by", "!=", search.excludedCreatorId)]),
+    )
+    .where((eb) =>
+      eb.not(eb.exists(logRowsOfExpense(eb).select("change_log.seq").where("change_log.seq", "<=", search.afterSeq))),
     )
     .orderBy((eb) => logRowsOfExpense(eb).select((log) => log.fn.min("change_log.seq").as("first_seq")), "desc")
     .executeTakeFirst();

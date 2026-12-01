@@ -356,7 +356,7 @@ class ExpenseUpsertMutation implements Mutation {
     required this.entityId,
     this.baseRev,
 
-    /// Last group seq known by the client. Required for a reimbursement creation: if another reimbursement with the same payer and payee was created after this seq, the result is a conflict (code possible_duplicate).
+    /// Last group seq known by the client. Required for a reimbursement creation: if another account created a reimbursement with the same payer and payee after this seq, the result is a conflict (code possible_duplicate). The reimbursements of the account that sends the mutation never count.
     this.baseSeq,
     required this.expense,
     this.additionalProperties = const {},
@@ -393,7 +393,7 @@ class ExpenseUpsertMutation implements Mutation {
 
   final ({int? value})? baseRev;
 
-  /// Last group seq known by the client. Required for a reimbursement creation: if another reimbursement with the same payer and payee was created after this seq, the result is a conflict (code possible_duplicate).
+  /// Last group seq known by the client. Required for a reimbursement creation: if another account created a reimbursement with the same payer and payee after this seq, the result is a conflict (code possible_duplicate). The reimbursements of the account that sends the mutation never count.
   final int? baseSeq;
 
   final ExpenseInput expense;

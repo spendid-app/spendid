@@ -29,7 +29,7 @@ export const ERROR_CODES = {
     httpStatus: null,
     mutationStatus: "rejected",
   },
-  /** Another reimbursement from the same payer to the same payee was created after the client's `baseSeq`. */
+  /** Another account created a reimbursement from the same payer to the same payee after the client's `baseSeq`. */
   possible_duplicate: {
     httpStatus: null,
     mutationStatus: "conflict",

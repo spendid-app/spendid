@@ -12,6 +12,7 @@ import {
   applied,
   conflict,
   insertBatchGroup,
+  insertOtherMember,
   mutationOf,
   readSeqs,
   recordingDependencies,
@@ -25,8 +26,17 @@ const nextId = fixedIdSequence();
 
 const AMOUNT = 1500;
 
-/** Group of the tests, with Bob, who pays Alice back. */
-type ReimbursementGroup = BatchGroup & {
+/**
+ * Group of the tests, as two accounts send their batches to it.
+ *
+ * The member, linked to Alice, records reimbursements; Bob's own account records Bob's.
+ */
+type PairGroup = {
+  /** The group as the member linked to Alice sends its batches. */
+  readonly alice: BatchGroup;
+  /** The group as the account linked to Bob sends its batches. */
+  readonly bob: BatchGroup;
+  readonly aliceId: string;
   readonly bobId: string;
 };
 
@@ -58,22 +68,28 @@ describe.each(DATABASE_KINDS)("duplicate reimbursements on %s", (kind) => {
     return await sendBatch(recordingDependencies(database.db), group, mutations);
   }
 
-  /** Writes a group where Bob already paid Alice back once, at log number 1. */
-  async function groupWithReimbursement(): Promise<[ReimbursementGroup, string]> {
-    const group = await insertBatchGroup(database.db, nextId);
-    const bobId = nextId();
-    const reimbursementId = nextId();
+  async function newPairGroup(): Promise<PairGroup> {
+    const alice = await insertBatchGroup(database.db, nextId);
+    const bob = await insertOtherMember(database.db, alice, nextId, "Bob");
 
-    await insertParticipantRow(database.db, group.groupId, {
-      id: bobId,
-      name: "Bob",
-    });
+    return {
+      alice,
+      bob,
+      aliceId: alice.aliceId,
+      bobId: bob.membership.participantId,
+    };
+  }
+
+  /** Writes a group where Bob's account recorded that Bob paid Alice back, at log number 1. */
+  async function groupWithReimbursement(): Promise<[PairGroup, string]> {
+    const group = await newPairGroup();
+    const reimbursementId = nextId();
 
     expect(
       summaries(
         await send(
-          group,
-          reimbursement(bobId, group.aliceId, {
+          group.bob,
+          reimbursement(group.bobId, group.aliceId, {
             entityId: reimbursementId,
             baseSeq: 0,
           }),
@@ -81,13 +97,7 @@ describe.each(DATABASE_KINDS)("duplicate reimbursements on %s", (kind) => {
       ),
     ).toEqual([applied(1, 1)]);
 
-    return [
-      {
-        ...group,
-        bobId,
-      },
-      reimbursementId,
-    ];
+    return [group, reimbursementId];
   }
 
   beforeAll(async () => {
@@ -99,9 +109,9 @@ describe.each(DATABASE_KINDS)("duplicate reimbursements on %s", (kind) => {
     await database.destroy();
   });
 
-  test("answers a reimbursement between the same payer and payee created since baseSeq with possible_duplicate", async () => {
+  test("answers a reimbursement of a pair that another account recorded since baseSeq with possible_duplicate", async () => {
     const [group, reimbursementId] = await groupWithReimbursement();
-    const [result] = await send(group, reimbursement(group.bobId, group.aliceId, { baseSeq: 0 }));
+    const [result] = await send(group.alice, reimbursement(group.bobId, group.aliceId, { baseSeq: 0 }));
 
     expect(summaries(result === undefined ? [] : [result])).toEqual([conflict(null, "possible_duplicate")]);
     expect(expenseSchema.parse(result?.current)).toMatchObject({
@@ -109,13 +119,13 @@ describe.each(DATABASE_KINDS)("duplicate reimbursements on %s", (kind) => {
       type: "reimbursement",
       amountMinor: AMOUNT,
     });
-    expect(await readSeqs(database.db, group.groupId)).toEqual([1]);
+    expect(await readSeqs(database.db, group.alice.groupId)).toEqual([1]);
   });
 
   test("applies a reimbursement when the other one was created at or before baseSeq", async () => {
     const [group] = await groupWithReimbursement();
 
-    expect(summaries(await send(group, reimbursement(group.bobId, group.aliceId, { baseSeq: 1 })))).toEqual([
+    expect(summaries(await send(group.alice, reimbursement(group.bobId, group.aliceId, { baseSeq: 1 })))).toEqual([
       applied(1, 2),
     ]);
   });
@@ -124,13 +134,13 @@ describe.each(DATABASE_KINDS)("duplicate reimbursements on %s", (kind) => {
     const [group, reimbursementId] = await groupWithReimbursement();
     const zoeId = nextId();
 
-    await insertParticipantRow(database.db, group.groupId, {
+    await insertParticipantRow(database.db, group.alice.groupId, {
       id: zoeId,
       name: "Zoe",
     });
 
     const results = await send(
-      group,
+      group.alice,
       reimbursement(group.aliceId, group.bobId, { baseSeq: 0 }),
       reimbursement(zoeId, group.aliceId, { baseSeq: 0 }),
       mutationOf("expense.delete", {
@@ -145,68 +155,57 @@ describe.each(DATABASE_KINDS)("duplicate reimbursements on %s", (kind) => {
   });
 
   test("ignores an expense between the same participants, which is not a reimbursement", async () => {
-    const group = await insertBatchGroup(database.db, nextId);
-    const bobId = nextId();
+    const group = await newPairGroup();
 
-    await insertParticipantRow(database.db, group.groupId, {
-      id: bobId,
-      name: "Bob",
-    });
-
-    const results = await send(
-      group,
+    await send(
+      group.bob,
       mutationOf("expense.upsert", {
         mutationId: nextId(),
         entityId: nextId(),
-        expense: evenExpense(bobId, [group.aliceId], AMOUNT),
+        expense: evenExpense(group.bobId, [group.aliceId], AMOUNT),
       }),
-      reimbursement(bobId, group.aliceId, { baseSeq: 0 }),
+    );
+
+    expect(summaries(await send(group.alice, reimbursement(group.bobId, group.aliceId, { baseSeq: 0 })))).toEqual([
+      applied(1, 2),
+    ]);
+  });
+
+  test("applies two partial repayments of a pair that one account records in one batch with the same baseSeq", async () => {
+    const group = await newPairGroup();
+    const results = await send(
+      group.bob,
+      reimbursement(group.bobId, group.aliceId, { baseSeq: 0 }),
+      reimbursement(group.bobId, group.aliceId, { baseSeq: 0 }),
     );
 
     expect(summaries(results)).toEqual([applied(1, 1), applied(1, 2)]);
   });
 
-  test("counts a reimbursement created earlier in the same batch", async () => {
-    const group = await insertBatchGroup(database.db, nextId);
-    const bobId = nextId();
+  test("ignores a reimbursement of the pair that the same account recorded in an earlier batch", async () => {
+    const [group] = await groupWithReimbursement();
 
-    await insertParticipantRow(database.db, group.groupId, {
-      id: bobId,
-      name: "Bob",
-    });
-
-    const results = await send(
-      group,
-      reimbursement(bobId, group.aliceId, { baseSeq: 0 }),
-      reimbursement(bobId, group.aliceId, { baseSeq: 0 }),
-    );
-
-    expect(summaries(results)).toEqual([applied(1, 1), conflict(null, "possible_duplicate")]);
+    expect(summaries(await send(group.bob, reimbursement(group.bobId, group.aliceId, { baseSeq: 0 })))).toEqual([
+      applied(1, 2),
+    ]);
   });
 
   test("holds the reimbursement whose first log row comes last, even among those of one batch", async () => {
-    const group = await insertBatchGroup(database.db, nextId);
-    const bobId = nextId();
+    const group = await newPairGroup();
     const smallerId = nextId();
     const greaterId = nextId();
-
-    await insertParticipantRow(database.db, group.groupId, {
-      id: bobId,
-      name: "Bob",
-    });
-
     const created = await send(
-      group,
-      reimbursement(bobId, group.aliceId, {
+      group.bob,
+      reimbursement(group.bobId, group.aliceId, {
         entityId: greaterId,
         baseSeq: 0,
       }),
-      reimbursement(bobId, group.aliceId, {
+      reimbursement(group.bobId, group.aliceId, {
         entityId: smallerId,
-        baseSeq: 1,
+        baseSeq: 0,
       }),
     );
-    const [result] = await send(group, reimbursement(bobId, group.aliceId, { baseSeq: 0 }));
+    const [result] = await send(group.alice, reimbursement(group.bobId, group.aliceId, { baseSeq: 0 }));
 
     expect(summaries(created)).toEqual([applied(1, 1), applied(1, 2)]);
     expect(expenseSchema.parse(result?.current).id).toBe(smallerId);
@@ -217,7 +216,7 @@ describe.each(DATABASE_KINDS)("duplicate reimbursements on %s", (kind) => {
     const mutationId = nextId();
     const entityId = nextId();
     const first = await send(
-      group,
+      group.alice,
       reimbursement(group.bobId, group.aliceId, {
         mutationId,
         entityId,
@@ -225,7 +224,7 @@ describe.each(DATABASE_KINDS)("duplicate reimbursements on %s", (kind) => {
       }),
     );
     const kept = await send(
-      group,
+      group.alice,
       reimbursement(group.bobId, group.aliceId, {
         mutationId,
         entityId,
@@ -240,10 +239,10 @@ describe.each(DATABASE_KINDS)("duplicate reimbursements on %s", (kind) => {
   test("never checks the edit of a reimbursement", async () => {
     const [group, reimbursementId] = await groupWithReimbursement();
 
-    await send(group, reimbursement(group.bobId, group.aliceId, { baseSeq: 1 }));
+    await send(group.bob, reimbursement(group.bobId, group.aliceId, { baseSeq: 1 }));
 
     const results = await send(
-      group,
+      group.alice,
       mutationOf("expense.upsert", {
         mutationId: nextId(),
         entityId: reimbursementId,
@@ -261,18 +260,11 @@ describe.each(DATABASE_KINDS)("duplicate reimbursements on %s", (kind) => {
   });
 
   test("rejects alone the creation of a reimbursement without baseSeq", async () => {
-    const group = await insertBatchGroup(database.db, nextId);
-    const bobId = nextId();
-
-    await insertParticipantRow(database.db, group.groupId, {
-      id: bobId,
-      name: "Bob",
-    });
-
+    const group = await newPairGroup();
     const results = await send(
-      group,
-      reimbursement(bobId, group.aliceId),
-      reimbursement(bobId, group.aliceId, { baseSeq: 0 }),
+      group.alice,
+      reimbursement(group.bobId, group.aliceId),
+      reimbursement(group.bobId, group.aliceId, { baseSeq: 0 }),
     );
 
     expect(summaries(results)).toEqual([rejected("invalid_mutation"), applied(1, 1)]);
