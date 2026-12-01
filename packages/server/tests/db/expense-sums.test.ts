@@ -5,7 +5,7 @@ import { migrateToLatest } from "../../src/db/migrator";
 import type { Database } from "../../src/db/schema";
 import { writeTransaction } from "../../src/db/transaction";
 import { checkExpenseSums, ExpenseSumMismatchError } from "../../src/services/expense-checks";
-import { rejectionOf } from "../rejection";
+import { mutationRejectionOutcome, rejectionOf } from "../rejection";
 import { DATABASE_KINDS, openEmptyDatabase } from "./databases";
 import type { TestDatabase } from "./databases";
 
@@ -226,6 +226,10 @@ describe.each(DATABASE_KINDS)("checkExpenseSums on %s", (kind) => {
 
     expect(failure).toBeInstanceOf(ExpenseSumMismatchError);
     expect(failure).toMatchObject({ part: "payers" });
+    expect(mutationRejectionOutcome(failure)).toEqual({
+      code: "invalid_mutation",
+      detail: "balance.payers_sum_mismatch",
+    });
     expect(await readExpenseIds()).not.toContain(broken);
     expect(await readExpenseIds()).toContain(valid);
     expect(await countParts(broken)).toBe(0);
@@ -259,6 +263,10 @@ describe.each(DATABASE_KINDS)("checkExpenseSums on %s", (kind) => {
 
     expect(failure).toBeInstanceOf(ExpenseSumMismatchError);
     expect(failure).toMatchObject({ part: "shares" });
+    expect(mutationRejectionOutcome(failure)).toEqual({
+      code: "invalid_mutation",
+      detail: "balance.shares_sum_mismatch",
+    });
     expect(await readExpenseIds()).not.toContain(broken);
     expect(await readExpenseIds()).toContain(valid);
   });
