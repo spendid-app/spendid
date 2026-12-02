@@ -21,14 +21,15 @@ function toMaskedPaymentMethod(store: PaymentMethodStore, paymentMethod: StoredP
     kind: paymentMethod.kind,
     label: paymentMethod.label,
     maskedValue: value === undefined ? UNREADABLE_MASKED_VALUE : maskPaymentValue(paymentMethod.kind, value),
+    unreadable: value === undefined,
   };
 }
 
 /**
  * Reads the payment methods of the signed-in account, values masked.
  *
- * A payment method whose value cannot be read is listed with {@link UNREADABLE_MASKED_VALUE}, so that its owner can
- * still delete it.
+ * A payment method whose value cannot be read is listed as `unreadable`, its masked value
+ * {@link UNREADABLE_MASKED_VALUE}, so that its owner can still delete it.
  *
  * @param store - Database and keys of the payment methods.
  * @param userId - Signed-in account.
@@ -88,6 +89,7 @@ export async function addPaymentMethod(
     kind: paymentMethod.kind,
     label: paymentMethod.label,
     maskedValue: maskPaymentValue(input.kind, input.value),
+    unreadable: false,
   };
 }
 

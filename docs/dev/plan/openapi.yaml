@@ -979,16 +979,19 @@ components:
         value: { type: string, maxLength: 2048 }
     PaymentMethodMasked:
       type: object
-      required: [id, kind, label, maskedValue]
+      required: [id, kind, label, maskedValue, unreadable]
       properties:
         id: { $ref: "#/components/schemas/Uuid" }
         kind: { type: string, enum: [iban, phone, paypal, link] }
         label: { type: string, minLength: 1, maxLength: 60 }
         maskedValue:
           type: string
+          description: Enough of the value for its owner to recognize it, never all of it; ••• when unreadable is true.
+        unreadable:
+          type: boolean
           description: >
-            Enough of the value for its owner to recognize it, never all of it. Exactly ••• when the value cannot be
-            read, which no mask of a readable value is: the client then offers to delete the payment method.
+            Whether the stored value cannot be read, altered or encrypted with a key the server no longer has: the
+            client then offers to delete the payment method, which the debtor does not get.
     PaymentMethodRead:
       description: >
         One read of my payment methods by another account. The reader and the group become null once their account

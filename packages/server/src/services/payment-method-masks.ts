@@ -35,11 +35,7 @@ function maskLink(link: string): string {
   return `${URL.parse(link)?.host ?? ""}/${HIDDEN}`;
 }
 
-/**
- * Masked value of a payment method whose value cannot be read.
- *
- * No mask of a readable value is the hidden part alone: each shows something of the value next to it.
- */
+/** Masked value of a payment method whose value cannot be read: nothing of it is shown. */
 export const UNREADABLE_MASKED_VALUE = HIDDEN;
 
 const MASKS: Readonly<Record<PaymentMethodKind, (value: string) => string>> = {

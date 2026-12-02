@@ -111,6 +111,7 @@ describe.each(DATABASE_KINDS)("payment methods of the account on %s", (kind) => 
       kind: "iban",
       label: "Main account",
       maskedValue: "FR ••• 2606",
+      unreadable: false,
     });
     expect(row).toMatchObject({
       user_id: owner.userId,

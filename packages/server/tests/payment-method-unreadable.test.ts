@@ -101,11 +101,16 @@ describe.each(DATABASE_KINDS)("payment method that no longer decrypts on %s", (k
     await database.destroy();
   });
 
-  test("lists every payment method of the owner, a placeholder for a value that cannot be read", async () => {
-    const masked = ["•••", "•••", "c•••@example.net", "pay.example.net/•••"];
+  test("lists every payment method of the owner, flagging those whose value cannot be read", async () => {
+    const entries = [
+      [true, "•••"],
+      [true, "•••"],
+      [false, "c•••@example.net"],
+      [false, "pay.example.net/•••"],
+    ] as const;
 
-    expect((await listOwn()).map(({ id, maskedValue }) => [id, maskedValue])).toEqual(
-      masked.map((maskedValue, index) => [ids[index] ?? "", maskedValue]),
+    expect((await listOwn()).map(({ id, unreadable, maskedValue }) => [id, unreadable, maskedValue])).toEqual(
+      entries.map(([unreadable, maskedValue], index) => [ids[index] ?? "", unreadable, maskedValue]),
     );
   });
 
