@@ -23,7 +23,7 @@ export type JobDefinition = {
    * Time between two runs of a recurring type, from the end of one to the start of the next.
    *
    * The runner queues a first run when no run of the type is queued or running, and the next one in the transaction
-   * that marks a run done. Undefined for a type queued only by the writes that need it.
+   * that marks a run done, or failed for good. Undefined for a type queued only by the writes that need it.
    */
   readonly everyMs?: number | undefined;
 };

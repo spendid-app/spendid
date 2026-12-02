@@ -245,6 +245,43 @@ describe.each(DATABASE_KINDS)("job runner on %s", (kind) => {
     ]);
   });
 
+  test("waits for the next scheduled run of a recurring type once a run has failed for good", async () => {
+    const everyMs = 60 * MS_PER_MINUTE * 24;
+    const jobs = runner({
+      tick: {
+        run: async () => {
+          throw new WorkError("The run fails.");
+        },
+        everyMs,
+      },
+    });
+
+    captureLogs("warning");
+
+    try {
+      expect(await jobs.poll()).toBe(1);
+
+      await mapInSequence([1, 2, 3], async () => {
+        const queued = (await readJobs()).find((job) => job.state === "queued");
+
+        now = queued?.run_at ?? now;
+        expect(await jobs.poll()).toBe(1);
+      });
+    } finally {
+      stopCapturingLogs();
+    }
+
+    const failedAt = now;
+
+    now += TEST_SETTINGS.pollIntervalMs;
+
+    expect(await jobs.poll()).toBe(0);
+    expect((await readJobs()).map((job) => [job.state, job.attempts, job.run_at])).toEqual([
+      ["failed", TEST_SETTINGS.maxAttempts, expect.any(Number)],
+      ["queued", 0, failedAt + everyMs],
+    ]);
+  });
+
   test("runs each job once when several runners take jobs at the same time", async () => {
     const jobIds = await Promise.all(Array.from({ length: SHARED_JOB_COUNT }, () => queue()));
     const runs: { readonly jobId: string; readonly runner: number }[] = [];

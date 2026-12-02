@@ -1,4 +1,4 @@
-import type { Kysely } from "kysely";
+import type { Kysely, Transaction } from "kysely";
 import type { OpenDatabase } from "../db/database";
 import { SKIP_LOCKED_ROWS } from "../db/dialect/row-locks";
 import type { SkipLockedRows } from "../db/dialect/row-locks";
@@ -59,8 +59,9 @@ function errorMessage(error: unknown): string {
  * Runs the jobs of the `jobs` queue, one at a time, in the order of their time.
  *
  * Each job is taken in a short transaction that leases it, runs outside of any transaction, then is marked done, or
- * queued again after a delay that doubles with each failed run, until it fails for good. Several runners may share
- * the queue: a job is leased to one of them at a time, and taken again once its lease has ended.
+ * queued again after a delay that doubles with each failed run, until it fails for good. A recurring type then waits
+ * for its next scheduled run, as after a success. Several runners may share the queue: a job is leased to one of them
+ * at a time, and taken again once its lease has ended.
  */
 export class JobRunner {
   readonly #db: Kysely<Database>;
@@ -189,7 +190,7 @@ export class JobRunner {
     try {
       await definition.run(job);
     } catch (error) {
-      await this.#settleFailure(job, error);
+      await this.#settleFailure(job, definition, error);
 
       return;
     }
@@ -197,15 +198,19 @@ export class JobRunner {
     await this.#settleSuccess(job, definition);
   }
 
-  async #settleSuccess(job: ClaimedJob, definition: JobDefinition): Promise<void> {
+  /** Queues the next run of a recurring type, in the transaction that ends a run; nothing for another type. */
+  async #queueNextRun(trx: Transaction<Database>, type: string, definition: JobDefinition): Promise<void> {
     const { everyMs } = definition;
 
+    if (everyMs !== undefined) {
+      await insertJob(trx, this.#newJob(type, this.#now() + everyMs));
+    }
+  }
+
+  async #settleSuccess(job: ClaimedJob, definition: JobDefinition): Promise<void> {
     await writeTransaction(this.#db, async (trx) => {
       await markJobDone(trx, job.id);
-
-      if (everyMs !== undefined) {
-        await insertJob(trx, this.#newJob(job.type, this.#now() + everyMs));
-      }
+      await this.#queueNextRun(trx, job.type, definition);
     });
     log.debug("A job ran to its end.", {
       jobId: job.id,
@@ -214,9 +219,12 @@ export class JobRunner {
     });
   }
 
-  async #settleFailure(job: ClaimedJob, error: unknown): Promise<void> {
+  async #settleFailure(job: ClaimedJob, definition: JobDefinition, error: unknown): Promise<void> {
     if (job.attempts >= this.#settings.maxAttempts) {
-      await markJobFailed(this.#db, job.id, errorMessage(error));
+      await writeTransaction(this.#db, async (trx) => {
+        await markJobFailed(trx, job.id, errorMessage(error));
+        await this.#queueNextRun(trx, job.type, definition);
+      });
       log.error(`The job ${job.id} of type ${job.type} failed for the last time, after ${job.attempts} runs.`, error);
 
       return;
