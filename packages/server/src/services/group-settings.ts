@@ -46,7 +46,8 @@ async function hasEverHadExpense(trx: Transaction<Database>, groupId: string): P
  * Applies a `group.update`: changes the settings of a group, raises its revision and writes its log row.
  *
  * The currency changes only while the group has never had an expense, deleted and purged ones included: an expense
- * entered in the old currency, or its summary in the activity feed, must never be read in the new one. Sending the current currency again is not a change.
+ * entered in the old currency, or its summary in the activity feed, must never be read in the new one. Sending the
+ * current currency again is not a change.
  *
  * @param trx - Transaction, or savepoint, of the mutation; the caller holds the group lock.
  * @param groupId - Group to change.

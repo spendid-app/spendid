@@ -98,7 +98,7 @@ async function deleteExpensesWithPhotos(
   };
 }
 
-/** Removes the deleted expenses of each group in a transaction of its own, as a write of the group, then their files. */
+/** Removes the deleted expenses of each group in a transaction of its own, as a write of that group, then the files. */
 async function purgeDeletedExpenses(dependencies: PurgeDependencies, deletedBefore: number): Promise<number> {
   const { db, files } = dependencies;
   const groupIds = await listGroupsWithExpensesDeletedBefore(db, deletedBefore);
