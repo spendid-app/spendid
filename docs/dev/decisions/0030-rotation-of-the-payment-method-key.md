@@ -25,11 +25,12 @@ Two optional variables join `SECRET_KEY`:
 
 The key of a version is HKDF-SHA256 of its secret, with an empty salt and the context `spendid/payment-methods/aes-256-gcm`, 32 bytes. Each value is stored as the random 96-bit nonce, the ciphertext and the 128-bit tag, and authenticated with the identifiers of its account and of its payment method, so that a ciphertext copied to another row no longer decrypts.
 
-A rotation takes three steps: set `SECRET_KEY_PREVIOUS` to the current secret, `SECRET_KEY` to a new one and raise `SECRET_KEY_VERSION` by one, then restart; run `bun src/reencrypt-payment-methods.ts` in `packages/server` (in the image, `docker compose exec spendid bun src/reencrypt-payment-methods.ts`), which re-encrypts every value of another version with the current key, by batches of 100, one transaction per batch, and exits with code 1 and an error line when a value's version has no secret; finally remove `SECRET_KEY_PREVIOUS` and restart.
+A rotation takes three steps: set `SECRET_KEY_PREVIOUS` to the current secret, `SECRET_KEY` to a new one and raise `SECRET_KEY_VERSION` by one, then restart; run `bun src/reencrypt-payment-methods.ts` in `packages/server` (in the image, `docker compose exec spendid bun src/reencrypt-payment-methods.ts`), which re-encrypts every value of another version with the current key and checks that those of the current version decrypt, by batches of 100, one transaction per batch; a value it cannot read is left as it is, logged with the identifier of its payment method and its cause, and makes it exit with code 1; finally remove `SECRET_KEY_PREVIOUS` and restart.
 
 ## Consequences
 
 - One rotation at a time: the server reads the current version and the one before, so the re-encryption must finish before the next rotation starts.
 - Changing `SECRET_KEY` also signs every session out, since better-auth signs with it: every device signs in again after a rotation.
-- Removing `SECRET_KEY_PREVIOUS` before the command ran leaves the values of the old version unreadable: until the secret is given back, their owner sees them flagged unreadable and a debtor does not get them, each such read logging an error. The command reports them, and a backup made before the rotation needs the old secret too.
+- Removing `SECRET_KEY_PREVIOUS` before the command ran leaves the values of the old version unreadable: until the secret is given back, their owner sees them flagged unreadable and a debtor does not get them, each such read logging an error. The command names them, and a backup made before the rotation needs the old secret too.
+- A `SECRET_KEY` replaced without a new `SECRET_KEY_VERSION` leaves every value unreadable, which the command reports: it checks the values of the current version too.
 - The procedure is documented on the configuration page of the site and in [operations](../plan/operations.md#rotating-secret_key).

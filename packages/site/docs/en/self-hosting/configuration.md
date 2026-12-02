@@ -118,7 +118,7 @@ Each payment method keeps the version of the key that encrypted it. To replace `
    docker compose exec spendid bun src/reencrypt-payment-methods.ts
    ```
 
-   It exits with code 1 and an error line when a payment method was encrypted with a version whose secret is not given.
+   It also checks that the payment methods already on the new key decrypt, so that a `SECRET_KEY` changed without a new `SECRET_KEY_VERSION` does not go unnoticed. A payment method it cannot read is left as it is and named by its identifier, with its cause; the command then exits with code 1.
 
 3. Remove `SECRET_KEY_PREVIOUS` and restart.
 

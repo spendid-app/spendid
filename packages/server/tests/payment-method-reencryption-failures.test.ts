@@ -101,6 +101,13 @@ describe.each(DATABASE_KINDS)("re-encryption of values that cannot be read on %s
     return counts;
   }
 
+  /** Encrypted values as stored, in the order of their payment methods. */
+  async function storedValues(): Promise<string[]> {
+    const rows = await database.db.selectFrom("payment_methods").select("value_encrypted").orderBy("id").execute();
+
+    return rows.map((row) => Buffer.from(row.value_encrypted).toString("base64"));
+  }
+
   async function run(keys: PaymentMethodKeyRing): Promise<Run> {
     const logs = captureLogs("info");
     const done = await reencryptToCurrentKey({
@@ -176,6 +183,34 @@ describe.each(DATABASE_KINDS)("re-encryption of values that cannot be read on %s
       2: MORE_THAN_A_BATCH,
       [UNKNOWN_KEY_VERSION]: 1,
     });
+  });
+
+  test("fails on a value of the current version that SECRET_KEY does not decrypt, as after a change of it", async () => {
+    const keys = rotatedKeys(OLD_SECRET);
+    const readable = await insertPhone(keys);
+    const changed = await insertPhone(
+      createPaymentMethodKeyRing({
+        version: keys.currentVersion,
+        secret: OLD_SECRET,
+      }),
+    );
+
+    const stored = await storedValues();
+    const { done, lines, output } = await run(keys);
+
+    expect(done).toBe(false);
+    expect(lines).toEqual([
+      [
+        "ERROR",
+        `The payment method ${changed} does not decrypt with SECRET_KEY, the secret of its key version 2: if ` +
+          "SECRET_KEY changed, raise SECRET_KEY_VERSION and give the former secret in SECRET_KEY_PREVIOUS; otherwise " +
+          "the value was altered.",
+      ],
+      ["WARN", "1 payment method(s) cannot be read and are left as they are, 0 re-encrypted."],
+    ]);
+    expect(output).not.toContain(PHONE);
+    expect(output).not.toContain(readable);
+    expect(await storedValues()).toEqual(stored);
   });
 
   test("does not blame the secrets for another failure", async () => {

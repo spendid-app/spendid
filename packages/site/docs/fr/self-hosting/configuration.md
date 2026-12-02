@@ -118,7 +118,7 @@ Chaque moyen de paiement garde la version de la clé qui l'a chiffré. Pour remp
    docker compose exec spendid bun src/reencrypt-payment-methods.ts
    ```
 
-   Elle quitte avec le code 1 et une ligne d'erreur quand un moyen de paiement a été chiffré avec une version dont le secret n'est pas donné.
+   Elle vérifie aussi que les moyens de paiement déjà sur la nouvelle clé se déchiffrent, pour qu'une `SECRET_KEY` changée sans nouvelle `SECRET_KEY_VERSION` ne passe pas inaperçue. Un moyen de paiement qu'elle ne peut pas lire est laissé tel quel et nommé par son identifiant, avec sa cause ; la commande quitte alors avec le code 1.
 
 3. Retirez `SECRET_KEY_PREVIOUS` et redémarrez.
 

@@ -115,22 +115,17 @@ export async function deletePaymentMethod(
 }
 
 /**
- * Reads payment methods whose value is encrypted with another key version than one, in the order of their identifiers.
+ * Reads the payment methods of every account, in the order of their identifiers, after one of them.
  *
- * @param keyVersion - Version to leave out, the current one.
  * @param after - Identifier of the last payment method of the previous batch; the first batch when undefined.
  * @param limit - Largest number of payment methods read.
  */
-export async function listPaymentMethodsOutsideVersion(
+export async function listPaymentMethodsAfter(
   executor: Executor,
-  keyVersion: number,
   after: string | undefined,
   limit: number,
 ): Promise<StoredPaymentMethod[]> {
-  const query = executor
-    .selectFrom("payment_methods")
-    .select(PAYMENT_METHOD_COLUMNS)
-    .where("key_version", "!=", keyVersion);
+  const query = executor.selectFrom("payment_methods").select(PAYMENT_METHOD_COLUMNS);
   const rows = await (after === undefined ? query : query.where("id", ">", after)).orderBy("id").limit(limit).execute();
 
   return rows.map(toStoredPaymentMethod);

@@ -11,11 +11,19 @@ import type { Vars } from "./utils/vars";
 const log = createLogger("db");
 
 /** Says why a value cannot be read and what to check, without anything of the value. */
-function unreadableMessage({ id, keyVersion, error }: UnreadableStoredValue): string {
+function unreadableMessage({ id, keyVersion, error }: UnreadableStoredValue, currentVersion: number): string {
   if (error instanceof UnknownKeyVersionError) {
     return (
       `The payment method ${id} cannot be read: no secret is given for its key version ${keyVersion}. ` +
       "SECRET_KEY_PREVIOUS holds the secret of the version before SECRET_KEY_VERSION."
+    );
+  }
+
+  if (keyVersion === currentVersion) {
+    return (
+      `The payment method ${id} does not decrypt with SECRET_KEY, the secret of its key version ${keyVersion}: if ` +
+      "SECRET_KEY changed, raise SECRET_KEY_VERSION and give the former secret in SECRET_KEY_PREVIOUS; otherwise the " +
+      "value was altered."
     );
   }
 
@@ -41,7 +49,7 @@ export async function reencryptToCurrentKey(store: PaymentMethodStore): Promise<
     };
 
     for (const value of unreadable) {
-      log.error(unreadableMessage(value), value.error);
+      log.error(unreadableMessage(value, store.keys.currentVersion), value.error);
     }
 
     if (unreadable.length > 0) {

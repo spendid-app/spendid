@@ -33,7 +33,7 @@ A variable is read in a single module (`utils/vars.ts`), validated by zod at sta
 Payment methods are encrypted with a key derived from `SECRET_KEY`, and each value keeps the version of its key ([ADR 0030](../decisions/0030-rotation-of-the-payment-method-key.md)). To rotate it:
 
 1. Set `SECRET_KEY_PREVIOUS` to the current secret, `SECRET_KEY` to a new one, raise `SECRET_KEY_VERSION` by one, and restart. The server writes with the new key and still reads the values of the old one. Every session is signed out, since `SECRET_KEY` also signs them.
-2. Run the re-encryption command, `bun src/reencrypt-payment-methods.ts` in `packages/server` (in the image: `docker compose exec spendid bun src/reencrypt-payment-methods.ts`). It moves every value to the new key and logs how many; it exits with code 1 when a value's version has no secret.
+2. Run the re-encryption command, `bun src/reencrypt-payment-methods.ts` in `packages/server` (in the image: `docker compose exec spendid bun src/reencrypt-payment-methods.ts`). It moves every value to the new key, checks that those already on it decrypt, and logs how many it moved. A value it cannot read is left as it is and named by the identifier of its payment method, with its cause; the command then exits with code 1.
 3. Remove `SECRET_KEY_PREVIOUS` and restart.
 
 ### Deployment
