@@ -2,34 +2,61 @@ import { openDatabase } from "./db/database";
 import type { Database } from "./db/schema";
 import type { PaymentMethodStore } from "./models/payment-methods";
 import { reencryptPaymentMethods } from "./services/payment-method-reencryption";
+import type { UnreadableStoredValue } from "./services/payment-method-reencryption";
 import { configureLogging, createLogger } from "./utils/logger";
+import { UnknownKeyVersionError } from "./utils/payment-method-cipher";
 import { DEFAULT_LOG_LEVEL, paymentMethodKeyRing, readLogFormat, readVars } from "./utils/vars";
 import type { Vars } from "./utils/vars";
 
 const log = createLogger("db");
+
+/** Says why a value cannot be read and what to check, without anything of the value. */
+function unreadableMessage({ id, keyVersion, error }: UnreadableStoredValue): string {
+  if (error instanceof UnknownKeyVersionError) {
+    return (
+      `The payment method ${id} cannot be read: no secret is given for its key version ${keyVersion}. ` +
+      "SECRET_KEY_PREVIOUS holds the secret of the version before SECRET_KEY_VERSION."
+    );
+  }
+
+  return (
+    `The payment method ${id} does not decrypt with the secret of its key version ${keyVersion}: ` +
+    "SECRET_KEY_PREVIOUS is not that secret, or the value was altered."
+  );
+}
 
 /**
  * Re-encrypts with the current key every payment method of an older key version, and logs the outcome.
  *
  * @param store - Database and keys of the payment methods, from `SECRET_KEY`, `SECRET_KEY_VERSION` and
  *   `SECRET_KEY_PREVIOUS`.
- * @returns Whether every payment method is now encrypted with the current key.
+ * @returns Whether every payment method is now encrypted with the current key and can be read.
  */
 export async function reencryptToCurrentKey(store: PaymentMethodStore): Promise<boolean> {
   try {
-    const count = await reencryptPaymentMethods(store);
-
-    log.info("The payment methods of older key versions are re-encrypted with the current key.", {
+    const { count, unreadable } = await reencryptPaymentMethods(store);
+    const outcome = {
       count,
       keyVersion: store.keys.currentVersion,
-    });
+    };
+
+    for (const value of unreadable) {
+      log.error(unreadableMessage(value), value.error);
+    }
+
+    if (unreadable.length > 0) {
+      log.warning(
+        `${unreadable.length} payment method(s) cannot be read and are left as they are, ${count} re-encrypted.`,
+      );
+
+      return false;
+    }
+
+    log.info("The payment methods of older key versions are re-encrypted with the current key.", outcome);
 
     return true;
   } catch (error) {
-    log.error(
-      "The payment methods cannot all be re-encrypted; SECRET_KEY_PREVIOUS must hold the secret of their version.",
-      error,
-    );
+    log.error("The re-encryption of the payment methods failed.", error);
 
     return false;
   }

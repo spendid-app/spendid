@@ -21,7 +21,6 @@ import {
   participantPaymentMethodsPath,
 } from "./payment-method-api";
 import type { DebtGroup } from "./payment-method-api";
-import { rejectionOf } from "./rejection";
 import { SECRET_KEY } from "./required-vars";
 
 /** Signing up the accounts of the file hashes passwords on each database. */
@@ -153,10 +152,10 @@ describe.each(DATABASE_KINDS)("rotation of the payment method key on %s", (kind)
   test("re-encrypts every value of the old version with the new key, readable without the old secret", async () => {
     const before = await readAsDebtor(appWith(ROTATED_KEYS));
 
-    expect(await reencryptPaymentMethods(storeWith(ROTATED_KEYS))).toBe(PAYMENT_METHODS_OF_EACH_KIND.length);
+    expect((await reencryptPaymentMethods(storeWith(ROTATED_KEYS))).count).toBe(PAYMENT_METHODS_OF_EACH_KIND.length);
     expect(await keyVersions()).toEqual([2, 2, 2, 2]);
     expect(await readAsDebtor(appWith(NEW_KEYS))).toEqual(before);
-    expect(await reencryptPaymentMethods(storeWith(ROTATED_KEYS))).toBe(0);
+    expect((await reencryptPaymentMethods(storeWith(ROTATED_KEYS))).count).toBe(0);
   });
 
   test("goes through every payment method in several batches", async () => {
@@ -186,7 +185,7 @@ describe.each(DATABASE_KINDS)("rotation of the payment method key on %s", (kind)
       });
     }
 
-    expect(await reencryptPaymentMethods(storeWith(ROTATED_KEYS))).toBe(MANY_PAYMENT_METHODS);
+    expect((await reencryptPaymentMethods(storeWith(ROTATED_KEYS))).count).toBe(MANY_PAYMENT_METHODS);
 
     const reencrypted = await listPaymentMethods(database.db, debtor.userId);
 
@@ -196,7 +195,7 @@ describe.each(DATABASE_KINDS)("rotation of the payment method key on %s", (kind)
     );
   });
 
-  test("stops on a value of a version whose secret is no longer given", async () => {
+  test("leaves a value of a version whose secret is no longer given, and reports it", async () => {
     const id = nextId();
     const holder = {
       id,
@@ -211,7 +210,16 @@ describe.each(DATABASE_KINDS)("rotation of the payment method key on %s", (kind)
       createdAt: CREATED_AT,
     });
 
-    expect(await rejectionOf(reencryptPaymentMethods(storeWith(NEW_KEYS)))).toBeInstanceOf(UnknownKeyVersionError);
-    expect(await reencryptPaymentMethods(storeWith(ROTATED_KEYS))).toBe(1);
+    expect(await reencryptPaymentMethods(storeWith(NEW_KEYS))).toEqual({
+      count: 0,
+      unreadable: [
+        {
+          id,
+          keyVersion: 1,
+          error: expect.any(UnknownKeyVersionError),
+        },
+      ],
+    });
+    expect((await reencryptPaymentMethods(storeWith(ROTATED_KEYS))).count).toBe(1);
   });
 });

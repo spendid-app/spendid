@@ -43,6 +43,16 @@ export function revealPaymentValue(keys: PaymentMethodKeyRing, paymentMethod: St
 }
 
 /**
+ * Tells whether a decryption failed because of the stored value or its key, and not because of anything else.
+ *
+ * @param error - What {@link revealPaymentValue} threw.
+ * @returns Whether the value cannot be read: no secret for its key version, or it does not authenticate.
+ */
+export function isUnreadableValueError(error: unknown): error is UndecryptableValueError | UnknownKeyVersionError {
+  return error instanceof UndecryptableValueError || error instanceof UnknownKeyVersionError;
+}
+
+/**
  * Decrypts the stored value of a payment method, so that one value that cannot be read does not fail the others.
  *
  * A value is authenticated as it is decrypted: it is the one that was stored, or it is not read at all. One that is
@@ -59,7 +69,7 @@ export function revealReadablePaymentValue(
   try {
     return revealPaymentValue(keys, paymentMethod);
   } catch (error) {
-    if (!(error instanceof UndecryptableValueError || error instanceof UnknownKeyVersionError)) {
+    if (!isUnreadableValueError(error)) {
       throw error;
     }
 

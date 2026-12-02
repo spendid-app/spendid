@@ -172,10 +172,8 @@ describe.each(DATABASE_KINDS)("re-encryption command on %s", (kind) => {
       }),
     ).toBe(false);
     expect(logs.parsed().map((line) => [line.level, line.message])).toEqual([
-      [
-        "ERROR",
-        "The payment methods cannot all be re-encrypted; SECRET_KEY_PREVIOUS must hold the secret of their version.",
-      ],
+      ...PHONE_VALUES.map(() => ["ERROR", expect.stringContaining("no secret is given for its key version 1.")]),
+      ["WARN", `${PHONE_VALUES.length} payment method(s) cannot be read and are left as they are, 0 re-encrypted.`],
     ]);
     expect(logs.lines.join("")).not.toContain(PHONE_VALUES[0]);
   });
@@ -186,7 +184,7 @@ describe.each(DATABASE_KINDS)("re-encryption command on %s", (kind) => {
       const refused = await runCommand(commandEnv({ SECRET_KEY_VERSION: "2" }));
 
       expect(refused.exitCode).toBe(1);
-      expect(refused.output).toContain("SECRET_KEY_PREVIOUS must hold the secret of their version.");
+      expect(refused.output).toContain("no secret is given for its key version 1.");
 
       const done = await runCommand(
         commandEnv({
