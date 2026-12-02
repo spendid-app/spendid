@@ -10,7 +10,7 @@ import { JobRunner } from "./services/job-runner";
 import { MediaFiles } from "./storage/media-files";
 import { configureLogging, createLogger } from "./utils/logger";
 import { OpenStreams, stopOnSigterm } from "./utils/shutdown";
-import { DEFAULT_LOG_LEVEL, readLogFormat, readVars, serverLimits } from "./utils/vars";
+import { DEFAULT_LOG_LEVEL, paymentMethodKeyRing, readLogFormat, readVars, serverLimits } from "./utils/vars";
 import type { Vars } from "./utils/vars";
 
 const log = createLogger("init");
@@ -52,6 +52,8 @@ log.debug("The configuration is read.", {
   registration: vars.REGISTRATION,
   smtp: vars.SMTP_URL !== undefined,
   trustProxy: vars.TRUST_PROXY,
+  keyVersion: vars.SECRET_KEY_VERSION,
+  previousKey: vars.SECRET_KEY_PREVIOUS !== undefined,
 });
 
 const database = openDatabase<Database>(vars.DATABASE_URL, { postgresPoolSize: vars.POSTGRES_POOL_SIZE });
@@ -63,6 +65,7 @@ const app = createApp({
     ...authSettings(vars, createMailer(vars)),
     database,
     storageDir: vars.STORAGE_DIR,
+    paymentMethodKeys: paymentMethodKeyRing(vars),
   },
   events: { openStreams: streams },
 });

@@ -48,3 +48,12 @@ export const PASSWORD_LENGTH: Bounds = {
   min: 10,
   max: 128,
 };
+
+/** Length of the label of a payment method, such as "Main account", in characters. */
+export const PAYMENT_METHOD_LABEL_LENGTH: Bounds = {
+  min: 1,
+  max: 60,
+};
+
+/** Maximum length of the value of a payment method, in characters, reached only by a link. */
+export const PAYMENT_METHOD_VALUE_MAX_LENGTH = 2048;

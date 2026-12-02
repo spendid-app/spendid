@@ -8,7 +8,12 @@ class PaymentMethodMasked {
     required this.id,
     required this.kind,
     required this.label,
+
+    /// Enough of the value for its owner to recognize it, never all of it. ••• alone when nothing can be shown: unreadable is true, or the value is too short to show a part of it.
     required this.maskedValue,
+
+    /// Whether the stored value cannot be read, altered or encrypted with a key the server no longer has: the client then offers to delete the payment method, which the debtor does not get.
+    required this.unreadable,
     this.additionalProperties = const {},
   });
 
@@ -21,6 +26,7 @@ class PaymentMethodMasked {
       kind: PaymentMethodMaskedKind.fromJson(json["kind"]),
       label: json["label"] as String,
       maskedValue: json["maskedValue"] as String,
+      unreadable: json["unreadable"] as bool,
       additionalProperties: {
         for (final entry in json.entries)
           if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
@@ -34,9 +40,13 @@ class PaymentMethodMasked {
 
   final String label;
 
+  /// Enough of the value for its owner to recognize it, never all of it. ••• alone when nothing can be shown: unreadable is true, or the value is too short to show a part of it.
   final String maskedValue;
 
-  static const _knownKeys = <String>{"id", "kind", "label", "maskedValue"};
+  /// Whether the stored value cannot be read, altered or encrypted with a key the server no longer has: the client then offers to delete the payment method, which the debtor does not get.
+  final bool unreadable;
+
+  static const _knownKeys = <String>{"id", "kind", "label", "maskedValue", "unreadable"};
 
   final Map<String, Object?> additionalProperties;
 
@@ -47,5 +57,6 @@ class PaymentMethodMasked {
     "kind": this.kind.toJson(),
     "label": this.label,
     "maskedValue": this.maskedValue,
+    "unreadable": this.unreadable,
   };
 }

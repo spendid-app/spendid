@@ -1,6 +1,7 @@
 import type { Kysely } from "kysely";
 import type { Database } from "../src/db/schema";
 import { TEST_STORAGE_DIR } from "./accounts";
+import { insertExpenseRow, insertParticipantRow, linkMember } from "./group-rows";
 import type { GroupFixture } from "./groups";
 import { photoWithGps, uploadForm } from "./images";
 import { insertLiveExpense, insertStoredPhoto } from "./media-rows";
@@ -74,6 +75,28 @@ async function preparePhoto({ db, group }: PreparedRowTarget): Promise<RowReques
       mediaId: await insertStoredPhoto(db, TEST_STORAGE_DIR, group.id, expenseId),
     },
   };
+}
+
+/**
+ * Gives the group a creditor: a participant linked to a third member, who paid an expense shared by everyone.
+ *
+ * Every other participant owes it in the settlement plan, so either account of the matrix may read its payment methods.
+ */
+async function prepareCreditor({ db, group }: PreparedRowTarget): Promise<RowRequest> {
+  const creditorId = Bun.randomUUIDv7();
+
+  await insertParticipantRow(db, group.id, {
+    id: creditorId,
+    name: "Creditor",
+  });
+  await linkMember(db, group.id, creditorId, Bun.randomUUIDv7());
+  await insertExpenseRow(db, group.id, {
+    id: Bun.randomUUIDv7(),
+    payerId: creditorId,
+    sharerIds: [creditorId, ...group.participantIds.values()],
+  });
+
+  return { params: { participantId: creditorId } };
 }
 
 /**
@@ -206,6 +229,14 @@ export const GROUP_ROUTE_ROWS: readonly AuthorizationRow[] = [
     path: "/groups/{groupId}/snapshot",
     ownerOnly: false,
     successStatus: 200,
+  },
+  {
+    method: "get",
+    path: "/groups/{groupId}/participants/{participantId}/payment-methods",
+    ownerOnly: false,
+    successStatus: 200,
+    request: () => ({ params: { participantId: Bun.randomUUIDv7() } }),
+    prepare: prepareCreditor,
   },
 ];
 

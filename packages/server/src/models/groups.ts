@@ -1,14 +1,13 @@
 import { z } from "@hono/zod-openapi";
 import {
   CURRENCY_CODE_PATTERN,
-  DEFAULT_PAGE_LIMIT,
   DESCRIPTION_LENGTH,
   GROUP_TITLE_LENGTH,
   ICON_MAX_LENGTH,
-  MAX_PAGE_LIMIT,
   MEMBER_ROLES,
 } from "@spendid/shared";
-import { clientIdSchema, currencyCodeSchema, descriptionSchema, iconSchema } from "./fields";
+import { clientIdSchema, currencyCodeSchema, descriptionSchema, iconSchema, pageQuerySchema } from "./fields";
+import type { PageQuery } from "./fields";
 
 const groupTitleSchema = z
   .string()
@@ -58,14 +57,10 @@ export const groupSchema = z
 export type Group = z.infer<typeof groupSchema>;
 
 /** Query of the list of the groups of the signed-in account. */
-export const groupListQuerySchema = z.object({
-  limit: z.coerce.number().int().min(1).max(MAX_PAGE_LIMIT).default(DEFAULT_PAGE_LIMIT),
-  /** Opaque cursor, the `nextCursor` of the previous page. */
-  cursor: z.string().min(1).optional(),
-});
+export const groupListQuerySchema = pageQuerySchema;
 
 /** Query of the list of the groups of the signed-in account. */
-export type GroupListQuery = z.infer<typeof groupListQuerySchema>;
+export type GroupListQuery = PageQuery;
 
 /** One page of the groups of the signed-in account. */
 export const groupPageSchema = z

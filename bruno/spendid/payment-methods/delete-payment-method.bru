@@ -1,0 +1,19 @@
+meta {
+  name: Delete a payment method
+  type: http
+  seq: 3
+}
+
+delete {
+  url: {{baseUrl}}/v1/users/me/payment-methods/{{paymentMethodId}}
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token}}
+}
+
+docs {
+  Deletes the payment method kept in paymentMethodId by the addition; one of another account answers 404 not_found.
+}

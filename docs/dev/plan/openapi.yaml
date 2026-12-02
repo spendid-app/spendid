@@ -463,6 +463,11 @@ paths:
             description: Created,
             content: { application/json: { schema: { $ref: "#/components/schemas/PaymentMethodMasked" } } },
           }
+        "409":
+          {
+            description: The account already has the maximum number of payment methods (code limit_reached),
+            content: { application/json: { schema: { $ref: "#/components/schemas/ErrorBody" } } },
+          }
   /users/me/payment-methods/{paymentMethodId}:
     delete:
       summary: Delete one of my payment methods
@@ -970,16 +975,25 @@ components:
       required: [kind, label, value]
       properties:
         kind: { type: string, enum: [iban, phone, paypal, link] }
-        label: { type: string }
-        value: { type: string }
+        label: { type: string, minLength: 1, maxLength: 60 }
+        value: { type: string, maxLength: 2048 }
     PaymentMethodMasked:
       type: object
-      required: [id, kind, label, maskedValue]
+      required: [id, kind, label, maskedValue, unreadable]
       properties:
         id: { $ref: "#/components/schemas/Uuid" }
         kind: { type: string, enum: [iban, phone, paypal, link] }
-        label: { type: string }
-        maskedValue: { type: string }
+        label: { type: string, minLength: 1, maxLength: 60 }
+        maskedValue:
+          type: string
+          description: >
+            Enough of the value for its owner to recognize it, never all of it. ••• alone when nothing can be shown:
+            unreadable is true, or the value is too short to show a part of it.
+        unreadable:
+          type: boolean
+          description: >
+            Whether the stored value cannot be read, altered or encrypted with a key the server no longer has: the
+            client then offers to delete the payment method, which the debtor does not get.
     PaymentMethodRead:
       description: >
         One read of my payment methods by another account. The reader and the group become null once their account
@@ -1004,5 +1018,5 @@ components:
       required: [kind, label, value]
       properties:
         kind: { type: string, enum: [iban, phone, paypal, link] }
-        label: { type: string }
-        value: { type: string }
+        label: { type: string, minLength: 1, maxLength: 60 }
+        value: { type: string, maxLength: 2048 }

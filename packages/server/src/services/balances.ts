@@ -1,9 +1,7 @@
-import { computeSettlementPlan } from "@spendid/core";
 import type { Executor } from "../db/schema";
 import type { Balances } from "../models/balances";
 import type { MemberGroup } from "../models/memberships";
-import { readParticipantBalances } from "../repositories/balances";
-import { compareByParticipant } from "../utils/participant-ids";
+import { readGroupSettlement } from "./settlement-plan";
 
 /**
  * Reads the balances of a group, aggregated in SQL, and the settlement plan that `core` computes from them.
@@ -16,8 +14,7 @@ import { compareByParticipant } from "../utils/participant-ids";
  *   and the transfers of the settlement plan.
  */
 export async function readGroupBalances(executor: Executor, group: MemberGroup): Promise<Balances> {
-  const balances = (await readParticipantBalances(executor, group.id)).toSorted(compareByParticipant);
-  const transfers = computeSettlementPlan(balances);
+  const { balances, transfers } = await readGroupSettlement(executor, group.id);
 
   return {
     currencyCode: group.currency,

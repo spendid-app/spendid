@@ -1,0 +1,116 @@
+import { MAX_PAYMENT_METHODS_PER_ACCOUNT } from "@spendid/shared";
+import { writeTransaction } from "../db/transaction";
+import type { PaymentMethodInput, PaymentMethodMasked, PaymentMethodStore } from "../models/payment-methods";
+import {
+  countPaymentMethods,
+  deletePaymentMethod,
+  insertPaymentMethod,
+  listPaymentMethods,
+} from "../repositories/payment-methods";
+import type { StoredPaymentMethod } from "../repositories/payment-methods";
+import { lockAccount } from "../repositories/users";
+import { ApiError } from "../utils/errors";
+import { UNREADABLE_MASKED_VALUE, maskPaymentValue } from "./payment-method-masks";
+import { revealReadablePaymentValue, sealPaymentValue } from "./payment-method-values";
+
+function toMaskedPaymentMethod(store: PaymentMethodStore, paymentMethod: StoredPaymentMethod): PaymentMethodMasked {
+  const value = revealReadablePaymentValue(store.keys, paymentMethod);
+
+  return {
+    id: paymentMethod.id,
+    kind: paymentMethod.kind,
+    label: paymentMethod.label,
+    maskedValue: value === undefined ? UNREADABLE_MASKED_VALUE : maskPaymentValue(paymentMethod.kind, value),
+    unreadable: value === undefined,
+  };
+}
+
+/**
+ * Reads the payment methods of the signed-in account, values masked.
+ *
+ * A payment method whose value cannot be read is listed as `unreadable`, its masked value
+ * {@link UNREADABLE_MASKED_VALUE}, so that its owner can still delete it.
+ *
+ * @param store - Database and keys of the payment methods.
+ * @param userId - Signed-in account.
+ * @returns Its payment methods, in the order they were added.
+ */
+export async function listOwnPaymentMethods(store: PaymentMethodStore, userId: string): Promise<PaymentMethodMasked[]> {
+  const paymentMethods = await listPaymentMethods(store.db, userId);
+
+  return paymentMethods.map((paymentMethod) => toMaskedPaymentMethod(store, paymentMethod));
+}
+
+/**
+ * Adds a payment method to the signed-in account, its value encrypted with the current key.
+ *
+ * @param store - Database and keys of the payment methods.
+ * @param userId - Signed-in account.
+ * @param input - Validated payment method, its value normalized.
+ * @param now - Time of the creation, in milliseconds since the epoch.
+ * @returns The payment method, value masked.
+ * @throws {ApiError} `limit_reached` when the account already has {@link MAX_PAYMENT_METHODS_PER_ACCOUNT} of them.
+ */
+export async function addPaymentMethod(
+  store: PaymentMethodStore,
+  userId: string,
+  input: PaymentMethodInput,
+  now: number,
+): Promise<PaymentMethodMasked> {
+  const holder = {
+    id: Bun.randomUUIDv7(),
+    userId,
+  };
+  const paymentMethod: StoredPaymentMethod = {
+    ...holder,
+    kind: input.kind,
+    label: input.label,
+    encryptedValue: sealPaymentValue(store.keys, holder, input.value),
+  };
+
+  await writeTransaction(store.db, async (trx) => {
+    await lockAccount(trx, userId);
+
+    if ((await countPaymentMethods(trx, userId)) >= MAX_PAYMENT_METHODS_PER_ACCOUNT) {
+      throw new ApiError(
+        "limit_reached",
+        `The account already has ${MAX_PAYMENT_METHODS_PER_ACCOUNT} payment methods.`,
+      );
+    }
+
+    await insertPaymentMethod(trx, {
+      ...paymentMethod,
+      createdAt: now,
+    });
+  });
+
+  return {
+    id: paymentMethod.id,
+    kind: paymentMethod.kind,
+    label: paymentMethod.label,
+    maskedValue: maskPaymentValue(input.kind, input.value),
+    unreadable: false,
+  };
+}
+
+/**
+ * Deletes a payment method of the signed-in account.
+ *
+ * @param store - Database of the payment methods.
+ * @param userId - Signed-in account.
+ * @param paymentMethodId - Payment method to delete.
+ * @throws {ApiError} `not_found` when the account has no payment method with that identifier.
+ */
+export async function deleteOwnPaymentMethod(
+  store: PaymentMethodStore,
+  userId: string,
+  paymentMethodId: string,
+): Promise<void> {
+  const deleted = await writeTransaction(store.db, async (trx) => {
+    return await deletePaymentMethod(trx, userId, paymentMethodId);
+  });
+
+  if (!deleted) {
+    throw new ApiError("not_found", "The account has no such payment method.");
+  }
+}

@@ -34,6 +34,23 @@ export async function readProfile(executor: Executor, userId: string): Promise<P
 }
 
 /**
+ * Takes the write lock of an account, before a write that counts what the account holds.
+ *
+ * On PostgreSQL the account row stays locked until the transaction ends, so that two such writes run one after the
+ * other; on SQLite the transaction already holds the only write lock, and the same statement runs there too.
+ *
+ * @param trx - Write transaction of the caller.
+ * @param userId - Account to lock.
+ */
+export async function lockAccount(trx: Transaction<Database>, userId: string): Promise<void> {
+  await trx
+    .updateTable("users")
+    .set({ display_name: sql<string>`display_name` })
+    .where("id", "=", userId)
+    .execute();
+}
+
+/**
  * Records that the account asked to be deleted.
  *
  * @param userId - Account to delete.

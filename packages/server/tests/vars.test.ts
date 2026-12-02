@@ -10,17 +10,30 @@ import {
   FILE_VARIABLES,
   InvalidVarsError,
   SECRET_KEY_MIN_BYTES,
+  SECRET_KEY_VERSION_MAX,
+  paymentMethodKeyRing,
   readTestVars,
   readVars,
   serverLimits,
 } from "../src/utils/vars";
+import { decryptPaymentValue, encryptPaymentValue } from "../src/utils/payment-method-cipher";
+import type { ValueOwner } from "../src/utils/payment-method-cipher";
 import { REQUIRED_VARS, SECRET_KEY, withRequiredVars } from "./required-vars";
 
 /** Values that a file can hold instead of its variable. */
 const FILE_VALUES: Readonly<Record<(typeof FILE_VARIABLES)[number], string>> = {
   SECRET_KEY: "s".repeat(SECRET_KEY_MIN_BYTES + 8),
+  SECRET_KEY_PREVIOUS: "p".repeat(SECRET_KEY_MIN_BYTES + 8),
   DATABASE_URL: "postgres://spendid:file-password@db:5432/spendid",
   SMTP_URL: "smtps://mailer:file-password@smtp.example.com:465",
+};
+
+/** A previous secret of the smallest accepted length, other than {@link SECRET_KEY}. */
+const PREVIOUS_SECRET_KEY = "o".repeat(SECRET_KEY_MIN_BYTES);
+
+const VALUE_OWNER: ValueOwner = {
+  paymentMethodId: "0190a5c0-0000-7000-8000-000000000001",
+  userId: "0190a5c0-0000-7000-8000-000000000002",
 };
 
 type LimitCase = readonly [name: string, defaultValue: number, maximum: number];
@@ -66,6 +79,7 @@ describe("readVars", () => {
       DATABASE_URL: "sqlite:///data/spendid.db",
       BASE_URL: "https://spendid.example.com",
       SECRET_KEY,
+      SECRET_KEY_VERSION: 1,
       WEB_URLS: [],
       REGISTRATION: "open",
       STORAGE_DIR: "/data/media",
@@ -100,6 +114,8 @@ describe("readVars", () => {
         TRUST_PROXY: "true",
         PORT: "8080",
         POSTGRES_POOL_SIZE: "25",
+        SECRET_KEY_VERSION: "3",
+        SECRET_KEY_PREVIOUS: PREVIOUS_SECRET_KEY,
       }),
     );
 
@@ -119,6 +135,8 @@ describe("readVars", () => {
       TRUST_PROXY: true,
       PORT: 8080,
       POSTGRES_POOL_SIZE: 25,
+      SECRET_KEY_VERSION: 3,
+      SECRET_KEY_PREVIOUS: PREVIOUS_SECRET_KEY,
     });
   });
 
@@ -153,6 +171,34 @@ describe("readVars", () => {
     );
     expect(readVarsError(withRequiredVars({ SECRET_KEY: twoByteCharacter.repeat(halfLength - 1) }))).toContain(
       "SECRET_KEY",
+    );
+  });
+
+  test("refuses a SECRET_KEY_VERSION below 1, above the largest key version or not an integer", () => {
+    for (const version of ["0", String(SECRET_KEY_VERSION_MAX + 1), "1.5"]) {
+      expect(readVarsError(withRequiredVars({ SECRET_KEY_VERSION: version }))).toContain("SECRET_KEY_VERSION");
+    }
+  });
+
+  test("refuses a SECRET_KEY_PREVIOUS shorter than 32 bytes, equal to SECRET_KEY, or without a version before", () => {
+    expect(
+      readVarsError(
+        withRequiredVars({
+          SECRET_KEY_VERSION: "2",
+          SECRET_KEY_PREVIOUS: "k".repeat(SECRET_KEY_MIN_BYTES - 1),
+        }),
+      ),
+    ).toContain("SECRET_KEY_PREVIOUS must be at least 32 bytes long.");
+    expect(
+      readVarsError(
+        withRequiredVars({
+          SECRET_KEY_VERSION: "2",
+          SECRET_KEY_PREVIOUS: SECRET_KEY,
+        }),
+      ),
+    ).toContain("SECRET_KEY_PREVIOUS must differ from SECRET_KEY.");
+    expect(readVarsError(withRequiredVars({ SECRET_KEY_PREVIOUS: PREVIOUS_SECRET_KEY }))).toContain(
+      "SECRET_KEY_PREVIOUS needs a SECRET_KEY_VERSION of at least 2",
     );
   });
 
@@ -246,10 +292,44 @@ describe("LIMIT_* variables", () => {
   });
 });
 
+describe("paymentMethodKeyRing", () => {
+  test("encrypts with SECRET_KEY at version 1 by default, and holds no other key", () => {
+    const keys = paymentMethodKeyRing(readVars(REQUIRED_VARS));
+
+    expect(keys.currentVersion).toBe(1);
+    expect([...keys.keys.keys()]).toEqual([1]);
+  });
+
+  test("encrypts with SECRET_KEY at SECRET_KEY_VERSION, and reads the version before with SECRET_KEY_PREVIOUS", () => {
+    const before = paymentMethodKeyRing(
+      readVars(
+        withRequiredVars({
+          SECRET_KEY: PREVIOUS_SECRET_KEY,
+          SECRET_KEY_VERSION: "2",
+        }),
+      ),
+    );
+    const rotated = paymentMethodKeyRing(
+      readVars(
+        withRequiredVars({
+          SECRET_KEY_VERSION: "3",
+          SECRET_KEY_PREVIOUS: PREVIOUS_SECRET_KEY,
+        }),
+      ),
+    );
+    const encrypted = encryptPaymentValue(before, "+33612345678", VALUE_OWNER);
+
+    expect(rotated.currentVersion).toBe(3);
+    expect([...rotated.keys.keys()].toSorted((left, right) => left - right)).toEqual([2, 3]);
+    expect(decryptPaymentValue(rotated, encrypted, VALUE_OWNER)).toBe("+33612345678");
+  });
+});
+
 describe("_FILE variables", () => {
   test.each(FILE_VARIABLES)("%s is read from its _FILE, without the final line break", (name) => {
     const env = withRequiredVars({
       SMTP_FROM: name === "SMTP_URL" ? "noreply@example.com" : undefined,
+      SECRET_KEY_VERSION: name === "SECRET_KEY_PREVIOUS" ? "2" : undefined,
       [`${name}_FILE`]: writeTemporaryFile(`${FILE_VALUES[name]}\n`),
     });
 

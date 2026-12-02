@@ -27,6 +27,9 @@ import {
   MUTATION_RESULT_STATUSES,
   PARTICIPANT_NAME_LENGTH,
   PASSWORD_LENGTH,
+  PAYMENT_METHOD_KINDS,
+  PAYMENT_METHOD_LABEL_LENGTH,
+  PAYMENT_METHOD_VALUE_MAX_LENGTH,
   SERVER_LIMIT_MAXIMUMS,
   type ServerLimits,
   SHARE_WEIGHT_BOUNDS,
@@ -167,6 +170,25 @@ describe("field lengths match the plan", () => {
       expect(openApiProperty(schema, "description").maxLength).toBe(DESCRIPTION_LENGTH.max);
     }
   });
+
+  test.each(["PaymentMethodInput", "PaymentMethodMasked", "PaymentMethodClear"])(
+    "payment method label matches %s.label in openapi.yaml",
+    (schema) => {
+      const { minLength, maxLength } = openApiProperty(schema, "label");
+
+      expect({
+        min: minLength,
+        max: maxLength,
+      }).toEqual({ ...PAYMENT_METHOD_LABEL_LENGTH });
+    },
+  );
+
+  test.each(["PaymentMethodInput", "PaymentMethodClear"])(
+    "payment method value matches %s.value in openapi.yaml",
+    (schema) => {
+      expect(openApiProperty(schema, "value").maxLength).toBe(PAYMENT_METHOD_VALUE_MAX_LENGTH);
+    },
+  );
 
   test("icon matches openapi.yaml", () => {
     for (const schema of ["GroupCreate", "Group", "GroupUpdateMutation"]) {
@@ -327,6 +349,14 @@ describe("enumerations match the plan", () => {
     expect(openApiProperty("Change", "entity").enum).toEqual([...CHANGE_ENTITIES]);
     expect(columnCheck("change_log", "op").values).toEqual([...CHANGE_OPS]);
     expect(openApiProperty("Change", "op").enum).toEqual([...CHANGE_OPS]);
+  });
+
+  test("payment method kinds match payment_methods.kind and the payment method schemas", () => {
+    expect(columnCheck("payment_methods", "kind").values).toEqual([...PAYMENT_METHOD_KINDS]);
+
+    for (const schema of ["PaymentMethodInput", "PaymentMethodMasked", "PaymentMethodClear"]) {
+      expect(openApiProperty(schema, "kind").enum).toEqual([...PAYMENT_METHOD_KINDS]);
+    }
   });
 
   test("mutation result statuses match MutationResult.status", () => {
