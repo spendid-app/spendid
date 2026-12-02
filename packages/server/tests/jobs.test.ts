@@ -307,6 +307,35 @@ describe.each(DATABASE_KINDS)("job runner on %s", (kind) => {
     expect(new Set(runs.map((run) => run.runner)).size).toBeGreaterThan(1);
   });
 
+  test("tells the job that runs to stop, and queues it again without counting that run", async () => {
+    const jobId = await queue();
+    const started = Promise.withResolvers<void>();
+    const jobs = runner({
+      [WORK]: {
+        run: async (_job, signal) => {
+          started.resolve();
+          await new Promise((_, reject) => {
+            signal.addEventListener("abort", () => {
+              reject(new WorkError("The run is interrupted."));
+            });
+          });
+        },
+      },
+    });
+
+    jobs.start();
+    await started.promise;
+    await jobs.stop();
+
+    expect(await readJob(jobId)).toMatchObject({
+      state: "queued",
+      attempts: 0,
+      run_at: now,
+      locked_until: null,
+      last_error: null,
+    });
+  });
+
   test("stops once the job that runs has ended, and starts no job after it", async () => {
     const first = await queue();
     const second = await queue(WORK, now + 1);

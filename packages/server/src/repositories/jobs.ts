@@ -153,6 +153,24 @@ export async function requeueJob(executor: Executor, jobId: string, runAt: numbe
 }
 
 /**
+ * Queues again a job whose run was interrupted, due as it was, with the runs it had before that one.
+ *
+ * @param jobId - Job that was interrupted.
+ * @param attempts - Runs of the job without the interrupted one.
+ */
+export async function releaseJob(executor: Executor, jobId: string, attempts: number): Promise<void> {
+  await executor
+    .updateTable("jobs")
+    .set({
+      state: "queued",
+      attempts,
+      locked_until: null,
+    })
+    .where("id", "=", jobId)
+    .execute();
+}
+
+/**
  * Marks a job failed for good, after its last run failed.
  *
  * @param jobId - Job that failed.

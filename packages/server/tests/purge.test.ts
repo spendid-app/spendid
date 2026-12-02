@@ -571,6 +571,60 @@ describe.each(DATABASE_KINDS)("purge on %s", (kind) => {
     expect(levels).toEqual(["ERROR"]);
   });
 
+  test("stops between two groups once told to, and purges nothing after that", async () => {
+    const first = await groupWithPhotos();
+
+    await deleteGroup(first.group.id);
+    clock += STEP_MS;
+
+    const second = await groupWithPhotos();
+    const deletedAt = await deleteGroup(second.group.id);
+    const stop = new AbortController();
+
+    await rejectionOf(
+      purgeExpiredData(
+        {
+          db: database.db,
+          files: {
+            remove: async (keys) => {
+              stop.abort();
+              await files.remove(keys);
+            },
+          },
+        },
+        deletedAt + TOMBSTONE_RETENTION_MS + 1,
+        stop.signal,
+      ),
+    );
+
+    expect(await photoIds(first.group.id)).toEqual([]);
+    expect(await readExpenseIds(second.group.id)).toHaveLength(3);
+    expect(await photoIds(second.group.id)).toHaveLength(3);
+  });
+
+  test("gives the purge job the signal of its runner", async () => {
+    const { group, firstDeletedAt } = await groupWithPhotos();
+    const definition = serverJobDefinitions({
+      db: database.db,
+      files,
+      now: () => firstDeletedAt + TOMBSTONE_RETENTION_MS + 1,
+    })[PURGE_JOB_TYPE];
+
+    await rejectionOf(
+      definition?.run(
+        {
+          id: nextId(),
+          type: PURGE_JOB_TYPE,
+          payload: "{}",
+          attempts: 1,
+        },
+        AbortSignal.abort(),
+      ) ?? Promise.resolve(),
+    );
+
+    expect(await readExpenseIds(group.id)).toHaveLength(3);
+  });
+
   test("leaves no row pointing to a missing file when the server stops while it removes files", async () => {
     captureLogs("error");
 

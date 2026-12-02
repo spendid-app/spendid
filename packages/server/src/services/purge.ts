@@ -57,12 +57,17 @@ function sum(counts: readonly number[]): number {
  *
  * @param groupIds - Groups to purge, one after the other.
  * @param purgeGroup - Purge of one group, which commits on its own.
+ * @param signal - Checked before each group: once aborted, no other group is purged.
+ * @throws The reason of the signal, once it is aborted.
  */
 async function purgeEachGroup<Result>(
   groupIds: readonly string[],
   purgeGroup: (groupId: string) => Promise<Result>,
+  signal: AbortSignal | undefined,
 ): Promise<GroupsPurge<Result>> {
   const outcomes = await mapInSequence(groupIds, async (groupId) => {
+    signal?.throwIfAborted();
+
     const [outcome] = await Promise.allSettled([purgeGroup(groupId)]);
 
     if (outcome.status === "rejected") {
@@ -110,10 +115,11 @@ async function purgeDeletedGroup(
 async function purgeDeletedGroups(
   dependencies: PurgeDependencies,
   deletedBefore: number,
+  signal: AbortSignal | undefined,
 ): Promise<GroupsPurge<boolean>> {
   const groupIds = await listGroupsDeletedBefore(dependencies.db, deletedBefore);
 
-  return await purgeEachGroup(groupIds, (groupId) => purgeDeletedGroup(dependencies, groupId, deletedBefore));
+  return await purgeEachGroup(groupIds, (groupId) => purgeDeletedGroup(dependencies, groupId, deletedBefore), signal);
 }
 
 /** Removes the deleted expenses of a group and the rows of their photos, in the transaction of the caller. */
@@ -139,11 +145,12 @@ async function deleteExpensesWithPhotos(
 async function purgeDeletedExpenses(
   dependencies: PurgeDependencies,
   deletedBefore: number,
+  signal: AbortSignal | undefined,
 ): Promise<GroupsPurge<number>> {
   const { db, files } = dependencies;
   const groupIds = await listGroupsWithExpensesDeletedBefore(db, deletedBefore);
 
-  return await purgeEachGroup(groupIds, async (groupId) => {
+  async function purgeExpensesOf(groupId: string): Promise<number> {
     const { expenses, fileKeys } = await writeTransaction(db, (trx) =>
       deleteExpensesWithPhotos(trx, groupId, deletedBefore),
     );
@@ -151,7 +158,9 @@ async function purgeDeletedExpenses(
     await files.remove(fileKeys);
 
     return expenses;
-  });
+  }
+
+  return await purgeEachGroup(groupIds, purgeExpensesOf, signal);
 }
 
 /**
@@ -171,13 +180,22 @@ async function purgeDeletedExpenses(
  *
  * @param dependencies - Database to purge, and the files of its media.
  * @param now - Current time, in milliseconds since the epoch, from which the retention delays count back.
+ * @param signal - Aborted to stop the purge between two groups; what is committed stays purged.
  * @returns What was removed.
  * @throws {AggregateError} Once everything else is purged, when some groups could not be, with the error of each.
+ * @throws The reason of the signal, once it is aborted.
  */
-export async function purgeExpiredData(dependencies: PurgeDependencies, now: number): Promise<PurgeReport> {
+export async function purgeExpiredData(
+  dependencies: PurgeDependencies,
+  now: number,
+  signal?: AbortSignal,
+): Promise<PurgeReport> {
   const tombstonesBefore = now - TOMBSTONE_RETENTION_DAYS * MS_PER_DAY;
-  const groups = await purgeDeletedGroups(dependencies, tombstonesBefore);
-  const expenses = await purgeDeletedExpenses(dependencies, tombstonesBefore);
+  const groups = await purgeDeletedGroups(dependencies, tombstonesBefore, signal);
+  const expenses = await purgeDeletedExpenses(dependencies, tombstonesBefore, signal);
+
+  signal?.throwIfAborted();
+
   const appliedMutations = await deleteAppliedMutationsBefore(
     dependencies.db,
     now - APPLIED_MUTATION_RETENTION_DAYS * MS_PER_DAY,

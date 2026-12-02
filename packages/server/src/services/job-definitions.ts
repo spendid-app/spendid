@@ -35,9 +35,9 @@ export function serverJobDefinitions(dependencies: JobDependencies): JobDefiniti
 
   return {
     [PURGE_JOB_TYPE]: {
-      run: async function runPurge(): Promise<void> {
+      run: async function runPurge(_job, signal): Promise<void> {
         log.info("The purge removed the data past its retention delay.", {
-          ...(await purgeExpiredData(dependencies, now())),
+          ...(await purgeExpiredData(dependencies, now(), signal)),
         });
       },
       everyMs: PURGE_INTERVAL_MS,

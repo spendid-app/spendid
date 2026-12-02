@@ -5,7 +5,15 @@ import type { SkipLockedRows } from "../db/dialect/row-locks";
 import type { Database } from "../db/schema";
 import { writeTransaction } from "../db/transaction";
 import type { ClaimedJob, JobDefinition, JobDefinitions } from "../models/jobs";
-import { claimDueJob, hasPendingJob, insertJob, markJobDone, markJobFailed, requeueJob } from "../repositories/jobs";
+import {
+  claimDueJob,
+  hasPendingJob,
+  insertJob,
+  markJobDone,
+  markJobFailed,
+  releaseJob,
+  requeueJob,
+} from "../repositories/jobs";
 import type { NewJob } from "../repositories/jobs";
 import { createLogger } from "../utils/logger";
 import { mapInSequence } from "../utils/sequence";
@@ -72,7 +80,8 @@ export class JobRunner {
   #timer: ReturnType<typeof setInterval> | undefined;
   #polling: Promise<void> = Promise.resolve();
   #busy = false;
-  #stopping = false;
+  /** Aborted once the runner stops, which tells the job that runs to end. */
+  readonly #stop = new AbortController();
 
   /** @param options - Database, job types and pace of the runner. */
   constructor(options: JobRunnerOptions) {
@@ -102,15 +111,15 @@ export class JobRunner {
     return await this.#runDueJobs();
   }
 
-  /** Stops polling, and resolves once the job that runs has ended; no job starts after that. */
+  /** Stops polling, tells the job that runs to end and resolves once it has; no job starts after that. */
   async stop(): Promise<void> {
-    this.#stopping = true;
+    this.#stop.abort();
     clearInterval(this.#timer);
     await this.#polling;
   }
 
   #pollInBackground(): void {
-    if (this.#busy || this.#stopping) {
+    if (this.#busy || this.#stop.signal.aborted) {
       return;
     }
 
@@ -153,7 +162,7 @@ export class JobRunner {
   }
 
   async #runDueJobs(): Promise<number> {
-    if (this.#stopping) {
+    if (this.#stop.signal.aborted) {
       return 0;
     }
 
@@ -188,9 +197,9 @@ export class JobRunner {
     }
 
     try {
-      await definition.run(job);
+      await definition.run(job, this.#stop.signal);
     } catch (error) {
-      await this.#settleFailure(job, definition, error);
+      await (this.#stop.signal.aborted ? this.#settleInterruption(job) : this.#settleFailure(job, definition, error));
 
       return;
     }
@@ -216,6 +225,15 @@ export class JobRunner {
       jobId: job.id,
       type: job.type,
       attempts: job.attempts,
+    });
+  }
+
+  /** Queues again a job that ended because the runner stops, without counting the run against its attempts. */
+  async #settleInterruption(job: ClaimedJob): Promise<void> {
+    await releaseJob(this.#db, job.id, job.attempts - 1);
+    log.debug("A job was interrupted by the stop of the runner; it runs again later.", {
+      jobId: job.id,
+      type: job.type,
     });
   }
 

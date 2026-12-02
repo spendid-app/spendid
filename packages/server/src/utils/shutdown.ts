@@ -39,7 +39,7 @@ export type ShutdownTargets = {
   /** HTTP server: `stop` refuses new connections and resolves once the open ones have ended. */
   readonly server: { readonly stop: () => Promise<void> };
   readonly streams: OpenStreams;
-  /** Job runner: `stop` resolves once the job that runs has ended, and no job starts after it. */
+  /** Job runner: `stop` tells the job that runs to end and resolves once it has; no job starts after it. */
   readonly jobs: { readonly stop: () => Promise<void> };
   /** Database: `destroy` closes the PostgreSQL pool or the SQLite file. */
   readonly database: { readonly destroy: () => Promise<void> };

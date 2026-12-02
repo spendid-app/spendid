@@ -13,8 +13,11 @@ export type ClaimedJob = {
  *
  * It must be idempotent: a job whose lease runs out before it ends, after a crash or a run longer than the lease, is
  * taken again and runs once more. It throws to have the job run again later.
+ *
+ * The signal aborts when the runner stops. A long handler checks it between two steps and throws: the job is then
+ * queued again, that run not counted.
  */
-type JobHandler = (job: ClaimedJob) => Promise<void>;
+type JobHandler = (job: ClaimedJob, signal: AbortSignal) => Promise<void>;
 
 /** How the runner handles the jobs of one type. */
 export type JobDefinition = {
