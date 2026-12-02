@@ -1,0 +1,50 @@
+import { createRoute, z } from "@hono/zod-openapi";
+import type { OpenAPIHono } from "@hono/zod-openapi";
+import { streamSSE } from "hono/streaming";
+import type { AccountEnv } from "../middlewares/session";
+import { serveEventStream } from "../services/event-streams";
+import type { EventStreamDependencies } from "../services/event-streams";
+import { createRouter } from "../utils/router";
+import { GROUP_CHANGED_EVENT, READY_EVENT } from "../utils/sse";
+import { unauthenticatedResponse } from "./responses";
+
+/** Path of the event stream of the signed-in account, relative to the versioned API. */
+export const EVENTS_PATH = "/events";
+
+const eventsRoute = createRoute({
+  method: "get",
+  path: EVENTS_PATH,
+  summary:
+    "One server-sent events stream per user, multiplexing all their groups. Each event only says " +
+    '"group X is now at seq N" (a hint to synchronize). No replay: after a disconnection the client synchronizes ' +
+    "all its groups. Heartbeat comment every 25 s.",
+  responses: {
+    200: {
+      description:
+        `Event stream: a ${READY_EVENT} event once open, then a ${GROUP_CHANGED_EVENT} event whose data is ` +
+        "{ groupId, seq } each time a group of the account moves on, and a heartbeat comment in between.",
+      content: { "text/event-stream": { schema: z.string() } },
+    },
+    401: unauthenticatedResponse,
+  },
+});
+
+/**
+ * Creates the route of the event stream of the signed-in account.
+ *
+ * The `X-Accel-Buffering: no` header turns nginx buffering off for the stream even when the proxy keeps it on.
+ *
+ * @param dependencies - Registries of the open streams and interval of the heartbeats.
+ * @returns The router, to mount on the versioned API behind the session check.
+ */
+export function createEventsRouter(dependencies: EventStreamDependencies): OpenAPIHono<AccountEnv> {
+  return createRouter<AccountEnv>().openapi(eventsRoute, function handleEvents(c) {
+    const { userId } = c.var.account;
+
+    c.header("X-Accel-Buffering", "no");
+
+    return streamSSE(c, async function stream(sse): Promise<void> {
+      await serveEventStream(dependencies, userId, sse);
+    });
+  });
+}
