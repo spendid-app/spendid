@@ -1,7 +1,14 @@
+import { MAX_PAYMENT_METHODS_PER_ACCOUNT } from "@spendid/shared";
 import { writeTransaction } from "../db/transaction";
 import type { PaymentMethodInput, PaymentMethodMasked, PaymentMethodStore } from "../models/payment-methods";
-import { deletePaymentMethod, insertPaymentMethod, listPaymentMethods } from "../repositories/payment-methods";
+import {
+  countPaymentMethods,
+  deletePaymentMethod,
+  insertPaymentMethod,
+  listPaymentMethods,
+} from "../repositories/payment-methods";
 import type { StoredPaymentMethod } from "../repositories/payment-methods";
+import { lockAccount } from "../repositories/users";
 import { ApiError } from "../utils/errors";
 import { UNREADABLE_MASKED_VALUE, maskPaymentValue } from "./payment-method-masks";
 import { revealReadablePaymentValue, sealPaymentValue } from "./payment-method-values";
@@ -41,6 +48,7 @@ export async function listOwnPaymentMethods(store: PaymentMethodStore, userId: s
  * @param input - Validated payment method, its value normalized.
  * @param now - Time of the creation, in milliseconds since the epoch.
  * @returns The payment method, value masked.
+ * @throws {ApiError} `limit_reached` when the account already has {@link MAX_PAYMENT_METHODS_PER_ACCOUNT} of them.
  */
 export async function addPaymentMethod(
   store: PaymentMethodStore,
@@ -60,6 +68,15 @@ export async function addPaymentMethod(
   };
 
   await writeTransaction(store.db, async (trx) => {
+    await lockAccount(trx, userId);
+
+    if ((await countPaymentMethods(trx, userId)) >= MAX_PAYMENT_METHODS_PER_ACCOUNT) {
+      throw new ApiError(
+        "limit_reached",
+        `The account already has ${MAX_PAYMENT_METHODS_PER_ACCOUNT} payment methods.`,
+      );
+    }
+
     await insertPaymentMethod(trx, {
       ...paymentMethod,
       createdAt: now,

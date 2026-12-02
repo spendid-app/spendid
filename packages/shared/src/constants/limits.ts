@@ -51,6 +51,9 @@ export const SERVER_LIMIT_MAXIMUMS: ServerLimits = {
  */
 export const AVATAR_MAX_BYTES = 5 * BYTES_PER_MIB;
 
+/** Most payment methods one account holds, the same on every instance. */
+export const MAX_PAYMENT_METHODS_PER_ACCOUNT = 20;
+
 /** Largest amount of an expense, payer or share, in minor units of the group's currency: 10^12. */
 export const MAX_AMOUNT_MINOR = 1_000_000_000_000;
 

@@ -55,6 +55,7 @@ const addPaymentMethodRoute = createRoute({
     ),
     401: unauthenticatedResponse,
     403: foreignOriginResponse,
+    409: errorResponse("The account already has the maximum number of payment methods (code limit_reached)."),
   },
 });
 

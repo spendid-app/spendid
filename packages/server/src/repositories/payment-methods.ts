@@ -79,6 +79,21 @@ export async function listPaymentMethods(executor: Executor, userId: string): Pr
 }
 
 /**
+ * Counts the payment methods of an account.
+ *
+ * @param userId - Owner of the payment methods.
+ */
+export async function countPaymentMethods(executor: Executor, userId: string): Promise<number> {
+  const { count } = await executor
+    .selectFrom("payment_methods")
+    .select((eb) => eb.fn.countAll().as("count"))
+    .where("user_id", "=", userId)
+    .executeTakeFirstOrThrow();
+
+  return Number(count);
+}
+
+/**
  * Deletes a payment method of an account.
  *
  * @param userId - Owner of the payment method.
