@@ -1,0 +1,223 @@
+import { afterAll, beforeAll, describe, expect, test } from "bun:test";
+import type { OpenAPIHono } from "@hono/zod-openapi";
+import { sql } from "kysely";
+import { migrateToLatest } from "../src/db/migrator";
+import { API_PREFIX, OPENAPI_DOC_PATH } from "../src/utils/openapi";
+import { bearer, createAccountsApp, requestAs, signUpAccount } from "./accounts";
+import type { TestAccount } from "./accounts";
+import { DATABASE_KINDS, openEmptyDatabase } from "./db/databases";
+import type { TestDatabase } from "./db/databases";
+import { joinTokenOf } from "./group-api";
+import { fixedIdSequence } from "./ids";
+import { captureLogs, stopCapturingLogs } from "./logs";
+import type { CapturedLogs } from "./logs";
+import { documentSchema } from "./openapi-document";
+import {
+  OWN_PAYMENT_METHODS_PATH,
+  PAYMENT_METHODS_OF_EACH_KIND,
+  addPaymentMethodAs,
+  debtGroup,
+} from "./payment-method-api";
+import type { DebtGroup, PaymentMethodBody } from "./payment-method-api";
+
+/** Signing up the accounts of the file hashes passwords on each database. */
+const SETUP_TIMEOUT_MS = 30_000;
+
+const NOW = 1_767_000_000_000;
+
+/** Path of the only route allowed to answer the values in clear, to the debtor alone. */
+const DISCLOSURE_PATH = "/groups/{groupId}/participants/{participantId}/payment-methods";
+
+/** Query sent to every route: a starting point for the routes that need one, ignored by the others. */
+const WALK_QUERY = "since=0";
+
+/** Values that the rule of their kind refuses, close to valid ones: refused, they must leave no trace either. */
+const REFUSED_PAYMENT_METHODS: readonly PaymentMethodBody[] = [
+  {
+    kind: "iban",
+    label: "Typo",
+    value: "GB83WEST12345698765432",
+  },
+  {
+    kind: "link",
+    label: "Insecure",
+    value: "http://pay.example.net/refused-handle",
+  },
+];
+
+const SECRET_VALUES: readonly string[] = [...PAYMENT_METHODS_OF_EACH_KIND, ...REFUSED_PAYMENT_METHODS].map(
+  (paymentMethod) => paymentMethod.value,
+);
+
+const nextId = fixedIdSequence();
+
+/** Accounts that walk the routes: the owner of the values, the member who owes it, and an account of no group. */
+type WalkAccounts = Record<"creditor" | "debtor" | "outsider", TestAccount>;
+
+/** Response of one route to one account, read as text. */
+type WalkedResponse = {
+  readonly route: string;
+  readonly account: string;
+  readonly status: number;
+  readonly body: string;
+};
+
+/** Secret values found in a text. */
+function leakedValues(text: string): string[] {
+  return SECRET_VALUES.filter((value) => text.includes(value));
+}
+
+/** Lists the paths of the OpenAPI document that answer `GET`. */
+function readRoutes(document: unknown): string[] {
+  const { paths } = documentSchema.parse(document);
+
+  return Object.entries(paths)
+    .filter(([, item]) => Object.hasOwn(item, "get"))
+    .map(([path]) => path);
+}
+
+describe.each(DATABASE_KINDS)("no payment method value leaks on %s", (kind) => {
+  let logs: CapturedLogs;
+  let database: TestDatabase;
+  let app: OpenAPIHono;
+  let accounts: WalkAccounts;
+  let group: DebtGroup;
+  let pathValues: Readonly<Record<string, string>>;
+
+  function fillPath(path: string): string {
+    return path.replaceAll(/\{(\w+)\}/g, (_placeholder, name: string) =>
+      encodeURIComponent(pathValues[name] ?? Bun.randomUUIDv7()),
+    );
+  }
+
+  async function walkReadRoutes(): Promise<WalkedResponse[]> {
+    const routes = readRoutes(await (await app.request(`${API_PREFIX}${OPENAPI_DOC_PATH}`)).json());
+    const calls = routes.flatMap((route) =>
+      Object.entries(accounts).map(([account, { token }]) => [route, account, token]),
+    );
+
+    return await Promise.all(
+      calls.map(async ([route = "", account = "", token = ""]) => {
+        const response = await app.request(`${API_PREFIX}${fillPath(route)}?${WALK_QUERY}`, { headers: bearer(token) });
+
+        return {
+          route,
+          account,
+          status: response.status,
+          body: await response.text(),
+        };
+      }),
+    );
+  }
+
+  beforeAll(async () => {
+    logs = captureLogs("trace");
+    database = await openEmptyDatabase(kind);
+    await migrateToLatest(database);
+    app = createAccountsApp(database, {
+      rateLimits: {},
+      now: () => NOW,
+    });
+    accounts = {
+      creditor: await signUpAccount(app, database, "Creditor"),
+      debtor: await signUpAccount(app, database, "Debtor"),
+      outsider: await signUpAccount(app, database, "Outsider"),
+    };
+
+    const { creditor, debtor } = accounts;
+    const created = [];
+
+    for (const body of PAYMENT_METHODS_OF_EACH_KIND) {
+      // oxlint-disable-next-line no-await-in-loop -- the payment methods are added one after the other, in order
+      created.push(await addPaymentMethodAs(app, creditor, body));
+    }
+
+    for (const body of REFUSED_PAYMENT_METHODS) {
+      // oxlint-disable-next-line no-await-in-loop -- each refusal is checked on its own
+      expect((await requestAs(app, "POST", OWN_PAYMENT_METHODS_PATH, creditor.token, body)).status).toBe(400);
+    }
+
+    group = await debtGroup(
+      app,
+      database.db,
+      {
+        creditor,
+        debtor,
+      },
+      {
+        groupId: nextId(),
+        expenseId: nextId(),
+      },
+    );
+    pathValues = {
+      groupId: group.groupId,
+      participantId: group.creditorParticipantId,
+      paymentMethodId: created[0]?.id ?? "",
+      userId: creditor.userId,
+      token: await joinTokenOf(database.db, group.groupId),
+    };
+  }, SETUP_TIMEOUT_MS);
+
+  afterAll(async () => {
+    stopCapturingLogs();
+    await database.destroy();
+  });
+
+  test("only the read of the debtor answers the values, on every read route of the OpenAPI document", async () => {
+    const responses = await walkReadRoutes();
+    const disclosures = responses.filter((response) => response.route === DISCLOSURE_PATH);
+    const leaks = responses
+      .filter((response) => !(response.route === DISCLOSURE_PATH && response.account === "debtor"))
+      .flatMap((response) =>
+        leakedValues(response.body).map((value) => `${response.account} ${response.route}: ${value}`),
+      );
+
+    expect(leaks).toEqual([]);
+    expect(disclosures.map((response) => [response.account, response.status])).toEqual([
+      ["creditor", 404],
+      ["debtor", 200],
+      ["outsider", 404],
+    ]);
+    expect(leakedValues(disclosures.find((response) => response.account === "debtor")?.body ?? "")).toEqual(
+      PAYMENT_METHODS_OF_EACH_KIND.map((paymentMethod) => paymentMethod.value),
+    );
+  });
+
+  test("walks the group, its balances, the own payment methods and the access log with success", async () => {
+    const responses = await walkReadRoutes();
+    const succeeded = new Set(
+      responses
+        .filter((response) => response.account === "creditor" && response.status === 200)
+        .map((response) => response.route),
+    );
+
+    for (const route of [
+      "/groups/{groupId}",
+      "/groups/{groupId}/participants",
+      "/groups/{groupId}/balances",
+      "/users/me",
+      "/users/me/payment-methods",
+      "/users/me/payment-method-reads",
+    ]) {
+      expect(succeeded).toContain(route);
+    }
+  });
+
+  test("the database holds no value in clear, in any table", async () => {
+    const tables = await database.db.introspection.getTables();
+    const dumps = await Promise.all(
+      tables.map(async (table) => {
+        const { rows } = await sql`select * from ${sql.table(table.name)}`.execute(database.db);
+
+        return `${table.name}: ${JSON.stringify(rows, (_key, value: unknown) => (value instanceof Uint8Array ? Buffer.from(value).toString("latin1") : value))}`;
+      }),
+    );
+
+    expect(dumps.flatMap(leakedValues)).toEqual([]);
+  });
+
+  test("no log line holds a value, at any level, after every request of the file", () => {
+    expect(logs.lines.length).toBeGreaterThan(0);
+    expect(logs.lines.flatMap(leakedValues)).toEqual([]);
+  });
+});
