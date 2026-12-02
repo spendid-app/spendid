@@ -1,0 +1,21 @@
+meta {
+  name: Read the payment methods of a participant
+  type: http
+  seq: 5
+}
+
+get {
+  url: {{baseUrl}}/v1/groups/{{groupId}}/participants/{{participantId}}/payment-methods
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token}}
+}
+
+docs {
+  Answers in clear the payment methods of the account linked to the participant, only when the settlement plan of the
+  group has a transfer from the participant of the signed-in account to it; anyone else gets 404 not_found. Each read
+  is written in the access log of the owner. Set participantId to the participant the signed-in account owes.
+}

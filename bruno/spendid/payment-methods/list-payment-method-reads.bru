@@ -1,0 +1,24 @@
+meta {
+  name: List the reads of my payment methods
+  type: http
+  seq: 4
+}
+
+get {
+  url: {{baseUrl}}/v1/users/me/payment-method-reads?limit=50
+  body: none
+  auth: bearer
+}
+
+params:query {
+  limit: 50
+}
+
+auth:bearer {
+  token: {{token}}
+}
+
+docs {
+  Access log of the payment methods of the signed-in account: who read them, through which group, and when, newest
+  first. Send the nextCursor of a page as cursor to read the next one.
+}

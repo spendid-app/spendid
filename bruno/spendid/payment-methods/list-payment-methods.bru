@@ -1,0 +1,19 @@
+meta {
+  name: List my payment methods
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{baseUrl}}/v1/users/me/payment-methods
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token}}
+}
+
+docs {
+  The payment methods of the signed-in account, in the order they were added, each value masked by the server.
+}

@@ -1,0 +1,33 @@
+meta {
+  name: Add a payment method
+  type: http
+  seq: 1
+}
+
+post {
+  url: {{baseUrl}}/v1/users/me/payment-methods
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token}}
+}
+
+body:json {
+  {
+    "kind": "iban",
+    "label": "Main account",
+    "value": "FR14 2004 1010 0505 0001 3M02 606"
+  }
+}
+
+script:post-response {
+  bru.setVar("paymentMethodId", res.getBody().id);
+}
+
+docs {
+  The kind is iban (checked with its mod 97 key), phone (E.164), paypal (an e-mail address or a PayPal.me name) or link
+  (https only). The value is stored encrypted and answered masked. Keeps the identifier in the paymentMethodId
+  variable, which the deletion sends.
+}
