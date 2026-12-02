@@ -126,6 +126,7 @@ paths:
       summary: >
         Full state of the group, paginated by cursor. seq is read on the first page; later pages are read
         later, so the client catches up with /changes?since=<seq of the first page> (idempotent upsert on rev).
+        media holds the photos of live expenses only.
       parameters:
         - { $ref: "#/components/parameters/GroupId" }
         - { $ref: "#/components/parameters/Cursor" }
@@ -164,7 +165,9 @@ paths:
         "426": { $ref: "#/components/responses/ClientTooOld" }
   /groups/{groupId}/changes:
     get:
-      summary: Changes of the group after a sequence number
+      summary: >
+        Changes of the group after a sequence number. Deleting an expense writes no media entry: a client that removes
+        an expense also removes its photos.
       parameters:
         - { $ref: "#/components/parameters/GroupId" }
         - { name: since, in: query, required: true, schema: { type: integer, format: int64, minimum: 0 } }
@@ -912,7 +915,7 @@ components:
         op: { type: string, enum: [upsert, delete] }
         rev: { type: [integer, "null"] }
         data:
-          description: Current state of the entity (null for a tombstone)
+          description: Current state of the entity (null for a tombstone, and for a photo whose expense is deleted)
           oneOf:
             - { $ref: "#/components/schemas/Group" }
             - { $ref: "#/components/schemas/Participant" }

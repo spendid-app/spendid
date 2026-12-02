@@ -26,7 +26,8 @@ const readSnapshotRoute = createRoute({
   responses: {
     200: {
       description:
-        "A page of the snapshot. seq and entryId are read with each page; the client keeps those of the first page.",
+        "A page of the snapshot. seq and entryId are read with each page; the client keeps those of the first page. " +
+        "media holds the photos of live expenses only.",
       content: { "application/json": { schema: snapshotPageSchema } },
     },
     400: errorResponse("The query or the x-spendid-client header is malformed (code invalid_request)."),

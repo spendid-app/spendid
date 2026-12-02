@@ -458,7 +458,7 @@ class MutationResultCurrentNull implements MutationResultCurrent {
   Object? toJson() => value;
 }
 
-/// Current state of the entity (null for a tombstone)
+/// Current state of the entity (null for a tombstone, and for a photo whose expense is deleted)
 sealed class ChangeData {
   factory ChangeData.fromJson(Object? json) {
     final matches = <String>[

@@ -26,7 +26,8 @@ const readChangesRoute = createRoute({
     200: {
       description:
         "A page of the log after since, each entry with the current state of its entity or its tombstone; " +
-        "resetRequired when the client must reload the snapshot.",
+        "resetRequired when the client must reload the snapshot. Deleting an expense writes no media entry: a client " +
+        "that removes an expense also removes its photos.",
       content: { "application/json": { schema: changesPageSchema } },
     },
     400: errorResponse("The query or the x-spendid-client header is malformed (code invalid_request)."),
