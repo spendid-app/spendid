@@ -6,6 +6,7 @@ import type {
   PluginTransformResultArgs,
   QueryResult,
   RootOperationNode,
+  Transaction,
   UnknownRow,
 } from "kysely";
 
@@ -79,4 +80,41 @@ export function actingAfter<Schema>(
   action: () => Promise<void>,
 ): Kysely<Schema> {
   return db.withPlugin(new AfterFirstSelect(matches, action));
+}
+
+/**
+ * Wraps a database so that a test can act just before its next write transaction starts.
+ *
+ * It stands for a writer that commits after the code under test read something and before its transaction. The action
+ * runs once, outside any transaction, so it may write on either engine. A read transaction, which sets its isolation
+ * level first, does not run it.
+ *
+ * @param db - Database to wrap, which stays usable as it is.
+ * @param action - What happens meanwhile.
+ * @returns The database to give to the code under test.
+ */
+export function actingBeforeTransaction<Schema>(db: Kysely<Schema>, action: () => Promise<void>): Kysely<Schema> {
+  let pending: (() => Promise<void>) | undefined = action;
+  const wrapped = db.withoutPlugins();
+  const startTransaction = wrapped.transaction.bind(wrapped);
+
+  wrapped.transaction = function transactionAfterAction() {
+    const transaction = startTransaction();
+    const execute = transaction.execute.bind(transaction);
+
+    transaction.execute = async function executeAfterAction<Result>(
+      work: (trx: Transaction<Schema>) => Promise<Result>,
+    ): Promise<Result> {
+      const due = pending;
+
+      pending = undefined;
+      await due?.();
+
+      return await execute(work);
+    };
+
+    return transaction;
+  };
+
+  return wrapped;
 }

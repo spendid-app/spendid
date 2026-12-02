@@ -1,11 +1,15 @@
+import type { Transaction } from "kysely";
+import type { Database } from "../db/schema";
 import { writeTransaction } from "../db/transaction";
 import type { GroupMembership } from "../models/memberships";
 import type { PaymentMethodClear, PaymentMethodStore } from "../models/payment-methods";
+import { lockGroup } from "../repositories/change-log";
 import { findLinkedAccount } from "../repositories/membership-reads";
 import { insertPaymentMethodRead } from "../repositories/payment-method-reads";
 import { listPaymentMethods } from "../repositories/payment-methods";
 import type { StoredPaymentMethod } from "../repositories/payment-methods";
 import { ApiError } from "../utils/errors";
+import { readMembership } from "./membership-access";
 import { revealPaymentValue } from "./payment-method-values";
 import { owesInSettlementPlan } from "./settlement-plan";
 
@@ -21,29 +25,38 @@ function notShared(): ApiError {
   return new ApiError("not_found", "The participant has no payment methods shared with this account.");
 }
 
-/** Finds the account whose payment methods the reader may read: linked to a participant the reader owes. */
-async function findCreditorAccount(store: PaymentMethodStore, request: DisclosureRequest): Promise<string> {
+/**
+ * Takes the group lock, then finds the account whose payment methods the reader may read.
+ *
+ * That account is the one linked to a participant the reader owes. The membership of the reader, the linked account and
+ * the settlement plan are all read under the lock, which every write of the group takes: none of them changes before
+ * the transaction ends.
+ */
+async function lockAndFindCreditor(trx: Transaction<Database>, request: DisclosureRequest): Promise<string> {
   const { reader, participantId } = request;
-  const ownerUserId = await findLinkedAccount(store.db, reader.group.id, participantId);
+  const groupId = reader.group.id;
+
+  await lockGroup(trx, groupId);
+
+  const current = await readMembership(trx, reader.userId, groupId);
+  const ownerUserId = await findLinkedAccount(trx, groupId, participantId);
 
   if (ownerUserId === undefined) {
     throw notShared();
   }
 
-  if (!(await owesInSettlementPlan(store.db, reader.group.id, reader.participantId, participantId))) {
+  if (!(await owesInSettlementPlan(trx, groupId, current.participantId, participantId))) {
     throw notShared();
   }
 
   return ownerUserId;
 }
 
-/** Reads the payment methods of their owner and writes the read in the owner's access log, together. */
-async function readAndLog(
-  store: PaymentMethodStore,
-  request: DisclosureRequest,
-  ownerUserId: string,
-): Promise<StoredPaymentMethod[]> {
+/** Checks the reader, writes the read in the owner's access log and reads the payment methods, in one transaction. */
+async function readAndLog(store: PaymentMethodStore, request: DisclosureRequest): Promise<StoredPaymentMethod[]> {
   return await writeTransaction(store.db, async (trx) => {
+    const ownerUserId = await lockAndFindCreditor(trx, request);
+
     await insertPaymentMethodRead(trx, {
       id: Bun.randomUUIDv7(),
       ownerUserId,
@@ -65,14 +78,14 @@ async function readAndLog(
  * @param store - Database and keys of the payment methods.
  * @param request - Reader, participant and time of the read.
  * @returns The payment methods of the owner, in the order they were added, values in clear.
- * @throws {ApiError} `not_found` when no member account is linked to the participant, or the reader does not owe it.
+ * @throws {ApiError} `not_found` when the reader is no longer a member of the group, no member account is linked to
+ *   the participant, or the reader does not owe it; `group_deleted` when the group was deleted.
  */
 export async function discloseParticipantPaymentMethods(
   store: PaymentMethodStore,
   request: DisclosureRequest,
 ): Promise<PaymentMethodClear[]> {
-  const ownerUserId = await findCreditorAccount(store, request);
-  const paymentMethods = await readAndLog(store, request, ownerUserId);
+  const paymentMethods = await readAndLog(store, request);
 
   return paymentMethods.map((paymentMethod) => ({
     kind: paymentMethod.kind,
