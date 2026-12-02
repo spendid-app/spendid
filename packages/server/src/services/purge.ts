@@ -10,8 +10,11 @@ import { deleteGroupDeletedBefore, listGroupsDeletedBefore } from "../repositori
 import { listGroupMediaKeys } from "../repositories/media-reads";
 import { deleteMediaOfExpenses } from "../repositories/media-writes";
 import type { MediaFiles } from "../storage/media-files";
+import { createLogger } from "../utils/logger";
 import { chunksOf, mapInSequence } from "../utils/sequence";
 import { MS_PER_DAY } from "../utils/time";
+
+const log = createLogger("jobs");
 
 /** What a purge works on. */
 export type PurgeDependencies = {
@@ -33,6 +36,12 @@ export type PurgeReport = {
 /** Expenses whose photos one query deletes at most, well below the parameters a PostgreSQL query may bind. */
 const EXPENSES_PER_MEDIA_DELETION = 10_000;
 
+/** What one step of the purge did over its groups: what it did to each, and why each of the others failed. */
+type GroupsPurge<Result> = {
+  readonly results: readonly Result[];
+  readonly errors: readonly unknown[];
+};
+
 /** Expenses removed from one group, and the files that their photos leave behind. */
 type PurgedExpenses = {
   readonly expenses: number;
@@ -41,6 +50,32 @@ type PurgedExpenses = {
 
 function sum(counts: readonly number[]): number {
   return counts.reduce((total, count) => total + count, 0);
+}
+
+/**
+ * Purges each group in turn: one that fails is logged and does not keep the others from theirs.
+ *
+ * @param groupIds - Groups to purge, one after the other.
+ * @param purgeGroup - Purge of one group, which commits on its own.
+ */
+async function purgeEachGroup<Result>(
+  groupIds: readonly string[],
+  purgeGroup: (groupId: string) => Promise<Result>,
+): Promise<GroupsPurge<Result>> {
+  const outcomes = await mapInSequence(groupIds, async (groupId) => {
+    const [outcome] = await Promise.allSettled([purgeGroup(groupId)]);
+
+    if (outcome.status === "rejected") {
+      log.error(`The purge could not remove the data of the group ${groupId}.`, outcome.reason);
+    }
+
+    return outcome;
+  });
+
+  return {
+    results: outcomes.flatMap((outcome) => (outcome.status === "fulfilled" ? [outcome.value] : [])),
+    errors: outcomes.flatMap((outcome): unknown[] => (outcome.status === "rejected" ? [outcome.reason] : [])),
+  };
 }
 
 /**
@@ -72,11 +107,13 @@ async function purgeDeletedGroup(
   return true;
 }
 
-async function purgeDeletedGroups(dependencies: PurgeDependencies, deletedBefore: number): Promise<number> {
+async function purgeDeletedGroups(
+  dependencies: PurgeDependencies,
+  deletedBefore: number,
+): Promise<GroupsPurge<boolean>> {
   const groupIds = await listGroupsDeletedBefore(dependencies.db, deletedBefore);
-  const removed = await mapInSequence(groupIds, (groupId) => purgeDeletedGroup(dependencies, groupId, deletedBefore));
 
-  return removed.filter(Boolean).length;
+  return await purgeEachGroup(groupIds, (groupId) => purgeDeletedGroup(dependencies, groupId, deletedBefore));
 }
 
 /** Removes the deleted expenses of a group and the rows of their photos, in the transaction of the caller. */
@@ -99,10 +136,14 @@ async function deleteExpensesWithPhotos(
 }
 
 /** Removes the deleted expenses of each group in a transaction of its own, as a write of that group, then the files. */
-async function purgeDeletedExpenses(dependencies: PurgeDependencies, deletedBefore: number): Promise<number> {
+async function purgeDeletedExpenses(
+  dependencies: PurgeDependencies,
+  deletedBefore: number,
+): Promise<GroupsPurge<number>> {
   const { db, files } = dependencies;
   const groupIds = await listGroupsWithExpensesDeletedBefore(db, deletedBefore);
-  const removed = await mapInSequence(groupIds, async (groupId) => {
+
+  return await purgeEachGroup(groupIds, async (groupId) => {
     const { expenses, fileKeys } = await writeTransaction(db, (trx) =>
       deleteExpensesWithPhotos(trx, groupId, deletedBefore),
     );
@@ -111,8 +152,6 @@ async function purgeDeletedExpenses(dependencies: PurgeDependencies, deletedBefo
 
     return expenses;
   });
-
-  return sum(removed);
 }
 
 /**
@@ -124,12 +163,16 @@ async function purgeDeletedExpenses(dependencies: PurgeDependencies, deletedBefo
  * as it would before the purge, the expense reading as gone. A deleted group goes away whole, its log included, and
  * its former members no longer learn that it was deleted. Running it again on the same data removes nothing more.
  *
+ * Each group is purged on its own: one that fails is logged and the purge goes on with the others and the results,
+ * then fails, so that it runs again later.
+ *
  * The files of the photos go once the transaction that removes their rows is committed, so no row ever points to a
  * missing file. A server that stops in between leaves files that nothing references.
  *
  * @param dependencies - Database to purge, and the files of its media.
  * @param now - Current time, in milliseconds since the epoch, from which the retention delays count back.
  * @returns What was removed.
+ * @throws {AggregateError} Once everything else is purged, when some groups could not be, with the error of each.
  */
 export async function purgeExpiredData(dependencies: PurgeDependencies, now: number): Promise<PurgeReport> {
   const tombstonesBefore = now - TOMBSTONE_RETENTION_DAYS * MS_PER_DAY;
@@ -140,9 +183,15 @@ export async function purgeExpiredData(dependencies: PurgeDependencies, now: num
     now - APPLIED_MUTATION_RETENTION_DAYS * MS_PER_DAY,
   );
 
+  const errors = [...groups.errors, ...expenses.errors];
+
+  if (errors.length > 0) {
+    throw new AggregateError(errors, `The purge failed ${errors.length} time(s), each failure logged with its group.`);
+  }
+
   return {
-    groups,
-    expenses,
+    groups: groups.results.filter(Boolean).length,
+    expenses: sum(expenses.results),
     appliedMutations,
   };
 }

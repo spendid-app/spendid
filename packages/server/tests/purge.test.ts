@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, beforeEach, describe, expect, test } from "bun:test";
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test } from "bun:test";
 import { join } from "node:path";
 import type { OpenAPIHono } from "@hono/zod-openapi";
 import { APPLIED_MUTATION_RETENTION_DAYS, TOMBSTONE_RETENTION_DAYS } from "@spendid/shared";
@@ -22,6 +22,7 @@ import { evenExpense } from "./expense-mutations";
 import { groupPath, ownerGroup, readLog } from "./group-api";
 import { FIXTURE_NOW } from "./group-rows";
 import { fixedIdSequence } from "./ids";
+import { captureLogs, stopCapturingLogs } from "./logs";
 import { mutationOf } from "./mutation-batches";
 import { rejectionOf } from "./rejection";
 import { readChangesPage, expenseDelete, expenseUpsert, postMutations, uploadPhoto } from "./sync-api";
@@ -246,6 +247,8 @@ describe.each(DATABASE_KINDS)("purge on %s", (kind) => {
     await purge(clock);
   });
 
+  afterEach(stopCapturingLogs);
+
   afterAll(async () => {
     await database.destroy();
   });
@@ -465,6 +468,8 @@ describe.each(DATABASE_KINDS)("purge on %s", (kind) => {
   });
 
   test("keeps the photos and their files when the purge of an expense fails, and removes them next time", async () => {
+    captureLogs("error");
+
     const { group, first, second, kept, firstDeletedAt } = await groupWithPhotos();
     const keys = await fileKeys(first, second, kept);
     const purgeAt = firstDeletedAt + TOMBSTONE_RETENTION_MS + 1;
@@ -486,6 +491,8 @@ describe.each(DATABASE_KINDS)("purge on %s", (kind) => {
   });
 
   test("keeps the photos and their files when the purge of a group fails", async () => {
+    captureLogs("error");
+
     const { group, first, second, kept } = await groupWithPhotos();
     const keys = await fileKeys(first, second, kept);
     const deletedAt = await deleteGroup(group.id);
@@ -502,7 +509,71 @@ describe.each(DATABASE_KINDS)("purge on %s", (kind) => {
     expect(await storedCount(keys)).toBe(keys.length);
   });
 
+  /** Runs a purge while the photos of one group refuse to go, and reads the errors it logs. */
+  async function purgeFailingFor(groupId: string, now: number): Promise<unknown[]> {
+    const logs = captureLogs("error");
+
+    await refuseToDeletePhotos(database.db, kind, groupId);
+
+    try {
+      await rejectionOf(purge(now));
+    } finally {
+      await deletePhotosAgain(database.db, kind);
+    }
+
+    return logs.parsed().map((line) => line.level);
+  }
+
+  test("goes on past a group it cannot remove, with the other groups, the expenses and the results", async () => {
+    const failing = await groupWithPhotos();
+    const failingDeletedAt = await deleteGroup(failing.group.id);
+
+    clock += STEP_MS;
+
+    const removed = await groupWithPhotos();
+    const removedDeletedAt = await deleteGroup(removed.group.id);
+
+    clock += STEP_MS;
+
+    const live = await groupWithPhotos();
+    // Past the retention of both deleted groups, of the first deleted expense and of the results applied before it.
+    const purgeAt = live.firstDeletedAt + TOMBSTONE_RETENTION_MS + 1;
+
+    expect(removedDeletedAt).toBeGreaterThan(failingDeletedAt);
+    const levels = await purgeFailingFor(failing.group.id, purgeAt);
+
+    expect(await photoIds(failing.group.id)).toHaveLength(3);
+    expect(await database.db.selectFrom("groups").select("id").where("id", "=", removed.group.id).execute()).toEqual(
+      [],
+    );
+    expect(await photoIds(live.group.id)).toEqual([live.second.id, live.kept.id].toSorted());
+    expect(
+      await database.db
+        .selectFrom("applied_mutations")
+        .select("applied_at")
+        .where("group_id", "=", live.group.id)
+        .where("applied_at", "<", purgeAt - APPLIED_MUTATION_RETENTION_MS)
+        .execute(),
+    ).toEqual([]);
+    // Once for its removal, once for its expenses.
+    expect(levels).toEqual(["ERROR", "ERROR"]);
+  });
+
+  test("goes on past a group whose expenses it cannot purge", async () => {
+    const failing = await groupWithPhotos();
+    const other = await groupWithPhotos();
+    const purgeAt = other.firstDeletedAt + TOMBSTONE_RETENTION_MS + 1;
+
+    const levels = await purgeFailingFor(failing.group.id, purgeAt);
+
+    expect(await readExpenseIds(failing.group.id)).toHaveLength(3);
+    expect(await readExpenseIds(other.group.id)).toHaveLength(2);
+    expect(levels).toEqual(["ERROR"]);
+  });
+
   test("leaves no row pointing to a missing file when the server stops while it removes files", async () => {
+    captureLogs("error");
+
     const { group, firstDeletedAt } = await groupWithPhotos();
     const purgeAt = firstDeletedAt + TOMBSTONE_RETENTION_MS + 1;
 
