@@ -82,6 +82,12 @@ describe("payment method values", () => {
     expect(messages.join(" ")).not.toContain(value);
   });
 
+  test("says what it checks of an IBAN: its format and its check digits, no country nor length of a country", () => {
+    expect(issueMessages("iban", "GB83WEST12345698765432")).toEqual([
+      "value: The IBAN must be two letters, two check digits and 11 to 30 letters or digits, and pass its check.",
+    ]);
+  });
+
   test("refuses a link that is longer than the longest one once written as it is stored", () => {
     const value = `https://pay.example.org/${"é".repeat(PAYMENT_METHOD_VALUE_MAX_LENGTH / 4)}`;
 

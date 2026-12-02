@@ -107,7 +107,7 @@ const VALUE_RULES: Readonly<Record<PaymentMethodKind, ValueRule>> = {
   iban: {
     normalize: compactUpperCase,
     isValid: isIban,
-    problem: "The IBAN must have a valid country code, length and check digits.",
+    problem: "The IBAN must be two letters, two check digits and 11 to 30 letters or digits, and pass its check.",
   },
   phone: {
     normalize: withoutWhitespace,
