@@ -12,6 +12,8 @@ const INIT_MIGRATION = "0001_init";
 
 const DIGEST_MIGRATION = "0002_mutation_request_digest";
 
+const MEDIA_INDEX_MIGRATION = "0003_media_expense_index";
+
 const CREATE_FIRST = `export async function up(db) {
   await db.schema.createTable("first").addColumn("id", "text").execute();
 }
@@ -70,7 +72,7 @@ describe.each(DATABASE_KINDS)("migrateToLatest on %s", (kind) => {
       const second = await migrateToLatest(database);
 
       expect(first).toEqual(
-        [INIT_MIGRATION, DIGEST_MIGRATION].map((migrationName) => ({
+        [INIT_MIGRATION, DIGEST_MIGRATION, MEDIA_INDEX_MIGRATION].map((migrationName) => ({
           migrationName,
           direction: "Up",
           status: "Success",
@@ -85,7 +87,7 @@ describe.each(DATABASE_KINDS)("migrateToLatest on %s", (kind) => {
       );
 
       expect(rows.toSorted((left, right) => left.name.localeCompare(right.name))).toEqual(
-        [INIT_MIGRATION, DIGEST_MIGRATION].map((name) => ({
+        [INIT_MIGRATION, DIGEST_MIGRATION, MEDIA_INDEX_MIGRATION].map((name) => ({
           name,
           fingerprint: sha256(readFileSync(join(MIGRATIONS_DIRECTORY, `${name}.ts`))),
         })),

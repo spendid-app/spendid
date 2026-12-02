@@ -1,4 +1,9 @@
+import type { Kysely } from "kysely";
+import type { Database } from "../src/db/schema";
+import { TEST_STORAGE_DIR } from "./accounts";
 import type { GroupFixture } from "./groups";
+import { photoWithGps, uploadForm } from "./images";
+import { insertLiveExpense, insertStoredPhoto } from "./media-rows";
 import { GROUP_PROBE_PATH, MEMBER_PROBE_PATH, OWNER_PROBE_BODY, OWNER_PROBE_PATH } from "./probe-routes";
 
 /** A route of an OpenAPI document: its lowercase method and its path as the document writes it. */
@@ -8,15 +13,22 @@ export type DocumentedRoute = {
 };
 
 /** Path parameters other than `groupId` and body of the request that an allowed account sends to a route. */
-type RowRequest = {
+export type RowRequest = {
   readonly params?: Readonly<Record<string, string>>;
   readonly body?: unknown;
+  /** Multipart body, sent in place of a JSON body. */
+  readonly form?: FormData;
 };
 
 /** What the request of a row is built from: the group it is sent on, and the `member` account of the matrix. */
 type RowTarget = {
   readonly group: GroupFixture;
   readonly memberId: string;
+};
+
+/** What a row may write to before an allowed account calls it: its target, and the database of the application. */
+type PreparedRowTarget = RowTarget & {
+  readonly db: Kysely<Database>;
 };
 
 /** Row of the authorization matrix: who may call a route of a group, and how. */
@@ -32,7 +44,36 @@ export type AuthorizationRow = DocumentedRoute & {
    */
   readonly callerAlone?: boolean;
   readonly request?: (target: RowTarget) => RowRequest;
+  /**
+   * Writes what the route needs on the group made for the row, such as an expense, and builds its request.
+   *
+   * It replaces `request` for an allowed account on that group only; the other cases send `request`.
+   */
+  readonly prepare?: (target: PreparedRowTarget) => Promise<RowRequest>;
 };
+
+/** Identifier of an expense or a photo on the routes that a refused account calls: it is never read. */
+const UNREAD_ID = "0190a5c0-0000-7000-8000-0000000000ff";
+
+function unreadMediaParams(): RowRequest {
+  return {
+    params: {
+      expenseId: UNREAD_ID,
+      mediaId: UNREAD_ID,
+    },
+  };
+}
+
+async function preparePhoto({ db, group }: PreparedRowTarget): Promise<RowRequest> {
+  const expenseId = await insertLiveExpense(db, group);
+
+  return {
+    params: {
+      expenseId,
+      mediaId: await insertStoredPhoto(db, TEST_STORAGE_DIR, group.id, expenseId),
+    },
+  };
+}
 
 /**
  * Rows of the routes of the application under `/groups/{groupId}`.
@@ -116,6 +157,41 @@ export const GROUP_ROUTE_ROWS: readonly AuthorizationRow[] = [
     ownerOnly: false,
     successStatus: 200,
     request: () => ({ body: { mutations: [] } }),
+  },
+  {
+    method: "post",
+    path: "/groups/{groupId}/expenses/{expenseId}/attachments",
+    ownerOnly: false,
+    successStatus: 201,
+    request: unreadMediaParams,
+    prepare: async ({ db, group }) => ({
+      params: { expenseId: await insertLiveExpense(db, group) },
+      form: uploadForm(await photoWithGps()),
+    }),
+  },
+  {
+    method: "get",
+    path: "/groups/{groupId}/expenses/{expenseId}/attachments",
+    ownerOnly: false,
+    successStatus: 200,
+    request: unreadMediaParams,
+    prepare: async ({ db, group }) => ({ params: { expenseId: await insertLiveExpense(db, group) } }),
+  },
+  {
+    method: "get",
+    path: "/groups/{groupId}/expenses/{expenseId}/attachments/{mediaId}",
+    ownerOnly: false,
+    successStatus: 200,
+    request: unreadMediaParams,
+    prepare: preparePhoto,
+  },
+  {
+    method: "delete",
+    path: "/groups/{groupId}/expenses/{expenseId}/attachments/{mediaId}",
+    ownerOnly: false,
+    successStatus: 204,
+    request: unreadMediaParams,
+    prepare: preparePhoto,
   },
 ];
 

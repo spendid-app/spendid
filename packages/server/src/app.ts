@@ -21,6 +21,7 @@ import { logRequests } from "./middlewares/request-log";
 import { requireAccount } from "./middlewares/session";
 import { errorBodySchema } from "./models/error";
 import { createArchiveRouter } from "./routes/archive";
+import { createAttachmentsRouter } from "./routes/attachments";
 import { createBalancesRouter } from "./routes/balances";
 import { createCategoriesRouter } from "./routes/categories";
 import { EVENTS_PATH, createEventsRouter } from "./routes/events";
@@ -32,6 +33,7 @@ import { createMutationsRouter } from "./routes/mutations";
 import { createParticipantsRouter } from "./routes/participants";
 import { createUsersRouter } from "./routes/users";
 import { signalGroupChanges } from "./services/group-signals";
+import { MediaFiles } from "./storage/media-files";
 import { API_PREFIX, API_TITLE, API_VERSION, OPENAPI_DOC_PATH, OPENAPI_VERSION } from "./utils/openapi";
 import { createLogger } from "./utils/logger";
 import { RateLimiter } from "./utils/rate-limiter";
@@ -55,6 +57,8 @@ const ACCOUNT_PATHS: readonly string[] = ["/users/*", GROUPS_PATH, GROUP_PATH, I
 /** Accounts of the server: the database they live in and the settings of authentication. */
 export type AccountsConfig = AuthSettings & {
   readonly database: OpenDatabase<Database>;
+  /** Folder of the media files (`STORAGE_DIR`): receipt photos, their thumbnails and profile photos. */
+  readonly storageDir: string;
   /** Limits of the authentication routes; {@link DEFAULT_AUTH_RATE_RULES} by default. */
   readonly rateLimits?: AuthRateRules | undefined;
   /** Limits of the joins through an invitation link; {@link DEFAULT_JOIN_RATE_RULE} by default. */
@@ -137,6 +141,7 @@ function mountAccountRoutes(api: OpenAPIHono, accounts: Accounts, appConfig: App
     now,
     onGroupLogAdvanced,
   };
+  const files = new MediaFiles(config.storageDir);
 
   useOnPaths(api, ACCOUNT_PATHS, requireAccount(accounts.auth));
   api.use(GROUP_PATH, requireMembership(db));
@@ -170,6 +175,14 @@ function mountAccountRoutes(api: OpenAPIHono, accounts: Accounts, appConfig: App
     createMutationsRouter({
       ...groupDependencies,
       limits,
+    }),
+  );
+  api.route(
+    "/",
+    createAttachmentsRouter({
+      ...groupDependencies,
+      limits,
+      files,
     }),
   );
   api.route(

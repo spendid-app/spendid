@@ -7,6 +7,9 @@ import 'package:dio/dio.dart' show Dio, Options, ResponseType, ResponseBody, Can
 import 'models/balances.dart' as models show Balances;
 import 'models/change_data.dart' as models show Group, Participant, Category, Media;
 import 'models/changes_page.dart' as models show ChangesPage;
+import 'models/get_groups_by_group_id_expenses_by_expense_id_attachments_by_media_id_variant.dart'
+    as models
+    show GetGroupsByGroupIdExpensesByExpenseIdAttachmentsByMediaIdVariant;
 import 'models/get_groups_by_group_id_export_json_response200.dart'
     as models
     show GetGroupsByGroupIdExportJsonResponse200;
@@ -1013,7 +1016,7 @@ class ApiClient {
     return (response.data as List<Object?>).map((item) => models.Media.fromJson(item as Map<String, Object?>)).toList();
   }
 
-  /// Upload a receipt photo (multipart). The client sends its photos from a queue separate from the outbox, once the mutation that creates the expense is acknowledged, and retries each upload on its own.
+  /// Upload a receipt photo (multipart, jpeg, png or webp, recognized by its first bytes), stored re-encoded to webp without metadata, with a thumbnail; the original is never stored. The client sends its photos from a queue separate from the outbox, once the mutation that creates the expense is acknowledged, and retries each upload on its own: the same bytes sent again for the same expense answer the photo already stored.
   Future<models.Media> postGroupsByGroupIdExpensesByExpenseIdAttachments({
     Map<String, Object?> extra = const {
       "openapi.servers": [
@@ -1032,6 +1035,7 @@ class ApiClient {
     Options? options,
     required models.Uuid groupId,
     required models.Uuid expenseId,
+    required MultipartFile file,
   }) async {
     if (const {'', '.', '..'}.contains(Uri.encodeComponent((groupId.toJson()).toString()))) {
       throw ArgumentError('Invalid path segment.');
@@ -1043,9 +1047,16 @@ class ApiClient {
       method: "POST",
       responseType: ResponseType.json,
       extra: {...?options?.extra, ...extra},
-      headers: {...?options?.headers, 'Accept': "application/json"},
+      contentType: "multipart/form-data",
+      headers: {
+        for (final entry in (options?.headers ?? const <String, Object?>{}).entries)
+          if (entry.key.toLowerCase() != 'content-type') entry.key: entry.value,
+        'Accept': "application/json",
+      },
       validateStatus: (status) => status != null && (status == 201),
     );
+    final formData = FormData();
+    formData.files.add(MapEntry("file", file));
     final response = await _transport.request<dynamic>(
       "/groups/" +
           Uri.encodeComponent((groupId.toJson()).toString()) +
@@ -1053,12 +1064,13 @@ class ApiClient {
           Uri.encodeComponent((expenseId.toJson()).toString()) +
           "/attachments",
       options: _options,
+      data: formData,
       cancelToken: cancelToken,
     );
     return models.Media.fromJson(response.data as Map<String, Object?>);
   }
 
-  /// Download a photo (authenticated route, never a public URL)
+  /// Download a photo or its thumbnail (authenticated route, never a public URL), served with Content-Disposition and X-Content-Type-Options nosniff
   Future<List<int>> getGroupsByGroupIdExpensesByExpenseIdAttachmentsByMediaId({
     Map<String, Object?> extra = const {
       "openapi.servers": [
@@ -1078,6 +1090,7 @@ class ApiClient {
     required models.Uuid groupId,
     required models.Uuid expenseId,
     required models.Uuid mediaId,
+    models.GetGroupsByGroupIdExpensesByExpenseIdAttachmentsByMediaIdVariant? variant,
   }) async {
     if (const {'', '.', '..'}.contains(Uri.encodeComponent((groupId.toJson()).toString()))) {
       throw ArgumentError('Invalid path segment.');
@@ -1103,6 +1116,7 @@ class ApiClient {
           "/attachments/" +
           Uri.encodeComponent((mediaId.toJson()).toString()),
       options: _options,
+      queryParameters: <String, Object?>{if (variant != null) "variant": variant.toJson()},
       cancelToken: cancelToken,
     );
     return await (response.data as ResponseBody).stream.expand((chunk) => chunk).toList();

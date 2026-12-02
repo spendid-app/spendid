@@ -1,0 +1,19 @@
+meta {
+  name: List the photos of an expense
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{baseUrl}}/v1/groups/{{groupId}}/expenses/{{expenseId}}/attachments
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token}}
+}
+
+docs {
+  Lists the photos of a live expense, oldest first; a deleted expense answers 404.
+}

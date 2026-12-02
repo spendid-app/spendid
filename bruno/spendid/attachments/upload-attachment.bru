@@ -1,0 +1,31 @@
+meta {
+  name: Upload a receipt photo
+  type: http
+  seq: 1
+}
+
+post {
+  url: {{baseUrl}}/v1/groups/{{groupId}}/expenses/{{expenseId}}/attachments
+  body: multipartForm
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token}}
+}
+
+body:multipart-form {
+  file: @file(attachments/receipt.jpg)
+}
+
+script:post-response {
+  if (res.getStatus() === 201) {
+    bru.setVar("mediaId", res.getBody().id);
+  }
+}
+
+docs {
+  Uploads a jpeg, png or webp photo to an expense that the mutation batch created (Apply mutations). The server checks
+  the type by the first bytes of the file, stores it re-encoded to webp without metadata, with a thumbnail, and keeps
+  the identifier of the photo in the mediaId variable. Sending the same file again answers the same photo.
+}
