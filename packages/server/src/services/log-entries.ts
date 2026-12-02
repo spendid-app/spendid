@@ -1,5 +1,6 @@
 import type { Transaction } from "kysely";
 import type { Database } from "../db/schema";
+import type { GroupLogListener } from "../models/group-log";
 import { appendLogEntry } from "../repositories/change-log";
 import type { LogEntry } from "../repositories/change-log";
 
@@ -54,15 +55,38 @@ export function logEntry(
  * @param trx - Write transaction of the caller, which already holds the group lock.
  * @param groupId - Group whose log gets the rows.
  * @param entries - Rows to write, in order.
+ * @returns The number of the last row written, `undefined` when there was none.
  */
 export async function appendLogEntries(
   trx: Transaction<Database>,
   groupId: string,
   entries: readonly LogEntry[],
-): Promise<void> {
-  await entries.reduce<Promise<unknown>>(async function appendAfter(previous, entry): Promise<unknown> {
+): Promise<number | undefined> {
+  return await entries.reduce<Promise<number | undefined>>(async function appendAfter(
+    previous,
+    entry,
+  ): Promise<number | undefined> {
     await previous;
 
-    return await appendLogEntry(trx, groupId, entry);
-  }, Promise.resolve());
+    return (await appendLogEntry(trx, groupId, entry)).seq;
+  }, Promise.resolve(undefined));
+}
+
+/**
+ * Tells the listener of the group logs that a committed write added to the log of a group.
+ *
+ * @param listener - Listener of the group logs.
+ * @param groupId - Group whose log moved on.
+ * @param lastSeq - Number of the last row the write added; nothing is told when it added none.
+ * @param formerMemberIds - Accounts the write took out of the group.
+ */
+export function announceLogAdvance(
+  listener: GroupLogListener,
+  groupId: string,
+  lastSeq: number | undefined,
+  formerMemberIds: readonly string[] = [],
+): void {
+  if (lastSeq !== undefined) {
+    listener(groupId, lastSeq, formerMemberIds);
+  }
 }

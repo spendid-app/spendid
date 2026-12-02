@@ -20,6 +20,7 @@ import { createGroupAs, groupPath, joinTokenOf, ownerGroup, readLog } from "./gr
 import { removeMember } from "./groups";
 import { fixedIdSequence } from "./ids";
 import { joinPath, previewPath } from "./invitation-api";
+import { recordingListener } from "./log-advances";
 import { captureLogs, stopCapturingLogs } from "./logs";
 import { documentSchema } from "./openapi-document";
 import { rejectionOf } from "./rejection";
@@ -464,7 +465,8 @@ describe.each(DATABASE_KINDS)("invitation links on %s", (kind) => {
       const transfer = await requestAs(app, "POST", groupPath(group.id, "/transfer-ownership"), owner.token, {
         userId: heir.userId,
       });
-      const reason = await rejectionOf(regenerateInvitation(database.db, readBeforeDemotion, NOW));
+      const { listener, advances } = recordingListener();
+      const reason = await rejectionOf(regenerateInvitation(database.db, readBeforeDemotion, NOW, listener));
       const demoted = await requestAs(app, "POST", groupPath(group.id, "/invitation/regenerate"), owner.token);
 
       expect(transfer.status).toBe(204);
@@ -472,6 +474,7 @@ describe.each(DATABASE_KINDS)("invitation links on %s", (kind) => {
       expect(demoted.status).toBe(403);
       expect(await errorCode(demoted)).toBe("forbidden");
       expect(await joinTokenOf(database.db, group.id)).toBe(token);
+      expect(advances).toEqual([]);
     });
   });
 

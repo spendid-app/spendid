@@ -2,10 +2,11 @@ import type { Kysely } from "kysely";
 import type { Database } from "../db/schema";
 import { writeTransaction } from "../db/transaction";
 import type { InvitationToken } from "../models/invitations";
+import type { GroupLogListener } from "../models/group-log";
 import type { GroupMembership } from "../models/memberships";
 import { replaceJoinToken } from "../repositories/groups";
 import { newJoinToken } from "../utils/tokens";
-import { appendLogEntries, logEntry } from "./log-entries";
+import { announceLogAdvance, appendLogEntries, logEntry } from "./log-entries";
 import { lockAsOwner } from "./membership-access";
 
 /**
@@ -17,6 +18,7 @@ import { lockAsOwner } from "./membership-access";
  *
  * @param membership - Membership of the owner.
  * @param now - Time of the regeneration, in milliseconds since the epoch.
+ * @param onGroupLogAdvanced - Told after the commit.
  * @returns The token of the new link.
  * @throws {ApiError} `forbidden` when the caller is no longer the owner, `group_deleted` or `not_found` when the
  *   group was deleted or the caller removed in the meantime.
@@ -25,14 +27,15 @@ export async function regenerateInvitation(
   db: Kysely<Database>,
   membership: GroupMembership,
   now: number,
+  onGroupLogAdvanced: GroupLogListener,
 ): Promise<InvitationToken> {
   const { group, userId } = membership;
   const token = newJoinToken();
-
-  await writeTransaction(db, async (trx) => {
+  const lastSeq = await writeTransaction(db, async (trx) => {
     await lockAsOwner(trx, membership);
     await replaceJoinToken(trx, group.id, token);
-    await appendLogEntries(trx, group.id, [
+
+    return await appendLogEntries(trx, group.id, [
       logEntry(
         "group",
         group.id,
@@ -45,6 +48,8 @@ export async function regenerateInvitation(
       ),
     ]);
   });
+
+  announceLogAdvance(onGroupLogAdvanced, group.id, lastSeq);
 
   return { token };
 }

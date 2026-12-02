@@ -23,6 +23,7 @@ import { errorBodySchema } from "./models/error";
 import { createArchiveRouter } from "./routes/archive";
 import { createBalancesRouter } from "./routes/balances";
 import { createCategoriesRouter } from "./routes/categories";
+import { EVENTS_PATH, createEventsRouter } from "./routes/events";
 import { createGroupRouter, createGroupsRouter } from "./routes/groups";
 import { healthRouter } from "./routes/health";
 import { createGroupInvitationRouter, createInvitationsRouter } from "./routes/invitations";
@@ -30,11 +31,15 @@ import { createMembersRouter } from "./routes/members";
 import { createMutationsRouter } from "./routes/mutations";
 import { createParticipantsRouter } from "./routes/participants";
 import { createUsersRouter } from "./routes/users";
+import { signalGroupChanges } from "./services/group-signals";
 import { API_PREFIX, API_TITLE, API_VERSION, OPENAPI_DOC_PATH, OPENAPI_VERSION } from "./utils/openapi";
 import { createLogger } from "./utils/logger";
 import { RateLimiter } from "./utils/rate-limiter";
 import { createRouter } from "./utils/router";
+import { OpenStreams } from "./utils/shutdown";
+import { SSE_HEARTBEAT_MS } from "./utils/sse";
 import type { Clock } from "./utils/time";
+import { UserStreams } from "./utils/user-streams";
 
 const log = createLogger("init");
 
@@ -45,7 +50,7 @@ const AUTH_BODY_LIMIT_BYTES = 64 * 1024;
 const GROUPS_PATH = "/groups";
 
 /** Paths of the versioned API, relative to it, that only a signed-in account may call. */
-const ACCOUNT_PATHS: readonly string[] = ["/users/*", GROUPS_PATH, GROUP_PATH, INVITATION_PATH];
+const ACCOUNT_PATHS: readonly string[] = ["/users/*", GROUPS_PATH, GROUP_PATH, INVITATION_PATH, EVENTS_PATH];
 
 /** Accounts of the server: the database they live in and the settings of authentication. */
 export type AccountsConfig = AuthSettings & {
@@ -58,6 +63,14 @@ export type AccountsConfig = AuthSettings & {
   readonly now?: Clock | undefined;
 };
 
+/** Event streams of the accounts. */
+type EventsConfig = {
+  /** Streams that the shutdown closes; a registry of the application's own by default. */
+  readonly openStreams?: OpenStreams | undefined;
+  /** Interval between two heartbeats, in milliseconds; {@link SSE_HEARTBEAT_MS} by default. */
+  readonly heartbeatMs?: number | undefined;
+};
+
 /** Settings of the application, read from the environment variables. */
 export type AppConfig = {
   /** Oldest client version the synchronization routes accept; every version when undefined. */
@@ -66,8 +79,10 @@ export type AppConfig = {
   readonly limits?: ServerLimits | undefined;
   /** Accounts and authentication; without them, the application serves neither `/auth` nor the account routes. */
   readonly accounts?: AccountsConfig | undefined;
-  /** Told after the commit of each mutation batch that wrote to the log of a group; nothing by default. */
+  /** Told after the commit of each write to the log of a group, besides the event streams; nothing by default. */
   readonly onGroupLogAdvanced?: GroupLogListener | undefined;
+  /** Event streams; see {@link EventsConfig}. */
+  readonly events?: EventsConfig | undefined;
 };
 
 type Accounts = ServerAuth & {
@@ -81,9 +96,17 @@ function createAccounts(config: AccountsConfig): Accounts {
   };
 }
 
-/** Listener of the group log of an application that signals nothing. */
+/** Listener of the group log of an application that adds nothing to the event streams. */
 function ignoreLogAdvance(): void {
-  // Nothing listens to the group logs until the event stream of the clients plugs in here.
+  // Only the event streams listen to the group logs unless the configuration adds a listener.
+}
+
+/** Tells the event streams, then the listener of the configuration, that the log of a group moved on. */
+function bothListeners(signal: GroupLogListener, configured: GroupLogListener): GroupLogListener {
+  return function announceToBoth(groupId: string, lastSeq: number, formerMemberIds?: readonly string[]): void {
+    signal(groupId, lastSeq, formerMemberIds);
+    configured(groupId, lastSeq, formerMemberIds);
+  };
 }
 
 function useOnPaths(api: OpenAPIHono, paths: readonly string[], middleware: MiddlewareHandler): void {
@@ -104,9 +127,15 @@ function mountAccountRoutes(api: OpenAPIHono, accounts: Accounts, appConfig: App
   const limits = appConfig.limits ?? DEFAULT_SERVER_LIMITS;
   const { db } = config.database;
   const now = config.now ?? Date.now;
+  const userStreams = new UserStreams();
+  const onGroupLogAdvanced = bothListeners(
+    signalGroupChanges(db, userStreams),
+    appConfig.onGroupLogAdvanced ?? ignoreLogAdvance,
+  );
   const groupDependencies = {
     db,
     now,
+    onGroupLogAdvanced,
   };
 
   useOnPaths(api, ACCOUNT_PATHS, requireAccount(accounts.auth));
@@ -141,7 +170,6 @@ function mountAccountRoutes(api: OpenAPIHono, accounts: Accounts, appConfig: App
     createMutationsRouter({
       ...groupDependencies,
       limits,
-      onGroupLogAdvanced: appConfig.onGroupLogAdvanced ?? ignoreLogAdvance,
     }),
   );
   api.route(
@@ -149,6 +177,14 @@ function mountAccountRoutes(api: OpenAPIHono, accounts: Accounts, appConfig: App
     createInvitationsRouter({
       ...groupDependencies,
       limits,
+    }),
+  );
+  api.route(
+    "/",
+    createEventsRouter({
+      userStreams,
+      openStreams: appConfig.events?.openStreams ?? new OpenStreams(),
+      heartbeatMs: appConfig.events?.heartbeatMs ?? SSE_HEARTBEAT_MS,
     }),
   );
 }

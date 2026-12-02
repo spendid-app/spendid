@@ -2,12 +2,13 @@ import { randomInt } from "node:crypto";
 import type { Kysely, Transaction } from "kysely";
 import type { Database } from "../db/schema";
 import { writeTransaction } from "../db/transaction";
+import type { GroupLogListener } from "../models/group-log";
 import { lockGroup } from "../repositories/change-log";
 import type { LogEntry } from "../repositories/change-log";
 import { findMemberLink, findOldestOtherMember } from "../repositories/membership-reads";
 import { deleteMembership, setMemberRole } from "../repositories/membership-writes";
 import { anonymizeParticipant, isNameUsedByAnyParticipant } from "../repositories/participant-anonymization";
-import { appendLogEntries, logEntry } from "./log-entries";
+import { announceLogAdvance, appendLogEntries, logEntry } from "./log-entries";
 import type { LogContext } from "./log-entries";
 
 /** Start of the name of an anonymized participant, which clients show as a translated "Former member". */
@@ -93,6 +94,7 @@ async function passOwnership(
  * @param groupId - Group of the account.
  * @param userId - Deleted account.
  * @param now - Time of the anonymization, in milliseconds since the epoch.
+ * @param onGroupLogAdvanced - Told after the commit when the account was a member.
  * @param drawSuffix - Draws the random end of the new name; four random characters by default.
  * @returns Whether the account was a member of the group and has been anonymized in it.
  */
@@ -101,20 +103,20 @@ export async function anonymizeMember(
   groupId: string,
   userId: string,
   now: number,
+  onGroupLogAdvanced: GroupLogListener,
   drawSuffix: SuffixDraw = drawFormerSuffix,
 ): Promise<boolean> {
   const context: LogContext = {
     actorUserId: null,
     now,
   };
-
-  return await writeTransaction(db, async (trx) => {
+  const lastSeq = await writeTransaction(db, async (trx): Promise<number | undefined> => {
     await lockGroup(trx, groupId);
 
     const link = await findMemberLink(trx, groupId, userId);
 
     if (link === undefined) {
-      return false;
+      return undefined;
     }
 
     const name = await drawFormerName(trx, groupId, drawSuffix);
@@ -124,14 +126,17 @@ export async function anonymizeMember(
     const ownership = link.role === "owner" ? await passOwnership(trx, groupId, userId, context) : [];
 
     await deleteMembership(trx, groupId, userId);
-    await appendLogEntries(trx, groupId, [
+
+    return await appendLogEntries(trx, groupId, [
       logEntry("participant", link.participantId, "upsert", context, {
         fields: ["name", "archived", "anonymized"],
       }),
       ...ownership,
       logEntry("membership", userId, "delete", context, { participantId: link.participantId }),
     ]);
-
-    return true;
   });
+
+  announceLogAdvance(onGroupLogAdvanced, groupId, lastSeq);
+
+  return lastSeq !== undefined;
 }

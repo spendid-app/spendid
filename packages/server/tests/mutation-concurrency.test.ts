@@ -95,6 +95,9 @@ describe.each(DATABASE_KINDS)("concurrent mutation batches on %s", (kind) => {
 
   test(`${CLIENT_COUNT} concurrent clients on one group get contiguous numbers, each batch in one run`, async () => {
     const [groupId, created] = await newGroup();
+
+    advances.length = 0;
+
     const outcomes = await Promise.all(
       Array.from({ length: CLIENT_COUNT }, (_, client) => post(groupId, clientBatch(client))),
     );

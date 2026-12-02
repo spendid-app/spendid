@@ -1,0 +1,20 @@
+meta {
+  name: Open the event stream
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/v1/events
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token}}
+}
+
+docs {
+  One server-sent events stream per account: a ready event, then a group-changed event ({ groupId, seq }) each time
+  one of its groups moves on, and a heartbeat comment every 25 s. The stream stays open until the client closes it.
+}

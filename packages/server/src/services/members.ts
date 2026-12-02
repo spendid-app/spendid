@@ -1,11 +1,12 @@
 import type { Kysely, Transaction } from "kysely";
 import type { Database } from "../db/schema";
 import { writeTransaction } from "../db/transaction";
+import type { GroupLogListener } from "../models/group-log";
 import type { GroupMembership, MemberLink } from "../models/memberships";
 import { countMembers, findMemberLink } from "../repositories/membership-reads";
 import { deleteMembership, setMemberRole } from "../repositories/membership-writes";
 import { ApiError } from "../utils/errors";
-import { appendLogEntries, logEntry } from "./log-entries";
+import { announceLogAdvance, appendLogEntries, logEntry } from "./log-entries";
 import type { LogContext } from "./log-entries";
 import { lockAsOwner, lockMembership } from "./membership-access";
 
@@ -28,12 +29,17 @@ function logContext(membership: GroupMembership, now: number): LogContext {
  *
  * @param membership - Membership of the caller.
  * @param now - Time of the departure, in milliseconds since the epoch.
+ * @param onGroupLogAdvanced - Told after the commit, the departing account included.
  * @throws {ApiError} `ownership_transfer_required` when the owner leaves while other members remain.
  */
-export async function leaveGroup(db: Kysely<Database>, membership: GroupMembership, now: number): Promise<void> {
+export async function leaveGroup(
+  db: Kysely<Database>,
+  membership: GroupMembership,
+  now: number,
+  onGroupLogAdvanced: GroupLogListener,
+): Promise<void> {
   const { group, userId } = membership;
-
-  await writeTransaction(db, async (trx) => {
+  const lastSeq = await writeTransaction(db, async (trx) => {
     const link = await lockMembership(trx, membership);
 
     if (link.role === "owner" && (await countMembers(trx, group.id)) > 1) {
@@ -44,10 +50,13 @@ export async function leaveGroup(db: Kysely<Database>, membership: GroupMembersh
     }
 
     await deleteMembership(trx, group.id, userId);
-    await appendLogEntries(trx, group.id, [
+
+    return await appendLogEntries(trx, group.id, [
       logEntry("membership", userId, "delete", logContext(membership, now), { participantId: link.participantId }),
     ]);
   });
+
+  announceLogAdvance(onGroupLogAdvanced, group.id, lastSeq, [userId]);
 }
 
 async function readOtherMember(
@@ -74,6 +83,7 @@ async function readOtherMember(
  * @param membership - Membership of the owner.
  * @param newOwnerId - Member that becomes the owner.
  * @param now - Time of the transfer, in milliseconds since the epoch.
+ * @param onGroupLogAdvanced - Told after the commit.
  * @throws {ApiError} `invalid_request` when the owner names itself, `not_found` when the account is not a member.
  */
 export async function transferOwnership(
@@ -81,17 +91,18 @@ export async function transferOwnership(
   membership: GroupMembership,
   newOwnerId: string,
   now: number,
+  onGroupLogAdvanced: GroupLogListener,
 ): Promise<void> {
   const { group, userId } = membership;
-
-  await writeTransaction(db, async (trx) => {
+  const lastSeq = await writeTransaction(db, async (trx) => {
     const formerOwner = await lockAsOwner(trx, membership);
     const newOwner = await readOtherMember(trx, membership, newOwnerId);
     const context = logContext(membership, now);
 
     await setMemberRole(trx, group.id, userId, "member");
     await setMemberRole(trx, group.id, newOwnerId, "owner");
-    await appendLogEntries(trx, group.id, [
+
+    return await appendLogEntries(trx, group.id, [
       logEntry("membership", userId, "upsert", context, {
         participantId: formerOwner.participantId,
         role: "member",
@@ -102,6 +113,8 @@ export async function transferOwnership(
       }),
     ]);
   });
+
+  announceLogAdvance(onGroupLogAdvanced, group.id, lastSeq);
 }
 
 /**
@@ -112,6 +125,7 @@ export async function transferOwnership(
  * @param membership - Membership of the owner.
  * @param memberId - Account to remove.
  * @param now - Time of the removal, in milliseconds since the epoch.
+ * @param onGroupLogAdvanced - Told after the commit, the removed account included.
  * @throws {ApiError} `invalid_request` when the owner names itself, `not_found` when the account is not a member.
  */
 export async function removeMember(
@@ -119,19 +133,22 @@ export async function removeMember(
   membership: GroupMembership,
   memberId: string,
   now: number,
+  onGroupLogAdvanced: GroupLogListener,
 ): Promise<void> {
   const { group } = membership;
-
-  await writeTransaction(db, async (trx) => {
+  const lastSeq = await writeTransaction(db, async (trx) => {
     await lockAsOwner(trx, membership);
 
     const removed = await readOtherMember(trx, membership, memberId);
 
     await deleteMembership(trx, group.id, memberId);
-    await appendLogEntries(trx, group.id, [
+
+    return await appendLogEntries(trx, group.id, [
       logEntry("membership", memberId, "delete", logContext(membership, now), {
         participantId: removed.participantId,
       }),
     ]);
   });
+
+  announceLogAdvance(onGroupLogAdvanced, group.id, lastSeq, [memberId]);
 }

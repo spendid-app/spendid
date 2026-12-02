@@ -2,6 +2,7 @@ import type { MemberRole } from "@spendid/shared";
 import type { Kysely, Transaction } from "kysely";
 import type { Database } from "../db/schema";
 import { writeTransaction } from "../db/transaction";
+import type { GroupLogListener } from "../models/group-log";
 import type { Group } from "../models/groups";
 import type { Invitation, InvitationJoin } from "../models/invitations";
 import { lockGroup } from "../repositories/change-log";
@@ -13,7 +14,7 @@ import { insertParticipant } from "../repositories/participant-writes";
 import { ApiError } from "../utils/errors";
 import { readMemberGroup } from "./groups";
 import { notFoundError } from "./invitations";
-import { appendLogEntries, logEntry } from "./log-entries";
+import { announceLogAdvance, appendLogEntries, logEntry } from "./log-entries";
 import type { LogContext } from "./log-entries";
 
 /** Limits that joining a group respects. */
@@ -139,6 +140,7 @@ async function addMember(
  * @param choice - Participant it claims, or name of the one it creates.
  * @param limits - Limits of the instance.
  * @param now - Time of the join, in milliseconds since the epoch.
+ * @param onGroupLogAdvanced - Told after the commit, the new member included.
  * @returns The group as the new member sees it.
  * @throws {ApiError} `not_found` when the link was revoked or the group deleted in the meantime, `already_member`,
  *   `invalid_request` for a participant of another group, `participant_taken` for an archived or claimed
@@ -151,21 +153,21 @@ export async function joinGroup(
   choice: InvitationJoin,
   limits: JoinLimits,
   now: number,
+  onGroupLogAdvanced: GroupLogListener,
 ): Promise<Group> {
   const { groupId } = invitation;
   const context: LogContext = {
     actorUserId: userId,
     now,
   };
-
-  return await writeTransaction(db, async (trx) => {
+  const [group, lastSeq] = await writeTransaction(db, async (trx): Promise<[Group, number | undefined]> => {
     await lockGroup(trx, groupId);
     await assertCanJoin(trx, invitation, userId);
 
     const participant = await chooseParticipant(trx, groupId, choice, limits);
     const role = await addMember(trx, groupId, userId, participant.id, now);
 
-    await appendLogEntries(trx, groupId, [
+    const seq = await appendLogEntries(trx, groupId, [
       ...(participant.created ? [logEntry("participant", participant.id, "upsert", context)] : []),
       logEntry("membership", userId, "upsert", context, {
         participantId: participant.id,
@@ -173,6 +175,10 @@ export async function joinGroup(
       }),
     ]);
 
-    return await readMemberGroup(trx, groupId, userId);
+    return [await readMemberGroup(trx, groupId, userId), seq];
   });
+
+  announceLogAdvance(onGroupLogAdvanced, groupId, lastSeq);
+
+  return group;
 }

@@ -143,3 +143,15 @@ export async function findOldestOtherMember(
     participantId: row.participant_id,
   };
 }
+
+/**
+ * Lists the member accounts of a group, deleted or not: a deleted group keeps its memberships.
+ *
+ * @param groupId - Group whose members are listed.
+ * @returns The identifiers of the accounts, in no particular order.
+ */
+export async function listMemberIds(executor: Executor, groupId: string): Promise<string[]> {
+  const rows = await executor.selectFrom("memberships").select("user_id").where("group_id", "=", groupId).execute();
+
+  return rows.map((row) => row.user_id);
+}

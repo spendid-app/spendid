@@ -1,12 +1,12 @@
 import { afterAll, afterEach, beforeAll, describe, expect, test } from "bun:test";
 import { join } from "node:path";
-import { sql } from "kysely";
 import type { DatabaseKind } from "../src/db/database";
 import { migrateToLatest } from "../src/db/migrator";
 import { insertStoredMutation } from "../src/repositories/applied-mutations";
 import { ApiError } from "../src/utils/errors";
 import { DATABASE_KINDS, openEmptyDatabase } from "./db/databases";
 import { FailingRollbackPlugin } from "./db/failing-rollback";
+import { refuseToStore, storeAgain } from "./db/failing-store";
 import type { TestDatabase } from "./db/databases";
 import { evenExpense } from "./expense-mutations";
 import { insertParticipantRow } from "./group-rows";
@@ -29,9 +29,6 @@ import type { BatchGroup } from "./mutation-batches";
 import { mutationRejectionCode, rejectionOf } from "./rejection";
 
 const nextId = fixedIdSequence();
-
-/** Name of the trigger with which a test makes the database refuse to store one result. */
-const FAILING_TRIGGER = "refuse_stored_result";
 
 /** Counter of a group and the number the listener of its log was told, as the listener saw them. */
 type ObservedAdvance = {
@@ -60,36 +57,6 @@ function readCommittedCounter(url: string, groupId: string): number {
 describe.each(DATABASE_KINDS)("mutation batch on %s", (kind: DatabaseKind) => {
   let database: TestDatabase;
 
-  /** Makes the database refuse to store the result of one mutation, after the mutation took its log number. */
-  async function refuseToStore(mutationId: string): Promise<void> {
-    const id = sql.lit(mutationId);
-
-    if (kind === "postgres") {
-      await sql`create function ${sql.id(FAILING_TRIGGER)}() returns trigger language plpgsql as $$
-        begin raise exception 'The test refuses to store this result.'; end $$`.execute(database.db);
-      await sql`create trigger ${sql.id(FAILING_TRIGGER)} before insert on applied_mutations for each row
-        when (new.mutation_id = ${id}) execute function ${sql.id(FAILING_TRIGGER)}()`.execute(database.db);
-
-      return;
-    }
-
-    await sql`create trigger ${sql.id(FAILING_TRIGGER)} before insert on applied_mutations
-      when new.mutation_id = ${id} begin select raise(abort, 'The test refuses to store this result.'); end`.execute(
-      database.db,
-    );
-  }
-
-  async function storeAgain(): Promise<void> {
-    if (kind === "postgres") {
-      await sql`drop trigger if exists ${sql.id(FAILING_TRIGGER)} on applied_mutations`.execute(database.db);
-      await sql`drop function if exists ${sql.id(FAILING_TRIGGER)}()`.execute(database.db);
-
-      return;
-    }
-
-    await sql`drop trigger if exists ${sql.id(FAILING_TRIGGER)}`.execute(database.db);
-  }
-
   async function newGroup(): Promise<BatchGroup> {
     return await insertBatchGroup(database.db, nextId);
   }
@@ -100,7 +67,7 @@ describe.each(DATABASE_KINDS)("mutation batch on %s", (kind: DatabaseKind) => {
   });
 
   afterEach(async () => {
-    await storeAgain();
+    await storeAgain(database.db, kind);
   });
 
   afterAll(async () => {
@@ -455,13 +422,13 @@ describe.each(DATABASE_KINDS)("mutation batch on %s", (kind: DatabaseKind) => {
     ];
     const dependencies = recordingDependencies(database.db);
 
-    await refuseToStore(failing);
+    await refuseToStore(database.db, kind, failing);
 
     expect(String(await rejectionOf(sendBatch(dependencies, group, batch)))).toContain("refuses to store");
     expect(await readCounter(database.db, group.groupId)).toBe(0);
     expect(dependencies.advances).toEqual([]);
 
-    await storeAgain();
+    await storeAgain(database.db, kind);
 
     expect(summaries(await sendBatch(dependencies, group, batch))).toEqual([
       applied(1, 1),
@@ -559,7 +526,7 @@ describe.each(DATABASE_KINDS)("mutation batch on %s", (kind: DatabaseKind) => {
       const failing = nextId();
       const dependencies = recordingDependencies(database.db);
 
-      await refuseToStore(failing);
+      await refuseToStore(database.db, kind, failing);
       await rejectionOf(
         sendBatch(dependencies, group, [
           mutationOf("participant.upsert", {

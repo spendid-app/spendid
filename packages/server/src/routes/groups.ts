@@ -5,6 +5,7 @@ import type { Database } from "../db/schema";
 import { requireOwner } from "../middlewares/membership";
 import type { GroupEnv } from "../middlewares/membership";
 import type { AccountEnv } from "../middlewares/session";
+import type { GroupLogListener } from "../models/group-log";
 import {
   groupCreateSchema,
   groupListQuerySchema,
@@ -103,6 +104,8 @@ export type GroupsRouterDependencies = {
   readonly db: Kysely<Database>;
   /** Clock of the timestamps written. */
   readonly now: Clock;
+  /** Told after the commit of each write to the log of a group. */
+  readonly onGroupLogAdvanced: GroupLogListener;
 };
 
 /**
@@ -112,14 +115,14 @@ export type GroupsRouterDependencies = {
  * @returns The router, to mount on the versioned API behind the session check.
  */
 export function createGroupsRouter(dependencies: GroupsRouterDependencies): OpenAPIHono<AccountEnv> {
-  const { db, now } = dependencies;
+  const { db, now, onGroupLogAdvanced } = dependencies;
 
   return createRouter<AccountEnv>()
     .openapi(listGroupsRoute, async function handleListGroups(c) {
       return c.json(await listGroups(db, c.var.account.userId, c.req.valid("query")), 200);
     })
     .openapi(createGroupRoute, async function handleCreateGroup(c) {
-      return c.json(await createGroup(db, c.var.account.userId, c.req.valid("json"), now()), 201);
+      return c.json(await createGroup(db, c.var.account.userId, c.req.valid("json"), now(), onGroupLogAdvanced), 201);
     });
 }
 
@@ -130,7 +133,7 @@ export function createGroupsRouter(dependencies: GroupsRouterDependencies): Open
  * @returns The router, to mount on the versioned API behind the session and membership checks.
  */
 export function createGroupRouter(dependencies: GroupsRouterDependencies): OpenAPIHono<GroupEnv> {
-  const { db, now } = dependencies;
+  const { db, now, onGroupLogAdvanced } = dependencies;
 
   return createRouter<GroupEnv>()
     .openapi(getGroupRoute, async function handleGetGroup(c) {
@@ -139,7 +142,7 @@ export function createGroupRouter(dependencies: GroupsRouterDependencies): OpenA
       return c.json(await readMemberGroup(db, group.id, userId), 200);
     })
     .openapi(deleteGroupRoute, async function handleDeleteGroup(c) {
-      await deleteGroup(db, c.var.membership, now());
+      await deleteGroup(db, c.var.membership, now(), onGroupLogAdvanced);
 
       return c.body(null, 204);
     });
