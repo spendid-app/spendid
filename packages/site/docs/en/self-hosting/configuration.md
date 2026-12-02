@@ -112,10 +112,10 @@ secrets:
 Each payment method keeps the version of the key that encrypted it. To replace `SECRET_KEY`, for example after it leaked:
 
 1. Set `SECRET_KEY_PREVIOUS` to the current secret, `SECRET_KEY` to a new one, and raise `SECRET_KEY_VERSION` by one (`2` the first time). Restart the server: it encrypts with the new key and still reads the payment methods of the old one.
-2. Run the re-encryption command, which moves every payment method to the new key and logs how many:
+2. Run the re-encryption command from the folder of your Compose file, which moves every payment method to the new key and logs how many (`server` is the name of the service; give `--file` the file you started it with):
 
    ```sh
-   docker compose exec spendid bun src/reencrypt-payment-methods.ts
+   docker compose --file compose.minimal.yaml exec server bun src/reencrypt-payment-methods.ts
    ```
 
    It also checks that the payment methods already on the new key decrypt, so that a `SECRET_KEY` changed without a new `SECRET_KEY_VERSION` does not go unnoticed. A payment method it cannot read is left as it is and named by its identifier, with its cause; the command then exits with code 1.
