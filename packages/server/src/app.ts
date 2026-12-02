@@ -33,12 +33,15 @@ import { createGroupInvitationRouter, createInvitationsRouter } from "./routes/i
 import { createMembersRouter } from "./routes/members";
 import { createMutationsRouter } from "./routes/mutations";
 import { createParticipantsRouter } from "./routes/participants";
+import { createPaymentMethodsRouter } from "./routes/payment-methods";
 import { createSnapshotRouter } from "./routes/snapshot";
 import { createUsersRouter } from "./routes/users";
 import { signalGroupChanges } from "./services/group-signals";
 import { MediaFiles } from "./storage/media-files";
 import { API_PREFIX, API_TITLE, API_VERSION, OPENAPI_DOC_PATH, OPENAPI_VERSION } from "./utils/openapi";
 import { createLogger } from "./utils/logger";
+import { INITIAL_KEY_VERSION, createPaymentMethodKeyRing } from "./utils/payment-method-cipher";
+import type { PaymentMethodKeyRing } from "./utils/payment-method-cipher";
 import { RateLimiter } from "./utils/rate-limiter";
 import { createRouter } from "./utils/router";
 import { OpenStreams } from "./utils/shutdown";
@@ -68,6 +71,8 @@ export type AccountsConfig = AuthSettings & {
   readonly joinRateRule?: JoinRateRule | undefined;
   /** Clock of the rate limits and of the timestamps the server writes, `Date.now` by default. */
   readonly now?: Clock | undefined;
+  /** Keys of the payment methods; one key derived from `secret`, of the initial version, by default. */
+  readonly paymentMethodKeys?: PaymentMethodKeyRing | undefined;
 };
 
 /** Event streams of the accounts. */
@@ -116,6 +121,16 @@ function bothListeners(signal: GroupLogListener, configured: GroupLogListener): 
   };
 }
 
+function paymentMethodKeysOf(config: AccountsConfig): PaymentMethodKeyRing {
+  return (
+    config.paymentMethodKeys ??
+    createPaymentMethodKeyRing({
+      version: INITIAL_KEY_VERSION,
+      secret: config.secret,
+    })
+  );
+}
+
 function useOnPaths(api: OpenAPIHono, paths: readonly string[], middleware: MiddlewareHandler): void {
   for (const path of paths) {
     api.use(path, middleware);
@@ -145,6 +160,10 @@ function mountAccountRoutes(api: OpenAPIHono, accounts: Accounts, appConfig: App
     onGroupLogAdvanced,
   };
   const files = new MediaFiles(config.storageDir);
+  const paymentMethodDependencies = {
+    ...groupDependencies,
+    keys: paymentMethodKeysOf(config),
+  };
 
   useOnPaths(api, ACCOUNT_PATHS, requireAccount(accounts.auth));
   api.use(GROUP_PATH, requireMembership(db));
@@ -182,6 +201,7 @@ function mountAccountRoutes(api: OpenAPIHono, accounts: Accounts, appConfig: App
   api.route("/", createBalancesRouter(groupDependencies));
   api.route("/", createChangesRouter(groupDependencies));
   api.route("/", createSnapshotRouter(groupDependencies));
+  api.route("/", createPaymentMethodsRouter(paymentMethodDependencies));
   api.route(
     "/",
     createMutationsRouter({

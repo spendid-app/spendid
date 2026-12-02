@@ -1,0 +1,102 @@
+import { createRoute } from "@hono/zod-openapi";
+import type { OpenAPIHono } from "@hono/zod-openapi";
+import type { Kysely } from "kysely";
+import type { Database } from "../db/schema";
+import type { AccountEnv } from "../middlewares/session";
+import {
+  paymentMethodInputSchema,
+  paymentMethodMaskedListSchema,
+  paymentMethodMaskedSchema,
+  paymentMethodParamsSchema,
+} from "../models/payment-methods";
+import { addPaymentMethod, deleteOwnPaymentMethod, listOwnPaymentMethods } from "../services/payment-methods";
+import type { PaymentMethodKeyRing } from "../utils/payment-method-cipher";
+import { createRouter } from "../utils/router";
+import type { Clock } from "../utils/time";
+import { errorResponse, foreignOriginResponse, unauthenticatedResponse } from "./responses";
+
+const PAYMENT_METHODS_PATH = "/users/me/payment-methods";
+
+const listPaymentMethodsRoute = createRoute({
+  method: "get",
+  path: PAYMENT_METHODS_PATH,
+  summary: "List my own payment methods (values masked)",
+  tags: ["payment-methods"],
+  responses: {
+    200: {
+      description: "The payment methods of the account, in the order they were added, values masked.",
+      content: { "application/json": { schema: paymentMethodMaskedListSchema } },
+    },
+    401: unauthenticatedResponse,
+  },
+});
+
+const addPaymentMethodRoute = createRoute({
+  method: "post",
+  path: PAYMENT_METHODS_PATH,
+  summary: "Add a payment method (value encrypted at rest)",
+  tags: ["payment-methods"],
+  request: {
+    body: {
+      required: true,
+      content: { "application/json": { schema: paymentMethodInputSchema } },
+    },
+  },
+  responses: {
+    201: {
+      description: "The payment method, value masked.",
+      content: { "application/json": { schema: paymentMethodMaskedSchema } },
+    },
+    400: errorResponse(
+      "The label is invalid, or the value does not follow the rule of its kind: IBAN with valid check digits, E.164 " +
+        "phone number, PayPal e-mail address or name, https link (code invalid_request).",
+    ),
+    401: unauthenticatedResponse,
+    403: foreignOriginResponse,
+  },
+});
+
+const deletePaymentMethodRoute = createRoute({
+  method: "delete",
+  path: `${PAYMENT_METHODS_PATH}/{paymentMethodId}`,
+  summary: "Delete one of my payment methods",
+  tags: ["payment-methods"],
+  request: { params: paymentMethodParamsSchema },
+  responses: {
+    204: { description: "Deleted." },
+    401: unauthenticatedResponse,
+    403: foreignOriginResponse,
+    404: errorResponse("The account has no payment method with this identifier (code not_found)."),
+  },
+});
+
+/** What the payment method routes need from the server. */
+export type PaymentMethodsRouterDependencies = {
+  readonly db: Kysely<Database>;
+  readonly keys: PaymentMethodKeyRing;
+  /** Clock of the timestamps written. */
+  readonly now: Clock;
+};
+
+/**
+ * Creates the routes of the payment methods of the signed-in account: list, addition and deletion.
+ *
+ * @param dependencies - Database, keys of the payment methods and clock.
+ * @returns The router, to mount on the versioned API behind the session check.
+ */
+export function createPaymentMethodsRouter(dependencies: PaymentMethodsRouterDependencies): OpenAPIHono<AccountEnv> {
+  const { now } = dependencies;
+
+  return createRouter<AccountEnv>()
+    .openapi(listPaymentMethodsRoute, async function handleListPaymentMethods(c) {
+      return c.json(await listOwnPaymentMethods(dependencies, c.var.account.userId), 200);
+    })
+    .openapi(addPaymentMethodRoute, async function handleAddPaymentMethod(c) {
+      return c.json(await addPaymentMethod(dependencies, c.var.account.userId, c.req.valid("json"), now()), 201);
+    })
+    .openapi(deletePaymentMethodRoute, async function handleDeletePaymentMethod(c) {
+      await deleteOwnPaymentMethod(dependencies, c.var.account.userId, c.req.valid("param").paymentMethodId);
+
+      return c.body(null, 204);
+    });
+}

@@ -1,0 +1,92 @@
+import { writeTransaction } from "../db/transaction";
+import type { PaymentMethodInput, PaymentMethodMasked, PaymentMethodStore } from "../models/payment-methods";
+import { deletePaymentMethod, insertPaymentMethod, listPaymentMethods } from "../repositories/payment-methods";
+import type { StoredPaymentMethod } from "../repositories/payment-methods";
+import { ApiError } from "../utils/errors";
+import { maskPaymentValue } from "./payment-method-masks";
+import { revealPaymentValue, sealPaymentValue } from "./payment-method-values";
+
+function toMaskedPaymentMethod(store: PaymentMethodStore, paymentMethod: StoredPaymentMethod): PaymentMethodMasked {
+  return {
+    id: paymentMethod.id,
+    kind: paymentMethod.kind,
+    label: paymentMethod.label,
+    maskedValue: maskPaymentValue(paymentMethod.kind, revealPaymentValue(store.keys, paymentMethod)),
+  };
+}
+
+/**
+ * Reads the payment methods of the signed-in account, values masked.
+ *
+ * @param store - Database and keys of the payment methods.
+ * @param userId - Signed-in account.
+ * @returns Its payment methods, in the order they were added.
+ */
+export async function listOwnPaymentMethods(store: PaymentMethodStore, userId: string): Promise<PaymentMethodMasked[]> {
+  const paymentMethods = await listPaymentMethods(store.db, userId);
+
+  return paymentMethods.map((paymentMethod) => toMaskedPaymentMethod(store, paymentMethod));
+}
+
+/**
+ * Adds a payment method to the signed-in account, its value encrypted with the current key.
+ *
+ * @param store - Database and keys of the payment methods.
+ * @param userId - Signed-in account.
+ * @param input - Validated payment method, its value normalized.
+ * @param now - Time of the creation, in milliseconds since the epoch.
+ * @returns The payment method, value masked.
+ */
+export async function addPaymentMethod(
+  store: PaymentMethodStore,
+  userId: string,
+  input: PaymentMethodInput,
+  now: number,
+): Promise<PaymentMethodMasked> {
+  const holder = {
+    id: Bun.randomUUIDv7(),
+    userId,
+  };
+  const paymentMethod: StoredPaymentMethod = {
+    ...holder,
+    kind: input.kind,
+    label: input.label,
+    encryptedValue: sealPaymentValue(store.keys, holder, input.value),
+  };
+
+  await writeTransaction(store.db, async (trx) => {
+    await insertPaymentMethod(trx, {
+      ...paymentMethod,
+      createdAt: now,
+    });
+  });
+
+  return {
+    id: paymentMethod.id,
+    kind: paymentMethod.kind,
+    label: paymentMethod.label,
+    maskedValue: maskPaymentValue(input.kind, input.value),
+  };
+}
+
+/**
+ * Deletes a payment method of the signed-in account.
+ *
+ * @param store - Database of the payment methods.
+ * @param userId - Signed-in account.
+ * @param paymentMethodId - Payment method to delete.
+ * @throws {ApiError} `not_found` when the account has no payment method with that identifier.
+ */
+export async function deleteOwnPaymentMethod(
+  store: PaymentMethodStore,
+  userId: string,
+  paymentMethodId: string,
+): Promise<void> {
+  const deleted = await writeTransaction(store.db, async (trx) => {
+    return await deletePaymentMethod(trx, userId, paymentMethodId);
+  });
+
+  if (!deleted) {
+    throw new ApiError("not_found", "The account has no such payment method.");
+  }
+}

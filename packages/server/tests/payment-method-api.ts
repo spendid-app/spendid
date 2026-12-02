@@ -1,0 +1,164 @@
+import type { OpenAPIHono } from "@hono/zod-openapi";
+import type { PaymentMethodKind } from "@spendid/shared";
+import type { Kysely } from "kysely";
+import type { Database } from "../src/db/schema";
+import { groupSchema } from "../src/models/groups";
+import { paymentMethodMaskedSchema, paymentMethodReadPageSchema } from "../src/models/payment-methods";
+import type { PaymentMethodMasked, PaymentMethodReadPage } from "../src/models/payment-methods";
+import { API_PREFIX } from "../src/utils/openapi";
+import { bearer, requestAs } from "./accounts";
+import type { TestAccount } from "./accounts";
+import { evenExpense, upsertExpense } from "./expense-mutations";
+import { groupPath, ownerGroup } from "./group-api";
+import { joinPath } from "./invitation-api";
+
+/** Path of the payment methods of the signed-in account. */
+export const OWN_PAYMENT_METHODS_PATH = `${API_PREFIX}/users/me/payment-methods`;
+
+/** Path of the access log of the payment methods of the signed-in account. */
+export const PAYMENT_METHOD_READS_PATH = `${API_PREFIX}/users/me/payment-method-reads`;
+
+/** Body of `POST /v1/users/me/payment-methods`. */
+export type PaymentMethodBody = {
+  readonly kind: PaymentMethodKind;
+  readonly label: string;
+  readonly value: string;
+};
+
+/** One valid payment method of each kind, values already normalized, each found in no other test data. */
+export const PAYMENT_METHODS_OF_EACH_KIND: readonly PaymentMethodBody[] = [
+  {
+    kind: "iban",
+    label: "Main account",
+    value: "GB82WEST12345698765432",
+  },
+  {
+    kind: "phone",
+    label: "Mobile",
+    value: "+33698765432",
+  },
+  {
+    kind: "paypal",
+    label: "PayPal",
+    value: "creditor.paypal@example.net",
+  },
+  {
+    kind: "link",
+    label: "Pay me",
+    value: "https://pay.example.net/creditor-handle",
+  },
+];
+
+/** Accounts of a debt: the creditor creates the group, the debtor joins it and owes the creditor. */
+export type DebtParties = {
+  readonly creditor: TestAccount;
+  readonly debtor: TestAccount;
+};
+
+/** Identifiers of the group of a debt and of the expense that creates it. */
+export type DebtIds = {
+  readonly groupId: string;
+  readonly expenseId: string;
+};
+
+/** A group of two members, the creditor and the debtor, where the debtor owes the creditor. */
+export type DebtGroup = {
+  readonly groupId: string;
+  readonly creditorParticipantId: string;
+  readonly debtorParticipantId: string;
+};
+
+/**
+ * Builds the path of the read of the payment methods of the account linked to a participant.
+ *
+ * @param groupId - Group of the participant.
+ * @param participantId - Participant whose account's payment methods are read.
+ * @returns The path, with the prefix of the versioned API.
+ */
+export function participantPaymentMethodsPath(groupId: string, participantId: string): string {
+  return groupPath(groupId, `/participants/${participantId}/payment-methods`);
+}
+
+/**
+ * Adds a payment method to an account through the API.
+ *
+ * @param app - Application to call.
+ * @param account - Account to add the payment method to.
+ * @param body - Payment method to add.
+ * @returns The payment method, value masked.
+ * @throws {Error} The addition did not answer 201.
+ */
+export async function addPaymentMethodAs(
+  app: OpenAPIHono,
+  account: TestAccount,
+  body: PaymentMethodBody,
+): Promise<PaymentMethodMasked> {
+  const response = await requestAs(app, "POST", OWN_PAYMENT_METHODS_PATH, account.token, body);
+
+  if (response.status !== 201) {
+    throw new Error(`The addition of a payment method answered ${response.status}: ${await response.text()}`);
+  }
+
+  return paymentMethodMaskedSchema.parse(await response.json());
+}
+
+/**
+ * Reads one page of the access log of the payment methods of an account.
+ *
+ * @param app - Application to call.
+ * @param account - Owner of the payment methods.
+ * @param query - Query string of the page, without its question mark; none for the first page.
+ * @returns The page.
+ * @throws {Error} The read did not answer 200.
+ */
+export async function readAccessLog(
+  app: OpenAPIHono,
+  account: TestAccount,
+  query = "",
+): Promise<PaymentMethodReadPage> {
+  const response = await app.request(`${PAYMENT_METHOD_READS_PATH}?${query}`, { headers: bearer(account.token) });
+
+  if (response.status !== 200) {
+    throw new Error(`The access log answered ${response.status}: ${await response.text()}`);
+  }
+
+  return paymentMethodReadPageSchema.parse(await response.json());
+}
+
+/**
+ * Creates a group where the debtor owes the creditor.
+ *
+ * The creditor creates the group through the API, the debtor joins it, and the creditor pays an expense shared by both.
+ *
+ * @param app - Application to call.
+ * @param db - Database of the application.
+ * @param members - Creditor, who creates the group, and debtor, who joins it.
+ * @param ids - Identifiers of the group and of the expense.
+ * @returns The group and the participant of each.
+ */
+export async function debtGroup(
+  app: OpenAPIHono,
+  db: Kysely<Database>,
+  members: DebtParties,
+  ids: DebtIds,
+): Promise<DebtGroup> {
+  const [group, token] = await ownerGroup(app, db, members.creditor, ids.groupId);
+  const joined = await requestAs(app, "POST", joinPath(token), members.debtor.token, { newParticipantName: "Debtor" });
+
+  if (joined.status !== 200) {
+    throw new Error(`The join answered ${joined.status}: ${await joined.text()}`);
+  }
+
+  const debtorParticipantId = groupSchema.parse(await joined.json()).participantId;
+
+  await upsertExpense(db, group.id, {
+    entityId: ids.expenseId,
+    expense: evenExpense(group.participantId, [group.participantId, debtorParticipantId]),
+  });
+
+  return {
+    groupId: group.id,
+    creditorParticipantId: group.participantId,
+    debtorParticipantId,
+  };
+}
