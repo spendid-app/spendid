@@ -61,7 +61,8 @@ export async function hasPendingJob(executor: Executor, type: string): Promise<b
 /**
  * Takes the job that has waited the longest among the due ones, and leases it to the caller.
  *
- * A job is due when it is queued and its time has come, or running with a lease that has ended. The job read is
+ * A job is due when it is queued and its time has come, or running with a lease that has ended, whatever its runs
+ * so far: the caller gives up one that has none left. The job read is
  * locked until the transaction ends, and another transaction skips it, so that two runners never take the same job.
  *
  * @param trx - Write transaction of the claim, short, which commits before the job runs.
@@ -175,12 +176,14 @@ export async function releaseJob(executor: Executor, jobId: string, attempts: nu
  *
  * @param jobId - Job that failed.
  * @param error - Message of its last error.
+ * @param attempts - Runs the job had.
  */
-export async function markJobFailed(executor: Executor, jobId: string, error: string): Promise<void> {
+export async function markJobFailed(executor: Executor, jobId: string, error: string, attempts: number): Promise<void> {
   await executor
     .updateTable("jobs")
     .set({
       state: "failed",
+      attempts,
       locked_until: null,
       last_error: error,
     })

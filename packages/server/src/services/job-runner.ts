@@ -25,6 +25,9 @@ const log = createLogger("jobs");
 /** Payload of a job queued without one, such as the run of a recurring type. */
 const EMPTY_PAYLOAD = "{}";
 
+/** Error kept for a job whose last allowed run never ended, such as one that killed its process. */
+const LEASE_RAN_OUT = "The lease of the last run ran out before it ended.";
+
 /** Pace of a job runner: how often it looks for jobs, how long it keeps one, and how it retries a failed one. */
 export type JobRunnerSettings = {
   /** Time between two looks for due jobs. */
@@ -69,7 +72,8 @@ function errorMessage(error: unknown): string {
  * Each job is taken in a short transaction that leases it, runs outside of any transaction, then is marked done, or
  * queued again after a delay that doubles with each failed run, until it fails for good. A recurring type then waits
  * for its next scheduled run, as after a success. Several runners may share the queue: a job is leased to one of them
- * at a time, and taken again once its lease has ended.
+ * at a time, and taken again once its lease has ended, unless it has had all its runs: it then fails for good, so
+ * that a job that kills its process does not run forever.
  */
 export class JobRunner {
   readonly #db: Kysely<Database>;
@@ -103,7 +107,7 @@ export class JobRunner {
   /**
    * Queues a run of each recurring type that has none queued or running, then runs every due job, one after another.
    *
-   * @returns The number of jobs run, those that failed included.
+   * @returns The number of jobs taken, those that failed or were given up included.
    */
   async poll(): Promise<number> {
     await this.#queueRecurringJobs();
@@ -196,6 +200,13 @@ export class JobRunner {
       throw new Error(`The job ${job.id} has the type ${job.type}, which the runner does not know.`);
     }
 
+    // The claim counted a run more than allowed: the last one ran out of its lease without being settled.
+    if (job.attempts > this.#settings.maxAttempts) {
+      await this.#giveUp(job, definition, new Error(LEASE_RAN_OUT));
+
+      return;
+    }
+
     try {
       await definition.run(job, this.#stop.signal);
     } catch (error) {
@@ -228,6 +239,17 @@ export class JobRunner {
     });
   }
 
+  /** Marks a job failed for good once it has had its runs, and queues the next run of a recurring type. */
+  async #giveUp(job: ClaimedJob, definition: JobDefinition, error: unknown): Promise<void> {
+    const runs = Math.min(job.attempts, this.#settings.maxAttempts);
+
+    await writeTransaction(this.#db, async (trx) => {
+      await markJobFailed(trx, job.id, errorMessage(error), runs);
+      await this.#queueNextRun(trx, job.type, definition);
+    });
+    log.error(`The job ${job.id} of type ${job.type} failed for the last time, after ${runs} runs.`, error);
+  }
+
   /** Queues again a job that ended because the runner stops, without counting the run against its attempts. */
   async #settleInterruption(job: ClaimedJob): Promise<void> {
     await releaseJob(this.#db, job.id, job.attempts - 1);
@@ -239,11 +261,7 @@ export class JobRunner {
 
   async #settleFailure(job: ClaimedJob, definition: JobDefinition, error: unknown): Promise<void> {
     if (job.attempts >= this.#settings.maxAttempts) {
-      await writeTransaction(this.#db, async (trx) => {
-        await markJobFailed(trx, job.id, errorMessage(error));
-        await this.#queueNextRun(trx, job.type, definition);
-      });
-      log.error(`The job ${job.id} of type ${job.type} failed for the last time, after ${job.attempts} runs.`, error);
+      await this.#giveUp(job, definition, error);
 
       return;
     }

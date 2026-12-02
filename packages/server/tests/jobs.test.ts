@@ -219,6 +219,53 @@ describe.each(DATABASE_KINDS)("job runner on %s", (kind) => {
     ]);
   });
 
+  test("gives up a job whose last allowed run never ended, instead of running it once more", async () => {
+    const everyMs = 60 * MS_PER_MINUTE;
+    const jobId = await queue();
+    let runs = 0;
+
+    // What a process that the job killed leaves behind at its last allowed run.
+    await database.db
+      .updateTable("jobs")
+      .set({
+        state: "running",
+        attempts: TEST_SETTINGS.maxAttempts,
+        locked_until: now,
+      })
+      .where("id", "=", jobId)
+      .execute();
+
+    const logs = captureLogs("error");
+
+    try {
+      await runner({
+        [WORK]: {
+          run: async () => {
+            runs += 1;
+          },
+          everyMs,
+        },
+      }).poll();
+    } finally {
+      stopCapturingLogs();
+    }
+
+    expect(runs).toBe(0);
+    expect(await readJob(jobId)).toMatchObject({
+      state: "failed",
+      attempts: TEST_SETTINGS.maxAttempts,
+      locked_until: null,
+      last_error: "The lease of the last run ran out before it ended.",
+    });
+    expect((await readJobs()).filter((job) => job.id !== jobId)).toMatchObject([
+      {
+        state: "queued",
+        run_at: now + everyMs,
+      },
+    ]);
+    expect(logs.parsed().map((line) => line.level)).toEqual(["ERROR"]);
+  });
+
   test("queues a first run of a recurring type, then the next one in the transaction that ends a run", async () => {
     const everyMs = 1000;
     let runs = 0;
