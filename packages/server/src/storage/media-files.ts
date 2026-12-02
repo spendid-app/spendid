@@ -1,6 +1,8 @@
-import { mkdir, rm } from "node:fs/promises";
+import type { Dirent } from "node:fs";
+import { lstat, mkdir, readdir, rm } from "node:fs/promises";
 import { join } from "node:path";
 import { createLogger } from "../utils/logger";
+import { chunksOf, mapInSequence } from "../utils/sequence";
 
 const log = createLogger("media");
 
@@ -9,6 +11,16 @@ const FILE_EXTENSION = ".webp";
 
 /** Shape of a key the store creates: a random UUID and the extension, never a name that came from a client. */
 const KEY_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.webp$/;
+
+/** Files whose status one step of a listing reads at the same time. */
+const STATUS_READS_AT_ONCE = 100;
+
+/** Code of a system error for a file or folder that does not exist. */
+const MISSING_FILE_CODE = "ENOENT";
+
+function isMissingFile(error: unknown): boolean {
+  return error instanceof Error && "code" in error && error.code === MISSING_FILE_CODE;
+}
 
 /**
  * Raised for a key that the store did not create, before any file is touched.
@@ -67,6 +79,53 @@ export class MediaFiles {
    */
   async read(key: string): Promise<Uint8Array<ArrayBuffer>> {
     return await Bun.file(this.#pathOf(key)).bytes();
+  }
+
+  /**
+   * Lists the files that the store wrote and that were last written before a time.
+   *
+   * Only the regular files directly in the folder whose name has the shape of a key count: a symbolic link, a folder
+   * or a file of another name is never listed, so nothing outside the folder can be reached through the result.
+   *
+   * @param cutoff - Time in milliseconds since the epoch; a file written at that time or after it is left out.
+   * @returns The keys of the files, in no order; none when the folder does not exist yet.
+   */
+  async listWrittenBefore(cutoff: number): Promise<string[]> {
+    const names = (await this.#listEntries())
+      .filter((entry) => entry.isFile() && KEY_PATTERN.test(entry.name))
+      .map((entry) => entry.name);
+    const written = await mapInSequence(chunksOf(names, STATUS_READS_AT_ONCE), async (chunk) =>
+      Promise.all(chunk.map(async (key) => ((await this.#isRegularFileWrittenBefore(key, cutoff)) ? [key] : []))),
+    );
+
+    return written.flat(2);
+  }
+
+  async #listEntries(): Promise<Dirent[]> {
+    try {
+      return await readdir(this.#directory, { withFileTypes: true });
+    } catch (error) {
+      if (isMissingFile(error)) {
+        return [];
+      }
+
+      throw error;
+    }
+  }
+
+  /** Reads the status of the entry itself, never of what a link points to; a file deleted meanwhile is left out. */
+  async #isRegularFileWrittenBefore(key: string, cutoff: number): Promise<boolean> {
+    try {
+      const status = await lstat(this.#pathOf(key));
+
+      return status.isFile() && status.mtimeMs < cutoff;
+    } catch (error) {
+      if (isMissingFile(error)) {
+        return false;
+      }
+
+      throw error;
+    }
   }
 
   /**
