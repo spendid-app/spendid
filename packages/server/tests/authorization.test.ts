@@ -269,13 +269,15 @@ describe.each(DATABASE_KINDS)("authorization of the group routes on %s", (kind) 
     account: TestAccount | undefined,
     prepared = false,
   ): Promise<Response> {
-    const { params = {}, body, form } = await rowRequest(row, group, prepared);
+    const { params = {}, query = {}, body, form } = await rowRequest(row, group, prepared);
     const path = fillPath(row.path, {
       ...params,
       groupId: group.id,
     });
+    const search = new URLSearchParams(query).toString();
+    const url = search === "" ? `${API_PREFIX}${path}` : `${API_PREFIX}${path}?${search}`;
 
-    return await app.request(`${API_PREFIX}${path}`, requestInit(row.method.toUpperCase(), account, body, form));
+    return await app.request(url, requestInit(row.method.toUpperCase(), account, body, form));
   }
 
   /** Calls every row on one group as one account, and reads the outcome of each route. */

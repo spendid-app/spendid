@@ -1,6 +1,6 @@
 import type { MemberRole } from "@spendid/shared";
 import type { Executor } from "../db/schema";
-import type { MemberAccount, MemberGroup, MemberLink } from "../models/memberships";
+import type { MemberAccount, MemberGroup, MemberLink, Membership } from "../models/memberships";
 
 /** Membership of an account in a group, deleted or not. */
 export type MembershipRecord = {
@@ -154,4 +154,45 @@ export async function listMemberIds(executor: Executor, groupId: string): Promis
   const rows = await executor.selectFrom("memberships").select("user_id").where("group_id", "=", groupId).execute();
 
   return rows.map((row) => row.user_id);
+}
+
+/** Columns of a membership that the clients read. */
+type MembershipRow = {
+  readonly user_id: string;
+  readonly participant_id: string;
+  readonly role: MemberRole;
+};
+
+function toMembership(row: MembershipRow): Membership {
+  return {
+    userId: row.user_id,
+    participantId: row.participant_id,
+    role: row.role,
+  };
+}
+
+/**
+ * Reads member accounts of a group as the clients read them.
+ *
+ * @param groupId - Group of the memberships.
+ * @param userIds - Accounts to read.
+ * @returns The memberships of the accounts that are members of the group, in no order; another account is left out.
+ */
+export async function findMemberships(
+  executor: Executor,
+  groupId: string,
+  userIds: readonly string[],
+): Promise<Membership[]> {
+  if (userIds.length === 0) {
+    return [];
+  }
+
+  const rows = await executor
+    .selectFrom("memberships")
+    .select(["user_id", "participant_id", "role"])
+    .where("group_id", "=", groupId)
+    .where("user_id", "in", userIds)
+    .execute();
+
+  return rows.map(toMembership);
 }

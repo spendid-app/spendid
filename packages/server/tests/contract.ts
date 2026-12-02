@@ -1,6 +1,8 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import type { OpenAPIHono } from "@hono/zod-openapi";
 import { z } from "zod";
+import { API_PREFIX, OPENAPI_DOC_PATH } from "../src/utils/openapi";
 
 const CONTRACT_PATH = join(import.meta.dir, "..", "..", "..", "docs", "dev", "plan", "openapi.yaml");
 
@@ -66,4 +68,16 @@ export function contractSchema(name: string): ContractSchema {
   }
 
   return schema;
+}
+
+/**
+ * Reads the named schemas of the OpenAPI document that an application serves.
+ *
+ * @param app - Application to call.
+ * @returns The schemas of `components.schemas`, by name.
+ */
+export async function servedDocumentSchemas(app: OpenAPIHono): Promise<Readonly<Record<string, ContractSchema>>> {
+  const response = await app.request(`${API_PREFIX}${OPENAPI_DOC_PATH}`);
+
+  return parseOpenApiDocument(await response.json()).components?.schemas ?? {};
 }

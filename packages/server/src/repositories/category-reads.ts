@@ -27,6 +27,30 @@ export async function listCategories(executor: Executor, groupId: string): Promi
 }
 
 /**
+ * Reads categories of a group as the clients read them.
+ *
+ * @param groupId - Group of the categories.
+ * @param categoryIds - Categories to read.
+ * @returns The categories the group has, in no order; one it lacks is left out.
+ */
+export async function findCategories(
+  executor: Executor,
+  groupId: string,
+  categoryIds: readonly string[],
+): Promise<Category[]> {
+  if (categoryIds.length === 0) {
+    return [];
+  }
+
+  return await executor
+    .selectFrom("categories")
+    .select(["id", "name", "icon", "position", "rev"])
+    .where("group_id", "=", groupId)
+    .where("id", "in", categoryIds)
+    .execute();
+}
+
+/**
  * Reads the current state of a category of a group.
  *
  * @param groupId - Group of the category.

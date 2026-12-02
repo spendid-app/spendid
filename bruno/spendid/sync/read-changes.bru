@@ -1,0 +1,27 @@
+meta {
+  name: Read the changes of a group
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/v1/groups/{{groupId}}/changes?since=0&limit=500
+  body: none
+  auth: bearer
+}
+
+params:query {
+  since: 0
+  limit: 500
+}
+
+auth:bearer {
+  token: {{token}}
+}
+
+docs {
+  Entries of the group log after since, each with its entryId and the current state of its entity, or null for a
+  tombstone. Request the next page with since set to nextSeq and sinceEntryId set to the entryId of the last entry
+  while hasMore is true. Add sinceEntryId whenever since is not 0: resetRequired asks the client to reload the
+  snapshot.
+}

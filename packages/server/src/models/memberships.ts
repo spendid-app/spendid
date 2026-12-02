@@ -1,4 +1,18 @@
+import { z } from "@hono/zod-openapi";
+import { MEMBER_ROLES } from "@spendid/shared";
 import type { MemberRole } from "@spendid/shared";
+
+/** Member account of a group as the clients read it: the account, the participant linked to it and its role. */
+export const membershipSchema = z
+  .object({
+    userId: z.uuid(),
+    participantId: z.uuid(),
+    role: z.enum(MEMBER_ROLES),
+  })
+  .openapi("Membership");
+
+/** Member account of a group as the clients read it: the account, the participant linked to it and its role. */
+export type Membership = z.infer<typeof membershipSchema>;
 
 /** Group a membership belongs to, as the services of its routes read it. */
 export type MemberGroup = {

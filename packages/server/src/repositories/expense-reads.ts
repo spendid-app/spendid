@@ -1,4 +1,4 @@
-import type { ExpressionBuilder, RawBuilder } from "kysely";
+import type { ExpressionBuilder, RawBuilder, Selectable, SelectQueryBuilder } from "kysely";
 import { aggregateAsText, parseAggregate } from "../db/dialect/aggregate";
 import type { Database, Executor } from "../db/schema";
 import type { ExpenseFields, ExpenseParts, StoredPayer, StoredShare } from "../models/expenses";
@@ -105,33 +105,133 @@ export async function countLiveExpenses(executor: Executor, groupId: string): Pr
   return row.count;
 }
 
-async function readPayers(executor: Executor, groupId: string, expenseId: string): Promise<StoredPayer[]> {
+/** Columns of an expense that the reads of whole expenses select. */
+const EXPENSE_COLUMNS = [
+  "id",
+  "type",
+  "title",
+  "description",
+  "spent_at",
+  "amount",
+  "split_method",
+  "category_id",
+  "rev",
+  "deleted_at",
+] as const;
+
+type ExpenseRow = Pick<Selectable<Database["expenses"]>, (typeof EXPENSE_COLUMNS)[number]>;
+
+type ExpensePartRow = {
+  readonly expense_id: string;
+};
+
+function selectExpenses(executor: Executor, groupId: string): SelectQueryBuilder<Database, "expenses", ExpenseRow> {
+  return executor.selectFrom("expenses").select(EXPENSE_COLUMNS).where("group_id", "=", groupId);
+}
+
+function partsByExpense<Row extends ExpensePartRow, Part>(
+  rows: readonly Row[],
+  toPart: (row: Row) => Part,
+): ReadonlyMap<string, Part[]> {
+  return new Map(
+    Array.from(
+      Map.groupBy(rows, (row) => row.expense_id),
+      ([expenseId, expenseRows]) => [expenseId, expenseRows.map(toPart)],
+    ),
+  );
+}
+
+async function readPayersOf(
+  executor: Executor,
+  groupId: string,
+  expenseIds: readonly string[],
+): Promise<ReadonlyMap<string, StoredPayer[]>> {
   const rows = await executor
     .selectFrom("expense_payers")
-    .select(["participant_id", "amount"])
+    .select(["expense_id", "participant_id", "amount"])
     .where("group_id", "=", groupId)
-    .where("expense_id", "=", expenseId)
+    .where("expense_id", "in", expenseIds)
     .execute();
 
-  return rows.map((row) => ({
+  return partsByExpense(rows, (row) => ({
     participantId: row.participant_id,
     amount: row.amount,
   }));
 }
 
-async function readShares(executor: Executor, groupId: string, expenseId: string): Promise<StoredShare[]> {
+async function readSharesOf(
+  executor: Executor,
+  groupId: string,
+  expenseIds: readonly string[],
+): Promise<ReadonlyMap<string, StoredShare[]>> {
   const rows = await executor
     .selectFrom("expense_shares")
-    .select(["participant_id", "weight", "amount"])
+    .select(["expense_id", "participant_id", "weight", "amount"])
     .where("group_id", "=", groupId)
-    .where("expense_id", "=", expenseId)
+    .where("expense_id", "in", expenseIds)
     .execute();
 
-  return rows.map((row) => ({
+  return partsByExpense(rows, (row) => ({
     participantId: row.participant_id,
     input: row.weight,
     amount: row.amount,
   }));
+}
+
+/** Adds their payers and shares to expense rows, in two queries whatever the number of rows. */
+async function withParts(
+  executor: Executor,
+  groupId: string,
+  rows: readonly ExpenseRow[],
+): Promise<Map<string, StoredExpense>> {
+  if (rows.length === 0) {
+    return new Map();
+  }
+
+  const expenseIds = rows.map((row) => row.id);
+  const payers = await readPayersOf(executor, groupId, expenseIds);
+  const shares = await readSharesOf(executor, groupId, expenseIds);
+
+  return new Map(
+    rows.map((row) => [
+      row.id,
+      {
+        type: row.type,
+        title: row.title,
+        description: row.description,
+        date: row.spent_at,
+        amountMinor: row.amount,
+        splitMethod: row.split_method,
+        categoryId: row.category_id,
+        payers: payers.get(row.id) ?? [],
+        shares: shares.get(row.id) ?? [],
+        rev: row.rev,
+        deletedAt: row.deleted_at,
+      },
+    ]),
+  );
+}
+
+/**
+ * Reads expenses of a group with their payers and their shares, in three queries whatever their number.
+ *
+ * @param expenseIds - Expenses to read, deleted or not.
+ * @returns The expenses the group has, by identifier; one it lacks is left out. Payers and shares come in no order.
+ */
+export async function readExpenses(
+  executor: Executor,
+  groupId: string,
+  expenseIds: readonly string[],
+): Promise<Map<string, StoredExpense>> {
+  if (expenseIds.length === 0) {
+    return new Map();
+  }
+
+  return await withParts(
+    executor,
+    groupId,
+    await selectExpenses(executor, groupId).where("id", "in", expenseIds).execute(),
+  );
 }
 
 /**
@@ -145,28 +245,5 @@ export async function readExpense(
   groupId: string,
   expenseId: string,
 ): Promise<StoredExpense | undefined> {
-  const row = await executor
-    .selectFrom("expenses")
-    .select(["type", "title", "description", "spent_at", "amount", "split_method", "category_id", "rev", "deleted_at"])
-    .where("group_id", "=", groupId)
-    .where("id", "=", expenseId)
-    .executeTakeFirst();
-
-  if (row === undefined) {
-    return undefined;
-  }
-
-  return {
-    type: row.type,
-    title: row.title,
-    description: row.description,
-    date: row.spent_at,
-    amountMinor: row.amount,
-    splitMethod: row.split_method,
-    categoryId: row.category_id,
-    payers: await readPayers(executor, groupId, expenseId),
-    shares: await readShares(executor, groupId, expenseId),
-    rev: row.rev,
-    deletedAt: row.deleted_at,
-  };
+  return (await readExpenses(executor, groupId, [expenseId])).get(expenseId);
 }

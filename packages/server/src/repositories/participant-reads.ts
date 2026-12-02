@@ -193,6 +193,29 @@ export async function findParticipant(
   return row === undefined ? undefined : toParticipant(row);
 }
 
+/**
+ * Reads participants of a group as the clients read them, with whether an account is linked to each.
+ *
+ * @param groupId - Group of the participants.
+ * @param participantIds - Participants to read.
+ * @returns The participants the group has, in no order; one it lacks is left out.
+ */
+export async function findParticipants(
+  executor: Executor,
+  groupId: string,
+  participantIds: readonly string[],
+): Promise<Participant[]> {
+  if (participantIds.length === 0) {
+    return [];
+  }
+
+  const rows = await selectLinkedParticipants(executor, groupId)
+    .where("participants.id", "in", participantIds)
+    .execute();
+
+  return rows.map(toParticipant);
+}
+
 /** What a change of a participant reads of its current state. */
 export type StoredParticipant = {
   readonly name: string;
