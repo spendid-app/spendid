@@ -1,3 +1,5 @@
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import type { OpenAPIHono } from "@hono/zod-openapi";
 import { createApp } from "../src/app";
 import type { AccountsConfig, AppConfig } from "../src/app";
@@ -9,6 +11,13 @@ import { userIdOf } from "./groups";
 import { SECRET_KEY } from "./required-vars";
 
 const BASE_URL = "https://spendid.example.com";
+
+/**
+ * Folder of the media files of the applications of a test run, unless a test gives its own.
+ *
+ * Each run gets a new folder under the temporary folder of the system, created by the first upload.
+ */
+export const TEST_STORAGE_DIR = join(tmpdir(), "spendid-tests", crypto.randomUUID(), "media");
 
 /** Origin of the web client of the test instance. */
 export const WEB_ORIGIN = new URL(BASE_URL).origin;
@@ -93,6 +102,7 @@ export function createAccountsApp(
       registration: { mode: "open" },
       trustProxy: false,
       joinRateRule: TEST_JOIN_RATE_RULE,
+      storageDir: TEST_STORAGE_DIR,
       ...overrides,
     },
   });

@@ -1,0 +1,24 @@
+meta {
+  name: Download a photo
+  type: http
+  seq: 3
+}
+
+get {
+  url: {{baseUrl}}/v1/groups/{{groupId}}/expenses/{{expenseId}}/attachments/{{mediaId}}?variant=thumbnail
+  body: none
+  auth: bearer
+}
+
+params:query {
+  variant: thumbnail
+}
+
+auth:bearer {
+  token: {{token}}
+}
+
+docs {
+  Serves the re-encoded webp file, with content-disposition and x-content-type-options nosniff; variant full, the
+  default, gives the image and variant thumbnail its thumbnail.
+}

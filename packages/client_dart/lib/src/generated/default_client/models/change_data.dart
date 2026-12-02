@@ -268,6 +268,7 @@ class Membership implements ChangeData {
   };
 }
 
+/// The stored file, re-encoded to webp, never the upload; mime and size describe that file.
 class Media implements ChangeData {
   const Media({
     required this.id,

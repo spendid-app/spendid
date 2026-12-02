@@ -319,11 +319,31 @@ paths:
       - { name: expenseId, in: path, required: true, schema: { $ref: "#/components/schemas/Uuid" } }
     post:
       summary: >
-        Upload a receipt photo (multipart). The client sends its photos from a queue separate from the outbox, once
-        the mutation that creates the expense is acknowledged, and retries each upload on its own.
+        Upload a receipt photo (multipart, jpeg, png or webp, recognized by its first bytes), stored re-encoded to webp
+        without metadata, with a thumbnail; the original is never stored. The client sends its photos from a queue
+        separate from the outbox, once the mutation that creates the expense is acknowledged, and retries each upload
+        on its own: the same bytes sent again for the same expense answer the photo already stored.
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema: { type: object, required: [file], properties: { file: { type: string, format: binary } } }
       responses:
         "201":
-          { description: Stored, content: { application/json: { schema: { $ref: "#/components/schemas/Media" } } } }
+          {
+            description: "Stored, or stored by an earlier upload of the same bytes",
+            content: { application/json: { schema: { $ref: "#/components/schemas/Media" } } },
+          }
+        "400":
+          {
+            description: "Not a jpeg, png or webp image, or more pixels than the server decodes (code invalid_request)",
+            content: { application/json: { schema: { $ref: "#/components/schemas/ErrorBody" } } },
+          }
+        "404":
+          {
+            description: Unknown or deleted expense (code not_found),
+            content: { application/json: { schema: { $ref: "#/components/schemas/ErrorBody" } } },
+          }
         "409":
           {
             description: The expense already has the maximum number of photos (code limit_reached),
@@ -348,7 +368,16 @@ paths:
       - { name: expenseId, in: path, required: true, schema: { $ref: "#/components/schemas/Uuid" } }
       - { name: mediaId, in: path, required: true, schema: { $ref: "#/components/schemas/Uuid" } }
     get:
-      summary: Download a photo (authenticated route, never a public URL)
+      summary: >
+        Download a photo or its thumbnail (authenticated route, never a public URL), served with Content-Disposition
+        and X-Content-Type-Options nosniff
+      parameters:
+        - {
+            name: variant,
+            in: query,
+            required: false,
+            schema: { type: string, enum: [full, thumbnail], default: full },
+          }
       responses:
         "200": { description: Image, content: { image/webp: { schema: { type: string, format: binary } } } }
     delete:
@@ -656,6 +685,7 @@ components:
         participantId: { $ref: "#/components/schemas/Uuid" }
         role: { type: string, enum: [owner, member] }
     Media:
+      description: The stored file, re-encoded to webp, never the upload; mime and size describe that file.
       type: object
       required: [id, expenseId, mime, size]
       properties:

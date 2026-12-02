@@ -1,4 +1,6 @@
-import type { Executor } from "../db/schema";
+import { sql } from "kysely";
+import type { Transaction } from "kysely";
+import type { Database, Executor } from "../db/schema";
 
 /** Profile columns of an account, all portable between the databases. */
 export type ProfileRow = {
@@ -56,4 +58,43 @@ export async function clearDeletionRequest(executor: Executor, userId: string): 
     .executeTakeFirst();
 
   return result.numUpdatedRows > 0n;
+}
+
+/** Profile photo of an account before a change, when the account exists. */
+export type PreviousAvatar = {
+  /** Key of the file of the photo replaced or removed, `null` when the account had none. */
+  readonly key: string | null;
+};
+
+/**
+ * Sets or clears the profile photo of an account, and tells which one it replaces.
+ *
+ * The row of the account is locked first, so that two changes at the same time each get back the key the other one
+ * wrote, and no file is left without a row.
+ *
+ * @param trx - Write transaction of the caller, which deletes the previous file after the commit.
+ * @param userId - Account to change.
+ * @param key - Key of the new file, `null` to remove the photo.
+ * @returns The previous photo, or `undefined` when no account has this identifier.
+ */
+export async function swapAvatarKey(
+  trx: Transaction<Database>,
+  userId: string,
+  key: string | null,
+): Promise<PreviousAvatar | undefined> {
+  await trx
+    .updateTable("users")
+    .set({ avatar_key: sql<string | null>`avatar_key` })
+    .where("id", "=", userId)
+    .execute();
+
+  const row = await trx.selectFrom("users").select("avatar_key").where("id", "=", userId).executeTakeFirst();
+
+  if (row === undefined) {
+    return undefined;
+  }
+
+  await trx.updateTable("users").set({ avatar_key: key }).where("id", "=", userId).execute();
+
+  return { key: row.avatar_key };
 }

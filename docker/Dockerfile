@@ -11,6 +11,11 @@ WORKDIR /app
 COPY . .
 RUN bun install --frozen-lockfile --production --ignore-scripts --filter @spendid/server
 RUN mkdir /data
+# The C++ runtime that the native binding of sharp links to, which the distroless base lacks, staged under the
+# multiarch folder of the platform (x86_64 or aarch64) for the distroless stage to copy as is.
+RUN lib="/usr/lib/$(uname -m)-linux-gnu" \
+ && mkdir -p "/runtime-libs${lib}" \
+ && cp -a "${lib}"/libstdc++.so.6* "${lib}/libgcc_s.so.1" "/runtime-libs${lib}/"
 
 # Variant built with --target runtime-distroless: the same server on a distroless base, smaller, with no shell and
 # no package manager. Runs as an unprivileged user.
@@ -24,6 +29,7 @@ LABEL org.opencontainers.image.title="spendid" \
 ENV NODE_ENV=production \
     PORT=3000
 
+COPY --from=build /runtime-libs/ /
 COPY --from=build /app /app
 COPY --from=build --chown=65532:65532 /data /data
 

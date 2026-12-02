@@ -59,6 +59,7 @@ const app = createApp({
   accounts: {
     ...authSettings(vars, createMailer(vars)),
     database,
+    storageDir: vars.STORAGE_DIR,
   },
   events: { openStreams: streams },
 });

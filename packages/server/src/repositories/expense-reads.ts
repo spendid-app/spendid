@@ -73,6 +73,23 @@ export async function hasAnyExpense(executor: Executor, groupId: string): Promis
 }
 
 /**
+ * Tells whether a group has a given expense that is not deleted, reimbursements included.
+ *
+ * @param expenseId - Expense to look for.
+ */
+export async function hasLiveExpense(executor: Executor, groupId: string, expenseId: string): Promise<boolean> {
+  const row = await executor
+    .selectFrom("expenses")
+    .select("id")
+    .where("group_id", "=", groupId)
+    .where("id", "=", expenseId)
+    .where("deleted_at", "is", null)
+    .executeTakeFirst();
+
+  return row !== undefined;
+}
+
+/**
  * Counts the live expenses of a group, reimbursements included and deleted expenses left out.
  *
  * @param groupId - Group whose expenses are counted.

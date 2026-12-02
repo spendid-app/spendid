@@ -10,7 +10,7 @@ import { API_PREFIX, API_TITLE, API_VERSION, OPENAPI_DOC_PATH, OPENAPI_VERSION }
 import { PASSWORD, WEB_ORIGIN, bearer, createAccountsApp, signInForToken, signUp } from "./accounts";
 import type { TestAccount } from "./accounts";
 import { GROUP_ROUTE_ROWS, PROBE_ROWS } from "./authorization-rows";
-import type { AuthorizationRow, DocumentedRoute } from "./authorization-rows";
+import type { AuthorizationRow, DocumentedRoute, RowRequest } from "./authorization-rows";
 import { DATABASE_KINDS, openEmptyDatabase } from "./db/databases";
 import type { TestDatabase } from "./db/databases";
 import { deleteGroup, insertGroup, participantIdOf, regenerateJoinToken, removeMember, userIdOf } from "./groups";
@@ -139,8 +139,16 @@ function requestHeaders(account: TestAccount | undefined): Record<string, string
   };
 }
 
-/** Builds a request as the account, with a JSON body when there is one. */
-function requestInit(method: string, account: TestAccount | undefined, body: unknown): RequestInit {
+/** Builds a request as the account, with a multipart body or a JSON body when there is one. */
+function requestInit(method: string, account: TestAccount | undefined, body: unknown, form?: FormData): RequestInit {
+  if (form !== undefined) {
+    return {
+      method,
+      headers: requestHeaders(account),
+      body: form,
+    };
+  }
+
   if (body === undefined) {
     return {
       method,
@@ -238,22 +246,36 @@ describe.each(DATABASE_KINDS)("authorization of the group routes on %s", (kind) 
     };
   }
 
+  /** Request of a row on a group: the one its `prepare` builds on a group made for it, its `request` otherwise. */
+  async function rowRequest(row: AuthorizationRow, group: GroupFixture, prepared: boolean): Promise<RowRequest> {
+    const target = {
+      group,
+      memberId: accounts.member.userId,
+    };
+
+    if (prepared && row.prepare !== undefined) {
+      return await row.prepare({
+        ...target,
+        db: database.db,
+      });
+    }
+
+    return row.request?.(target) ?? {};
+  }
+
   async function callRoute(
     row: AuthorizationRow,
     group: GroupFixture,
     account: TestAccount | undefined,
+    prepared = false,
   ): Promise<Response> {
-    const { params = {}, body } =
-      row.request?.({
-        group,
-        memberId: accounts.member.userId,
-      }) ?? {};
+    const { params = {}, body, form } = await rowRequest(row, group, prepared);
     const path = fillPath(row.path, {
       ...params,
       groupId: group.id,
     });
 
-    return await app.request(`${API_PREFIX}${path}`, requestInit(row.method.toUpperCase(), account, body));
+    return await app.request(`${API_PREFIX}${path}`, requestInit(row.method.toUpperCase(), account, body, form));
   }
 
   /** Calls every row on one group as one account, and reads the outcome of each route. */
@@ -276,7 +298,7 @@ describe.each(DATABASE_KINDS)("authorization of the group routes on %s", (kind) 
       rows.map(async (row) => {
         const group = await insertGroup(database.db, routeKey(row), rowMembers(row, caller));
 
-        return [routeKey(row), await outcome(await callRoute(row, group, account))] as const;
+        return [routeKey(row), await outcome(await callRoute(row, group, account, true))] as const;
       }),
     );
 

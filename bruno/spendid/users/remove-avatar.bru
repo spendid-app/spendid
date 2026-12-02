@@ -1,0 +1,19 @@
+meta {
+  name: Remove my profile photo
+  type: http
+  seq: 4
+}
+
+delete {
+  url: {{baseUrl}}/v1/users/me/avatar
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token}}
+}
+
+docs {
+  Removes the profile photo and its file; clients show initials instead.
+}

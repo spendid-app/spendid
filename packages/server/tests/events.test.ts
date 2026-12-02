@@ -1,6 +1,7 @@
 import { afterAll, afterEach, beforeAll, describe, expect, test } from "bun:test";
 import type { OpenAPIHono } from "@hono/zod-openapi";
 import { migrateToLatest } from "../src/db/migrator";
+import { mediaSchema } from "../src/models/media";
 import { mutationBatchResultSchema } from "../src/models/mutation-results";
 import type { MutationEnvelope } from "../src/models/mutations";
 import { API_PREFIX, OPENAPI_DOC_PATH } from "../src/utils/openapi";
@@ -13,8 +14,10 @@ import type { TestDatabase } from "./db/databases";
 import { refuseToStore, storeAgain } from "./db/failing-store";
 import { errorCode } from "./error-body";
 import { EVENTS_URL, EventStreamReader, openEvents, subscribe } from "./event-stream";
+import { evenExpense, upsertExpense } from "./expense-mutations";
 import { groupPath, ownerGroup, readLog } from "./group-api";
 import { fixedIdSequence } from "./ids";
+import { photoWithGps, sendForm, uploadForm } from "./images";
 import { joinPath } from "./invitation-api";
 import { captureLogs, stopCapturingLogs } from "./logs";
 import { mutationOf } from "./mutation-batches";
@@ -283,6 +286,34 @@ describe.each(DATABASE_KINDS)("event stream on %s", (kind) => {
     expect(await reader.nextGroupChange()).toEqual({
       groupId,
       seq: await lastSeq(groupId),
+    });
+  });
+
+  test("signals the upload and the deletion of a photo to the other members", async () => {
+    const [group, token] = await ownerGroup(app, database.db, owner, nextId());
+    const expenseId = nextId();
+    const attachments = groupPath(group.id, `/expenses/${expenseId}/attachments`);
+
+    await requestAs(app, "POST", joinPath(token), member.token, { newParticipantName: "Member" });
+    await upsertExpense(database.db, group.id, {
+      entityId: expenseId,
+      expense: evenExpense(group.participantId, [group.participantId]),
+    });
+
+    const reader = await listen(member);
+    const upload = await sendForm(app, "POST", attachments, owner.token, uploadForm(await photoWithGps()));
+    const media = mediaSchema.parse(await upload.json());
+
+    expect(await reader.nextGroupChange()).toEqual({
+      groupId: group.id,
+      seq: await lastSeq(group.id),
+    });
+
+    await requestAs(app, "DELETE", `${attachments}/${media.id}`, owner.token);
+
+    expect(await reader.nextGroupChange()).toEqual({
+      groupId: group.id,
+      seq: await lastSeq(group.id),
     });
   });
 
