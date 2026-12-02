@@ -16,6 +16,7 @@ import { evenExpense } from "./expense-mutations";
 import { groupPath, ownerGroup, readLog } from "./group-api";
 import { FIXTURE_NOW } from "./group-rows";
 import { fixedIdSequence } from "./ids";
+import { mutationOf } from "./mutation-batches";
 import { readChangesPage, expenseDelete, expenseUpsert, postMutations } from "./sync-api";
 
 /** Signing up the account of the file hashes a password on each database. */
@@ -222,6 +223,26 @@ describe.each(DATABASE_KINDS)("purge on %s", (kind) => {
     expect(await groupRowCounts(purged.id)).toEqual(GROUP_TABLES.map(() => 0));
     expect([purgedRead.status, await errorCode(purgedRead)]).toEqual([404, "not_found"]);
     expect([recentRead.status, await errorCode(recentRead)]).toEqual([410, "group_deleted"]);
+  });
+
+  test("leaves the currency of a group locked once its only expenses are purged", async () => {
+    const { group, firstDeletedAt } = await groupWithTombstones();
+
+    await purgeExpiredData(database.db, firstDeletedAt + TOMBSTONE_RETENTION_MS + STEP_MS + 1);
+
+    const [result] = await postMutations(app, owner, group.id, [
+      mutationOf("group.update", {
+        mutationId: nextId(),
+        baseRev: group.rev,
+        currencyCode: "USD",
+      }),
+    ]);
+
+    expect(await readExpenseIds(group.id)).toEqual([]);
+    expect(result).toMatchObject({
+      status: "rejected",
+      code: "currency_locked",
+    });
   });
 
   test("removes nothing more when it runs again", async () => {

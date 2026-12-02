@@ -98,3 +98,23 @@ export async function readLogAfter(executor: Executor, groupId: string, range: L
     createdAt: row.created_at,
   }));
 }
+
+/**
+ * Tells whether the log of a group has a row about an entity kind, even one whose data the purge removed since.
+ *
+ * It reads the rows of the group through the primary key of the log and stops at the first one of that kind.
+ *
+ * @param groupId - Group of the log.
+ * @param entity - Kind of entity to look for.
+ */
+export async function hasLogRowAbout(executor: Executor, groupId: string, entity: ChangeEntity): Promise<boolean> {
+  const row = await executor
+    .selectFrom("change_log")
+    .select("seq")
+    .where("group_id", "=", groupId)
+    .where("entity", "=", entity)
+    .limit(1)
+    .executeTakeFirst();
+
+  return row !== undefined;
+}

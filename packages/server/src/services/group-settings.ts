@@ -2,6 +2,7 @@ import type { Transaction } from "kysely";
 import type { Database } from "../db/schema";
 import type { AppliedGroupUpdate, GroupChanges } from "../models/groups";
 import { appendLogEntry } from "../repositories/change-log";
+import { hasLogRowAbout } from "../repositories/change-log-reads";
 import { hasAnyExpense } from "../repositories/expense-reads";
 import { readGroupSettings, writeGroupSettings } from "../repositories/groups";
 import type { GroupSettings } from "../repositories/groups";
@@ -33,10 +34,19 @@ function changedFields(current: GroupSettings, next: GroupSettings): ChangedFiel
 }
 
 /**
+ * Tells whether a group has ever had an expense, deleted ones included, even once the purge removed them.
+ *
+ * The log, kept in full, is read only when the group has no expense row left, and stops at its first expense row.
+ */
+async function hasEverHadExpense(trx: Transaction<Database>, groupId: string): Promise<boolean> {
+  return (await hasAnyExpense(trx, groupId)) || (await hasLogRowAbout(trx, groupId, "expense"));
+}
+
+/**
  * Applies a `group.update`: changes the settings of a group, raises its revision and writes its log row.
  *
- * The currency changes only while the group has never had an expense, deleted ones included: an expense entered in
- * the old currency must never be read in the new one. Sending the current currency again is not a change.
+ * The currency changes only while the group has never had an expense, deleted and purged ones included: an expense
+ * entered in the old currency, or its summary in the activity feed, must never be read in the new one. Sending the current currency again is not a change.
  *
  * @param trx - Transaction, or savepoint, of the mutation; the caller holds the group lock.
  * @param groupId - Group to change.
@@ -60,7 +70,7 @@ export async function applyGroupUpdate(
 
   const next = applyChanges(current, changes);
 
-  if (next.currency !== current.currency && (await hasAnyExpense(trx, groupId))) {
+  if (next.currency !== current.currency && (await hasEverHadExpense(trx, groupId))) {
     throw new MutationRejection("currency_locked", "The currency of a group that has an expense cannot change.");
   }
 
