@@ -1,0 +1,76 @@
+import { AVATAR_MAX_BYTES } from "@spendid/shared";
+import type { Kysely } from "kysely";
+import type { Database } from "../db/schema";
+import { writeTransaction } from "../db/transaction";
+import { encodeAvatar } from "../images/reencode";
+import type { User } from "../models/users";
+import { swapAvatarKey } from "../repositories/users";
+import type { PreviousAvatar } from "../repositories/users";
+import type { MediaFiles } from "../storage/media-files";
+import { ApiError } from "../utils/errors";
+import { readImageUpload, reencodeUpload } from "./image-uploads";
+import { getProfile } from "./users";
+
+/** What the profile photo routes need from the server. */
+export type AvatarDependencies = {
+  readonly db: Kysely<Database>;
+  readonly files: MediaFiles;
+};
+
+function accountGone(): ApiError {
+  return new ApiError("unauthenticated", "The account of this session no longer exists.");
+}
+
+/** Sets or clears the key of the photo of an account, and deletes the file of the photo it replaces once committed. */
+async function swapAvatar(dependencies: AvatarDependencies, userId: string, key: string | null): Promise<void> {
+  const { db, files } = dependencies;
+  let previous: PreviousAvatar | undefined;
+
+  try {
+    previous = await writeTransaction(db, async (trx) => await swapAvatarKey(trx, userId, key));
+  } catch (error) {
+    await files.remove(key === null ? [] : [key]);
+    throw error;
+  }
+
+  if (previous === undefined) {
+    await files.remove(key === null ? [] : [key]);
+    throw accountGone();
+  }
+
+  if (previous.key !== null) {
+    await files.remove([previous.key]);
+  }
+}
+
+/**
+ * Replaces the profile photo of the signed-in account, outside any group log.
+ *
+ * The upload is re-encoded to webp and downscaled, without metadata; the original is never stored.
+ *
+ * @param dependencies - Database and media files.
+ * @param userId - Signed-in account.
+ * @param file - File of the multipart body.
+ * @returns The profile after the change.
+ * @throws {ApiError} `payload_too_large` above {@link AVATAR_MAX_BYTES}, `invalid_request` for a file that is not a
+ *   jpeg, png or webp image, `unauthenticated` when the account no longer exists.
+ */
+export async function replaceAvatar(dependencies: AvatarDependencies, userId: string, file: File): Promise<User> {
+  const upload = await readImageUpload(file, AVATAR_MAX_BYTES);
+  const image = await reencodeUpload(async () => await encodeAvatar(upload.content, upload.mime));
+
+  await swapAvatar(dependencies, userId, await dependencies.files.write(image));
+
+  return await getProfile(dependencies.db, userId);
+}
+
+/**
+ * Removes the profile photo of the signed-in account, outside any group log; clients show initials instead.
+ *
+ * @param dependencies - Database and media files.
+ * @param userId - Signed-in account.
+ * @throws {ApiError} `unauthenticated` when the account no longer exists.
+ */
+export async function removeAvatar(dependencies: AvatarDependencies, userId: string): Promise<void> {
+  await swapAvatar(dependencies, userId, null);
+}

@@ -22,6 +22,7 @@ import { requireAccount } from "./middlewares/session";
 import { errorBodySchema } from "./models/error";
 import { createArchiveRouter } from "./routes/archive";
 import { createAttachmentsRouter } from "./routes/attachments";
+import { createAvatarRouter } from "./routes/avatar";
 import { createBalancesRouter } from "./routes/balances";
 import { createCategoriesRouter } from "./routes/categories";
 import { EVENTS_PATH, createEventsRouter } from "./routes/events";
@@ -160,6 +161,13 @@ function mountAccountRoutes(api: OpenAPIHono, accounts: Accounts, appConfig: App
     createUsersRouter({
       db,
       writeAccount: accounts.writeAccount,
+    }),
+  );
+  api.route(
+    "/",
+    createAvatarRouter({
+      db,
+      files,
     }),
   );
   api.route("/", createGroupsRouter(groupDependencies));

@@ -1,0 +1,24 @@
+meta {
+  name: Replace my profile photo
+  type: http
+  seq: 3
+}
+
+put {
+  url: {{baseUrl}}/v1/users/me/avatar
+  body: multipartForm
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token}}
+}
+
+body:multipart-form {
+  file: @file(attachments/receipt.jpg)
+}
+
+docs {
+  Accepts a jpeg, png or webp file of at most 5 MiB, stored re-encoded to webp and downscaled, without metadata, outside
+  any group log. Answers the profile.
+}
