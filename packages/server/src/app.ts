@@ -7,6 +7,7 @@ import { AUTH_PREFIX, createAuth } from "./auth/auth";
 import type { AuthSettings, ServerAuth } from "./auth/auth";
 import type { OpenDatabase } from "./db/database";
 import type { Database } from "./db/schema";
+import type { GroupLogListener } from "./models/group-log";
 import { DEFAULT_AUTH_RATE_RULES, limitAuthRequests } from "./middlewares/auth-rate-limit";
 import type { AuthRateRules } from "./middlewares/auth-rate-limit";
 import { VERSIONED_CLIENT_PATHS, requireClientVersion } from "./middlewares/client-version";
@@ -26,6 +27,7 @@ import { createGroupRouter, createGroupsRouter } from "./routes/groups";
 import { healthRouter } from "./routes/health";
 import { createGroupInvitationRouter, createInvitationsRouter } from "./routes/invitations";
 import { createMembersRouter } from "./routes/members";
+import { createMutationsRouter } from "./routes/mutations";
 import { createParticipantsRouter } from "./routes/participants";
 import { createUsersRouter } from "./routes/users";
 import { API_PREFIX, API_TITLE, API_VERSION, OPENAPI_DOC_PATH, OPENAPI_VERSION } from "./utils/openapi";
@@ -64,6 +66,8 @@ export type AppConfig = {
   readonly limits?: ServerLimits | undefined;
   /** Accounts and authentication; without them, the application serves neither `/auth` nor the account routes. */
   readonly accounts?: AccountsConfig | undefined;
+  /** Told after the commit of each mutation batch that wrote to the log of a group; nothing by default. */
+  readonly onGroupLogAdvanced?: GroupLogListener | undefined;
 };
 
 type Accounts = ServerAuth & {
@@ -75,6 +79,11 @@ function createAccounts(config: AccountsConfig): Accounts {
     ...createAuth(config.database, config),
     config,
   };
+}
+
+/** Listener of the group log of an application that signals nothing. */
+function ignoreLogAdvance(): void {
+  // Nothing listens to the group logs until the event stream of the clients plugs in here.
 }
 
 function useOnPaths(api: OpenAPIHono, paths: readonly string[], middleware: MiddlewareHandler): void {
@@ -90,8 +99,9 @@ function useOnPaths(api: OpenAPIHono, paths: readonly string[], middleware: Midd
  * run after the session check, so that a request without a session gets 401 before anything is read of the group.
  * The rate limit of the joins runs before the check of the token, so that an unknown token counts too.
  */
-function mountAccountRoutes(api: OpenAPIHono, accounts: Accounts, limits: ServerLimits): void {
+function mountAccountRoutes(api: OpenAPIHono, accounts: Accounts, appConfig: AppConfig): void {
   const { config } = accounts;
+  const limits = appConfig.limits ?? DEFAULT_SERVER_LIMITS;
   const { db } = config.database;
   const now = config.now ?? Date.now;
   const groupDependencies = {
@@ -128,6 +138,14 @@ function mountAccountRoutes(api: OpenAPIHono, accounts: Accounts, limits: Server
   api.route("/", createBalancesRouter(groupDependencies));
   api.route(
     "/",
+    createMutationsRouter({
+      ...groupDependencies,
+      limits,
+      onGroupLogAdvanced: appConfig.onGroupLogAdvanced ?? ignoreLogAdvance,
+    }),
+  );
+  api.route(
+    "/",
     createInvitationsRouter({
       ...groupDependencies,
       limits,
@@ -153,7 +171,7 @@ function createApi(config: AppConfig, accounts: Accounts | undefined): OpenAPIHo
   useOnPaths(api, VERSIONED_CLIENT_PATHS, requireClientVersion(config.minClientVersion));
 
   if (accounts !== undefined) {
-    mountAccountRoutes(api, accounts, config.limits ?? DEFAULT_SERVER_LIMITS);
+    mountAccountRoutes(api, accounts, config);
   }
 
   serveOpenApiDocument(api);

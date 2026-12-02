@@ -20,12 +20,16 @@ export const ERROR_CODES = {
     httpStatus: 409,
     mutationStatus: "rejected",
   },
-  /** The mutation references an archived or deleted participant, or an entity of a rejected mutation of its batch. */
+  /**
+   * The mutation references an archived or deleted participant, or an entity its batch did not create.
+   *
+   * The batch did not create an entity when it rejected the mutation that created it, or answered it with a conflict.
+   */
   invalid_reference: {
     httpStatus: null,
     mutationStatus: "rejected",
   },
-  /** Another reimbursement from the same payer to the same payee was created after the client's `baseSeq`. */
+  /** Another account created a reimbursement from the same payer to the same payee after the client's `baseSeq`. */
   possible_duplicate: {
     httpStatus: null,
     mutationStatus: "conflict",
@@ -56,9 +60,10 @@ export const ERROR_CODES = {
     mutationStatus: "rejected",
   },
   /**
-   * The mutation breaks a rule of the money, split or balance computations.
+   * The mutation breaks a rule of the money, split or balance computations, or its payload does not match its type.
    *
-   * `MutationResult.detail` carries the stable code of the broken rule, for example `split.amounts_sum_mismatch`.
+   * `MutationResult.detail` carries the stable code of the broken rule, for example `split.amounts_sum_mismatch`, and is
+   * `null` for a payload that the schema of its type refuses or an unknown type.
    */
   invalid_mutation: {
     httpStatus: null,

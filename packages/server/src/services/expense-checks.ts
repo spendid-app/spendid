@@ -1,13 +1,24 @@
+import { BALANCE_ERROR_CODES } from "@spendid/core";
 import type { Transaction } from "kysely";
 import type { Database } from "../db/schema";
 import { readExpenseTotals } from "../repositories/expense-reads";
-import { MutationRejection } from "../utils/errors";
+import { CoreRuleRejection, MutationRejection } from "../utils/errors";
 
 /** Part of an expense whose amounts must sum to the amount of the expense. */
 export type ExpensePartName = "payers" | "shares";
 
-/** Raised when the payers or the shares of an expense do not sum to its amount. */
-export class ExpenseSumMismatchError extends Error {
+/** Rule of `core` that a part of an expense breaks when its sum differs from the amount. */
+const SUM_RULES: Readonly<Record<ExpensePartName, string>> = {
+  payers: BALANCE_ERROR_CODES.payersSumMismatch,
+  shares: BALANCE_ERROR_CODES.sharesSumMismatch,
+};
+
+/**
+ * Raised when the payers or the shares of an expense do not sum to its amount.
+ *
+ * It rejects the mutation alone, with `invalid_mutation` and the code of the same rule of `core` as its detail.
+ */
+export class ExpenseSumMismatchError extends CoreRuleRejection {
   /** First part found whose sum differs from the amount. */
   readonly part: ExpensePartName;
 
@@ -18,7 +29,7 @@ export class ExpenseSumMismatchError extends Error {
    * @param part - Part whose sum differs.
    */
   constructor(expenseId: string, part: ExpensePartName) {
-    super(`The ${part} of the expense ${expenseId} do not sum to its amount.`);
+    super(SUM_RULES[part], `The ${part} of the expense ${expenseId} do not sum to its amount.`);
     this.name = "ExpenseSumMismatchError";
     this.part = part;
   }
@@ -28,7 +39,7 @@ export class ExpenseSumMismatchError extends Error {
  * Checks that the payers of an expense and its shares each sum to its amount, as it stands in the transaction.
  *
  * A mutation calls it last, inside its savepoint: when it throws, rolling back to the savepoint undoes that mutation
- * alone and leaves the transaction usable for the next ones.
+ * alone and leaves the transaction usable for the next ones, and the batch rejects that mutation.
  *
  * @param trx - Transaction of the mutation.
  * @param expenseId - Expense the mutation wrote.

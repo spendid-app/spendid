@@ -1,0 +1,158 @@
+import { inSavepoint, LostSavepointError } from "../db/transaction";
+import type { MutationOutcome, MutationResult, StoredMutation } from "../models/mutation-results";
+import { mutationSchema } from "../models/mutations";
+import type { Mutation, MutationEnvelope } from "../models/mutations";
+import { findStoredMutation, insertStoredMutation } from "../repositories/applied-mutations";
+import { canonicalJson } from "../utils/canonical-json";
+import { MutationRejection } from "../utils/errors";
+import type { BatchContext } from "./batch-context";
+import { noteRefusedCreation } from "./batch-dependencies";
+import { conflictOutcome, MutationConflict } from "./mutation-conflicts";
+import { applyMutation } from "./mutation-dispatch";
+import { rejectedOutcome } from "./mutation-outcomes";
+
+/** Algorithm of the digest that tells a mutation sent again from another one under the same mutationId. */
+const REQUEST_DIGEST_ALGORITHM = "sha256";
+
+/** Digest of a mutation as the client sent it, the same whatever the order of its fields. */
+function requestDigestOf(envelope: MutationEnvelope): string {
+  return new Bun.CryptoHasher(REQUEST_DIGEST_ALGORITHM).update(canonicalJson(envelope)).digest("hex");
+}
+
+function newResult(mutationId: string, outcome: MutationOutcome): MutationResult {
+  return {
+    mutationId,
+    ...outcome,
+    replayed: false,
+  };
+}
+
+/**
+ * Reads the payload of a mutation with the schema of its type.
+ *
+ * The route checked only the envelope, so that an invalid payload is rejected here, alone.
+ *
+ * @throws {MutationRejection} `invalid_mutation` for an unknown type or a payload its schema refuses.
+ */
+function parseMutation(envelope: MutationEnvelope): Mutation {
+  const parsed = mutationSchema.safeParse(envelope);
+
+  if (!parsed.success) {
+    throw new MutationRejection("invalid_mutation", "The mutation has an unknown type or does not match its schema.");
+  }
+
+  return parsed.data;
+}
+
+/** Stores the result of a new mutation, to answer it again when the mutation comes back, and returns it. */
+async function storeResult(
+  batch: BatchContext,
+  envelope: MutationEnvelope,
+  outcome: MutationOutcome,
+): Promise<MutationResult> {
+  await insertStoredMutation(
+    batch.trx,
+    batch.groupId,
+    {
+      result: {
+        mutationId: envelope.mutationId,
+        ...outcome,
+      },
+      requestDigest: requestDigestOf(envelope),
+    },
+    batch.log.now,
+  );
+
+  return newResult(envelope.mutationId, outcome);
+}
+
+/** Validates and applies a new mutation, then stores its result with its writes, in the savepoint of the caller. */
+async function applyAndStore(batch: BatchContext, envelope: MutationEnvelope): Promise<MutationResult> {
+  return await storeResult(batch, envelope, await applyMutation(batch, parseMutation(envelope)));
+}
+
+async function storeRejection(
+  batch: BatchContext,
+  envelope: MutationEnvelope,
+  rejection: MutationRejection,
+): Promise<MutationResult> {
+  noteRefusedCreation(batch, envelope);
+
+  return await storeResult(batch, envelope, rejectedOutcome(rejection));
+}
+
+async function applyNewMutation(batch: BatchContext, envelope: MutationEnvelope): Promise<MutationResult> {
+  try {
+    return await inSavepoint(batch.trx, () => applyAndStore(batch, envelope));
+  } catch (error) {
+    if (error instanceof LostSavepointError) {
+      // The transaction is unusable: the batch fails with the error of the mutation, and stores nothing of it.
+      throw error.cause;
+    }
+
+    if (error instanceof MutationConflict) {
+      noteRefusedCreation(batch, envelope);
+
+      return newResult(envelope.mutationId, conflictOutcome(error));
+    }
+
+    if (error instanceof MutationRejection) {
+      return await storeRejection(batch, envelope, error);
+    }
+
+    throw error;
+  }
+}
+
+/**
+ * Applies one mutation of a batch, or answers again the result stored when the group first received it.
+ *
+ * A new mutation runs in a savepoint of its own: it is validated with the schema of its type, applied by the service
+ * of its type, and its result is stored with its writes. A rejected mutation rolls back to its savepoint, its log
+ * numbers included, then its rejection is stored alone. A conflict writes nothing and is not stored, so that the
+ * client can send the same mutation again on the version the conflict shows. After either, a later mutation of the
+ * batch on the entity it would have created is rejected with `invalid_reference`. An unexpected error rolls back the
+ * savepoint and fails the batch.
+ *
+ * @param batch - Batch the mutation belongs to, whose transaction holds the group lock.
+ * @param envelope - Mutation as the client sent it, whose identifier and type the route checked.
+ * @returns The result of the mutation; `replayed` when the group already had it.
+ */
+export async function applyBatchMutation(batch: BatchContext, envelope: MutationEnvelope): Promise<MutationResult> {
+  const stored = await findStoredMutation(batch.trx, batch.groupId, envelope.mutationId);
+
+  if (stored === undefined) {
+    return await applyNewMutation(batch, envelope);
+  }
+
+  return answerStoredMutation(batch, envelope, stored);
+}
+
+/**
+ * Answers a mutation whose mutationId the group already stored a result for.
+ *
+ * The same mutation sent again gets its stored result, replayed. Another mutation sent under that mutationId is a bug
+ * of its client: it is rejected with `invalid_mutation`, without storing anything, and the stored result stays the one
+ * of the first mutation. A result stored before the digests is answered again whatever the mutation.
+ */
+function answerStoredMutation(batch: BatchContext, envelope: MutationEnvelope, stored: StoredMutation): MutationResult {
+  if (stored.requestDigest !== null && stored.requestDigest !== requestDigestOf(envelope)) {
+    noteRefusedCreation(batch, envelope);
+
+    return newResult(
+      envelope.mutationId,
+      rejectedOutcome(
+        new MutationRejection("invalid_mutation", "The mutationId was already used for another mutation of the group."),
+      ),
+    );
+  }
+
+  if (stored.result.status === "rejected") {
+    noteRefusedCreation(batch, envelope);
+  }
+
+  return {
+    ...stored.result,
+    replayed: true,
+  };
+}

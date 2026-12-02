@@ -59,3 +59,8 @@ export const invalidRequestResponse = errorResponse("The request is invalid (cod
 export const rateLimitedResponse = errorResponse(
   "Too many requests from this account or address; retry after the delay of retry-after (code rate_limited).",
 );
+
+/** Response of a synchronization route to a client older than the minimum version of the server. */
+export const clientTooOldResponse = errorResponse(
+  "The version in x-spendid-client is older than the minimum the server supports (code client_too_old).",
+);

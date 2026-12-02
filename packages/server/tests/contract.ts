@@ -16,6 +16,12 @@ const contractSchemaParser = z.object({
     return contractSchemaParser.optional();
   },
   $ref: z.string().optional(),
+  discriminator: z
+    .object({
+      propertyName: z.string(),
+      mapping: z.record(z.string(), z.string()),
+    })
+    .optional(),
 });
 
 const openApiDocumentParser = z.object({

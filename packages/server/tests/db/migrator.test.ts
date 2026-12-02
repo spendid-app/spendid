@@ -10,6 +10,8 @@ import type { TestDatabase } from "./databases";
 
 const INIT_MIGRATION = "0001_init";
 
+const DIGEST_MIGRATION = "0002_mutation_request_digest";
+
 const CREATE_FIRST = `export async function up(db) {
   await db.schema.createTable("first").addColumn("id", "text").execute();
 }
@@ -67,13 +69,13 @@ describe.each(DATABASE_KINDS)("migrateToLatest on %s", (kind) => {
       const first = await migrateToLatest(database);
       const second = await migrateToLatest(database);
 
-      expect(first).toEqual([
-        {
-          migrationName: INIT_MIGRATION,
+      expect(first).toEqual(
+        [INIT_MIGRATION, DIGEST_MIGRATION].map((migrationName) => ({
+          migrationName,
           direction: "Up",
           status: "Success",
-        },
-      ]);
+        })),
+      );
       expect(second).toEqual([]);
     });
 
@@ -82,12 +84,12 @@ describe.each(DATABASE_KINDS)("migrateToLatest on %s", (kind) => {
         database.db,
       );
 
-      expect(rows).toEqual([
-        {
-          name: INIT_MIGRATION,
-          fingerprint: sha256(readFileSync(join(MIGRATIONS_DIRECTORY, `${INIT_MIGRATION}.ts`))),
-        },
-      ]);
+      expect(rows.toSorted((left, right) => left.name.localeCompare(right.name))).toEqual(
+        [INIT_MIGRATION, DIGEST_MIGRATION].map((name) => ({
+          name,
+          fingerprint: sha256(readFileSync(join(MIGRATIONS_DIRECTORY, `${name}.ts`))),
+        })),
+      );
     });
   });
 
