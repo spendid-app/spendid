@@ -219,3 +219,25 @@ export async function listMembershipsAfter(executor: Executor, groupId: string, 
 
   return rows.map(toMembership);
 }
+
+/**
+ * Finds the member account linked to a participant of a group.
+ *
+ * @param groupId - Group of the participant.
+ * @param participantId - Participant whose account is looked for.
+ * @returns The account, or `undefined` when no member account is linked to the participant.
+ */
+export async function findLinkedAccount(
+  executor: Executor,
+  groupId: string,
+  participantId: string,
+): Promise<string | undefined> {
+  const row = await executor
+    .selectFrom("memberships")
+    .select("user_id")
+    .where("group_id", "=", groupId)
+    .where("participant_id", "=", participantId)
+    .executeTakeFirst();
+
+  return row?.user_id;
+}
