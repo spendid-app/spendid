@@ -10,6 +10,7 @@ import { contractSchema, servedDocumentSchemas } from "./contract";
 import type { ContractSchema } from "./contract";
 import { DATABASE_KINDS, openEmptyDatabase } from "./db/databases";
 import type { TestDatabase } from "./db/databases";
+import { actingAfter, orderedSelectOf } from "./db/interleaved";
 import { errorCode } from "./error-body";
 import { groupPath, ownerGroup, readLog } from "./group-api";
 import type { LogRow } from "./group-api";
@@ -33,6 +34,9 @@ import {
 const SETUP_TIMEOUT_MS = 30_000;
 
 const nextId = fixedIdSequence();
+
+/** Time the batch sent in the middle of a page gets to commit, where the database lets it. */
+const CONCURRENT_BATCH_WAIT_MS = 200;
 
 /** Parameters of an operation, as the OpenAPI document describes them. */
 const documentedOperationSchema = z.object({ parameters: z.array(z.object({ name: z.string() }).loose()) });
@@ -242,6 +246,34 @@ describe.each(DATABASE_KINDS)("changes route on %s", (kind) => {
       [orphaned.id, "upsert", null, null],
       [removed.id, "delete", null, null],
     ]);
+  });
+
+  test("reads the log page and its states as one: a batch committed meanwhile shows in none of them", async () => {
+    const group = await newGroup();
+    const participantId = nextId();
+
+    await postMutations(app, owner, group.id, [participantUpsert(nextId, participantId, "Bob")]);
+
+    const before = await lastEntry(group.id);
+    let batch: Promise<unknown> = Promise.resolve();
+    const interrupted = createAccountsApp(
+      {
+        ...database,
+        db: actingAfter(database.db, orderedSelectOf("change_log"), async () => {
+          batch = postMutations(app, owner, group.id, [participantUpsert(nextId, participantId, "Robert", 1)]);
+          // SQLite holds the batch back until the page is read: waiting for it alone would never end.
+          await Promise.race([batch, Bun.sleep(CONCURRENT_BATCH_WAIT_MS)]);
+        }),
+      },
+      { rateLimits: {} },
+    );
+    const page = await readChangesPage(interrupted, owner, group.id, { since: 0 });
+
+    await batch;
+
+    expect(page.changes.find((change) => change.entityId === participantId)?.data).toMatchObject({ name: "Bob" });
+    expect(page.nextSeq).toBe(before.seq);
+    expect((await lastEntry(group.id)).seq).toBe(before.seq + 1);
   });
 
   test("pages the entries by number, until hasMore is false", async () => {
