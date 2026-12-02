@@ -16,6 +16,7 @@ import type { TestAccount } from "./accounts";
 import { DATABASE_KINDS, openEmptyDatabase } from "./db/databases";
 import type { TestDatabase } from "./db/databases";
 import { deletePhotosAgain, refuseToDeletePhotos } from "./db/failing-store";
+import { actingAfter, orderedSelectOf } from "./db/interleaved";
 import { errorCode } from "./error-body";
 import { evenExpense } from "./expense-mutations";
 import { groupPath, ownerGroup, readLog } from "./group-api";
@@ -407,6 +408,29 @@ describe.each(DATABASE_KINDS)("purge on %s", (kind) => {
     expect(await photoIds(purged.group.id)).toEqual([]);
     expect(await storedCount(purgedKeys)).toBe(0);
     expect(await storedCount(otherKeys)).toBe(otherKeys.length);
+  });
+
+  test("keeps a group no longer deleted when its turn comes, and the photo of its live expense", async () => {
+    const { group, kept } = await groupWithPhotos();
+    const keys = await fileKeys(kept);
+    const deletedAt = await deleteGroup(group.id);
+    const revivedAfterListing = actingAfter(database.db, orderedSelectOf("groups"), async () => {
+      await database.db.updateTable("groups").set({ deleted_at: null }).where("id", "=", group.id).execute();
+    });
+
+    const report = await purgeExpiredData(
+      {
+        db: revivedAfterListing,
+        files,
+      },
+      deletedAt + TOMBSTONE_RETENTION_MS + 1,
+    );
+
+    expect(report.groups).toBe(0);
+    expect(await database.db.selectFrom("groups").select("id").where("id", "=", group.id).execute()).toHaveLength(1);
+    // Its deleted expenses are past their retention too, and go as those of any group.
+    expect(await photoIds(group.id)).toEqual([kept.id]);
+    expect(await storedCount(keys)).toBe(keys.length);
   });
 
   test("removes files only once no committed row references them", async () => {
