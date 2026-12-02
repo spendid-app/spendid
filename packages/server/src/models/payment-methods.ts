@@ -44,6 +44,11 @@ function withNormalizedValue<Input extends KindAndValue>(input: Input): Input {
 }
 
 function checkValueOfKind(input: KindAndValue, context: z.RefinementCtx): void {
+  // A value already refused, as one longer than the schema allows, is not checked against its kind as well.
+  if (context.issues.some((issue) => issue.path?.[0] === "value")) {
+    return;
+  }
+
   const problem = paymentValueProblem(input.kind, input.value);
 
   if (problem !== undefined) {

@@ -40,6 +40,13 @@ describe("payment method values", () => {
     ["paypal", "JaneDoe42", "JaneDoe42"],
     ["link", "https://paypal.me/janedoe", "https://paypal.me/janedoe"],
     ["link", " https://pay.example.org/u/jane?ref=spendid ", "https://pay.example.org/u/jane?ref=spendid"],
+    // Written forms that the URL parser reads as another text: what is stored is what was checked.
+    ["link", "https:evil.example", "https://evil.example/"],
+    ["link", "https:\\\\pay.example.org\\jane", "https://pay.example.org/jane"],
+    ["link", "https://pay.exam\nple.org/u/jane", "https://pay.example.org/u/jane"],
+    ["link", "https://pay.example.org/u/\r\n\tjane", "https://pay.example.org/u/jane"],
+    ["link", "https:///pay.example.org/jane", "https://pay.example.org/jane"],
+    ["link", "HTTPS://Pay.Example.ORG/Jane Doe", "https://pay.example.org/Jane%20Doe"],
   ];
 
   test.each(accepted)("accepts a valid %s and stores it normalized: %s", (kind, typed, stored) => {
@@ -73,6 +80,15 @@ describe("payment method values", () => {
     expect(messages).toHaveLength(1);
     expect(messages[0]).toStartWith("value: ");
     expect(messages.join(" ")).not.toContain(value);
+  });
+
+  test("refuses a link that is longer than the longest one once written as it is stored", () => {
+    const value = `https://pay.example.org/${"é".repeat(PAYMENT_METHOD_VALUE_MAX_LENGTH / 4)}`;
+
+    expect(issueMessages("link", value)).toEqual([
+      "value: The link must be an https:// address without a user name or password, of at most " +
+        `${PAYMENT_METHOD_VALUE_MAX_LENGTH} characters.`,
+    ]);
   });
 
   test("refuses a value longer than the longest link before checking its kind", () => {

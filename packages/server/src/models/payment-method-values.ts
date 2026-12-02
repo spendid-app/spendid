@@ -1,4 +1,5 @@
 import { z } from "@hono/zod-openapi";
+import { PAYMENT_METHOD_VALUE_MAX_LENGTH } from "@spendid/shared";
 import type { PaymentMethodKind } from "@spendid/shared";
 
 /** Country code, check digits, then 11 to 30 letters or digits of the account: 15 to 34 characters. */
@@ -51,6 +52,16 @@ function trimmed(value: string): string {
   return value.trim();
 }
 
+/**
+ * Writes a link as the URL parser reads it, so that the link stored and answered is the one that was checked.
+ *
+ * The parser accepts forms that read as another text, such as `https:host`, backslashes or a line break in the host.
+ * A text that it cannot read is only trimmed, and then refused.
+ */
+function asParsedLink(link: string): string {
+  return URL.parse(trimmed(link))?.href ?? trimmed(link);
+}
+
 function letterAsNumber(letter: string): string {
   return Number.parseInt(letter, ALPHANUMERIC_RADIX).toString();
 }
@@ -74,12 +85,21 @@ function isPaypalAccount(account: string): boolean {
   return PAYPAL_NAME_PATTERN.test(account) || emailSchema.safeParse(account).success;
 }
 
-/** An https link whose host is the one shown: credentials before the host could hide another one. */
+/**
+ * An https link whose host is the one shown: credentials before the host could hide another one.
+ *
+ * The length is checked again, since a link written as parsed may be longer than the one typed.
+ */
 function isHttpsLink(link: string): boolean {
   const url = URL.parse(link);
 
   return (
-    url !== null && url.protocol === HTTPS_PROTOCOL && url.hostname !== "" && url.username === "" && url.password === ""
+    url !== null &&
+    url.protocol === HTTPS_PROTOCOL &&
+    url.hostname !== "" &&
+    url.username === "" &&
+    url.password === "" &&
+    link.length <= PAYMENT_METHOD_VALUE_MAX_LENGTH
   );
 }
 
@@ -100,16 +120,19 @@ const VALUE_RULES: Readonly<Record<PaymentMethodKind, ValueRule>> = {
     problem: "The PayPal account must be an e-mail address or a PayPal.me name of up to 20 letters or digits.",
   },
   link: {
-    normalize: trimmed,
+    normalize: asParsedLink,
     isValid: isHttpsLink,
-    problem: "The link must be an https:// address without a user name or password.",
+    problem:
+      "The link must be an https:// address without a user name or password, of at most " +
+      `${PAYMENT_METHOD_VALUE_MAX_LENGTH} characters.`,
   },
 };
 
 /**
  * Writes the value of a payment method in the form it is stored in.
  *
- * An IBAN loses its spaces and is written in capitals, a phone number loses its spaces, other values are trimmed.
+ * An IBAN loses its spaces and is written in capitals, a phone number loses its spaces, a link is written as the URL
+ * parser reads it, a PayPal account is trimmed.
  *
  * @param kind - Kind of the payment method.
  * @param value - Value as the account typed it.
