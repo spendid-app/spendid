@@ -5,6 +5,8 @@ import type { Database } from "./db/schema";
 import { createSmtpMailer } from "./mail/mailer";
 import type { Mailer } from "./mail/mailer";
 import { serveOptions } from "./server";
+import { serverJobDefinitions } from "./services/job-definitions";
+import { JobRunner } from "./services/job-runner";
 import { configureLogging, createLogger } from "./utils/logger";
 import { OpenStreams, stopOnSigterm } from "./utils/shutdown";
 import { DEFAULT_LOG_LEVEL, readLogFormat, readVars, serverLimits } from "./utils/vars";
@@ -64,10 +66,16 @@ const app = createApp({
   events: { openStreams: streams },
 });
 const server = Bun.serve(serveOptions(vars.PORT, app.fetch));
+const jobs = new JobRunner({
+  database,
+  definitions: serverJobDefinitions(),
+});
 
+jobs.start();
 stopOnSigterm({
   server,
   streams,
+  jobs,
   database: database.db,
   exit: exitProcess,
 });

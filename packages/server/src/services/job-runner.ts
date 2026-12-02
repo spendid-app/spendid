@@ -1,0 +1,233 @@
+import type { Kysely } from "kysely";
+import type { OpenDatabase } from "../db/database";
+import { SKIP_LOCKED_ROWS } from "../db/dialect/row-locks";
+import type { SkipLockedRows } from "../db/dialect/row-locks";
+import type { Database } from "../db/schema";
+import { writeTransaction } from "../db/transaction";
+import type { ClaimedJob, JobDefinition, JobDefinitions } from "../models/jobs";
+import { claimDueJob, hasPendingJob, insertJob, markJobDone, markJobFailed, requeueJob } from "../repositories/jobs";
+import type { NewJob } from "../repositories/jobs";
+import { createLogger } from "../utils/logger";
+import { mapInSequence } from "../utils/sequence";
+import { MS_PER_HOUR, MS_PER_MINUTE } from "../utils/time";
+import type { Clock } from "../utils/time";
+
+const log = createLogger("jobs");
+
+/** Payload of a job queued without one, such as the run of a recurring type. */
+const EMPTY_PAYLOAD = "{}";
+
+/** Pace of a job runner: how often it looks for jobs, how long it keeps one, and how it retries a failed one. */
+export type JobRunnerSettings = {
+  /** Time between two looks for due jobs. */
+  readonly pollIntervalMs: number;
+  /** Time a running job stays leased to its runner; past it, a runner takes the job again. */
+  readonly leaseMs: number;
+  /** Runs of a job, the first one included, before it stays failed. */
+  readonly maxAttempts: number;
+  /** Delay before the second run of a failed job, doubled before each run after it. */
+  readonly retryBaseMs: number;
+  /** Longest delay before the next run of a failed job. */
+  readonly retryMaxMs: number;
+};
+
+/** Pace of the job runner of the server. */
+const DEFAULT_JOB_RUNNER_SETTINGS: JobRunnerSettings = {
+  pollIntervalMs: MS_PER_MINUTE,
+  leaseMs: 15 * MS_PER_MINUTE,
+  maxAttempts: 5,
+  retryBaseMs: MS_PER_MINUTE,
+  retryMaxMs: MS_PER_HOUR,
+};
+
+/** What a job runner works on. */
+export type JobRunnerOptions = {
+  /** Database of the queue, whose engine decides how a job is taken. */
+  readonly database: OpenDatabase<Database>;
+  readonly definitions: JobDefinitions;
+  /** {@link DEFAULT_JOB_RUNNER_SETTINGS} by default. */
+  readonly settings?: JobRunnerSettings | undefined;
+  /** `Date.now` by default. */
+  readonly now?: Clock | undefined;
+};
+
+function errorMessage(error: unknown): string {
+  return error instanceof Error ? error.message : String(error);
+}
+
+/**
+ * Runs the jobs of the `jobs` queue, one at a time, in the order of their time.
+ *
+ * Each job is taken in a short transaction that leases it, runs outside of any transaction, then is marked done, or
+ * queued again after a delay that doubles with each failed run, until it fails for good. Several runners may share
+ * the queue: a job is leased to one of them at a time, and taken again once its lease has ended.
+ */
+export class JobRunner {
+  readonly #db: Kysely<Database>;
+  readonly #skipLocked: SkipLockedRows;
+  readonly #definitions: JobDefinitions;
+  readonly #settings: JobRunnerSettings;
+  readonly #now: Clock;
+  #timer: ReturnType<typeof setInterval> | undefined;
+  #polling: Promise<void> = Promise.resolve();
+  #busy = false;
+  #stopping = false;
+
+  /** @param options - Database, job types and pace of the runner. */
+  constructor(options: JobRunnerOptions) {
+    this.#db = options.database.db;
+    this.#skipLocked = SKIP_LOCKED_ROWS[options.database.kind];
+    this.#definitions = options.definitions;
+    this.#settings = options.settings ?? DEFAULT_JOB_RUNNER_SETTINGS;
+    this.#now = options.now ?? Date.now;
+  }
+
+  /** Polls the queue at once, then at each poll interval, until {@link JobRunner.stop}; an error is logged. */
+  start(): void {
+    this.#timer = setInterval(() => {
+      this.#pollInBackground();
+    }, this.#settings.pollIntervalMs);
+    this.#pollInBackground();
+  }
+
+  /**
+   * Queues a run of each recurring type that has none queued or running, then runs every due job, one after another.
+   *
+   * @returns The number of jobs run, those that failed included.
+   */
+  async poll(): Promise<number> {
+    await this.#queueRecurringJobs();
+
+    return await this.#runDueJobs();
+  }
+
+  /** Stops polling, and resolves once the job that runs has ended; no job starts after that. */
+  async stop(): Promise<void> {
+    this.#stopping = true;
+    clearInterval(this.#timer);
+    await this.#polling;
+  }
+
+  #pollInBackground(): void {
+    if (this.#busy || this.#stopping) {
+      return;
+    }
+
+    this.#busy = true;
+    this.#polling = this.#pollAndLog();
+  }
+
+  async #pollAndLog(): Promise<void> {
+    try {
+      await this.poll();
+    } catch (error) {
+      log.error("The job runner could not take or settle a job.", error);
+    } finally {
+      this.#busy = false;
+    }
+  }
+
+  #newJob(type: string, runAt: number): NewJob {
+    return {
+      id: crypto.randomUUID(),
+      type,
+      payload: EMPTY_PAYLOAD,
+      runAt,
+      createdAt: this.#now(),
+    };
+  }
+
+  async #queueRecurringJobs(): Promise<void> {
+    const recurringTypes = Object.entries(this.#definitions)
+      .filter(([, definition]) => definition.everyMs !== undefined)
+      .map(([type]) => type);
+
+    await mapInSequence(recurringTypes, async (type) => {
+      await writeTransaction(this.#db, async (trx) => {
+        if (!(await hasPendingJob(trx, type))) {
+          await insertJob(trx, this.#newJob(type, this.#now()));
+        }
+      });
+    });
+  }
+
+  async #runDueJobs(): Promise<number> {
+    if (this.#stopping) {
+      return 0;
+    }
+
+    const job = await this.#claim();
+
+    if (job === undefined) {
+      return 0;
+    }
+
+    await this.#run(job);
+
+    return 1 + (await this.#runDueJobs());
+  }
+
+  async #claim(): Promise<ClaimedJob | undefined> {
+    const now = this.#now();
+
+    return await writeTransaction(this.#db, (trx) =>
+      claimDueJob(trx, this.#skipLocked, {
+        types: Object.keys(this.#definitions),
+        now,
+        lockedUntil: now + this.#settings.leaseMs,
+      }),
+    );
+  }
+
+  async #run(job: ClaimedJob): Promise<void> {
+    const definition = this.#definitions[job.type];
+
+    if (definition === undefined) {
+      throw new Error(`The job ${job.id} has the type ${job.type}, which the runner does not know.`);
+    }
+
+    try {
+      await definition.run(job);
+    } catch (error) {
+      await this.#settleFailure(job, error);
+
+      return;
+    }
+
+    await this.#settleSuccess(job, definition);
+  }
+
+  async #settleSuccess(job: ClaimedJob, definition: JobDefinition): Promise<void> {
+    const { everyMs } = definition;
+
+    await writeTransaction(this.#db, async (trx) => {
+      await markJobDone(trx, job.id);
+
+      if (everyMs !== undefined) {
+        await insertJob(trx, this.#newJob(job.type, this.#now() + everyMs));
+      }
+    });
+    log.debug("A job ran to its end.", {
+      jobId: job.id,
+      type: job.type,
+      attempts: job.attempts,
+    });
+  }
+
+  async #settleFailure(job: ClaimedJob, error: unknown): Promise<void> {
+    if (job.attempts >= this.#settings.maxAttempts) {
+      await markJobFailed(this.#db, job.id, errorMessage(error));
+      log.error(`The job ${job.id} of type ${job.type} failed for the last time, after ${job.attempts} runs.`, error);
+
+      return;
+    }
+
+    await requeueJob(this.#db, job.id, this.#now() + this.#retryDelay(job.attempts), errorMessage(error));
+    log.warning(`The job ${job.id} of type ${job.type} failed at run ${job.attempts}; it runs again later.`);
+  }
+
+  /** Delay before the next run of a job that failed at a run: the base delay, doubled at each run, capped. */
+  #retryDelay(attempts: number): number {
+    return Math.min(this.#settings.retryBaseMs * 2 ** (attempts - 1), this.#settings.retryMaxMs);
+  }
+}

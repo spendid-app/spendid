@@ -99,7 +99,18 @@ const LINE_FORMATTERS: Readonly<Record<LogFormat, () => LineFormatter>> = {
 };
 
 /** Parts of the server that log under a prefix of their own, so that a reader can follow or filter one of them. */
-export const LOG_SCOPES = ["init", "db", "http", "shutdown", "health", "auth", "mail", "sync", "media"] as const;
+export const LOG_SCOPES = [
+  "init",
+  "db",
+  "http",
+  "shutdown",
+  "health",
+  "auth",
+  "mail",
+  "sync",
+  "media",
+  "jobs",
+] as const;
 
 /** Part of the server a logger belongs to, one of {@link LOG_SCOPES}. */
 export type LogScope = (typeof LOG_SCOPES)[number];

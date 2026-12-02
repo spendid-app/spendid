@@ -39,6 +39,8 @@ export type ShutdownTargets = {
   /** HTTP server: `stop` refuses new connections and resolves once the open ones have ended. */
   readonly server: { readonly stop: () => Promise<void> };
   readonly streams: OpenStreams;
+  /** Job runner: `stop` resolves once the job that runs has ended, and no job starts after it. */
+  readonly jobs: { readonly stop: () => Promise<void> };
   /** Database: `destroy` closes the PostgreSQL pool or the SQLite file. */
   readonly database: { readonly destroy: () => Promise<void> };
   /** Ends the process with an exit code. */
@@ -48,7 +50,8 @@ export type ShutdownTargets = {
 /**
  * Stops the server cleanly, then exits.
  *
- * It refuses new requests, closes the open streams, waits for the requests in progress and closes the database.
+ * It refuses new requests, closes the open streams, stops the job runner, waits for the requests in progress and
+ * closes the database.
  *
  * @returns Resolves once `exit` was called: with 0, or with 1 after logging the error when a step failed.
  */
@@ -60,7 +63,9 @@ export async function shutdown(targets: ShutdownTargets): Promise<void> {
 
     log.debug("The server no longer accepts connections; the open streams are closing.");
     await targets.streams.closeAll();
-    log.debug("The open streams are closed; waiting for the requests in progress.");
+    log.debug("The open streams are closed; waiting for the job in progress.");
+    await targets.jobs.stop();
+    log.debug("The job runner is stopped; waiting for the requests in progress.");
     await stopped;
     log.debug("The requests in progress are done; the database is closing.");
     await targets.database.destroy();
