@@ -3,20 +3,25 @@ import type { PaymentMethodInput, PaymentMethodMasked, PaymentMethodStore } from
 import { deletePaymentMethod, insertPaymentMethod, listPaymentMethods } from "../repositories/payment-methods";
 import type { StoredPaymentMethod } from "../repositories/payment-methods";
 import { ApiError } from "../utils/errors";
-import { maskPaymentValue } from "./payment-method-masks";
-import { revealPaymentValue, sealPaymentValue } from "./payment-method-values";
+import { UNREADABLE_MASKED_VALUE, maskPaymentValue } from "./payment-method-masks";
+import { revealReadablePaymentValue, sealPaymentValue } from "./payment-method-values";
 
 function toMaskedPaymentMethod(store: PaymentMethodStore, paymentMethod: StoredPaymentMethod): PaymentMethodMasked {
+  const value = revealReadablePaymentValue(store.keys, paymentMethod);
+
   return {
     id: paymentMethod.id,
     kind: paymentMethod.kind,
     label: paymentMethod.label,
-    maskedValue: maskPaymentValue(paymentMethod.kind, revealPaymentValue(store.keys, paymentMethod)),
+    maskedValue: value === undefined ? UNREADABLE_MASKED_VALUE : maskPaymentValue(paymentMethod.kind, value),
   };
 }
 
 /**
  * Reads the payment methods of the signed-in account, values masked.
+ *
+ * A payment method whose value cannot be read is listed with {@link UNREADABLE_MASKED_VALUE}, so that its owner can
+ * still delete it.
  *
  * @param store - Database and keys of the payment methods.
  * @param userId - Signed-in account.

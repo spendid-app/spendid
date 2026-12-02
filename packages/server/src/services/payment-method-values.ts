@@ -1,6 +1,14 @@
 import type { StoredPaymentMethod } from "../repositories/payment-methods";
-import { decryptPaymentValue, encryptPaymentValue } from "../utils/payment-method-cipher";
+import { createLogger } from "../utils/logger";
+import {
+  UndecryptableValueError,
+  UnknownKeyVersionError,
+  decryptPaymentValue,
+  encryptPaymentValue,
+} from "../utils/payment-method-cipher";
 import type { EncryptedValue, PaymentMethodKeyRing, ValueOwner } from "../utils/payment-method-cipher";
+
+const log = createLogger("db");
 
 /** Payment method whose value is encrypted: its identifier and its owner, which the value is bound to. */
 type ValueHolder = Pick<StoredPaymentMethod, "id" | "userId">;
@@ -32,4 +40,31 @@ export function sealPaymentValue(keys: PaymentMethodKeyRing, holder: ValueHolder
  */
 export function revealPaymentValue(keys: PaymentMethodKeyRing, paymentMethod: StoredPaymentMethod): string {
   return decryptPaymentValue(keys, paymentMethod.encryptedValue, ownerOf(paymentMethod));
+}
+
+/**
+ * Decrypts the stored value of a payment method, so that one value that cannot be read does not fail the others.
+ *
+ * A value is authenticated as it is decrypted: it is the one that was stored, or it is not read at all. One that is
+ * not, because its key version has no secret or it was altered, is logged with its payment method and without any value.
+ *
+ * @param keys - Keys of the payment methods.
+ * @param paymentMethod - Stored payment method.
+ * @returns The value in clear, as {@link revealPaymentValue} gives it, or `undefined` when it cannot be read.
+ */
+export function revealReadablePaymentValue(
+  keys: PaymentMethodKeyRing,
+  paymentMethod: StoredPaymentMethod,
+): string | undefined {
+  try {
+    return revealPaymentValue(keys, paymentMethod);
+  } catch (error) {
+    if (!(error instanceof UndecryptableValueError || error instanceof UnknownKeyVersionError)) {
+      throw error;
+    }
+
+    log.error(`The value of the payment method ${paymentMethod.id} cannot be read.`, error);
+
+    return undefined;
+  }
 }

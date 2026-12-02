@@ -24,7 +24,9 @@ const listPaymentMethodsRoute = createRoute({
   tags: ["payment-methods"],
   responses: {
     200: {
-      description: "The payment methods of the account, in the order they were added, values masked.",
+      description:
+        "The payment methods of the account, in the order they were added, values masked. A value that cannot be read " +
+        "is masked as ••• alone.",
       content: { "application/json": { schema: paymentMethodMaskedListSchema } },
     },
     401: unauthenticatedResponse,

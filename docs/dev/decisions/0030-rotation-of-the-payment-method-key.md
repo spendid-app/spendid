@@ -31,5 +31,5 @@ A rotation takes three steps: set `SECRET_KEY_PREVIOUS` to the current secret, `
 
 - One rotation at a time: the server reads the current version and the one before, so the re-encryption must finish before the next rotation starts.
 - Changing `SECRET_KEY` also signs every session out, since better-auth signs with it: every device signs in again after a rotation.
-- Removing `SECRET_KEY_PREVIOUS` before the command ran leaves the values of the old version unreadable: their reads answer 500 until the secret is given back. The command reports them, and a backup made before the rotation needs the old secret too.
+- Removing `SECRET_KEY_PREVIOUS` before the command ran leaves the values of the old version unreadable: until the secret is given back, their owner sees them masked as `•••` alone and a debtor does not get them, each such read logging an error. The command reports them, and a backup made before the rotation needs the old secret too.
 - The procedure is documented on the configuration page of the site and in [operations](../plan/operations.md#rotating-secret_key).

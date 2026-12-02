@@ -21,7 +21,9 @@ const readParticipantPaymentMethodsRoute = createRoute({
   request: { params: participantPaymentMethodsParamsSchema },
   responses: {
     200: {
-      description: "Payment methods in clear, in the order their owner added them; never to be cached.",
+      description:
+        "Payment methods in clear, in the order their owner added them, one whose value cannot be read left out; " +
+        "never to be cached.",
       content: { "application/json": { schema: paymentMethodClearListSchema } },
     },
     401: unauthenticatedResponse,

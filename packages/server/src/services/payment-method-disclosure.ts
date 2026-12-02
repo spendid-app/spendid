@@ -10,7 +10,7 @@ import { listPaymentMethods } from "../repositories/payment-methods";
 import type { StoredPaymentMethod } from "../repositories/payment-methods";
 import { ApiError } from "../utils/errors";
 import { readMembership } from "./membership-access";
-import { revealPaymentValue } from "./payment-method-values";
+import { revealReadablePaymentValue } from "./payment-method-values";
 import { owesInSettlementPlan } from "./settlement-plan";
 
 /** Request of a member for the payment methods of the account linked to a participant of their group. */
@@ -77,7 +77,8 @@ async function readAndLog(store: PaymentMethodStore, request: DisclosureRequest)
  *
  * @param store - Database and keys of the payment methods.
  * @param request - Reader, participant and time of the read.
- * @returns The payment methods of the owner, in the order they were added, values in clear.
+ * @returns The payment methods of the owner, in the order they were added, values in clear; one whose value cannot be
+ *   read is left out.
  * @throws {ApiError} `not_found` when the reader is no longer a member of the group, no member account is linked to
  *   the participant, or the reader does not owe it; `group_deleted` when the group was deleted.
  */
@@ -87,9 +88,17 @@ export async function discloseParticipantPaymentMethods(
 ): Promise<PaymentMethodClear[]> {
   const paymentMethods = await readAndLog(store, request);
 
-  return paymentMethods.map((paymentMethod) => ({
-    kind: paymentMethod.kind,
-    label: paymentMethod.label,
-    value: revealPaymentValue(store.keys, paymentMethod),
-  }));
+  return paymentMethods.flatMap((paymentMethod) => {
+    const value = revealReadablePaymentValue(store.keys, paymentMethod);
+
+    return value === undefined
+      ? []
+      : [
+          {
+            kind: paymentMethod.kind,
+            label: paymentMethod.label,
+            value,
+          },
+        ];
+  });
 }
