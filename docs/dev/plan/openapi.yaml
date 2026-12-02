@@ -970,15 +970,15 @@ components:
       required: [kind, label, value]
       properties:
         kind: { type: string, enum: [iban, phone, paypal, link] }
-        label: { type: string }
-        value: { type: string }
+        label: { type: string, minLength: 1, maxLength: 60 }
+        value: { type: string, maxLength: 2048 }
     PaymentMethodMasked:
       type: object
       required: [id, kind, label, maskedValue]
       properties:
         id: { $ref: "#/components/schemas/Uuid" }
         kind: { type: string, enum: [iban, phone, paypal, link] }
-        label: { type: string }
+        label: { type: string, minLength: 1, maxLength: 60 }
         maskedValue: { type: string }
     PaymentMethodRead:
       description: >
@@ -1004,5 +1004,5 @@ components:
       required: [kind, label, value]
       properties:
         kind: { type: string, enum: [iban, phone, paypal, link] }
-        label: { type: string }
-        value: { type: string }
+        label: { type: string, minLength: 1, maxLength: 60 }
+        value: { type: string, maxLength: 2048 }
