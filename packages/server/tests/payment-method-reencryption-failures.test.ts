@@ -161,6 +161,8 @@ describe.each(DATABASE_KINDS)("re-encryption of values that cannot be read on %s
 
     await insertPhones(OLD_KEYS, MORE_THAN_A_BATCH);
 
+    // The two values that cannot be read are the first ones, in the order of the identifiers.
+    const untouched = (await storedValues()).slice(0, 2);
     const { done, lines, output } = await run(rotatedKeys(OLD_SECRET));
 
     expect(done).toBe(false);
@@ -183,6 +185,7 @@ describe.each(DATABASE_KINDS)("re-encryption of values that cannot be read on %s
       2: MORE_THAN_A_BATCH,
       [UNKNOWN_KEY_VERSION]: 1,
     });
+    expect((await storedValues()).slice(0, 2)).toEqual(untouched);
   });
 
   test("fails on a value of the current version that SECRET_KEY does not decrypt, as after a change of it", async () => {

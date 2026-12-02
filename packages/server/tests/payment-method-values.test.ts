@@ -42,6 +42,7 @@ describe("payment method values", () => {
     ["link", " https://pay.example.org/u/jane?ref=spendid ", "https://pay.example.org/u/jane?ref=spendid"],
     // Written forms that the URL parser reads as another text: what is stored is what was checked.
     ["link", "https:evil.example", "https://evil.example/"],
+    ["link", "https://evil.example\\@paypal.me/jane", "https://evil.example/@paypal.me/jane"],
     ["link", "https:\\\\pay.example.org\\jane", "https://pay.example.org/jane"],
     ["link", "https://pay.exam\nple.org/u/jane", "https://pay.example.org/u/jane"],
     ["link", "https://pay.example.org/u/\r\n\tjane", "https://pay.example.org/u/jane"],
@@ -68,6 +69,7 @@ describe("payment method values", () => {
     ["paypal", "jane@", "an incomplete e-mail address"],
     ["link", "http://paypal.me/janedoe", "http instead of https"],
     ["link", "https://paypal.me@evil.example.net/janedoe", "a user name hiding the host"],
+    ["link", "https://%40@evil.example.net/janedoe", "an encoded user name"],
     ["link", "https://jane:secret@pay.example.org", "credentials"],
     ["link", "ftp://pay.example.org/jane", "another scheme"],
     ["link", "javascript:alert(1)", "a script"],
