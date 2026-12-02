@@ -1,8 +1,8 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from "bun:test";
 import type { Transaction } from "kysely";
 import { migrateToLatest } from "../../src/db/migrator";
-import type { Database } from "../../src/db/schema";
-import { inSavepoint, LostSavepointError, writeTransaction } from "../../src/db/transaction";
+import type { Database, Executor } from "../../src/db/schema";
+import { inSavepoint, LostSavepointError, readTransaction, writeTransaction } from "../../src/db/transaction";
 import { appendLogEntry } from "../../src/repositories/change-log";
 import type { LogEntry } from "../../src/repositories/change-log";
 import { captureLogs, stopCapturingLogs } from "../logs";
@@ -15,6 +15,11 @@ const NOW = 1_764_000_000_000;
 
 const FIRST_GROUP_ID = "0190a5c0-0000-7000-8000-000000000001";
 const SECOND_GROUP_ID = "0190a5c0-0000-7000-8000-000000000002";
+
+/**
+ * Longest wait for a write started during a read transaction: PostgreSQL commits it at once, SQLite runs it after.
+ */
+const CONCURRENT_WRITE_WAIT_MS = 500;
 
 class WorkError extends Error {}
 
@@ -38,6 +43,12 @@ async function insertGroup(trx: Transaction<Database>, id: string): Promise<void
       created_at: NOW,
     })
     .execute();
+}
+
+async function countGroups(executor: Executor): Promise<number> {
+  const rows = await executor.selectFrom("groups").select("id").execute();
+
+  return rows.length;
 }
 
 describe.each(DATABASE_KINDS)("writeTransaction on %s", (kind) => {
@@ -250,5 +261,49 @@ describe.each(DATABASE_KINDS)("inSavepoint on %s", (kind) => {
     });
 
     expect(await readGroupIds()).toEqual([FIRST_GROUP_ID, SECOND_GROUP_ID]);
+  });
+});
+
+describe.each(DATABASE_KINDS)("readTransaction on %s", (kind) => {
+  let database: TestDatabase;
+
+  beforeAll(async () => {
+    database = await openEmptyDatabase(kind);
+    await migrateToLatest(database);
+  });
+
+  afterAll(async () => {
+    await database.destroy();
+  });
+
+  test("keeps the state of its first read while another transaction writes", async () => {
+    await writeTransaction(database.db, (trx) => insertGroup(trx, FIRST_GROUP_ID));
+
+    let write: Promise<void> = Promise.resolve();
+    const seen = await readTransaction(database.db, async (trx) => {
+      const before = await countGroups(trx);
+
+      write = writeTransaction(database.db, (writer) => insertGroup(writer, SECOND_GROUP_ID));
+
+      const committedMeanwhile = await Promise.race([
+        write.then(() => true),
+        Bun.sleep(CONCURRENT_WRITE_WAIT_MS).then(() => false),
+      ]);
+
+      return {
+        before,
+        after: await countGroups(trx),
+        committedMeanwhile,
+      };
+    });
+
+    await write;
+
+    expect(seen).toEqual({
+      before: 1,
+      after: 1,
+      committedMeanwhile: kind === "postgres",
+    });
+    expect(await countGroups(database.db)).toBe(2);
   });
 });
