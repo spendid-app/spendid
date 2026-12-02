@@ -32,7 +32,9 @@ import { healthRouter } from "./routes/health";
 import { createGroupInvitationRouter, createInvitationsRouter } from "./routes/invitations";
 import { createMembersRouter } from "./routes/members";
 import { createMutationsRouter } from "./routes/mutations";
+import { createParticipantPaymentMethodsRouter } from "./routes/participant-payment-methods";
 import { createParticipantsRouter } from "./routes/participants";
+import { createPaymentMethodReadsRouter } from "./routes/payment-method-reads";
 import { createPaymentMethodsRouter } from "./routes/payment-methods";
 import { createSnapshotRouter } from "./routes/snapshot";
 import { createUsersRouter } from "./routes/users";
@@ -202,6 +204,8 @@ function mountAccountRoutes(api: OpenAPIHono, accounts: Accounts, appConfig: App
   api.route("/", createChangesRouter(groupDependencies));
   api.route("/", createSnapshotRouter(groupDependencies));
   api.route("/", createPaymentMethodsRouter(paymentMethodDependencies));
+  api.route("/", createPaymentMethodReadsRouter(paymentMethodDependencies));
+  api.route("/", createParticipantPaymentMethodsRouter(paymentMethodDependencies));
   api.route(
     "/",
     createMutationsRouter({
