@@ -2,14 +2,16 @@ import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import type { OpenAPIHono } from "@hono/zod-openapi";
 import { sql } from "kysely";
 import { migrateToLatest } from "../src/db/migrator";
+import { mediaSchema } from "../src/models/media";
 import { API_PREFIX, OPENAPI_DOC_PATH } from "../src/utils/openapi";
 import { bearer, createAccountsApp, requestAs, signUpAccount } from "./accounts";
 import type { TestAccount } from "./accounts";
 import { DATABASE_KINDS, openEmptyDatabase } from "./db/databases";
 import type { TestDatabase } from "./db/databases";
 import { EventStreamReader } from "./event-stream";
-import { joinTokenOf } from "./group-api";
+import { groupPath, joinTokenOf } from "./group-api";
 import { fixedIdSequence } from "./ids";
+import { photoWithGps, sendForm, uploadForm } from "./images";
 import { captureLogs, stopCapturingLogs } from "./logs";
 import type { CapturedLogs } from "./logs";
 import { documentSchema } from "./openapi-document";
@@ -87,6 +89,26 @@ async function readBody(response: Response): Promise<string> {
   }
 }
 
+/**
+ * Uploads a profile photo and a receipt photo of an expense, so that the walk reads stored photos.
+ *
+ * @returns The identifier of the receipt photo.
+ */
+async function uploadPhotos(
+  app: OpenAPIHono,
+  { token }: TestAccount,
+  groupId: string,
+  expenseId: string,
+): Promise<string> {
+  const form = uploadForm(await photoWithGps());
+  const avatar = await sendForm(app, "PUT", `${API_PREFIX}/users/me/avatar`, token, form);
+  const receipt = await sendForm(app, "POST", groupPath(groupId, `/expenses/${expenseId}/attachments`), token, form);
+
+  expect([avatar.status, receipt.status]).toEqual([200, 201]);
+
+  return mediaSchema.parse(await receipt.json()).id;
+}
+
 /** Lists the paths of the OpenAPI document that answer `GET`. */
 function readRoutes(document: unknown): string[] {
   const { paths } = documentSchema.parse(document);
@@ -157,6 +179,8 @@ describe.each(DATABASE_KINDS)("no payment method value leaks on %s", (kind) => {
       expect((await requestAs(app, "POST", OWN_PAYMENT_METHODS_PATH, creditor.token, body)).status).toBe(400);
     }
 
+    const expenseId = nextId();
+
     group = await debtGroup(
       app,
       database.db,
@@ -166,12 +190,14 @@ describe.each(DATABASE_KINDS)("no payment method value leaks on %s", (kind) => {
       },
       {
         groupId: nextId(),
-        expenseId: nextId(),
+        expenseId,
       },
     );
     pathValues = {
       groupId: group.groupId,
       participantId: group.creditorParticipantId,
+      expenseId,
+      mediaId: await uploadPhotos(app, creditor, group.groupId, expenseId),
       paymentMethodId: created[0]?.id ?? "",
       userId: creditor.userId,
       token: await joinTokenOf(database.db, group.groupId),
@@ -203,25 +229,12 @@ describe.each(DATABASE_KINDS)("no payment method value leaks on %s", (kind) => {
     );
   });
 
-  test("walks the group, its balances, the own payment methods, the access log and the events with success", async () => {
+  test("reads every route with success for some account, so that none is checked on a refusal alone", async () => {
     const responses = await walkReadRoutes();
-    const succeeded = new Set(
-      responses
-        .filter((response) => response.account === "creditor" && response.status === 200)
-        .map((response) => response.route),
-    );
+    const succeeded = new Set(responses.filter(({ status }) => status === 200).map(({ route }) => route));
+    const refusedOnly = new Set(responses.filter(({ route }) => !succeeded.has(route)).map(({ route }) => route));
 
-    for (const route of [
-      "/groups/{groupId}",
-      "/groups/{groupId}/participants",
-      "/groups/{groupId}/balances",
-      "/users/me",
-      "/users/me/payment-methods",
-      "/users/me/payment-method-reads",
-      "/events",
-    ]) {
-      expect(succeeded).toContain(route);
-    }
+    expect([...refusedOnly]).toEqual([]);
   });
 
   test("the database holds no value in clear, in any table", async () => {
