@@ -215,6 +215,24 @@ export function participantDelete(nextId: NextId, entityId: string, baseRev: num
 }
 
 /**
+ * Builds the creation or the change of a category.
+ *
+ * @param nextId - Source of the identifier of the mutation.
+ * @param entityId - Category to create or change.
+ * @param name - Name of the category.
+ * @param baseRev - Revision the change starts from; none for a creation.
+ */
+export function categoryUpsert(nextId: NextId, entityId: string, name: string, baseRev?: number): MutationEnvelope {
+  return mutationOf("category.upsert", {
+    mutationId: nextId(),
+    entityId,
+    name,
+    icon: "🎁",
+    ...(baseRev === undefined ? {} : { baseRev }),
+  });
+}
+
+/**
  * Builds the creation or the change of an expense.
  *
  * @param nextId - Source of the identifier of the mutation.

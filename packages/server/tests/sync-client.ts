@@ -1,0 +1,221 @@
+import type { OpenAPIHono } from "@hono/zod-openapi";
+import type { ChangeEntity } from "@spendid/shared";
+import type { Change, ChangesPage } from "../src/models/changes";
+import type { SnapshotPage } from "../src/models/snapshot";
+import type { TestAccount } from "./accounts";
+import { readChangesPage, readSnapshotPage } from "./sync-api";
+
+/** Entity of the local copy of a group: its revision, `null` when it has none, and its state. */
+type LocalEntity = {
+  readonly rev: number | null;
+  readonly data: object;
+};
+
+/** Outcome of a catch-up: applied, or refused by the server because the client must reload the snapshot. */
+export type CatchUpOutcome = {
+  readonly resetRequired: boolean;
+  /** Pages of changes the client requested. */
+  readonly pages: number;
+};
+
+/** What the test runs between two pages of the snapshot, such as writes of another client. */
+export type BetweenPages = (pageIndex: number) => Promise<void>;
+
+/** Kind of entity of the log that the rows of each kind of the snapshot are. */
+const SNAPSHOT_ENTITIES = {
+  participants: "participant",
+  categories: "category",
+  memberships: "membership",
+  expenses: "expense",
+} as const satisfies Readonly<Record<string, ChangeEntity>>;
+
+function entityKey(entity: ChangeEntity, entityId: string): string {
+  return `${entity}:${entityId}`;
+}
+
+/** Leaves out the number of the last log entry from a group: it moves with every write, unlike the group itself. */
+function withoutChangeSeq(data: object): object {
+  return Object.fromEntries(Object.entries(data).filter(([name]) => name !== "changeSeq"));
+}
+
+function revOf(data: object): number | null {
+  const rev: unknown = Object.entries(data).find(([name]) => name === "rev")?.[1];
+
+  return typeof rev === "number" ? rev : null;
+}
+
+/**
+ * Client of the synchronization protocol, holding a local copy of one group as the web and mobile clients do.
+ *
+ * It catches up page by page and applies the pages it holds in one go once `hasMore` is false, loads the snapshot
+ * page by page and catches up from the `seq` of its first page, and applies each state as an upsert on `rev`: a state
+ * whose revision is not newer than the local one is ignored, `null` removes the entity.
+ */
+export class SimulatedClient {
+  readonly #app: OpenAPIHono;
+  readonly #account: TestAccount;
+  readonly #groupId: string;
+  readonly #pageSize: number | undefined;
+  #entities = new Map<string, LocalEntity>();
+  #lastSeq = 0;
+  #lastEntryId: string | undefined;
+
+  /**
+   * @param app - Application to call.
+   * @param account - Member whose device the client is.
+   * @param groupId - Group the client copies.
+   * @param pageSize - Size of the pages it requests; the largest one when undefined.
+   */
+  constructor(app: OpenAPIHono, account: TestAccount, groupId: string, pageSize?: number) {
+    this.#app = app;
+    this.#account = account;
+    this.#groupId = groupId;
+    this.#pageSize = pageSize;
+  }
+
+  /** Number of the last log entry the client applied. */
+  get lastSeq(): number {
+    return this.#lastSeq;
+  }
+
+  /**
+   * Catches up with the changes after the last entry it applied, page by page, then applies every page at once.
+   *
+   * @returns Whether the server asked for a reset, and how many pages the client requested.
+   */
+  async catchUp(): Promise<CatchUpOutcome> {
+    const pages = await this.#readChangesFrom(this.#lastSeq, this.#lastEntryId);
+    const resetRequired = pages.some((page) => page.resetRequired);
+
+    if (!resetRequired) {
+      this.#applyChanges(pages.flatMap((page) => page.changes));
+    }
+
+    return {
+      resetRequired,
+      pages: pages.length,
+    };
+  }
+
+  /**
+   * Loads the snapshot page by page, replaces the local copy with it, then catches up from the `seq` of its first page.
+   *
+   * @param betweenPages - Run after each page but the last, as writes of another client would happen meanwhile.
+   * @returns The outcome of the catch-up that follows the snapshot.
+   */
+  async loadSnapshot(betweenPages?: BetweenPages): Promise<CatchUpOutcome> {
+    const pages = await this.#readSnapshotFrom(undefined, 0, betweenPages);
+    const [first] = pages;
+
+    if (first === undefined) {
+      throw new Error("The snapshot answered no page.");
+    }
+
+    this.#entities = new Map();
+    this.#lastSeq = first.seq;
+    this.#lastEntryId = first.entryId ?? undefined;
+
+    if (first.group !== undefined) {
+      this.#upsert("group", first.group.id, first.group);
+    }
+
+    for (const page of pages) {
+      this.#applySnapshotPage(page);
+    }
+
+    return await this.catchUp();
+  }
+
+  /**
+   * Reads the local copy, in an order that does not depend on the order of the writes.
+   *
+   * @returns The entities by kind and identifier, the group without the number of its last log entry.
+   */
+  state(): Record<string, object> {
+    return Object.fromEntries(
+      Array.from(this.#entities, ([key, entity]): [string, object] => [
+        key,
+        key.startsWith("group:") ? withoutChangeSeq(entity.data) : entity.data,
+      ]).toSorted(([first], [second]) => (first < second ? -1 : 1)),
+    );
+  }
+
+  async #readChangesFrom(since: number, sinceEntryId: string | undefined): Promise<ChangesPage[]> {
+    const page = await readChangesPage(this.#app, this.#account, this.#groupId, {
+      since,
+      sinceEntryId: since === 0 ? undefined : sinceEntryId,
+      limit: this.#pageSize,
+    });
+
+    if (!page.hasMore) {
+      return [page];
+    }
+
+    return [page, ...(await this.#readChangesFrom(page.nextSeq, page.changes.at(-1)?.entryId))];
+  }
+
+  async #readSnapshotFrom(
+    cursor: string | undefined,
+    pageIndex: number,
+    betweenPages: BetweenPages | undefined,
+  ): Promise<SnapshotPage[]> {
+    const page = await readSnapshotPage(this.#app, this.#account, this.#groupId, {
+      cursor,
+      limit: this.#pageSize,
+    });
+
+    if (page.nextCursor === null) {
+      return [page];
+    }
+
+    await betweenPages?.(pageIndex);
+
+    return [page, ...(await this.#readSnapshotFrom(page.nextCursor, pageIndex + 1, betweenPages))];
+  }
+
+  #applySnapshotPage(page: SnapshotPage): void {
+    for (const participant of page.participants) {
+      this.#upsert(SNAPSHOT_ENTITIES.participants, participant.id, participant);
+    }
+
+    for (const category of page.categories) {
+      this.#upsert(SNAPSHOT_ENTITIES.categories, category.id, category);
+    }
+
+    for (const membership of page.memberships) {
+      this.#upsert(SNAPSHOT_ENTITIES.memberships, membership.userId, membership);
+    }
+
+    for (const expense of page.expenses) {
+      this.#upsert(SNAPSHOT_ENTITIES.expenses, expense.id, expense);
+    }
+  }
+
+  #applyChanges(changes: readonly Change[]): void {
+    for (const change of changes) {
+      if (change.data === null) {
+        this.#entities.delete(entityKey(change.entity, change.entityId));
+      } else {
+        this.#upsert(change.entity, change.entityId, change.data);
+      }
+
+      this.#lastSeq = change.seq;
+      this.#lastEntryId = change.entryId;
+    }
+  }
+
+  #upsert(entity: ChangeEntity, entityId: string, data: object): void {
+    const key = entityKey(entity, entityId);
+    const local = this.#entities.get(key);
+    const rev = revOf(data);
+
+    if (local?.rev !== undefined && local.rev !== null && rev !== null && local.rev >= rev) {
+      return;
+    }
+
+    this.#entities.set(key, {
+      rev,
+      data,
+    });
+  }
+}
