@@ -1,14 +1,22 @@
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import type { OpenAPIHono } from "@hono/zod-openapi";
+import { TOMBSTONE_RETENTION_DAYS } from "@spendid/shared";
 import { sql } from "kysely";
 import { migrateToLatest } from "../src/db/migrator";
+import { changesPageSchema } from "../src/models/changes";
 import { mediaSchema } from "../src/models/media";
+import { snapshotPageSchema } from "../src/models/snapshot";
+import { serverJobDefinitions } from "../src/services/job-definitions";
+import { JobRunner } from "../src/services/job-runner";
+import { MediaFiles } from "../src/storage/media-files";
 import { API_PREFIX, OPENAPI_DOC_PATH } from "../src/utils/openapi";
-import { bearer, createAccountsApp, requestAs, signUpAccount } from "./accounts";
+import { MS_PER_DAY } from "../src/utils/time";
+import { TEST_STORAGE_DIR, bearer, createAccountsApp, requestAs, signUpAccount } from "./accounts";
 import type { TestAccount } from "./accounts";
 import { DATABASE_KINDS, openEmptyDatabase } from "./db/databases";
 import type { TestDatabase } from "./db/databases";
 import { EventStreamReader } from "./event-stream";
+import { evenExpense } from "./expense-mutations";
 import { groupPath, joinTokenOf } from "./group-api";
 import { fixedIdSequence } from "./ids";
 import { photoWithGps, sendForm, uploadForm } from "./images";
@@ -22,11 +30,18 @@ import {
   debtGroup,
 } from "./payment-method-api";
 import type { DebtGroup, PaymentMethodBody } from "./payment-method-api";
+import { expenseDelete, expenseUpsert, postMutations } from "./sync-api";
 
 /** Signing up the accounts of the file hashes passwords on each database. */
 const SETUP_TIMEOUT_MS = 30_000;
 
 const NOW = 1_767_000_000_000;
+
+/** Time at which the purge runs, past the retention of what the setup deletes. */
+const PURGE_NOW = NOW + (TOMBSTONE_RETENTION_DAYS + 1) * MS_PER_DAY;
+
+/** Message of the purge job once it ran, with what it removed. */
+const PURGE_MESSAGE = "The purge removed the data past its retention delay.";
 
 /** Path of the only route allowed to answer the values in clear, to the debtor alone. */
 const DISCLOSURE_PATH = "/groups/{groupId}/participants/{participantId}/payment-methods";
@@ -107,6 +122,44 @@ async function uploadPhotos(
   expect([avatar.status, receipt.status]).toEqual([200, 201]);
 
   return mediaSchema.parse(await receipt.json()).id;
+}
+
+/** Clock of the purge job, past the retention. */
+function purgeClock(): number {
+  return PURGE_NOW;
+}
+
+/**
+ * Creates an expense of the debt group, deletes it, then runs the purge job past its retention.
+ *
+ * The expense of the debt stays: only this one is purged.
+ */
+async function purgeDeletedExpense(
+  app: OpenAPIHono,
+  database: TestDatabase,
+  creditor: TestAccount,
+  { groupId, creditorParticipantId, debtorParticipantId }: DebtGroup,
+): Promise<void> {
+  const expenseId = nextId();
+  const expense = evenExpense(creditorParticipantId, [creditorParticipantId, debtorParticipantId]);
+  const results = await postMutations(app, creditor, groupId, [
+    expenseUpsert(nextId, expenseId, expense),
+    expenseDelete(nextId, expenseId, 1),
+  ]);
+
+  expect(results.map(({ status }) => status)).toEqual(["applied", "applied"]);
+
+  const runner = new JobRunner({
+    database,
+    definitions: serverJobDefinitions({
+      db: database.db,
+      files: new MediaFiles(TEST_STORAGE_DIR),
+      now: purgeClock,
+    }),
+    now: purgeClock,
+  });
+
+  expect(await runner.poll()).toBe(1);
 }
 
 /** Lists the paths of the OpenAPI document that answer `GET`. */
@@ -202,6 +255,7 @@ describe.each(DATABASE_KINDS)("no payment method value leaks on %s", (kind) => {
       userId: creditor.userId,
       token: await joinTokenOf(database.db, group.groupId),
     };
+    await purgeDeletedExpense(app, database, creditor, group);
   }, SETUP_TIMEOUT_MS);
 
   afterAll(async () => {
@@ -235,6 +289,32 @@ describe.each(DATABASE_KINDS)("no payment method value leaks on %s", (kind) => {
     const refusedOnly = new Set(responses.filter(({ route }) => !succeeded.has(route)).map(({ route }) => route));
 
     expect([...refusedOnly]).toEqual([]);
+  });
+
+  test("checks the changes and the snapshot on the content of the group", async () => {
+    const responses = await walkReadRoutes();
+
+    function readByCreditor(route: string): unknown {
+      const response = responses.find((walked) => walked.route === route && walked.account === "creditor");
+
+      return JSON.parse(response?.body ?? "null");
+    }
+
+    const changes = changesPageSchema.parse(readByCreditor("/groups/{groupId}/changes"));
+    const snapshot = snapshotPageSchema.parse(readByCreditor("/groups/{groupId}/snapshot"));
+
+    expect(changes.resetRequired).toBe(false);
+    expect(changes.changes.map(({ entityId }) => entityId)).toContain(pathValues["expenseId"] ?? "");
+    expect(snapshot.expenses.map(({ id }) => id)).toEqual([pathValues["expenseId"] ?? ""]);
+  });
+
+  test("the summaries of the group log hold no value, and the purge ran under the captured logs", async () => {
+    const rows = await database.db.selectFrom("change_log").select("summary").execute();
+    const purge = logs.parsed().find(({ message }) => message === PURGE_MESSAGE);
+
+    expect(purge?.properties["expenses"]).toBe(1);
+    expect(rows.length).toBeGreaterThan(0);
+    expect(rows.flatMap(({ summary }) => leakedValues(summary))).toEqual([]);
   });
 
   test("the database holds no value in clear, in any table", async () => {
