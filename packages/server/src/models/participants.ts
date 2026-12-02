@@ -17,7 +17,12 @@ export const participantSchema = z
     archived: z.boolean(),
     /** Whether the account once linked to the participant was deleted; an anonymized participant stays archived. */
     anonymized: z.boolean(),
-    /** Whether an account of a member is linked to the participant. */
+    /**
+     * Whether an account of a member is linked to the participant.
+     *
+     * Computed from the memberships at the time of the read: claiming, leaving and removal log only a membership row,
+     * so a synchronizing client derives it from its memberships.
+     */
     linked: z.boolean(),
     rev: z.int().min(1),
   })

@@ -119,6 +119,8 @@ class Participant implements MutationResultCurrent, ChangeData {
 
     /// The account linked to the participant was deleted: the participant is archived for good, cannot be reactivated (code invalid_reference), and clients show the translated "Former member" instead of its name.
     required this.anonymized,
+
+    /// Whether a member account is linked to the participant. Claiming, leaving and removal log only a membership entry, so a synchronizing client derives it from its memberships and ignores this value.
     required this.linked,
     required this.rev,
     this.additionalProperties = const {},
@@ -151,6 +153,7 @@ class Participant implements MutationResultCurrent, ChangeData {
   /// The account linked to the participant was deleted: the participant is archived for good, cannot be reactivated (code invalid_reference), and clients show the translated "Former member" instead of its name.
   final bool anonymized;
 
+  /// Whether a member account is linked to the participant. Claiming, leaving and removal log only a membership entry, so a synchronizing client derives it from its memberships and ignores this value.
   final bool linked;
 
   final int rev;

@@ -21,7 +21,8 @@ auth:bearer {
 
 docs {
   Entries of the group log after since, each with its entryId and the current state of its entity, or null for a
-  tombstone. A photo of a deleted expense is null too: drop the photos of an expense you remove. Request the next page with since set to nextSeq and sinceEntryId set to the entryId of the last entry
-  while hasMore is true. Add sinceEntryId whenever since is not 0: resetRequired asks the client to reload the
-  snapshot.
+  tombstone. A photo of a deleted expense is null too: drop the photos of an expense you remove. Derive the linked
+  field of a participant from the memberships: joining and leaving change no participant. Request the next page with
+  since set to nextSeq and sinceEntryId set to the entryId of the last entry while hasMore is true. Add sinceEntryId
+  whenever since is not 0: resetRequired asks the client to reload the snapshot.
 }

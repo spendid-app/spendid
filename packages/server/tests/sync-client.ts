@@ -39,6 +39,22 @@ function withoutChangeSeq(data: object): object {
   return Object.fromEntries(Object.entries(data).filter(([name]) => name !== "changeSeq"));
 }
 
+/** What a client shows of a stored entity: what the other entities say of it replaces what they leave stale. */
+function asShown(key: string, data: object, linkedIds: ReadonlySet<unknown>): object {
+  if (key.startsWith("group:")) {
+    return withoutChangeSeq(data);
+  }
+
+  if (key.startsWith("participant:") && "id" in data) {
+    return {
+      ...data,
+      linked: linkedIds.has(data.id),
+    };
+  }
+
+  return data;
+}
+
 function revOf(data: object): number | null {
   const rev: unknown = Object.entries(data).find(([name]) => name === "rev")?.[1];
 
@@ -51,7 +67,8 @@ function revOf(data: object): number | null {
  * It catches up page by page and applies the pages it holds in one go once `hasMore` is false, loads the snapshot
  * page by page and catches up from the `seq` of its first page, and applies each state as an upsert on `rev`: a state
  * whose revision is not newer than the local one is ignored, `null` removes the entity. The photos of an expense
- * go with it, as its payers and shares do: deleting an expense writes no log row for them.
+ * go with it, as its payers and shares do: deleting an expense writes no log row for them. A participant is linked
+ * when one of the memberships names it: joining and leaving log no participant row, so the stored value goes stale.
  */
 export class SimulatedClient {
   readonly #app: OpenAPIHono;
@@ -131,14 +148,25 @@ export class SimulatedClient {
   /**
    * Reads the local copy, in an order that does not depend on the order of the writes.
    *
-   * @returns The entities by kind and identifier, the group without the number of its last log entry.
+   * @returns The entities by kind and identifier, the group without the number of its last log entry, each participant
+   *   linked as the memberships say.
    */
   state(): Record<string, object> {
+    const linkedIds = this.#linkedParticipantIds();
+
     return Object.fromEntries(
       Array.from(this.#entities, ([key, entity]): [string, object] => [
         key,
-        key.startsWith("group:") ? withoutChangeSeq(entity.data) : entity.data,
+        asShown(key, entity.data, linkedIds),
       ]).toSorted(([first], [second]) => (first < second ? -1 : 1)),
+    );
+  }
+
+  #linkedParticipantIds(): ReadonlySet<unknown> {
+    return new Set(
+      Array.from(this.#entities).flatMap(([key, { data }]): unknown[] =>
+        key.startsWith("membership:") && "participantId" in data ? [data.participantId] : [],
+      ),
     );
   }
 

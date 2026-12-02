@@ -10,13 +10,14 @@ import { purgeExpiredData } from "../src/services/purge";
 import { MediaFiles } from "../src/storage/media-files";
 import { mapInSequence } from "../src/utils/sequence";
 import { MS_PER_DAY } from "../src/utils/time";
-import { TEST_STORAGE_DIR, createAccountsApp, signUpAccount } from "./accounts";
+import { TEST_STORAGE_DIR, createAccountsApp, requestAs, signUpAccount } from "./accounts";
 import type { TestAccount } from "./accounts";
 import { DATABASE_KINDS, openEmptyDatabase } from "./db/databases";
 import type { TestDatabase } from "./db/databases";
 import { evenExpense } from "./expense-mutations";
-import { ownerGroup } from "./group-api";
+import { groupPath, ownerGroup } from "./group-api";
 import { fixedIdSequence } from "./ids";
+import { joinPath } from "./invitation-api";
 import { readCounter } from "./mutation-batches";
 import { SimulatedClient } from "./sync-client";
 import {
@@ -117,6 +118,7 @@ describe.each(DATABASE_KINDS)("synchronization scenarios on %s", (kind) => {
   let database: TestDatabase;
   let app: OpenAPIHono;
   let owner: TestAccount;
+  let member: TestAccount;
 
   async function newGroup(): Promise<Group> {
     const [group] = await ownerGroup(app, database.db, owner, nextId());
@@ -147,6 +149,7 @@ describe.each(DATABASE_KINDS)("synchronization scenarios on %s", (kind) => {
     await migrateToLatest(database);
     app = createAccountsApp(database, { rateLimits: {} });
     owner = await signUpAccount(app, database, "Owner");
+    member = await signUpAccount(app, database, "Member");
   }, SETUP_TIMEOUT_MS);
 
   afterAll(async () => {
@@ -308,6 +311,31 @@ describe.each(DATABASE_KINDS)("synchronization scenarios on %s", (kind) => {
     expect(await client.catchUp()).toMatchObject({ resetRequired: false });
     expect(client.state()).toEqual(await serverState(group.id));
     expect(Object.keys(client.state()).filter((key) => key.startsWith("media:"))).toEqual([`media:${added.id}`]);
+  });
+
+  test("linked: a client that catches up on a claim then a departure converges with a new client", async () => {
+    const [group, token] = await ownerGroup(app, database.db, owner, nextId());
+    const bobId = nextId();
+
+    await send(group.id, [participantUpsert(nextId, bobId, "Bob")]);
+
+    const client = new SimulatedClient(app, owner, group.id);
+
+    await client.loadSnapshot();
+
+    const claim = await requestAs(app, "POST", joinPath(token), member.token, { participantId: bobId });
+
+    expect(claim.status).toBe(200);
+    await client.catchUp();
+
+    expect(client.state()[`participant:${bobId}`]).toMatchObject({ linked: true });
+    expect(client.state()).toEqual(await serverState(group.id));
+
+    expect((await requestAs(app, "POST", groupPath(group.id, "/leave"), member.token)).status).toBe(204);
+    await client.catchUp();
+
+    expect(client.state()[`participant:${bobId}`]).toMatchObject({ linked: false });
+    expect(client.state()).toEqual(await serverState(group.id));
   });
 
   test("purge then catch-up: a client behind the purged entities catches up without resetRequired", async () => {
