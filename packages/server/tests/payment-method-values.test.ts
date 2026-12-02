@@ -1,0 +1,116 @@
+import { describe, expect, test } from "bun:test";
+import { PAYMENT_METHOD_LABEL_LENGTH, PAYMENT_METHOD_VALUE_MAX_LENGTH } from "@spendid/shared";
+import type { PaymentMethodKind } from "@spendid/shared";
+import { paymentMethodInputSchema } from "../src/models/payment-methods";
+import { maskPaymentValue } from "../src/services/payment-method-masks";
+
+/** Value typed by an account and the form it is stored in. */
+type NormalizationCase = readonly [kind: PaymentMethodKind, typed: string, stored: string];
+
+/** Value that the rule of its kind refuses, and why. */
+type RefusalCase = readonly [kind: PaymentMethodKind, value: string, reason: string];
+
+/** Normalized value and what its owner sees of it. */
+type MaskCase = readonly [kind: PaymentMethodKind, value: string, masked: string];
+
+function parseInput(
+  kind: PaymentMethodKind,
+  value: string,
+  label = "Main",
+): ReturnType<typeof paymentMethodInputSchema.safeParse> {
+  return paymentMethodInputSchema.safeParse({
+    kind,
+    label,
+    value,
+  });
+}
+
+function issueMessages(kind: PaymentMethodKind, value: string): string[] {
+  return parseInput(kind, value).error?.issues.map((issue) => `${issue.path.join(".")}: ${issue.message}`) ?? [];
+}
+
+describe("payment method values", () => {
+  const accepted: readonly NormalizationCase[] = [
+    ["iban", "FR14 2004 1010 0505 0001 3M02 606", "FR1420041010050500013M02606"],
+    ["iban", "gb82 west 1234 5698 7654 32", "GB82WEST12345698765432"],
+    ["iban", "DE89370400440532013000", "DE89370400440532013000"],
+    ["phone", "+33 6 12 34 56 78", "+33612345678"],
+    ["phone", "+14155552671", "+14155552671"],
+    ["paypal", " jane.doe@example.org ", "jane.doe@example.org"],
+    ["paypal", "JaneDoe42", "JaneDoe42"],
+    ["link", "https://paypal.me/janedoe", "https://paypal.me/janedoe"],
+    ["link", " https://pay.example.org/u/jane?ref=spendid ", "https://pay.example.org/u/jane?ref=spendid"],
+  ];
+
+  test.each(accepted)("accepts a valid %s and stores it normalized: %s", (kind, typed, stored) => {
+    expect(parseInput(kind, typed).data?.value).toBe(stored);
+  });
+
+  const refused: readonly RefusalCase[] = [
+    ["iban", "GB83WEST12345698765432", "wrong check digits"],
+    ["iban", "FR1420041010050500013M02607", "wrong account after valid-looking check digits"],
+    ["iban", "GB82WEST1234", "too short"],
+    ["iban", "1282WEST12345698765432", "no country code"],
+    ["phone", "0612345678", "no plus sign"],
+    ["phone", "+0612345678", "country code starting with zero"],
+    ["phone", "+1234567890123456", "more than 15 digits"],
+    ["phone", "+33 6 12 AB 56 78", "letters"],
+    ["paypal", "jane doe", "a space in a name"],
+    ["paypal", "jane_doe", "an underscore in a name"],
+    ["paypal", "JaneDoeWithAVeryLongName", "a name longer than 20 characters"],
+    ["paypal", "jane@", "an incomplete e-mail address"],
+    ["link", "http://paypal.me/janedoe", "http instead of https"],
+    ["link", "https://paypal.me@evil.example.net/janedoe", "a user name hiding the host"],
+    ["link", "https://jane:secret@pay.example.org", "credentials"],
+    ["link", "ftp://pay.example.org/jane", "another scheme"],
+    ["link", "javascript:alert(1)", "a script"],
+    ["link", "paypal.me/janedoe", "no scheme"],
+  ];
+
+  test.each(refused)("refuses a %s %s (%s), on the value, without repeating it", (kind, value) => {
+    const messages = issueMessages(kind, value);
+
+    expect(messages).toHaveLength(1);
+    expect(messages[0]).toStartWith("value: ");
+    expect(messages.join(" ")).not.toContain(value);
+  });
+
+  test("refuses a value longer than the longest link before checking its kind", () => {
+    const value = `https://pay.example.org/${"a".repeat(PAYMENT_METHOD_VALUE_MAX_LENGTH)}`;
+
+    expect(issueMessages("link", value)).toEqual([
+      `value: The value must have at most ${PAYMENT_METHOD_VALUE_MAX_LENGTH} characters.`,
+    ]);
+  });
+
+  test("checks only the kind when the kind is unknown", () => {
+    const result = paymentMethodInputSchema.safeParse({
+      kind: "bitcoin",
+      label: "Wallet",
+      value: "bc1q",
+    });
+
+    expect(result.error?.issues.map((issue) => issue.path.join("."))).toEqual(["kind"]);
+  });
+
+  test("trims the label and refuses an empty one or one too long", () => {
+    expect(parseInput("phone", "+33612345678", "  Mobile  ").data?.label).toBe("Mobile");
+    expect(parseInput("phone", "+33612345678", "   ").success).toBe(false);
+    expect(parseInput("phone", "+33612345678", "x".repeat(PAYMENT_METHOD_LABEL_LENGTH.max + 1)).success).toBe(false);
+  });
+});
+
+describe("payment method masks", () => {
+  const masks: readonly MaskCase[] = [
+    ["iban", "FR1420041010050500013M02606", "FR ••• 2606"],
+    ["phone", "+33612345678", "••• 78"],
+    ["paypal", "jane.doe@example.org", "j•••@example.org"],
+    ["paypal", "JaneDoe42", "J•••"],
+    ["link", "https://paypal.me/janedoe", "paypal.me/•••"],
+  ];
+
+  test.each(masks)("masks a %s for its owner: %s", (kind, value, masked) => {
+    expect(maskPaymentValue(kind, value)).toBe(masked);
+    expect(maskPaymentValue(kind, value)).not.toContain(value);
+  });
+});
