@@ -16,6 +16,7 @@ import { groupPath, ownerGroup, readLog } from "./group-api";
 import type { LogRow } from "./group-api";
 import { fixedIdSequence } from "./ids";
 import { joinPath } from "./invitation-api";
+import { ACCESS_LOSSES, appLosingAccess } from "./lost-access";
 import { evenExpense } from "./expense-mutations";
 import { documentSchema } from "./openapi-document";
 import {
@@ -395,6 +396,22 @@ describe.each(DATABASE_KINDS)("changes route on %s", (kind) => {
 
     expect(outcomes).toEqual(queries.map((query) => [query, 400, "invalid_request"]));
   });
+
+  test.each(ACCESS_LOSSES)(
+    "answers $status to a member $loss between the membership check and the read",
+    async ({ loss, status, code }) => {
+      const [group, token] = await ownerGroup(app, database.db, owner, nextId());
+
+      expect((await requestAs(app, "POST", joinPath(token), member.token, { newParticipantName: "Zoe" })).status).toBe(
+        200,
+      );
+
+      const interrupted = appLosingAccess(database, group.id, member.userId, loss);
+      const response = await requestChanges(interrupted, member, group.id, { since: 0 });
+
+      expect([response.status, await errorCode(response)]).toEqual([status, code]);
+    },
+  );
 
   test("answers 404 to an account that is not a member of the group", async () => {
     const group = await newGroup();

@@ -44,12 +44,23 @@ class AfterFirstSelect implements KyselyPlugin {
 }
 
 /**
+ * Matches the selects of one table.
+ *
+ * @param table - Table the select reads from.
+ */
+export function selectOf(table: string): SelectMatcher {
+  return (select) => JSON.stringify(select.from).includes(`"name":"${table}"`);
+}
+
+/**
  * Matches the ordered selects of one table, such as the read of a page or of a list of rows to work on.
  *
  * @param table - Table the select reads from.
  */
 export function orderedSelectOf(table: string): SelectMatcher {
-  return (select) => select.orderBy !== undefined && JSON.stringify(select.from).includes(`"name":"${table}"`);
+  const ofTable = selectOf(table);
+
+  return (select) => select.orderBy !== undefined && ofTable(select);
 }
 
 /**

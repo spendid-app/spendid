@@ -8,6 +8,7 @@ import { readLogAfter } from "../repositories/change-log-reads";
 import type { LoggedChange } from "../repositories/change-log-reads";
 import { readEntityStates } from "./entity-states";
 import type { EntityState } from "./entity-states";
+import { readMembership } from "./membership-access";
 import { isResetRequired } from "./restore-detection";
 
 /** Summary of a log row, the JSON object its service wrote. */
@@ -39,14 +40,16 @@ function toChange(entry: LoggedChange, state: EntityState): Change {
 /**
  * Reads one page of the log of a group after the last entry a client applied, with the current state of each entity.
  *
- * The page, its states and the check of the client's last entry are read in one read transaction, so that a batch
- * committed meanwhile shows in none of them or in all of them. Each entry carries the state of its entity at the time
- * of the read, not at the time of the entry: a client applies the pages in one go, once `hasMore` is false.
+ * The membership of the caller, the page, its states and the check of the client's last entry are read in one read
+ * transaction, so that a write committed meanwhile shows in none of them or in all of them: a member removed or a
+ * group deleted since the membership check of the route reads nothing. Each entry carries the state of its entity at
+ * the time of the read, not at the time of the entry: a client applies the pages in one go, once `hasMore` is false.
  *
  * @param membership - Member who reads the log, whose group is read.
  * @param query - Last entry the client applied, and the size of the page.
  * @returns The page, or an empty page with `resetRequired` when the client must reload the snapshot.
- * @throws {ApiError} `not_found` when the group no longer exists.
+ * @throws {ApiError} `not_found` when the caller is no longer a member or the group no longer exists,
+ *   `group_deleted` when the group was deleted.
  */
 export async function readChanges(
   db: Kysely<Database>,
@@ -56,6 +59,8 @@ export async function readChanges(
   const groupId = membership.group.id;
 
   return await readTransaction(db, async (trx) => {
+    const current = await readMembership(trx, membership.userId, groupId);
+
     if (await isResetRequired(trx, groupId, query)) {
       return RESET_PAGE;
     }
@@ -65,7 +70,7 @@ export async function readChanges(
       limit: query.limit + 1,
     });
     const page = entries.slice(0, query.limit);
-    const stateOf = await readEntityStates(trx, membership, page);
+    const stateOf = await readEntityStates(trx, current, page);
 
     return {
       changes: page.map((entry) => toChange(entry, stateOf(entry))),

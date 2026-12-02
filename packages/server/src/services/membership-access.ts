@@ -12,6 +12,7 @@ import { ApiError } from "../utils/errors";
  * An unknown group, a group the account never joined and a group it was removed from answer the same 404, so that
  * the existence of a group is never revealed. Only a member of a group when it was deleted learns that it was.
  *
+ * @param db - Database, or the read transaction of a route that must see the membership with what it reads.
  * @param userId - Signed-in account.
  * @param groupId - Group of the route, as the path gives it.
  * @returns The membership of the account in the group.

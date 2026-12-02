@@ -21,6 +21,7 @@ import { groupPath, ownerGroup, readLog } from "./group-api";
 import { insertGroup } from "./groups";
 import { fixedIdSequence } from "./ids";
 import { joinPath } from "./invitation-api";
+import { ACCESS_LOSSES, appLosingAccess } from "./lost-access";
 import { documentSchema } from "./openapi-document";
 import {
   expenseDelete,
@@ -241,6 +242,20 @@ describe.each(DATABASE_KINDS)("snapshot route on %s", (kind) => {
     );
 
     expect(outcomes).toEqual(queries.map((query) => [query, 400, "invalid_request"]));
+  });
+
+  describe.each(ACCESS_LOSSES)("to a member $loss between the membership check and the read", (lost) => {
+    test.each(["first", "later"])(`answers ${lost.status} on the %s page`, async (page) => {
+      const group = await newFilledGroup();
+      const firstPage = await readSnapshotPage(app, member, group.id, { limit: 1 });
+      const interrupted = appLosingAccess(database, group.id, member.userId, lost.loss);
+      const response = await requestSnapshot(interrupted, member, group.id, {
+        cursor: page === "first" ? undefined : (firstPage.nextCursor ?? undefined),
+        limit: 1,
+      });
+
+      expect([response.status, await errorCode(response)]).toEqual([lost.status, lost.code]);
+    });
   });
 
   test("answers 404 to an account that is not a member of the group", async () => {

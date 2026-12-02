@@ -8,6 +8,7 @@ import type { SnapshotCursor, SnapshotPage, SnapshotQuery } from "../models/snap
 import { findEntryId, readLogPosition } from "../repositories/change-log-reads";
 import { findMemberGroup } from "../repositories/member-groups";
 import { ApiError } from "../utils/errors";
+import { readMembership } from "./membership-access";
 import { readSnapshotRows } from "./snapshot-sections";
 
 /** Number of the last entry of a group log and its identifier, which a client catches up from after the snapshot. */
@@ -53,14 +54,16 @@ async function hasRowAfter(executor: Executor, groupId: string, last: SnapshotCu
 /**
  * Reads one page of the full state of a group as one of its members sees it.
  *
- * The page, its `seq` and its `entryId` are read in one read transaction, so that its rows are never older than its
- * `seq`. Later pages are read later: a client keeps the `seq` and the `entryId` of the first page, then catches up
+ * The membership of the caller, the page, its `seq` and its `entryId` are read in one read transaction: its rows are
+ * never older than its `seq`, and a member removed or a group deleted since the membership check of the route reads
+ * nothing. Later pages are read later: a client keeps the `seq` and the `entryId` of the first page, then catches up
  * through the changes after that `seq`, which bring again any row written meanwhile.
  *
  * @param membership - Member who reads the snapshot, whose group is read.
  * @param query - Cursor of the previous page, and the number of rows of the page at most.
  * @returns The page, with the group on the first page only and the cursor of the next page, `null` on the last one.
- * @throws {ApiError} `not_found` when the group no longer exists.
+ * @throws {ApiError} `not_found` when the caller is no longer a member or the group no longer exists,
+ *   `group_deleted` when the group was deleted.
  */
 export async function readSnapshotPage(
   db: Kysely<Database>,
@@ -71,8 +74,9 @@ export async function readSnapshotPage(
   const start = query.cursor === undefined ? undefined : parseSnapshotCursor(query.cursor);
 
   return await readTransaction(db, async (trx) => {
+    const current = await readMembership(trx, membership.userId, groupId);
     const head = await readLogHead(trx, groupId);
-    const group = start === undefined ? await readFirstPageGroup(trx, membership) : undefined;
+    const group = start === undefined ? await readFirstPageGroup(trx, current) : undefined;
     const { rows, last, count } = await readSnapshotRows(trx, groupId, start, query.limit);
     const full = count === query.limit && last !== undefined;
     const nextCursor = full && (await hasRowAfter(trx, groupId, last)) ? formatSnapshotCursor(last) : null;
