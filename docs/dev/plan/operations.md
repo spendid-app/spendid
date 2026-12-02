@@ -2,13 +2,15 @@
 
 ### Environment variables
 
-A variable is read in a single module (`utils/vars.ts`), validated by zod at startup (the server refuses to start with a clear message, for example for a limit above its maximum) and listed in `docker/complete.env`; the mandatory ones also in `docker/minimal.env`. An empty value counts as unset. `SECRET_KEY`, `DATABASE_URL` (which carries the database password) and `SMTP_URL` can instead be given as `<name>_FILE`, the path of a file whose content is the value (Docker secrets); setting both a variable and its `_FILE` is refused.
+A variable is read in a single module (`utils/vars.ts`), validated by zod at startup (the server refuses to start with a clear message, for example for a limit above its maximum) and listed in `docker/complete.env`; the mandatory ones also in `docker/minimal.env`. An empty value counts as unset. `SECRET_KEY`, `SECRET_KEY_PREVIOUS`, `DATABASE_URL` (which carries the database password) and `SMTP_URL` can instead be given as `<name>_FILE`, the path of a file whose content is the value (Docker secrets); setting both a variable and its `_FILE` is refused.
 
 | Variable                                     | Required    | Role                                                                                                                             |
 | -------------------------------------------- | ----------- | -------------------------------------------------------------------------------------------------------------------------------- |
 | `DATABASE_URL`                               | yes         | postgres://… or sqlite:///data/spendid.db                                                                                        |
 | `BASE_URL`                                   | yes         | Public URL of the instance (links, cookies, CORS)                                                                                |
 | `SECRET_KEY`                                 | yes         | Secret of at least 32 bytes: signatures, payment-method encryption                                                               |
+| `SECRET_KEY_VERSION`                         | no          | Key version of the payment methods that `SECRET_KEY` encrypts (default 1, maximum 32,767), raised by one at each rotation        |
+| `SECRET_KEY_PREVIOUS`                        | no          | During a rotation, the secret of the version before, read only to decrypt (see [Rotating `SECRET_KEY`](#rotating-secret_key))    |
 | `WEB_URLS`                                   | no          | Additional allowed origins (default: `BASE_URL`)                                                                                 |
 | `REGISTRATION`                               | no          | `open` (default), `invite` (`INVITE_CODE` or a valid group invitation link), `closed` (no sign-up, even with a link)             |
 | `INVITE_CODE`                                | if `invite` | Registration code                                                                                                                |
@@ -25,6 +27,14 @@ A variable is read in a single module (`utils/vars.ts`), validated by zod at sta
 | `PORT`                                       | no          | 3000 by default                                                                                                                  |
 | `POSTGRES_POOL_SIZE`                         | no          | Connections of the PostgreSQL pool (default 10)                                                                                  |
 | `BETTER_AUTH_TELEMETRY`                      | no          | Read by better-auth; must stay unset or `false`, the server refuses to start when it enables telemetry                           |
+
+### Rotating `SECRET_KEY`
+
+Payment methods are encrypted with a key derived from `SECRET_KEY`, and each value keeps the version of its key ([ADR 0030](../decisions/0030-rotation-of-the-payment-method-key.md)). To rotate it:
+
+1. Set `SECRET_KEY_PREVIOUS` to the current secret, `SECRET_KEY` to a new one, raise `SECRET_KEY_VERSION` by one, and restart. The server writes with the new key and still reads the values of the old one. Every session is signed out, since `SECRET_KEY` also signs them.
+2. Run the re-encryption command, `bun src/reencrypt-payment-methods.ts` in `packages/server` (in the image: `docker compose exec spendid bun src/reencrypt-payment-methods.ts`). It moves every value to the new key and logs how many; it exits with code 1 when a value's version has no secret.
+3. Remove `SECRET_KEY_PREVIOUS` and restart.
 
 ### Deployment
 

@@ -87,7 +87,7 @@ Logs go to the standard output, without personal data or amounts. With `NODE_ENV
 
 ## Secrets as files
 
-`SECRET_KEY`, `DATABASE_URL` (it carries the database password) and `SMTP_URL` can be given as a file, which keeps them out of the environment of the container. Set `<NAME>_FILE` to the path of a file instead of the variable itself; the content of the file, without its final line break, is the value. Giving both a variable and its `_FILE` is refused.
+`SECRET_KEY`, `SECRET_KEY_PREVIOUS`, `DATABASE_URL` (it carries the database password) and `SMTP_URL` can be given as a file, which keeps them out of the environment of the container. Set `<NAME>_FILE` to the path of a file instead of the variable itself; the content of the file, without its final line break, is the value. Giving both a variable and its `_FILE` is refused.
 
 ```yaml
 services:
@@ -101,6 +101,28 @@ secrets:
   spendid_secret_key:
     file: ./secret_key.txt
 ```
+
+## Rotating the secret key
+
+| Variable              | Default | Min | Max     | Role                                                                                                                      |
+| --------------------- | ------- | --- | ------- | ------------------------------------------------------------------------------------------------------------------------- |
+| `SECRET_KEY_VERSION`  | `1`     | `1` | `32767` | Version of the key of the payment methods that `SECRET_KEY` encrypts                                                      |
+| `SECRET_KEY_PREVIOUS` | none    |     |         | During a rotation only: the secret of the version before, at least 32 bytes, used only to decrypt. Can be given as a file |
+
+Each payment method keeps the version of the key that encrypted it. To replace `SECRET_KEY`, for example after it leaked:
+
+1. Set `SECRET_KEY_PREVIOUS` to the current secret, `SECRET_KEY` to a new one, and raise `SECRET_KEY_VERSION` by one (`2` the first time). Restart the server: it encrypts with the new key and still reads the payment methods of the old one.
+2. Run the re-encryption command, which moves every payment method to the new key and logs how many:
+
+   ```sh
+   docker compose exec spendid bun src/reencrypt-payment-methods.ts
+   ```
+
+   It exits with code 1 and an error line when a payment method was encrypted with a version whose secret is not given.
+
+3. Remove `SECRET_KEY_PREVIOUS` and restart.
+
+Changing `SECRET_KEY` signs every session out, since it also signs them: every device signs in again. Finish one rotation before starting the next: the server reads only the current version and the one before. A backup made before the rotation needs the old secret to restore its payment methods.
 
 ## Stopping the server
 

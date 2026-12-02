@@ -19,7 +19,7 @@ We protect: a group's data against non-members, payment methods against any data
 
 ### Payment methods (IBAN, phone, PayPal, link)
 
-- Encrypted storage: AES-256-GCM, random 96-bit nonce, the key derived (HKDF) from the `SECRET_KEY` variable with a context specific to payment methods; `key_version` allows rotation. `SECRET_KEY` is kept separately from backups.
+- Encrypted storage: AES-256-GCM, random 96-bit nonce, the key derived (HKDF) from the `SECRET_KEY` variable with a context specific to payment methods; `key_version` allows rotation, with `SECRET_KEY_VERSION` and `SECRET_KEY_PREVIOUS` ([ADR 0030](../decisions/0030-rotation-of-the-payment-method-key.md)). `SECRET_KEY` is kept separately from backups.
 - They belong to an account, not to a group. Outside the synchronization log, outside the snapshot, outside JSON group exports and backups, outside application logs and error reports (list of fields to mask in LogLayer).
 - Default visibility: only the debtor of a transfer to the owner of the payment methods can read them, that is a member whose participant pays the owner's participant in the current settlement plan of a shared group, and only on explicit request (on-demand `GET`, no preloading). Each read by another account is recorded in an access log that the owner consults through `GET /v1/users/me/payment-method-reads`.
 - No offline reading: the response is cached neither in Dexie nor in Drift.

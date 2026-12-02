@@ -87,7 +87,7 @@ Les journaux vont sur la sortie standard, sans donnée personnelle ni montant. A
 
 ## Secrets dans des fichiers
 
-`SECRET_KEY`, `DATABASE_URL` (elle contient le mot de passe de la base) et `SMTP_URL` peuvent être données par un fichier, ce qui les garde hors de l'environnement du conteneur. Définissez `<NOM>_FILE` avec le chemin d'un fichier à la place de la variable elle-même ; le contenu du fichier, sans son retour à la ligne final, est la valeur. Donner à la fois une variable et son `_FILE` est refusé.
+`SECRET_KEY`, `SECRET_KEY_PREVIOUS`, `DATABASE_URL` (elle contient le mot de passe de la base) et `SMTP_URL` peuvent être données par un fichier, ce qui les garde hors de l'environnement du conteneur. Définissez `<NOM>_FILE` avec le chemin d'un fichier à la place de la variable elle-même ; le contenu du fichier, sans son retour à la ligne final, est la valeur. Donner à la fois une variable et son `_FILE` est refusé.
 
 ```yaml
 services:
@@ -101,6 +101,28 @@ secrets:
   spendid_secret_key:
     file: ./secret_key.txt
 ```
+
+## Rotation de la clé secrète
+
+| Variable              | Défaut | Min | Max     | Rôle                                                                                                                                                       |
+| --------------------- | ------ | --- | ------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `SECRET_KEY_VERSION`  | `1`    | `1` | `32767` | Version de la clé des moyens de paiement que `SECRET_KEY` chiffre                                                                                          |
+| `SECRET_KEY_PREVIOUS` | aucune |     |         | Pendant une rotation seulement : le secret de la version précédente, d'au moins 32 octets, utilisé seulement pour déchiffrer. Peut être donnée par fichier |
+
+Chaque moyen de paiement garde la version de la clé qui l'a chiffré. Pour remplacer `SECRET_KEY`, par exemple après une fuite :
+
+1. Donnez à `SECRET_KEY_PREVIOUS` le secret actuel, à `SECRET_KEY` un nouveau, et augmentez `SECRET_KEY_VERSION` de un (`2` la première fois). Redémarrez le serveur : il chiffre avec la nouvelle clé et lit encore les moyens de paiement de l'ancienne.
+2. Lancez la commande de rechiffrement, qui passe chaque moyen de paiement à la nouvelle clé et journalise leur nombre :
+
+   ```sh
+   docker compose exec spendid bun src/reencrypt-payment-methods.ts
+   ```
+
+   Elle quitte avec le code 1 et une ligne d'erreur quand un moyen de paiement a été chiffré avec une version dont le secret n'est pas donné.
+
+3. Retirez `SECRET_KEY_PREVIOUS` et redémarrez.
+
+Changer `SECRET_KEY` déconnecte toutes les sessions, puisqu'elle les signe aussi : chaque appareil se reconnecte. Terminez une rotation avant d'en commencer une autre : le serveur ne lit que la version actuelle et la précédente. Une sauvegarde faite avant la rotation a besoin de l'ancien secret pour restaurer ses moyens de paiement.
 
 ## Arrêt du serveur
 
