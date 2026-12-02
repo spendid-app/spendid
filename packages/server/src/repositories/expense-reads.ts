@@ -2,6 +2,7 @@ import type { ExpressionBuilder, RawBuilder, Selectable, SelectQueryBuilder } fr
 import { aggregateAsText, parseAggregate } from "../db/dialect/aggregate";
 import type { Database, Executor } from "../db/schema";
 import type { ExpenseFields, ExpenseParts, StoredPayer, StoredShare } from "../models/expenses";
+import type { IdRange } from "../models/snapshot";
 
 /** Amount of an expense and the sums of the amounts of its payers and of its shares, exact, in minor units. */
 export type ExpenseTotals = {
@@ -232,6 +233,27 @@ export async function readExpenses(
     groupId,
     await selectExpenses(executor, groupId).where("id", "in", expenseIds).execute(),
   );
+}
+
+/**
+ * Reads the live expenses of a group in the order of their identifiers, after one of them, with their parts.
+ *
+ * @param groupId - Group whose expenses are read, reimbursements included and deleted ones left out.
+ * @param range - Identifier after which they start, and how many to read at most.
+ * @returns The expenses by identifier, in the order of the identifiers. Payers and shares come in no order.
+ */
+export async function listLiveExpensesAfter(
+  executor: Executor,
+  groupId: string,
+  range: IdRange,
+): Promise<Map<string, StoredExpense>> {
+  let query = selectExpenses(executor, groupId).where("deleted_at", "is", null);
+
+  if (range.after !== undefined) {
+    query = query.where("id", ">", range.after);
+  }
+
+  return await withParts(executor, groupId, await query.orderBy("id").limit(range.limit).execute());
 }
 
 /**

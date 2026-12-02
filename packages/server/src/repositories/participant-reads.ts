@@ -1,6 +1,7 @@
 import type { SelectQueryBuilder } from "kysely";
 import type { Database, Executor } from "../db/schema";
 import type { Participant } from "../models/participants";
+import type { IdRange } from "../models/snapshot";
 import { nameKey } from "../utils/names";
 
 /** Whether a participant can be claimed: archived, or already linked to an account. */
@@ -212,6 +213,29 @@ export async function findParticipants(
   const rows = await selectLinkedParticipants(executor, groupId)
     .where("participants.id", "in", participantIds)
     .execute();
+
+  return rows.map(toParticipant);
+}
+
+/**
+ * Reads participants of a group in the order of their identifiers, after one of them.
+ *
+ * @param groupId - Group whose participants are read, archived and anonymized ones included.
+ * @param range - Identifier after which they start, and how many to read at most.
+ * @returns The participants, with whether an account is linked to each.
+ */
+export async function listParticipantsAfter(
+  executor: Executor,
+  groupId: string,
+  range: IdRange,
+): Promise<Participant[]> {
+  let query = selectLinkedParticipants(executor, groupId);
+
+  if (range.after !== undefined) {
+    query = query.where("participants.id", ">", range.after);
+  }
+
+  const rows = await query.orderBy("participants.id").limit(range.limit).execute();
 
   return rows.map(toParticipant);
 }

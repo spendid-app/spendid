@@ -33,6 +33,7 @@ import { createGroupInvitationRouter, createInvitationsRouter } from "./routes/i
 import { createMembersRouter } from "./routes/members";
 import { createMutationsRouter } from "./routes/mutations";
 import { createParticipantsRouter } from "./routes/participants";
+import { createSnapshotRouter } from "./routes/snapshot";
 import { createUsersRouter } from "./routes/users";
 import { signalGroupChanges } from "./services/group-signals";
 import { MediaFiles } from "./storage/media-files";
@@ -180,6 +181,7 @@ function mountAccountRoutes(api: OpenAPIHono, accounts: Accounts, appConfig: App
   api.route("/", createCategoriesRouter(groupDependencies));
   api.route("/", createBalancesRouter(groupDependencies));
   api.route("/", createChangesRouter(groupDependencies));
+  api.route("/", createSnapshotRouter(groupDependencies));
   api.route(
     "/",
     createMutationsRouter({

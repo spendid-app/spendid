@@ -5,6 +5,8 @@ import type { ExpenseInput } from "../src/models/expenses";
 import { mutationBatchResultSchema } from "../src/models/mutation-results";
 import type { MutationResult } from "../src/models/mutation-results";
 import type { MutationEnvelope } from "../src/models/mutations";
+import { snapshotPageSchema } from "../src/models/snapshot";
+import type { SnapshotPage } from "../src/models/snapshot";
 import { requestAs } from "./accounts";
 import type { TestAccount } from "./accounts";
 import { groupPath } from "./group-api";
@@ -14,6 +16,12 @@ import { mutationOf } from "./mutation-batches";
 export type ChangesRequest = {
   readonly since: number;
   readonly sinceEntryId?: string | undefined;
+  readonly limit?: number | undefined;
+};
+
+/** Query of a page of the snapshot, as a client sends it. */
+export type SnapshotRequest = {
+  readonly cursor?: string | undefined;
   readonly limit?: number | undefined;
 };
 
@@ -102,6 +110,76 @@ export async function readChangesPage(
   }
 
   return changesPageSchema.parse(await response.json());
+}
+
+/**
+ * Requests a page of the snapshot of a group as an account.
+ *
+ * @param app - Application to call.
+ * @param account - Member who reads the snapshot.
+ * @param groupId - Group whose snapshot is read.
+ * @param request - Cursor of the previous page, and the size of the page.
+ * @returns The response, unread.
+ */
+export async function requestSnapshot(
+  app: OpenAPIHono,
+  account: TestAccount,
+  groupId: string,
+  request: SnapshotRequest = {},
+): Promise<Response> {
+  return await requestAs(app, "GET", groupPath(groupId, `/snapshot${queryString(request)}`), account.token);
+}
+
+/**
+ * Reads a page of the snapshot of a group as an account, parsed by the response schema of the route.
+ *
+ * @param app - Application to call.
+ * @param account - Member who reads the snapshot.
+ * @param groupId - Group whose snapshot is read.
+ * @param request - Cursor of the previous page, and the size of the page.
+ * @returns The page.
+ * @throws {Error} The route did not answer 200.
+ */
+export async function readSnapshotPage(
+  app: OpenAPIHono,
+  account: TestAccount,
+  groupId: string,
+  request: SnapshotRequest = {},
+): Promise<SnapshotPage> {
+  const response = await requestSnapshot(app, account, groupId, request);
+
+  if (response.status !== 200) {
+    throw new Error(`The snapshot answered ${response.status}: ${await response.text()}`);
+  }
+
+  return snapshotPageSchema.parse(await response.json());
+}
+
+/**
+ * Reads every page of the snapshot of a group, from the first one until `nextCursor` is `null`.
+ *
+ * @param app - Application to call.
+ * @param account - Member who reads the snapshot.
+ * @param groupId - Group whose snapshot is read.
+ * @param limit - Size of the pages; the largest one when undefined.
+ * @param cursor - Cursor of the page to start from; the first page when undefined.
+ * @returns The pages, in order.
+ */
+export async function readSnapshotPages(
+  app: OpenAPIHono,
+  account: TestAccount,
+  groupId: string,
+  limit?: number,
+  cursor?: string,
+): Promise<SnapshotPage[]> {
+  const page = await readSnapshotPage(app, account, groupId, {
+    cursor,
+    limit,
+  });
+
+  return page.nextCursor === null
+    ? [page]
+    : [page, ...(await readSnapshotPages(app, account, groupId, limit, page.nextCursor))];
 }
 
 /**

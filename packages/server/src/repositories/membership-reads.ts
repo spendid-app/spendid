@@ -1,6 +1,7 @@
 import type { MemberRole } from "@spendid/shared";
 import type { Executor } from "../db/schema";
 import type { MemberAccount, MemberGroup, MemberLink, Membership } from "../models/memberships";
+import type { IdRange } from "../models/snapshot";
 
 /** Membership of an account in a group, deleted or not. */
 export type MembershipRecord = {
@@ -193,6 +194,28 @@ export async function findMemberships(
     .where("group_id", "=", groupId)
     .where("user_id", "in", userIds)
     .execute();
+
+  return rows.map(toMembership);
+}
+
+/**
+ * Reads the member accounts of a group in the order of their identifiers, after one of them.
+ *
+ * @param groupId - Group whose memberships are read.
+ * @param range - Account after which they start, and how many to read at most.
+ * @returns The memberships.
+ */
+export async function listMembershipsAfter(executor: Executor, groupId: string, range: IdRange): Promise<Membership[]> {
+  let query = executor
+    .selectFrom("memberships")
+    .select(["user_id", "participant_id", "role"])
+    .where("group_id", "=", groupId);
+
+  if (range.after !== undefined) {
+    query = query.where("user_id", ">", range.after);
+  }
+
+  const rows = await query.orderBy("user_id").limit(range.limit).execute();
 
   return rows.map(toMembership);
 }

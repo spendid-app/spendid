@@ -1,5 +1,6 @@
 import type { Executor } from "../db/schema";
 import type { Category } from "../models/categories";
+import type { IdRange } from "../models/snapshot";
 import { nameKey } from "../utils/names";
 
 /** What a change of a category reads of its current state. */
@@ -48,6 +49,26 @@ export async function findCategories(
     .where("group_id", "=", groupId)
     .where("id", "in", categoryIds)
     .execute();
+}
+
+/**
+ * Reads categories of a group in the order of their identifiers, after one of them.
+ *
+ * @param groupId - Group whose categories are read.
+ * @param range - Identifier after which they start, and how many to read at most.
+ * @returns The categories.
+ */
+export async function listCategoriesAfter(executor: Executor, groupId: string, range: IdRange): Promise<Category[]> {
+  let query = executor
+    .selectFrom("categories")
+    .select(["id", "name", "icon", "position", "rev"])
+    .where("group_id", "=", groupId);
+
+  if (range.after !== undefined) {
+    query = query.where("id", ">", range.after);
+  }
+
+  return await query.orderBy("id").limit(range.limit).execute();
 }
 
 /**
