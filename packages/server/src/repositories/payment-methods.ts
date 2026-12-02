@@ -98,3 +98,46 @@ export async function deletePaymentMethod(
 
   return result.numDeletedRows > 0n;
 }
+
+/**
+ * Reads payment methods whose value is encrypted with another key version than one, in the order of their identifiers.
+ *
+ * @param keyVersion - Version to leave out, the current one.
+ * @param after - Identifier of the last payment method of the previous batch; the first batch when undefined.
+ * @param limit - Largest number of payment methods read.
+ */
+export async function listPaymentMethodsOutsideVersion(
+  executor: Executor,
+  keyVersion: number,
+  after: string | undefined,
+  limit: number,
+): Promise<StoredPaymentMethod[]> {
+  const query = executor
+    .selectFrom("payment_methods")
+    .select(PAYMENT_METHOD_COLUMNS)
+    .where("key_version", "!=", keyVersion);
+  const rows = await (after === undefined ? query : query.where("id", ">", after)).orderBy("id").limit(limit).execute();
+
+  return rows.map(toStoredPaymentMethod);
+}
+
+/**
+ * Replaces the stored value of a payment method, re-encrypted with another key version.
+ *
+ * @param paymentMethodId - Payment method to change.
+ * @param encryptedValue - Same value, encrypted with the new key.
+ */
+export async function replaceEncryptedValue(
+  executor: Executor,
+  paymentMethodId: string,
+  encryptedValue: EncryptedValue,
+): Promise<void> {
+  await executor
+    .updateTable("payment_methods")
+    .set({
+      value_encrypted: Buffer.from(encryptedValue.ciphertext),
+      key_version: encryptedValue.keyVersion,
+    })
+    .where("id", "=", paymentMethodId)
+    .execute();
+}
