@@ -5,6 +5,7 @@ import type { Mutation, MutationEnvelope } from "../models/mutations";
 import { findStoredMutation, insertStoredMutation } from "../repositories/applied-mutations";
 import { canonicalJson } from "../utils/canonical-json";
 import { MutationRejection } from "../utils/errors";
+import { findNulCharacter } from "../utils/nul-characters";
 import type { BatchContext } from "./batch-context";
 import { noteRefusedCreation } from "./batch-dependencies";
 import { conflictOutcome, MutationConflict } from "./mutation-conflicts";
@@ -32,13 +33,18 @@ function newResult(mutationId: string, outcome: MutationOutcome): MutationResult
  *
  * The route checked only the envelope, so that an invalid payload is rejected here, alone.
  *
- * @throws {MutationRejection} `invalid_mutation` for an unknown type or a payload its schema refuses.
+ * @throws {MutationRejection} `invalid_mutation` for an unknown type, a payload its schema refuses, or a text that
+ * holds a NUL character.
  */
 function parseMutation(envelope: MutationEnvelope): Mutation {
   const parsed = mutationSchema.safeParse(envelope);
 
   if (!parsed.success) {
     throw new MutationRejection("invalid_mutation", "The mutation has an unknown type or does not match its schema.");
+  }
+
+  if (findNulCharacter(parsed.data) !== undefined) {
+    throw new MutationRejection("invalid_mutation", "A text of the mutation holds a NUL character.");
   }
 
   return parsed.data;

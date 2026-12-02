@@ -16,6 +16,7 @@ import { INVITATION_PATH, requireInvitation } from "./middlewares/invitation";
 import { DEFAULT_JOIN_RATE_RULE, JOIN_PATH, limitJoins } from "./middlewares/join-rate-limit";
 import type { JoinRateRule } from "./middlewares/join-rate-limit";
 import { GROUP_PATH, requireMembership } from "./middlewares/membership";
+import { rejectNulCharacters } from "./middlewares/nul-characters";
 import { rejectForeignOrigins } from "./middlewares/origin";
 import { logRequests } from "./middlewares/request-log";
 import { requireAccount } from "./middlewares/session";
@@ -297,6 +298,7 @@ export function createApp(config: AppConfig = {}): OpenAPIHono {
   const accounts = config.accounts === undefined ? undefined : createAccounts(config.accounts);
 
   app.use("*", logRequests);
+  app.use("*", rejectNulCharacters);
 
   if (accounts !== undefined) {
     app.use("*", rejectForeignOrigins(accounts.config.allowedOrigins));
