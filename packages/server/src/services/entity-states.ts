@@ -4,6 +4,7 @@ import type { ChangeData } from "../models/changes";
 import type { GroupMembership } from "../models/memberships";
 import { findCategories } from "../repositories/category-reads";
 import { readExpenses } from "../repositories/expense-reads";
+import { findLiveMedia } from "../repositories/media-reads";
 import { findMemberGroup } from "../repositories/member-groups";
 import { findMemberships } from "../repositories/membership-reads";
 import { findParticipants } from "../repositories/participant-reads";
@@ -134,9 +135,23 @@ async function readMembershipStates(
   );
 }
 
-/** Reads photos; none exists until their routes do, so every one reads as gone. */
-async function readMediaStates(): Promise<ReadonlyMap<string, EntityState>> {
-  return new Map();
+/** Reads photos, which have no revision; one of a deleted expense reads as gone, as its routes answer. */
+async function readMediaStates(
+  executor: Executor,
+  membership: GroupMembership,
+  mediaIds: readonly string[],
+): Promise<ReadonlyMap<string, EntityState>> {
+  const media = await findLiveMedia(executor, membership.group.id, mediaIds);
+
+  return new Map(
+    media.map((photo) => [
+      photo.id,
+      {
+        rev: null,
+        data: photo,
+      },
+    ]),
+  );
 }
 
 const STATE_READERS: Readonly<Record<ChangeEntity, StateReader>> = {

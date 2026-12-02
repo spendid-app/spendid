@@ -3,6 +3,7 @@ import { CHANGE_ENTITIES, CHANGE_OPS, CHANGES_PAGE_SIZE } from "@spendid/shared"
 import { categorySchema } from "./categories";
 import { expenseSchema } from "./expenses";
 import { groupSchema } from "./groups";
+import { mediaSchema } from "./media";
 import { membershipSchema } from "./memberships";
 import { participantSchema } from "./participants";
 
@@ -34,6 +35,7 @@ const changeDataSchema = z.union([
   categorySchema,
   expenseSchema,
   membershipSchema,
+  mediaSchema,
   z.null(),
 ]);
 
@@ -52,7 +54,12 @@ const changeSchema = z
     op: z.enum(CHANGE_OPS),
     /** Current revision of the entity; `null` for an entity without one or deleted for good. */
     rev: z.int().min(1).nullable(),
-    /** Current state of the entity, whatever the entry did to it; `null` once it is deleted. */
+    /**
+     * Current state of the entity, whatever the entry did to it; `null` once it is deleted.
+     *
+     * A photo also reads as `null` once its expense is deleted, which writes no row about it: a client drops the
+     * photos of an expense it removes.
+     */
     data: changeDataSchema,
     /** What the activity feed shows of the entry: identifiers, names of the changed fields, title and amount. */
     summary: z.record(z.string(), z.unknown()),

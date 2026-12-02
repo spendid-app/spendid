@@ -167,18 +167,19 @@ export async function markExpenseDeleted(
  *
  * @param groupId - Group of the expenses.
  * @param deletedBefore - Time before which a deleted expense goes, in milliseconds since the epoch.
- * @returns The number of expenses deleted.
+ * @returns The identifiers of the expenses deleted, whose photos the caller deletes too.
  */
 export async function deleteExpensesDeletedBefore(
   executor: Executor,
   groupId: string,
   deletedBefore: number,
-): Promise<number> {
-  const result = await executor
+): Promise<string[]> {
+  const rows = await executor
     .deleteFrom("expenses")
     .where("group_id", "=", groupId)
     .where("deleted_at", "<", deletedBefore)
-    .executeTakeFirst();
+    .returning("id")
+    .execute();
 
-  return Number(result.numDeletedRows);
+  return rows.map((row) => row.id);
 }

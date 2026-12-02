@@ -1,23 +1,29 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from "bun:test";
+import { join } from "node:path";
 import type { OpenAPIHono } from "@hono/zod-openapi";
 import { APPLIED_MUTATION_RETENTION_DAYS, TOMBSTONE_RETENTION_DAYS } from "@spendid/shared";
 import { migrateToLatest } from "../src/db/migrator";
 import type { Group } from "../src/models/groups";
+import type { Media } from "../src/models/media";
 import { PURGE_JOB_TYPE, serverJobDefinitions } from "../src/services/job-definitions";
 import { JobRunner } from "../src/services/job-runner";
 import { purgeExpiredData } from "../src/services/purge";
+import type { PurgeDependencies, PurgeReport } from "../src/services/purge";
+import { MediaFiles } from "../src/storage/media-files";
 import { MS_PER_DAY, MS_PER_MINUTE } from "../src/utils/time";
-import { createAccountsApp, requestAs, signUpAccount } from "./accounts";
+import { TEST_STORAGE_DIR, createAccountsApp, requestAs, signUpAccount } from "./accounts";
 import type { TestAccount } from "./accounts";
 import { DATABASE_KINDS, openEmptyDatabase } from "./db/databases";
 import type { TestDatabase } from "./db/databases";
+import { deletePhotosAgain, refuseToDeletePhotos } from "./db/failing-store";
 import { errorCode } from "./error-body";
 import { evenExpense } from "./expense-mutations";
 import { groupPath, ownerGroup, readLog } from "./group-api";
 import { FIXTURE_NOW } from "./group-rows";
 import { fixedIdSequence } from "./ids";
 import { mutationOf } from "./mutation-batches";
-import { readChangesPage, expenseDelete, expenseUpsert, postMutations } from "./sync-api";
+import { rejectionOf } from "./rejection";
+import { readChangesPage, expenseDelete, expenseUpsert, postMutations, uploadPhoto } from "./sync-api";
 
 /** Signing up the account of the file hashes a password on each database. */
 const SETUP_TIMEOUT_MS = 30_000;
@@ -45,11 +51,14 @@ const GROUP_TABLES = [
   "expenses",
   "expense_payers",
   "expense_shares",
+  "media",
   "change_log",
   "applied_mutations",
 ] as const;
 
 const nextId = fixedIdSequence();
+
+const files = new MediaFiles(TEST_STORAGE_DIR);
 
 /** Group with two expenses, both deleted, the first one step before the second. */
 type GroupWithTombstones = {
@@ -60,11 +69,123 @@ type GroupWithTombstones = {
   readonly firstDeletedAt: number;
 };
 
+/** Group with a photo on each of three expenses: one deleted, one deleted a step later and one kept. */
+type GroupWithPhotos = {
+  readonly group: Group;
+  readonly first: Media;
+  readonly second: Media;
+  readonly kept: Media;
+  /** Time the expense of the first photo was deleted. */
+  readonly firstDeletedAt: number;
+};
+
+async function isStored(key: string): Promise<boolean> {
+  return await Bun.file(join(TEST_STORAGE_DIR, key)).exists();
+}
+
+async function storedCount(keys: readonly string[]): Promise<number> {
+  return (await Promise.all(keys.map(isStored))).filter(Boolean).length;
+}
+
 describe.each(DATABASE_KINDS)("purge on %s", (kind) => {
   let database: TestDatabase;
   let app: OpenAPIHono;
   let owner: TestAccount;
   let clock = FIXTURE_NOW;
+
+  /** Runs one purge of the database of the file, with the media files of its application unless others are given. */
+  async function purge(now: number, mediaFiles: PurgeDependencies["files"] = files): Promise<PurgeReport> {
+    return await purgeExpiredData(
+      {
+        db: database.db,
+        files: mediaFiles,
+      },
+      now,
+    );
+  }
+
+  async function groupWithPhotos(): Promise<GroupWithPhotos> {
+    const [group] = await ownerGroup(app, database.db, owner, nextId());
+    const firstId = nextId();
+    const secondId = nextId();
+    const keptId = nextId();
+    const expense = evenExpense(group.participantId, [group.participantId]);
+
+    await postMutations(app, owner, group.id, [
+      expenseUpsert(nextId, firstId, expense),
+      expenseUpsert(nextId, secondId, expense),
+      expenseUpsert(nextId, keptId, expense),
+    ]);
+
+    const first = await uploadPhoto(app, owner, group.id, firstId);
+    const second = await uploadPhoto(app, owner, group.id, secondId);
+    const kept = await uploadPhoto(app, owner, group.id, keptId);
+
+    clock += STEP_MS;
+
+    const firstDeletedAt = clock;
+
+    await postMutations(app, owner, group.id, [expenseDelete(nextId, firstId, 1)]);
+    clock += STEP_MS;
+    await postMutations(app, owner, group.id, [expenseDelete(nextId, secondId, 1)]);
+
+    return {
+      group,
+      first,
+      second,
+      kept,
+      firstDeletedAt,
+    };
+  }
+
+  /** Deletes a group through the API as its owner, at the current time. */
+  async function deleteGroup(groupId: string): Promise<number> {
+    expect((await requestAs(app, "DELETE", groupPath(groupId), owner.token)).status).toBe(204);
+
+    return clock;
+  }
+
+  async function photoIds(groupId: string): Promise<string[]> {
+    const rows = await database.db.selectFrom("media").select("id").where("group_id", "=", groupId).execute();
+
+    return rows.map((row) => row.id).toSorted();
+  }
+
+  /** Reads the keys of the two stored files of each photo, while its row is still there. */
+  async function fileKeys(...photos: readonly Media[]): Promise<string[]> {
+    const rows = await database.db
+      .selectFrom("media")
+      .select(["storage_key", "thumb_key"])
+      .where(
+        "id",
+        "in",
+        photos.map((photo) => photo.id),
+      )
+      .execute();
+
+    expect(rows).toHaveLength(photos.length);
+
+    return rows.flatMap((row) => [row.storage_key, row.thumb_key]);
+  }
+
+  /** Reads the keys that a row of any group references although their file is gone. */
+  async function missingFiles(): Promise<string[]> {
+    const rows = await database.db.selectFrom("media").select(["storage_key", "thumb_key"]).execute();
+    const keys = rows.flatMap((row) => [row.storage_key, row.thumb_key]);
+    const stored = await Promise.all(keys.map(isStored));
+
+    return keys.filter((_, index) => stored[index] !== true);
+  }
+
+  async function countRowsReferencing(keys: readonly string[]): Promise<number> {
+    const rows = await database.db
+      .selectFrom("media")
+      .select("id")
+      .where((where) => where.or([where("storage_key", "in", keys), where("thumb_key", "in", keys)]))
+      .execute();
+
+    return rows.length;
+  }
 
   async function countRows(table: (typeof GROUP_TABLES)[number], groupId: string): Promise<number> {
     const rows = await database.db.selectFrom(table).select("group_id").where("group_id", "=", groupId).execute();
@@ -121,7 +242,7 @@ describe.each(DATABASE_KINDS)("purge on %s", (kind) => {
 
   beforeEach(async () => {
     clock += TEST_SPACING_MS;
-    await purgeExpiredData(database.db, clock);
+    await purge(clock);
   });
 
   afterAll(async () => {
@@ -130,8 +251,8 @@ describe.each(DATABASE_KINDS)("purge on %s", (kind) => {
 
   test("removes an expense deleted over 90 days ago with its payers and shares, not one deleted since", async () => {
     const { group, firstId, secondId, firstDeletedAt } = await groupWithTombstones();
-    const atDelay = await purgeExpiredData(database.db, firstDeletedAt + TOMBSTONE_RETENTION_MS);
-    const pastDelay = await purgeExpiredData(database.db, firstDeletedAt + TOMBSTONE_RETENTION_MS + 1);
+    const atDelay = await purge(firstDeletedAt + TOMBSTONE_RETENTION_MS);
+    const pastDelay = await purge(firstDeletedAt + TOMBSTONE_RETENTION_MS + 1);
 
     expect([atDelay.expenses, pastDelay.expenses]).toEqual([0, 1]);
     expect(await readExpenseIds(group.id)).toEqual([secondId]);
@@ -152,7 +273,7 @@ describe.each(DATABASE_KINDS)("purge on %s", (kind) => {
       .where("id", "=", group.id)
       .executeTakeFirstOrThrow();
 
-    await purgeExpiredData(database.db, firstDeletedAt + TOMBSTONE_RETENTION_MS + 1);
+    await purge(firstDeletedAt + TOMBSTONE_RETENTION_MS + 1);
 
     const page = await readChangesPage(app, owner, group.id, { since: 0 });
     const purgedEntries = page.changes.filter((change) => change.entityId === firstId);
@@ -189,7 +310,7 @@ describe.each(DATABASE_KINDS)("purge on %s", (kind) => {
 
   test("removes the stored results of mutations applied more than 90 days ago", async () => {
     const { group, firstDeletedAt } = await groupWithTombstones();
-    const report = await purgeExpiredData(database.db, firstDeletedAt + APPLIED_MUTATION_RETENTION_MS + 1);
+    const report = await purge(firstDeletedAt + APPLIED_MUTATION_RETENTION_MS + 1);
     const kept = await database.db
       .selectFrom("applied_mutations")
       .select("applied_at")
@@ -214,7 +335,7 @@ describe.each(DATABASE_KINDS)("purge on %s", (kind) => {
     clock += STEP_MS;
     expect((await requestAs(app, "DELETE", groupPath(recent.id), owner.token)).status).toBe(204);
 
-    const report = await purgeExpiredData(database.db, deletedAt + TOMBSTONE_RETENTION_MS + 1);
+    const report = await purge(deletedAt + TOMBSTONE_RETENTION_MS + 1);
     const purgedRead = await requestAs(app, "GET", groupPath(purged.id), owner.token);
     const recentRead = await requestAs(app, "GET", groupPath(recent.id), owner.token);
 
@@ -228,7 +349,7 @@ describe.each(DATABASE_KINDS)("purge on %s", (kind) => {
   test("leaves the currency of a group locked once its only expenses are purged", async () => {
     const { group, firstDeletedAt } = await groupWithTombstones();
 
-    await purgeExpiredData(database.db, firstDeletedAt + TOMBSTONE_RETENTION_MS + STEP_MS + 1);
+    await purge(firstDeletedAt + TOMBSTONE_RETENTION_MS + STEP_MS + 1);
 
     const [result] = await postMutations(app, owner, group.id, [
       mutationOf("group.update", {
@@ -248,8 +369,8 @@ describe.each(DATABASE_KINDS)("purge on %s", (kind) => {
   test("removes nothing more when it runs again", async () => {
     const { firstDeletedAt } = await groupWithTombstones();
     const later = firstDeletedAt + TOMBSTONE_RETENTION_MS + STEP_MS + 1;
-    const first = await purgeExpiredData(database.db, later);
-    const second = await purgeExpiredData(database.db, later);
+    const first = await purge(later);
+    const second = await purge(later);
 
     expect(first.expenses).toBe(2);
     expect(second).toEqual({
@@ -259,20 +380,142 @@ describe.each(DATABASE_KINDS)("purge on %s", (kind) => {
     });
   });
 
+  test("removes the photos of the expenses it purges with their files, and keeps those of the others", async () => {
+    const { group, first, second, kept, firstDeletedAt } = await groupWithPhotos();
+    const purgedKeys = await fileKeys(first);
+    const keptKeys = await fileKeys(second, kept);
+
+    await purge(firstDeletedAt + TOMBSTONE_RETENTION_MS + 1);
+
+    expect(await photoIds(group.id)).toEqual([second.id, kept.id].toSorted());
+    expect(await storedCount(purgedKeys)).toBe(0);
+    expect(await storedCount(keptKeys)).toBe(keptKeys.length);
+  });
+
+  test("removes the files of every photo of a purged group, and of no other group", async () => {
+    const purged = await groupWithPhotos();
+    const purgedKeys = await fileKeys(purged.first, purged.second, purged.kept);
+    const deletedAt = await deleteGroup(purged.group.id);
+
+    clock += STEP_MS;
+
+    const other = await groupWithPhotos();
+    const otherKeys = await fileKeys(other.first, other.second, other.kept);
+
+    await purge(deletedAt + TOMBSTONE_RETENTION_MS + 1);
+
+    expect(await photoIds(purged.group.id)).toEqual([]);
+    expect(await storedCount(purgedKeys)).toBe(0);
+    expect(await storedCount(otherKeys)).toBe(otherKeys.length);
+  });
+
+  test("removes files only once no committed row references them", async () => {
+    const purged = await groupWithPhotos();
+
+    await deleteGroup(purged.group.id);
+    clock += STEP_MS;
+
+    const other = await groupWithPhotos();
+    const removals: { files: number; rows: number }[] = [];
+
+    await purge(other.firstDeletedAt + TOMBSTONE_RETENTION_MS + 1, {
+      remove: async (keys) => {
+        removals.push({
+          files: keys.length,
+          rows: await countRowsReferencing(keys),
+        });
+        await files.remove(keys);
+      },
+    });
+
+    expect(removals).toEqual([
+      {
+        files: 6,
+        rows: 0,
+      },
+      {
+        files: 2,
+        rows: 0,
+      },
+    ]);
+  });
+
+  test("keeps the photos and their files when the purge of an expense fails, and removes them next time", async () => {
+    const { group, first, second, kept, firstDeletedAt } = await groupWithPhotos();
+    const keys = await fileKeys(first, second, kept);
+    const purgeAt = firstDeletedAt + TOMBSTONE_RETENTION_MS + 1;
+
+    await refuseToDeletePhotos(database.db, kind);
+
+    try {
+      await rejectionOf(purge(purgeAt));
+    } finally {
+      await deletePhotosAgain(database.db, kind);
+    }
+
+    expect(await readExpenseIds(group.id)).toHaveLength(3);
+    expect(await photoIds(group.id)).toHaveLength(3);
+    expect(await storedCount(keys)).toBe(keys.length);
+    expect(await purge(purgeAt)).toMatchObject({ expenses: 1 });
+    expect(await photoIds(group.id)).toHaveLength(2);
+    expect(await missingFiles()).toEqual([]);
+  });
+
+  test("keeps the photos and their files when the purge of a group fails", async () => {
+    const { group, first, second, kept } = await groupWithPhotos();
+    const keys = await fileKeys(first, second, kept);
+    const deletedAt = await deleteGroup(group.id);
+
+    await refuseToDeletePhotos(database.db, kind);
+
+    try {
+      await rejectionOf(purge(deletedAt + TOMBSTONE_RETENTION_MS + 1));
+    } finally {
+      await deletePhotosAgain(database.db, kind);
+    }
+
+    expect(await photoIds(group.id)).toHaveLength(3);
+    expect(await storedCount(keys)).toBe(keys.length);
+  });
+
+  test("leaves no row pointing to a missing file when the server stops while it removes files", async () => {
+    const { group, firstDeletedAt } = await groupWithPhotos();
+    const purgeAt = firstDeletedAt + TOMBSTONE_RETENTION_MS + 1;
+
+    await rejectionOf(
+      purge(purgeAt, {
+        remove: async (keys) => {
+          await files.remove(keys.slice(0, 1));
+          throw new Error("The test stops the server here.");
+        },
+      }),
+    );
+
+    expect(await missingFiles()).toEqual([]);
+
+    await purge(purgeAt);
+
+    expect(await photoIds(group.id)).toHaveLength(2);
+    expect(await missingFiles()).toEqual([]);
+  });
+
   test("runs as a recurring job of the queue, once a day", async () => {
-    const { group, firstDeletedAt } = await groupWithTombstones();
+    const { group, first, second, firstDeletedAt } = await groupWithPhotos();
+    const purgedKeys = await fileKeys(first, second);
     const purgeAt = firstDeletedAt + TOMBSTONE_RETENTION_MS + STEP_MS + 1;
     const runner = new JobRunner({
       database,
       definitions: serverJobDefinitions({
         db: database.db,
+        files,
         now: () => purgeAt,
       }),
       now: () => purgeAt,
     });
 
     expect(await runner.poll()).toBe(1);
-    expect(await readExpenseIds(group.id)).toEqual([]);
+    expect(await readExpenseIds(group.id)).toHaveLength(1);
+    expect(await storedCount(purgedKeys)).toBe(0);
     expect(
       await database.db
         .selectFrom("jobs")

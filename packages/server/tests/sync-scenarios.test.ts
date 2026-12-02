@@ -7,9 +7,10 @@ import type { Database } from "../src/db/schema";
 import type { Group } from "../src/models/groups";
 import type { MutationEnvelope } from "../src/models/mutations";
 import { purgeExpiredData } from "../src/services/purge";
+import { MediaFiles } from "../src/storage/media-files";
 import { mapInSequence } from "../src/utils/sequence";
 import { MS_PER_DAY } from "../src/utils/time";
-import { createAccountsApp, signUpAccount } from "./accounts";
+import { TEST_STORAGE_DIR, createAccountsApp, signUpAccount } from "./accounts";
 import type { TestAccount } from "./accounts";
 import { DATABASE_KINDS, openEmptyDatabase } from "./db/databases";
 import type { TestDatabase } from "./db/databases";
@@ -18,7 +19,15 @@ import { ownerGroup } from "./group-api";
 import { fixedIdSequence } from "./ids";
 import { readCounter } from "./mutation-batches";
 import { SimulatedClient } from "./sync-client";
-import { categoryUpsert, expenseDelete, expenseUpsert, participantUpsert, postMutations } from "./sync-api";
+import {
+  categoryUpsert,
+  deletePhoto,
+  expenseDelete,
+  expenseUpsert,
+  participantUpsert,
+  postMutations,
+  uploadPhoto,
+} from "./sync-api";
 import type { NextId } from "./sync-api";
 
 /** Signing up the account of the file hashes a password on each database. */
@@ -275,6 +284,32 @@ describe.each(DATABASE_KINDS)("synchronization scenarios on %s", (kind) => {
     expect(client.state()).not.toHaveProperty(`expense:${lastExpenseId}`);
   });
 
+  test("photos: a client behind an upload and an expense deletion converges with a new client", async () => {
+    const group = await newGroup();
+    const keptId = nextId();
+    const deletedId = nextId();
+    const expense = evenExpense(group.participantId, [group.participantId]);
+
+    await send(group.id, [expenseUpsert(nextId, keptId, expense), expenseUpsert(nextId, deletedId, expense)]);
+
+    const removedLater = await uploadPhoto(app, owner, group.id, keptId, 10);
+    const goneWithItsExpense = await uploadPhoto(app, owner, group.id, deletedId);
+    const client = new SimulatedClient(app, owner, group.id);
+
+    await client.loadSnapshot();
+
+    expect(client.state()).toHaveProperty([`media:${goneWithItsExpense.id}`]);
+
+    const added = await uploadPhoto(app, owner, group.id, keptId, 20);
+
+    await deletePhoto(app, owner, group.id, removedLater);
+    await send(group.id, [expenseDelete(nextId, deletedId, 1)]);
+
+    expect(await client.catchUp()).toMatchObject({ resetRequired: false });
+    expect(client.state()).toEqual(await serverState(group.id));
+    expect(Object.keys(client.state()).filter((key) => key.startsWith("media:"))).toEqual([`media:${added.id}`]);
+  });
+
   test("purge then catch-up: a client behind the purged entities catches up without resetRequired", async () => {
     const group = await newGroup();
     const expenseId = nextId();
@@ -293,7 +328,13 @@ describe.each(DATABASE_KINDS)("synchronization scenarios on %s", (kind) => {
     await beforeDeletion.loadSnapshot();
     await send(group.id, [expenseDelete(nextId, expenseId, 1)]);
 
-    const report = await purgeExpiredData(database.db, Date.now() + TOMBSTONE_RETENTION_DAYS * MS_PER_DAY + 1);
+    const report = await purgeExpiredData(
+      {
+        db: database.db,
+        files: new MediaFiles(TEST_STORAGE_DIR),
+      },
+      Date.now() + TOMBSTONE_RETENTION_DAYS * MS_PER_DAY + 1,
+    );
 
     expect(report.expenses).toBeGreaterThan(0);
     expect(beforeDeletion.state()).toHaveProperty(`expense:${expenseId}`);

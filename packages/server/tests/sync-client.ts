@@ -27,6 +27,7 @@ const SNAPSHOT_ENTITIES = {
   categories: "category",
   memberships: "membership",
   expenses: "expense",
+  media: "media",
 } as const satisfies Readonly<Record<string, ChangeEntity>>;
 
 function entityKey(entity: ChangeEntity, entityId: string): string {
@@ -49,7 +50,8 @@ function revOf(data: object): number | null {
  *
  * It catches up page by page and applies the pages it holds in one go once `hasMore` is false, loads the snapshot
  * page by page and catches up from the `seq` of its first page, and applies each state as an upsert on `rev`: a state
- * whose revision is not newer than the local one is ignored, `null` removes the entity.
+ * whose revision is not newer than the local one is ignored, `null` removes the entity. The photos of an expense
+ * go with it, as its payers and shares do: deleting an expense writes no log row for them.
  */
 export class SimulatedClient {
   readonly #app: OpenAPIHono;
@@ -189,18 +191,38 @@ export class SimulatedClient {
     for (const expense of page.expenses) {
       this.#upsert(SNAPSHOT_ENTITIES.expenses, expense.id, expense);
     }
+
+    for (const photo of page.media) {
+      this.#upsert(SNAPSHOT_ENTITIES.media, photo.id, photo);
+    }
   }
 
   #applyChanges(changes: readonly Change[]): void {
     for (const change of changes) {
       if (change.data === null) {
-        this.#entities.delete(entityKey(change.entity, change.entityId));
+        this.#remove(change.entity, change.entityId);
       } else {
         this.#upsert(change.entity, change.entityId, change.data);
       }
 
       this.#lastSeq = change.seq;
       this.#lastEntryId = change.entryId;
+    }
+  }
+
+  #remove(entity: ChangeEntity, entityId: string): void {
+    this.#entities.delete(entityKey(entity, entityId));
+
+    if (entity === "expense") {
+      this.#removePhotosOf(entityId);
+    }
+  }
+
+  #removePhotosOf(expenseId: string): void {
+    for (const [key, { data }] of this.#entities) {
+      if (key.startsWith("media:") && "expenseId" in data && data.expenseId === expenseId) {
+        this.#entities.delete(key);
+      }
     }
   }
 

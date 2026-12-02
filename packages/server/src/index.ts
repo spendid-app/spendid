@@ -7,6 +7,7 @@ import type { Mailer } from "./mail/mailer";
 import { serveOptions } from "./server";
 import { serverJobDefinitions } from "./services/job-definitions";
 import { JobRunner } from "./services/job-runner";
+import { MediaFiles } from "./storage/media-files";
 import { configureLogging, createLogger } from "./utils/logger";
 import { OpenStreams, stopOnSigterm } from "./utils/shutdown";
 import { DEFAULT_LOG_LEVEL, readLogFormat, readVars, serverLimits } from "./utils/vars";
@@ -70,6 +71,7 @@ const jobs = new JobRunner({
   database,
   definitions: serverJobDefinitions({
     db: database.db,
+    files: new MediaFiles(vars.STORAGE_DIR),
     now: Date.now,
   }),
 });

@@ -21,3 +21,16 @@ export async function mapInSequence<Item, Result>(
     return results;
   }, Promise.resolve([]));
 }
+
+/**
+ * Cuts items into chunks, such as the identifiers of a query that may only bind so many parameters.
+ *
+ * @param items - Items to cut.
+ * @param size - Number of items of a chunk at most, at least 1.
+ * @returns The chunks, in the order of the items; none for no item.
+ */
+export function chunksOf<Item>(items: readonly Item[], size: number): Item[][] {
+  return Array.from({ length: Math.ceil(items.length / size) }, (_, index) =>
+    items.slice(index * size, (index + 1) * size),
+  );
+}

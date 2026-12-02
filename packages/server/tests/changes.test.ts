@@ -18,6 +18,7 @@ import { joinPath } from "./invitation-api";
 import { evenExpense } from "./expense-mutations";
 import { documentSchema } from "./openapi-document";
 import {
+  deletePhoto,
   expenseDelete,
   expenseUpsert,
   participantDelete,
@@ -25,6 +26,7 @@ import {
   postMutations,
   readChangesPage,
   requestChanges,
+  uploadPhoto,
 } from "./sync-api";
 
 /** Signing up the accounts of the file hashes a password on each database. */
@@ -207,6 +209,39 @@ describe.each(DATABASE_KINDS)("changes route on %s", (kind) => {
       title: "Dinner",
       amountMinor: "3000",
     });
+  });
+
+  test("carries each photo of a live expense, and no state once the photo or its expense is deleted", async () => {
+    const group = await newGroup();
+    const keptExpenseId = nextId();
+    const deletedExpenseId = nextId();
+    const expense = evenExpense(group.participantId, [group.participantId]);
+
+    await postMutations(app, owner, group.id, [
+      expenseUpsert(nextId, keptExpenseId, expense),
+      expenseUpsert(nextId, deletedExpenseId, expense),
+    ]);
+
+    const before = await lastEntry(group.id);
+    const kept = await uploadPhoto(app, owner, group.id, keptExpenseId, 10);
+    const removed = await uploadPhoto(app, owner, group.id, keptExpenseId, 20);
+    const orphaned = await uploadPhoto(app, owner, group.id, deletedExpenseId);
+
+    await deletePhoto(app, owner, group.id, removed);
+    await postMutations(app, owner, group.id, [expenseDelete(nextId, deletedExpenseId, 1)]);
+
+    const page = await readChangesPage(app, owner, group.id, {
+      since: before.seq,
+      sinceEntryId: before.entry_id,
+    });
+    const photoEntries = page.changes.filter((change) => change.entity === "media");
+
+    expect(photoEntries.map((change) => [change.entityId, change.op, change.rev, change.data])).toEqual([
+      [kept.id, "upsert", null, kept],
+      [removed.id, "upsert", null, null],
+      [orphaned.id, "upsert", null, null],
+      [removed.id, "delete", null, null],
+    ]);
   });
 
   test("pages the entries by number, until hasMore is false", async () => {

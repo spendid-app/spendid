@@ -2,6 +2,8 @@ import type { OpenAPIHono } from "@hono/zod-openapi";
 import { changesPageSchema } from "../src/models/changes";
 import type { ChangesPage } from "../src/models/changes";
 import type { ExpenseInput } from "../src/models/expenses";
+import { mediaSchema } from "../src/models/media";
+import type { Media } from "../src/models/media";
 import { mutationBatchResultSchema } from "../src/models/mutation-results";
 import type { MutationResult } from "../src/models/mutation-results";
 import type { MutationEnvelope } from "../src/models/mutations";
@@ -10,6 +12,7 @@ import type { SnapshotPage } from "../src/models/snapshot";
 import { requestAs } from "./accounts";
 import type { TestAccount } from "./accounts";
 import { groupPath } from "./group-api";
+import { photoWithGps, sendForm, uploadForm } from "./images";
 import { mutationOf } from "./mutation-batches";
 
 /** Query of a page of the changes, as a client sends it. */
@@ -267,4 +270,55 @@ export function expenseDelete(nextId: NextId, entityId: string, baseRev: number)
     entityId,
     baseRev,
   });
+}
+
+/**
+ * Uploads a receipt photo of an expense through the API as an account.
+ *
+ * @param app - Application to call.
+ * @param account - Member who uploads the photo.
+ * @param groupId - Group of the expense.
+ * @param expenseId - Live expense of the group.
+ * @param red - Red level of the pixels: an expense stores the same bytes only once.
+ * @returns The stored photo.
+ * @throws {Error} The route did not answer 201.
+ */
+export async function uploadPhoto(
+  app: OpenAPIHono,
+  account: TestAccount,
+  groupId: string,
+  expenseId: string,
+  red?: number,
+): Promise<Media> {
+  const path = groupPath(groupId, `/expenses/${expenseId}/attachments`);
+  const response = await sendForm(app, "POST", path, account.token, uploadForm(await photoWithGps("jpeg", red)));
+
+  if (response.status !== 201) {
+    throw new Error(`The upload answered ${response.status}: ${await response.text()}`);
+  }
+
+  return mediaSchema.parse(await response.json());
+}
+
+/**
+ * Deletes a receipt photo through the API as an account.
+ *
+ * @param app - Application to call.
+ * @param account - Member who deletes the photo.
+ * @param groupId - Group of the photo.
+ * @param photo - Photo of a live expense of the group.
+ * @throws {Error} The route did not answer 204.
+ */
+export async function deletePhoto(
+  app: OpenAPIHono,
+  account: TestAccount,
+  groupId: string,
+  photo: Media,
+): Promise<void> {
+  const path = groupPath(groupId, `/expenses/${photo.expenseId}/attachments/${photo.id}`);
+  const response = await requestAs(app, "DELETE", path, account.token);
+
+  if (response.status !== 204) {
+    throw new Error(`The deletion of the photo answered ${response.status}: ${await response.text()}`);
+  }
 }

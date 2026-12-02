@@ -3,6 +3,7 @@ import type { IdRange, SnapshotCursor, SnapshotRows, SnapshotSection } from "../
 import { SNAPSHOT_SECTIONS } from "../models/snapshot";
 import { listCategoriesAfter } from "../repositories/category-reads";
 import { listLiveExpensesAfter } from "../repositories/expense-reads";
+import { listLiveMediaAfter } from "../repositories/media-reads";
 import { listMembershipsAfter } from "../repositories/membership-reads";
 import { listParticipantsAfter } from "../repositories/participant-reads";
 import { toExpense } from "./expense-views";
@@ -60,11 +61,21 @@ async function readExpenseRows(executor: Executor, groupId: string, range: IdRan
   };
 }
 
+async function readMediaRows(executor: Executor, groupId: string, range: IdRange): Promise<SectionRead> {
+  const media = await listLiveMediaAfter(executor, groupId, range);
+
+  return {
+    rows: { media },
+    ids: media.map((photo) => photo.id),
+  };
+}
+
 const SECTION_READERS: Readonly<Record<SnapshotSection, SectionReader>> = {
   participants: readParticipantRows,
   categories: readCategoryRows,
   memberships: readMembershipRows,
   expenses: readExpenseRows,
+  media: readMediaRows,
 };
 
 function noRows(): SnapshotRows {
@@ -73,6 +84,7 @@ function noRows(): SnapshotRows {
     categories: [],
     memberships: [],
     expenses: [],
+    media: [],
   };
 }
 

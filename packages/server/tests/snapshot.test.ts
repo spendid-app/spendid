@@ -30,6 +30,7 @@ import {
   readSnapshotPage,
   readSnapshotPages,
   requestSnapshot,
+  uploadPhoto,
 } from "./sync-api";
 
 /** Signing up the accounts of the file hashes a password on each database. */
@@ -44,6 +45,7 @@ function joinedRows(pages: readonly SnapshotPage[]): SnapshotRows {
     categories: pages.flatMap((page) => page.categories),
     memberships: pages.flatMap((page) => page.memberships),
     expenses: pages.flatMap((page) => page.expenses),
+    media: pages.flatMap((page) => page.media),
   };
 }
 
@@ -171,9 +173,38 @@ describe.each(DATABASE_KINDS)("snapshot route on %s", (kind) => {
       categories: whole.categories,
       memberships: whole.memberships,
       expenses: whole.expenses,
+      media: whole.media,
     });
     expect(pages.map((page) => page.group !== undefined)).toEqual(pages.map((_, index) => index === 0));
     expect(pages.at(-1)?.nextCursor).toBeNull();
+  });
+
+  test("holds the photos of live expenses only, after the expenses, by identifier, across pages", async () => {
+    const [group] = await ownerGroup(app, database.db, owner, nextId());
+    const liveId = nextId();
+    const deletedId = nextId();
+    const expense = evenExpense(group.participantId, [group.participantId]);
+
+    await postMutations(app, owner, group.id, [
+      expenseUpsert(nextId, liveId, expense),
+      expenseUpsert(nextId, deletedId, expense),
+    ]);
+
+    const photos = [
+      await uploadPhoto(app, owner, group.id, liveId, 10),
+      await uploadPhoto(app, owner, group.id, liveId, 20),
+    ];
+
+    await uploadPhoto(app, owner, group.id, deletedId);
+    await postMutations(app, owner, group.id, [expenseDelete(nextId, deletedId, 1)]);
+
+    const whole = await readSnapshotPage(app, owner, group.id);
+    const pages = await readSnapshotPages(app, owner, group.id, 1);
+
+    expect(whole.media).toEqual(photos.toSorted(byId));
+    expect(joinedRows(pages).media).toEqual(whole.media);
+    expect(pages.at(-1)?.media).toHaveLength(1);
+    expect(pages.at(-2)?.nextCursor).toStartWith("media:");
   });
 
   test("ends on a full page with a null nextCursor when no row follows it", async () => {

@@ -3,11 +3,12 @@ import { SNAPSHOT_PAGE_SIZE } from "@spendid/shared";
 import { categorySchema } from "./categories";
 import { expenseSchema } from "./expenses";
 import { groupSchema } from "./groups";
+import { mediaSchema } from "./media";
 import { membershipSchema } from "./memberships";
 import { participantSchema } from "./participants";
 
 /** Kinds of rows of the snapshot of a group, in the order its pages hold them. */
-export const SNAPSHOT_SECTIONS = ["participants", "categories", "memberships", "expenses"] as const;
+export const SNAPSHOT_SECTIONS = ["participants", "categories", "memberships", "expenses", "media"] as const;
 
 /** Kind of rows of the snapshot of a group, one of {@link SNAPSHOT_SECTIONS}. */
 export type SnapshotSection = (typeof SNAPSHOT_SECTIONS)[number];
@@ -85,6 +86,8 @@ export const snapshotPageSchema = z
     memberships: z.array(membershipSchema),
     /** Live expenses and reimbursements; deleted ones are left out. */
     expenses: z.array(expenseSchema),
+    /** Photos of the live expenses. */
+    media: z.array(mediaSchema),
     /** Cursor of the next page, `null` on the last one. */
     nextCursor: z.string().nullable(),
   })
