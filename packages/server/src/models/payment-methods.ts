@@ -94,7 +94,7 @@ export const paymentMethodMaskedSchema = z
     id: z.uuid(),
     kind: kindSchema,
     label: labelSchema,
-    /** Enough of the value for its owner to recognize it, never all of it. */
+    /** Enough of the value for its owner to recognize it, never all of it; `•••` alone when it cannot be read. */
     maskedValue: z.string(),
   })
   .openapi("PaymentMethodMasked");

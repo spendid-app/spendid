@@ -8,6 +8,8 @@ class PaymentMethodMasked {
     required this.id,
     required this.kind,
     required this.label,
+
+    /// Enough of the value for its owner to recognize it, never all of it. Exactly ••• when the value cannot be read, which no mask of a readable value is: the client then offers to delete the payment method.
     required this.maskedValue,
     this.additionalProperties = const {},
   });
@@ -34,6 +36,7 @@ class PaymentMethodMasked {
 
   final String label;
 
+  /// Enough of the value for its owner to recognize it, never all of it. Exactly ••• when the value cannot be read, which no mask of a readable value is: the client then offers to delete the payment method.
   final String maskedValue;
 
   static const _knownKeys = <String>{"id", "kind", "label", "maskedValue"};
