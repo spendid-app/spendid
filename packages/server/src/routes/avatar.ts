@@ -1,16 +1,49 @@
-import { createRoute } from "@hono/zod-openapi";
+import { createRoute, z } from "@hono/zod-openapi";
 import type { OpenAPIHono } from "@hono/zod-openapi";
 import { AVATAR_MAX_BYTES } from "@spendid/shared";
+import { etag } from "hono/etag";
+import { STORED_IMAGE_TYPE } from "../images/reencode";
 import type { AccountEnv } from "../middlewares/session";
 import { limitUpload } from "../middlewares/upload-limit";
 import { imageUploadSchema } from "../models/media";
-import { userSchema } from "../models/users";
-import { removeAvatar, replaceAvatar } from "../services/avatars";
+import { avatarParamsSchema, userSchema } from "../models/users";
+import { readAvatarFile, removeAvatar, replaceAvatar } from "../services/avatars";
 import type { AvatarDependencies } from "../services/avatars";
 import { createRouter } from "../utils/router";
 import { errorResponse, foreignOriginResponse, unauthenticatedResponse } from "./responses";
 
 const AVATAR_PATH = "/users/me/avatar";
+
+/**
+ * Caching of a profile photo, by the client only and never by a shared cache.
+ *
+ * Its address stays the same when the photo changes, so the client asks again each time and gets 304 while the photo
+ * matches its entity tag.
+ */
+const AVATAR_CACHE_CONTROL = "private, no-cache";
+
+const downloadAvatarRoute = createRoute({
+  method: "get",
+  path: "/users/{userId}/avatar",
+  summary:
+    "Download the profile photo of an account: my own, or that of a member of a group I belong to (authenticated " +
+    "route, never a public URL)",
+  middleware: [etag()],
+  request: { params: avatarParamsSchema },
+  responses: {
+    200: {
+      description: "The re-encoded image, served as an attachment that a browser never sniffs, with its entity tag.",
+      content: { [STORED_IMAGE_TYPE]: { schema: z.string().openapi({ format: "binary" }) } },
+    },
+    304: { description: "The photo matches the entity tag of If-None-Match." },
+    400: errorResponse("The identifier of the path is not a UUID (code invalid_request)."),
+    401: unauthenticatedResponse,
+    404: errorResponse(
+      "Unknown account, an account that shares no group with mine (a deleted group or one I left does not count), " +
+        "or an account without a profile photo (code not_found).",
+    ),
+  },
+});
 
 const replaceAvatarRoute = createRoute({
   method: "put",
@@ -49,13 +82,26 @@ const removeAvatarRoute = createRoute({
 });
 
 /**
- * Creates the routes of the profile photo of the signed-in account, outside any group log.
+ * Creates the routes of the profile photos.
+ *
+ * Any account in a shared group downloads a photo; only the signed-in account changes its own, outside any group log.
  *
  * @param dependencies - Database and media files.
  * @returns The router, to mount on the versioned API behind the session check.
  */
 export function createAvatarRouter(dependencies: AvatarDependencies): OpenAPIHono<AccountEnv> {
   return createRouter<AccountEnv>()
+    .openapi(downloadAvatarRoute, async function handleDownloadAvatar(c) {
+      const { userId } = c.req.valid("param");
+      const content = await readAvatarFile(dependencies, c.var.account.userId, userId);
+
+      return c.body(content, 200, {
+        "content-type": STORED_IMAGE_TYPE,
+        "content-disposition": `attachment; filename="${userId}.webp"`,
+        "x-content-type-options": "nosniff",
+        "cache-control": AVATAR_CACHE_CONTROL,
+      });
+    })
     .openapi(replaceAvatarRoute, async function handleReplaceAvatar(c) {
       const { file } = c.req.valid("form");
 

@@ -1,5 +1,6 @@
 import { z } from "@hono/zod-openapi";
 import { DISPLAY_NAME_LENGTH } from "@spendid/shared";
+import { API_PREFIX } from "../utils/openapi";
 
 /** Longest BCP 47 tag accepted as a language, well above any tag a client ships. */
 const LOCALE_MAX_LENGTH = 35;
@@ -30,13 +31,25 @@ export const userSchema = z
     id: z.uuid(),
     displayName: z.string().min(DISPLAY_NAME_LENGTH.min).max(DISPLAY_NAME_LENGTH.max),
     locale: z.string(),
-    /** Address of the profile photo; `null` without one, when clients show initials instead. */
+    /** Path of the profile photo on the server; `null` without one, when clients show initials instead. */
     avatarUrl: z.string().nullable(),
   })
   .openapi("User");
 
 /** Profile of the signed-in account, outside any group. */
 export type User = z.infer<typeof userSchema>;
+
+/** Account whose profile photo a download asks for. */
+export const avatarParamsSchema = z.object({ userId: z.uuid() });
+
+/**
+ * Builds the path of the profile photo of an account, under the versioned API.
+ *
+ * @param userId - Account whose photo is served.
+ */
+export function avatarPath(userId: string): string {
+  return `${API_PREFIX}/users/${userId}/avatar`;
+}
 
 /** Change of the profile: at least one of the display name and the language. */
 export const userUpdateSchema = z

@@ -4,7 +4,8 @@ import type { Database } from "../db/schema";
 import { writeTransaction } from "../db/transaction";
 import { encodeAvatar } from "../images/reencode";
 import type { User } from "../models/users";
-import { swapAvatarKey } from "../repositories/users";
+import { shareLiveGroup } from "../repositories/membership-reads";
+import { readProfile, swapAvatarKey } from "../repositories/users";
 import type { PreviousAvatar } from "../repositories/users";
 import type { MediaFiles } from "../storage/media-files";
 import { ApiError } from "../utils/errors";
@@ -73,4 +74,49 @@ export async function replaceAvatar(dependencies: AvatarDependencies, userId: st
  */
 export async function removeAvatar(dependencies: AvatarDependencies, userId: string): Promise<void> {
   await swapAvatar(dependencies, userId, null);
+}
+
+function avatarNotFound(): ApiError {
+  return new ApiError("not_found", "The profile photo does not exist.");
+}
+
+/**
+ * Tells whether an account may see the profile photo of another one.
+ *
+ * It sees its own, and that of a member of a group they both belong to, which is not deleted.
+ */
+async function maySeeAvatar(db: Kysely<Database>, viewerId: string, userId: string): Promise<boolean> {
+  return viewerId === userId || (await shareLiveGroup(db, viewerId, userId));
+}
+
+/**
+ * Reads the re-encoded file of the profile photo of an account.
+ *
+ * Access is checked before the photo is looked for, so that an account outside the shared groups learns nothing,
+ * not even whether the other account has a photo.
+ *
+ * @param dependencies - Database and media files.
+ * @param viewerId - Signed-in account.
+ * @param userId - Account whose photo is read.
+ * @throws {ApiError} `not_found` when the viewer is neither the account nor a member of a group it belongs to, or the
+ *   account has no photo.
+ */
+export async function readAvatarFile(
+  dependencies: AvatarDependencies,
+  viewerId: string,
+  userId: string,
+): Promise<Uint8Array<ArrayBuffer>> {
+  const { db, files } = dependencies;
+
+  if (!(await maySeeAvatar(db, viewerId, userId))) {
+    throw avatarNotFound();
+  }
+
+  const key = (await readProfile(db, userId))?.avatarKey ?? null;
+
+  if (key === null) {
+    throw avatarNotFound();
+  }
+
+  return await files.read(key);
 }

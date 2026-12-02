@@ -7,6 +7,8 @@ export type ProfileRow = {
   readonly id: string;
   readonly displayName: string;
   readonly locale: string;
+  /** Key of the file of the profile photo, `null` without one. */
+  readonly avatarKey: string | null;
 };
 
 /**
@@ -18,7 +20,7 @@ export type ProfileRow = {
 export async function readProfile(executor: Executor, userId: string): Promise<ProfileRow | undefined> {
   const row = await executor
     .selectFrom("users")
-    .select(["id", "display_name", "locale"])
+    .select(["id", "display_name", "locale", "avatar_key"])
     .where("id", "=", userId)
     .executeTakeFirst();
 
@@ -30,6 +32,7 @@ export async function readProfile(executor: Executor, userId: string): Promise<P
     id: row.id,
     displayName: row.display_name,
     locale: row.locale,
+    avatarKey: row.avatar_key,
   };
 }
 

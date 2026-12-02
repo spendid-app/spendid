@@ -6,14 +6,15 @@ import type { OpenAPIHono } from "@hono/zod-openapi";
 import { AVATAR_MAX_BYTES } from "@spendid/shared";
 import { migrateToLatest } from "../src/db/migrator";
 import { AVATAR_MAX_SIDE_PX } from "../src/images/reencode";
-import { userSchema } from "../src/models/users";
+import { avatarPath, userSchema } from "../src/models/users";
 import { API_PREFIX, OPENAPI_DOC_PATH } from "../src/utils/openapi";
-import { createAccountsApp, requestAs, signUpAccount } from "./accounts";
+import { bearer, createAccountsApp, getProfileWith, requestAs, signUpAccount } from "./accounts";
 import type { TestAccount } from "./accounts";
 import { DATABASE_KINDS, openEmptyDatabase } from "./db/databases";
 import type { TestDatabase } from "./db/databases";
 import { errorCode } from "./error-body";
 import { ownerGroup, readLog } from "./group-api";
+import { deleteGroup, insertGroup, removeMember } from "./groups";
 import { fixedIdSequence } from "./ids";
 import { holdsTestExif, imageInfo, photoOfAtLeast, photoWithGps, sendForm, uploadForm } from "./images";
 import { documentSchema } from "./openapi-document";
@@ -42,6 +43,34 @@ describe.each(DATABASE_KINDS)("profile photo routes on %s", (kind) => {
     return await sendForm(app, "PUT", AVATAR_PATH, account?.token, uploadForm(content));
   }
 
+  async function avatarUrlOf(account: TestAccount): Promise<string | null> {
+    return userSchema.parse(await (await getProfileWith(app, account.token)).json()).avatarUrl;
+  }
+
+  async function downloadAvatar(viewer: TestAccount | undefined, userId: string): Promise<Response> {
+    return await requestAs(app, "GET", avatarPath(userId), viewer?.token);
+  }
+
+  /** Signs up an account with a profile photo and another account, both members of one group, returned last. */
+  async function accountWithPhotoAndMember(): Promise<[TestAccount, TestAccount, string]> {
+    const account = await newAccount();
+    const member = await newAccount();
+    const group = await insertGroup(database.db, "Shared", [
+      {
+        userId: account.userId,
+        role: "owner",
+      },
+      {
+        userId: member.userId,
+        role: "member",
+      },
+    ]);
+
+    expect((await putAvatar(account, await photoWithGps("jpeg", 30))).status).toBe(200);
+
+    return [account, member, group.id];
+  }
+
   async function avatarKey(account: TestAccount): Promise<string | null> {
     const row = await database.db
       .selectFrom("users")
@@ -62,7 +91,7 @@ describe.each(DATABASE_KINDS)("profile photo routes on %s", (kind) => {
     return key;
   }
 
-  async function storedAvatar(account: TestAccount): Promise<Uint8Array> {
+  async function storedAvatar(account: TestAccount): Promise<Uint8Array<ArrayBuffer>> {
     return await Bun.file(join(storageDir, await storedKey(account))).bytes();
   }
 
@@ -181,9 +210,125 @@ describe.each(DATABASE_KINDS)("profile photo routes on %s", (kind) => {
   test("answers 401 unauthenticated without a session", async () => {
     const put = await putAvatar(undefined, await photoWithGps());
     const removed = await requestAs(app, "DELETE", AVATAR_PATH, undefined);
+    const download = await downloadAvatar(undefined, Bun.randomUUIDv7());
 
-    expect([put.status, removed.status]).toEqual([401, 401]);
-    expect([await errorCode(put), await errorCode(removed)]).toEqual(["unauthenticated", "unauthenticated"]);
+    expect([put.status, removed.status, download.status]).toEqual([401, 401, 401]);
+    expect([await errorCode(put), await errorCode(removed), await errorCode(download)]).toEqual([
+      "unauthenticated",
+      "unauthenticated",
+      "unauthenticated",
+    ]);
+  });
+
+  test("avatarUrl is null without a photo, the path of the photo once set, and null after its removal", async () => {
+    const account = await newAccount();
+
+    expect(await avatarUrlOf(account)).toBeNull();
+
+    const put = await putAvatar(account, await photoWithGps("png", 26));
+
+    expect(userSchema.parse(await put.json()).avatarUrl).toBe(avatarPath(account.userId));
+    expect(await avatarUrlOf(account)).toBe(avatarPath(account.userId));
+
+    await requestAs(app, "DELETE", AVATAR_PATH, account.token);
+
+    expect(await avatarUrlOf(account)).toBeNull();
+  });
+
+  test("serves the stored photo at avatarUrl to the account itself, as an attachment never sniffed", async () => {
+    const account = await newAccount();
+
+    await putAvatar(account, await photoWithGps("jpeg", 27));
+
+    const response = await requestAs(app, "GET", (await avatarUrlOf(account)) ?? "", account.token);
+
+    expect(response.status).toBe(200);
+    expect(response.headers.get("content-type")).toBe("image/webp");
+    expect(response.headers.get("content-disposition")).toBe(`attachment; filename="${account.userId}.webp"`);
+    expect(response.headers.get("x-content-type-options")).toBe("nosniff");
+    expect(response.headers.get("cache-control")).toBe("private, no-cache");
+    expect(new Uint8Array(await response.arrayBuffer())).toEqual(await storedAvatar(account));
+  });
+
+  test("answers 304 while the photo matches its entity tag, and the new photo once it changes", async () => {
+    const account = await newAccount();
+
+    await putAvatar(account, await photoWithGps("jpeg", 28));
+
+    const tag = (await downloadAvatar(account, account.userId)).headers.get("etag") ?? "";
+    const conditional = {
+      headers: {
+        ...bearer(account.token),
+        "if-none-match": tag,
+      },
+    };
+
+    expect(tag).not.toBe("");
+    expect((await app.request(avatarPath(account.userId), conditional)).status).toBe(304);
+
+    await putAvatar(account, await photoWithGps("png", 29));
+
+    const changed = await app.request(avatarPath(account.userId), conditional);
+
+    expect(changed.status).toBe(200);
+    expect(new Uint8Array(await changed.arrayBuffer())).toEqual(await storedAvatar(account));
+  });
+
+  test("serves the photo to a member of a group the account belongs to", async () => {
+    const [account, member] = await accountWithPhotoAndMember();
+    const response = await downloadAvatar(member, account.userId);
+
+    expect(response.status).toBe(200);
+    expect(new Uint8Array(await response.arrayBuffer())).toEqual(await storedAvatar(account));
+  });
+
+  test("answers 404 not_found to an account that shares no group with the account", async () => {
+    const [account] = await accountWithPhotoAndMember();
+    const response = await downloadAvatar(await newAccount(), account.userId);
+
+    expect(response.status).toBe(404);
+    expect(await errorCode(response)).toBe("not_found");
+  });
+
+  test("answers 404 not_found to a former member of the shared group", async () => {
+    const [account, member, groupId] = await accountWithPhotoAndMember();
+
+    await removeMember(database.db, groupId, member.userId);
+
+    const response = await downloadAvatar(member, account.userId);
+
+    expect(response.status).toBe(404);
+    expect(await errorCode(response)).toBe("not_found");
+  });
+
+  test("answers 404 not_found when the only shared group is deleted", async () => {
+    const [account, member, groupId] = await accountWithPhotoAndMember();
+
+    await deleteGroup(database.db, groupId);
+
+    const response = await downloadAvatar(member, account.userId);
+
+    expect(response.status).toBe(404);
+    expect(await errorCode(response)).toBe("not_found");
+  });
+
+  test("answers 404 not_found for an account without a photo and for an unknown account", async () => {
+    const [account, member] = await accountWithPhotoAndMember();
+
+    await requestAs(app, "DELETE", AVATAR_PATH, account.token);
+
+    const removed = await downloadAvatar(member, account.userId);
+    const unknown = await downloadAvatar(member, Bun.randomUUIDv7());
+
+    expect([removed.status, unknown.status]).toEqual([404, 404]);
+    expect([await errorCode(removed), await errorCode(unknown)]).toEqual(["not_found", "not_found"]);
+  });
+
+  test("refuses an identifier that is not a UUID with 400 invalid_request", async () => {
+    const response = await downloadAvatar(await newAccount(), "me");
+
+    expect(response.status).toBe(400);
+    expect(await errorCode(response)).toBe("invalid_request");
   });
 
   test("the OpenAPI document of /v1/doc lists the profile photo routes", async () => {
@@ -191,5 +336,6 @@ describe.each(DATABASE_KINDS)("profile photo routes on %s", (kind) => {
     const { paths } = documentSchema.parse(await response.json());
 
     expect(Object.keys(paths["/users/me/avatar"] ?? {}).toSorted()).toEqual(["delete", "put"]);
+    expect(Object.keys(paths["/users/{userId}/avatar"] ?? {})).toEqual(["get"]);
   });
 });

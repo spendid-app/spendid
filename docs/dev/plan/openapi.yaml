@@ -430,6 +430,21 @@ paths:
       summary: Remove my profile photo (initials are shown instead)
       responses:
         "204": { description: Removed }
+  /users/{userId}/avatar:
+    parameters:
+      - { name: userId, in: path, required: true, schema: { $ref: "#/components/schemas/Uuid" } }
+    get:
+      summary: >
+        Download the profile photo of an account: my own, or that of a member of a group I belong to (authenticated
+        route, never a public URL), served with Content-Disposition, X-Content-Type-Options nosniff and an ETag
+      responses:
+        "200": { description: Image, content: { image/webp: { schema: { type: string, format: binary } } } }
+        "304": { description: The photo matches the ETag of If-None-Match }
+        "404":
+          description: >
+            Unknown account, an account that shares no group with mine (a deleted group or one I left does not count),
+            or an account without a profile photo (code not_found)
+          content: { application/json: { schema: { $ref: "#/components/schemas/ErrorBody" } } }
   /users/me/export:
     get:
       summary: Export of the account's data (profile, groups, expenses) as JSON
@@ -614,7 +629,9 @@ components:
         id: { $ref: "#/components/schemas/Uuid" }
         displayName: { type: string, minLength: 1, maxLength: 60 }
         locale: { type: string }
-        avatarUrl: { type: [string, "null"] }
+        avatarUrl:
+          description: Path of the profile photo, /v1/users/{id}/avatar; null without one, when initials are shown.
+          type: [string, "null"]
     UserUpdate:
       type: object
       minProperties: 1
