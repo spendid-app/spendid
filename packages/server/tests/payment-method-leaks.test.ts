@@ -7,6 +7,7 @@ import { bearer, createAccountsApp, requestAs, signUpAccount } from "./accounts"
 import type { TestAccount } from "./accounts";
 import { DATABASE_KINDS, openEmptyDatabase } from "./db/databases";
 import type { TestDatabase } from "./db/databases";
+import { EventStreamReader } from "./event-stream";
 import { joinTokenOf } from "./group-api";
 import { fixedIdSequence } from "./ids";
 import { captureLogs, stopCapturingLogs } from "./logs";
@@ -67,6 +68,25 @@ function leakedValues(text: string): string[] {
   return SECRET_VALUES.filter((value) => text.includes(value));
 }
 
+/**
+ * Reads what a response answers.
+ *
+ * An event stream never ends on its own, so only its first message is read before the stream is closed.
+ */
+async function readBody(response: Response): Promise<string> {
+  if (!response.headers.get("content-type")?.startsWith("text/event-stream")) {
+    return await response.text();
+  }
+
+  const reader = new EventStreamReader(response);
+
+  try {
+    return JSON.stringify(await reader.next());
+  } finally {
+    await reader.close();
+  }
+}
+
 /** Lists the paths of the OpenAPI document that answer `GET`. */
 function readRoutes(document: unknown): string[] {
   const { paths } = documentSchema.parse(document);
@@ -104,7 +124,7 @@ describe.each(DATABASE_KINDS)("no payment method value leaks on %s", (kind) => {
           route,
           account,
           status: response.status,
-          body: await response.text(),
+          body: await readBody(response),
         };
       }),
     );
@@ -183,7 +203,7 @@ describe.each(DATABASE_KINDS)("no payment method value leaks on %s", (kind) => {
     );
   });
 
-  test("walks the group, its balances, the own payment methods and the access log with success", async () => {
+  test("walks the group, its balances, the own payment methods, the access log and the events with success", async () => {
     const responses = await walkReadRoutes();
     const succeeded = new Set(
       responses
@@ -198,6 +218,7 @@ describe.each(DATABASE_KINDS)("no payment method value leaks on %s", (kind) => {
       "/users/me",
       "/users/me/payment-methods",
       "/users/me/payment-method-reads",
+      "/events",
     ]) {
       expect(succeeded).toContain(route);
     }
