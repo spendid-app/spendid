@@ -12,6 +12,7 @@ import { DATABASE_KINDS, openEmptyDatabase } from "./db/databases";
 import type { TestDatabase } from "./db/databases";
 import { createGroupAs, ownerGroup, readLog, roles } from "./group-api";
 import { fixedIdSequence } from "./ids";
+import { ignoreLogAdvance, recordingListener } from "./log-advances";
 import { rejectionOf } from "./rejection";
 
 /** Signing up and signing in the accounts of the file hashes passwords on each database. */
@@ -139,8 +140,9 @@ describe.each(DATABASE_KINDS)("anonymization of a deleted account on %s", (kind)
     const group = await groupOf([bruno]);
     const participantId = participantOf(group, bruno);
     const before = (await readLog(database.db, group.id)).length;
+    const { listener, advances } = recordingListener();
 
-    expect(await anonymizeMember(database.db, group.id, bruno.userId, LATER)).toBe(true);
+    expect(await anonymizeMember(database.db, group.id, bruno.userId, LATER, listener)).toBe(true);
 
     const participant = await readParticipant(group.id, participantId);
     const log = (await readLog(database.db, group.id)).slice(before);
@@ -159,6 +161,13 @@ describe.each(DATABASE_KINDS)("anonymization of a deleted account on %s", (kind)
       ["membership", bruno.userId, "delete", null, LATER],
     ]);
     expect(log.every((row) => !row.summary.includes("Bruno") && !row.summary.includes("Member"))).toBe(true);
+    expect(advances).toEqual([
+      {
+        groupId: group.id,
+        lastSeq: before + 2,
+        formerMemberIds: [],
+      },
+    ]);
   });
 
   test("draws again while the group has a participant of that name, so two deleted accounts get two names", async () => {
@@ -174,8 +183,15 @@ describe.each(DATABASE_KINDS)("anonymization of a deleted account on %s", (kind)
         archived: true,
       })
       .execute();
-    await anonymizeMember(database.db, group.id, bruno.userId, LATER, scriptedDraws("abcd"));
-    await anonymizeMember(database.db, group.id, carol.userId, LATER, scriptedDraws("abcd", "wxyz", "efgh"));
+    await anonymizeMember(database.db, group.id, bruno.userId, LATER, ignoreLogAdvance, scriptedDraws("abcd"));
+    await anonymizeMember(
+      database.db,
+      group.id,
+      carol.userId,
+      LATER,
+      ignoreLogAdvance,
+      scriptedDraws("abcd", "wxyz", "efgh"),
+    );
 
     expect((await readParticipant(group.id, participantOf(group, bruno))).name).toBe("former-abcd");
     expect((await readParticipant(group.id, participantOf(group, carol))).name).toBe("former-efgh");
@@ -190,7 +206,7 @@ describe.each(DATABASE_KINDS)("anonymization of a deleted account on %s", (kind)
 
     const before = (await readLog(database.db, group.id)).length;
 
-    await anonymizeMember(database.db, group.id, owner.userId, LATER);
+    await anonymizeMember(database.db, group.id, owner.userId, LATER, ignoreLogAdvance);
 
     const log = (await readLog(database.db, group.id)).slice(before);
 
@@ -223,7 +239,7 @@ describe.each(DATABASE_KINDS)("anonymization of a deleted account on %s", (kind)
 
     await setJoinedAt(group.id, bruno, NOW + 1);
     await setJoinedAt(group.id, carol, NOW + 1);
-    await anonymizeMember(database.db, group.id, owner.userId, LATER);
+    await anonymizeMember(database.db, group.id, owner.userId, LATER, ignoreLogAdvance);
 
     const heir = [bruno.userId, carol.userId].toSorted()[0] ?? "";
 
@@ -243,7 +259,7 @@ describe.each(DATABASE_KINDS)("anonymization of a deleted account on %s", (kind)
       .where("id", "=", group.id)
       .executeTakeFirstOrThrow();
 
-    await anonymizeMember(database.db, group.id, dave.userId, LATER);
+    await anonymizeMember(database.db, group.id, dave.userId, LATER, ignoreLogAdvance);
     await database.db.deleteFrom("users").where("id", "=", dave.userId).execute();
 
     const preview = await app.request(`${API_PREFIX}/invitations/${token}`, { headers: bearer(bruno.token) });
@@ -259,17 +275,22 @@ describe.each(DATABASE_KINDS)("anonymization of a deleted account on %s", (kind)
   test("does nothing for an account that is not a member of the group", async () => {
     const group = await groupOf([]);
     const before = await readLog(database.db, group.id);
+    const { listener, advances } = recordingListener();
 
-    expect(await anonymizeMember(database.db, group.id, bruno.userId, LATER)).toBe(false);
+    expect(await anonymizeMember(database.db, group.id, bruno.userId, LATER, listener)).toBe(false);
     expect(await readLog(database.db, group.id)).toEqual(before);
+    expect(advances).toEqual([]);
   });
 
   test("writes all or nothing: a failure leaves the participant, the membership and the log as they were", async () => {
     const group = await groupOf([bruno]);
     const participantId = participantOf(group, bruno);
     const before = await readLog(database.db, group.id);
+    const { listener, advances } = recordingListener();
 
-    await rejectionOf(anonymizeMember(database.db, group.id, bruno.userId, LATER, failingDraw));
+    await rejectionOf(anonymizeMember(database.db, group.id, bruno.userId, LATER, listener, failingDraw));
+
+    expect(advances).toEqual([]);
 
     expect(await readParticipant(group.id, participantId)).toMatchObject({
       name: "Member 1",

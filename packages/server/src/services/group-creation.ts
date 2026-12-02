@@ -1,6 +1,7 @@
 import type { Kysely, Transaction } from "kysely";
 import type { Database } from "../db/schema";
 import { writeTransaction } from "../db/transaction";
+import type { GroupLogListener } from "../models/group-log";
 import type { Group, GroupCreate } from "../models/groups";
 import type { NewCategory } from "../repositories/category-writes";
 import { insertCategories } from "../repositories/category-writes";
@@ -14,7 +15,7 @@ import { ApiError } from "../utils/errors";
 import { newJoinToken } from "../utils/tokens";
 import { defaultCategories } from "./default-categories";
 import { readMemberGroup } from "./groups";
-import { appendLogEntries, logEntry } from "./log-entries";
+import { announceLogAdvance, appendLogEntries, logEntry } from "./log-entries";
 import type { LogContext } from "./log-entries";
 
 /** Account that creates a group: its participant is named after it, its categories in its language. */
@@ -64,13 +65,13 @@ async function logGroupCreation(
   creatorId: string,
   content: GroupContent,
   now: number,
-): Promise<void> {
+): Promise<number | undefined> {
   const context: LogContext = {
     actorUserId: creatorId,
     now,
   };
 
-  await appendLogEntries(trx, groupId, [
+  return await appendLogEntries(trx, groupId, [
     logEntry("group", groupId, "upsert", context),
     logEntry("participant", content.participantId, "upsert", context),
     ...content.categories.map((category) => logEntry("category", category.id, "upsert", context)),
@@ -102,6 +103,7 @@ async function replayCreation(trx: Transaction<Database>, groupId: string, userI
  * @param userId - Signed-in account, which becomes the owner.
  * @param input - Validated group to create.
  * @param now - Time of the creation, in milliseconds since the epoch.
+ * @param onGroupLogAdvanced - Told after the commit of a new group, so that the other devices of its creator hear of it.
  * @returns The group as its creator sees it.
  * @throws {ApiError} `invalid_request` when another group already has the identifier, `unauthenticated` when the
  *   account no longer exists.
@@ -111,6 +113,7 @@ export async function createGroup(
   userId: string,
   input: GroupCreate,
   now: number,
+  onGroupLogAdvanced: GroupLogListener,
 ): Promise<Group> {
   const creator = await readProfile(db, userId);
 
@@ -118,7 +121,7 @@ export async function createGroup(
     throw new ApiError("unauthenticated", "The account of this session no longer exists.");
   }
 
-  return await writeTransaction(db, async (trx) => {
+  const [group, lastSeq] = await writeTransaction(db, async (trx): Promise<[Group, number | undefined]> => {
     const inserted = await insertGroupIfAbsent(trx, {
       id: input.id,
       title: input.title,
@@ -131,7 +134,7 @@ export async function createGroup(
     });
 
     if (!inserted) {
-      return await replayCreation(trx, input.id, userId);
+      return [await replayCreation(trx, input.id, userId), undefined];
     }
 
     await lockGroup(trx, input.id);
@@ -147,8 +150,12 @@ export async function createGroup(
       now,
     );
 
-    await logGroupCreation(trx, input.id, userId, content, now);
+    const seq = await logGroupCreation(trx, input.id, userId, content, now);
 
-    return await readMemberGroup(trx, input.id, userId);
+    return [await readMemberGroup(trx, input.id, userId), seq];
   });
+
+  announceLogAdvance(onGroupLogAdvanced, input.id, lastSeq);
+
+  return group;
 }

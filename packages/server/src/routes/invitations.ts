@@ -5,6 +5,7 @@ import type { Database } from "../db/schema";
 import type { InvitationEnv } from "../middlewares/invitation";
 import { requireOwner } from "../middlewares/membership";
 import type { GroupEnv } from "../middlewares/membership";
+import type { GroupLogListener } from "../models/group-log";
 import { groupParamsSchema, groupSchema } from "../models/groups";
 import {
   invitationJoinSchema,
@@ -101,6 +102,8 @@ export type InvitationsRouterDependencies = {
   /** Clock of the timestamps written. */
   readonly now: Clock;
   readonly limits: JoinLimits;
+  /** Told after the commit of each write to the log of a group. */
+  readonly onGroupLogAdvanced: GroupLogListener;
 };
 
 /**
@@ -110,14 +113,22 @@ export type InvitationsRouterDependencies = {
  * @returns The router, to mount on the versioned API behind the session and invitation checks.
  */
 export function createInvitationsRouter(dependencies: InvitationsRouterDependencies): OpenAPIHono<InvitationEnv> {
-  const { db, now, limits } = dependencies;
+  const { db, now, limits, onGroupLogAdvanced } = dependencies;
 
   return createRouter<InvitationEnv>()
     .openapi(previewRoute, async function handlePreview(c) {
       return c.json(await previewInvitation(db, c.var.invitation), 200);
     })
     .openapi(joinRoute, async function handleJoin(c) {
-      const group = await joinGroup(db, c.var.invitation, c.var.account.userId, c.req.valid("json"), limits, now());
+      const group = await joinGroup(
+        db,
+        c.var.invitation,
+        c.var.account.userId,
+        c.req.valid("json"),
+        limits,
+        now(),
+        onGroupLogAdvanced,
+      );
 
       return c.json(group, 200);
     });
@@ -130,9 +141,9 @@ export function createInvitationsRouter(dependencies: InvitationsRouterDependenc
  * @returns The router, to mount on the versioned API behind the session and membership checks.
  */
 export function createGroupInvitationRouter(dependencies: GroupsRouterDependencies): OpenAPIHono<GroupEnv> {
-  const { db, now } = dependencies;
+  const { db, now, onGroupLogAdvanced } = dependencies;
 
   return createRouter<GroupEnv>().openapi(regenerateInvitationRoute, async function handleRegenerateInvitation(c) {
-    return c.json(await regenerateInvitation(db, c.var.membership, now()), 200);
+    return c.json(await regenerateInvitation(db, c.var.membership, now(), onGroupLogAdvanced), 200);
   });
 }

@@ -82,21 +82,21 @@ const removeMemberRoute = createRoute({
  * @returns The router, to mount on the versioned API behind the session and membership checks.
  */
 export function createMembersRouter(dependencies: GroupsRouterDependencies): OpenAPIHono<GroupEnv> {
-  const { db, now } = dependencies;
+  const { db, now, onGroupLogAdvanced } = dependencies;
 
   return createRouter<GroupEnv>()
     .openapi(leaveRoute, async function handleLeave(c) {
-      await leaveGroup(db, c.var.membership, now());
+      await leaveGroup(db, c.var.membership, now(), onGroupLogAdvanced);
 
       return c.body(null, 204);
     })
     .openapi(transferOwnershipRoute, async function handleTransferOwnership(c) {
-      await transferOwnership(db, c.var.membership, c.req.valid("json").userId, now());
+      await transferOwnership(db, c.var.membership, c.req.valid("json").userId, now(), onGroupLogAdvanced);
 
       return c.body(null, 204);
     })
     .openapi(removeMemberRoute, async function handleRemoveMember(c) {
-      await removeMember(db, c.var.membership, c.req.valid("param").userId, now());
+      await removeMember(db, c.var.membership, c.req.valid("param").userId, now(), onGroupLogAdvanced);
 
       return c.body(null, 204);
     });

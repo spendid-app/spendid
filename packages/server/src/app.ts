@@ -66,7 +66,7 @@ export type AppConfig = {
   readonly limits?: ServerLimits | undefined;
   /** Accounts and authentication; without them, the application serves neither `/auth` nor the account routes. */
   readonly accounts?: AccountsConfig | undefined;
-  /** Told after the commit of each mutation batch that wrote to the log of a group; nothing by default. */
+  /** Told after the commit of each write to the log of a group; nothing by default. */
   readonly onGroupLogAdvanced?: GroupLogListener | undefined;
 };
 
@@ -107,6 +107,7 @@ function mountAccountRoutes(api: OpenAPIHono, accounts: Accounts, appConfig: App
   const groupDependencies = {
     db,
     now,
+    onGroupLogAdvanced: appConfig.onGroupLogAdvanced ?? ignoreLogAdvance,
   };
 
   useOnPaths(api, ACCOUNT_PATHS, requireAccount(accounts.auth));
@@ -141,7 +142,6 @@ function mountAccountRoutes(api: OpenAPIHono, accounts: Accounts, appConfig: App
     createMutationsRouter({
       ...groupDependencies,
       limits,
-      onGroupLogAdvanced: appConfig.onGroupLogAdvanced ?? ignoreLogAdvance,
     }),
   );
   api.route(

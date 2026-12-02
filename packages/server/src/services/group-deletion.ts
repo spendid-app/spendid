@@ -1,9 +1,10 @@
 import type { Kysely } from "kysely";
 import type { Database } from "../db/schema";
 import { writeTransaction } from "../db/transaction";
+import type { GroupLogListener } from "../models/group-log";
 import type { GroupMembership } from "../models/memberships";
 import { markGroupDeleted } from "../repositories/groups";
-import { appendLogEntries, logEntry } from "./log-entries";
+import { announceLogAdvance, appendLogEntries, logEntry } from "./log-entries";
 import { lockAsOwner } from "./membership-access";
 
 /**
@@ -14,18 +15,26 @@ import { lockAsOwner } from "./membership-access";
  *
  * @param membership - Membership of the owner.
  * @param now - Time of the deletion, in milliseconds since the epoch.
+ * @param onGroupLogAdvanced - Told after the commit; the memberships stay, so every former member hears of it.
  */
-export async function deleteGroup(db: Kysely<Database>, membership: GroupMembership, now: number): Promise<void> {
+export async function deleteGroup(
+  db: Kysely<Database>,
+  membership: GroupMembership,
+  now: number,
+  onGroupLogAdvanced: GroupLogListener,
+): Promise<void> {
   const { group, userId } = membership;
-
-  await writeTransaction(db, async (trx) => {
+  const lastSeq = await writeTransaction(db, async (trx) => {
     await lockAsOwner(trx, membership);
     await markGroupDeleted(trx, group.id, now);
-    await appendLogEntries(trx, group.id, [
+
+    return await appendLogEntries(trx, group.id, [
       logEntry("group", group.id, "delete", {
         actorUserId: userId,
         now,
       }),
     ]);
   });
+
+  announceLogAdvance(onGroupLogAdvanced, group.id, lastSeq);
 }
