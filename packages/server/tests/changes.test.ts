@@ -323,6 +323,18 @@ describe.each(DATABASE_KINDS)("changes route on %s", (kind) => {
     });
   });
 
+  test("takes the entryId of the client whatever its letter case", async () => {
+    const group = await newGroup();
+    const last = await lastEntry(group.id);
+    const page = await readChangesPage(app, owner, group.id, {
+      since: last.seq,
+      sinceEntryId: last.entry_id.toUpperCase(),
+    });
+
+    expect(last.entry_id.toUpperCase()).not.toBe(last.entry_id);
+    expect(page.resetRequired).toBe(false);
+  });
+
   test("requires a reset when the log has no entry at since, or one with another entryId", async () => {
     const group = await newGroup();
     const last = await lastEntry(group.id);
