@@ -67,11 +67,35 @@ const echoRoute = createRoute({
   },
 });
 
+const notesRoute = createRoute({
+  method: "post",
+  path: "/notes",
+  request: {
+    body: {
+      required: true,
+      content: {
+        "application/json": {
+          schema: z.object({
+            title: z.string(),
+            tags: z.record(z.string(), z.array(z.string())),
+          }),
+        },
+      },
+    },
+  },
+  responses: {
+    204: { description: "The note is valid." },
+  },
+});
+
 function createTestApp(): OpenAPIHono {
   const app = createApp();
   const router = createRouter()
     .openapi(echoRoute, function handleEcho(c) {
       return c.json(c.req.valid("json"), 200);
+    })
+    .openapi(notesRoute, function handleNotes(c) {
+      return c.body(null, 204);
     })
     .get("/crash", function handleCrash(): Response {
       throw new Error(SECRET);
@@ -186,6 +210,91 @@ describe("validation errors", () => {
     expect(response.status).toBe(400);
     expect((await readErrorBody(response)).code).toBe("invalid_request");
   });
+});
+
+describe("bodies that are not JSON", () => {
+  let logs: CapturedLogs;
+
+  beforeEach(() => {
+    logs = captureLogs("info");
+  });
+
+  afterEach(stopCapturingLogs);
+
+  test.each(["text/plain", "application/x-www-form-urlencoded", undefined])(
+    "answer 400 invalid_request to a body of type %p on a JSON route, without logging it",
+    async (contentType) => {
+      const response = await app.request(`${TEST_PREFIX}/echo/${VALID_ID}`, {
+        method: "POST",
+        headers: contentType === undefined ? {} : { "content-type": contentType },
+        body: JSON.stringify({ count: 3 }),
+      });
+
+      expect(response.status).toBe(400);
+      expect((await readErrorBody(response)).code).toBe("invalid_request");
+      expect(logs.lines).toEqual([]);
+    },
+  );
+});
+
+describe("NUL characters", () => {
+  async function postNote(body: unknown): Promise<Response> {
+    return await app.request(`${TEST_PREFIX}/notes`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify(body),
+    });
+  }
+
+  test("let a note without one through", async () => {
+    const response = await postNote({
+      title: "Groceries",
+      tags: { shop: ["food", "weekly"] },
+    });
+
+    expect(response.status).toBe(204);
+  });
+
+  test("answer 400 invalid_request with the path of a body text that holds one", async () => {
+    const response = await postNote({
+      title: "Groceries",
+      tags: { shop: ["food", "week ly"] },
+    });
+
+    expect(response.status).toBe(400);
+
+    const body = await readErrorBody(response);
+
+    expect(body.code).toBe("invalid_request");
+    expect(body.message).toStartWith("The request is invalid (json.tags.shop.1: ");
+  });
+
+  test("answer 400 invalid_request to a key of the body that holds one", async () => {
+    const response = await postNote({
+      title: "Groceries",
+      tags: { "sh op": [] },
+    });
+
+    expect(response.status).toBe(400);
+    expect((await readErrorBody(response)).code).toBe("invalid_request");
+  });
+
+  test.each([`${TEST_PREFIX}/notes%00`, `${TEST_PREFIX}/notes?draft=%00`])(
+    "answer 400 invalid_request to a URL that holds one: %s",
+    async (path) => {
+      const response = await app.request(path, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          title: "Groceries",
+          tags: {},
+        }),
+      });
+
+      expect(response.status).toBe(400);
+      expect((await readErrorBody(response)).code).toBe("invalid_request");
+    },
+  );
 });
 
 describe("thrown errors", () => {

@@ -5,6 +5,7 @@ import { ERROR_CODES } from "@spendid/shared";
 import type { ErrorBody } from "../models/error";
 import { ApiError, type HttpErrorCode } from "../utils/errors";
 import { createLogger } from "../utils/logger";
+import { findNulCharacter } from "../utils/nul-characters";
 
 const log = createLogger("http");
 
@@ -37,19 +38,37 @@ function isHttpExceptionCode(code: string): code is HttpExceptionCode {
 const HTTP_EXCEPTION_CODES: readonly HttpExceptionCode[] =
   Object.keys(HTTP_EXCEPTION_MESSAGES).filter(isHttpExceptionCode);
 
+/** Status that the OpenAPI router raises for a body sent with another media type than the ones of its route. */
+const UNSUPPORTED_MEDIA_TYPE_STATUS = 415;
+
+/**
+ * Statuses of an `HTTPException` that no code declares, answered with the code of a client error.
+ *
+ * A body that is not sent as JSON to a JSON route is an invalid request like a malformed JSON body.
+ */
+const HTTP_EXCEPTION_STATUS_CODES: ReadonlyMap<number, HttpExceptionCode> = new Map([
+  [UNSUPPORTED_MEDIA_TYPE_STATUS, "invalid_request"],
+]);
+
+/** Message of a validated input whose text holds a NUL character, after the path of that text. */
+const NUL_CHARACTER_MESSAGE = "the text holds a NUL character, which the server does not accept";
+
 /** Headers of the exception response that describe its own body, replaced by those of the error body. */
 const BODY_HEADERS: ReadonlySet<string> = new Set(["content-length", "content-type"]);
 
 type ValidationResult = {
   readonly success: boolean;
   readonly target: string;
+  readonly data?: unknown;
   readonly error?: z.ZodError;
 };
 
 function httpExceptionCode(status: number): HttpExceptionCode | undefined {
-  return HTTP_EXCEPTION_CODES.find(function hasStatus(code): boolean {
+  const declared = HTTP_EXCEPTION_CODES.find(function hasStatus(code): boolean {
     return ERROR_CODES[code].httpStatus === status;
   });
+
+  return declared ?? HTTP_EXCEPTION_STATUS_CODES.get(status);
 }
 
 function describeHttpException(code: HttpExceptionCode, error: HTTPException): string {
@@ -76,29 +95,75 @@ function respondWithError(c: Context, code: HttpErrorCode, message: string): Res
   return c.json(body, ERROR_CODES[code].httpStatus);
 }
 
-function describeValidationError(target: string, error: z.ZodError): string {
-  const issues = error.issues.map(function describeIssue(issue): string {
-    const path = [target, ...issue.path.map(String)].join(".");
-
-    return `${path}: ${issue.message}`;
+function describeInvalidInput(target: string, issues: readonly InputIssue[]): string {
+  const descriptions = issues.map(function describeIssue(issue): string {
+    return `${[target, ...issue.path].join(".")}: ${issue.message}`;
   });
 
-  return `The request is invalid (${issues.join("; ")}).`;
+  return `The request is invalid (${descriptions.join("; ")}).`;
+}
+
+/** Part of an input that its route refuses: the keys down to it and the reason. */
+type InputIssue = {
+  readonly path: readonly string[];
+  readonly message: string;
+};
+
+function zodIssues(error: z.ZodError): readonly InputIssue[] {
+  return error.issues.map(function toInputIssue(issue): InputIssue {
+    return {
+      path: issue.path.map(String),
+      message: issue.message,
+    };
+  });
 }
 
 /**
  * Answers every request whose parameters, query, headers or body do not match the schema of its route.
  *
- * Installed as the default hook of every OpenAPI router, so that validation errors share the error body.
+ * For a route whose body holds parts that it checks further down, such as the payloads of the mutation batch.
  *
  * @returns A 400 response with the `invalid_request` code, or nothing when the validation succeeded.
  */
-export function handleValidation(result: ValidationResult, c: Context): Response | undefined {
+export function handleValidationErrors(result: ValidationResult, c: Context): Response | undefined {
   if (result.success || result.error === undefined) {
     return undefined;
   }
 
-  return respondWithError(c, "invalid_request", describeValidationError(result.target, result.error));
+  return respondWithError(c, "invalid_request", describeInvalidInput(result.target, zodIssues(result.error)));
+}
+
+/**
+ * Answers every request whose input does not match the schema of its route, or holds a NUL character in a text.
+ *
+ * Installed as the default hook of every OpenAPI router, so that validation errors share the error body and that no
+ * NUL character reaches the database, which PostgreSQL would refuse and SQLite would store.
+ *
+ * @returns A 400 response with the `invalid_request` code, or nothing when the input is valid.
+ */
+export function handleValidation(result: ValidationResult, c: Context): Response | undefined {
+  const invalid = handleValidationErrors(result, c);
+
+  if (invalid !== undefined) {
+    return invalid;
+  }
+
+  const path = findNulCharacter(result.data);
+
+  if (path === undefined) {
+    return undefined;
+  }
+
+  return respondWithError(
+    c,
+    "invalid_request",
+    describeInvalidInput(result.target, [
+      {
+        path,
+        message: NUL_CHARACTER_MESSAGE,
+      },
+    ]),
+  );
 }
 
 /**
@@ -114,8 +179,9 @@ export function handleNotFound(c: Context): Response {
  * Global error handler: answers business errors and HTTP exceptions with their code, any other error with a logged 500.
  *
  * An `HTTPException` raised by Hono or a middleware (a body that is not JSON, a body over the limit, a missing
- * session, too many requests) gets the code of its status and keeps the headers of its response. An exception whose
- * status has no such code is an unexpected error.
+ * session, too many requests) gets the code of its status and keeps the headers of its response. A body sent with
+ * a media type its route does not accept is an invalid request. An exception whose status has no such code is an
+ * unexpected error.
  *
  * @param error - The error thrown while handling the request.
  */

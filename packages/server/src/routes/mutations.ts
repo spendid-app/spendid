@@ -2,6 +2,7 @@ import { createRoute } from "@hono/zod-openapi";
 import type { OpenAPIHono } from "@hono/zod-openapi";
 import { MAX_MUTATION_BATCH_BYTES, MAX_MUTATIONS_PER_BATCH } from "@spendid/shared";
 import { bodyLimit } from "hono/body-limit";
+import { handleValidationErrors } from "../middlewares/errors";
 import type { GroupEnv } from "../middlewares/membership";
 import { groupParamsSchema } from "../models/groups";
 import { mutationBatchResultSchema } from "../models/mutation-results";
@@ -56,7 +57,8 @@ const applyMutationsRoute = createRoute({
  * @returns The router, to mount on the versioned API behind the session and membership checks.
  */
 export function createMutationsRouter(dependencies: MutationBatchDependencies): OpenAPIHono<GroupEnv> {
-  const router = createRouter<GroupEnv>();
+  // A NUL character in a payload rejects its mutation alone, in the batch, instead of the whole request.
+  const router = createRouter<GroupEnv>(handleValidationErrors);
 
   router.openAPIRegistry.register("Mutation", mutationSchema);
 
