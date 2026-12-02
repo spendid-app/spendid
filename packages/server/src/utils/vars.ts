@@ -4,6 +4,8 @@ import type { LogLevel } from "@logtape/logtape";
 import { BYTES_PER_MIB, DEFAULT_SERVER_LIMITS, SERVER_LIMIT_MAXIMUMS } from "@spendid/shared";
 import type { ServerLimits } from "@spendid/shared";
 import type { LogFormat } from "./logger";
+import { INITIAL_KEY_VERSION, createPaymentMethodKeyRing } from "./payment-method-cipher";
+import type { PaymentMethodKeyRing } from "./payment-method-cipher";
 
 /** Port the server listens on when `PORT` is not set. */
 export const DEFAULT_PORT = 3000;
@@ -13,8 +15,11 @@ export const DEFAULT_POSTGRES_POOL_SIZE = 10;
 
 const DEFAULT_STORAGE_DIR = "/data/media";
 
-/** Smallest length of `SECRET_KEY`, in bytes of its UTF-8 encoding. */
+/** Smallest length of `SECRET_KEY` and `SECRET_KEY_PREVIOUS`, in bytes of their UTF-8 encoding. */
 export const SECRET_KEY_MIN_BYTES = 32;
+
+/** Largest `SECRET_KEY_VERSION`: the largest `payment_methods.key_version`, a `smallint`. */
+export const SECRET_KEY_VERSION_MAX = 32_767;
 
 const LOG_LEVELS = ["trace", "debug", "info", "warning", "error", "fatal"] as const satisfies readonly LogLevel[];
 
@@ -24,7 +29,7 @@ export const DEFAULT_LOG_LEVEL = "info" satisfies LogLevel;
 const VERSION_PATTERN = /^\d+\.\d+\.\d+$/;
 
 /** Variables that can also be given as the path of a file holding the value, in `<name>_FILE`, for Docker secrets. */
-export const FILE_VARIABLES = ["SECRET_KEY", "DATABASE_URL", "SMTP_URL"] as const;
+export const FILE_VARIABLES = ["SECRET_KEY", "SECRET_KEY_PREVIOUS", "DATABASE_URL", "SMTP_URL"] as const;
 
 const FILE_SUFFIX = "_FILE";
 
@@ -53,6 +58,15 @@ function limitSchema(name: string, defaultValue: number, maximum: number): z.Zod
     .default(defaultValue);
 }
 
+function secretKeySchema(name: string): z.ZodString {
+  return z
+    .string({ error: `${name} is required.` })
+    .refine(
+      (key) => encoder.encode(key).length >= SECRET_KEY_MIN_BYTES,
+      `${name} must be at least ${SECRET_KEY_MIN_BYTES} bytes long.`,
+    );
+}
+
 function splitUrlList(urls: string): string[] {
   return urls
     .split(",")
@@ -70,12 +84,14 @@ const varsSchema = z
       protocol: /^https?$/,
       error: "BASE_URL must be an http:// or https:// URL.",
     }),
-    SECRET_KEY: z
-      .string({ error: "SECRET_KEY is required." })
-      .refine(
-        (key) => encoder.encode(key).length >= SECRET_KEY_MIN_BYTES,
-        `SECRET_KEY must be at least ${SECRET_KEY_MIN_BYTES} bytes long.`,
-      ),
+    SECRET_KEY: secretKeySchema("SECRET_KEY"),
+    SECRET_KEY_VERSION: z.coerce
+      .number()
+      .int("SECRET_KEY_VERSION must be an integer.")
+      .min(INITIAL_KEY_VERSION, `SECRET_KEY_VERSION must be at least ${INITIAL_KEY_VERSION}.`)
+      .max(SECRET_KEY_VERSION_MAX, `SECRET_KEY_VERSION must be at most ${SECRET_KEY_VERSION_MAX}.`)
+      .default(INITIAL_KEY_VERSION),
+    SECRET_KEY_PREVIOUS: secretKeySchema("SECRET_KEY_PREVIOUS").optional(),
     WEB_URLS: z
       .string()
       .transform(splitUrlList)
@@ -152,6 +168,14 @@ const varsSchema = z
   .refine((vars) => vars.REGISTRATION !== "invite" || vars.INVITE_CODE !== undefined, {
     path: ["INVITE_CODE"],
     error: "INVITE_CODE is required when REGISTRATION is invite.",
+  })
+  .refine((vars) => vars.SECRET_KEY_PREVIOUS === undefined || vars.SECRET_KEY_VERSION > INITIAL_KEY_VERSION, {
+    path: ["SECRET_KEY_VERSION"],
+    error: `SECRET_KEY_PREVIOUS needs a SECRET_KEY_VERSION of at least ${INITIAL_KEY_VERSION + 1}: it is the secret of the version before.`,
+  })
+  .refine((vars) => vars.SECRET_KEY_PREVIOUS !== vars.SECRET_KEY, {
+    path: ["SECRET_KEY_PREVIOUS"],
+    error: "SECRET_KEY_PREVIOUS must differ from SECRET_KEY.",
   })
   .refine((vars) => (vars.SMTP_URL === undefined) === (vars.SMTP_FROM === undefined), {
     path: ["SMTP_FROM"],
@@ -238,6 +262,35 @@ export function serverLimits(vars: Vars): ServerLimits {
     photosPerExpense: vars.LIMIT_PHOTOS_PER_EXPENSE,
     photoBytes: vars.LIMIT_PHOTO_MB * BYTES_PER_MIB,
   };
+}
+
+/**
+ * Gathers the keys of the payment methods from the secrets of the variables.
+ *
+ * `SECRET_KEY` encrypts with the version `SECRET_KEY_VERSION`; `SECRET_KEY_PREVIOUS`, during a rotation, still reads the
+ * values of the version before until the re-encryption command moves them to the current one.
+ *
+ * @param vars - Validated variables.
+ * @returns The key ring of the payment methods.
+ */
+export function paymentMethodKeyRing(vars: Vars): PaymentMethodKeyRing {
+  const previous =
+    vars.SECRET_KEY_PREVIOUS === undefined
+      ? []
+      : [
+          {
+            version: vars.SECRET_KEY_VERSION - 1,
+            secret: vars.SECRET_KEY_PREVIOUS,
+          },
+        ];
+
+  return createPaymentMethodKeyRing(
+    {
+      version: vars.SECRET_KEY_VERSION,
+      secret: vars.SECRET_KEY,
+    },
+    previous,
+  );
 }
 
 /** PostgreSQL test database used when `TEST_DATABASE_URL` is not set. */
