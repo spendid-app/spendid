@@ -269,3 +269,24 @@ export async function readExpense(
 ): Promise<StoredExpense | undefined> {
   return (await readExpenses(executor, groupId, [expenseId])).get(expenseId);
 }
+
+/**
+ * Lists the groups that have an expense deleted before a time, deleted groups included.
+ *
+ * @param deletedBefore - Time before which a deletion counts, in milliseconds since the epoch.
+ * @returns The identifiers of the groups, each once.
+ */
+export async function listGroupsWithExpensesDeletedBefore(
+  executor: Executor,
+  deletedBefore: number,
+): Promise<string[]> {
+  const rows = await executor
+    .selectFrom("expenses")
+    .select("group_id")
+    .distinct()
+    .where("deleted_at", "<", deletedBefore)
+    .orderBy("group_id")
+    .execute();
+
+  return rows.map((row) => row.group_id);
+}

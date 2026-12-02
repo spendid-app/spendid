@@ -175,3 +175,41 @@ export async function isGroupDeleted(executor: Executor, groupId: string): Promi
 
   return row.deleted_at !== null;
 }
+
+/**
+ * Lists the groups deleted before a time.
+ *
+ * @param deletedBefore - Time before which a deletion counts, in milliseconds since the epoch.
+ * @returns The identifiers of the groups.
+ */
+export async function listGroupsDeletedBefore(executor: Executor, deletedBefore: number): Promise<string[]> {
+  const rows = await executor
+    .selectFrom("groups")
+    .select("id")
+    .where("deleted_at", "<", deletedBefore)
+    .orderBy("id")
+    .execute();
+
+  return rows.map((row) => row.id);
+}
+
+/**
+ * Deletes for good a group deleted before a time, with everything it holds, its log and memberships included.
+ *
+ * @param groupId - Group to delete.
+ * @param deletedBefore - Time before which its deletion must have happened, in milliseconds since the epoch.
+ * @returns Whether the group was deleted; `false` when it is live, deleted since, or already gone.
+ */
+export async function deleteGroupDeletedBefore(
+  executor: Executor,
+  groupId: string,
+  deletedBefore: number,
+): Promise<boolean> {
+  const result = await executor
+    .deleteFrom("groups")
+    .where("id", "=", groupId)
+    .where("deleted_at", "<", deletedBefore)
+    .executeTakeFirst();
+
+  return result.numDeletedRows > 0n;
+}

@@ -7,5 +7,8 @@ export const MS_PER_MINUTE = 60 * MS_PER_SECOND;
 /** Milliseconds in one hour. */
 export const MS_PER_HOUR = 60 * MS_PER_MINUTE;
 
+/** Milliseconds in one day of 24 hours, the unit of the retention delays. */
+export const MS_PER_DAY = 24 * MS_PER_HOUR;
+
 /** Reads the current time, in milliseconds since the epoch. */
 export type Clock = () => number;

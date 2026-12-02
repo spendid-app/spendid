@@ -68,7 +68,10 @@ const app = createApp({
 const server = Bun.serve(serveOptions(vars.PORT, app.fetch));
 const jobs = new JobRunner({
   database,
-  definitions: serverJobDefinitions(),
+  definitions: serverJobDefinitions({
+    db: database.db,
+    now: Date.now,
+  }),
 });
 
 jobs.start();

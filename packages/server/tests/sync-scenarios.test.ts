@@ -1,12 +1,14 @@
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import type { OpenAPIHono } from "@hono/zod-openapi";
-import { MAX_MUTATIONS_PER_BATCH } from "@spendid/shared";
+import { MAX_MUTATIONS_PER_BATCH, TOMBSTONE_RETENTION_DAYS } from "@spendid/shared";
 import type { Kysely } from "kysely";
 import { migrateToLatest } from "../src/db/migrator";
 import type { Database } from "../src/db/schema";
 import type { Group } from "../src/models/groups";
 import type { MutationEnvelope } from "../src/models/mutations";
+import { purgeExpiredData } from "../src/services/purge";
 import { mapInSequence } from "../src/utils/sequence";
+import { MS_PER_DAY } from "../src/utils/time";
 import { createAccountsApp, signUpAccount } from "./accounts";
 import type { TestAccount } from "./accounts";
 import { DATABASE_KINDS, openEmptyDatabase } from "./db/databases";
@@ -43,7 +45,7 @@ const DELETED_EXPENSES = 200;
 /** Rows of each page of the snapshot when another client writes between them, so that it spans several pages. */
 const SMALL_PAGE = 4;
 
-/** Identifiers that sort before every identifier of the fixed sequence, so that a page cursor has already passed them. */
+/** Identifiers that sort before those of the fixed sequence, so that the cursor of a page has already passed them. */
 const LOW_IDS = {
   participant: "00000000-0000-7000-8000-000000000001",
   category: "00000000-0000-7000-8000-000000000002",
@@ -229,7 +231,7 @@ describe.each(DATABASE_KINDS)("synchronization scenarios on %s", (kind) => {
     expect(client.state()).toEqual(await serverState(group.id));
   });
 
-  test("concurrent writes during a paginated snapshot: the client catches up from the first seq and converges", async () => {
+  test("writes during a paginated snapshot: the client catches up from the seq of the first page and converges", async () => {
     const group = await newGroup();
     const participantIds = Array.from({ length: 6 }, () => nextId());
     const expenseIds = Array.from({ length: 12 }, () => nextId());
@@ -271,5 +273,36 @@ describe.each(DATABASE_KINDS)("synchronization scenarios on %s", (kind) => {
     expect(client.state()).toEqual(await serverState(group.id));
     expect(client.state()).toHaveProperty(`expense:${LOW_IDS.expense}`);
     expect(client.state()).not.toHaveProperty(`expense:${lastExpenseId}`);
+  });
+
+  test("purge then catch-up: a client behind the purged entities catches up without resetRequired", async () => {
+    const group = await newGroup();
+    const expenseId = nextId();
+    const categoryId = nextId();
+    const beforeCreation = new SimulatedClient(app, owner, group.id);
+    const beforeDeletion = new SimulatedClient(app, owner, group.id);
+
+    await beforeCreation.loadSnapshot();
+    await send(group.id, [
+      categoryUpsert(nextId, categoryId, "Souvenirs"),
+      expenseUpsert(nextId, expenseId, {
+        ...evenExpense(group.participantId, [group.participantId]),
+        categoryId,
+      }),
+    ]);
+    await beforeDeletion.loadSnapshot();
+    await send(group.id, [expenseDelete(nextId, expenseId, 1)]);
+
+    const report = await purgeExpiredData(database.db, Date.now() + TOMBSTONE_RETENTION_DAYS * MS_PER_DAY + 1);
+
+    expect(report.expenses).toBeGreaterThan(0);
+    expect(beforeDeletion.state()).toHaveProperty(`expense:${expenseId}`);
+    expect(await beforeCreation.catchUp()).toMatchObject({ resetRequired: false });
+    expect(await beforeDeletion.catchUp()).toMatchObject({ resetRequired: false });
+
+    const state = await serverState(group.id);
+
+    expect(state).not.toHaveProperty(`expense:${expenseId}`);
+    expect([beforeCreation.state(), beforeDeletion.state()]).toEqual([state, state]);
   });
 });
