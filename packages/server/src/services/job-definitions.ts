@@ -5,6 +5,7 @@ import type { MediaFiles } from "../storage/media-files";
 import { createLogger } from "../utils/logger";
 import { MS_PER_DAY } from "../utils/time";
 import type { Clock } from "../utils/time";
+import { removeOrphanMedia } from "./orphan-media";
 import { purgeExpiredData } from "./purge";
 
 const log = createLogger("jobs");
@@ -14,6 +15,12 @@ export const PURGE_JOB_TYPE = "purge";
 
 /** Time between the end of a purge and the start of the next one. */
 const PURGE_INTERVAL_MS = MS_PER_DAY;
+
+/** Type of the job that removes the stored files that no row references. */
+export const ORPHAN_MEDIA_JOB_TYPE = "orphan-media";
+
+/** Time between the end of a removal of orphan files and the start of the next one. */
+const ORPHAN_MEDIA_INTERVAL_MS = MS_PER_DAY;
 
 /** What the jobs of the server work on. */
 export type JobDependencies = {
@@ -41,6 +48,14 @@ export function serverJobDefinitions(dependencies: JobDependencies): JobDefiniti
         });
       },
       everyMs: PURGE_INTERVAL_MS,
+    },
+    [ORPHAN_MEDIA_JOB_TYPE]: {
+      run: async function runOrphanMediaRemoval(_job, signal): Promise<void> {
+        log.info("The removal of orphan media files ended.", {
+          removedFiles: await removeOrphanMedia(dependencies, now(), signal),
+        });
+      },
+      everyMs: ORPHAN_MEDIA_INTERVAL_MS,
     },
   };
 }

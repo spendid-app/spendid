@@ -7,7 +7,7 @@ import { groupSchema } from "../src/models/groups";
 import { paymentMethodClearListSchema, paymentMethodMaskedListSchema } from "../src/models/payment-methods";
 import type { PaymentMethodClear, PaymentMethodMasked } from "../src/models/payment-methods";
 import { anonymizeMember } from "../src/services/anonymization";
-import { serverJobDefinitions } from "../src/services/job-definitions";
+import { PURGE_JOB_TYPE, serverJobDefinitions } from "../src/services/job-definitions";
 import { JobRunner } from "../src/services/job-runner";
 import { MediaFiles } from "../src/storage/media-files";
 import { MS_PER_DAY } from "../src/utils/time";
@@ -21,6 +21,7 @@ import { evenExpense } from "./expense-mutations";
 import { joinTokenOf, ownerGroup } from "./group-api";
 import { fixedIdSequence } from "./ids";
 import { joinPath } from "./invitation-api";
+import { onlyJobType } from "./job-types";
 import { captureLogs, stopCapturingLogs } from "./logs";
 import type { CapturedLogs } from "./logs";
 import {
@@ -175,11 +176,14 @@ describe.each(DATABASE_KINDS)("security review of the payment methods on %s", (k
 
     await new JobRunner({
       database,
-      definitions: serverJobDefinitions({
-        db: database.db,
-        files: new MediaFiles(TEST_STORAGE_DIR),
-        now: purgeClock,
-      }),
+      definitions: onlyJobType(
+        serverJobDefinitions({
+          db: database.db,
+          files: new MediaFiles(TEST_STORAGE_DIR),
+          now: purgeClock,
+        }),
+        PURGE_JOB_TYPE,
+      ),
       now: purgeClock,
     }).poll();
 

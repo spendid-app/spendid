@@ -6,7 +6,7 @@ import { migrateToLatest } from "../src/db/migrator";
 import { changesPageSchema } from "../src/models/changes";
 import { mediaSchema } from "../src/models/media";
 import { snapshotPageSchema } from "../src/models/snapshot";
-import { serverJobDefinitions } from "../src/services/job-definitions";
+import { PURGE_JOB_TYPE, serverJobDefinitions } from "../src/services/job-definitions";
 import { JobRunner } from "../src/services/job-runner";
 import { MediaFiles } from "../src/storage/media-files";
 import { API_PREFIX, OPENAPI_DOC_PATH } from "../src/utils/openapi";
@@ -20,6 +20,7 @@ import { evenExpense } from "./expense-mutations";
 import { groupPath, joinTokenOf } from "./group-api";
 import { fixedIdSequence } from "./ids";
 import { photoWithGps, sendForm, uploadForm } from "./images";
+import { onlyJobType } from "./job-types";
 import { captureLogs, stopCapturingLogs } from "./logs";
 import type { CapturedLogs } from "./logs";
 import { documentSchema } from "./openapi-document";
@@ -151,11 +152,14 @@ async function purgeDeletedExpense(
 
   const runner = new JobRunner({
     database,
-    definitions: serverJobDefinitions({
-      db: database.db,
-      files: new MediaFiles(TEST_STORAGE_DIR),
-      now: purgeClock,
-    }),
+    definitions: onlyJobType(
+      serverJobDefinitions({
+        db: database.db,
+        files: new MediaFiles(TEST_STORAGE_DIR),
+        now: purgeClock,
+      }),
+      PURGE_JOB_TYPE,
+    ),
     now: purgeClock,
   });
 

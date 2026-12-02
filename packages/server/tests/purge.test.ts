@@ -22,6 +22,7 @@ import { evenExpense } from "./expense-mutations";
 import { groupPath, ownerGroup, readLog } from "./group-api";
 import { FIXTURE_NOW } from "./group-rows";
 import { fixedIdSequence } from "./ids";
+import { onlyJobType } from "./job-types";
 import { captureLogs, stopCapturingLogs } from "./logs";
 import { mutationOf } from "./mutation-batches";
 import { rejectionOf } from "./rejection";
@@ -654,11 +655,14 @@ describe.each(DATABASE_KINDS)("purge on %s", (kind) => {
     const purgeAt = firstDeletedAt + TOMBSTONE_RETENTION_MS + STEP_MS + 1;
     const runner = new JobRunner({
       database,
-      definitions: serverJobDefinitions({
-        db: database.db,
-        files,
-        now: () => purgeAt,
-      }),
+      definitions: onlyJobType(
+        serverJobDefinitions({
+          db: database.db,
+          files,
+          now: () => purgeAt,
+        }),
+        PURGE_JOB_TYPE,
+      ),
       now: () => purgeAt,
     });
 
