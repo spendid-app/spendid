@@ -15,24 +15,42 @@ const PAYPAL_SHOWN_HEAD = 1;
 
 const EMAIL_SEPARATOR = "@";
 
+/** What starts an E.164 number, before its digits. */
+const E164_PREFIX = "+";
+
 function maskIban(iban: string): string {
   return `${iban.slice(0, IBAN_SHOWN_HEAD)} ${HIDDEN} ${iban.slice(-IBAN_SHOWN_TAIL)}`;
 }
 
 function maskPhone(phone: string): string {
-  return `${HIDDEN} ${phone.slice(-PHONE_SHOWN_TAIL)}`;
+  const digits = phone.replace(E164_PREFIX, "");
+
+  return digits.length > PHONE_SHOWN_TAIL ? `${HIDDEN} ${digits.slice(-PHONE_SHOWN_TAIL)}` : HIDDEN;
 }
 
+/** Shows the start of the name of a PayPal account, unless that is all of it, and the domain of an e-mail address. */
 function maskPaypal(account: string): string {
   const separator = account.lastIndexOf(EMAIL_SEPARATOR);
+  const name = separator === -1 ? account : account.slice(0, separator);
   const domain = separator === -1 ? "" : account.slice(separator);
+  const head = name.length > PAYPAL_SHOWN_HEAD ? name.slice(0, PAYPAL_SHOWN_HEAD) : "";
 
-  return `${account.slice(0, PAYPAL_SHOWN_HEAD)}${HIDDEN}${domain}`;
+  return `${head}${HIDDEN}${domain}`;
 }
 
-/** Shows the host of a link, which its owner recognizes, and hides its path, which usually names the account. */
+/**
+ * Shows the host of a link, which its owner recognizes, and hides the rest, which usually names the account.
+ *
+ * A link that is its host alone shows nothing: its host would be the whole link.
+ */
 function maskLink(link: string): string {
-  return `${URL.parse(link)?.host ?? ""}/${HIDDEN}`;
+  const url = URL.parse(link);
+
+  if (url === null || (url.pathname === "/" && url.search === "" && url.hash === "")) {
+    return HIDDEN;
+  }
+
+  return `${url.host}/${HIDDEN}`;
 }
 
 /** Masked value of a payment method whose value cannot be read: nothing of it is shown. */
@@ -49,7 +67,8 @@ const MASKS: Readonly<Record<PaymentMethodKind, (value: string) => string>> = {
  * Masks the value of a payment method for the list of its owner, so that a glance at a screen reveals none of it.
  *
  * An IBAN keeps its country code and its last four characters, a phone number its last two digits, a PayPal account
- * its first character and the domain of an e-mail address, a link its host.
+ * its first character and the domain of an e-mail address, a link its host. A part no longer than what would be shown
+ * of it shows nothing: a phone number of two digits, a PayPal name of one character, a link without a path or query.
  *
  * @param kind - Kind of the payment method.
  * @param value - Normalized value in clear.

@@ -9,7 +9,7 @@ class PaymentMethodMasked {
     required this.kind,
     required this.label,
 
-    /// Enough of the value for its owner to recognize it, never all of it; ••• when unreadable is true.
+    /// Enough of the value for its owner to recognize it, never all of it. ••• alone when nothing can be shown: unreadable is true, or the value is too short to show a part of it.
     required this.maskedValue,
 
     /// Whether the stored value cannot be read, altered or encrypted with a key the server no longer has: the client then offers to delete the payment method, which the debtor does not get.
@@ -40,7 +40,7 @@ class PaymentMethodMasked {
 
   final String label;
 
-  /// Enough of the value for its owner to recognize it, never all of it; ••• when unreadable is true.
+  /// Enough of the value for its owner to recognize it, never all of it. ••• alone when nothing can be shown: unreadable is true, or the value is too short to show a part of it.
   final String maskedValue;
 
   /// Whether the stored value cannot be read, altered or encrypted with a key the server no longer has: the client then offers to delete the payment method, which the debtor does not get.

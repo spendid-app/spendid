@@ -986,7 +986,9 @@ components:
         label: { type: string, minLength: 1, maxLength: 60 }
         maskedValue:
           type: string
-          description: Enough of the value for its owner to recognize it, never all of it; ••• when unreadable is true.
+          description: >
+            Enough of the value for its owner to recognize it, never all of it. ••• alone when nothing can be shown:
+            unreadable is true, or the value is too short to show a part of it.
         unreadable:
           type: boolean
           description: >

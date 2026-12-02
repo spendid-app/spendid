@@ -123,6 +123,15 @@ describe("payment method masks", () => {
     ["paypal", "jane.doe@example.org", "j•••@example.org"],
     ["paypal", "JaneDoe42", "J•••"],
     ["link", "https://paypal.me/janedoe", "paypal.me/•••"],
+    ["link", "https://pay.example.org/?to=jane", "pay.example.org/•••"],
+    // A value no longer than what its mask would show of it shows nothing.
+    ["phone", "+12", "•••"],
+    ["phone", "+123", "••• 23"],
+    ["paypal", "J", "•••"],
+    ["paypal", "j@example.org", "•••@example.org"],
+    ["paypal", "jo", "j•••"],
+    ["link", "https://jane.pay.example.org/", "•••"],
+    ["link", "https://pay.example.org:8443/", "•••"],
   ];
 
   test.each(masks)("masks a %s for its owner: %s", (kind, value, masked) => {
