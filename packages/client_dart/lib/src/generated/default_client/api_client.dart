@@ -1394,6 +1394,43 @@ class ApiClient {
     await _transport.request<dynamic>("/users/me/avatar", options: _options, cancelToken: cancelToken);
   }
 
+  /// Download the profile photo of an account: my own, or that of a member of a group I belong to (authenticated route, never a public URL), served with Content-Disposition, X-Content-Type-Options nosniff and an ETag
+  Future<List<int>> getUsersByUserIdAvatar({
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "/v1"},
+      ],
+      "openapi.security": [
+        {"cookieAuth": []},
+        {"bearerAuth": []},
+      ],
+      "openapi.securitySchemes": {
+        "cookieAuth": {"type": "apiKey", "name": "__Secure-better-auth.session_token", "in": "cookie"},
+        "bearerAuth": {"type": "http", "scheme": "bearer"},
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+    required models.Uuid userId,
+  }) async {
+    if (const {'', '.', '..'}.contains(Uri.encodeComponent((userId.toJson()).toString()))) {
+      throw ArgumentError('Invalid path segment.');
+    }
+    final _options = (options ?? Options()).copyWith(
+      method: "GET",
+      responseType: ResponseType.stream,
+      extra: {...?options?.extra, ...extra},
+      headers: {...?options?.headers, 'Accept': "image/webp"},
+      validateStatus: (status) => status != null && (status == 200),
+    );
+    final response = await _transport.request<dynamic>(
+      "/users/" + Uri.encodeComponent((userId.toJson()).toString()) + "/avatar",
+      options: _options,
+      cancelToken: cancelToken,
+    );
+    return await (response.data as ResponseBody).stream.expand((chunk) => chunk).toList();
+  }
+
   /// Export of the account's data (profile, groups, expenses) as JSON
   Future<models.GetUsersMeExportResponse200> getUsersMeExport({
     Map<String, Object?> extra = const {

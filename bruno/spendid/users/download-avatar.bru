@@ -1,0 +1,21 @@
+meta {
+  name: Download a profile photo
+  type: http
+  seq: 5
+}
+
+get {
+  url: {{baseUrl}}/v1/users/{{userId}}/avatar
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token}}
+}
+
+docs {
+  Serves the re-encoded webp file of the profile photo of my account, or of a member of a group I belong to, with
+  content-disposition, x-content-type-options nosniff and an etag; 404 to anyone else and without a photo. Get my
+  profile sets userId to my own account; set it to the userId of a membership for another member.
+}

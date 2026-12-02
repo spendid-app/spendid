@@ -13,3 +13,11 @@ get {
 auth:bearer {
   token: {{token}}
 }
+
+script:post-response {
+  bru.setVar("userId", res.getBody().id);
+}
+
+docs {
+  Keeps the identifier of the account in the userId variable, which the download of a profile photo sends.
+}

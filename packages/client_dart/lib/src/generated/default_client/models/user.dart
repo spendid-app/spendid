@@ -7,6 +7,8 @@ class User {
     required this.id,
     required this.displayName,
     required this.locale,
+
+    /// Path of the profile photo, /v1/users/{id}/avatar; null without one, when initials are shown.
     this.avatarUrl,
     this.additionalProperties = const {},
   });
@@ -33,6 +35,7 @@ class User {
 
   final String locale;
 
+  /// Path of the profile photo, /v1/users/{id}/avatar; null without one, when initials are shown.
   final ({String? value})? avatarUrl;
 
   static const _knownKeys = <String>{"id", "displayName", "locale", "avatarUrl"};

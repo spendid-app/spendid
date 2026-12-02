@@ -84,6 +84,29 @@ export async function isMember(executor: Executor, groupId: string, userId: stri
 }
 
 /**
+ * Tells whether two accounts are both members of a group that is not deleted.
+ *
+ * A removed member has no membership row, so a former member shares nothing with the group it left.
+ *
+ * @param userId - One account.
+ * @param otherUserId - The other account.
+ */
+export async function shareLiveGroup(executor: Executor, userId: string, otherUserId: string): Promise<boolean> {
+  const row = await executor
+    .selectFrom("memberships as own")
+    .innerJoin("memberships as other", "other.group_id", "own.group_id")
+    .innerJoin("groups", "groups.id", "own.group_id")
+    .select("own.group_id")
+    .where("own.user_id", "=", userId)
+    .where("other.user_id", "=", otherUserId)
+    .where("groups.deleted_at", "is", null)
+    .limit(1)
+    .executeTakeFirst();
+
+  return row !== undefined;
+}
+
+/**
  * Reads the role and the participant of a member of a group.
  *
  * @param groupId - Group to look in, deleted or not.
