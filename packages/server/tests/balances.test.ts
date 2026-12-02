@@ -8,7 +8,7 @@ import { API_PREFIX, OPENAPI_DOC_PATH } from "../src/utils/openapi";
 import { compareByParticipant } from "../src/utils/participant-ids";
 import { bearer, createAccountsApp, requestAs, signUpAccount } from "./accounts";
 import type { TestAccount } from "./accounts";
-import { contractSchema, parseOpenApiDocument } from "./contract";
+import { contractSchema, servedDocumentSchemas } from "./contract";
 import type { ContractSchema } from "./contract";
 import { DATABASE_KINDS, openEmptyDatabase } from "./db/databases";
 import type { TestDatabase } from "./db/databases";
@@ -28,12 +28,6 @@ type SharedGroup = {
   readonly ownerParticipantId: string;
   readonly memberParticipantId: string;
 };
-
-async function servedDocumentSchemas(app: OpenAPIHono): Promise<Readonly<Record<string, ContractSchema>>> {
-  const response = await app.request(`${API_PREFIX}${OPENAPI_DOC_PATH}`);
-
-  return parseOpenApiDocument(await response.json()).components?.schemas ?? {};
-}
 
 function itemsOf(schema: ContractSchema | undefined, property: string): ContractSchema | undefined {
   return schema?.properties?.[property]?.items;

@@ -1,0 +1,25 @@
+meta {
+  name: Read the snapshot of a group
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{baseUrl}}/v1/groups/{{groupId}}/snapshot?limit=500
+  body: none
+  auth: bearer
+}
+
+params:query {
+  limit: 500
+}
+
+auth:bearer {
+  token: {{token}}
+}
+
+docs {
+  Full state of the group in pages of rows ordered by kind then identifier, the photos of live expenses last. Add the query parameter cursor with the
+  nextCursor of the previous page to read the next one. Keep the seq and entryId of the first page, then catch up with
+  the changes since that seq.
+}

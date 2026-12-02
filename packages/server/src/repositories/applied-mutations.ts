@@ -54,3 +54,20 @@ export async function insertStoredMutation(
     })
     .execute();
 }
+
+/**
+ * Deletes the stored results of mutations applied before a time, in every group.
+ *
+ * A mutation sent again after its result is deleted is evaluated again: a creation then meets its own entity.
+ *
+ * @param appliedBefore - Time before which a result is deleted, in milliseconds since the epoch.
+ * @returns The number of results deleted.
+ */
+export async function deleteAppliedMutationsBefore(executor: Executor, appliedBefore: number): Promise<number> {
+  const result = await executor
+    .deleteFrom("applied_mutations")
+    .where("applied_at", "<", appliedBefore)
+    .executeTakeFirst();
+
+  return Number(result.numDeletedRows);
+}

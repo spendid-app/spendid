@@ -1,0 +1,53 @@
+import { createRoute } from "@hono/zod-openapi";
+import type { OpenAPIHono } from "@hono/zod-openapi";
+import type { GroupEnv } from "../middlewares/membership";
+import { changesPageSchema, changesQuerySchema } from "../models/changes";
+import { groupParamsSchema } from "../models/groups";
+import { readChanges } from "../services/changes";
+import { createRouter } from "../utils/router";
+import type { GroupsRouterDependencies } from "./groups";
+import {
+  clientTooOldResponse,
+  errorResponse,
+  groupDeletedResponse,
+  groupNotFoundResponse,
+  unauthenticatedResponse,
+} from "./responses";
+
+const readChangesRoute = createRoute({
+  method: "get",
+  path: "/groups/{groupId}/changes",
+  summary: "Changes of the group after a sequence number",
+  request: {
+    params: groupParamsSchema,
+    query: changesQuerySchema,
+  },
+  responses: {
+    200: {
+      description:
+        "A page of the log after since, each entry with the current state of its entity or its tombstone; " +
+        "resetRequired when the client must reload the snapshot. Deleting an expense writes no media entry: a client " +
+        "that removes an expense also removes its photos.",
+      content: { "application/json": { schema: changesPageSchema } },
+    },
+    400: errorResponse("The query or the x-spendid-client header is malformed (code invalid_request)."),
+    401: unauthenticatedResponse,
+    404: groupNotFoundResponse,
+    410: groupDeletedResponse,
+    426: clientTooOldResponse,
+  },
+});
+
+/**
+ * Creates the route of the changes of a group, which a client catches up with after its last applied entry.
+ *
+ * @param dependencies - Database of the server.
+ * @returns The router, to mount on the versioned API behind the session and membership checks.
+ */
+export function createChangesRouter(dependencies: GroupsRouterDependencies): OpenAPIHono<GroupEnv> {
+  const { db } = dependencies;
+
+  return createRouter<GroupEnv>().openapi(readChangesRoute, async function handleReadChanges(c) {
+    return c.json(await readChanges(db, c.var.membership, c.req.valid("query")), 200);
+  });
+}

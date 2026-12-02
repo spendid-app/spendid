@@ -53,6 +53,11 @@ describe("shutdown", () => {
         },
       },
       streams,
+      jobs: {
+        stop: async (): Promise<void> => {
+          steps.push("stop jobs");
+        },
+      },
       database: {
         destroy: async (): Promise<void> => {
           await database.db.destroy();
@@ -78,7 +83,14 @@ describe("shutdown", () => {
     process.emit("SIGTERM", "SIGTERM");
 
     expect(await exit.code).toBe(0);
-    expect(steps).toEqual(["stop server", "close first stream", "close second stream", "close database", "exit 0"]);
+    expect(steps).toEqual([
+      "stop server",
+      "close first stream",
+      "close second stream",
+      "stop jobs",
+      "close database",
+      "exit 0",
+    ]);
     expect(await rejectionOf(sql`select 1`.execute(database.db))).toBeInstanceOf(Error);
     expect(logs.parsed().map((line) => line.message)).toEqual(["The server is stopping.", "The server stopped."]);
   });
@@ -90,7 +102,8 @@ describe("shutdown", () => {
     expect(logs.parsed().map((line) => [line.level, line.message])).toEqual([
       ["INFO", "The server is stopping."],
       ["DEBUG", "The server no longer accepts connections; the open streams are closing."],
-      ["DEBUG", "The open streams are closed; waiting for the requests in progress."],
+      ["DEBUG", "The open streams are closed; waiting for the job in progress."],
+      ["DEBUG", "The job runner is stopped; waiting for the requests in progress."],
       ["DEBUG", "The requests in progress are done; the database is closing."],
       ["DEBUG", "The database is closed."],
       ["INFO", "The server stopped."],
@@ -107,7 +120,7 @@ describe("shutdown", () => {
     removeEnded();
     await shutdown(targets(steps, exit, streams));
 
-    expect(steps).toEqual(["stop server", "close open stream", "close database", "exit 0"]);
+    expect(steps).toEqual(["stop server", "close open stream", "stop jobs", "close database", "exit 0"]);
   });
 
   test("logs the error and exits with 1 when a step fails", async () => {

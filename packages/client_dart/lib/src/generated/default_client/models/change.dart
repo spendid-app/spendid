@@ -15,7 +15,7 @@ class Change {
     required this.op,
     this.rev,
 
-    /// Current state of the entity (null for a tombstone)
+    /// Current state of the entity (null for a tombstone, and for a photo whose expense is deleted)
     this.data,
 
     /// Activity feed: title, amountMinor, changed fields
@@ -62,7 +62,7 @@ class Change {
 
   final ({int? value})? rev;
 
-  /// Current state of the entity (null for a tombstone)
+  /// Current state of the entity (null for a tombstone, and for a photo whose expense is deleted)
   final ({ChangeData? value})? data;
 
   /// Activity feed: title, amountMinor, changed fields

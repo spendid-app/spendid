@@ -159,3 +159,27 @@ export async function markExpenseDeleted(
     .where("id", "=", expenseId)
     .execute();
 }
+
+/**
+ * Deletes for good the expenses of a group deleted before a time, with their payers and shares.
+ *
+ * Their log rows stay: the row of each deletion keeps the title and the amount of its expense for the activity feed.
+ *
+ * @param groupId - Group of the expenses.
+ * @param deletedBefore - Time before which a deleted expense goes, in milliseconds since the epoch.
+ * @returns The identifiers of the expenses deleted, whose photos the caller deletes too.
+ */
+export async function deleteExpensesDeletedBefore(
+  executor: Executor,
+  groupId: string,
+  deletedBefore: number,
+): Promise<string[]> {
+  const rows = await executor
+    .deleteFrom("expenses")
+    .where("group_id", "=", groupId)
+    .where("deleted_at", "<", deletedBefore)
+    .returning("id")
+    .execute();
+
+  return rows.map((row) => row.id);
+}

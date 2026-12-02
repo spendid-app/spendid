@@ -25,6 +25,7 @@ import { createAttachmentsRouter } from "./routes/attachments";
 import { createAvatarRouter } from "./routes/avatar";
 import { createBalancesRouter } from "./routes/balances";
 import { createCategoriesRouter } from "./routes/categories";
+import { createChangesRouter } from "./routes/changes";
 import { EVENTS_PATH, createEventsRouter } from "./routes/events";
 import { createGroupRouter, createGroupsRouter } from "./routes/groups";
 import { healthRouter } from "./routes/health";
@@ -32,6 +33,7 @@ import { createGroupInvitationRouter, createInvitationsRouter } from "./routes/i
 import { createMembersRouter } from "./routes/members";
 import { createMutationsRouter } from "./routes/mutations";
 import { createParticipantsRouter } from "./routes/participants";
+import { createSnapshotRouter } from "./routes/snapshot";
 import { createUsersRouter } from "./routes/users";
 import { signalGroupChanges } from "./services/group-signals";
 import { MediaFiles } from "./storage/media-files";
@@ -178,6 +180,8 @@ function mountAccountRoutes(api: OpenAPIHono, accounts: Accounts, appConfig: App
   api.route("/", createParticipantsRouter(groupDependencies));
   api.route("/", createCategoriesRouter(groupDependencies));
   api.route("/", createBalancesRouter(groupDependencies));
+  api.route("/", createChangesRouter(groupDependencies));
+  api.route("/", createSnapshotRouter(groupDependencies));
   api.route(
     "/",
     createMutationsRouter({

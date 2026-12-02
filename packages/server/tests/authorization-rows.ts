@@ -12,9 +12,10 @@ export type DocumentedRoute = {
   readonly path: string;
 };
 
-/** Path parameters other than `groupId` and body of the request that an allowed account sends to a route. */
+/** Path parameters other than `groupId`, query and body of the request that an allowed account sends to a route. */
 export type RowRequest = {
   readonly params?: Readonly<Record<string, string>>;
+  readonly query?: Readonly<Record<string, string>>;
   readonly body?: unknown;
   /** Multipart body, sent in place of a JSON body. */
   readonly form?: FormData;
@@ -192,6 +193,19 @@ export const GROUP_ROUTE_ROWS: readonly AuthorizationRow[] = [
     successStatus: 204,
     request: unreadMediaParams,
     prepare: preparePhoto,
+  },
+  {
+    method: "get",
+    path: "/groups/{groupId}/changes",
+    ownerOnly: false,
+    successStatus: 200,
+    request: () => ({ query: { since: "0" } }),
+  },
+  {
+    method: "get",
+    path: "/groups/{groupId}/snapshot",
+    ownerOnly: false,
+    successStatus: 200,
   },
 ];
 

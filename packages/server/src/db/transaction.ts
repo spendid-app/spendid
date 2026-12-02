@@ -31,6 +31,25 @@ export async function writeTransaction<Result>(
 }
 
 /**
+ * Runs reads in one transaction, so that they all see the same state of the database while other transactions write.
+ *
+ * On PostgreSQL the transaction is `REPEATABLE READ` and read only: every statement reads the snapshot taken by the
+ * first one, so a write committed in between is not seen, and a read-only transaction never fails with a
+ * serialization error. On SQLite the transaction starts with `BEGIN IMMEDIATE` like any other, and the only
+ * connection of the process runs nothing else until it ends.
+ *
+ * @param work - Reads to run; every query they make goes through the transaction they receive.
+ * @returns The result of `work`, once the transaction is ended.
+ * @throws The error of `work`, once the transaction is rolled back.
+ */
+export async function readTransaction<Result>(
+  db: Kysely<Database>,
+  work: (trx: Transaction<Database>) => Promise<Result>,
+): Promise<Result> {
+  return await db.transaction().setIsolationLevel("repeatable read").setAccessMode("read only").execute(work);
+}
+
+/**
  * Runs part of a transaction in a savepoint, so that a failure undoes that part alone and the transaction goes on.
  *
  * Rolling back to the savepoint undoes every write of `work`, the log numbers it took included, and on PostgreSQL

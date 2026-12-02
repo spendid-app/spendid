@@ -415,7 +415,7 @@ class ApiClient {
         .toList();
   }
 
-  /// Full state of the group, paginated by cursor. seq is read on the first page; later pages are read later, so the client catches up with /changes?since=<seq of the first page> (idempotent upsert on rev).
+  /// Full state of the group, paginated by cursor. seq is read on the first page; later pages are read later, so the client catches up with /changes?since=<seq of the first page> (idempotent upsert on rev). media holds the photos of live expenses only.
   Future<models.SnapshotPage> getGroupsByGroupIdSnapshot({
     Map<String, Object?> extra = const {
       "openapi.servers": [
@@ -501,7 +501,7 @@ class ApiClient {
     return models.PostGroupsByGroupIdMutationsResponse200.fromJson(response.data as Map<String, Object?>);
   }
 
-  /// Changes of the group after a sequence number
+  /// Changes of the group after a sequence number. Deleting an expense writes no media entry: a client that removes an expense also removes its photos.
   Future<models.ChangesPage> getGroupsByGroupIdChanges({
     Map<String, Object?> extra = const {
       "openapi.servers": [
