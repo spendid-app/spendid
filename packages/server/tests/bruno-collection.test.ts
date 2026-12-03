@@ -1,0 +1,186 @@
+import { describe, expect, test } from "bun:test";
+import { readdirSync, readFileSync } from "node:fs";
+import { basename, join, relative } from "node:path";
+import { API_PREFIX } from "../src/utils/openapi";
+import { generatedOperationSchema, readExportedOperations } from "./exported-document";
+import type { ExportedOperation } from "./exported-document";
+
+/** Folder of the Bruno collection, one `.bru` file per route, named after the operationId of the route. */
+const COLLECTION_DIR = join(import.meta.dir, "..", "..", "..", "bruno", "spendid");
+
+/** Prefix of the URL of a request to the versioned API; the authentication requests have another one. */
+const API_URL_PREFIX = `{{baseUrl}}${API_PREFIX}`;
+
+/** Folder of the environments of the collection, which hold variables and no request. */
+const ENVIRONMENTS_DIR = "environments";
+
+/**
+ * Value of a variable in a body, a random identifier as the pre-request scripts of the collection set.
+ *
+ * Every variable that a body of the collection sends is an identifier: of a group, a participant, a mutation…
+ */
+const VARIABLE_VALUE = "3f1c0a52-8a4e-4d61-9a0b-6f2a1c9e7b10";
+
+/** Value of a file field of a multipart body, which the document declares as a binary string. */
+const FILE_FIELD_VALUE = "binary";
+
+const HTTP_METHODS: readonly string[] = ["get", "put", "post", "delete", "patch"];
+
+/** A request of the Bruno collection, as far as the tests read it. */
+type BrunoRequest = {
+  /** Path of the file, relative to the collection. */
+  readonly file: string;
+  /** Name of the file without its extension, the operationId of its route in kebab case. */
+  readonly name: string;
+  readonly method: string;
+  readonly url: string;
+  /** Mode of the body: `none`, `json` or `multipartForm`. */
+  readonly bodyMode: string;
+  /** Text of the JSON body, with its variables. */
+  readonly jsonBody?: string;
+  /** Names of the fields of the multipart body. */
+  readonly formFields?: readonly string[];
+};
+
+/** Reads the lines of a block of a `.bru` file, `name {` to the `}` that closes it at the start of a line. */
+function blockLines(text: string, name: string): readonly string[] | undefined {
+  const lines = text.split(/\r?\n/);
+  const start = lines.indexOf(`${name} {`);
+
+  if (start === -1) {
+    return undefined;
+  }
+
+  const end = lines.indexOf("}", start);
+
+  return lines.slice(start + 1, end);
+}
+
+/** Reads the value of a `key: value` line of a block. */
+function blockValue(lines: readonly string[], key: string): string | undefined {
+  const prefix = `${key}: `;
+
+  return lines
+    .map((line) => line.trim())
+    .find((line) => line.startsWith(prefix))
+    ?.slice(prefix.length);
+}
+
+function parseBrunoRequest(file: string, text: string): BrunoRequest | undefined {
+  const method = HTTP_METHODS.find((candidate) => blockLines(text, candidate) !== undefined);
+
+  if (method === undefined) {
+    return undefined;
+  }
+
+  const lines = blockLines(text, method) ?? [];
+  const jsonBody = blockLines(text, "body:json");
+  const form = blockLines(text, "body:multipart-form");
+
+  return {
+    file,
+    name: basename(file, ".bru"),
+    method,
+    url: blockValue(lines, "url") ?? "",
+    bodyMode: blockValue(lines, "body") ?? "none",
+    ...(jsonBody === undefined ? {} : { jsonBody: jsonBody.join("\n") }),
+    ...(form === undefined ? {} : { formFields: form.map((line) => line.trim().split(":")[0] ?? "") }),
+  };
+}
+
+/** Reads every request of the collection that calls the versioned API. */
+function readApiRequests(): readonly BrunoRequest[] {
+  return readdirSync(COLLECTION_DIR, {
+    recursive: true,
+    withFileTypes: true,
+  })
+    .filter((entry) => entry.isFile() && entry.name.endsWith(".bru"))
+    .map((entry) => relative(COLLECTION_DIR, join(entry.parentPath, entry.name)).replaceAll("\\", "/"))
+    .filter((file) => !file.startsWith(`${ENVIRONMENTS_DIR}/`))
+    .flatMap((file) => parseBrunoRequest(file, readFileSync(join(COLLECTION_DIR, file), "utf8")) ?? [])
+    .filter((request) => request.url.startsWith(API_URL_PREFIX));
+}
+
+function kebabCase(operationId: string): string {
+  return operationId.replaceAll(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`);
+}
+
+/** Path of a route with every parameter blanked, so that `{{groupId}}` and `{groupId}` compare equal. */
+function pathShape(path: string): string {
+  return path.replaceAll(/\{\{\w+\}\}|\{\w+\}/g, "{}");
+}
+
+function urlPath(request: BrunoRequest): string {
+  return request.url.slice(API_URL_PREFIX.length).split("?")[0] ?? "";
+}
+
+function queryNames(request: BrunoRequest): readonly string[] {
+  const query = request.url.split("?")[1];
+
+  return query === undefined ? [] : [...new URLSearchParams(query).keys()];
+}
+
+/** Builds the body that Bruno sends: its JSON with each variable set, or one value per multipart field. */
+function sentBody(request: BrunoRequest): unknown {
+  if (request.formFields !== undefined) {
+    return Object.fromEntries(request.formFields.map((field) => [field, FILE_FIELD_VALUE]));
+  }
+
+  return JSON.parse((request.jsonBody ?? "").replaceAll(/\{\{\w+\}\}/g, VARIABLE_VALUE));
+}
+
+const operations = readExportedOperations();
+const requests = readApiRequests();
+const requestsByName = new Map(requests.map((request) => [request.name, request]));
+
+function requestOf(operation: ExportedOperation): BrunoRequest {
+  const request = requestsByName.get(kebabCase(operation.operationId));
+
+  if (request === undefined) {
+    throw new Error(`The Bruno collection has no request named ${kebabCase(operation.operationId)}.bru.`);
+  }
+
+  return request;
+}
+
+const operationCases = operations.map((operation) => [operation.operationId, operation] as const);
+
+describe("Bruno collection", () => {
+  test("every operation of the exported document has a request named after its operationId", () => {
+    const missing = operations
+      .map((operation) => `${kebabCase(operation.operationId)}.bru`)
+      .filter((file) => !requestsByName.has(basename(file, ".bru")));
+
+    expect(missing).toEqual([]);
+  });
+
+  test("every request of the versioned API is named after an operation of the exported document", () => {
+    const names = new Set(operations.map((operation) => kebabCase(operation.operationId)));
+
+    expect(requests.filter((request) => !names.has(request.name)).map((request) => request.file)).toEqual([]);
+  });
+
+  test.each(operationCases)("the request of %s has the method and the path of its route", (_id, operation) => {
+    const request = requestOf(operation);
+    const documentedQuery = operation.parameters
+      .filter((parameter) => parameter.in === "query")
+      .map((parameter) => parameter.name);
+
+    expect(request.method).toBe(operation.method);
+    expect(pathShape(urlPath(request))).toBe(pathShape(operation.path));
+    expect(documentedQuery).toEqual(expect.arrayContaining([...queryNames(request)]));
+  });
+
+  test.each(operationCases)("the request of %s sends a body its route accepts, or none", (_id, operation) => {
+    const request = requestOf(operation);
+
+    if (!operation.hasRequestBody) {
+      expect(request.bodyMode).toBe("none");
+
+      return;
+    }
+
+    expect(request.bodyMode).not.toBe("none");
+    generatedOperationSchema(operation.operationId, "Body").parse(sentBody(request));
+  });
+});
