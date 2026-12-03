@@ -5,6 +5,7 @@ on:
     branches: [main]
     paths:
       - "docs/**"
+      - "docker/**"
       - "packages/site/**"
       - "README.md"
       - "AGENTS.md"
@@ -16,6 +17,7 @@ on:
   pull_request:
     paths:
       - "docs/**"
+      - "docker/**"
       - "packages/site/**"
       - "README.md"
       - "AGENTS.md"

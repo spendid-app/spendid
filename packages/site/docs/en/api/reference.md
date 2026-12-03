@@ -1,0 +1,37 @@
+# API reference
+
+Everything a client does goes through this HTTP API. The routes and their schemas are described by the OpenAPI 3.1 document that the server's own routes produce, `packages/client/openapi.json` in the repository. A running server serves it at `GET /v1/doc`. The [Bruno](https://www.usebruno.com) collection of the repository, `bruno/spendid`, holds a request for each route.
+
+## Basics
+
+- The versioned API is under `/v1`. Bodies are JSON, except the uploads of photos, which are `multipart/form-data`.
+- Identifiers are UUIDs. A client creates the identifiers of what it adds, preferably as UUIDv7.
+- Amounts are integers in the minor unit of the group's currency: `1200` is 12.00 EUR.
+- An error answers with an `ErrorBody`: a stable `code` to act on and a `message` for a person.
+- The writes of a group go through one route, `POST /v1/groups/{groupId}/mutations`, which can be replayed safely: each mutation carries its own `mutationId`.
+- The synchronization routes (snapshot, changes and mutations) accept an `x-spendid-client: <platform>/<major>.<minor>.<patch>` header, and answer 426 to a version older than [`MIN_CLIENT_VERSION`](../self-hosting/configuration#server).
+- `GET /health`, outside `/v1`, answers `{"status":"ok"}` without a session.
+
+## Authentication
+
+Every route of `/v1`, except `GET /v1/doc`, needs a session. Accounts and sessions are under `/auth`, which that document does not describe.
+
+| Route                               | Body                                                        | Does                                                                               |
+| ----------------------------------- | ----------------------------------------------------------- | ---------------------------------------------------------------------------------- |
+| `POST /auth/sign-up/email`          | `email`, `password`, `name`, `locale?`, `registrationCode?` | Creates an account, see [registration](../self-hosting/configuration#registration) |
+| `POST /auth/sign-in/email`          | `email`, `password`                                         | Opens a session                                                                    |
+| `POST /auth/sign-out`               | none                                                        | Closes the current session                                                         |
+| `GET /auth/list-sessions`           |                                                             | Lists the sessions of the account                                                  |
+| `POST /auth/revoke-session`         | `token`                                                     | Closes one of them                                                                 |
+| `POST /auth/change-password`        | `currentPassword`, `newPassword`                            | Changes the password and closes the other sessions                                 |
+| `POST /auth/request-password-reset` | `email`                                                     | Sends a reset link; needs [e-mail](../self-hosting/configuration#e-mail)           |
+
+A password has 10 to 128 characters. With e-mail configured, an account confirms its address before it can sign in.
+
+A sign-in, and a sign-up that needs no confirmation, answer with the session token in the `set-auth-token` response header. Scripts and apps send it back with each request:
+
+```txt
+Authorization: Bearer <token>
+```
+
+A browser gets the same session as a `Secure`, `HttpOnly` cookie. Writes are only accepted from the [allowed origins](../self-hosting/configuration#server), and the routes that spend or guess a password are rate limited, answering 429 with `retry-after`.

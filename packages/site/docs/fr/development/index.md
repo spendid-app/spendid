@@ -49,7 +49,7 @@ bun run db:test:down
 L'image du serveur se construit depuis `docker/Dockerfile`, avec deux cibles : `runtime` (Bun slim) et `runtime-distroless` (plus petite, sans shell).
 
 ```sh
-docker build --file docker/Dockerfile --target runtime --tag spendid .
+docker build --file docker/Dockerfile --target runtime --tag ghcr.io/spendid-app/spendid:0.1.0 .
 ```
 
 `docker/compose.minimal.yaml` démarre un seul conteneur, avec ses données dans SQLite, à l'écoute sur le port 3000. Il lit les trois variables obligatoires dans `docker/minimal.env` : renseignez d'abord `SECRET_KEY` (au moins 32 octets, par exemple `openssl rand -base64 48`). `docker/complete.env` liste toutes les variables avec leur valeur par défaut.

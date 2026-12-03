@@ -14,6 +14,9 @@ reports/
 .env.*
 !.env.example
 
+# Secrets of the complete Compose file
+docker/secrets/
+
 # Logs and OS files
 *.log
 .DS_Store
@@ -31,3 +34,6 @@ packages/*/build/
 !.idea/OxcSettings.xml
 !.idea/OxfmtSettings.xml
 *.iml
+
+# Dependency cache of the VitePress development server
+packages/site/.vitepress/cache/

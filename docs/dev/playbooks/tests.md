@@ -24,6 +24,7 @@ Follow it for every change that adds or fixes a behavior: it says where the test
 | Generated TypeScript client up to date        | `packages/client/tests/`                                                                     | `bun run --filter @spendid/client test`                   |
 | Hand-written code of `client_dart`            | `packages/client_dart/test/`                                                                 | `fvm dart test` in `packages/client_dart`                 |
 | Screen or widget of the mobile application    | `packages/mobile/test/features/<feature>/`                                                   | `fvm flutter test` in `packages/mobile`                   |
+| Command of the installation page              | the page itself, run in CI                                                                   | `bun run check:install` (Linux, Docker)                   |
 | Script or lint rule of the repository         | `scripts/<name>.test.ts`                                                                     | `bun run test:scripts`                                    |
 
 ## Steps

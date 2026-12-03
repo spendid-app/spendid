@@ -61,7 +61,8 @@ described in [AGENTS.md](AGENTS.md); the step-by-step procedure is in the [check
 ## Running with Docker
 
 The minimal Compose file starts the server alone, with its data in SQLite on a Docker volume. It reads its three
-required variables from `docker/minimal.env`: set `SECRET_KEY` there first (`openssl rand -base64 48`).
+required variables from `docker/minimal.env`: set `SECRET_KEY` there first (`openssl rand -base64 48`). The
+[installation page](packages/site/docs/en/self-hosting/installation.md) also covers `docker/compose.yaml`, with PostgreSQL.
 
 ```sh
 docker compose --file docker/compose.minimal.yaml up --detach --wait

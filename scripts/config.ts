@@ -87,3 +87,12 @@ export const SKILL_DIRECTORY = ".claude/skills";
 
 /** File name of a Claude Code skill inside its folder. */
 export const SKILL_FILE = "SKILL.md";
+
+/** Language of the fenced blocks of a documentation page that CI runs as commands. */
+export const DOC_COMMANDS_LANGUAGE = "sh";
+
+/** Other shell languages, refused in a page whose commands run: their blocks would silently not run. */
+export const DOC_COMMANDS_REFUSED_LANGUAGES: readonly string[] = ["bash", "console", "shell", "shellscript", "zsh"];
+
+/** Comment on the line before a block that tells a reader what to do but must not run, such as a clone. */
+export const DOC_COMMANDS_SKIP_MARKER = "<!-- not-run-in-ci -->";
