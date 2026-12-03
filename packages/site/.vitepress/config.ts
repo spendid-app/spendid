@@ -1,4 +1,5 @@
 import { defineConfig, type DefaultTheme, type LocaleSpecificConfig, type UserConfig } from "vitepress";
+import { siteFooter } from "./footer.ts";
 import { inlineFeatureIcons } from "./icons.ts";
 
 /** Public repository of the project, linked from the navigation bar and the footer. */
@@ -108,9 +109,14 @@ function englishLocale(): LocaleConfig {
           },
         ],
       },
-      footer: {
-        message: "Released under the AGPL-3.0-or-later license.",
-      },
+      footer: siteFooter(REPOSITORY_URL, {
+        source: "Source code",
+        bugs: "Report a bug",
+        contributing: "Contribute",
+        security: "Security",
+        license: "AGPL-3.0-or-later",
+        facts: "Free and self-hostable. No advertising, no analytics, no tracking.",
+      }),
     },
   };
 }
@@ -184,9 +190,14 @@ function frenchLocale(): LocaleConfig {
           },
         ],
       },
-      footer: {
-        message: "Publié sous licence AGPL-3.0-or-later.",
-      },
+      footer: siteFooter(REPOSITORY_URL, {
+        source: "Code source",
+        bugs: "Signaler un bug",
+        contributing: "Contribuer",
+        security: "Sécurité",
+        license: "AGPL-3.0-or-later",
+        facts: "Libre et auto-hébergeable. Pas de publicité, pas de mesure d'audience, pas de pistage.",
+      }),
       outline: {
         label: "Sur cette page",
       },

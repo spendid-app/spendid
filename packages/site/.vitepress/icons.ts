@@ -8,14 +8,15 @@ type Feature = {
   icon?: unknown;
 };
 
-function lucideSvg(name: string): string {
+/** Writes a Lucide icon as SVG, square, with the given side in pixels. */
+export function lucideSvg(name: string, size = 24): string {
   const icon = Object.entries(lucide.icons).find(([key]) => key === name)?.[1];
 
   if (icon === undefined) {
     throw new Error(`There is no Lucide icon named ${name}.`);
   }
 
-  return `<svg viewBox="0 0 ${lucide.width} ${lucide.height}" width="24" height="24" aria-hidden="true">${icon.body}</svg>`;
+  return `<svg viewBox="0 0 ${lucide.width} ${lucide.height}" width="${size}" height="${size}" aria-hidden="true">${icon.body}</svg>`;
 }
 
 /** Replaces the Lucide names of the home page features with their SVG, at build time. */
