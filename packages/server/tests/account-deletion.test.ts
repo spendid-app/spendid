@@ -8,6 +8,7 @@ import { migrateToLatest } from "../src/db/migrator";
 import { balancesSchema } from "../src/models/balances";
 import type { Balances } from "../src/models/balances";
 import { groupSchema } from "../src/models/groups";
+import { deleteGroupDeletedBefore } from "../src/repositories/groups";
 import { listAccountsDueForDeletion } from "../src/repositories/users";
 import { deleteAccountIfDue, deleteDueAccounts } from "../src/services/account-deletion";
 import type { AccountDeletionDependencies } from "../src/services/account-deletion";
@@ -35,6 +36,7 @@ import { evenExpense, upsertExpense } from "./expense-mutations";
 import { groupPath, ownerGroup, readLog, roles } from "./group-api";
 import { fixedIdSequence } from "./ids";
 import { photoWithGps, sendForm, uploadForm } from "./images";
+import { writeAfterFirstSelectFrom } from "./interleaved-write";
 import { joinPath } from "./invitation-api";
 import { onlyJobType } from "./job-types";
 import { documentSchema } from "./openapi-document";
@@ -503,6 +505,35 @@ describe.each(DATABASE_KINDS)("account deletion on %s", (kind) => {
       expect(await roles(database.db, group.id)).toEqual({
         [account.userId]: "owner",
         [member.userId]: "member",
+      });
+    },
+    TEST_TIMEOUT_MS,
+  );
+
+  // On SQLite the job lists the groups and locks them in one immediate transaction, which nothing can write in between.
+  test.skipIf(kind === "sqlite")(
+    "passes over a deleted group that the purge erases once the job listed it, and still deletes the account",
+    async () => {
+      const account = await newAccount();
+      const [kept] = await ownerGroup(app, database.db, account, nextId());
+      const [erased] = await ownerGroup(app, database.db, account, nextId());
+
+      expect((await requestAs(app, "DELETE", groupPath(erased.id), account.token)).status).toBe(204);
+      await requestDeletion(account);
+
+      const eraseOnceListed = writeAfterFirstSelectFrom("memberships", async () => {
+        expect(await deleteGroupDeletedBefore(database.db, erased.id, DUE_AT)).toBe(true);
+      });
+      const dependencies: AccountDeletionDependencies = {
+        ...deletionDependencies(),
+        db: database.db.withPlugin(eraseOnceListed),
+      };
+
+      expect(await deleteAccountIfDue(dependencies, account.userId, DUE_AT, DUE_AT)).toBe(true);
+      expect(await accountExists(account)).toBe(false);
+      expect(await readParticipant(kept.id, kept.participantId)).toMatchObject({
+        archived: true,
+        anonymized: true,
       });
     },
     TEST_TIMEOUT_MS,

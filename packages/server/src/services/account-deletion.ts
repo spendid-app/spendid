@@ -1,9 +1,9 @@
 import { ACCOUNT_DELETION_DELAY_DAYS } from "@spendid/shared";
-import type { Kysely } from "kysely";
+import type { Kysely, Transaction } from "kysely";
 import type { Database } from "../db/schema";
 import { writeTransaction } from "../db/transaction";
 import type { GroupLogListener } from "../models/group-log";
-import { lockGroup } from "../repositories/change-log";
+import { lockGroupIfPresent } from "../repositories/change-log";
 import { listGroupIdsOfMember } from "../repositories/membership-reads";
 import {
   deleteAccount,
@@ -42,13 +42,26 @@ type DeletedAccount = {
 };
 
 /**
+ * Locks groups one after the other, in the order given, and keeps those that still exist.
+ *
+ * @param groupIds - Groups to lock, in the order of their identifiers.
+ * @returns The groups now locked, in the same order.
+ */
+async function lockPresentGroups(trx: Transaction<Database>, groupIds: readonly string[]): Promise<string[]> {
+  const present = await mapInSequence(groupIds, async (groupId) => await lockGroupIfPresent(trx, groupId));
+
+  return groupIds.filter((_, index) => present[index]);
+}
+
+/**
  * Deletes one account if its deletion is still due, in one transaction.
  *
  * The account row is locked first and the request checked again under that lock, which a sign-in takes to cancel
  * it: an account that signed in again in the meantime is left alone. The groups of the account are then locked in
  * the order of their identifiers, so that two such transactions never wait on each other, the account is anonymized
- * in each of them, and it is deleted with everything that cascades from it. The other members hear of the change,
- * and the file of the profile photo goes, once the transaction is committed.
+ * in each of them, and it is deleted with everything that cascades from it. A deleted group that the purge erased
+ * once listed is passed over: its membership went with it. The other members hear of the change, and the file of the
+ * profile photo goes, once the transaction is committed.
  *
  * @param dependencies - Database, media files and listener of the group logs.
  * @param userId - Account to delete.
@@ -70,9 +83,7 @@ export async function deleteAccountIfDue(
       return undefined;
     }
 
-    const groupIds = await listGroupIdsOfMember(trx, userId);
-
-    await mapInSequence(groupIds, async (groupId) => await lockGroup(trx, groupId));
+    const groupIds = await lockPresentGroups(trx, await listGroupIdsOfMember(trx, userId));
 
     const logAdvances = await mapInSequence(
       groupIds,

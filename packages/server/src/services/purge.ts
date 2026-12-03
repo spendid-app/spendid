@@ -3,7 +3,7 @@ import type { Kysely, Transaction } from "kysely";
 import type { Database } from "../db/schema";
 import { writeTransaction } from "../db/transaction";
 import { deleteAppliedMutationsBefore } from "../repositories/applied-mutations";
-import { lockGroup } from "../repositories/change-log";
+import { lockGroup, lockGroupIfPresent } from "../repositories/change-log";
 import { listGroupsWithExpensesDeletedBefore } from "../repositories/expense-reads";
 import { deleteExpensesDeletedBefore } from "../repositories/expense-writes";
 import { deleteGroupDeletedBefore, listGroupsDeletedBefore } from "../repositories/groups";
@@ -122,13 +122,22 @@ async function purgeDeletedGroups(
   return await purgeEachGroup(groupIds, (groupId) => purgeDeletedGroup(dependencies, groupId, deletedBefore), signal);
 }
 
-/** Removes the deleted expenses of a group and the rows of their photos, in the transaction of the caller. */
+/**
+ * Removes the deleted expenses of a group and the rows of their photos, in the transaction of the caller.
+ *
+ * A group erased since it was listed, by the deletion of empty groups, took its expenses with it: nothing is left.
+ */
 async function deleteExpensesWithPhotos(
   trx: Transaction<Database>,
   groupId: string,
   deletedBefore: number,
 ): Promise<PurgedExpenses> {
-  await lockGroup(trx, groupId);
+  if (!(await lockGroupIfPresent(trx, groupId))) {
+    return {
+      expenses: 0,
+      fileKeys: [],
+    };
+  }
 
   const expenseIds = await deleteExpensesDeletedBefore(trx, groupId, deletedBefore);
   const fileKeys = await mapInSequence(chunksOf(expenseIds, EXPENSES_PER_MEDIA_DELETION), (chunk) =>

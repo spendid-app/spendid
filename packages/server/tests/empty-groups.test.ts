@@ -3,14 +3,18 @@ import { existsSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { OpenAPIHono } from "@hono/zod-openapi";
-import { EMPTY_GROUP_RETENTION_DAYS } from "@spendid/shared";
+import { DEFAULT_SERVER_LIMITS, EMPTY_GROUP_RETENTION_DAYS, TOMBSTONE_RETENTION_DAYS } from "@spendid/shared";
 import { migrateToLatest } from "../src/db/migrator";
 import { listGroupsEmptyBefore } from "../src/repositories/empty-groups";
 import { deleteEmptyGroups, deleteGroupIfEmpty } from "../src/services/empty-groups";
 import type { EmptyGroupsDependencies } from "../src/services/empty-groups";
+import { joinGroup } from "../src/services/group-join";
+import { readInvitation } from "../src/services/invitations";
 import { EMPTY_GROUPS_JOB_TYPE, serverJobDefinitions } from "../src/services/job-definitions";
 import { JobRunner } from "../src/services/job-runner";
+import { purgeExpiredData } from "../src/services/purge";
 import { MediaFiles } from "../src/storage/media-files";
+import { ApiError } from "../src/utils/errors";
 import { MS_PER_DAY } from "../src/utils/time";
 import { newJoinToken } from "../src/utils/tokens";
 import { createAccountsApp, requestAs, signUpAccount } from "./accounts";
@@ -20,8 +24,11 @@ import type { TestDatabase } from "./db/databases";
 import { evenExpense, upsertExpense } from "./expense-mutations";
 import { groupPath, ownerGroup } from "./group-api";
 import { fixedIdSequence } from "./ids";
+import { writeAfterFirstSelectFrom } from "./interleaved-write";
 import { joinPath } from "./invitation-api";
 import { onlyJobType } from "./job-types";
+import { ignoreLogAdvance } from "./log-advances";
+import { rejectionOf } from "./rejection";
 import { uploadPhoto } from "./sync-api";
 
 /** Signing up the accounts of the file hashes passwords on each database. */
@@ -180,6 +187,67 @@ describe.each(DATABASE_KINDS)("deletion of empty groups on %s", (kind) => {
 
     expect(await deleteGroupIfEmpty(dependencies(), group.id, emptyBefore)).toBe(false);
     expect(await groupExists(group.id)).toBe(true);
+  });
+
+  test("a join that read the invitation link before the job erased the group answers not_found", async () => {
+    const leftAt = START + 8 * MS_PER_DAY;
+    const group = await groupLeftAt(leftAt);
+    const invitation = await readInvitation(database.db, group.token);
+
+    await deleteEmptyGroups(dependencies(), leftAt + DELAY_MS);
+
+    expect(await groupExists(group.id)).toBe(false);
+
+    const reason = await rejectionOf(
+      joinGroup(
+        database.db,
+        invitation,
+        joiner.userId,
+        { newParticipantName: "Joiner" },
+        DEFAULT_SERVER_LIMITS,
+        leftAt + DELAY_MS,
+        ignoreLogAdvance,
+      ),
+    );
+
+    expect(reason).toBeInstanceOf(ApiError);
+    expect(reason).toMatchObject({ code: "not_found" });
+  });
+
+  test("the purge passes over a group that the job erased once the purge listed its deleted expenses", async () => {
+    at(START);
+
+    const [group] = await ownerGroup(app, database.db, owner, nextId());
+    const expenseId = nextId();
+    const leftAt = START + 9 * MS_PER_DAY;
+    const purgeAt = leftAt + TOMBSTONE_RETENTION_DAYS * MS_PER_DAY + 1;
+
+    await upsertExpense(database.db, group.id, {
+      entityId: expenseId,
+      expense: evenExpense(group.participantId, [group.participantId]),
+    });
+    await database.db
+      .updateTable("expenses")
+      .set({ deleted_at: leftAt })
+      .where("group_id", "=", group.id)
+      .where("id", "=", expenseId)
+      .execute();
+    at(leftAt);
+    await leave(owner, group.id);
+
+    const eraseOnceListed = writeAfterFirstSelectFrom("expenses", async () => {
+      await deleteEmptyGroups(dependencies(), purgeAt);
+    });
+
+    await purgeExpiredData(
+      {
+        db: database.db.withPlugin(eraseOnceListed),
+        files,
+      },
+      purgeAt,
+    );
+
+    expect(await groupExists(group.id)).toBe(false);
   });
 
   test("removes the files of the photos of the group once it is gone", async () => {
