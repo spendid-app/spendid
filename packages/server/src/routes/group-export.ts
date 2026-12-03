@@ -14,6 +14,7 @@ const CSV_CONTENT_TYPE = "text/csv; charset=utf-8";
 
 const exportCsvRoute = createRoute({
   method: "get",
+  operationId: "exportGroupCsv",
   path: "/groups/{groupId}/export.csv",
   summary:
     "CSV export of the group's expenses. An apostrophe goes before any =, +, -, @, tab or carriage return that " +
@@ -36,6 +37,7 @@ const exportCsvRoute = createRoute({
 
 const exportJsonRoute = createRoute({
   method: "get",
+  operationId: "exportGroupJson",
   path: "/groups/{groupId}/export.json",
   summary: "JSON export of the group (no payment methods, no accounts), re-importable",
   request: { params: groupParamsSchema },

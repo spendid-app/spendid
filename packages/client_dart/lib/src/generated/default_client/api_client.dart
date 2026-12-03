@@ -5,33 +5,26 @@ import 'dart:convert' as convert;
 import 'package:dio/dio.dart' show Dio, Options, ResponseType, ResponseBody, CancelToken, FormData, MultipartFile;
 
 import 'models/account_export.dart' as models show AccountExport;
+import 'models/apply_mutations_request.dart' as models show ApplyMutationsRequest;
+import 'models/apply_mutations_response200.dart' as models show ApplyMutationsResponse200;
 import 'models/balances.dart' as models show Balances;
-import 'models/change_data.dart' as models show Group, Participant, Category, Media;
+import 'models/category.dart' as models show Category;
 import 'models/changes_page.dart' as models show ChangesPage;
-import 'models/get_groups_by_group_id_expenses_by_expense_id_attachments_by_media_id_variant.dart'
-    as models
-    show GetGroupsByGroupIdExpensesByExpenseIdAttachmentsByMediaIdVariant;
+import 'models/download_attachment_variant.dart' as models show DownloadAttachmentVariant;
+import 'models/group.dart' as models show Group;
 import 'models/group_create.dart' as models show GroupCreate;
 import 'models/group_export.dart' as models show GroupExport;
 import 'models/group_import.dart' as models show GroupImport;
 import 'models/group_page.dart' as models show GroupPage;
+import 'models/invitation_join.dart' as models show InvitationJoin;
 import 'models/invitation_preview.dart' as models show InvitationPreview;
-import 'models/post_groups_by_group_id_invitation_regenerate_response200.dart'
-    as models
-    show PostGroupsByGroupIdInvitationRegenerateResponse200;
-import 'models/post_groups_by_group_id_mutations_request.dart' as models show PostGroupsByGroupIdMutationsRequest;
-import 'models/post_groups_by_group_id_mutations_response200.dart'
-    as models
-    show PostGroupsByGroupIdMutationsResponse200;
-import 'models/post_groups_by_group_id_transfer_ownership_request.dart'
-    as models
-    show PostGroupsByGroupIdTransferOwnershipRequest;
-import 'models/post_invitations_by_token_join_request.dart' as models show PostInvitationsByTokenJoinRequest;
-import 'models/server_info.dart' as models show ServerInfo;
+import 'models/invitation_token.dart' as models show InvitationToken;
+import 'models/media.dart' as models show Media;
+import 'models/ownership_transfer.dart' as models show OwnershipTransfer;
+import 'models/participant.dart' as models show Participant;
 import 'models/snapshot_page.dart' as models show SnapshotPage;
 import 'models/user.dart' as models show User;
 import 'models/user_update.dart' as models show UserUpdate;
-import 'models/uuid.dart' as models show Uuid;
 
 class ApiClient {
   ApiClient(this._transport);
@@ -87,1159 +80,9 @@ class ApiClient {
     });
   }
 
-  /// Instance configuration (version, registration mode, features, effective limits)
-  Future<models.ServerInfo> getServer({
-    Map<String, Object?> extra = const {
-      "openapi.servers": [
-        {"url": "/v1"},
-      ],
-      "openapi.security": [],
-      "openapi.securitySchemes": {},
-    },
-    CancelToken? cancelToken,
-    Options? options,
-  }) async {
-    final _options = (options ?? Options()).copyWith(
-      method: "GET",
-      responseType: ResponseType.json,
-      extra: {...?options?.extra, ...extra},
-      headers: {...?options?.headers, 'Accept': "application/json"},
-      validateStatus: (status) => status != null && (status == 200),
-    );
-    final response = await _transport.request<dynamic>("/server", options: _options, cancelToken: cancelToken);
-    return models.ServerInfo.fromJson(response.data as Map<String, Object?>);
-  }
-
-  /// One server-sent events stream per user, multiplexing all their groups. Each event only says "group X is now at seq N" (a hint to synchronize). No replay: after a disconnection the client synchronizes all its groups. Heartbeat comment every 25 s.
-  Stream<Map<String, Object?>> getEvents({
-    Map<String, Object?> extra = const {
-      "openapi.servers": [
-        {"url": "/v1"},
-      ],
-      "openapi.security": [
-        {"cookieAuth": []},
-        {"bearerAuth": []},
-      ],
-      "openapi.securitySchemes": {
-        "cookieAuth": {"type": "apiKey", "name": "__Secure-better-auth.session_token", "in": "cookie"},
-        "bearerAuth": {"type": "http", "scheme": "bearer"},
-      },
-    },
-    CancelToken? cancelToken,
-    Options? options,
-  }) {
-    final _cancelToken = CancelToken();
-    if (cancelToken?.isCancelled ?? false) _cancelToken.cancel(cancelToken!.cancelError);
-    cancelToken?.whenCancel.then((error) => _cancelToken.cancel(error));
-    return _cancelStream(() async* {
-      final _options = (options ?? Options()).copyWith(
-        method: "GET",
-        responseType: ResponseType.stream,
-        extra: {...?options?.extra, ...extra},
-        headers: {...?options?.headers, 'Accept': "text/event-stream"},
-        validateStatus: (status) => status != null && (status == 200),
-      );
-      final response = await _transport.request<dynamic>("/events", options: _options, cancelToken: _cancelToken);
-      yield* _readEvents((response.data as ResponseBody).stream);
-    }(), _cancelToken.cancel);
-  }
-
-  /// Groups of the current user (cursor pagination)
-  Future<models.GroupPage> getGroups({
-    Map<String, Object?> extra = const {
-      "openapi.servers": [
-        {"url": "/v1"},
-      ],
-      "openapi.security": [
-        {"cookieAuth": []},
-        {"bearerAuth": []},
-      ],
-      "openapi.securitySchemes": {
-        "cookieAuth": {"type": "apiKey", "name": "__Secure-better-auth.session_token", "in": "cookie"},
-        "bearerAuth": {"type": "http", "scheme": "bearer"},
-      },
-    },
-    CancelToken? cancelToken,
-    Options? options,
-    int? limit,
-
-    /// Opaque cursor from nextCursor
-    String? cursor,
-  }) async {
-    final _options = (options ?? Options()).copyWith(
-      method: "GET",
-      responseType: ResponseType.json,
-      extra: {...?options?.extra, ...extra},
-      headers: {...?options?.headers, 'Accept': "application/json"},
-      validateStatus: (status) => status != null && (status == 200),
-    );
-    final response = await _transport.request<dynamic>(
-      "/groups",
-      options: _options,
-      queryParameters: <String, Object?>{if (limit != null) "limit": limit, if (cursor != null) "cursor": cursor},
-      cancelToken: cancelToken,
-    );
-    return models.GroupPage.fromJson(response.data as Map<String, Object?>);
-  }
-
-  /// Create a group (the client generates the id)
-  Future<models.Group> postGroups({
-    Map<String, Object?> extra = const {
-      "openapi.servers": [
-        {"url": "/v1"},
-      ],
-      "openapi.security": [
-        {"cookieAuth": []},
-        {"bearerAuth": []},
-      ],
-      "openapi.securitySchemes": {
-        "cookieAuth": {"type": "apiKey", "name": "__Secure-better-auth.session_token", "in": "cookie"},
-        "bearerAuth": {"type": "http", "scheme": "bearer"},
-      },
-    },
-    CancelToken? cancelToken,
-    Options? options,
-    required models.GroupCreate body,
-  }) async {
-    final _options = (options ?? Options()).copyWith(
-      method: "POST",
-      responseType: ResponseType.json,
-      extra: {...?options?.extra, ...extra},
-      contentType: "application/json",
-      headers: {
-        for (final entry in (options?.headers ?? const <String, Object?>{}).entries)
-          if (entry.key.toLowerCase() != 'content-type') entry.key: entry.value,
-        'Accept': "application/json",
-      },
-      validateStatus: (status) => status != null && (status == 201),
-    );
-    final response = await _transport.request<dynamic>(
-      "/groups",
-      options: _options,
-      data: convert.jsonEncode(body),
-      cancelToken: cancelToken,
-    );
-    return models.Group.fromJson(response.data as Map<String, Object?>);
-  }
-
-  /// Import a group JSON export as a new group, of which the account becomes the owner. Every identifier of the export is regenerated, so importing the same file twice creates two independent groups.
-  Future<models.Group> postGroupsImport({
-    Map<String, Object?> extra = const {
-      "openapi.servers": [
-        {"url": "/v1"},
-      ],
-      "openapi.security": [
-        {"cookieAuth": []},
-        {"bearerAuth": []},
-      ],
-      "openapi.securitySchemes": {
-        "cookieAuth": {"type": "apiKey", "name": "__Secure-better-auth.session_token", "in": "cookie"},
-        "bearerAuth": {"type": "http", "scheme": "bearer"},
-      },
-    },
-    CancelToken? cancelToken,
-    Options? options,
-    required models.GroupImport body,
-  }) async {
-    final _options = (options ?? Options()).copyWith(
-      method: "POST",
-      responseType: ResponseType.json,
-      extra: {...?options?.extra, ...extra},
-      contentType: "application/json",
-      headers: {
-        for (final entry in (options?.headers ?? const <String, Object?>{}).entries)
-          if (entry.key.toLowerCase() != 'content-type') entry.key: entry.value,
-        'Accept': "application/json",
-      },
-      validateStatus: (status) => status != null && (status == 201),
-    );
-    final response = await _transport.request<dynamic>(
-      "/groups/import",
-      options: _options,
-      data: convert.jsonEncode(body),
-      cancelToken: cancelToken,
-    );
-    return models.Group.fromJson(response.data as Map<String, Object?>);
-  }
-
-  /// One group
-  Future<models.Group> getGroupsByGroupId({
-    Map<String, Object?> extra = const {
-      "openapi.servers": [
-        {"url": "/v1"},
-      ],
-      "openapi.security": [
-        {"cookieAuth": []},
-        {"bearerAuth": []},
-      ],
-      "openapi.securitySchemes": {
-        "cookieAuth": {"type": "apiKey", "name": "__Secure-better-auth.session_token", "in": "cookie"},
-        "bearerAuth": {"type": "http", "scheme": "bearer"},
-      },
-    },
-    CancelToken? cancelToken,
-    Options? options,
-    required models.Uuid groupId,
-  }) async {
-    if (const {'', '.', '..'}.contains(Uri.encodeComponent((groupId.toJson()).toString()))) {
-      throw ArgumentError('Invalid path segment.');
-    }
-    final _options = (options ?? Options()).copyWith(
-      method: "GET",
-      responseType: ResponseType.json,
-      extra: {...?options?.extra, ...extra},
-      headers: {...?options?.headers, 'Accept': "application/json"},
-      validateStatus: (status) => status != null && (status == 200),
-    );
-    final response = await _transport.request<dynamic>(
-      "/groups/" + Uri.encodeComponent((groupId.toJson()).toString()),
-      options: _options,
-      cancelToken: cancelToken,
-    );
-    return models.Group.fromJson(response.data as Map<String, Object?>);
-  }
-
-  /// Delete the group (owner only, soft delete)
-  Future<void> deleteGroupsByGroupId({
-    Map<String, Object?> extra = const {
-      "openapi.servers": [
-        {"url": "/v1"},
-      ],
-      "openapi.security": [
-        {"cookieAuth": []},
-        {"bearerAuth": []},
-      ],
-      "openapi.securitySchemes": {
-        "cookieAuth": {"type": "apiKey", "name": "__Secure-better-auth.session_token", "in": "cookie"},
-        "bearerAuth": {"type": "http", "scheme": "bearer"},
-      },
-    },
-    CancelToken? cancelToken,
-    Options? options,
-    required models.Uuid groupId,
-  }) async {
-    if (const {'', '.', '..'}.contains(Uri.encodeComponent((groupId.toJson()).toString()))) {
-      throw ArgumentError('Invalid path segment.');
-    }
-    final _options = (options ?? Options()).copyWith(
-      method: "DELETE",
-      responseType: ResponseType.json,
-      extra: {...?options?.extra, ...extra},
-      headers: {...?options?.headers, 'Accept': "application/json"},
-      validateStatus: (status) => status != null && (status == 204),
-    );
-    await _transport.request<dynamic>(
-      "/groups/" + Uri.encodeComponent((groupId.toJson()).toString()),
-      options: _options,
-      cancelToken: cancelToken,
-    );
-  }
-
-  /// Participants of the group, archived and anonymized ones included (writes go through mutations)
-  Future<List<models.Participant>> getGroupsByGroupIdParticipants({
-    Map<String, Object?> extra = const {
-      "openapi.servers": [
-        {"url": "/v1"},
-      ],
-      "openapi.security": [
-        {"cookieAuth": []},
-        {"bearerAuth": []},
-      ],
-      "openapi.securitySchemes": {
-        "cookieAuth": {"type": "apiKey", "name": "__Secure-better-auth.session_token", "in": "cookie"},
-        "bearerAuth": {"type": "http", "scheme": "bearer"},
-      },
-    },
-    CancelToken? cancelToken,
-    Options? options,
-    required models.Uuid groupId,
-  }) async {
-    if (const {'', '.', '..'}.contains(Uri.encodeComponent((groupId.toJson()).toString()))) {
-      throw ArgumentError('Invalid path segment.');
-    }
-    final _options = (options ?? Options()).copyWith(
-      method: "GET",
-      responseType: ResponseType.json,
-      extra: {...?options?.extra, ...extra},
-      headers: {...?options?.headers, 'Accept': "application/json"},
-      validateStatus: (status) => status != null && (status == 200),
-    );
-    final response = await _transport.request<dynamic>(
-      "/groups/" + Uri.encodeComponent((groupId.toJson()).toString()) + "/participants",
-      options: _options,
-      cancelToken: cancelToken,
-    );
-    return (response.data as List<Object?>)
-        .map((item) => models.Participant.fromJson(item as Map<String, Object?>))
-        .toList();
-  }
-
-  /// Categories of the group (writes go through mutations)
-  Future<List<models.Category>> getGroupsByGroupIdCategories({
-    Map<String, Object?> extra = const {
-      "openapi.servers": [
-        {"url": "/v1"},
-      ],
-      "openapi.security": [
-        {"cookieAuth": []},
-        {"bearerAuth": []},
-      ],
-      "openapi.securitySchemes": {
-        "cookieAuth": {"type": "apiKey", "name": "__Secure-better-auth.session_token", "in": "cookie"},
-        "bearerAuth": {"type": "http", "scheme": "bearer"},
-      },
-    },
-    CancelToken? cancelToken,
-    Options? options,
-    required models.Uuid groupId,
-  }) async {
-    if (const {'', '.', '..'}.contains(Uri.encodeComponent((groupId.toJson()).toString()))) {
-      throw ArgumentError('Invalid path segment.');
-    }
-    final _options = (options ?? Options()).copyWith(
-      method: "GET",
-      responseType: ResponseType.json,
-      extra: {...?options?.extra, ...extra},
-      headers: {...?options?.headers, 'Accept': "application/json"},
-      validateStatus: (status) => status != null && (status == 200),
-    );
-    final response = await _transport.request<dynamic>(
-      "/groups/" + Uri.encodeComponent((groupId.toJson()).toString()) + "/categories",
-      options: _options,
-      cancelToken: cancelToken,
-    );
-    return (response.data as List<Object?>)
-        .map((item) => models.Category.fromJson(item as Map<String, Object?>))
-        .toList();
-  }
-
-  /// Full state of the group, paginated by cursor. seq is read on the first page; later pages are read later, so the client catches up with /changes?since=<seq of the first page> (idempotent upsert on rev). media holds the photos of live expenses only.
-  Future<models.SnapshotPage> getGroupsByGroupIdSnapshot({
-    Map<String, Object?> extra = const {
-      "openapi.servers": [
-        {"url": "/v1"},
-      ],
-      "openapi.security": [
-        {"cookieAuth": []},
-        {"bearerAuth": []},
-      ],
-      "openapi.securitySchemes": {
-        "cookieAuth": {"type": "apiKey", "name": "__Secure-better-auth.session_token", "in": "cookie"},
-        "bearerAuth": {"type": "http", "scheme": "bearer"},
-      },
-    },
-    CancelToken? cancelToken,
-    Options? options,
-    required models.Uuid groupId,
-
-    /// Opaque cursor from nextCursor
-    String? cursor,
-    int? limit,
-  }) async {
-    if (const {'', '.', '..'}.contains(Uri.encodeComponent((groupId.toJson()).toString()))) {
-      throw ArgumentError('Invalid path segment.');
-    }
-    final _options = (options ?? Options()).copyWith(
-      method: "GET",
-      responseType: ResponseType.json,
-      extra: {...?options?.extra, ...extra},
-      headers: {...?options?.headers, 'Accept': "application/json"},
-      validateStatus: (status) => status != null && (status == 200),
-    );
-    final response = await _transport.request<dynamic>(
-      "/groups/" + Uri.encodeComponent((groupId.toJson()).toString()) + "/snapshot",
-      options: _options,
-      queryParameters: <String, Object?>{if (cursor != null) "cursor": cursor, if (limit != null) "limit": limit},
-      cancelToken: cancelToken,
-    );
-    return models.SnapshotPage.fromJson(response.data as Map<String, Object?>);
-  }
-
-  /// Apply an ordered batch of writes from the client outbox (idempotent per mutationId)
-  Future<models.PostGroupsByGroupIdMutationsResponse200> postGroupsByGroupIdMutations({
-    Map<String, Object?> extra = const {
-      "openapi.servers": [
-        {"url": "/v1"},
-      ],
-      "openapi.security": [
-        {"cookieAuth": []},
-        {"bearerAuth": []},
-      ],
-      "openapi.securitySchemes": {
-        "cookieAuth": {"type": "apiKey", "name": "__Secure-better-auth.session_token", "in": "cookie"},
-        "bearerAuth": {"type": "http", "scheme": "bearer"},
-      },
-    },
-    CancelToken? cancelToken,
-    Options? options,
-    required models.Uuid groupId,
-    required models.PostGroupsByGroupIdMutationsRequest body,
-  }) async {
-    if (const {'', '.', '..'}.contains(Uri.encodeComponent((groupId.toJson()).toString()))) {
-      throw ArgumentError('Invalid path segment.');
-    }
-    final _options = (options ?? Options()).copyWith(
-      method: "POST",
-      responseType: ResponseType.json,
-      extra: {...?options?.extra, ...extra},
-      contentType: "application/json",
-      headers: {
-        for (final entry in (options?.headers ?? const <String, Object?>{}).entries)
-          if (entry.key.toLowerCase() != 'content-type') entry.key: entry.value,
-        'Accept': "application/json",
-      },
-      validateStatus: (status) => status != null && (status == 200),
-    );
-    final response = await _transport.request<dynamic>(
-      "/groups/" + Uri.encodeComponent((groupId.toJson()).toString()) + "/mutations",
-      options: _options,
-      data: convert.jsonEncode(body),
-      cancelToken: cancelToken,
-    );
-    return models.PostGroupsByGroupIdMutationsResponse200.fromJson(response.data as Map<String, Object?>);
-  }
-
-  /// Changes of the group after a sequence number. Deleting an expense writes no media entry: a client that removes an expense also removes its photos.
-  Future<models.ChangesPage> getGroupsByGroupIdChanges({
-    Map<String, Object?> extra = const {
-      "openapi.servers": [
-        {"url": "/v1"},
-      ],
-      "openapi.security": [
-        {"cookieAuth": []},
-        {"bearerAuth": []},
-      ],
-      "openapi.securitySchemes": {
-        "cookieAuth": {"type": "apiKey", "name": "__Secure-better-auth.session_token", "in": "cookie"},
-        "bearerAuth": {"type": "http", "scheme": "bearer"},
-      },
-    },
-    CancelToken? cancelToken,
-    Options? options,
-    required models.Uuid groupId,
-    required int since,
-
-    /// entryId of the entry at since held by the client (absent when since is 0); resetRequired if it differs
-    models.Uuid? sinceEntryId,
-    int? limit,
-  }) async {
-    if (const {'', '.', '..'}.contains(Uri.encodeComponent((groupId.toJson()).toString()))) {
-      throw ArgumentError('Invalid path segment.');
-    }
-    final _options = (options ?? Options()).copyWith(
-      method: "GET",
-      responseType: ResponseType.json,
-      extra: {...?options?.extra, ...extra},
-      headers: {...?options?.headers, 'Accept': "application/json"},
-      validateStatus: (status) => status != null && (status == 200),
-    );
-    final response = await _transport.request<dynamic>(
-      "/groups/" + Uri.encodeComponent((groupId.toJson()).toString()) + "/changes",
-      options: _options,
-      queryParameters: <String, Object?>{
-        "since": since,
-        if (sinceEntryId != null) "sinceEntryId": sinceEntryId.toJson(),
-        if (limit != null) "limit": limit,
-      },
-      cancelToken: cancelToken,
-    );
-    return models.ChangesPage.fromJson(response.data as Map<String, Object?>);
-  }
-
-  /// Balances and settlement plan computed by the server (source of truth)
-  Future<models.Balances> getGroupsByGroupIdBalances({
-    Map<String, Object?> extra = const {
-      "openapi.servers": [
-        {"url": "/v1"},
-      ],
-      "openapi.security": [
-        {"cookieAuth": []},
-        {"bearerAuth": []},
-      ],
-      "openapi.securitySchemes": {
-        "cookieAuth": {"type": "apiKey", "name": "__Secure-better-auth.session_token", "in": "cookie"},
-        "bearerAuth": {"type": "http", "scheme": "bearer"},
-      },
-    },
-    CancelToken? cancelToken,
-    Options? options,
-    required models.Uuid groupId,
-  }) async {
-    if (const {'', '.', '..'}.contains(Uri.encodeComponent((groupId.toJson()).toString()))) {
-      throw ArgumentError('Invalid path segment.');
-    }
-    final _options = (options ?? Options()).copyWith(
-      method: "GET",
-      responseType: ResponseType.json,
-      extra: {...?options?.extra, ...extra},
-      headers: {...?options?.headers, 'Accept': "application/json"},
-      validateStatus: (status) => status != null && (status == 200),
-    );
-    final response = await _transport.request<dynamic>(
-      "/groups/" + Uri.encodeComponent((groupId.toJson()).toString()) + "/balances",
-      options: _options,
-      cancelToken: cancelToken,
-    );
-    return models.Balances.fromJson(response.data as Map<String, Object?>);
-  }
-
-  /// CSV export of the group's expenses. An apostrophe goes before any =, +, -, @, tab or carriage return that starts a cell, past leading spaces, and before any of them or a quote that follows a semicolon or a line break inside a cell, so that a spreadsheet, even one that splits cells on semicolons, shows user text instead of running it as a formula.
-  Future<String> getGroupsByGroupIdExportCsv({
-    Map<String, Object?> extra = const {
-      "openapi.servers": [
-        {"url": "/v1"},
-      ],
-      "openapi.security": [
-        {"cookieAuth": []},
-        {"bearerAuth": []},
-      ],
-      "openapi.securitySchemes": {
-        "cookieAuth": {"type": "apiKey", "name": "__Secure-better-auth.session_token", "in": "cookie"},
-        "bearerAuth": {"type": "http", "scheme": "bearer"},
-      },
-    },
-    CancelToken? cancelToken,
-    Options? options,
-    required models.Uuid groupId,
-  }) async {
-    if (const {'', '.', '..'}.contains(Uri.encodeComponent((groupId.toJson()).toString()))) {
-      throw ArgumentError('Invalid path segment.');
-    }
-    final _options = (options ?? Options()).copyWith(
-      method: "GET",
-      responseType: ResponseType.stream,
-      extra: {...?options?.extra, ...extra},
-      headers: {...?options?.headers, 'Accept': "text/csv"},
-      validateStatus: (status) => status != null && (status == 200),
-    );
-    final response = await _transport.request<dynamic>(
-      "/groups/" + Uri.encodeComponent((groupId.toJson()).toString()) + "/export.csv",
-      options: _options,
-      cancelToken: cancelToken,
-    );
-    return await convert.utf8.decoder.bind((response.data as ResponseBody).stream).join();
-  }
-
-  /// JSON export of the group (no payment methods, no accounts), re-importable
-  Future<models.GroupExport> getGroupsByGroupIdExportJson({
-    Map<String, Object?> extra = const {
-      "openapi.servers": [
-        {"url": "/v1"},
-      ],
-      "openapi.security": [
-        {"cookieAuth": []},
-        {"bearerAuth": []},
-      ],
-      "openapi.securitySchemes": {
-        "cookieAuth": {"type": "apiKey", "name": "__Secure-better-auth.session_token", "in": "cookie"},
-        "bearerAuth": {"type": "http", "scheme": "bearer"},
-      },
-    },
-    CancelToken? cancelToken,
-    Options? options,
-    required models.Uuid groupId,
-  }) async {
-    if (const {'', '.', '..'}.contains(Uri.encodeComponent((groupId.toJson()).toString()))) {
-      throw ArgumentError('Invalid path segment.');
-    }
-    final _options = (options ?? Options()).copyWith(
-      method: "GET",
-      responseType: ResponseType.json,
-      extra: {...?options?.extra, ...extra},
-      headers: {...?options?.headers, 'Accept': "application/json"},
-      validateStatus: (status) => status != null && (status == 200),
-    );
-    final response = await _transport.request<dynamic>(
-      "/groups/" + Uri.encodeComponent((groupId.toJson()).toString()) + "/export.json",
-      options: _options,
-      cancelToken: cancelToken,
-    );
-    return models.GroupExport.fromJson(response.data as Map<String, Object?>);
-  }
-
-  /// Revoke the invitation link and create another (owner only). The group rev goes up and the log gets a group row naming the field, so every member reads the new link in Group.invitationToken.
-  Future<models.PostGroupsByGroupIdInvitationRegenerateResponse200> postGroupsByGroupIdInvitationRegenerate({
-    Map<String, Object?> extra = const {
-      "openapi.servers": [
-        {"url": "/v1"},
-      ],
-      "openapi.security": [
-        {"cookieAuth": []},
-        {"bearerAuth": []},
-      ],
-      "openapi.securitySchemes": {
-        "cookieAuth": {"type": "apiKey", "name": "__Secure-better-auth.session_token", "in": "cookie"},
-        "bearerAuth": {"type": "http", "scheme": "bearer"},
-      },
-    },
-    CancelToken? cancelToken,
-    Options? options,
-    required models.Uuid groupId,
-  }) async {
-    if (const {'', '.', '..'}.contains(Uri.encodeComponent((groupId.toJson()).toString()))) {
-      throw ArgumentError('Invalid path segment.');
-    }
-    final _options = (options ?? Options()).copyWith(
-      method: "POST",
-      responseType: ResponseType.json,
-      extra: {...?options?.extra, ...extra},
-      headers: {...?options?.headers, 'Accept': "application/json"},
-      validateStatus: (status) => status != null && (status == 200),
-    );
-    final response = await _transport.request<dynamic>(
-      "/groups/" + Uri.encodeComponent((groupId.toJson()).toString()) + "/invitation/regenerate",
-      options: _options,
-      cancelToken: cancelToken,
-    );
-    return models.PostGroupsByGroupIdInvitationRegenerateResponse200.fromJson(response.data as Map<String, Object?>);
-  }
-
-  /// Archive the group for the current user only. The archive is personal: it is outside the group log, so it changes no seq and other members see nothing.
-  Future<void> putGroupsByGroupIdArchive({
-    Map<String, Object?> extra = const {
-      "openapi.servers": [
-        {"url": "/v1"},
-      ],
-      "openapi.security": [
-        {"cookieAuth": []},
-        {"bearerAuth": []},
-      ],
-      "openapi.securitySchemes": {
-        "cookieAuth": {"type": "apiKey", "name": "__Secure-better-auth.session_token", "in": "cookie"},
-        "bearerAuth": {"type": "http", "scheme": "bearer"},
-      },
-    },
-    CancelToken? cancelToken,
-    Options? options,
-    required models.Uuid groupId,
-  }) async {
-    if (const {'', '.', '..'}.contains(Uri.encodeComponent((groupId.toJson()).toString()))) {
-      throw ArgumentError('Invalid path segment.');
-    }
-    final _options = (options ?? Options()).copyWith(
-      method: "PUT",
-      responseType: ResponseType.json,
-      extra: {...?options?.extra, ...extra},
-      headers: {...?options?.headers, 'Accept': "application/json"},
-      validateStatus: (status) => status != null && (status == 204),
-    );
-    await _transport.request<dynamic>(
-      "/groups/" + Uri.encodeComponent((groupId.toJson()).toString()) + "/archive",
-      options: _options,
-      cancelToken: cancelToken,
-    );
-  }
-
-  /// Unarchive the group for the current user only (personal, outside the group log)
-  Future<void> deleteGroupsByGroupIdArchive({
-    Map<String, Object?> extra = const {
-      "openapi.servers": [
-        {"url": "/v1"},
-      ],
-      "openapi.security": [
-        {"cookieAuth": []},
-        {"bearerAuth": []},
-      ],
-      "openapi.securitySchemes": {
-        "cookieAuth": {"type": "apiKey", "name": "__Secure-better-auth.session_token", "in": "cookie"},
-        "bearerAuth": {"type": "http", "scheme": "bearer"},
-      },
-    },
-    CancelToken? cancelToken,
-    Options? options,
-    required models.Uuid groupId,
-  }) async {
-    if (const {'', '.', '..'}.contains(Uri.encodeComponent((groupId.toJson()).toString()))) {
-      throw ArgumentError('Invalid path segment.');
-    }
-    final _options = (options ?? Options()).copyWith(
-      method: "DELETE",
-      responseType: ResponseType.json,
-      extra: {...?options?.extra, ...extra},
-      headers: {...?options?.headers, 'Accept': "application/json"},
-      validateStatus: (status) => status != null && (status == 204),
-    );
-    await _transport.request<dynamic>(
-      "/groups/" + Uri.encodeComponent((groupId.toJson()).toString()) + "/archive",
-      options: _options,
-      cancelToken: cancelToken,
-    );
-  }
-
-  /// Leave the group (the owner must transfer ownership first, unless they are the last member)
-  Future<void> postGroupsByGroupIdLeave({
-    Map<String, Object?> extra = const {
-      "openapi.servers": [
-        {"url": "/v1"},
-      ],
-      "openapi.security": [
-        {"cookieAuth": []},
-        {"bearerAuth": []},
-      ],
-      "openapi.securitySchemes": {
-        "cookieAuth": {"type": "apiKey", "name": "__Secure-better-auth.session_token", "in": "cookie"},
-        "bearerAuth": {"type": "http", "scheme": "bearer"},
-      },
-    },
-    CancelToken? cancelToken,
-    Options? options,
-    required models.Uuid groupId,
-  }) async {
-    if (const {'', '.', '..'}.contains(Uri.encodeComponent((groupId.toJson()).toString()))) {
-      throw ArgumentError('Invalid path segment.');
-    }
-    final _options = (options ?? Options()).copyWith(
-      method: "POST",
-      responseType: ResponseType.json,
-      extra: {...?options?.extra, ...extra},
-      headers: {...?options?.headers, 'Accept': "application/json"},
-      validateStatus: (status) => status != null && (status == 204),
-    );
-    await _transport.request<dynamic>(
-      "/groups/" + Uri.encodeComponent((groupId.toJson()).toString()) + "/leave",
-      options: _options,
-      cancelToken: cancelToken,
-    );
-  }
-
-  /// Transfer ownership to another member (owner only)
-  Future<void> postGroupsByGroupIdTransferOwnership({
-    Map<String, Object?> extra = const {
-      "openapi.servers": [
-        {"url": "/v1"},
-      ],
-      "openapi.security": [
-        {"cookieAuth": []},
-        {"bearerAuth": []},
-      ],
-      "openapi.securitySchemes": {
-        "cookieAuth": {"type": "apiKey", "name": "__Secure-better-auth.session_token", "in": "cookie"},
-        "bearerAuth": {"type": "http", "scheme": "bearer"},
-      },
-    },
-    CancelToken? cancelToken,
-    Options? options,
-    required models.Uuid groupId,
-    required models.PostGroupsByGroupIdTransferOwnershipRequest body,
-  }) async {
-    if (const {'', '.', '..'}.contains(Uri.encodeComponent((groupId.toJson()).toString()))) {
-      throw ArgumentError('Invalid path segment.');
-    }
-    final _options = (options ?? Options()).copyWith(
-      method: "POST",
-      responseType: ResponseType.json,
-      extra: {...?options?.extra, ...extra},
-      contentType: "application/json",
-      headers: {
-        for (final entry in (options?.headers ?? const <String, Object?>{}).entries)
-          if (entry.key.toLowerCase() != 'content-type') entry.key: entry.value,
-        'Accept': "application/json",
-      },
-      validateStatus: (status) => status != null && (status == 204),
-    );
-    await _transport.request<dynamic>(
-      "/groups/" + Uri.encodeComponent((groupId.toJson()).toString()) + "/transfer-ownership",
-      options: _options,
-      data: convert.jsonEncode(body),
-      cancelToken: cancelToken,
-    );
-  }
-
-  /// Remove an account from the group (owner only; its participant stays, unlinked)
-  Future<void> deleteGroupsByGroupIdMembersByUserId({
-    Map<String, Object?> extra = const {
-      "openapi.servers": [
-        {"url": "/v1"},
-      ],
-      "openapi.security": [
-        {"cookieAuth": []},
-        {"bearerAuth": []},
-      ],
-      "openapi.securitySchemes": {
-        "cookieAuth": {"type": "apiKey", "name": "__Secure-better-auth.session_token", "in": "cookie"},
-        "bearerAuth": {"type": "http", "scheme": "bearer"},
-      },
-    },
-    CancelToken? cancelToken,
-    Options? options,
-    required models.Uuid groupId,
-    required models.Uuid userId,
-  }) async {
-    if (const {'', '.', '..'}.contains(Uri.encodeComponent((groupId.toJson()).toString()))) {
-      throw ArgumentError('Invalid path segment.');
-    }
-    if (const {'', '.', '..'}.contains(Uri.encodeComponent((userId.toJson()).toString()))) {
-      throw ArgumentError('Invalid path segment.');
-    }
-    final _options = (options ?? Options()).copyWith(
-      method: "DELETE",
-      responseType: ResponseType.json,
-      extra: {...?options?.extra, ...extra},
-      headers: {...?options?.headers, 'Accept': "application/json"},
-      validateStatus: (status) => status != null && (status == 204),
-    );
-    await _transport.request<dynamic>(
-      "/groups/" +
-          Uri.encodeComponent((groupId.toJson()).toString()) +
-          "/members/" +
-          Uri.encodeComponent((userId.toJson()).toString()),
-      options: _options,
-      cancelToken: cancelToken,
-    );
-  }
-
-  /// Preview a group before joining
-  Future<models.InvitationPreview> getInvitationsByToken({
-    Map<String, Object?> extra = const {
-      "openapi.servers": [
-        {"url": "/v1"},
-      ],
-      "openapi.security": [
-        {"cookieAuth": []},
-        {"bearerAuth": []},
-      ],
-      "openapi.securitySchemes": {
-        "cookieAuth": {"type": "apiKey", "name": "__Secure-better-auth.session_token", "in": "cookie"},
-        "bearerAuth": {"type": "http", "scheme": "bearer"},
-      },
-    },
-    CancelToken? cancelToken,
-    Options? options,
-    required String token,
-  }) async {
-    if (const {'', '.', '..'}.contains(Uri.encodeComponent(token))) {
-      throw ArgumentError('Invalid path segment.');
-    }
-    final _options = (options ?? Options()).copyWith(
-      method: "GET",
-      responseType: ResponseType.json,
-      extra: {...?options?.extra, ...extra},
-      headers: {...?options?.headers, 'Accept': "application/json"},
-      validateStatus: (status) => status != null && (status == 200),
-    );
-    final response = await _transport.request<dynamic>(
-      "/invitations/" + Uri.encodeComponent(token),
-      options: _options,
-      cancelToken: cancelToken,
-    );
-    return models.InvitationPreview.fromJson(response.data as Map<String, Object?>);
-  }
-
-  /// Join by claiming a participant or creating a new one
-  Future<models.Group> postInvitationsByTokenJoin({
-    Map<String, Object?> extra = const {
-      "openapi.servers": [
-        {"url": "/v1"},
-      ],
-      "openapi.security": [
-        {"cookieAuth": []},
-        {"bearerAuth": []},
-      ],
-      "openapi.securitySchemes": {
-        "cookieAuth": {"type": "apiKey", "name": "__Secure-better-auth.session_token", "in": "cookie"},
-        "bearerAuth": {"type": "http", "scheme": "bearer"},
-      },
-    },
-    CancelToken? cancelToken,
-    Options? options,
-    required String token,
-    required models.PostInvitationsByTokenJoinRequest body,
-  }) async {
-    if (const {'', '.', '..'}.contains(Uri.encodeComponent(token))) {
-      throw ArgumentError('Invalid path segment.');
-    }
-    final _options = (options ?? Options()).copyWith(
-      method: "POST",
-      responseType: ResponseType.json,
-      extra: {...?options?.extra, ...extra},
-      contentType: "application/json",
-      headers: {
-        for (final entry in (options?.headers ?? const <String, Object?>{}).entries)
-          if (entry.key.toLowerCase() != 'content-type') entry.key: entry.value,
-        'Accept': "application/json",
-      },
-      validateStatus: (status) => status != null && (status == 200),
-    );
-    final response = await _transport.request<dynamic>(
-      "/invitations/" + Uri.encodeComponent(token) + "/join",
-      options: _options,
-      data: convert.jsonEncode(body),
-      cancelToken: cancelToken,
-    );
-    return models.Group.fromJson(response.data as Map<String, Object?>);
-  }
-
-  /// List the photos of an expense
-  Future<List<models.Media>> getGroupsByGroupIdExpensesByExpenseIdAttachments({
-    Map<String, Object?> extra = const {
-      "openapi.servers": [
-        {"url": "/v1"},
-      ],
-      "openapi.security": [
-        {"cookieAuth": []},
-        {"bearerAuth": []},
-      ],
-      "openapi.securitySchemes": {
-        "cookieAuth": {"type": "apiKey", "name": "__Secure-better-auth.session_token", "in": "cookie"},
-        "bearerAuth": {"type": "http", "scheme": "bearer"},
-      },
-    },
-    CancelToken? cancelToken,
-    Options? options,
-    required models.Uuid groupId,
-    required models.Uuid expenseId,
-  }) async {
-    if (const {'', '.', '..'}.contains(Uri.encodeComponent((groupId.toJson()).toString()))) {
-      throw ArgumentError('Invalid path segment.');
-    }
-    if (const {'', '.', '..'}.contains(Uri.encodeComponent((expenseId.toJson()).toString()))) {
-      throw ArgumentError('Invalid path segment.');
-    }
-    final _options = (options ?? Options()).copyWith(
-      method: "GET",
-      responseType: ResponseType.json,
-      extra: {...?options?.extra, ...extra},
-      headers: {...?options?.headers, 'Accept': "application/json"},
-      validateStatus: (status) => status != null && (status == 200),
-    );
-    final response = await _transport.request<dynamic>(
-      "/groups/" +
-          Uri.encodeComponent((groupId.toJson()).toString()) +
-          "/expenses/" +
-          Uri.encodeComponent((expenseId.toJson()).toString()) +
-          "/attachments",
-      options: _options,
-      cancelToken: cancelToken,
-    );
-    return (response.data as List<Object?>).map((item) => models.Media.fromJson(item as Map<String, Object?>)).toList();
-  }
-
-  /// Upload a receipt photo (multipart, jpeg, png or webp, recognized by its first bytes), stored re-encoded to webp without metadata, with a thumbnail; the original is never stored. The client sends its photos from a queue separate from the outbox, once the mutation that creates the expense is acknowledged, and retries each upload on its own: the same bytes sent again for the same expense answer the photo already stored.
-  Future<models.Media> postGroupsByGroupIdExpensesByExpenseIdAttachments({
-    Map<String, Object?> extra = const {
-      "openapi.servers": [
-        {"url": "/v1"},
-      ],
-      "openapi.security": [
-        {"cookieAuth": []},
-        {"bearerAuth": []},
-      ],
-      "openapi.securitySchemes": {
-        "cookieAuth": {"type": "apiKey", "name": "__Secure-better-auth.session_token", "in": "cookie"},
-        "bearerAuth": {"type": "http", "scheme": "bearer"},
-      },
-    },
-    CancelToken? cancelToken,
-    Options? options,
-    required models.Uuid groupId,
-    required models.Uuid expenseId,
-    required MultipartFile file,
-  }) async {
-    if (const {'', '.', '..'}.contains(Uri.encodeComponent((groupId.toJson()).toString()))) {
-      throw ArgumentError('Invalid path segment.');
-    }
-    if (const {'', '.', '..'}.contains(Uri.encodeComponent((expenseId.toJson()).toString()))) {
-      throw ArgumentError('Invalid path segment.');
-    }
-    final _options = (options ?? Options()).copyWith(
-      method: "POST",
-      responseType: ResponseType.json,
-      extra: {...?options?.extra, ...extra},
-      contentType: "multipart/form-data",
-      headers: {
-        for (final entry in (options?.headers ?? const <String, Object?>{}).entries)
-          if (entry.key.toLowerCase() != 'content-type') entry.key: entry.value,
-        'Accept': "application/json",
-      },
-      validateStatus: (status) => status != null && (status == 201),
-    );
-    final formData = FormData();
-    formData.files.add(MapEntry("file", file));
-    final response = await _transport.request<dynamic>(
-      "/groups/" +
-          Uri.encodeComponent((groupId.toJson()).toString()) +
-          "/expenses/" +
-          Uri.encodeComponent((expenseId.toJson()).toString()) +
-          "/attachments",
-      options: _options,
-      data: formData,
-      cancelToken: cancelToken,
-    );
-    return models.Media.fromJson(response.data as Map<String, Object?>);
-  }
-
-  /// Download a photo or its thumbnail (authenticated route, never a public URL), served with Content-Disposition and X-Content-Type-Options nosniff
-  Future<List<int>> getGroupsByGroupIdExpensesByExpenseIdAttachmentsByMediaId({
-    Map<String, Object?> extra = const {
-      "openapi.servers": [
-        {"url": "/v1"},
-      ],
-      "openapi.security": [
-        {"cookieAuth": []},
-        {"bearerAuth": []},
-      ],
-      "openapi.securitySchemes": {
-        "cookieAuth": {"type": "apiKey", "name": "__Secure-better-auth.session_token", "in": "cookie"},
-        "bearerAuth": {"type": "http", "scheme": "bearer"},
-      },
-    },
-    CancelToken? cancelToken,
-    Options? options,
-    required models.Uuid groupId,
-    required models.Uuid expenseId,
-    required models.Uuid mediaId,
-    models.GetGroupsByGroupIdExpensesByExpenseIdAttachmentsByMediaIdVariant? variant,
-  }) async {
-    if (const {'', '.', '..'}.contains(Uri.encodeComponent((groupId.toJson()).toString()))) {
-      throw ArgumentError('Invalid path segment.');
-    }
-    if (const {'', '.', '..'}.contains(Uri.encodeComponent((expenseId.toJson()).toString()))) {
-      throw ArgumentError('Invalid path segment.');
-    }
-    if (const {'', '.', '..'}.contains(Uri.encodeComponent((mediaId.toJson()).toString()))) {
-      throw ArgumentError('Invalid path segment.');
-    }
-    final _options = (options ?? Options()).copyWith(
-      method: "GET",
-      responseType: ResponseType.stream,
-      extra: {...?options?.extra, ...extra},
-      headers: {...?options?.headers, 'Accept': "image/webp"},
-      validateStatus: (status) => status != null && (status == 200),
-    );
-    final response = await _transport.request<dynamic>(
-      "/groups/" +
-          Uri.encodeComponent((groupId.toJson()).toString()) +
-          "/expenses/" +
-          Uri.encodeComponent((expenseId.toJson()).toString()) +
-          "/attachments/" +
-          Uri.encodeComponent((mediaId.toJson()).toString()),
-      options: _options,
-      queryParameters: <String, Object?>{if (variant != null) "variant": variant.toJson()},
-      cancelToken: cancelToken,
-    );
-    return await (response.data as ResponseBody).stream.expand((chunk) => chunk).toList();
-  }
-
-  /// Delete a photo
-  Future<void> deleteGroupsByGroupIdExpensesByExpenseIdAttachmentsByMediaId({
-    Map<String, Object?> extra = const {
-      "openapi.servers": [
-        {"url": "/v1"},
-      ],
-      "openapi.security": [
-        {"cookieAuth": []},
-        {"bearerAuth": []},
-      ],
-      "openapi.securitySchemes": {
-        "cookieAuth": {"type": "apiKey", "name": "__Secure-better-auth.session_token", "in": "cookie"},
-        "bearerAuth": {"type": "http", "scheme": "bearer"},
-      },
-    },
-    CancelToken? cancelToken,
-    Options? options,
-    required models.Uuid groupId,
-    required models.Uuid expenseId,
-    required models.Uuid mediaId,
-  }) async {
-    if (const {'', '.', '..'}.contains(Uri.encodeComponent((groupId.toJson()).toString()))) {
-      throw ArgumentError('Invalid path segment.');
-    }
-    if (const {'', '.', '..'}.contains(Uri.encodeComponent((expenseId.toJson()).toString()))) {
-      throw ArgumentError('Invalid path segment.');
-    }
-    if (const {'', '.', '..'}.contains(Uri.encodeComponent((mediaId.toJson()).toString()))) {
-      throw ArgumentError('Invalid path segment.');
-    }
-    final _options = (options ?? Options()).copyWith(
-      method: "DELETE",
-      responseType: ResponseType.json,
-      extra: {...?options?.extra, ...extra},
-      headers: {...?options?.headers, 'Accept': "application/json"},
-      validateStatus: (status) => status != null && (status == 204),
-    );
-    await _transport.request<dynamic>(
-      "/groups/" +
-          Uri.encodeComponent((groupId.toJson()).toString()) +
-          "/expenses/" +
-          Uri.encodeComponent((expenseId.toJson()).toString()) +
-          "/attachments/" +
-          Uri.encodeComponent((mediaId.toJson()).toString()),
-      options: _options,
-      cancelToken: cancelToken,
-    );
-  }
-
-  /// Register a device for notifications
-  Future<void> postPushSubscriptions({
-    Map<String, Object?> extra = const {
-      "openapi.servers": [
-        {"url": "/v1"},
-      ],
-      "openapi.security": [
-        {"cookieAuth": []},
-        {"bearerAuth": []},
-      ],
-      "openapi.securitySchemes": {
-        "cookieAuth": {"type": "apiKey", "name": "__Secure-better-auth.session_token", "in": "cookie"},
-        "bearerAuth": {"type": "http", "scheme": "bearer"},
-      },
-    },
-    CancelToken? cancelToken,
-    Options? options,
-  }) async {
-    final _options = (options ?? Options()).copyWith(
-      method: "POST",
-      responseType: ResponseType.json,
-      extra: {...?options?.extra, ...extra},
-      headers: {...?options?.headers, 'Accept': "application/json"},
-      validateStatus: (status) => status != null && (status == 204),
-    );
-    await _transport.request<dynamic>("/push/subscriptions", options: _options, cancelToken: cancelToken);
-  }
-
-  /// Unregister a device
-  Future<void> deletePushSubscriptions({
-    Map<String, Object?> extra = const {
-      "openapi.servers": [
-        {"url": "/v1"},
-      ],
-      "openapi.security": [
-        {"cookieAuth": []},
-        {"bearerAuth": []},
-      ],
-      "openapi.securitySchemes": {
-        "cookieAuth": {"type": "apiKey", "name": "__Secure-better-auth.session_token", "in": "cookie"},
-        "bearerAuth": {"type": "http", "scheme": "bearer"},
-      },
-    },
-    CancelToken? cancelToken,
-    Options? options,
-  }) async {
-    final _options = (options ?? Options()).copyWith(
-      method: "DELETE",
-      responseType: ResponseType.json,
-      extra: {...?options?.extra, ...extra},
-      headers: {...?options?.headers, 'Accept': "application/json"},
-      validateStatus: (status) => status != null && (status == 204),
-    );
-    await _transport.request<dynamic>("/push/subscriptions", options: _options, cancelToken: cancelToken);
-  }
-
   /// Current user and preferences
-  Future<models.User> getUsersMe({
-    Map<String, Object?> extra = const {
-      "openapi.servers": [
-        {"url": "/v1"},
-      ],
-      "openapi.security": [
-        {"cookieAuth": []},
-        {"bearerAuth": []},
-      ],
-      "openapi.securitySchemes": {
-        "cookieAuth": {"type": "apiKey", "name": "__Secure-better-auth.session_token", "in": "cookie"},
-        "bearerAuth": {"type": "http", "scheme": "bearer"},
-      },
-    },
+  Future<models.User> getProfile({
+    Map<String, Object?> extra = const {},
     CancelToken? cancelToken,
     Options? options,
   }) async {
@@ -1255,20 +98,8 @@ class ApiClient {
   }
 
   /// Request the deletion of the account after the retention delay. Every session of the account is revoked; only a new sign-in before the end of the delay cancels the request.
-  Future<void> deleteUsersMe({
-    Map<String, Object?> extra = const {
-      "openapi.servers": [
-        {"url": "/v1"},
-      ],
-      "openapi.security": [
-        {"cookieAuth": []},
-        {"bearerAuth": []},
-      ],
-      "openapi.securitySchemes": {
-        "cookieAuth": {"type": "apiKey", "name": "__Secure-better-auth.session_token", "in": "cookie"},
-        "bearerAuth": {"type": "http", "scheme": "bearer"},
-      },
-    },
+  Future<void> deleteAccount({
+    Map<String, Object?> extra = const {},
     CancelToken? cancelToken,
     Options? options,
   }) async {
@@ -1283,20 +114,8 @@ class ApiClient {
   }
 
   /// Update my display name or language (outside any group log)
-  Future<models.User> patchUsersMe({
-    Map<String, Object?> extra = const {
-      "openapi.servers": [
-        {"url": "/v1"},
-      ],
-      "openapi.security": [
-        {"cookieAuth": []},
-        {"bearerAuth": []},
-      ],
-      "openapi.securitySchemes": {
-        "cookieAuth": {"type": "apiKey", "name": "__Secure-better-auth.session_token", "in": "cookie"},
-        "bearerAuth": {"type": "http", "scheme": "bearer"},
-      },
-    },
+  Future<models.User> updateProfile({
+    Map<String, Object?> extra = const {},
     CancelToken? cancelToken,
     Options? options,
     required models.UserUpdate body,
@@ -1322,21 +141,51 @@ class ApiClient {
     return models.User.fromJson(response.data as Map<String, Object?>);
   }
 
+  /// Export of the account's data (profile, groups, expenses) as JSON
+  Future<models.AccountExport> exportAccount({
+    Map<String, Object?> extra = const {},
+    CancelToken? cancelToken,
+    Options? options,
+  }) async {
+    final _options = (options ?? Options()).copyWith(
+      method: "GET",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      headers: {...?options?.headers, 'Accept': "application/json"},
+      validateStatus: (status) => status != null && (status == 200),
+    );
+    final response = await _transport.request<dynamic>("/users/me/export", options: _options, cancelToken: cancelToken);
+    return models.AccountExport.fromJson(response.data as Map<String, Object?>);
+  }
+
+  /// Download the profile photo of an account: my own, or that of a member of a group I belong to (authenticated route, never a public URL)
+  Future<List<int>> downloadAvatar({
+    Map<String, Object?> extra = const {},
+    CancelToken? cancelToken,
+    Options? options,
+    required String userId,
+  }) async {
+    if (const {'', '.', '..'}.contains(Uri.encodeComponent(userId))) {
+      throw ArgumentError('Invalid path segment.');
+    }
+    final _options = (options ?? Options()).copyWith(
+      method: "GET",
+      responseType: ResponseType.stream,
+      extra: {...?options?.extra, ...extra},
+      headers: {...?options?.headers, 'Accept': "image/webp"},
+      validateStatus: (status) => status != null && (status == 200),
+    );
+    final response = await _transport.request<dynamic>(
+      "/users/" + Uri.encodeComponent(userId) + "/avatar",
+      options: _options,
+      cancelToken: cancelToken,
+    );
+    return await (response.data as ResponseBody).stream.expand((chunk) => chunk).toList();
+  }
+
   /// Replace my profile photo (multipart, jpeg, png or webp, at most 5 MiB), re-encoded and downscaled by the server, EXIF stripped
-  Future<models.User> putUsersMeAvatar({
-    Map<String, Object?> extra = const {
-      "openapi.servers": [
-        {"url": "/v1"},
-      ],
-      "openapi.security": [
-        {"cookieAuth": []},
-        {"bearerAuth": []},
-      ],
-      "openapi.securitySchemes": {
-        "cookieAuth": {"type": "apiKey", "name": "__Secure-better-auth.session_token", "in": "cookie"},
-        "bearerAuth": {"type": "http", "scheme": "bearer"},
-      },
-    },
+  Future<models.User> replaceAvatar({
+    Map<String, Object?> extra = const {},
     CancelToken? cancelToken,
     Options? options,
     required MultipartFile file,
@@ -1365,23 +214,7 @@ class ApiClient {
   }
 
   /// Remove my profile photo (initials are shown instead)
-  Future<void> deleteUsersMeAvatar({
-    Map<String, Object?> extra = const {
-      "openapi.servers": [
-        {"url": "/v1"},
-      ],
-      "openapi.security": [
-        {"cookieAuth": []},
-        {"bearerAuth": []},
-      ],
-      "openapi.securitySchemes": {
-        "cookieAuth": {"type": "apiKey", "name": "__Secure-better-auth.session_token", "in": "cookie"},
-        "bearerAuth": {"type": "http", "scheme": "bearer"},
-      },
-    },
-    CancelToken? cancelToken,
-    Options? options,
-  }) async {
+  Future<void> removeAvatar({Map<String, Object?> extra = const {}, CancelToken? cancelToken, Options? options}) async {
     final _options = (options ?? Options()).copyWith(
       method: "DELETE",
       responseType: ResponseType.json,
@@ -1392,26 +225,599 @@ class ApiClient {
     await _transport.request<dynamic>("/users/me/avatar", options: _options, cancelToken: cancelToken);
   }
 
-  /// Download the profile photo of an account: my own, or that of a member of a group I belong to (authenticated route, never a public URL), served with Content-Disposition, X-Content-Type-Options nosniff and an ETag
-  Future<List<int>> getUsersByUserIdAvatar({
-    Map<String, Object?> extra = const {
-      "openapi.servers": [
-        {"url": "/v1"},
-      ],
-      "openapi.security": [
-        {"cookieAuth": []},
-        {"bearerAuth": []},
-      ],
-      "openapi.securitySchemes": {
-        "cookieAuth": {"type": "apiKey", "name": "__Secure-better-auth.session_token", "in": "cookie"},
-        "bearerAuth": {"type": "http", "scheme": "bearer"},
-      },
-    },
+  /// Groups of the current user (cursor pagination)
+  Future<models.GroupPage> listGroups({
+    Map<String, Object?> extra = const {},
     CancelToken? cancelToken,
     Options? options,
-    required models.Uuid userId,
+    int? limit,
+    String? cursor,
   }) async {
-    if (const {'', '.', '..'}.contains(Uri.encodeComponent((userId.toJson()).toString()))) {
+    final _options = (options ?? Options()).copyWith(
+      method: "GET",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      headers: {...?options?.headers, 'Accept': "application/json"},
+      validateStatus: (status) => status != null && (status == 200),
+    );
+    final response = await _transport.request<dynamic>(
+      "/groups",
+      options: _options,
+      queryParameters: <String, Object?>{if (limit != null) "limit": limit, if (cursor != null) "cursor": cursor},
+      cancelToken: cancelToken,
+    );
+    return models.GroupPage.fromJson(response.data as Map<String, Object?>);
+  }
+
+  /// Create a group (the client generates the id)
+  Future<models.Group> createGroup({
+    Map<String, Object?> extra = const {},
+    CancelToken? cancelToken,
+    Options? options,
+    required models.GroupCreate body,
+  }) async {
+    final _options = (options ?? Options()).copyWith(
+      method: "POST",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      contentType: "application/json",
+      headers: {
+        for (final entry in (options?.headers ?? const <String, Object?>{}).entries)
+          if (entry.key.toLowerCase() != 'content-type') entry.key: entry.value,
+        'Accept': "application/json",
+      },
+      validateStatus: (status) => status != null && (status == 201),
+    );
+    final response = await _transport.request<dynamic>(
+      "/groups",
+      options: _options,
+      data: convert.jsonEncode(body),
+      cancelToken: cancelToken,
+    );
+    return models.Group.fromJson(response.data as Map<String, Object?>);
+  }
+
+  /// Import a group JSON export as a new group, of which the account becomes the owner. Every identifier of the export is regenerated, so importing the same file twice creates two independent groups.
+  Future<models.Group> importGroup({
+    Map<String, Object?> extra = const {},
+    CancelToken? cancelToken,
+    Options? options,
+    required models.GroupImport body,
+  }) async {
+    final _options = (options ?? Options()).copyWith(
+      method: "POST",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      contentType: "application/json",
+      headers: {
+        for (final entry in (options?.headers ?? const <String, Object?>{}).entries)
+          if (entry.key.toLowerCase() != 'content-type') entry.key: entry.value,
+        'Accept': "application/json",
+      },
+      validateStatus: (status) => status != null && (status == 201),
+    );
+    final response = await _transport.request<dynamic>(
+      "/groups/import",
+      options: _options,
+      data: convert.jsonEncode(body),
+      cancelToken: cancelToken,
+    );
+    return models.Group.fromJson(response.data as Map<String, Object?>);
+  }
+
+  /// One group
+  Future<models.Group> getGroup({
+    Map<String, Object?> extra = const {},
+    CancelToken? cancelToken,
+    Options? options,
+    required String groupId,
+  }) async {
+    if (const {'', '.', '..'}.contains(Uri.encodeComponent(groupId))) {
+      throw ArgumentError('Invalid path segment.');
+    }
+    final _options = (options ?? Options()).copyWith(
+      method: "GET",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      headers: {...?options?.headers, 'Accept': "application/json"},
+      validateStatus: (status) => status != null && (status == 200),
+    );
+    final response = await _transport.request<dynamic>(
+      "/groups/" + Uri.encodeComponent(groupId),
+      options: _options,
+      cancelToken: cancelToken,
+    );
+    return models.Group.fromJson(response.data as Map<String, Object?>);
+  }
+
+  /// Delete the group (owner only, soft delete)
+  Future<void> deleteGroup({
+    Map<String, Object?> extra = const {},
+    CancelToken? cancelToken,
+    Options? options,
+    required String groupId,
+  }) async {
+    if (const {'', '.', '..'}.contains(Uri.encodeComponent(groupId))) {
+      throw ArgumentError('Invalid path segment.');
+    }
+    final _options = (options ?? Options()).copyWith(
+      method: "DELETE",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      headers: {...?options?.headers, 'Accept': "application/json"},
+      validateStatus: (status) => status != null && (status == 204),
+    );
+    await _transport.request<dynamic>(
+      "/groups/" + Uri.encodeComponent(groupId),
+      options: _options,
+      cancelToken: cancelToken,
+    );
+  }
+
+  /// Revoke the invitation link and create another (owner only)
+  Future<models.InvitationToken> regenerateInvitation({
+    Map<String, Object?> extra = const {},
+    CancelToken? cancelToken,
+    Options? options,
+    required String groupId,
+  }) async {
+    if (const {'', '.', '..'}.contains(Uri.encodeComponent(groupId))) {
+      throw ArgumentError('Invalid path segment.');
+    }
+    final _options = (options ?? Options()).copyWith(
+      method: "POST",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      headers: {...?options?.headers, 'Accept': "application/json"},
+      validateStatus: (status) => status != null && (status == 200),
+    );
+    final response = await _transport.request<dynamic>(
+      "/groups/" + Uri.encodeComponent(groupId) + "/invitation/regenerate",
+      options: _options,
+      cancelToken: cancelToken,
+    );
+    return models.InvitationToken.fromJson(response.data as Map<String, Object?>);
+  }
+
+  /// Leave the group (the owner must transfer ownership first, unless they are the last member)
+  Future<void> leaveGroup({
+    Map<String, Object?> extra = const {},
+    CancelToken? cancelToken,
+    Options? options,
+    required String groupId,
+  }) async {
+    if (const {'', '.', '..'}.contains(Uri.encodeComponent(groupId))) {
+      throw ArgumentError('Invalid path segment.');
+    }
+    final _options = (options ?? Options()).copyWith(
+      method: "POST",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      headers: {...?options?.headers, 'Accept': "application/json"},
+      validateStatus: (status) => status != null && (status == 204),
+    );
+    await _transport.request<dynamic>(
+      "/groups/" + Uri.encodeComponent(groupId) + "/leave",
+      options: _options,
+      cancelToken: cancelToken,
+    );
+  }
+
+  /// Transfer ownership to another member (owner only)
+  Future<void> transferOwnership({
+    Map<String, Object?> extra = const {},
+    CancelToken? cancelToken,
+    Options? options,
+    required String groupId,
+    required models.OwnershipTransfer body,
+  }) async {
+    if (const {'', '.', '..'}.contains(Uri.encodeComponent(groupId))) {
+      throw ArgumentError('Invalid path segment.');
+    }
+    final _options = (options ?? Options()).copyWith(
+      method: "POST",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      contentType: "application/json",
+      headers: {
+        for (final entry in (options?.headers ?? const <String, Object?>{}).entries)
+          if (entry.key.toLowerCase() != 'content-type') entry.key: entry.value,
+        'Accept': "application/json",
+      },
+      validateStatus: (status) => status != null && (status == 204),
+    );
+    await _transport.request<dynamic>(
+      "/groups/" + Uri.encodeComponent(groupId) + "/transfer-ownership",
+      options: _options,
+      data: convert.jsonEncode(body),
+      cancelToken: cancelToken,
+    );
+  }
+
+  /// Remove an account from the group (owner only; its participant stays, unlinked)
+  Future<void> removeMember({
+    Map<String, Object?> extra = const {},
+    CancelToken? cancelToken,
+    Options? options,
+    required String groupId,
+    required String userId,
+  }) async {
+    if (const {'', '.', '..'}.contains(Uri.encodeComponent(groupId))) {
+      throw ArgumentError('Invalid path segment.');
+    }
+    if (const {'', '.', '..'}.contains(Uri.encodeComponent(userId))) {
+      throw ArgumentError('Invalid path segment.');
+    }
+    final _options = (options ?? Options()).copyWith(
+      method: "DELETE",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      headers: {...?options?.headers, 'Accept': "application/json"},
+      validateStatus: (status) => status != null && (status == 204),
+    );
+    await _transport.request<dynamic>(
+      "/groups/" + Uri.encodeComponent(groupId) + "/members/" + Uri.encodeComponent(userId),
+      options: _options,
+      cancelToken: cancelToken,
+    );
+  }
+
+  /// Archive the group for the current user only. The archive is personal: it is outside the group log, so it changes no seq and other members see nothing.
+  Future<void> archiveGroup({
+    Map<String, Object?> extra = const {},
+    CancelToken? cancelToken,
+    Options? options,
+    required String groupId,
+  }) async {
+    if (const {'', '.', '..'}.contains(Uri.encodeComponent(groupId))) {
+      throw ArgumentError('Invalid path segment.');
+    }
+    final _options = (options ?? Options()).copyWith(
+      method: "PUT",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      headers: {...?options?.headers, 'Accept': "application/json"},
+      validateStatus: (status) => status != null && (status == 204),
+    );
+    await _transport.request<dynamic>(
+      "/groups/" + Uri.encodeComponent(groupId) + "/archive",
+      options: _options,
+      cancelToken: cancelToken,
+    );
+  }
+
+  /// Unarchive the group for the current user only (personal, outside the group log)
+  Future<void> unarchiveGroup({
+    Map<String, Object?> extra = const {},
+    CancelToken? cancelToken,
+    Options? options,
+    required String groupId,
+  }) async {
+    if (const {'', '.', '..'}.contains(Uri.encodeComponent(groupId))) {
+      throw ArgumentError('Invalid path segment.');
+    }
+    final _options = (options ?? Options()).copyWith(
+      method: "DELETE",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      headers: {...?options?.headers, 'Accept': "application/json"},
+      validateStatus: (status) => status != null && (status == 204),
+    );
+    await _transport.request<dynamic>(
+      "/groups/" + Uri.encodeComponent(groupId) + "/archive",
+      options: _options,
+      cancelToken: cancelToken,
+    );
+  }
+
+  /// Participants of the group, archived and anonymized ones included (writes go through mutations)
+  Future<List<models.Participant>> listParticipants({
+    Map<String, Object?> extra = const {},
+    CancelToken? cancelToken,
+    Options? options,
+    required String groupId,
+  }) async {
+    if (const {'', '.', '..'}.contains(Uri.encodeComponent(groupId))) {
+      throw ArgumentError('Invalid path segment.');
+    }
+    final _options = (options ?? Options()).copyWith(
+      method: "GET",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      headers: {...?options?.headers, 'Accept': "application/json"},
+      validateStatus: (status) => status != null && (status == 200),
+    );
+    final response = await _transport.request<dynamic>(
+      "/groups/" + Uri.encodeComponent(groupId) + "/participants",
+      options: _options,
+      cancelToken: cancelToken,
+    );
+    return (response.data as List<Object?>)
+        .map((item) => models.Participant.fromJson(item as Map<String, Object?>))
+        .toList();
+  }
+
+  /// Categories of the group (writes go through mutations)
+  Future<List<models.Category>> listCategories({
+    Map<String, Object?> extra = const {},
+    CancelToken? cancelToken,
+    Options? options,
+    required String groupId,
+  }) async {
+    if (const {'', '.', '..'}.contains(Uri.encodeComponent(groupId))) {
+      throw ArgumentError('Invalid path segment.');
+    }
+    final _options = (options ?? Options()).copyWith(
+      method: "GET",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      headers: {...?options?.headers, 'Accept': "application/json"},
+      validateStatus: (status) => status != null && (status == 200),
+    );
+    final response = await _transport.request<dynamic>(
+      "/groups/" + Uri.encodeComponent(groupId) + "/categories",
+      options: _options,
+      cancelToken: cancelToken,
+    );
+    return (response.data as List<Object?>)
+        .map((item) => models.Category.fromJson(item as Map<String, Object?>))
+        .toList();
+  }
+
+  /// Balances and settlement plan computed by the server (source of truth)
+  Future<models.Balances> getBalances({
+    Map<String, Object?> extra = const {},
+    CancelToken? cancelToken,
+    Options? options,
+    required String groupId,
+  }) async {
+    if (const {'', '.', '..'}.contains(Uri.encodeComponent(groupId))) {
+      throw ArgumentError('Invalid path segment.');
+    }
+    final _options = (options ?? Options()).copyWith(
+      method: "GET",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      headers: {...?options?.headers, 'Accept': "application/json"},
+      validateStatus: (status) => status != null && (status == 200),
+    );
+    final response = await _transport.request<dynamic>(
+      "/groups/" + Uri.encodeComponent(groupId) + "/balances",
+      options: _options,
+      cancelToken: cancelToken,
+    );
+    return models.Balances.fromJson(response.data as Map<String, Object?>);
+  }
+
+  /// Changes of the group after a sequence number
+  Future<models.ChangesPage> readChanges({
+    Map<String, Object?> extra = const {},
+    CancelToken? cancelToken,
+    Options? options,
+    required String groupId,
+    required int since,
+    String? sinceEntryId,
+    int? limit,
+  }) async {
+    if (const {'', '.', '..'}.contains(Uri.encodeComponent(groupId))) {
+      throw ArgumentError('Invalid path segment.');
+    }
+    final _options = (options ?? Options()).copyWith(
+      method: "GET",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      headers: {...?options?.headers, 'Accept': "application/json"},
+      validateStatus: (status) => status != null && (status == 200),
+    );
+    final response = await _transport.request<dynamic>(
+      "/groups/" + Uri.encodeComponent(groupId) + "/changes",
+      options: _options,
+      queryParameters: <String, Object?>{
+        "since": since,
+        if (sinceEntryId != null) "sinceEntryId": sinceEntryId,
+        if (limit != null) "limit": limit,
+      },
+      cancelToken: cancelToken,
+    );
+    return models.ChangesPage.fromJson(response.data as Map<String, Object?>);
+  }
+
+  /// Full state of the group, paginated by cursor; the client catches up with /changes?since=<seq of the first page>
+  Future<models.SnapshotPage> readSnapshot({
+    Map<String, Object?> extra = const {},
+    CancelToken? cancelToken,
+    Options? options,
+    required String groupId,
+    String? cursor,
+    int? limit,
+  }) async {
+    if (const {'', '.', '..'}.contains(Uri.encodeComponent(groupId))) {
+      throw ArgumentError('Invalid path segment.');
+    }
+    final _options = (options ?? Options()).copyWith(
+      method: "GET",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      headers: {...?options?.headers, 'Accept': "application/json"},
+      validateStatus: (status) => status != null && (status == 200),
+    );
+    final response = await _transport.request<dynamic>(
+      "/groups/" + Uri.encodeComponent(groupId) + "/snapshot",
+      options: _options,
+      queryParameters: <String, Object?>{if (cursor != null) "cursor": cursor, if (limit != null) "limit": limit},
+      cancelToken: cancelToken,
+    );
+    return models.SnapshotPage.fromJson(response.data as Map<String, Object?>);
+  }
+
+  /// CSV export of the group's expenses. An apostrophe goes before any =, +, -, @, tab or carriage return that starts a cell, past leading spaces, and before any of them or a quote that follows a semicolon or a line break inside a cell, so that a spreadsheet, even one that splits cells on semicolons, shows user text instead of running it as a formula.
+  Future<String> exportGroupCsv({
+    Map<String, Object?> extra = const {},
+    CancelToken? cancelToken,
+    Options? options,
+    required String groupId,
+  }) async {
+    if (const {'', '.', '..'}.contains(Uri.encodeComponent(groupId))) {
+      throw ArgumentError('Invalid path segment.');
+    }
+    final _options = (options ?? Options()).copyWith(
+      method: "GET",
+      responseType: ResponseType.stream,
+      extra: {...?options?.extra, ...extra},
+      headers: {...?options?.headers, 'Accept': "text/csv"},
+      validateStatus: (status) => status != null && (status == 200),
+    );
+    final response = await _transport.request<dynamic>(
+      "/groups/" + Uri.encodeComponent(groupId) + "/export.csv",
+      options: _options,
+      cancelToken: cancelToken,
+    );
+    return await convert.utf8.decoder.bind((response.data as ResponseBody).stream).join();
+  }
+
+  /// JSON export of the group (no payment methods, no accounts), re-importable
+  Future<models.GroupExport> exportGroupJson({
+    Map<String, Object?> extra = const {},
+    CancelToken? cancelToken,
+    Options? options,
+    required String groupId,
+  }) async {
+    if (const {'', '.', '..'}.contains(Uri.encodeComponent(groupId))) {
+      throw ArgumentError('Invalid path segment.');
+    }
+    final _options = (options ?? Options()).copyWith(
+      method: "GET",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      headers: {...?options?.headers, 'Accept': "application/json"},
+      validateStatus: (status) => status != null && (status == 200),
+    );
+    final response = await _transport.request<dynamic>(
+      "/groups/" + Uri.encodeComponent(groupId) + "/export.json",
+      options: _options,
+      cancelToken: cancelToken,
+    );
+    return models.GroupExport.fromJson(response.data as Map<String, Object?>);
+  }
+
+  /// Apply an ordered batch of writes from the client outbox (idempotent per mutationId)
+  Future<models.ApplyMutationsResponse200> applyMutations({
+    Map<String, Object?> extra = const {},
+    CancelToken? cancelToken,
+    Options? options,
+    required String groupId,
+    required models.ApplyMutationsRequest body,
+  }) async {
+    if (const {'', '.', '..'}.contains(Uri.encodeComponent(groupId))) {
+      throw ArgumentError('Invalid path segment.');
+    }
+    final _options = (options ?? Options()).copyWith(
+      method: "POST",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      contentType: "application/json",
+      headers: {
+        for (final entry in (options?.headers ?? const <String, Object?>{}).entries)
+          if (entry.key.toLowerCase() != 'content-type') entry.key: entry.value,
+        'Accept': "application/json",
+      },
+      validateStatus: (status) => status != null && (status == 200),
+    );
+    final response = await _transport.request<dynamic>(
+      "/groups/" + Uri.encodeComponent(groupId) + "/mutations",
+      options: _options,
+      data: convert.jsonEncode(body),
+      cancelToken: cancelToken,
+    );
+    return models.ApplyMutationsResponse200.fromJson(response.data as Map<String, Object?>);
+  }
+
+  /// List the photos of an expense
+  Future<List<models.Media>> listAttachments({
+    Map<String, Object?> extra = const {},
+    CancelToken? cancelToken,
+    Options? options,
+    required String groupId,
+    required String expenseId,
+  }) async {
+    if (const {'', '.', '..'}.contains(Uri.encodeComponent(groupId))) {
+      throw ArgumentError('Invalid path segment.');
+    }
+    if (const {'', '.', '..'}.contains(Uri.encodeComponent(expenseId))) {
+      throw ArgumentError('Invalid path segment.');
+    }
+    final _options = (options ?? Options()).copyWith(
+      method: "GET",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      headers: {...?options?.headers, 'Accept': "application/json"},
+      validateStatus: (status) => status != null && (status == 200),
+    );
+    final response = await _transport.request<dynamic>(
+      "/groups/" + Uri.encodeComponent(groupId) + "/expenses/" + Uri.encodeComponent(expenseId) + "/attachments",
+      options: _options,
+      cancelToken: cancelToken,
+    );
+    return (response.data as List<Object?>).map((item) => models.Media.fromJson(item as Map<String, Object?>)).toList();
+  }
+
+  /// Upload a receipt photo (multipart, jpeg, png or webp), stored re-encoded to webp without metadata, with a thumbnail. The client sends its photos from a queue separate from the outbox, once the mutation that creates the expense is acknowledged; the same bytes sent again for the same expense answer the photo already stored.
+  Future<models.Media> uploadAttachment({
+    Map<String, Object?> extra = const {},
+    CancelToken? cancelToken,
+    Options? options,
+    required String groupId,
+    required String expenseId,
+    required MultipartFile file,
+  }) async {
+    if (const {'', '.', '..'}.contains(Uri.encodeComponent(groupId))) {
+      throw ArgumentError('Invalid path segment.');
+    }
+    if (const {'', '.', '..'}.contains(Uri.encodeComponent(expenseId))) {
+      throw ArgumentError('Invalid path segment.');
+    }
+    final _options = (options ?? Options()).copyWith(
+      method: "POST",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      contentType: "multipart/form-data",
+      headers: {
+        for (final entry in (options?.headers ?? const <String, Object?>{}).entries)
+          if (entry.key.toLowerCase() != 'content-type') entry.key: entry.value,
+        'Accept': "application/json",
+      },
+      validateStatus: (status) => status != null && (status == 201),
+    );
+    final formData = FormData();
+    formData.files.add(MapEntry("file", file));
+    final response = await _transport.request<dynamic>(
+      "/groups/" + Uri.encodeComponent(groupId) + "/expenses/" + Uri.encodeComponent(expenseId) + "/attachments",
+      options: _options,
+      data: formData,
+      cancelToken: cancelToken,
+    );
+    return models.Media.fromJson(response.data as Map<String, Object?>);
+  }
+
+  /// Download a photo or its thumbnail (authenticated route, never a public URL)
+  Future<List<int>> downloadAttachment({
+    Map<String, Object?> extra = const {},
+    CancelToken? cancelToken,
+    Options? options,
+    required String groupId,
+    required String expenseId,
+    required String mediaId,
+
+    /// The re-encoded image, or its thumbnail.
+    models.DownloadAttachmentVariant? variant,
+  }) async {
+    if (const {'', '.', '..'}.contains(Uri.encodeComponent(groupId))) {
+      throw ArgumentError('Invalid path segment.');
+    }
+    if (const {'', '.', '..'}.contains(Uri.encodeComponent(expenseId))) {
+      throw ArgumentError('Invalid path segment.');
+    }
+    if (const {'', '.', '..'}.contains(Uri.encodeComponent(mediaId))) {
       throw ArgumentError('Invalid path segment.');
     }
     final _options = (options ?? Options()).copyWith(
@@ -1422,31 +828,66 @@ class ApiClient {
       validateStatus: (status) => status != null && (status == 200),
     );
     final response = await _transport.request<dynamic>(
-      "/users/" + Uri.encodeComponent((userId.toJson()).toString()) + "/avatar",
+      "/groups/" +
+          Uri.encodeComponent(groupId) +
+          "/expenses/" +
+          Uri.encodeComponent(expenseId) +
+          "/attachments/" +
+          Uri.encodeComponent(mediaId),
       options: _options,
+      queryParameters: <String, Object?>{if (variant != null) "variant": variant.toJson()},
       cancelToken: cancelToken,
     );
     return await (response.data as ResponseBody).stream.expand((chunk) => chunk).toList();
   }
 
-  /// Export of the account's data (profile, groups, expenses) as JSON
-  Future<models.AccountExport> getUsersMeExport({
-    Map<String, Object?> extra = const {
-      "openapi.servers": [
-        {"url": "/v1"},
-      ],
-      "openapi.security": [
-        {"cookieAuth": []},
-        {"bearerAuth": []},
-      ],
-      "openapi.securitySchemes": {
-        "cookieAuth": {"type": "apiKey", "name": "__Secure-better-auth.session_token", "in": "cookie"},
-        "bearerAuth": {"type": "http", "scheme": "bearer"},
-      },
-    },
+  /// Delete a photo
+  Future<void> deleteAttachment({
+    Map<String, Object?> extra = const {},
     CancelToken? cancelToken,
     Options? options,
+    required String groupId,
+    required String expenseId,
+    required String mediaId,
   }) async {
+    if (const {'', '.', '..'}.contains(Uri.encodeComponent(groupId))) {
+      throw ArgumentError('Invalid path segment.');
+    }
+    if (const {'', '.', '..'}.contains(Uri.encodeComponent(expenseId))) {
+      throw ArgumentError('Invalid path segment.');
+    }
+    if (const {'', '.', '..'}.contains(Uri.encodeComponent(mediaId))) {
+      throw ArgumentError('Invalid path segment.');
+    }
+    final _options = (options ?? Options()).copyWith(
+      method: "DELETE",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      headers: {...?options?.headers, 'Accept': "application/json"},
+      validateStatus: (status) => status != null && (status == 204),
+    );
+    await _transport.request<dynamic>(
+      "/groups/" +
+          Uri.encodeComponent(groupId) +
+          "/expenses/" +
+          Uri.encodeComponent(expenseId) +
+          "/attachments/" +
+          Uri.encodeComponent(mediaId),
+      options: _options,
+      cancelToken: cancelToken,
+    );
+  }
+
+  /// Preview a group before joining
+  Future<models.InvitationPreview> previewInvitation({
+    Map<String, Object?> extra = const {},
+    CancelToken? cancelToken,
+    Options? options,
+    required String token,
+  }) async {
+    if (const {'', '.', '..'}.contains(Uri.encodeComponent(token))) {
+      throw ArgumentError('Invalid path segment.');
+    }
     final _options = (options ?? Options()).copyWith(
       method: "GET",
       responseType: ResponseType.json,
@@ -1454,7 +895,65 @@ class ApiClient {
       headers: {...?options?.headers, 'Accept': "application/json"},
       validateStatus: (status) => status != null && (status == 200),
     );
-    final response = await _transport.request<dynamic>("/users/me/export", options: _options, cancelToken: cancelToken);
-    return models.AccountExport.fromJson(response.data as Map<String, Object?>);
+    final response = await _transport.request<dynamic>(
+      "/invitations/" + Uri.encodeComponent(token),
+      options: _options,
+      cancelToken: cancelToken,
+    );
+    return models.InvitationPreview.fromJson(response.data as Map<String, Object?>);
+  }
+
+  /// Join by claiming a participant or creating a new one
+  Future<models.Group> joinGroup({
+    Map<String, Object?> extra = const {},
+    CancelToken? cancelToken,
+    Options? options,
+    required String token,
+    required models.InvitationJoin body,
+  }) async {
+    if (const {'', '.', '..'}.contains(Uri.encodeComponent(token))) {
+      throw ArgumentError('Invalid path segment.');
+    }
+    final _options = (options ?? Options()).copyWith(
+      method: "POST",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      contentType: "application/json",
+      headers: {
+        for (final entry in (options?.headers ?? const <String, Object?>{}).entries)
+          if (entry.key.toLowerCase() != 'content-type') entry.key: entry.value,
+        'Accept': "application/json",
+      },
+      validateStatus: (status) => status != null && (status == 200),
+    );
+    final response = await _transport.request<dynamic>(
+      "/invitations/" + Uri.encodeComponent(token) + "/join",
+      options: _options,
+      data: convert.jsonEncode(body),
+      cancelToken: cancelToken,
+    );
+    return models.Group.fromJson(response.data as Map<String, Object?>);
+  }
+
+  /// One server-sent events stream per user, multiplexing all their groups. Each event only says "group X is now at seq N" (a hint to synchronize). No replay: after a disconnection the client synchronizes all its groups. Heartbeat comment every 25 s.
+  Stream<Map<String, Object?>> openEvents({
+    Map<String, Object?> extra = const {},
+    CancelToken? cancelToken,
+    Options? options,
+  }) {
+    final _cancelToken = CancelToken();
+    if (cancelToken?.isCancelled ?? false) _cancelToken.cancel(cancelToken!.cancelError);
+    cancelToken?.whenCancel.then((error) => _cancelToken.cancel(error));
+    return _cancelStream(() async* {
+      final _options = (options ?? Options()).copyWith(
+        method: "GET",
+        responseType: ResponseType.stream,
+        extra: {...?options?.extra, ...extra},
+        headers: {...?options?.headers, 'Accept': "text/event-stream"},
+        validateStatus: (status) => status != null && (status == 200),
+      );
+      final response = await _transport.request<dynamic>("/events", options: _options, cancelToken: _cancelToken);
+      yield* _readEvents((response.data as ResponseBody).stream);
+    }(), _cancelToken.cancel);
   }
 }

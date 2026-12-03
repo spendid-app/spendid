@@ -19,6 +19,7 @@ const PAYMENT_METHODS_PATH = "/users/me/payment-methods";
 
 const listPaymentMethodsRoute = createRoute({
   method: "get",
+  operationId: "listPaymentMethods",
   path: PAYMENT_METHODS_PATH,
   summary: "List my own payment methods (values masked)",
   tags: ["payment-methods"],
@@ -35,6 +36,7 @@ const listPaymentMethodsRoute = createRoute({
 
 const addPaymentMethodRoute = createRoute({
   method: "post",
+  operationId: "addPaymentMethod",
   path: PAYMENT_METHODS_PATH,
   summary: "Add a payment method (value encrypted at rest)",
   tags: ["payment-methods"],
@@ -62,6 +64,7 @@ const addPaymentMethodRoute = createRoute({
 
 const deletePaymentMethodRoute = createRoute({
   method: "delete",
+  operationId: "deletePaymentMethod",
   path: `${PAYMENT_METHODS_PATH}/{paymentMethodId}`,
   summary: "Delete one of my payment methods",
   tags: ["payment-methods"],

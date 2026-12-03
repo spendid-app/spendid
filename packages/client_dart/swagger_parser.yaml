@@ -1,5 +1,5 @@
 swagger_parser:
-  schema_path: ../../docs/dev/plan/openapi.yaml
+  schema_path: ../client/openapi.json
   output_directory: lib/src/generated
   generation:
     http_client: dio

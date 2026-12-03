@@ -24,6 +24,7 @@ const profileContent = { "application/json": { schema: userSchema } };
 
 const getProfileRoute = createRoute({
   method: "get",
+  operationId: "getProfile",
   path: PROFILE_PATH,
   summary: "Current user and preferences",
   responses: {
@@ -37,6 +38,7 @@ const getProfileRoute = createRoute({
 
 const updateProfileRoute = createRoute({
   method: "patch",
+  operationId: "updateProfile",
   path: PROFILE_PATH,
   summary: "Update my display name or language (outside any group log)",
   request: {
@@ -65,6 +67,7 @@ const updateProfileRoute = createRoute({
 
 const deleteAccountRoute = createRoute({
   method: "delete",
+  operationId: "deleteAccount",
   path: PROFILE_PATH,
   summary:
     "Request the deletion of the account after the retention delay. Every session of the account is revoked; only " +
@@ -78,6 +81,7 @@ const deleteAccountRoute = createRoute({
 
 const exportAccountRoute = createRoute({
   method: "get",
+  operationId: "exportAccount",
   path: `${PROFILE_PATH}/export`,
   summary: "Export of the account's data (profile, groups, expenses) as JSON",
   responses: {

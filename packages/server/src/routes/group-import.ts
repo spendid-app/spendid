@@ -13,6 +13,7 @@ import { errorResponse, foreignOriginResponse, rateLimitedResponse, unauthentica
 
 const importGroupRoute = createRoute({
   method: "post",
+  operationId: "importGroup",
   path: GROUP_IMPORT_PATH,
   summary:
     "Import a group JSON export as a new group, of which the account becomes the owner. Every identifier of the " +

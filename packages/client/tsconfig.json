@@ -1,0 +1,9 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "lib": ["esnext", "dom"],
+    "types": ["bun"],
+    "exactOptionalPropertyTypes": false
+  },
+  "include": ["src", "tests", "openapi-ts.config.ts"]
+}

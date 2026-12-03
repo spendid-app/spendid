@@ -5,15 +5,12 @@ import 'account_export_version.dart';
 import 'exported_membership.dart';
 import 'exported_profile.dart';
 
-/// JSON export of the data of an account: its profile, then each group it is a member of, deleted groups left out. It holds no payment method, session, device, credential, invitation link or photo.
 class AccountExport {
   const AccountExport({
     required this.format,
     required this.version,
     required this.exportedAt,
     required this.profile,
-
-    /// In the order of the identifiers of the groups.
     required this.groups,
   });
 
@@ -40,7 +37,6 @@ class AccountExport {
 
   final ExportedProfile profile;
 
-  /// In the order of the identifiers of the groups.
   final List<ExportedMembership> groups;
 
   static const _knownKeys = <String>{"format", "version", "exportedAt", "profile", "groups"};

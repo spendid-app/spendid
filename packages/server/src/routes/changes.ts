@@ -16,6 +16,7 @@ import {
 
 const readChangesRoute = createRoute({
   method: "get",
+  operationId: "readChanges",
   path: "/groups/{groupId}/changes",
   summary: "Changes of the group after a sequence number",
   request: {

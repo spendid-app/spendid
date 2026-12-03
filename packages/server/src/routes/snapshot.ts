@@ -16,6 +16,7 @@ import {
 
 const readSnapshotRoute = createRoute({
   method: "get",
+  operationId: "readSnapshot",
   path: "/groups/{groupId}/snapshot",
   summary:
     "Full state of the group, paginated by cursor; the client catches up with /changes?since=<seq of the first page>",

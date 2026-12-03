@@ -4,7 +4,6 @@ import 'balances_balances_item.dart';
 import 'balances_transfers_item.dart';
 import 'currency_code.dart';
 
-/// Balances aggregated by the server over the live expenses (deleted ones excluded): one per participant who pays or owes in one of them, zeros included, in the order of the identifiers; then the transfers of the settlement plan of core, in its order.
 class Balances {
   const Balances({
     required this.currencyCode,

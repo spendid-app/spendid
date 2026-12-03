@@ -35,6 +35,7 @@ import {
 
 const previewRoute = createRoute({
   method: "get",
+  operationId: "previewInvitation",
   path: "/invitations/{token}",
   summary: "Preview a group before joining",
   request: { params: invitationParamsSchema },
@@ -50,6 +51,7 @@ const previewRoute = createRoute({
 
 const joinRoute = createRoute({
   method: "post",
+  operationId: "joinGroup",
   path: "/invitations/{token}/join",
   summary: "Join by claiming a participant or creating a new one",
   request: {
@@ -80,6 +82,7 @@ const joinRoute = createRoute({
 
 const regenerateInvitationRoute = createRoute({
   method: "post",
+  operationId: "regenerateInvitation",
   path: "/groups/{groupId}/invitation/regenerate",
   summary: "Revoke the invitation link and create another (owner only)",
   middleware: [requireOwner],

@@ -24,6 +24,7 @@ const AVATAR_CACHE_CONTROL = "private, no-cache";
 
 const downloadAvatarRoute = createRoute({
   method: "get",
+  operationId: "downloadAvatar",
   path: "/users/{userId}/avatar",
   summary:
     "Download the profile photo of an account: my own, or that of a member of a group I belong to (authenticated " +
@@ -47,6 +48,7 @@ const downloadAvatarRoute = createRoute({
 
 const replaceAvatarRoute = createRoute({
   method: "put",
+  operationId: "replaceAvatar",
   path: AVATAR_PATH,
   summary:
     "Replace my profile photo (multipart, jpeg, png or webp, at most 5 MiB), re-encoded and downscaled by the " +
@@ -71,6 +73,7 @@ const replaceAvatarRoute = createRoute({
 
 const removeAvatarRoute = createRoute({
   method: "delete",
+  operationId: "removeAvatar",
   path: AVATAR_PATH,
   summary: "Remove my profile photo (initials are shown instead)",
   responses: {

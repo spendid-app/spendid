@@ -36,6 +36,7 @@ const mediaNotFoundResponse = errorResponse(
 
 const uploadAttachmentRoute = createRoute({
   method: "post",
+  operationId: "uploadAttachment",
   path: "/groups/{groupId}/expenses/{expenseId}/attachments",
   summary:
     "Upload a receipt photo (multipart, jpeg, png or webp), stored re-encoded to webp without metadata, with a " +
@@ -65,6 +66,7 @@ const uploadAttachmentRoute = createRoute({
 
 const listAttachmentsRoute = createRoute({
   method: "get",
+  operationId: "listAttachments",
   path: "/groups/{groupId}/expenses/{expenseId}/attachments",
   summary: "List the photos of an expense",
   request: { params: expenseAttachmentsParamsSchema },
@@ -82,6 +84,7 @@ const listAttachmentsRoute = createRoute({
 
 const downloadAttachmentRoute = createRoute({
   method: "get",
+  operationId: "downloadAttachment",
   path: "/groups/{groupId}/expenses/{expenseId}/attachments/{mediaId}",
   summary: "Download a photo or its thumbnail (authenticated route, never a public URL)",
   request: {
@@ -102,6 +105,7 @@ const downloadAttachmentRoute = createRoute({
 
 const deleteAttachmentRoute = createRoute({
   method: "delete",
+  operationId: "deleteAttachment",
   path: "/groups/{groupId}/expenses/{expenseId}/attachments/{mediaId}",
   summary: "Delete a photo",
   request: { params: attachmentParamsSchema },

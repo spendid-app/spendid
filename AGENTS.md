@@ -40,6 +40,8 @@ Run from the repository root (Bun 1.4.5, see `packageManager` in `package.json`)
 | `bun run mutation`         | mutation tests of `core`, 100 % required (Linux, macOS or WSL)                   |
 | `bun run fixtures:oracle`  | compare every fixture case with the oracle; `--write` rewrites those that differ |
 | `bun run check:currencies` | compare the ISO 4217 table of `core` with the official list (network)            |
+| `bun run openapi:export`   | export the OpenAPI document of the routes to `packages/client/openapi.json`      |
+| `bun run client:generate`  | export the document, then generate the TypeScript client of `packages/client`    |
 | `bun run check:audit`      | audit dependencies: any advisory in production, high and above in dev (network)  |
 | `bun run db:test:up`       | start the test PostgreSQL of `docker/compose.test.yaml` and wait for it (Docker) |
 | `bun run db:test:down`     | stop the test PostgreSQL and drop its data                                       |

@@ -13,6 +13,7 @@ export const EVENTS_PATH = "/events";
 
 const eventsRoute = createRoute({
   method: "get",
+  operationId: "openEvents",
   path: EVENTS_PATH,
   summary:
     "One server-sent events stream per user, multiplexing all their groups. Each event only says " +

@@ -2,19 +2,13 @@
 
 import 'exported_membership_role.dart';
 import 'group_export.dart';
-import 'uuid.dart';
 
-/// Membership of the account in a group, with the JSON export of the group, which POST /groups/import accepts with the participant of the account.
 class ExportedMembership {
   const ExportedMembership({
     required this.role,
-
-    /// Whether the account archived the group for itself
     required this.archived,
     required this.participantId,
     required this.joinedAt,
-
-    /// JSON export of a group, which POST /groups/import turns into a new group. It holds no account, membership, payment method, invitation link or photo; its identifiers only tie its parts together.
     required this.export2,
   });
 
@@ -22,13 +16,10 @@ class ExportedMembership {
     if (json.keys.any((key) => !_knownKeys.contains(key))) {
       throw ArgumentError('Unexpected JSON property.');
     }
-    if (!json.containsKey("participantId")) {
-      throw ArgumentError("Missing required property: participantId");
-    }
     return ExportedMembership(
       role: ExportedMembershipRole.fromJson(json["role"]),
       archived: json["archived"] as bool,
-      participantId: Uuid.fromJson(json["participantId"]),
+      participantId: json["participantId"] as String,
       joinedAt: DateTime.parse(json["joinedAt"] as String).toUtc(),
       export2: GroupExport.fromJson(json["export"] as Map<String, Object?>),
     );
@@ -36,14 +27,12 @@ class ExportedMembership {
 
   final ExportedMembershipRole role;
 
-  /// Whether the account archived the group for itself
   final bool archived;
 
-  final Uuid participantId;
+  final String participantId;
 
   final DateTime joinedAt;
 
-  /// JSON export of a group, which POST /groups/import turns into a new group. It holds no account, membership, payment method, invitation link or photo; its identifiers only tie its parts together.
   final GroupExport export2;
 
   static const _knownKeys = <String>{"role", "archived", "participantId", "joinedAt", "export"};
@@ -51,7 +40,7 @@ class ExportedMembership {
   Map<String, Object?> toJson() => {
     "role": this.role.toJson(),
     "archived": this.archived,
-    "participantId": this.participantId.toJson(),
+    "participantId": this.participantId,
     "joinedAt": this.joinedAt.toUtc().toIso8601String(),
     "export": this.export2.toJson(),
   };

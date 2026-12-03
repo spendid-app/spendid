@@ -11,16 +11,12 @@ class ExpenseInput {
   const ExpenseInput({
     required this.type,
     required this.title,
-    this.description,
+    this.description = null,
     required this.date,
-
-    /// Strictly positive amount in minor units of the group currency (an expense total, a payer).
     required this.amountMinor,
-
-    /// Currency in which the client entered the amounts. It must equal the currency of the group, otherwise the mutation is rejected (code currency_mismatch): an expense entered offline before a currency change is never stored in the new currency.
     required this.currencyCode,
     required this.splitMethod,
-    this.categoryId,
+    this.categoryId = null,
     required this.payers,
     required this.shares,
     this.additionalProperties = const {},
@@ -36,12 +32,12 @@ class ExpenseInput {
     return ExpenseInput(
       type: ExpenseInputType.fromJson(json["type"]),
       title: json["title"] as String,
-      description: json.containsKey("description") ? (value: json["description"] as String?) : null,
+      description: json.containsKey("description") ? json["description"] as String? : null,
       date: json["date"] as String,
       amountMinor: PositiveMinorUnits.fromJson(json["amountMinor"]),
       currencyCode: CurrencyCode.fromJson(json["currencyCode"]),
       splitMethod: ExpenseInputSplitMethod.fromJson(json["splitMethod"]),
-      categoryId: json.containsKey("categoryId") ? (value: json["categoryId"] as String?) : null,
+      categoryId: json.containsKey("categoryId") ? json["categoryId"] as String? : null,
       payers: (json["payers"] as List<Object?>).map((item) => Payer.fromJson(item as Map<String, Object?>)).toList(),
       shares: (json["shares"] as List<Object?>)
           .map((item) => ShareInput.fromJson(item as Map<String, Object?>))
@@ -57,19 +53,17 @@ class ExpenseInput {
 
   final String title;
 
-  final ({String? value})? description;
+  final String? description;
 
   final String date;
 
-  /// Strictly positive amount in minor units of the group currency (an expense total, a payer).
   final PositiveMinorUnits amountMinor;
 
-  /// Currency in which the client entered the amounts. It must equal the currency of the group, otherwise the mutation is rejected (code currency_mismatch): an expense entered offline before a currency change is never stored in the new currency.
   final CurrencyCode currencyCode;
 
   final ExpenseInputSplitMethod splitMethod;
 
-  final ({String? value})? categoryId;
+  final String? categoryId;
 
   final List<Payer> payers;
 
@@ -95,12 +89,12 @@ class ExpenseInput {
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     "type": this.type.toJson(),
     "title": this.title,
-    if (this.description case final record?) "description": record.value,
+    "description": this.description,
     "date": this.date,
     "amountMinor": this.amountMinor.toJson(),
     "currencyCode": this.currencyCode.toJson(),
     "splitMethod": this.splitMethod.toJson(),
-    if (this.categoryId case final record?) "categoryId": record.value,
+    "categoryId": this.categoryId,
     "payers": this.payers.map((item) => item.toJson()).toList(),
     "shares": this.shares.map((item) => item.toJson()).toList(),
   };

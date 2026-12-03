@@ -33,6 +33,7 @@ const groupContent = { "application/json": { schema: groupSchema } };
 
 const listGroupsRoute = createRoute({
   method: "get",
+  operationId: "listGroups",
   path: "/groups",
   summary: "Groups of the current user (cursor pagination)",
   request: { query: groupListQuerySchema },
@@ -48,6 +49,7 @@ const listGroupsRoute = createRoute({
 
 const createGroupRoute = createRoute({
   method: "post",
+  operationId: "createGroup",
   path: "/groups",
   summary: "Create a group (the client generates the id)",
   request: {
@@ -72,6 +74,7 @@ const createGroupRoute = createRoute({
 
 const getGroupRoute = createRoute({
   method: "get",
+  operationId: "getGroup",
   path: "/groups/{groupId}",
   summary: "One group",
   request: { params: groupParamsSchema },
@@ -88,6 +91,7 @@ const getGroupRoute = createRoute({
 
 const deleteGroupRoute = createRoute({
   method: "delete",
+  operationId: "deleteGroup",
   path: "/groups/{groupId}",
   summary: "Delete the group (owner only, soft delete)",
   middleware: [requireOwner],

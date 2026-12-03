@@ -12,6 +12,7 @@ const NO_STORE = "no-store";
 
 const readParticipantPaymentMethodsRoute = createRoute({
   method: "get",
+  operationId: "readParticipantPaymentMethods",
   path: "/groups/{groupId}/participants/{participantId}/payment-methods",
   summary:
     "Read on demand the payment methods of the account linked to a participant. Only allowed when the current " +
