@@ -11,27 +11,27 @@ import {
 import { clientIdSchema, currencyCodeSchema, descriptionSchema } from "./fields";
 
 /** Amount of one expense, payer or share, in minor units of the group currency, zero allowed: a share. */
-const minorUnitsSchema = z
+export const minorUnitsSchema = z
   .int()
   .min(0, "The amount must not be negative.")
   .max(MAX_AMOUNT_MINOR, `The amount must be at most ${MAX_AMOUNT_MINOR} minor units.`)
   .openapi("MinorUnits");
 
 /** Strictly positive amount in minor units of the group currency: the total of an expense, or a payer. */
-const positiveMinorUnitsSchema = z
+export const positiveMinorUnitsSchema = z
   .int()
   .min(1, "The amount must be at least 1 minor unit.")
   .max(MAX_AMOUNT_MINOR, `The amount must be at most ${MAX_AMOUNT_MINOR} minor units.`)
   .openapi("PositiveMinorUnits");
 
-const expenseTitleSchema = z
+export const expenseTitleSchema = z
   .string()
   .trim()
   .min(EXPENSE_TITLE_LENGTH.min, `The title must have at least ${EXPENSE_TITLE_LENGTH.min} character.`)
   .max(EXPENSE_TITLE_LENGTH.max, `The title must have at most ${EXPENSE_TITLE_LENGTH.max} characters.`);
 
 /** Participant who paid part of an expense, and how much. */
-const payerSchema = z
+export const payerSchema = z
   .object({
     participantId: clientIdSchema,
     amountMinor: positiveMinorUnitsSchema,

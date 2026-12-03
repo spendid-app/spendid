@@ -8,7 +8,7 @@ const CONTRACT_PATH = join(import.meta.dir, "..", "..", "..", "docs", "dev", "pl
 
 const contractSchemaParser = z.object({
   type: z.union([z.string(), z.array(z.string())]).optional(),
-  enum: z.array(z.string()).optional(),
+  enum: z.array(z.union([z.string(), z.number()])).optional(),
   pattern: z.string().optional(),
   required: z.array(z.string()).optional(),
   get properties() {

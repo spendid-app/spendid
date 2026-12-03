@@ -28,6 +28,7 @@ import { createBalancesRouter } from "./routes/balances";
 import { createCategoriesRouter } from "./routes/categories";
 import { createChangesRouter } from "./routes/changes";
 import { EVENTS_PATH, createEventsRouter } from "./routes/events";
+import { createGroupExportRouter } from "./routes/group-export";
 import { createGroupRouter, createGroupsRouter } from "./routes/groups";
 import { healthRouter } from "./routes/health";
 import { createGroupInvitationRouter, createInvitationsRouter } from "./routes/invitations";
@@ -204,6 +205,7 @@ function mountAccountRoutes(api: OpenAPIHono, accounts: Accounts, appConfig: App
   api.route("/", createBalancesRouter(groupDependencies));
   api.route("/", createChangesRouter(groupDependencies));
   api.route("/", createSnapshotRouter(groupDependencies));
+  api.route("/", createGroupExportRouter(groupDependencies));
   api.route("/", createPaymentMethodsRouter(paymentMethodDependencies));
   api.route("/", createPaymentMethodReadsRouter(paymentMethodDependencies));
   api.route("/", createParticipantPaymentMethodsRouter(paymentMethodDependencies));
