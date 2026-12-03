@@ -65,7 +65,7 @@ flowchart LR
 | E-mail            | nodemailer, SMTP configured by the admin, optional           |                                                                                                            |
 | Web Push          | `web-push` (VAPID), keys generated on first start            | validated under Bun, fallback described ([ADR 0020](../decisions/0020-web-push-under-bun.md))              |
 | Attachments       | local volume, type check by signature, thumbnails with sharp | S3-compatible later                                                                                        |
-| API documentation | Scalar at `/v1/reference`                                    |                                                                                                            |
+| API documentation | Scalar at `/v1/reference`                                    | shown on the site for now, not served ([ADR 0037](../decisions/0037-scalar-api-reference-on-the-site.md))  |
 | Logs              | LogLayer + LogTape, redaction                                |                                                                                                            |
 | Tests             | `bun test`, test Postgres (port 5433)                        |                                                                                                            |
 
@@ -108,4 +108,4 @@ flowchart LR
 | Layer                | Choice                                                                                                                                                                                |
 | -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Showcase site + docs | VitePress, a single site, custom home pages, local search, en/fr, Mermaid diagrams (vitepress-mermaid-renderer, [ADR 0024](../decisions/0024-vitepress-site-and-mermaid-renderer.md)) |
-| API reference        | Scalar served by the server, linked from the docs                                                                                                                                     |
+| API reference        | Scalar on a page of the site, from the exported OpenAPI document ([ADR 0037](../decisions/0037-scalar-api-reference-on-the-site.md))                                                  |
