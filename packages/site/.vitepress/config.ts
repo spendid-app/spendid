@@ -139,8 +139,8 @@ function frenchLocale(): LocaleConfig {
           link: "/fr/self-hosting/",
         },
         {
-          text: "API (en anglais)",
-          link: "/api/reference",
+          text: "API",
+          link: "/fr/api/reference",
         },
         {
           text: "Développement",
@@ -168,8 +168,35 @@ function frenchLocale(): LocaleConfig {
                 link: "/fr/self-hosting/",
               },
               {
+                text: "Installation",
+                link: "/fr/self-hosting/installation",
+              },
+              {
+                text: "Exploitation",
+                link: "/fr/self-hosting/operations",
+              },
+              {
                 text: "Configuration",
                 link: "/fr/self-hosting/configuration",
+              },
+              {
+                text: "Reverse proxy",
+                link: "/fr/self-hosting/reverse-proxy",
+              },
+              {
+                text: "Sauvegarde et restauration",
+                link: "/fr/self-hosting/backup",
+              },
+            ],
+          },
+        ],
+        "/fr/api/": [
+          {
+            text: "API",
+            items: [
+              {
+                text: "Référence",
+                link: "/fr/api/reference",
               },
             ],
           },
