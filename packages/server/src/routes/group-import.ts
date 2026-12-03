@@ -9,7 +9,7 @@ import { importGroup } from "../services/group-import";
 import type { GroupImportDependencies } from "../services/group-import";
 import type { Clock } from "../utils/time";
 import { createRouter } from "../utils/router";
-import { errorResponse, foreignOriginResponse, rateLimitedResponse, unauthenticatedResponse } from "./responses";
+import { errorResponse, foreignOriginResponse, unauthenticatedResponse } from "./responses";
 
 const importGroupRoute = createRoute({
   method: "post",
@@ -43,7 +43,10 @@ const importGroupRoute = createRoute({
       "The body is larger than the largest export of a group within the limits of the instance " +
         "(code payload_too_large).",
     ),
-    429: rateLimitedResponse,
+    429: errorResponse(
+      "Too many imports from this account or address, or another import is running on the server; retry after the " +
+        "delay of retry-after (code rate_limited).",
+    ),
   },
 });
 
