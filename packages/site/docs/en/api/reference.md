@@ -4,9 +4,13 @@
 import { VPButton } from "vitepress/theme";
 </script>
 
-<VPButton theme="brand" text="Open the API explorer" href="./explorer" target="_blank" />
-
 Everything a client does goes through this HTTP API. The routes and schemas of the explorer are generated from the OpenAPI document that the server's own routes produce (`packages/client/openapi.json`, OpenAPI 3.1). A running server serves it at `GET /v1/doc`. The [Bruno](https://www.usebruno.com) collection of the repository, `bruno/spendid`, holds a request for each route.
+
+<div class="api-explorer-button">
+  <VPButton theme="brand" href="./explorer" target="_blank">
+    <span class="vp-external-link-icon">Open the API explorer</span>
+  </VPButton>
+</div>
 
 ## Basics
 
