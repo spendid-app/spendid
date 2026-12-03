@@ -10,7 +10,7 @@ WORKDIR /app
 # the frozen lockfile needs to match, and the sources and migrations the server runs.
 COPY . .
 RUN bun install --frozen-lockfile --production --ignore-scripts --filter @spendid/server
-RUN mkdir /data
+RUN mkdir /data /backups
 # The C++ runtime that the native binding of sharp links to, which the distroless base lacks, staged under the
 # multiarch folder of the platform (x86_64 or aarch64) for the distroless stage to copy as is.
 RUN lib="/usr/lib/$(uname -m)-linux-gnu" \
@@ -56,7 +56,7 @@ LABEL org.opencontainers.image.title="spendid" \
 ENV NODE_ENV=production \
     PORT=3000
 
-RUN chown 65532:65532 /data
+RUN chown 65532:65532 /data /backups
 
 USER 65532:65532
 WORKDIR /app/packages/server
