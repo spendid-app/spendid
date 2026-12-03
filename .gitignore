@@ -14,6 +14,9 @@ reports/
 .env.*
 !.env.example
 
+# Secrets of the complete Compose file
+docker/secrets/
+
 # Logs and OS files
 *.log
 .DS_Store
