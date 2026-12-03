@@ -1,6 +1,7 @@
 import { sql } from "kysely";
 import type { Selectable, Transaction } from "kysely";
 import type { Database } from "../db/schema";
+import { chunksOf, mapInSequence } from "../utils/sequence";
 
 type ChangeLogRow = Selectable<Database["change_log"]>;
 
@@ -101,4 +102,55 @@ export async function appendLogEntry(
     seq,
     entryId,
   };
+}
+
+/** Rows of a group log that one insert writes at most, well below the parameters either engine may bind. */
+const LOG_ROWS_PER_INSERT = 1000;
+
+/**
+ * Writes many rows of a group's log under consecutive numbers, taking them from the counter in one step.
+ *
+ * The counter moves on by the number of rows at once, and the rows get the numbers that end at the value it returns,
+ * in their order; a write that rolls back takes them all back. For a write that adds a whole group at once, such as
+ * an import, where one counter update per row would cost a query each.
+ *
+ * @param trx - Write transaction of the caller, which already holds the group lock.
+ * @param groupId - Group whose log gets the rows.
+ * @param entries - Rows to write, in order.
+ * @returns The number of the last row written, `undefined` when there was none.
+ * @throws An error when the group does not exist.
+ */
+export async function appendLogEntryBlock(
+  trx: Transaction<Database>,
+  groupId: string,
+  entries: readonly LogEntry[],
+): Promise<number | undefined> {
+  if (entries.length === 0) {
+    return undefined;
+  }
+
+  const { change_seq: lastSeq } = await trx
+    .updateTable("groups")
+    .set({ change_seq: sql<number>`change_seq + ${entries.length}` })
+    .where("id", "=", groupId)
+    .returning("change_seq")
+    .executeTakeFirstOrThrow(() => unknownGroupError(groupId));
+  const firstSeq = lastSeq - entries.length + 1;
+  const rows = entries.map((entry, index) => ({
+    group_id: groupId,
+    seq: firstSeq + index,
+    entry_id: crypto.randomUUID(),
+    entity: entry.entity,
+    entity_id: entry.entityId,
+    op: entry.op,
+    actor_user_id: entry.actorUserId,
+    summary: entry.summary,
+    created_at: entry.createdAt,
+  }));
+
+  await mapInSequence(chunksOf(rows, LOG_ROWS_PER_INSERT), async (chunk) => {
+    await trx.insertInto("change_log").values(chunk).execute();
+  });
+
+  return lastSeq;
 }

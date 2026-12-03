@@ -50,12 +50,26 @@ paths:
   /groups/import:
     post:
       summary: >
-        Import a group JSON export as a new group. Every identifier of the export is regenerated, so importing
-        the same file twice creates two independent groups.
-      requestBody: { required: true, content: { application/json: { schema: { type: object } } } }
+        Import a group JSON export as a new group, of which the account becomes the owner. Every
+        identifier of the export is regenerated, so importing the same file twice creates two independent groups.
+      requestBody:
+        { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/GroupImport" } } } }
       responses:
         "201":
           { description: Created, content: { application/json: { schema: { $ref: "#/components/schemas/Group" } } } }
+        "400":
+          description: >
+            Unknown format or version, an export that breaks a rule of the groups, or a participant to link that is
+            not an active participant of the export (code invalid_request)
+          content: { application/json: { schema: { $ref: "#/components/schemas/ErrorBody" } } }
+        "409":
+          description: >
+            An active participant of the export has the name of the participant to create (code name_taken), or the
+            export holds more participants or expenses than the instance allows (code limit_reached)
+          content: { application/json: { schema: { $ref: "#/components/schemas/ErrorBody" } } }
+        "413":
+          description: Larger than 16 MiB (code payload_too_large)
+          content: { application/json: { schema: { $ref: "#/components/schemas/ErrorBody" } } }
   /groups/{groupId}:
     parameters:
       - { $ref: "#/components/parameters/GroupId" }
@@ -1112,3 +1126,13 @@ components:
         categoryId: { type: [string, "null"], format: uuid }
         payers: { type: array, minItems: 1, items: { $ref: "#/components/schemas/Payer" } }
         shares: { type: array, minItems: 1, items: { $ref: "#/components/schemas/ExportedShare" } }
+    GroupImport:
+      description: >
+        Import of a group export. Like a join, the account gives exactly one of participantId, an active participant of
+        the export that it is linked to, and newParticipantName, a participant to create.
+      type: object
+      required: [export]
+      properties:
+        export: { $ref: "#/components/schemas/GroupExport" }
+        participantId: { $ref: "#/components/schemas/Uuid" }
+        newParticipantName: { type: string, minLength: 1, maxLength: 60 }
