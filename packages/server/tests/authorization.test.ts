@@ -7,7 +7,7 @@ import { groupSchema } from "../src/models/groups";
 import { invitationPreviewSchema } from "../src/models/invitations";
 import type { HttpErrorCode } from "../src/utils/errors";
 import { API_PREFIX, API_TITLE, API_VERSION, OPENAPI_DOC_PATH, OPENAPI_VERSION } from "../src/utils/openapi";
-import { PASSWORD, WEB_ORIGIN, bearer, createAccountsApp, signInForToken, signUp } from "./accounts";
+import { PASSWORD, bearer, createAccountsApp, signInForToken, signUp } from "./accounts";
 import type { TestAccount } from "./accounts";
 import { GROUP_ROUTE_ROWS, PROBE_ROWS } from "./authorization-rows";
 import type { AuthorizationRow, DocumentedRoute, RowRequest } from "./authorization-rows";
@@ -17,6 +17,7 @@ import { deleteGroup, insertGroup, participantIdOf, regenerateJoinToken, removeM
 import type { FixtureMember, GroupFixture } from "./groups";
 import { joinPath, previewPath } from "./invitation-api";
 import { documentSchema } from "./openapi-document";
+import { fillPath, requestHeaders, requestInit, sendRouteRequest } from "./route-requests";
 import { MEMBER_PROBE_PATH, OWNER_PROBE_PATH, createGroupProbeRouter, membershipBodySchema } from "./probe-routes";
 
 /** Signing up and signing in the accounts of the matrix hashes six passwords on each database. */
@@ -84,18 +85,6 @@ function keysMissingFrom(routes: readonly DocumentedRoute[], from: readonly Docu
   return routes.map(routeKey).filter((key) => !present.has(key));
 }
 
-function fillPath(path: string, params: Readonly<Record<string, string>>): string {
-  return path.replaceAll(/\{(\w+)\}/g, (_placeholder, name: string) => {
-    const value = params[name];
-
-    if (value === undefined) {
-      throw new Error(`The path ${path} needs a value for the parameter ${name}.`);
-    }
-
-    return encodeURIComponent(value);
-  });
-}
-
 /** Reads the status of a response, followed by the code of its error body when it failed. */
 async function outcome(response: Response): Promise<string> {
   if (response.ok) {
@@ -130,41 +119,6 @@ function sameOutcomeForPreviewAndJoin(expected: string): InvitationOutcomes {
 }
 
 type AccountName = "owner" | "member" | "outsider" | "otherGroupMember" | "removedMember" | "formerMember";
-
-/** Headers of a write from the web client, signed in as the account when there is one. */
-function requestHeaders(account: TestAccount | undefined): Record<string, string> {
-  return {
-    origin: WEB_ORIGIN,
-    ...(account === undefined ? {} : bearer(account.token)),
-  };
-}
-
-/** Builds a request as the account, with a multipart body or a JSON body when there is one. */
-function requestInit(method: string, account: TestAccount | undefined, body: unknown, form?: FormData): RequestInit {
-  if (form !== undefined) {
-    return {
-      method,
-      headers: requestHeaders(account),
-      body: form,
-    };
-  }
-
-  if (body === undefined) {
-    return {
-      method,
-      headers: requestHeaders(account),
-    };
-  }
-
-  return {
-    method,
-    headers: {
-      ...requestHeaders(account),
-      "content-type": "application/json",
-    },
-    body: JSON.stringify(body),
-  };
-}
 
 function asOwner(account: TestAccount): FixtureMember {
   return {
@@ -269,15 +223,20 @@ describe.each(DATABASE_KINDS)("authorization of the group routes on %s", (kind) 
     account: TestAccount | undefined,
     prepared = false,
   ): Promise<Response> {
-    const { params = {}, query = {}, body, form } = await rowRequest(row, group, prepared);
-    const path = fillPath(row.path, {
-      ...params,
-      groupId: group.id,
-    });
-    const search = new URLSearchParams(query).toString();
-    const url = search === "" ? `${API_PREFIX}${path}` : `${API_PREFIX}${path}?${search}`;
+    const request = await rowRequest(row, group, prepared);
 
-    return await app.request(url, requestInit(row.method.toUpperCase(), account, body, form));
+    return await sendRouteRequest(
+      app,
+      row,
+      {
+        ...request,
+        params: {
+          ...request.params,
+          groupId: group.id,
+        },
+      },
+      account?.token,
+    );
   }
 
   /** Calls every row on one group as one account, and reads the outcome of each route. */
@@ -309,8 +268,8 @@ describe.each(DATABASE_KINDS)("authorization of the group routes on %s", (kind) 
 
   async function previewAndJoin(token: string, account: TestAccount | undefined): Promise<[Response, Response]> {
     return [
-      await app.request(previewPath(token), { headers: requestHeaders(account) }),
-      await app.request(joinPath(token), requestInit("POST", account, JOIN_BODY)),
+      await app.request(previewPath(token), { headers: requestHeaders(account?.token) }),
+      await app.request(joinPath(token), requestInit("POST", account?.token, JOIN_BODY)),
     ];
   }
 
@@ -439,7 +398,7 @@ describe.each(DATABASE_KINDS)("authorization of the group routes on %s", (kind) 
       const path = fillPath(OWNER_PROBE_PATH, { groupId: sharedGroup.id });
       const response = await app.request(`${API_PREFIX}${path}`, {
         method: "POST",
-        headers: requestHeaders(accounts.member),
+        headers: requestHeaders(accounts.member.token),
       });
 
       expect(await outcome(response)).toBe(FORBIDDEN);
