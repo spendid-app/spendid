@@ -1,6 +1,8 @@
 import { createApp } from "./app";
 import { authSettings } from "./auth/settings";
 import { openDatabase } from "./db/database";
+import type { OpenDatabase } from "./db/database";
+import { migrateToLatest } from "./db/migrator";
 import type { Database } from "./db/schema";
 import { createSmtpMailer } from "./mail/mailer";
 import type { Mailer } from "./mail/mailer";
@@ -25,6 +27,26 @@ function readVarsOrExit(): Vars {
     log.error("The server cannot start.", error);
 
     return process.exit(1);
+  }
+}
+
+/**
+ * Applies the pending migrations before the server listens, or stops the process.
+ *
+ * A migration that fails leaves none of the pending ones behind, and a migration modified after it was applied stops
+ * the startup before anything runs: the server never serves a schema that differs from the one of its code.
+ */
+async function migrateOrExit(database: OpenDatabase<Database>): Promise<void> {
+  try {
+    const results = await migrateToLatest(database);
+
+    log.info("The database schema is up to date.", {
+      applied: results.map((result) => result.migrationName),
+    });
+  } catch (error) {
+    log.error("The server cannot start: the migrations of the database cannot be applied.", error);
+    await database.db.destroy();
+    process.exit(1);
   }
 }
 
@@ -59,6 +81,9 @@ log.debug("The configuration is read.", {
 });
 
 const database = openDatabase<Database>(vars.DATABASE_URL, { postgresPoolSize: vars.POSTGRES_POOL_SIZE });
+
+await migrateOrExit(database);
+
 const limits = serverLimits(vars);
 const streams = new OpenStreams();
 const userStreams = new UserStreams();

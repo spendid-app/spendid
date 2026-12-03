@@ -38,6 +38,8 @@ L'app envoie sa plateforme et sa version dans l'en-tête `x-spendid-client` (`an
 
 Avec SQLite, le chemin suit la forme d'une URL de fichier : `sqlite:///data/spendid.db` ouvre `/data/spendid.db`, sur le volume `/data` de l'image.
 
+Le serveur crée lui-même ses tables : à chaque démarrage, avant d'accepter des requêtes, il applique les migrations qui manquent à la base, si bien qu'une base vide comme une mise à jour ne demandent aucune étape. Quand une migration échoue, aucune n'est gardée et le serveur s'arrête avec une erreur ; il refuse aussi de démarrer quand une migration déjà appliquée a été modifiée. Avec PostgreSQL, deux serveurs démarrés en même temps s'attendent et appliquent chaque migration une seule fois.
+
 ## Inscription
 
 | Variable       | Défaut | Valeurs autorisées         | Rôle                                                                                                                                                                |

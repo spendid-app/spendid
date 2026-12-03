@@ -53,6 +53,21 @@ export class ModifiedMigrationError extends Error {
   }
 }
 
+/** Raised when a command needs the schema of the code while the database still has migrations to apply. */
+export class PendingMigrationError extends Error {
+  /** Names of the migrations to apply, in order. */
+  readonly migrationNames: readonly string[];
+
+  constructor(migrationNames: readonly string[]) {
+    super(
+      `The database has migrations to apply (${migrationNames.join(", ")}): start the server, which applies them, ` +
+        "then run the command again.",
+    );
+    this.name = "PendingMigrationError";
+    this.migrationNames = migrationNames;
+  }
+}
+
 function isMigrationDefinition(value: unknown): value is MigrationDefinition {
   return typeof value === "object" && value !== null && "up" in value && typeof value.up === "function";
 }
@@ -183,4 +198,31 @@ export async function migrateToLatest(
   }
 
   return results;
+}
+
+/**
+ * Checks that the database has every migration of a folder applied, unchanged, without applying anything.
+ *
+ * A command that runs next to the server, such as the re-encryption of the payment methods, calls it before it reads
+ * the database, so that it never works on a schema that differs from the one of its code.
+ *
+ * @param database - Open database to check.
+ * @param directory - Folder of the migration files, {@link MIGRATIONS_DIRECTORY} by default.
+ * @throws {ModifiedMigrationError} An applied migration no longer has the content it was applied with.
+ * @throws {PendingMigrationError} A migration of the folder is not applied yet.
+ */
+export async function checkMigrationsApplied(
+  database: OpenDatabase<Database>,
+  directory: string = MIGRATIONS_DIRECTORY,
+): Promise<void> {
+  const files = await readMigrationFiles(directory);
+
+  checkFingerprints(files, await readFingerprints(database.db.withTables<FingerprintSchema>()));
+
+  const migrations = await createMigrator(database, files).getMigrations();
+  const pending = migrations.filter((migration) => migration.executedAt === undefined);
+
+  if (pending.length > 0) {
+    throw new PendingMigrationError(pending.map((migration) => migration.name));
+  }
 }

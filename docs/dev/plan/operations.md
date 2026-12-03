@@ -54,7 +54,7 @@ Payment methods are encrypted with a key derived from `SECRET_KEY`, and each val
 
 - Semantic versioning, a changelog per version, image tags `x.y.z` and `x.y`. No `latest` tag: the docs and compose examples always pin a version.
 - The server must always accept mobile clients of the previous minor version. Otherwise `MIN_CLIENT_VERSION` makes it answer 426 and the app shows "update required" without losing the outbox. The client sends `x-spendid-client: <platform>/<major>.<minor>.<patch>` (for example `android/1.4.0`); the snapshot, changes and mutations routes compare its version, accept a request without the header and answer 400 `invalid_request` to a malformed one.
-- Database migrations forward only, in two steps for destructive changes (add, migrate, remove one version later). No version rollback without restoring the backup.
+- Database migrations forward only, in two steps for destructive changes (add, migrate, remove one version later). No version rollback without restoring the backup. The server applies the pending migrations at startup, before it listens, in one transaction (under an advisory lock on PostgreSQL, so that two instances started at once apply each migration once), and exits when one fails or an applied migration was modified. A command that opens the database without the server never migrates and refuses a database that is behind.
 - Android app update: publication on GitHub Releases (signed APK, published key fingerprint), F-Droid or IzzyOnDroid for the foss flavor, Play Store for the google flavor later.
 
 ### Observability

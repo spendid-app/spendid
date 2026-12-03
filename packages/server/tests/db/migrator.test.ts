@@ -3,7 +3,15 @@ import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { sql } from "kysely";
-import { migrateToLatest, MIGRATIONS_DIRECTORY, ModifiedMigrationError } from "../../src/db/migrator";
+import { openDatabase } from "../../src/db/database";
+import {
+  checkMigrationsApplied,
+  migrateToLatest,
+  MIGRATIONS_DIRECTORY,
+  ModifiedMigrationError,
+  PendingMigrationError,
+} from "../../src/db/migrator";
+import type { Database } from "../../src/db/schema";
 import { rejectionOf } from "../rejection";
 import { DATABASE_KINDS, openEmptyDatabase } from "./databases";
 import type { TestDatabase } from "./databases";
@@ -91,6 +99,43 @@ describe.each(DATABASE_KINDS)("migrateToLatest on %s", (kind) => {
     });
   });
 
+  describe("on an empty database", () => {
+    let database: TestDatabase;
+
+    beforeEach(async () => {
+      database = await openEmptyDatabase(kind);
+    });
+
+    afterEach(async () => {
+      await database.destroy();
+    });
+
+    // On SQLite, a process opens a file once: two instances of one process would block each other's thread.
+    test.if(kind === "postgres")("two instances that migrate at once apply each migration once", async () => {
+      const other = openDatabase<Database>(database.url);
+
+      try {
+        const results = await Promise.all([migrateToLatest(database), migrateToLatest(other)]);
+
+        expect(results.map((applied) => applied.length).toSorted((left, right) => left - right)).toEqual([0, 1]);
+        expect(await checkMigrationsApplied(other)).toBeUndefined();
+      } finally {
+        await other.db.destroy();
+      }
+    });
+
+    test("is not up to date before the migrations run, then is", async () => {
+      const pending = await rejectionOf(checkMigrationsApplied(database));
+
+      expect(pending).toBeInstanceOf(PendingMigrationError);
+      expect(pending).toMatchObject({ migrationNames: [INIT_MIGRATION] });
+
+      await migrateToLatest(database);
+
+      expect(await checkMigrationsApplied(database)).toBeUndefined();
+    });
+  });
+
   describe("with a folder of its own", () => {
     let database: TestDatabase;
 
@@ -120,6 +165,21 @@ describe.each(DATABASE_KINDS)("migrateToLatest on %s", (kind) => {
       expect(refusal).toBeInstanceOf(ModifiedMigrationError);
       expect(refusal).toMatchObject({ migrationName: "0001_first" });
       expect(await tableNames()).toEqual(["first", "migration_fingerprints"]);
+    });
+
+    test("finds a modified migration when it only checks the database", async () => {
+      const directory = migrationDirectory({ "0001_first.ts": CREATE_FIRST });
+
+      await migrateToLatest(database, directory);
+      writeFileSync(
+        join(directory, "0001_first.ts"),
+        `${CREATE_FIRST}// Edited after publication.
+`,
+      );
+
+      const refusal = await rejectionOf(checkMigrationsApplied(database, directory));
+
+      expect(refusal).toBeInstanceOf(ModifiedMigrationError);
     });
 
     test("applies a new migration after the unchanged ones", async () => {

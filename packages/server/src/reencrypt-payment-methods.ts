@@ -1,4 +1,6 @@
 import { openDatabase } from "./db/database";
+import type { OpenDatabase } from "./db/database";
+import { checkMigrationsApplied } from "./db/migrator";
 import type { Database } from "./db/schema";
 import type { PaymentMethodStore } from "./models/payment-methods";
 import { reencryptPaymentMethods } from "./services/payment-method-reencryption";
@@ -70,6 +72,23 @@ export async function reencryptToCurrentKey(store: PaymentMethodStore): Promise<
   }
 }
 
+/**
+ * Tells whether the database has the schema of the code, and logs why when it has not.
+ *
+ * The command never migrates: a database that is behind is left to the server, which migrates it at startup.
+ */
+async function hasCurrentSchema(database: OpenDatabase<Database>): Promise<boolean> {
+  try {
+    await checkMigrationsApplied(database);
+
+    return true;
+  } catch (error) {
+    log.error("The payment methods cannot be re-encrypted.", error);
+
+    return false;
+  }
+}
+
 function readVarsOrExit(): Vars {
   try {
     return readVars();
@@ -86,12 +105,14 @@ if (import.meta.main) {
 
   configureLogging(vars.LOG_LEVEL, undefined, readLogFormat());
 
-  const { db } = openDatabase<Database>(vars.DATABASE_URL, { postgresPoolSize: vars.POSTGRES_POOL_SIZE });
-  const done = await reencryptToCurrentKey({
-    db,
-    keys: paymentMethodKeyRing(vars),
-  });
+  const database = openDatabase<Database>(vars.DATABASE_URL, { postgresPoolSize: vars.POSTGRES_POOL_SIZE });
+  const done =
+    (await hasCurrentSchema(database)) &&
+    (await reencryptToCurrentKey({
+      db: database.db,
+      keys: paymentMethodKeyRing(vars),
+    }));
 
-  await db.destroy();
+  await database.db.destroy();
   process.exit(done ? 0 : 1);
 }

@@ -38,6 +38,8 @@ The app sends its platform and version in the `x-spendid-client` header (`androi
 
 With SQLite, the path follows the file URL form: `sqlite:///data/spendid.db` opens `/data/spendid.db`, on the `/data` volume of the image.
 
+The server creates its tables itself: at each start, before it accepts requests, it applies the migrations that the database lacks, so an empty database and an upgrade need no step of their own. When a migration fails, none of them is kept and the server stops with an error; it also refuses to start when a migration already applied was changed. With PostgreSQL, two servers started at the same time wait for each other and apply each migration once.
+
 ## Registration
 
 | Variable       | Default | Allowed values             | Role                                                                                                                                   |

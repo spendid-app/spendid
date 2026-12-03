@@ -215,3 +215,31 @@ describe.each(DATABASE_KINDS)("re-encryption command on %s", (kind) => {
     expect(output).not.toContain(OLD_SECRET);
   });
 });
+
+describe.each(DATABASE_KINDS)("re-encryption command on an unmigrated %s database", (kind) => {
+  let database: TestDatabase;
+
+  beforeAll(async () => {
+    database = await openEmptyDatabase(kind);
+  });
+
+  afterAll(async () => {
+    await database.destroy();
+  });
+
+  test(
+    "refuses to run and leaves the migrations to the server",
+    async () => {
+      const { exitCode, output } = await runCommand({
+        ...REQUIRED_VARS,
+        DATABASE_URL: database.url,
+      });
+      const tables = await database.db.introspection.getTables();
+
+      expect(exitCode).toBe(1);
+      expect(output).toContain("The database has migrations to apply (0001_init)");
+      expect(tables).toEqual([]);
+    },
+    COMMAND_TIMEOUT_MS,
+  );
+});
