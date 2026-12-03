@@ -69,7 +69,7 @@ curl http://localhost:3000/health
 | `shared`, `fixtures`       | `bun run --filter @spendid/shared test`, `bun run --filter @spendid/fixtures test`                                                              |
 | `server`                   | `bun run --filter @spendid/server dev` (port 3000, reloads on change, reads `packages/server/.env`: copy `.env.example`), `bun run test:server` |
 | `web`                      | `bun run --filter @spendid/web dev`, `bun run --filter @spendid/web build`, `bun run test:web`                                                  |
-| `site`                     | `bun run site:dev`, `bun run site:build` (fails on a dead link), `bun run --filter @spendid/site test`                                          |
+| `site`                     | `bun run site:dev`, `bun run site:build` (fails on a dead link)                                                                                 |
 | `core_dart`, `client_dart` | in the package folder: `fvm dart test`, `fvm flutter analyze`, `fvm dart format --set-exit-if-changed .`                                        |
 | `mobile`                   | in `packages/mobile`: `fvm flutter test`, `fvm flutter analyze`, `fvm dart format --set-exit-if-changed .`                                      |
 

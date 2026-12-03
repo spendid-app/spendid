@@ -6,7 +6,6 @@ on:
     paths:
       - "docs/**"
       - "docker/**"
-      - "packages/client/openapi.json"
       - "packages/site/**"
       - "README.md"
       - "AGENTS.md"
@@ -19,7 +18,6 @@ on:
     paths:
       - "docs/**"
       - "docker/**"
-      - "packages/client/openapi.json"
       - "packages/site/**"
       - "README.md"
       - "AGENTS.md"

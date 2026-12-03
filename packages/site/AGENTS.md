@@ -5,7 +5,6 @@ Complements the root `AGENTS.md` without repeating it.
 - VitePress 2 (`.vitepress/config.ts`, theme in `.vitepress/theme/`), pages in `docs/en/` and `docs/fr/`. English pages are served from the root (a rewrite drops `en/`), French pages from `/fr/`. A page added in English gets its sidebar entry in both locales once the French page exists; until then the French section links to the English page.
 - A home page feature names its icon as `lucide:<name>`; `.vitepress/icons.ts` writes the SVG into the page at build time.
 - The site imports no workspace package. It documents the project; it does not run its code.
-- The API reference (`docs/en/api/reference.md`) is filled at build time from `packages/client/openapi.json` by `.vitepress/openapi/`, tested in `tests/` (`bun run --filter @spendid/site test`). Anchors are lowercase: VitePress lowercases the fragment of a link.
 - Every `sh` block of `docs/en/self-hosting/installation.md` runs in CI (`bun run check:install`), in one shell and in order; a block that must not run has `<!-- not-run-in-ci -->` before it.
 - The operations page includes the Compose and env files of `docker/` with `<<<`.
 - Mermaid diagrams are plain ` ```mermaid ` blocks, rendered in the browser by `vitepress-mermaid-renderer`, which the theme loads on demand and keeps in step with the page language and the dark mode. The toolbar text of a new locale goes into `.vitepress/theme/index.ts`.

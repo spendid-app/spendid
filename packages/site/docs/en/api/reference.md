@@ -1,25 +1,20 @@
----
-title: API reference
-outline: [2, 3]
----
-
 # API reference
 
-Everything a client does goes through this HTTP API. The routes below are generated from the OpenAPI document that the server's own routes produce (`packages/client/openapi.json`, OpenAPI 3.1). A running server serves it at `GET /v1/doc`. The [Bruno](https://www.usebruno.com) collection of the repository, `bruno/spendid`, holds a request for each route.
+Everything a client does goes through this HTTP API. The routes and their schemas are described by the OpenAPI 3.1 document that the server's own routes produce, `packages/client/openapi.json` in the repository. A running server serves it at `GET /v1/doc`. The [Bruno](https://www.usebruno.com) collection of the repository, `bruno/spendid`, holds a request for each route.
 
 ## Basics
 
 - The versioned API is under `/v1`. Bodies are JSON, except the uploads of photos, which are `multipart/form-data`.
 - Identifiers are UUIDs. A client creates the identifiers of what it adds, preferably as UUIDv7.
 - Amounts are integers in the minor unit of the group's currency: `1200` is 12.00 EUR.
-- An error answers with an [`ErrorBody`](#schema-errorbody): a stable [`code`](#schema-errorcode) to act on and a `message` for a person.
-- The writes of a group go through one route, [`POST /v1/groups/{groupId}/mutations`](#applymutations), which can be replayed safely: each mutation carries its own `mutationId`.
+- An error answers with an `ErrorBody`: a stable `code` to act on and a `message` for a person.
+- The writes of a group go through one route, `POST /v1/groups/{groupId}/mutations`, which can be replayed safely: each mutation carries its own `mutationId`.
 - The synchronization routes (snapshot, changes and mutations) accept an `x-spendid-client: <platform>/<major>.<minor>.<patch>` header, and answer 426 to a version older than [`MIN_CLIENT_VERSION`](../self-hosting/configuration#server).
 - `GET /health`, outside `/v1`, answers `{"status":"ok"}` without a session.
 
 ## Authentication
 
-Every route of `/v1`, except `GET /v1/doc`, needs a session. Accounts and sessions are under `/auth`, which the document below does not describe.
+Every route of `/v1`, except `GET /v1/doc`, needs a session. Accounts and sessions are under `/auth`, which that document does not describe.
 
 | Route                               | Body                                                        | Does                                                                               |
 | ----------------------------------- | ----------------------------------------------------------- | ---------------------------------------------------------------------------------- |
@@ -40,5 +35,3 @@ Authorization: Bearer <token>
 ```
 
 A browser gets the same session as a `Secure`, `HttpOnly` cookie. Writes are only accepted from the [allowed origins](../self-hosting/configuration#server), and the routes that spend or guess a password are rate limited, answering 429 with `retry-after`.
-
-<!-- openapi-reference -->

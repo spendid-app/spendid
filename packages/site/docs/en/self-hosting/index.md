@@ -7,4 +7,4 @@ Run your own spendid server. It is in development and not released yet: you buil
 - [Configuration](./configuration): every environment variable, with its default, its limits and the secrets given as files.
 - [Reverse proxy](./reverse-proxy): put Caddy, nginx or Traefik in front of the server, with the settings the real-time stream needs.
 - [Backup and restore](./backup): what to back up, how to restore it and how to test it.
-- [API reference](../api/reference): every route of the server.
+- [API reference](../api/reference): how to call the server.

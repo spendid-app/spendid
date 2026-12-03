@@ -14,7 +14,7 @@ An instance is one server container, `spendid`, that listens on plain HTTP on po
 | Compose file | `compose.minimal.yaml`                | `compose.yaml`              |
 | Backup       | one database file, with `VACUUM INTO` | `pg_dump`                   |
 
-Both are fully supported and the server behaves the same on either. **There is no automatic migration from one to the other.** The [JSON export](../api/reference#exportgroupjson) of a group can be imported into another instance, group by group, but it carries no account, membership, payment method or photo.
+Both are fully supported and the server behaves the same on either. **There is no automatic migration from one to the other.** The JSON export of a group can be imported into another instance, group by group, but it carries no account, membership, payment method or photo.
 
 Keep a SQLite database on a local disk, since its write-ahead log does not work over a network filesystem, and do not share its file between servers.
 

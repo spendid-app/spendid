@@ -164,7 +164,7 @@ A backup that was never restored may not work. From time to time, restore the la
 4. a receipt photo downloads (`GET /v1/groups/{groupId}/expenses/{expenseId}/attachments/{mediaId}`);
 5. `GET /v1/users/me/payment-methods` shows no payment method with `"unreadable": true`, which proves that you kept the right secret key.
 
-The routes are in the [API reference](../api/reference).
+The [API reference](../api/reference) says how to call these routes.
 
 ## After a restore
 
@@ -176,4 +176,4 @@ Everything written after the backup is gone: accounts, groups, expenses, photos.
 
 Check the changes you made to access since the backup, and make them again.
 
-**Synchronization needs no step.** A restored log can end before what a client already saw, and new writes then reuse numbers it knows. Each log entry has a random identifier, `entryId`, and a client sends the one it holds, `sinceEntryId`, with `since` to [`GET /v1/groups/{groupId}/changes`](../api/reference#readchanges). When the log has no entry at that number, or one with another identifier, the server answers `resetRequired`: the client reloads the group from its snapshot, then sends its pending changes again.
+**Synchronization needs no step.** A restored log can end before what a client already saw, and new writes then reuse numbers it knows. Each log entry has a random identifier, `entryId`, and a client sends the one it holds, `sinceEntryId`, with `since` to `GET /v1/groups/{groupId}/changes`. When the log has no entry at that number, or one with another identifier, the server answers `resetRequired`: the client reloads the group from its snapshot, then sends its pending changes again.

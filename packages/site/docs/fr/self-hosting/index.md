@@ -12,4 +12,4 @@ En anglais :
 - [Exploitation](/self-hosting/operations) : le choix de la base, les fichiers Compose, les variables d'environnement, le reverse proxy, les journaux et les mises à jour.
 - [Reverse proxy](/self-hosting/reverse-proxy) : placer Caddy, nginx ou Traefik devant le serveur, avec les réglages qu'exige le flux temps réel.
 - [Sauvegarde et restauration](/self-hosting/backup) : quoi sauvegarder, comment restaurer et comment le tester.
-- [Référence de l'API](/api/reference) : toutes les routes du serveur.
+- [Référence de l'API](/api/reference) : comment appeler le serveur.
