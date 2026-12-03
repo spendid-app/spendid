@@ -4,17 +4,16 @@ import 'dart:convert' as convert;
 
 import 'package:dio/dio.dart' show Dio, Options, ResponseType, ResponseBody, CancelToken, FormData, MultipartFile;
 
+import 'models/account_export.dart' as models show AccountExport;
 import 'models/balances.dart' as models show Balances;
 import 'models/change_data.dart' as models show Group, Participant, Category, Media;
 import 'models/changes_page.dart' as models show ChangesPage;
 import 'models/get_groups_by_group_id_expenses_by_expense_id_attachments_by_media_id_variant.dart'
     as models
     show GetGroupsByGroupIdExpensesByExpenseIdAttachmentsByMediaIdVariant;
-import 'models/get_groups_by_group_id_export_json_response200.dart'
-    as models
-    show GetGroupsByGroupIdExportJsonResponse200;
-import 'models/get_users_me_export_response200.dart' as models show GetUsersMeExportResponse200;
 import 'models/group_create.dart' as models show GroupCreate;
+import 'models/group_export.dart' as models show GroupExport;
+import 'models/group_import.dart' as models show GroupImport;
 import 'models/group_page.dart' as models show GroupPage;
 import 'models/invitation_preview.dart' as models show InvitationPreview;
 import 'models/post_groups_by_group_id_invitation_regenerate_response200.dart'
@@ -27,7 +26,6 @@ import 'models/post_groups_by_group_id_mutations_response200.dart'
 import 'models/post_groups_by_group_id_transfer_ownership_request.dart'
     as models
     show PostGroupsByGroupIdTransferOwnershipRequest;
-import 'models/post_groups_import_request.dart' as models show PostGroupsImportRequest;
 import 'models/post_invitations_by_token_join_request.dart' as models show PostInvitationsByTokenJoinRequest;
 import 'models/server_info.dart' as models show ServerInfo;
 import 'models/snapshot_page.dart' as models show SnapshotPage;
@@ -224,7 +222,7 @@ class ApiClient {
     return models.Group.fromJson(response.data as Map<String, Object?>);
   }
 
-  /// Import a group JSON export as a new group. Every identifier of the export is regenerated, so importing the same file twice creates two independent groups.
+  /// Import a group JSON export as a new group, of which the account becomes the owner. Every identifier of the export is regenerated, so importing the same file twice creates two independent groups.
   Future<models.Group> postGroupsImport({
     Map<String, Object?> extra = const {
       "openapi.servers": [
@@ -241,7 +239,7 @@ class ApiClient {
     },
     CancelToken? cancelToken,
     Options? options,
-    required models.PostGroupsImportRequest body,
+    required models.GroupImport body,
   }) async {
     final _options = (options ?? Options()).copyWith(
       method: "POST",
@@ -585,7 +583,7 @@ class ApiClient {
     return models.Balances.fromJson(response.data as Map<String, Object?>);
   }
 
-  /// CSV export of the group's expenses. A cell that starts with =, +, - or @ is prefixed with an apostrophe, so that a spreadsheet shows it as text instead of running it as a formula.
+  /// CSV export of the group's expenses. A cell that starts with =, +, -, @, a tab or a carriage return is prefixed with an apostrophe, so that a spreadsheet shows it as text instead of running it as a formula.
   Future<String> getGroupsByGroupIdExportCsv({
     Map<String, Object?> extra = const {
       "openapi.servers": [
@@ -623,7 +621,7 @@ class ApiClient {
   }
 
   /// JSON export of the group (no payment methods, no accounts), re-importable
-  Future<models.GetGroupsByGroupIdExportJsonResponse200> getGroupsByGroupIdExportJson({
+  Future<models.GroupExport> getGroupsByGroupIdExportJson({
     Map<String, Object?> extra = const {
       "openapi.servers": [
         {"url": "/v1"},
@@ -656,7 +654,7 @@ class ApiClient {
       options: _options,
       cancelToken: cancelToken,
     );
-    return models.GetGroupsByGroupIdExportJsonResponse200.fromJson(response.data as Map<String, Object?>);
+    return models.GroupExport.fromJson(response.data as Map<String, Object?>);
   }
 
   /// Revoke the invitation link and create another (owner only). The group rev goes up and the log gets a group row naming the field, so every member reads the new link in Group.invitationToken.
@@ -1432,7 +1430,7 @@ class ApiClient {
   }
 
   /// Export of the account's data (profile, groups, expenses) as JSON
-  Future<models.GetUsersMeExportResponse200> getUsersMeExport({
+  Future<models.AccountExport> getUsersMeExport({
     Map<String, Object?> extra = const {
       "openapi.servers": [
         {"url": "/v1"},
@@ -1457,6 +1455,6 @@ class ApiClient {
       validateStatus: (status) => status != null && (status == 200),
     );
     final response = await _transport.request<dynamic>("/users/me/export", options: _options, cancelToken: cancelToken);
-    return models.GetUsersMeExportResponse200.fromJson(response.data as Map<String, Object?>);
+    return models.AccountExport.fromJson(response.data as Map<String, Object?>);
   }
 }
