@@ -264,3 +264,62 @@ export async function findLinkedAccount(
 
   return row?.user_id;
 }
+
+/** Membership of an account in a group that is not deleted. */
+export type LiveMembership = {
+  readonly groupId: string;
+  readonly role: MemberRole;
+  /** Whether the account archived the group for itself. */
+  readonly archived: boolean;
+  readonly participantId: string;
+  /** Milliseconds since the epoch. */
+  readonly joinedAt: number;
+};
+
+/**
+ * Lists the memberships of an account in groups that are not deleted.
+ *
+ * @param userId - Account whose memberships are read.
+ * @returns Its memberships, in the order of the identifiers of their groups.
+ */
+export async function listLiveMemberships(executor: Executor, userId: string): Promise<LiveMembership[]> {
+  const rows = await executor
+    .selectFrom("memberships")
+    .innerJoin("groups", "groups.id", "memberships.group_id")
+    .select([
+      "memberships.group_id",
+      "memberships.role",
+      "memberships.archived",
+      "memberships.participant_id",
+      "memberships.joined_at",
+    ])
+    .where("memberships.user_id", "=", userId)
+    .where("groups.deleted_at", "is", null)
+    .orderBy("memberships.group_id")
+    .execute();
+
+  return rows.map((row) => ({
+    groupId: row.group_id,
+    role: row.role,
+    archived: row.archived,
+    participantId: row.participant_id,
+    joinedAt: row.joined_at,
+  }));
+}
+
+/**
+ * Lists the groups an account is a member of, deleted ones included.
+ *
+ * @param userId - Account whose groups are read.
+ * @returns The identifiers of the groups, in order, the order in which a write that spans them locks them.
+ */
+export async function listGroupIdsOfMember(executor: Executor, userId: string): Promise<string[]> {
+  const rows = await executor
+    .selectFrom("memberships")
+    .select("group_id")
+    .where("user_id", "=", userId)
+    .orderBy("group_id")
+    .execute();
+
+  return rows.map((row) => row.group_id);
+}

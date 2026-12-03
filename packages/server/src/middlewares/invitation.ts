@@ -9,6 +9,9 @@ import type { AccountEnv } from "./session";
 /** Path, relative to the versioned API, of every route of one invitation link: its preview and its join. */
 export const INVITATION_PATH = "/invitations/:token/*";
 
+/** Path, relative to the versioned API, of the join through an invitation link. */
+export const JOIN_PATH = "/invitations/:token/join";
+
 /** Hono environment of a route of an invitation link: the signed-in account and the invitation in `c.var.invitation`. */
 export type InvitationEnv = {
   Variables: AccountEnv["Variables"] & {

@@ -27,6 +27,7 @@ import {
   groupNotFoundResponse,
   invalidRequestResponse,
   ownerOnlyResponse,
+  payloadTooLargeResponse,
   rateLimitedResponse,
   unauthenticatedResponse,
   unknownLinkResponse,
@@ -72,6 +73,7 @@ const joinRoute = createRoute({
         "member of the group (code already_member), the name of the new participant is already used in the group " +
         "(code name_taken), or the group already has the maximum number of participants (code limit_reached).",
     ),
+    413: payloadTooLargeResponse,
     429: rateLimitedResponse,
   },
 });

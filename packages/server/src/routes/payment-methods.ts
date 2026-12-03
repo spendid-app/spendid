@@ -13,7 +13,7 @@ import { addPaymentMethod, deleteOwnPaymentMethod, listOwnPaymentMethods } from 
 import type { PaymentMethodKeyRing } from "../utils/payment-method-cipher";
 import { createRouter } from "../utils/router";
 import type { Clock } from "../utils/time";
-import { errorResponse, foreignOriginResponse, unauthenticatedResponse } from "./responses";
+import { errorResponse, foreignOriginResponse, payloadTooLargeResponse, unauthenticatedResponse } from "./responses";
 
 const PAYMENT_METHODS_PATH = "/users/me/payment-methods";
 
@@ -56,6 +56,7 @@ const addPaymentMethodRoute = createRoute({
     401: unauthenticatedResponse,
     403: foreignOriginResponse,
     409: errorResponse("The account already has the maximum number of payment methods (code limit_reached)."),
+    413: payloadTooLargeResponse,
   },
 });
 

@@ -599,6 +599,7 @@ bool _matches27(Object? value) =>
 bool _matches28(Object? value) => ((value is String));
 bool _matches29(Object? value) =>
     (value is! num || (value >= 0)) &&
+    (value is! num || (value <= 2147483647)) &&
     ((value is num && (value is int || (value.isFinite && value == value.truncateToDouble()))));
 bool _matches30(Object? value) =>
     (value is! num || (value >= 1)) &&

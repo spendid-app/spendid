@@ -36,6 +36,40 @@ export async function readProfile(executor: Executor, userId: string): Promise<P
   };
 }
 
+/** Columns of an account that its export holds. */
+export type AccountDetails = {
+  readonly displayName: string;
+  readonly email: string;
+  readonly locale: string;
+  /** Milliseconds since the epoch. */
+  readonly createdAt: number;
+};
+
+/**
+ * Reads what the export of an account holds of its profile.
+ *
+ * @param userId - Account to read.
+ * @returns Its details, or `undefined` when no account has this identifier.
+ */
+export async function readAccountDetails(executor: Executor, userId: string): Promise<AccountDetails | undefined> {
+  const row = await executor
+    .selectFrom("users")
+    .select(["display_name", "email", "locale", "created_at"])
+    .where("id", "=", userId)
+    .executeTakeFirst();
+
+  if (row === undefined) {
+    return undefined;
+  }
+
+  return {
+    displayName: row.display_name,
+    email: row.email,
+    locale: row.locale,
+    createdAt: new Date(row.created_at).getTime(),
+  };
+}
+
 /**
  * Takes the write lock of an account, before a write that counts what the account holds.
  *
@@ -117,4 +151,48 @@ export async function swapAvatarKey(
   await trx.updateTable("users").set({ avatar_key: key }).where("id", "=", userId).execute();
 
   return { key: row.avatar_key };
+}
+
+/**
+ * Lists the accounts whose deletion was requested at or before a time.
+ *
+ * @param requestedBefore - Latest time of a request that is due, in milliseconds since the epoch.
+ * @returns Their identifiers, in order.
+ */
+export async function listAccountsDueForDeletion(executor: Executor, requestedBefore: number): Promise<string[]> {
+  const rows = await executor
+    .selectFrom("users")
+    .select("id")
+    .where("deletion_requested_at", "<=", requestedBefore)
+    .orderBy("id")
+    .execute();
+
+  return rows.map((row) => row.id);
+}
+
+/**
+ * Tells whether the deletion of an account is still requested, at or before a time.
+ *
+ * @param userId - Account to check.
+ * @param requestedBefore - Latest time of a request that is due, in milliseconds since the epoch.
+ * @returns `false` for an account that signed in again since, or that no longer exists.
+ */
+export async function isDeletionDue(executor: Executor, userId: string, requestedBefore: number): Promise<boolean> {
+  const row = await executor
+    .selectFrom("users")
+    .select("id")
+    .where("id", "=", userId)
+    .where("deletion_requested_at", "<=", requestedBefore)
+    .executeTakeFirst();
+
+  return row !== undefined;
+}
+
+/**
+ * Deletes an account, with its sessions, credentials, devices, memberships and payment methods, which cascade.
+ *
+ * @param userId - Account to delete.
+ */
+export async function deleteAccount(executor: Executor, userId: string): Promise<void> {
+  await executor.deleteFrom("users").where("id", "=", userId).execute();
 }

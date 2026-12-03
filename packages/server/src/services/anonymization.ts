@@ -82,14 +82,61 @@ async function passOwnership(
 }
 
 /**
- * Anonymizes a deleted account in one group, in one transaction under the group lock, with the log rows of a job.
+ * Anonymizes a deleted account in one group within the transaction of the caller, under the group lock.
  *
  * The participant of the account stays, so that the balances do not change, but nothing of the account is left in
  * it: it is renamed `former-` followed by four random characters, drawn again while the group has a participant of
  * that name, then archived and flagged `anonymized`, and its revision goes up. When the account was the owner,
  * ownership passes to the member who joined first, the smaller account identifier first among those who joined at
- * the same time. The membership of the account is then removed. Running it again for an account that is no longer a
- * member does nothing, so the job that runs it may be retried.
+ * the same time. The membership of the account is then removed, and the log gets the rows of a job. Running it again
+ * for an account that is no longer a member does nothing.
+ *
+ * @param trx - Write transaction of the caller, which commits or rolls it back and then announces the log advance.
+ * @param groupId - Group of the account, deleted or not.
+ * @param userId - Deleted account.
+ * @param now - Time of the anonymization, in milliseconds since the epoch.
+ * @param drawSuffix - Draws the random end of the new name; four random characters by default.
+ * @returns The last log number written, or `undefined` when the account was not a member of the group.
+ */
+export async function anonymizeMemberIn(
+  trx: Transaction<Database>,
+  groupId: string,
+  userId: string,
+  now: number,
+  drawSuffix: SuffixDraw = drawFormerSuffix,
+): Promise<number | undefined> {
+  const context: LogContext = {
+    actorUserId: null,
+    now,
+  };
+
+  await lockGroup(trx, groupId);
+
+  const link = await findMemberLink(trx, groupId, userId);
+
+  if (link === undefined) {
+    return undefined;
+  }
+
+  const name = await drawFormerName(trx, groupId, drawSuffix);
+
+  await anonymizeParticipant(trx, groupId, link.participantId, name);
+
+  const ownership = link.role === "owner" ? await passOwnership(trx, groupId, userId, context) : [];
+
+  await deleteMembership(trx, groupId, userId);
+
+  return await appendLogEntries(trx, groupId, [
+    logEntry("participant", link.participantId, "upsert", context, {
+      fields: ["name", "archived", "anonymized"],
+    }),
+    ...ownership,
+    logEntry("membership", userId, "delete", context, { participantId: link.participantId }),
+  ]);
+}
+
+/**
+ * Anonymizes a deleted account in one group, in a transaction of its own, as {@link anonymizeMemberIn} does.
  *
  * @param groupId - Group of the account.
  * @param userId - Deleted account.
@@ -106,35 +153,10 @@ export async function anonymizeMember(
   onGroupLogAdvanced: GroupLogListener,
   drawSuffix: SuffixDraw = drawFormerSuffix,
 ): Promise<boolean> {
-  const context: LogContext = {
-    actorUserId: null,
-    now,
-  };
-  const lastSeq = await writeTransaction(db, async (trx): Promise<number | undefined> => {
-    await lockGroup(trx, groupId);
-
-    const link = await findMemberLink(trx, groupId, userId);
-
-    if (link === undefined) {
-      return undefined;
-    }
-
-    const name = await drawFormerName(trx, groupId, drawSuffix);
-
-    await anonymizeParticipant(trx, groupId, link.participantId, name);
-
-    const ownership = link.role === "owner" ? await passOwnership(trx, groupId, userId, context) : [];
-
-    await deleteMembership(trx, groupId, userId);
-
-    return await appendLogEntries(trx, groupId, [
-      logEntry("participant", link.participantId, "upsert", context, {
-        fields: ["name", "archived", "anonymized"],
-      }),
-      ...ownership,
-      logEntry("membership", userId, "delete", context, { participantId: link.participantId }),
-    ]);
-  });
+  const lastSeq = await writeTransaction(
+    db,
+    async (trx) => await anonymizeMemberIn(trx, groupId, userId, now, drawSuffix),
+  );
 
   announceLogAdvance(onGroupLogAdvanced, groupId, lastSeq);
 

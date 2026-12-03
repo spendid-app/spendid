@@ -5,7 +5,8 @@ info:
   description: >
     Sketch of the API. The real specification comes out of the server's zod-openapi routes and is exported to
     packages/client/openapi.json. The server is the source of truth: the client sends inputs (never computed
-    shares), the server answers with the stored values. A single currency per group, no conversion.
+    shares), the server answers with the stored values. A single currency per group, no conversion. Every request
+    body is limited to 1 MiB unless its route states another limit; a larger body gets 413 (code payload_too_large).
   license: { name: AGPL-3.0-or-later, identifier: AGPL-3.0-or-later }
 servers:
   - url: /v1
@@ -50,12 +51,33 @@ paths:
   /groups/import:
     post:
       summary: >
-        Import a group JSON export as a new group. Every identifier of the export is regenerated, so importing
-        the same file twice creates two independent groups.
-      requestBody: { required: true, content: { application/json: { schema: { type: object } } } }
+        Import a group JSON export as a new group, of which the account becomes the owner. Every
+        identifier of the export is regenerated, so importing the same file twice creates two independent groups.
+      requestBody:
+        { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/GroupImport" } } } }
       responses:
         "201":
           { description: Created, content: { application/json: { schema: { $ref: "#/components/schemas/Group" } } } }
+        "400":
+          description: >
+            Unknown format or version, an export that breaks a rule of the groups, or a participant to link that is
+            not an active participant of the export (code invalid_request)
+          content: { application/json: { schema: { $ref: "#/components/schemas/ErrorBody" } } }
+        "409":
+          description: >
+            An active participant of the export has the name of the participant to create (code name_taken), or the
+            export holds more participants or expenses than the instance allows, or more than 1000 categories (code
+            limit_reached)
+          content: { application/json: { schema: { $ref: "#/components/schemas/ErrorBody" } } }
+        "413":
+          description: >
+            Larger than the largest export of a group within the limits of the instance, about 262 MiB with the
+            default limits (code payload_too_large)
+          content: { application/json: { schema: { $ref: "#/components/schemas/ErrorBody" } } }
+        "429":
+          description: >
+            Too many imports from this account or address; retry after the delay of retry-after (code rate_limited)
+          content: { application/json: { schema: { $ref: "#/components/schemas/ErrorBody" } } }
   /groups/{groupId}:
     parameters:
       - { $ref: "#/components/parameters/GroupId" }
@@ -209,8 +231,10 @@ paths:
   /groups/{groupId}/export.csv:
     get:
       summary: >
-        CSV export of the group's expenses. A cell that starts with =, +, - or @ is prefixed with an apostrophe,
-        so that a spreadsheet shows it as text instead of running it as a formula.
+        CSV export of the group's expenses. An apostrophe goes before any =, +, -, @, tab or carriage return that
+        starts a cell, past leading spaces, and before any of them or a quote that follows a semicolon or a line
+        break inside a cell, so that a spreadsheet, even one that splits cells on semicolons, shows user text
+        instead of running it as a formula.
       parameters:
         - { $ref: "#/components/parameters/GroupId" }
       responses:
@@ -221,7 +245,11 @@ paths:
       parameters:
         - { $ref: "#/components/parameters/GroupId" }
       responses:
-        "200": { description: Export, content: { application/json: { schema: { type: object } } } }
+        "200":
+          {
+            description: Export,
+            content: { application/json: { schema: { $ref: "#/components/schemas/GroupExport" } } },
+          }
   /groups/{groupId}/invitation/regenerate:
     post:
       summary: >
@@ -449,7 +477,11 @@ paths:
     get:
       summary: Export of the account's data (profile, groups, expenses) as JSON
       responses:
-        "200": { description: Export, content: { application/json: { schema: { type: object } } } }
+        "200":
+          {
+            description: Export,
+            content: { application/json: { schema: { $ref: "#/components/schemas/AccountExport" } } },
+          }
   /users/me/payment-methods:
     get:
       summary: List my own payment methods (values masked)
@@ -704,7 +736,7 @@ components:
         id: { $ref: "#/components/schemas/Uuid" }
         name: { type: string, minLength: 1, maxLength: 40 }
         icon: { type: string }
-        position: { type: integer, minimum: 0 }
+        position: { type: integer, minimum: 0, maximum: 2147483647 }
         rev: { type: integer, minimum: 1 }
     Membership:
       type: object
@@ -866,7 +898,7 @@ components:
         baseRev: { type: [integer, "null"], minimum: 1 }
         name: { type: string, minLength: 1, maxLength: 40 }
         icon: { type: string }
-        position: { type: integer, minimum: 0 }
+        position: { type: integer, minimum: 0, maximum: 2147483647 }
     CategoryDeleteMutation:
       type: object
       required: [type, mutationId, entityId, baseRev]
@@ -1037,3 +1069,122 @@ components:
         kind: { type: string, enum: [iban, phone, paypal, link] }
         label: { type: string, minLength: 1, maxLength: 60 }
         value: { type: string, maxLength: 2048 }
+    GroupExport:
+      description: >
+        JSON export of a group, which POST /groups/import turns into a new group. It holds no account, membership,
+        payment method, invitation link or photo; its identifiers only tie its parts together.
+      type: object
+      additionalProperties: false
+      required: [format, version, exportedAt, group, participants, categories, expenses]
+      properties:
+        format: { type: string, enum: [spendid.group] }
+        version: { type: integer, const: 1 }
+        exportedAt: { type: string, format: date-time }
+        group: { $ref: "#/components/schemas/ExportedGroup" }
+        participants: { type: array, items: { $ref: "#/components/schemas/ExportedParticipant" } }
+        categories: { type: array, items: { $ref: "#/components/schemas/ExportedCategory" } }
+        expenses:
+          description: Live expenses and reimbursements, in the order of their dates, then of their identifiers.
+          type: array
+          items: { $ref: "#/components/schemas/ExportedExpense" }
+    ExportedGroup:
+      type: object
+      additionalProperties: false
+      required: [title, description, icon, currencyCode]
+      properties:
+        title: { type: string, minLength: 1, maxLength: 80 }
+        description: { type: [string, "null"], maxLength: 1024 }
+        icon: { type: [string, "null"], maxLength: 32 }
+        currencyCode: { $ref: "#/components/schemas/CurrencyCode" }
+    ExportedParticipant:
+      type: object
+      additionalProperties: false
+      required: [id, name, archived, anonymized]
+      properties:
+        id: { $ref: "#/components/schemas/Uuid" }
+        name: { type: string, minLength: 1, maxLength: 60 }
+        archived: { type: boolean }
+        anonymized: { type: boolean }
+    ExportedCategory:
+      type: object
+      additionalProperties: false
+      required: [id, name, icon, position]
+      properties:
+        id: { $ref: "#/components/schemas/Uuid" }
+        name: { type: string, minLength: 1, maxLength: 40 }
+        icon: { type: string, maxLength: 32 }
+        position: { type: integer, minimum: 0, maximum: 2147483647 }
+    ExportedShare:
+      description: Share computed by the server and the input entered for it; an import computes the share again.
+      type: object
+      additionalProperties: false
+      required: [participantId, shareMinor]
+      properties:
+        participantId: { $ref: "#/components/schemas/Uuid" }
+        shareMinor: { $ref: "#/components/schemas/MinorUnits" }
+        weight: { type: integer, minimum: 1, maximum: 1000 }
+        basisPoints: { type: integer, minimum: 1, maximum: 10000 }
+        inputAmountMinor: { $ref: "#/components/schemas/MinorUnits" }
+    ExportedExpense:
+      type: object
+      additionalProperties: false
+      required: [id, type, title, description, date, amountMinor, splitMethod, categoryId, payers, shares]
+      properties:
+        id: { $ref: "#/components/schemas/Uuid" }
+        type: { type: string, enum: [expense, reimbursement] }
+        title: { type: string, minLength: 1, maxLength: 128 }
+        description: { type: [string, "null"], maxLength: 1024 }
+        date: { type: string, format: date }
+        amountMinor: { $ref: "#/components/schemas/PositiveMinorUnits" }
+        splitMethod: { type: string, enum: [even, shares, amounts, percentages] }
+        categoryId: { type: [string, "null"], format: uuid }
+        payers: { type: array, minItems: 1, items: { $ref: "#/components/schemas/Payer" } }
+        shares: { type: array, minItems: 1, items: { $ref: "#/components/schemas/ExportedShare" } }
+    GroupImport:
+      description: >
+        Import of a group export. Like a join, the account gives exactly one of participantId, an active participant of
+        the export that it is linked to, and newParticipantName, a participant to create.
+      type: object
+      required: [export]
+      properties:
+        export: { $ref: "#/components/schemas/GroupExport" }
+        participantId: { $ref: "#/components/schemas/Uuid" }
+        newParticipantName: { type: string, minLength: 1, maxLength: 60 }
+    AccountExport:
+      description: >
+        JSON export of the data of an account: its profile, then each group it is a member of, deleted groups left
+        out. It holds no payment method, session, device, credential, invitation link or photo.
+      type: object
+      additionalProperties: false
+      required: [format, version, exportedAt, profile, groups]
+      properties:
+        format: { type: string, enum: [spendid.account] }
+        version: { type: integer, const: 1 }
+        exportedAt: { type: string, format: date-time }
+        profile: { $ref: "#/components/schemas/ExportedProfile" }
+        groups:
+          description: In the order of the identifiers of the groups.
+          type: array
+          items: { $ref: "#/components/schemas/ExportedMembership" }
+    ExportedProfile:
+      type: object
+      additionalProperties: false
+      required: [displayName, email, locale, createdAt]
+      properties:
+        displayName: { type: string }
+        email: { type: string }
+        locale: { type: string }
+        createdAt: { type: string, format: date-time }
+    ExportedMembership:
+      description: >
+        Membership of the account in a group, with the JSON export of the group, which POST /groups/import accepts
+        with the participant of the account.
+      type: object
+      additionalProperties: false
+      required: [role, archived, participantId, joinedAt, export]
+      properties:
+        role: { type: string, enum: [owner, member] }
+        archived: { type: boolean, description: Whether the account archived the group for itself }
+        participantId: { $ref: "#/components/schemas/Uuid" }
+        joinedAt: { type: string, format: date-time }
+        export: { $ref: "#/components/schemas/GroupExport" }

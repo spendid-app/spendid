@@ -1,0 +1,20 @@
+meta {
+  name: Delete my account
+  type: http
+  seq: 7
+}
+
+delete {
+  url: {{baseUrl}}/v1/users/me
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token}}
+}
+
+docs {
+  Signs out every device of the account at once, so the token stops working. Signing in again within the delay
+  cancels the deletion; after it, the account is deleted and its participants stay, anonymized.
+}

@@ -5,11 +5,13 @@ import type { Database } from "./db/schema";
 import { createSmtpMailer } from "./mail/mailer";
 import type { Mailer } from "./mail/mailer";
 import { serveOptions } from "./server";
+import { signalGroupChanges } from "./services/group-signals";
 import { serverJobDefinitions } from "./services/job-definitions";
 import { JobRunner } from "./services/job-runner";
 import { MediaFiles } from "./storage/media-files";
 import { configureLogging, createLogger } from "./utils/logger";
 import { OpenStreams, stopOnSigterm } from "./utils/shutdown";
+import { UserStreams } from "./utils/user-streams";
 import { DEFAULT_LOG_LEVEL, paymentMethodKeyRing, readLogFormat, readVars, serverLimits } from "./utils/vars";
 import type { Vars } from "./utils/vars";
 
@@ -57,25 +59,31 @@ log.debug("The configuration is read.", {
 });
 
 const database = openDatabase<Database>(vars.DATABASE_URL, { postgresPoolSize: vars.POSTGRES_POOL_SIZE });
+const limits = serverLimits(vars);
 const streams = new OpenStreams();
+const userStreams = new UserStreams();
 const app = createApp({
   minClientVersion: vars.MIN_CLIENT_VERSION,
-  limits: serverLimits(vars),
+  limits,
   accounts: {
     ...authSettings(vars, createMailer(vars)),
     database,
     storageDir: vars.STORAGE_DIR,
     paymentMethodKeys: paymentMethodKeyRing(vars),
   },
-  events: { openStreams: streams },
+  events: {
+    openStreams: streams,
+    userStreams,
+  },
 });
-const server = Bun.serve(serveOptions(vars.PORT, app.fetch));
+const server = Bun.serve(serveOptions(vars.PORT, app.fetch, limits));
 const jobs = new JobRunner({
   database,
   definitions: serverJobDefinitions({
     db: database.db,
     files: new MediaFiles(vars.STORAGE_DIR),
     now: Date.now,
+    onGroupLogAdvanced: signalGroupChanges(database.db, userStreams),
   }),
 });
 

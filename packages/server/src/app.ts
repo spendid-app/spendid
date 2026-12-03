@@ -2,20 +2,25 @@ import type { OpenAPIHono } from "@hono/zod-openapi";
 import { DEFAULT_SERVER_LIMITS } from "@spendid/shared";
 import type { ServerLimits } from "@spendid/shared";
 import type { MiddlewareHandler } from "hono";
-import { bodyLimit } from "hono/body-limit";
 import { AUTH_PREFIX, createAuth } from "./auth/auth";
 import type { AuthSettings, ServerAuth } from "./auth/auth";
+import { bodyLimitRules } from "./body-limits";
 import type { OpenDatabase } from "./db/database";
 import type { Database } from "./db/schema";
 import type { GroupLogListener } from "./models/group-log";
 import { DEFAULT_AUTH_RATE_RULES, limitAuthRequests } from "./middlewares/auth-rate-limit";
 import type { AuthRateRules } from "./middlewares/auth-rate-limit";
+import { limitRaisedBodies, useBodyLimits } from "./middlewares/body-limit";
 import { VERSIONED_CLIENT_PATHS, requireClientVersion } from "./middlewares/client-version";
 import { handleError, handleNotFound } from "./middlewares/errors";
-import { INVITATION_PATH, requireInvitation } from "./middlewares/invitation";
-import { DEFAULT_JOIN_RATE_RULE, JOIN_PATH, limitJoins } from "./middlewares/join-rate-limit";
-import type { JoinRateRule } from "./middlewares/join-rate-limit";
-import { GROUP_PATH, requireMembership } from "./middlewares/membership";
+import {
+  DEFAULT_IMPORT_RATE_RULE,
+  DEFAULT_JOIN_RATE_RULE,
+  limitAccountRequests,
+} from "./middlewares/account-rate-limit";
+import type { AccountRateRule } from "./middlewares/account-rate-limit";
+import { INVITATION_PATH, JOIN_PATH, requireInvitation } from "./middlewares/invitation";
+import { GROUP_IMPORT_PATH, GROUP_PATH, requireMembership } from "./middlewares/membership";
 import { rejectNulCharacters } from "./middlewares/nul-characters";
 import { rejectForeignOrigins } from "./middlewares/origin";
 import { logRequests } from "./middlewares/request-log";
@@ -28,6 +33,8 @@ import { createBalancesRouter } from "./routes/balances";
 import { createCategoriesRouter } from "./routes/categories";
 import { createChangesRouter } from "./routes/changes";
 import { EVENTS_PATH, createEventsRouter } from "./routes/events";
+import { createGroupExportRouter } from "./routes/group-export";
+import { createGroupImportRouter } from "./routes/group-import";
 import { createGroupRouter, createGroupsRouter } from "./routes/groups";
 import { healthRouter } from "./routes/health";
 import { createGroupInvitationRouter, createInvitationsRouter } from "./routes/invitations";
@@ -54,9 +61,6 @@ import { UserStreams } from "./utils/user-streams";
 
 const log = createLogger("init");
 
-/** Largest body of an authentication request, far above any sign-up or sign-in. */
-const AUTH_BODY_LIMIT_BYTES = 64 * 1024;
-
 /** Path of the list and the creation of the groups of the signed-in account. */
 const GROUPS_PATH = "/groups";
 
@@ -71,7 +75,9 @@ export type AccountsConfig = AuthSettings & {
   /** Limits of the authentication routes; {@link DEFAULT_AUTH_RATE_RULES} by default. */
   readonly rateLimits?: AuthRateRules | undefined;
   /** Limits of the joins through an invitation link; {@link DEFAULT_JOIN_RATE_RULE} by default. */
-  readonly joinRateRule?: JoinRateRule | undefined;
+  readonly joinRateRule?: AccountRateRule | undefined;
+  /** Limits of the imports of a group; {@link DEFAULT_IMPORT_RATE_RULE} by default. */
+  readonly importRateRule?: AccountRateRule | undefined;
   /** Clock of the rate limits and of the timestamps the server writes, `Date.now` by default. */
   readonly now?: Clock | undefined;
   /** Keys of the payment methods; one key derived from `secret`, of the initial version, by default. */
@@ -84,6 +90,8 @@ type EventsConfig = {
   readonly openStreams?: OpenStreams | undefined;
   /** Interval between two heartbeats, in milliseconds; {@link SSE_HEARTBEAT_MS} by default. */
   readonly heartbeatMs?: number | undefined;
+  /** Open streams by account, which the jobs of the server signal too; the application's own by default. */
+  readonly userStreams?: UserStreams | undefined;
 };
 
 /** Settings of the application, read from the environment variables. */
@@ -145,14 +153,15 @@ function useOnPaths(api: OpenAPIHono, paths: readonly string[], middleware: Midd
  *
  * The routes of a group also need a member of it, and the routes of an invitation link its current token; both checks
  * run after the session check, so that a request without a session gets 401 before anything is read of the group.
- * The rate limit of the joins runs before the check of the token, so that an unknown token counts too.
+ * The rate limit of the joins runs before the check of the token, so that an unknown token counts too. A body sent
+ * in chunks to a route whose limit is above the default is only read behind all these checks.
  */
 function mountAccountRoutes(api: OpenAPIHono, accounts: Accounts, appConfig: AppConfig): void {
   const { config } = accounts;
   const limits = appConfig.limits ?? DEFAULT_SERVER_LIMITS;
   const { db } = config.database;
   const now = config.now ?? Date.now;
-  const userStreams = new UserStreams();
+  const userStreams = appConfig.events?.userStreams ?? new UserStreams();
   const onGroupLogAdvanced = bothListeners(
     signalGroupChanges(db, userStreams),
     appConfig.onGroupLogAdvanced ?? ignoreLogAdvance,
@@ -168,23 +177,36 @@ function mountAccountRoutes(api: OpenAPIHono, accounts: Accounts, appConfig: App
     keys: paymentMethodKeysOf(config),
   };
 
+  const accountLimiter = new RateLimiter(now);
+
   useOnPaths(api, ACCOUNT_PATHS, requireAccount(accounts.auth));
   api.use(GROUP_PATH, requireMembership(db));
   api.on(
     "POST",
     JOIN_PATH,
-    limitJoins({
+    limitAccountRequests("join", {
       rule: config.joinRateRule ?? DEFAULT_JOIN_RATE_RULE,
-      limiter: new RateLimiter(now),
+      limiter: accountLimiter,
+      trustProxy: config.trustProxy,
+    }),
+  );
+  api.on(
+    "POST",
+    GROUP_IMPORT_PATH,
+    limitAccountRequests("import", {
+      rule: config.importRateRule ?? DEFAULT_IMPORT_RATE_RULE,
+      limiter: accountLimiter,
       trustProxy: config.trustProxy,
     }),
   );
   api.use(INVITATION_PATH, requireInvitation(db));
+  api.use("*", limitRaisedBodies);
   api.route(
     "/",
     createUsersRouter({
       db,
       writeAccount: accounts.writeAccount,
+      now,
     }),
   );
   api.route(
@@ -195,6 +217,13 @@ function mountAccountRoutes(api: OpenAPIHono, accounts: Accounts, appConfig: App
     }),
   );
   api.route("/", createGroupsRouter(groupDependencies));
+  api.route(
+    "/",
+    createGroupImportRouter({
+      ...groupDependencies,
+      limits,
+    }),
+  );
   api.route("/", createGroupRouter(groupDependencies));
   api.route("/", createGroupInvitationRouter(groupDependencies));
   api.route("/", createMembersRouter(groupDependencies));
@@ -204,6 +233,7 @@ function mountAccountRoutes(api: OpenAPIHono, accounts: Accounts, appConfig: App
   api.route("/", createBalancesRouter(groupDependencies));
   api.route("/", createChangesRouter(groupDependencies));
   api.route("/", createSnapshotRouter(groupDependencies));
+  api.route("/", createGroupExportRouter(groupDependencies));
   api.route("/", createPaymentMethodsRouter(paymentMethodDependencies));
   api.route("/", createPaymentMethodReadsRouter(paymentMethodDependencies));
   api.route("/", createParticipantPaymentMethodsRouter(paymentMethodDependencies));
@@ -265,11 +295,10 @@ function createApi(config: AppConfig, accounts: Accounts | undefined): OpenAPIHo
   return api;
 }
 
-/** Serves better-auth under its prefix, behind the body limit and the rate limits. */
+/** Serves better-auth under its prefix, behind the rate limits. */
 function mountAuth(app: OpenAPIHono, accounts: Accounts): void {
   const { config, auth } = accounts;
 
-  app.use(`${AUTH_PREFIX}/*`, bodyLimit({ maxSize: AUTH_BODY_LIMIT_BYTES }));
   app.use(
     `${AUTH_PREFIX}/*`,
     limitAuthRequests({
@@ -287,8 +316,9 @@ function mountAuth(app: OpenAPIHono, accounts: Accounts): void {
 /**
  * Builds the whole HTTP application: liveness route, authentication, versioned API and error handlers.
  *
- * Unknown routes, validation errors and thrown errors are all answered with the error body. With accounts, a write
- * from an origin that is not allowed is refused on every route.
+ * Unknown routes, validation errors and thrown errors are all answered with the error body. Every body is limited:
+ * to 1 MiB, or to the limit of its route in {@link bodyLimitRules}. With accounts, a write from an origin that is not
+ * allowed is refused on every route.
  *
  * @param config - Settings of the application; none by default.
  * @returns The Hono application, ready to be served or called through `app.request`.
@@ -299,6 +329,7 @@ export function createApp(config: AppConfig = {}): OpenAPIHono {
 
   app.use("*", logRequests);
   app.use("*", rejectNulCharacters);
+  useBodyLimits(app, bodyLimitRules(config.limits ?? DEFAULT_SERVER_LIMITS));
 
   if (accounts !== undefined) {
     app.use("*", rejectForeignOrigins(accounts.config.allowedOrigins));

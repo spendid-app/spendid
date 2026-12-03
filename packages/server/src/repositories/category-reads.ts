@@ -1,3 +1,4 @@
+import { MAX_CATEGORY_POSITION } from "@spendid/shared";
 import type { Executor } from "../db/schema";
 import type { Category } from "../models/categories";
 import type { IdRange } from "../models/snapshot";
@@ -119,7 +120,8 @@ export async function isCategoryNameTaken(
  * Reads the place that a category added at the end of the list of a group gets.
  *
  * @param groupId - Group of the category.
- * @returns One more than the largest position of the group, 0 for a group without categories.
+ * @returns One more than the largest position of the group, 0 for a group without categories, and never more than
+ *   {@link MAX_CATEGORY_POSITION}: a category already there shares its place with the new one.
  */
 export async function nextCategoryPosition(executor: Executor, groupId: string): Promise<number> {
   const row = await executor
@@ -128,5 +130,5 @@ export async function nextCategoryPosition(executor: Executor, groupId: string):
     .where("group_id", "=", groupId)
     .executeTakeFirstOrThrow();
 
-  return row.last === null ? 0 : row.last + 1;
+  return row.last === null ? 0 : Math.min(row.last + 1, MAX_CATEGORY_POSITION);
 }

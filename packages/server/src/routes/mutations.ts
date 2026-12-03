@@ -1,7 +1,6 @@
 import { createRoute } from "@hono/zod-openapi";
 import type { OpenAPIHono } from "@hono/zod-openapi";
 import { MAX_MUTATION_BATCH_BYTES, MAX_MUTATIONS_PER_BATCH } from "@spendid/shared";
-import { bodyLimit } from "hono/body-limit";
 import { handleValidationErrors } from "../middlewares/errors";
 import type { GroupEnv } from "../middlewares/membership";
 import { groupParamsSchema } from "../models/groups";
@@ -19,11 +18,13 @@ import {
   unauthenticatedResponse,
 } from "./responses";
 
+/** Path of the batch of writes of a group, in the syntax of Hono, for its body limit. */
+export const MUTATIONS_PATH = "/groups/:groupId/mutations";
+
 const applyMutationsRoute = createRoute({
   method: "post",
   path: "/groups/{groupId}/mutations",
   summary: "Apply an ordered batch of writes from the client outbox (idempotent per mutationId)",
-  middleware: [bodyLimit({ maxSize: MAX_MUTATION_BATCH_BYTES })],
   request: {
     params: groupParamsSchema,
     body: {

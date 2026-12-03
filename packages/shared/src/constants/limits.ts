@@ -54,6 +54,21 @@ export const AVATAR_MAX_BYTES = 5 * BYTES_PER_MIB;
 /** Most payment methods one account holds, the same on every instance. */
 export const MAX_PAYMENT_METHODS_PER_ACCOUNT = 20;
 
+/**
+ * Most categories the import of a group holds, the same on every instance.
+ *
+ * It bounds the rows that one import writes; categories created one by one through mutations have no limit.
+ */
+export const MAX_IMPORTED_CATEGORIES = 1000;
+
+/**
+ * Largest place of a category in the list of its group: the largest value of a 32-bit integer column.
+ *
+ * A category added at the end of the list without a place gets one more than the largest place, but never more than
+ * this one.
+ */
+export const MAX_CATEGORY_POSITION = 2_147_483_647;
+
 /** Largest amount of an expense, payer or share, in minor units of the group's currency: 10^12. */
 export const MAX_AMOUNT_MINOR = 1_000_000_000_000;
 

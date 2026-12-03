@@ -1,3 +1,4 @@
+import { DEFAULT_BODY_LIMIT_BYTES } from "../middlewares/body-limit";
 import { errorBodySchema } from "../models/error";
 
 const errorContent = { "application/json": { schema: errorBodySchema } };
@@ -54,6 +55,11 @@ export const unknownLinkResponse = errorResponse("Unknown or revoked link, or th
 
 /** Response of a route whose input does not match its schema. */
 export const invalidRequestResponse = errorResponse("The request is invalid (code invalid_request).");
+
+/** Response of a route with a body, under the default body limit of the server, to a larger body. */
+export const payloadTooLargeResponse = errorResponse(
+  `The body is larger than ${DEFAULT_BODY_LIMIT_BYTES} bytes (code payload_too_large).`,
+);
 
 /** Response of a route beyond its rate limit. */
 export const rateLimitedResponse = errorResponse(

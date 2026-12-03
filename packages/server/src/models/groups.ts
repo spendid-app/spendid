@@ -9,7 +9,7 @@ import {
 import { clientIdSchema, currencyCodeSchema, descriptionSchema, iconSchema, pageQuerySchema } from "./fields";
 import type { PageQuery } from "./fields";
 
-const groupTitleSchema = z
+export const groupTitleSchema = z
   .string()
   .trim()
   .min(GROUP_TITLE_LENGTH.min, `The title must have at least ${GROUP_TITLE_LENGTH.min} character.`)

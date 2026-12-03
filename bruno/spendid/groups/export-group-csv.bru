@@ -1,0 +1,21 @@
+meta {
+  name: Export a group as CSV
+  type: http
+  seq: 11
+}
+
+get {
+  url: {{baseUrl}}/v1/groups/{{groupId}}/export.csv
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token}}
+}
+
+docs {
+  One row per live expense, the header in the language of the account. An apostrophe goes before any =, +, -, @, tab
+  or carriage return that starts a cell, and before any of them or a quote that follows a semicolon or a line break
+  inside a cell.
+}

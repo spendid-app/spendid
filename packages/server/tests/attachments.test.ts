@@ -7,6 +7,7 @@ import { BYTES_PER_MIB, DEFAULT_SERVER_LIMITS } from "@spendid/shared";
 import type { ServerLimits } from "@spendid/shared";
 import { z } from "zod";
 import { migrateToLatest } from "../src/db/migrator";
+import { DEFAULT_BODY_LIMIT_BYTES } from "../src/middlewares/body-limit";
 import { mediaSchema } from "../src/models/media";
 import type { Media } from "../src/models/media";
 import { API_PREFIX, OPENAPI_DOC_PATH } from "../src/utils/openapi";
@@ -290,6 +291,25 @@ describe.each(DATABASE_KINDS)("attachment routes on %s", (kind) => {
 
       expect(await mediaRows(target)).toBe(0);
       expect(storedFiles()).toHaveLength(filesBefore);
+    });
+
+    test("accepts a photo larger than the 1 MiB that a route without a body limit of its own takes", async () => {
+      const target = await newExpense();
+      const defaultLimitsApp = createAccountsApp(database, {
+        rateLimits: {},
+        storageDir,
+      });
+      const photo = await photoOfAtLeast(DEFAULT_BODY_LIMIT_BYTES + 1);
+      const response = await sendForm(
+        defaultLimitsApp,
+        "POST",
+        attachmentsPath(target),
+        owner.token,
+        uploadForm(photo),
+      );
+
+      expect(photo.byteLength).toBeLessThanOrEqual(DEFAULT_SERVER_LIMITS.photoBytes);
+      expect(response.status).toBe(201);
     });
 
     test("answers 409 limit_reached for the photo beyond the limit of the expense, the stored photos unchanged", async () => {

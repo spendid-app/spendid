@@ -5,7 +5,7 @@ import { writeTransaction } from "../db/transaction";
 import type { GroupLogListener } from "../models/group-log";
 import type { Group } from "../models/groups";
 import type { Invitation, InvitationJoin } from "../models/invitations";
-import { lockGroup } from "../repositories/change-log";
+import { lockGroupIfPresent } from "../repositories/change-log";
 import { findJoinableGroupId } from "../repositories/groups";
 import { countMembers, isMember } from "../repositories/membership-reads";
 import { insertMembership } from "../repositories/membership-writes";
@@ -142,7 +142,7 @@ async function addMember(
  * @param now - Time of the join, in milliseconds since the epoch.
  * @param onGroupLogAdvanced - Told after the commit, the new member included.
  * @returns The group as the new member sees it.
- * @throws {ApiError} `not_found` when the link was revoked or the group deleted in the meantime, `already_member`,
+ * @throws {ApiError} `not_found` when the link was revoked or the group deleted or erased in the meantime, `already_member`,
  *   `invalid_request` for a participant of another group, `participant_taken` for an archived or claimed
  *   participant, `name_taken` and `limit_reached` for a participant to create.
  */
@@ -161,7 +161,10 @@ export async function joinGroup(
     now,
   };
   const [group, lastSeq] = await writeTransaction(db, async (trx): Promise<[Group, number | undefined]> => {
-    await lockGroup(trx, groupId);
+    if (!(await lockGroupIfPresent(trx, groupId))) {
+      throw notFoundError();
+    }
+
     await assertCanJoin(trx, invitation, userId);
 
     const participant = await chooseParticipant(trx, groupId, choice, limits);

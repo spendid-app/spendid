@@ -2,7 +2,6 @@ import { createRoute, z } from "@hono/zod-openapi";
 import type { OpenAPIHono } from "@hono/zod-openapi";
 import { STORED_IMAGE_TYPE } from "../images/reencode";
 import type { GroupEnv } from "../middlewares/membership";
-import { limitUpload } from "../middlewares/upload-limit";
 import {
   attachmentParamsSchema,
   attachmentQuerySchema,
@@ -16,8 +15,8 @@ import type { AttachmentDependencies } from "../services/attachments";
 import { createRouter } from "../utils/router";
 import { errorResponse, foreignOriginResponse, groupDeletedResponse, unauthenticatedResponse } from "./responses";
 
-/** Path of the upload, in the syntax of Hono, for the body limit that runs before the multipart body is read. */
-const UPLOAD_PATH = "/groups/:groupId/expenses/:expenseId/attachments";
+/** Path of the upload of a photo, in the syntax of Hono, for its body limit. */
+export const ATTACHMENT_UPLOAD_PATH = "/groups/:groupId/expenses/:expenseId/attachments";
 
 /**
  * Caching of a served photo, by the client only and never by a shared cache.
@@ -136,8 +135,6 @@ function contentDisposition(mediaId: string, variant: string): string {
  */
 export function createAttachmentsRouter(dependencies: AttachmentDependencies): OpenAPIHono<GroupEnv> {
   const router = createRouter<GroupEnv>();
-
-  router.on("POST", UPLOAD_PATH, limitUpload(dependencies.limits.photoBytes));
 
   return router
     .openapi(uploadAttachmentRoute, async function handleUploadAttachment(c) {
