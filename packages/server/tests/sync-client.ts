@@ -21,6 +21,14 @@ export type CatchUpOutcome = {
 /** What the test runs between two pages of the snapshot, such as writes of another client. */
 export type BetweenPages = (pageIndex: number) => Promise<void>;
 
+/** The network cut a catch-up before its last page: the client applied none of the pages it read. */
+export class CatchUpCut extends Error {
+  constructor() {
+    super("The network cut the catch-up before its last page.");
+    this.name = "CatchUpCut";
+  }
+}
+
 /** Kind of entity of the log that the rows of each kind of the snapshot are. */
 const SNAPSHOT_ENTITIES = {
   participants: "participant",
@@ -98,12 +106,25 @@ export class SimulatedClient {
   }
 
   /**
+   * Reads the revision of an entity of the local copy.
+   *
+   * @param entity - Kind of the entity.
+   * @param entityId - Identifier of the entity.
+   * @returns Its revision; `null` for an entity without one, `undefined` when the copy does not hold it.
+   */
+  revisionOf(entity: ChangeEntity, entityId: string): number | null | undefined {
+    return this.#entities.get(entityKey(entity, entityId))?.rev;
+  }
+
+  /**
    * Catches up with the changes after the last entry it applied, page by page, then applies every page at once.
    *
+   * @param pagesBeforeCut - Pages the network lets through before it cuts the catch-up; no cut when undefined.
    * @returns Whether the server asked for a reset, and how many pages the client requested.
+   * @throws {CatchUpCut} The network cut the catch-up before its last page; the local copy is unchanged.
    */
-  async catchUp(): Promise<CatchUpOutcome> {
-    const pages = await this.#readChangesFrom(this.#lastSeq, this.#lastEntryId);
+  async catchUp(pagesBeforeCut?: number): Promise<CatchUpOutcome> {
+    const pages = await this.#readChangesFrom(this.#lastSeq, this.#lastEntryId, pagesBeforeCut);
     const resetRequired = pages.some((page) => page.resetRequired);
 
     if (!resetRequired) {
@@ -170,7 +191,11 @@ export class SimulatedClient {
     );
   }
 
-  async #readChangesFrom(since: number, sinceEntryId: string | undefined): Promise<ChangesPage[]> {
+  async #readChangesFrom(
+    since: number,
+    sinceEntryId: string | undefined,
+    pagesBeforeCut: number | undefined,
+  ): Promise<ChangesPage[]> {
     const page = await readChangesPage(this.#app, this.#account, this.#groupId, {
       since,
       sinceEntryId: since === 0 ? undefined : sinceEntryId,
@@ -181,7 +206,13 @@ export class SimulatedClient {
       return [page];
     }
 
-    return [page, ...(await this.#readChangesFrom(page.nextSeq, page.changes.at(-1)?.entryId))];
+    const pagesLeft = pagesBeforeCut === undefined ? undefined : pagesBeforeCut - 1;
+
+    if (pagesLeft === 0) {
+      throw new CatchUpCut();
+    }
+
+    return [page, ...(await this.#readChangesFrom(page.nextSeq, page.changes.at(-1)?.entryId, pagesLeft))];
   }
 
   async #readSnapshotFrom(
