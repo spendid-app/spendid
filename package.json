@@ -21,6 +21,8 @@
     "check:adrs": "bun scripts/check-adrs.ts",
     "check:currencies": "bun scripts/check-currencies.ts",
     "fixtures:oracle": "bun packages/fixtures/oracle/main.ts",
+    "openapi:export": "bun packages/server/src/dev/export-openapi.ts",
+    "client:generate": "bun run openapi:export && bun run --filter @spendid/client generate",
     "check:audit": "bun audit --production && bun audit --audit-level=high",
     "test": "bun run --filter '*' test",
     "mutation": "bun run --filter @spendid/core mutation",

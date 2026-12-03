@@ -7,6 +7,8 @@
     "pubspec.lock",
     "packages/mobile/**",
     "packages/core_dart/**",
-    "packages/client_dart/**"
+    "packages/client_dart/**",
+    "packages/client/openapi.json",
+    "packages/client/src/generated/**"
   ]
 }

@@ -3,3 +3,5 @@
 *.jpg binary
 *.webp binary
 packages/client_dart/lib/src/generated/** linguist-generated=true
+packages/client/openapi.json linguist-generated=true
+packages/client/src/generated/** linguist-generated=true
