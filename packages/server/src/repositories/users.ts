@@ -196,3 +196,19 @@ export async function isDeletionDue(executor: Executor, userId: string, requeste
 export async function deleteAccount(executor: Executor, userId: string): Promise<void> {
   await executor.deleteFrom("users").where("id", "=", userId).execute();
 }
+
+/**
+ * Finds the account of an e-mail address, as better-auth stores it: in lowercase.
+ *
+ * @param email - Address of the account, in any case.
+ * @returns The identifier of the account, or `undefined` when no account has this address.
+ */
+export async function findUserIdByEmail(executor: Executor, email: string): Promise<string | undefined> {
+  const row = await executor
+    .selectFrom("users")
+    .select("id")
+    .where("email", "=", email.toLowerCase())
+    .executeTakeFirst();
+
+  return row?.id;
+}
