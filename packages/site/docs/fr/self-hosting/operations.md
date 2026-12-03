@@ -44,7 +44,7 @@ L'image par défaut a un shell. Une image plus petite, sans shell ni gestionnair
 docker build --file docker/Dockerfile --target runtime-distroless --tag ghcr.io/spendid-app/spendid:0.1.0-distroless .
 ```
 
-Démarrez-la avec `SPENDID_TAG=0.1.0-distroless`. Les commandes de [sauvegarde et restauration](./backup) qui lancent `sh` demandent l'image par défaut.
+Démarrez-la avec `SPENDID_TAG=0.1.0-distroless`. Les commandes de [sauvegarde et restauration](./backup) qui lancent `sh`, ainsi que le [service de sauvegarde](./backup#planifier), demandent l'image par défaut : construisez-la aussi et donnez son tag dans `SPENDID_BACKUP_TAG`.
 
 ## Variables d'environnement
 
@@ -77,7 +77,7 @@ Ensuite :
 - `GET /health` répond `{"status":"ok"}` tant que le processus est vivant. Il ne vérifie pas la base de données. L'image a un contrôle de santé qui l'appelle.
 - Les journaux vont sur la sortie standard (`docker compose --file <file> logs spendid`), en lignes JSON sans donnée personnelle ni montant. [`LOG_LEVEL`](./configuration#journaux) règle la quantité écrite. Docker les garde sans limite, sauf si son pilote de journalisation est configuré pour les faire tourner.
 - `docker compose stop` envoie `SIGTERM` : le serveur [s'arrête proprement](./configuration#arret-du-serveur).
-- Le serveur lance lui-même ses tâches quotidiennes : il purge les données qui ont dépassé leur durée de conservation, supprime les fichiers médias auxquels plus rien ne fait référence, et efface les comptes et les groupes vides arrivés à échéance. Rien n'est à planifier pour cela, contrairement aux [sauvegardes](./backup#planifier).
+- Le serveur lance lui-même ses tâches quotidiennes : il purge les données qui ont dépassé leur durée de conservation, supprime les fichiers médias auxquels plus rien ne fait référence, et efface les comptes et les groupes vides arrivés à échéance. Rien n'est à planifier pour cela ; les sauvegardes ont un [service optionnel](./backup#planifier).
 
 L'import d'un très gros groupe demande beaucoup de mémoire : voir [stockage et limites](./configuration#stockage-et-limites).
 

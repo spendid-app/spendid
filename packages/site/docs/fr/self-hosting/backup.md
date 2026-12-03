@@ -4,12 +4,12 @@ Les commandes ci-dessous se lancent depuis le dossier `docker/` des sources, com
 
 ## Quoi sauvegarder
 
-| Quoi                | Où cela se trouve                                                                      | Comment                                 |
-| ------------------- | -------------------------------------------------------------------------------------- | --------------------------------------- |
-| La base de données  | SQLite : `/data/spendid.db` sur `spendid-data`. PostgreSQL : le volume `pgdata`        | `VACUUM INTO` (SQLite) ou `pg_dump -Fc` |
-| Les médias          | `/data/media` sur `spendid-data` (`STORAGE_DIR`) : photos de reçus, photos de profil   | une archive du dossier                  |
-| La clé secrète      | `SECRET_KEY` dans `minimal.env`, ou `secrets/secret_key`                               | à la main, **à part des deux autres**   |
-| Votre configuration | `minimal.env` ou `complete.env`, les autres fichiers de `secrets/`, la config du proxy | à la main, quand vous la modifiez       |
+| Quoi                | Où cela se trouve                                                                      | Comment                                             |
+| ------------------- | -------------------------------------------------------------------------------------- | --------------------------------------------------- |
+| La base de données  | SQLite : `/data/spendid.db` sur `spendid-data`. PostgreSQL : le volume `pgdata`        | la commande de sauvegarde (SQLite) ou `pg_dump -Fc` |
+| Les médias          | `/data/media` sur `spendid-data` (`STORAGE_DIR`) : photos de reçus, photos de profil   | une archive du dossier                              |
+| La clé secrète      | `SECRET_KEY` dans `minimal.env`, ou `secrets/secret_key`                               | à la main, **à part des deux autres**               |
+| Votre configuration | `minimal.env` ou `complete.env`, les autres fichiers de `secrets/`, la config du proxy | à la main, quand vous la modifiez                   |
 
 - **La clé secrète** chiffre les moyens de paiement. Une sauvegarde restaurée sans elle conserve tout le reste, mais plus aucun moyen de paiement ne peut être lu et tous les appareils se reconnectent. Gardez-la dans un gestionnaire de mots de passe, pas à côté des sauvegardes : qui détient les deux peut lire les moyens de paiement. Gardez `SECRET_KEY_VERSION` avec elle si vous avez déjà [fait une rotation de la clé](./configuration#rotation-de-la-cle-secrete).
 - **Ne copiez jamais le fichier SQLite** d'un serveur en marche : une partie des dernières écritures est encore dans `spendid.db-wal`, et une copie faite pendant une écriture peut être corrompue.
@@ -18,27 +18,19 @@ Les commandes ci-dessous se lancent depuis le dossier `docker/` des sources, com
 
 ## Sauvegarder SQLite
 
-Le serveur continue de tourner. `VACUUM INTO` écrit une copie cohérente de la base, que l'image envoie sur la sortie standard :
+Le serveur continue de tourner. Sa commande de sauvegarde écrit avec `VACUUM INTO` une copie cohérente de la base, lisible par son seul propriétaire ; elle refuse de remplacer un fichier qui existe. Écrivez la copie dans le conteneur, puis sortez-la :
 
 ```sh
 backup="$HOME/spendid-backups/$(date +%Y%m%d-%H%M%S)"
 mkdir -p -m 700 "$backup"
-docker compose --file compose.minimal.yaml exec -T spendid bun -e '
-  import { Database } from "bun:sqlite";
-  import { rmSync } from "node:fs";
-
-  const copy = "/tmp/spendid-backup.db";
-  rmSync(copy, { force: true });
-  const database = new Database("/data/spendid.db");
-  database.run("PRAGMA busy_timeout = 5000");
-  database.run("VACUUM INTO ?", [copy]);
-  database.close();
-  await Bun.write(Bun.stdout, Bun.file(copy));
-  rmSync(copy);
-' > "$backup/spendid.db"
+docker compose --file compose.minimal.yaml exec -T spendid bun src/backup-sqlite.ts /tmp/spendid-backup.db
+docker compose --file compose.minimal.yaml cp spendid:/tmp/spendid-backup.db "$backup/spendid.db"
+docker compose --file compose.minimal.yaml exec -T spendid bun --eval 'await Bun.file("/tmp/spendid-backup.db").delete()'
 docker compose --file compose.minimal.yaml exec -T spendid \
   sh -c 'mkdir -p /data/media && tar -C /data -cf - media' > "$backup/media.tar"
 ```
+
+Les trois premières commandes `docker compose` fonctionnent aussi avec l'image distroless ; l'archive des médias demande l'image par défaut. La commande de sauvegarde quitte avec le code 1 et dit pourquoi quand la copie échoue, ainsi que sur une base PostgreSQL.
 
 ## Sauvegarder PostgreSQL
 
@@ -55,13 +47,39 @@ docker compose --file compose.yaml exec -T spendid \
 
 ## Planifier
 
-Mettez les commandes de votre base dans un script qui commence par `set -eu`, pour qu'une étape qui échoue l'arrête avec une erreur, et lancez-le avec cron depuis le dossier `docker/`, par exemple chaque nuit :
+Les deux fichiers Compose ont un service `backup`, désactivé par défaut, qui sauvegarde chaque jour la base puis les médias :
 
-```txt
-30 3 * * * cd /srv/spendid/docker && sh /srv/spendid-backup.sh >> /var/log/spendid-backup.log 2>&1
+```sh
+docker compose --file compose.minimal.yaml --profile backup up --detach --wait
 ```
 
-Copiez ensuite les sauvegardes sur une autre machine, supprimez les anciennes selon la durée de conservation que vous voulez, et vérifiez que la tâche tourne toujours : le journal indique quand elle échoue. Les sauvegardes contiennent les données personnelles de vos utilisateurs : protégez-les comme vous protégez le serveur.
+Avec `compose.yaml`, lancez la même commande avec `--file compose.yaml`. Le service lit `backup.env`, où une variable vide prend sa valeur par défaut :
+
+| Variable                | Défaut  | Rôle                                                                          |
+| ----------------------- | ------- | ----------------------------------------------------------------------------- |
+| `BACKUP_TIME`           | `03:30` | Heure de la sauvegarde, `HH:MM`                                               |
+| `BACKUP_RETENTION_DAYS` | `14`    | Jours de conservation ; les plus anciennes sont supprimées après une réussite |
+| `TZ`                    | UTC     | Fuseau horaire de `BACKUP_TIME`, comme `Europe/Paris`                         |
+
+- **Ce qu'il écrit.** Chaque sauvegarde est un dossier du volume `backups` nommé d'après sa date, `20261203-033000`, avec `spendid.db` (SQLite) ou `spendid.dump` (PostgreSQL) et `media.tar` : la même disposition qu'avec les commandes ci-dessus, pour que la [restauration](#restaurer) soit la même. Les fichiers sont lisibles par leur seul propriétaire. **`SECRET_KEY` n'y est pas** : gardez-la à part, comme indiqué [plus haut](#quoi-sauvegarder).
+- **Quelle image.** Avec SQLite, le service lance la commande de sauvegarde dans l'image spendid par défaut, au tag du serveur ; il a besoin d'un shell, que la variante distroless n'a pas : si `SPENDID_TAG` désigne un tag distroless, donnez à `SPENDID_BACKUP_TAG` le tag par défaut de la même version. Avec PostgreSQL, il lance `pg_dump --format=custom` dans l'image `postgres` de la base, épinglée par son empreinte (digest). Il n'installe rien et lance le script `docker/backup.sh`, monté en lecture seule. Avec SQLite, la variable `DATABASE_URL` du service, dans `compose.minimal.yaml`, doit désigner le même fichier que celle de `minimal.env`.
+- **Quand il échoue.** L'erreur est dans ses journaux (`docker compose --file <file> logs backup`), le service passe à `unhealthy` dans `docker compose --file <file> ps` jusqu'à ce qu'une sauvegarde réussisse, et rien n'est supprimé : un dossier nommé d'après une date est toujours complet, et les plus anciens restent.
+
+Lancez une sauvegarde tout de suite, pour tester le service ou avant une mise à jour ; la commande quitte avec le code 1 quand la sauvegarde échoue :
+
+```sh
+docker compose --file compose.minimal.yaml --profile backup run --rm backup once
+```
+
+Copiez ensuite les sauvegardes sur une autre machine, par exemple chaque jour après `BACKUP_TIME`. Pendant que le service tourne, `docker compose cp` sort un dossier du volume :
+
+<!-- not-run-in-ci -->
+
+```sh
+docker compose --file compose.minimal.yaml --profile backup cp backup:/backups/20261203-033000 "$HOME/spendid-backups/"
+```
+
+Les sauvegardes contiennent les données personnelles de vos utilisateurs : protégez-les comme vous protégez le serveur. Pour lancer plutôt les commandes des sections précédentes avec cron, mettez-les dans un script qui commence par `set -eu`, pour qu'une étape qui échoue l'arrête avec une erreur.
 
 ## Restaurer
 
