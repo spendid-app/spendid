@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
-import { CATEGORY_NAME_LENGTH, ICON_MAX_LENGTH } from "@spendid/shared";
+import { CATEGORY_NAME_LENGTH, ICON_MAX_LENGTH, MAX_CATEGORY_POSITION } from "@spendid/shared";
 import { migrateToLatest } from "../src/db/migrator";
 import { categoryDeleteMutationSchema, categoryUpsertMutationSchema } from "../src/models/categories";
 import type { CategoryUpsert } from "../src/models/categories";
@@ -93,6 +93,13 @@ describe("category mutation inputs", () => {
       {
         name: "Pizza",
         position: -1,
+      },
+    ],
+    [
+      "a place beyond the largest that the column holds",
+      {
+        name: "Pizza",
+        position: MAX_CATEGORY_POSITION + 1,
       },
     ],
   ])("refuses %s", (_case, change) => {
@@ -225,6 +232,27 @@ describe.each(DATABASE_KINDS)("category mutations on %s", (kind) => {
 
       expect((await stored(groupId, first))?.position).toBe(0);
       expect((await stored(groupId, placed))?.position).toBe(7);
+    });
+
+    test("keeps a category at the largest place, and puts the next one added at the end there too", async () => {
+      const groupId = await newGroup();
+      const last = nextId();
+      const next = nextId();
+
+      await upsert(groupId, {
+        entityId: last,
+        name: "Pizza",
+        icon: "🍕",
+        position: MAX_CATEGORY_POSITION,
+      });
+      await upsert(groupId, {
+        entityId: next,
+        name: "Sushi",
+        icon: "🍣",
+      });
+
+      expect((await stored(groupId, last))?.position).toBe(MAX_CATEGORY_POSITION);
+      expect((await stored(groupId, next))?.position).toBe(MAX_CATEGORY_POSITION);
     });
 
     test("refuses a creation whose name another category has, case-insensitive, with name_taken", async () => {

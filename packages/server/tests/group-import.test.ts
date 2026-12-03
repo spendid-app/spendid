@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { z } from "@hono/zod-openapi";
 import type { OpenAPIHono } from "@hono/zod-openapi";
-import { DEFAULT_SERVER_LIMITS, MAX_IMPORTED_CATEGORIES } from "@spendid/shared";
+import { DEFAULT_SERVER_LIMITS, MAX_CATEGORY_POSITION, MAX_IMPORTED_CATEGORIES } from "@spendid/shared";
 import { migrateToLatest } from "../src/db/migrator";
 import { balancesSchema } from "../src/models/balances";
 import type { Balances } from "../src/models/balances";
@@ -484,6 +484,24 @@ describe.each(DATABASE_KINDS)("group import on %s", (kind) => {
     );
 
     expect(answers).toEqual(broken.map(() => [400, "invalid_request"]));
+  });
+
+  test("refuses a category placed beyond what its column holds with 400 invalid_request", async () => {
+    expect(exported.categories.length).toBeGreaterThan(0);
+
+    await expectRefused(
+      {
+        export: exportWith({
+          categories: exported.categories.map((category) => ({
+            ...category,
+            position: MAX_CATEGORY_POSITION + 1,
+          })),
+        }),
+        participantId: filled.zoeId,
+      },
+      400,
+      "invalid_request",
+    );
   });
 
   test("computes the shares again from the inputs, whatever shares the export holds", async () => {

@@ -733,7 +733,7 @@ components:
         id: { $ref: "#/components/schemas/Uuid" }
         name: { type: string, minLength: 1, maxLength: 40 }
         icon: { type: string }
-        position: { type: integer, minimum: 0 }
+        position: { type: integer, minimum: 0, maximum: 2147483647 }
         rev: { type: integer, minimum: 1 }
     Membership:
       type: object
@@ -895,7 +895,7 @@ components:
         baseRev: { type: [integer, "null"], minimum: 1 }
         name: { type: string, minLength: 1, maxLength: 40 }
         icon: { type: string }
-        position: { type: integer, minimum: 0 }
+        position: { type: integer, minimum: 0, maximum: 2147483647 }
     CategoryDeleteMutation:
       type: object
       required: [type, mutationId, entityId, baseRev]
@@ -1110,7 +1110,7 @@ components:
         id: { $ref: "#/components/schemas/Uuid" }
         name: { type: string, minLength: 1, maxLength: 40 }
         icon: { type: string, maxLength: 32 }
-        position: { type: integer, minimum: 0 }
+        position: { type: integer, minimum: 0, maximum: 2147483647 }
     ExportedShare:
       description: Share computed by the server and the input entered for it; an import computes the share again.
       type: object
