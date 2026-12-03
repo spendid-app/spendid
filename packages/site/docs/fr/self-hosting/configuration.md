@@ -2,7 +2,7 @@
 
 Le serveur se configure uniquement par des variables d'environnement, lues et vérifiées une seule fois au démarrage. Si une valeur manque ou est invalide, le serveur refuse de démarrer, journalise les variables en cause (jamais leurs valeurs) et quitte avec le code 1.
 
-`docker/minimal.env` contient les trois variables obligatoires, pour `compose.minimal.yaml`, et `docker/complete.env` les liste toutes, pour `compose.yaml`. Une valeur vide, comme `LIMIT_EXPENSES=` dans un fichier env, compte comme absente : la valeur par défaut s'applique.
+`docker/minimal.env` contient les trois variables obligatoires, pour `compose.minimal.yaml`, et `docker/complete.env` les liste toutes, pour `compose.yaml` (voir [exploitation](./operations#fichiers-compose)). Une valeur vide, comme `LIMIT_EXPENSES=` dans un fichier env, compte comme absente : la valeur par défaut s'applique.
 
 ## Variables obligatoires
 
@@ -18,12 +18,12 @@ Générez une clé avec `openssl rand -base64 48`. Conservez-la à part de vos s
 
 ## Serveur
 
-| Variable             | Défaut  | Min | Max     | Rôle                                                                                                                                                |
-| -------------------- | ------- | --- | ------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `PORT`               | `3000`  | `1` | `65535` | Port d'écoute du serveur                                                                                                                            |
-| `WEB_URLS`           | vide    |     |         | Origines supplémentaires autorisées, URL `http(s)://` séparées par des virgules. Sans elle, seule `BASE_URL` est autorisée                          |
-| `TRUST_PROXY`        | `false` |     |         | `true` lit l'IP réelle d'un client dans la dernière adresse de `X-Forwarded-For` ; à activer seulement derrière un reverse proxy que vous maîtrisez |
-| `MIN_CLIENT_VERSION` | aucune  |     |         | Plus ancienne version acceptée de l'app mobile, au format `major.minor.patch` (par exemple `1.4.0`). Sans elle, toutes sont acceptées               |
+| Variable             | Défaut  | Min | Max     | Rôle                                                                                                                                                                       |
+| -------------------- | ------- | --- | ------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `PORT`               | `3000`  | `1` | `65535` | Port d'écoute du serveur                                                                                                                                                   |
+| `WEB_URLS`           | vide    |     |         | Origines supplémentaires autorisées, URL `http(s)://` séparées par des virgules. Sans elle, seule `BASE_URL` est autorisée                                                 |
+| `TRUST_PROXY`        | `false` |     |         | `true` lit l'IP réelle d'un client dans la dernière adresse de `X-Forwarded-For` ; à activer seulement [derrière un reverse proxy](./operations#derriere-un-reverse-proxy) |
+| `MIN_CLIENT_VERSION` | aucune  |     |         | Plus ancienne version acceptée de l'app mobile, au format `major.minor.patch` (par exemple `1.4.0`). Sans elle, toutes sont acceptées                                      |
 
 Une écriture (toute méthode sauf `GET`, `HEAD` et `OPTIONS`) dont l'`Origin` n'est ni celle de `BASE_URL` ni l'une de `WEB_URLS` est refusée avec un 403, de même qu'une écriture qui porte le cookie de session sans `Origin`. La connexion, l'inscription, la réinitialisation du mot de passe et le renvoi de l'e-mail de vérification sont limités par adresse IP et par compte, dans la mémoire du serveur ; au-delà de la limite, elles répondent 429 avec un en-tête `retry-after`. Derrière un reverse proxy, activez `TRUST_PROXY` pour que la limite compte chaque client et non le proxy.
 
@@ -64,7 +64,7 @@ Le serveur crée lui-même ses tables : à chaque démarrage, avant d'accepter d
 | `SMTP_URL`  | aucune | `smtp://user:password@host:587` ou `smtps://…`     | Serveur SMTP. Peut être donnée par fichier |
 | `SMTP_FROM` | aucune | une adresse, comme `spendid <noreply@example.com>` | Expéditeur des e-mails                     |
 
-À définir ensemble ou pas du tout. Sans elles, aucun e-mail n'est envoyé : les adresses ne sont pas vérifiées et un mot de passe oublié est réinitialisé par l'administrateur avec [la commande de réinitialisation](/self-hosting/operations#reset-a-forgotten-password) (en anglais). Avec elles, un nouveau compte confirme son adresse par le lien d'un e-mail avant de pouvoir se connecter, et un mot de passe oublié se réinitialise par un lien envoyé par e-mail, ce qui déconnecte tous les appareils du compte.
+À définir ensemble ou pas du tout. Sans elles, aucun e-mail n'est envoyé : les adresses ne sont pas vérifiées et un mot de passe oublié est réinitialisé par l'administrateur avec [la commande de réinitialisation](./operations#reinitialiser-un-mot-de-passe-oublie). Avec elles, un nouveau compte confirme son adresse par le lien d'un e-mail avant de pouvoir se connecter, et un mot de passe oublié se réinitialise par un lien envoyé par e-mail, ce qui déconnecte tous les appareils du compte.
 
 ## Stockage et limites
 
@@ -79,6 +79,8 @@ Le serveur crée lui-même ses tables : à chaque démarrage, avant d'accepter d
 Avec l'image, gardez `STORAGE_DIR` sous `/data`, le volume : un dossier ailleurs est perdu quand le conteneur est recréé.
 
 Une valeur au-dessus de son maximum interrompt le démarrage, avec un message qui nomme la variable et son maximum (`LIMIT_EXPENSES must be at most 1000000.`). Les maximums gardent le solde d'un groupe sous 2^63.
+
+L'import d'un groupe accepte tout export que le serveur écrit dans ces limites, son corps peut donc être gros : environ 262 Mio avec les valeurs par défaut, et davantage à mesure que `LIMIT_PARTICIPANTS` fois `LIMIT_EXPENSES` grandit. Le serveur garde en mémoire le corps et le groupe qu'il décrit pendant l'import : avec les valeurs par défaut, environ 2 Gio pour un groupe de 10 000 dépenses partagées chacune entre les 100 participants, et jusqu'à environ 4,5 Gio quand chacune est aussi payée par tous. Les imports qui tournent en même temps s'additionnent. Abaissez ces limites sur un serveur qui a moins de mémoire. Toute autre route accepte au plus 1 Mio, ou la taille de sa photo. Un reverse proxy placé devant le serveur doit laisser passer le plus grand corps : voir [corps des requêtes](./reverse-proxy.md#corps-des-requetes).
 
 ## Notifications push
 
