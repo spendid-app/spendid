@@ -41,15 +41,26 @@ function unknownGroupError(groupId: string): Error {
  * @throws An error when the group does not exist, so that nothing runs without the lock.
  */
 export async function lockGroup(trx: Transaction<Database>, groupId: string): Promise<void> {
+  if (!(await lockGroupIfPresent(trx, groupId))) {
+    throw unknownGroupError(groupId);
+  }
+}
+
+/**
+ * Takes the write lock of a group as {@link lockGroup} does, unless the group no longer exists.
+ *
+ * @param trx - Write transaction of the caller.
+ * @param groupId - Group to lock.
+ * @returns Whether the group exists, and is now locked.
+ */
+export async function lockGroupIfPresent(trx: Transaction<Database>, groupId: string): Promise<boolean> {
   const result = await trx
     .updateTable("groups")
     .set({ change_seq: sql<number>`change_seq` })
     .where("id", "=", groupId)
     .executeTakeFirst();
 
-  if (result.numUpdatedRows === 0n) {
-    throw unknownGroupError(groupId);
-  }
+  return result.numUpdatedRows > 0n;
 }
 
 async function takeNextSeq(trx: Transaction<Database>, groupId: string): Promise<number> {
