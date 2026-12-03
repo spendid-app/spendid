@@ -36,7 +36,15 @@ L'app envoie sa plateforme et sa version dans l'en-tête `x-spendid-client` (`an
 | `DATABASE_URL`       | aucune |     | Voir [Variables obligatoires](#variables-obligatoires) |
 | `POSTGRES_POOL_SIZE` | `10`   | `1` | Connexions du pool PostgreSQL ; ignorée avec SQLite    |
 
-Avec SQLite, le chemin suit la forme d'une URL de fichier : `sqlite:///data/spendid.db` ouvre `/data/spendid.db`, sur le volume `/data` de l'image.
+Avec SQLite, le chemin suit la forme d'une URL de fichier : `sqlite:///data/spendid.db` ouvre `/data/spendid.db`, sur le volume `/data` de l'image. Le chemin est absolu et se termine par le nom du fichier ; le serveur crée ce fichier et ses dossiers manquants.
+
+| `DATABASE_URL`                     | Linux et macOS     | Windows                                               |
+| ---------------------------------- | ------------------ | ----------------------------------------------------- |
+| `sqlite:///data/spendid.db`        | `/data/spendid.db` | `\data\spendid.db`, sur le lecteur du dossier courant |
+| `sqlite:///C:/data/spendid.db`     | non prévu          | `C:\data\spendid.db`                                  |
+| `sqlite://server/share/spendid.db` | refusée            | `\\server\share\spendid.db`, sur un partage réseau    |
+
+Un chemin relatif (`sqlite:spendid.db`), un chemin qui se termine par `/` et, sous Linux et macOS, un hôte autre que `localhost` sont refusés : le serveur s'arrête et nomme `DATABASE_URL`, sans sa valeur. Il s'arrête aussi lorsque le fichier ne peut être ni créé ni ouvert. Écrivez une espace `%20`.
 
 Le serveur crée lui-même ses tables : à chaque démarrage, avant d'accepter des requêtes, il applique les migrations qui manquent à la base, si bien qu'une base vide comme une mise à jour ne demandent aucune étape. Quand une migration échoue, aucune n'est gardée et le serveur s'arrête avec une erreur ; il refuse aussi de démarrer quand une migration déjà appliquée a été modifiée. Avec PostgreSQL, deux serveurs démarrés en même temps s'attendent et appliquent chaque migration une seule fois.
 

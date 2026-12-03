@@ -6,6 +6,7 @@ import type { ServerLimits } from "@spendid/shared";
 import type { LogFormat } from "./logger";
 import { INITIAL_KEY_VERSION, createPaymentMethodKeyRing } from "./payment-method-cipher";
 import type { PaymentMethodKeyRing } from "./payment-method-cipher";
+import { SQLITE_SCHEME, sqliteFilePath } from "./sqlite-url";
 
 /** Port the server listens on when `PORT` is not set. */
 export const DEFAULT_PORT = 3000;
@@ -67,6 +68,11 @@ function secretKeySchema(name: string): z.ZodString {
     );
 }
 
+/** A URL of another scheme passes: it is no SQLite URL to check. */
+function namesItsSqliteFile(url: string): boolean {
+  return !SQLITE_SCHEME.test(url) || sqliteFilePath(url) !== undefined;
+}
+
 function splitUrlList(urls: string): string[] {
   return urls
     .split(",")
@@ -76,10 +82,15 @@ function splitUrlList(urls: string): string[] {
 
 const varsSchema = z
   .object({
-    DATABASE_URL: z.url({
-      protocol: /^(postgres(ql)?|sqlite)$/,
-      error: "DATABASE_URL must be a postgres://, postgresql:// or sqlite:// URL.",
-    }),
+    DATABASE_URL: z
+      .url({
+        protocol: /^(postgres(ql)?|sqlite)$/,
+        error: "DATABASE_URL must be a postgres://, postgresql:// or sqlite:// URL.",
+      })
+      .refine(
+        namesItsSqliteFile,
+        "DATABASE_URL must name a SQLite file by an absolute path, such as sqlite:///data/spendid.db.",
+      ),
     BASE_URL: z.url({
       protocol: /^https?$/,
       error: "BASE_URL must be an http:// or https:// URL.",

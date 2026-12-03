@@ -1,8 +1,8 @@
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
-import { mkdtempSync } from "node:fs";
+import { existsSync, mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import { sql } from "kysely";
 import { migrateToLatest } from "../src/db/migrator";
 import { SECRET_KEY_MIN_BYTES } from "../src/utils/vars";
@@ -27,6 +27,9 @@ const MIGRATED = "The database schema is up to date.";
 
 /** Line the server logs when its migrations cannot be applied. */
 const MIGRATION_REFUSED = "The server cannot start: the migrations of the database cannot be applied.";
+
+/** Line the server logs when it cannot open the database. */
+const DATABASE_REFUSED = "The server cannot start: the database of DATABASE_URL cannot be opened.";
 
 /** Fingerprint that no migration file has. */
 const FOREIGN_FINGERPRINT = "0".repeat(64);
@@ -101,9 +104,22 @@ async function readUntil(stream: ReadableStream<Uint8Array>, expected: string): 
   };
 }
 
+/** The `sqlite:` URL of a file, without the drive letter on Windows, as `.env.example` writes its own. */
+function driveLessSqliteUrl(path: string): string {
+  return pathToFileURL(path).href.replace(/^file:\/\/\/(?:[A-Za-z]:\/)?/, "sqlite:///");
+}
+
+function temporaryFolder(): string {
+  return mkdtempSync(join(tmpdir(), "spendid-startup-"));
+}
+
 /** Runs the server until it listens, then stops it: the test never sends it a request. */
-async function startUntilListening(env: NodeJS.ProcessEnv): Promise<ServerOutput> {
+async function startUntilListening(
+  env: NodeJS.ProcessEnv,
+  workingFolder: string = process.cwd(),
+): Promise<ServerOutput> {
   const child = Bun.spawn([process.execPath, "--no-env-file", ENTRY_POINT], {
+    cwd: workingFolder,
     env,
     stdout: "pipe",
     stderr: "pipe",
@@ -140,6 +156,48 @@ describe("server startup", () => {
   });
 });
 
+describe("SQLite database file at server startup", () => {
+  test(
+    "starts on a URL without a drive letter, creating the missing folders of the file",
+    async () => {
+      const folder = temporaryFolder();
+      const path = join(folder, "missing", "nested", "spendid.db");
+      const env = withRequiredVars({
+        DATABASE_URL: driveLessSqliteUrl(path),
+        PORT: String(freePort()),
+        STORAGE_DIR: folder,
+      });
+
+      // Windows takes such a path on the drive of the working folder.
+      const { text, found } = await startUntilListening(env, folder);
+
+      expect(found ? LISTENING : text).toBe(LISTENING);
+      expect(existsSync(path)).toBe(true);
+    },
+    LISTEN_TIMEOUT_MS,
+  );
+
+  test("refuses a URL that names no file, with a log line naming DATABASE_URL", async () => {
+    const { exitCode, output } = await startServer(withRequiredVars({ DATABASE_URL: "sqlite:spendid.db" }));
+
+    expect(exitCode).toBe(1);
+    expect(output).toContain("The server cannot start.");
+    expect(output).toContain("DATABASE_URL must name a SQLite file by an absolute path");
+  });
+
+  test("refuses a file that cannot be opened, with a log line naming DATABASE_URL", async () => {
+    const plainFile = join(temporaryFolder(), "plain-file");
+
+    writeFileSync(plainFile, "");
+
+    const url = pathToFileURL(join(plainFile, "spendid.db")).href.replace(/^file:/, "sqlite:");
+    const { exitCode, output } = await startServer(withRequiredVars({ DATABASE_URL: url }));
+
+    expect(exitCode).toBe(1);
+    expect(output).toContain(DATABASE_REFUSED);
+  });
+});
+
 describe.each(DATABASE_KINDS)("migrations at server startup on %s", (kind) => {
   let database: TestDatabase;
 
@@ -147,7 +205,7 @@ describe.each(DATABASE_KINDS)("migrations at server startup on %s", (kind) => {
     return withRequiredVars({
       DATABASE_URL: database.url,
       PORT: String(freePort()),
-      STORAGE_DIR: mkdtempSync(join(tmpdir(), "spendid-startup-")),
+      STORAGE_DIR: temporaryFolder(),
     });
   }
 

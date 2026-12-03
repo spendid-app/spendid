@@ -23,7 +23,7 @@ Follow it once after cloning. The repository versions the shared settings of VS 
 
    `fvm install` creates the `.fvm/flutter_sdk` link. On Windows, creating a link needs Developer Mode or an administrator shell. fvm then warns that it does not manage the VS Code settings. This is expected: `.vscode/settings.json` points to `.fvm/flutter_sdk`, which always follows `.fvmrc`.
 
-   To run the server, copy `packages/server/.env.example` to `packages/server/.env` (ignored by Git) and set `SECRET_KEY` (at least 32 bytes, for example `openssl rand -base64 48`). On Windows, also replace the `DATABASE_URL` of the example with an absolute path that has a drive letter, such as `sqlite:///C:/Users/<you>/spendid-dev.db`: `/tmp/...` is not an absolute path there and the server stops at startup. To develop on PostgreSQL instead, point `DATABASE_URL` to a `postgres://` server of your own, never to the test PostgreSQL.
+   To run the server, copy `packages/server/.env.example` to `packages/server/.env` (ignored by Git) and set `SECRET_KEY` (at least 32 bytes, for example `openssl rand -base64 48`). The `DATABASE_URL` of the example works on every system: on Windows, `sqlite:///tmp/spendid-dev.db` is `\tmp\spendid-dev.db` on the drive of the repository, and the server creates the folder. To develop on PostgreSQL instead, point `DATABASE_URL` to a `postgres://` server of your own, never to the test PostgreSQL.
 
    The server tests run every database test on SQLite and on PostgreSQL. Start the test PostgreSQL once (`bun run db:test:up`, or the `Test database (start)` task or run configuration) before running them from the editor; it keeps running until `bun run db:test:down`.
 
