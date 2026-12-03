@@ -8,6 +8,7 @@ import { API_PREFIX, OPENAPI_DOC_PATH } from "../src/utils/openapi";
 import { createAccountsApp } from "./accounts";
 import { openEmptyDatabase } from "./db/databases";
 import type { TestDatabase } from "./db/databases";
+import { readExportedOperations } from "./exported-document";
 
 const exportedSchemaParser = z.object({
   description: z.string().optional(),
@@ -34,6 +35,15 @@ function exportedSchema(name: string): ExportedSchema {
 
   return schema;
 }
+
+/** Media types that a request body may have: JSON, or a multipart form for the upload of a file. */
+const REQUEST_MEDIA_TYPES: readonly string[] = ["application/json", "multipart/form-data"];
+
+const JSON_MEDIA_TYPE = "application/json";
+
+const ERROR_BODY_REF = "#/components/schemas/ErrorBody";
+
+const operationsWithBody = readExportedOperations().filter((operation) => operation.requestMediaTypes.length > 0);
 
 function operationIds(): readonly (string | undefined)[] {
   return Object.values(exported.paths).flatMap((operations) =>
@@ -92,4 +102,12 @@ describe("exported OpenAPI document", () => {
     expect(ids).not.toContain(undefined);
     expect(new Set(ids).size).toBe(ids.length);
   });
+
+  test.each(operationsWithBody.map((operation) => [operation.operationId, operation] as const))(
+    "%s takes a JSON or multipart body and declares 413 payload_too_large, since every body has a limit",
+    (_operationId, operation) => {
+      expect(REQUEST_MEDIA_TYPES).toEqual(expect.arrayContaining([...operation.requestMediaTypes]));
+      expect(operation.responses["413"]?.content).toEqual({ [JSON_MEDIA_TYPE]: { schema: { $ref: ERROR_BODY_REF } } });
+    },
+  );
 });

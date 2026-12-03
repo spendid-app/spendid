@@ -16,7 +16,7 @@ const exportedOperationParser = z.object({
       }),
     )
     .default([]),
-  requestBody: z.unknown().optional(),
+  requestBody: z.object({ content: z.record(z.string(), z.unknown()) }).optional(),
   responses: z.record(z.string(), z.object({ content: z.record(z.string(), z.unknown()).optional() })),
 });
 
@@ -37,7 +37,8 @@ type ExportedResponse = {
 export type ExportedOperation = DocumentedRoute & {
   readonly operationId: string;
   readonly parameters: readonly ExportedParameter[];
-  readonly hasRequestBody: boolean;
+  /** Media types of its request body, none for an operation without one. */
+  readonly requestMediaTypes: readonly string[];
   /** Response of each status, by the status as the document writes it (`"200"`). */
   readonly responses: Readonly<Record<string, ExportedResponse>>;
 };
@@ -50,7 +51,7 @@ function exportedOperation(method: string, path: string, operation: unknown): Ex
     path,
     operationId,
     parameters,
-    hasRequestBody: requestBody !== undefined,
+    requestMediaTypes: Object.keys(requestBody?.content ?? {}),
     responses,
   };
 }
