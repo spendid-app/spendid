@@ -22,7 +22,6 @@ import type { AccountRateRule } from "./middlewares/account-rate-limit";
 import { INVITATION_PATH, JOIN_PATH, requireInvitation } from "./middlewares/invitation";
 import { GROUP_IMPORT_PATH, GROUP_PATH, requireMembership } from "./middlewares/membership";
 import { rejectNulCharacters } from "./middlewares/nul-characters";
-import { IMPORT_BUSY_RETRY_SECONDS, oneAtATime } from "./middlewares/one-at-a-time";
 import { rejectForeignOrigins } from "./middlewares/origin";
 import { logRequests } from "./middlewares/request-log";
 import { requireAccount } from "./middlewares/session";
@@ -155,8 +154,7 @@ function useOnPaths(api: OpenAPIHono, paths: readonly string[], middleware: Midd
  * The routes of a group also need a member of it, and the routes of an invitation link its current token; both checks
  * run after the session check, so that a request without a session gets 401 before anything is read of the group.
  * The rate limit of the joins runs before the check of the token, so that an unknown token counts too. A body sent
- * in chunks to a route whose limit is above the default is only read behind all these checks, and one import of a
- * group at a time runs, for the memory it holds.
+ * in chunks to a route whose limit is above the default is only read behind all these checks.
  */
 function mountAccountRoutes(api: OpenAPIHono, accounts: Accounts, appConfig: AppConfig): void {
   const { config } = accounts;
@@ -203,7 +201,6 @@ function mountAccountRoutes(api: OpenAPIHono, accounts: Accounts, appConfig: App
   );
   api.use(INVITATION_PATH, requireInvitation(db));
   api.use("*", limitRaisedBodies);
-  api.on("POST", GROUP_IMPORT_PATH, oneAtATime(IMPORT_BUSY_RETRY_SECONDS));
   api.route(
     "/",
     createUsersRouter({
