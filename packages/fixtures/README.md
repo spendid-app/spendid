@@ -8,9 +8,9 @@ The files are data; the package `@spendid/fixtures` only holds their JSON Schema
 
 Each data file has a JSON Schema (dialect 2020-12) in `schemas/`: `split.json` is validated by `schemas/split.schema.json`, and so on. A schema checks the shape of a file (fields, types, formats, the fields each split method allows), not the business rules: the fixtures hold invalid inputs on purpose, and their expected errors are checked by the runners.
 
-`bun run --filter @spendid/fixtures test` checks that every data file has a schema and matches it, and that malformed cases are rejected. Every `*.json` file of the package folder is a data file. A new data file comes with its schema, and a new rule of the format with a malformed case in `tests/schemas.test.ts`.
+`bun run --filter @spendid/fixtures test` checks that every data file has a schema and matches it, and that malformed cases are rejected. Every `*.json` file of the package folder is a data file, and so is every file of `sync/`, which `schemas/sync.schema.json` validates. A new data file comes with its schema, and a new rule of the format with a malformed case in `tests/schemas.test.ts`.
 
-The oracle command reads `split.json` and `settlement.json` through these schemas (`oracle/documents.ts`) and refuses a file that does not match, instead of trusting its shape.
+The oracle command reads `split.json`, `settlement.json` and the scenarios of `sync/` through these schemas (`oracle/documents.ts`) and refuses a file that does not match, instead of trusting its shape.
 
 ## Rules for every file
 
@@ -40,6 +40,8 @@ bun run --filter @spendid/fixtures test  # the oracle tests, including its agree
 ```
 
 To add a case: write its inputs with any valid `expected` (for example `{ "error": "oracle.pending" }`), run `bun run fixtures:oracle --write`, check the computed outcome by hand in the diff, then add its name to the list of the matching runner (`packages/core/tests/*/fixtures.test.ts`).
+
+The synchronization scenarios have an oracle of their own (`oracle/sync.ts`), a model of the server of one group and of each client, described in [`sync/`](#sync).
 
 ## `split.json`
 
@@ -141,3 +143,62 @@ The ISO 4217 currencies that have a minor unit, mapped to their exponent (the nu
 ## `bounds.json`
 
 The limits of the money algorithms, copied from `@spendid/shared` (`packages/shared/src/constants/limits.ts`) for `core_dart`: the largest amount (`maxAmountMinor`), the inclusive bounds of a share weight (`shareWeight`) and of a percentage in basis points (`basisPoints`), the total of a percentages split (`percentagesTotalBasisPoints`) and the split methods (`splitMethods`). They are small integers, so JSON numbers. A test of `shared` fails when the file and the TypeScript constants differ.
+
+## `sync/`
+
+Synchronization scenarios (`docs/dev/plan/synchronization.md`): several simulated clients play the protocol against a real server, with network cuts, resends, conflicts, a cursor below `min_valid_seq` and a backup restore. One file per scenario, named after it. The TypeScript player (`packages/server/tests/sync-player.ts`) plays each one on PostgreSQL and SQLite; the Dart player comes in phase 5 with `core_dart`, which leaves this folder aside until then.
+
+```jsonc
+{
+  "name": "replay-of-a-batch", // the name of the file
+  "description": "…",
+  "currency": "EUR", // currency of the group and of every amount
+  "accounts": [{ "name": "Owner" }, { "name": "Member" }], // the first one creates the group
+  "clients": [
+    { "name": "owner-phone", "account": "Owner", "pageSize": 2 }, // pageSize: entries per page of the changes, 500 by default
+  ],
+  "steps": [
+    // in order, each with an "action"
+    {
+      "action": "write",
+      "client": "owner-phone",
+      "mutationId": "…",
+      "mutation": { "type": "participant.upsert", "entityId": "…", "name": "Ann" },
+    },
+    { "action": "push", "client": "owner-phone", "network": "response-lost" }, // network: optional, or "request-lost"
+    { "action": "pull", "client": "owner-phone", "cutAfterPages": 1 }, // cutAfterPages: optional
+    { "action": "sync", "client": "owner-phone" },
+    { "action": "resolve", "client": "owner-phone", "mutationId": "…", "choice": "keep-mine" }, // or "take-server"
+    { "action": "join", "account": "Member", "participantId": "…" },
+    { "action": "upload-photo", "client": "owner-phone", "expenseId": "…" },
+    { "action": "backup" }, // also "restore" and "raise-min-valid-seq"
+  ],
+  "expected": {
+    "batches": [
+      {
+        "client": "owner-phone",
+        "results": [{ "mutationId": "…", "status": "applied", "code": null, "rev": 1, "replayed": false }],
+      },
+    ],
+    "pulls": [{ "client": "owner-phone", "resetRequired": false }],
+    "participants": [{ "id": "…", "name": "Ann", "archived": false, "linked": false }], // those the scenario creates
+    "expenses": [{ "id": "…", "rev": 2, "title": "…", "shares": [{ "participantId": "…", "amount": "3500" }] }], // live ones
+    "balances": [{ "participantId": "…", "amount": "500" }],
+    "transfers": [{ "from": "…", "to": "…", "amount": "500" }],
+  },
+}
+```
+
+A mutation is `participant.upsert` (`entityId`, `name`, optional `archived`), `expense.upsert` (`entityId`, `expense`: `type`, `title`, `date`, `amount`, `splitMethod`, `payers` and the split inputs in `shares`, as in `split.json`) or `expense.delete` (`entityId`). A client plays the protocol as the web and mobile clients do:
+
+- `write` puts the mutation at the end of the outbox, pending, with the revision of the entity the client holds as `baseRev` (none for an entity it does not hold), and the last log number it applied as `baseSeq` for the creation of a reimbursement. The outbox holds at most one mutation of an entity, and a deletion needs an entity the client holds.
+- `push` sends one batch of the pending mutations, 50 at most in creation order, which become inflight. `request-lost`: the server sees nothing; `response-lost`: the server applies the batch and the client never reads the results; either way they are pending again. Otherwise an applied mutation is acknowledged until a pull reaches its log row, a conflict waits for `resolve`, and a rejected one leaves the outbox.
+- `pull` loads the snapshot the first time, then catches up with the changes after its last entry (`since` and `sinceEntryId`), and loads the snapshot again when the server answers `resetRequired`. `cutAfterPages` cuts the catch-up after that many pages, before the last one, and the client keeps nothing of it. A client derives `Participant.linked` from its memberships and drops the photos of an expense it removes.
+- `sync` pushes until nothing is pending, then pulls. `resolve` with `keep-mine` sends the mutation again on the revision of the conflict, or on the client's last log number for a possible duplicate; `take-server` drops it.
+- `join` makes an account a member that claims a participant; `upload-photo` stores a receipt photo of a live expense, outside the outbox; `backup` and `restore` save and bring back every row of the group; `raise-min-valid-seq` sets `min_valid_seq` to the last log number.
+
+The participant of the account that creates the group has an identifier the server chooses, so no expense of a scenario uses it, and its name, the name of the account, is taken. A scenario ends when every outbox holds only acknowledged mutations, and every client has pulled after the last write it must see.
+
+`expected` holds every batch the server received with its results (without their log numbers), every pull with whether the server required a reset, then what the server holds at the end: the participants the scenario created, sorted by identifier, the live expenses, sorted by identifier, with the shares of the split oracle, then the balances and transfers of the settlement oracle. The oracle computes them with a model of the server and of each client: positions count the log rows written after the creation of the group, one per change, join and photo; each row gets a token of its own, which a restore takes away with the row, as the server gives each one a random `entryId`; a client must reset when its position is below `min_valid_seq` or the log no longer holds its last row.
+
+The player checks, for each scenario and on each database, that the server answers every batch and pull as expected and holds the expected participants, expenses, balances and transfers, that every client converges to the state of the server, that no write is lost (no outbox keeps a mutation to send or decide, and every mutation got an answer), and that sending every stored mutation again changes nothing. To add a scenario: write its steps with an empty `expected` (every list empty), run `bun run fixtures:oracle --write`, check the outcome by hand in the diff, then add its name to the list of the player (`packages/server/tests/sync-fixtures.test.ts`).

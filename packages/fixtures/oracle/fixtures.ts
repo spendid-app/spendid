@@ -9,7 +9,8 @@ export type ParticipantAmount = {
   readonly amount: string;
 };
 
-type SplitInput = {
+/** Input of one participant of a split, as the client enters it. */
+export type SplitInput = {
   readonly participantId: string;
   readonly weight?: number;
   readonly basisPoints?: number;

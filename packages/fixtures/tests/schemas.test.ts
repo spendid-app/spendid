@@ -11,6 +11,9 @@ const SCHEMAS_DIRECTORY = join(FIXTURES_DIRECTORY, "schemas");
 /** Suffix of a schema file: `split.schema.json` validates `split.json`. */
 const SCHEMA_SUFFIX = ".schema.json";
 
+/** Folder of the synchronization scenarios, each file validated by `sync.schema.json`. */
+const SYNC_FOLDER = "sync";
+
 const PACKAGE_CONFIG_FILES: ReadonlySet<string> = new Set(["package.json", "tsconfig.json"]);
 
 type JsonObject = Readonly<Record<string, unknown>>;
@@ -45,10 +48,27 @@ function validTable(file: string): JsonObject {
   return table;
 }
 
-function dataFiles(): string[] {
-  return readdirSync(FIXTURES_DIRECTORY)
+function jsonFilesOf(folder: string): string[] {
+  return readdirSync(join(FIXTURES_DIRECTORY, folder))
     .filter((file) => file.endsWith(".json") && !PACKAGE_CONFIG_FILES.has(file))
     .toSorted();
+}
+
+/** The synchronization scenarios, as paths relative to the fixtures directory. */
+function scenarioFiles(): string[] {
+  return jsonFilesOf(SYNC_FOLDER).map((file) => `${SYNC_FOLDER}/${file}`);
+}
+
+/** Every data file, as a path relative to the fixtures directory. */
+function dataFiles(): string[] {
+  return [...jsonFilesOf("."), ...scenarioFiles()];
+}
+
+/** Name of the schema of a data file: one per file of the fixtures directory, one for every scenario. */
+function schemaNameOf(file: string): string {
+  const name = file.startsWith(`${SYNC_FOLDER}/`) ? SYNC_FOLDER : basename(file, ".json");
+
+  return `${name}${SCHEMA_SUFFIX}`;
 }
 
 function schemaFiles(): string[] {
@@ -58,7 +78,7 @@ function schemaFiles(): string[] {
 }
 
 function validatorOf(file: string): ValidateFunction<FixtureDocument> {
-  const schemaPath = join(SCHEMAS_DIRECTORY, `${basename(file, ".json")}${SCHEMA_SUFFIX}`);
+  const schemaPath = join(SCHEMAS_DIRECTORY, schemaNameOf(file));
   const schema = readJson(schemaPath);
 
   if (typeof schema !== "object" || schema === null) {
@@ -245,9 +265,9 @@ const MALFORMED_CASES: readonly MalformedCase[] = [
 
 describe("fixture schemas", () => {
   test("every data file has a schema and every schema has a data file", () => {
-    const expected = dataFiles().map((file) => `${basename(file, ".json")}${SCHEMA_SUFFIX}`);
+    const expected = [...new Set(dataFiles().map(schemaNameOf))].toSorted();
 
-    expect(expected.length).toBeGreaterThan(0);
+    expect(scenarioFiles().length).toBeGreaterThan(0);
     expect(schemaFiles()).toEqual(expected);
   });
 
@@ -348,6 +368,215 @@ describe("fixture tables", () => {
       const document: unknown = JSON.parse(JSON.stringify(malformed.build(valid)));
 
       expect(validatorOf(malformed.file)(document)).toBe(false);
+    },
+  );
+});
+
+type MalformedScenario = {
+  readonly title: string;
+  readonly build: (valid: JsonObject) => JsonObject;
+};
+
+function validScenario(): JsonObject {
+  const [file] = scenarioFiles();
+
+  if (file === undefined) {
+    throw new Error("The sync folder has no scenario.");
+  }
+
+  const scenario = readJson(join(FIXTURES_DIRECTORY, file));
+
+  if (!isJsonObject(scenario) || !validatorOf(file)(scenario)) {
+    throw new Error(`The scenario "${file}" does not match its schema.`);
+  }
+
+  return scenario;
+}
+
+function objectsOf(valid: JsonObject, key: string): JsonObject[] {
+  const list = valid[key];
+
+  return Array.isArray(list) ? list.filter(isJsonObject) : [];
+}
+
+/** Replaces the first step that matches, leaving the others as they are. */
+function withStep(
+  valid: JsonObject,
+  matches: (step: JsonObject) => boolean,
+  change: (step: JsonObject) => JsonObject,
+): JsonObject {
+  const steps = objectsOf(valid, "steps");
+  const index = steps.findIndex(matches);
+
+  if (index < 0) {
+    throw new Error("The scenario has no step to break.");
+  }
+
+  return {
+    ...valid,
+    steps: steps.with(index, change(steps[index] ?? {})),
+  };
+}
+
+function isExpenseWrite(step: JsonObject): boolean {
+  const mutation = step["mutation"];
+
+  return step["action"] === "write" && isJsonObject(mutation) && mutation["type"] === "expense.upsert";
+}
+
+/** Changes the expense of the first write of an expense. */
+function withFirstExpense(valid: JsonObject, change: (expense: JsonObject) => JsonObject): JsonObject {
+  return withStep(valid, isExpenseWrite, (step) => {
+    const mutation = isJsonObject(step["mutation"]) ? step["mutation"] : {};
+    const expense = isJsonObject(mutation["expense"]) ? mutation["expense"] : {};
+
+    return {
+      ...step,
+      mutation: {
+        ...mutation,
+        expense: change(expense),
+      },
+    };
+  });
+}
+
+function expectedOf(valid: JsonObject): JsonObject {
+  return isJsonObject(valid["expected"]) ? valid["expected"] : {};
+}
+
+const MALFORMED_SCENARIOS: readonly MalformedScenario[] = [
+  {
+    title: "a name that is not in kebab case",
+    build: (valid) => ({
+      ...valid,
+      name: "Multi client session",
+    }),
+  },
+  {
+    title: "an account given as a bare name",
+    build: (valid) => ({
+      ...valid,
+      accounts: ["Owner"],
+    }),
+  },
+  {
+    title: "a client without an account",
+    build: (valid) => ({
+      ...valid,
+      clients: [{ name: "owner-phone" }],
+    }),
+  },
+  {
+    title: "a step with an unknown action",
+    build: (valid) =>
+      withStep(
+        valid,
+        (step) => step["action"] === "pull",
+        (step) => ({
+          ...step,
+          action: "teleport",
+        }),
+      ),
+  },
+  {
+    title: "a push that the network delays instead of losing",
+    build: (valid) =>
+      withStep(
+        valid,
+        (step) => step["action"] === "sync",
+        (step) => ({
+          ...step,
+          action: "push",
+          network: "slow",
+        }),
+      ),
+  },
+  {
+    title: "a write without its mutationId",
+    build: (valid) =>
+      withStep(valid, isExpenseWrite, (step) => ({
+        ...step,
+        mutationId: undefined,
+      })),
+  },
+  {
+    title: "a mutationId in uppercase",
+    build: (valid) =>
+      withStep(valid, isExpenseWrite, (step) => ({
+        ...step,
+        mutationId: "0193A8C2-0000-7000-8000-000000000004",
+      })),
+  },
+  {
+    title: "an expense amount written as a JSON number",
+    build: (valid) =>
+      withFirstExpense(valid, (expense) => ({
+        ...expense,
+        amount: 9000,
+      })),
+  },
+  {
+    title: "a share input of another split method",
+    build: (valid) =>
+      withFirstExpense(valid, (expense) => ({
+        ...expense,
+        splitMethod: "even",
+        shares: [
+          {
+            participantId: PARTICIPANT_ID,
+            weight: 2,
+          },
+        ],
+      })),
+  },
+  {
+    title: "an expected outcome without its pulls",
+    build: (valid) => ({
+      ...valid,
+      expected: {
+        ...expectedOf(valid),
+        pulls: undefined,
+      },
+    }),
+  },
+  {
+    title: "a result that does not tell whether it was replayed",
+    build: (valid) => ({
+      ...valid,
+      expected: {
+        ...expectedOf(valid),
+        batches: [
+          {
+            client: "owner-phone",
+            results: [
+              {
+                mutationId: PARTICIPANT_ID,
+                status: "applied",
+                code: null,
+                rev: 1,
+              },
+            ],
+          },
+        ],
+      },
+    }),
+  },
+];
+
+describe("synchronization scenarios", () => {
+  test.each(scenarioFiles())("%s is named after its file", (file) => {
+    const scenario = readJson(join(FIXTURES_DIRECTORY, file));
+
+    expect(isJsonObject(scenario) ? scenario["name"] : undefined).toBe(basename(file, ".json"));
+  });
+
+  test.each(MALFORMED_SCENARIOS.map((malformed) => [malformed.title, malformed] as const))(
+    "the schema rejects %s",
+    (_title, malformed) => {
+      const [file = ""] = scenarioFiles();
+      const document: unknown = JSON.parse(JSON.stringify(malformed.build(validScenario())));
+
+      expect(validatorOf(file)(document)).toBe(false);
     },
   );
 });

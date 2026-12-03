@@ -4,6 +4,7 @@ import { join } from "node:path";
 import Ajv2020, { type SchemaObject, type ValidateFunction } from "ajv/dist/2020";
 
 import type { FixtureDocument, SettlementCase, SplitCase } from "./fixtures";
+import type { SyncScenario } from "./sync-scenario";
 
 const SCHEMAS_DIRECTORY = join(import.meta.dir, "..", "schemas");
 
@@ -30,7 +31,9 @@ const validateSplitDocument = ajv.compile<FixtureDocument<SplitCase>>(readSchema
 
 const validateSettlementDocument = ajv.compile<FixtureDocument<SettlementCase>>(readSchema("settlement.schema.json"));
 
-function readDocument<Case>(path: string, validate: ValidateFunction<FixtureDocument<Case>>): FixtureDocument<Case> {
+const validateSyncScenario = ajv.compile<SyncScenario>(readSchema("sync.schema.json"));
+
+function readDocument<Document>(path: string, validate: ValidateFunction<Document>): Document {
   const document = readJson(path);
 
   if (!validate(document)) {
@@ -56,4 +59,13 @@ export function readSplitDocument(path: string): FixtureDocument<SplitCase> {
  */
 export function readSettlementDocument(path: string): FixtureDocument<SettlementCase> {
   return readDocument(path, validateSettlementDocument);
+}
+
+/**
+ * Reads a synchronization scenario of `sync/`, checked against its JSON Schema.
+ *
+ * @throws {Error} If the file is not valid JSON or does not match the schema.
+ */
+export function readSyncScenario(path: string): SyncScenario {
+  return readDocument(path, validateSyncScenario);
 }

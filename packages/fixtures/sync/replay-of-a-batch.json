@@ -1,0 +1,503 @@
+{
+  "name": "replay-of-a-batch",
+  "description": "A batch whose response is lost twice is sent three times: the applied and rejected mutations are answered again as stored, even once the taken name is free, while the conflict, which the server never stores, is decided again each time.",
+  "currency": "EUR",
+  "accounts": [
+    {
+      "name": "Owner"
+    },
+    {
+      "name": "Member"
+    }
+  ],
+  "clients": [
+    {
+      "name": "owner-phone",
+      "account": "Owner"
+    },
+    {
+      "name": "member-phone",
+      "account": "Member"
+    }
+  ],
+  "steps": [
+    {
+      "action": "pull",
+      "client": "owner-phone"
+    },
+    {
+      "action": "write",
+      "client": "owner-phone",
+      "mutationId": "0193a8c2-0000-7000-8000-000000000001",
+      "mutation": {
+        "type": "participant.upsert",
+        "entityId": "0193a8c2-0000-7000-8000-0000000000a1",
+        "name": "Ann"
+      }
+    },
+    {
+      "action": "write",
+      "client": "owner-phone",
+      "mutationId": "0193a8c2-0000-7000-8000-000000000002",
+      "mutation": {
+        "type": "participant.upsert",
+        "entityId": "0193a8c2-0000-7000-8000-0000000000a2",
+        "name": "Ben"
+      }
+    },
+    {
+      "action": "write",
+      "client": "owner-phone",
+      "mutationId": "0193a8c2-0000-7000-8000-000000000003",
+      "mutation": {
+        "type": "expense.upsert",
+        "entityId": "0193a8c2-0000-7000-8000-0000000000e1",
+        "expense": {
+          "type": "expense",
+          "title": "Dinner",
+          "date": "2026-05-01",
+          "amount": "6000",
+          "splitMethod": "even",
+          "payers": [
+            {
+              "participantId": "0193a8c2-0000-7000-8000-0000000000a1",
+              "amount": "6000"
+            }
+          ],
+          "shares": [
+            {
+              "participantId": "0193a8c2-0000-7000-8000-0000000000a1"
+            },
+            {
+              "participantId": "0193a8c2-0000-7000-8000-0000000000a2"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "action": "sync",
+      "client": "owner-phone"
+    },
+    {
+      "action": "join",
+      "account": "Member",
+      "participantId": "0193a8c2-0000-7000-8000-0000000000a2"
+    },
+    {
+      "action": "pull",
+      "client": "member-phone"
+    },
+    {
+      "action": "write",
+      "client": "owner-phone",
+      "mutationId": "0193a8c2-0000-7000-8000-000000000004",
+      "mutation": {
+        "type": "expense.upsert",
+        "entityId": "0193a8c2-0000-7000-8000-0000000000e1",
+        "expense": {
+          "type": "expense",
+          "title": "Dinner and drinks",
+          "date": "2026-05-01",
+          "amount": "7000",
+          "splitMethod": "even",
+          "payers": [
+            {
+              "participantId": "0193a8c2-0000-7000-8000-0000000000a1",
+              "amount": "7000"
+            }
+          ],
+          "shares": [
+            {
+              "participantId": "0193a8c2-0000-7000-8000-0000000000a1"
+            },
+            {
+              "participantId": "0193a8c2-0000-7000-8000-0000000000a2"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "action": "sync",
+      "client": "owner-phone"
+    },
+    {
+      "action": "write",
+      "client": "member-phone",
+      "mutationId": "0193a8c2-0000-7000-8000-000000000005",
+      "mutation": {
+        "type": "participant.upsert",
+        "entityId": "0193a8c2-0000-7000-8000-0000000000a3",
+        "name": "ann"
+      }
+    },
+    {
+      "action": "write",
+      "client": "member-phone",
+      "mutationId": "0193a8c2-0000-7000-8000-000000000006",
+      "mutation": {
+        "type": "expense.upsert",
+        "entityId": "0193a8c2-0000-7000-8000-0000000000e2",
+        "expense": {
+          "type": "expense",
+          "title": "Taxi",
+          "date": "2026-05-01",
+          "amount": "2400",
+          "splitMethod": "even",
+          "payers": [
+            {
+              "participantId": "0193a8c2-0000-7000-8000-0000000000a2",
+              "amount": "2400"
+            }
+          ],
+          "shares": [
+            {
+              "participantId": "0193a8c2-0000-7000-8000-0000000000a2"
+            },
+            {
+              "participantId": "0193a8c2-0000-7000-8000-0000000000a3"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "action": "write",
+      "client": "member-phone",
+      "mutationId": "0193a8c2-0000-7000-8000-000000000007",
+      "mutation": {
+        "type": "expense.upsert",
+        "entityId": "0193a8c2-0000-7000-8000-0000000000e1",
+        "expense": {
+          "type": "expense",
+          "title": "Dinner",
+          "date": "2026-05-01",
+          "amount": "6400",
+          "splitMethod": "even",
+          "payers": [
+            {
+              "participantId": "0193a8c2-0000-7000-8000-0000000000a1",
+              "amount": "6400"
+            }
+          ],
+          "shares": [
+            {
+              "participantId": "0193a8c2-0000-7000-8000-0000000000a1"
+            },
+            {
+              "participantId": "0193a8c2-0000-7000-8000-0000000000a2"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "action": "write",
+      "client": "member-phone",
+      "mutationId": "0193a8c2-0000-7000-8000-000000000008",
+      "mutation": {
+        "type": "expense.upsert",
+        "entityId": "0193a8c2-0000-7000-8000-0000000000e3",
+        "expense": {
+          "type": "reimbursement",
+          "title": "Ben pays Ann back",
+          "date": "2026-05-01",
+          "amount": "3000",
+          "splitMethod": "even",
+          "payers": [
+            {
+              "participantId": "0193a8c2-0000-7000-8000-0000000000a2",
+              "amount": "3000"
+            }
+          ],
+          "shares": [
+            {
+              "participantId": "0193a8c2-0000-7000-8000-0000000000a1"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "action": "push",
+      "client": "member-phone",
+      "network": "response-lost"
+    },
+    {
+      "action": "push",
+      "client": "member-phone",
+      "network": "response-lost"
+    },
+    {
+      "action": "write",
+      "client": "owner-phone",
+      "mutationId": "0193a8c2-0000-7000-8000-000000000009",
+      "mutation": {
+        "type": "participant.upsert",
+        "entityId": "0193a8c2-0000-7000-8000-0000000000a1",
+        "name": "Annie"
+      }
+    },
+    {
+      "action": "sync",
+      "client": "owner-phone"
+    },
+    {
+      "action": "sync",
+      "client": "member-phone"
+    },
+    {
+      "action": "resolve",
+      "client": "member-phone",
+      "mutationId": "0193a8c2-0000-7000-8000-000000000007",
+      "choice": "take-server"
+    },
+    {
+      "action": "pull",
+      "client": "owner-phone"
+    }
+  ],
+  "expected": {
+    "batches": [
+      {
+        "client": "owner-phone",
+        "results": [
+          {
+            "mutationId": "0193a8c2-0000-7000-8000-000000000001",
+            "status": "applied",
+            "code": null,
+            "rev": 1,
+            "replayed": false
+          },
+          {
+            "mutationId": "0193a8c2-0000-7000-8000-000000000002",
+            "status": "applied",
+            "code": null,
+            "rev": 1,
+            "replayed": false
+          },
+          {
+            "mutationId": "0193a8c2-0000-7000-8000-000000000003",
+            "status": "applied",
+            "code": null,
+            "rev": 1,
+            "replayed": false
+          }
+        ]
+      },
+      {
+        "client": "owner-phone",
+        "results": [
+          {
+            "mutationId": "0193a8c2-0000-7000-8000-000000000004",
+            "status": "applied",
+            "code": null,
+            "rev": 2,
+            "replayed": false
+          }
+        ]
+      },
+      {
+        "client": "member-phone",
+        "results": [
+          {
+            "mutationId": "0193a8c2-0000-7000-8000-000000000005",
+            "status": "rejected",
+            "code": "name_taken",
+            "rev": null,
+            "replayed": false
+          },
+          {
+            "mutationId": "0193a8c2-0000-7000-8000-000000000006",
+            "status": "rejected",
+            "code": "invalid_reference",
+            "rev": null,
+            "replayed": false
+          },
+          {
+            "mutationId": "0193a8c2-0000-7000-8000-000000000007",
+            "status": "conflict",
+            "code": null,
+            "rev": 2,
+            "replayed": false
+          },
+          {
+            "mutationId": "0193a8c2-0000-7000-8000-000000000008",
+            "status": "applied",
+            "code": null,
+            "rev": 1,
+            "replayed": false
+          }
+        ]
+      },
+      {
+        "client": "member-phone",
+        "results": [
+          {
+            "mutationId": "0193a8c2-0000-7000-8000-000000000005",
+            "status": "rejected",
+            "code": "name_taken",
+            "rev": null,
+            "replayed": true
+          },
+          {
+            "mutationId": "0193a8c2-0000-7000-8000-000000000006",
+            "status": "rejected",
+            "code": "invalid_reference",
+            "rev": null,
+            "replayed": true
+          },
+          {
+            "mutationId": "0193a8c2-0000-7000-8000-000000000007",
+            "status": "conflict",
+            "code": null,
+            "rev": 2,
+            "replayed": false
+          },
+          {
+            "mutationId": "0193a8c2-0000-7000-8000-000000000008",
+            "status": "applied",
+            "code": null,
+            "rev": 1,
+            "replayed": true
+          }
+        ]
+      },
+      {
+        "client": "owner-phone",
+        "results": [
+          {
+            "mutationId": "0193a8c2-0000-7000-8000-000000000009",
+            "status": "applied",
+            "code": null,
+            "rev": 2,
+            "replayed": false
+          }
+        ]
+      },
+      {
+        "client": "member-phone",
+        "results": [
+          {
+            "mutationId": "0193a8c2-0000-7000-8000-000000000005",
+            "status": "rejected",
+            "code": "name_taken",
+            "rev": null,
+            "replayed": true
+          },
+          {
+            "mutationId": "0193a8c2-0000-7000-8000-000000000006",
+            "status": "rejected",
+            "code": "invalid_reference",
+            "rev": null,
+            "replayed": true
+          },
+          {
+            "mutationId": "0193a8c2-0000-7000-8000-000000000007",
+            "status": "conflict",
+            "code": null,
+            "rev": 2,
+            "replayed": false
+          },
+          {
+            "mutationId": "0193a8c2-0000-7000-8000-000000000008",
+            "status": "applied",
+            "code": null,
+            "rev": 1,
+            "replayed": true
+          }
+        ]
+      }
+    ],
+    "pulls": [
+      {
+        "client": "owner-phone",
+        "resetRequired": false
+      },
+      {
+        "client": "owner-phone",
+        "resetRequired": false
+      },
+      {
+        "client": "member-phone",
+        "resetRequired": false
+      },
+      {
+        "client": "owner-phone",
+        "resetRequired": false
+      },
+      {
+        "client": "owner-phone",
+        "resetRequired": false
+      },
+      {
+        "client": "member-phone",
+        "resetRequired": false
+      },
+      {
+        "client": "owner-phone",
+        "resetRequired": false
+      }
+    ],
+    "participants": [
+      {
+        "id": "0193a8c2-0000-7000-8000-0000000000a1",
+        "name": "Annie",
+        "archived": false,
+        "linked": false
+      },
+      {
+        "id": "0193a8c2-0000-7000-8000-0000000000a2",
+        "name": "Ben",
+        "archived": false,
+        "linked": true
+      }
+    ],
+    "expenses": [
+      {
+        "id": "0193a8c2-0000-7000-8000-0000000000e1",
+        "rev": 2,
+        "title": "Dinner and drinks",
+        "shares": [
+          {
+            "participantId": "0193a8c2-0000-7000-8000-0000000000a1",
+            "amount": "3500"
+          },
+          {
+            "participantId": "0193a8c2-0000-7000-8000-0000000000a2",
+            "amount": "3500"
+          }
+        ]
+      },
+      {
+        "id": "0193a8c2-0000-7000-8000-0000000000e3",
+        "rev": 1,
+        "title": "Ben pays Ann back",
+        "shares": [
+          {
+            "participantId": "0193a8c2-0000-7000-8000-0000000000a1",
+            "amount": "3000"
+          }
+        ]
+      }
+    ],
+    "balances": [
+      {
+        "participantId": "0193a8c2-0000-7000-8000-0000000000a1",
+        "amount": "500"
+      },
+      {
+        "participantId": "0193a8c2-0000-7000-8000-0000000000a2",
+        "amount": "-500"
+      }
+    ],
+    "transfers": [
+      {
+        "from": "0193a8c2-0000-7000-8000-0000000000a2",
+        "to": "0193a8c2-0000-7000-8000-0000000000a1",
+        "amount": "500"
+      }
+    ]
+  }
+}
