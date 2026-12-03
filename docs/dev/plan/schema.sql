@@ -152,6 +152,7 @@ CREATE TABLE media (
   thumb_key text NOT NULL,
   created_at timestamptz NOT NULL DEFAULT now()
 );
+CREATE INDEX media_group_expense ON media (group_id, expense_id);   -- every attachment route reads one expense's photos
 
 CREATE TABLE change_log (
   group_id uuid NOT NULL REFERENCES groups ON DELETE CASCADE,

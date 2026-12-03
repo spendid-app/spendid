@@ -299,6 +299,7 @@ async function createExpenseParts(db: Kysely<unknown>): Promise<void> {
     .execute();
 }
 
+/** Every attachment route reads the photos of one expense of one group, hence their index by expense. */
 async function createMedia(db: Kysely<unknown>, columns: DialectColumns): Promise<void> {
   await db.schema
     .createTable("media")
@@ -312,6 +313,7 @@ async function createMedia(db: Kysely<unknown>, columns: DialectColumns): Promis
     .addColumn("thumb_key", "text", (column) => column.notNull())
     .addColumn("created_at", "bigint", (column) => column.notNull())
     .execute();
+  await db.schema.createIndex("media_group_expense").on("media").columns(["group_id", "expense_id"]).execute();
 }
 
 async function createLog(db: Kysely<unknown>): Promise<void> {
@@ -334,6 +336,7 @@ async function createLog(db: Kysely<unknown>): Promise<void> {
     .addColumn("mutation_id", "text", (column) => column.notNull())
     .addColumn("result", "text", (column) => column.notNull())
     .addColumn("applied_at", "bigint", (column) => column.notNull())
+    .addColumn("request_digest", "text")
     .addPrimaryKeyConstraint("applied_mutations_pkey", ["group_id", "mutation_id"])
     .execute();
 }
