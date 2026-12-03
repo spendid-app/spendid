@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import type { OpenAPIHono } from "@hono/zod-openapi";
-import { DEFAULT_SERVER_LIMITS } from "@spendid/shared";
+import { DEFAULT_SERVER_LIMITS, MAX_IMPORTED_CATEGORIES } from "@spendid/shared";
 import { migrateToLatest } from "../src/db/migrator";
 import { balancesSchema } from "../src/models/balances";
 import type { Balances } from "../src/models/balances";
@@ -157,6 +157,18 @@ describe.each(DATABASE_KINDS)("group import on %s", (kind) => {
   }
 
   /** Copy of the export of the filled group with some of its parts replaced. */
+  /** Categories of the export, followed by new ones up to a count. */
+  function categoriesUpTo(count: number): GroupExport["categories"] {
+    const extra = Array.from({ length: count - exported.categories.length }, (_, index) => ({
+      id: nextId(),
+      name: `Imported ${index}`,
+      icon: "🏷️",
+      position: exported.categories.length + index,
+    }));
+
+    return [...exported.categories, ...extra];
+  }
+
   function exportWith(changes: Partial<GroupExport>): GroupExport {
     return {
       ...exported,
@@ -505,6 +517,21 @@ describe.each(DATABASE_KINDS)("group import on %s", (kind) => {
 
     expect([tooManyParticipants.status, await errorCode(tooManyParticipants)]).toEqual([409, "limit_reached"]);
     expect([tooManyExpenses.status, await errorCode(tooManyExpenses)]).toEqual([409, "limit_reached"]);
+  });
+
+  test("refuses an export with more categories than an import holds with 409 limit_reached", async () => {
+    const atLimit = await requestAs(app, "POST", IMPORT_PATH, importer.token, {
+      export: exportWith({ categories: categoriesUpTo(MAX_IMPORTED_CATEGORIES) }),
+      participantId: filled.zoeId,
+    });
+    const beyondLimit = await requestAs(app, "POST", IMPORT_PATH, importer.token, {
+      export: exportWith({ categories: categoriesUpTo(MAX_IMPORTED_CATEGORIES + 1) }),
+      participantId: filled.zoeId,
+    });
+
+    expect(atLimit.status).toBe(201);
+    expect(beyondLimit.status).toBe(409);
+    expect(await errorCode(beyondLimit)).toBe("limit_reached");
   });
 
   test("refuses a body beyond its limit with 413 payload_too_large", async () => {

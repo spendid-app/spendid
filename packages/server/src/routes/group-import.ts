@@ -1,5 +1,6 @@
 import { createRoute } from "@hono/zod-openapi";
 import type { OpenAPIHono } from "@hono/zod-openapi";
+import { MAX_IMPORTED_CATEGORIES } from "@spendid/shared";
 import { bodyLimit } from "hono/body-limit";
 import { GROUP_IMPORT_PATH } from "../middlewares/membership";
 import type { AccountEnv } from "../middlewares/session";
@@ -37,7 +38,8 @@ const importGroupRoute = createRoute({
     403: foreignOriginResponse,
     409: errorResponse(
       "An active participant of the export has the name of the participant to create (code name_taken), or the " +
-        "export holds more participants or expenses than a group of the instance may have (code limit_reached).",
+        "export holds more participants or expenses than a group of the instance may have, or more than " +
+        `${MAX_IMPORTED_CATEGORIES} categories (code limit_reached).`,
     ),
     413: errorResponse(`The body is larger than ${MAX_GROUP_IMPORT_BYTES} bytes (code payload_too_large).`),
   },

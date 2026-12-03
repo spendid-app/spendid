@@ -1,3 +1,4 @@
+import { MAX_IMPORTED_CATEGORIES } from "@spendid/shared";
 import type { ServerLimits } from "@spendid/shared";
 import type { ExpenseInput } from "../models/expenses";
 import type { ExportedExpense, ExportedParticipant, GroupExport } from "../models/group-export";
@@ -103,12 +104,23 @@ function participantToCreate(participants: readonly ExportedParticipant[], name:
   };
 }
 
-function assertWithinLimits(participantCount: number, expenseCount: number, limits: ImportLimits): void {
-  if (participantCount > limits.participantsPerGroup) {
+/** Number of rows of each kind that an import writes. */
+type ImportCounts = {
+  readonly participants: number;
+  readonly categories: number;
+  readonly expenses: number;
+};
+
+function assertWithinLimits(counts: ImportCounts, limits: ImportLimits): void {
+  if (counts.participants > limits.participantsPerGroup) {
     throw new ApiError("limit_reached", "The export holds more participants than a group of this instance may have.");
   }
 
-  if (expenseCount > limits.expensesPerGroup) {
+  if (counts.categories > MAX_IMPORTED_CATEGORIES) {
+    throw new ApiError("limit_reached", `The export holds more than ${MAX_IMPORTED_CATEGORIES} categories.`);
+  }
+
+  if (counts.expenses > limits.expensesPerGroup) {
     throw new ApiError("limit_reached", "The export holds more expenses than a group of this instance may have.");
   }
 }
@@ -269,7 +281,8 @@ function importerParticipant(
  * The export must hold each identifier once, unique names for its active participants and its categories, archived
  * anonymized participants, and expenses that reference only its own participants and categories and pass the rules
  * of an expense mutation, their shares computed again by `core`. The account chooses an active participant of the
- * export, or the name of a new one, and the group must fit the limits of the instance.
+ * export, or the name of a new one, and the group must fit the limits of the instance and hold at most
+ * {@link MAX_IMPORTED_CATEGORIES} categories.
  *
  * @param input - Validated import, whose export matched its schema and which names exactly one participant choice.
  * @param limits - Limits of the instance.
@@ -287,7 +300,14 @@ export function planImport(input: GroupImport, limits: ImportLimits): ImportPlan
   const importer = importerParticipant(input, importedParticipants);
   const createdParticipants = input.newParticipantName === undefined ? [] : [importer];
 
-  assertWithinLimits(participants.length + createdParticipants.length, expenses.length, limits);
+  assertWithinLimits(
+    {
+      participants: participants.length + createdParticipants.length,
+      categories: input.export.categories.length,
+      expenses: expenses.length,
+    },
+    limits,
+  );
 
   const ids: IdMaps = {
     participants: idMapOf(importedParticipants),

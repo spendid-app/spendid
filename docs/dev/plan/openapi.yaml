@@ -65,7 +65,8 @@ paths:
         "409":
           description: >
             An active participant of the export has the name of the participant to create (code name_taken), or the
-            export holds more participants or expenses than the instance allows (code limit_reached)
+            export holds more participants or expenses than the instance allows, or more than 1000 categories (code
+            limit_reached)
           content: { application/json: { schema: { $ref: "#/components/schemas/ErrorBody" } } }
         "413":
           description: Larger than 16 MiB (code payload_too_large)
