@@ -1,0 +1,7 @@
+<component name="ProjectRunConfigurationManager">
+  <configuration default="false" name="Test (client_dart)" type="DartTestRunConfigurationType" factoryName="Dart Test" folderName="Test">
+    <option name="filePath" value="$PROJECT_DIR$/packages/client_dart/test" />
+    <option name="scope" value="FOLDER" />
+    <method v="2" />
+  </configuration>
+</component>

@@ -42,6 +42,13 @@
       "toolArgs": ["--flavor", "google"]
     },
     {
+      "name": "Test (client_dart)",
+      "type": "dart",
+      "request": "launch",
+      "program": "test/",
+      "cwd": "${workspaceFolder}/packages/client_dart"
+    },
+    {
       "name": "Test (core_dart)",
       "type": "dart",
       "request": "launch",

@@ -47,6 +47,27 @@
       "problemMatcher": []
     },
     {
+      "label": "Site (dev)",
+      "type": "shell",
+      "command": "bun run site:dev",
+      "isBackground": true,
+      "problemMatcher": []
+    },
+    {
+      "label": "Test database (start)",
+      "detail": "Start the test PostgreSQL on port 5433 (Docker) and wait until it accepts connections.",
+      "type": "shell",
+      "command": "bun run db:test:up",
+      "problemMatcher": []
+    },
+    {
+      "label": "Test database (stop)",
+      "detail": "Stop the test PostgreSQL and drop its data.",
+      "type": "shell",
+      "command": "bun run db:test:down",
+      "problemMatcher": []
+    },
+    {
       "label": "Check",
       "detail": "Lint, format, typecheck, knip and the repository checks.",
       "type": "shell",
@@ -72,11 +93,31 @@
       "problemMatcher": []
     },
     {
+      "label": "Test (client)",
+      "type": "shell",
+      "command": "bun run test",
+      "options": {
+        "cwd": "${workspaceFolder}/packages/client"
+      },
+      "group": "test",
+      "problemMatcher": []
+    },
+    {
       "label": "Test (core)",
       "type": "shell",
       "command": "bun run test",
       "options": {
         "cwd": "${workspaceFolder}/packages/core"
+      },
+      "group": "test",
+      "problemMatcher": []
+    },
+    {
+      "label": "Test (fixtures)",
+      "type": "shell",
+      "command": "bun run test",
+      "options": {
+        "cwd": "${workspaceFolder}/packages/fixtures"
       },
       "group": "test",
       "problemMatcher": []
@@ -107,6 +148,16 @@
       "command": "bun run test",
       "options": {
         "cwd": "${workspaceFolder}/packages/web"
+      },
+      "group": "test",
+      "problemMatcher": []
+    },
+    {
+      "label": "Test (client_dart)",
+      "type": "shell",
+      "command": "fvm dart test",
+      "options": {
+        "cwd": "${workspaceFolder}/packages/client_dart"
       },
       "group": "test",
       "problemMatcher": []
