@@ -248,9 +248,10 @@ async function createExpenses(db: Kysely<unknown>): Promise<void> {
 }
 
 /**
- * Payers and shares repeat the group of their expense, so that their participant must belong to that group.
+ * Payers and shares repeat the group of their expense, and are keyed by it.
  *
- * They also cascade from the group itself: on PostgreSQL, deleting a group checks that no row still references its
+ * Their participant must then belong to that group, and two groups may hold an expense and a participant with the
+ * same identifiers. They also cascade from the group itself: on PostgreSQL, deleting a group checks that no row still references its
  * deleted participants before the cascade through the expenses reaches the payers and shares.
  */
 async function createExpenseParts(db: Kysely<unknown>): Promise<void> {
@@ -260,7 +261,7 @@ async function createExpenseParts(db: Kysely<unknown>): Promise<void> {
     .addColumn("group_id", "text", (column) => column.notNull().references("groups.id").onDelete("cascade"))
     .addColumn("participant_id", "text", (column) => column.notNull())
     .addColumn("amount", "bigint", (column) => column.notNull().check(sql`amount > 0`))
-    .addPrimaryKeyConstraint("expense_payers_pkey", ["expense_id", "participant_id"])
+    .addPrimaryKeyConstraint("expense_payers_pkey", ["group_id", "expense_id", "participant_id"])
     .addForeignKeyConstraint(
       "expense_payers_expense_id_group_id_fkey",
       ["expense_id", "group_id"],
@@ -282,7 +283,7 @@ async function createExpenseParts(db: Kysely<unknown>): Promise<void> {
     .addColumn("participant_id", "text", (column) => column.notNull())
     .addColumn("weight", "bigint", (column) => column.notNull().defaultTo(1))
     .addColumn("amount", "bigint", (column) => column.notNull().check(sql`amount >= 0`))
-    .addPrimaryKeyConstraint("expense_shares_pkey", ["expense_id", "participant_id"])
+    .addPrimaryKeyConstraint("expense_shares_pkey", ["group_id", "expense_id", "participant_id"])
     .addForeignKeyConstraint(
       "expense_shares_expense_id_group_id_fkey",
       ["expense_id", "group_id"],
@@ -299,6 +300,7 @@ async function createExpenseParts(db: Kysely<unknown>): Promise<void> {
     .execute();
 }
 
+/** Every attachment route reads the photos of one expense of one group, hence their index by expense. */
 async function createMedia(db: Kysely<unknown>, columns: DialectColumns): Promise<void> {
   await db.schema
     .createTable("media")
@@ -312,6 +314,7 @@ async function createMedia(db: Kysely<unknown>, columns: DialectColumns): Promis
     .addColumn("thumb_key", "text", (column) => column.notNull())
     .addColumn("created_at", "bigint", (column) => column.notNull())
     .execute();
+  await db.schema.createIndex("media_group_expense").on("media").columns(["group_id", "expense_id"]).execute();
 }
 
 async function createLog(db: Kysely<unknown>): Promise<void> {
@@ -334,6 +337,7 @@ async function createLog(db: Kysely<unknown>): Promise<void> {
     .addColumn("mutation_id", "text", (column) => column.notNull())
     .addColumn("result", "text", (column) => column.notNull())
     .addColumn("applied_at", "bigint", (column) => column.notNull())
+    .addColumn("request_digest", "text")
     .addPrimaryKeyConstraint("applied_mutations_pkey", ["group_id", "mutation_id"])
     .execute();
 }

@@ -38,6 +38,8 @@ The app sends its platform and version in the `x-spendid-client` header (`androi
 
 With SQLite, the path follows the file URL form: `sqlite:///data/spendid.db` opens `/data/spendid.db`, on the `/data` volume of the image.
 
+The server creates its tables itself: at each start, before it accepts requests, it applies the migrations that the database lacks, so an empty database and an upgrade need no step of their own. When a migration fails, none of them is kept and the server stops with an error; it also refuses to start when a migration already applied was changed. With PostgreSQL, two servers started at the same time wait for each other and apply each migration once.
+
 ## Registration
 
 | Variable       | Default | Allowed values             | Role                                                                                                                                   |
@@ -93,7 +95,7 @@ Logs go to the standard output, without personal data or amounts. With `NODE_ENV
 
 ```yaml
 services:
-  server:
+  spendid:
     environment:
       SECRET_KEY_FILE: /run/secrets/spendid_secret_key
     secrets:
@@ -114,10 +116,10 @@ secrets:
 Each payment method keeps the version of the key that encrypted it. To replace `SECRET_KEY`, for example after it leaked:
 
 1. Set `SECRET_KEY_PREVIOUS` to the current secret, `SECRET_KEY` to a new one, and raise `SECRET_KEY_VERSION` by one (`2` the first time). Restart the server: it encrypts with the new key and still reads the payment methods of the old one.
-2. Run the re-encryption command from the folder of your Compose file, which moves every payment method to the new key and logs how many (`server` is the name of the service; give `--file` the file you started it with):
+2. Run the re-encryption command from the folder of your Compose file, which moves every payment method to the new key and logs how many (`spendid` is the name of the service; give `--file` the file you started it with):
 
    ```sh
-   docker compose --file compose.minimal.yaml exec server bun src/reencrypt-payment-methods.ts
+   docker compose --file compose.minimal.yaml exec spendid bun src/reencrypt-payment-methods.ts
    ```
 
    It also checks that the payment methods already on the new key decrypt, so that a `SECRET_KEY` changed without a new `SECRET_KEY_VERSION` does not go unnoticed. A payment method it cannot read is left as it is and named by its identifier, with its cause; the command then exits with code 1.

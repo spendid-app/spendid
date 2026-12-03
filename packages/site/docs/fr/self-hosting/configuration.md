@@ -38,6 +38,8 @@ L'app envoie sa plateforme et sa version dans l'en-tête `x-spendid-client` (`an
 
 Avec SQLite, le chemin suit la forme d'une URL de fichier : `sqlite:///data/spendid.db` ouvre `/data/spendid.db`, sur le volume `/data` de l'image.
 
+Le serveur crée lui-même ses tables : à chaque démarrage, avant d'accepter des requêtes, il applique les migrations qui manquent à la base, si bien qu'une base vide comme une mise à jour ne demandent aucune étape. Quand une migration échoue, aucune n'est gardée et le serveur s'arrête avec une erreur ; il refuse aussi de démarrer quand une migration déjà appliquée a été modifiée. Avec PostgreSQL, deux serveurs démarrés en même temps s'attendent et appliquent chaque migration une seule fois.
+
 ## Inscription
 
 | Variable       | Défaut | Valeurs autorisées         | Rôle                                                                                                                                                                |
@@ -91,7 +93,7 @@ Les journaux vont sur la sortie standard, sans donnée personnelle ni montant. A
 
 ```yaml
 services:
-  server:
+  spendid:
     environment:
       SECRET_KEY_FILE: /run/secrets/spendid_secret_key
     secrets:
@@ -112,10 +114,10 @@ secrets:
 Chaque moyen de paiement garde la version de la clé qui l'a chiffré. Pour remplacer `SECRET_KEY`, par exemple après une fuite :
 
 1. Donnez à `SECRET_KEY_PREVIOUS` le secret actuel, à `SECRET_KEY` un nouveau, et augmentez `SECRET_KEY_VERSION` de un (`2` la première fois). Redémarrez le serveur : il chiffre avec la nouvelle clé et lit encore les moyens de paiement de l'ancienne.
-2. Depuis le dossier de votre fichier Compose, lancez la commande de rechiffrement, qui passe chaque moyen de paiement à la nouvelle clé et journalise leur nombre (`server` est le nom du service ; donnez à `--file` le fichier avec lequel vous l'avez démarré) :
+2. Depuis le dossier de votre fichier Compose, lancez la commande de rechiffrement, qui passe chaque moyen de paiement à la nouvelle clé et journalise leur nombre (`spendid` est le nom du service ; donnez à `--file` le fichier avec lequel vous l'avez démarré) :
 
    ```sh
-   docker compose --file compose.minimal.yaml exec server bun src/reencrypt-payment-methods.ts
+   docker compose --file compose.minimal.yaml exec spendid bun src/reencrypt-payment-methods.ts
    ```
 
    Elle vérifie aussi que les moyens de paiement déjà sur la nouvelle clé se déchiffrent, pour qu'une `SECRET_KEY` changée sans nouvelle `SECRET_KEY_VERSION` ne passe pas inaperçue. Un moyen de paiement qu'elle ne peut pas lire est laissé tel quel et nommé par son identifiant, avec sa cause ; la commande quitte alors avec le code 1.

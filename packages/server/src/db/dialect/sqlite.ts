@@ -20,12 +20,13 @@ import type {
  * Settings applied to every SQLite connection when it is opened.
  *
  * WAL lets readers work while a transaction writes, `busy_timeout` makes a writer wait for the lock instead of
- * failing at once, and foreign keys are off by default in SQLite.
+ * failing at once, and foreign keys are off by default in SQLite. `busy_timeout` comes first, so that switching to WAL
+ * waits too when another process opens the same new file at the same time.
  */
 const SQLITE_PRAGMAS: Readonly<Record<string, string | number>> = {
+  busy_timeout: 5000,
   journal_mode: "wal",
   foreign_keys: "on",
-  busy_timeout: 5000,
   synchronous: "normal",
 };
 

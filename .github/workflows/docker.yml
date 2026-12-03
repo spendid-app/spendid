@@ -31,11 +31,11 @@ concurrency:
 
 env:
   COMPOSE_FILE: docker/compose.minimal.yaml
-  HEALTH_URL: http://localhost:3000/health
+  SERVER_URL: http://localhost:3000
 
 jobs:
   image:
-    name: ${{ matrix.variant }} image builds on ${{ matrix.arch }} and the minimal compose answers /health
+    name: ${{ matrix.variant }} image builds on ${{ matrix.arch }} and the minimal compose serves an empty database
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 15
     strategy:
@@ -79,7 +79,16 @@ jobs:
       - name: Start the minimal compose
         run: docker compose up --detach --wait --wait-timeout 60
       - name: Request /health
-        run: curl --fail --silent --show-error "$HEALTH_URL"
+        run: curl --fail --silent --show-error "$SERVER_URL/health"
+      - name: Sign up on the empty database, then read the profile back from its table
+        run: |
+          token="$(curl --fail --silent --show-error --dump-header - --output /dev/null \
+            --header "Content-Type: application/json" \
+            --data '{"email":"ci@example.org","password":"correct horse battery staple","name":"CI"}' \
+            "$SERVER_URL/auth/sign-up/email" | tr -d '\r' | sed -n 's/^set-auth-token: //Ip')"
+          test -n "$token"
+          curl --fail --silent --show-error --header "Authorization: Bearer $token" "$SERVER_URL/v1/users/me" \
+            | grep --quiet '"displayName":"CI"'
       - name: Show the server logs
         if: failure()
         run: docker compose logs

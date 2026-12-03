@@ -142,6 +142,7 @@ type ExpensesTable = {
   deleted_at: number | null;
 };
 
+/** Keyed by `(group_id, expense_id, participant_id)`: identifiers are unique within a group only. */
 type ExpensePayersTable = {
   expense_id: string;
   group_id: string;
@@ -149,6 +150,7 @@ type ExpensePayersTable = {
   amount: number;
 };
 
+/** Keyed by `(group_id, expense_id, participant_id)`, as the payers are. */
 type ExpenseSharesTable = {
   expense_id: string;
   group_id: string;

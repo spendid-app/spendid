@@ -1,12 +1,35 @@
-import { describe, expect, test } from "bun:test";
+import { afterEach, beforeEach, describe, expect, test } from "bun:test";
+import { mkdtempSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { sql } from "kysely";
+import { migrateToLatest } from "../src/db/migrator";
 import { SECRET_KEY_MIN_BYTES } from "../src/utils/vars";
+import { createAccountsApp, signUpAccount } from "./accounts";
+import { DATABASE_KINDS, openEmptyDatabase } from "./db/databases";
+import type { TestDatabase } from "./db/databases";
 import { REQUIRED_VARS, withRequiredVars } from "./required-vars";
 
 const ENTRY_POINT = fileURLToPath(new URL("../src/index.ts", import.meta.url));
 
 /** Longest wait for a server that refuses to start, which exits as soon as it has read its variables. */
 const STARTUP_TIMEOUT_MS = 10_000;
+
+/** Longest wait for a server that migrates an empty database, then listens. */
+const LISTEN_TIMEOUT_MS = 30_000;
+
+/** Line the server logs once it listens, after its migrations. */
+const LISTENING = "The server listens on port";
+
+/** Line the server logs once its migrations are applied. */
+const MIGRATED = "The database schema is up to date.";
+
+/** Line the server logs when its migrations cannot be applied. */
+const MIGRATION_REFUSED = "The server cannot start: the migrations of the database cannot be applied.";
+
+/** Fingerprint that no migration file has. */
+const FOREIGN_FINGERPRINT = "0".repeat(64);
 
 type StartupResult = {
   readonly exitCode: number | null;
@@ -33,6 +56,70 @@ async function startServer(env: NodeJS.ProcessEnv): Promise<StartupResult> {
   };
 }
 
+type MigrationRow = {
+  readonly name: string;
+};
+
+/** Output of a server, read until a line shows up. */
+type ServerOutput = {
+  readonly text: string;
+  readonly found: boolean;
+};
+
+/** A port that nothing listens on now, taken from the system and released at once. */
+function freePort(): number {
+  const listener = Bun.listen({
+    hostname: "127.0.0.1",
+    port: 0,
+    socket: { data(): void {} },
+  });
+  const { port } = listener;
+
+  listener.stop(true);
+
+  return port;
+}
+
+async function readUntil(stream: ReadableStream<Uint8Array>, expected: string): Promise<ServerOutput> {
+  const decoder = new TextDecoder();
+  let text = "";
+
+  for await (const chunk of stream) {
+    text += decoder.decode(chunk, { stream: true });
+
+    if (text.includes(expected)) {
+      return {
+        text,
+        found: true,
+      };
+    }
+  }
+
+  return {
+    text,
+    found: false,
+  };
+}
+
+/** Runs the server until it listens, then stops it: the test never sends it a request. */
+async function startUntilListening(env: NodeJS.ProcessEnv): Promise<ServerOutput> {
+  const child = Bun.spawn([process.execPath, "--no-env-file", ENTRY_POINT], {
+    env,
+    stdout: "pipe",
+    stderr: "pipe",
+    timeout: LISTEN_TIMEOUT_MS,
+  });
+  const output = await readUntil(child.stdout, LISTENING);
+
+  child.kill();
+  await child.exited;
+
+  return {
+    text: output.text + (await new Response(child.stderr).text()),
+    found: output.found,
+  };
+}
+
 describe("server startup", () => {
   test("refuses to start without SECRET_KEY, with a log line naming it", async () => {
     const { SECRET_KEY: _secretKey, ...env } = REQUIRED_VARS;
@@ -51,4 +138,87 @@ describe("server startup", () => {
     expect(output).toContain("SECRET_KEY must be at least 32 bytes long.");
     expect(output).not.toContain(shortKey);
   });
+});
+
+describe.each(DATABASE_KINDS)("migrations at server startup on %s", (kind) => {
+  let database: TestDatabase;
+
+  function serverEnv(): NodeJS.ProcessEnv {
+    return withRequiredVars({
+      DATABASE_URL: database.url,
+      PORT: String(freePort()),
+      STORAGE_DIR: mkdtempSync(join(tmpdir(), "spendid-startup-")),
+    });
+  }
+
+  async function tableNames(): Promise<string[]> {
+    const tables = await database.db.introspection.getTables();
+
+    return tables.map((table) => table.name);
+  }
+
+  beforeEach(async () => {
+    database = await openEmptyDatabase(kind);
+  });
+
+  afterEach(async () => {
+    await database.destroy();
+  });
+
+  test(
+    "applies the migrations of an empty database before it listens, so that a request finds its tables",
+    async () => {
+      const { text, found } = await startUntilListening(serverEnv());
+      const owner = await signUpAccount(createAccountsApp(database), database, "Owner");
+
+      expect(found).toBe(true);
+      expect(text.indexOf(MIGRATED)).toBeGreaterThan(-1);
+      expect(text.indexOf(MIGRATED)).toBeLessThan(text.indexOf(LISTENING));
+      expect(owner.token).not.toBe("");
+    },
+    LISTEN_TIMEOUT_MS,
+  );
+
+  test(
+    "lets two servers start at once on an empty database, each migration applied once",
+    async () => {
+      const outputs = await Promise.all([startUntilListening(serverEnv()), startUntilListening(serverEnv())]);
+      const { rows } = await sql<MigrationRow>`select name from kysely_migration`.execute(database.db);
+
+      expect(outputs.map((output) => (output.found ? LISTENING : output.text))).toEqual([LISTENING, LISTENING]);
+      expect(rows).toEqual([{ name: "0001_init" }]);
+    },
+    LISTEN_TIMEOUT_MS,
+  );
+
+  test(
+    "refuses to start once an applied migration was modified",
+    async () => {
+      await migrateToLatest(database);
+      await sql`update migration_fingerprints set fingerprint = ${FOREIGN_FINGERPRINT}`.execute(database.db);
+
+      const { exitCode, output } = await startServer(serverEnv());
+
+      expect(exitCode).toBe(1);
+      expect(output).toContain(MIGRATION_REFUSED);
+      expect(output).toContain("The migration 0001_init was modified after it was applied");
+      expect(output).not.toContain(LISTENING);
+    },
+    LISTEN_TIMEOUT_MS,
+  );
+
+  test(
+    "refuses to start when a migration fails, and leaves none of its tables behind",
+    async () => {
+      await database.db.schema.createTable("users").addColumn("id", "text").execute();
+
+      const { exitCode, output } = await startServer(serverEnv());
+
+      expect(exitCode).toBe(1);
+      expect(output).toContain(MIGRATION_REFUSED);
+      expect(output).not.toContain(LISTENING);
+      expect(await tableNames()).not.toContain("groups");
+    },
+    LISTEN_TIMEOUT_MS,
+  );
 });

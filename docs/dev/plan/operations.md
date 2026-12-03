@@ -33,7 +33,7 @@ A variable is read in a single module (`utils/vars.ts`), validated by zod at sta
 Payment methods are encrypted with a key derived from `SECRET_KEY`, and each value keeps the version of its key ([ADR 0030](../decisions/0030-rotation-of-the-payment-method-key.md)). To rotate it:
 
 1. Set `SECRET_KEY_PREVIOUS` to the current secret, `SECRET_KEY` to a new one, raise `SECRET_KEY_VERSION` by one, and restart. The server writes with the new key and still reads the values of the old one. Every session is signed out, since `SECRET_KEY` also signs them.
-2. Run the re-encryption command, `bun src/reencrypt-payment-methods.ts` in `packages/server` (in the image, from the folder of the Compose file: `docker compose --file compose.minimal.yaml exec server bun src/reencrypt-payment-methods.ts`). It moves every value to the new key, checks that those already on it decrypt, and logs how many it moved. A value it cannot read is left as it is and named by the identifier of its payment method, with its cause; the command then exits with code 1.
+2. Run the re-encryption command, `bun src/reencrypt-payment-methods.ts` in `packages/server` (in the image, from the folder of the Compose file: `docker compose --file compose.minimal.yaml exec spendid bun src/reencrypt-payment-methods.ts`). It moves every value to the new key, checks that those already on it decrypt, and logs how many it moved. A value it cannot read is left as it is and named by the identifier of its payment method, with its cause; the command then exits with code 1.
 3. Remove `SECRET_KEY_PREVIOUS` and restart.
 
 ### Deployment
@@ -54,7 +54,7 @@ Payment methods are encrypted with a key derived from `SECRET_KEY`, and each val
 
 - Semantic versioning, a changelog per version, image tags `x.y.z` and `x.y`. No `latest` tag: the docs and compose examples always pin a version.
 - The server must always accept mobile clients of the previous minor version. Otherwise `MIN_CLIENT_VERSION` makes it answer 426 and the app shows "update required" without losing the outbox. The client sends `x-spendid-client: <platform>/<major>.<minor>.<patch>` (for example `android/1.4.0`); the snapshot, changes and mutations routes compare its version, accept a request without the header and answer 400 `invalid_request` to a malformed one.
-- Database migrations forward only, in two steps for destructive changes (add, migrate, remove one version later). No version rollback without restoring the backup.
+- Database migrations forward only, in two steps for destructive changes (add, migrate, remove one version later). No version rollback without restoring the backup. The server applies the pending migrations at startup, before it listens, in one transaction (under an advisory lock on PostgreSQL, so that two instances started at once apply each migration once), and exits when one fails or an applied migration was modified. A command that opens the database without the server never migrates and refuses a database that is behind.
 - Android app update: publication on GitHub Releases (signed APK, published key fingerprint), F-Droid or IzzyOnDroid for the foss flavor, Play Store for the google flavor later.
 
 ### Observability
