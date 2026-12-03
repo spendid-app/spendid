@@ -1,4 +1,5 @@
 import { defineConfig, type DefaultTheme, type LocaleSpecificConfig, type UserConfig } from "vitepress";
+import { inlineFeatureIcons } from "./icons.ts";
 import { apiReferencePlugin } from "./openapi/markdown.ts";
 
 /** Public repository of the project, linked from the navigation bar and the footer. */
@@ -246,6 +247,7 @@ function siteConfig(): UserConfig<DefaultTheme.Config> {
     cleanUrls: true,
     lastUpdated: false,
     markdown: { config: apiReferencePlugin },
+    transformPageData: inlineFeatureIcons,
     locales: {
       root: englishLocale(),
       fr: frenchLocale(),

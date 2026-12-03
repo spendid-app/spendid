@@ -13,16 +13,35 @@ hero:
       text: Auto-hébergement
       link: /fr/self-hosting/
     - theme: alt
+      text: API (en anglais)
+      link: /api/reference
+    - theme: alt
       text: Développement
       link: /fr/development/
 
 features:
-  - title: Groupes, dépenses, soldes
-    details: Notez qui a payé quoi, répartissez à parts égales, par parts, montants ou pourcentages, et voyez qui doit combien à qui.
-  - title: Fonctionne hors ligne
+  - icon: lucide:users
+    title: Groupes et invitations
+    details: Un groupe par voyage, colocation ou événement. Invitez les autres avec un lien ou un QR code.
+  - icon: lucide:receipt-text
+    title: Dépenses et répartitions
+    details: Répartissez à parts égales, par parts, montants ou pourcentages, avec un ou plusieurs payeurs et des photos de reçus.
+  - icon: lucide:scale
+    title: Soldes et remboursements
+    details: Voyez qui doit combien à qui, suivez les paiements proposés et marquez-les comme remboursés.
+  - icon: lucide:chart-column
+    title: Catégories et statistiques
+    details: Totaux par catégorie, par mois et par participant.
+  - icon: lucide:wifi-off
+    title: Fonctionne hors ligne
     details: L'application web et l'application Android continuent de fonctionner sans réseau et se synchronisent à son retour.
-  - title: Hébergé chez vous
-    details: Un seul conteneur, avec SQLite ou PostgreSQL. Pas de publicité, pas de mesure d'audience, pas de pistage.
-  - title: Logiciel libre
-    details: Publié sous licence AGPL-3.0-or-later.
+  - icon: lucide:credit-card
+    title: Moyens de paiement
+    details: Partagez votre IBAN, téléphone, PayPal ou lien personnel avec vos groupes, chiffrés sur le serveur.
+  - icon: lucide:download
+    title: Exports
+    details: Exportez un groupe en CSV ou JSON, et les données de votre compte en JSON.
+  - icon: lucide:server
+    title: Hébergé chez vous
+    details: Logiciel libre sous AGPL-3.0-or-later, avec SQLite ou PostgreSQL. Pas de publicité, pas de pistage.
 ---
