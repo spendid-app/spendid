@@ -19,34 +19,35 @@ Single source of instructions for every agent (Claude Code, Codex, Gemini CLI, C
 
 Run from the repository root (Bun 1.4.5, see `packageManager` in `package.json`).
 
-| Command                    | Purpose                                                                          |
-| -------------------------- | -------------------------------------------------------------------------------- |
-| `bun install`              | install dependencies (`--frozen-lockfile` in CI)                                 |
-| `bun run lint`             | oxlint with type-aware rules, warnings fail                                      |
-| `bun run format`           | format the whole repository with oxfmt                                           |
-| `bun run format:check`     | check formatting without changing files                                          |
-| `bun run typecheck`        | `tsc --noEmit` in every package, then in `scripts/`                              |
-| `bun run knip`             | report unused files, exports and dependencies                                    |
-| `bun run check:agents`     | check pointer files against this file, and that every playbook has its skill     |
-| `bun run check:dart-docs`  | check Dart comments: one-line doc summary, no plan or ADR reference              |
-| `bun run check:adrs`       | check ADR numbering (unique, sequential), fields and sections                    |
-| `bun run test:scripts`     | test the repository scripts (`scripts/*.test.ts`)                                |
-| `bun run test`             | run the `test` script of every package (`bun test`)                              |
-| `bun run test:web`         | test the web client (Vitest in `packages/web`)                                   |
-| `bun run site:dev`         | serve the VitePress site of `packages/site` with live reload                     |
-| `bun run site:build`       | build the site into `packages/site/.vitepress/dist`; a dead link fails the build |
-| `bun run check:install`    | run the commands of the installation page, both databases (Docker, Linux)        |
-| `bun run test:server`      | test the server (`bun test` in `packages/server`)                                |
-| `bun run smoke:sse-proxy`  | SSE stream through Caddy, nginx and Traefik, cut and resume (Docker, ~2 min)     |
-| `bun run mutation`         | mutation tests of `core`, 100 % required (Linux, macOS or WSL)                   |
-| `bun run fixtures:oracle`  | compare every fixture case with the oracle; `--write` rewrites those that differ |
-| `bun run check:currencies` | compare the ISO 4217 table of `core` with the official list (network)            |
-| `bun run openapi:export`   | export the OpenAPI document of the routes to `packages/client/openapi.json`      |
-| `bun run client:generate`  | export the document, then generate the TypeScript client of `packages/client`    |
-| `bun run check:audit`      | audit dependencies: any advisory in production, high and above in dev (network)  |
-| `bun run db:test:up`       | start the test PostgreSQL of `docker/compose.test.yaml` and wait for it (Docker) |
-| `bun run db:test:down`     | stop the test PostgreSQL and drop its data                                       |
-| `bun run check`            | lint, format:check, typecheck, knip, check:agents, dart-docs, adrs               |
+| Command                      | Purpose                                                                          |
+| ---------------------------- | -------------------------------------------------------------------------------- |
+| `bun install`                | install dependencies (`--frozen-lockfile` in CI)                                 |
+| `bun run lint`               | oxlint with type-aware rules, warnings fail                                      |
+| `bun run format`             | format the whole repository with oxfmt                                           |
+| `bun run format:check`       | check formatting without changing files                                          |
+| `bun run typecheck`          | `tsc --noEmit` in every package, then in `scripts/`                              |
+| `bun run knip`               | report unused files, exports and dependencies                                    |
+| `bun run check:agents`       | check pointer files against this file, and that every playbook has its skill     |
+| `bun run check:dart-docs`    | check Dart comments: one-line doc summary, no plan or ADR reference              |
+| `bun run check:adrs`         | check ADR numbering (unique, sequential), fields and sections                    |
+| `bun run check:translations` | check that every page of the site exists in English and French, same code blocks |
+| `bun run test:scripts`       | test the repository scripts (`scripts/*.test.ts`)                                |
+| `bun run test`               | run the `test` script of every package (`bun test`)                              |
+| `bun run test:web`           | test the web client (Vitest in `packages/web`)                                   |
+| `bun run site:dev`           | serve the VitePress site of `packages/site` with live reload                     |
+| `bun run site:build`         | build the site into `packages/site/.vitepress/dist`; a dead link fails the build |
+| `bun run check:install`      | run the commands of the installation page, both databases (Docker, Linux)        |
+| `bun run test:server`        | test the server (`bun test` in `packages/server`)                                |
+| `bun run smoke:sse-proxy`    | SSE stream through Caddy, nginx and Traefik, cut and resume (Docker, ~2 min)     |
+| `bun run mutation`           | mutation tests of `core`, 100 % required (Linux, macOS or WSL)                   |
+| `bun run fixtures:oracle`    | compare every fixture case with the oracle; `--write` rewrites those that differ |
+| `bun run check:currencies`   | compare the ISO 4217 table of `core` with the official list (network)            |
+| `bun run openapi:export`     | export the OpenAPI document of the routes to `packages/client/openapi.json`      |
+| `bun run client:generate`    | export the document, then generate the TypeScript client of `packages/client`    |
+| `bun run check:audit`        | audit dependencies: any advisory in production, high and above in dev (network)  |
+| `bun run db:test:up`         | start the test PostgreSQL of `docker/compose.test.yaml` and wait for it (Docker) |
+| `bun run db:test:down`       | stop the test PostgreSQL and drop its data                                       |
+| `bun run check`              | lint, format:check, typecheck, knip, check:agents, dart-docs, adrs, translations |
 
 `bun run check` is the exit gate: the same script runs locally, in CI and for any agent. Test, generation and release commands are added here with the packages that introduce them. Step-by-step procedure: `docs/dev/playbooks/check.md`; adding a route, writing tests and adding a visible text have theirs (`new-endpoint`, `tests`, `i18n`).
 
@@ -65,6 +66,7 @@ Dart packages (`packages/client_dart`, `packages/core_dart`, `packages/mobile`) 
 - No hard-coded configuration value (URL, limit, label): declare it in one central place and read it from there.
 - Prefer platform APIs and libraries already in use over home-grown code (parsing, dates, escaping).
 - All user-visible text goes through i18n (English complete, the other languages optional); only the source language is edited unless asked.
+- The pages of the documentation site (`packages/site/docs`) are not covered by the rule above: every page is written in English and in French, and a change to a page changes both. Code blocks are identical in the two (`bun run check:translations`).
 - Amounts: integers in minor units; the API is camelCase, the database snake_case.
 - Rules specific to a package live in its own `AGENTS.md` (`packages/<name>/AGENTS.md`), without repeating this one.
 
@@ -74,7 +76,7 @@ Dart packages (`packages/client_dart`, `packages/core_dart`, `packages/mobile`) 
 2. Tests added for every behavior; a bug-fix test fails without the fix.
 3. Generated client up to date if the API changes.
 4. i18n complete in English if visible text changes (the other languages optional: a missing key falls back to English).
-5. Documentation updated if visible behavior changes.
+5. Documentation updated if visible behavior changes; a page of the site changed in both English and French.
 6. ADR if a decision deviates from the plan.
 7. PR linked to its issue with `Closes #N`.
 

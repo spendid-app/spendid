@@ -19,7 +19,7 @@ Goal: that any agent (Claude Code, Codex, Gemini CLI, Cursor, Copilot…) or a h
 ## Workflow and safeguards
 
 1. One branch and one PR per issue, named `type/number_name` (Conventional Commits type, issue number, short name in kebab-case and in English, e.g. `feat/42_expense-form`). The PR is small, contains `Closes #42` and follows the PR template: linked issue, what changes, how to verify, screenshots for the interface, checkboxes of the definition of done.
-2. Definition of done (in `AGENTS.md`): `check` green, tests added for any behavior, generated client up to date, complete i18n in English (the other languages optional, falling back to English), documentation updated if visible behavior changes, ADR if a decision was made, issue linked with `Closes`.
+2. Definition of done (in `AGENTS.md`): `check` green, tests added for any behavior, generated client up to date, complete i18n in English (the other languages optional, falling back to English), documentation updated if visible behavior changes (a page of the site in both English and French), ADR if a decision was made, issue linked with `Closes`.
 3. Mandatory CI: format, lint, types, knip, tests, generated-files check, dependency audit. Squash merge. An agent does not merge its own PR: the maintainer or another agent (checklist `docs/dev/playbooks/review.md`) approves.
 4. Commits follow Conventional Commits. No attribution to an AI agent or tool (`Co-Authored-By`, "Generated with…") in a commit, a PR or a file, as `AGENTS.md` prohibits.
 

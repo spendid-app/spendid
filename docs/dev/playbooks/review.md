@@ -38,7 +38,7 @@ For the maintainer or for an agent that did not write the PR. An agent never mer
    - No attribution to an AI tool in commits, the PR or files.
    - Commits follow Conventional Commits, one per topic, with `Refs #N`.
    - The code follows the conventions of `AGENTS.md`: named types, named typed functions, no hard-coded configuration.
-   - Visible text goes through i18n; documentation and changelog follow when visible behavior changes; an ADR exists for any deviation from the plan.
+   - Visible text goes through i18n; documentation and changelog follow when visible behavior changes; a changed page of the site is changed in both English and French, and the two say the same thing; an ADR exists for any deviation from the plan.
    - Workflow actions stay pinned by SHA and limited to the allowed actions.
    - Everything committed or public is in English.
 

@@ -16,7 +16,7 @@ Follow it before declaring a change done, and before opening or updating a PR. C
    bun run format
    ```
 
-3. Run the full check (lint, format, types, dead code, agent pointers, Dart doc comments, ADRs):
+3. Run the full check (lint, format, types, dead code, agent pointers, Dart doc comments, ADRs, translations of the site):
 
    ```sh
    bun run check
@@ -48,18 +48,19 @@ A surviving mutant is listed with its line: add the missing test, or simplify th
 
 ## Commands by topic
 
-| Failure           | Command                   |
-| ----------------- | ------------------------- |
-| Lint              | `bun run lint`            |
-| Formatting        | `bun run format:check`    |
-| Types             | `bun run typecheck`       |
-| Dead code         | `bun run knip`            |
-| Agent pointers    | `bun run check:agents`    |
-| Dart doc comments | `bun run check:dart-docs` |
-| ADRs              | `bun run check:adrs`      |
-| Script tests      | `bun run test:scripts`    |
-| Package tests     | `bun run test`            |
-| Dependency audit  | `bun run check:audit`     |
+| Failure           | Command                      |
+| ----------------- | ---------------------------- |
+| Lint              | `bun run lint`               |
+| Formatting        | `bun run format:check`       |
+| Types             | `bun run typecheck`          |
+| Dead code         | `bun run knip`               |
+| Agent pointers    | `bun run check:agents`       |
+| Dart doc comments | `bun run check:dart-docs`    |
+| ADRs              | `bun run check:adrs`         |
+| Site translations | `bun run check:translations` |
+| Script tests      | `bun run test:scripts`       |
+| Package tests     | `bun run test`               |
+| Dependency audit  | `bun run check:audit`        |
 
 ## Done when
 
