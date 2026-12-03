@@ -1,0 +1,443 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Synchronization scenario",
+  "description": "A session of simulated clients against a real server: the accounts, the devices, the steps they play in order, then what the server answers and holds at the end, computed by the oracle.",
+  "type": "object",
+  "required": ["name", "description", "currency", "accounts", "clients", "steps", "expected"],
+  "additionalProperties": false,
+  "properties": {
+    "name": { "$ref": "#/$defs/name" },
+    "description": { "$ref": "#/$defs/text" },
+    "currency": { "$ref": "#/$defs/currency" },
+    "accounts": {
+      "description": "Accounts of the scenario; the first one creates the group, the others join it with a join step.",
+      "type": "array",
+      "minItems": 1,
+      "items": { "$ref": "#/$defs/account" }
+    },
+    "clients": {
+      "description": "Devices of the scenario, each with the account it is signed in with.",
+      "type": "array",
+      "minItems": 1,
+      "items": { "$ref": "#/$defs/client" }
+    },
+    "steps": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "$ref": "#/$defs/step" }
+    },
+    "expected": { "$ref": "#/$defs/expected" }
+  },
+  "$defs": {
+    "text": {
+      "type": "string",
+      "minLength": 1
+    },
+    "name": {
+      "description": "Kebab-case name: of the scenario, the same as its file name, or of a client, unique in its scenario.",
+      "type": "string",
+      "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+    },
+    "accountName": {
+      "description": "Display name of an account, unique in its scenario.",
+      "type": "string",
+      "pattern": "^[A-Z][a-z]+$"
+    },
+    "uuid": {
+      "description": "UUID in lowercase canonical form.",
+      "type": "string",
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+    },
+    "currency": {
+      "description": "ISO 4217 alphabetic code.",
+      "type": "string",
+      "pattern": "^[A-Z]{3}$"
+    },
+    "minorUnits": {
+      "description": "Integer amount in minor units, as a decimal string so that values beyond 2^53 survive every JSON parser.",
+      "type": "string",
+      "pattern": "^-?(?:0|[1-9][0-9]*)$"
+    },
+    "positiveMinorUnits": {
+      "description": "Strictly positive amount in minor units, as a decimal string.",
+      "type": "string",
+      "pattern": "^[1-9][0-9]*$"
+    },
+    "resultCode": {
+      "description": "Stable code of a rejection or a conflict, in snake_case.",
+      "type": "string",
+      "pattern": "^[a-z]+(?:_[a-z]+)*$"
+    },
+    "account": {
+      "type": "object",
+      "required": ["name"],
+      "additionalProperties": false,
+      "properties": {
+        "name": { "$ref": "#/$defs/accountName" }
+      }
+    },
+    "client": {
+      "type": "object",
+      "required": ["name", "account"],
+      "additionalProperties": false,
+      "properties": {
+        "name": { "$ref": "#/$defs/name" },
+        "account": { "$ref": "#/$defs/accountName" },
+        "pageSize": {
+          "description": "Entries of each page of the changes the client requests; the largest page by default.",
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    },
+    "participantAmount": {
+      "description": "A payer, a share or a balance: a participant and an amount in minor units.",
+      "type": "object",
+      "required": ["participantId", "amount"],
+      "additionalProperties": false,
+      "properties": {
+        "participantId": { "$ref": "#/$defs/uuid" },
+        "amount": { "$ref": "#/$defs/minorUnits" }
+      }
+    },
+    "evenInput": {
+      "type": "object",
+      "required": ["participantId"],
+      "additionalProperties": false,
+      "properties": {
+        "participantId": { "$ref": "#/$defs/uuid" }
+      }
+    },
+    "sharesInput": {
+      "type": "object",
+      "required": ["participantId", "weight"],
+      "additionalProperties": false,
+      "properties": {
+        "participantId": { "$ref": "#/$defs/uuid" },
+        "weight": { "type": "integer" }
+      }
+    },
+    "percentagesInput": {
+      "type": "object",
+      "required": ["participantId", "basisPoints"],
+      "additionalProperties": false,
+      "properties": {
+        "participantId": { "$ref": "#/$defs/uuid" },
+        "basisPoints": { "type": "integer" }
+      }
+    },
+    "amountsInput": {
+      "type": "object",
+      "required": ["participantId", "amount"],
+      "additionalProperties": false,
+      "properties": {
+        "participantId": { "$ref": "#/$defs/uuid" },
+        "amount": { "$ref": "#/$defs/minorUnits" }
+      }
+    },
+    "expense": {
+      "description": "An expense or a reimbursement as the client enters it, in the currency of the group: the inputs of its split, never its shares.",
+      "type": "object",
+      "required": ["type", "title", "date", "amount", "splitMethod", "payers", "shares"],
+      "additionalProperties": false,
+      "properties": {
+        "type": { "enum": ["expense", "reimbursement"] },
+        "title": { "$ref": "#/$defs/text" },
+        "date": {
+          "description": "Day of the expense, YYYY-MM-DD.",
+          "type": "string",
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+        },
+        "amount": { "$ref": "#/$defs/positiveMinorUnits" },
+        "splitMethod": { "enum": ["even", "shares", "percentages", "amounts"] },
+        "payers": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "$ref": "#/$defs/participantAmount" }
+        },
+        "shares": {
+          "type": "array",
+          "minItems": 1
+        }
+      },
+      "allOf": [
+        {
+          "if": { "properties": { "splitMethod": { "const": "even" } } },
+          "then": { "properties": { "shares": { "type": "array", "items": { "$ref": "#/$defs/evenInput" } } } }
+        },
+        {
+          "if": { "properties": { "splitMethod": { "const": "shares" } } },
+          "then": { "properties": { "shares": { "type": "array", "items": { "$ref": "#/$defs/sharesInput" } } } }
+        },
+        {
+          "if": { "properties": { "splitMethod": { "const": "percentages" } } },
+          "then": { "properties": { "shares": { "type": "array", "items": { "$ref": "#/$defs/percentagesInput" } } } }
+        },
+        {
+          "if": { "properties": { "splitMethod": { "const": "amounts" } } },
+          "then": { "properties": { "shares": { "type": "array", "items": { "$ref": "#/$defs/amountsInput" } } } }
+        }
+      ]
+    },
+    "participantUpsert": {
+      "description": "Creation or change of a participant; the client adds the base revision it holds.",
+      "type": "object",
+      "required": ["type", "entityId", "name"],
+      "additionalProperties": false,
+      "properties": {
+        "type": { "const": "participant.upsert" },
+        "entityId": { "$ref": "#/$defs/uuid" },
+        "name": { "$ref": "#/$defs/text" },
+        "archived": { "type": "boolean" }
+      }
+    },
+    "expenseUpsert": {
+      "description": "Creation or change of an expense; the client adds the base revision it holds, and the last log number it knows to the creation of a reimbursement.",
+      "type": "object",
+      "required": ["type", "entityId", "expense"],
+      "additionalProperties": false,
+      "properties": {
+        "type": { "const": "expense.upsert" },
+        "entityId": { "$ref": "#/$defs/uuid" },
+        "expense": { "$ref": "#/$defs/expense" }
+      }
+    },
+    "expenseDelete": {
+      "description": "Deletion of an expense; the client adds the base revision it holds.",
+      "type": "object",
+      "required": ["type", "entityId"],
+      "additionalProperties": false,
+      "properties": {
+        "type": { "const": "expense.delete" },
+        "entityId": { "$ref": "#/$defs/uuid" }
+      }
+    },
+    "writeStep": {
+      "description": "The user of a client makes a change: the client puts its mutation at the end of its outbox, pending.",
+      "type": "object",
+      "required": ["action", "client", "mutationId", "mutation"],
+      "additionalProperties": false,
+      "properties": {
+        "action": { "const": "write" },
+        "client": { "$ref": "#/$defs/name" },
+        "mutationId": { "$ref": "#/$defs/uuid" },
+        "mutation": {
+          "oneOf": [
+            { "$ref": "#/$defs/participantUpsert" },
+            { "$ref": "#/$defs/expenseUpsert" },
+            { "$ref": "#/$defs/expenseDelete" }
+          ]
+        }
+      }
+    },
+    "pushStep": {
+      "description": "The client sends one batch of its pending mutations; the network can lose the request, so the server sees nothing, or the response, so the server applies the batch and the client never reads its results.",
+      "type": "object",
+      "required": ["action", "client"],
+      "additionalProperties": false,
+      "properties": {
+        "action": { "const": "push" },
+        "client": { "$ref": "#/$defs/name" },
+        "network": { "enum": ["request-lost", "response-lost"] }
+      }
+    },
+    "pullStep": {
+      "description": "The client loads the snapshot the first time, then catches up with the changes after its last entry, reloading the snapshot when the server requires it; the network can cut the catch-up after some pages.",
+      "type": "object",
+      "required": ["action", "client"],
+      "additionalProperties": false,
+      "properties": {
+        "action": { "const": "pull" },
+        "client": { "$ref": "#/$defs/name" },
+        "cutAfterPages": {
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    },
+    "syncStep": {
+      "description": "The client sends batches until nothing is pending, then pulls.",
+      "type": "object",
+      "required": ["action", "client"],
+      "additionalProperties": false,
+      "properties": {
+        "action": { "const": "sync" },
+        "client": { "$ref": "#/$defs/name" }
+      }
+    },
+    "resolveStep": {
+      "description": "The user decides on a conflicting mutation: send it again on the version of the server, or drop it.",
+      "type": "object",
+      "required": ["action", "client", "mutationId", "choice"],
+      "additionalProperties": false,
+      "properties": {
+        "action": { "const": "resolve" },
+        "client": { "$ref": "#/$defs/name" },
+        "mutationId": { "$ref": "#/$defs/uuid" },
+        "choice": { "enum": ["keep-mine", "take-server"] }
+      }
+    },
+    "joinStep": {
+      "description": "An account joins the group through its invitation link and claims a participant.",
+      "type": "object",
+      "required": ["action", "account", "participantId"],
+      "additionalProperties": false,
+      "properties": {
+        "action": { "const": "join" },
+        "account": { "$ref": "#/$defs/accountName" },
+        "participantId": { "$ref": "#/$defs/uuid" }
+      }
+    },
+    "uploadPhotoStep": {
+      "description": "The client uploads a receipt photo of a live expense, outside the outbox.",
+      "type": "object",
+      "required": ["action", "client", "expenseId"],
+      "additionalProperties": false,
+      "properties": {
+        "action": { "const": "upload-photo" },
+        "client": { "$ref": "#/$defs/name" },
+        "expenseId": { "$ref": "#/$defs/uuid" }
+      }
+    },
+    "serverStep": {
+      "description": "An operation on the server: take a backup of the group, restore the last backup, or raise min_valid_seq to the last entry of the log.",
+      "type": "object",
+      "required": ["action"],
+      "additionalProperties": false,
+      "properties": {
+        "action": { "enum": ["backup", "restore", "raise-min-valid-seq"] }
+      }
+    },
+    "step": {
+      "oneOf": [
+        { "$ref": "#/$defs/writeStep" },
+        { "$ref": "#/$defs/pushStep" },
+        { "$ref": "#/$defs/pullStep" },
+        { "$ref": "#/$defs/syncStep" },
+        { "$ref": "#/$defs/resolveStep" },
+        { "$ref": "#/$defs/joinStep" },
+        { "$ref": "#/$defs/uploadPhotoStep" },
+        { "$ref": "#/$defs/serverStep" }
+      ]
+    },
+    "result": {
+      "description": "Result of a mutation as the server answers it, without its log number.",
+      "type": "object",
+      "required": ["mutationId", "status", "code", "rev", "replayed"],
+      "additionalProperties": false,
+      "properties": {
+        "mutationId": { "$ref": "#/$defs/uuid" },
+        "status": { "enum": ["applied", "conflict", "rejected"] },
+        "code": {
+          "oneOf": [{ "$ref": "#/$defs/resultCode" }, { "type": "null" }]
+        },
+        "rev": {
+          "oneOf": [
+            {
+              "type": "integer",
+              "minimum": 1
+            },
+            { "type": "null" }
+          ]
+        },
+        "replayed": { "type": "boolean" }
+      }
+    },
+    "batch": {
+      "description": "A batch the server received, with its results in the order of the batch.",
+      "type": "object",
+      "required": ["client", "results"],
+      "additionalProperties": false,
+      "properties": {
+        "client": { "$ref": "#/$defs/name" },
+        "results": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "$ref": "#/$defs/result" }
+        }
+      }
+    },
+    "pull": {
+      "description": "A pull of a client, and whether the server required a reset.",
+      "type": "object",
+      "required": ["client", "resetRequired"],
+      "additionalProperties": false,
+      "properties": {
+        "client": { "$ref": "#/$defs/name" },
+        "resetRequired": { "type": "boolean" }
+      }
+    },
+    "participant": {
+      "type": "object",
+      "required": ["id", "name", "archived", "linked"],
+      "additionalProperties": false,
+      "properties": {
+        "id": { "$ref": "#/$defs/uuid" },
+        "name": { "$ref": "#/$defs/text" },
+        "archived": { "type": "boolean" },
+        "linked": { "type": "boolean" }
+      }
+    },
+    "liveExpense": {
+      "description": "A live expense: its revision, its title and the shares the server computes, sorted by participant identifier.",
+      "type": "object",
+      "required": ["id", "rev", "title", "shares"],
+      "additionalProperties": false,
+      "properties": {
+        "id": { "$ref": "#/$defs/uuid" },
+        "rev": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "title": { "$ref": "#/$defs/text" },
+        "shares": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/participantAmount" }
+        }
+      }
+    },
+    "transfer": {
+      "description": "A transfer of the settlement plan: from pays amount to to.",
+      "type": "object",
+      "required": ["from", "to", "amount"],
+      "additionalProperties": false,
+      "properties": {
+        "from": { "$ref": "#/$defs/uuid" },
+        "to": { "$ref": "#/$defs/uuid" },
+        "amount": { "$ref": "#/$defs/minorUnits" }
+      }
+    },
+    "expected": {
+      "description": "What the server answers and holds, computed by the oracle: every batch it received and every pull in order, then the participants the scenario created, the live expenses sorted by identifier, the balances sorted by participant identifier and the transfers in plan order.",
+      "type": "object",
+      "required": ["batches", "pulls", "participants", "expenses", "balances", "transfers"],
+      "additionalProperties": false,
+      "properties": {
+        "batches": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/batch" }
+        },
+        "pulls": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/pull" }
+        },
+        "participants": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/participant" }
+        },
+        "expenses": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/liveExpense" }
+        },
+        "balances": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/participantAmount" }
+        },
+        "transfers": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/transfer" }
+        }
+      }
+    }
+  }
+}

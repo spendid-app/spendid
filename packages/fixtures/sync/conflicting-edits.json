@@ -1,0 +1,628 @@
+{
+  "name": "conflicting-edits",
+  "description": "One device edits, renames, archives and deletes while another, offline, changes the same entities: a stale edit kept on the new revision wins, a stale rename is dropped, the edit of a deleted expense kept on the revision of its tombstone conflicts again and is dropped, deleting a deleted expense has no effect, and a new reference to an archived participant is rejected while an edit may keep it.",
+  "currency": "EUR",
+  "accounts": [
+    {
+      "name": "Owner"
+    }
+  ],
+  "clients": [
+    {
+      "name": "owner-phone",
+      "account": "Owner"
+    },
+    {
+      "name": "owner-laptop",
+      "account": "Owner"
+    }
+  ],
+  "steps": [
+    {
+      "action": "pull",
+      "client": "owner-phone"
+    },
+    {
+      "action": "write",
+      "client": "owner-phone",
+      "mutationId": "0193a8c2-0000-7000-8000-000000000001",
+      "mutation": {
+        "type": "participant.upsert",
+        "entityId": "0193a8c2-0000-7000-8000-0000000000a1",
+        "name": "Ann"
+      }
+    },
+    {
+      "action": "write",
+      "client": "owner-phone",
+      "mutationId": "0193a8c2-0000-7000-8000-000000000002",
+      "mutation": {
+        "type": "participant.upsert",
+        "entityId": "0193a8c2-0000-7000-8000-0000000000a2",
+        "name": "Ben"
+      }
+    },
+    {
+      "action": "write",
+      "client": "owner-phone",
+      "mutationId": "0193a8c2-0000-7000-8000-000000000003",
+      "mutation": {
+        "type": "participant.upsert",
+        "entityId": "0193a8c2-0000-7000-8000-0000000000a3",
+        "name": "Cid"
+      }
+    },
+    {
+      "action": "write",
+      "client": "owner-phone",
+      "mutationId": "0193a8c2-0000-7000-8000-000000000004",
+      "mutation": {
+        "type": "expense.upsert",
+        "entityId": "0193a8c2-0000-7000-8000-0000000000e1",
+        "expense": {
+          "type": "expense",
+          "title": "Hotel",
+          "date": "2026-05-01",
+          "amount": "30000",
+          "splitMethod": "even",
+          "payers": [
+            {
+              "participantId": "0193a8c2-0000-7000-8000-0000000000a1",
+              "amount": "30000"
+            }
+          ],
+          "shares": [
+            {
+              "participantId": "0193a8c2-0000-7000-8000-0000000000a1"
+            },
+            {
+              "participantId": "0193a8c2-0000-7000-8000-0000000000a2"
+            },
+            {
+              "participantId": "0193a8c2-0000-7000-8000-0000000000a3"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "action": "write",
+      "client": "owner-phone",
+      "mutationId": "0193a8c2-0000-7000-8000-000000000005",
+      "mutation": {
+        "type": "expense.upsert",
+        "entityId": "0193a8c2-0000-7000-8000-0000000000e2",
+        "expense": {
+          "type": "expense",
+          "title": "Car rental",
+          "date": "2026-05-01",
+          "amount": "12000",
+          "splitMethod": "even",
+          "payers": [
+            {
+              "participantId": "0193a8c2-0000-7000-8000-0000000000a2",
+              "amount": "12000"
+            }
+          ],
+          "shares": [
+            {
+              "participantId": "0193a8c2-0000-7000-8000-0000000000a1"
+            },
+            {
+              "participantId": "0193a8c2-0000-7000-8000-0000000000a2"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "action": "write",
+      "client": "owner-phone",
+      "mutationId": "0193a8c2-0000-7000-8000-000000000006",
+      "mutation": {
+        "type": "expense.upsert",
+        "entityId": "0193a8c2-0000-7000-8000-0000000000e3",
+        "expense": {
+          "type": "expense",
+          "title": "Fuel",
+          "date": "2026-05-01",
+          "amount": "4500",
+          "splitMethod": "even",
+          "payers": [
+            {
+              "participantId": "0193a8c2-0000-7000-8000-0000000000a3",
+              "amount": "4500"
+            }
+          ],
+          "shares": [
+            {
+              "participantId": "0193a8c2-0000-7000-8000-0000000000a2"
+            },
+            {
+              "participantId": "0193a8c2-0000-7000-8000-0000000000a3"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "action": "sync",
+      "client": "owner-phone"
+    },
+    {
+      "action": "pull",
+      "client": "owner-laptop"
+    },
+    {
+      "action": "write",
+      "client": "owner-phone",
+      "mutationId": "0193a8c2-0000-7000-8000-000000000007",
+      "mutation": {
+        "type": "expense.upsert",
+        "entityId": "0193a8c2-0000-7000-8000-0000000000e1",
+        "expense": {
+          "type": "expense",
+          "title": "Hotel",
+          "date": "2026-05-01",
+          "amount": "33000",
+          "splitMethod": "even",
+          "payers": [
+            {
+              "participantId": "0193a8c2-0000-7000-8000-0000000000a1",
+              "amount": "33000"
+            }
+          ],
+          "shares": [
+            {
+              "participantId": "0193a8c2-0000-7000-8000-0000000000a1"
+            },
+            {
+              "participantId": "0193a8c2-0000-7000-8000-0000000000a2"
+            },
+            {
+              "participantId": "0193a8c2-0000-7000-8000-0000000000a3"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "action": "write",
+      "client": "owner-phone",
+      "mutationId": "0193a8c2-0000-7000-8000-000000000008",
+      "mutation": {
+        "type": "participant.upsert",
+        "entityId": "0193a8c2-0000-7000-8000-0000000000a2",
+        "name": "Benjamin"
+      }
+    },
+    {
+      "action": "write",
+      "client": "owner-phone",
+      "mutationId": "0193a8c2-0000-7000-8000-000000000009",
+      "mutation": {
+        "type": "expense.delete",
+        "entityId": "0193a8c2-0000-7000-8000-0000000000e2"
+      }
+    },
+    {
+      "action": "write",
+      "client": "owner-phone",
+      "mutationId": "0193a8c2-0000-7000-8000-000000000010",
+      "mutation": {
+        "type": "expense.delete",
+        "entityId": "0193a8c2-0000-7000-8000-0000000000e3"
+      }
+    },
+    {
+      "action": "write",
+      "client": "owner-phone",
+      "mutationId": "0193a8c2-0000-7000-8000-000000000011",
+      "mutation": {
+        "type": "participant.upsert",
+        "entityId": "0193a8c2-0000-7000-8000-0000000000a3",
+        "name": "Cid",
+        "archived": true
+      }
+    },
+    {
+      "action": "sync",
+      "client": "owner-phone"
+    },
+    {
+      "action": "write",
+      "client": "owner-laptop",
+      "mutationId": "0193a8c2-0000-7000-8000-000000000012",
+      "mutation": {
+        "type": "expense.upsert",
+        "entityId": "0193a8c2-0000-7000-8000-0000000000e1",
+        "expense": {
+          "type": "expense",
+          "title": "Hotel, two nights",
+          "date": "2026-05-01",
+          "amount": "30000",
+          "splitMethod": "even",
+          "payers": [
+            {
+              "participantId": "0193a8c2-0000-7000-8000-0000000000a1",
+              "amount": "30000"
+            }
+          ],
+          "shares": [
+            {
+              "participantId": "0193a8c2-0000-7000-8000-0000000000a1"
+            },
+            {
+              "participantId": "0193a8c2-0000-7000-8000-0000000000a2"
+            },
+            {
+              "participantId": "0193a8c2-0000-7000-8000-0000000000a3"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "action": "write",
+      "client": "owner-laptop",
+      "mutationId": "0193a8c2-0000-7000-8000-000000000013",
+      "mutation": {
+        "type": "participant.upsert",
+        "entityId": "0193a8c2-0000-7000-8000-0000000000a2",
+        "name": "Benny"
+      }
+    },
+    {
+      "action": "write",
+      "client": "owner-laptop",
+      "mutationId": "0193a8c2-0000-7000-8000-000000000014",
+      "mutation": {
+        "type": "expense.upsert",
+        "entityId": "0193a8c2-0000-7000-8000-0000000000e3",
+        "expense": {
+          "type": "expense",
+          "title": "Fuel and tolls",
+          "date": "2026-05-01",
+          "amount": "4500",
+          "splitMethod": "even",
+          "payers": [
+            {
+              "participantId": "0193a8c2-0000-7000-8000-0000000000a3",
+              "amount": "4500"
+            }
+          ],
+          "shares": [
+            {
+              "participantId": "0193a8c2-0000-7000-8000-0000000000a2"
+            },
+            {
+              "participantId": "0193a8c2-0000-7000-8000-0000000000a3"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "action": "write",
+      "client": "owner-laptop",
+      "mutationId": "0193a8c2-0000-7000-8000-000000000015",
+      "mutation": {
+        "type": "expense.delete",
+        "entityId": "0193a8c2-0000-7000-8000-0000000000e2"
+      }
+    },
+    {
+      "action": "write",
+      "client": "owner-laptop",
+      "mutationId": "0193a8c2-0000-7000-8000-000000000016",
+      "mutation": {
+        "type": "expense.upsert",
+        "entityId": "0193a8c2-0000-7000-8000-0000000000e4",
+        "expense": {
+          "type": "expense",
+          "title": "Groceries",
+          "date": "2026-05-01",
+          "amount": "6000",
+          "splitMethod": "even",
+          "payers": [
+            {
+              "participantId": "0193a8c2-0000-7000-8000-0000000000a1",
+              "amount": "6000"
+            }
+          ],
+          "shares": [
+            {
+              "participantId": "0193a8c2-0000-7000-8000-0000000000a1"
+            },
+            {
+              "participantId": "0193a8c2-0000-7000-8000-0000000000a3"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "action": "sync",
+      "client": "owner-laptop"
+    },
+    {
+      "action": "resolve",
+      "client": "owner-laptop",
+      "mutationId": "0193a8c2-0000-7000-8000-000000000012",
+      "choice": "keep-mine"
+    },
+    {
+      "action": "resolve",
+      "client": "owner-laptop",
+      "mutationId": "0193a8c2-0000-7000-8000-000000000013",
+      "choice": "take-server"
+    },
+    {
+      "action": "resolve",
+      "client": "owner-laptop",
+      "mutationId": "0193a8c2-0000-7000-8000-000000000014",
+      "choice": "keep-mine"
+    },
+    {
+      "action": "sync",
+      "client": "owner-laptop"
+    },
+    {
+      "action": "resolve",
+      "client": "owner-laptop",
+      "mutationId": "0193a8c2-0000-7000-8000-000000000014",
+      "choice": "take-server"
+    },
+    {
+      "action": "pull",
+      "client": "owner-phone"
+    }
+  ],
+  "expected": {
+    "batches": [
+      {
+        "client": "owner-phone",
+        "results": [
+          {
+            "mutationId": "0193a8c2-0000-7000-8000-000000000001",
+            "status": "applied",
+            "code": null,
+            "rev": 1,
+            "replayed": false
+          },
+          {
+            "mutationId": "0193a8c2-0000-7000-8000-000000000002",
+            "status": "applied",
+            "code": null,
+            "rev": 1,
+            "replayed": false
+          },
+          {
+            "mutationId": "0193a8c2-0000-7000-8000-000000000003",
+            "status": "applied",
+            "code": null,
+            "rev": 1,
+            "replayed": false
+          },
+          {
+            "mutationId": "0193a8c2-0000-7000-8000-000000000004",
+            "status": "applied",
+            "code": null,
+            "rev": 1,
+            "replayed": false
+          },
+          {
+            "mutationId": "0193a8c2-0000-7000-8000-000000000005",
+            "status": "applied",
+            "code": null,
+            "rev": 1,
+            "replayed": false
+          },
+          {
+            "mutationId": "0193a8c2-0000-7000-8000-000000000006",
+            "status": "applied",
+            "code": null,
+            "rev": 1,
+            "replayed": false
+          }
+        ]
+      },
+      {
+        "client": "owner-phone",
+        "results": [
+          {
+            "mutationId": "0193a8c2-0000-7000-8000-000000000007",
+            "status": "applied",
+            "code": null,
+            "rev": 2,
+            "replayed": false
+          },
+          {
+            "mutationId": "0193a8c2-0000-7000-8000-000000000008",
+            "status": "applied",
+            "code": null,
+            "rev": 2,
+            "replayed": false
+          },
+          {
+            "mutationId": "0193a8c2-0000-7000-8000-000000000009",
+            "status": "applied",
+            "code": null,
+            "rev": null,
+            "replayed": false
+          },
+          {
+            "mutationId": "0193a8c2-0000-7000-8000-000000000010",
+            "status": "applied",
+            "code": null,
+            "rev": null,
+            "replayed": false
+          },
+          {
+            "mutationId": "0193a8c2-0000-7000-8000-000000000011",
+            "status": "applied",
+            "code": null,
+            "rev": 2,
+            "replayed": false
+          }
+        ]
+      },
+      {
+        "client": "owner-laptop",
+        "results": [
+          {
+            "mutationId": "0193a8c2-0000-7000-8000-000000000012",
+            "status": "conflict",
+            "code": null,
+            "rev": 2,
+            "replayed": false
+          },
+          {
+            "mutationId": "0193a8c2-0000-7000-8000-000000000013",
+            "status": "conflict",
+            "code": null,
+            "rev": 2,
+            "replayed": false
+          },
+          {
+            "mutationId": "0193a8c2-0000-7000-8000-000000000014",
+            "status": "conflict",
+            "code": null,
+            "rev": 2,
+            "replayed": false
+          },
+          {
+            "mutationId": "0193a8c2-0000-7000-8000-000000000015",
+            "status": "applied",
+            "code": null,
+            "rev": null,
+            "replayed": false
+          },
+          {
+            "mutationId": "0193a8c2-0000-7000-8000-000000000016",
+            "status": "rejected",
+            "code": "invalid_reference",
+            "rev": null,
+            "replayed": false
+          }
+        ]
+      },
+      {
+        "client": "owner-laptop",
+        "results": [
+          {
+            "mutationId": "0193a8c2-0000-7000-8000-000000000012",
+            "status": "applied",
+            "code": null,
+            "rev": 3,
+            "replayed": false
+          },
+          {
+            "mutationId": "0193a8c2-0000-7000-8000-000000000014",
+            "status": "conflict",
+            "code": null,
+            "rev": 2,
+            "replayed": false
+          }
+        ]
+      }
+    ],
+    "pulls": [
+      {
+        "client": "owner-phone",
+        "resetRequired": false
+      },
+      {
+        "client": "owner-phone",
+        "resetRequired": false
+      },
+      {
+        "client": "owner-laptop",
+        "resetRequired": false
+      },
+      {
+        "client": "owner-phone",
+        "resetRequired": false
+      },
+      {
+        "client": "owner-laptop",
+        "resetRequired": false
+      },
+      {
+        "client": "owner-laptop",
+        "resetRequired": false
+      },
+      {
+        "client": "owner-phone",
+        "resetRequired": false
+      }
+    ],
+    "participants": [
+      {
+        "id": "0193a8c2-0000-7000-8000-0000000000a1",
+        "name": "Ann",
+        "archived": false,
+        "linked": false
+      },
+      {
+        "id": "0193a8c2-0000-7000-8000-0000000000a2",
+        "name": "Benjamin",
+        "archived": false,
+        "linked": false
+      },
+      {
+        "id": "0193a8c2-0000-7000-8000-0000000000a3",
+        "name": "Cid",
+        "archived": true,
+        "linked": false
+      }
+    ],
+    "expenses": [
+      {
+        "id": "0193a8c2-0000-7000-8000-0000000000e1",
+        "rev": 3,
+        "title": "Hotel, two nights",
+        "shares": [
+          {
+            "participantId": "0193a8c2-0000-7000-8000-0000000000a1",
+            "amount": "10000"
+          },
+          {
+            "participantId": "0193a8c2-0000-7000-8000-0000000000a2",
+            "amount": "10000"
+          },
+          {
+            "participantId": "0193a8c2-0000-7000-8000-0000000000a3",
+            "amount": "10000"
+          }
+        ]
+      }
+    ],
+    "balances": [
+      {
+        "participantId": "0193a8c2-0000-7000-8000-0000000000a1",
+        "amount": "20000"
+      },
+      {
+        "participantId": "0193a8c2-0000-7000-8000-0000000000a2",
+        "amount": "-10000"
+      },
+      {
+        "participantId": "0193a8c2-0000-7000-8000-0000000000a3",
+        "amount": "-10000"
+      }
+    ],
+    "transfers": [
+      {
+        "from": "0193a8c2-0000-7000-8000-0000000000a2",
+        "to": "0193a8c2-0000-7000-8000-0000000000a1",
+        "amount": "10000"
+      },
+      {
+        "from": "0193a8c2-0000-7000-8000-0000000000a3",
+        "to": "0193a8c2-0000-7000-8000-0000000000a1",
+        "amount": "10000"
+      }
+    ]
+  }
+}

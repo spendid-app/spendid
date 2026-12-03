@@ -1,11 +1,11 @@
 import { afterEach, describe, expect, mock, spyOn, test } from "bun:test";
-import { copyFileSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { copyFileSync, cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { basename, join } from "node:path";
 
-import { readSettlementDocument, readSplitDocument } from "../oracle/documents";
+import { readSettlementDocument, readSplitDocument, readSyncScenario } from "../oracle/documents";
 import type { SettlementCase, SplitCase } from "../oracle/fixtures";
-import { FIXTURES_DIRECTORY, main } from "../oracle/main";
+import { FIXTURES_DIRECTORY, main, SYNC_FOLDER, syncScenarioPaths } from "../oracle/main";
 import { compareRationals, floor, integer, rational, subtract } from "../oracle/rational";
 import { settlementOracle } from "../oracle/settlement";
 import { splitOracle } from "../oracle/split";
@@ -416,6 +416,8 @@ describe("oracle command", () => {
       copyFileSync(join(FIXTURES_DIRECTORY, file), join(directory, file));
     }
 
+    cpSync(join(FIXTURES_DIRECTORY, SYNC_FOLDER), join(directory, SYNC_FOLDER), { recursive: true });
+
     return directory;
   }
 
@@ -437,6 +439,37 @@ describe("oracle command", () => {
     expect(main(["--write"], directory)).toBe(0);
     expect(readFileSync(join(directory, "split.json"), "utf8")).toBe(
       readFileSync(join(FIXTURES_DIRECTORY, "split.json"), "utf8"),
+    );
+  });
+
+  test("fails on a scenario that disagrees, and --write restores the committed scenario byte for byte", () => {
+    spyOn(process.stdout, "write").mockImplementation(() => true);
+    spyOn(process.stderr, "write").mockImplementation(() => true);
+
+    const directory = copyOfFixtures();
+    const [path] = syncScenarioPaths(directory);
+
+    if (path === undefined) {
+      throw new Error("The copy of the fixtures has no scenario.");
+    }
+
+    const scenario = readSyncScenario(path);
+
+    writeFileSync(
+      path,
+      JSON.stringify({
+        ...scenario,
+        expected: {
+          ...scenario.expected,
+          pulls: [],
+        },
+      }),
+    );
+
+    expect(main([], directory)).toBe(1);
+    expect(main(["--write"], directory)).toBe(0);
+    expect(readFileSync(path, "utf8")).toBe(
+      readFileSync(join(FIXTURES_DIRECTORY, SYNC_FOLDER, basename(path)), "utf8"),
     );
   });
 
