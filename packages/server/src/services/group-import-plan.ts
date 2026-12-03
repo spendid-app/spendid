@@ -31,6 +31,11 @@ export type ImportPlan = {
   readonly importerParticipantId: string;
 };
 
+/** Row of an export, or row that an import writes, known by its identifier. */
+type IdentifiedRow = {
+  readonly id: string;
+};
+
 /** New identifier of each participant, category and expense of the export, by its identifier in the export. */
 type IdMaps = {
   readonly participants: ReadonlyMap<string, string>;
@@ -42,7 +47,7 @@ function invalidExport(message: string): ApiError {
   return new ApiError("invalid_request", message);
 }
 
-function assertUniqueIds(kind: string, items: readonly { readonly id: string }[]): void {
+function assertUniqueIds(kind: string, items: readonly IdentifiedRow[]): void {
   if (new Set(items.map((item) => item.id)).size !== items.length) {
     throw invalidExport(`Two ${kind} of the export have the same identifier.`);
   }
@@ -251,7 +256,7 @@ function importCategories(categories: GroupExport["categories"]): Map<string, Ne
   );
 }
 
-function idMapOf<Row extends { readonly id: string }>(rows: ReadonlyMap<string, Row>): Map<string, string> {
+function idMapOf<Row extends IdentifiedRow>(rows: ReadonlyMap<string, Row>): Map<string, string> {
   return new Map(Array.from(rows, ([exportedId, row]) => [exportedId, row.id]));
 }
 
