@@ -1,10 +1,13 @@
 import type { MiddlewareHandler } from "hono";
 import { createMiddleware } from "hono/factory";
 import { clientIp } from "../utils/client-ip";
+import { createLogger } from "../utils/logger";
 import { longestWait, rateLimitedException } from "../utils/rate-limiter";
 import type { RateLimit, RateLimiter } from "../utils/rate-limiter";
 import { MS_PER_HOUR, MS_PER_MINUTE } from "../utils/time";
 import type { AccountEnv } from "./session";
+
+const log = createLogger("http");
 
 /** Limits of a route of a signed-in account: per account, and per client address. */
 export type AccountRateRule = {
@@ -69,6 +72,11 @@ export function limitAccountRequests(
     ]);
 
     if (retryAfter !== undefined) {
+      log.debug("A request of an account is over its rate limit.", {
+        action,
+        userId: c.var.account.userId,
+        retryAfterSeconds: retryAfter,
+      });
       throw rateLimitedException(retryAfter);
     }
 

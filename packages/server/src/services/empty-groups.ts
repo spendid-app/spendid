@@ -48,9 +48,15 @@ export async function deleteGroupIfEmpty(
   });
 
   if (fileKeys === undefined) {
+    log.debug("A group is kept: it is gone, or no longer empty for long enough.", { groupId });
+
     return false;
   }
 
+  log.debug("A group left empty is deleted.", {
+    groupId,
+    files: fileKeys.length,
+  });
   await dependencies.files.remove(fileKeys);
 
   return true;
@@ -78,6 +84,8 @@ export async function deleteEmptyGroups(
 ): Promise<number> {
   const emptyBefore = now - EMPTY_GROUP_RETENTION_DAYS * MS_PER_DAY;
   const groupIds = await listGroupsEmptyBefore(dependencies.db, emptyBefore);
+
+  log.debug("The groups left empty past their retention are listed.", { groups: groupIds.length });
   const outcomes = await mapInSequence(groupIds, async (groupId) => {
     signal?.throwIfAborted();
 

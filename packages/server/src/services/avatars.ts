@@ -9,8 +9,11 @@ import { readProfile, swapAvatarKey } from "../repositories/users";
 import type { PreviousAvatar } from "../repositories/users";
 import type { MediaFiles } from "../storage/media-files";
 import { ApiError } from "../utils/errors";
+import { createLogger } from "../utils/logger";
 import { readImageUpload, reencodeUpload } from "./image-uploads";
 import { getProfile } from "./users";
+
+const log = createLogger("media");
 
 /** What the profile photo routes need from the server. */
 export type AvatarDependencies = {
@@ -61,6 +64,7 @@ export async function replaceAvatar(dependencies: AvatarDependencies, userId: st
   const image = await reencodeUpload(async () => await encodeAvatar(upload.content, upload.mime));
 
   await swapAvatar(dependencies, userId, await dependencies.files.write(image));
+  log.debug("The profile photo of an account is replaced.", { userId });
 
   return await getProfile(dependencies.db, userId);
 }
@@ -74,6 +78,7 @@ export async function replaceAvatar(dependencies: AvatarDependencies, userId: st
  */
 export async function removeAvatar(dependencies: AvatarDependencies, userId: string): Promise<void> {
   await swapAvatar(dependencies, userId, null);
+  log.debug("The profile photo of an account is removed.", { userId });
 }
 
 function avatarNotFound(): ApiError {

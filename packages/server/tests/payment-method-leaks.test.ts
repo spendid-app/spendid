@@ -11,7 +11,7 @@ import { JobRunner } from "../src/services/job-runner";
 import { MediaFiles } from "../src/storage/media-files";
 import { API_PREFIX, OPENAPI_DOC_PATH } from "../src/utils/openapi";
 import { MS_PER_DAY } from "../src/utils/time";
-import { TEST_STORAGE_DIR, bearer, createAccountsApp, requestAs, signUpAccount } from "./accounts";
+import { PASSWORD, TEST_STORAGE_DIR, bearer, createAccountsApp, requestAs, signUpAccount } from "./accounts";
 import type { TestAccount } from "./accounts";
 import { DATABASE_KINDS, openEmptyDatabase } from "./db/databases";
 import type { TestDatabase } from "./db/databases";
@@ -68,6 +68,36 @@ const SECRET_VALUES: readonly string[] = [...PAYMENT_METHODS_OF_EACH_KIND, ...RE
   (paymentMethod) => paymentMethod.value,
 );
 
+/** Amount of the expense that the purge removes, found in no other test data, so that a log line holding it shows. */
+const PURGED_AMOUNT_MINOR = 7_654_321;
+
+/** Display names of the accounts of the walk, from which their e-mail addresses are made too. */
+const DISPLAY_NAMES = {
+  creditor: "Creditor",
+  debtor: "Debtor",
+  outsider: "Outsider",
+} as const;
+
+/** Name of the file of the uploaded photos, as the client sent it. */
+const UPLOADED_FILE_NAME = "receipt.jpg";
+
+/**
+ * Personal data and credentials that the requests of the file send, which no log line may hold at any level.
+ *
+ * The session and invitation tokens are known only once the accounts and the group exist, and are added by the test.
+ */
+const PERSONAL_VALUES: readonly string[] = [
+  ...Object.values(DISPLAY_NAMES),
+  ...Object.values(DISPLAY_NAMES).map((name) => `${name.toLowerCase()}@example.org`),
+  ...[...PAYMENT_METHODS_OF_EACH_KIND, ...REFUSED_PAYMENT_METHODS].map((paymentMethod) => paymentMethod.label),
+  PASSWORD,
+  "Flat",
+  evenExpense("", []).title,
+  String(PURGED_AMOUNT_MINOR),
+  UPLOADED_FILE_NAME,
+  TEST_STORAGE_DIR,
+];
+
 const nextId = fixedIdSequence();
 
 /** Accounts that walk the routes: the owner of the values, the member who owes it, and an account of no group. */
@@ -116,7 +146,7 @@ async function uploadPhotos(
   groupId: string,
   expenseId: string,
 ): Promise<string> {
-  const form = uploadForm(await photoWithGps());
+  const form = uploadForm(await photoWithGps(), UPLOADED_FILE_NAME);
   const avatar = await sendForm(app, "PUT", `${API_PREFIX}/users/me/avatar`, token, form);
   const receipt = await sendForm(app, "POST", groupPath(groupId, `/expenses/${expenseId}/attachments`), token, form);
 
@@ -142,7 +172,7 @@ async function purgeDeletedExpense(
   { groupId, creditorParticipantId, debtorParticipantId }: DebtGroup,
 ): Promise<void> {
   const expenseId = nextId();
-  const expense = evenExpense(creditorParticipantId, [creditorParticipantId, debtorParticipantId]);
+  const expense = evenExpense(creditorParticipantId, [creditorParticipantId, debtorParticipantId], PURGED_AMOUNT_MINOR);
   const results = await postMutations(app, creditor, groupId, [
     expenseUpsert(nextId, expenseId, expense),
     expenseDelete(nextId, expenseId, 1),
@@ -218,9 +248,9 @@ describe.each(DATABASE_KINDS)("no payment method value leaks on %s", (kind) => {
       now: () => NOW,
     });
     accounts = {
-      creditor: await signUpAccount(app, database, "Creditor"),
-      debtor: await signUpAccount(app, database, "Debtor"),
-      outsider: await signUpAccount(app, database, "Outsider"),
+      creditor: await signUpAccount(app, database, DISPLAY_NAMES.creditor),
+      debtor: await signUpAccount(app, database, DISPLAY_NAMES.debtor),
+      outsider: await signUpAccount(app, database, DISPLAY_NAMES.outsider),
     };
 
     const { creditor, debtor } = accounts;
@@ -337,5 +367,19 @@ describe.each(DATABASE_KINDS)("no payment method value leaks on %s", (kind) => {
   test("no log line holds a value, at any level, after every request of the file", () => {
     expect(logs.lines.length).toBeGreaterThan(0);
     expect(logs.lines.flatMap(leakedValues)).toEqual([]);
+  });
+
+  test("no log line holds personal data or a credential, at any level, after every request of the file", () => {
+    const debugLines = logs.parsed().filter(({ level }) => level === "DEBUG");
+    const sensitive = [
+      ...PERSONAL_VALUES,
+      ...Object.values(accounts).map(({ token }) => token),
+      pathValues["token"] ?? "",
+    ];
+
+    expect(debugLines.length).toBeGreaterThan(0);
+    const written = sensitive.flatMap((value) => [value, JSON.stringify(value).slice(1, -1)]);
+
+    expect(logs.lines.flatMap((line) => written.filter((value) => line.includes(value)))).toEqual([]);
   });
 });

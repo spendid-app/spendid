@@ -204,6 +204,8 @@ function beforeAuthHook(db: Kysely<Database>, registration: RegistrationPolicy):
     }
 
     if (ctx.path === CHANGE_PASSWORD_PATH) {
+      log.debug("A password change revokes the other sessions of its account.");
+
       return { context: { body: { revokeOtherSessions: true } } };
     }
 

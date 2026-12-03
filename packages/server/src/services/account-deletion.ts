@@ -100,8 +100,16 @@ export async function deleteAccountIfDue(
   });
 
   if (deleted === undefined) {
+    log.debug("An account is kept: its deletion is no longer due.", { userId });
+
     return false;
   }
+
+  log.debug("An account is deleted, and anonymized in its groups.", {
+    userId,
+    groups: deleted.logAdvances.length,
+    avatar: deleted.avatarKey !== null,
+  });
 
   for (const [groupId, lastSeq] of deleted.logAdvances) {
     announceLogAdvance(dependencies.onGroupLogAdvanced, groupId, lastSeq);
@@ -133,6 +141,8 @@ export async function deleteDueAccounts(
 ): Promise<number> {
   const requestedBefore = now - ACCOUNT_DELETION_DELAY_DAYS * MS_PER_DAY;
   const userIds = await listAccountsDueForDeletion(dependencies.db, requestedBefore);
+
+  log.debug("The accounts whose deletion is due are listed.", { accounts: userIds.length });
   const outcomes = await mapInSequence(userIds, async (userId) => {
     signal?.throwIfAborted();
 

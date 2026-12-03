@@ -130,6 +130,11 @@ export function handleValidationErrors(result: ValidationResult, c: Context): Re
     return undefined;
   }
 
+  log.debug("The input of a request does not match the schema of its route.", {
+    target: result.target,
+    issues: result.error.issues.length,
+  });
+
   return respondWithError(c, "invalid_request", describeInvalidInput(result.target, zodIssues(result.error)));
 }
 
@@ -153,6 +158,8 @@ export function handleValidation(result: ValidationResult, c: Context): Response
   if (path === undefined) {
     return undefined;
   }
+
+  log.debug("The input of a request holds a NUL character.", { target: result.target });
 
   return respondWithError(
     c,
@@ -187,6 +194,8 @@ export function handleNotFound(c: Context): Response {
  */
 export function handleError(error: Error, c: Context): Response {
   if (error instanceof ApiError) {
+    log.debug("A request is refused with a business error.", { code: error.code });
+
     return respondWithError(c, error.code, error.message);
   }
 
@@ -194,6 +203,10 @@ export function handleError(error: Error, c: Context): Response {
     const code = httpExceptionCode(error.status);
 
     if (code !== undefined) {
+      log.debug("A request is refused by a check of the framework or of a middleware.", {
+        code,
+        status: error.status,
+      });
       copyExceptionHeaders(c, error);
 
       return respondWithError(c, code, describeHttpException(code, error));

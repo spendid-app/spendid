@@ -2,8 +2,11 @@ import type { Kysely } from "kysely";
 import type { Database } from "../db/schema";
 import { findReferencedFileKeys } from "../repositories/media-references";
 import type { MediaFiles } from "../storage/media-files";
+import { createLogger } from "../utils/logger";
 import { chunksOf, mapInSequence } from "../utils/sequence";
 import { MS_PER_DAY } from "../utils/time";
+
+const log = createLogger("jobs");
 
 /**
  * Age a stored file reaches before it may be removed as an orphan.
@@ -47,11 +50,18 @@ export async function removeOrphanMedia(
 ): Promise<number> {
   const { db, files } = dependencies;
   const candidates = await files.listWrittenBefore(now - ORPHAN_MEDIA_GRACE_MS);
+
+  log.debug("The media files past their grace delay are listed.", { files: candidates.length });
   const removed = await mapInSequence(chunksOf(candidates, KEYS_PER_REFERENCE_CHECK), async (keys) => {
     signal?.throwIfAborted();
 
     const referenced = await findReferencedFileKeys(db, keys);
     const orphans = keys.filter((key) => !referenced.has(key));
+
+    log.debug("A chunk of media files is checked against their references.", {
+      files: keys.length,
+      orphans: orphans.length,
+    });
 
     await files.remove(orphans);
 

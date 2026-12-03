@@ -10,8 +10,11 @@ import {
 import type { StoredPaymentMethod } from "../repositories/payment-methods";
 import { lockAccount } from "../repositories/users";
 import { ApiError } from "../utils/errors";
+import { createLogger } from "../utils/logger";
 import { UNREADABLE_MASKED_VALUE, maskPaymentValue } from "./payment-method-masks";
 import { revealReadablePaymentValue, sealPaymentValue } from "./payment-method-values";
+
+const log = createLogger("accounts");
 
 function toMaskedPaymentMethod(store: PaymentMethodStore, paymentMethod: StoredPaymentMethod): PaymentMethodMasked {
   const value = revealReadablePaymentValue(store.keys, paymentMethod);
@@ -84,6 +87,12 @@ export async function addPaymentMethod(
     });
   });
 
+  log.debug("A payment method was added to an account.", {
+    userId,
+    methodId: paymentMethod.id,
+    kind: paymentMethod.kind,
+  });
+
   return {
     id: paymentMethod.id,
     kind: paymentMethod.kind,
@@ -113,4 +122,9 @@ export async function deleteOwnPaymentMethod(
   if (!deleted) {
     throw new ApiError("not_found", "The account has no such payment method.");
   }
+
+  log.debug("A payment method was deleted from an account.", {
+    userId,
+    methodId: paymentMethodId,
+  });
 }

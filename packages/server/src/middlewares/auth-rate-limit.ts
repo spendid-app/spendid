@@ -8,9 +8,12 @@ import {
   SIGN_UP_PATH,
 } from "../auth/paths";
 import { clientIp } from "../utils/client-ip";
+import { createLogger } from "../utils/logger";
 import { longestWait, rateLimitedException } from "../utils/rate-limiter";
 import type { RateDecision, RateLimit, RateLimiter } from "../utils/rate-limiter";
 import { MS_PER_MINUTE } from "../utils/time";
+
+const log = createLogger("auth");
 
 /** Limits of one route: per client address, and per account named by the `email` of the body. */
 type AuthRateRule = {
@@ -135,6 +138,10 @@ export function limitAuthRequests(settings: AuthRateLimitSettings): MiddlewareHa
       const retryAfter = longestWait(await consumeLimits(c, settings, matched));
 
       if (retryAfter !== undefined) {
+        log.debug("An authentication request is over its rate limit.", {
+          route: matched[0],
+          retryAfterSeconds: retryAfter,
+        });
         throw rateLimitedException(retryAfter);
       }
     }

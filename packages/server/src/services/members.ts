@@ -6,9 +6,12 @@ import type { GroupMembership, MemberLink } from "../models/memberships";
 import { countMembers, findMemberLink } from "../repositories/membership-reads";
 import { deleteMembership, setMemberRole } from "../repositories/membership-writes";
 import { ApiError } from "../utils/errors";
+import { createLogger } from "../utils/logger";
 import { announceLogAdvance, appendLogEntries, logEntry } from "./log-entries";
 import type { LogContext } from "./log-entries";
 import { lockAsOwner, lockMembership } from "./membership-access";
+
+const log = createLogger("groups");
 
 function notMemberError(): ApiError {
   return new ApiError("not_found", "The account is not a member of the group.");
@@ -56,6 +59,10 @@ export async function leaveGroup(
     ]);
   });
 
+  log.debug("An account left a group.", {
+    groupId: group.id,
+    userId,
+  });
   announceLogAdvance(onGroupLogAdvanced, group.id, lastSeq, [userId]);
 }
 
@@ -114,6 +121,11 @@ export async function transferOwnership(
     ]);
   });
 
+  log.debug("The ownership of a group passed to another member.", {
+    groupId: group.id,
+    formerOwnerId: userId,
+    newOwnerId,
+  });
   announceLogAdvance(onGroupLogAdvanced, group.id, lastSeq);
 }
 
@@ -150,5 +162,10 @@ export async function removeMember(
     ]);
   });
 
+  log.debug("The owner removed a member from a group.", {
+    groupId: group.id,
+    ownerId: membership.userId,
+    memberId,
+  });
   announceLogAdvance(onGroupLogAdvanced, group.id, lastSeq, [memberId]);
 }

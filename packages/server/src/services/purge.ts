@@ -104,9 +104,15 @@ async function purgeDeletedGroup(
   });
 
   if (fileKeys === undefined) {
+    log.debug("A deleted group is kept: it is gone or was deleted too recently.", { groupId });
+
     return false;
   }
 
+  log.debug("A deleted group is purged.", {
+    groupId,
+    files: fileKeys.length,
+  });
   await dependencies.files.remove(fileKeys);
 
   return true;
@@ -118,6 +124,8 @@ async function purgeDeletedGroups(
   signal: AbortSignal | undefined,
 ): Promise<GroupsPurge<boolean>> {
   const groupIds = await listGroupsDeletedBefore(dependencies.db, deletedBefore);
+
+  log.debug("The purge lists the groups deleted past their retention.", { groups: groupIds.length });
 
   return await purgeEachGroup(groupIds, (groupId) => purgeDeletedGroup(dependencies, groupId, deletedBefore), signal);
 }
@@ -159,11 +167,18 @@ async function purgeDeletedExpenses(
   const { db, files } = dependencies;
   const groupIds = await listGroupsWithExpensesDeletedBefore(db, deletedBefore);
 
+  log.debug("The purge lists the groups with expenses deleted past their retention.", { groups: groupIds.length });
+
   async function purgeExpensesOf(groupId: string): Promise<number> {
     const { expenses, fileKeys } = await writeTransaction(db, (trx) =>
       deleteExpensesWithPhotos(trx, groupId, deletedBefore),
     );
 
+    log.debug("The deleted expenses of a group are purged.", {
+      groupId,
+      expenses,
+      files: fileKeys.length,
+    });
     await files.remove(fileKeys);
 
     return expenses;

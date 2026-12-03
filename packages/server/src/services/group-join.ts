@@ -12,10 +12,13 @@ import { insertMembership } from "../repositories/membership-writes";
 import { countParticipants, isParticipantNameTaken, readClaimState } from "../repositories/participant-reads";
 import { insertParticipant } from "../repositories/participant-writes";
 import { ApiError } from "../utils/errors";
+import { createLogger } from "../utils/logger";
 import { readMemberGroup } from "./groups";
 import { notFoundError } from "./invitations";
 import { announceLogAdvance, appendLogEntries, logEntry } from "./log-entries";
 import type { LogContext } from "./log-entries";
+
+const log = createLogger("groups");
 
 /** Limits that joining a group respects. */
 export type JoinLimits = {
@@ -181,6 +184,12 @@ export async function joinGroup(
     return [await readMemberGroup(trx, groupId, userId), seq];
   });
 
+  log.debug("An account joined a group.", {
+    groupId,
+    userId,
+    participantId: group.participantId,
+    claimed: choice.participantId !== undefined,
+  });
   announceLogAdvance(onGroupLogAdvanced, groupId, lastSeq);
 
   return group;

@@ -66,6 +66,7 @@ export class MediaFiles {
 
     await mkdir(this.#directory, { recursive: true });
     await Bun.write(this.#pathOf(key), content);
+    log.debug("A media file is written.", { bytes: content.byteLength });
 
     return key;
   }
@@ -137,6 +138,7 @@ export class MediaFiles {
    * @param keys - Keys returned by {@link write}.
    */
   async remove(keys: readonly string[]): Promise<void> {
+    log.debug("Media files are deleted.", { files: keys.length });
     await Promise.all(
       keys.map(async (key) => {
         try {

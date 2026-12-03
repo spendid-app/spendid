@@ -9,7 +9,10 @@ import { listCategories } from "../repositories/category-reads";
 import { listLiveExpensesAfter } from "../repositories/expense-reads";
 import { readGroupSettings } from "../repositories/groups";
 import { listParticipants } from "../repositories/participant-reads";
+import { createLogger } from "../utils/logger";
 import { toExpense } from "./expense-views";
+
+const log = createLogger("groups");
 
 /** Expenses read by one query of an export, as many as a page of the snapshot holds. */
 const EXPENSES_PER_READ = SNAPSHOT_PAGE_SIZE;
@@ -93,6 +96,13 @@ export async function readGroupExportIn(executor: Executor, groupId: string, now
   const participants = await listParticipants(executor, groupId);
   const categories = await listCategories(executor, groupId);
   const expenses = await readLiveExpensesAfter(executor, groupId, undefined, []);
+
+  log.debug("The export of a group is read.", {
+    groupId,
+    participants: participants.length,
+    categories: categories.length,
+    expenses: expenses.length,
+  });
 
   return {
     format: GROUP_EXPORT_FORMAT,

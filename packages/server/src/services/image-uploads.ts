@@ -2,6 +2,9 @@ import type { ImageMimeType } from "@spendid/shared";
 import { UndecodableImageError } from "../images/reencode";
 import { detectImageType } from "../images/signature";
 import { ApiError } from "../utils/errors";
+import { createLogger } from "../utils/logger";
+
+const log = createLogger("media");
 
 /** Uploaded file whose size and signature are checked, not yet decoded. */
 export type ImageUpload = {
@@ -21,6 +24,10 @@ export type ImageUpload = {
  */
 export async function readImageUpload(file: File, maxBytes: number): Promise<ImageUpload> {
   if (file.size > maxBytes) {
+    log.debug("An upload is refused: its file is larger than the limit.", {
+      bytes: file.size,
+      maxBytes,
+    });
     throw new ApiError("payload_too_large", `The file is larger than ${maxBytes} bytes.`);
   }
 
@@ -28,8 +35,14 @@ export async function readImageUpload(file: File, maxBytes: number): Promise<Ima
   const mime = detectImageType(content);
 
   if (mime === undefined) {
+    log.debug("An upload is refused: its signature is not one of an accepted image.", { bytes: file.size });
     throw new ApiError("invalid_request", "The file is not a jpeg, png or webp image.");
   }
+
+  log.debug("An upload is read.", {
+    bytes: file.size,
+    mime,
+  });
 
   return {
     content,
@@ -45,10 +58,19 @@ export async function readImageUpload(file: File, maxBytes: number): Promise<Ima
  * @throws {ApiError} `invalid_request` when the image cannot be decoded or declares too many pixels.
  */
 export async function reencodeUpload<Encoded>(encode: () => Promise<Encoded>): Promise<Encoded> {
+  const startedAt = performance.now();
+
   try {
-    return await encode();
+    const encoded = await encode();
+
+    log.debug("An upload is re-encoded.", { durationMs: Math.round(performance.now() - startedAt) });
+
+    return encoded;
   } catch (error) {
     if (error instanceof UndecodableImageError) {
+      log.debug("An upload is refused: the image cannot be decoded.", {
+        durationMs: Math.round(performance.now() - startedAt),
+      });
       throw new ApiError("invalid_request", "The image cannot be decoded, or has too many pixels.");
     }
 

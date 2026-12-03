@@ -5,9 +5,12 @@ import type { InvitationToken } from "../models/invitations";
 import type { GroupLogListener } from "../models/group-log";
 import type { GroupMembership } from "../models/memberships";
 import { replaceJoinToken } from "../repositories/groups";
+import { createLogger } from "../utils/logger";
 import { newJoinToken } from "../utils/tokens";
 import { announceLogAdvance, appendLogEntries, logEntry } from "./log-entries";
 import { lockAsOwner } from "./membership-access";
+
+const log = createLogger("groups");
 
 /**
  * Replaces the invitation link of a group: the previous token no longer leads anywhere.
@@ -49,6 +52,10 @@ export async function regenerateInvitation(
     ]);
   });
 
+  log.debug("The invitation link of a group was regenerated.", {
+    groupId: group.id,
+    userId,
+  });
   announceLogAdvance(onGroupLogAdvanced, group.id, lastSeq);
 
   return { token };
