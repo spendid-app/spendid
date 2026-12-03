@@ -10,6 +10,7 @@ import { invalidRequestResponse, unauthenticatedResponse } from "./responses";
 
 const listPaymentMethodReadsRoute = createRoute({
   method: "get",
+  operationId: "listPaymentMethodReads",
   path: "/users/me/payment-method-reads",
   summary: "Access log of my payment methods, newest first (cursor pagination)",
   tags: ["payment-methods"],

@@ -20,6 +20,7 @@ import {
 
 const leaveRoute = createRoute({
   method: "post",
+  operationId: "leaveGroup",
   path: "/groups/{groupId}/leave",
   summary: "Leave the group (the owner must transfer ownership first, unless they are the last member)",
   request: { params: groupParamsSchema },
@@ -38,6 +39,7 @@ const leaveRoute = createRoute({
 
 const transferOwnershipRoute = createRoute({
   method: "post",
+  operationId: "transferOwnership",
   path: "/groups/{groupId}/transfer-ownership",
   summary: "Transfer ownership to another member (owner only)",
   middleware: [requireOwner],
@@ -61,6 +63,7 @@ const transferOwnershipRoute = createRoute({
 
 const removeMemberRoute = createRoute({
   method: "delete",
+  operationId: "removeMember",
   path: "/groups/{groupId}/members/{userId}",
   summary: "Remove an account from the group (owner only; its participant stays, unlinked)",
   middleware: [requireOwner],

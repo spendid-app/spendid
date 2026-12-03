@@ -10,6 +10,7 @@ import { groupDeletedResponse, groupNotFoundResponse, unauthenticatedResponse } 
 
 const listParticipantsRoute = createRoute({
   method: "get",
+  operationId: "listParticipants",
   path: "/groups/{groupId}/participants",
   summary: "Participants of the group, archived and anonymized ones included (writes go through mutations)",
   request: { params: groupParamsSchema },

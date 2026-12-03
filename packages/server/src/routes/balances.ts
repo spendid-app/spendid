@@ -10,6 +10,7 @@ import { groupDeletedResponse, groupNotFoundResponse, unauthenticatedResponse } 
 
 const readBalancesRoute = createRoute({
   method: "get",
+  operationId: "getBalances",
   path: "/groups/{groupId}/balances",
   summary: "Balances and settlement plan computed by the server (source of truth)",
   request: { params: groupParamsSchema },

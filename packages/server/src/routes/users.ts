@@ -24,6 +24,7 @@ const profileContent = { "application/json": { schema: userSchema } };
 
 const getProfileRoute = createRoute({
   method: "get",
+  operationId: "getProfile",
   path: PROFILE_PATH,
   summary: "Current user and preferences",
   responses: {
@@ -37,6 +38,7 @@ const getProfileRoute = createRoute({
 
 const updateProfileRoute = createRoute({
   method: "patch",
+  operationId: "updateProfile",
   path: PROFILE_PATH,
   summary: "Update my display name or language (outside any group log)",
   request: {

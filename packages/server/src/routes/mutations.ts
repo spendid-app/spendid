@@ -23,6 +23,7 @@ export const MUTATIONS_PATH = "/groups/:groupId/mutations";
 
 const applyMutationsRoute = createRoute({
   method: "post",
+  operationId: "applyMutations",
   path: "/groups/{groupId}/mutations",
   summary: "Apply an ordered batch of writes from the client outbox (idempotent per mutationId)",
   request: {

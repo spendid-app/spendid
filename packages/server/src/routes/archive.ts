@@ -14,6 +14,7 @@ import {
 
 const archiveRoute = createRoute({
   method: "put",
+  operationId: "archiveGroup",
   path: "/groups/{groupId}/archive",
   summary:
     "Archive the group for the current user only. The archive is personal: it is outside the group log, so it " +
@@ -30,6 +31,7 @@ const archiveRoute = createRoute({
 
 const unarchiveRoute = createRoute({
   method: "delete",
+  operationId: "unarchiveGroup",
   path: "/groups/{groupId}/archive",
   summary: "Unarchive the group for the current user only (personal, outside the group log)",
   request: { params: groupParamsSchema },
