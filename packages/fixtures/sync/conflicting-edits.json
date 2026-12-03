@@ -1,6 +1,6 @@
 {
   "name": "conflicting-edits",
-  "description": "One device edits, renames, archives and deletes while another, offline, changes the same entities: a stale edit kept on the new revision wins, a stale rename and the edit of a deleted expense are dropped, deleting a deleted expense has no effect, and a new reference to an archived participant is rejected while an edit may keep it.",
+  "description": "One device edits, renames, archives and deletes while another, offline, changes the same entities: a stale edit kept on the new revision wins, a stale rename is dropped, the edit of a deleted expense kept on the revision of its tombstone conflicts again and is dropped, deleting a deleted expense has no effect, and a new reference to an archived participant is rejected while an edit may keep it.",
   "currency": "EUR",
   "accounts": [
     {
@@ -361,11 +361,17 @@
       "action": "resolve",
       "client": "owner-laptop",
       "mutationId": "0193a8c2-0000-7000-8000-000000000014",
-      "choice": "take-server"
+      "choice": "keep-mine"
     },
     {
       "action": "sync",
       "client": "owner-laptop"
+    },
+    {
+      "action": "resolve",
+      "client": "owner-laptop",
+      "mutationId": "0193a8c2-0000-7000-8000-000000000014",
+      "choice": "take-server"
     },
     {
       "action": "pull",
@@ -509,6 +515,13 @@
             "status": "applied",
             "code": null,
             "rev": 3,
+            "replayed": false
+          },
+          {
+            "mutationId": "0193a8c2-0000-7000-8000-000000000014",
+            "status": "conflict",
+            "code": null,
+            "rev": 2,
             "replayed": false
           }
         ]
