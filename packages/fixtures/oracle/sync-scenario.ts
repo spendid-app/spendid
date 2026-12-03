@@ -38,7 +38,7 @@ export type ScenarioExpenseDelete = {
 export type ScenarioMutation = ScenarioParticipantUpsert | ScenarioExpenseUpsert | ScenarioExpenseDelete;
 
 /** What the network does to a batch: lose the request, or lose the response once the server applied the batch. */
-export type NetworkFailure = "request-lost" | "response-lost";
+type NetworkFailure = "request-lost" | "response-lost";
 
 /** The decision of the user on a conflicting mutation. */
 export type ConflictChoice = "keep-mine" | "take-server";
@@ -84,12 +84,12 @@ export type ScenarioStep =
   | { readonly action: "backup" | "restore" | "raise-min-valid-seq" };
 
 /** An account of a scenario. */
-export type ScenarioAccount = {
+type ScenarioAccount = {
   readonly name: string;
 };
 
 /** A device of a scenario, signed in with one of its accounts. */
-export type ScenarioClient = {
+type ScenarioClient = {
   readonly name: string;
   readonly account: string;
   /** Entries of each page of the changes it requests; the largest page when undefined. */
