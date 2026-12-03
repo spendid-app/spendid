@@ -45,5 +45,8 @@ const configuration = computed(() => ({
 </script>
 
 <template>
-  <ApiReference :configuration="configuration" />
+  <!-- The router of VitePress leaves the links under .vp-raw to their own handler: Scalar's sidebar. -->
+  <div class="vp-raw">
+    <ApiReference :configuration="configuration" />
+  </div>
 </template>
