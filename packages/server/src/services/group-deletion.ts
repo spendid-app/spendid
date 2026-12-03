@@ -4,8 +4,11 @@ import { writeTransaction } from "../db/transaction";
 import type { GroupLogListener } from "../models/group-log";
 import type { GroupMembership } from "../models/memberships";
 import { markGroupDeleted } from "../repositories/groups";
+import { createLogger } from "../utils/logger";
 import { announceLogAdvance, appendLogEntries, logEntry } from "./log-entries";
 import { lockAsOwner } from "./membership-access";
+
+const log = createLogger("groups");
 
 /**
  * Deletes a group logically, for every member.
@@ -36,5 +39,9 @@ export async function deleteGroup(
     ]);
   });
 
+  log.debug("A group was deleted.", {
+    groupId: group.id,
+    userId,
+  });
   announceLogAdvance(onGroupLogAdvanced, group.id, lastSeq);
 }

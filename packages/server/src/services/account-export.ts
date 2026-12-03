@@ -7,8 +7,11 @@ import { listLiveMemberships } from "../repositories/membership-reads";
 import type { LiveMembership } from "../repositories/membership-reads";
 import { readAccountDetails } from "../repositories/users";
 import { ApiError } from "../utils/errors";
+import { createLogger } from "../utils/logger";
 import { mapInSequence } from "../utils/sequence";
 import { readGroupExportIn } from "./group-export";
+
+const log = createLogger("accounts");
 
 function isoTime(milliseconds: number): string {
   return new Date(milliseconds).toISOString();
@@ -49,6 +52,11 @@ export async function readAccountExport(db: Kysely<Database>, userId: string, no
     }
 
     const memberships = await listLiveMemberships(trx, userId);
+
+    log.debug("The export of an account is read.", {
+      userId,
+      groups: memberships.length,
+    });
 
     return {
       format: ACCOUNT_EXPORT_FORMAT,

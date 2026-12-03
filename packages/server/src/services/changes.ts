@@ -6,10 +6,13 @@ import type { Change, ChangesPage, ChangesQuery } from "../models/changes";
 import type { GroupMembership } from "../models/memberships";
 import { readLogAfter } from "../repositories/change-log-reads";
 import type { LoggedChange } from "../repositories/change-log-reads";
+import { createLogger } from "../utils/logger";
 import { readEntityStates } from "./entity-states";
 import type { EntityState } from "./entity-states";
 import { readMembership } from "./membership-access";
 import { isResetRequired } from "./restore-detection";
+
+const log = createLogger("sync");
 
 /** Summary of a log row, the JSON object its service wrote. */
 const summarySchema = z.record(z.string(), z.unknown());
@@ -62,6 +65,11 @@ export async function readChanges(
     const current = await readMembership(trx, membership.userId, groupId);
 
     if (await isResetRequired(trx, groupId, query)) {
+      log.debug("The client must reload the snapshot of a group: its last entry cannot be caught up from.", {
+        groupId,
+        since: query.since,
+      });
+
       return RESET_PAGE;
     }
 
@@ -71,11 +79,19 @@ export async function readChanges(
     });
     const page = entries.slice(0, query.limit);
     const stateOf = await readEntityStates(trx, current, page);
+    const hasMore = entries.length > query.limit;
+
+    log.debug("A page of the changes of a group is read.", {
+      groupId,
+      since: query.since,
+      entries: page.length,
+      hasMore,
+    });
 
     return {
       changes: page.map((entry) => toChange(entry, stateOf(entry))),
       nextSeq: page.at(-1)?.seq ?? query.since,
-      hasMore: entries.length > query.limit,
+      hasMore,
       resetRequired: false,
     };
   });

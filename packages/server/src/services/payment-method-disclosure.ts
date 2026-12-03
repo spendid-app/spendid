@@ -9,9 +9,12 @@ import { insertPaymentMethodRead } from "../repositories/payment-method-reads";
 import { listPaymentMethods } from "../repositories/payment-methods";
 import type { StoredPaymentMethod } from "../repositories/payment-methods";
 import { ApiError } from "../utils/errors";
+import { createLogger } from "../utils/logger";
 import { readMembership } from "./membership-access";
 import { revealReadablePaymentValue } from "./payment-method-values";
 import { owesInSettlementPlan } from "./settlement-plan";
+
+const log = createLogger("accounts");
 
 /** Request of a member for the payment methods of the account linked to a participant of their group. */
 export type DisclosureRequest = {
@@ -87,8 +90,7 @@ export async function discloseParticipantPaymentMethods(
   request: DisclosureRequest,
 ): Promise<PaymentMethodClear[]> {
   const paymentMethods = await readAndLog(store, request);
-
-  return paymentMethods.flatMap((paymentMethod) => {
+  const disclosed = paymentMethods.flatMap((paymentMethod) => {
     const value = revealReadablePaymentValue(store.keys, paymentMethod);
 
     return value === undefined
@@ -101,4 +103,14 @@ export async function discloseParticipantPaymentMethods(
           },
         ];
   });
+
+  log.debug("The payment methods of a participant were disclosed to a debtor.", {
+    groupId: request.reader.group.id,
+    readerUserId: request.reader.userId,
+    participantId: request.participantId,
+    disclosed: disclosed.length,
+    unreadable: paymentMethods.length - disclosed.length,
+  });
+
+  return disclosed;
 }

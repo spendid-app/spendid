@@ -6,6 +6,9 @@ import type { User, UserUpdate } from "../models/users";
 import { deleteUserSessions } from "../repositories/sessions";
 import { clearDeletionRequest, markDeletionRequested, readProfile } from "../repositories/users";
 import { ApiError } from "../utils/errors";
+import { createLogger } from "../utils/logger";
+
+const log = createLogger("accounts");
 
 type AccountFields = {
   /** Display name, better-auth's `name`. */
@@ -58,6 +61,11 @@ export async function updateProfile(
     ...(update.locale === undefined ? {} : { locale: update.locale }),
   });
 
+  log.debug("The profile of an account was updated.", {
+    userId,
+    fields: Object.keys(update),
+  });
+
   return await getProfile(db, userId);
 }
 
@@ -74,6 +82,8 @@ export async function requestAccountDeletion(db: Kysely<Database>, userId: strin
     await markDeletionRequested(trx, userId, requestedAt);
     await deleteUserSessions(trx, userId);
   });
+
+  log.debug("The deletion of an account was requested; its sessions are revoked.", { userId });
 }
 
 /**

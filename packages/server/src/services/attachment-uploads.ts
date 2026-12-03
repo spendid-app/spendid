@@ -8,12 +8,15 @@ import { findExpenseMediaByDigest, listExpenseMedia } from "../repositories/medi
 import { insertMedia } from "../repositories/media-writes";
 import type { MediaFiles } from "../storage/media-files";
 import { ApiError } from "../utils/errors";
+import { createLogger } from "../utils/logger";
 import { assertLiveExpense, mediaLogContext, toMedia } from "./attachments";
 import type { AttachmentDependencies } from "./attachments";
 import { readImageUpload, reencodeUpload } from "./image-uploads";
 import type { ImageUpload } from "./image-uploads";
 import { announceLogAdvance, logEntry } from "./log-entries";
 import { lockMembership } from "./membership-access";
+
+const log = createLogger("media");
 
 /** Algorithm of the digest of an upload, which tells a retried upload apart from a new photo. */
 const UPLOAD_DIGEST_ALGORITHM = "sha256";
@@ -161,6 +164,12 @@ export async function uploadAttachment(
   const earlier = await checkUpload(db, groupId, expenseId, uploadDigest, limits.photosPerExpense);
 
   if (earlier !== undefined) {
+    log.debug("An upload of a receipt photo is answered with the photo the same bytes stored.", {
+      groupId,
+      expenseId,
+      mediaId: earlier.id,
+    });
+
     return toMedia(earlier);
   }
 
@@ -174,6 +183,13 @@ export async function uploadAttachment(
     await files.remove(written);
     throw error;
   }
+
+  log.debug("A receipt photo is stored.", {
+    groupId,
+    expenseId,
+    mediaId: outcome.media.id,
+    replayed: outcome.seq === undefined,
+  });
 
   if (outcome.seq === undefined) {
     await files.remove(written);

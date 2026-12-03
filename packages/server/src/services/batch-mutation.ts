@@ -5,12 +5,15 @@ import type { Mutation, MutationEnvelope } from "../models/mutations";
 import { findStoredMutation, insertStoredMutation } from "../repositories/applied-mutations";
 import { canonicalJson } from "../utils/canonical-json";
 import { MutationRejection } from "../utils/errors";
+import { createLogger } from "../utils/logger";
 import { findNulCharacter } from "../utils/nul-characters";
 import type { BatchContext } from "./batch-context";
 import { noteRefusedCreation } from "./batch-dependencies";
 import { conflictOutcome, MutationConflict } from "./mutation-conflicts";
 import { applyMutation } from "./mutation-dispatch";
 import { rejectedOutcome } from "./mutation-outcomes";
+
+const log = createLogger("sync");
 
 /** Algorithm of the digest that tells a mutation sent again from another one under the same mutationId. */
 const REQUEST_DIGEST_ALGORITHM = "sha256";
@@ -97,12 +100,24 @@ async function applyNewMutation(batch: BatchContext, envelope: MutationEnvelope)
     }
 
     if (error instanceof MutationConflict) {
+      log.debug("A mutation conflicts with the current version of its entity.", {
+        groupId: batch.groupId,
+        mutationId: envelope.mutationId,
+        type: envelope.type,
+      });
       noteRefusedCreation(batch, envelope);
 
       return newResult(envelope.mutationId, conflictOutcome(error));
     }
 
     if (error instanceof MutationRejection) {
+      log.debug("A mutation is rejected by a rule.", {
+        groupId: batch.groupId,
+        mutationId: envelope.mutationId,
+        type: envelope.type,
+        code: error.code,
+      });
+
       return await storeRejection(batch, envelope, error);
     }
 
@@ -143,6 +158,11 @@ export async function applyBatchMutation(batch: BatchContext, envelope: Mutation
  */
 function answerStoredMutation(batch: BatchContext, envelope: MutationEnvelope, stored: StoredMutation): MutationResult {
   if (stored.requestDigest !== null && stored.requestDigest !== requestDigestOf(envelope)) {
+    log.debug("A mutation reuses the mutationId of another mutation of the group.", {
+      groupId: batch.groupId,
+      mutationId: envelope.mutationId,
+      type: envelope.type,
+    });
     noteRefusedCreation(batch, envelope);
 
     return newResult(
@@ -156,6 +176,12 @@ function answerStoredMutation(batch: BatchContext, envelope: MutationEnvelope, s
   if (stored.result.status === "rejected") {
     noteRefusedCreation(batch, envelope);
   }
+
+  log.debug("A mutation is answered again with its stored result.", {
+    groupId: batch.groupId,
+    mutationId: envelope.mutationId,
+    status: stored.result.status,
+  });
 
   return {
     ...stored.result,

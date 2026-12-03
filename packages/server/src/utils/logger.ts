@@ -110,6 +110,8 @@ export const LOG_SCOPES = [
   "sync",
   "media",
   "jobs",
+  "groups",
+  "accounts",
 ] as const;
 
 /** Part of the server a logger belongs to, one of {@link LOG_SCOPES}. */

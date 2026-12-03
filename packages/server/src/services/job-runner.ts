@@ -160,6 +160,7 @@ export class JobRunner {
       await writeTransaction(this.#db, async (trx) => {
         if (!(await hasPendingJob(trx, type))) {
           await insertJob(trx, this.#newJob(type, this.#now()));
+          log.debug("A recurring job is queued, since none of its type is pending.", { type });
         }
       });
     });
@@ -176,6 +177,11 @@ export class JobRunner {
       return 0;
     }
 
+    log.debug("A due job is claimed.", {
+      jobId: job.id,
+      type: job.type,
+      attempts: job.attempts,
+    });
     await this.#run(job);
 
     return 1 + (await this.#runDueJobs());

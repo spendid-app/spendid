@@ -10,6 +10,7 @@ import type { LogEntry } from "../repositories/change-log";
 import { insertImportedExpenses, insertImportedParticipants } from "../repositories/group-import";
 import { insertGroupIfAbsent } from "../repositories/groups";
 import { insertMembership } from "../repositories/membership-writes";
+import { createLogger } from "../utils/logger";
 import { newJoinToken } from "../utils/tokens";
 import { expenseLogEntry } from "./expense-log";
 import { planImport } from "./group-import-plan";
@@ -17,6 +18,8 @@ import type { ImportLimits, ImportPlan } from "./group-import-plan";
 import { readMemberGroup } from "./groups";
 import { announceLogAdvance, logEntry } from "./log-entries";
 import type { LogContext } from "./log-entries";
+
+const log = createLogger("groups");
 
 /** What an import needs besides the database: the limits of the instance and the listener of the group logs. */
 export type GroupImportDependencies = {
@@ -131,6 +134,13 @@ export async function importGroup(
     },
   );
 
+  log.debug("A group was imported.", {
+    groupId,
+    userId,
+    participants: plan.participants.length,
+    categories: plan.categories.length,
+    expenses: plan.expenses.length,
+  });
   announceLogAdvance(dependencies.onGroupLogAdvanced, groupId, lastSeq);
 
   return group;

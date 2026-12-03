@@ -8,8 +8,11 @@ import type { SnapshotCursor, SnapshotPage, SnapshotQuery } from "../models/snap
 import { findEntryId, readLogPosition } from "../repositories/change-log-reads";
 import { findMemberGroup } from "../repositories/member-groups";
 import { ApiError } from "../utils/errors";
+import { createLogger } from "../utils/logger";
 import { readMembership } from "./membership-access";
 import { readSnapshotRows } from "./snapshot-sections";
+
+const log = createLogger("sync");
 
 /** Number of the last entry of a group log and its identifier, which a client catches up from after the snapshot. */
 type LogHead = Pick<SnapshotPage, "seq" | "entryId">;
@@ -80,6 +83,14 @@ export async function readSnapshotPage(
     const { rows, last, count } = await readSnapshotRows(trx, groupId, start, query.limit);
     const full = count === query.limit && last !== undefined;
     const nextCursor = full && (await hasRowAfter(trx, groupId, last)) ? formatSnapshotCursor(last) : null;
+
+    log.debug("A page of the snapshot of a group is read.", {
+      groupId,
+      seq: head.seq,
+      firstPage: start === undefined,
+      rows: count,
+      lastPage: nextCursor === null,
+    });
 
     return {
       ...head,

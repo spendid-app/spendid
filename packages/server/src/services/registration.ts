@@ -3,6 +3,9 @@ import type { Kysely } from "kysely";
 import type { Database } from "../db/schema";
 import { findJoinableGroupId } from "../repositories/groups";
 import { ApiError } from "../utils/errors";
+import { createLogger } from "../utils/logger";
+
+const log = createLogger("auth");
 
 /** Who may create an account, from `REGISTRATION` and `INVITE_CODE`. */
 export type RegistrationPolicy =
@@ -47,18 +50,26 @@ export async function checkRegistration(
 ): Promise<void> {
   switch (policy.mode) {
     case "open": {
+      log.debug("A sign-up is allowed: registration is open.");
+
       return;
     }
 
     case "closed": {
+      log.debug("A sign-up is refused: registration is closed.");
       throw new ApiError("forbidden", "Registration is closed on this server.");
     }
 
     case "invite": {
       if (registrationCode !== undefined && (await isValidRegistrationCode(db, registrationCode, policy.inviteCode))) {
+        log.debug("A sign-up is allowed by its invitation code or link.");
+
         return;
       }
 
+      log.debug("A sign-up is refused: registration needs an invitation.", {
+        withCode: registrationCode !== undefined,
+      });
       throw new ApiError("forbidden", "Signing up on this server needs a valid invitation code or invitation link.");
     }
   }

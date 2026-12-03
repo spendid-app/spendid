@@ -12,11 +12,14 @@ import { insertMembership } from "../repositories/membership-writes";
 import { insertParticipant } from "../repositories/participant-writes";
 import { readProfile } from "../repositories/users";
 import { ApiError } from "../utils/errors";
+import { createLogger } from "../utils/logger";
 import { newJoinToken } from "../utils/tokens";
 import { defaultCategories } from "./default-categories";
 import { readMemberGroup } from "./groups";
 import { announceLogAdvance, appendLogEntries, logEntry } from "./log-entries";
 import type { LogContext } from "./log-entries";
+
+const log = createLogger("groups");
 
 /** Account that creates a group: its participant is named after it, its categories in its language. */
 type Creator = {
@@ -155,6 +158,11 @@ export async function createGroup(
     return [await readMemberGroup(trx, input.id, userId), seq];
   });
 
+  log.debug("A group was created.", {
+    groupId: input.id,
+    userId,
+    replayed: lastSeq === undefined,
+  });
   announceLogAdvance(onGroupLogAdvanced, input.id, lastSeq);
 
   return group;

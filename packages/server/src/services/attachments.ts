@@ -11,10 +11,13 @@ import { listExpenseMedia, readExpenseMedia } from "../repositories/media-reads"
 import { deleteMedia } from "../repositories/media-writes";
 import type { MediaFiles } from "../storage/media-files";
 import { ApiError } from "../utils/errors";
+import { createLogger } from "../utils/logger";
 import type { Clock } from "../utils/time";
 import { announceLogAdvance, logEntry } from "./log-entries";
 import type { LogContext } from "./log-entries";
 import { lockMembership } from "./membership-access";
+
+const log = createLogger("media");
 
 /** What the attachment routes need from the server. */
 export type AttachmentDependencies = {
@@ -155,6 +158,11 @@ export async function deleteAttachment(
     };
   });
 
+  log.debug("A receipt photo is deleted.", {
+    groupId,
+    expenseId,
+    mediaId,
+  });
   await dependencies.files.remove([media.storageKey, media.thumbnailKey]);
   announceLogAdvance(dependencies.onGroupLogAdvanced, groupId, seq);
 }
