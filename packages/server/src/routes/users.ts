@@ -7,11 +7,11 @@ import { accountExportSchema } from "../models/account-export";
 import { errorBodySchema } from "../models/error";
 import { userSchema, userUpdateSchema } from "../models/users";
 import { readAccountExport } from "../services/account-export";
-import { getProfile, updateProfile } from "../services/users";
+import { getProfile, requestAccountDeletion, updateProfile } from "../services/users";
 import type { AccountWriter } from "../services/users";
 import { createRouter } from "../utils/router";
 import type { Clock } from "../utils/time";
-import { unauthenticatedResponse } from "./responses";
+import { foreignOriginResponse, unauthenticatedResponse } from "./responses";
 
 const PROFILE_PATH = "/users/me";
 
@@ -62,6 +62,19 @@ const updateProfileRoute = createRoute({
   },
 });
 
+const deleteAccountRoute = createRoute({
+  method: "delete",
+  path: PROFILE_PATH,
+  summary:
+    "Request the deletion of the account after the retention delay. Every session of the account is revoked; only " +
+    "a new sign-in before the end of the delay cancels the request.",
+  responses: {
+    204: { description: "The deletion is requested and every session of the account is revoked." },
+    401: unauthenticatedResponse,
+    403: foreignOriginResponse,
+  },
+});
+
 const exportAccountRoute = createRoute({
   method: "get",
   path: `${PROFILE_PATH}/export`,
@@ -82,7 +95,7 @@ const exportAccountRoute = createRoute({
 export type UsersRouterDependencies = {
   readonly db: Kysely<Database>;
   readonly writeAccount: AccountWriter;
-  /** Clock of the exports. */
+  /** Clock of the deletion requests and of the exports. */
   readonly now: Clock;
 };
 
@@ -101,6 +114,11 @@ export function createUsersRouter(dependencies: UsersRouterDependencies): OpenAP
     })
     .openapi(updateProfileRoute, async function handleUpdateProfile(c) {
       return c.json(await updateProfile(db, writeAccount, c.var.account.userId, c.req.valid("json")), 200);
+    })
+    .openapi(deleteAccountRoute, async function handleDeleteAccount(c) {
+      await requestAccountDeletion(db, c.var.account.userId, now());
+
+      return c.body(null, 204);
     })
     .openapi(exportAccountRoute, async function handleExportAccount(c) {
       return c.json(await readAccountExport(db, c.var.account.userId, now()), 200, {

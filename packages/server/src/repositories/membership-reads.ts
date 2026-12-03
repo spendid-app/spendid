@@ -306,3 +306,20 @@ export async function listLiveMemberships(executor: Executor, userId: string): P
     joinedAt: row.joined_at,
   }));
 }
+
+/**
+ * Lists the groups an account is a member of, deleted ones included.
+ *
+ * @param userId - Account whose groups are read.
+ * @returns The identifiers of the groups, in order, the order in which a write that spans them locks them.
+ */
+export async function listGroupIdsOfMember(executor: Executor, userId: string): Promise<string[]> {
+  const rows = await executor
+    .selectFrom("memberships")
+    .select("group_id")
+    .where("user_id", "=", userId)
+    .orderBy("group_id")
+    .execute();
+
+  return rows.map((row) => row.group_id);
+}

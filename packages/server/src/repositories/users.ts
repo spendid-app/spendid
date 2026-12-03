@@ -152,3 +152,47 @@ export async function swapAvatarKey(
 
   return { key: row.avatar_key };
 }
+
+/**
+ * Lists the accounts whose deletion was requested at or before a time.
+ *
+ * @param requestedBefore - Latest time of a request that is due, in milliseconds since the epoch.
+ * @returns Their identifiers, in order.
+ */
+export async function listAccountsDueForDeletion(executor: Executor, requestedBefore: number): Promise<string[]> {
+  const rows = await executor
+    .selectFrom("users")
+    .select("id")
+    .where("deletion_requested_at", "<=", requestedBefore)
+    .orderBy("id")
+    .execute();
+
+  return rows.map((row) => row.id);
+}
+
+/**
+ * Tells whether the deletion of an account is still requested, at or before a time.
+ *
+ * @param userId - Account to check.
+ * @param requestedBefore - Latest time of a request that is due, in milliseconds since the epoch.
+ * @returns `false` for an account that signed in again since, or that no longer exists.
+ */
+export async function isDeletionDue(executor: Executor, userId: string, requestedBefore: number): Promise<boolean> {
+  const row = await executor
+    .selectFrom("users")
+    .select("id")
+    .where("id", "=", userId)
+    .where("deletion_requested_at", "<=", requestedBefore)
+    .executeTakeFirst();
+
+  return row !== undefined;
+}
+
+/**
+ * Deletes an account, with its sessions, credentials, devices, memberships and payment methods, which cascade.
+ *
+ * @param userId - Account to delete.
+ */
+export async function deleteAccount(executor: Executor, userId: string): Promise<void> {
+  await executor.deleteFrom("users").where("id", "=", userId).execute();
+}

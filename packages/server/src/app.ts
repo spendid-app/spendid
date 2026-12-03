@@ -86,6 +86,8 @@ type EventsConfig = {
   readonly openStreams?: OpenStreams | undefined;
   /** Interval between two heartbeats, in milliseconds; {@link SSE_HEARTBEAT_MS} by default. */
   readonly heartbeatMs?: number | undefined;
+  /** Open streams by account, which the jobs of the server signal too; the application's own by default. */
+  readonly userStreams?: UserStreams | undefined;
 };
 
 /** Settings of the application, read from the environment variables. */
@@ -154,7 +156,7 @@ function mountAccountRoutes(api: OpenAPIHono, accounts: Accounts, appConfig: App
   const limits = appConfig.limits ?? DEFAULT_SERVER_LIMITS;
   const { db } = config.database;
   const now = config.now ?? Date.now;
-  const userStreams = new UserStreams();
+  const userStreams = appConfig.events?.userStreams ?? new UserStreams();
   const onGroupLogAdvanced = bothListeners(
     signalGroupChanges(db, userStreams),
     appConfig.onGroupLogAdvanced ?? ignoreLogAdvance,

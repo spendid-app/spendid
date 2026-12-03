@@ -141,10 +141,10 @@ describe.each(DATABASE_KINDS)("profile routes on %s", (kind) => {
     expect(response.status).toBe(404);
   });
 
-  test("GET /v1/doc lists GET and PATCH /users/me", async () => {
+  test("GET /v1/doc lists GET, PATCH and DELETE /users/me", async () => {
     const response = await app.request("/v1/doc");
     const document = documentSchema.parse(await response.json());
 
-    expect(Object.keys(document.paths["/users/me"] ?? {}).toSorted()).toEqual(["get", "patch"]);
+    expect(Object.keys(document.paths["/users/me"] ?? {}).toSorted()).toEqual(["delete", "get", "patch"]);
   });
 });
