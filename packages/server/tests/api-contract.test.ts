@@ -40,12 +40,14 @@ type ContractTarget = {
   readonly db: Kysely<Database>;
   readonly owner: TestAccount;
   readonly member: TestAccount;
+  /** Account that only the deletion of an account calls, since the deletion revokes its sessions. */
+  readonly departing: TestAccount;
 };
 
 /** How to get a successful response from an operation. */
 type ContractCase = {
   /** Account that sends the request; the owner by default. */
-  readonly caller?: keyof Pick<ContractTarget, "owner" | "member">;
+  readonly caller?: keyof Pick<ContractTarget, "owner" | "member" | "departing">;
   /** Writes what the operation needs, then builds its path parameters, query and body; none by default. */
   readonly prepare?: (target: ContractTarget) => Promise<RowRequest>;
 };
@@ -146,6 +148,23 @@ async function readOwnerPaymentMethodsAsDebtor({ app, db, owner, member }: Contr
   return {};
 }
 
+/** Exports a group of the owner as JSON, to import it back as a new group. */
+async function importOwnGroupExport({ app, db, owner }: ContractTarget): Promise<RowRequest> {
+  const group = await insertGroup(db, "Exported", [asOwner(owner)]);
+  const exported = await requestAs(app, "GET", `${API_PREFIX}/groups/${group.id}/export.json`, owner.token);
+
+  if (exported.status !== 200) {
+    throw new Error(`The JSON export of a group answered ${exported.status}: ${await exported.text()}`);
+  }
+
+  return {
+    body: {
+      export: await exported.json(),
+      newParticipantName: "Importer",
+    },
+  };
+}
+
 async function ownerGroupToken({ db, owner }: ContractTarget): Promise<string> {
   return (await insertGroup(db, "Joinable", [asOwner(owner)])).joinToken;
 }
@@ -211,6 +230,15 @@ const CASES_BY_OPERATION: Readonly<Record<string, ContractCase>> = {
     }),
   },
   openEvents: {},
+  exportAccount: {
+    prepare: async ({ db, owner }) => {
+      await insertGroup(db, "Exported with the account", [asOwner(owner)]);
+
+      return {};
+    },
+  },
+  deleteAccount: { caller: "departing" },
+  importGroup: { prepare: importOwnGroupExport },
   applyMutations: {
     prepare: async ({ db, owner }) => {
       const group = await insertGroup(db, "Mutated", [asOwner(owner)]);
@@ -289,6 +317,7 @@ describe.each(DATABASE_KINDS)("contract of the API on %s", (kind) => {
       db: database.db,
       owner: await signUpAccount(app, database, "Owner"),
       member: await signUpAccount(app, database, "Member"),
+      departing: await signUpAccount(app, database, "Departing"),
     };
   }, CASE_TIMEOUT_MS);
 
