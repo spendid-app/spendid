@@ -64,7 +64,7 @@ Le serveur crée lui-même ses tables : à chaque démarrage, avant d'accepter d
 | `SMTP_URL`  | aucune | `smtp://user:password@host:587` ou `smtps://…`     | Serveur SMTP. Peut être donnée par fichier |
 | `SMTP_FROM` | aucune | une adresse, comme `spendid <noreply@example.com>` | Expéditeur des e-mails                     |
 
-À définir ensemble ou pas du tout. Sans elles, aucun e-mail n'est envoyé : les adresses ne sont pas vérifiées et **un mot de passe oublié ne peut pas être réinitialisé**, faute de commande d'administration pour l'instant. Avec elles, un nouveau compte confirme son adresse par le lien d'un e-mail avant de pouvoir se connecter, et un mot de passe oublié se réinitialise par un lien envoyé par e-mail, ce qui déconnecte tous les appareils du compte.
+À définir ensemble ou pas du tout. Sans elles, aucun e-mail n'est envoyé : les adresses ne sont pas vérifiées et un mot de passe oublié est réinitialisé par l'administrateur avec [la commande de réinitialisation](/self-hosting/operations#reset-a-forgotten-password) (en anglais). Avec elles, un nouveau compte confirme son adresse par le lien d'un e-mail avant de pouvoir se connecter, et un mot de passe oublié se réinitialise par un lien envoyé par e-mail, ce qui déconnecte tous les appareils du compte.
 
 ## Stockage et limites
 

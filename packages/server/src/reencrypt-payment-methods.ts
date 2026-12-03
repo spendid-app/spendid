@@ -1,16 +1,17 @@
 import { openDatabase } from "./db/database";
-import type { OpenDatabase } from "./db/database";
-import { checkMigrationsApplied } from "./db/migrator";
 import type { Database } from "./db/schema";
 import type { PaymentMethodStore } from "./models/payment-methods";
 import { reencryptPaymentMethods } from "./services/payment-method-reencryption";
 import type { UnreadableStoredValue } from "./services/payment-method-reencryption";
+import { hasCurrentSchema, readCommandVars } from "./utils/command";
 import { configureLogging, createLogger } from "./utils/logger";
 import { UnknownKeyVersionError } from "./utils/payment-method-cipher";
-import { DEFAULT_LOG_LEVEL, paymentMethodKeyRing, readLogFormat, readVars } from "./utils/vars";
-import type { Vars } from "./utils/vars";
+import { paymentMethodKeyRing, readLogFormat } from "./utils/vars";
 
 const log = createLogger("db");
+
+/** What the command says when it cannot run. */
+const FAILURE = "The payment methods cannot be re-encrypted.";
 
 /** Says why a value cannot be read and what to check, without anything of the value. */
 function unreadableMessage({ id, keyVersion, error }: UnreadableStoredValue, currentVersion: number): string {
@@ -72,42 +73,14 @@ export async function reencryptToCurrentKey(store: PaymentMethodStore): Promise<
   }
 }
 
-/**
- * Tells whether the database has the schema of the code, and logs why when it has not.
- *
- * The command never migrates: a database that is behind is left to the server, which migrates it at startup.
- */
-async function hasCurrentSchema(database: OpenDatabase<Database>): Promise<boolean> {
-  try {
-    await checkMigrationsApplied(database);
-
-    return true;
-  } catch (error) {
-    log.error("The payment methods cannot be re-encrypted.", error);
-
-    return false;
-  }
-}
-
-function readVarsOrExit(): Vars {
-  try {
-    return readVars();
-  } catch (error) {
-    configureLogging(DEFAULT_LOG_LEVEL, undefined, readLogFormat());
-    log.error("The payment methods cannot be re-encrypted.", error);
-
-    return process.exit(1);
-  }
-}
-
 if (import.meta.main) {
-  const vars = readVarsOrExit();
+  const vars = readCommandVars(log, FAILURE);
 
   configureLogging(vars.LOG_LEVEL, undefined, readLogFormat());
 
   const database = openDatabase<Database>(vars.DATABASE_URL, { postgresPoolSize: vars.POSTGRES_POOL_SIZE });
   const done =
-    (await hasCurrentSchema(database)) &&
+    (await hasCurrentSchema(database, log, FAILURE)) &&
     (await reencryptToCurrentKey({
       db: database.db,
       keys: paymentMethodKeyRing(vars),
