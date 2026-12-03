@@ -1,4 +1,5 @@
 import { defineConfig, type DefaultTheme, type LocaleSpecificConfig, type UserConfig } from "vitepress";
+import { apiReferencePlugin } from "./openapi/markdown.ts";
 
 /** Public repository of the project, linked from the navigation bar and the footer. */
 const REPOSITORY_URL = "https://github.com/spendid-app/spendid";
@@ -29,6 +30,10 @@ function englishLocale(): LocaleConfig {
           link: "/self-hosting/",
         },
         {
+          text: "API",
+          link: "/api/reference",
+        },
+        {
           text: "Development",
           link: "/development/",
         },
@@ -54,12 +59,35 @@ function englishLocale(): LocaleConfig {
                 link: "/self-hosting/",
               },
               {
+                text: "Installation",
+                link: "/self-hosting/installation",
+              },
+              {
+                text: "Operations",
+                link: "/self-hosting/operations",
+              },
+              {
                 text: "Configuration",
                 link: "/self-hosting/configuration",
               },
               {
                 text: "Reverse proxy",
                 link: "/self-hosting/reverse-proxy",
+              },
+              {
+                text: "Backup and restore",
+                link: "/self-hosting/backup",
+              },
+            ],
+          },
+        ],
+        "/api/": [
+          {
+            text: "API",
+            items: [
+              {
+                text: "Reference",
+                link: "/api/reference",
               },
             ],
           },
@@ -103,6 +131,10 @@ function frenchLocale(): LocaleConfig {
         {
           text: "Auto-hébergement",
           link: "/fr/self-hosting/",
+        },
+        {
+          text: "API (en anglais)",
+          link: "/api/reference",
         },
         {
           text: "Développement",
@@ -213,6 +245,7 @@ function siteConfig(): UserConfig<DefaultTheme.Config> {
     },
     cleanUrls: true,
     lastUpdated: false,
+    markdown: { config: apiReferencePlugin },
     locales: {
       root: englishLocale(),
       fr: frenchLocale(),

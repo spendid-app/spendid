@@ -49,10 +49,10 @@ bun run db:test:down
 The server image is built from `docker/Dockerfile`, with two targets: `runtime` (Bun slim) and `runtime-distroless` (smaller, no shell).
 
 ```sh
-docker build --file docker/Dockerfile --target runtime --tag spendid .
+docker build --file docker/Dockerfile --target runtime --tag ghcr.io/spendid-app/spendid:0.1.0 .
 ```
 
-`docker/compose.minimal.yaml` starts a single container with its data in SQLite, listening on port 3000. It reads the three required variables from `docker/minimal.env`: set `SECRET_KEY` there first (at least 32 bytes, for example `openssl rand -base64 48`). `docker/complete.env` lists every variable with its default.
+`docker/compose.minimal.yaml` starts a single container with its data in SQLite, listening on port 3000. It reads the three required variables from `docker/minimal.env`: set `SECRET_KEY` there first (at least 32 bytes, for example `openssl rand -base64 48`). `docker/compose.yaml` runs the server with PostgreSQL and `docker/complete.env`, which lists every variable: see the [installation](../self-hosting/installation).
 
 ```sh
 docker compose --file docker/compose.minimal.yaml up --detach --wait
@@ -69,7 +69,7 @@ curl http://localhost:3000/health
 | `shared`, `fixtures`       | `bun run --filter @spendid/shared test`, `bun run --filter @spendid/fixtures test`                                                              |
 | `server`                   | `bun run --filter @spendid/server dev` (port 3000, reloads on change, reads `packages/server/.env`: copy `.env.example`), `bun run test:server` |
 | `web`                      | `bun run --filter @spendid/web dev`, `bun run --filter @spendid/web build`, `bun run test:web`                                                  |
-| `site`                     | `bun run site:dev`, `bun run site:build` (fails on a dead link)                                                                                 |
+| `site`                     | `bun run site:dev`, `bun run site:build` (fails on a dead link), `bun run --filter @spendid/site test`                                          |
 | `core_dart`, `client_dart` | in the package folder: `fvm dart test`, `fvm flutter analyze`, `fvm dart format --set-exit-if-changed .`                                        |
 | `mobile`                   | in `packages/mobile`: `fvm flutter test`, `fvm flutter analyze`, `fvm dart format --set-exit-if-changed .`                                      |
 

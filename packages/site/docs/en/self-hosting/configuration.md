@@ -2,7 +2,7 @@
 
 The server is configured only through environment variables, read and checked once at startup. When a value is missing or invalid, the server refuses to start, logs which variables are wrong (never their values) and exits with code 1.
 
-`docker/minimal.env` holds the three required variables and `docker/complete.env` lists all of them. An empty value, such as `LIMIT_EXPENSES=` in an env file, counts as unset: the default applies.
+`docker/minimal.env` holds the three required variables, for `compose.minimal.yaml`, and `docker/complete.env` lists all of them, for `compose.yaml` (see [operations](./operations#compose-files)). An empty value, such as `LIMIT_EXPENSES=` in an env file, counts as unset: the default applies.
 
 ## Required variables
 
@@ -12,16 +12,18 @@ The server is configured only through environment variables, read and checked on
 | `BASE_URL`     | `http://…` or `https://…` URL                                                         | Public URL of the instance, as browsers and the app reach it         |
 | `SECRET_KEY`   | text of at least 32 bytes                                                             | Signatures and encryption of payment methods. Can be given as a file |
 
+Browsers only keep the session cookie of an `https://` instance (`http://localhost` aside).
+
 Generate a key with `openssl rand -base64 48`. Keep it apart from your backups: without it, stored payment methods cannot be decrypted.
 
 ## Server
 
-| Variable             | Default | Min | Max     | Role                                                                                                                      |
-| -------------------- | ------- | --- | ------- | ------------------------------------------------------------------------------------------------------------------------- |
-| `PORT`               | `3000`  | `1` | `65535` | Port the server listens on                                                                                                |
-| `WEB_URLS`           | empty   |     |         | Additional allowed origins, comma-separated `http(s)://` URLs. Without it, only `BASE_URL` is allowed                     |
-| `TRUST_PROXY`        | `false` |     |         | `true` reads the real IP of a client from `X-Forwarded-For`; set it only behind a reverse proxy you control               |
-| `MIN_CLIENT_VERSION` | none    |     |         | Oldest accepted version of the mobile app, as `major.minor.patch` (for example `1.4.0`). Without it, every version passes |
+| Variable             | Default | Min | Max     | Role                                                                                                                                                       |
+| -------------------- | ------- | --- | ------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `PORT`               | `3000`  | `1` | `65535` | Port the server listens on                                                                                                                                 |
+| `WEB_URLS`           | empty   |     |         | Additional allowed origins, comma-separated `http(s)://` URLs. Without it, only `BASE_URL` is allowed                                                      |
+| `TRUST_PROXY`        | `false` |     |         | `true` reads the real IP of a client from the last address of `X-Forwarded-For`; set it only [behind a reverse proxy](./operations#behind-a-reverse-proxy) |
+| `MIN_CLIENT_VERSION` | none    |     |         | Oldest accepted version of the mobile app, as `major.minor.patch` (for example `1.4.0`). Without it, every version passes                                  |
 
 A write (any method but `GET`, `HEAD` and `OPTIONS`) whose `Origin` is neither that of `BASE_URL` nor one of `WEB_URLS` is refused with 403, as is a write that carries the session cookie without an `Origin`. Sign-in, sign-up, password reset and the resend of the verification e-mail are limited per IP address and per account, in the memory of the server; beyond the limit they answer 429 with a `retry-after` header. Behind a reverse proxy, set `TRUST_PROXY` so that the limit counts each client rather than the proxy.
 
@@ -62,7 +64,7 @@ The server creates its tables itself: at each start, before it accepts requests,
 | `SMTP_URL`  | none    | `smtp://user:password@host:587` or `smtps://…`      | SMTP server. Can be given as a file |
 | `SMTP_FROM` | none    | an address, such as `spendid <noreply@example.com>` | Sender of the e-mails               |
 
-Set both or neither. Without them, no e-mail is sent: addresses are not verified and a forgotten password goes through an administration command. With them, a new account confirms its address through the link of an e-mail before it can sign in, and a forgotten password is reset through an e-mailed link, which signs out every device of the account.
+Set both or neither. Without them, no e-mail is sent: addresses are not verified, and **a forgotten password cannot be reset**, since there is no administration command for it yet. With them, a new account confirms its address through the link of an e-mail before it can sign in, and a forgotten password is reset through an e-mailed link, which signs out every device of the account.
 
 ## Storage and limits
 
@@ -74,16 +76,20 @@ Set both or neither. Without them, no e-mail is sent: addresses are not verified
 | `LIMIT_PHOTOS_PER_EXPENSE` | `5`           | `1` | `20`      | Photos per expense                   |
 | `LIMIT_PHOTO_MB`           | `5`           | `1` | `20`      | Size of a photo, in MiB              |
 
+With the image, keep `STORAGE_DIR` under `/data`, the volume: a folder elsewhere is lost when the container is recreated.
+
 A value above its maximum stops the startup, with a message that names the variable and its maximum (`LIMIT_EXPENSES must be at most 1000000.`). The maximums keep the balance of a group below 2^63.
 
 The import of a group accepts any export that the server writes within these limits, so its body may be large: about 262 MiB with the defaults, and more as `LIMIT_PARTICIPANTS` times `LIMIT_EXPENSES` grows. The server holds the body and the group it describes in memory while it imports it: with the defaults, about 2 GiB for a group of 10,000 expenses each shared between the 100 participants, and up to about 4.5 GiB when each is also paid by all of them. Imports that run at the same time add up. Lower these limits on a server with less memory. Every other route takes at most 1 MiB, or the size of its photo. A reverse proxy in front of the server must let the largest body through: see [request bodies](./reverse-proxy.md#request-bodies).
 
 ## Push notifications
 
+spendid sends no push notification yet: these variables are checked at startup, and nothing else reads them so far.
+
 | Variable               | Default | Role                                                                       |
 | ---------------------- | ------- | -------------------------------------------------------------------------- |
-| `PUSH_WEBPUSH`         | `false` | `true` enables Web Push; the server generates its keys on the first start  |
-| `PUSH_UNIFIEDPUSH`     | `false` | `true` enables UnifiedPush                                                 |
+| `PUSH_WEBPUSH`         | `false` | `true` will enable Web Push                                                |
+| `PUSH_UNIFIEDPUSH`     | `false` | `true` will enable UnifiedPush                                             |
 | `PUSH_FCM_RELAY_URL`   | none    | `https://` URL of a relay that forwards to FCM (the project's or your own) |
 | `PUSH_FCM_RELAY_TOKEN` | none    | Token the relay expects. Set it together with `PUSH_FCM_RELAY_URL`         |
 
@@ -133,6 +139,8 @@ Each payment method keeps the version of the key that encrypted it. To replace `
    It also checks that the payment methods already on the new key decrypt, so that a `SECRET_KEY` changed without a new `SECRET_KEY_VERSION` does not go unnoticed. A payment method it cannot read is left as it is and named by its identifier, with its cause; the command then exits with code 1.
 
 3. Remove `SECRET_KEY_PREVIOUS` and restart.
+
+With `compose.yaml`, the new key goes in `secrets/secret_key` and the former one in `SECRET_KEY_PREVIOUS` of `complete.env`, with `SECRET_KEY_VERSION`; add `--force-recreate` to the `up` command that restarts the server.
 
 Changing `SECRET_KEY` signs every session out, since it also signs them: every device signs in again. Finish one rotation before starting the next: the server reads only the current version and the one before. A backup made before the rotation needs the old secret to restore its payment methods.
 

@@ -2,7 +2,7 @@
 
 Le serveur se configure uniquement par des variables d'environnement, lues et vérifiées une seule fois au démarrage. Si une valeur manque ou est invalide, le serveur refuse de démarrer, journalise les variables en cause (jamais leurs valeurs) et quitte avec le code 1.
 
-`docker/minimal.env` contient les trois variables obligatoires et `docker/complete.env` les liste toutes. Une valeur vide, comme `LIMIT_EXPENSES=` dans un fichier env, compte comme absente : la valeur par défaut s'applique.
+`docker/minimal.env` contient les trois variables obligatoires, pour `compose.minimal.yaml`, et `docker/complete.env` les liste toutes, pour `compose.yaml`. Une valeur vide, comme `LIMIT_EXPENSES=` dans un fichier env, compte comme absente : la valeur par défaut s'applique.
 
 ## Variables obligatoires
 
@@ -12,16 +12,18 @@ Le serveur se configure uniquement par des variables d'environnement, lues et v�
 | `BASE_URL`     | URL `http://…` ou `https://…`                                                        | URL publique de l'instance, telle que les navigateurs et l'app l'atteignent                |
 | `SECRET_KEY`   | texte d'au moins 32 octets                                                           | Signatures et chiffrement des moyens de paiement. Peut être donnée par fichier             |
 
+Les navigateurs ne gardent le cookie de session que pour une instance en `https://` (`http://localhost` excepté).
+
 Générez une clé avec `openssl rand -base64 48`. Conservez-la à part de vos sauvegardes : sans elle, les moyens de paiement enregistrés ne peuvent plus être déchiffrés.
 
 ## Serveur
 
-| Variable             | Défaut  | Min | Max     | Rôle                                                                                                                                  |
-| -------------------- | ------- | --- | ------- | ------------------------------------------------------------------------------------------------------------------------------------- |
-| `PORT`               | `3000`  | `1` | `65535` | Port d'écoute du serveur                                                                                                              |
-| `WEB_URLS`           | vide    |     |         | Origines supplémentaires autorisées, URL `http(s)://` séparées par des virgules. Sans elle, seule `BASE_URL` est autorisée            |
-| `TRUST_PROXY`        | `false` |     |         | `true` lit l'IP réelle d'un client dans `X-Forwarded-For` ; à activer seulement derrière un reverse proxy que vous maîtrisez          |
-| `MIN_CLIENT_VERSION` | aucune  |     |         | Plus ancienne version acceptée de l'app mobile, au format `major.minor.patch` (par exemple `1.4.0`). Sans elle, toutes sont acceptées |
+| Variable             | Défaut  | Min | Max     | Rôle                                                                                                                                                |
+| -------------------- | ------- | --- | ------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `PORT`               | `3000`  | `1` | `65535` | Port d'écoute du serveur                                                                                                                            |
+| `WEB_URLS`           | vide    |     |         | Origines supplémentaires autorisées, URL `http(s)://` séparées par des virgules. Sans elle, seule `BASE_URL` est autorisée                          |
+| `TRUST_PROXY`        | `false` |     |         | `true` lit l'IP réelle d'un client dans la dernière adresse de `X-Forwarded-For` ; à activer seulement derrière un reverse proxy que vous maîtrisez |
+| `MIN_CLIENT_VERSION` | aucune  |     |         | Plus ancienne version acceptée de l'app mobile, au format `major.minor.patch` (par exemple `1.4.0`). Sans elle, toutes sont acceptées               |
 
 Une écriture (toute méthode sauf `GET`, `HEAD` et `OPTIONS`) dont l'`Origin` n'est ni celle de `BASE_URL` ni l'une de `WEB_URLS` est refusée avec un 403, de même qu'une écriture qui porte le cookie de session sans `Origin`. La connexion, l'inscription, la réinitialisation du mot de passe et le renvoi de l'e-mail de vérification sont limités par adresse IP et par compte, dans la mémoire du serveur ; au-delà de la limite, elles répondent 429 avec un en-tête `retry-after`. Derrière un reverse proxy, activez `TRUST_PROXY` pour que la limite compte chaque client et non le proxy.
 
@@ -62,7 +64,7 @@ Le serveur crée lui-même ses tables : à chaque démarrage, avant d'accepter d
 | `SMTP_URL`  | aucune | `smtp://user:password@host:587` ou `smtps://…`     | Serveur SMTP. Peut être donnée par fichier |
 | `SMTP_FROM` | aucune | une adresse, comme `spendid <noreply@example.com>` | Expéditeur des e-mails                     |
 
-À définir ensemble ou pas du tout. Sans elles, aucun e-mail n'est envoyé : les adresses ne sont pas vérifiées et un mot de passe oublié passe par une commande d'administration. Avec elles, un nouveau compte confirme son adresse par le lien d'un e-mail avant de pouvoir se connecter, et un mot de passe oublié se réinitialise par un lien envoyé par e-mail, ce qui déconnecte tous les appareils du compte.
+À définir ensemble ou pas du tout. Sans elles, aucun e-mail n'est envoyé : les adresses ne sont pas vérifiées et **un mot de passe oublié ne peut pas être réinitialisé**, faute de commande d'administration pour l'instant. Avec elles, un nouveau compte confirme son adresse par le lien d'un e-mail avant de pouvoir se connecter, et un mot de passe oublié se réinitialise par un lien envoyé par e-mail, ce qui déconnecte tous les appareils du compte.
 
 ## Stockage et limites
 
@@ -74,14 +76,18 @@ Le serveur crée lui-même ses tables : à chaque démarrage, avant d'accepter d
 | `LIMIT_PHOTOS_PER_EXPENSE` | `5`           | `1` | `20`      | Photos par dépense                   |
 | `LIMIT_PHOTO_MB`           | `5`           | `1` | `20`      | Taille d'une photo, en Mio           |
 
+Avec l'image, gardez `STORAGE_DIR` sous `/data`, le volume : un dossier ailleurs est perdu quand le conteneur est recréé.
+
 Une valeur au-dessus de son maximum interrompt le démarrage, avec un message qui nomme la variable et son maximum (`LIMIT_EXPENSES must be at most 1000000.`). Les maximums gardent le solde d'un groupe sous 2^63.
 
 ## Notifications push
 
+spendid n'envoie pas encore de notification push : ces variables sont vérifiées au démarrage, et rien d'autre ne les lit pour l'instant.
+
 | Variable               | Défaut  | Rôle                                                                        |
 | ---------------------- | ------- | --------------------------------------------------------------------------- |
-| `PUSH_WEBPUSH`         | `false` | `true` active Web Push ; le serveur génère ses clés au premier démarrage    |
-| `PUSH_UNIFIEDPUSH`     | `false` | `true` active UnifiedPush                                                   |
+| `PUSH_WEBPUSH`         | `false` | `true` activera Web Push                                                    |
+| `PUSH_UNIFIEDPUSH`     | `false` | `true` activera UnifiedPush                                                 |
 | `PUSH_FCM_RELAY_URL`   | aucune  | URL `https://` d'un relais qui transmet à FCM (celui du projet ou le vôtre) |
 | `PUSH_FCM_RELAY_TOKEN` | aucune  | Jeton attendu par le relais. À définir avec `PUSH_FCM_RELAY_URL`            |
 
@@ -131,6 +137,8 @@ Chaque moyen de paiement garde la version de la clé qui l'a chiffré. Pour remp
    Elle vérifie aussi que les moyens de paiement déjà sur la nouvelle clé se déchiffrent, pour qu'une `SECRET_KEY` changée sans nouvelle `SECRET_KEY_VERSION` ne passe pas inaperçue. Un moyen de paiement qu'elle ne peut pas lire est laissé tel quel et nommé par son identifiant, avec sa cause ; la commande quitte alors avec le code 1.
 
 3. Retirez `SECRET_KEY_PREVIOUS` et redémarrez.
+
+Avec `compose.yaml`, la nouvelle clé va dans `secrets/secret_key` et l'ancienne dans `SECRET_KEY_PREVIOUS` de `complete.env`, avec `SECRET_KEY_VERSION` ; ajoutez `--force-recreate` à la commande `up` qui redémarre le serveur.
 
 Changer `SECRET_KEY` déconnecte toutes les sessions, puisqu'elle les signe aussi : chaque appareil se reconnecte. Terminez une rotation avant d'en commencer une autre : le serveur ne lit que la version actuelle et la précédente. Une sauvegarde faite avant la rotation a besoin de l'ancien secret pour restaurer ses moyens de paiement.
 

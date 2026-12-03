@@ -49,7 +49,7 @@ bun run db:test:down
 L'image du serveur se construit depuis `docker/Dockerfile`, avec deux cibles : `runtime` (Bun slim) et `runtime-distroless` (plus petite, sans shell).
 
 ```sh
-docker build --file docker/Dockerfile --target runtime --tag spendid .
+docker build --file docker/Dockerfile --target runtime --tag ghcr.io/spendid-app/spendid:0.1.0 .
 ```
 
 `docker/compose.minimal.yaml` démarre un seul conteneur, avec ses données dans SQLite, à l'écoute sur le port 3000. Il lit les trois variables obligatoires dans `docker/minimal.env` : renseignez d'abord `SECRET_KEY` (au moins 32 octets, par exemple `openssl rand -base64 48`). `docker/complete.env` liste toutes les variables avec leur valeur par défaut.
@@ -69,7 +69,7 @@ curl http://localhost:3000/health
 | `shared`, `fixtures`       | `bun run --filter @spendid/shared test`, `bun run --filter @spendid/fixtures test`                                                                            |
 | `server`                   | `bun run --filter @spendid/server dev` (port 3000, recharge à chaque modification, lit `packages/server/.env` : copiez `.env.example`), `bun run test:server` |
 | `web`                      | `bun run --filter @spendid/web dev`, `bun run --filter @spendid/web build`, `bun run test:web`                                                                |
-| `site`                     | `bun run site:dev`, `bun run site:build` (échoue sur un lien mort)                                                                                            |
+| `site`                     | `bun run site:dev`, `bun run --filter @spendid/site test`, `bun run site:build` (échoue sur un lien mort)                                                     |
 | `core_dart`, `client_dart` | dans le dossier du paquet : `fvm dart test`, `fvm flutter analyze`, `fvm dart format --set-exit-if-changed .`                                                 |
 | `mobile`                   | dans `packages/mobile` : `fvm flutter test`, `fvm flutter analyze`, `fvm dart format --set-exit-if-changed .`                                                 |
 
