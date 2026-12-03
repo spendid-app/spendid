@@ -67,6 +67,7 @@ const updateProfileRoute = createRoute({
 
 const deleteAccountRoute = createRoute({
   method: "delete",
+  operationId: "deleteAccount",
   path: PROFILE_PATH,
   summary:
     "Request the deletion of the account after the retention delay. Every session of the account is revoked; only " +
@@ -80,6 +81,7 @@ const deleteAccountRoute = createRoute({
 
 const exportAccountRoute = createRoute({
   method: "get",
+  operationId: "exportAccount",
   path: `${PROFILE_PATH}/export`,
   summary: "Export of the account's data (profile, groups, expenses) as JSON",
   responses: {
