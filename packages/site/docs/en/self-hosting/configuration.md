@@ -36,7 +36,15 @@ The app sends its platform and version in the `x-spendid-client` header (`androi
 | `DATABASE_URL`       | none    |     | See [Required variables](#required-variables)           |
 | `POSTGRES_POOL_SIZE` | `10`    | `1` | Connections of the PostgreSQL pool; ignored with SQLite |
 
-With SQLite, the path follows the file URL form: `sqlite:///data/spendid.db` opens `/data/spendid.db`, on the `/data` volume of the image.
+With SQLite, the path follows the file URL form: `sqlite:///data/spendid.db` opens `/data/spendid.db`, on the `/data` volume of the image. The path is absolute and ends with the name of the file; the server creates that file and its missing folders.
+
+| `DATABASE_URL`                     | Linux and macOS    | Windows                                                |
+| ---------------------------------- | ------------------ | ------------------------------------------------------ |
+| `sqlite:///data/spendid.db`        | `/data/spendid.db` | `\data\spendid.db`, on the drive of the working folder |
+| `sqlite:///C:/data/spendid.db`     | not meant for it   | `C:\data\spendid.db`                                   |
+| `sqlite://server/share/spendid.db` | refused            | `\\server\share\spendid.db`, on a network share        |
+
+A relative path (`sqlite:spendid.db`), a path that ends with `/` and, on Linux and macOS, a host other than `localhost` are refused: the server stops and names `DATABASE_URL`, without its value. It also stops when the file cannot be created or opened. Write a space as `%20`.
 
 The server creates its tables itself: at each start, before it accepts requests, it applies the migrations that the database lacks, so an empty database and an upgrade need no step of their own. When a migration fails, none of them is kept and the server stops with an error; it also refuses to start when a migration already applied was changed. With PostgreSQL, two servers started at the same time wait for each other and apply each migration once.
 

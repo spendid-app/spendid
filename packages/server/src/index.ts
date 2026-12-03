@@ -30,6 +30,17 @@ function readVarsOrExit(): Vars {
   }
 }
 
+/** Opens the database of `DATABASE_URL`, or stops the process: a SQLite file is opened at once. */
+function openDatabaseOrExit({ DATABASE_URL, POSTGRES_POOL_SIZE }: Vars): OpenDatabase<Database> {
+  try {
+    return openDatabase<Database>(DATABASE_URL, { postgresPoolSize: POSTGRES_POOL_SIZE });
+  } catch (error) {
+    log.error("The server cannot start: the database of DATABASE_URL cannot be opened.", error);
+
+    return process.exit(1);
+  }
+}
+
 /**
  * Applies the pending migrations before the server listens, or stops the process.
  *
@@ -80,7 +91,7 @@ log.debug("The configuration is read.", {
   previousKey: vars.SECRET_KEY_PREVIOUS !== undefined,
 });
 
-const database = openDatabase<Database>(vars.DATABASE_URL, { postgresPoolSize: vars.POSTGRES_POOL_SIZE });
+const database = openDatabaseOrExit(vars);
 
 await migrateOrExit(database);
 

@@ -206,6 +206,16 @@ describe("readVars", () => {
     expect(readVarsError(withRequiredVars({ DATABASE_URL: "mysql://localhost/spendid" }))).toContain("DATABASE_URL");
   });
 
+  test.each(["sqlite://user:hidden-password@host/spendid.db", "SQLITE:hidden-password.db"])(
+    "refuses %s, which names no SQLite file, naming DATABASE_URL without its value",
+    (url) => {
+      const message = readVarsError(withRequiredVars({ DATABASE_URL: url }));
+
+      expect(message).toContain("DATABASE_URL must name a SQLite file by an absolute path");
+      expect(message).not.toContain("hidden-password");
+    },
+  );
+
   test("refuses the invite mode without INVITE_CODE", () => {
     expect(readVarsError(withRequiredVars({ REGISTRATION: "invite" }))).toContain(
       "INVITE_CODE is required when REGISTRATION is invite.",
