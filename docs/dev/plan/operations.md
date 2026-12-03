@@ -45,8 +45,9 @@ Payment methods are encrypted with a key derived from `SECRET_KEY`, and each val
 
 ### Backup and restore
 
-- What to back up: the database (PostgreSQL, or SQLite through VACUUM INTO triggered by a server command, never by copying the file while it is being written), the media folder, and the value of `SECRET_KEY` (separately).
-- Documentation: scheduled `pg_dump -Fc` (example backup container and cron), copy of the media folder, step-by-step restore procedure, and a restore test recommended.
+- What to back up: the database (PostgreSQL, or SQLite through VACUUM INTO triggered by a server command, `bun src/backup-sqlite.ts <file>`, never by copying the file while it is being written), the media folder, and the value of `SECRET_KEY` (separately).
+- Optional `backup` service in both Compose files, off by default (profile `backup`): every day at `BACKUP_TIME` it backs up the database (the SQLite command in the default spendid image, or `pg_dump -Fc` in the `postgres` image pinned by digest) then the media folder into a dated folder of the `backups` volume, readable by its owner only, and removes the backups older than `BACKUP_RETENTION_DAYS` only after a successful one. A failure is logged and turns the service unhealthy. It never holds `SECRET_KEY`.
+- Documentation: manual backup commands, the backup service, step-by-step restore procedure, and a restore test recommended.
 - After a restore, the log of a group may end before the `lastSeq` of its clients, and new writes then reuse numbers that clients already saw. Each log entry carries a random `entry_id` and a client sends the one it holds with its `since`: when the entry at that number is missing or has another `entry_id`, the server answers `resetRequired`, the client resynchronizes from the snapshot and its pending mutations are replayed. No step of the restore procedure is needed for this.
 - JSON group export: a user feature, not an instance backup (no payment methods, no accounts).
 

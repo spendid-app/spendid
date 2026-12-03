@@ -44,7 +44,7 @@ The default image has a shell. A smaller one without shell or package manager is
 docker build --file docker/Dockerfile --target runtime-distroless --tag ghcr.io/spendid-app/spendid:0.1.0-distroless .
 ```
 
-Start it with `SPENDID_TAG=0.1.0-distroless`. The [backup and restore](./backup) commands that run `sh` need the default image.
+Start it with `SPENDID_TAG=0.1.0-distroless`. The [backup and restore](./backup) commands that run `sh`, and the [backup service](./backup#schedule-it), need the default image: build it too and give its tag in `SPENDID_BACKUP_TAG`.
 
 ## Environment variables
 
@@ -77,7 +77,7 @@ Then:
 - `GET /health` answers `{"status":"ok"}` while the process is alive. It does not check the database. The image has a health check that calls it.
 - Logs go to the standard output (`docker compose --file <file> logs spendid`), as JSON lines without personal data or amounts. [`LOG_LEVEL`](./configuration#logs) sets how much is written. Docker keeps them without limit unless its logging driver is configured to rotate them.
 - `docker compose stop` sends `SIGTERM`: the server [stops cleanly](./configuration#stopping-the-server).
-- The server runs its own daily tasks: it purges data past its retention, removes media files that nothing references, and deletes the accounts and empty groups that are due. Nothing needs to be scheduled for it, unlike [backups](./backup#schedule-it).
+- The server runs its own daily tasks: it purges data past its retention, removes media files that nothing references, and deletes the accounts and empty groups that are due. Nothing needs to be scheduled for it; backups have an [optional service](./backup#schedule-it).
 
 Importing a very large group takes a lot of memory: see [storage and limits](./configuration#storage-and-limits).
 

@@ -4,12 +4,12 @@ The commands below run from the `docker/` folder of the sources, as in the [inst
 
 ## What to back up
 
-| What               | Where it is                                                                      | How                                     |
-| ------------------ | -------------------------------------------------------------------------------- | --------------------------------------- |
-| The database       | SQLite: `/data/spendid.db` on `spendid-data`. PostgreSQL: the `pgdata` volume    | `VACUUM INTO` (SQLite) or `pg_dump -Fc` |
-| The media          | `/data/media` on `spendid-data` (`STORAGE_DIR`): receipt photos, profile photos  | an archive of the folder                |
-| The secret key     | `SECRET_KEY` in `minimal.env`, or `secrets/secret_key`                           | by hand, **apart from the other two**   |
-| Your configuration | `minimal.env` or `complete.env`, the other files of `secrets/`, the proxy config | by hand, when you change it             |
+| What               | Where it is                                                                      | How                                          |
+| ------------------ | -------------------------------------------------------------------------------- | -------------------------------------------- |
+| The database       | SQLite: `/data/spendid.db` on `spendid-data`. PostgreSQL: the `pgdata` volume    | the backup command (SQLite) or `pg_dump -Fc` |
+| The media          | `/data/media` on `spendid-data` (`STORAGE_DIR`): receipt photos, profile photos  | an archive of the folder                     |
+| The secret key     | `SECRET_KEY` in `minimal.env`, or `secrets/secret_key`                           | by hand, **apart from the other two**        |
+| Your configuration | `minimal.env` or `complete.env`, the other files of `secrets/`, the proxy config | by hand, when you change it                  |
 
 - **The secret key** encrypts the payment methods. A backup restored without it keeps everything else, but no payment method can be read again and every device signs in again. Keep it in a password manager, not next to the backups: whoever holds both can read the payment methods. Keep `SECRET_KEY_VERSION` with it if you ever [rotated the key](./configuration#rotating-the-secret-key).
 - **Never copy the SQLite file** of a running server: part of the last writes is still in `spendid.db-wal`, and a copy taken during a write can be corrupted.
@@ -18,27 +18,18 @@ The commands below run from the `docker/` folder of the sources, as in the [inst
 
 ## Back up SQLite
 
-The server keeps running. `VACUUM INTO` writes a consistent copy of the database, which the image sends to the standard output:
+The server keeps running. Its backup command writes a consistent copy of the database with `VACUUM INTO`, readable by its owner only; it refuses to replace a file that exists. Write the copy inside the container, then take it out:
 
 ```sh
 backup="$HOME/spendid-backups/$(date +%Y%m%d-%H%M%S)"
 mkdir -p -m 700 "$backup"
-docker compose --file compose.minimal.yaml exec -T spendid bun -e '
-  import { Database } from "bun:sqlite";
-  import { rmSync } from "node:fs";
-
-  const copy = "/tmp/spendid-backup.db";
-  rmSync(copy, { force: true });
-  const database = new Database("/data/spendid.db");
-  database.run("PRAGMA busy_timeout = 5000");
-  database.run("VACUUM INTO ?", [copy]);
-  database.close();
-  await Bun.write(Bun.stdout, Bun.file(copy));
-  rmSync(copy);
-' > "$backup/spendid.db"
-docker compose --file compose.minimal.yaml exec -T spendid \
-  sh -c 'mkdir -p /data/media && tar -C /data -cf - media' > "$backup/media.tar"
+docker compose --file compose.minimal.yaml exec -T spendid bun src/backup-sqlite.ts /tmp/spendid-backup.db
+docker compose --file compose.minimal.yaml cp spendid:/tmp/spendid-backup.db "$backup/spendid.db"
+docker compose --file compose.minimal.yaml exec -T spendid bun --eval 'await Bun.file("/tmp/spendid-backup.db").delete()'
+docker compose --file compose.minimal.yaml exec -T spendid   sh -c 'mkdir -p /data/media && tar -C /data -cf - media' > "$backup/media.tar"
 ```
+
+The first three commands also work with the distroless image; the archive of the media needs the default one. The command exits with code 1 and says why when the copy fails, and on a PostgreSQL database.
 
 ## Back up PostgreSQL
 
@@ -47,21 +38,45 @@ The server keeps running:
 ```sh
 backup="$HOME/spendid-backups/$(date +%Y%m%d-%H%M%S)"
 mkdir -p -m 700 "$backup"
-docker compose --file compose.yaml exec -T postgres \
-  pg_dump --username=spendid --format=custom spendid > "$backup/spendid.dump"
-docker compose --file compose.yaml exec -T spendid \
-  sh -c 'mkdir -p /data/media && tar -C /data -cf - media' > "$backup/media.tar"
+docker compose --file compose.yaml exec -T postgres   pg_dump --username=spendid --format=custom spendid > "$backup/spendid.dump"
+docker compose --file compose.yaml exec -T spendid   sh -c 'mkdir -p /data/media && tar -C /data -cf - media' > "$backup/media.tar"
 ```
 
 ## Schedule it
 
-Put the commands of your database in a script that starts with `set -eu`, so that a failed step stops it with an error, and run it with cron from the `docker/` folder, for example every night:
+Both Compose files have a `backup` service, off by default, that backs up the database then the media every day:
 
-```txt
-30 3 * * * cd /srv/spendid/docker && sh /srv/spendid-backup.sh >> /var/log/spendid-backup.log 2>&1
+```sh
+docker compose --file compose.minimal.yaml --profile backup up --detach --wait
 ```
 
-Then copy the backups to another machine, remove the old ones according to the retention you want, and check that the job still runs: the log says when it fails. The backups hold the personal data of your users: protect them as you protect the server.
+With `compose.yaml`, use the same command with `--file compose.yaml`. The service reads `backup.env`, where an empty variable takes its default:
+
+| Variable                | Default | Role                                                                    |
+| ----------------------- | ------- | ----------------------------------------------------------------------- |
+| `BACKUP_TIME`           | `03:30` | Time of day of the backup, `HH:MM`                                      |
+| `BACKUP_RETENTION_DAYS` | `14`    | Days a backup is kept; older ones are removed after a successful backup |
+| `TZ`                    | UTC     | Time zone of `BACKUP_TIME`, such as `Europe/Paris`                      |
+
+- **What it writes.** Each backup is a folder of the `backups` volume named after its date, `20261203-033000`, with `spendid.db` (SQLite) or `spendid.dump` (PostgreSQL) and `media.tar`: the layout of the commands above, so that the [restore](#restore) is the same. The files are readable by their owner only. **`SECRET_KEY` is not in them**: keep it apart, as said [above](#what-to-back-up).
+- **Which image.** With SQLite, the service runs the backup command in the default spendid image, the tag of the server; it needs a shell, which the distroless variant lacks: with `SPENDID_TAG` on a distroless tag, set `SPENDID_BACKUP_TAG` to the default tag of the same version. With PostgreSQL, it runs `pg_dump --format=custom` in the `postgres` image of the database, pinned by digest. It installs nothing and runs the script `docker/backup.sh`, mounted read-only. With SQLite, the `DATABASE_URL` of the service, in `compose.minimal.yaml`, must name the same file as `minimal.env`.
+- **When it fails.** The error is in its logs (`docker compose --file <file> logs backup`), the service turns `unhealthy` in `docker compose --file <file> ps` until a backup succeeds, and nothing is removed: a folder named after a date is always complete, and the older ones stay.
+
+Run a backup at once, to test the service or before an update; it exits with code 1 when it fails:
+
+```sh
+docker compose --file compose.minimal.yaml --profile backup run --rm backup once
+```
+
+Then copy the backups to another machine, for example every day after `BACKUP_TIME`. While the service runs, `docker compose cp` takes a folder out of the volume:
+
+<!-- not-run-in-ci -->
+
+```sh
+docker compose --file compose.minimal.yaml --profile backup cp backup:/backups/20261203-033000 "$HOME/spendid-backups/"
+```
+
+The backups hold the personal data of your users: protect them as you protect the server. To run the commands of the previous sections from cron instead, put them in a script that starts with `set -eu`, so that a failed step stops it with an error.
 
 ## Restore
 
