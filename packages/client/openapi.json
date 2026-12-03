@@ -200,7 +200,8 @@
           },
           "position": {
             "type": "integer",
-            "minimum": 0
+            "minimum": 0,
+            "maximum": 2147483647
           }
         },
         "required": [
@@ -521,6 +522,362 @@
           }
         }
       },
+      "AccountExport": {
+        "type": "object",
+        "properties": {
+          "format": {
+            "type": "string",
+            "enum": [
+              "spendid.account"
+            ]
+          },
+          "version": {
+            "type": "number",
+            "enum": [
+              1
+            ]
+          },
+          "exportedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "profile": {
+            "$ref": "#/components/schemas/ExportedProfile"
+          },
+          "groups": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ExportedMembership"
+            }
+          }
+        },
+        "required": [
+          "format",
+          "version",
+          "exportedAt",
+          "profile",
+          "groups"
+        ],
+        "additionalProperties": false
+      },
+      "ExportedProfile": {
+        "type": "object",
+        "properties": {
+          "displayName": {
+            "type": "string"
+          },
+          "email": {
+            "type": "string"
+          },
+          "locale": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "displayName",
+          "email",
+          "locale",
+          "createdAt"
+        ],
+        "additionalProperties": false
+      },
+      "ExportedMembership": {
+        "type": "object",
+        "properties": {
+          "role": {
+            "type": "string",
+            "enum": [
+              "owner",
+              "member"
+            ]
+          },
+          "archived": {
+            "type": "boolean"
+          },
+          "participantId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "joinedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "export": {
+            "$ref": "#/components/schemas/GroupExport"
+          }
+        },
+        "required": [
+          "role",
+          "archived",
+          "participantId",
+          "joinedAt",
+          "export"
+        ],
+        "additionalProperties": false
+      },
+      "GroupExport": {
+        "type": "object",
+        "properties": {
+          "format": {
+            "type": "string",
+            "enum": [
+              "spendid.group"
+            ]
+          },
+          "version": {
+            "type": "number",
+            "enum": [
+              1
+            ]
+          },
+          "exportedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "group": {
+            "$ref": "#/components/schemas/ExportedGroup"
+          },
+          "participants": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ExportedParticipant"
+            },
+            "maxItems": 1000
+          },
+          "categories": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ExportedCategory"
+            }
+          },
+          "expenses": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ExportedExpense"
+            },
+            "maxItems": 1000000
+          }
+        },
+        "required": [
+          "format",
+          "version",
+          "exportedAt",
+          "group",
+          "participants",
+          "categories",
+          "expenses"
+        ],
+        "additionalProperties": false
+      },
+      "ExportedGroup": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "description": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "minLength": 1,
+            "maxLength": 1024
+          },
+          "icon": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "minLength": 1,
+            "maxLength": 32
+          },
+          "currencyCode": {
+            "$ref": "#/components/schemas/CurrencyCode"
+          }
+        },
+        "required": [
+          "title",
+          "description",
+          "icon",
+          "currencyCode"
+        ],
+        "additionalProperties": false
+      },
+      "ExportedParticipant": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 60
+          },
+          "archived": {
+            "type": "boolean"
+          },
+          "anonymized": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "archived",
+          "anonymized"
+        ],
+        "additionalProperties": false
+      },
+      "ExportedCategory": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 40
+          },
+          "icon": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 32
+          },
+          "position": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 2147483647
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "icon",
+          "position"
+        ],
+        "additionalProperties": false
+      },
+      "ExportedExpense": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "expense",
+              "reimbursement"
+            ]
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "description": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "minLength": 1,
+            "maxLength": 1024
+          },
+          "date": {
+            "type": "string",
+            "format": "date"
+          },
+          "amountMinor": {
+            "$ref": "#/components/schemas/PositiveMinorUnits"
+          },
+          "splitMethod": {
+            "type": "string",
+            "enum": [
+              "even",
+              "shares",
+              "amounts",
+              "percentages"
+            ]
+          },
+          "categoryId": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "payers": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Payer"
+            },
+            "minItems": 1,
+            "maxItems": 1000
+          },
+          "shares": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ExportedShare"
+            },
+            "minItems": 1,
+            "maxItems": 1000
+          }
+        },
+        "required": [
+          "id",
+          "type",
+          "title",
+          "description",
+          "date",
+          "amountMinor",
+          "splitMethod",
+          "categoryId",
+          "payers",
+          "shares"
+        ],
+        "additionalProperties": false
+      },
+      "ExportedShare": {
+        "type": "object",
+        "properties": {
+          "participantId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "shareMinor": {
+            "$ref": "#/components/schemas/MinorUnits"
+          },
+          "weight": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 1000
+          },
+          "basisPoints": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 10000
+          },
+          "inputAmountMinor": {
+            "$ref": "#/components/schemas/MinorUnits"
+          }
+        },
+        "required": [
+          "participantId",
+          "shareMinor"
+        ],
+        "additionalProperties": false
+      },
       "GroupPage": {
         "type": "object",
         "properties": {
@@ -652,6 +1009,26 @@
           "currencyCode"
         ]
       },
+      "GroupImport": {
+        "type": "object",
+        "properties": {
+          "export": {
+            "$ref": "#/components/schemas/GroupExport"
+          },
+          "participantId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "newParticipantName": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 60
+          }
+        },
+        "required": [
+          "export"
+        ]
+      },
       "InvitationToken": {
         "type": "object",
         "properties": {
@@ -728,7 +1105,8 @@
           },
           "position": {
             "type": "integer",
-            "minimum": 0
+            "minimum": 0,
+            "maximum": 2147483647
           },
           "rev": {
             "type": "integer",
@@ -1521,6 +1899,73 @@
                 }
               }
             }
+          },
+          "413": {
+            "description": "The body is larger than 1048576 bytes (code payload_too_large).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "operationId": "deleteAccount",
+        "summary": "Request the deletion of the account after the retention delay. Every session of the account is revoked; only a new sign-in before the end of the delay cancels the request.",
+        "responses": {
+          "204": {
+            "description": "The deletion is requested and every session of the account is revoked."
+          },
+          "401": {
+            "description": "No valid session or token (code unauthenticated).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The request comes from an origin that is not allowed (code forbidden).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/users/me/export": {
+      "get": {
+        "operationId": "exportAccount",
+        "summary": "Export of the account's data (profile, groups, expenses) as JSON",
+        "responses": {
+          "200": {
+            "description": "The profile, then each group the account is a member of, deleted groups left out, as a JSON group export with the role and the participant of the account. Never a payment method, a session, a device, an invitation link or a photo.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccountExport"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No valid session or token (code unauthenticated).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
           }
         }
       }
@@ -1799,6 +2244,104 @@
           },
           "403": {
             "description": "The request comes from an origin that is not allowed (code forbidden).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "The body is larger than 1048576 bytes (code payload_too_large).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/groups/import": {
+      "post": {
+        "operationId": "importGroup",
+        "summary": "Import a group JSON export as a new group, of which the account becomes the owner. Every identifier of the export is regenerated, so importing the same file twice creates two independent groups.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GroupImport"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "The new group as its owner sees it, linked to the participant the account chose or created.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Group"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The export has an unknown format or version or breaks a rule of the groups, or the participant to link is not an active participant of it (code invalid_request).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No valid session or token (code unauthenticated).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The request comes from an origin that is not allowed (code forbidden).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "An active participant of the export has the name of the participant to create (code name_taken), or the export holds more participants or expenses than a group of the instance may have, or more than 1000 categories (code limit_reached).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "The body is larger than the largest export of a group within the limits of the instance (code payload_too_large).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests from this account or address; retry after the delay of retry-after (code rate_limited).",
             "content": {
               "application/json": {
                 "schema": {
@@ -2141,6 +2684,16 @@
           },
           "410": {
             "description": "The group was deleted; only its former members learn it (code group_deleted).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "The body is larger than 1048576 bytes (code payload_too_large).",
             "content": {
               "application/json": {
                 "schema": {
@@ -2746,6 +3299,124 @@
         }
       }
     },
+    "/groups/{groupId}/export.csv": {
+      "get": {
+        "operationId": "exportGroupCsv",
+        "summary": "CSV export of the group's expenses. An apostrophe goes before any =, +, -, @, tab or carriage return that starts a cell, past leading spaces, and before any of them or a quote that follows a semicolon or a line break inside a cell, so that a spreadsheet, even one that splits cells on semicolons, shows user text instead of running it as a formula.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "groupId",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "One row per live expense, in the order of their dates: date, title, type, category, description, amount and currency, then what each participant paid and owes. Header in the language of the account.",
+            "content": {
+              "text/csv": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No valid session or token (code unauthenticated).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown group, or the account is not a member of it (code not_found).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "410": {
+            "description": "The group was deleted; only its former members learn it (code group_deleted).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/groups/{groupId}/export.json": {
+      "get": {
+        "operationId": "exportGroupJson",
+        "summary": "JSON export of the group (no payment methods, no accounts), re-importable",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "groupId",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Settings, participants, categories and live expenses of the group, never an account, a membership, a payment method, the invitation link or a photo; POST /groups/import turns it into a new group.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GroupExport"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No valid session or token (code unauthenticated).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown group, or the account is not a member of it (code not_found).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "410": {
+            "description": "The group was deleted; only its former members learn it (code group_deleted).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/users/me/payment-methods": {
       "get": {
         "operationId": "listPaymentMethods",
@@ -2838,6 +3509,16 @@
           },
           "409": {
             "description": "The account already has the maximum number of payment methods (code limit_reached).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "The body is larger than 1048576 bytes (code payload_too_large).",
             "content": {
               "application/json": {
                 "schema": {
@@ -3699,6 +4380,16 @@
           },
           "409": {
             "description": "The participant is already linked to another account (code participant_taken), the account is already a member of the group (code already_member), the name of the new participant is already used in the group (code name_taken), or the group already has the maximum number of participants (code limit_reached).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "The body is larger than 1048576 bytes (code payload_too_large).",
             "content": {
               "application/json": {
                 "schema": {

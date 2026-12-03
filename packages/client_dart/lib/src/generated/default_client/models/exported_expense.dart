@@ -5,7 +5,6 @@ import 'exported_expense_type.dart';
 import 'exported_share.dart';
 import 'payer.dart';
 import 'positive_minor_units.dart';
-import 'uuid.dart';
 
 class ExportedExpense {
   const ExportedExpense({
@@ -14,8 +13,6 @@ class ExportedExpense {
     required this.title,
     required this.description,
     required this.date,
-
-    /// Strictly positive amount in minor units of the group currency (an expense total, a payer).
     required this.amountMinor,
     required this.splitMethod,
     required this.categoryId,
@@ -27,9 +24,6 @@ class ExportedExpense {
     if (json.keys.any((key) => !_knownKeys.contains(key))) {
       throw ArgumentError('Unexpected JSON property.');
     }
-    if (!json.containsKey("id")) {
-      throw ArgumentError("Missing required property: id");
-    }
     if (!json.containsKey("description")) {
       throw ArgumentError("Missing required property: description");
     }
@@ -40,7 +34,7 @@ class ExportedExpense {
       throw ArgumentError("Missing required property: categoryId");
     }
     return ExportedExpense(
-      id: Uuid.fromJson(json["id"]),
+      id: json["id"] as String,
       type: ExportedExpenseType.fromJson(json["type"]),
       title: json["title"] as String,
       description: json["description"] as String?,
@@ -55,7 +49,7 @@ class ExportedExpense {
     );
   }
 
-  final Uuid id;
+  final String id;
 
   final ExportedExpenseType type;
 
@@ -65,7 +59,6 @@ class ExportedExpense {
 
   final String date;
 
-  /// Strictly positive amount in minor units of the group currency (an expense total, a payer).
   final PositiveMinorUnits amountMinor;
 
   final ExportedExpenseSplitMethod splitMethod;
@@ -90,7 +83,7 @@ class ExportedExpense {
   };
 
   Map<String, Object?> toJson() => {
-    "id": this.id.toJson(),
+    "id": this.id,
     "type": this.type.toJson(),
     "title": this.title,
     "description": this.description,

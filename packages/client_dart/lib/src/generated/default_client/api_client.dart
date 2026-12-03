@@ -4,6 +4,7 @@ import 'dart:convert' as convert;
 
 import 'package:dio/dio.dart' show Dio, Options, ResponseType, ResponseBody, CancelToken, FormData, MultipartFile;
 
+import 'models/account_export.dart' as models show AccountExport;
 import 'models/apply_mutations_request.dart' as models show ApplyMutationsRequest;
 import 'models/apply_mutations_response200.dart' as models show ApplyMutationsResponse200;
 import 'models/balances.dart' as models show Balances;
@@ -12,6 +13,8 @@ import 'models/changes_page.dart' as models show ChangesPage;
 import 'models/download_attachment_variant.dart' as models show DownloadAttachmentVariant;
 import 'models/group.dart' as models show Group;
 import 'models/group_create.dart' as models show GroupCreate;
+import 'models/group_export.dart' as models show GroupExport;
+import 'models/group_import.dart' as models show GroupImport;
 import 'models/group_page.dart' as models show GroupPage;
 import 'models/invitation_join.dart' as models show InvitationJoin;
 import 'models/invitation_preview.dart' as models show InvitationPreview;
@@ -94,6 +97,22 @@ class ApiClient {
     return models.User.fromJson(response.data as Map<String, Object?>);
   }
 
+  /// Request the deletion of the account after the retention delay. Every session of the account is revoked; only a new sign-in before the end of the delay cancels the request.
+  Future<void> deleteAccount({
+    Map<String, Object?> extra = const {},
+    CancelToken? cancelToken,
+    Options? options,
+  }) async {
+    final _options = (options ?? Options()).copyWith(
+      method: "DELETE",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      headers: {...?options?.headers, 'Accept': "application/json"},
+      validateStatus: (status) => status != null && (status == 204),
+    );
+    await _transport.request<dynamic>("/users/me", options: _options, cancelToken: cancelToken);
+  }
+
   /// Update my display name or language (outside any group log)
   Future<models.User> updateProfile({
     Map<String, Object?> extra = const {},
@@ -120,6 +139,23 @@ class ApiClient {
       cancelToken: cancelToken,
     );
     return models.User.fromJson(response.data as Map<String, Object?>);
+  }
+
+  /// Export of the account's data (profile, groups, expenses) as JSON
+  Future<models.AccountExport> exportAccount({
+    Map<String, Object?> extra = const {},
+    CancelToken? cancelToken,
+    Options? options,
+  }) async {
+    final _options = (options ?? Options()).copyWith(
+      method: "GET",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      headers: {...?options?.headers, 'Accept': "application/json"},
+      validateStatus: (status) => status != null && (status == 200),
+    );
+    final response = await _transport.request<dynamic>("/users/me/export", options: _options, cancelToken: cancelToken);
+    return models.AccountExport.fromJson(response.data as Map<String, Object?>);
   }
 
   /// Download the profile photo of an account: my own, or that of a member of a group I belong to (authenticated route, never a public URL)
@@ -234,6 +270,34 @@ class ApiClient {
     );
     final response = await _transport.request<dynamic>(
       "/groups",
+      options: _options,
+      data: convert.jsonEncode(body),
+      cancelToken: cancelToken,
+    );
+    return models.Group.fromJson(response.data as Map<String, Object?>);
+  }
+
+  /// Import a group JSON export as a new group, of which the account becomes the owner. Every identifier of the export is regenerated, so importing the same file twice creates two independent groups.
+  Future<models.Group> importGroup({
+    Map<String, Object?> extra = const {},
+    CancelToken? cancelToken,
+    Options? options,
+    required models.GroupImport body,
+  }) async {
+    final _options = (options ?? Options()).copyWith(
+      method: "POST",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      contentType: "application/json",
+      headers: {
+        for (final entry in (options?.headers ?? const <String, Object?>{}).entries)
+          if (entry.key.toLowerCase() != 'content-type') entry.key: entry.value,
+        'Accept': "application/json",
+      },
+      validateStatus: (status) => status != null && (status == 201),
+    );
+    final response = await _transport.request<dynamic>(
+      "/groups/import",
       options: _options,
       data: convert.jsonEncode(body),
       cancelToken: cancelToken,
@@ -584,6 +648,56 @@ class ApiClient {
       cancelToken: cancelToken,
     );
     return models.SnapshotPage.fromJson(response.data as Map<String, Object?>);
+  }
+
+  /// CSV export of the group's expenses. An apostrophe goes before any =, +, -, @, tab or carriage return that starts a cell, past leading spaces, and before any of them or a quote that follows a semicolon or a line break inside a cell, so that a spreadsheet, even one that splits cells on semicolons, shows user text instead of running it as a formula.
+  Future<String> exportGroupCsv({
+    Map<String, Object?> extra = const {},
+    CancelToken? cancelToken,
+    Options? options,
+    required String groupId,
+  }) async {
+    if (const {'', '.', '..'}.contains(Uri.encodeComponent(groupId))) {
+      throw ArgumentError('Invalid path segment.');
+    }
+    final _options = (options ?? Options()).copyWith(
+      method: "GET",
+      responseType: ResponseType.stream,
+      extra: {...?options?.extra, ...extra},
+      headers: {...?options?.headers, 'Accept': "text/csv"},
+      validateStatus: (status) => status != null && (status == 200),
+    );
+    final response = await _transport.request<dynamic>(
+      "/groups/" + Uri.encodeComponent(groupId) + "/export.csv",
+      options: _options,
+      cancelToken: cancelToken,
+    );
+    return await convert.utf8.decoder.bind((response.data as ResponseBody).stream).join();
+  }
+
+  /// JSON export of the group (no payment methods, no accounts), re-importable
+  Future<models.GroupExport> exportGroupJson({
+    Map<String, Object?> extra = const {},
+    CancelToken? cancelToken,
+    Options? options,
+    required String groupId,
+  }) async {
+    if (const {'', '.', '..'}.contains(Uri.encodeComponent(groupId))) {
+      throw ArgumentError('Invalid path segment.');
+    }
+    final _options = (options ?? Options()).copyWith(
+      method: "GET",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      headers: {...?options?.headers, 'Accept': "application/json"},
+      validateStatus: (status) => status != null && (status == 200),
+    );
+    final response = await _transport.request<dynamic>(
+      "/groups/" + Uri.encodeComponent(groupId) + "/export.json",
+      options: _options,
+      cancelToken: cancelToken,
+    );
+    return models.GroupExport.fromJson(response.data as Map<String, Object?>);
   }
 
   /// Apply an ordered batch of writes from the client outbox (idempotent per mutationId)

@@ -132,6 +132,81 @@ export type UserUpdate = {
     locale?: string;
 };
 
+export type AccountExport = {
+    format: 'spendid.account';
+    version: 1;
+    exportedAt: string;
+    profile: ExportedProfile;
+    groups: Array<ExportedMembership>;
+};
+
+export type ExportedProfile = {
+    displayName: string;
+    email: string;
+    locale: string;
+    createdAt: string;
+};
+
+export type ExportedMembership = {
+    role: 'owner' | 'member';
+    archived: boolean;
+    participantId: string;
+    joinedAt: string;
+    export: GroupExport;
+};
+
+export type GroupExport = {
+    format: 'spendid.group';
+    version: 1;
+    exportedAt: string;
+    group: ExportedGroup;
+    participants: Array<ExportedParticipant>;
+    categories: Array<ExportedCategory>;
+    expenses: Array<ExportedExpense>;
+};
+
+export type ExportedGroup = {
+    title: string;
+    description: string | null;
+    icon: string | null;
+    currencyCode: CurrencyCode;
+};
+
+export type ExportedParticipant = {
+    id: string;
+    name: string;
+    archived: boolean;
+    anonymized: boolean;
+};
+
+export type ExportedCategory = {
+    id: string;
+    name: string;
+    icon: string;
+    position: number;
+};
+
+export type ExportedExpense = {
+    id: string;
+    type: 'expense' | 'reimbursement';
+    title: string;
+    description: string | null;
+    date: string;
+    amountMinor: PositiveMinorUnits;
+    splitMethod: 'even' | 'shares' | 'amounts' | 'percentages';
+    categoryId: string | null;
+    payers: Array<Payer>;
+    shares: Array<ExportedShare>;
+};
+
+export type ExportedShare = {
+    participantId: string;
+    shareMinor: MinorUnits;
+    weight?: number;
+    basisPoints?: number;
+    inputAmountMinor?: MinorUnits;
+};
+
 export type GroupPage = {
     items: Array<Group>;
     nextCursor: string | null;
@@ -157,6 +232,12 @@ export type GroupCreate = {
     description?: string | null;
     icon?: string | null;
     currencyCode: CurrencyCode;
+};
+
+export type GroupImport = {
+    export: GroupExport;
+    participantId?: string;
+    newParticipantName?: string;
 };
 
 export type InvitationToken = {
@@ -325,6 +406,35 @@ export type InvitationJoin = {
     newParticipantName?: string;
 };
 
+export type DeleteAccountData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/users/me';
+};
+
+export type DeleteAccountErrors = {
+    /**
+     * No valid session or token (code unauthenticated).
+     */
+    401: ErrorBody;
+    /**
+     * The request comes from an origin that is not allowed (code forbidden).
+     */
+    403: ErrorBody;
+};
+
+export type DeleteAccountError = DeleteAccountErrors[keyof DeleteAccountErrors];
+
+export type DeleteAccountResponses = {
+    /**
+     * The deletion is requested and every session of the account is revoked.
+     */
+    204: void;
+};
+
+export type DeleteAccountResponse = DeleteAccountResponses[keyof DeleteAccountResponses];
+
 export type GetProfileData = {
     body?: never;
     path?: never;
@@ -370,6 +480,10 @@ export type UpdateProfileErrors = {
      * The request comes from an origin that is not allowed (code forbidden).
      */
     403: ErrorBody;
+    /**
+     * The body is larger than 1048576 bytes (code payload_too_large).
+     */
+    413: ErrorBody;
 };
 
 export type UpdateProfileError = UpdateProfileErrors[keyof UpdateProfileErrors];
@@ -382,6 +496,31 @@ export type UpdateProfileResponses = {
 };
 
 export type UpdateProfileResponse = UpdateProfileResponses[keyof UpdateProfileResponses];
+
+export type ExportAccountData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/users/me/export';
+};
+
+export type ExportAccountErrors = {
+    /**
+     * No valid session or token (code unauthenticated).
+     */
+    401: ErrorBody;
+};
+
+export type ExportAccountError = ExportAccountErrors[keyof ExportAccountErrors];
+
+export type ExportAccountResponses = {
+    /**
+     * The profile, then each group the account is a member of, deleted groups left out, as a JSON group export with the role and the participant of the account. Never a payment method, a session, a device, an invitation link or a photo.
+     */
+    200: AccountExport;
+};
+
+export type ExportAccountResponse = ExportAccountResponses[keyof ExportAccountResponses];
 
 export type DownloadAvatarData = {
     body?: never;
@@ -538,6 +677,10 @@ export type CreateGroupErrors = {
      * The request comes from an origin that is not allowed (code forbidden).
      */
     403: ErrorBody;
+    /**
+     * The body is larger than 1048576 bytes (code payload_too_large).
+     */
+    413: ErrorBody;
 };
 
 export type CreateGroupError = CreateGroupErrors[keyof CreateGroupErrors];
@@ -550,6 +693,51 @@ export type CreateGroupResponses = {
 };
 
 export type CreateGroupResponse = CreateGroupResponses[keyof CreateGroupResponses];
+
+export type ImportGroupData = {
+    body: GroupImport;
+    path?: never;
+    query?: never;
+    url: '/groups/import';
+};
+
+export type ImportGroupErrors = {
+    /**
+     * The export has an unknown format or version or breaks a rule of the groups, or the participant to link is not an active participant of it (code invalid_request).
+     */
+    400: ErrorBody;
+    /**
+     * No valid session or token (code unauthenticated).
+     */
+    401: ErrorBody;
+    /**
+     * The request comes from an origin that is not allowed (code forbidden).
+     */
+    403: ErrorBody;
+    /**
+     * An active participant of the export has the name of the participant to create (code name_taken), or the export holds more participants or expenses than a group of the instance may have, or more than 1000 categories (code limit_reached).
+     */
+    409: ErrorBody;
+    /**
+     * The body is larger than the largest export of a group within the limits of the instance (code payload_too_large).
+     */
+    413: ErrorBody;
+    /**
+     * Too many requests from this account or address; retry after the delay of retry-after (code rate_limited).
+     */
+    429: ErrorBody;
+};
+
+export type ImportGroupError = ImportGroupErrors[keyof ImportGroupErrors];
+
+export type ImportGroupResponses = {
+    /**
+     * The new group as its owner sees it, linked to the participant the account chose or created.
+     */
+    201: Group;
+};
+
+export type ImportGroupResponse = ImportGroupResponses[keyof ImportGroupResponses];
 
 export type DeleteGroupData = {
     body?: never;
@@ -737,6 +925,10 @@ export type TransferOwnershipErrors = {
      * The group was deleted; only its former members learn it (code group_deleted).
      */
     410: ErrorBody;
+    /**
+     * The body is larger than 1048576 bytes (code payload_too_large).
+     */
+    413: ErrorBody;
 };
 
 export type TransferOwnershipError = TransferOwnershipErrors[keyof TransferOwnershipErrors];
@@ -1070,6 +1262,76 @@ export type ReadSnapshotResponses = {
 
 export type ReadSnapshotResponse = ReadSnapshotResponses[keyof ReadSnapshotResponses];
 
+export type ExportGroupCsvData = {
+    body?: never;
+    path: {
+        groupId: string;
+    };
+    query?: never;
+    url: '/groups/{groupId}/export.csv';
+};
+
+export type ExportGroupCsvErrors = {
+    /**
+     * No valid session or token (code unauthenticated).
+     */
+    401: ErrorBody;
+    /**
+     * Unknown group, or the account is not a member of it (code not_found).
+     */
+    404: ErrorBody;
+    /**
+     * The group was deleted; only its former members learn it (code group_deleted).
+     */
+    410: ErrorBody;
+};
+
+export type ExportGroupCsvError = ExportGroupCsvErrors[keyof ExportGroupCsvErrors];
+
+export type ExportGroupCsvResponses = {
+    /**
+     * One row per live expense, in the order of their dates: date, title, type, category, description, amount and currency, then what each participant paid and owes. Header in the language of the account.
+     */
+    200: string;
+};
+
+export type ExportGroupCsvResponse = ExportGroupCsvResponses[keyof ExportGroupCsvResponses];
+
+export type ExportGroupJsonData = {
+    body?: never;
+    path: {
+        groupId: string;
+    };
+    query?: never;
+    url: '/groups/{groupId}/export.json';
+};
+
+export type ExportGroupJsonErrors = {
+    /**
+     * No valid session or token (code unauthenticated).
+     */
+    401: ErrorBody;
+    /**
+     * Unknown group, or the account is not a member of it (code not_found).
+     */
+    404: ErrorBody;
+    /**
+     * The group was deleted; only its former members learn it (code group_deleted).
+     */
+    410: ErrorBody;
+};
+
+export type ExportGroupJsonError = ExportGroupJsonErrors[keyof ExportGroupJsonErrors];
+
+export type ExportGroupJsonResponses = {
+    /**
+     * Settings, participants, categories and live expenses of the group, never an account, a membership, a payment method, the invitation link or a photo; POST /groups/import turns it into a new group.
+     */
+    200: GroupExport;
+};
+
+export type ExportGroupJsonResponse = ExportGroupJsonResponses[keyof ExportGroupJsonResponses];
+
 export type ListPaymentMethodsData = {
     body?: never;
     path?: never;
@@ -1119,6 +1381,10 @@ export type AddPaymentMethodErrors = {
      * The account already has the maximum number of payment methods (code limit_reached).
      */
     409: ErrorBody;
+    /**
+     * The body is larger than 1048576 bytes (code payload_too_large).
+     */
+    413: ErrorBody;
 };
 
 export type AddPaymentMethodError = AddPaymentMethodErrors[keyof AddPaymentMethodErrors];
@@ -1536,6 +1802,10 @@ export type JoinGroupErrors = {
      * The participant is already linked to another account (code participant_taken), the account is already a member of the group (code already_member), the name of the new participant is already used in the group (code name_taken), or the group already has the maximum number of participants (code limit_reached).
      */
     409: ErrorBody;
+    /**
+     * The body is larger than 1048576 bytes (code payload_too_large).
+     */
+    413: ErrorBody;
     /**
      * Too many requests from this account or address; retry after the delay of retry-after (code rate_limited).
      */

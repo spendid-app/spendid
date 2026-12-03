@@ -12,7 +12,7 @@ enum AccountExportVersion {
     );
   }
 
-  final int value;
+  final num value;
 
-  int toJson() => value;
+  num toJson() => value;
 }

@@ -7,7 +7,6 @@ import 'exported_participant.dart';
 import 'group_export_format.dart';
 import 'group_export_version.dart';
 
-/// JSON export of a group, which POST /groups/import turns into a new group. It holds no account, membership, payment method, invitation link or photo; its identifiers only tie its parts together.
 class GroupExport {
   const GroupExport({
     required this.format,
@@ -16,8 +15,6 @@ class GroupExport {
     required this.group,
     required this.participants,
     required this.categories,
-
-    /// Live expenses and reimbursements, in the order of their dates, then of their identifiers.
     required this.expenses,
   });
 
@@ -54,7 +51,6 @@ class GroupExport {
 
   final List<ExportedCategory> categories;
 
-  /// Live expenses and reimbursements, in the order of their dates, then of their identifiers.
   final List<ExportedExpense> expenses;
 
   static const _knownKeys = <String>{

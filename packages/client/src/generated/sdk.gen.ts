@@ -4,8 +4,8 @@ import * as z from 'zod';
 
 import { type Client, type ClientMeta, formDataBodySerializer, type Options as Options2, type RequestResult, type ServerSentEventsResult, type TDataShape } from './client';
 import { client } from './client.gen';
-import type { AddPaymentMethodData, AddPaymentMethodErrors, AddPaymentMethodResponses, ApplyMutationsData, ApplyMutationsErrors, ApplyMutationsResponses, ArchiveGroupData, ArchiveGroupErrors, ArchiveGroupResponses, CreateGroupData, CreateGroupErrors, CreateGroupResponses, DeleteAttachmentData, DeleteAttachmentErrors, DeleteAttachmentResponses, DeleteGroupData, DeleteGroupErrors, DeleteGroupResponses, DeletePaymentMethodData, DeletePaymentMethodErrors, DeletePaymentMethodResponses, DownloadAttachmentData, DownloadAttachmentErrors, DownloadAttachmentResponses, DownloadAvatarData, DownloadAvatarErrors, DownloadAvatarResponses, GetBalancesData, GetBalancesErrors, GetBalancesResponses, GetGroupData, GetGroupErrors, GetGroupResponses, GetProfileData, GetProfileErrors, GetProfileResponses, JoinGroupData, JoinGroupErrors, JoinGroupResponses, LeaveGroupData, LeaveGroupErrors, LeaveGroupResponses, ListAttachmentsData, ListAttachmentsErrors, ListAttachmentsResponses, ListCategoriesData, ListCategoriesErrors, ListCategoriesResponses, ListGroupsData, ListGroupsErrors, ListGroupsResponses, ListParticipantsData, ListParticipantsErrors, ListParticipantsResponses, ListPaymentMethodReadsData, ListPaymentMethodReadsErrors, ListPaymentMethodReadsResponses, ListPaymentMethodsData, ListPaymentMethodsErrors, ListPaymentMethodsResponses, OpenEventsData, OpenEventsErrors, OpenEventsResponse, OpenEventsResponses, PreviewInvitationData, PreviewInvitationErrors, PreviewInvitationResponses, ReadChangesData, ReadChangesErrors, ReadChangesResponses, ReadParticipantPaymentMethodsData, ReadParticipantPaymentMethodsErrors, ReadParticipantPaymentMethodsResponses, ReadSnapshotData, ReadSnapshotErrors, ReadSnapshotResponses, RegenerateInvitationData, RegenerateInvitationErrors, RegenerateInvitationResponses, RemoveAvatarData, RemoveAvatarErrors, RemoveAvatarResponses, RemoveMemberData, RemoveMemberErrors, RemoveMemberResponses, ReplaceAvatarData, ReplaceAvatarErrors, ReplaceAvatarResponses, TransferOwnershipData, TransferOwnershipErrors, TransferOwnershipResponses, UnarchiveGroupData, UnarchiveGroupErrors, UnarchiveGroupResponses, UpdateProfileData, UpdateProfileErrors, UpdateProfileResponses, UploadAttachmentData, UploadAttachmentErrors, UploadAttachmentResponses } from './types.gen';
-import { zAddPaymentMethodBody, zAddPaymentMethodResponse, zApplyMutationsBody, zApplyMutationsPath, zApplyMutationsResponse, zArchiveGroupPath, zArchiveGroupResponse, zCreateGroupBody, zCreateGroupResponse, zDeleteAttachmentPath, zDeleteAttachmentResponse, zDeleteGroupPath, zDeleteGroupResponse, zDeletePaymentMethodPath, zDeletePaymentMethodResponse, zDownloadAttachmentPath, zDownloadAttachmentQuery, zDownloadAttachmentResponse, zDownloadAvatarPath, zDownloadAvatarResponse, zGetBalancesPath, zGetBalancesResponse, zGetGroupPath, zGetGroupResponse, zGetProfileResponse, zJoinGroupBody, zJoinGroupPath, zJoinGroupResponse, zLeaveGroupPath, zLeaveGroupResponse, zListAttachmentsPath, zListAttachmentsResponse, zListCategoriesPath, zListCategoriesResponse, zListGroupsQuery, zListGroupsResponse, zListParticipantsPath, zListParticipantsResponse, zListPaymentMethodReadsQuery, zListPaymentMethodReadsResponse, zListPaymentMethodsResponse, zOpenEventsResponse, zPreviewInvitationPath, zPreviewInvitationResponse, zReadChangesPath, zReadChangesQuery, zReadChangesResponse, zReadParticipantPaymentMethodsPath, zReadParticipantPaymentMethodsResponse, zReadSnapshotPath, zReadSnapshotQuery, zReadSnapshotResponse, zRegenerateInvitationPath, zRegenerateInvitationResponse, zRemoveAvatarResponse, zRemoveMemberPath, zRemoveMemberResponse, zReplaceAvatarBody, zReplaceAvatarResponse, zTransferOwnershipBody, zTransferOwnershipPath, zTransferOwnershipResponse, zUnarchiveGroupPath, zUnarchiveGroupResponse, zUpdateProfileBody, zUpdateProfileResponse, zUploadAttachmentBody, zUploadAttachmentPath, zUploadAttachmentResponse } from './zod.gen';
+import type { AddPaymentMethodData, AddPaymentMethodErrors, AddPaymentMethodResponses, ApplyMutationsData, ApplyMutationsErrors, ApplyMutationsResponses, ArchiveGroupData, ArchiveGroupErrors, ArchiveGroupResponses, CreateGroupData, CreateGroupErrors, CreateGroupResponses, DeleteAccountData, DeleteAccountErrors, DeleteAccountResponses, DeleteAttachmentData, DeleteAttachmentErrors, DeleteAttachmentResponses, DeleteGroupData, DeleteGroupErrors, DeleteGroupResponses, DeletePaymentMethodData, DeletePaymentMethodErrors, DeletePaymentMethodResponses, DownloadAttachmentData, DownloadAttachmentErrors, DownloadAttachmentResponses, DownloadAvatarData, DownloadAvatarErrors, DownloadAvatarResponses, ExportAccountData, ExportAccountErrors, ExportAccountResponses, ExportGroupCsvData, ExportGroupCsvErrors, ExportGroupCsvResponses, ExportGroupJsonData, ExportGroupJsonErrors, ExportGroupJsonResponses, GetBalancesData, GetBalancesErrors, GetBalancesResponses, GetGroupData, GetGroupErrors, GetGroupResponses, GetProfileData, GetProfileErrors, GetProfileResponses, ImportGroupData, ImportGroupErrors, ImportGroupResponses, JoinGroupData, JoinGroupErrors, JoinGroupResponses, LeaveGroupData, LeaveGroupErrors, LeaveGroupResponses, ListAttachmentsData, ListAttachmentsErrors, ListAttachmentsResponses, ListCategoriesData, ListCategoriesErrors, ListCategoriesResponses, ListGroupsData, ListGroupsErrors, ListGroupsResponses, ListParticipantsData, ListParticipantsErrors, ListParticipantsResponses, ListPaymentMethodReadsData, ListPaymentMethodReadsErrors, ListPaymentMethodReadsResponses, ListPaymentMethodsData, ListPaymentMethodsErrors, ListPaymentMethodsResponses, OpenEventsData, OpenEventsErrors, OpenEventsResponse, OpenEventsResponses, PreviewInvitationData, PreviewInvitationErrors, PreviewInvitationResponses, ReadChangesData, ReadChangesErrors, ReadChangesResponses, ReadParticipantPaymentMethodsData, ReadParticipantPaymentMethodsErrors, ReadParticipantPaymentMethodsResponses, ReadSnapshotData, ReadSnapshotErrors, ReadSnapshotResponses, RegenerateInvitationData, RegenerateInvitationErrors, RegenerateInvitationResponses, RemoveAvatarData, RemoveAvatarErrors, RemoveAvatarResponses, RemoveMemberData, RemoveMemberErrors, RemoveMemberResponses, ReplaceAvatarData, ReplaceAvatarErrors, ReplaceAvatarResponses, TransferOwnershipData, TransferOwnershipErrors, TransferOwnershipResponses, UnarchiveGroupData, UnarchiveGroupErrors, UnarchiveGroupResponses, UpdateProfileData, UpdateProfileErrors, UpdateProfileResponses, UploadAttachmentData, UploadAttachmentErrors, UploadAttachmentResponses } from './types.gen';
+import { zAddPaymentMethodBody, zAddPaymentMethodResponse, zApplyMutationsBody, zApplyMutationsPath, zApplyMutationsResponse, zArchiveGroupPath, zArchiveGroupResponse, zCreateGroupBody, zCreateGroupResponse, zDeleteAccountResponse, zDeleteAttachmentPath, zDeleteAttachmentResponse, zDeleteGroupPath, zDeleteGroupResponse, zDeletePaymentMethodPath, zDeletePaymentMethodResponse, zDownloadAttachmentPath, zDownloadAttachmentQuery, zDownloadAttachmentResponse, zDownloadAvatarPath, zDownloadAvatarResponse, zExportAccountResponse, zExportGroupCsvPath, zExportGroupCsvResponse, zExportGroupJsonPath, zExportGroupJsonResponse, zGetBalancesPath, zGetBalancesResponse, zGetGroupPath, zGetGroupResponse, zGetProfileResponse, zImportGroupBody, zImportGroupResponse, zJoinGroupBody, zJoinGroupPath, zJoinGroupResponse, zLeaveGroupPath, zLeaveGroupResponse, zListAttachmentsPath, zListAttachmentsResponse, zListCategoriesPath, zListCategoriesResponse, zListGroupsQuery, zListGroupsResponse, zListParticipantsPath, zListParticipantsResponse, zListPaymentMethodReadsQuery, zListPaymentMethodReadsResponse, zListPaymentMethodsResponse, zOpenEventsResponse, zPreviewInvitationPath, zPreviewInvitationResponse, zReadChangesPath, zReadChangesQuery, zReadChangesResponse, zReadParticipantPaymentMethodsPath, zReadParticipantPaymentMethodsResponse, zReadSnapshotPath, zReadSnapshotQuery, zReadSnapshotResponse, zRegenerateInvitationPath, zRegenerateInvitationResponse, zRemoveAvatarResponse, zRemoveMemberPath, zRemoveMemberResponse, zReplaceAvatarBody, zReplaceAvatarResponse, zTransferOwnershipBody, zTransferOwnershipPath, zTransferOwnershipResponse, zUnarchiveGroupPath, zUnarchiveGroupResponse, zUpdateProfileBody, zUpdateProfileResponse, zUploadAttachmentBody, zUploadAttachmentPath, zUploadAttachmentResponse } from './zod.gen';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
     /**
@@ -20,6 +20,20 @@ export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends 
      */
     meta?: keyof ClientMeta extends never ? Record<string, unknown> : ClientMeta;
 };
+
+/**
+ * Request the deletion of the account after the retention delay. Every session of the account is revoked; only a new sign-in before the end of the delay cancels the request.
+ */
+export const deleteAccount = <ThrowOnError extends boolean = false>(options?: Options<DeleteAccountData, ThrowOnError>): RequestResult<DeleteAccountResponses, DeleteAccountErrors, ThrowOnError> => (options?.client ?? client).delete<DeleteAccountResponses, DeleteAccountErrors, ThrowOnError>({
+    requestValidator: async (data) => await z.object({
+        body: z.never().optional(),
+        path: z.never().optional(),
+        query: z.never().optional()
+    }).parseAsync(data),
+    responseValidator: async (data) => await zDeleteAccountResponse.parseAsync(data),
+    url: '/users/me',
+    ...options
+});
 
 /**
  * Current user and preferences
@@ -51,6 +65,20 @@ export const updateProfile = <ThrowOnError extends boolean = false>(options: Opt
         'Content-Type': 'application/json',
         ...options.headers
     }
+});
+
+/**
+ * Export of the account's data (profile, groups, expenses) as JSON
+ */
+export const exportAccount = <ThrowOnError extends boolean = false>(options?: Options<ExportAccountData, ThrowOnError>): RequestResult<ExportAccountResponses, ExportAccountErrors, ThrowOnError> => (options?.client ?? client).get<ExportAccountResponses, ExportAccountErrors, ThrowOnError>({
+    requestValidator: async (data) => await z.object({
+        body: z.never().optional(),
+        path: z.never().optional(),
+        query: z.never().optional()
+    }).parseAsync(data),
+    responseValidator: async (data) => await zExportAccountResponse.parseAsync(data),
+    url: '/users/me/export',
+    ...options
 });
 
 /**
@@ -125,6 +153,24 @@ export const createGroup = <ThrowOnError extends boolean = false>(options: Optio
     }).parseAsync(data),
     responseValidator: async (data) => await zCreateGroupResponse.parseAsync(data),
     url: '/groups',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Import a group JSON export as a new group, of which the account becomes the owner. Every identifier of the export is regenerated, so importing the same file twice creates two independent groups.
+ */
+export const importGroup = <ThrowOnError extends boolean = false>(options: Options<ImportGroupData, ThrowOnError>): RequestResult<ImportGroupResponses, ImportGroupErrors, ThrowOnError> => (options.client ?? client).post<ImportGroupResponses, ImportGroupErrors, ThrowOnError>({
+    requestValidator: async (data) => await z.object({
+        body: zImportGroupBody,
+        path: z.never().optional(),
+        query: z.never().optional()
+    }).parseAsync(data),
+    responseValidator: async (data) => await zImportGroupResponse.parseAsync(data),
+    url: '/groups/import',
     ...options,
     headers: {
         'Content-Type': 'application/json',
@@ -315,6 +361,34 @@ export const readSnapshot = <ThrowOnError extends boolean = false>(options: Opti
     }).parseAsync(data),
     responseValidator: async (data) => await zReadSnapshotResponse.parseAsync(data),
     url: '/groups/{groupId}/snapshot',
+    ...options
+});
+
+/**
+ * CSV export of the group's expenses. An apostrophe goes before any =, +, -, @, tab or carriage return that starts a cell, past leading spaces, and before any of them or a quote that follows a semicolon or a line break inside a cell, so that a spreadsheet, even one that splits cells on semicolons, shows user text instead of running it as a formula.
+ */
+export const exportGroupCsv = <ThrowOnError extends boolean = false>(options: Options<ExportGroupCsvData, ThrowOnError>): RequestResult<ExportGroupCsvResponses, ExportGroupCsvErrors, ThrowOnError> => (options.client ?? client).get<ExportGroupCsvResponses, ExportGroupCsvErrors, ThrowOnError>({
+    requestValidator: async (data) => await z.object({
+        body: z.never().optional(),
+        path: zExportGroupCsvPath,
+        query: z.never().optional()
+    }).parseAsync(data),
+    responseValidator: async (data) => await zExportGroupCsvResponse.parseAsync(data),
+    url: '/groups/{groupId}/export.csv',
+    ...options
+});
+
+/**
+ * JSON export of the group (no payment methods, no accounts), re-importable
+ */
+export const exportGroupJson = <ThrowOnError extends boolean = false>(options: Options<ExportGroupJsonData, ThrowOnError>): RequestResult<ExportGroupJsonResponses, ExportGroupJsonErrors, ThrowOnError> => (options.client ?? client).get<ExportGroupJsonResponses, ExportGroupJsonErrors, ThrowOnError>({
+    requestValidator: async (data) => await z.object({
+        body: z.never().optional(),
+        path: zExportGroupJsonPath,
+        query: z.never().optional()
+    }).parseAsync(data),
+    responseValidator: async (data) => await zExportGroupJsonResponse.parseAsync(data),
+    url: '/groups/{groupId}/export.json',
     ...options
 });
 
