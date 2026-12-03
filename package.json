@@ -46,5 +46,9 @@
     "oxlint-tsgolint": "7.0.2008",
     "typescript": "7.0.2"
   },
+  "overrides": {
+    "cross-spawn": "7.1.2",
+    "js-yaml": "4.3.2"
+  },
   "packageManager": "bun@1.4.5"
 }
