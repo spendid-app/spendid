@@ -16,8 +16,10 @@ const exportCsvRoute = createRoute({
   method: "get",
   path: "/groups/{groupId}/export.csv",
   summary:
-    "CSV export of the group's expenses. A cell that starts with =, +, -, @, a tab or a carriage return is " +
-    "prefixed with an apostrophe, so that a spreadsheet shows it as text instead of running it as a formula.",
+    "CSV export of the group's expenses. An apostrophe goes before any =, +, -, @, tab or carriage return that " +
+    "starts a cell, past leading spaces, and before any of them or a quote that follows a semicolon or a line " +
+    "break inside a cell, so that a spreadsheet, even one that splits cells on semicolons, shows user text " +
+    "instead of running it as a formula.",
   request: { params: groupParamsSchema },
   responses: {
     200: {

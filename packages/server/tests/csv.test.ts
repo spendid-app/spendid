@@ -1,6 +1,62 @@
 import { describe, expect, test } from "bun:test";
 import { csvCell, csvDocument } from "../src/utils/csv";
 
+/** Seed of the random documents, so that a failure replays the same way. */
+const SEED = 20_261_203;
+
+/** Random documents the property checks. */
+const DOCUMENTS = 500;
+
+/** Characters of the random cells: those that start a formula, the separators of every locale, quotes and text. */
+const CELL_ALPHABET: readonly string[] = ["=", "+", "-", "@", "\t", "\r", "\n", ";", ",", '"', "'", " ", "a", "1", "("];
+
+/** Longest random cell, in characters. */
+const MAX_CELL_LENGTH = 8;
+
+/**
+ * Start of a piece that a spreadsheet would read as a formula.
+ *
+ * Spaces it may trim come first, then a quote that opens a field, then a character that starts a formula.
+ */
+const FORMULA_PIECE = /^ *"? *[=+\-@\t]/;
+
+/** Draws numbers in [0, 1) from a seed, the same ones on every run (mulberry32). */
+function seededRandom(seed: number): () => number {
+  let state = seed;
+
+  return function next(): number {
+    state = (state + 0x6d_2b_79_f5) | 0;
+
+    let mixed = Math.imul(state ^ (state >>> 15), 1 | state);
+
+    mixed = (mixed + Math.imul(mixed ^ (mixed >>> 7), 61 | mixed)) ^ mixed;
+
+    return ((mixed ^ (mixed >>> 14)) >>> 0) / 2 ** 32;
+  };
+}
+
+function randomInteger(draw: () => number, below: number): number {
+  return Math.floor(draw() * below);
+}
+
+function randomCell(draw: () => number): string {
+  return Array.from(
+    { length: randomInteger(draw, MAX_CELL_LENGTH + 1) },
+    () => CELL_ALPHABET[randomInteger(draw, CELL_ALPHABET.length)],
+  ).join("");
+}
+
+function randomRows(draw: () => number): string[][] {
+  return Array.from({ length: 1 + randomInteger(draw, 3) }, () =>
+    Array.from({ length: 1 + randomInteger(draw, 4) }, () => randomCell(draw)),
+  );
+}
+
+/** Splits a document as a spreadsheet whose list separator is a semicolon may: on semicolons and line breaks. */
+function piecesOf(document: string): string[] {
+  return document.replace(/^﻿/, "").split(/[;\r\n]/);
+}
+
 describe("CSV cells", () => {
   test.each(["=1+2", "+33 6 12", "-2", "@SUM(A1)"])("prefixes %p with an apostrophe", (value) => {
     expect(csvCell(value)).toBe(`'${value}`);
@@ -8,7 +64,23 @@ describe("CSV cells", () => {
 
   test("prefixes a cell that starts with a tab or a carriage return, and quotes the one with a line break", () => {
     expect(csvCell("\t=1+2")).toBe("'\t=1+2");
-    expect(csvCell("\r=1+2")).toBe(`"'\r=1+2"`);
+    expect(csvCell("\r=1+2")).toBe(`"'\r'=1+2"`);
+  });
+
+  test.each([
+    ["x;=1+1;", "x;'=1+1;"],
+    ["x\n=1+1;", `"x\n'=1+1;"`],
+    ['x;"=1+1', `"x;'""=1+1"`],
+    ["x;;=1", "x;;'=1"],
+    ["x; =1", "x; '=1"],
+    ["x;\t=1", "x;'\t=1"],
+    ["x\r\n@A1", `"x\r\n'@A1"`],
+  ])("prefixes a formula that follows a semicolon or a line break inside %p", (value, cell) => {
+    expect(csvCell(value)).toBe(cell);
+  });
+
+  test("leaves a semicolon or a line break followed by text as it is", () => {
+    expect(["a;b", "x; y", "5;3"].map(csvCell)).toEqual(["a;b", "x; y", "5;3"]);
   });
 
   test("leaves a cell that holds such a character further on as it is", () => {
@@ -34,5 +106,14 @@ describe("CSV cells", () => {
         ["Café", "-1"],
       ]),
     ).toBe("﻿Title,Amount\r\nCafé,'-1\r\n");
+  });
+
+  test("leaves no piece that starts like a formula when a document is split on semicolons and line breaks", () => {
+    const draw = seededRandom(SEED);
+    const offending = Array.from({ length: DOCUMENTS }, () => randomRows(draw))
+      .flatMap((rows) => piecesOf(csvDocument(rows)))
+      .filter((piece) => FORMULA_PIECE.test(piece));
+
+    expect(offending).toEqual([]);
   });
 });

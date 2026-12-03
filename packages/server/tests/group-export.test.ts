@@ -214,6 +214,47 @@ describe.each(DATABASE_KINDS)("group exports on %s", (kind) => {
     );
   });
 
+  test("GET export.csv escapes a formula after a semicolon or a line break, in the header and the rows", async () => {
+    const [group] = await ownerGroup(app, database.db, owner, nextId());
+    const eveId = nextId();
+    const categoryId = nextId();
+    const results = await postMutations(app, owner, group.id, [
+      participantUpsert(nextId, eveId, "Eve;=1+1"),
+      categoryUpsert(nextId, categoryId, "Food;@A1"),
+      mutationOf("expense.upsert", {
+        mutationId: nextId(),
+        entityId: nextId(),
+        expense: {
+          type: "expense",
+          title: "x;=1+1;",
+          description: "x\n=1+1;",
+          date: "2026-05-01",
+          amountMinor: 400,
+          currencyCode: "EUR",
+          splitMethod: "even",
+          categoryId,
+          payers: [
+            {
+              participantId: eveId,
+              amountMinor: 400,
+            },
+          ],
+          shares: [{ participantId: eveId }],
+        },
+      }),
+    ]);
+
+    expect(results.map(({ status }) => status)).toEqual(["applied", "applied", "applied"]);
+    expect(await (await requestExport(group.id, "csv")).text()).toBe(
+      [
+        "﻿Date,Title,Type,Category,Description,Amount,Currency,Paid by Eve;'=1+1,Owed by Eve;'=1+1,Paid by Owner," +
+          "Owed by Owner",
+        `2026-05-01,x;'=1+1;,Expense,Food;'@A1,"x\n'=1+1;",4.00,EUR,4.00,4.00,,`,
+        "",
+      ].join("\r\n"),
+    );
+  });
+
   test("GET export.csv of a group without an expense answers the header alone", async () => {
     const [group] = await ownerGroup(app, database.db, owner, nextId());
     const response = await requestExport(group.id, "csv");
