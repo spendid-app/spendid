@@ -25,6 +25,7 @@ import {
   groupNotFoundResponse,
   invalidRequestResponse,
   ownerOnlyResponse,
+  payloadTooLargeResponse,
   unauthenticatedResponse,
 } from "./responses";
 
@@ -65,6 +66,7 @@ const createGroupRoute = createRoute({
     ),
     401: unauthenticatedResponse,
     403: foreignOriginResponse,
+    413: payloadTooLargeResponse,
   },
 });
 

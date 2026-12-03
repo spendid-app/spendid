@@ -4,7 +4,6 @@ import { AVATAR_MAX_BYTES } from "@spendid/shared";
 import { etag } from "hono/etag";
 import { STORED_IMAGE_TYPE } from "../images/reencode";
 import type { AccountEnv } from "../middlewares/session";
-import { limitUpload } from "../middlewares/upload-limit";
 import { imageUploadSchema } from "../models/media";
 import { avatarParamsSchema, userSchema } from "../models/users";
 import { readAvatarFile, removeAvatar, replaceAvatar } from "../services/avatars";
@@ -12,7 +11,8 @@ import type { AvatarDependencies } from "../services/avatars";
 import { createRouter } from "../utils/router";
 import { errorResponse, foreignOriginResponse, unauthenticatedResponse } from "./responses";
 
-const AVATAR_PATH = "/users/me/avatar";
+/** Path of the profile photo of the signed-in account, also in the syntax of Hono for its body limit. */
+export const AVATAR_PATH = "/users/me/avatar";
 
 /**
  * Caching of a profile photo, by the client only and never by a shared cache.
@@ -51,7 +51,6 @@ const replaceAvatarRoute = createRoute({
   summary:
     "Replace my profile photo (multipart, jpeg, png or webp, at most 5 MiB), re-encoded and downscaled by the " +
     "server, EXIF stripped",
-  middleware: [limitUpload(AVATAR_MAX_BYTES)],
   request: {
     body: {
       required: true,

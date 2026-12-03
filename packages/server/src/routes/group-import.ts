@@ -1,11 +1,9 @@
 import { createRoute } from "@hono/zod-openapi";
 import type { OpenAPIHono } from "@hono/zod-openapi";
 import { MAX_IMPORTED_CATEGORIES } from "@spendid/shared";
-import { bodyLimit } from "hono/body-limit";
 import { GROUP_IMPORT_PATH } from "../middlewares/membership";
 import type { AccountEnv } from "../middlewares/session";
 import { groupImportSchema } from "../models/group-import";
-import { maxGroupImportBytes } from "../models/group-import-size";
 import { groupSchema } from "../models/groups";
 import { importGroup } from "../services/group-import";
 import type { GroupImportDependencies } from "../services/group-import";
@@ -58,16 +56,14 @@ export type GroupImportRouterDependencies = GroupImportDependencies & {
 /**
  * Creates the route of the import of a group, which needs an account.
  *
- * The body may hold the largest export of a group within the limits of the instance, and is refused beyond it before
- * it is read further.
+ * The body may hold the largest export of a group within the limits of the instance: the application limits it to
+ * that, and reads a body sent in chunks only behind the session check and the rate limit of the imports.
  *
  * @param dependencies - Database, limits, clock and listener of the group logs.
  * @returns The router, to mount on the versioned API behind the session check.
  */
 export function createGroupImportRouter(dependencies: GroupImportRouterDependencies): OpenAPIHono<AccountEnv> {
   const router = createRouter<AccountEnv>();
-
-  router.on("POST", GROUP_IMPORT_PATH, bodyLimit({ maxSize: maxGroupImportBytes(dependencies.limits) }));
 
   return router.openapi(importGroupRoute, async function handleImportGroup(c) {
     return c.json(await importGroup(dependencies, c.var.account.userId, c.req.valid("json"), dependencies.now()), 201);

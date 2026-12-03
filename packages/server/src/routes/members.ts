@@ -14,6 +14,7 @@ import {
   groupNotFoundResponse,
   memberNotFoundResponse,
   ownerOnlyResponse,
+  payloadTooLargeResponse,
   unauthenticatedResponse,
 } from "./responses";
 
@@ -54,6 +55,7 @@ const transferOwnershipRoute = createRoute({
     403: ownerOnlyResponse,
     404: memberNotFoundResponse,
     410: groupDeletedResponse,
+    413: payloadTooLargeResponse,
   },
 });
 

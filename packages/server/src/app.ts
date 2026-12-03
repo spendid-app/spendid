@@ -2,14 +2,15 @@ import type { OpenAPIHono } from "@hono/zod-openapi";
 import { DEFAULT_SERVER_LIMITS } from "@spendid/shared";
 import type { ServerLimits } from "@spendid/shared";
 import type { MiddlewareHandler } from "hono";
-import { bodyLimit } from "hono/body-limit";
 import { AUTH_PREFIX, createAuth } from "./auth/auth";
 import type { AuthSettings, ServerAuth } from "./auth/auth";
+import { bodyLimitRules } from "./body-limits";
 import type { OpenDatabase } from "./db/database";
 import type { Database } from "./db/schema";
 import type { GroupLogListener } from "./models/group-log";
 import { DEFAULT_AUTH_RATE_RULES, limitAuthRequests } from "./middlewares/auth-rate-limit";
 import type { AuthRateRules } from "./middlewares/auth-rate-limit";
+import { limitRaisedBodies, useBodyLimits } from "./middlewares/body-limit";
 import { VERSIONED_CLIENT_PATHS, requireClientVersion } from "./middlewares/client-version";
 import { handleError, handleNotFound } from "./middlewares/errors";
 import {
@@ -59,9 +60,6 @@ import type { Clock } from "./utils/time";
 import { UserStreams } from "./utils/user-streams";
 
 const log = createLogger("init");
-
-/** Largest body of an authentication request, far above any sign-up or sign-in. */
-const AUTH_BODY_LIMIT_BYTES = 64 * 1024;
 
 /** Path of the list and the creation of the groups of the signed-in account. */
 const GROUPS_PATH = "/groups";
@@ -155,7 +153,8 @@ function useOnPaths(api: OpenAPIHono, paths: readonly string[], middleware: Midd
  *
  * The routes of a group also need a member of it, and the routes of an invitation link its current token; both checks
  * run after the session check, so that a request without a session gets 401 before anything is read of the group.
- * The rate limit of the joins runs before the check of the token, so that an unknown token counts too.
+ * The rate limit of the joins runs before the check of the token, so that an unknown token counts too. A body sent
+ * in chunks to a route whose limit is above the default is only read behind all these checks.
  */
 function mountAccountRoutes(api: OpenAPIHono, accounts: Accounts, appConfig: AppConfig): void {
   const { config } = accounts;
@@ -201,6 +200,7 @@ function mountAccountRoutes(api: OpenAPIHono, accounts: Accounts, appConfig: App
     }),
   );
   api.use(INVITATION_PATH, requireInvitation(db));
+  api.use("*", limitRaisedBodies);
   api.route(
     "/",
     createUsersRouter({
@@ -295,11 +295,10 @@ function createApi(config: AppConfig, accounts: Accounts | undefined): OpenAPIHo
   return api;
 }
 
-/** Serves better-auth under its prefix, behind the body limit and the rate limits. */
+/** Serves better-auth under its prefix, behind the rate limits. */
 function mountAuth(app: OpenAPIHono, accounts: Accounts): void {
   const { config, auth } = accounts;
 
-  app.use(`${AUTH_PREFIX}/*`, bodyLimit({ maxSize: AUTH_BODY_LIMIT_BYTES }));
   app.use(
     `${AUTH_PREFIX}/*`,
     limitAuthRequests({
@@ -317,8 +316,9 @@ function mountAuth(app: OpenAPIHono, accounts: Accounts): void {
 /**
  * Builds the whole HTTP application: liveness route, authentication, versioned API and error handlers.
  *
- * Unknown routes, validation errors and thrown errors are all answered with the error body. With accounts, a write
- * from an origin that is not allowed is refused on every route.
+ * Unknown routes, validation errors and thrown errors are all answered with the error body. Every body is limited:
+ * to 1 MiB, or to the limit of its route in {@link bodyLimitRules}. With accounts, a write from an origin that is not
+ * allowed is refused on every route.
  *
  * @param config - Settings of the application; none by default.
  * @returns The Hono application, ready to be served or called through `app.request`.
@@ -329,6 +329,7 @@ export function createApp(config: AppConfig = {}): OpenAPIHono {
 
   app.use("*", logRequests);
   app.use("*", rejectNulCharacters);
+  useBodyLimits(app, bodyLimitRules(config.limits ?? DEFAULT_SERVER_LIMITS));
 
   if (accounts !== undefined) {
     app.use("*", rejectForeignOrigins(accounts.config.allowedOrigins));

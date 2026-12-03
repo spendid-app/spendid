@@ -11,7 +11,7 @@ import { getProfile, requestAccountDeletion, updateProfile } from "../services/u
 import type { AccountWriter } from "../services/users";
 import { createRouter } from "../utils/router";
 import type { Clock } from "../utils/time";
-import { foreignOriginResponse, unauthenticatedResponse } from "./responses";
+import { foreignOriginResponse, payloadTooLargeResponse, unauthenticatedResponse } from "./responses";
 
 const PROFILE_PATH = "/users/me";
 
@@ -59,6 +59,7 @@ const updateProfileRoute = createRoute({
       description: "The request comes from an origin that is not allowed (code forbidden).",
       content: errorContent,
     },
+    413: payloadTooLargeResponse,
   },
 });
 

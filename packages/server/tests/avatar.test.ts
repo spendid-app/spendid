@@ -6,6 +6,7 @@ import type { OpenAPIHono } from "@hono/zod-openapi";
 import { AVATAR_MAX_BYTES } from "@spendid/shared";
 import { migrateToLatest } from "../src/db/migrator";
 import { AVATAR_MAX_SIDE_PX } from "../src/images/reencode";
+import { DEFAULT_BODY_LIMIT_BYTES } from "../src/middlewares/body-limit";
 import { avatarPath, userSchema } from "../src/models/users";
 import { API_PREFIX, OPENAPI_DOC_PATH } from "../src/utils/openapi";
 import { bearer, createAccountsApp, getProfileWith, requestAs, signUpAccount } from "./accounts";
@@ -171,6 +172,14 @@ describe.each(DATABASE_KINDS)("profile photo routes on %s", (kind) => {
     expect(await errorCode(response)).toBe("payload_too_large");
     expect(await avatarKey(account)).toBe(before);
     expect(storedFiles()).toHaveLength(filesBefore);
+  });
+
+  test("accepts a photo larger than the 1 MiB that a route without a body limit of its own takes", async () => {
+    const account = await newAccount();
+    const photo = await photoOfAtLeast(DEFAULT_BODY_LIMIT_BYTES + 1);
+
+    expect(photo.byteLength).toBeLessThanOrEqual(AVATAR_MAX_BYTES);
+    expect((await putAvatar(account, photo)).status).toBe(200);
   });
 
   test("refuses a file that is not an image with 400 invalid_request", async () => {

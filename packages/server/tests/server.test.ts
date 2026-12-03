@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { BYTES_PER_MIB, DEFAULT_SERVER_LIMITS } from "@spendid/shared";
 import { createApp } from "../src/app";
+import { DEFAULT_BODY_LIMIT_BYTES } from "../src/middlewares/body-limit";
 import { maxGroupImportBytes } from "../src/models/group-import-size";
 import { serveOptions } from "../src/server";
 import { SSE_HEARTBEAT_MS } from "../src/utils/sse";
@@ -30,17 +31,22 @@ describe("serveOptions", () => {
     expect(serveOptions(8080, createApp().fetch, DEFAULT_SERVER_LIMITS).port).toBe(8080);
   });
 
-  test("lets Bun read the largest import of the limits, and never less than its default", () => {
+  test("lets Bun read the largest body of a route, the import of a group with the default limits, and no more", () => {
+    expect(maxGroupImportBytes(DEFAULT_SERVER_LIMITS)).toBeGreaterThan(BUN_DEFAULT_MAX_BODY_BYTES);
+    expect(serveOptions(3000, createApp().fetch, DEFAULT_SERVER_LIMITS).maxRequestBodySize).toBe(
+      maxGroupImportBytes(DEFAULT_SERVER_LIMITS),
+    );
+  });
+
+  test("lowers the body limit of Bun below its default when the limits make every route smaller", () => {
     const small = {
       ...DEFAULT_SERVER_LIMITS,
       participantsPerGroup: 2,
       expensesPerGroup: 2,
     };
+    const { maxRequestBodySize } = serveOptions(3000, createApp().fetch, small);
 
-    expect(maxGroupImportBytes(DEFAULT_SERVER_LIMITS)).toBeGreaterThan(BUN_DEFAULT_MAX_BODY_BYTES);
-    expect(serveOptions(3000, createApp().fetch, DEFAULT_SERVER_LIMITS).maxRequestBodySize).toBe(
-      maxGroupImportBytes(DEFAULT_SERVER_LIMITS),
-    );
-    expect(serveOptions(3000, createApp().fetch, small).maxRequestBodySize).toBe(BUN_DEFAULT_MAX_BODY_BYTES);
+    expect(maxRequestBodySize).toBeLessThan(BUN_DEFAULT_MAX_BODY_BYTES);
+    expect(maxRequestBodySize).toBeGreaterThan(Math.max(DEFAULT_BODY_LIMIT_BYTES, small.photoBytes));
   });
 });
