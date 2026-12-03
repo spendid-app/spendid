@@ -71,11 +71,7 @@ async function writeImportedGroup(
 
   await lockGroup(trx, groupId);
   await insertImportedParticipants(trx, groupId, plan.participants);
-
-  if (plan.categories.length > 0) {
-    await insertCategories(trx, groupId, plan.categories);
-  }
-
+  await insertCategories(trx, groupId, plan.categories);
   await insertImportedExpenses(trx, groupId, plan.expenses, importer);
   await insertMembership(trx, {
     groupId,

@@ -1,6 +1,7 @@
 import { sql } from "kysely";
 import type { Executor } from "../db/schema";
 import { nameKey } from "../utils/names";
+import { insertInChunks } from "./chunked-insert";
 
 /** Category to insert into a group. */
 export type NewCategory = {
@@ -16,26 +17,25 @@ export type NewCategory = {
  * Inserts categories into a group, with the keys that keep their names unique in it.
  *
  * @param groupId - Group that gets the categories.
- * @param categories - Categories to insert, at least one.
+ * @param categories - Categories to insert, in as many statements as they need; none writes nothing.
  */
 export async function insertCategories(
   executor: Executor,
   groupId: string,
   categories: readonly NewCategory[],
 ): Promise<void> {
-  await executor
-    .insertInto("categories")
-    .values(
-      categories.map((category) => ({
-        id: category.id,
-        group_id: groupId,
-        name: category.name,
-        name_key: nameKey(category.name),
-        icon: category.icon,
-        position: category.position,
-      })),
-    )
-    .execute();
+  await insertInChunks(
+    executor,
+    "categories",
+    categories.map((category) => ({
+      id: category.id,
+      group_id: groupId,
+      name: category.name,
+      name_key: nameKey(category.name),
+      icon: category.icon,
+      position: category.position,
+    })),
+  );
 }
 
 /** Name, icon and place that a change of a category writes. */

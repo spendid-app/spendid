@@ -6,6 +6,7 @@ import type { CategoryUpsert } from "../src/models/categories";
 import type { AppliedDelete, AppliedUpsert } from "../src/models/mutations";
 import { readCategory } from "../src/repositories/category-reads";
 import type { StoredCategory } from "../src/repositories/category-reads";
+import { insertCategories } from "../src/repositories/category-writes";
 import { applyCategoryDelete, applyCategoryUpsert } from "../src/services/categories";
 import { DATABASE_KINDS, openEmptyDatabase } from "./db/databases";
 import type { TestDatabase } from "./db/databases";
@@ -31,6 +32,14 @@ type ExpenseState = {
 };
 
 const LATER = FIXTURE_NOW + 60_000;
+
+/**
+ * More categories than one insert binds, at 6 parameters a row.
+ *
+ * That is over the 65,535 parameters of PostgreSQL and the 250,000 of the SQLite built into Bun (a stock SQLite binds
+ * 32,766).
+ */
+const CATEGORIES_BEYOND_ONE_INSERT = 42_000;
 
 /** Summary of the log row of an expense whose category a deletion reset: the expense written by `insertExpenseRow`. */
 const RESET_SUMMARY = JSON.stringify({
@@ -283,6 +292,26 @@ describe.each(DATABASE_KINDS)("category mutations on %s", (kind) => {
         JSON.stringify({ fields: ["name", "icon"] }),
       ]);
     });
+  });
+
+  test("inserts more categories than one statement binds, in several statements", async () => {
+    const groupId = await newGroup();
+    const categories = Array.from({ length: CATEGORIES_BEYOND_ONE_INSERT }, (_, index) => ({
+      id: nextId(),
+      name: `Category ${index}`,
+      icon: "🏷️",
+      position: index,
+    }));
+
+    await insertCategories(database.db, groupId, categories);
+
+    const { count } = await database.db
+      .selectFrom("categories")
+      .select(({ fn }) => fn.countAll<number>().as("count"))
+      .where("group_id", "=", groupId)
+      .executeTakeFirstOrThrow();
+
+    expect(count).toBe(CATEGORIES_BEYOND_ONE_INSERT);
   });
 
   describe("category.delete", () => {

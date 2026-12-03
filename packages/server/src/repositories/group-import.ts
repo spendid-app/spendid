@@ -1,15 +1,7 @@
-import type { Insertable } from "kysely";
-import type { Database, Executor } from "../db/schema";
+import type { Executor } from "../db/schema";
 import type { ExpenseFields, ExpenseParts } from "../models/expenses";
 import { nameKey } from "../utils/names";
-import { chunksOf, mapInSequence } from "../utils/sequence";
-
-/**
- * Rows that one insert writes at most.
- *
- * An expense row binds 13 parameters, so a chunk stays well below what PostgreSQL (65,535) and SQLite (32,766) bind.
- */
-const ROWS_PER_INSERT = 1000;
+import { insertInChunks } from "./chunked-insert";
 
 /** Participant of an imported group, under its new identifier. */
 export type ImportedParticipant = {
@@ -33,16 +25,6 @@ export type ImportOrigin = {
   /** Milliseconds since the epoch. */
   readonly now: number;
 };
-
-async function insertInChunks<Table extends keyof Database>(
-  executor: Executor,
-  table: Table,
-  rows: readonly Insertable<Database[Table]>[],
-): Promise<void> {
-  await mapInSequence(chunksOf(rows, ROWS_PER_INSERT), async (chunk) => {
-    await executor.insertInto(table).values(chunk).execute();
-  });
-}
 
 /**
  * Inserts the participants of an imported group, archived and anonymized ones included.
