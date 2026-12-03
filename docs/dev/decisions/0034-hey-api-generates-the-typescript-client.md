@@ -1,4 +1,4 @@
-# 0033. hey-api generates the TypeScript client from the exported document
+# 0034. hey-api generates the TypeScript client from the exported document
 
 - Status: accepted
 - Date: 2026-12-03
