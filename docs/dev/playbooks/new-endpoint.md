@@ -20,7 +20,7 @@ A write to a group's data (expense, reimbursement, participant, category, group 
 
 5. Write the service function in `packages/server/src/services/<resource>.ts`. It checks the business rules, throws `ApiError` (`src/utils/errors.ts`) with the code of step 2 and a full sentence that reveals no internal detail, opens the transaction with `writeTransaction` when it writes and passes it to every repository call, and runs the effects outside the database (SSE signal, push, job worker wake-up) after the commit.
 
-6. Declare the route in `packages/server/src/routes/<resource>.ts` with `createRoute`: the schemas of step 3 under `request`, and under `responses` the success status and one entry per error status of step 2, whose content is the `ErrorBody` schema (`src/models/error.ts`). Create its router with `createRouter()` (`src/utils/router.ts`), never `new OpenAPIHono()`. The handler reads `c.req.valid(...)`, calls the service and answers with `c.json(body, status)`; it holds no rule and no query.
+6. Declare the route in `packages/server/src/routes/<resource>.ts` with `createRoute`: an `operationId` in camel case (`createGroup`), which names its function in the generated clients and its Bruno request, the schemas of step 3 under `request`, and under `responses` the success status and one entry per error status of step 2, whose content is the `ErrorBody` schema (`src/models/error.ts`). Create its router with `createRouter()` (`src/utils/router.ts`), never `new OpenAPIHono()`. The handler reads `c.req.valid(...)`, calls the service and answers with `c.json(body, status)`; it holds no rule and no query.
 
 7. Mount the router on the versioned API in `createApi` (`packages/server/src/app.ts`) with `api.route("/", <resource>Router)`, never on the root application, so the route is served under `/v1` and written in the OpenAPI document of `/v1/doc`.
 
@@ -32,9 +32,9 @@ A write to a group's data (expense, reimbursement, participant, category, group 
 
 9. Add the route to the authorization matrix (`docs/dev/plan/tests.md`, "Authorization"): a route under `/groups/{groupId}` gets its row in `GROUP_ROUTE_ROWS` of `packages/server/tests/authorization-rows.ts` (method, path as the OpenAPI document writes it, `ownerOnly`, the status of success and the request an allowed account sends). The shared test walks every row with every role, on both databases: without a session 401 `unauthenticated`, a non-member, a participant of another group, the holder of a revoked link and a removed member 404 `not_found`, a former member of a deleted group 410 `group_deleted`, a member 403 `forbidden` on an owner-only route; the owner and, on the other routes, a member succeed, each on a group of its own. It fails while a route of the document of `/v1/doc` has no row, so the route's own test file does not repeat these cases. An owner-only route declares `middleware: [requireOwner]` (`src/middlewares/membership.ts`) in its `createRoute`. A route outside the groups that requires an account still tests its 401 in its own file.
 
-10. Add a request for the route to the Bruno collection `bruno/spendid/` (one `.bru` file per route, in a folder per resource), with an example body that the server accepts. The first route that needs the collection creates it.
+10. Add a request for the route to the Bruno collection `bruno/spendid/` (one `.bru` file per route, in a folder per resource), named after its `operationId` in kebab case (`create-group.bru`), with an example body that the server accepts. `packages/server/tests/bruno-collection.test.ts` fails while a route has no request, or while its method, its path or its body differ from the exported document.
 
-11. Regenerate the generated clients when they exist (never edit them by hand); until the OpenAPI export and the clients are added, there is nothing to regenerate.
+11. Regenerate the clients, never edit them by hand: `bun run client:generate` exports `packages/client/openapi.json` and generates the TypeScript client, then `fvm dart run swagger_parser` in `packages/client_dart` generates the Dart client. Add the case of the route to the contract test `packages/server/tests/api-contract.test.ts` (`CASES_BY_OPERATION`; a route of a group uses its row of step 9), which calls it with success and parses its body with the schema of the generated client; it fails while a route of the document has no case.
 
 12. Verify (playbook `docs/dev/playbooks/check.md`):
 
@@ -53,5 +53,5 @@ A write to a group's data (expense, reimbursement, participant, category, group 
 - Every error it answers uses a code of `ERROR_CODES` with its declared status; a new code is in `ERROR_CODES` and in the contract.
 - The route holds no rule and no query, the service opens the only transaction, the repositories take an `Executor` and stay portable.
 - The tests cover the success case, each business rule, each error code and the authorization cases, on SQLite and PostgreSQL.
-- The Bruno request exists, and the generated clients are up to date if they exist.
+- The Bruno request exists, the contract test has its case, and `openapi.json` and both generated clients are up to date.
 - `bun run check`, `bun run test:scripts` and `bun run test` exit with code 0 and their output was read.

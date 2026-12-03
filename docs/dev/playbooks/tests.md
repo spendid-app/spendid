@@ -21,6 +21,7 @@ Follow it for every change that adds or fixes a behavior: it says where the test
 | Error handling of the server                  | `packages/server/tests/errors.test.ts`                                                       | `bun run test:server`                                     |
 | Component, page or store of the web client    | `packages/web/src/__tests__/<Name>.test.ts`                                                  | `bun run test:web`                                        |
 | Algorithm of `core_dart`                      | `packages/core_dart/test/`                                                                   | `fvm dart test` in `packages/core_dart`                   |
+| Generated TypeScript client up to date        | `packages/client/tests/`                                                                     | `bun run --filter @spendid/client test`                   |
 | Hand-written code of `client_dart`            | `packages/client_dart/test/`                                                                 | `fvm dart test` in `packages/client_dart`                 |
 | Screen or widget of the mobile application    | `packages/mobile/test/features/<feature>/`                                                   | `fvm flutter test` in `packages/mobile`                   |
 | Script or lint rule of the repository         | `scripts/<name>.test.ts`                                                                     | `bun run test:scripts`                                    |
