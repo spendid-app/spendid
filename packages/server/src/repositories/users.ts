@@ -36,6 +36,40 @@ export async function readProfile(executor: Executor, userId: string): Promise<P
   };
 }
 
+/** Columns of an account that its export holds. */
+export type AccountDetails = {
+  readonly displayName: string;
+  readonly email: string;
+  readonly locale: string;
+  /** Milliseconds since the epoch. */
+  readonly createdAt: number;
+};
+
+/**
+ * Reads what the export of an account holds of its profile.
+ *
+ * @param userId - Account to read.
+ * @returns Its details, or `undefined` when no account has this identifier.
+ */
+export async function readAccountDetails(executor: Executor, userId: string): Promise<AccountDetails | undefined> {
+  const row = await executor
+    .selectFrom("users")
+    .select(["display_name", "email", "locale", "created_at"])
+    .where("id", "=", userId)
+    .executeTakeFirst();
+
+  if (row === undefined) {
+    return undefined;
+  }
+
+  return {
+    displayName: row.display_name,
+    email: row.email,
+    locale: row.locale,
+    createdAt: new Date(row.created_at).getTime(),
+  };
+}
+
 /**
  * Takes the write lock of an account, before a write that counts what the account holds.
  *

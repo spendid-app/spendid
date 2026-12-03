@@ -1,0 +1,19 @@
+meta {
+  name: Export my data
+  type: http
+  seq: 6
+}
+
+get {
+  url: {{baseUrl}}/v1/users/me/export
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token}}
+}
+
+docs {
+  The profile, then each group of the account with its JSON export. Never a payment method, a session or a photo.
+}

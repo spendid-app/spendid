@@ -467,7 +467,11 @@ paths:
     get:
       summary: Export of the account's data (profile, groups, expenses) as JSON
       responses:
-        "200": { description: Export, content: { application/json: { schema: { type: object } } } }
+        "200":
+          {
+            description: Export,
+            content: { application/json: { schema: { $ref: "#/components/schemas/AccountExport" } } },
+          }
   /users/me/payment-methods:
     get:
       summary: List my own payment methods (values masked)
@@ -1136,3 +1140,41 @@ components:
         export: { $ref: "#/components/schemas/GroupExport" }
         participantId: { $ref: "#/components/schemas/Uuid" }
         newParticipantName: { type: string, minLength: 1, maxLength: 60 }
+    AccountExport:
+      description: >
+        JSON export of the data of an account: its profile, then each group it is a member of, deleted groups left
+        out. It holds no payment method, session, device, credential, invitation link or photo.
+      type: object
+      additionalProperties: false
+      required: [format, version, exportedAt, profile, groups]
+      properties:
+        format: { type: string, enum: [spendid.account] }
+        version: { type: integer, const: 1 }
+        exportedAt: { type: string, format: date-time }
+        profile: { $ref: "#/components/schemas/ExportedProfile" }
+        groups:
+          description: In the order of the identifiers of the groups.
+          type: array
+          items: { $ref: "#/components/schemas/ExportedMembership" }
+    ExportedProfile:
+      type: object
+      additionalProperties: false
+      required: [displayName, email, locale, createdAt]
+      properties:
+        displayName: { type: string }
+        email: { type: string }
+        locale: { type: string }
+        createdAt: { type: string, format: date-time }
+    ExportedMembership:
+      description: >
+        Membership of the account in a group, with the JSON export of the group, which POST /groups/import accepts
+        with the participant of the account.
+      type: object
+      additionalProperties: false
+      required: [role, archived, participantId, joinedAt, export]
+      properties:
+        role: { type: string, enum: [owner, member] }
+        archived: { type: boolean, description: Whether the account archived the group for itself }
+        participantId: { $ref: "#/components/schemas/Uuid" }
+        joinedAt: { type: string, format: date-time }
+        export: { $ref: "#/components/schemas/GroupExport" }

@@ -187,6 +187,7 @@ function mountAccountRoutes(api: OpenAPIHono, accounts: Accounts, appConfig: App
     createUsersRouter({
       db,
       writeAccount: accounts.writeAccount,
+      now,
     }),
   );
   api.route(

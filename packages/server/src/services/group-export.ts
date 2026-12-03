@@ -73,40 +73,49 @@ async function readLiveExpensesAfter(
  * @returns The export, its expenses in the order of their dates, then of their identifiers.
  */
 export async function readGroupExport(db: Kysely<Database>, groupId: string, now: number): Promise<GroupExport> {
-  return await readTransaction(db, async (trx): Promise<GroupExport> => {
-    const settings = await readGroupSettings(trx, groupId);
+  return await readTransaction(db, async (trx) => await readGroupExportIn(trx, groupId, now));
+}
 
-    if (settings === undefined) {
-      throw new Error(`The group ${groupId} does not exist.`);
-    }
+/**
+ * Reads the JSON export of a group within the transaction of the caller, as {@link readGroupExport} does.
+ *
+ * @param executor - Transaction that sees one state of the group.
+ * @param groupId - Group to export.
+ * @param now - Time of the export, in milliseconds since the epoch.
+ */
+export async function readGroupExportIn(executor: Executor, groupId: string, now: number): Promise<GroupExport> {
+  const settings = await readGroupSettings(executor, groupId);
 
-    const participants = await listParticipants(trx, groupId);
-    const categories = await listCategories(trx, groupId);
-    const expenses = await readLiveExpensesAfter(trx, groupId, undefined, []);
+  if (settings === undefined) {
+    throw new Error(`The group ${groupId} does not exist.`);
+  }
 
-    return {
-      format: GROUP_EXPORT_FORMAT,
-      version: GROUP_EXPORT_VERSION,
-      exportedAt: new Date(now).toISOString(),
-      group: {
-        title: settings.title,
-        description: settings.description,
-        icon: settings.icon,
-        currencyCode: settings.currency,
-      },
-      participants: participants.map(({ id, name, archived, anonymized }) => ({
-        id,
-        name,
-        archived,
-        anonymized,
-      })),
-      categories: categories.map(({ id, name, icon, position }) => ({
-        id,
-        name,
-        icon,
-        position,
-      })),
-      expenses: expenses.toSorted(compareByDate),
-    };
-  });
+  const participants = await listParticipants(executor, groupId);
+  const categories = await listCategories(executor, groupId);
+  const expenses = await readLiveExpensesAfter(executor, groupId, undefined, []);
+
+  return {
+    format: GROUP_EXPORT_FORMAT,
+    version: GROUP_EXPORT_VERSION,
+    exportedAt: new Date(now).toISOString(),
+    group: {
+      title: settings.title,
+      description: settings.description,
+      icon: settings.icon,
+      currencyCode: settings.currency,
+    },
+    participants: participants.map(({ id, name, archived, anonymized }) => ({
+      id,
+      name,
+      archived,
+      anonymized,
+    })),
+    categories: categories.map(({ id, name, icon, position }) => ({
+      id,
+      name,
+      icon,
+      position,
+    })),
+    expenses: expenses.toSorted(compareByDate),
+  };
 }
