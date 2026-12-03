@@ -123,7 +123,7 @@ CREATE TABLE expense_payers (
   group_id uuid NOT NULL REFERENCES groups ON DELETE CASCADE,   -- deleted with the group, before its participants are checked
   participant_id uuid NOT NULL,
   amount bigint NOT NULL CHECK (amount > 0),
-  PRIMARY KEY (expense_id, participant_id),
+  PRIMARY KEY (group_id, expense_id, participant_id),   -- identifiers are unique within a group only
   FOREIGN KEY (expense_id, group_id) REFERENCES expenses (id, group_id) ON DELETE CASCADE,
   FOREIGN KEY (participant_id, group_id) REFERENCES participants (id, group_id)
 );
@@ -134,7 +134,7 @@ CREATE TABLE expense_shares (          -- share owed per participant, computed b
   participant_id uuid NOT NULL,
   weight bigint NOT NULL DEFAULT 1,    -- client input: shares (1 to 1000), basis points (1 to 10000), entered amount, or 1 in even mode
   amount bigint NOT NULL CHECK (amount >= 0),
-  PRIMARY KEY (expense_id, participant_id),
+  PRIMARY KEY (group_id, expense_id, participant_id),   -- identifiers are unique within a group only
   FOREIGN KEY (expense_id, group_id) REFERENCES expenses (id, group_id) ON DELETE CASCADE,
   FOREIGN KEY (participant_id, group_id) REFERENCES participants (id, group_id)
 );
