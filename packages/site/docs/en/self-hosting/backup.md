@@ -26,10 +26,11 @@ mkdir -p -m 700 "$backup"
 docker compose --file compose.minimal.yaml exec -T spendid bun src/backup-sqlite.ts /tmp/spendid-backup.db
 docker compose --file compose.minimal.yaml cp spendid:/tmp/spendid-backup.db "$backup/spendid.db"
 docker compose --file compose.minimal.yaml exec -T spendid bun --eval 'await Bun.file("/tmp/spendid-backup.db").delete()'
-docker compose --file compose.minimal.yaml exec -T spendid   sh -c 'mkdir -p /data/media && tar -C /data -cf - media' > "$backup/media.tar"
+docker compose --file compose.minimal.yaml exec -T spendid \
+  sh -c 'mkdir -p /data/media && tar -C /data -cf - media' > "$backup/media.tar"
 ```
 
-The first three commands also work with the distroless image; the archive of the media needs the default one. The command exits with code 1 and says why when the copy fails, and on a PostgreSQL database.
+The first three `docker compose` commands also work with the distroless image; the archive of the media needs the default one. The command exits with code 1 and says why when the copy fails, and on a PostgreSQL database.
 
 ## Back up PostgreSQL
 
@@ -38,8 +39,10 @@ The server keeps running:
 ```sh
 backup="$HOME/spendid-backups/$(date +%Y%m%d-%H%M%S)"
 mkdir -p -m 700 "$backup"
-docker compose --file compose.yaml exec -T postgres   pg_dump --username=spendid --format=custom spendid > "$backup/spendid.dump"
-docker compose --file compose.yaml exec -T spendid   sh -c 'mkdir -p /data/media && tar -C /data -cf - media' > "$backup/media.tar"
+docker compose --file compose.yaml exec -T postgres \
+  pg_dump --username=spendid --format=custom spendid > "$backup/spendid.dump"
+docker compose --file compose.yaml exec -T spendid \
+  sh -c 'mkdir -p /data/media && tar -C /data -cf - media' > "$backup/media.tar"
 ```
 
 ## Schedule it
