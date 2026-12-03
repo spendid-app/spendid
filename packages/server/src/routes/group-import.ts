@@ -4,7 +4,8 @@ import { MAX_IMPORTED_CATEGORIES } from "@spendid/shared";
 import { bodyLimit } from "hono/body-limit";
 import { GROUP_IMPORT_PATH } from "../middlewares/membership";
 import type { AccountEnv } from "../middlewares/session";
-import { MAX_GROUP_IMPORT_BYTES, groupImportSchema } from "../models/group-import";
+import { groupImportSchema } from "../models/group-import";
+import { maxGroupImportBytes } from "../models/group-import-size";
 import { groupSchema } from "../models/groups";
 import { importGroup } from "../services/group-import";
 import type { GroupImportDependencies } from "../services/group-import";
@@ -18,7 +19,6 @@ const importGroupRoute = createRoute({
   summary:
     "Import a group JSON export as a new group, of which the account becomes the owner. Every identifier of the " +
     "export is regenerated, so importing the same file twice creates two independent groups.",
-  middleware: [bodyLimit({ maxSize: MAX_GROUP_IMPORT_BYTES })],
   request: {
     body: {
       required: true,
@@ -41,7 +41,10 @@ const importGroupRoute = createRoute({
         "export holds more participants or expenses than a group of the instance may have, or more than " +
         `${MAX_IMPORTED_CATEGORIES} categories (code limit_reached).`,
     ),
-    413: errorResponse(`The body is larger than ${MAX_GROUP_IMPORT_BYTES} bytes (code payload_too_large).`),
+    413: errorResponse(
+      "The body is larger than the largest export of a group within the limits of the instance " +
+        "(code payload_too_large).",
+    ),
     429: rateLimitedResponse,
   },
 });
@@ -55,11 +58,18 @@ export type GroupImportRouterDependencies = GroupImportDependencies & {
 /**
  * Creates the route of the import of a group, which needs an account.
  *
+ * The body may hold the largest export of a group within the limits of the instance, and is refused beyond it before
+ * it is read further.
+ *
  * @param dependencies - Database, limits, clock and listener of the group logs.
  * @returns The router, to mount on the versioned API behind the session check.
  */
 export function createGroupImportRouter(dependencies: GroupImportRouterDependencies): OpenAPIHono<AccountEnv> {
-  return createRouter<AccountEnv>().openapi(importGroupRoute, async function handleImportGroup(c) {
+  const router = createRouter<AccountEnv>();
+
+  router.on("POST", GROUP_IMPORT_PATH, bodyLimit({ maxSize: maxGroupImportBytes(dependencies.limits) }));
+
+  return router.openapi(importGroupRoute, async function handleImportGroup(c) {
     return c.json(await importGroup(dependencies, c.var.account.userId, c.req.valid("json"), dependencies.now()), 201);
   });
 }

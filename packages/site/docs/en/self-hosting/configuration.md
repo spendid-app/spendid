@@ -66,6 +66,8 @@ Set both or neither. Without them, no e-mail is sent: addresses are not verified
 
 A value above its maximum stops the startup, with a message that names the variable and its maximum (`LIMIT_EXPENSES must be at most 1000000.`). The maximums keep the balance of a group below 2^63.
 
+The import of a group accepts any export that the server writes within these limits, so its body may be large: about 262 MiB with the defaults, and more as `LIMIT_PARTICIPANTS` times `LIMIT_EXPENSES` grows. The server reads such a body in memory. A reverse proxy in front of it must let it through: see [request bodies](./reverse-proxy.md#request-bodies).
+
 ## Push notifications
 
 | Variable               | Default | Role                                                                       |

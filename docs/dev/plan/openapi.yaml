@@ -69,7 +69,9 @@ paths:
             limit_reached)
           content: { application/json: { schema: { $ref: "#/components/schemas/ErrorBody" } } }
         "413":
-          description: Larger than 16 MiB (code payload_too_large)
+          description: >
+            Larger than the largest export of a group within the limits of the instance, about 262 MiB with the
+            default limits (code payload_too_large)
           content: { application/json: { schema: { $ref: "#/components/schemas/ErrorBody" } } }
         "429":
           description: >

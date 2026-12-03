@@ -1,13 +1,20 @@
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { z } from "@hono/zod-openapi";
 import type { OpenAPIHono } from "@hono/zod-openapi";
-import { DEFAULT_SERVER_LIMITS, MAX_CATEGORY_POSITION, MAX_IMPORTED_CATEGORIES } from "@spendid/shared";
+import {
+  BYTES_PER_MIB,
+  DEFAULT_SERVER_LIMITS,
+  DESCRIPTION_LENGTH,
+  MAX_CATEGORY_POSITION,
+  MAX_IMPORTED_CATEGORIES,
+} from "@spendid/shared";
+import type { ServerLimits } from "@spendid/shared";
 import { migrateToLatest } from "../src/db/migrator";
 import { balancesSchema } from "../src/models/balances";
 import type { Balances } from "../src/models/balances";
 import { groupExportSchema } from "../src/models/group-export";
 import type { GroupExport } from "../src/models/group-export";
-import { MAX_GROUP_IMPORT_BYTES } from "../src/models/group-import";
+import { maxGroupImportBytes } from "../src/models/group-import-size";
 import { groupSchema } from "../src/models/groups";
 import type { Group } from "../src/models/groups";
 import type { SnapshotPage } from "../src/models/snapshot";
@@ -39,6 +46,22 @@ const LARGE_IMPORT_TIMEOUT_MS = 60_000;
 
 /** Path of the import of a group. */
 const IMPORT_PATH = `${API_PREFIX}/groups/import`;
+
+/** A body this large was refused while the import had a fixed limit, though a group within the limits reaches it. */
+const SIXTEEN_MIB = 16 * BYTES_PER_MIB;
+
+/** Expenses whose descriptions at their longest JSON make an export larger than {@link SIXTEEN_MIB}. */
+const EXPENSES_BEYOND_SIXTEEN_MIB = 3000;
+
+/** Limits of an instance small enough that a body beyond its import limit stays small too. */
+const SMALL_LIMITS: ServerLimits = {
+  ...DEFAULT_SERVER_LIMITS,
+  participantsPerGroup: 2,
+  expensesPerGroup: 2,
+};
+
+/** Description at its longest, in the character that JSON writes the longest: a control character, 6 bytes. */
+const WIDEST_DESCRIPTION = "\u0001".repeat(DESCRIPTION_LENGTH.max);
 
 const nextId = fixedIdSequence();
 
@@ -80,8 +103,8 @@ function identifiersOf(groupId: string, pages: readonly SnapshotPage[]): Set<str
   ]);
 }
 
-/** Builds an export of a group of one participant with as many expenses of 1 cent as asked. */
-function exportWithExpenses(count: number): GroupExport {
+/** Builds an export of a group of one participant with as many expenses of 1 cent as asked, all with a description. */
+function exportWithExpenses(count: number, description: string | null = null): GroupExport {
   const participantId = nextId();
 
   return {
@@ -107,7 +130,7 @@ function exportWithExpenses(count: number): GroupExport {
       id: nextId(),
       type: "expense" as const,
       title: "Coffee",
-      description: null,
+      description,
       date: "2026-05-01",
       amountMinor: 1,
       splitMethod: "even" as const,
@@ -566,11 +589,12 @@ describe.each(DATABASE_KINDS)("group import on %s", (kind) => {
     expect(await errorCode(beyondLimit)).toBe("limit_reached");
   });
 
-  test("refuses a body beyond its limit with 413 payload_too_large", async () => {
-    const response = await postImport({
+  test("refuses a body beyond the limit that the limits of the instance give with 413 payload_too_large", async () => {
+    const small = createAccountsApp(database, { rateLimits: {} }, { limits: SMALL_LIMITS });
+    const response = await requestAs(small, "POST", IMPORT_PATH, importer.token, {
       export: exported,
       participantId: filled.zoeId,
-      padding: "x".repeat(MAX_GROUP_IMPORT_BYTES),
+      padding: "x".repeat(maxGroupImportBytes(SMALL_LIMITS)),
     });
 
     expect([response.status, await errorCode(response)]).toEqual([413, "payload_too_large"]);
@@ -593,6 +617,25 @@ describe.each(DATABASE_KINDS)("group import on %s", (kind) => {
           balanceMinor: "0",
         },
       ]);
+    },
+    LARGE_IMPORT_TIMEOUT_MS,
+  );
+
+  test(
+    "accepts an export larger than 16 MiB, which a group within the default limits reaches",
+    async () => {
+      const large = exportWithExpenses(EXPENSES_BEYOND_SIXTEEN_MIB, WIDEST_DESCRIPTION);
+      const [participant] = large.participants;
+      const body: ImportBody = {
+        export: large,
+        participantId: participant?.id ?? "",
+      };
+
+      expect(Buffer.byteLength(JSON.stringify(body))).toBeGreaterThan(SIXTEEN_MIB);
+
+      const imported = await importAs(body);
+
+      expect(await countLiveExpenses(database.db, imported.id)).toBe(EXPENSES_BEYOND_SIXTEEN_MIB);
     },
     LARGE_IMPORT_TIMEOUT_MS,
   );

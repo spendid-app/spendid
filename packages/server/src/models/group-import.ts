@@ -1,16 +1,7 @@
 import { z } from "@hono/zod-openapi";
-import { BYTES_PER_MIB } from "@spendid/shared";
 import { clientIdSchema } from "./fields";
 import { groupExportSchema } from "./group-export";
 import { participantNameSchema } from "./participants";
-
-/**
- * Largest body of an import of a group, in bytes: 16 MiB.
- *
- * Far above the export of a group of 10,000 expenses split between a few participants each; the body is refused
- * before it is read beyond that.
- */
-export const MAX_GROUP_IMPORT_BYTES = 16 * BYTES_PER_MIB;
 
 /**
  * Import of a JSON group export as a new group, of which the importing account becomes the owner.

@@ -59,11 +59,12 @@ log.debug("The configuration is read.", {
 });
 
 const database = openDatabase<Database>(vars.DATABASE_URL, { postgresPoolSize: vars.POSTGRES_POOL_SIZE });
+const limits = serverLimits(vars);
 const streams = new OpenStreams();
 const userStreams = new UserStreams();
 const app = createApp({
   minClientVersion: vars.MIN_CLIENT_VERSION,
-  limits: serverLimits(vars),
+  limits,
   accounts: {
     ...authSettings(vars, createMailer(vars)),
     database,
@@ -75,7 +76,7 @@ const app = createApp({
     userStreams,
   },
 });
-const server = Bun.serve(serveOptions(vars.PORT, app.fetch));
+const server = Bun.serve(serveOptions(vars.PORT, app.fetch, limits));
 const jobs = new JobRunner({
   database,
   definitions: serverJobDefinitions({

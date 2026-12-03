@@ -18,6 +18,10 @@ The examples call the server container `spendid` and the domain `spendid.example
 
 The server already sends `Cache-Control: no-cache` and `X-Accel-Buffering: no` on the stream. The second header turns nginx buffering off for that response even if your configuration forgets it, which is why nginx streams even with buffering and compression on, unless `proxy_ignore_headers` drops that header. The browser limit of HTTP/1.1 is not covered by the smoke test, which speaks HTTP/1.1 to the proxies.
 
+## Request bodies
+
+The server sets a limit on the body of each route that takes one: a photo, an import of a group. nginx also refuses any body over 1 MiB by default, which stops photo uploads and imports with its own 413 answer, so the example sets `client_max_body_size 0` and leaves the limits to the server. Caddy and Traefik set no limit on bodies by default.
+
 ## Caddy
 
 `Caddyfile`:
