@@ -48,7 +48,7 @@ import { createSnapshotRouter } from "./routes/snapshot";
 import { createUsersRouter } from "./routes/users";
 import { signalGroupChanges } from "./services/group-signals";
 import { MediaFiles } from "./storage/media-files";
-import { API_PREFIX, API_TITLE, API_VERSION, OPENAPI_DOC_PATH, OPENAPI_VERSION } from "./utils/openapi";
+import { API_PREFIX, API_TAGS, API_TITLE, API_VERSION, OPENAPI_DOC_PATH, OPENAPI_VERSION } from "./utils/openapi";
 import { createLogger } from "./utils/logger";
 import { INITIAL_KEY_VERSION, createPaymentMethodKeyRing } from "./utils/payment-method-cipher";
 import type { PaymentMethodKeyRing } from "./utils/payment-method-cipher";
@@ -278,6 +278,7 @@ function serveOpenApiDocument(api: OpenAPIHono): void {
       title: API_TITLE,
       version: API_VERSION,
     },
+    tags: Object.values(API_TAGS),
   });
 }
 

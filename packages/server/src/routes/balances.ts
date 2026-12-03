@@ -1,4 +1,5 @@
 import { createRoute } from "@hono/zod-openapi";
+import { API_TAGS } from "../utils/openapi";
 import type { OpenAPIHono } from "@hono/zod-openapi";
 import type { GroupEnv } from "../middlewares/membership";
 import { balancesSchema } from "../models/balances";
@@ -12,7 +13,9 @@ const readBalancesRoute = createRoute({
   method: "get",
   operationId: "getBalances",
   path: "/groups/{groupId}/balances",
-  summary: "Balances and settlement plan computed by the server (source of truth)",
+  summary: "Get balances",
+  description: "Balances and settlement plan computed by the server (source of truth).",
+  tags: [API_TAGS.groupData.name],
   request: { params: groupParamsSchema },
   responses: {
     200: {

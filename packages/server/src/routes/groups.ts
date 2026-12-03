@@ -1,4 +1,5 @@
 import { createRoute } from "@hono/zod-openapi";
+import { API_TAGS } from "../utils/openapi";
 import type { OpenAPIHono } from "@hono/zod-openapi";
 import type { Kysely } from "kysely";
 import type { Database } from "../db/schema";
@@ -35,7 +36,9 @@ const listGroupsRoute = createRoute({
   method: "get",
   operationId: "listGroups",
   path: "/groups",
-  summary: "Groups of the current user (cursor pagination)",
+  summary: "List my groups",
+  description: "Groups of the current user (cursor pagination).",
+  tags: [API_TAGS.groups.name],
   request: { query: groupListQuerySchema },
   responses: {
     200: {
@@ -51,7 +54,9 @@ const createGroupRoute = createRoute({
   method: "post",
   operationId: "createGroup",
   path: "/groups",
-  summary: "Create a group (the client generates the id)",
+  summary: "Create a group",
+  description: "Create a group (the client generates the id).",
+  tags: [API_TAGS.groups.name],
   request: {
     body: {
       required: true,
@@ -76,7 +81,8 @@ const getGroupRoute = createRoute({
   method: "get",
   operationId: "getGroup",
   path: "/groups/{groupId}",
-  summary: "One group",
+  summary: "Get a group",
+  tags: [API_TAGS.groups.name],
   request: { params: groupParamsSchema },
   responses: {
     200: {
@@ -93,7 +99,9 @@ const deleteGroupRoute = createRoute({
   method: "delete",
   operationId: "deleteGroup",
   path: "/groups/{groupId}",
-  summary: "Delete the group (owner only, soft delete)",
+  summary: "Delete a group",
+  description: "Delete the group (owner only, soft delete).",
+  tags: [API_TAGS.groups.name],
   middleware: [requireOwner],
   request: { params: groupParamsSchema },
   responses: {

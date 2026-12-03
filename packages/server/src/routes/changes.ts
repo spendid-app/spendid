@@ -1,4 +1,5 @@
 import { createRoute } from "@hono/zod-openapi";
+import { API_TAGS } from "../utils/openapi";
 import type { OpenAPIHono } from "@hono/zod-openapi";
 import type { GroupEnv } from "../middlewares/membership";
 import { changesPageSchema, changesQuerySchema } from "../models/changes";
@@ -18,7 +19,9 @@ const readChangesRoute = createRoute({
   method: "get",
   operationId: "readChanges",
   path: "/groups/{groupId}/changes",
-  summary: "Changes of the group after a sequence number",
+  summary: "Read changes",
+  description: "Changes of the group after a sequence number.",
+  tags: [API_TAGS.synchronization.name],
   request: {
     params: groupParamsSchema,
     query: changesQuerySchema,

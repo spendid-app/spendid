@@ -4,6 +4,40 @@
     "title": "spendid API",
     "version": "1.0.0"
   },
+  "tags": [
+    {
+      "name": "Account",
+      "description": "The profile, photo, data export and deletion of the signed-in account."
+    },
+    {
+      "name": "Payment methods",
+      "description": "How to be paid back, and who read it."
+    },
+    {
+      "name": "Groups",
+      "description": "Creating, reading, archiving and deleting groups."
+    },
+    {
+      "name": "Members and invitations",
+      "description": "Who belongs to a group and how they join it."
+    },
+    {
+      "name": "Group data",
+      "description": "Participants, categories and balances of a group."
+    },
+    {
+      "name": "Synchronization",
+      "description": "Writing mutations and following the changes of a group."
+    },
+    {
+      "name": "Receipt photos",
+      "description": "The photos attached to an expense."
+    },
+    {
+      "name": "Import and export",
+      "description": "Taking a group out of an instance and bringing one in."
+    }
+  ],
   "components": {
     "schemas": {
       "Mutation": {
@@ -1822,7 +1856,11 @@
     "/users/me": {
       "get": {
         "operationId": "getProfile",
-        "summary": "Current user and preferences",
+        "summary": "Get my profile",
+        "description": "Current user and preferences.",
+        "tags": [
+          "Account"
+        ],
         "responses": {
           "200": {
             "description": "The profile of the signed-in account.",
@@ -1848,7 +1886,11 @@
       },
       "patch": {
         "operationId": "updateProfile",
-        "summary": "Update my display name or language (outside any group log)",
+        "summary": "Update my profile",
+        "description": "Update my display name or language (outside any group log).",
+        "tags": [
+          "Account"
+        ],
         "requestBody": {
           "required": true,
           "content": {
@@ -1914,7 +1956,11 @@
       },
       "delete": {
         "operationId": "deleteAccount",
-        "summary": "Request the deletion of the account after the retention delay. Every session of the account is revoked; only a new sign-in before the end of the delay cancels the request.",
+        "summary": "Delete my account",
+        "description": "Request the deletion of the account after the retention delay. Every session of the account is revoked; only a new sign-in before the end of the delay cancels the request.",
+        "tags": [
+          "Account"
+        ],
         "responses": {
           "204": {
             "description": "The deletion is requested and every session of the account is revoked."
@@ -1945,7 +1991,11 @@
     "/users/me/export": {
       "get": {
         "operationId": "exportAccount",
-        "summary": "Export of the account's data (profile, groups, expenses) as JSON",
+        "summary": "Export my account data",
+        "description": "Export of the account's data (profile, groups, expenses) as JSON.",
+        "tags": [
+          "Account"
+        ],
         "responses": {
           "200": {
             "description": "The profile, then each group the account is a member of, deleted groups left out, as a JSON group export with the role and the participant of the account. Never a payment method, a session, a device, an invitation link or a photo.",
@@ -1973,7 +2023,11 @@
     "/users/{userId}/avatar": {
       "get": {
         "operationId": "downloadAvatar",
-        "summary": "Download the profile photo of an account: my own, or that of a member of a group I belong to (authenticated route, never a public URL)",
+        "summary": "Download a profile photo",
+        "description": "Download the profile photo of an account: my own, or that of a member of a group I belong to (authenticated route, never a public URL).",
+        "tags": [
+          "Account"
+        ],
         "parameters": [
           {
             "schema": {
@@ -2036,7 +2090,11 @@
     "/users/me/avatar": {
       "put": {
         "operationId": "replaceAvatar",
-        "summary": "Replace my profile photo (multipart, jpeg, png or webp, at most 5 MiB), re-encoded and downscaled by the server, EXIF stripped",
+        "summary": "Replace my profile photo",
+        "description": "Replace my profile photo (multipart, jpeg, png or webp, at most 5 MiB), re-encoded and downscaled by the server, EXIF stripped.",
+        "tags": [
+          "Account"
+        ],
         "requestBody": {
           "required": true,
           "content": {
@@ -2111,7 +2169,11 @@
       },
       "delete": {
         "operationId": "removeAvatar",
-        "summary": "Remove my profile photo (initials are shown instead)",
+        "summary": "Remove my profile photo",
+        "description": "Remove my profile photo (initials are shown instead).",
+        "tags": [
+          "Account"
+        ],
         "responses": {
           "204": {
             "description": "The photo and its file are deleted, or the account had none."
@@ -2142,7 +2204,11 @@
     "/groups": {
       "get": {
         "operationId": "listGroups",
-        "summary": "Groups of the current user (cursor pagination)",
+        "summary": "List my groups",
+        "description": "Groups of the current user (cursor pagination).",
+        "tags": [
+          "Groups"
+        ],
         "parameters": [
           {
             "schema": {
@@ -2200,7 +2266,11 @@
       },
       "post": {
         "operationId": "createGroup",
-        "summary": "Create a group (the client generates the id)",
+        "summary": "Create a group",
+        "description": "Create a group (the client generates the id).",
+        "tags": [
+          "Groups"
+        ],
         "requestBody": {
           "required": true,
           "content": {
@@ -2268,7 +2338,11 @@
     "/groups/import": {
       "post": {
         "operationId": "importGroup",
-        "summary": "Import a group JSON export as a new group, of which the account becomes the owner. Every identifier of the export is regenerated, so importing the same file twice creates two independent groups.",
+        "summary": "Import a group",
+        "description": "Import a group JSON export as a new group, of which the account becomes the owner. Every identifier of the export is regenerated, so importing the same file twice creates two independent groups.",
+        "tags": [
+          "Import and export"
+        ],
         "requestBody": {
           "required": true,
           "content": {
@@ -2356,7 +2430,10 @@
     "/groups/{groupId}": {
       "get": {
         "operationId": "getGroup",
-        "summary": "One group",
+        "summary": "Get a group",
+        "tags": [
+          "Groups"
+        ],
         "parameters": [
           {
             "schema": {
@@ -2413,7 +2490,11 @@
       },
       "delete": {
         "operationId": "deleteGroup",
-        "summary": "Delete the group (owner only, soft delete)",
+        "summary": "Delete a group",
+        "description": "Delete the group (owner only, soft delete).",
+        "tags": [
+          "Groups"
+        ],
         "parameters": [
           {
             "schema": {
@@ -2475,7 +2556,11 @@
     "/groups/{groupId}/invitation/regenerate": {
       "post": {
         "operationId": "regenerateInvitation",
-        "summary": "Revoke the invitation link and create another (owner only)",
+        "summary": "Regenerate the invitation",
+        "description": "Revoke the invitation link and create another (owner only).",
+        "tags": [
+          "Members and invitations"
+        ],
         "parameters": [
           {
             "schema": {
@@ -2544,7 +2629,11 @@
     "/groups/{groupId}/leave": {
       "post": {
         "operationId": "leaveGroup",
-        "summary": "Leave the group (the owner must transfer ownership first, unless they are the last member)",
+        "summary": "Leave a group",
+        "description": "Leave the group (the owner must transfer ownership first, unless they are the last member).",
+        "tags": [
+          "Members and invitations"
+        ],
         "parameters": [
           {
             "schema": {
@@ -2616,7 +2705,11 @@
     "/groups/{groupId}/transfer-ownership": {
       "post": {
         "operationId": "transferOwnership",
-        "summary": "Transfer ownership to another member (owner only)",
+        "summary": "Transfer ownership",
+        "description": "Transfer ownership to another member (owner only).",
+        "tags": [
+          "Members and invitations"
+        ],
         "parameters": [
           {
             "schema": {
@@ -2708,7 +2801,11 @@
     "/groups/{groupId}/members/{userId}": {
       "delete": {
         "operationId": "removeMember",
-        "summary": "Remove an account from the group (owner only; its participant stays, unlinked)",
+        "summary": "Remove a member",
+        "description": "Remove an account from the group (owner only; its participant stays, unlinked).",
+        "tags": [
+          "Members and invitations"
+        ],
         "parameters": [
           {
             "schema": {
@@ -2789,7 +2886,11 @@
     "/groups/{groupId}/archive": {
       "put": {
         "operationId": "archiveGroup",
-        "summary": "Archive the group for the current user only. The archive is personal: it is outside the group log, so it changes no seq and other members see nothing.",
+        "summary": "Archive a group",
+        "description": "Archive the group for the current user only. The archive is personal: it is outside the group log, so it changes no seq and other members see nothing.",
+        "tags": [
+          "Groups"
+        ],
         "parameters": [
           {
             "schema": {
@@ -2849,7 +2950,11 @@
       },
       "delete": {
         "operationId": "unarchiveGroup",
-        "summary": "Unarchive the group for the current user only (personal, outside the group log)",
+        "summary": "Unarchive a group",
+        "description": "Unarchive the group for the current user only (personal, outside the group log).",
+        "tags": [
+          "Groups"
+        ],
         "parameters": [
           {
             "schema": {
@@ -2911,7 +3016,11 @@
     "/groups/{groupId}/participants": {
       "get": {
         "operationId": "listParticipants",
-        "summary": "Participants of the group, archived and anonymized ones included (writes go through mutations)",
+        "summary": "List participants",
+        "description": "Participants of the group, archived and anonymized ones included (writes go through mutations).",
+        "tags": [
+          "Group data"
+        ],
         "parameters": [
           {
             "schema": {
@@ -2973,7 +3082,11 @@
     "/groups/{groupId}/categories": {
       "get": {
         "operationId": "listCategories",
-        "summary": "Categories of the group (writes go through mutations)",
+        "summary": "List categories",
+        "description": "Categories of the group (writes go through mutations).",
+        "tags": [
+          "Group data"
+        ],
         "parameters": [
           {
             "schema": {
@@ -3035,7 +3148,11 @@
     "/groups/{groupId}/balances": {
       "get": {
         "operationId": "getBalances",
-        "summary": "Balances and settlement plan computed by the server (source of truth)",
+        "summary": "Get balances",
+        "description": "Balances and settlement plan computed by the server (source of truth).",
+        "tags": [
+          "Group data"
+        ],
         "parameters": [
           {
             "schema": {
@@ -3094,7 +3211,11 @@
     "/groups/{groupId}/changes": {
       "get": {
         "operationId": "readChanges",
-        "summary": "Changes of the group after a sequence number",
+        "summary": "Read changes",
+        "description": "Changes of the group after a sequence number.",
+        "tags": [
+          "Synchronization"
+        ],
         "parameters": [
           {
             "schema": {
@@ -3203,7 +3324,11 @@
     "/groups/{groupId}/snapshot": {
       "get": {
         "operationId": "readSnapshot",
-        "summary": "Full state of the group, paginated by cursor; the client catches up with /changes?since=<seq of the first page>",
+        "summary": "Read the snapshot",
+        "description": "Full state of the group, paginated by cursor; the client catches up with /changes?since=<seq of the first page>.",
+        "tags": [
+          "Synchronization"
+        ],
         "parameters": [
           {
             "schema": {
@@ -3302,7 +3427,11 @@
     "/groups/{groupId}/export.csv": {
       "get": {
         "operationId": "exportGroupCsv",
-        "summary": "CSV export of the group's expenses. An apostrophe goes before any =, +, -, @, tab or carriage return that starts a cell, past leading spaces, and before any of them or a quote that follows a semicolon or a line break inside a cell, so that a spreadsheet, even one that splits cells on semicolons, shows user text instead of running it as a formula.",
+        "summary": "Export expenses as CSV",
+        "description": "CSV export of the group's expenses. An apostrophe goes before any =, +, -, @, tab or carriage return that starts a cell, past leading spaces, and before any of them or a quote that follows a semicolon or a line break inside a cell, so that a spreadsheet, even one that splits cells on semicolons, shows user text instead of running it as a formula.",
+        "tags": [
+          "Import and export"
+        ],
         "parameters": [
           {
             "schema": {
@@ -3361,7 +3490,11 @@
     "/groups/{groupId}/export.json": {
       "get": {
         "operationId": "exportGroupJson",
-        "summary": "JSON export of the group (no payment methods, no accounts), re-importable",
+        "summary": "Export a group as JSON",
+        "description": "JSON export of the group (no payment methods, no accounts), re-importable.",
+        "tags": [
+          "Import and export"
+        ],
         "parameters": [
           {
             "schema": {
@@ -3420,9 +3553,10 @@
     "/users/me/payment-methods": {
       "get": {
         "operationId": "listPaymentMethods",
-        "summary": "List my own payment methods (values masked)",
+        "summary": "List my payment methods",
+        "description": "List my own payment methods (values masked).",
         "tags": [
-          "payment-methods"
+          "Payment methods"
         ],
         "responses": {
           "200": {
@@ -3452,9 +3586,10 @@
       },
       "post": {
         "operationId": "addPaymentMethod",
-        "summary": "Add a payment method (value encrypted at rest)",
+        "summary": "Add a payment method",
+        "description": "Add a payment method (value encrypted at rest).",
         "tags": [
-          "payment-methods"
+          "Payment methods"
         ],
         "requestBody": {
           "required": true,
@@ -3533,9 +3668,9 @@
     "/users/me/payment-methods/{paymentMethodId}": {
       "delete": {
         "operationId": "deletePaymentMethod",
-        "summary": "Delete one of my payment methods",
+        "summary": "Delete a payment method",
         "tags": [
-          "payment-methods"
+          "Payment methods"
         ],
         "parameters": [
           {
@@ -3588,9 +3723,10 @@
     "/users/me/payment-method-reads": {
       "get": {
         "operationId": "listPaymentMethodReads",
-        "summary": "Access log of my payment methods, newest first (cursor pagination)",
+        "summary": "List the reads of my payment methods",
+        "description": "Access log of my payment methods, newest first (cursor pagination).",
         "tags": [
-          "payment-methods"
+          "Payment methods"
         ],
         "parameters": [
           {
@@ -3651,9 +3787,10 @@
     "/groups/{groupId}/participants/{participantId}/payment-methods": {
       "get": {
         "operationId": "readParticipantPaymentMethods",
-        "summary": "Read on demand the payment methods of the account linked to a participant. Only allowed when the current settlement plan has a transfer from the reader's participant to that participant (the reader is its debtor). Each read is logged for the owner of the payment methods; never cached offline.",
+        "summary": "Read a participant's payment methods",
+        "description": "Read on demand the payment methods of the account linked to a participant. Only allowed when the current settlement plan has a transfer from the reader's participant to that participant (the reader is its debtor). Each read is logged for the owner of the payment methods; never cached offline.",
         "tags": [
-          "payment-methods"
+          "Payment methods"
         ],
         "parameters": [
           {
@@ -3725,7 +3862,11 @@
     "/groups/{groupId}/mutations": {
       "post": {
         "operationId": "applyMutations",
-        "summary": "Apply an ordered batch of writes from the client outbox (idempotent per mutationId)",
+        "summary": "Apply mutations",
+        "description": "Apply an ordered batch of writes from the client outbox (idempotent per mutationId).",
+        "tags": [
+          "Synchronization"
+        ],
         "parameters": [
           {
             "schema": {
@@ -3861,7 +4002,11 @@
     "/groups/{groupId}/expenses/{expenseId}/attachments": {
       "post": {
         "operationId": "uploadAttachment",
-        "summary": "Upload a receipt photo (multipart, jpeg, png or webp), stored re-encoded to webp without metadata, with a thumbnail. The client sends its photos from a queue separate from the outbox, once the mutation that creates the expense is acknowledged; the same bytes sent again for the same expense answer the photo already stored.",
+        "summary": "Upload a photo",
+        "description": "Upload a receipt photo (multipart, jpeg, png or webp), stored re-encoded to webp without metadata, with a thumbnail. The client sends its photos from a queue separate from the outbox, once the mutation that creates the expense is acknowledged; the same bytes sent again for the same expense answer the photo already stored.",
+        "tags": [
+          "Receipt photos"
+        ],
         "parameters": [
           {
             "schema": {
@@ -3986,7 +4131,10 @@
       },
       "get": {
         "operationId": "listAttachments",
-        "summary": "List the photos of an expense",
+        "summary": "List photos",
+        "tags": [
+          "Receipt photos"
+        ],
         "parameters": [
           {
             "schema": {
@@ -4067,7 +4215,11 @@
     "/groups/{groupId}/expenses/{expenseId}/attachments/{mediaId}": {
       "get": {
         "operationId": "downloadAttachment",
-        "summary": "Download a photo or its thumbnail (authenticated route, never a public URL)",
+        "summary": "Download a photo",
+        "description": "Download a photo or its thumbnail (authenticated route, never a public URL).",
+        "tags": [
+          "Receipt photos"
+        ],
         "parameters": [
           {
             "schema": {
@@ -4169,6 +4321,9 @@
       "delete": {
         "operationId": "deleteAttachment",
         "summary": "Delete a photo",
+        "tags": [
+          "Receipt photos"
+        ],
         "parameters": [
           {
             "schema": {
@@ -4258,7 +4413,11 @@
     "/invitations/{token}": {
       "get": {
         "operationId": "previewInvitation",
-        "summary": "Preview a group before joining",
+        "summary": "Preview an invitation",
+        "description": "Preview a group before joining.",
+        "tags": [
+          "Members and invitations"
+        ],
         "parameters": [
           {
             "schema": {
@@ -4306,7 +4465,11 @@
     "/invitations/{token}/join": {
       "post": {
         "operationId": "joinGroup",
-        "summary": "Join by claiming a participant or creating a new one",
+        "summary": "Join a group",
+        "description": "Join by claiming a participant or creating a new one.",
+        "tags": [
+          "Members and invitations"
+        ],
         "parameters": [
           {
             "schema": {
@@ -4414,7 +4577,11 @@
     "/events": {
       "get": {
         "operationId": "openEvents",
-        "summary": "One server-sent events stream per user, multiplexing all their groups. Each event only says \"group X is now at seq N\" (a hint to synchronize). No replay: after a disconnection the client synchronizes all its groups. Heartbeat comment every 25 s.",
+        "summary": "Open the event stream",
+        "description": "One server-sent events stream per user, multiplexing all their groups. Each event only says \"group X is now at seq N\" (a hint to synchronize). No replay: after a disconnection the client synchronizes all its groups. Heartbeat comment every 25 s.",
+        "tags": [
+          "Synchronization"
+        ],
         "responses": {
           "200": {
             "description": "Event stream: a ready event once open, then a group-changed event whose data is { groupId, seq } each time a group of the account moves on, and a heartbeat comment in between.",

@@ -1,4 +1,5 @@
 import { createRoute } from "@hono/zod-openapi";
+import { API_TAGS } from "../utils/openapi";
 import type { OpenAPIHono } from "@hono/zod-openapi";
 import type { AccountEnv } from "../middlewares/session";
 import { pageQuerySchema } from "../models/fields";
@@ -12,8 +13,9 @@ const listPaymentMethodReadsRoute = createRoute({
   method: "get",
   operationId: "listPaymentMethodReads",
   path: "/users/me/payment-method-reads",
-  summary: "Access log of my payment methods, newest first (cursor pagination)",
-  tags: ["payment-methods"],
+  summary: "List the reads of my payment methods",
+  description: "Access log of my payment methods, newest first (cursor pagination).",
+  tags: [API_TAGS.paymentMethods.name],
   request: { query: pageQuerySchema },
   responses: {
     200: {

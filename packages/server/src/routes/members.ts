@@ -1,4 +1,5 @@
 import { createRoute } from "@hono/zod-openapi";
+import { API_TAGS } from "../utils/openapi";
 import type { OpenAPIHono } from "@hono/zod-openapi";
 import { requireOwner } from "../middlewares/membership";
 import type { GroupEnv } from "../middlewares/membership";
@@ -22,7 +23,9 @@ const leaveRoute = createRoute({
   method: "post",
   operationId: "leaveGroup",
   path: "/groups/{groupId}/leave",
-  summary: "Leave the group (the owner must transfer ownership first, unless they are the last member)",
+  summary: "Leave a group",
+  description: "Leave the group (the owner must transfer ownership first, unless they are the last member).",
+  tags: [API_TAGS.members.name],
   request: { params: groupParamsSchema },
   responses: {
     204: { description: "Left; the participant stays in the group, linked to no account." },
@@ -41,7 +44,9 @@ const transferOwnershipRoute = createRoute({
   method: "post",
   operationId: "transferOwnership",
   path: "/groups/{groupId}/transfer-ownership",
-  summary: "Transfer ownership to another member (owner only)",
+  summary: "Transfer ownership",
+  description: "Transfer ownership to another member (owner only).",
+  tags: [API_TAGS.members.name],
   middleware: [requireOwner],
   request: {
     params: groupParamsSchema,
@@ -65,7 +70,9 @@ const removeMemberRoute = createRoute({
   method: "delete",
   operationId: "removeMember",
   path: "/groups/{groupId}/members/{userId}",
-  summary: "Remove an account from the group (owner only; its participant stays, unlinked)",
+  summary: "Remove a member",
+  description: "Remove an account from the group (owner only; its participant stays, unlinked).",
+  tags: [API_TAGS.members.name],
   middleware: [requireOwner],
   request: { params: memberParamsSchema },
   responses: {

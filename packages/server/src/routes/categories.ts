@@ -1,4 +1,5 @@
 import { createRoute } from "@hono/zod-openapi";
+import { API_TAGS } from "../utils/openapi";
 import type { OpenAPIHono } from "@hono/zod-openapi";
 import type { GroupEnv } from "../middlewares/membership";
 import { groupParamsSchema } from "../models/groups";
@@ -12,7 +13,9 @@ const listCategoriesRoute = createRoute({
   method: "get",
   operationId: "listCategories",
   path: "/groups/{groupId}/categories",
-  summary: "Categories of the group (writes go through mutations)",
+  summary: "List categories",
+  description: "Categories of the group (writes go through mutations).",
+  tags: [API_TAGS.groupData.name],
   request: { params: groupParamsSchema },
   responses: {
     200: {

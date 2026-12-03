@@ -1,4 +1,5 @@
 import { createRoute } from "@hono/zod-openapi";
+import { API_TAGS } from "../utils/openapi";
 import type { OpenAPIHono } from "@hono/zod-openapi";
 import type { GroupEnv } from "../middlewares/membership";
 import { groupParamsSchema } from "../models/groups";
@@ -18,8 +19,11 @@ const readSnapshotRoute = createRoute({
   method: "get",
   operationId: "readSnapshot",
   path: "/groups/{groupId}/snapshot",
-  summary:
-    "Full state of the group, paginated by cursor; the client catches up with /changes?since=<seq of the first page>",
+  summary: "Read the snapshot",
+  description:
+    "Full state of the group, paginated by cursor; the client catches up with /changes?since=<seq of the " +
+    "first page>.",
+  tags: [API_TAGS.synchronization.name],
   request: {
     params: groupParamsSchema,
     query: snapshotQuerySchema,

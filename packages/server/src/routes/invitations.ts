@@ -1,4 +1,5 @@
 import { createRoute } from "@hono/zod-openapi";
+import { API_TAGS } from "../utils/openapi";
 import type { OpenAPIHono } from "@hono/zod-openapi";
 import type { Kysely } from "kysely";
 import type { Database } from "../db/schema";
@@ -37,7 +38,9 @@ const previewRoute = createRoute({
   method: "get",
   operationId: "previewInvitation",
   path: "/invitations/{token}",
-  summary: "Preview a group before joining",
+  summary: "Preview an invitation",
+  description: "Preview a group before joining.",
+  tags: [API_TAGS.members.name],
   request: { params: invitationParamsSchema },
   responses: {
     200: {
@@ -53,7 +56,9 @@ const joinRoute = createRoute({
   method: "post",
   operationId: "joinGroup",
   path: "/invitations/{token}/join",
-  summary: "Join by claiming a participant or creating a new one",
+  summary: "Join a group",
+  description: "Join by claiming a participant or creating a new one.",
+  tags: [API_TAGS.members.name],
   request: {
     params: invitationParamsSchema,
     body: {
@@ -84,7 +89,9 @@ const regenerateInvitationRoute = createRoute({
   method: "post",
   operationId: "regenerateInvitation",
   path: "/groups/{groupId}/invitation/regenerate",
-  summary: "Revoke the invitation link and create another (owner only)",
+  summary: "Regenerate the invitation",
+  description: "Revoke the invitation link and create another (owner only).",
+  tags: [API_TAGS.members.name],
   middleware: [requireOwner],
   request: { params: groupParamsSchema },
   responses: {

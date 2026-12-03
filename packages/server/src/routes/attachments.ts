@@ -1,4 +1,5 @@
 import { createRoute, z } from "@hono/zod-openapi";
+import { API_TAGS } from "../utils/openapi";
 import type { OpenAPIHono } from "@hono/zod-openapi";
 import { STORED_IMAGE_TYPE } from "../images/reencode";
 import type { GroupEnv } from "../middlewares/membership";
@@ -38,10 +39,13 @@ const uploadAttachmentRoute = createRoute({
   method: "post",
   operationId: "uploadAttachment",
   path: "/groups/{groupId}/expenses/{expenseId}/attachments",
-  summary:
-    "Upload a receipt photo (multipart, jpeg, png or webp), stored re-encoded to webp without metadata, with a " +
-    "thumbnail. The client sends its photos from a queue separate from the outbox, once the mutation that creates " +
-    "the expense is acknowledged; the same bytes sent again for the same expense answer the photo already stored.",
+  summary: "Upload a photo",
+  description:
+    "Upload a receipt photo (multipart, jpeg, png or webp), stored re-encoded to webp without metadata, " +
+    "with a thumbnail. The client sends its photos from a queue separate from the outbox, once the " +
+    "mutation that creates the expense is acknowledged; the same bytes sent again for the same expense " +
+    "answer the photo already stored.",
+  tags: [API_TAGS.receiptPhotos.name],
   request: {
     params: expenseAttachmentsParamsSchema,
     body: {
@@ -68,7 +72,8 @@ const listAttachmentsRoute = createRoute({
   method: "get",
   operationId: "listAttachments",
   path: "/groups/{groupId}/expenses/{expenseId}/attachments",
-  summary: "List the photos of an expense",
+  summary: "List photos",
+  tags: [API_TAGS.receiptPhotos.name],
   request: { params: expenseAttachmentsParamsSchema },
   responses: {
     200: {
@@ -86,7 +91,9 @@ const downloadAttachmentRoute = createRoute({
   method: "get",
   operationId: "downloadAttachment",
   path: "/groups/{groupId}/expenses/{expenseId}/attachments/{mediaId}",
-  summary: "Download a photo or its thumbnail (authenticated route, never a public URL)",
+  summary: "Download a photo",
+  description: "Download a photo or its thumbnail (authenticated route, never a public URL).",
+  tags: [API_TAGS.receiptPhotos.name],
   request: {
     params: attachmentParamsSchema,
     query: attachmentQuerySchema,
@@ -108,6 +115,7 @@ const deleteAttachmentRoute = createRoute({
   operationId: "deleteAttachment",
   path: "/groups/{groupId}/expenses/{expenseId}/attachments/{mediaId}",
   summary: "Delete a photo",
+  tags: [API_TAGS.receiptPhotos.name],
   request: { params: attachmentParamsSchema },
   responses: {
     204: { description: "The photo and its files are deleted." },

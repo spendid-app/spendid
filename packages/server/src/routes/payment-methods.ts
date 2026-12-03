@@ -1,4 +1,5 @@
 import { createRoute } from "@hono/zod-openapi";
+import { API_TAGS } from "../utils/openapi";
 import type { OpenAPIHono } from "@hono/zod-openapi";
 import type { Kysely } from "kysely";
 import type { Database } from "../db/schema";
@@ -21,8 +22,9 @@ const listPaymentMethodsRoute = createRoute({
   method: "get",
   operationId: "listPaymentMethods",
   path: PAYMENT_METHODS_PATH,
-  summary: "List my own payment methods (values masked)",
-  tags: ["payment-methods"],
+  summary: "List my payment methods",
+  description: "List my own payment methods (values masked).",
+  tags: [API_TAGS.paymentMethods.name],
   responses: {
     200: {
       description:
@@ -38,8 +40,9 @@ const addPaymentMethodRoute = createRoute({
   method: "post",
   operationId: "addPaymentMethod",
   path: PAYMENT_METHODS_PATH,
-  summary: "Add a payment method (value encrypted at rest)",
-  tags: ["payment-methods"],
+  summary: "Add a payment method",
+  description: "Add a payment method (value encrypted at rest).",
+  tags: [API_TAGS.paymentMethods.name],
   request: {
     body: {
       required: true,
@@ -66,8 +69,8 @@ const deletePaymentMethodRoute = createRoute({
   method: "delete",
   operationId: "deletePaymentMethod",
   path: `${PAYMENT_METHODS_PATH}/{paymentMethodId}`,
-  summary: "Delete one of my payment methods",
-  tags: ["payment-methods"],
+  summary: "Delete a payment method",
+  tags: [API_TAGS.paymentMethods.name],
   request: { params: paymentMethodParamsSchema },
   responses: {
     204: { description: "Deleted." },

@@ -1,4 +1,5 @@
 import { createRoute } from "@hono/zod-openapi";
+import { API_TAGS } from "../utils/openapi";
 import type { OpenAPIHono } from "@hono/zod-openapi";
 import type { GroupEnv } from "../middlewares/membership";
 import { groupParamsSchema } from "../models/groups";
@@ -16,9 +17,11 @@ const archiveRoute = createRoute({
   method: "put",
   operationId: "archiveGroup",
   path: "/groups/{groupId}/archive",
-  summary:
-    "Archive the group for the current user only. The archive is personal: it is outside the group log, so it " +
-    "changes no seq and other members see nothing.",
+  summary: "Archive a group",
+  description:
+    "Archive the group for the current user only. The archive is personal: it is outside the group log, " +
+    "so it changes no seq and other members see nothing.",
+  tags: [API_TAGS.groups.name],
   request: { params: groupParamsSchema },
   responses: {
     204: { description: "Archived for the caller." },
@@ -33,7 +36,9 @@ const unarchiveRoute = createRoute({
   method: "delete",
   operationId: "unarchiveGroup",
   path: "/groups/{groupId}/archive",
-  summary: "Unarchive the group for the current user only (personal, outside the group log)",
+  summary: "Unarchive a group",
+  description: "Unarchive the group for the current user only (personal, outside the group log).",
+  tags: [API_TAGS.groups.name],
   request: { params: groupParamsSchema },
   responses: {
     204: { description: "Unarchived for the caller." },

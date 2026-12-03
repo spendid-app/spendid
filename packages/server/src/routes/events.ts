@@ -1,4 +1,5 @@
 import { createRoute, z } from "@hono/zod-openapi";
+import { API_TAGS } from "../utils/openapi";
 import type { OpenAPIHono } from "@hono/zod-openapi";
 import { streamSSE } from "hono/streaming";
 import type { AccountEnv } from "../middlewares/session";
@@ -15,10 +16,12 @@ const eventsRoute = createRoute({
   method: "get",
   operationId: "openEvents",
   path: EVENTS_PATH,
-  summary:
-    "One server-sent events stream per user, multiplexing all their groups. Each event only says " +
-    '"group X is now at seq N" (a hint to synchronize). No replay: after a disconnection the client synchronizes ' +
-    "all its groups. Heartbeat comment every 25 s.",
+  summary: "Open the event stream",
+  description:
+    'One server-sent events stream per user, multiplexing all their groups. Each event only says "group ' +
+    'X is now at seq N" (a hint to synchronize). No replay: after a disconnection the client ' +
+    "synchronizes all its groups. Heartbeat comment every 25 s.",
+  tags: [API_TAGS.synchronization.name],
   responses: {
     200: {
       description:

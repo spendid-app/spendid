@@ -2,7 +2,17 @@
 
 import 'package:dio/dio.dart' as transport;
 
-import 'exports.dart' as clients show ApiClient, PaymentMethodsClient;
+import 'exports.dart'
+    as clients
+    show
+        AccountClient,
+        GroupDataClient,
+        GroupsClient,
+        ImportAndExportClient,
+        MembersAndInvitationsClient,
+        PaymentMethodsClient,
+        ReceiptPhotosClient,
+        SynchronizationClient;
 
 export 'exports.dart';
 
@@ -19,6 +29,12 @@ final class Api {
   Api(this._client);
   final transport.Dio _client;
 
-  late final clients.ApiClient api = clients.ApiClient(_client);
+  late final clients.AccountClient account = clients.AccountClient(_client);
+  late final clients.GroupDataClient groupData = clients.GroupDataClient(_client);
+  late final clients.GroupsClient groups = clients.GroupsClient(_client);
+  late final clients.ImportAndExportClient importAndExport = clients.ImportAndExportClient(_client);
+  late final clients.MembersAndInvitationsClient membersAndInvitations = clients.MembersAndInvitationsClient(_client);
   late final clients.PaymentMethodsClient paymentMethods = clients.PaymentMethodsClient(_client);
+  late final clients.ReceiptPhotosClient receiptPhotos = clients.ReceiptPhotosClient(_client);
+  late final clients.SynchronizationClient synchronization = clients.SynchronizationClient(_client);
 }

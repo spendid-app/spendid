@@ -4,7 +4,7 @@ import { z } from "@hono/zod-openapi";
 import { ERROR_CODES } from "@spendid/shared";
 import { OPENAPI_EXPORT_PATH, readOpenApiDocument, serializeOpenApiDocument } from "../src/dev/openapi-document";
 import { ERROR_CODE_SCHEMA_NAME } from "../src/models/error";
-import { API_PREFIX, OPENAPI_DOC_PATH } from "../src/utils/openapi";
+import { API_PREFIX, API_TAGS, OPENAPI_DOC_PATH } from "../src/utils/openapi";
 import { createAccountsApp } from "./accounts";
 import { openEmptyDatabase } from "./db/databases";
 import type { TestDatabase } from "./db/databases";
@@ -16,12 +16,28 @@ const exportedSchemaParser = z.object({
   properties: z.record(z.string(), z.unknown()).optional(),
 });
 
+const exportedOperationParser = z.object({
+  operationId: z.string().optional(),
+  summary: z.string().optional(),
+  tags: z.array(z.string()).optional(),
+});
+
 const exportedDocumentParser = z.object({
-  paths: z.record(z.string(), z.record(z.string(), z.object({ operationId: z.string().optional() }))),
+  paths: z.record(z.string(), z.record(z.string(), exportedOperationParser)),
+  tags: z
+    .array(
+      z.object({
+        name: z.string(),
+        description: z.string().optional(),
+      }),
+    )
+    .optional(),
   components: z.object({ schemas: z.record(z.string(), exportedSchemaParser) }),
 });
 
 type ExportedSchema = z.infer<typeof exportedSchemaParser>;
+
+type ExportedOperation = z.infer<typeof exportedOperationParser>;
 
 const exportedText = readFileSync(OPENAPI_EXPORT_PATH, "utf8");
 const exported = exportedDocumentParser.parse(JSON.parse(exportedText));
@@ -45,10 +61,17 @@ const ERROR_BODY_REF = "#/components/schemas/ErrorBody";
 
 const operationsWithBody = readExportedOperations().filter((operation) => operation.requestMediaTypes.length > 0);
 
+/** Longest summary of an operation: a short title, the longer text going into its description. */
+const MAX_SUMMARY_LENGTH = 40;
+
+const TAG_NAMES: readonly string[] = Object.values(API_TAGS).map((tag) => tag.name);
+
+function exportedOperations(): readonly ExportedOperation[] {
+  return Object.values(exported.paths).flatMap((operations) => Object.values(operations));
+}
+
 function operationIds(): readonly (string | undefined)[] {
-  return Object.values(exported.paths).flatMap((operations) =>
-    Object.values(operations).map((operation) => operation.operationId),
-  );
+  return exportedOperations().map((operation) => operation.operationId);
 }
 
 describe("export of the OpenAPI document", () => {
@@ -101,6 +124,26 @@ describe("exported OpenAPI document", () => {
 
     expect(ids).not.toContain(undefined);
     expect(new Set(ids).size).toBe(ids.length);
+  });
+
+  test.each(exportedOperations().map((operation) => [operation.operationId, operation] as const))(
+    "%s has exactly one tag of API_TAGS and a short summary",
+    (_operationId, operation) => {
+      const summary = operation.summary ?? "";
+
+      expect(operation.tags).toHaveLength(1);
+      expect(TAG_NAMES).toContain(operation.tags?.[0] ?? "");
+      expect(summary).not.toBe("");
+      expect(summary.length).toBeLessThanOrEqual(MAX_SUMMARY_LENGTH);
+      expect(summary).not.toMatch(/\.$/);
+    },
+  );
+
+  test("the document declares every tag of API_TAGS, with its description, and each one has an operation", () => {
+    const usedTags = new Set(exportedOperations().flatMap((operation) => operation.tags ?? []));
+
+    expect(exported.tags).toEqual(Object.values(API_TAGS));
+    expect([...usedTags].toSorted()).toEqual([...TAG_NAMES].toSorted());
   });
 
   test.each(operationsWithBody.map((operation) => [operation.operationId, operation] as const))(
