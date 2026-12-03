@@ -4,7 +4,6 @@ import 'dart:convert' as convert;
 
 import 'package:dio/dio.dart' show Dio, Options, ResponseType, CancelToken;
 
-import '../default_client/models/uuid.dart' as models show Uuid;
 import 'models/payment_method_clear.dart' as models show PaymentMethodClear;
 import 'models/payment_method_input.dart' as models show PaymentMethodInput;
 import 'models/payment_method_masked.dart' as models show PaymentMethodMasked;
@@ -16,20 +15,8 @@ class PaymentMethodsClient {
   final Dio _transport;
 
   /// List my own payment methods (values masked)
-  Future<List<models.PaymentMethodMasked>> getUsersMePaymentMethods({
-    Map<String, Object?> extra = const {
-      "openapi.servers": [
-        {"url": "/v1"},
-      ],
-      "openapi.security": [
-        {"cookieAuth": []},
-        {"bearerAuth": []},
-      ],
-      "openapi.securitySchemes": {
-        "cookieAuth": {"type": "apiKey", "name": "__Secure-better-auth.session_token", "in": "cookie"},
-        "bearerAuth": {"type": "http", "scheme": "bearer"},
-      },
-    },
+  Future<List<models.PaymentMethodMasked>> listPaymentMethods({
+    Map<String, Object?> extra = const {},
     CancelToken? cancelToken,
     Options? options,
   }) async {
@@ -51,20 +38,8 @@ class PaymentMethodsClient {
   }
 
   /// Add a payment method (value encrypted at rest)
-  Future<models.PaymentMethodMasked> postUsersMePaymentMethods({
-    Map<String, Object?> extra = const {
-      "openapi.servers": [
-        {"url": "/v1"},
-      ],
-      "openapi.security": [
-        {"cookieAuth": []},
-        {"bearerAuth": []},
-      ],
-      "openapi.securitySchemes": {
-        "cookieAuth": {"type": "apiKey", "name": "__Secure-better-auth.session_token", "in": "cookie"},
-        "bearerAuth": {"type": "http", "scheme": "bearer"},
-      },
-    },
+  Future<models.PaymentMethodMasked> addPaymentMethod({
+    Map<String, Object?> extra = const {},
     CancelToken? cancelToken,
     Options? options,
     required models.PaymentMethodInput body,
@@ -91,25 +66,13 @@ class PaymentMethodsClient {
   }
 
   /// Delete one of my payment methods
-  Future<void> deleteUsersMePaymentMethodsByPaymentMethodId({
-    Map<String, Object?> extra = const {
-      "openapi.servers": [
-        {"url": "/v1"},
-      ],
-      "openapi.security": [
-        {"cookieAuth": []},
-        {"bearerAuth": []},
-      ],
-      "openapi.securitySchemes": {
-        "cookieAuth": {"type": "apiKey", "name": "__Secure-better-auth.session_token", "in": "cookie"},
-        "bearerAuth": {"type": "http", "scheme": "bearer"},
-      },
-    },
+  Future<void> deletePaymentMethod({
+    Map<String, Object?> extra = const {},
     CancelToken? cancelToken,
     Options? options,
-    required models.Uuid paymentMethodId,
+    required String paymentMethodId,
   }) async {
-    if (const {'', '.', '..'}.contains(Uri.encodeComponent((paymentMethodId.toJson()).toString()))) {
+    if (const {'', '.', '..'}.contains(Uri.encodeComponent(paymentMethodId))) {
       throw ArgumentError('Invalid path segment.');
     }
     final _options = (options ?? Options()).copyWith(
@@ -120,32 +83,18 @@ class PaymentMethodsClient {
       validateStatus: (status) => status != null && (status == 204),
     );
     await _transport.request<dynamic>(
-      "/users/me/payment-methods/" + Uri.encodeComponent((paymentMethodId.toJson()).toString()),
+      "/users/me/payment-methods/" + Uri.encodeComponent(paymentMethodId),
       options: _options,
       cancelToken: cancelToken,
     );
   }
 
   /// Access log of my payment methods, newest first (cursor pagination)
-  Future<models.PaymentMethodReadPage> getUsersMePaymentMethodReads({
-    Map<String, Object?> extra = const {
-      "openapi.servers": [
-        {"url": "/v1"},
-      ],
-      "openapi.security": [
-        {"cookieAuth": []},
-        {"bearerAuth": []},
-      ],
-      "openapi.securitySchemes": {
-        "cookieAuth": {"type": "apiKey", "name": "__Secure-better-auth.session_token", "in": "cookie"},
-        "bearerAuth": {"type": "http", "scheme": "bearer"},
-      },
-    },
+  Future<models.PaymentMethodReadPage> listPaymentMethodReads({
+    Map<String, Object?> extra = const {},
     CancelToken? cancelToken,
     Options? options,
     int? limit,
-
-    /// Opaque cursor from nextCursor
     String? cursor,
   }) async {
     final _options = (options ?? Options()).copyWith(
@@ -165,29 +114,17 @@ class PaymentMethodsClient {
   }
 
   /// Read on demand the payment methods of the account linked to a participant. Only allowed when the current settlement plan has a transfer from the reader's participant to that participant (the reader is its debtor). Each read is logged for the owner of the payment methods; never cached offline.
-  Future<List<models.PaymentMethodClear>> getGroupsByGroupIdParticipantsByParticipantIdPaymentMethods({
-    Map<String, Object?> extra = const {
-      "openapi.servers": [
-        {"url": "/v1"},
-      ],
-      "openapi.security": [
-        {"cookieAuth": []},
-        {"bearerAuth": []},
-      ],
-      "openapi.securitySchemes": {
-        "cookieAuth": {"type": "apiKey", "name": "__Secure-better-auth.session_token", "in": "cookie"},
-        "bearerAuth": {"type": "http", "scheme": "bearer"},
-      },
-    },
+  Future<List<models.PaymentMethodClear>> readParticipantPaymentMethods({
+    Map<String, Object?> extra = const {},
     CancelToken? cancelToken,
     Options? options,
-    required models.Uuid groupId,
-    required models.Uuid participantId,
+    required String groupId,
+    required String participantId,
   }) async {
-    if (const {'', '.', '..'}.contains(Uri.encodeComponent((groupId.toJson()).toString()))) {
+    if (const {'', '.', '..'}.contains(Uri.encodeComponent(groupId))) {
       throw ArgumentError('Invalid path segment.');
     }
-    if (const {'', '.', '..'}.contains(Uri.encodeComponent((participantId.toJson()).toString()))) {
+    if (const {'', '.', '..'}.contains(Uri.encodeComponent(participantId))) {
       throw ArgumentError('Invalid path segment.');
     }
     final _options = (options ?? Options()).copyWith(
@@ -199,9 +136,9 @@ class PaymentMethodsClient {
     );
     final response = await _transport.request<dynamic>(
       "/groups/" +
-          Uri.encodeComponent((groupId.toJson()).toString()) +
+          Uri.encodeComponent(groupId) +
           "/participants/" +
-          Uri.encodeComponent((participantId.toJson()).toString()) +
+          Uri.encodeComponent(participantId) +
           "/payment-methods",
       options: _options,
       cancelToken: cancelToken,

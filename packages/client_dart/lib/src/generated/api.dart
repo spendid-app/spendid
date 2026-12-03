@@ -11,7 +11,7 @@ final class Api {
   static const String title = "spendid API";
 
   /// API version from info.version.
-  static const String apiVersion = "0.2.0-draft";
+  static const String apiVersion = "1.0.0";
 
   /// Exact Swagger or OpenAPI version.
   static const String specVersion = "3.1.0";

@@ -60,14 +60,14 @@ void main() {
     });
 
     test('writes the wire tag of a variant built in Dart', () {
-      const mutation = ParticipantDeleteMutation(mutationId: Uuid(mutationId), entityId: Uuid(entityId), baseRev: 2);
+      const mutation = ParticipantDeleteMutation(mutationId: mutationId, entityId: entityId, baseRev: 2);
 
       expect(mutation.toJson()['type'], 'participant.delete');
     });
 
     test('keeps an explicit null apart from an absent field', () {
-      const cleared = GroupUpdateMutation(mutationId: Uuid(mutationId), baseRev: 3, description: (value: null));
-      const unchanged = GroupUpdateMutation(mutationId: Uuid(mutationId), baseRev: 3);
+      const cleared = GroupUpdateMutation(mutationId: mutationId, baseRev: 3, description: (value: null));
+      const unchanged = GroupUpdateMutation(mutationId: mutationId, baseRev: 3);
 
       expect(cleared.toJson(), containsPair('description', null));
       expect(unchanged.toJson().containsKey('description'), isFalse);
@@ -83,24 +83,26 @@ void main() {
       final result = MutationResult.fromJson(
         jsonDecode(
           '{"mutationId":"$mutationId","status":"conflict","replayed":false,"code":"possible_duplicate",'
+          '"detail":null,"rev":null,"seq":null,'
           '"current":{"id":"$entityId","name":"Food","icon":"pizza","position":0,"rev":2}}',
         ) as Map<String, Object?>,
       );
 
       expect(result.status, MutationResultStatus.conflict);
-      expect(result.current?.value, isA<Category>());
+      expect(result.current.asCategory, isA<Category>());
+      expect(result.current.hasParticipant, isFalse);
     });
 
     test('decodes the rule broken by an invalid mutation', () {
       final result = MutationResult.fromJson(
         jsonDecode(
           '{"mutationId":"$mutationId","status":"rejected","replayed":false,"code":"invalid_mutation",'
-          '"detail":"split.amounts_sum_mismatch"}',
+          '"detail":"split.amounts_sum_mismatch","rev":null,"seq":null,"current":null}',
         ) as Map<String, Object?>,
       );
 
-      expect(result.code?.value, ErrorCode.invalidMutation);
-      expect(result.detail?.value, 'split.amounts_sum_mismatch');
+      expect(result.code, ErrorCode.invalidMutation);
+      expect(result.detail, 'split.amounts_sum_mismatch');
     });
   });
 }

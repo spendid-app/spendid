@@ -9,9 +9,7 @@ import 'expense_upsert_mutation_type.dart';
 import 'group_update_mutation_type.dart';
 import 'participant_delete_mutation_type.dart';
 import 'participant_upsert_mutation_type.dart';
-import 'uuid.dart';
 
-/// One write of the client outbox. Discriminated union on type (generated clients must support oneOf). Creation never conflicts (client UUID). baseRev is the rev the client edited; null for a creation. The route checks only mutationId and type of each item; a payload its schema refuses, or an unknown type, is rejected alone with invalid_mutation.
 sealed class Mutation {
   factory Mutation.fromJson(Map<String, Object?> json) {
     switch (json["type"]) {
@@ -58,8 +56,6 @@ class GroupUpdateMutation implements Mutation {
     this.title,
     this.description,
     this.icon,
-
-    /// New currency of the group. Rejected (code currency_locked) as soon as the group has an expense, deleted expenses included.
     this.currencyCode,
     this.additionalProperties = const {},
   });
@@ -68,11 +64,8 @@ class GroupUpdateMutation implements Mutation {
     if (!json.containsKey("type") || json["type"] != "group.update") {
       throw ArgumentError("Invalid discriminator: type");
     }
-    if (!json.containsKey("mutationId")) {
-      throw ArgumentError("Missing required property: mutationId");
-    }
     return GroupUpdateMutation(
-      mutationId: Uuid.fromJson(json["mutationId"]),
+      mutationId: json["mutationId"] as String,
       baseRev: _readJsonInteger(json["baseRev"]),
       title: json.containsKey("title") ? json["title"] as String : null,
       description: json.containsKey("description") ? (value: json["description"] as String?) : null,
@@ -85,7 +78,7 @@ class GroupUpdateMutation implements Mutation {
     );
   }
 
-  final Uuid mutationId;
+  final String mutationId;
 
   final int baseRev;
 
@@ -95,7 +88,6 @@ class GroupUpdateMutation implements Mutation {
 
   final ({String? value})? icon;
 
-  /// New currency of the group. Rejected (code currency_locked) as soon as the group has an expense, deleted expenses included.
   final CurrencyCode? currencyCode;
 
   static const _knownKeys = <String>{"type", "mutationId", "baseRev", "title", "description", "icon", "currencyCode"};
@@ -108,7 +100,7 @@ class GroupUpdateMutation implements Mutation {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     "type": "group.update",
-    "mutationId": this.mutationId.toJson(),
+    "mutationId": this.mutationId,
     "baseRev": this.baseRev,
     if (this.title != null) "title": this.title,
     if (this.description case final record?) "description": record.value,
@@ -131,15 +123,9 @@ class ParticipantUpsertMutation implements Mutation {
     if (!json.containsKey("type") || json["type"] != "participant.upsert") {
       throw ArgumentError("Invalid discriminator: type");
     }
-    if (!json.containsKey("mutationId")) {
-      throw ArgumentError("Missing required property: mutationId");
-    }
-    if (!json.containsKey("entityId")) {
-      throw ArgumentError("Missing required property: entityId");
-    }
     return ParticipantUpsertMutation(
-      mutationId: Uuid.fromJson(json["mutationId"]),
-      entityId: Uuid.fromJson(json["entityId"]),
+      mutationId: json["mutationId"] as String,
+      entityId: json["entityId"] as String,
       baseRev: json.containsKey("baseRev")
           ? (value: json["baseRev"] == null ? null : _readJsonInteger(json["baseRev"]))
           : null,
@@ -152,9 +138,9 @@ class ParticipantUpsertMutation implements Mutation {
     );
   }
 
-  final Uuid mutationId;
+  final String mutationId;
 
-  final Uuid entityId;
+  final String entityId;
 
   final ({int? value})? baseRev;
 
@@ -172,8 +158,8 @@ class ParticipantUpsertMutation implements Mutation {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     "type": "participant.upsert",
-    "mutationId": this.mutationId.toJson(),
-    "entityId": this.entityId.toJson(),
+    "mutationId": this.mutationId,
+    "entityId": this.entityId,
     if (this.baseRev case final record?) "baseRev": record.value,
     "name": this.name,
     if (this.archived != null) "archived": this.archived,
@@ -192,15 +178,9 @@ class ParticipantDeleteMutation implements Mutation {
     if (!json.containsKey("type") || json["type"] != "participant.delete") {
       throw ArgumentError("Invalid discriminator: type");
     }
-    if (!json.containsKey("mutationId")) {
-      throw ArgumentError("Missing required property: mutationId");
-    }
-    if (!json.containsKey("entityId")) {
-      throw ArgumentError("Missing required property: entityId");
-    }
     return ParticipantDeleteMutation(
-      mutationId: Uuid.fromJson(json["mutationId"]),
-      entityId: Uuid.fromJson(json["entityId"]),
+      mutationId: json["mutationId"] as String,
+      entityId: json["entityId"] as String,
       baseRev: _readJsonInteger(json["baseRev"]),
       additionalProperties: {
         for (final entry in json.entries)
@@ -209,9 +189,9 @@ class ParticipantDeleteMutation implements Mutation {
     );
   }
 
-  final Uuid mutationId;
+  final String mutationId;
 
-  final Uuid entityId;
+  final String entityId;
 
   final int baseRev;
 
@@ -225,8 +205,8 @@ class ParticipantDeleteMutation implements Mutation {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     "type": "participant.delete",
-    "mutationId": this.mutationId.toJson(),
-    "entityId": this.entityId.toJson(),
+    "mutationId": this.mutationId,
+    "entityId": this.entityId,
     "baseRev": this.baseRev,
   };
 }
@@ -246,15 +226,9 @@ class CategoryUpsertMutation implements Mutation {
     if (!json.containsKey("type") || json["type"] != "category.upsert") {
       throw ArgumentError("Invalid discriminator: type");
     }
-    if (!json.containsKey("mutationId")) {
-      throw ArgumentError("Missing required property: mutationId");
-    }
-    if (!json.containsKey("entityId")) {
-      throw ArgumentError("Missing required property: entityId");
-    }
     return CategoryUpsertMutation(
-      mutationId: Uuid.fromJson(json["mutationId"]),
-      entityId: Uuid.fromJson(json["entityId"]),
+      mutationId: json["mutationId"] as String,
+      entityId: json["entityId"] as String,
       baseRev: json.containsKey("baseRev")
           ? (value: json["baseRev"] == null ? null : _readJsonInteger(json["baseRev"]))
           : null,
@@ -268,9 +242,9 @@ class CategoryUpsertMutation implements Mutation {
     );
   }
 
-  final Uuid mutationId;
+  final String mutationId;
 
-  final Uuid entityId;
+  final String entityId;
 
   final ({int? value})? baseRev;
 
@@ -290,8 +264,8 @@ class CategoryUpsertMutation implements Mutation {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     "type": "category.upsert",
-    "mutationId": this.mutationId.toJson(),
-    "entityId": this.entityId.toJson(),
+    "mutationId": this.mutationId,
+    "entityId": this.entityId,
     if (this.baseRev case final record?) "baseRev": record.value,
     "name": this.name,
     "icon": this.icon,
@@ -311,15 +285,9 @@ class CategoryDeleteMutation implements Mutation {
     if (!json.containsKey("type") || json["type"] != "category.delete") {
       throw ArgumentError("Invalid discriminator: type");
     }
-    if (!json.containsKey("mutationId")) {
-      throw ArgumentError("Missing required property: mutationId");
-    }
-    if (!json.containsKey("entityId")) {
-      throw ArgumentError("Missing required property: entityId");
-    }
     return CategoryDeleteMutation(
-      mutationId: Uuid.fromJson(json["mutationId"]),
-      entityId: Uuid.fromJson(json["entityId"]),
+      mutationId: json["mutationId"] as String,
+      entityId: json["entityId"] as String,
       baseRev: _readJsonInteger(json["baseRev"]),
       additionalProperties: {
         for (final entry in json.entries)
@@ -328,9 +296,9 @@ class CategoryDeleteMutation implements Mutation {
     );
   }
 
-  final Uuid mutationId;
+  final String mutationId;
 
-  final Uuid entityId;
+  final String entityId;
 
   final int baseRev;
 
@@ -344,8 +312,8 @@ class CategoryDeleteMutation implements Mutation {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     "type": "category.delete",
-    "mutationId": this.mutationId.toJson(),
-    "entityId": this.entityId.toJson(),
+    "mutationId": this.mutationId,
+    "entityId": this.entityId,
     "baseRev": this.baseRev,
   };
 }
@@ -355,8 +323,6 @@ class ExpenseUpsertMutation implements Mutation {
     required this.mutationId,
     required this.entityId,
     this.baseRev,
-
-    /// Last group seq known by the client. Required for a reimbursement creation: if another account created a reimbursement with the same payer and payee after this seq, the result is a conflict (code possible_duplicate). The reimbursements of the account that sends the mutation never count.
     this.baseSeq,
     required this.expense,
     this.additionalProperties = const {},
@@ -366,15 +332,9 @@ class ExpenseUpsertMutation implements Mutation {
     if (!json.containsKey("type") || json["type"] != "expense.upsert") {
       throw ArgumentError("Invalid discriminator: type");
     }
-    if (!json.containsKey("mutationId")) {
-      throw ArgumentError("Missing required property: mutationId");
-    }
-    if (!json.containsKey("entityId")) {
-      throw ArgumentError("Missing required property: entityId");
-    }
     return ExpenseUpsertMutation(
-      mutationId: Uuid.fromJson(json["mutationId"]),
-      entityId: Uuid.fromJson(json["entityId"]),
+      mutationId: json["mutationId"] as String,
+      entityId: json["entityId"] as String,
       baseRev: json.containsKey("baseRev")
           ? (value: json["baseRev"] == null ? null : _readJsonInteger(json["baseRev"]))
           : null,
@@ -387,13 +347,12 @@ class ExpenseUpsertMutation implements Mutation {
     );
   }
 
-  final Uuid mutationId;
+  final String mutationId;
 
-  final Uuid entityId;
+  final String entityId;
 
   final ({int? value})? baseRev;
 
-  /// Last group seq known by the client. Required for a reimbursement creation: if another account created a reimbursement with the same payer and payee after this seq, the result is a conflict (code possible_duplicate). The reimbursements of the account that sends the mutation never count.
   final int? baseSeq;
 
   final ExpenseInput expense;
@@ -408,8 +367,8 @@ class ExpenseUpsertMutation implements Mutation {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     "type": "expense.upsert",
-    "mutationId": this.mutationId.toJson(),
-    "entityId": this.entityId.toJson(),
+    "mutationId": this.mutationId,
+    "entityId": this.entityId,
     if (this.baseRev case final record?) "baseRev": record.value,
     if (this.baseSeq != null) "baseSeq": this.baseSeq,
     "expense": this.expense.toJson(),
@@ -428,15 +387,9 @@ class ExpenseDeleteMutation implements Mutation {
     if (!json.containsKey("type") || json["type"] != "expense.delete") {
       throw ArgumentError("Invalid discriminator: type");
     }
-    if (!json.containsKey("mutationId")) {
-      throw ArgumentError("Missing required property: mutationId");
-    }
-    if (!json.containsKey("entityId")) {
-      throw ArgumentError("Missing required property: entityId");
-    }
     return ExpenseDeleteMutation(
-      mutationId: Uuid.fromJson(json["mutationId"]),
-      entityId: Uuid.fromJson(json["entityId"]),
+      mutationId: json["mutationId"] as String,
+      entityId: json["entityId"] as String,
       baseRev: _readJsonInteger(json["baseRev"]),
       additionalProperties: {
         for (final entry in json.entries)
@@ -445,9 +398,9 @@ class ExpenseDeleteMutation implements Mutation {
     );
   }
 
-  final Uuid mutationId;
+  final String mutationId;
 
-  final Uuid entityId;
+  final String entityId;
 
   final int baseRev;
 
@@ -461,8 +414,8 @@ class ExpenseDeleteMutation implements Mutation {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     "type": "expense.delete",
-    "mutationId": this.mutationId.toJson(),
-    "entityId": this.entityId.toJson(),
+    "mutationId": this.mutationId,
+    "entityId": this.entityId,
     "baseRev": this.baseRev,
   };
 }

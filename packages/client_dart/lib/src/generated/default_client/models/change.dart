@@ -3,8 +3,6 @@
 import 'change_data.dart';
 import 'change_entity.dart';
 import 'change_op.dart';
-import 'change_summary.dart';
-import 'uuid.dart';
 
 class Change {
   const Change({
@@ -13,35 +11,34 @@ class Change {
     required this.entity,
     required this.entityId,
     required this.op,
-    this.rev,
-
-    /// Current state of the entity (null for a tombstone, and for a photo whose expense is deleted)
-    this.data,
-
-    /// Activity feed: title, amountMinor, changed fields
-    this.summary,
-    this.actorUserId,
+    required this.rev,
+    required this.data,
+    required this.summary,
+    required this.actorUserId,
     required this.at,
     this.additionalProperties = const {},
   });
 
   factory Change.fromJson(Map<String, Object?> json) {
-    if (!json.containsKey("entryId")) {
-      throw ArgumentError("Missing required property: entryId");
+    if (!json.containsKey("rev")) {
+      throw ArgumentError("Missing required property: rev");
     }
-    if (!json.containsKey("entityId")) {
-      throw ArgumentError("Missing required property: entityId");
+    if (!json.containsKey("data")) {
+      throw ArgumentError("Missing required property: data");
+    }
+    if (!json.containsKey("actorUserId")) {
+      throw ArgumentError("Missing required property: actorUserId");
     }
     return Change(
       seq: _readJsonInteger(json["seq"]),
-      entryId: Uuid.fromJson(json["entryId"]),
+      entryId: json["entryId"] as String,
       entity: ChangeEntity.fromJson(json["entity"]),
-      entityId: Uuid.fromJson(json["entityId"]),
+      entityId: json["entityId"] as String,
       op: ChangeOp.fromJson(json["op"]),
-      rev: json.containsKey("rev") ? (value: json["rev"] == null ? null : _readJsonInteger(json["rev"])) : null,
-      data: json.containsKey("data") ? (value: json["data"] == null ? null : ChangeData.fromJson(json["data"])) : null,
-      summary: json.containsKey("summary") ? ChangeSummary.fromJson(json["summary"] as Map<String, Object?>) : null,
-      actorUserId: json.containsKey("actorUserId") ? (value: json["actorUserId"] as String?) : null,
+      rev: json["rev"] == null ? null : _readJsonInteger(json["rev"]),
+      data: ChangeData.fromJson(json["data"]),
+      summary: (json["summary"] as Map<String, Object?>).map((key, item) => MapEntry(key, item)),
+      actorUserId: json["actorUserId"] as String?,
       at: DateTime.parse(json["at"] as String).toUtc(),
       additionalProperties: {
         for (final entry in json.entries)
@@ -52,23 +49,21 @@ class Change {
 
   final int seq;
 
-  final Uuid entryId;
+  final String entryId;
 
   final ChangeEntity entity;
 
-  final Uuid entityId;
+  final String entityId;
 
   final ChangeOp op;
 
-  final ({int? value})? rev;
+  final int? rev;
 
-  /// Current state of the entity (null for a tombstone, and for a photo whose expense is deleted)
-  final ({ChangeData? value})? data;
+  final ChangeData data;
 
-  /// Activity feed: title, amountMinor, changed fields
-  final ChangeSummary? summary;
+  final Map<String, Object?> summary;
 
-  final ({String? value})? actorUserId;
+  final String? actorUserId;
 
   final DateTime at;
 
@@ -91,14 +86,14 @@ class Change {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     "seq": this.seq,
-    "entryId": this.entryId.toJson(),
+    "entryId": this.entryId,
     "entity": this.entity.toJson(),
-    "entityId": this.entityId.toJson(),
+    "entityId": this.entityId,
     "op": this.op.toJson(),
-    if (this.rev case final record?) "rev": record.value,
-    if (this.data case final record?) "data": record.value?.toJson(),
-    if (this.summary != null) "summary": this.summary?.toJson(),
-    if (this.actorUserId case final record?) "actorUserId": record.value,
+    "rev": this.rev,
+    "data": this.data.toJson(),
+    "summary": this.summary.map((key, item) => MapEntry(key, item)),
+    "actorUserId": this.actorUserId,
     "at": this.at.toUtc().toIso8601String(),
   };
 }

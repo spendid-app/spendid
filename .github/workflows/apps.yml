@@ -22,7 +22,7 @@ jobs:
       mobile: ${{ steps.apps.outputs.mobile }}
     env:
       WEB_PATHS: ^(packages/web/|package\.json$|bun\.lock$|tsconfig\.base\.json$|\.github/workflows/apps\.yml$)
-      MOBILE_PATHS: ^(packages/(mobile|client_dart|core_dart|fixtures)/|pubspec\.(yaml|lock)$|\.fvmrc$|analysis_options\.yaml$|docs/dev/plan/openapi\.yaml$|\.github/workflows/apps\.yml$)
+      MOBILE_PATHS: ^(packages/(mobile|client_dart|core_dart|fixtures)/|pubspec\.(yaml|lock)$|\.fvmrc$|analysis_options\.yaml$|packages/client/openapi\.json$|\.github/workflows/apps\.yml$)
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
