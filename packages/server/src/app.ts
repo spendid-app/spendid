@@ -12,10 +12,14 @@ import { DEFAULT_AUTH_RATE_RULES, limitAuthRequests } from "./middlewares/auth-r
 import type { AuthRateRules } from "./middlewares/auth-rate-limit";
 import { VERSIONED_CLIENT_PATHS, requireClientVersion } from "./middlewares/client-version";
 import { handleError, handleNotFound } from "./middlewares/errors";
-import { INVITATION_PATH, requireInvitation } from "./middlewares/invitation";
-import { DEFAULT_JOIN_RATE_RULE, JOIN_PATH, limitJoins } from "./middlewares/join-rate-limit";
-import type { JoinRateRule } from "./middlewares/join-rate-limit";
-import { GROUP_PATH, requireMembership } from "./middlewares/membership";
+import {
+  DEFAULT_IMPORT_RATE_RULE,
+  DEFAULT_JOIN_RATE_RULE,
+  limitAccountRequests,
+} from "./middlewares/account-rate-limit";
+import type { AccountRateRule } from "./middlewares/account-rate-limit";
+import { INVITATION_PATH, JOIN_PATH, requireInvitation } from "./middlewares/invitation";
+import { GROUP_IMPORT_PATH, GROUP_PATH, requireMembership } from "./middlewares/membership";
 import { rejectNulCharacters } from "./middlewares/nul-characters";
 import { rejectForeignOrigins } from "./middlewares/origin";
 import { logRequests } from "./middlewares/request-log";
@@ -73,7 +77,9 @@ export type AccountsConfig = AuthSettings & {
   /** Limits of the authentication routes; {@link DEFAULT_AUTH_RATE_RULES} by default. */
   readonly rateLimits?: AuthRateRules | undefined;
   /** Limits of the joins through an invitation link; {@link DEFAULT_JOIN_RATE_RULE} by default. */
-  readonly joinRateRule?: JoinRateRule | undefined;
+  readonly joinRateRule?: AccountRateRule | undefined;
+  /** Limits of the imports of a group; {@link DEFAULT_IMPORT_RATE_RULE} by default. */
+  readonly importRateRule?: AccountRateRule | undefined;
   /** Clock of the rate limits and of the timestamps the server writes, `Date.now` by default. */
   readonly now?: Clock | undefined;
   /** Keys of the payment methods; one key derived from `secret`, of the initial version, by default. */
@@ -172,14 +178,25 @@ function mountAccountRoutes(api: OpenAPIHono, accounts: Accounts, appConfig: App
     keys: paymentMethodKeysOf(config),
   };
 
+  const accountLimiter = new RateLimiter(now);
+
   useOnPaths(api, ACCOUNT_PATHS, requireAccount(accounts.auth));
   api.use(GROUP_PATH, requireMembership(db));
   api.on(
     "POST",
     JOIN_PATH,
-    limitJoins({
+    limitAccountRequests("join", {
       rule: config.joinRateRule ?? DEFAULT_JOIN_RATE_RULE,
-      limiter: new RateLimiter(now),
+      limiter: accountLimiter,
+      trustProxy: config.trustProxy,
+    }),
+  );
+  api.on(
+    "POST",
+    GROUP_IMPORT_PATH,
+    limitAccountRequests("import", {
+      rule: config.importRateRule ?? DEFAULT_IMPORT_RATE_RULE,
+      limiter: accountLimiter,
       trustProxy: config.trustProxy,
     }),
   );

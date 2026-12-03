@@ -1,4 +1,5 @@
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
+import { z } from "@hono/zod-openapi";
 import type { OpenAPIHono } from "@hono/zod-openapi";
 import { DEFAULT_SERVER_LIMITS, MAX_IMPORTED_CATEGORIES } from "@spendid/shared";
 import { migrateToLatest } from "../src/db/migrator";
@@ -11,7 +12,9 @@ import { groupSchema } from "../src/models/groups";
 import type { Group } from "../src/models/groups";
 import type { SnapshotPage } from "../src/models/snapshot";
 import { countLiveExpenses } from "../src/repositories/expense-reads";
+import type { AccountRateRule } from "../src/middlewares/account-rate-limit";
 import { API_PREFIX, OPENAPI_DOC_PATH } from "../src/utils/openapi";
+import { MS_PER_MINUTE } from "../src/utils/time";
 import { FOREIGN_ORIGIN, bearer, createAccountsApp, requestAs, signUpAccount } from "./accounts";
 import type { TestAccount } from "./accounts";
 import { contractSchema, servedDocumentSchemas } from "./contract";
@@ -24,6 +27,9 @@ import { groupPath, readLog } from "./group-api";
 import { fixedIdSequence } from "./ids";
 import { documentSchema } from "./openapi-document";
 import { readSnapshotPages } from "./sync-api";
+
+/** Operation of the served OpenAPI document, by its responses. */
+const operationSchema = z.object({ responses: z.record(z.string(), z.unknown()) });
 
 /** Signing up the accounts of the file hashes passwords on each database. */
 const SETUP_TIMEOUT_MS = 30_000;
@@ -157,6 +163,14 @@ describe.each(DATABASE_KINDS)("group import on %s", (kind) => {
   }
 
   /** Copy of the export of the filled group with some of its parts replaced. */
+  /** Creates an application on the database of the file with limits of its own on the imports. */
+  function limitedApp(rule: AccountRateRule): OpenAPIHono {
+    return createAccountsApp(database, {
+      rateLimits: {},
+      importRateRule: rule,
+    });
+  }
+
   /** Categories of the export, followed by new ones up to a count. */
   function categoriesUpTo(count: number): GroupExport["categories"] {
     const extra = Array.from({ length: count - exported.categories.length }, (_, index) => ({
@@ -585,6 +599,61 @@ describe.each(DATABASE_KINDS)("group import on %s", (kind) => {
 
     expect([anonymous.status, await errorCode(anonymous)]).toEqual([401, "unauthenticated"]);
     expect([foreign.status, await errorCode(foreign)]).toEqual([403, "forbidden"]);
+  });
+
+  describe("rate limit of the imports", () => {
+    /** Import that the schema refuses at once, so that a test of the limit writes nothing. */
+    const UNKNOWN_FORMAT: ImportBody = {
+      export: { format: "unknown" },
+      newParticipantName: "Ann",
+    };
+
+    test("refuses imports beyond the limit of the account with 429 rate_limited and retry-after, refused ones included", async () => {
+      const limited = limitedApp({
+        perAccount: {
+          max: 2,
+          windowMs: MS_PER_MINUTE,
+        },
+        perIp: {
+          max: 100,
+          windowMs: MS_PER_MINUTE,
+        },
+      });
+      const responses = [
+        await requestAs(limited, "POST", IMPORT_PATH, importer.token, UNKNOWN_FORMAT),
+        await requestAs(limited, "POST", IMPORT_PATH, importer.token, UNKNOWN_FORMAT),
+        await requestAs(limited, "POST", IMPORT_PATH, importer.token, UNKNOWN_FORMAT),
+      ];
+      const [, , third] = responses;
+
+      expect(responses.map((response) => response.status)).toEqual([400, 400, 429]);
+      expect(await errorCode(third ?? new Response())).toBe("rate_limited");
+      expect(Number(third?.headers.get("retry-after"))).toBeGreaterThan(0);
+    });
+
+    test("refuses imports beyond the limit of the address with 429 rate_limited, whatever the account", async () => {
+      const limited = limitedApp({
+        perAccount: {
+          max: 100,
+          windowMs: MS_PER_MINUTE,
+        },
+        perIp: {
+          max: 1,
+          windowMs: MS_PER_MINUTE,
+        },
+      });
+      const first = await requestAs(limited, "POST", IMPORT_PATH, importer.token, UNKNOWN_FORMAT);
+      const second = await requestAs(limited, "POST", IMPORT_PATH, owner.token, UNKNOWN_FORMAT);
+
+      expect([first.status, second.status]).toEqual([400, 429]);
+    });
+
+    test("declares 429 in /v1/doc", async () => {
+      const document = documentSchema.parse(await (await app.request(`${API_PREFIX}${OPENAPI_DOC_PATH}`)).json());
+      const operation = operationSchema.parse(document.paths["/groups/import"]?.["post"]);
+
+      expect(Object.keys(operation.responses)).toContain("429");
+    });
   });
 
   test("serves the GroupImport schema of the API contract, and lists the route in /v1/doc", async () => {

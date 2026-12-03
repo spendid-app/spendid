@@ -3,7 +3,7 @@ import { join } from "node:path";
 import type { OpenAPIHono } from "@hono/zod-openapi";
 import { createApp } from "../src/app";
 import type { AccountsConfig, AppConfig } from "../src/app";
-import type { JoinRateRule } from "../src/middlewares/join-rate-limit";
+import type { AccountRateRule } from "../src/middlewares/account-rate-limit";
 import type { MailMessage, Mailer } from "../src/mail/mailer";
 import { MS_PER_MINUTE } from "../src/utils/time";
 import type { TestDatabase } from "./db/databases";
@@ -25,8 +25,8 @@ export const WEB_ORIGIN = new URL(BASE_URL).origin;
 /** Origin of a site that is not allowed to write. */
 export const FOREIGN_ORIGIN = "https://attacker.example.net";
 
-/** Limits of the joins high enough that only a test of the limit itself reaches them. */
-const TEST_JOIN_RATE_RULE: JoinRateRule = {
+/** Limits of the joins and imports high enough that only a test of a limit itself reaches them. */
+const TEST_ACCOUNT_RATE_RULE: AccountRateRule = {
   perAccount: {
     max: 1000,
     windowMs: MS_PER_MINUTE,
@@ -101,7 +101,8 @@ export function createAccountsApp(
       allowedOrigins: [WEB_ORIGIN],
       registration: { mode: "open" },
       trustProxy: false,
-      joinRateRule: TEST_JOIN_RATE_RULE,
+      joinRateRule: TEST_ACCOUNT_RATE_RULE,
+      importRateRule: TEST_ACCOUNT_RATE_RULE,
       storageDir: TEST_STORAGE_DIR,
       ...overrides,
     },

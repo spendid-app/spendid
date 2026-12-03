@@ -10,7 +10,7 @@ import { importGroup } from "../services/group-import";
 import type { GroupImportDependencies } from "../services/group-import";
 import type { Clock } from "../utils/time";
 import { createRouter } from "../utils/router";
-import { errorResponse, foreignOriginResponse, unauthenticatedResponse } from "./responses";
+import { errorResponse, foreignOriginResponse, rateLimitedResponse, unauthenticatedResponse } from "./responses";
 
 const importGroupRoute = createRoute({
   method: "post",
@@ -42,6 +42,7 @@ const importGroupRoute = createRoute({
         `${MAX_IMPORTED_CATEGORIES} categories (code limit_reached).`,
     ),
     413: errorResponse(`The body is larger than ${MAX_GROUP_IMPORT_BYTES} bytes (code payload_too_large).`),
+    429: rateLimitedResponse,
   },
 });
 

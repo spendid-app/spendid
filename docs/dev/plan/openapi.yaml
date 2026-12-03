@@ -71,6 +71,10 @@ paths:
         "413":
           description: Larger than 16 MiB (code payload_too_large)
           content: { application/json: { schema: { $ref: "#/components/schemas/ErrorBody" } } }
+        "429":
+          description: >
+            Too many imports from this account or address; retry after the delay of retry-after (code rate_limited)
+          content: { application/json: { schema: { $ref: "#/components/schemas/ErrorBody" } } }
   /groups/{groupId}:
     parameters:
       - { $ref: "#/components/parameters/GroupId" }
