@@ -3,6 +3,9 @@
   "workspaces": {
     ".": {},
     "packages/*": {},
+    "packages/client": {
+      "ignore": ["src/generated/**"]
+    },
     "packages/core": {
       "ignoreDependencies": ["@hughescr/stryker-bun-runner", "@stryker-mutator/bun-runner"]
     },

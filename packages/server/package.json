@@ -28,6 +28,7 @@
     "zod": "4.6.7"
   },
   "devDependencies": {
+    "@spendid/client": "workspace:*",
     "@types/pg": "8.23.1",
     "playwright": "1.65.1"
   }
