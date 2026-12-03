@@ -1,7 +1,7 @@
 name: spendid
 
 services:
-  server:
+  spendid:
     image: ghcr.io/spendid-app/spendid:${SPENDID_TAG:-0.1.0}
     restart: unless-stopped
     env_file: minimal.env
