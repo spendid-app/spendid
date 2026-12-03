@@ -1,0 +1,47 @@
+# Référence de l'API
+
+<script setup>
+import { VPButton } from "vitepress/theme";
+</script>
+
+Tout ce que fait un client passe par cette API HTTP. Les routes et les schémas de l'explorateur sont générés à partir du document OpenAPI que produisent les routes mêmes du serveur (`packages/client/openapi.json`, OpenAPI 3.1), dont les descriptions sont en anglais. Un serveur en marche le sert à `GET /v1/doc`. La collection [Bruno](https://www.usebruno.com) du dépôt, `bruno/spendid`, contient une requête pour chaque route.
+
+<div class="api-explorer-button">
+  <VPButton theme="brand" href="./explorer" target="_blank">
+    <span class="vp-external-link-icon">Ouvrir l'explorateur de l'API</span>
+  </VPButton>
+</div>
+
+## Bases
+
+- L'API versionnée est sous `/v1`. Les corps sont en JSON, sauf les envois de photos, qui sont en `multipart/form-data`.
+- Les identifiants sont des UUID. Un client crée les identifiants de ce qu'il ajoute, de préférence en UUIDv7.
+- Les montants sont des entiers dans l'unité mineure de la devise du groupe : `1200` vaut 12,00 EUR.
+- Une erreur répond avec un <a href="./explorer#models/ErrorBody" target="_blank"><code>ErrorBody</code></a> : un <a href="./explorer#models/ErrorCode" target="_blank"><code>code</code></a> stable sur lequel agir et un `message` destiné à une personne.
+- Les écritures d'un groupe passent par une seule route, <a href="./explorer#tag/synchronization/POST/groups/{groupId}/mutations" target="_blank" v-pre><code>POST /v1/groups/{groupId}/mutations</code></a>, qui peut être rejouée sans risque : chaque mutation porte son propre `mutationId`.
+- Les routes de synchronisation (instantané, changements et mutations) acceptent un en-tête `x-spendid-client: <platform>/<major>.<minor>.<patch>`, et répondent 426 à une version plus ancienne que [`MIN_CLIENT_VERSION`](../self-hosting/configuration#serveur).
+- `GET /health`, hors de `/v1`, répond `{"status":"ok"}` sans session.
+
+## Authentification
+
+Chaque route de `/v1`, sauf `GET /v1/doc`, demande une session. Les comptes et les sessions sont sous `/auth`, que ce document ne décrit pas.
+
+| Route                               | Corps                                                       | Effet                                                                                         |
+| ----------------------------------- | ----------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
+| `POST /auth/sign-up/email`          | `email`, `password`, `name`, `locale?`, `registrationCode?` | Crée un compte, voir [inscription](../self-hosting/configuration#inscription)                 |
+| `POST /auth/sign-in/email`          | `email`, `password`                                         | Ouvre une session                                                                             |
+| `POST /auth/sign-out`               | aucun                                                       | Ferme la session actuelle                                                                     |
+| `GET /auth/list-sessions`           |                                                             | Liste les sessions du compte                                                                  |
+| `POST /auth/revoke-session`         | `token`                                                     | Ferme l'une d'elles                                                                           |
+| `POST /auth/change-password`        | `currentPassword`, `newPassword`                            | Change le mot de passe et ferme les autres sessions                                           |
+| `POST /auth/request-password-reset` | `email`                                                     | Envoie un lien de réinitialisation ; demande l'[e-mail](../self-hosting/configuration#e-mail) |
+
+Un mot de passe compte de 10 à 128 caractères. Avec l'e-mail configuré, un compte confirme son adresse avant de pouvoir se connecter.
+
+Une connexion, ainsi qu'une inscription qui ne demande pas de confirmation, répondent avec le jeton de session dans l'en-tête de réponse `set-auth-token`. Les scripts et les applications le renvoient avec chaque requête :
+
+```txt
+Authorization: Bearer <token>
+```
+
+Un navigateur reçoit la même session sous la forme d'un cookie `Secure` et `HttpOnly`. Les écritures ne sont acceptées que depuis les [origines autorisées](../self-hosting/configuration#serveur), et les routes qui utilisent ou permettent de deviner un mot de passe sont limitées en débit : elles répondent 429 avec `retry-after`.

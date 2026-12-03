@@ -1,4 +1,5 @@
 import { createRoute, z } from "@hono/zod-openapi";
+import { API_TAGS } from "../utils/openapi";
 import type { OpenAPIHono } from "@hono/zod-openapi";
 import type { GroupEnv } from "../middlewares/membership";
 import { groupExportSchema } from "../models/group-export";
@@ -16,11 +17,13 @@ const exportCsvRoute = createRoute({
   method: "get",
   operationId: "exportGroupCsv",
   path: "/groups/{groupId}/export.csv",
-  summary:
-    "CSV export of the group's expenses. An apostrophe goes before any =, +, -, @, tab or carriage return that " +
-    "starts a cell, past leading spaces, and before any of them or a quote that follows a semicolon or a line " +
-    "break inside a cell, so that a spreadsheet, even one that splits cells on semicolons, shows user text " +
-    "instead of running it as a formula.",
+  summary: "Export expenses as CSV",
+  description:
+    "CSV export of the group's expenses. An apostrophe goes before any =, +, -, @, tab or carriage " +
+    "return that starts a cell, past leading spaces, and before any of them or a quote that follows a " +
+    "semicolon or a line break inside a cell, so that a spreadsheet, even one that splits cells on " +
+    "semicolons, shows user text instead of running it as a formula.",
+  tags: [API_TAGS.importExport.name],
   request: { params: groupParamsSchema },
   responses: {
     200: {
@@ -39,7 +42,9 @@ const exportJsonRoute = createRoute({
   method: "get",
   operationId: "exportGroupJson",
   path: "/groups/{groupId}/export.json",
-  summary: "JSON export of the group (no payment methods, no accounts), re-importable",
+  summary: "Export a group as JSON",
+  description: "JSON export of the group (no payment methods, no accounts), re-importable.",
+  tags: [API_TAGS.importExport.name],
   request: { params: groupParamsSchema },
   responses: {
     200: {

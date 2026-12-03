@@ -1,4 +1,5 @@
 import { createRoute } from "@hono/zod-openapi";
+import { API_TAGS } from "../utils/openapi";
 import type { OpenAPIHono } from "@hono/zod-openapi";
 import { MAX_IMPORTED_CATEGORIES } from "@spendid/shared";
 import { GROUP_IMPORT_PATH } from "../middlewares/membership";
@@ -15,9 +16,11 @@ const importGroupRoute = createRoute({
   method: "post",
   operationId: "importGroup",
   path: GROUP_IMPORT_PATH,
-  summary:
-    "Import a group JSON export as a new group, of which the account becomes the owner. Every identifier of the " +
-    "export is regenerated, so importing the same file twice creates two independent groups.",
+  summary: "Import a group",
+  description:
+    "Import a group JSON export as a new group, of which the account becomes the owner. Every identifier " +
+    "of the export is regenerated, so importing the same file twice creates two independent groups.",
+  tags: [API_TAGS.importExport.name],
   request: {
     body: {
       required: true,

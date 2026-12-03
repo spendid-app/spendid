@@ -1,14 +1,24 @@
 # API reference
 
-Everything a client does goes through this HTTP API. The routes and their schemas are described by the OpenAPI 3.1 document that the server's own routes produce, `packages/client/openapi.json` in the repository. A running server serves it at `GET /v1/doc`. The [Bruno](https://www.usebruno.com) collection of the repository, `bruno/spendid`, holds a request for each route.
+<script setup>
+import { VPButton } from "vitepress/theme";
+</script>
+
+Everything a client does goes through this HTTP API. The routes and schemas of the explorer are generated from the OpenAPI document that the server's own routes produce (`packages/client/openapi.json`, OpenAPI 3.1). A running server serves it at `GET /v1/doc`. The [Bruno](https://www.usebruno.com) collection of the repository, `bruno/spendid`, holds a request for each route.
+
+<div class="api-explorer-button">
+  <VPButton theme="brand" href="./explorer" target="_blank">
+    <span class="vp-external-link-icon">Open the API explorer</span>
+  </VPButton>
+</div>
 
 ## Basics
 
 - The versioned API is under `/v1`. Bodies are JSON, except the uploads of photos, which are `multipart/form-data`.
 - Identifiers are UUIDs. A client creates the identifiers of what it adds, preferably as UUIDv7.
 - Amounts are integers in the minor unit of the group's currency: `1200` is 12.00 EUR.
-- An error answers with an `ErrorBody`: a stable `code` to act on and a `message` for a person.
-- The writes of a group go through one route, `POST /v1/groups/{groupId}/mutations`, which can be replayed safely: each mutation carries its own `mutationId`.
+- An error answers with an <a href="./explorer#models/ErrorBody" target="_blank"><code>ErrorBody</code></a>: a stable <a href="./explorer#models/ErrorCode" target="_blank"><code>code</code></a> to act on and a `message` for a person.
+- The writes of a group go through one route, <a href="./explorer#tag/synchronization/POST/groups/{groupId}/mutations" target="_blank" v-pre><code>POST /v1/groups/{groupId}/mutations</code></a>, which can be replayed safely: each mutation carries its own `mutationId`.
 - The synchronization routes (snapshot, changes and mutations) accept an `x-spendid-client: <platform>/<major>.<minor>.<patch>` header, and answer 426 to a version older than [`MIN_CLIENT_VERSION`](../self-hosting/configuration#server).
 - `GET /health`, outside `/v1`, answers `{"status":"ok"}` without a session.
 

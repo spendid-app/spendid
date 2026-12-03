@@ -2,8 +2,8 @@
   "extends": "../../tsconfig.base.json",
   "compilerOptions": {
     "lib": ["esnext", "dom"],
-    "types": ["vitepress/client"],
+    "types": ["vitepress/client", "bun"],
     "allowImportingTsExtensions": true
   },
-  "include": [".vitepress/**/*.ts"]
+  "include": [".vitepress/**/*.ts", "tests/**/*.ts"]
 }

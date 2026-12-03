@@ -14,7 +14,9 @@ class PaymentMethodsClient {
 
   final Dio _transport;
 
-  /// List my own payment methods (values masked)
+  /// List my payment methods
+  ///
+  /// List my own payment methods (values masked).
   Future<List<models.PaymentMethodMasked>> listPaymentMethods({
     Map<String, Object?> extra = const {},
     CancelToken? cancelToken,
@@ -37,7 +39,9 @@ class PaymentMethodsClient {
         .toList();
   }
 
-  /// Add a payment method (value encrypted at rest)
+  /// Add a payment method
+  ///
+  /// Add a payment method (value encrypted at rest).
   Future<models.PaymentMethodMasked> addPaymentMethod({
     Map<String, Object?> extra = const {},
     CancelToken? cancelToken,
@@ -65,7 +69,7 @@ class PaymentMethodsClient {
     return models.PaymentMethodMasked.fromJson(response.data as Map<String, Object?>);
   }
 
-  /// Delete one of my payment methods
+  /// Delete a payment method
   Future<void> deletePaymentMethod({
     Map<String, Object?> extra = const {},
     CancelToken? cancelToken,
@@ -89,7 +93,9 @@ class PaymentMethodsClient {
     );
   }
 
-  /// Access log of my payment methods, newest first (cursor pagination)
+  /// List the reads of my payment methods
+  ///
+  /// Access log of my payment methods, newest first (cursor pagination).
   Future<models.PaymentMethodReadPage> listPaymentMethodReads({
     Map<String, Object?> extra = const {},
     CancelToken? cancelToken,
@@ -113,6 +119,8 @@ class PaymentMethodsClient {
     return models.PaymentMethodReadPage.fromJson(response.data as Map<String, Object?>);
   }
 
+  /// Read a participant's payment methods
+  ///
   /// Read on demand the payment methods of the account linked to a participant. Only allowed when the current settlement plan has a transfer from the reader's participant to that participant (the reader is its debtor). Each read is logged for the owner of the payment methods; never cached offline.
   Future<List<models.PaymentMethodClear>> readParticipantPaymentMethods({
     Map<String, Object?> extra = const {},

@@ -1,4 +1,5 @@
 import { createRoute } from "@hono/zod-openapi";
+import { API_TAGS } from "../utils/openapi";
 import type { OpenAPIHono } from "@hono/zod-openapi";
 import type { GroupEnv } from "../middlewares/membership";
 import { participantPaymentMethodsParamsSchema, paymentMethodClearListSchema } from "../models/payment-methods";
@@ -14,11 +15,13 @@ const readParticipantPaymentMethodsRoute = createRoute({
   method: "get",
   operationId: "readParticipantPaymentMethods",
   path: "/groups/{groupId}/participants/{participantId}/payment-methods",
-  summary:
-    "Read on demand the payment methods of the account linked to a participant. Only allowed when the current " +
-    "settlement plan has a transfer from the reader's participant to that participant (the reader is its debtor). " +
-    "Each read is logged for the owner of the payment methods; never cached offline.",
-  tags: ["payment-methods"],
+  summary: "Read a participant's payment methods",
+  description:
+    "Read on demand the payment methods of the account linked to a participant. Only allowed when the " +
+    "current settlement plan has a transfer from the reader's participant to that participant (the " +
+    "reader is its debtor). Each read is logged for the owner of the payment methods; never cached " +
+    "offline.",
+  tags: [API_TAGS.paymentMethods.name],
   request: { params: participantPaymentMethodsParamsSchema },
   responses: {
     200: {

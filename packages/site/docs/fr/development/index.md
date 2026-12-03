@@ -52,14 +52,14 @@ L'image du serveur se construit depuis `docker/Dockerfile`, avec deux cibles : `
 docker build --file docker/Dockerfile --target runtime --tag ghcr.io/spendid-app/spendid:0.1.0 .
 ```
 
-`docker/compose.minimal.yaml` démarre un seul conteneur, avec ses données dans SQLite, à l'écoute sur le port 3000. Il lit les trois variables obligatoires dans `docker/minimal.env` : renseignez d'abord `SECRET_KEY` (au moins 32 octets, par exemple `openssl rand -base64 48`). `docker/complete.env` liste toutes les variables avec leur valeur par défaut.
+`docker/compose.minimal.yaml` démarre un seul conteneur, avec ses données dans SQLite, à l'écoute sur le port 3000. Il lit les trois variables obligatoires dans `docker/minimal.env` : renseignez d'abord `SECRET_KEY` (au moins 32 octets, par exemple `openssl rand -base64 48`). `docker/compose.yaml` fait tourner le serveur avec PostgreSQL et `docker/complete.env`, qui liste toutes les variables : voir l'[installation](../self-hosting/installation).
 
 ```sh
 docker compose --file docker/compose.minimal.yaml up --detach --wait
 curl http://localhost:3000/health
 ```
 
-`bun run smoke:sse-proxy` (environ deux minutes) fait passer le flux temps réel par Caddy, nginx et Traefik, le coupe et vérifie que les clients reprennent, avec les configurations du [guide des reverse proxy](/self-hosting/reverse-proxy) (en anglais).
+`bun run smoke:sse-proxy` (environ deux minutes) fait passer le flux temps réel par Caddy, nginx et Traefik, le coupe et vérifie que les clients reprennent, avec les configurations du [guide des reverse proxy](../self-hosting/reverse-proxy).
 
 ## Par paquet
 

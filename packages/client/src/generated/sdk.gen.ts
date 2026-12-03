@@ -22,6 +22,8 @@ export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends 
 };
 
 /**
+ * Delete my account
+ *
  * Request the deletion of the account after the retention delay. Every session of the account is revoked; only a new sign-in before the end of the delay cancels the request.
  */
 export const deleteAccount = <ThrowOnError extends boolean = false>(options?: Options<DeleteAccountData, ThrowOnError>): RequestResult<DeleteAccountResponses, DeleteAccountErrors, ThrowOnError> => (options?.client ?? client).delete<DeleteAccountResponses, DeleteAccountErrors, ThrowOnError>({
@@ -36,7 +38,9 @@ export const deleteAccount = <ThrowOnError extends boolean = false>(options?: Op
 });
 
 /**
- * Current user and preferences
+ * Get my profile
+ *
+ * Current user and preferences.
  */
 export const getProfile = <ThrowOnError extends boolean = false>(options?: Options<GetProfileData, ThrowOnError>): RequestResult<GetProfileResponses, GetProfileErrors, ThrowOnError> => (options?.client ?? client).get<GetProfileResponses, GetProfileErrors, ThrowOnError>({
     requestValidator: async (data) => await z.object({
@@ -50,7 +54,9 @@ export const getProfile = <ThrowOnError extends boolean = false>(options?: Optio
 });
 
 /**
- * Update my display name or language (outside any group log)
+ * Update my profile
+ *
+ * Update my display name or language (outside any group log).
  */
 export const updateProfile = <ThrowOnError extends boolean = false>(options: Options<UpdateProfileData, ThrowOnError>): RequestResult<UpdateProfileResponses, UpdateProfileErrors, ThrowOnError> => (options.client ?? client).patch<UpdateProfileResponses, UpdateProfileErrors, ThrowOnError>({
     requestValidator: async (data) => await z.object({
@@ -68,7 +74,9 @@ export const updateProfile = <ThrowOnError extends boolean = false>(options: Opt
 });
 
 /**
- * Export of the account's data (profile, groups, expenses) as JSON
+ * Export my account data
+ *
+ * Export of the account's data (profile, groups, expenses) as JSON.
  */
 export const exportAccount = <ThrowOnError extends boolean = false>(options?: Options<ExportAccountData, ThrowOnError>): RequestResult<ExportAccountResponses, ExportAccountErrors, ThrowOnError> => (options?.client ?? client).get<ExportAccountResponses, ExportAccountErrors, ThrowOnError>({
     requestValidator: async (data) => await z.object({
@@ -82,7 +90,9 @@ export const exportAccount = <ThrowOnError extends boolean = false>(options?: Op
 });
 
 /**
- * Download the profile photo of an account: my own, or that of a member of a group I belong to (authenticated route, never a public URL)
+ * Download a profile photo
+ *
+ * Download the profile photo of an account: my own, or that of a member of a group I belong to (authenticated route, never a public URL).
  */
 export const downloadAvatar = <ThrowOnError extends boolean = false>(options: Options<DownloadAvatarData, ThrowOnError>): RequestResult<DownloadAvatarResponses, DownloadAvatarErrors, ThrowOnError> => (options.client ?? client).get<DownloadAvatarResponses, DownloadAvatarErrors, ThrowOnError>({
     requestValidator: async (data) => await z.object({
@@ -96,7 +106,9 @@ export const downloadAvatar = <ThrowOnError extends boolean = false>(options: Op
 });
 
 /**
- * Remove my profile photo (initials are shown instead)
+ * Remove my profile photo
+ *
+ * Remove my profile photo (initials are shown instead).
  */
 export const removeAvatar = <ThrowOnError extends boolean = false>(options?: Options<RemoveAvatarData, ThrowOnError>): RequestResult<RemoveAvatarResponses, RemoveAvatarErrors, ThrowOnError> => (options?.client ?? client).delete<RemoveAvatarResponses, RemoveAvatarErrors, ThrowOnError>({
     requestValidator: async (data) => await z.object({
@@ -110,7 +122,9 @@ export const removeAvatar = <ThrowOnError extends boolean = false>(options?: Opt
 });
 
 /**
- * Replace my profile photo (multipart, jpeg, png or webp, at most 5 MiB), re-encoded and downscaled by the server, EXIF stripped
+ * Replace my profile photo
+ *
+ * Replace my profile photo (multipart, jpeg, png or webp, at most 5 MiB), re-encoded and downscaled by the server, EXIF stripped.
  */
 export const replaceAvatar = <ThrowOnError extends boolean = false>(options: Options<ReplaceAvatarData, ThrowOnError>): RequestResult<ReplaceAvatarResponses, ReplaceAvatarErrors, ThrowOnError> => (options.client ?? client).put<ReplaceAvatarResponses, ReplaceAvatarErrors, ThrowOnError>({
     ...formDataBodySerializer,
@@ -129,7 +143,9 @@ export const replaceAvatar = <ThrowOnError extends boolean = false>(options: Opt
 });
 
 /**
- * Groups of the current user (cursor pagination)
+ * List my groups
+ *
+ * Groups of the current user (cursor pagination).
  */
 export const listGroups = <ThrowOnError extends boolean = false>(options?: Options<ListGroupsData, ThrowOnError>): RequestResult<ListGroupsResponses, ListGroupsErrors, ThrowOnError> => (options?.client ?? client).get<ListGroupsResponses, ListGroupsErrors, ThrowOnError>({
     requestValidator: async (data) => await z.object({
@@ -143,7 +159,9 @@ export const listGroups = <ThrowOnError extends boolean = false>(options?: Optio
 });
 
 /**
- * Create a group (the client generates the id)
+ * Create a group
+ *
+ * Create a group (the client generates the id).
  */
 export const createGroup = <ThrowOnError extends boolean = false>(options: Options<CreateGroupData, ThrowOnError>): RequestResult<CreateGroupResponses, CreateGroupErrors, ThrowOnError> => (options.client ?? client).post<CreateGroupResponses, CreateGroupErrors, ThrowOnError>({
     requestValidator: async (data) => await z.object({
@@ -161,6 +179,8 @@ export const createGroup = <ThrowOnError extends boolean = false>(options: Optio
 });
 
 /**
+ * Import a group
+ *
  * Import a group JSON export as a new group, of which the account becomes the owner. Every identifier of the export is regenerated, so importing the same file twice creates two independent groups.
  */
 export const importGroup = <ThrowOnError extends boolean = false>(options: Options<ImportGroupData, ThrowOnError>): RequestResult<ImportGroupResponses, ImportGroupErrors, ThrowOnError> => (options.client ?? client).post<ImportGroupResponses, ImportGroupErrors, ThrowOnError>({
@@ -179,7 +199,9 @@ export const importGroup = <ThrowOnError extends boolean = false>(options: Optio
 });
 
 /**
- * Delete the group (owner only, soft delete)
+ * Delete a group
+ *
+ * Delete the group (owner only, soft delete).
  */
 export const deleteGroup = <ThrowOnError extends boolean = false>(options: Options<DeleteGroupData, ThrowOnError>): RequestResult<DeleteGroupResponses, DeleteGroupErrors, ThrowOnError> => (options.client ?? client).delete<DeleteGroupResponses, DeleteGroupErrors, ThrowOnError>({
     requestValidator: async (data) => await z.object({
@@ -193,7 +215,7 @@ export const deleteGroup = <ThrowOnError extends boolean = false>(options: Optio
 });
 
 /**
- * One group
+ * Get a group
  */
 export const getGroup = <ThrowOnError extends boolean = false>(options: Options<GetGroupData, ThrowOnError>): RequestResult<GetGroupResponses, GetGroupErrors, ThrowOnError> => (options.client ?? client).get<GetGroupResponses, GetGroupErrors, ThrowOnError>({
     requestValidator: async (data) => await z.object({
@@ -207,7 +229,9 @@ export const getGroup = <ThrowOnError extends boolean = false>(options: Options<
 });
 
 /**
- * Revoke the invitation link and create another (owner only)
+ * Regenerate the invitation
+ *
+ * Revoke the invitation link and create another (owner only).
  */
 export const regenerateInvitation = <ThrowOnError extends boolean = false>(options: Options<RegenerateInvitationData, ThrowOnError>): RequestResult<RegenerateInvitationResponses, RegenerateInvitationErrors, ThrowOnError> => (options.client ?? client).post<RegenerateInvitationResponses, RegenerateInvitationErrors, ThrowOnError>({
     requestValidator: async (data) => await z.object({
@@ -221,7 +245,9 @@ export const regenerateInvitation = <ThrowOnError extends boolean = false>(optio
 });
 
 /**
- * Leave the group (the owner must transfer ownership first, unless they are the last member)
+ * Leave a group
+ *
+ * Leave the group (the owner must transfer ownership first, unless they are the last member).
  */
 export const leaveGroup = <ThrowOnError extends boolean = false>(options: Options<LeaveGroupData, ThrowOnError>): RequestResult<LeaveGroupResponses, LeaveGroupErrors, ThrowOnError> => (options.client ?? client).post<LeaveGroupResponses, LeaveGroupErrors, ThrowOnError>({
     requestValidator: async (data) => await z.object({
@@ -235,7 +261,9 @@ export const leaveGroup = <ThrowOnError extends boolean = false>(options: Option
 });
 
 /**
- * Transfer ownership to another member (owner only)
+ * Transfer ownership
+ *
+ * Transfer ownership to another member (owner only).
  */
 export const transferOwnership = <ThrowOnError extends boolean = false>(options: Options<TransferOwnershipData, ThrowOnError>): RequestResult<TransferOwnershipResponses, TransferOwnershipErrors, ThrowOnError> => (options.client ?? client).post<TransferOwnershipResponses, TransferOwnershipErrors, ThrowOnError>({
     requestValidator: async (data) => await z.object({
@@ -253,7 +281,9 @@ export const transferOwnership = <ThrowOnError extends boolean = false>(options:
 });
 
 /**
- * Remove an account from the group (owner only; its participant stays, unlinked)
+ * Remove a member
+ *
+ * Remove an account from the group (owner only; its participant stays, unlinked).
  */
 export const removeMember = <ThrowOnError extends boolean = false>(options: Options<RemoveMemberData, ThrowOnError>): RequestResult<RemoveMemberResponses, RemoveMemberErrors, ThrowOnError> => (options.client ?? client).delete<RemoveMemberResponses, RemoveMemberErrors, ThrowOnError>({
     requestValidator: async (data) => await z.object({
@@ -267,7 +297,9 @@ export const removeMember = <ThrowOnError extends boolean = false>(options: Opti
 });
 
 /**
- * Unarchive the group for the current user only (personal, outside the group log)
+ * Unarchive a group
+ *
+ * Unarchive the group for the current user only (personal, outside the group log).
  */
 export const unarchiveGroup = <ThrowOnError extends boolean = false>(options: Options<UnarchiveGroupData, ThrowOnError>): RequestResult<UnarchiveGroupResponses, UnarchiveGroupErrors, ThrowOnError> => (options.client ?? client).delete<UnarchiveGroupResponses, UnarchiveGroupErrors, ThrowOnError>({
     requestValidator: async (data) => await z.object({
@@ -281,6 +313,8 @@ export const unarchiveGroup = <ThrowOnError extends boolean = false>(options: Op
 });
 
 /**
+ * Archive a group
+ *
  * Archive the group for the current user only. The archive is personal: it is outside the group log, so it changes no seq and other members see nothing.
  */
 export const archiveGroup = <ThrowOnError extends boolean = false>(options: Options<ArchiveGroupData, ThrowOnError>): RequestResult<ArchiveGroupResponses, ArchiveGroupErrors, ThrowOnError> => (options.client ?? client).put<ArchiveGroupResponses, ArchiveGroupErrors, ThrowOnError>({
@@ -295,7 +329,9 @@ export const archiveGroup = <ThrowOnError extends boolean = false>(options: Opti
 });
 
 /**
- * Participants of the group, archived and anonymized ones included (writes go through mutations)
+ * List participants
+ *
+ * Participants of the group, archived and anonymized ones included (writes go through mutations).
  */
 export const listParticipants = <ThrowOnError extends boolean = false>(options: Options<ListParticipantsData, ThrowOnError>): RequestResult<ListParticipantsResponses, ListParticipantsErrors, ThrowOnError> => (options.client ?? client).get<ListParticipantsResponses, ListParticipantsErrors, ThrowOnError>({
     requestValidator: async (data) => await z.object({
@@ -309,7 +345,9 @@ export const listParticipants = <ThrowOnError extends boolean = false>(options: 
 });
 
 /**
- * Categories of the group (writes go through mutations)
+ * List categories
+ *
+ * Categories of the group (writes go through mutations).
  */
 export const listCategories = <ThrowOnError extends boolean = false>(options: Options<ListCategoriesData, ThrowOnError>): RequestResult<ListCategoriesResponses, ListCategoriesErrors, ThrowOnError> => (options.client ?? client).get<ListCategoriesResponses, ListCategoriesErrors, ThrowOnError>({
     requestValidator: async (data) => await z.object({
@@ -323,7 +361,9 @@ export const listCategories = <ThrowOnError extends boolean = false>(options: Op
 });
 
 /**
- * Balances and settlement plan computed by the server (source of truth)
+ * Get balances
+ *
+ * Balances and settlement plan computed by the server (source of truth).
  */
 export const getBalances = <ThrowOnError extends boolean = false>(options: Options<GetBalancesData, ThrowOnError>): RequestResult<GetBalancesResponses, GetBalancesErrors, ThrowOnError> => (options.client ?? client).get<GetBalancesResponses, GetBalancesErrors, ThrowOnError>({
     requestValidator: async (data) => await z.object({
@@ -337,7 +377,9 @@ export const getBalances = <ThrowOnError extends boolean = false>(options: Optio
 });
 
 /**
- * Changes of the group after a sequence number
+ * Read changes
+ *
+ * Changes of the group after a sequence number.
  */
 export const readChanges = <ThrowOnError extends boolean = false>(options: Options<ReadChangesData, ThrowOnError>): RequestResult<ReadChangesResponses, ReadChangesErrors, ThrowOnError> => (options.client ?? client).get<ReadChangesResponses, ReadChangesErrors, ThrowOnError>({
     requestValidator: async (data) => await z.object({
@@ -351,7 +393,9 @@ export const readChanges = <ThrowOnError extends boolean = false>(options: Optio
 });
 
 /**
- * Full state of the group, paginated by cursor; the client catches up with /changes?since=<seq of the first page>
+ * Read the snapshot
+ *
+ * Full state of the group, paginated by cursor; the client catches up with /changes?since=<seq of the first page>.
  */
 export const readSnapshot = <ThrowOnError extends boolean = false>(options: Options<ReadSnapshotData, ThrowOnError>): RequestResult<ReadSnapshotResponses, ReadSnapshotErrors, ThrowOnError> => (options.client ?? client).get<ReadSnapshotResponses, ReadSnapshotErrors, ThrowOnError>({
     requestValidator: async (data) => await z.object({
@@ -365,6 +409,8 @@ export const readSnapshot = <ThrowOnError extends boolean = false>(options: Opti
 });
 
 /**
+ * Export expenses as CSV
+ *
  * CSV export of the group's expenses. An apostrophe goes before any =, +, -, @, tab or carriage return that starts a cell, past leading spaces, and before any of them or a quote that follows a semicolon or a line break inside a cell, so that a spreadsheet, even one that splits cells on semicolons, shows user text instead of running it as a formula.
  */
 export const exportGroupCsv = <ThrowOnError extends boolean = false>(options: Options<ExportGroupCsvData, ThrowOnError>): RequestResult<ExportGroupCsvResponses, ExportGroupCsvErrors, ThrowOnError> => (options.client ?? client).get<ExportGroupCsvResponses, ExportGroupCsvErrors, ThrowOnError>({
@@ -379,7 +425,9 @@ export const exportGroupCsv = <ThrowOnError extends boolean = false>(options: Op
 });
 
 /**
- * JSON export of the group (no payment methods, no accounts), re-importable
+ * Export a group as JSON
+ *
+ * JSON export of the group (no payment methods, no accounts), re-importable.
  */
 export const exportGroupJson = <ThrowOnError extends boolean = false>(options: Options<ExportGroupJsonData, ThrowOnError>): RequestResult<ExportGroupJsonResponses, ExportGroupJsonErrors, ThrowOnError> => (options.client ?? client).get<ExportGroupJsonResponses, ExportGroupJsonErrors, ThrowOnError>({
     requestValidator: async (data) => await z.object({
@@ -393,7 +441,9 @@ export const exportGroupJson = <ThrowOnError extends boolean = false>(options: O
 });
 
 /**
- * List my own payment methods (values masked)
+ * List my payment methods
+ *
+ * List my own payment methods (values masked).
  */
 export const listPaymentMethods = <ThrowOnError extends boolean = false>(options?: Options<ListPaymentMethodsData, ThrowOnError>): RequestResult<ListPaymentMethodsResponses, ListPaymentMethodsErrors, ThrowOnError> => (options?.client ?? client).get<ListPaymentMethodsResponses, ListPaymentMethodsErrors, ThrowOnError>({
     requestValidator: async (data) => await z.object({
@@ -407,7 +457,9 @@ export const listPaymentMethods = <ThrowOnError extends boolean = false>(options
 });
 
 /**
- * Add a payment method (value encrypted at rest)
+ * Add a payment method
+ *
+ * Add a payment method (value encrypted at rest).
  */
 export const addPaymentMethod = <ThrowOnError extends boolean = false>(options: Options<AddPaymentMethodData, ThrowOnError>): RequestResult<AddPaymentMethodResponses, AddPaymentMethodErrors, ThrowOnError> => (options.client ?? client).post<AddPaymentMethodResponses, AddPaymentMethodErrors, ThrowOnError>({
     requestValidator: async (data) => await z.object({
@@ -425,7 +477,7 @@ export const addPaymentMethod = <ThrowOnError extends boolean = false>(options: 
 });
 
 /**
- * Delete one of my payment methods
+ * Delete a payment method
  */
 export const deletePaymentMethod = <ThrowOnError extends boolean = false>(options: Options<DeletePaymentMethodData, ThrowOnError>): RequestResult<DeletePaymentMethodResponses, DeletePaymentMethodErrors, ThrowOnError> => (options.client ?? client).delete<DeletePaymentMethodResponses, DeletePaymentMethodErrors, ThrowOnError>({
     requestValidator: async (data) => await z.object({
@@ -439,7 +491,9 @@ export const deletePaymentMethod = <ThrowOnError extends boolean = false>(option
 });
 
 /**
- * Access log of my payment methods, newest first (cursor pagination)
+ * List the reads of my payment methods
+ *
+ * Access log of my payment methods, newest first (cursor pagination).
  */
 export const listPaymentMethodReads = <ThrowOnError extends boolean = false>(options?: Options<ListPaymentMethodReadsData, ThrowOnError>): RequestResult<ListPaymentMethodReadsResponses, ListPaymentMethodReadsErrors, ThrowOnError> => (options?.client ?? client).get<ListPaymentMethodReadsResponses, ListPaymentMethodReadsErrors, ThrowOnError>({
     requestValidator: async (data) => await z.object({
@@ -453,6 +507,8 @@ export const listPaymentMethodReads = <ThrowOnError extends boolean = false>(opt
 });
 
 /**
+ * Read a participant's payment methods
+ *
  * Read on demand the payment methods of the account linked to a participant. Only allowed when the current settlement plan has a transfer from the reader's participant to that participant (the reader is its debtor). Each read is logged for the owner of the payment methods; never cached offline.
  */
 export const readParticipantPaymentMethods = <ThrowOnError extends boolean = false>(options: Options<ReadParticipantPaymentMethodsData, ThrowOnError>): RequestResult<ReadParticipantPaymentMethodsResponses, ReadParticipantPaymentMethodsErrors, ThrowOnError> => (options.client ?? client).get<ReadParticipantPaymentMethodsResponses, ReadParticipantPaymentMethodsErrors, ThrowOnError>({
@@ -467,7 +523,9 @@ export const readParticipantPaymentMethods = <ThrowOnError extends boolean = fal
 });
 
 /**
- * Apply an ordered batch of writes from the client outbox (idempotent per mutationId)
+ * Apply mutations
+ *
+ * Apply an ordered batch of writes from the client outbox (idempotent per mutationId).
  */
 export const applyMutations = <ThrowOnError extends boolean = false>(options: Options<ApplyMutationsData, ThrowOnError>): RequestResult<ApplyMutationsResponses, ApplyMutationsErrors, ThrowOnError> => (options.client ?? client).post<ApplyMutationsResponses, ApplyMutationsErrors, ThrowOnError>({
     requestValidator: async (data) => await z.object({
@@ -485,7 +543,7 @@ export const applyMutations = <ThrowOnError extends boolean = false>(options: Op
 });
 
 /**
- * List the photos of an expense
+ * List photos
  */
 export const listAttachments = <ThrowOnError extends boolean = false>(options: Options<ListAttachmentsData, ThrowOnError>): RequestResult<ListAttachmentsResponses, ListAttachmentsErrors, ThrowOnError> => (options.client ?? client).get<ListAttachmentsResponses, ListAttachmentsErrors, ThrowOnError>({
     requestValidator: async (data) => await z.object({
@@ -499,6 +557,8 @@ export const listAttachments = <ThrowOnError extends boolean = false>(options: O
 });
 
 /**
+ * Upload a photo
+ *
  * Upload a receipt photo (multipart, jpeg, png or webp), stored re-encoded to webp without metadata, with a thumbnail. The client sends its photos from a queue separate from the outbox, once the mutation that creates the expense is acknowledged; the same bytes sent again for the same expense answer the photo already stored.
  */
 export const uploadAttachment = <ThrowOnError extends boolean = false>(options: Options<UploadAttachmentData, ThrowOnError>): RequestResult<UploadAttachmentResponses, UploadAttachmentErrors, ThrowOnError> => (options.client ?? client).post<UploadAttachmentResponses, UploadAttachmentErrors, ThrowOnError>({
@@ -532,7 +592,9 @@ export const deleteAttachment = <ThrowOnError extends boolean = false>(options: 
 });
 
 /**
- * Download a photo or its thumbnail (authenticated route, never a public URL)
+ * Download a photo
+ *
+ * Download a photo or its thumbnail (authenticated route, never a public URL).
  */
 export const downloadAttachment = <ThrowOnError extends boolean = false>(options: Options<DownloadAttachmentData, ThrowOnError>): RequestResult<DownloadAttachmentResponses, DownloadAttachmentErrors, ThrowOnError> => (options.client ?? client).get<DownloadAttachmentResponses, DownloadAttachmentErrors, ThrowOnError>({
     requestValidator: async (data) => await z.object({
@@ -546,7 +608,9 @@ export const downloadAttachment = <ThrowOnError extends boolean = false>(options
 });
 
 /**
- * Preview a group before joining
+ * Preview an invitation
+ *
+ * Preview a group before joining.
  */
 export const previewInvitation = <ThrowOnError extends boolean = false>(options: Options<PreviewInvitationData, ThrowOnError>): RequestResult<PreviewInvitationResponses, PreviewInvitationErrors, ThrowOnError> => (options.client ?? client).get<PreviewInvitationResponses, PreviewInvitationErrors, ThrowOnError>({
     requestValidator: async (data) => await z.object({
@@ -560,7 +624,9 @@ export const previewInvitation = <ThrowOnError extends boolean = false>(options:
 });
 
 /**
- * Join by claiming a participant or creating a new one
+ * Join a group
+ *
+ * Join by claiming a participant or creating a new one.
  */
 export const joinGroup = <ThrowOnError extends boolean = false>(options: Options<JoinGroupData, ThrowOnError>): RequestResult<JoinGroupResponses, JoinGroupErrors, ThrowOnError> => (options.client ?? client).post<JoinGroupResponses, JoinGroupErrors, ThrowOnError>({
     requestValidator: async (data) => await z.object({
@@ -578,6 +644,8 @@ export const joinGroup = <ThrowOnError extends boolean = false>(options: Options
 });
 
 /**
+ * Open the event stream
+ *
  * One server-sent events stream per user, multiplexing all their groups. Each event only says "group X is now at seq N" (a hint to synchronize). No replay: after a disconnection the client synchronizes all its groups. Heartbeat comment every 25 s.
  */
 export const openEvents = <ThrowOnError extends boolean = false>(options?: Options<OpenEventsData, ThrowOnError, OpenEventsResponse>): Promise<ServerSentEventsResult<OpenEventsResponses>> => (options?.client ?? client).sse.get<OpenEventsResponses, OpenEventsErrors, ThrowOnError>({

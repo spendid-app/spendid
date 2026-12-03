@@ -1,4 +1,5 @@
 import { createRoute, z } from "@hono/zod-openapi";
+import { API_TAGS } from "../utils/openapi";
 import type { OpenAPIHono } from "@hono/zod-openapi";
 import { AVATAR_MAX_BYTES } from "@spendid/shared";
 import { etag } from "hono/etag";
@@ -26,9 +27,11 @@ const downloadAvatarRoute = createRoute({
   method: "get",
   operationId: "downloadAvatar",
   path: "/users/{userId}/avatar",
-  summary:
-    "Download the profile photo of an account: my own, or that of a member of a group I belong to (authenticated " +
-    "route, never a public URL)",
+  summary: "Download a profile photo",
+  description:
+    "Download the profile photo of an account: my own, or that of a member of a group I belong to " +
+    "(authenticated route, never a public URL).",
+  tags: [API_TAGS.account.name],
   middleware: [etag()],
   request: { params: avatarParamsSchema },
   responses: {
@@ -50,9 +53,11 @@ const replaceAvatarRoute = createRoute({
   method: "put",
   operationId: "replaceAvatar",
   path: AVATAR_PATH,
-  summary:
-    "Replace my profile photo (multipart, jpeg, png or webp, at most 5 MiB), re-encoded and downscaled by the " +
-    "server, EXIF stripped",
+  summary: "Replace my profile photo",
+  description:
+    "Replace my profile photo (multipart, jpeg, png or webp, at most 5 MiB), re-encoded and downscaled " +
+    "by the server, EXIF stripped.",
+  tags: [API_TAGS.account.name],
   request: {
     body: {
       required: true,
@@ -75,7 +80,9 @@ const removeAvatarRoute = createRoute({
   method: "delete",
   operationId: "removeAvatar",
   path: AVATAR_PATH,
-  summary: "Remove my profile photo (initials are shown instead)",
+  summary: "Remove my profile photo",
+  description: "Remove my profile photo (initials are shown instead).",
+  tags: [API_TAGS.account.name],
   responses: {
     204: { description: "The photo and its file are deleted, or the account had none." },
     401: unauthenticatedResponse,

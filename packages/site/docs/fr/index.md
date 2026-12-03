@@ -13,8 +13,8 @@ hero:
       text: Auto-hébergement
       link: /fr/self-hosting/
     - theme: alt
-      text: API (en anglais)
-      link: /api/reference
+      text: API
+      link: /fr/api/reference
     - theme: alt
       text: Développement
       link: /fr/development/

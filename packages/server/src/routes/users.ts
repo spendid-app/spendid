@@ -1,4 +1,5 @@
 import { createRoute } from "@hono/zod-openapi";
+import { API_TAGS } from "../utils/openapi";
 import type { OpenAPIHono } from "@hono/zod-openapi";
 import type { Kysely } from "kysely";
 import type { Database } from "../db/schema";
@@ -26,7 +27,9 @@ const getProfileRoute = createRoute({
   method: "get",
   operationId: "getProfile",
   path: PROFILE_PATH,
-  summary: "Current user and preferences",
+  summary: "Get my profile",
+  description: "Current user and preferences.",
+  tags: [API_TAGS.account.name],
   responses: {
     200: {
       description: "The profile of the signed-in account.",
@@ -40,7 +43,9 @@ const updateProfileRoute = createRoute({
   method: "patch",
   operationId: "updateProfile",
   path: PROFILE_PATH,
-  summary: "Update my display name or language (outside any group log)",
+  summary: "Update my profile",
+  description: "Update my display name or language (outside any group log).",
+  tags: [API_TAGS.account.name],
   request: {
     body: {
       required: true,
@@ -69,9 +74,11 @@ const deleteAccountRoute = createRoute({
   method: "delete",
   operationId: "deleteAccount",
   path: PROFILE_PATH,
-  summary:
-    "Request the deletion of the account after the retention delay. Every session of the account is revoked; only " +
-    "a new sign-in before the end of the delay cancels the request.",
+  summary: "Delete my account",
+  description:
+    "Request the deletion of the account after the retention delay. Every session of the account is " +
+    "revoked; only a new sign-in before the end of the delay cancels the request.",
+  tags: [API_TAGS.account.name],
   responses: {
     204: { description: "The deletion is requested and every session of the account is revoked." },
     401: unauthenticatedResponse,
@@ -83,7 +90,9 @@ const exportAccountRoute = createRoute({
   method: "get",
   operationId: "exportAccount",
   path: `${PROFILE_PATH}/export`,
-  summary: "Export of the account's data (profile, groups, expenses) as JSON",
+  summary: "Export my account data",
+  description: "Export of the account's data (profile, groups, expenses) as JSON.",
+  tags: [API_TAGS.account.name],
   responses: {
     200: {
       description:

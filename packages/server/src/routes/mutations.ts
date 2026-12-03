@@ -1,4 +1,5 @@
 import { createRoute } from "@hono/zod-openapi";
+import { API_TAGS } from "../utils/openapi";
 import type { OpenAPIHono } from "@hono/zod-openapi";
 import { MAX_MUTATION_BATCH_BYTES, MAX_MUTATIONS_PER_BATCH } from "@spendid/shared";
 import { handleValidationErrors } from "../middlewares/errors";
@@ -25,7 +26,9 @@ const applyMutationsRoute = createRoute({
   method: "post",
   operationId: "applyMutations",
   path: "/groups/{groupId}/mutations",
-  summary: "Apply an ordered batch of writes from the client outbox (idempotent per mutationId)",
+  summary: "Apply mutations",
+  description: "Apply an ordered batch of writes from the client outbox (idempotent per mutationId).",
+  tags: [API_TAGS.synchronization.name],
   request: {
     params: groupParamsSchema,
     body: {
