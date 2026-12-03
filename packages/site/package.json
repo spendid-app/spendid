@@ -8,10 +8,12 @@
     "dev": "vitepress dev",
     "build": "vitepress build",
     "preview": "vitepress preview",
+    "test": "bun test",
     "typecheck": "tsc --noEmit"
   },
   "devDependencies": {
     "@iconify-json/lucide": "1.2.163",
+    "@scalar/api-reference": "1.85.0",
     "mermaid": "12.3.0",
     "vitepress": "2.0.0-alpha.21",
     "vitepress-mermaid-renderer": "1.2.3",

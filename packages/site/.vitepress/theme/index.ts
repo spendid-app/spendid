@@ -1,7 +1,7 @@
-import { useData, type Theme } from "vitepress";
+import { useData, type EnhanceAppContext, type Theme } from "vitepress";
 import DefaultTheme from "vitepress/theme";
 import type { MermaidToolbarOptions, ToolbarTextOverrides } from "vitepress-mermaid-renderer";
-import { watch } from "vue";
+import { defineAsyncComponent, watch } from "vue";
 import "./style.css";
 
 const FRENCH_TOOLBAR_TEXT: ToolbarTextOverrides = {
@@ -65,10 +65,19 @@ function setup(): void {
   );
 }
 
+function enhanceApp({ app }: EnhanceAppContext): void {
+  // Scalar is large: only the page that shows it loads it.
+  app.component(
+    "ApiReference",
+    defineAsyncComponent(() => import("./ApiReference.vue")),
+  );
+}
+
 /** Default VitePress theme, with interactive Mermaid diagrams that follow the page's language and color theme. */
 const theme: Theme = {
   extends: DefaultTheme,
   setup,
+  enhanceApp,
 };
 
 export default theme;
