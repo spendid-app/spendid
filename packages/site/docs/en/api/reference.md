@@ -20,11 +20,12 @@ Everything a client does goes through this HTTP API. The routes and schemas of t
 - An error answers with an <a href="./explorer#models/ErrorBody" target="_blank"><code>ErrorBody</code></a>: a stable <a href="./explorer#models/ErrorCode" target="_blank"><code>code</code></a> to act on and a `message` for a person.
 - The writes of a group go through one route, <a href="./explorer#tag/synchronization/POST/groups/{groupId}/mutations" target="_blank" v-pre><code>POST /v1/groups/{groupId}/mutations</code></a>, which can be replayed safely: each mutation carries its own `mutationId`.
 - The synchronization routes (snapshot, changes and mutations) accept an `x-spendid-client: <platform>/<major>.<minor>.<patch>` header, and answer 426 to a version older than [`MIN_CLIENT_VERSION`](../self-hosting/configuration#server).
-- `GET /health`, outside `/v1`, answers `{"status":"ok"}` without a session.
+- <a href="./explorer#tag/instance/GET/server" target="_blank"><code>GET /v1/server</code></a> answers the version of the server, its registration mode, push services and limits, and its `MIN_CLIENT_VERSION` (`null` without one), without a session and even to a client too old for the synchronization routes: an app reads it to tell its user to update.
+- `GET /health`, outside `/v1`, answers `{"status":"ok"}` without a session. `GET /ready` is meant for monitoring, on the internal network: see [health, logs and stop](../self-hosting/operations#health-logs-and-stop).
 
 ## Authentication
 
-Every route of `/v1`, except `GET /v1/doc`, needs a session. Accounts and sessions are under `/auth`, which that document does not describe.
+Every route of `/v1`, except `GET /v1/doc` and `GET /v1/server`, needs a session. Accounts and sessions are under `/auth`, which that document does not describe.
 
 | Route                               | Body                                                        | Does                                                                               |
 | ----------------------------------- | ----------------------------------------------------------- | ---------------------------------------------------------------------------------- |

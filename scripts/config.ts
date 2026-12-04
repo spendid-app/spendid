@@ -110,3 +110,9 @@ export const SITE_LANGUAGES = ["en", "fr"] as const;
  * first, must be identical.
  */
 export const SITE_TRANSLATED_BLOCK_LANGUAGES: readonly string[] = ["mermaid"];
+
+/** Root manifest whose `version` is the version of the server and of its image. */
+export const ROOT_MANIFEST_FILE = "package.json";
+
+/** Files (glob patterns relative to the repository root) whose image tags must name the version of the root manifest. */
+export const IMAGE_VERSION_FILES: readonly string[] = ["README.md", "docker/*.yaml", `${SITE_DOCS_DIRECTORY}/**/*.md`];

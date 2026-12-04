@@ -44,6 +44,8 @@ import { createParticipantPaymentMethodsRouter } from "./routes/participant-paym
 import { createParticipantsRouter } from "./routes/participants";
 import { createPaymentMethodReadsRouter } from "./routes/payment-method-reads";
 import { createPaymentMethodsRouter } from "./routes/payment-methods";
+import { createReadinessRouter } from "./routes/readiness";
+import { createServerInfoRouter } from "./routes/server-info";
 import { createSnapshotRouter } from "./routes/snapshot";
 import { createUsersRouter } from "./routes/users";
 import { signalGroupChanges } from "./services/group-signals";
@@ -100,7 +102,12 @@ export type AppConfig = {
   readonly minClientVersion?: string | undefined;
   /** Per-instance limits, from the `LIMIT_*` variables; {@link DEFAULT_SERVER_LIMITS} by default. */
   readonly limits?: ServerLimits | undefined;
-  /** Accounts and authentication; without them, the application serves neither `/auth` nor the account routes. */
+  /**
+   * Accounts and authentication.
+   *
+   * Without them, the application serves neither `/auth` nor the account routes, and `/v1/server` says that
+   * registration is closed.
+   */
   readonly accounts?: AccountsConfig | undefined;
   /** Told after the commit of each write to the log of a group, besides the event streams; nothing by default. */
   readonly onGroupLogAdvanced?: GroupLogListener | undefined;
@@ -291,6 +298,16 @@ function createApi(config: AppConfig, accounts: Accounts | undefined): OpenAPIHo
     mountAccountRoutes(api, accounts, config);
   }
 
+  // Mounted after the middlewares of the account routes, so that the request log names its own pattern.
+  api.route(
+    "/",
+    createServerInfoRouter({
+      registration: accounts?.config.registration.mode ?? "closed",
+      limits: config.limits ?? DEFAULT_SERVER_LIMITS,
+      minClientVersion: config.minClientVersion,
+    }),
+  );
+
   serveOpenApiDocument(api);
 
   return api;
@@ -315,7 +332,7 @@ function mountAuth(app: OpenAPIHono, accounts: Accounts): void {
 }
 
 /**
- * Builds the whole HTTP application: liveness route, authentication, versioned API and error handlers.
+ * Builds the whole HTTP application: liveness and readiness routes, authentication, versioned API and error handlers.
  *
  * Unknown routes, validation errors and thrown errors are all answered with the error body. Every body is limited:
  * to 1 MiB, or to the limit of its route in {@link bodyLimitRules}. With accounts, a write from an origin that is not
@@ -338,6 +355,7 @@ export function createApp(config: AppConfig = {}): OpenAPIHono {
   }
 
   app.route("/", healthRouter);
+  app.route("/", createReadinessRouter({ database: config.accounts?.database }));
   app.route(API_PREFIX, createApi(config, accounts));
   app.notFound(handleNotFound);
   app.onError(handleError);

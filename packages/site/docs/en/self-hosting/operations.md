@@ -70,11 +70,13 @@ Then:
 
 - Set `BASE_URL` to the public `https://` URL.
 - Make the proxy send `X-Forwarded-For` and `X-Forwarded-Proto`, as the examples do, and set `TRUST_PROXY=true`, so that rate limits count each client rather than the proxy.
+- Keep `/ready` off the public domain, as the [examples](./reverse-proxy#private-routes) do.
 - **Let only the proxy reach port 3000.** With `TRUST_PROXY`, a client that reaches the server directly can choose the address it is counted as. For a proxy on the host, publish `"127.0.0.1:3000:3000"`; for a proxy in a container, attach it to the network of the project (`spendid_default`) and remove `ports`. Docker publishes ports past the rules of firewalls such as `ufw`.
 
 ## Health, logs and stop
 
 - `GET /health` answers `{"status":"ok"}` while the process is alive. It does not check the database. The image has a health check that calls it.
+- `GET /ready` answers 200 `{"status":"ready"}` when the database answers within 5 seconds and has every migration of the server applied, and 503 `{"status":"unavailable"}` otherwise. The cause is written in the logs only. Point a load balancer or an orchestrator at it, every few seconds at most, since each call queries the database.
 - Logs go to the standard output (`docker compose --file <file> logs spendid`), as JSON lines without personal data or amounts. [`LOG_LEVEL`](./configuration#logs) sets how much is written. Docker keeps them without limit unless its logging driver is configured to rotate them.
 - `docker compose stop` sends `SIGTERM`: the server [stops cleanly](./configuration#stopping-the-server).
 - The server runs its own daily tasks: it purges data past its retention, removes media files that nothing references, and deletes the accounts and empty groups that are due. Nothing needs to be scheduled for it; backups have an [optional service](./backup#schedule-it).
@@ -101,7 +103,7 @@ The password follows the rules of a sign-up (10 to 128 characters). The command 
 
 1. [Back up](./backup).
 2. Get the new sources and [build the image](./installation#build-the-image) again. `git` refuses to overwrite an env file you edited when a new version changes it: keep your values aside, take the new file and set them again.
-3. `docker compose --file <file> up --detach --wait`, which recreates the server with the new image.
+3. `docker compose --file <file> up --detach --wait`, which recreates the server with the new image. `GET /v1/server` then answers the new `version`.
 
 The server applies the missing database migrations when it starts, in one transaction: if one fails, the database is left as it was and the server stops with an error. **There is no downgrade**: to go back, [restore the backup](./backup#restore) taken before the update, with the former image.
 

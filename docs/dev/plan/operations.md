@@ -54,7 +54,7 @@ Payment methods are encrypted with a key derived from `SECRET_KEY`, and each val
 ### Updates and compatibility
 
 - Semantic versioning, a changelog per version, image tags `x.y.z` and `x.y`. No `latest` tag: the docs and compose examples always pin a version.
-- The server must always accept mobile clients of the previous minor version. Otherwise `MIN_CLIENT_VERSION` makes it answer 426 and the app shows "update required" without losing the outbox. The client sends `x-spendid-client: <platform>/<major>.<minor>.<patch>` (for example `android/1.4.0`); the snapshot, changes and mutations routes compare its version, accept a request without the header and answer 400 `invalid_request` to a malformed one.
+- The server must always accept mobile clients of the previous minor version. Otherwise `MIN_CLIENT_VERSION` makes it answer 426 and the app shows "update required" without losing the outbox; the public `GET /v1/server` serves that minimum with the version of the server, even to a client too old for the other routes. The client sends `x-spendid-client: <platform>/<major>.<minor>.<patch>` (for example `android/1.4.0`); the snapshot, changes and mutations routes compare its version, accept a request without the header and answer 400 `invalid_request` to a malformed one.
 - Database migrations forward only, in two steps for destructive changes (add, migrate, remove one version later). No version rollback without restoring the backup. The server applies the pending migrations at startup, before it listens, in one transaction (under an advisory lock on PostgreSQL, so that two instances started at once apply each migration once), and exits when one fails or an applied migration was modified. A command that opens the database without the server never migrates and refuses a database that is behind.
 - Android app update: publication on GitHub Releases (signed APK, published key fingerprint), F-Droid or IzzyOnDroid for the foss flavor, Play Store for the google flavor later.
 
@@ -62,5 +62,4 @@ Payment methods are encrypted with a key derived from `SECRET_KEY`, and each val
 
 - JSON logs on stdout (LogLayer over LogTape, one JSON object per line), without personal data or amounts. The fields of one list (payment methods, passwords, tokens, cookies, secrets, e-mails, phone numbers, URLs carrying a password) are masked at any depth of a logged object or error. Routes `/health` (alive) and `/ready` (database reachable, migrations up to date).
 - `SIGTERM` (`docker stop`) stops the server cleanly: it refuses new requests, closes the open SSE streams, waits for the requests in progress, closes the database, then exits with code 0.
-- Prometheus metrics on `/metrics` disabled by default (number of requests, durations, SSE connections, job queue size), protected by a token.
 - Indicative sizing: a small instance (1 vCPU, 512 MiB) is enough for a few hundred users; each SSE connection costs a few tens of KiB.

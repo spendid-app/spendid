@@ -23,6 +23,12 @@ export const SIGNAL_PATH = "/signal";
 /** Path of the liveness route, used to wait until a proxy forwards requests. */
 export const HEALTH_PATH = "/health";
 
+/** Routes of the server that the example configurations keep off the public domain. */
+export const PRIVATE_PATHS: readonly string[] = ["/ready"];
+
+/** Status a proxy answers for a route it keeps private, as for an unknown route. */
+export const PRIVATE_PATH_STATUS = 404;
+
 /** Name of the event sent once a stream is subscribed. */
 export const READY_EVENT = "ready";
 

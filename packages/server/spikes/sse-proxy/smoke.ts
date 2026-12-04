@@ -7,6 +7,8 @@ import {
   HEARTBEAT_COMMENT,
   HEARTBEAT_MS,
   HOLD_MS,
+  PRIVATE_PATHS,
+  PRIVATE_PATH_STATUS,
   PROXIES,
   PUBLIC_HOST,
   type ProxyTarget,
@@ -173,13 +175,28 @@ async function checkResume(lane: Lane, from: number, groupId: string): Promise<n
   return checkSignal(lane, groupId);
 }
 
+/** Checks that a proxy answers a private route itself, without forwarding it to the server, which answers it. */
+async function checkPrivatePath(lane: Lane, path: string): Promise<void> {
+  const response = await fetch(`${lane.baseUrl}${path}`, { headers: HEADERS });
+
+  await response.body?.cancel();
+
+  if (response.status !== PRIVATE_PATH_STATUS) {
+    throw new Error(`${lane.proxy.service} answered ${path} with ${response.status}, not ${PRIVATE_PATH_STATUS}.`);
+  }
+}
+
 /**
- * Runs the checks that do not cut anything on one proxy: first signal, silent hold, signal after the hold.
+ * Runs the checks that do not cut anything on one proxy.
+ *
+ * They are the private routes, the first signal, the silent hold and the signal after the hold.
  */
 async function checkLane(lane: Lane): Promise<void> {
   const name = lane.proxy.service;
 
   await waitForProxy(lane);
+  await Promise.all(PRIVATE_PATHS.map(async (path) => await checkPrivatePath(lane, path)));
+  report(`${name}: ${PRIVATE_PATHS.join(" and ")} kept private.`);
   lane.subscriber.start();
   await lane.subscriber.waitFor(isReady, 0, READY_DEADLINE_MS);
   report(`${name}: signal received in ${await checkSignal(lane, `${name}-first`)} ms.`);

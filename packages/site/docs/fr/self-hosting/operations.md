@@ -70,11 +70,13 @@ Ensuite :
 
 - Donnez à `BASE_URL` l'URL publique en `https://`.
 - Faites envoyer `X-Forwarded-For` et `X-Forwarded-Proto` par le proxy, comme le font les exemples, et définissez `TRUST_PROXY=true`, pour que les limites de débit comptent chaque client plutôt que le proxy.
+- Gardez `/ready` hors du domaine public, comme le font les [exemples](./reverse-proxy#routes-privees).
 - **Ne laissez que le proxy atteindre le port 3000.** Avec `TRUST_PROXY`, un client qui atteint directement le serveur peut choisir l'adresse sous laquelle il est compté. Pour un proxy installé sur l'hôte, publiez `"127.0.0.1:3000:3000"` ; pour un proxy dans un conteneur, attachez-le au réseau du projet (`spendid_default`) et retirez `ports`. Docker publie les ports sans tenir compte des règles des pare-feu tels que `ufw`.
 
 ## Santé, journaux et arrêt
 
 - `GET /health` répond `{"status":"ok"}` tant que le processus est vivant. Il ne vérifie pas la base de données. L'image a un contrôle de santé qui l'appelle.
+- `GET /ready` répond 200 `{"status":"ready"}` quand la base de données répond en moins de 5 secondes et a toutes les migrations du serveur appliquées, et 503 `{"status":"unavailable"}` sinon. La cause n'est écrite que dans les journaux. Faites-le appeler par un répartiteur de charge ou un orchestrateur, toutes les quelques secondes au plus, puisque chaque appel interroge la base.
 - Les journaux vont sur la sortie standard (`docker compose --file <file> logs spendid`), en lignes JSON sans donnée personnelle ni montant. [`LOG_LEVEL`](./configuration#journaux) règle la quantité écrite. Docker les garde sans limite, sauf si son pilote de journalisation est configuré pour les faire tourner.
 - `docker compose stop` envoie `SIGTERM` : le serveur [s'arrête proprement](./configuration#arret-du-serveur).
 - Le serveur lance lui-même ses tâches quotidiennes : il purge les données qui ont dépassé leur durée de conservation, supprime les fichiers médias auxquels plus rien ne fait référence, et efface les comptes et les groupes vides arrivés à échéance. Rien n'est à planifier pour cela ; les sauvegardes ont un [service optionnel](./backup#planifier).
@@ -101,7 +103,7 @@ Le mot de passe suit les règles d'une inscription (de 10 à 128 caractères). L
 
 1. [Sauvegardez](./backup).
 2. Récupérez les nouvelles sources et [construisez de nouveau l'image](./installation#construire-l-image). `git` refuse d'écraser un fichier env que vous avez modifié quand une nouvelle version le change : mettez vos valeurs de côté, prenez le nouveau fichier et réinscrivez-les.
-3. `docker compose --file <file> up --detach --wait`, qui recrée le serveur avec la nouvelle image.
+3. `docker compose --file <file> up --detach --wait`, qui recrée le serveur avec la nouvelle image. `GET /v1/server` renvoie alors la nouvelle `version`.
 
 Le serveur applique les migrations de base de données manquantes à son démarrage, dans une seule transaction : si l'une échoue, la base reste telle qu'elle était et le serveur s'arrête avec une erreur. **Il n'y a pas de retour à une version antérieure** : pour revenir en arrière, [restaurez la sauvegarde](./backup#restaurer) faite avant la mise à jour, avec l'ancienne image.
 

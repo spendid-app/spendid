@@ -22,6 +22,17 @@ The server already sends `Cache-Control: no-cache` and `X-Accel-Buffering: no` o
 
 The server limits the body of every request, and answers 413 to a larger one without reading more of it than the limit: 1 MiB by default, 64 KiB under `/auth`, the size of the photo for an upload (`LIMIT_PHOTO_MB`, 5 MiB for a profile photo), and for the import of a group, the largest, the largest export of a group within the limits of the instance: about 262 MiB with the default limits, more if you raise `LIMIT_PARTICIPANTS` or `LIMIT_EXPENSES` (see [configuration](./configuration.md#storage-and-limits)). nginx refuses any body over 1 MiB by default, which would stop photo uploads and imports with its own 413 answer, so the example sets `client_max_body_size 262m`, the largest body of the server with the default limits: raise it if you raise them. Caddy and Traefik set no limit on bodies by default and leave it to the server.
 
+## Private routes
+
+Two routes outside the API are meant for monitoring, not for browsers or the app:
+
+| Route     | Through the proxy | Why                                                                                   |
+| --------- | ----------------- | ------------------------------------------------------------------------------------- |
+| `/health` | forwarded         | it tells only that the process is alive, and an uptime check from outside may call it |
+| `/ready`  | answered 404      | it queries the database at each call, and tells whether the instance is in trouble    |
+
+Each example below answers `/ready` itself, with 404, before forwarding anything. A load balancer or an orchestrator calls it on `spendid:3000`, from the internal network that the proxy shares with the server (see [monitoring](./operations#health-logs-and-stop)). The smoke test checks that each proxy keeps it private.
+
 ## Caddy
 
 `Caddyfile`:

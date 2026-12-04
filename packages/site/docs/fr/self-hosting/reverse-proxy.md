@@ -22,6 +22,17 @@ Le serveur envoie déjà `Cache-Control: no-cache` et `X-Accel-Buffering: no` su
 
 Le serveur limite le corps de chaque requête, et répond 413 à un corps plus grand sans en lire plus que la limite : 1 Mio par défaut, 64 Kio sous `/auth`, la taille de la photo pour un envoi (`LIMIT_PHOTO_MB`, 5 Mio pour une photo de profil), et pour l'import d'un groupe, le plus grand, le plus gros export d'un groupe dans les limites de l'instance : environ 262 Mio avec les limites par défaut, davantage si vous augmentez `LIMIT_PARTICIPANTS` ou `LIMIT_EXPENSES` (voir [configuration](./configuration.md#stockage-et-limites)). nginx refuse par défaut tout corps de plus de 1 Mio, ce qui bloquerait les envois de photos et les imports avec sa propre réponse 413, si bien que l'exemple définit `client_max_body_size 262m`, le plus grand corps du serveur avec les limites par défaut : augmentez-le si vous les augmentez. Caddy et Traefik ne limitent pas les corps par défaut et laissent cela au serveur.
 
+## Routes privées
+
+Deux routes hors de l'API servent à la supervision, pas aux navigateurs ni à l'application :
+
+| Route     | À travers le proxy | Pourquoi                                                                                                |
+| --------- | ------------------ | ------------------------------------------------------------------------------------------------------- |
+| `/health` | transmise          | elle dit seulement que le processus est vivant, et une sonde de disponibilité extérieure peut l'appeler |
+| `/ready`  | répondue par 404   | elle interroge la base de données à chaque appel, et dit si l'instance a un problème                    |
+
+Chaque exemple ci-dessous répond lui-même 404 à `/ready`, sans rien transmettre. Un répartiteur de charge ou un orchestrateur l'appelle sur `spendid:3000`, depuis le réseau interne que le proxy partage avec le serveur (voir [la supervision](./operations#sante-journaux-et-arret)). Le test de fumée vérifie que chaque proxy la garde privée.
+
 ## Caddy
 
 `Caddyfile` :

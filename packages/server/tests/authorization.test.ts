@@ -9,7 +9,7 @@ import type { HttpErrorCode } from "../src/utils/errors";
 import { API_PREFIX, API_TITLE, API_VERSION, OPENAPI_DOC_PATH, OPENAPI_VERSION } from "../src/utils/openapi";
 import { PASSWORD, bearer, createAccountsApp, signInForToken, signUp } from "./accounts";
 import type { TestAccount } from "./accounts";
-import { GROUP_ROUTE_ROWS, PROBE_ROWS } from "./authorization-rows";
+import { GROUP_ROUTE_ROWS, PROBE_ROWS, PUBLIC_ROUTES } from "./authorization-rows";
 import type { AuthorizationRow, DocumentedRoute, RowRequest } from "./authorization-rows";
 import { DATABASE_KINDS, openEmptyDatabase } from "./db/databases";
 import type { TestDatabase } from "./db/databases";
@@ -51,6 +51,9 @@ const GROUP_DELETED = errorOutcome("group_deleted");
 
 const UNKNOWN_TOKEN = "unknown-token";
 
+/** Identifier that no row holds. */
+const UNKNOWN_ID = "0190a5c0-0000-7000-8000-0000000000fe";
+
 /** Body of a join that an allowed account sends: it creates its own participant. */
 const JOIN_BODY = { newParticipantName: "Newcomer" };
 
@@ -62,12 +65,12 @@ function isGroupPath(path: string): boolean {
   return path === GROUP_PATH_PREFIX || path.startsWith(`${GROUP_PATH_PREFIX}/`);
 }
 
-/** Lists the routes of a group in an OpenAPI document. */
-function documentedGroupRoutes(document: unknown): DocumentedRoute[] {
+/** Lists the routes of an OpenAPI document whose path a filter keeps. */
+function documentedRoutes(document: unknown, keep: (path: string) => boolean): DocumentedRoute[] {
   const { paths } = documentSchema.parse(document);
 
   return Object.entries(paths)
-    .filter(([path]) => isGroupPath(path))
+    .filter(([path]) => keep(path))
     .flatMap(([path, item]) =>
       Object.keys(item)
         .filter((method) => HTTP_METHODS.has(method))
@@ -76,6 +79,16 @@ function documentedGroupRoutes(document: unknown): DocumentedRoute[] {
           path,
         })),
     );
+}
+
+/** Lists the routes of a group in an OpenAPI document. */
+function documentedGroupRoutes(document: unknown): DocumentedRoute[] {
+  return documentedRoutes(document, isGroupPath);
+}
+
+/** Gives every parameter of a path a value that names nothing, such as an unknown identifier or token. */
+function unknownParams(path: string): Record<string, string> {
+  return Object.fromEntries([...path.matchAll(/\{(\w+)\}/g)].map(([, name]) => [name ?? "", UNKNOWN_ID]));
 }
 
 /** Keys of the routes of a list that another list lacks. */
@@ -441,5 +454,40 @@ describe.each(DATABASE_KINDS)("authorization of the group routes on %s", (kind) 
       expect(await invitationOutcomes(currentToken, undefined)).toEqual(sameOutcomeForPreviewAndJoin(UNAUTHENTICATED));
       expect(await invitationOutcomes(UNKNOWN_TOKEN, undefined)).toEqual(sameOutcomeForPreviewAndJoin(UNAUTHENTICATED));
     });
+  });
+});
+
+describe.each(DATABASE_KINDS)("authorization of the routes outside the groups on %s", (kind) => {
+  let database: TestDatabase;
+  let app: OpenAPIHono;
+
+  beforeAll(async () => {
+    database = await openEmptyDatabase(kind);
+    await migrateToLatest(database);
+    app = createAccountsApp(database);
+  });
+
+  afterAll(async () => {
+    await database.destroy();
+  });
+
+  test("without a session, only the public routes answer; every other one answers 401 unauthenticated", async () => {
+    const response = await app.request(`${API_PREFIX}${OPENAPI_DOC_PATH}`);
+    const documented = documentedRoutes(await response.json(), (path) => !isGroupPath(path));
+    const publicKeys = new Set(PUBLIC_ROUTES.map(routeKey));
+    const outcomes = await Promise.all(
+      documented.map(async (route) => {
+        const sent = await sendRouteRequest(app, route, { params: unknownParams(route.path) }, undefined);
+
+        return [routeKey(route), await outcome(sent)];
+      }),
+    );
+
+    expect(keysMissingFrom(PUBLIC_ROUTES, documented)).toEqual([]);
+    expect(Object.fromEntries(outcomes)).toEqual(
+      Object.fromEntries(
+        documented.map((route) => [routeKey(route), publicKeys.has(routeKey(route)) ? "200" : UNAUTHENTICATED]),
+      ),
+    );
   });
 });

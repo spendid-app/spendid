@@ -3,7 +3,8 @@
 http:
   routers:
     spendid:
-      rule: Host(`spendid.example.com`)
+      # Readiness stays private: monitoring calls spendid:3000 on the internal network.
+      rule: Host(`spendid.example.com`) && !Path(`/ready`)
       entryPoints:
         - web
       service: spendid

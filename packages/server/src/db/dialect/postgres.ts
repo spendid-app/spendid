@@ -1,6 +1,9 @@
 import { PostgresDialect } from "kysely";
 import { Pool, types } from "pg";
 import type { CustomTypesConfig } from "pg";
+import { createLogger } from "../../utils/logger";
+
+const log = createLogger("db");
 
 /**
  * Converts a PostgreSQL `bigint` (`int8`) sent as text into a number.
@@ -20,6 +23,16 @@ export function parseInt8(value: string): number {
   }
 
   return result;
+}
+
+/**
+ * Logs the loss of an idle connection of the pool, which PostgreSQL closed while it restarted or stopped.
+ *
+ * The pool drops that connection and opens another one for the next query. Without this listener, `pg` emits the error
+ * with no one to receive it, and the process ends.
+ */
+function logIdleConnectionError(error: Error): void {
+  log.error("PostgreSQL closed an idle connection of the pool.", error);
 }
 
 type TypeParserArguments = Parameters<CustomTypesConfig["getTypeParser"]>;
@@ -48,6 +61,8 @@ export function createPostgresDialect(connectionString: string, poolSize: number
     max: poolSize,
     types: { getTypeParser },
   });
+
+  pool.on("error", logIdleConnectionError);
 
   return new PostgresDialect({ pool });
 }
