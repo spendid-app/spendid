@@ -190,3 +190,19 @@ export async function markJobFailed(executor: Executor, jobId: string, error: st
     .where("id", "=", jobId)
     .execute();
 }
+
+/**
+ * Counts the queued jobs whose time has come, which wait for a runner.
+ *
+ * @param now - Current time, in milliseconds since the epoch.
+ */
+export async function countDueJobs(executor: Executor, now: number): Promise<number> {
+  const row = await executor
+    .selectFrom("jobs")
+    .select(({ fn }) => fn.countAll<number>().as("count"))
+    .where("state", "=", "queued")
+    .where("run_at", "<=", now)
+    .executeTakeFirstOrThrow();
+
+  return row.count;
+}

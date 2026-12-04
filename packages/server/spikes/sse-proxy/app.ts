@@ -5,6 +5,7 @@ import {
   EVENTS_PATH,
   GROUP_CHANGED_EVENT,
   HEALTH_PATH,
+  PRIVATE_PATHS,
   HEARTBEAT_COMMENT,
   READY_EVENT,
   RETRY_MS,
@@ -84,6 +85,12 @@ export function createEventsApp(options: EventsAppOptions): Hono {
   app.get(HEALTH_PATH, function handleHealth(c: Context): Response {
     return c.json({ status: "ok" });
   });
+
+  for (const path of PRIVATE_PATHS) {
+    app.get(path, function handlePrivate(c: Context): Response {
+      return c.text("This route must not cross the proxy.");
+    });
+  }
 
   app.get(EVENTS_PATH, function handleEvents(c: Context): Response | Promise<Response> {
     const userId = c.req.query("user");

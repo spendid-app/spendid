@@ -103,9 +103,17 @@ Booleans accept `true`, `false`, `1`, `0`, `yes`, `no`, `on` and `off`.
 
 Logs go to the standard output, without personal data or amounts. With `NODE_ENV=production`, as in the Docker image, they are JSON lines, one object per line. Otherwise, as with `bun run dev`, they are colored text, one line per event with its fields as `name=value`. The `debug` level adds the steps of the server: configuration read, database opened, migrations, one line per request (method, route pattern, status and duration, never the path, query or body) and the stages of the shutdown. The values of fields that can carry a secret (passwords, tokens, cookies, payment methods, e-mail addresses, phone numbers, database and SMTP URLs) are replaced by `[masked]`, at any depth.
 
+## Monitoring
+
+| Variable        | Default | Min      | Role                                                                                                                             |
+| --------------- | ------- | -------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| `METRICS_TOKEN` | none    | 32 bytes | Enables the [metrics](./operations#metrics) on `/metrics`, for a scraper that sends it as a bearer token. Can be given as a file |
+
+Without it, `/metrics` answers like an unknown route. Generate it as `SECRET_KEY`, for example with `openssl rand -base64 48`.
+
 ## Secrets as files
 
-`SECRET_KEY`, `SECRET_KEY_PREVIOUS`, `DATABASE_URL` (it carries the database password) and `SMTP_URL` can be given as a file, which keeps them out of the environment of the container. Set `<NAME>_FILE` to the path of a file instead of the variable itself; the content of the file, without its final line break, is the value. Giving both a variable and its `_FILE` is refused.
+`SECRET_KEY`, `SECRET_KEY_PREVIOUS`, `DATABASE_URL` (it carries the database password), `SMTP_URL` and `METRICS_TOKEN` can be given as a file, which keeps them out of the environment of the container. Set `<NAME>_FILE` to the path of a file instead of the variable itself; the content of the file, without its final line break, is the value. Giving both a variable and its `_FILE` is refused.
 
 ```yaml
 services:

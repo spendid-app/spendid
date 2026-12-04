@@ -70,16 +70,43 @@ Ensuite :
 
 - Donnez à `BASE_URL` l'URL publique en `https://`.
 - Faites envoyer `X-Forwarded-For` et `X-Forwarded-Proto` par le proxy, comme le font les exemples, et définissez `TRUST_PROXY=true`, pour que les limites de débit comptent chaque client plutôt que le proxy.
+- Gardez `/ready` et `/metrics` hors du domaine public, comme le font les [exemples](./reverse-proxy#routes-privees).
 - **Ne laissez que le proxy atteindre le port 3000.** Avec `TRUST_PROXY`, un client qui atteint directement le serveur peut choisir l'adresse sous laquelle il est compté. Pour un proxy installé sur l'hôte, publiez `"127.0.0.1:3000:3000"` ; pour un proxy dans un conteneur, attachez-le au réseau du projet (`spendid_default`) et retirez `ports`. Docker publie les ports sans tenir compte des règles des pare-feu tels que `ufw`.
 
 ## Santé, journaux et arrêt
 
 - `GET /health` répond `{"status":"ok"}` tant que le processus est vivant. Il ne vérifie pas la base de données. L'image a un contrôle de santé qui l'appelle.
+- `GET /ready` répond 200 `{"status":"ready"}` quand la base de données répond en moins de 5 secondes et a toutes les migrations du serveur appliquées, et 503 `{"status":"unavailable"}` sinon. La cause n'est écrite que dans les journaux. Faites-le appeler par un répartiteur de charge ou un orchestrateur, toutes les quelques secondes au plus, puisque chaque appel interroge la base.
+- `GET /metrics` sert des métriques [Prometheus](https://prometheus.io/) une fois [`METRICS_TOKEN`](./configuration#supervision) défini, et répond comme une route inconnue sinon. Voir [métriques](#metriques).
 - Les journaux vont sur la sortie standard (`docker compose --file <file> logs spendid`), en lignes JSON sans donnée personnelle ni montant. [`LOG_LEVEL`](./configuration#journaux) règle la quantité écrite. Docker les garde sans limite, sauf si son pilote de journalisation est configuré pour les faire tourner.
 - `docker compose stop` envoie `SIGTERM` : le serveur [s'arrête proprement](./configuration#arret-du-serveur).
 - Le serveur lance lui-même ses tâches quotidiennes : il purge les données qui ont dépassé leur durée de conservation, supprime les fichiers médias auxquels plus rien ne fait référence, et efface les comptes et les groupes vides arrivés à échéance. Rien n'est à planifier pour cela ; les sauvegardes ont un [service optionnel](./backup#planifier).
 
 L'import d'un très gros groupe demande beaucoup de mémoire : voir [stockage et limites](./configuration#stockage-et-limites).
+
+### Métriques
+
+Avec `METRICS_TOKEN` défini, `GET /metrics` répond à un collecteur qui envoie le jeton comme jeton bearer, et 401 à toute autre requête. Il ne contient que des nombres et des durées, jamais un chemin, un identifiant ni un texte envoyé par un utilisateur :
+
+| Métrique                                | Type      | Libellés                    | Sens                                                                                   |
+| --------------------------------------- | --------- | --------------------------- | -------------------------------------------------------------------------------------- |
+| `spendid_http_requests_total`           | counter   | `method`, `route`, `status` | requêtes répondues depuis le démarrage du serveur                                      |
+| `spendid_http_request_duration_seconds` | histogram | `method`, `route`           | temps de réponse d'une requête, jusqu'à ce que ses en-têtes soient prêts               |
+| `spendid_sse_connections`               | gauge     |                             | flux temps réel ouverts                                                                |
+| `spendid_jobs_due`                      | gauge     |                             | tâches de fond dont l'heure est venue, en attente d'exécution ; elle reste proche de 0 |
+
+`route` est le motif de la route, comme `/v1/groups/:groupId`, et `method` vaut `OTHER` pour une méthode inhabituelle. Les compteurs repartent de zéro au redémarrage du serveur.
+
+Prometheus collecte le serveur sur le réseau interne, jamais par le domaine public. Avec Prometheus attaché au réseau du projet, et le jeton dans un fichier à côté de sa configuration :
+
+```yaml
+scrape_configs:
+  - job_name: spendid
+    authorization:
+      credentials_file: /etc/prometheus/spendid_metrics_token
+    static_configs:
+      - targets: ["spendid:3000"]
+```
 
 ## Réinitialiser un mot de passe oublié
 

@@ -70,16 +70,43 @@ Then:
 
 - Set `BASE_URL` to the public `https://` URL.
 - Make the proxy send `X-Forwarded-For` and `X-Forwarded-Proto`, as the examples do, and set `TRUST_PROXY=true`, so that rate limits count each client rather than the proxy.
+- Keep `/ready` and `/metrics` off the public domain, as the [examples](./reverse-proxy#private-routes) do.
 - **Let only the proxy reach port 3000.** With `TRUST_PROXY`, a client that reaches the server directly can choose the address it is counted as. For a proxy on the host, publish `"127.0.0.1:3000:3000"`; for a proxy in a container, attach it to the network of the project (`spendid_default`) and remove `ports`. Docker publishes ports past the rules of firewalls such as `ufw`.
 
 ## Health, logs and stop
 
 - `GET /health` answers `{"status":"ok"}` while the process is alive. It does not check the database. The image has a health check that calls it.
+- `GET /ready` answers 200 `{"status":"ready"}` when the database answers within 5 seconds and has every migration of the server applied, and 503 `{"status":"unavailable"}` otherwise. The cause is written in the logs only. Point a load balancer or an orchestrator at it, every few seconds at most, since each call queries the database.
+- `GET /metrics` serves [Prometheus](https://prometheus.io/) metrics once [`METRICS_TOKEN`](./configuration#monitoring) is set, and answers like an unknown route otherwise. See [metrics](#metrics).
 - Logs go to the standard output (`docker compose --file <file> logs spendid`), as JSON lines without personal data or amounts. [`LOG_LEVEL`](./configuration#logs) sets how much is written. Docker keeps them without limit unless its logging driver is configured to rotate them.
 - `docker compose stop` sends `SIGTERM`: the server [stops cleanly](./configuration#stopping-the-server).
 - The server runs its own daily tasks: it purges data past its retention, removes media files that nothing references, and deletes the accounts and empty groups that are due. Nothing needs to be scheduled for it; backups have an [optional service](./backup#schedule-it).
 
 Importing a very large group takes a lot of memory: see [storage and limits](./configuration#storage-and-limits).
+
+### Metrics
+
+With `METRICS_TOKEN` set, `GET /metrics` answers a scraper that sends the token as a bearer token, and 401 to any other request. It holds counts and durations only, never a path, an identifier or a text that a user sent:
+
+| Metric                                  | Type      | Labels                      | Meaning                                                              |
+| --------------------------------------- | --------- | --------------------------- | -------------------------------------------------------------------- |
+| `spendid_http_requests_total`           | counter   | `method`, `route`, `status` | requests answered since the server started                           |
+| `spendid_http_request_duration_seconds` | histogram | `method`, `route`           | time to answer a request, until its headers are ready                |
+| `spendid_sse_connections`               | gauge     |                             | real-time streams open                                               |
+| `spendid_jobs_due`                      | gauge     |                             | background jobs whose time has come, waiting to run; it stays near 0 |
+
+`route` is the pattern of the route, such as `/v1/groups/:groupId`, and `method` is `OTHER` for an unusual method. The counters start again from zero when the server restarts.
+
+Prometheus scrapes the server on the internal network, never through the public domain. With Prometheus attached to the network of the project, and the token in a file next to its configuration:
+
+```yaml
+scrape_configs:
+  - job_name: spendid
+    authorization:
+      credentials_file: /etc/prometheus/spendid_metrics_token
+    static_configs:
+      - targets: ["spendid:3000"]
+```
 
 ## Reset a forgotten password
 

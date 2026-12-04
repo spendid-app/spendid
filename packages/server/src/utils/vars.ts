@@ -19,6 +19,9 @@ const DEFAULT_STORAGE_DIR = "/data/media";
 /** Smallest length of `SECRET_KEY` and `SECRET_KEY_PREVIOUS`, in bytes of their UTF-8 encoding. */
 export const SECRET_KEY_MIN_BYTES = 32;
 
+/** Smallest length of `METRICS_TOKEN`, in bytes of its UTF-8 encoding, so that it cannot be guessed. */
+export const METRICS_TOKEN_MIN_BYTES = 32;
+
 /** Largest `SECRET_KEY_VERSION`: the largest `payment_methods.key_version`, a `smallint`. */
 export const SECRET_KEY_VERSION_MAX = 32_767;
 
@@ -30,7 +33,13 @@ export const DEFAULT_LOG_LEVEL = "info" satisfies LogLevel;
 const VERSION_PATTERN = /^\d+\.\d+\.\d+$/;
 
 /** Variables that can also be given as the path of a file holding the value, in `<name>_FILE`, for Docker secrets. */
-export const FILE_VARIABLES = ["SECRET_KEY", "SECRET_KEY_PREVIOUS", "DATABASE_URL", "SMTP_URL"] as const;
+export const FILE_VARIABLES = [
+  "SECRET_KEY",
+  "SECRET_KEY_PREVIOUS",
+  "DATABASE_URL",
+  "SMTP_URL",
+  "METRICS_TOKEN",
+] as const;
 
 const FILE_SUFFIX = "_FILE";
 
@@ -59,13 +68,14 @@ function limitSchema(name: string, defaultValue: number, maximum: number): z.Zod
     .default(defaultValue);
 }
 
-function secretKeySchema(name: string): z.ZodString {
+function secretSchema(name: string, minBytes: number): z.ZodString {
   return z
     .string({ error: `${name} is required.` })
-    .refine(
-      (key) => encoder.encode(key).length >= SECRET_KEY_MIN_BYTES,
-      `${name} must be at least ${SECRET_KEY_MIN_BYTES} bytes long.`,
-    );
+    .refine((key) => encoder.encode(key).length >= minBytes, `${name} must be at least ${minBytes} bytes long.`);
+}
+
+function secretKeySchema(name: string): z.ZodString {
+  return secretSchema(name, SECRET_KEY_MIN_BYTES);
 }
 
 /** A URL of another scheme passes: it is no SQLite URL to check. */
@@ -162,6 +172,7 @@ const varsSchema = z
       .string()
       .regex(VERSION_PATTERN, "MIN_CLIENT_VERSION must be a version such as 1.4.0.")
       .optional(),
+    METRICS_TOKEN: secretSchema("METRICS_TOKEN", METRICS_TOKEN_MIN_BYTES).optional(),
     LOG_LEVEL: z
       .enum(LOG_LEVELS, { error: `LOG_LEVEL must be one of ${LOG_LEVELS.join(", ")}.` })
       .default(DEFAULT_LOG_LEVEL),

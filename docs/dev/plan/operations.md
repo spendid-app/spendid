@@ -26,6 +26,7 @@ A variable is read in a single module (`utils/vars.ts`), validated by zod at sta
 | `TRUST_PROXY`                                | no          | Reads the real IP from `X-Forwarded-For`                                                                                         |
 | `PORT`                                       | no          | 3000 by default                                                                                                                  |
 | `POSTGRES_POOL_SIZE`                         | no          | Connections of the PostgreSQL pool (default 10)                                                                                  |
+| `METRICS_TOKEN`                              | no          | Enables `/metrics`: the bearer token a scraper sends, at least 32 bytes; without it, `/metrics` answers like an unknown route    |
 | `BETTER_AUTH_TELEMETRY`                      | no          | Read by better-auth; must stay unset or `false`, the server refuses to start when it enables telemetry                           |
 
 ### Rotating `SECRET_KEY`
