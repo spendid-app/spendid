@@ -89,7 +89,6 @@ log.debug("The configuration is read.", {
   trustProxy: vars.TRUST_PROXY,
   keyVersion: vars.SECRET_KEY_VERSION,
   previousKey: vars.SECRET_KEY_PREVIOUS !== undefined,
-  metrics: vars.METRICS_TOKEN !== undefined,
 });
 
 const database = openDatabaseOrExit(vars);
@@ -112,7 +111,6 @@ const app = createApp({
     openStreams: streams,
     userStreams,
   },
-  metrics: vars.METRICS_TOKEN === undefined ? undefined : { token: vars.METRICS_TOKEN },
 });
 const server = Bun.serve(serveOptions(vars.PORT, app.fetch, limits));
 const jobs = new JobRunner({

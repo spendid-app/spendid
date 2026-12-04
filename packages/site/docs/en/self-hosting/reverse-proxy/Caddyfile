@@ -1,8 +1,7 @@
 # spendid behind Caddy: HTTPS and HTTP/2 are automatic, and Caddy flushes SSE responses as they arrive.
 # Replace spendid.example.com with your domain, or set SPENDID_ADDRESS; spendid:3000 is the server container.
 {$SPENDID_ADDRESS:spendid.example.com} {
-	# Readiness and metrics stay private: monitoring calls spendid:3000 on the internal network.
-	@private path /ready /metrics
-	respond @private 404
+	# Readiness stays private: monitoring calls spendid:3000 on the internal network.
+	respond /ready 404
 	reverse_proxy spendid:3000
 }

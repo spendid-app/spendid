@@ -24,15 +24,14 @@ Le serveur limite le corps de chaque requête, et répond 413 à un corps plus g
 
 ## Routes privées
 
-Trois routes hors de l'API servent à la supervision, pas aux navigateurs ni à l'application :
+Deux routes hors de l'API servent à la supervision, pas aux navigateurs ni à l'application :
 
-| Route      | À travers le proxy | Pourquoi                                                                                                |
-| ---------- | ------------------ | ------------------------------------------------------------------------------------------------------- |
-| `/health`  | transmise          | elle dit seulement que le processus est vivant, et une sonde de disponibilité extérieure peut l'appeler |
-| `/ready`   | répondue par 404   | elle interroge la base de données à chaque appel, et dit si l'instance a un problème                    |
-| `/metrics` | répondue par 404   | elle demande déjà son [jeton](./configuration#supervision), et elle décrit le trafic de l'instance      |
+| Route     | À travers le proxy | Pourquoi                                                                                                |
+| --------- | ------------------ | ------------------------------------------------------------------------------------------------------- |
+| `/health` | transmise          | elle dit seulement que le processus est vivant, et une sonde de disponibilité extérieure peut l'appeler |
+| `/ready`  | répondue par 404   | elle interroge la base de données à chaque appel, et dit si l'instance a un problème                    |
 
-Chaque exemple ci-dessous répond lui-même 404 à `/ready` et `/metrics`, sans rien transmettre. Un répartiteur de charge, un orchestrateur ou Prometheus les appelle sur `spendid:3000`, depuis le réseau interne que le proxy partage avec le serveur (voir [la supervision](./operations#sante-journaux-et-arret)). Le test de fumée vérifie que chaque proxy garde les deux privées.
+Chaque exemple ci-dessous répond lui-même 404 à `/ready`, sans rien transmettre. Un répartiteur de charge ou un orchestrateur l'appelle sur `spendid:3000`, depuis le réseau interne que le proxy partage avec le serveur (voir [la supervision](./operations#sante-journaux-et-arret)). Le test de fumée vérifie que chaque proxy la garde privée.
 
 ## Caddy
 

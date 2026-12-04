@@ -30,17 +30,6 @@ export class UserStreams {
     };
   }
 
-  /** Number of open streams, of every account. */
-  count(): number {
-    let open = 0;
-
-    for (const streams of this.#streams.values()) {
-      open += streams.size;
-    }
-
-    return open;
-  }
-
   /** Whether no account has a stream open. */
   isEmpty(): boolean {
     return this.#streams.size === 0;

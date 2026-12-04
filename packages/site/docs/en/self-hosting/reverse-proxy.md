@@ -24,15 +24,14 @@ The server limits the body of every request, and answers 413 to a larger one wit
 
 ## Private routes
 
-Three routes outside the API are meant for monitoring, not for browsers or the app:
+Two routes outside the API are meant for monitoring, not for browsers or the app:
 
-| Route      | Through the proxy | Why                                                                                                    |
-| ---------- | ----------------- | ------------------------------------------------------------------------------------------------------ |
-| `/health`  | forwarded         | it tells only that the process is alive, and an uptime check from outside may call it                  |
-| `/ready`   | answered 404      | it queries the database at each call, and tells whether the instance is in trouble                     |
-| `/metrics` | answered 404      | it already needs its [token](./configuration#monitoring), and it describes the traffic of the instance |
+| Route     | Through the proxy | Why                                                                                   |
+| --------- | ----------------- | ------------------------------------------------------------------------------------- |
+| `/health` | forwarded         | it tells only that the process is alive, and an uptime check from outside may call it |
+| `/ready`  | answered 404      | it queries the database at each call, and tells whether the instance is in trouble    |
 
-Each example below answers `/ready` and `/metrics` itself, with 404, before forwarding anything. A load balancer, an orchestrator or Prometheus calls them on `spendid:3000`, from the internal network that the proxy shares with the server (see [monitoring](./operations#health-logs-and-stop)). The smoke test checks that each proxy keeps both private.
+Each example below answers `/ready` itself, with 404, before forwarding anything. A load balancer or an orchestrator calls it on `spendid:3000`, from the internal network that the proxy shares with the server (see [monitoring](./operations#health-logs-and-stop)). The smoke test checks that each proxy keeps it private.
 
 ## Caddy
 

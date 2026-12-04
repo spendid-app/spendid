@@ -8,7 +8,6 @@ import {
   DEFAULT_POSTGRES_POOL_SIZE,
   DEFAULT_TEST_DATABASE_URL,
   FILE_VARIABLES,
-  METRICS_TOKEN_MIN_BYTES,
   InvalidVarsError,
   SECRET_KEY_MIN_BYTES,
   SECRET_KEY_VERSION_MAX,
@@ -27,7 +26,6 @@ const FILE_VALUES: Readonly<Record<(typeof FILE_VARIABLES)[number], string>> = {
   SECRET_KEY_PREVIOUS: "p".repeat(SECRET_KEY_MIN_BYTES + 8),
   DATABASE_URL: "postgres://spendid:file-password@db:5432/spendid",
   SMTP_URL: "smtps://mailer:file-password@smtp.example.com:465",
-  METRICS_TOKEN: "m".repeat(METRICS_TOKEN_MIN_BYTES),
 };
 
 /** A previous secret of the smallest accepted length, other than {@link SECRET_KEY}. */
@@ -201,15 +199,6 @@ describe("readVars", () => {
     ).toContain("SECRET_KEY_PREVIOUS must differ from SECRET_KEY.");
     expect(readVarsError(withRequiredVars({ SECRET_KEY_PREVIOUS: PREVIOUS_SECRET_KEY }))).toContain(
       "SECRET_KEY_PREVIOUS needs a SECRET_KEY_VERSION of at least 2",
-    );
-  });
-
-  test("reads a METRICS_TOKEN of at least 32 bytes and refuses a shorter one", () => {
-    const token = "t".repeat(METRICS_TOKEN_MIN_BYTES);
-
-    expect(readVars(withRequiredVars({ METRICS_TOKEN: token })).METRICS_TOKEN).toBe(token);
-    expect(readVarsError(withRequiredVars({ METRICS_TOKEN: token.slice(1) }))).toContain(
-      "METRICS_TOKEN must be at least 32 bytes long.",
     );
   });
 

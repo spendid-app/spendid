@@ -103,17 +103,9 @@ Les booléens acceptent `true`, `false`, `1`, `0`, `yes`, `no`, `on` et `off`.
 
 Les journaux vont sur la sortie standard, sans donnée personnelle ni montant. Avec `NODE_ENV=production`, comme dans l’image Docker, ce sont des lignes JSON, un objet par ligne. Sinon, comme avec `bun run dev`, c’est du texte coloré, une ligne par événement avec ses champs sous la forme `nom=valeur`. Le niveau `debug` ajoute les étapes du serveur : configuration lue, base ouverte, migrations, une ligne par requête (méthode, motif de la route, statut et durée, jamais le chemin, la requête ni le corps) et les étapes de l’arrêt. Les valeurs des champs susceptibles de porter un secret (mots de passe, jetons, cookies, moyens de paiement, adresses e-mail, numéros de téléphone, URL de base de données et SMTP) sont remplacées par `[masked]`, à toute profondeur.
 
-## Supervision
-
-| Variable        | Défaut | Min       | Rôle                                                                                                                                               |
-| --------------- | ------ | --------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `METRICS_TOKEN` | aucune | 32 octets | Active les [métriques](./operations#metriques) sur `/metrics`, pour un collecteur qui l'envoie comme jeton bearer. Peut être donnée par un fichier |
-
-Sans elle, `/metrics` répond comme une route inconnue. Générez-la comme `SECRET_KEY`, par exemple avec `openssl rand -base64 48`.
-
 ## Secrets dans des fichiers
 
-`SECRET_KEY`, `SECRET_KEY_PREVIOUS`, `DATABASE_URL` (elle contient le mot de passe de la base), `SMTP_URL` et `METRICS_TOKEN` peuvent être données par un fichier, ce qui les garde hors de l'environnement du conteneur. Définissez `<NOM>_FILE` avec le chemin d'un fichier à la place de la variable elle-même ; le contenu du fichier, sans son retour à la ligne final, est la valeur. Donner à la fois une variable et son `_FILE` est refusé.
+`SECRET_KEY`, `SECRET_KEY_PREVIOUS`, `DATABASE_URL` (elle contient le mot de passe de la base) et `SMTP_URL` peuvent être données par un fichier, ce qui les garde hors de l'environnement du conteneur. Définissez `<NOM>_FILE` avec le chemin d'un fichier à la place de la variable elle-même ; le contenu du fichier, sans son retour à la ligne final, est la valeur. Donner à la fois une variable et son `_FILE` est refusé.
 
 ```yaml
 services:

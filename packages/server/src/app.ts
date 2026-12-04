@@ -24,7 +24,6 @@ import { GROUP_IMPORT_PATH, GROUP_PATH, requireMembership } from "./middlewares/
 import { rejectNulCharacters } from "./middlewares/nul-characters";
 import { rejectForeignOrigins } from "./middlewares/origin";
 import { logRequests } from "./middlewares/request-log";
-import { recordRequestMetrics } from "./middlewares/request-metrics";
 import { requireAccount } from "./middlewares/session";
 import { errorBodySchema } from "./models/error";
 import { createArchiveRouter } from "./routes/archive";
@@ -40,7 +39,6 @@ import { createGroupRouter, createGroupsRouter } from "./routes/groups";
 import { healthRouter } from "./routes/health";
 import { createGroupInvitationRouter, createInvitationsRouter } from "./routes/invitations";
 import { createMembersRouter } from "./routes/members";
-import { createMetricsRouter } from "./routes/metrics";
 import { createMutationsRouter } from "./routes/mutations";
 import { createParticipantPaymentMethodsRouter } from "./routes/participant-payment-methods";
 import { createParticipantsRouter } from "./routes/participants";
@@ -57,7 +55,6 @@ import { createLogger } from "./utils/logger";
 import { INITIAL_KEY_VERSION, createPaymentMethodKeyRing } from "./utils/payment-method-cipher";
 import type { PaymentMethodKeyRing } from "./utils/payment-method-cipher";
 import { RateLimiter } from "./utils/rate-limiter";
-import { RequestMetrics } from "./utils/request-metrics";
 import { createRouter } from "./utils/router";
 import { OpenStreams } from "./utils/shutdown";
 import { SSE_HEARTBEAT_MS } from "./utils/sse";
@@ -99,12 +96,6 @@ type EventsConfig = {
   readonly userStreams?: UserStreams | undefined;
 };
 
-/** Prometheus metrics of the server. */
-type MetricsConfig = {
-  /** Bearer token a scraper sends, `METRICS_TOKEN`. */
-  readonly token: string;
-};
-
 /** Settings of the application, read from the environment variables. */
 export type AppConfig = {
   /** Oldest client version the synchronization routes accept; every version when undefined. */
@@ -122,8 +113,6 @@ export type AppConfig = {
   readonly onGroupLogAdvanced?: GroupLogListener | undefined;
   /** Event streams; see {@link EventsConfig}. */
   readonly events?: EventsConfig | undefined;
-  /** Metrics on `/metrics`, which also need the accounts; without them, `/metrics` answers like an unknown route. */
-  readonly metrics?: MetricsConfig | undefined;
 };
 
 type Accounts = ServerAuth & {
@@ -174,16 +163,12 @@ function useOnPaths(api: OpenAPIHono, paths: readonly string[], middleware: Midd
  * The rate limit of the joins runs before the check of the token, so that an unknown token counts too. A body sent
  * in chunks to a route whose limit is above the default is only read behind all these checks.
  */
-function mountAccountRoutes(
-  api: OpenAPIHono,
-  accounts: Accounts,
-  appConfig: AppConfig,
-  userStreams: UserStreams,
-): void {
+function mountAccountRoutes(api: OpenAPIHono, accounts: Accounts, appConfig: AppConfig): void {
   const { config } = accounts;
   const limits = appConfig.limits ?? DEFAULT_SERVER_LIMITS;
   const { db } = config.database;
   const now = config.now ?? Date.now;
+  const userStreams = appConfig.events?.userStreams ?? new UserStreams();
   const onGroupLogAdvanced = bothListeners(
     signalGroupChanges(db, userStreams),
     appConfig.onGroupLogAdvanced ?? ignoreLogAdvance,
@@ -304,16 +289,16 @@ function serveOpenApiDocument(api: OpenAPIHono): void {
   });
 }
 
-function createApi(config: AppConfig, accounts: Accounts | undefined, userStreams: UserStreams): OpenAPIHono {
+function createApi(config: AppConfig, accounts: Accounts | undefined): OpenAPIHono {
   const api = createRouter();
 
   useOnPaths(api, VERSIONED_CLIENT_PATHS, requireClientVersion(config.minClientVersion));
 
   if (accounts !== undefined) {
-    mountAccountRoutes(api, accounts, config, userStreams);
+    mountAccountRoutes(api, accounts, config);
   }
 
-  // Mounted after the middlewares of the account routes, so that the request log and the metrics name its own pattern.
+  // Mounted after the middlewares of the account routes, so that the request log names its own pattern.
   api.route(
     "/",
     createServerInfoRouter({
@@ -346,41 +331,9 @@ function mountAuth(app: OpenAPIHono, accounts: Accounts): void {
   });
 }
 
-/** Metrics of an application that serves them: their settings, the accounts whose database they read, the requests. */
-type EnabledMetrics = {
-  readonly config: MetricsConfig;
-  readonly accounts: AccountsConfig;
-  readonly requests: RequestMetrics;
-};
-
-function enabledMetrics(config: AppConfig): EnabledMetrics | undefined {
-  return config.metrics === undefined || config.accounts === undefined
-    ? undefined
-    : {
-        config: config.metrics,
-        accounts: config.accounts,
-        requests: new RequestMetrics(),
-      };
-}
-
-function mountMetrics(app: OpenAPIHono, metrics: EnabledMetrics, userStreams: UserStreams): void {
-  app.route(
-    "/",
-    createMetricsRouter({
-      db: metrics.accounts.database.db,
-      requests: metrics.requests,
-      userStreams,
-      now: metrics.accounts.now ?? Date.now,
-      token: metrics.config.token,
-    }),
-  );
-}
-
 /**
- * Builds the whole HTTP application.
+ * Builds the whole HTTP application: liveness and readiness routes, authentication, versioned API and error handlers.
  *
- * It serves the liveness and readiness routes, the metrics when enabled, authentication, the versioned API and the
- * error handlers.
  * Unknown routes, validation errors and thrown errors are all answered with the error body. Every body is limited:
  * to 1 MiB, or to the limit of its route in {@link bodyLimitRules}. With accounts, a write from an origin that is not
  * allowed is refused on every route.
@@ -391,15 +344,8 @@ function mountMetrics(app: OpenAPIHono, metrics: EnabledMetrics, userStreams: Us
 export function createApp(config: AppConfig = {}): OpenAPIHono {
   const app = createRouter();
   const accounts = config.accounts === undefined ? undefined : createAccounts(config.accounts);
-  const userStreams = config.events?.userStreams ?? new UserStreams();
-  const metrics = enabledMetrics(config);
 
   app.use("*", logRequests);
-
-  if (metrics !== undefined) {
-    app.use("*", recordRequestMetrics(metrics.requests));
-  }
-
   app.use("*", rejectNulCharacters);
   useBodyLimits(app, bodyLimitRules(config.limits ?? DEFAULT_SERVER_LIMITS));
 
@@ -410,19 +356,13 @@ export function createApp(config: AppConfig = {}): OpenAPIHono {
 
   app.route("/", healthRouter);
   app.route("/", createReadinessRouter({ database: config.accounts?.database }));
-
-  if (metrics !== undefined) {
-    mountMetrics(app, metrics, userStreams);
-  }
-
-  app.route(API_PREFIX, createApi(config, accounts, userStreams));
+  app.route(API_PREFIX, createApi(config, accounts));
   app.notFound(handleNotFound);
   app.onError(handleError);
   log.debug("The application is built.", {
     apiPrefix: API_PREFIX,
     minClientVersion: config.minClientVersion ?? null,
     accounts: accounts !== undefined,
-    metrics: metrics !== undefined,
   });
 
   return app;

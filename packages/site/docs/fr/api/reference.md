@@ -21,7 +21,7 @@ Tout ce que fait un client passe par cette API HTTP. Les routes et les schémas 
 - Les écritures d'un groupe passent par une seule route, <a href="./explorer#tag/synchronization/POST/groups/{groupId}/mutations" target="_blank" v-pre><code>POST /v1/groups/{groupId}/mutations</code></a>, qui peut être rejouée sans risque : chaque mutation porte son propre `mutationId`.
 - Les routes de synchronisation (instantané, changements et mutations) acceptent un en-tête `x-spendid-client: <platform>/<major>.<minor>.<patch>`, et répondent 426 à une version plus ancienne que [`MIN_CLIENT_VERSION`](../self-hosting/configuration#serveur).
 - <a href="./explorer#tag/instance/GET/server" target="_blank"><code>GET /v1/server</code></a> renvoie la version du serveur, son mode d'inscription, ses services de notification et ses limites, et son `MIN_CLIENT_VERSION` (`null` sans lui), sans session et même à un client trop ancien pour les routes de synchronisation : une app la lit pour demander à son utilisateur de se mettre à jour.
-- `GET /health`, hors de `/v1`, répond `{"status":"ok"}` sans session. `GET /ready` et `GET /metrics` servent à la supervision, sur le réseau interne : voir [santé, journaux et arrêt](../self-hosting/operations#sante-journaux-et-arret).
+- `GET /health`, hors de `/v1`, répond `{"status":"ok"}` sans session. `GET /ready` sert à la supervision, sur le réseau interne : voir [santé, journaux et arrêt](../self-hosting/operations#sante-journaux-et-arret).
 
 ## Authentification
 

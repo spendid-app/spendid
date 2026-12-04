@@ -26,7 +26,6 @@ A variable is read in a single module (`utils/vars.ts`), validated by zod at sta
 | `TRUST_PROXY`                                | no          | Reads the real IP from `X-Forwarded-For`                                                                                         |
 | `PORT`                                       | no          | 3000 by default                                                                                                                  |
 | `POSTGRES_POOL_SIZE`                         | no          | Connections of the PostgreSQL pool (default 10)                                                                                  |
-| `METRICS_TOKEN`                              | no          | Enables `/metrics`: the bearer token a scraper sends, at least 32 bytes; without it, `/metrics` answers like an unknown route    |
 | `BETTER_AUTH_TELEMETRY`                      | no          | Read by better-auth; must stay unset or `false`, the server refuses to start when it enables telemetry                           |
 
 ### Rotating `SECRET_KEY`
@@ -63,5 +62,4 @@ Payment methods are encrypted with a key derived from `SECRET_KEY`, and each val
 
 - JSON logs on stdout (LogLayer over LogTape, one JSON object per line), without personal data or amounts. The fields of one list (payment methods, passwords, tokens, cookies, secrets, e-mails, phone numbers, URLs carrying a password) are masked at any depth of a logged object or error. Routes `/health` (alive) and `/ready` (database reachable, migrations up to date).
 - `SIGTERM` (`docker stop`) stops the server cleanly: it refuses new requests, closes the open SSE streams, waits for the requests in progress, closes the database, then exits with code 0.
-- Prometheus metrics on `/metrics` disabled by default (number of requests, durations, SSE connections, job queue size), protected by a token.
 - Indicative sizing: a small instance (1 vCPU, 512 MiB) is enough for a few hundred users; each SSE connection costs a few tens of KiB.

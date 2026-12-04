@@ -1,9 +1,9 @@
+import { timingSafeEqual } from "node:crypto";
 import type { Kysely } from "kysely";
 import type { Database } from "../db/schema";
 import { findJoinableGroupId } from "../repositories/groups";
 import { ApiError } from "../utils/errors";
 import { createLogger } from "../utils/logger";
-import { matchesSecret } from "../utils/secret-comparison";
 
 const log = createLogger("auth");
 
@@ -17,8 +17,19 @@ export type RegistrationPolicy =
       readonly inviteCode: string;
     };
 
+const CODE_DIGEST = "sha256";
+
+function digest(value: string): Buffer {
+  return new Bun.CryptoHasher(CODE_DIGEST).update(value).digest();
+}
+
+/** Compares digests of equal length, so that the time taken reveals nothing of the expected code. */
+function matchesInviteCode(code: string, inviteCode: string): boolean {
+  return timingSafeEqual(digest(code), digest(inviteCode));
+}
+
 async function isValidRegistrationCode(db: Kysely<Database>, code: string, inviteCode: string): Promise<boolean> {
-  return matchesSecret(code, inviteCode) || (await findJoinableGroupId(db, code)) !== undefined;
+  return matchesInviteCode(code, inviteCode) || (await findJoinableGroupId(db, code)) !== undefined;
 }
 
 /**
