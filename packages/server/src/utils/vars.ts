@@ -80,17 +80,21 @@ function splitUrlList(urls: string): string[] {
     .filter((url) => url !== "");
 }
 
+const databaseUrlSchema = z
+  .url({
+    protocol: /^(postgres(ql)?|sqlite)$/,
+    error: "DATABASE_URL must be a postgres://, postgresql:// or sqlite:// URL.",
+  })
+  .refine(
+    namesItsSqliteFile,
+    "DATABASE_URL must name a SQLite file by an absolute path, such as sqlite:///data/spendid.db.",
+  );
+
+const databaseVarsSchema = z.object({ DATABASE_URL: databaseUrlSchema });
+
 const varsSchema = z
   .object({
-    DATABASE_URL: z
-      .url({
-        protocol: /^(postgres(ql)?|sqlite)$/,
-        error: "DATABASE_URL must be a postgres://, postgresql:// or sqlite:// URL.",
-      })
-      .refine(
-        namesItsSqliteFile,
-        "DATABASE_URL must name a SQLite file by an absolute path, such as sqlite:///data/spendid.db.",
-      ),
+    DATABASE_URL: databaseUrlSchema,
     BASE_URL: z.url({
       protocol: /^https?$/,
       error: "BASE_URL must be an http:// or https:// URL.",
@@ -251,7 +255,24 @@ function describeIssue(issue: z.core.$ZodIssue): string {
  * cannot be read.
  */
 export function readVars(env: NodeJS.ProcessEnv = process.env): Vars {
-  const result = varsSchema.safeParse(withFileValues(withoutEmptyValues(env)));
+  return parseVars(varsSchema, env);
+}
+
+/**
+ * Reads and validates `DATABASE_URL` alone, for a command that needs no other variable of the server.
+ *
+ * It reads `DATABASE_URL_FILE` as {@link readVars} does, and ignores every other variable.
+ *
+ * @param env - Environment to read, `process.env` by default.
+ * @returns The database URL.
+ * @throws {InvalidVarsError} `DATABASE_URL` is missing or invalid, or its `_FILE` cannot be read.
+ */
+export function readDatabaseUrl(env: NodeJS.ProcessEnv = process.env): string {
+  return parseVars(databaseVarsSchema, env).DATABASE_URL;
+}
+
+function parseVars<Schema extends z.ZodType>(schema: Schema, env: NodeJS.ProcessEnv): z.infer<Schema> {
+  const result = schema.safeParse(withFileValues(withoutEmptyValues(env)));
 
   if (!result.success) {
     throw new InvalidVarsError(result.error.issues.map(describeIssue));

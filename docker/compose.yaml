@@ -41,6 +41,32 @@ services:
       start_interval: 1s
       retries: 10
 
+  backup:
+    image: postgres:18.7@sha256:c699303802144847d238196173655dbbecf7a96aeca1565f2b02eb671a1f0b6b
+    profiles:
+      - backup
+    restart: unless-stopped
+    env_file: backup.env
+    environment:
+      DATABASE_URL_FILE: /run/secrets/database_url
+    secrets:
+      - database_url
+    entrypoint: ["sh", "/opt/spendid/backup.sh"]
+    command: ["schedule"]
+    volumes:
+      - spendid-data:/data:ro
+      - backups:/backups
+      - ./backup.sh:/opt/spendid/backup.sh:ro
+    healthcheck:
+      test: ["CMD", "sh", "/opt/spendid/backup.sh", "health"]
+      interval: 1m
+      start_period: 10s
+      start_interval: 1s
+      retries: 1
+    depends_on:
+      postgres:
+        condition: service_healthy
+
 secrets:
   database_url:
     file: ./secrets/database_url
@@ -52,3 +78,4 @@ secrets:
 volumes:
   spendid-data:
   pgdata:
+  backups:
