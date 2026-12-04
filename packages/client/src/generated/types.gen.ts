@@ -406,6 +406,34 @@ export type InvitationJoin = {
     newParticipantName?: string;
 };
 
+export type ServerInfo = {
+    /**
+     * Version of the server, as `major.minor.patch`.
+     */
+    version: string;
+    /**
+     * open: anyone can sign up. invite: signing up needs the INVITE_CODE of the instance or a valid group invitation link. closed: nobody can sign up, not even with an invitation link.
+     */
+    registration: 'open' | 'invite' | 'closed';
+    /**
+     * Push services the server delivers through.
+     */
+    pushProviders: Array<'webpush' | 'unifiedpush' | 'fcm'>;
+    /**
+     * Effective limits of the instance; a photo in bytes.
+     */
+    limits: {
+        participantsPerGroup: number;
+        expensesPerGroup: number;
+        photosPerExpense: number;
+        photoBytes: number;
+    };
+    /**
+     * Oldest version of the mobile app that the synchronization routes accept, as `major.minor.patch`; null when every version is accepted.
+     */
+    minClientVersion: string | null;
+};
+
 export type DeleteAccountData = {
     body?: never;
     path?: never;
@@ -1847,3 +1875,19 @@ export type OpenEventsResponses = {
 };
 
 export type OpenEventsResponse = OpenEventsResponses[keyof OpenEventsResponses];
+
+export type GetServerInfoData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/server';
+};
+
+export type GetServerInfoResponses = {
+    /**
+     * What the server runs and accepts.
+     */
+    200: ServerInfo;
+};
+
+export type GetServerInfoResponse = GetServerInfoResponses[keyof GetServerInfoResponses];

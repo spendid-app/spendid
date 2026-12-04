@@ -1,0 +1,15 @@
+meta {
+  name: Describe the server
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/v1/server
+  body: none
+  auth: none
+}
+
+docs {
+  Needs no session: version, registration mode, push services, limits and oldest accepted version of the mobile app.
+}

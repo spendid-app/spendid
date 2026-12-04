@@ -128,7 +128,7 @@ Le mot de passe suit les règles d'une inscription (de 10 à 128 caractères). L
 
 1. [Sauvegardez](./backup).
 2. Récupérez les nouvelles sources et [construisez de nouveau l'image](./installation#construire-l-image). `git` refuse d'écraser un fichier env que vous avez modifié quand une nouvelle version le change : mettez vos valeurs de côté, prenez le nouveau fichier et réinscrivez-les.
-3. `docker compose --file <file> up --detach --wait`, qui recrée le serveur avec la nouvelle image.
+3. `docker compose --file <file> up --detach --wait`, qui recrée le serveur avec la nouvelle image. `GET /v1/server` répond alors la nouvelle `version`.
 
 Le serveur applique les migrations de base de données manquantes à son démarrage, dans une seule transaction : si l'une échoue, la base reste telle qu'elle était et le serveur s'arrête avec une erreur. **Il n'y a pas de retour à une version antérieure** : pour revenir en arrière, [restaurez la sauvegarde](./backup#restaurer) faite avant la mise à jour, avec l'ancienne image.
 

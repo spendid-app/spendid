@@ -2,7 +2,9 @@ import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import type { OpenAPIHono } from "@hono/zod-openapi";
 import { migrateToLatest } from "../src/db/migrator";
 import { insertJob } from "../src/repositories/jobs";
+import { SERVER_INFO_PATH } from "../src/routes/server-info";
 import { METRICS_PATH } from "../src/routes/metrics";
+import { API_PREFIX } from "../src/utils/openapi";
 import { PROMETHEUS_CONTENT_TYPE } from "../src/utils/prometheus";
 import { MS_PER_DAY, MS_PER_MINUTE } from "../src/utils/time";
 import { ALICE, createAccountsApp, requestAs, signUpAccount } from "./accounts";
@@ -130,6 +132,7 @@ describe.each(DATABASE_KINDS)("GET /metrics on %s", (kind) => {
     await ownerGroup(app, database.db, owner, groupId);
     await requestAs(app, "GET", groupPath(groupId), owner.token);
     await requestAs(app, "GET", groupPath(nextId()), owner.token);
+    await app.request(`${API_PREFIX}${SERVER_INFO_PATH}`);
 
     const samples = await scrapeSamples(app);
     const groupReads = samples.filter(
@@ -143,6 +146,11 @@ describe.each(DATABASE_KINDS)("GET /metrics on %s", (kind) => {
       200: 1,
       404: 1,
     });
+
+    expect(
+      samples.find((sample) => sample.name === "spendid_http_requests_total" && sample.labels["route"] === "/v1/server")
+        ?.value,
+    ).toBe(1);
 
     const durations = samples.filter(
       (sample) =>

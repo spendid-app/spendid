@@ -16,7 +16,9 @@ security:
 paths:
   /server:
     get:
-      summary: Instance configuration (version, registration mode, features, effective limits)
+      summary: >
+        Instance configuration (version, registration mode, features, effective limits, oldest accepted client
+        version). Answered even to a client too old for the synchronization routes.
       security: []
       responses:
         "200":
@@ -636,9 +638,12 @@ components:
         message: { type: string }
     ServerInfo:
       type: object
-      required: [version, registration, pushProviders, limits]
+      required: [version, registration, pushProviders, limits, minClientVersion]
       properties:
         version: { type: string }
+        minClientVersion:
+          description: Oldest accepted version of the mobile app (major.minor.patch); null when every version passes.
+          type: [string, "null"]
         registration:
           description: >
             open: anyone can sign up. invite: signing up needs the INVITE_CODE of the instance or a valid group

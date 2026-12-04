@@ -171,6 +171,7 @@ async function ownerGroupToken({ db, owner }: ContractTarget): Promise<string> {
 
 /** Cases of the operations outside the groups, and of the group operations whose row sends a body too poor to check. */
 const CASES_BY_OPERATION: Readonly<Record<string, ContractCase>> = {
+  getServerInfo: {},
   getProfile: {},
   updateProfile: { prepare: async () => ({ body: { displayName: "Contract owner" } }) },
   replaceAvatar: { prepare: async () => ({ form: uploadForm(await photoWithGps()) }) },

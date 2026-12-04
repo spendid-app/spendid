@@ -47,6 +47,7 @@ import { createParticipantsRouter } from "./routes/participants";
 import { createPaymentMethodReadsRouter } from "./routes/payment-method-reads";
 import { createPaymentMethodsRouter } from "./routes/payment-methods";
 import { createReadinessRouter } from "./routes/readiness";
+import { createServerInfoRouter } from "./routes/server-info";
 import { createSnapshotRouter } from "./routes/snapshot";
 import { createUsersRouter } from "./routes/users";
 import { signalGroupChanges } from "./services/group-signals";
@@ -99,7 +100,7 @@ type EventsConfig = {
 };
 
 /** Prometheus metrics of the server. */
-export type MetricsConfig = {
+type MetricsConfig = {
   /** Bearer token a scraper sends, `METRICS_TOKEN`. */
   readonly token: string;
 };
@@ -110,7 +111,12 @@ export type AppConfig = {
   readonly minClientVersion?: string | undefined;
   /** Per-instance limits, from the `LIMIT_*` variables; {@link DEFAULT_SERVER_LIMITS} by default. */
   readonly limits?: ServerLimits | undefined;
-  /** Accounts and authentication; without them, the application serves neither `/auth` nor the account routes. */
+  /**
+   * Accounts and authentication.
+   *
+   * Without them, the application serves neither `/auth` nor the account routes, and `/v1/server` says that
+   * registration is closed.
+   */
   readonly accounts?: AccountsConfig | undefined;
   /** Told after the commit of each write to the log of a group, besides the event streams; nothing by default. */
   readonly onGroupLogAdvanced?: GroupLogListener | undefined;
@@ -306,6 +312,16 @@ function createApi(config: AppConfig, accounts: Accounts | undefined, userStream
   if (accounts !== undefined) {
     mountAccountRoutes(api, accounts, config, userStreams);
   }
+
+  // Mounted after the middlewares of the account routes, so that the request log and the metrics name its own pattern.
+  api.route(
+    "/",
+    createServerInfoRouter({
+      registration: accounts?.config.registration.mode ?? "closed",
+      limits: config.limits ?? DEFAULT_SERVER_LIMITS,
+      minClientVersion: config.minClientVersion,
+    }),
+  );
 
   serveOpenApiDocument(api);
 

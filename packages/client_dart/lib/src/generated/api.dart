@@ -9,6 +9,7 @@ import 'exports.dart'
         GroupDataClient,
         GroupsClient,
         ImportAndExportClient,
+        InstanceClient,
         MembersAndInvitationsClient,
         PaymentMethodsClient,
         ReceiptPhotosClient,
@@ -33,6 +34,7 @@ final class Api {
   late final clients.GroupDataClient groupData = clients.GroupDataClient(_client);
   late final clients.GroupsClient groups = clients.GroupsClient(_client);
   late final clients.ImportAndExportClient importAndExport = clients.ImportAndExportClient(_client);
+  late final clients.InstanceClient instance = clients.InstanceClient(_client);
   late final clients.MembersAndInvitationsClient membersAndInvitations = clients.MembersAndInvitationsClient(_client);
   late final clients.PaymentMethodsClient paymentMethods = clients.PaymentMethodsClient(_client);
   late final clients.ReceiptPhotosClient receiptPhotos = clients.ReceiptPhotosClient(_client);

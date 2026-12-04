@@ -1,0 +1,139 @@
+import { afterAll, beforeAll, describe, expect, test } from "bun:test";
+import { DEFAULT_SERVER_LIMITS } from "@spendid/shared";
+import type { ServerLimits } from "@spendid/shared";
+import rootManifest from "../../../package.json" with { type: "json" };
+import { createApp } from "../src/app";
+import type { AppConfig } from "../src/app";
+import { migrateToLatest } from "../src/db/migrator";
+import { CLIENT_HEADER } from "../src/middlewares/client-version";
+import { serverInfoSchema } from "../src/models/server-info";
+import type { ServerInfo } from "../src/models/server-info";
+import { SERVER_INFO_PATH } from "../src/routes/server-info";
+import type { RegistrationPolicy } from "../src/services/registration";
+import { API_PREFIX, OPENAPI_DOC_PATH } from "../src/utils/openapi";
+import { createAccountsApp } from "./accounts";
+import { DATABASE_KINDS, openEmptyDatabase } from "./db/databases";
+import type { TestDatabase } from "./db/databases";
+import { errorCode } from "./error-body";
+import { documentSchema } from "./openapi-document";
+
+const SERVER_INFO_URL = `${API_PREFIX}${SERVER_INFO_PATH}`;
+
+const MIN_CLIENT_VERSION = "1.4.0";
+
+/** Header of a mobile app older than {@link MIN_CLIENT_VERSION}. */
+const OLD_CLIENT = { [CLIENT_HEADER]: "android/1.3.9" };
+
+/** A synchronization route, which refuses a client older than the minimum. */
+const SNAPSHOT_URL = `${API_PREFIX}/groups/0190a5c0-0000-7000-8000-000000000001/snapshot`;
+
+/** Limits that differ from the defaults, as `LIMIT_*` variables would set them. */
+const CHANGED_LIMITS: ServerLimits = {
+  participantsPerGroup: 12,
+  expensesPerGroup: 345,
+  photosPerExpense: 2,
+  photoBytes: 3 * 1024 * 1024,
+};
+
+const REGISTRATION_POLICIES: readonly RegistrationPolicy[] = [
+  { mode: "open" },
+  {
+    mode: "invite",
+    inviteCode: "secret-invite-code",
+  },
+  { mode: "closed" },
+];
+
+/** What the server answers with the default settings and no accounts. */
+const DEFAULT_SERVER_INFO: ServerInfo = {
+  version: rootManifest.version,
+  registration: "closed",
+  pushProviders: [],
+  limits: DEFAULT_SERVER_LIMITS,
+  minClientVersion: null,
+};
+
+async function readServerInfo(response: Response): Promise<ServerInfo> {
+  expect(response.status).toBe(200);
+
+  return serverInfoSchema.strict().parse(await response.json());
+}
+
+async function serverInfoOf(config: AppConfig = {}): Promise<ServerInfo> {
+  return await readServerInfo(await createApp(config).request(SERVER_INFO_URL));
+}
+
+describe("GET /v1/server", () => {
+  test("answers the version of the root package.json, no push service and the default limits", async () => {
+    expect(await serverInfoOf()).toEqual(DEFAULT_SERVER_INFO);
+  });
+
+  test("answers the limits of the instance", async () => {
+    expect((await serverInfoOf({ limits: CHANGED_LIMITS })).limits).toEqual(CHANGED_LIMITS);
+  });
+
+  test("answers the minimum client version when MIN_CLIENT_VERSION is set, null otherwise", async () => {
+    expect((await serverInfoOf({ minClientVersion: MIN_CLIENT_VERSION })).minClientVersion).toBe(MIN_CLIENT_VERSION);
+    expect((await serverInfoOf()).minClientVersion).toBeNull();
+  });
+
+  test("answers a client older than the minimum, which the synchronization routes refuse", async () => {
+    const app = createApp({ minClientVersion: MIN_CLIENT_VERSION });
+    const info = await app.request(SERVER_INFO_URL, { headers: OLD_CLIENT });
+    const snapshot = await app.request(SNAPSHOT_URL, { headers: OLD_CLIENT });
+
+    expect((await readServerInfo(info)).minClientVersion).toBe(MIN_CLIENT_VERSION);
+    expect(snapshot.status).toBe(426);
+    expect(await errorCode(snapshot)).toBe("client_too_old");
+  });
+
+  test("answers a client whose version header is malformed", async () => {
+    const response = await createApp().request(SERVER_INFO_URL, { headers: { [CLIENT_HEADER]: "not a version" } });
+
+    expect(response.status).toBe(200);
+  });
+});
+
+describe.each(DATABASE_KINDS)("GET /v1/server with accounts on %s", (kind) => {
+  let database: TestDatabase;
+
+  beforeAll(async () => {
+    database = await openEmptyDatabase(kind);
+    await migrateToLatest(database);
+  });
+
+  afterAll(async () => {
+    await database.destroy();
+  });
+
+  test.each(REGISTRATION_POLICIES)("answers the registration mode $mode without a session", async (registration) => {
+    const app = createAccountsApp(database, { registration });
+
+    expect((await readServerInfo(await app.request(SERVER_INFO_URL))).registration).toBe(registration.mode);
+  });
+
+  test("answers every setting to an old client without a session, and nothing else", async () => {
+    const app = createAccountsApp(
+      database,
+      {},
+      {
+        limits: CHANGED_LIMITS,
+        minClientVersion: MIN_CLIENT_VERSION,
+      },
+    );
+
+    expect(await readServerInfo(await app.request(SERVER_INFO_URL, { headers: OLD_CLIENT }))).toEqual({
+      ...DEFAULT_SERVER_INFO,
+      registration: "open",
+      limits: CHANGED_LIMITS,
+      minClientVersion: MIN_CLIENT_VERSION,
+    });
+  });
+
+  test("is listed in the OpenAPI document", async () => {
+    const response = await createAccountsApp(database).request(`${API_PREFIX}${OPENAPI_DOC_PATH}`);
+    const { paths } = documentSchema.parse(await response.json());
+
+    expect(Object.keys(paths[SERVER_INFO_PATH] ?? {})).toEqual(["get"]);
+  });
+});

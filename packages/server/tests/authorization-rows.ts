@@ -274,3 +274,15 @@ export const PROBE_ROWS: readonly AuthorizationRow[] = [
     request: () => ({ body: OWNER_PROBE_BODY }),
   },
 ];
+
+/**
+ * Routes of the versioned API outside the groups that answer without a session.
+ *
+ * Every other route outside `/groups/{groupId}` answers 401 `unauthenticated` without one.
+ */
+export const PUBLIC_ROUTES: readonly DocumentedRoute[] = [
+  {
+    method: "get",
+    path: "/server",
+  },
+];

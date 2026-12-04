@@ -29,7 +29,7 @@ A write (any method but `GET`, `HEAD` and `OPTIONS`) whose `Origin` is neither t
 
 `BETTER_AUTH_TELEMETRY`, read by the authentication library, must stay unset or `false`: the server refuses to start when it turns telemetry on.
 
-The app sends its platform and version in the `x-spendid-client` header (`android/1.4.0`). Below `MIN_CLIENT_VERSION`, the synchronization routes answer 426 `client_too_old` and the app shows "update required" without losing its pending changes. A request without the header (web, scripts) is accepted; a malformed one is refused with 400.
+The app sends its platform and version in the `x-spendid-client` header (`android/1.4.0`). Below `MIN_CLIENT_VERSION`, the synchronization routes answer 426 `client_too_old` and the app shows "update required" without losing its pending changes. A request without the header (web, scripts) is accepted; a malformed one is refused with 400. The public `GET /v1/server` serves `MIN_CLIENT_VERSION`, with the version, registration mode and limits of the server, to any client, even a too old one.
 
 ## Database
 

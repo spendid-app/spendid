@@ -474,6 +474,27 @@ export const zInvitationJoin = z.object({
     newParticipantName: z.string().min(1).max(60).optional()
 });
 
+export const zServerInfo = z.object({
+    version: z.string(),
+    registration: z.enum([
+        'open',
+        'invite',
+        'closed'
+    ]),
+    pushProviders: z.array(z.enum([
+        'webpush',
+        'unifiedpush',
+        'fcm'
+    ])),
+    limits: z.object({
+        participantsPerGroup: z.int().gt(0),
+        expensesPerGroup: z.int().gt(0),
+        photosPerExpense: z.int().gt(0),
+        photoBytes: z.int().gt(0)
+    }),
+    minClientVersion: z.string().nullable()
+});
+
 /**
  * The deletion is requested and every session of the account is revoked.
  */
@@ -822,3 +843,8 @@ export const zJoinGroupResponse = zGroup;
  * Event stream: a ready event once open, then a group-changed event whose data is { groupId, seq } each time a group of the account moves on, and a heartbeat comment in between.
  */
 export const zOpenEventsResponse = z.string();
+
+/**
+ * What the server runs and accepts.
+ */
+export const zGetServerInfoResponse = zServerInfo;

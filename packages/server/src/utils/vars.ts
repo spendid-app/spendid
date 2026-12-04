@@ -46,7 +46,8 @@ const FILE_SUFFIX = "_FILE";
 /** Final line break that editors and `echo` add to a secret file, and that is not part of the value. */
 const FINAL_LINE_BREAK = /\r?\n$/;
 
-const REGISTRATION_MODES = ["open", "invite", "closed"] as const;
+/** Who may sign up: anyone, with a code or an invitation link, or nobody. */
+export const REGISTRATION_MODES = ["open", "invite", "closed"] as const;
 
 const encoder = new TextEncoder();
 

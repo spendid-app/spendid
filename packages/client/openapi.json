@@ -6,6 +6,10 @@
   },
   "tags": [
     {
+      "name": "Instance",
+      "description": "What the server runs and accepts, readable before signing in."
+    },
+    {
       "name": "Account",
       "description": "The profile, photo, data export and deletion of the signed-in account."
     },
@@ -1848,6 +1852,80 @@
             "maxLength": 60
           }
         }
+      },
+      "ServerInfo": {
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "string",
+            "description": "Version of the server, as `major.minor.patch`.",
+            "example": "0.1.0"
+          },
+          "registration": {
+            "type": "string",
+            "enum": [
+              "open",
+              "invite",
+              "closed"
+            ],
+            "description": "open: anyone can sign up. invite: signing up needs the INVITE_CODE of the instance or a valid group invitation link. closed: nobody can sign up, not even with an invitation link."
+          },
+          "pushProviders": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "webpush",
+                "unifiedpush",
+                "fcm"
+              ]
+            },
+            "description": "Push services the server delivers through."
+          },
+          "limits": {
+            "type": "object",
+            "properties": {
+              "participantsPerGroup": {
+                "type": "integer",
+                "exclusiveMinimum": 0
+              },
+              "expensesPerGroup": {
+                "type": "integer",
+                "exclusiveMinimum": 0
+              },
+              "photosPerExpense": {
+                "type": "integer",
+                "exclusiveMinimum": 0
+              },
+              "photoBytes": {
+                "type": "integer",
+                "exclusiveMinimum": 0
+              }
+            },
+            "required": [
+              "participantsPerGroup",
+              "expensesPerGroup",
+              "photosPerExpense",
+              "photoBytes"
+            ],
+            "description": "Effective limits of the instance; a photo in bytes."
+          },
+          "minClientVersion": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Oldest version of the mobile app that the synchronization routes accept, as `major.minor.patch`; null when every version is accepted.",
+            "example": "1.4.0"
+          }
+        },
+        "required": [
+          "version",
+          "registration",
+          "pushProviders",
+          "limits",
+          "minClientVersion"
+        ]
       }
     },
     "parameters": {}
@@ -4599,6 +4677,28 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/server": {
+      "get": {
+        "operationId": "getServerInfo",
+        "summary": "Describe the server",
+        "description": "The version of the server, its registration mode, push services and effective limits, and the oldest accepted version of the mobile app. It needs no session and answers every client, even one too old for the synchronization routes, so that the app can tell its user to update.",
+        "tags": [
+          "Instance"
+        ],
+        "responses": {
+          "200": {
+            "description": "What the server runs and accepts.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerInfo"
                 }
               }
             }
