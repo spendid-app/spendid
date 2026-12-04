@@ -5,6 +5,7 @@ import { sql } from "kysely";
 import { openDatabase } from "../../src/db/database";
 import { parseInt8 } from "../../src/db/dialect/postgres";
 import { readVars } from "../../src/utils/vars";
+import { captureLogs, stopCapturingLogs } from "../logs";
 import { rejectionOf } from "../rejection";
 import { withRequiredVars } from "../required-vars";
 import { openEmptyDatabase } from "./databases";
@@ -35,6 +36,31 @@ describe("openDatabase", () => {
   });
 });
 
+/** Log line of an idle connection of the pool that PostgreSQL closed. */
+const IDLE_CONNECTION_CLOSED = "PostgreSQL closed an idle connection of the pool.";
+
+/** Longest wait for the pool to notice that PostgreSQL closed one of its connections. */
+const CLOSED_CONNECTION_DEADLINE_MS = 3000;
+
+const POLL_INTERVAL_MS = 10;
+
+async function waitFor(
+  condition: () => boolean,
+  deadline: number = Date.now() + CLOSED_CONNECTION_DEADLINE_MS,
+): Promise<void> {
+  if (condition()) {
+    return;
+  }
+
+  if (Date.now() >= deadline) {
+    throw new Error("The condition did not hold before the deadline.");
+  }
+
+  await Bun.sleep(POLL_INTERVAL_MS);
+
+  return await waitFor(condition, deadline);
+}
+
 /** Pool size of the test, smaller than the number of queries it runs at once. */
 const TEST_POOL_SIZE = 2;
 
@@ -49,6 +75,25 @@ describe("PostgreSQL pool", () => {
 
   afterAll(async () => {
     await database.destroy();
+  });
+
+  test("survives PostgreSQL closing an idle connection, logs it, and reconnects for the next query", async () => {
+    const logs = captureLogs("error");
+    const { db } = openDatabase<unknown>(database.url);
+
+    try {
+      const { rows } = await sql<{ pid: number }>`select pg_backend_pid() as pid`.execute(db);
+
+      await sql`select pg_terminate_backend(${rows[0]?.pid ?? 0})`.execute(database.db);
+      await waitFor(() => logs.parsed().some((line) => line.message === IDLE_CONNECTION_CLOSED));
+
+      const after = await sql<{ pid: number }>`select pg_backend_pid() as pid`.execute(db);
+
+      expect(after.rows[0]?.pid).not.toBe(rows[0]?.pid);
+    } finally {
+      stopCapturingLogs();
+      await db.destroy();
+    }
   });
 
   test("opens at most POSTGRES_POOL_SIZE connections", async () => {
