@@ -82,7 +82,8 @@ function isLinkOrImage(token: Token): token is Tokens.Link | Tokens.Image {
   return token.type === "link" || token.type === "image";
 }
 
-function walk(tokens: readonly Token[], visit: (token: Token) => void): void {
+/** Visits every token of a document in order, those of list items and table cells included. */
+export function walk(tokens: readonly Token[], visit: (token: Token) => void): void {
   for (const token of tokens) {
     visit(token);
 
