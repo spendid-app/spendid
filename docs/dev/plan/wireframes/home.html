@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Overview · spendid wireframes</title>
+    <link rel="stylesheet" href="wireframe.css" />
+  </head>
+  <body>
+    <nav class="side" aria-label="Groups">
+      <strong class="brand">spendid</strong>
+      <a class="home current" href="home.html" title="Overview"
+        ><span class="ic">⌂</span><span class="label">Overview</span></a
+      >
+      <div class="heading">GROUPS</div>
+      <a href="expenses.html" title="Italy trip"
+        ><span class="ic">IT</span><span class="label">Italy trip</span><span class="bal">+86.40</span></a
+      >
+      <a href="#" title="Flatshare"
+        ><span class="ic">FL</span><span class="label">Flatshare</span><span class="bal">−12.50</span></a
+      >
+      <a href="#" title="Ski 2026"
+        ><span class="ic">SK</span><span class="label">Ski 2026</span><span class="bal">0.00</span></a
+      >
+      <a href="#" title="Léa’s birthday"
+        ><span class="ic">LB</span><span class="label">Léa’s birthday</span><span class="bal">+30.00</span></a
+      >
+      <a class="add not-wide" href="create-group.html" title="Create or join"
+        ><span class="ic">+</span><span class="label">+ Create or join</span></a
+      >
+      <a class="account" href="account.html" title="Settings"
+        ><span class="ic round">AN</span><span class="label">Ana · Settings</span></a
+      >
+    </nav>
+    <header class="phone-header phone-only">
+      <h1>spendid</h1>
+      <button class="b" type="button" aria-label="Search">⌕</button>
+      <a class="ic round" href="account.html" title="Settings">AN</a>
+    </header>
+    <main class="page overview-page">
+      <header class="page-header no-phone">
+        <h1>Overview</h1>
+        <input class="b" placeholder="Search a group" aria-label="Search a group" />
+        <a class="b" href="join.html">Join</a>
+        <a class="b p" href="create-group.html">+ Create a group</a>
+      </header>
+      <div class="tiles">
+        <div class="box"><span class="muted">I am owed</span><strong>+€116.40</strong></div>
+        <div class="box"><span class="muted">I owe</span><strong>−€12.50</strong></div>
+        <div class="box wide-only"><span class="muted">Balance in Swiss francs</span><strong>CHF 0.00</strong></div>
+        <div class="box no-phone"><span class="muted">Pending to send</span><strong>1 item</strong></div>
+      </div>
+      <div class="group-list">
+        <a class="item" href="expenses.html">
+          <span class="ic">IT</span>
+          <span class="grow"><strong>Italy trip</strong><br /><span class="muted">Groceries · yesterday</span></span>
+          <strong>+€86.40</strong>
+        </a>
+        <a class="item" href="#">
+          <span class="ic">FL</span>
+          <span class="grow"><strong>Flatshare</strong><br /><span class="muted">Rent · Dec 2</span></span>
+          <strong>−€12.50</strong>
+        </a>
+        <a class="item" href="#">
+          <span class="ic">SK</span>
+          <span class="grow"><strong>Ski 2026</strong><br /><span class="muted">Lift passes · Nov 18</span></span>
+          <strong>CHF 0.00</strong>
+        </a>
+        <a class="item" href="#">
+          <span class="ic">LB</span>
+          <span class="grow"><strong>Léa’s birthday</strong><br /><span class="muted">Cake · Nov 9</span></span>
+          <strong>+€30.00</strong>
+        </a>
+        <div class="archived">▸ Archived groups (2)</div>
+      </div>
+      <div class="overview">
+        <section class="groups no-phone">
+          <table>
+            <tr>
+              <th>Group</th>
+              <th>Participants</th>
+              <th class="wide-only">Currency</th>
+              <th class="n">Total spent</th>
+              <th class="n">My balance</th>
+              <th>Last activity</th>
+              <th class="wide-only"></th>
+            </tr>
+            <tr>
+              <td>
+                <a class="group-name" href="expenses.html"><span class="ic">IT</span><strong>Italy trip</strong></a>
+              </td>
+              <td>4<span class="wide-only"> · Ana, Ben, Chloé, David</span></td>
+              <td class="wide-only">EUR</td>
+              <td class="n">€1,842.60</td>
+              <td class="n"><strong>+€86.40</strong></td>
+              <td class="muted">Groceries · yesterday</td>
+              <td class="n wide-only">⋯</td>
+            </tr>
+            <tr>
+              <td>
+                <span class="group-name"><span class="ic">FL</span><strong>Flatshare</strong></span>
+              </td>
+              <td>3<span class="wide-only"> · Ana, Léo, Mia</span></td>
+              <td class="wide-only">EUR</td>
+              <td class="n">€6,310.00</td>
+              <td class="n"><strong>−€12.50</strong></td>
+              <td class="muted">Rent · Dec 2</td>
+              <td class="n wide-only">⋯</td>
+            </tr>
+            <tr>
+              <td>
+                <span class="group-name"><span class="ic">SK</span><strong>Ski 2026</strong></span>
+              </td>
+              <td>5<span class="wide-only"> · Ana, Ben, +3</span></td>
+              <td class="wide-only">CHF</td>
+              <td class="n">CHF 2,104.00</td>
+              <td class="n"><strong>CHF 0.00</strong></td>
+              <td class="muted">Lift passes · Nov 18</td>
+              <td class="n wide-only">⋯</td>
+            </tr>
+            <tr>
+              <td>
+                <span class="group-name"><span class="ic">LB</span><strong>Léa’s birthday</strong></span>
+              </td>
+              <td>7<span class="wide-only"> · Ana, Mia, +5</span></td>
+              <td class="wide-only">EUR</td>
+              <td class="n">€412.00</td>
+              <td class="n"><strong>+€30.00</strong></td>
+              <td class="muted">Cake · Nov 9</td>
+              <td class="n wide-only">⋯</td>
+            </tr>
+          </table>
+          <div class="archived">▸ Archived groups (2)</div>
+        </section>
+        <aside class="recent box no-phone">
+          <h2>Recent activity</h2>
+          <div class="entry">
+            Ben added “Fuel” · €60.00
+            <span class="s">Italy trip<span class="wide-only"> ·</span><span class="not-wide">,</span> 2 h ago</span>
+          </div>
+          <div class="entry">
+            Chloé edited “Restaurant”<span class="wide-only"> · amount</span>
+            <span class="s">Italy trip<span class="wide-only"> ·</span><span class="not-wide">,</span> yesterday</span>
+          </div>
+          <div class="entry">
+            Léo reimbursed Ana · €40.00
+            <span class="s">Flatshare<span class="wide-only"> ·</span><span class="not-wide">,</span> Dec 3</span>
+          </div>
+          <div class="entry wide-only">Mia added “Rent” · €1,200.00<span class="s">Flatshare · Dec 2</span></div>
+          <div class="entry wide-only">David joined the group<span class="s">Italy trip · Nov 28</span></div>
+          <div class="entry wide-only">Ana deleted “Toll”<span class="s">Italy trip · Nov 27</span></div>
+        </aside>
+      </div>
+    </main>
+    <div class="footer-actions phone-only">
+      <a class="b" href="join.html">Join</a>
+      <a class="b p" href="create-group.html">+ Create a group</a>
+    </div>
+  </body>
+</html>

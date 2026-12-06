@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Join a group · spendid wireframes</title>
+    <link rel="stylesheet" href="wireframe.css" />
+  </head>
+  <body>
+    <nav class="side" aria-label="Groups">
+      <strong class="brand">spendid</strong>
+      <a class="home" href="home.html" title="Overview"><span class="ic">⌂</span><span class="label">Overview</span></a>
+      <div class="heading">GROUPS</div>
+      <a href="expenses.html" title="Italy trip"
+        ><span class="ic">IT</span><span class="label">Italy trip</span><span class="bal">+86.40</span></a
+      >
+      <a href="#" title="Flatshare"
+        ><span class="ic">FL</span><span class="label">Flatshare</span><span class="bal">−12.50</span></a
+      >
+      <a href="#" title="Ski 2026"
+        ><span class="ic">SK</span><span class="label">Ski 2026</span><span class="bal">0.00</span></a
+      >
+      <a href="#" title="Léa’s birthday"
+        ><span class="ic">LB</span><span class="label">Léa’s birthday</span><span class="bal">+30.00</span></a
+      >
+      <a class="add" href="create-group.html" title="Create or join"
+        ><span class="ic">+</span><span class="label">+ Create or join</span></a
+      >
+      <a class="account" href="account.html" title="Settings"
+        ><span class="ic round">AN</span><span class="label">Ana · Settings</span></a
+      >
+    </nav>
+    <header class="phone-header phone-only"><h1>Join “Italy trip”</h1></header>
+    <main class="centered">
+      <div class="middle medium stack">
+        <h1 class="no-phone">Join “Italy trip”</h1>
+        <label class="f">Invitation link<input class="b" value="https://instance/join/…" /></label>
+        <h2>Who are you?</h2>
+        <div>
+          <label class="r start"><input type="radio" name="who" checked /> Chloé</label>
+          <label class="r start"><input type="radio" name="who" /> David</label>
+          <label class="r start">
+            <input type="radio" name="who" /> <span>Someone else<span class="no-phone">:</span></span>
+            <input class="b short no-phone" placeholder="Name" aria-label="Name" />
+          </label>
+        </div>
+        <div class="row end">
+          <a class="b no-phone" href="home.html">Cancel</a>
+          <a class="b p fill-on-phone" href="expenses.html">Join</a>
+        </div>
+        <div class="s no-phone">To handle: invalid link, participant already taken, already a member.</div>
+      </div>
+    </main>
+  </body>
+</html>

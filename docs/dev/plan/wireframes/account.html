@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Account settings · spendid wireframes</title>
+    <link rel="stylesheet" href="wireframe.css" />
+  </head>
+  <body>
+    <nav class="side" aria-label="Groups">
+      <strong class="brand">spendid</strong>
+      <a class="home" href="home.html" title="Overview"><span class="ic">⌂</span><span class="label">Overview</span></a>
+      <div class="heading">GROUPS</div>
+      <a href="expenses.html" title="Italy trip"
+        ><span class="ic">IT</span><span class="label">Italy trip</span><span class="bal">+86.40</span></a
+      >
+      <a href="#" title="Flatshare"
+        ><span class="ic">FL</span><span class="label">Flatshare</span><span class="bal">−12.50</span></a
+      >
+      <a href="#" title="Ski 2026"
+        ><span class="ic">SK</span><span class="label">Ski 2026</span><span class="bal">0.00</span></a
+      >
+      <a href="#" title="Léa’s birthday"
+        ><span class="ic">LB</span><span class="label">Léa’s birthday</span><span class="bal">+30.00</span></a
+      >
+      <a class="add" href="create-group.html" title="Create or join"
+        ><span class="ic">+</span><span class="label">+ Create or join</span></a
+      >
+      <a class="account current" href="account.html" title="Settings"
+        ><span class="ic round">AN</span><span class="label">Ana · Settings</span></a
+      >
+    </nav>
+    <header class="phone-header phone-only"><h1>Settings</h1></header>
+    <main class="page account-page">
+      <h1 class="no-phone">Account settings</h1>
+      <div class="two no-phone">
+        <section class="box stack">
+          <h2>Profile</h2>
+          <div class="row">
+            <span class="ic big round">AN</span><button class="b" type="button">Change photo</button>
+          </div>
+          <label class="f">Display name<input class="b" value="Ana" /></label>
+          <label class="f">Language<button class="b left" type="button">English ▾</button></label>
+          <label class="f"
+            >Theme<span class="segmented"
+              ><span class="b p">System</span><span class="b">Light</span><span class="b">Dark</span></span
+            ></label
+          >
+        </section>
+        <section class="box stack">
+          <h2>Payment methods</h2>
+          <div>
+            <div class="r"><span>IBAN •••• 1234</span><span>Show · ✎ · ✕</span></div>
+            <div class="r"><span>PayPal ••••••</span><span>Show · ✎ · ✕</span></div>
+          </div>
+          <button class="b" type="button">+ Add</button>
+          <span class="link">Who has read my payment methods</span>
+        </section>
+        <section class="box stack">
+          <h2>Notifications</h2>
+          <div>
+            <label class="r"><span>New expense</span><input type="checkbox" checked /></label>
+            <label class="r"><span>Reimbursement received</span><input type="checkbox" checked /></label>
+          </div>
+          <div class="s">Planned for phase 4.</div>
+        </section>
+        <section class="box stack">
+          <h2>Account</h2>
+          <div>
+            <div class="r"><span>Password</span><button class="b" type="button">Change</button></div>
+            <div class="r"><span>Signed-in devices</span><button class="b" type="button">Manage</button></div>
+            <div class="r"><span>Export my data</span><button class="b" type="button">Download</button></div>
+            <div class="r"><span>Sign out of this device</span><button class="b" type="button">Sign out</button></div>
+            <div class="r">
+              <strong>Delete my account (30-day delay)</strong><button class="b" type="button">Delete</button>
+            </div>
+          </div>
+          <div class="s">Server: instance.example · version 0.1.0 · AGPL-3.0-or-later</div>
+        </section>
+      </div>
+      <div class="phone-only phone-body">
+        <div class="r">
+          <span>AN · <strong>Ana</strong><br /><span class="s">Profile, photo</span></span
+          ><span>›</span>
+        </div>
+        <div class="r"><span>Language</span><span>English ›</span></div>
+        <div class="r"><span>Theme</span><span>System ›</span></div>
+        <div class="r"><span>Payment methods</span><span>2 ›</span></div>
+        <div class="r"><span>Notifications</span><span>›</span></div>
+        <div class="r"><span>Password</span><span>›</span></div>
+        <div class="r"><span>Signed-in devices</span><span>›</span></div>
+        <div class="r"><span>Export my data</span><span>›</span></div>
+        <div class="r"><span>Server and about</span><span>0.1.0 ›</span></div>
+        <div class="r"><span>Sign out</span><span>›</span></div>
+        <div class="r"><strong>Delete my account</strong><span>›</span></div>
+      </div>
+    </main>
+  </body>
+</html>

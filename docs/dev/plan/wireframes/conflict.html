@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Synchronization conflict · spendid wireframes</title>
+    <link rel="stylesheet" href="wireframe.css" />
+  </head>
+  <body>
+    <nav class="side" aria-label="Groups">
+      <strong class="brand">spendid</strong>
+      <a class="home" href="home.html" title="Overview"><span class="ic">⌂</span><span class="label">Overview</span></a>
+      <div class="heading">GROUPS</div>
+      <a href="expenses.html" title="Italy trip"
+        ><span class="ic">IT</span><span class="label">Italy trip</span><span class="bal">+86.40</span></a
+      >
+      <a href="#" title="Flatshare"
+        ><span class="ic">FL</span><span class="label">Flatshare</span><span class="bal">−12.50</span></a
+      >
+      <a href="#" title="Ski 2026"
+        ><span class="ic">SK</span><span class="label">Ski 2026</span><span class="bal">0.00</span></a
+      >
+      <a href="#" title="Léa’s birthday"
+        ><span class="ic">LB</span><span class="label">Léa’s birthday</span><span class="bal">+30.00</span></a
+      >
+      <a class="add" href="create-group.html" title="Create or join"
+        ><span class="ic">+</span><span class="label">+ Create or join</span></a
+      >
+      <a class="account" href="account.html" title="Settings"
+        ><span class="ic round">AN</span><span class="label">Ana · Settings</span></a
+      >
+    </nav>
+    <header class="phone-header phone-only"><h1>Conflict</h1></header>
+    <main class="centered">
+      <div class="middle large stack">
+        <h1 class="no-phone">Conflict: “Harbor restaurant”</h1>
+        <div class="no-phone">This expense was changed on the server while you were offline.</div>
+        <div class="phone-only">“Harbor restaurant” was changed on the server.</div>
+        <div class="two">
+          <div class="box strong stack">
+            <h2>My version</h2>
+            <div>
+              <div class="r"><span>Amount</span><strong>€82.00 ◆</strong></div>
+              <div class="r"><span>Date</span><span>Dec 3</span></div>
+              <div class="r no-phone"><span>For</span><span>4 participants</span></div>
+            </div>
+            <button class="b p no-phone" type="button">Keep mine</button>
+          </div>
+          <div class="box stack">
+            <h2>
+              <span class="no-phone">Server version</span><span class="phone-only">Server</span> (Chloé, yesterday)
+            </h2>
+            <div>
+              <div class="r"><span>Amount</span><strong>€88.00 ◆</strong></div>
+              <div class="r"><span>Date</span><span>Dec 3</span></div>
+              <div class="r no-phone"><span>For</span><span>4 participants</span></div>
+            </div>
+            <button class="b no-phone" type="button">Take theirs</button>
+          </div>
+        </div>
+        <button class="b p phone-only" type="button">Keep mine</button>
+        <button class="b phone-only" type="button">Take theirs</button>
+        <div class="s no-phone">
+          ◆ differing field · conflict 1 of 1 · to handle: expense deleted in the meantime, duplicate reimbursement.
+        </div>
+      </div>
+    </main>
+  </body>
+</html>

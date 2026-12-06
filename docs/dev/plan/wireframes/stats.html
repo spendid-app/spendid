@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Stats · spendid wireframes</title>
+    <link rel="stylesheet" href="wireframe.css" />
+  </head>
+  <body>
+    <nav class="side" aria-label="Groups">
+      <strong class="brand">spendid</strong>
+      <a class="home" href="home.html" title="Overview"><span class="ic">⌂</span><span class="label">Overview</span></a>
+      <div class="heading">GROUPS</div>
+      <a class="current" href="expenses.html" title="Italy trip"
+        ><span class="ic">IT</span><span class="label">Italy trip</span><span class="bal">+86.40</span></a
+      >
+      <a href="#" title="Flatshare"
+        ><span class="ic">FL</span><span class="label">Flatshare</span><span class="bal">−12.50</span></a
+      >
+      <a href="#" title="Ski 2026"
+        ><span class="ic">SK</span><span class="label">Ski 2026</span><span class="bal">0.00</span></a
+      >
+      <a href="#" title="Léa’s birthday"
+        ><span class="ic">LB</span><span class="label">Léa’s birthday</span><span class="bal">+30.00</span></a
+      >
+      <a class="add" href="create-group.html" title="Create or join"
+        ><span class="ic">+</span><span class="label">+ Create or join</span></a
+      >
+      <a class="account" href="account.html" title="Settings"
+        ><span class="ic round">AN</span><span class="label">Ana · Settings</span></a
+      >
+    </nav>
+    <main>
+      <header class="group-header">
+        <div class="title">
+          <a class="b phone-only" href="home.html" aria-label="Back to groups">‹</a>
+          <span class="ic no-phone">IT</span>
+          <h1><span class="no-phone">Italy trip</span><span class="phone-only">Stats</span></h1>
+          <span class="muted no-phone">EUR · Total €1,842.60</span>
+          <span class="grow no-phone"></span>
+          <a class="b no-phone" href="balance.html#members">AN BE CH DA · 4 participants</a>
+          <a class="b" href="balance.html#members">Invite</a>
+        </div>
+        <nav class="tabs" aria-label="Group sections">
+          <a href="expenses.html">Expenses</a>
+          <a href="balance.html">Balance</a>
+          <a class="current" href="stats.html">Stats</a>
+          <a href="activity.html">Activity</a>
+          <a href="settings.html">Settings</a>
+        </nav>
+      </header>
+      <div class="tab">
+        <div class="segmented">
+          <span class="b p">All</span><span class="b">Year</span><span class="b">Month</span>
+          <button class="b no-phone" type="button">2026 ▾</button>
+        </div>
+        <div class="tiles as-rows">
+          <div class="box">Total spent<strong>€1,842.60</strong></div>
+          <div class="box">My share<strong>€486.20</strong></div>
+          <div class="box no-phone">I paid<strong>€572.60</strong></div>
+        </div>
+        <div class="two">
+          <section class="box plain">
+            <h2>By category</h2>
+            <div class="r">
+              <span class="name-column">Housing</span>
+              <span class="grow no-phone"><span class="bar" style="width: 100%"></span></span>
+              <span class="value-column">620.00</span>
+            </div>
+            <div class="r">
+              <span class="name-column">Transport</span>
+              <span class="grow no-phone"><span class="bar" style="width: 82%"></span></span>
+              <span class="value-column">512.40</span>
+            </div>
+            <div class="r">
+              <span class="name-column">Restaurant</span>
+              <span class="grow no-phone"><span class="bar" style="width: 62%"></span></span>
+              <span class="value-column">388.80</span>
+            </div>
+            <div class="r">
+              <span class="name-column">Groceries</span>
+              <span class="grow no-phone"><span class="bar" style="width: 32%"></span></span>
+              <span class="value-column">201.40</span>
+            </div>
+            <div class="r no-phone">
+              <span class="name-column">Leisure</span>
+              <span class="grow"><span class="bar" style="width: 19%"></span></span>
+              <span class="value-column">120.00</span>
+            </div>
+          </section>
+          <section class="box plain">
+            <h2>By month</h2>
+            <div class="chart">
+              <span style="height: 20%"></span><span style="height: 34%"></span><span style="height: 12%"></span>
+              <span style="height: 55%"></span><span style="height: 40%"></span><span style="height: 96%"></span>
+            </div>
+            <div class="chart-labels s">
+              <span>Jul</span><span>Aug</span><span>Sep</span><span>Oct</span><span>Nov</span><span>Dec</span>
+            </div>
+          </section>
+          <section class="box wide-box no-phone">
+            <h2>By participant</h2>
+            <div class="r"><strong>Participant</strong><span>Paid · Owes · Balance</span></div>
+            <div class="r"><span>Ana</span><span>572.60 · 486.20 · +86.40</span></div>
+            <div class="r"><span>Ben</span><span>401.10 · 443.20 · −42.10</span></div>
+            <div class="r"><span>Chloé</span><span>390.40 · 451.70 · −61.30</span></div>
+          </section>
+        </div>
+      </div>
+    </main>
+    <nav class="bottom-bar" aria-label="Group sections">
+      <a href="expenses.html">Expenses</a>
+      <a href="balance.html">Balance</a>
+      <a class="current" href="stats.html">Stats</a>
+      <a class="more" href="activity.html">More</a>
+    </nav>
+  </body>
+</html>

@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Group settings · spendid wireframes</title>
+    <link rel="stylesheet" href="wireframe.css" />
+  </head>
+  <body>
+    <nav class="side" aria-label="Groups">
+      <strong class="brand">spendid</strong>
+      <a class="home" href="home.html" title="Overview"><span class="ic">⌂</span><span class="label">Overview</span></a>
+      <div class="heading">GROUPS</div>
+      <a class="current" href="expenses.html" title="Italy trip"
+        ><span class="ic">IT</span><span class="label">Italy trip</span><span class="bal">+86.40</span></a
+      >
+      <a href="#" title="Flatshare"
+        ><span class="ic">FL</span><span class="label">Flatshare</span><span class="bal">−12.50</span></a
+      >
+      <a href="#" title="Ski 2026"
+        ><span class="ic">SK</span><span class="label">Ski 2026</span><span class="bal">0.00</span></a
+      >
+      <a href="#" title="Léa’s birthday"
+        ><span class="ic">LB</span><span class="label">Léa’s birthday</span><span class="bal">+30.00</span></a
+      >
+      <a class="add" href="create-group.html" title="Create or join"
+        ><span class="ic">+</span><span class="label">+ Create or join</span></a
+      >
+      <a class="account" href="account.html" title="Settings"
+        ><span class="ic round">AN</span><span class="label">Ana · Settings</span></a
+      >
+    </nav>
+    <main>
+      <header class="group-header">
+        <div class="title">
+          <a class="b phone-only" href="home.html" aria-label="Back to groups">‹</a>
+          <span class="ic no-phone">IT</span>
+          <h1><span class="no-phone">Italy trip</span><span class="phone-only">Settings</span></h1>
+          <span class="muted no-phone">EUR · Total €1,842.60</span>
+          <span class="grow no-phone"></span>
+          <a class="b no-phone" href="balance.html#members">AN BE CH DA · 4 participants</a>
+          <a class="b" href="balance.html#members">Invite</a>
+        </div>
+        <nav class="tabs" aria-label="Group sections">
+          <a href="expenses.html">Expenses</a>
+          <a href="balance.html">Balance</a>
+          <a href="stats.html">Stats</a>
+          <a href="activity.html">Activity</a>
+          <a class="current" href="settings.html">Settings</a>
+        </nav>
+      </header>
+      <div class="tab">
+        <div class="two">
+          <section class="box plain stack">
+            <h2 class="no-phone">General</h2>
+            <label class="f">Title<input class="b" value="Italy trip" /></label>
+            <label class="f no-phone">Icon (emoji)<input class="b" value="[emoji]" /></label>
+            <label class="f">Description<textarea class="b" rows="2">Indian summer</textarea></label>
+            <label class="f"
+              ><span>Currency (locked<span class="no-phone">: the group has expenses</span>)</span
+              ><input class="b" value="EUR" disabled
+            /></label>
+            <button class="b p" type="button">Save</button>
+          </section>
+          <section class="box no-phone">
+            <h2>Categories</h2>
+            <div class="r"><span>Groceries</span><span>✎ ✕</span></div>
+            <div class="r"><span>Restaurant</span><span>✎ ✕</span></div>
+            <div class="r"><span>Housing</span><span>✎ ✕</span></div>
+            <div class="r"><span>Transport</span><span>✎ ✕</span></div>
+            <div class="r"><span>Leisure</span><span>✎ ✕</span></div>
+            <div class="r"><span>Travel, Health, Gifts, Bills, Other…</span></div>
+            <button class="b spaced" type="button">+ Category</button>
+          </section>
+          <section class="box no-phone">
+            <h2>Data</h2>
+            <div class="r"><span>Export (JSON)</span><button class="b" type="button">Download</button></div>
+            <div class="r"><span>Export (CSV)</span><button class="b" type="button">Download</button></div>
+            <div class="r"><span>Archive for me</span><button class="b" type="button">Archive</button></div>
+          </section>
+          <section class="box strong no-phone">
+            <h2>Danger zone</h2>
+            <div class="r"><span>Transfer ownership</span><button class="b" type="button">Choose</button></div>
+            <div class="r"><span>Leave the group</span><button class="b" type="button">Leave</button></div>
+            <div class="r"><span>Delete (type the title)</span><button class="b" type="button">Delete</button></div>
+            <p class="s">Requires a connection.</p>
+          </section>
+          <div class="phone-only">
+            <div class="r"><span>Categories</span><span>›</span></div>
+            <div class="r"><span>Export JSON or CSV</span><span>›</span></div>
+            <div class="r"><span>Archive for me</span><span>›</span></div>
+            <div class="r"><span>Transfer ownership</span><span>›</span></div>
+            <div class="r"><span>Leave the group</span><span>›</span></div>
+            <div class="r"><strong>Delete the group</strong><span>›</span></div>
+          </div>
+        </div>
+      </div>
+    </main>
+    <nav class="bottom-bar" aria-label="Group sections">
+      <a href="expenses.html">Expenses</a>
+      <a href="balance.html">Balance</a>
+      <a href="stats.html">Stats</a>
+      <a class="more current" href="activity.html">More</a>
+    </nav>
+  </body>
+</html>
