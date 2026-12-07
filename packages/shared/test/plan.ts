@@ -53,7 +53,7 @@ export type ColumnCheck = {
   readonly max: number | null;
   /** Exclusive lower bound of `> min`, if any. */
   readonly greaterThan: number | null;
-  /** Values of `IN (...)`, if any. */
+  /** Values of `IN (...)`, or those that a comment lists after `checked by the server:`, if any. */
   readonly values: readonly string[] | null;
 };
 
@@ -208,8 +208,16 @@ export function openApiResponseDescription(name: string): string {
   return response.description;
 }
 
+function listedValues(checked: string | undefined, serverChecked: string | undefined): string[] | null {
+  if (checked !== undefined) {
+    return checked.split(",").map((value) => value.trim().slice(1, -1));
+  }
+
+  return serverChecked === undefined ? null : serverChecked.split(",").map((value) => value.trim());
+}
+
 /**
- * Returns the CHECK constraints of a column of the SQL schema.
+ * Returns the CHECK constraints of a column of the SQL schema, and the values the server alone checks.
  *
  * @param table Table name.
  * @param column Column name.
@@ -233,12 +241,13 @@ export function columnCheck(table: string, column: string): ColumnCheck {
   const greaterThan = / > (\d+)/.exec(definition)?.[1];
   const max = between?.[2] ?? atMost?.[1];
   const values = /IN \(([^)]*)\)/.exec(definition)?.[1];
+  const serverValues = /-- checked by the server: (.*)$/.exec(definition)?.[1];
 
   return {
     minLength: between?.[1] === undefined ? null : Number(between[1]),
     max: max === undefined ? null : Number(max),
     greaterThan: greaterThan === undefined ? null : Number(greaterThan),
-    values: values === undefined ? null : values.split(",").map((value) => value.trim().slice(1, -1)),
+    values: listedValues(values, serverValues),
   };
 }
 

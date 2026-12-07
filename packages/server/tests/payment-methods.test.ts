@@ -197,6 +197,18 @@ describe.each(DATABASE_KINDS)("payment methods of the account on %s", (kind) => 
     expect(await errorCode(response)).toBe("invalid_request");
   });
 
+  test("refuses an unknown kind with 400 invalid_request, storing nothing", async () => {
+    const before = await database.db.selectFrom("payment_methods").select("id").execute();
+    const response = await requestAs(app, "POST", OWN_PAYMENT_METHODS_PATH, owner.token, {
+      ...PHONE,
+      kind: "bitcoin",
+    });
+
+    expect(response.status).toBe(400);
+    expect(await errorCode(response)).toBe("invalid_request");
+    expect(await database.db.selectFrom("payment_methods").select("id").execute()).toEqual(before);
+  });
+
   test("answers 401 unauthenticated without a session", async () => {
     const created = await addPaymentMethodAs(app, owner, PHONE);
     const responses = [

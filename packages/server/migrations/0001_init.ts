@@ -34,15 +34,10 @@ const CURRENCY_CODE_LENGTH = 3;
 const MAX_AMOUNT_MINOR = 1_000_000_000_000;
 const DEFAULT_LOCALE = "en-US";
 
-const PLATFORMS = ["web", "android", "ios"];
-const PUSH_PROVIDERS = ["webpush", "unifiedpush", "fcm"];
-const MEMBER_ROLES = ["owner", "member"];
-const EXPENSE_TYPES = ["expense", "reimbursement"];
-const SPLIT_METHODS = ["even", "shares", "amounts", "percentages"];
-const IMAGE_MIME_TYPES = ["image/jpeg", "image/png", "image/webp"];
-const CHANGE_ENTITIES = ["group", "participant", "category", "expense", "membership", "media"];
+// SQLite cannot alter a check constraint without rebuilding its table: only the lists of values that no later version
+// extends are checked here. The others (platform, push provider, member role, expense type, split method, image type,
+// change entity, payment method kind) are checked by the server alone.
 const CHANGE_OPS = ["upsert", "delete"];
-const PAYMENT_METHOD_KINDS = ["iban", "phone", "paypal", "link"];
 const JOB_STATES = ["queued", "running", "done", "failed"];
 
 function lengthWithin(column: string, length: Length): RawBuilder<boolean> {
@@ -122,8 +117,8 @@ async function createDevices(db: Kysely<unknown>): Promise<void> {
     .addColumn("user_id", "text", (column) => column.notNull().references("users.id").onDelete("cascade"))
     .addColumn("session_id", "text", (column) => column.notNull().unique().references("session.id").onDelete("cascade"))
     .addColumn("label", "text", (column) => column.notNull())
-    .addColumn("platform", "text", (column) => column.notNull().check(oneOf("platform", PLATFORMS)))
-    .addColumn("push_provider", "text", (column) => column.check(oneOf("push_provider", PUSH_PROVIDERS)))
+    .addColumn("platform", "text", (column) => column.notNull())
+    .addColumn("push_provider", "text")
     .addColumn("push_endpoint", "text")
     .addColumn("push_keys", "text")
     .addColumn("last_seen_at", "bigint")
@@ -148,6 +143,12 @@ async function createGroups(db: Kysely<unknown>): Promise<void> {
     .addColumn("created_by", "text", (column) => column.references("users.id").onDelete("set null"))
     .addColumn("created_at", "bigint", (column) => column.notNull())
     .addColumn("deleted_at", "bigint")
+    .execute();
+  await db.schema
+    .createIndex("groups_deleted")
+    .on("groups")
+    .columns(["id", "deleted_at"])
+    .where(sql.ref("deleted_at"), "is not", null)
     .execute();
 }
 
@@ -179,7 +180,7 @@ async function createMemberships(db: Kysely<unknown>, columns: DialectColumns): 
     .addColumn("group_id", "text", (column) => column.notNull().references("groups.id").onDelete("cascade"))
     .addColumn("participant_id", "text", (column) => column.notNull())
     .addColumn("user_id", "text", (column) => column.notNull().references("users.id").onDelete("cascade"))
-    .addColumn("role", "text", (column) => column.notNull().defaultTo("member").check(oneOf("role", MEMBER_ROLES)))
+    .addColumn("role", "text", (column) => column.notNull().defaultTo("member"))
     .addColumn("joined_at", "bigint", (column) => column.notNull())
     .addColumn("archived", columns.boolean, (column) => column.notNull().defaultTo(false))
     .addPrimaryKeyConstraint("memberships_pkey", ["group_id", "user_id"])
@@ -191,6 +192,7 @@ async function createMemberships(db: Kysely<unknown>, columns: DialectColumns): 
       ["id", "group_id"],
     )
     .execute();
+  await db.schema.createIndex("memberships_user").on("memberships").column("user_id").execute();
 }
 
 async function createCategories(db: Kysely<unknown>): Promise<void> {
@@ -219,7 +221,7 @@ async function createExpenses(db: Kysely<unknown>): Promise<void> {
     .createTable("expenses")
     .addColumn("id", "text", (column) => column.notNull())
     .addColumn("group_id", "text", (column) => column.notNull().references("groups.id").onDelete("cascade"))
-    .addColumn("type", "text", (column) => column.notNull().check(oneOf("type", EXPENSE_TYPES)))
+    .addColumn("type", "text", (column) => column.notNull())
     .addColumn("title", "text", (column) => column.notNull().check(lengthWithin("title", EXPENSE_TITLE_LENGTH)))
     .addColumn("amount", "bigint", (column) =>
       column.notNull().check(sql`amount > 0 and amount <= ${sql.lit(MAX_AMOUNT_MINOR)}`),
@@ -227,7 +229,7 @@ async function createExpenses(db: Kysely<unknown>): Promise<void> {
     .addColumn("spent_at", "text", (column) => column.notNull())
     .addColumn("category_id", "text")
     .addColumn("description", "text", (column) => column.check(lengthAtMost("description", DESCRIPTION_MAX_LENGTH)))
-    .addColumn("split_method", "text", (column) => column.notNull().check(oneOf("split_method", SPLIT_METHODS)))
+    .addColumn("split_method", "text", (column) => column.notNull())
     .addColumn("created_by", "text")
     .addColumn("rev", "integer", (column) => column.notNull().defaultTo(1))
     .addColumn("created_at", "bigint", (column) => column.notNull())
@@ -244,6 +246,12 @@ async function createExpenses(db: Kysely<unknown>): Promise<void> {
     .on("expenses")
     .columns(["group_id", "spent_at desc"])
     .where(sql.ref("deleted_at"), "is", null)
+    .execute();
+  await db.schema
+    .createIndex("expenses_deleted")
+    .on("expenses")
+    .columns(["deleted_at", "group_id"])
+    .where(sql.ref("deleted_at"), "is not", null)
     .execute();
 }
 
@@ -307,7 +315,7 @@ async function createMedia(db: Kysely<unknown>, columns: DialectColumns): Promis
     .addColumn("id", "text", (column) => column.notNull().primaryKey())
     .addColumn("group_id", "text", (column) => column.notNull().references("groups.id").onDelete("cascade"))
     .addColumn("expense_id", "text")
-    .addColumn("mime", "text", (column) => column.notNull().check(oneOf("mime", IMAGE_MIME_TYPES)))
+    .addColumn("mime", "text", (column) => column.notNull())
     .addColumn("size", "integer", (column) => column.notNull().check(sql`size > 0`))
     .addColumn("sha256", columns.binary, (column) => column.notNull())
     .addColumn("storage_key", "text", (column) => column.notNull())
@@ -323,13 +331,18 @@ async function createLog(db: Kysely<unknown>): Promise<void> {
     .addColumn("group_id", "text", (column) => column.notNull().references("groups.id").onDelete("cascade"))
     .addColumn("seq", "bigint", (column) => column.notNull())
     .addColumn("entry_id", "text", (column) => column.notNull())
-    .addColumn("entity", "text", (column) => column.notNull().check(oneOf("entity", CHANGE_ENTITIES)))
+    .addColumn("entity", "text", (column) => column.notNull())
     .addColumn("entity_id", "text", (column) => column.notNull())
     .addColumn("op", "text", (column) => column.notNull().check(oneOf("op", CHANGE_OPS)))
     .addColumn("actor_user_id", "text")
     .addColumn("summary", "text", (column) => column.notNull().defaultTo("{}"))
     .addColumn("created_at", "bigint", (column) => column.notNull())
     .addPrimaryKeyConstraint("change_log_pkey", ["group_id", "seq"])
+    .execute();
+  await db.schema
+    .createIndex("change_log_entity")
+    .on("change_log")
+    .columns(["group_id", "entity", "entity_id"])
     .execute();
   await db.schema
     .createTable("applied_mutations")
@@ -340,6 +353,7 @@ async function createLog(db: Kysely<unknown>): Promise<void> {
     .addColumn("request_digest", "text")
     .addPrimaryKeyConstraint("applied_mutations_pkey", ["group_id", "mutation_id"])
     .execute();
+  await db.schema.createIndex("applied_mutations_applied_at").on("applied_mutations").column("applied_at").execute();
 }
 
 async function createPaymentMethods(db: Kysely<unknown>, columns: DialectColumns): Promise<void> {
@@ -347,7 +361,7 @@ async function createPaymentMethods(db: Kysely<unknown>, columns: DialectColumns
     .createTable("payment_methods")
     .addColumn("id", "text", (column) => column.notNull().primaryKey())
     .addColumn("user_id", "text", (column) => column.notNull().references("users.id").onDelete("cascade"))
-    .addColumn("kind", "text", (column) => column.notNull().check(oneOf("kind", PAYMENT_METHOD_KINDS)))
+    .addColumn("kind", "text", (column) => column.notNull())
     .addColumn("label", "text", (column) => column.notNull())
     .addColumn("value_encrypted", columns.binary, (column) => column.notNull())
     .addColumn("key_version", "smallint", (column) => column.notNull().defaultTo(1))
@@ -360,6 +374,12 @@ async function createPaymentMethods(db: Kysely<unknown>, columns: DialectColumns
     .addColumn("reader_user_id", "text", (column) => column.references("users.id").onDelete("set null"))
     .addColumn("group_id", "text", (column) => column.references("groups.id").onDelete("set null"))
     .addColumn("read_at", "bigint", (column) => column.notNull())
+    .execute();
+  await db.schema.createIndex("payment_methods_user").on("payment_methods").column("user_id").execute();
+  await db.schema
+    .createIndex("payment_method_reads_owner")
+    .on("payment_method_reads")
+    .columns(["owner_user_id", "read_at"])
     .execute();
 }
 
