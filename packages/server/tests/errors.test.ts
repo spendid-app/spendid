@@ -90,7 +90,9 @@ const notesRoute = createRoute({
 
 function createTestApp(): OpenAPIHono {
   const app = createApp();
-  const router = createRouter()
+  const router = createRouter();
+
+  router
     .openapi(echoRoute, function handleEcho(c) {
       return c.json(c.req.valid("json"), 200);
     })

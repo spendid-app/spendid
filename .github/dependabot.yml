@@ -27,6 +27,8 @@ updates:
       pub:
         update-types: [minor, patch]
     # test 1.32.0 needs test_api 0.7.14, but the pinned Flutter SDK provides 0.7.12: lift when Flutter is upgraded (#97).
+    # The rule only stops updates of test itself: a newer SDK than environment.flutter of pubspec.yaml would still
+    # raise it along with another package.
     ignore:
       - dependency-name: test
         versions: [">=1.32.0"]
