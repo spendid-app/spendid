@@ -26,6 +26,9 @@ const MASKED_SECRETS = {
 
 const VALID_ID = "01936b2e-8f6c-7c3a-9d4e-1f2a3b4c5d6e";
 
+/** Token in the path of a request, as an invitation link carries one. */
+const PATH_TOKEN = "0f8a1c2e9b7d4a6c8e1f3a5b7c9d1e2f";
+
 const BODY_LIMIT_BYTES = 8;
 
 const UNKNOWN_EXCEPTION_STATUS = 418;
@@ -100,6 +103,9 @@ function createTestApp(): OpenAPIHono {
       return c.body(null, 204);
     })
     .get("/crash", function handleCrash(): Response {
+      throw new Error(SECRET);
+    })
+    .get("/crash/:token", function handleCrashWithToken(): Response {
       throw new Error(SECRET);
     })
     .get("/crash-with-secrets", function handleCrashWithSecrets(): Response {
@@ -355,6 +361,15 @@ describe("thrown errors", () => {
     expect(line?.level).toBe("ERROR");
     expect(line?.message).toContain(`GET ${TEST_PREFIX}/crash`);
     expect(logs.lines[0]).toContain(SECRET);
+  });
+
+  test("log an unexpected error with the pattern of its route, never the token of its path", async () => {
+    const response = await app.request(`${TEST_PREFIX}/crash/${PATH_TOKEN}`);
+
+    expect(response.status).toBe(500);
+    expect(logs.lines).toHaveLength(1);
+    expect(logs.parsed()[0]?.message).toBe(`Unexpected error while handling GET ${TEST_PREFIX}/crash/:token.`);
+    expect(logs.lines[0]).not.toContain(PATH_TOKEN);
   });
 
   test("log an unexpected error without the values of its masked fields, nested or in its cause", async () => {

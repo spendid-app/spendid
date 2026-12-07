@@ -1,10 +1,8 @@
 import type { MiddlewareHandler } from "hono";
-import { routePath } from "hono/route";
 import { createLogger } from "../utils/logger";
+import { matchedRoutePattern } from "../utils/route-pattern";
 
 const log = createLogger("http");
-
-const LAST_MATCHED_ROUTE = -1;
 
 /**
  * Logs one debug line per request once it is answered: method, route, status and duration.
@@ -19,7 +17,7 @@ export const logRequests: MiddlewareHandler = async function logRequests(c, next
 
   log.debug("A request was answered.", {
     method: c.req.method,
-    route: routePath(c, LAST_MATCHED_ROUTE),
+    route: matchedRoutePattern(c),
     status: c.res.status,
     durationMs: Math.round(performance.now() - startedAt),
   });
