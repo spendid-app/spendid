@@ -47,14 +47,14 @@ export const zCategoryDeleteMutation = z.object({
     baseRev: z.int().gte(1)
 });
 
-export const zPositiveMinorUnits = z.int().gte(1).lte(1000000000000);
+export const zPositiveMinorUnits = z.int();
 
 export const zPayer = z.object({
     participantId: z.uuid(),
     amountMinor: zPositiveMinorUnits
 });
 
-export const zMinorUnits = z.int().gte(0).lte(1000000000000);
+export const zMinorUnits = z.int();
 
 export const zShareInput = z.object({
     participantId: z.uuid(),
@@ -131,7 +131,7 @@ export const zErrorCode = z.enum([
     'payload_too_large',
     'rate_limited',
     'internal_error'
-]);
+]).or(z.string());
 
 export const zErrorBody = z.object({
     code: zErrorCode,
@@ -140,7 +140,7 @@ export const zErrorBody = z.object({
 
 export const zUser = z.object({
     id: z.uuid(),
-    displayName: z.string().min(1).max(60),
+    displayName: z.string(),
     locale: z.string(),
     avatarUrl: z.string().nullable()
 });
@@ -158,39 +158,39 @@ export const zExportedProfile = z.object({
 });
 
 export const zExportedGroup = z.object({
-    title: z.string().min(1).max(80),
-    description: z.string().min(1).max(1024).nullable(),
-    icon: z.string().min(1).max(32).nullable(),
+    title: z.string(),
+    description: z.string().nullable(),
+    icon: z.string().nullable(),
     currencyCode: zCurrencyCode
 });
 
 export const zExportedParticipant = z.object({
     id: z.uuid(),
-    name: z.string().min(1).max(60),
+    name: z.string(),
     archived: z.boolean(),
     anonymized: z.boolean()
 });
 
 export const zExportedCategory = z.object({
     id: z.uuid(),
-    name: z.string().min(1).max(40),
-    icon: z.string().min(1).max(32),
-    position: z.int().gte(0).lte(2147483647)
+    name: z.string(),
+    icon: z.string(),
+    position: z.int()
 });
 
 export const zExportedShare = z.object({
     participantId: z.uuid(),
     shareMinor: zMinorUnits,
-    weight: z.int().gte(1).lte(1000).optional(),
-    basisPoints: z.int().gte(1).lte(10000).optional(),
+    weight: z.int().optional(),
+    basisPoints: z.int().optional(),
     inputAmountMinor: zMinorUnits.optional()
 });
 
 export const zExportedExpense = z.object({
     id: z.uuid(),
-    type: z.enum(['expense', 'reimbursement']),
-    title: z.string().min(1).max(128),
-    description: z.string().min(1).max(1024).nullable(),
+    type: z.enum(['expense', 'reimbursement']).or(z.string()),
+    title: z.string(),
+    description: z.string().nullable(),
     date: z.iso.date(),
     amountMinor: zPositiveMinorUnits,
     splitMethod: z.enum([
@@ -198,24 +198,24 @@ export const zExportedExpense = z.object({
         'shares',
         'amounts',
         'percentages'
-    ]),
+    ]).or(z.string()),
     categoryId: z.uuid().nullable(),
-    payers: z.array(zPayer).min(1).max(1000),
-    shares: z.array(zExportedShare).min(1).max(1000)
+    payers: z.array(zPayer),
+    shares: z.array(zExportedShare)
 });
 
 export const zGroupExport = z.object({
-    format: z.enum(['spendid.group']),
-    version: z.literal(1),
+    format: z.enum(['spendid.group']).or(z.string()),
+    version: z.literal(1).or(z.number()),
     exportedAt: z.iso.datetime(),
     group: zExportedGroup,
-    participants: z.array(zExportedParticipant).max(1000),
+    participants: z.array(zExportedParticipant),
     categories: z.array(zExportedCategory),
-    expenses: z.array(zExportedExpense).max(1000000)
+    expenses: z.array(zExportedExpense)
 });
 
 export const zExportedMembership = z.object({
-    role: z.enum(['owner', 'member']),
+    role: z.enum(['owner', 'member']).or(z.string()),
     archived: z.boolean(),
     participantId: z.uuid(),
     joinedAt: z.iso.datetime(),
@@ -223,8 +223,8 @@ export const zExportedMembership = z.object({
 });
 
 export const zAccountExport = z.object({
-    format: z.enum(['spendid.account']),
-    version: z.literal(1),
+    format: z.enum(['spendid.account']).or(z.string()),
+    version: z.literal(1).or(z.number()),
     exportedAt: z.iso.datetime(),
     profile: zExportedProfile,
     groups: z.array(zExportedMembership)
@@ -232,16 +232,16 @@ export const zAccountExport = z.object({
 
 export const zGroup = z.object({
     id: z.uuid(),
-    title: z.string().min(1).max(80),
-    description: z.string().max(1024).nullable(),
-    icon: z.string().max(32).nullable(),
+    title: z.string(),
+    description: z.string().nullable(),
+    icon: z.string().nullable(),
     currencyCode: z.string().regex(/^[A-Z]{3}$/),
-    role: z.enum(['owner', 'member']),
+    role: z.enum(['owner', 'member']).or(z.string()),
     archived: z.boolean(),
     participantId: z.uuid(),
     invitationToken: z.string(),
-    changeSeq: z.int().gte(0),
-    rev: z.int().gte(1)
+    changeSeq: z.int(),
+    rev: z.int()
 });
 
 export const zGroupPage = z.object({
@@ -273,19 +273,19 @@ export const zOwnershipTransfer = z.object({
 
 export const zParticipant = z.object({
     id: z.uuid(),
-    name: z.string().min(1).max(60),
+    name: z.string(),
     archived: z.boolean(),
     anonymized: z.boolean(),
     linked: z.boolean(),
-    rev: z.int().gte(1)
+    rev: z.int()
 });
 
 export const zCategory = z.object({
     id: z.uuid(),
-    name: z.string().min(1).max(40),
-    icon: z.string().max(32),
-    position: z.int().gte(0).lte(2147483647),
-    rev: z.int().gte(1)
+    name: z.string(),
+    icon: z.string(),
+    position: z.int(),
+    rev: z.int()
 });
 
 export const zSignedAggregateMinorUnits = z.string().regex(/^(0|-?[1-9][0-9]*)$/);
@@ -308,16 +308,16 @@ export const zBalances = z.object({
 export const zShare = z.object({
     participantId: z.uuid(),
     shareMinor: zMinorUnits,
-    weight: z.int().gte(1).lte(1000).optional(),
-    basisPoints: z.int().gte(1).lte(10000).optional(),
+    weight: z.int().optional(),
+    basisPoints: z.int().optional(),
     inputAmountMinor: zMinorUnits.optional()
 });
 
 export const zExpense = z.object({
     id: z.uuid(),
-    type: z.enum(['expense', 'reimbursement']),
-    title: z.string().min(1).max(128),
-    description: z.string().max(1024).nullable(),
+    type: z.enum(['expense', 'reimbursement']).or(z.string()),
+    title: z.string(),
+    description: z.string().nullable(),
     date: z.iso.date(),
     amountMinor: zPositiveMinorUnits,
     splitMethod: z.enum([
@@ -325,17 +325,17 @@ export const zExpense = z.object({
         'shares',
         'amounts',
         'percentages'
-    ]),
+    ]).or(z.string()),
     categoryId: z.uuid().nullable(),
-    payers: z.array(zPayer).min(1),
-    shares: z.array(zShare).min(1),
-    rev: z.int().gte(1)
+    payers: z.array(zPayer),
+    shares: z.array(zShare),
+    rev: z.int()
 });
 
 export const zMembership = z.object({
     userId: z.uuid(),
     participantId: z.uuid(),
-    role: z.enum(['owner', 'member'])
+    role: z.enum(['owner', 'member']).or(z.string())
 });
 
 export const zMedia = z.object({
@@ -345,12 +345,12 @@ export const zMedia = z.object({
         'image/jpeg',
         'image/png',
         'image/webp'
-    ]),
-    size: z.int().gt(0)
+    ]).or(z.string()),
+    size: z.int()
 });
 
 export const zChange = z.object({
-    seq: z.int().gte(1),
+    seq: z.int(),
     entryId: z.uuid(),
     entity: z.enum([
         'group',
@@ -359,10 +359,10 @@ export const zChange = z.object({
         'expense',
         'membership',
         'media'
-    ]),
+    ]).or(z.string()),
     entityId: z.uuid(),
-    op: z.enum(['upsert', 'delete']),
-    rev: z.int().gte(1).nullable(),
+    op: z.enum(['upsert', 'delete']).or(z.string()),
+    rev: z.int().nullable(),
     data: z.union([
         zGroup,
         zParticipant,
@@ -378,13 +378,13 @@ export const zChange = z.object({
 
 export const zChangesPage = z.object({
     changes: z.array(zChange),
-    nextSeq: z.int().gte(0),
+    nextSeq: z.int(),
     hasMore: z.boolean(),
     resetRequired: z.boolean()
 });
 
 export const zSnapshotPage = z.object({
-    seq: z.int().gte(0),
+    seq: z.int(),
     entryId: z.uuid().nullable(),
     group: zGroup.optional(),
     participants: z.array(zParticipant),
@@ -402,8 +402,8 @@ export const zPaymentMethodMasked = z.object({
         'phone',
         'paypal',
         'link'
-    ]),
-    label: z.string().min(1).max(60),
+    ]).or(z.string()),
+    label: z.string(),
     maskedValue: z.string(),
     unreadable: z.boolean()
 });
@@ -422,9 +422,9 @@ export const zPaymentMethodInput = z.object({
 export const zPaymentMethodRead = z.object({
     id: z.uuid(),
     readerUserId: z.uuid().nullable(),
-    readerDisplayName: z.string().min(1).max(60).nullable(),
+    readerDisplayName: z.string().nullable(),
     groupId: z.uuid().nullable(),
-    groupTitle: z.string().min(1).max(80).nullable(),
+    groupTitle: z.string().nullable(),
     readAt: z.iso.datetime()
 });
 
@@ -439,9 +439,9 @@ export const zPaymentMethodClear = z.object({
         'phone',
         'paypal',
         'link'
-    ]),
-    label: z.string().min(1).max(60),
-    value: z.string().max(2048)
+    ]).or(z.string()),
+    label: z.string(),
+    value: z.string()
 });
 
 export const zMutationResult = z.object({
@@ -450,11 +450,11 @@ export const zMutationResult = z.object({
         'applied',
         'conflict',
         'rejected'
-    ]),
+    ]).or(z.string()),
     code: zErrorCode.nullable(),
     detail: z.string().nullable(),
-    rev: z.int().gte(1).nullable(),
-    seq: z.int().gte(1).nullable(),
+    rev: z.int().nullable(),
+    seq: z.int().nullable(),
     current: z.union([
         zGroup,
         zParticipant,
@@ -465,7 +465,7 @@ export const zMutationResult = z.object({
 });
 
 export const zInvitationPreview = z.object({
-    title: z.string().min(1).max(80),
+    title: z.string(),
     participants: z.array(zParticipant)
 });
 
@@ -480,17 +480,17 @@ export const zServerInfo = z.object({
         'open',
         'invite',
         'closed'
-    ]),
+    ]).or(z.string()),
     pushProviders: z.array(z.enum([
         'webpush',
         'unifiedpush',
         'fcm'
-    ])),
+    ]).or(z.string())),
     limits: z.object({
-        participantsPerGroup: z.int().gt(0),
-        expensesPerGroup: z.int().gt(0),
-        photosPerExpense: z.int().gt(0),
-        photoBytes: z.int().gt(0)
+        participantsPerGroup: z.int(),
+        expensesPerGroup: z.int(),
+        photosPerExpense: z.int(),
+        photoBytes: z.int()
     }),
     minClientVersion: z.string().nullable()
 });

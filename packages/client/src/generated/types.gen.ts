@@ -118,7 +118,7 @@ export type ErrorBody = {
 /**
  * Stable business code. HTTP errors (ErrorBody), with their HTTP status: name_taken (409), limit_reached (409), participant_taken (409), already_member (409), ownership_transfer_required (409), group_deleted (410), client_too_old (426), invalid_request (400), unauthenticated (401), forbidden (403), not_found (404), payload_too_large (413), rate_limited (429), internal_error (500). Mutation results (MutationResult), with their status: name_taken (rejected), invalid_reference (rejected), possible_duplicate (conflict), limit_reached (rejected), currency_mismatch (rejected), currency_locked (rejected), participant_in_use (rejected), invalid_mutation (rejected).
  */
-export type ErrorCode = 'name_taken' | 'invalid_reference' | 'possible_duplicate' | 'limit_reached' | 'currency_mismatch' | 'currency_locked' | 'participant_in_use' | 'invalid_mutation' | 'participant_taken' | 'already_member' | 'ownership_transfer_required' | 'group_deleted' | 'client_too_old' | 'invalid_request' | 'unauthenticated' | 'forbidden' | 'not_found' | 'payload_too_large' | 'rate_limited' | 'internal_error';
+export type ErrorCode = 'name_taken' | 'invalid_reference' | 'possible_duplicate' | 'limit_reached' | 'currency_mismatch' | 'currency_locked' | 'participant_in_use' | 'invalid_mutation' | 'participant_taken' | 'already_member' | 'ownership_transfer_required' | 'group_deleted' | 'client_too_old' | 'invalid_request' | 'unauthenticated' | 'forbidden' | 'not_found' | 'payload_too_large' | 'rate_limited' | 'internal_error' | (string & {});
 
 export type User = {
     id: string;
@@ -133,8 +133,8 @@ export type UserUpdate = {
 };
 
 export type AccountExport = {
-    format: 'spendid.account';
-    version: 1;
+    format: 'spendid.account' | (string & {});
+    version: 1 | (number & {});
     exportedAt: string;
     profile: ExportedProfile;
     groups: Array<ExportedMembership>;
@@ -148,7 +148,7 @@ export type ExportedProfile = {
 };
 
 export type ExportedMembership = {
-    role: 'owner' | 'member';
+    role: 'owner' | 'member' | (string & {});
     archived: boolean;
     participantId: string;
     joinedAt: string;
@@ -156,8 +156,8 @@ export type ExportedMembership = {
 };
 
 export type GroupExport = {
-    format: 'spendid.group';
-    version: 1;
+    format: 'spendid.group' | (string & {});
+    version: 1 | (number & {});
     exportedAt: string;
     group: ExportedGroup;
     participants: Array<ExportedParticipant>;
@@ -188,12 +188,12 @@ export type ExportedCategory = {
 
 export type ExportedExpense = {
     id: string;
-    type: 'expense' | 'reimbursement';
+    type: 'expense' | 'reimbursement' | (string & {});
     title: string;
     description: string | null;
     date: string;
     amountMinor: PositiveMinorUnits;
-    splitMethod: 'even' | 'shares' | 'amounts' | 'percentages';
+    splitMethod: 'even' | 'shares' | 'amounts' | 'percentages' | (string & {});
     categoryId: string | null;
     payers: Array<Payer>;
     shares: Array<ExportedShare>;
@@ -218,7 +218,7 @@ export type Group = {
     description: string | null;
     icon: string | null;
     currencyCode: string;
-    role: 'owner' | 'member';
+    role: 'owner' | 'member' | (string & {});
     archived: boolean;
     participantId: string;
     invitationToken: string;
@@ -292,9 +292,9 @@ export type ChangesPage = {
 export type Change = {
     seq: number;
     entryId: string;
-    entity: 'group' | 'participant' | 'category' | 'expense' | 'membership' | 'media';
+    entity: 'group' | 'participant' | 'category' | 'expense' | 'membership' | 'media' | (string & {});
     entityId: string;
-    op: 'upsert' | 'delete';
+    op: 'upsert' | 'delete' | (string & {});
     rev: number | null;
     data: Group | Participant | Category | Expense | Membership | Media | null;
     summary: {
@@ -306,12 +306,12 @@ export type Change = {
 
 export type Expense = {
     id: string;
-    type: 'expense' | 'reimbursement';
+    type: 'expense' | 'reimbursement' | (string & {});
     title: string;
     description: string | null;
     date: string;
     amountMinor: PositiveMinorUnits;
-    splitMethod: 'even' | 'shares' | 'amounts' | 'percentages';
+    splitMethod: 'even' | 'shares' | 'amounts' | 'percentages' | (string & {});
     categoryId: string | null;
     payers: Array<Payer>;
     shares: Array<Share>;
@@ -329,13 +329,13 @@ export type Share = {
 export type Membership = {
     userId: string;
     participantId: string;
-    role: 'owner' | 'member';
+    role: 'owner' | 'member' | (string & {});
 };
 
 export type Media = {
     id: string;
     expenseId: string;
-    mime: 'image/jpeg' | 'image/png' | 'image/webp';
+    mime: 'image/jpeg' | 'image/png' | 'image/webp' | (string & {});
     size: number;
 };
 
@@ -353,7 +353,7 @@ export type SnapshotPage = {
 
 export type PaymentMethodMasked = {
     id: string;
-    kind: 'iban' | 'phone' | 'paypal' | 'link';
+    kind: 'iban' | 'phone' | 'paypal' | 'link' | (string & {});
     label: string;
     maskedValue: string;
     unreadable: boolean;
@@ -380,14 +380,14 @@ export type PaymentMethodRead = {
 };
 
 export type PaymentMethodClear = {
-    kind: 'iban' | 'phone' | 'paypal' | 'link';
+    kind: 'iban' | 'phone' | 'paypal' | 'link' | (string & {});
     label: string;
     value: string;
 };
 
 export type MutationResult = {
     mutationId: string;
-    status: 'applied' | 'conflict' | 'rejected';
+    status: 'applied' | 'conflict' | 'rejected' | (string & {});
     code: ErrorCode | null;
     detail: string | null;
     rev: number | null;
@@ -414,11 +414,11 @@ export type ServerInfo = {
     /**
      * open: anyone can sign up. invite: signing up needs the INVITE_CODE of the instance or a valid group invitation link. closed: nobody can sign up, not even with an invitation link.
      */
-    registration: 'open' | 'invite' | 'closed';
+    registration: 'open' | 'invite' | 'closed' | (string & {});
     /**
      * Push services the server delivers through.
      */
-    pushProviders: Array<'webpush' | 'unifiedpush' | 'fcm'>;
+    pushProviders: Array<'webpush' | 'unifiedpush' | 'fcm' | (string & {})>;
     /**
      * Effective limits of the instance; a photo in bytes.
      */
