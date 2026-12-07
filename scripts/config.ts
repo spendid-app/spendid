@@ -116,3 +116,9 @@ export const ROOT_MANIFEST_FILE = "package.json";
 
 /** Files (glob patterns relative to the repository root) whose image tags must name the version of the root manifest. */
 export const IMAGE_VERSION_FILES: readonly string[] = ["README.md", "docker/*.yaml", `${SITE_DOCS_DIRECTORY}/**/*.md`];
+
+/** fvm configuration whose `flutter` field pins the Flutter SDK of the Dart packages. */
+export const FVM_CONFIG_FILE = ".fvmrc";
+
+/** Pubspec of the Dart workspace, whose `environment.flutter` tells Dependabot which Flutter SDK to resolve with. */
+export const ROOT_PUBSPEC_FILE = "pubspec.yaml";

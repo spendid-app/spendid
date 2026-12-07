@@ -51,7 +51,7 @@ Run from the repository root (Bun 1.4.5, see `packageManager` in `package.json`)
 
 `bun run check` is the exit gate: the same script runs locally, in CI and for any agent. Test, generation and release commands are added here with the packages that introduce them. Step-by-step procedure: `docs/dev/playbooks/check.md`; adding a route, writing tests and adding a visible text have theirs (`new-endpoint`, `tests`, `i18n`).
 
-Dart packages (`packages/client_dart`, `packages/core_dart`, `packages/mobile`) form a pub workspace (root `pubspec.yaml`, versioned `pubspec.lock`). The Flutter version is pinned in `.fvmrc`: run `fvm flutter pub get` at the root, then `fvm flutter analyze`, `fvm flutter test` and `fvm dart format --set-exit-if-changed .` in each package. They are not covered by oxlint or oxfmt.
+Dart packages (`packages/client_dart`, `packages/core_dart`, `packages/mobile`) form a pub workspace (root `pubspec.yaml`, versioned `pubspec.lock`). The Flutter version is pinned in `.fvmrc`, and repeated as `environment.flutter` of the root `pubspec.yaml`, from which Dependabot picks the SDK it resolves with (`scripts/flutter-version.test.ts` keeps them equal): run `fvm flutter pub get` at the root, then `fvm flutter analyze`, `fvm flutter test` and `fvm dart format --set-exit-if-changed .` in each package. They are not covered by oxlint or oxfmt.
 
 ## Conventions
 
