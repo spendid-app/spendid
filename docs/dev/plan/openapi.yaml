@@ -653,10 +653,11 @@ components:
         pushProviders: { type: array, items: { type: string, enum: [webpush, unifiedpush, fcm] } }
         limits:
           type: object
-          required: [participantsPerGroup, expensesPerGroup, photosPerExpense, photoBytes]
+          required: [participantsPerGroup, expensesPerGroup, categoriesPerGroup, photosPerExpense, photoBytes]
           properties:
             participantsPerGroup: { type: integer }
             expensesPerGroup: { type: integer }
+            categoriesPerGroup: { type: integer, description: "Most categories per group, 1000 on every instance." }
             photosPerExpense: { type: integer }
             photoBytes: { type: integer }
     User:

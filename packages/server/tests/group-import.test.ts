@@ -6,7 +6,7 @@ import {
   DEFAULT_SERVER_LIMITS,
   DESCRIPTION_LENGTH,
   MAX_CATEGORY_POSITION,
-  MAX_IMPORTED_CATEGORIES,
+  MAX_CATEGORIES_PER_GROUP,
 } from "@spendid/shared";
 import type { ServerLimits } from "@spendid/shared";
 import { migrateToLatest } from "../src/db/migrator";
@@ -18,6 +18,8 @@ import { maxGroupImportBytes } from "../src/models/group-import-size";
 import { groupSchema } from "../src/models/groups";
 import type { Group } from "../src/models/groups";
 import type { SnapshotPage } from "../src/models/snapshot";
+import { countCategories } from "../src/repositories/category-reads";
+import { insertCategories } from "../src/repositories/category-writes";
 import { countLiveExpenses } from "../src/repositories/expense-reads";
 import type { AccountRateRule } from "../src/middlewares/account-rate-limit";
 import { API_PREFIX, OPENAPI_DOC_PATH } from "../src/utils/openapi";
@@ -33,7 +35,8 @@ import type { FilledGroup } from "./group-content";
 import { groupPath, readLog } from "./group-api";
 import { fixedIdSequence } from "./ids";
 import { documentSchema } from "./openapi-document";
-import { readSnapshotPages } from "./sync-api";
+import { mutationOf } from "./mutation-batches";
+import { postMutations, readSnapshotPages } from "./sync-api";
 
 /** Operation of the served OpenAPI document, by its responses. */
 const operationSchema = z.object({ responses: z.record(z.string(), z.unknown()) });
@@ -594,19 +597,51 @@ describe.each(DATABASE_KINDS)("group import on %s", (kind) => {
     expect([tooManyExpenses.status, await errorCode(tooManyExpenses)]).toEqual([409, "limit_reached"]);
   });
 
-  test("refuses an export with more categories than an import holds with 409 limit_reached", async () => {
+  test("refuses an export with more categories than a group holds with 409 limit_reached", async () => {
     const atLimit = await requestAs(app, "POST", IMPORT_PATH, importer.token, {
-      export: exportWith({ categories: categoriesUpTo(MAX_IMPORTED_CATEGORIES) }),
+      export: exportWith({ categories: categoriesUpTo(MAX_CATEGORIES_PER_GROUP) }),
       participantId: filled.zoeId,
     });
     const beyondLimit = await requestAs(app, "POST", IMPORT_PATH, importer.token, {
-      export: exportWith({ categories: categoriesUpTo(MAX_IMPORTED_CATEGORIES + 1) }),
+      export: exportWith({ categories: categoriesUpTo(MAX_CATEGORIES_PER_GROUP + 1) }),
       participantId: filled.zoeId,
     });
 
     expect(atLimit.status).toBe(201);
     expect(beyondLimit.status).toBe(409);
     expect(await errorCode(beyondLimit)).toBe("limit_reached");
+  });
+
+  test("imports again the export of a group at the category limit, and the copy refuses one more category", async () => {
+    const full = await fillGroup(app, database, owner, nextId);
+    const existing = await countCategories(database.db, full.groupId);
+    const filler = Array.from({ length: MAX_CATEGORIES_PER_GROUP - existing }, (_, index) => ({
+      id: nextId(),
+      name: `Filler ${index}`,
+      icon: "🏷️",
+      position: existing + index,
+    }));
+
+    await insertCategories(database.db, full.groupId, filler);
+
+    const response = await app.request(groupPath(full.groupId, "/export.json"), { headers: bearer(owner.token) });
+    const fullExport = groupExportSchema.parse(await response.json());
+    const imported = await importAs({
+      export: fullExport,
+      participantId: full.zoeId,
+    });
+    const [oneMore] = await postMutations(app, importer, imported.id, [
+      mutationOf("category.upsert", {
+        mutationId: nextId(),
+        entityId: nextId(),
+        name: "One too many",
+        icon: "🏷️",
+      }),
+    ]);
+
+    expect(fullExport.categories).toHaveLength(MAX_CATEGORIES_PER_GROUP);
+    expect(await countCategories(database.db, imported.id)).toBe(MAX_CATEGORIES_PER_GROUP);
+    expect(oneMore?.code).toBe("limit_reached");
   });
 
   test("refuses a body beyond the limit that the limits of the instance give with 413 payload_too_large", async () => {

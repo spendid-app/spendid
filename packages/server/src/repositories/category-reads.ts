@@ -29,6 +29,21 @@ export async function listCategories(executor: Executor, groupId: string): Promi
 }
 
 /**
+ * Counts the categories of a group.
+ *
+ * @param groupId - Group whose categories are counted.
+ */
+export async function countCategories(executor: Executor, groupId: string): Promise<number> {
+  const row = await executor
+    .selectFrom("categories")
+    .select(({ fn }) => fn.countAll<number>().as("count"))
+    .where("group_id", "=", groupId)
+    .executeTakeFirstOrThrow();
+
+  return row.count;
+}
+
+/**
  * Reads categories of a group as the clients read them.
  *
  * @param groupId - Group of the categories.

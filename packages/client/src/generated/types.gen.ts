@@ -425,6 +425,10 @@ export type ServerInfo = {
     limits: {
         participantsPerGroup: number;
         expensesPerGroup: number;
+        /**
+         * Most categories per group, the same on every instance.
+         */
+        categoriesPerGroup: number;
         photosPerExpense: number;
         photoBytes: number;
     };

@@ -51,7 +51,8 @@ void main() {
       final info = ServerInfo.fromJson(
         decodeObject(
           '{"version":"2.0.0","registration":"sso","pushProviders":["webpush","apns"],'
-          '"limits":{"participantsPerGroup":1,"expensesPerGroup":1,"photosPerExpense":1,"photoBytes":1},'
+          '"limits":{"participantsPerGroup":1,"expensesPerGroup":1,"categoriesPerGroup":1,'
+          '"photosPerExpense":1,"photoBytes":1},'
           '"minClientVersion":null}',
         ),
       );

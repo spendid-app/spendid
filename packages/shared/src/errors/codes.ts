@@ -35,7 +35,7 @@ export const ERROR_CODES = {
     mutationStatus: "conflict",
   },
   /**
-   * A limit of the instance (participants, expenses, photos) would be exceeded.
+   * A limit of the instance (participants, expenses, categories, photos) would be exceeded.
    *
    * Carried by a rejected mutation result, and by HTTP 409 when an upload exceeds the photo limit of an expense or
    * when joining through an invitation link creates a participant beyond the participant limit of the group.

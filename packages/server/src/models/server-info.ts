@@ -28,6 +28,9 @@ export const serverInfoSchema = z
       .object({
         participantsPerGroup: limitSchema,
         expensesPerGroup: limitSchema,
+        categoriesPerGroup: limitSchema.openapi({
+          description: "Most categories per group, the same on every instance.",
+        }),
         photosPerExpense: limitSchema,
         photoBytes: limitSchema,
       })

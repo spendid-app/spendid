@@ -64,6 +64,7 @@ describe("responses of a later server", () => {
       limits: {
         participantsPerGroup: 1,
         expensesPerGroup: 1,
+        categoriesPerGroup: 1,
         photosPerExpense: 1,
         photoBytes: 1,
       },

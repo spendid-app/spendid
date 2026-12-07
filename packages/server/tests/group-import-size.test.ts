@@ -7,7 +7,7 @@ import {
   ICON_MAX_LENGTH,
   MAX_AMOUNT_MINOR,
   MAX_CATEGORY_POSITION,
-  MAX_IMPORTED_CATEGORIES,
+  MAX_CATEGORIES_PER_GROUP,
   PARTICIPANT_NAME_LENGTH,
 } from "@spendid/shared";
 import { groupImportSchema } from "../src/models/group-import";
@@ -46,7 +46,7 @@ function widestImport(limits: ImportSizeLimits): GroupImport {
         archived: false,
         anonymized: false,
       })),
-      categories: Array.from({ length: MAX_IMPORTED_CATEGORIES }, () => ({
+      categories: Array.from({ length: MAX_CATEGORIES_PER_GROUP }, () => ({
         id: ID,
         name: widest(CATEGORY_NAME_LENGTH.max),
         icon: widest(ICON_MAX_LENGTH),

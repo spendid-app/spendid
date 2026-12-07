@@ -1,3 +1,4 @@
+import { MAX_CATEGORIES_PER_GROUP } from "@spendid/shared";
 import type { ServerLimits } from "@spendid/shared";
 import type { PushProvider, RegistrationMode, ServerInfo } from "../models/server-info";
 import { SERVER_VERSION } from "../utils/server-version";
@@ -19,14 +20,18 @@ const PUSH_PROVIDERS_SERVED: readonly PushProvider[] = [];
  * Describes the server for a client that has not signed in yet.
  *
  * @param settings - Registration mode, limits and oldest accepted client version of the instance.
- * @returns The version of the server with these settings, the oldest client version `null` without one.
+ * @returns The version of the server with these settings and the fixed limits, the oldest client version `null`
+ *   without one.
  */
 export function describeServer(settings: ServerInfoSettings): ServerInfo {
   return {
     version: SERVER_VERSION,
     registration: settings.registration,
     pushProviders: [...PUSH_PROVIDERS_SERVED],
-    limits: { ...settings.limits },
+    limits: {
+      ...settings.limits,
+      categoriesPerGroup: MAX_CATEGORIES_PER_GROUP,
+    },
     minClientVersion: settings.minClientVersion ?? null,
   };
 }

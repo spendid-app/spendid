@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
-import { DEFAULT_SERVER_LIMITS } from "@spendid/shared";
+import { DEFAULT_SERVER_LIMITS, MAX_CATEGORIES_PER_GROUP } from "@spendid/shared";
 import type { ServerLimits } from "@spendid/shared";
 import rootManifest from "../../../package.json" with { type: "json" };
 import { createApp } from "../src/app";
@@ -35,6 +35,12 @@ const CHANGED_LIMITS: ServerLimits = {
   photoBytes: 3 * 1024 * 1024,
 };
 
+/** What the server serves of {@link CHANGED_LIMITS}, with the category limit that every instance shares. */
+const SERVED_CHANGED_LIMITS: ServerInfo["limits"] = {
+  ...CHANGED_LIMITS,
+  categoriesPerGroup: MAX_CATEGORIES_PER_GROUP,
+};
+
 const REGISTRATION_POLICIES: readonly RegistrationPolicy[] = [
   { mode: "open" },
   {
@@ -49,7 +55,10 @@ const DEFAULT_SERVER_INFO: ServerInfo = {
   version: rootManifest.version,
   registration: "closed",
   pushProviders: [],
-  limits: DEFAULT_SERVER_LIMITS,
+  limits: {
+    ...DEFAULT_SERVER_LIMITS,
+    categoriesPerGroup: MAX_CATEGORIES_PER_GROUP,
+  },
   minClientVersion: null,
 };
 
@@ -68,8 +77,8 @@ describe("GET /v1/server", () => {
     expect(await serverInfoOf()).toEqual(DEFAULT_SERVER_INFO);
   });
 
-  test("answers the limits of the instance", async () => {
-    expect((await serverInfoOf({ limits: CHANGED_LIMITS })).limits).toEqual(CHANGED_LIMITS);
+  test("answers the limits of the instance, and the category limit that every instance shares", async () => {
+    expect((await serverInfoOf({ limits: CHANGED_LIMITS })).limits).toEqual(SERVED_CHANGED_LIMITS);
   });
 
   test("answers the minimum client version when MIN_CLIENT_VERSION is set, null otherwise", async () => {
@@ -125,7 +134,7 @@ describe.each(DATABASE_KINDS)("GET /v1/server with accounts on %s", (kind) => {
     expect(await readServerInfo(await app.request(SERVER_INFO_URL, { headers: OLD_CLIENT }))).toEqual({
       ...DEFAULT_SERVER_INFO,
       registration: "open",
-      limits: CHANGED_LIMITS,
+      limits: SERVED_CHANGED_LIMITS,
       minClientVersion: MIN_CLIENT_VERSION,
     });
   });
