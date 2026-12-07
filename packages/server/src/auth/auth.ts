@@ -138,6 +138,13 @@ export type AuthSettings = {
   readonly mailer?: Mailer | undefined;
 };
 
+/**
+ * Told after the commit of each deletion of a session by better-auth.
+ *
+ * better-auth deletes a session on a sign-out, a revocation, a password change or reset, and once it finds it expired.
+ */
+export type SessionEndListener = (userId: string, sessionId: string) => Promise<void>;
+
 /** better-auth instance of the server, with the session check and the writes spendid needs from it. */
 export type ServerAuth = {
   readonly auth: Auth;
@@ -271,15 +278,21 @@ function emailOptions(mailer: Mailer | undefined): Pick<BetterAuthOptions, "emai
  * Accounts sign up and sign in with an e-mail and a password. The web gets a `Secure`, `HttpOnly`, `SameSite=Lax`
  * session cookie, the mobile app the same session as a bearer token (`set-auth-token` header). Each sign-in opens a
  * session of its own; changing the password always revokes the other sessions, and a password reset revokes all of
- * them. A session lasts {@link SESSION_LIFETIME_DAYS} days, extended each day it is used. A sign-up must pass the
- * registration policy, and a sign-in cancels a pending deletion of the account.
+ * them. A session lasts {@link SESSION_LIFETIME_DAYS} days, extended each day it is used; each one that better-auth
+ * deletes is told to `onSessionEnd`. A sign-up must pass the registration policy, and a sign-in cancels a pending
+ * deletion of the account.
  * Errors of spendid's checks (registration, sign-up fields) are thrown out of better-auth's handler, so that the
  * error handler of the server answers them with the error body.
  *
  * @param database - Open database, shared with the rest of the server.
+ * @param onSessionEnd - Told of each session deleted, once its deletion is committed.
  * @returns The instance and the writes of the account columns better-auth owns.
  */
-export function createAuth(database: OpenDatabase<Database>, settings: AuthSettings): ServerAuth {
+export function createAuth(
+  database: OpenDatabase<Database>,
+  settings: AuthSettings,
+  onSessionEnd: SessionEndListener,
+): ServerAuth {
   const { db } = database;
   const options: BetterAuthOptions = {
     ...AUTH_SCHEMA_OPTIONS,
@@ -292,6 +305,15 @@ export function createAuth(database: OpenDatabase<Database>, settings: AuthSetti
       ...AUTH_SCHEMA_OPTIONS.session,
       expiresIn: SESSION_LIFETIME_DAYS * SECONDS_PER_DAY,
       updateAge: SESSION_EXTENSION_AGE_DAYS * SECONDS_PER_DAY,
+    },
+    databaseHooks: {
+      session: {
+        delete: {
+          after: async (session) => {
+            await onSessionEnd(session.userId, session.id);
+          },
+        },
+      },
     },
     trustedOrigins: [...settings.allowedOrigins],
     database: {

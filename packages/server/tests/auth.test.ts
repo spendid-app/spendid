@@ -6,6 +6,7 @@ import { requestAccountDeletion } from "../src/services/users";
 import { migrateToLatest } from "../src/db/migrator";
 import { SESSION_LIFETIME_DAYS } from "../src/auth/auth";
 import { MS_PER_DAY, MS_PER_MINUTE } from "../src/utils/time";
+import { UserStreams } from "../src/utils/user-streams";
 import { DATABASE_KINDS, openEmptyDatabase } from "./db/databases";
 import type { TestDatabase } from "./db/databases";
 import {
@@ -507,7 +508,7 @@ describe.each(DATABASE_KINDS)("authentication on %s", (kind) => {
       const laptop = await signInForToken(app, email);
       const { id } = await userOf(email);
 
-      await requestAccountDeletion(database.db, id, DELETION_REQUESTED_AT);
+      await requestAccountDeletion(database.db, new UserStreams(), id, DELETION_REQUESTED_AT);
 
       const responses = [await getProfileWith(app, phone), await getProfileWith(app, laptop)];
 
@@ -524,7 +525,7 @@ describe.each(DATABASE_KINDS)("authentication on %s", (kind) => {
         password: PASSWORD,
         name: "Bob",
       });
-      await requestAccountDeletion(database.db, (await userOf(email)).id, DELETION_REQUESTED_AT);
+      await requestAccountDeletion(database.db, new UserStreams(), (await userOf(email)).id, DELETION_REQUESTED_AT);
 
       const token = await signInForToken(app, email);
 
@@ -540,7 +541,7 @@ describe.each(DATABASE_KINDS)("authentication on %s", (kind) => {
         password: PASSWORD,
         name: "Bob",
       });
-      await requestAccountDeletion(database.db, (await userOf(email)).id, DELETION_REQUESTED_AT);
+      await requestAccountDeletion(database.db, new UserStreams(), (await userOf(email)).id, DELETION_REQUESTED_AT);
 
       const response = await postJson(app, "/auth/sign-in/email", {
         email,

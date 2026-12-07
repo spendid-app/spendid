@@ -87,6 +87,7 @@ log.debug("The configuration is read.", {
   registration: vars.REGISTRATION,
   smtp: vars.SMTP_URL !== undefined,
   trustProxy: vars.TRUST_PROXY,
+  eventStreamsPerAccount: vars.EVENT_STREAMS_PER_ACCOUNT,
   keyVersion: vars.SECRET_KEY_VERSION,
   previousKey: vars.SECRET_KEY_PREVIOUS !== undefined,
 });
@@ -97,7 +98,7 @@ await migrateOrExit(database);
 
 const limits = serverLimits(vars);
 const streams = new OpenStreams();
-const userStreams = new UserStreams();
+const userStreams = new UserStreams(vars.EVENT_STREAMS_PER_ACCOUNT);
 const app = createApp({
   minClientVersion: vars.MIN_CLIENT_VERSION,
   limits,

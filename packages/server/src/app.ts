@@ -51,6 +51,7 @@ import { createServerInfoRouter } from "./routes/server-info";
 import { createSnapshotRouter } from "./routes/snapshot";
 import { createUsersRouter } from "./routes/users";
 import { signalGroupChanges } from "./services/group-signals";
+import { isSessionLive } from "./services/sessions";
 import { MediaFiles } from "./storage/media-files";
 import { API_PREFIX, API_TAGS, API_TITLE, API_VERSION, OPENAPI_DOC_PATH, OPENAPI_VERSION } from "./utils/openapi";
 import { createLogger } from "./utils/logger";
@@ -96,7 +97,11 @@ type EventsConfig = {
   readonly openStreams?: OpenStreams | undefined;
   /** Interval between two heartbeats, in milliseconds; {@link SSE_HEARTBEAT_MS} by default. */
   readonly heartbeatMs?: number | undefined;
-  /** Open streams by account, which the jobs of the server signal too; the application's own by default. */
+  /**
+   * Open streams by account, which the jobs of the server signal too.
+   *
+   * The application's own by default, with the default limit of streams per account.
+   */
   readonly userStreams?: UserStreams | undefined;
 };
 
@@ -121,12 +126,22 @@ export type AppConfig = {
 
 type Accounts = ServerAuth & {
   readonly config: AccountsConfig;
+  /** Open event streams, which every revocation of a session ends. */
+  readonly userStreams: UserStreams;
 };
 
-function createAccounts(config: AccountsConfig): Accounts {
+function createAccounts(config: AccountsConfig, events: EventsConfig | undefined): Accounts {
+  const userStreams = events?.userStreams ?? new UserStreams();
+
   return {
-    ...createAuth(config.database, config),
+    ...createAuth(config.database, config, async function endSessionStreams(userId, sessionId): Promise<void> {
+      log.debug("A session ended; its event streams are ending.", {
+        userId,
+        endedStreams: await userStreams.endSession(userId, sessionId),
+      });
+    }),
     config,
+    userStreams,
   };
 }
 
@@ -168,11 +183,10 @@ function useOnPaths(api: OpenAPIHono, paths: readonly string[], middleware: Midd
  * in chunks to a route whose limit is above the default is only read behind all these checks.
  */
 function mountAccountRoutes(api: OpenAPIHono, accounts: Accounts, appConfig: AppConfig): void {
-  const { config } = accounts;
+  const { config, userStreams } = accounts;
   const limits = appConfig.limits ?? DEFAULT_SERVER_LIMITS;
   const { db } = config.database;
   const now = config.now ?? Date.now;
-  const userStreams = appConfig.events?.userStreams ?? new UserStreams();
   const onGroupLogAdvanced = bothListeners(
     signalGroupChanges(db, userStreams),
     appConfig.onGroupLogAdvanced ?? ignoreLogAdvance,
@@ -218,6 +232,7 @@ function mountAccountRoutes(api: OpenAPIHono, accounts: Accounts, appConfig: App
       db,
       writeAccount: accounts.writeAccount,
       now,
+      userStreams,
     }),
   );
   api.route(
@@ -276,6 +291,8 @@ function mountAccountRoutes(api: OpenAPIHono, accounts: Accounts, appConfig: App
       userStreams,
       openStreams: appConfig.events?.openStreams ?? new OpenStreams(),
       heartbeatMs: appConfig.events?.heartbeatMs ?? SSE_HEARTBEAT_MS,
+      // better-auth dates its sessions by the system clock, not by the clock of the configuration.
+      isSessionLive: async (sessionId) => await isSessionLive(db, sessionId, Date.now()),
     }),
   );
 }
@@ -363,7 +380,7 @@ function mountAuth(app: OpenAPIHono, accounts: Accounts): void {
  */
 export function createApp(config: AppConfig = {}): OpenAPIHono {
   const app = createRouter();
-  const accounts = config.accounts === undefined ? undefined : createAccounts(config.accounts);
+  const accounts = config.accounts === undefined ? undefined : createAccounts(config.accounts, config.events);
 
   app.use("*", logRequests);
   app.use("*", rejectNulCharacters);

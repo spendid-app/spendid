@@ -6,7 +6,8 @@ import { mutationBatchResultSchema } from "../src/models/mutation-results";
 import type { MutationEnvelope } from "../src/models/mutations";
 import { API_PREFIX, OPENAPI_DOC_PATH } from "../src/utils/openapi";
 import { OpenStreams } from "../src/utils/shutdown";
-import { READY_EVENT, SSE_RETRY_MS } from "../src/utils/sse";
+import { READY_EVENT, SSE_EVICTED_RETRY_MS, SSE_RETRY_MS } from "../src/utils/sse";
+import { UserStreams } from "../src/utils/user-streams";
 import { createAccountsApp, requestAs, signUpAccount } from "./accounts";
 import type { TestAccount } from "./accounts";
 import { DATABASE_KINDS, openEmptyDatabase } from "./db/databases";
@@ -31,6 +32,9 @@ const SIGNAL_DEADLINE_MS = 2000;
 
 /** Heartbeat interval of the application of the heartbeat test, far below the one of production. */
 const TEST_HEARTBEAT_MS = 50;
+
+/** Streams an account holds in the test of the limit, below the default so that the test opens few. */
+const STREAM_LIMIT = 3;
 
 /** Groups of the account of the multiplexing test. */
 const GROUP_COUNT = 10;
@@ -337,6 +341,26 @@ describe.each(DATABASE_KINDS)("event stream on %s", (kind) => {
     });
     expect((await reader.next()).comment).toBe("heartbeat");
     expect(performance.now() - started).toBeGreaterThanOrEqual(TEST_HEARTBEAT_MS);
+  });
+
+  test("ends the oldest stream of an account that opens one more than its limit, with a longer retry delay", async () => {
+    const userStreams = new UserStreams(STREAM_LIMIT);
+    const cappedApp = createAccountsApp(database, { rateLimits: {} }, { events: { userStreams } });
+    const opened: EventStreamReader[] = [];
+
+    while (opened.length <= STREAM_LIMIT) {
+      // oxlint-disable-next-line no-await-in-loop -- the streams open in order, so that the first one is the oldest
+      opened.push(await subscribe(cappedApp, member.token));
+    }
+
+    readers.push(...opened);
+
+    expect(await opened[0]?.next()).toMatchObject({
+      event: undefined,
+      retry: SSE_EVICTED_RETRY_MS,
+    });
+    expect(String(await opened[0]?.next().catch((error: unknown) => error))).toContain("The event stream ended.");
+    expect(userStreams.streamsOf([member.userId])).toHaveLength(STREAM_LIMIT);
   });
 
   test("closes the open streams when the server shuts them down", async () => {
