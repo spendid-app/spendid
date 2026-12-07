@@ -19,7 +19,7 @@ const POOL_CONNECTIONS = 10;
 const LEFT_OPEN_TEST_TIMEOUT_MS = 10_000;
 
 /** Major version of PostgreSQL the server supports. */
-const POSTGRES_MAJOR = 18;
+const POSTGRES_MAJOR = 19;
 
 const composeFileParser = z.object({
   services: z.record(
@@ -75,7 +75,7 @@ describe("test compose file", () => {
     expect(service.ports).toEqual([`127.0.0.1:${url.port}:${CONTAINER_PORT}`]);
   });
 
-  test("pins PostgreSQL 18 by version and digest", () => {
+  test("pins PostgreSQL 19 by version and digest", () => {
     expect(service.image).toMatch(new RegExp(`^postgres:${POSTGRES_MAJOR}\\.\\d+@sha256:[0-9a-f]{64}$`));
   });
 });

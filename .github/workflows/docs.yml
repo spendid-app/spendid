@@ -61,12 +61,12 @@ jobs:
       - run: bun run check:openapi
 
   schema:
-    name: SQL schema on PostgreSQL 18
+    name: SQL schema on PostgreSQL 19
     runs-on: ubuntu-latest
     timeout-minutes: 5
     services:
       postgres:
-        image: postgres:18.7@sha256:c699303802144847d238196173655dbbecf7a96aeca1565f2b02eb671a1f0b6b
+        image: postgres:19.0@sha256:4ea94de574c17f0372722806c949757050fbb1cd7648410fe45d6bba275cc00e
         env:
           POSTGRES_PASSWORD: postgres
         ports:
