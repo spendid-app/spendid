@@ -1,9 +1,11 @@
+import { MAX_CATEGORIES_PER_GROUP } from "@spendid/shared";
 import type { Transaction } from "kysely";
 import type { Database, Executor } from "../db/schema";
 import type { Category, CategoryUpsert } from "../models/categories";
 import type { AppliedDelete, AppliedUpsert } from "../models/mutations";
 import { appendLogEntry } from "../repositories/change-log";
 import {
+  countCategories,
   isCategoryNameTaken,
   listCategories,
   nextCategoryPosition,
@@ -36,6 +38,10 @@ async function createCategory(
   upsert: CategoryUpsert,
   context: LogContext,
 ): Promise<AppliedUpsert> {
+  if ((await countCategories(trx, groupId)) >= MAX_CATEGORIES_PER_GROUP) {
+    throw new MutationRejection("limit_reached", "The group already has the maximum number of categories.");
+  }
+
   await insertCategories(trx, groupId, [
     {
       id: upsert.entityId,
@@ -83,14 +89,16 @@ async function changeCategory(
 /**
  * Applies a `category.upsert`: creates the category, or changes its name, icon or place, and writes its log row.
  *
- * Names are unique within a group, case-insensitive. A creation without a place goes last.
+ * Names are unique within a group, case-insensitive. A creation without a place goes last. A group holds at most
+ * {@link MAX_CATEGORIES_PER_GROUP} categories; a change of one is accepted at the limit.
  *
  * @param trx - Transaction, or savepoint, of the mutation; the caller holds the group lock.
  * @param groupId - Group of the category.
  * @param upsert - Validated category, name, icon and place.
  * @param context - Account behind the mutation, and time of the change.
  * @returns The new revision and the number of the log row.
- * @throws {MutationRejection} `name_taken` when another category of the group has the name.
+ * @throws {MutationRejection} `name_taken` when another category of the group has the name, `limit_reached` when a
+ *   creation exceeds the categories of the group.
  */
 export async function applyCategoryUpsert(
   trx: Transaction<Database>,

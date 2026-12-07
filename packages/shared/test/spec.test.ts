@@ -216,10 +216,10 @@ describe("limits match the plan", () => {
     expect(largestBalance <= LARGEST_SIGNED_64_BIT).toBe(true);
   });
 
-  test("default server limits have the keys of ServerInfo.limits", () => {
+  test("default server limits and the category limit have the keys of ServerInfo.limits", () => {
     const required = openApiProperty("ServerInfo", "limits").required ?? [];
 
-    expect(Object.keys(DEFAULT_SERVER_LIMITS).toSorted()).toEqual([...required].toSorted());
+    expect([...Object.keys(DEFAULT_SERVER_LIMITS), "categoriesPerGroup"].toSorted()).toEqual([...required].toSorted());
   });
 
   test("schema.sql does not hard-code the adjustable photo size", () => {

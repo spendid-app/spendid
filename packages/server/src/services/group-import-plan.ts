@@ -1,4 +1,4 @@
-import { MAX_IMPORTED_CATEGORIES } from "@spendid/shared";
+import { MAX_CATEGORIES_PER_GROUP } from "@spendid/shared";
 import type { ServerLimits } from "@spendid/shared";
 import type { ExpenseInput } from "../models/expenses";
 import type { ExportedExpense, ExportedParticipant, GroupExport } from "../models/group-export";
@@ -121,8 +121,8 @@ function assertWithinLimits(counts: ImportCounts, limits: ImportLimits): void {
     throw new ApiError("limit_reached", "The export holds more participants than a group of this instance may have.");
   }
 
-  if (counts.categories > MAX_IMPORTED_CATEGORIES) {
-    throw new ApiError("limit_reached", `The export holds more than ${MAX_IMPORTED_CATEGORIES} categories.`);
+  if (counts.categories > MAX_CATEGORIES_PER_GROUP) {
+    throw new ApiError("limit_reached", `The export holds more than ${MAX_CATEGORIES_PER_GROUP} categories.`);
   }
 
   if (counts.expenses > limits.expensesPerGroup) {
@@ -287,7 +287,7 @@ function importerParticipant(
  * anonymized participants, and expenses that reference only its own participants and categories and pass the rules
  * of an expense mutation, their shares computed again by `core`. The account chooses an active participant of the
  * export, or the name of a new one, and the group must fit the limits of the instance and hold at most
- * {@link MAX_IMPORTED_CATEGORIES} categories.
+ * {@link MAX_CATEGORIES_PER_GROUP} categories.
  *
  * @param input - Validated import, whose export matched its schema and which names exactly one participant choice.
  * @param limits - Limits of the instance.

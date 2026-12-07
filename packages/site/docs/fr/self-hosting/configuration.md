@@ -80,6 +80,8 @@ Avec l'image, gardez `STORAGE_DIR` sous `/data`, le volume : un dossier ailleurs
 
 Une valeur au-dessus de son maximum interrompt le démarrage, avec un message qui nomme la variable et son maximum (`LIMIT_EXPENSES must be at most 1000000.`). Les maximums gardent le solde d'un groupe sous 2^63.
 
+Un groupe compte au plus 1000 catégories, sur toute instance : aucune variable ne change cette limite. En créer une de plus est refusé, et `GET /v1/server` la sert avec les limites ci-dessus.
+
 L'import d'un groupe accepte tout export que le serveur écrit dans ces limites, son corps peut donc être gros : environ 262 Mio avec les valeurs par défaut, et davantage à mesure que `LIMIT_PARTICIPANTS` fois `LIMIT_EXPENSES` grandit. Le serveur garde en mémoire le corps et le groupe qu'il décrit pendant l'import : avec les valeurs par défaut, environ 2 Gio pour un groupe de 10 000 dépenses partagées chacune entre les 100 participants, et jusqu'à environ 4,5 Gio quand chacune est aussi payée par tous. Les imports qui tournent en même temps s'additionnent. Abaissez ces limites sur un serveur qui a moins de mémoire. Toute autre route accepte au plus 1 Mio, ou la taille de sa photo. Un reverse proxy placé devant le serveur doit laisser passer le plus grand corps : voir [corps des requêtes](./reverse-proxy.md#corps-des-requetes).
 
 ## Notifications push

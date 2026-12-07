@@ -1,7 +1,7 @@
 import type { Bounds } from "./bounds";
 import { BYTES_PER_MIB } from "./units";
 
-/** Per-instance limits, in the shape served to clients by `GET /v1/server`. */
+/** Per-instance limits that the admin adjusts, served to clients by `GET /v1/server` with the fixed ones. */
 export type ServerLimits = {
   /** Maximum number of participants in a group. */
   readonly participantsPerGroup: number;
@@ -55,11 +55,12 @@ export const AVATAR_MAX_BYTES = 5 * BYTES_PER_MIB;
 export const MAX_PAYMENT_METHODS_PER_ACCOUNT = 20;
 
 /**
- * Most categories the import of a group holds, the same on every instance.
+ * Most categories a group holds, the same on every instance.
  *
- * It bounds the rows that one import writes; categories created one by one through mutations have no limit.
+ * A `category.upsert` that would create one more is rejected, and an import that holds more is refused, so every
+ * export of a group imports again. `GET /v1/server` serves it among the limits.
  */
-export const MAX_IMPORTED_CATEGORIES = 1000;
+export const MAX_CATEGORIES_PER_GROUP = 1000;
 
 /**
  * Largest place of a category in the list of its group: the largest value of a 32-bit integer column.

@@ -8,7 +8,7 @@ import {
   ICON_MAX_LENGTH,
   MAX_AMOUNT_MINOR,
   MAX_CATEGORY_POSITION,
-  MAX_IMPORTED_CATEGORIES,
+  MAX_CATEGORIES_PER_GROUP,
   PARTICIPANT_NAME_LENGTH,
   SHARE_WEIGHT_BOUNDS,
   SPLIT_METHODS,
@@ -167,7 +167,7 @@ export function maxGroupImportBytes(limits: ImportSizeLimits): number {
   return (
     EMPTY_IMPORT_BYTES +
     participantsPerGroup * PARTICIPANT_BYTES +
-    MAX_IMPORTED_CATEGORIES * CATEGORY_BYTES +
+    MAX_CATEGORIES_PER_GROUP * CATEGORY_BYTES +
     expensesPerGroup * expenseBytes
   );
 }

@@ -489,6 +489,7 @@ export const zServerInfo = z.object({
     limits: z.object({
         participantsPerGroup: z.int(),
         expensesPerGroup: z.int(),
+        categoriesPerGroup: z.int(),
         photosPerExpense: z.int(),
         photoBytes: z.int()
     }),

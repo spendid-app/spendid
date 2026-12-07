@@ -1,9 +1,12 @@
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import type { OpenAPIHono } from "@hono/zod-openapi";
+import { MAX_CATEGORIES_PER_GROUP } from "@spendid/shared";
 import { migrateToLatest } from "../src/db/migrator";
 import { mutationBatchResultSchema } from "../src/models/mutation-results";
 import type { MutationResult } from "../src/models/mutation-results";
 import type { MutationEnvelope } from "../src/models/mutations";
+import { countCategories } from "../src/repositories/category-reads";
+import { insertCategories } from "../src/repositories/category-writes";
 import { createAccountsApp, requestAs, signUpAccount } from "./accounts";
 import type { TestAccount } from "./accounts";
 import { DATABASE_KINDS, openEmptyDatabase } from "./db/databases";
@@ -22,6 +25,9 @@ const CLIENT_COUNT = 20;
 /** Log rows that the batch of each client writes: two creations around one rejected mutation. */
 const ROWS_PER_CLIENT = 2;
 
+/** Categories that a group still has room for when its clients race to create one each. */
+const CATEGORIES_LEFT = 2;
+
 const nextId = fixedIdSequence();
 
 function participantUpsert(name: string): MutationEnvelope {
@@ -32,18 +38,18 @@ function participantUpsert(name: string): MutationEnvelope {
   });
 }
 
+function categoryUpsert(name: string): MutationEnvelope {
+  return mutationOf("category.upsert", {
+    mutationId: nextId(),
+    entityId: nextId(),
+    name,
+    icon: "🎁",
+  });
+}
+
 /** Batch of one client: a participant of its own, one whose name is taken, and a category of its own. */
 function clientBatch(client: number): MutationEnvelope[] {
-  return [
-    participantUpsert(`Client ${client}`),
-    participantUpsert("Owner"),
-    mutationOf("category.upsert", {
-      mutationId: nextId(),
-      entityId: nextId(),
-      name: `Category ${client}`,
-      icon: "🎁",
-    }),
-  ];
+  return [participantUpsert(`Client ${client}`), participantUpsert("Owner"), categoryUpsert(`Category ${client}`)];
 }
 
 function writtenSeqs(results: readonly MutationResult[]): number[] {
@@ -138,5 +144,27 @@ describe.each(DATABASE_KINDS)("concurrent mutation batches on %s", (kind) => {
     expect(replayed[0]).toEqual(fresh[0]?.map(asReplayed));
     expect(fresh[0]?.map((result) => result.seq)).toEqual([created + 1, null, created + 2]);
     expect(await readSeqs(database.db, groupId)).toEqual(contiguous(created + ROWS_PER_CLIENT));
+  });
+
+  test("concurrent clients never take a group beyond its category limit", async () => {
+    const [groupId] = await newGroup();
+    const existing = await countCategories(database.db, groupId);
+    const filler = Array.from({ length: MAX_CATEGORIES_PER_GROUP - CATEGORIES_LEFT - existing }, (_, index) => ({
+      id: nextId(),
+      name: `Filler ${index}`,
+      icon: "🏷️",
+      position: index,
+    }));
+
+    await insertCategories(database.db, groupId, filler);
+
+    const outcomes = await Promise.all(
+      Array.from({ length: CLIENT_COUNT }, (_, client) => post(groupId, [categoryUpsert(`Racer ${client}`)])),
+    );
+    const results = outcomes.flat();
+
+    expect(results.filter((result) => result.status === "applied")).toHaveLength(CATEGORIES_LEFT);
+    expect(results.filter((result) => result.code === "limit_reached")).toHaveLength(CLIENT_COUNT - CATEGORIES_LEFT);
+    expect(await countCategories(database.db, groupId)).toBe(MAX_CATEGORIES_PER_GROUP);
   });
 });

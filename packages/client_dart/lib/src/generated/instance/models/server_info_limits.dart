@@ -5,6 +5,9 @@ class ServerInfoLimits {
   const ServerInfoLimits({
     required this.participantsPerGroup,
     required this.expensesPerGroup,
+
+    /// Most categories per group, the same on every instance.
+    required this.categoriesPerGroup,
     required this.photosPerExpense,
     required this.photoBytes,
     this.additionalProperties = const {},
@@ -13,6 +16,7 @@ class ServerInfoLimits {
   factory ServerInfoLimits.fromJson(Map<String, Object?> json) => ServerInfoLimits(
     participantsPerGroup: _readJsonInteger(json["participantsPerGroup"]),
     expensesPerGroup: _readJsonInteger(json["expensesPerGroup"]),
+    categoriesPerGroup: _readJsonInteger(json["categoriesPerGroup"]),
     photosPerExpense: _readJsonInteger(json["photosPerExpense"]),
     photoBytes: _readJsonInteger(json["photoBytes"]),
     additionalProperties: {
@@ -25,11 +29,20 @@ class ServerInfoLimits {
 
   final int expensesPerGroup;
 
+  /// Most categories per group, the same on every instance.
+  final int categoriesPerGroup;
+
   final int photosPerExpense;
 
   final int photoBytes;
 
-  static const _knownKeys = <String>{"participantsPerGroup", "expensesPerGroup", "photosPerExpense", "photoBytes"};
+  static const _knownKeys = <String>{
+    "participantsPerGroup",
+    "expensesPerGroup",
+    "categoriesPerGroup",
+    "photosPerExpense",
+    "photoBytes",
+  };
 
   final Map<String, Object?> additionalProperties;
 
@@ -38,6 +51,7 @@ class ServerInfoLimits {
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     "participantsPerGroup": this.participantsPerGroup,
     "expensesPerGroup": this.expensesPerGroup,
+    "categoriesPerGroup": this.categoriesPerGroup,
     "photosPerExpense": this.photosPerExpense,
     "photoBytes": this.photoBytes,
   };

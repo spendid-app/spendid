@@ -1,5 +1,10 @@
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
-import { CATEGORY_NAME_LENGTH, ICON_MAX_LENGTH, MAX_CATEGORY_POSITION } from "@spendid/shared";
+import {
+  CATEGORY_NAME_LENGTH,
+  ICON_MAX_LENGTH,
+  MAX_CATEGORIES_PER_GROUP,
+  MAX_CATEGORY_POSITION,
+} from "@spendid/shared";
 import { migrateToLatest } from "../src/db/migrator";
 import { categoryDeleteMutationSchema, categoryUpsertMutationSchema } from "../src/models/categories";
 import type { CategoryUpsert } from "../src/models/categories";
@@ -156,6 +161,20 @@ describe.each(DATABASE_KINDS)("category mutations on %s", (kind) => {
     });
   }
 
+  /** Fills a group with as many categories as it may hold, and answers their identifiers. */
+  async function fillCategories(groupId: string): Promise<string[]> {
+    const categories = Array.from({ length: MAX_CATEGORIES_PER_GROUP }, (_, index) => ({
+      id: nextId(),
+      name: `Category ${index}`,
+      icon: "🏷️",
+      position: index,
+    }));
+
+    await insertCategories(database.db, groupId, categories);
+
+    return categories.map(({ id }) => id);
+  }
+
   async function stored(groupId: string, categoryId: string): Promise<StoredCategory | undefined> {
     return await readCategory(database.db, groupId, categoryId);
   }
@@ -294,6 +313,46 @@ describe.each(DATABASE_KINDS)("category mutations on %s", (kind) => {
         ),
       ).toBe("name_taken");
       expect((await stored(groupId, id))?.name).toBe("Groceries");
+    });
+
+    test("refuses a creation beyond the category limit with limit_reached", async () => {
+      const groupId = await newGroup();
+      const entityId = nextId();
+
+      await fillCategories(groupId);
+
+      expect(
+        mutationRejectionCode(
+          await rejectionOf(
+            upsert(groupId, {
+              entityId,
+              name: "One too many",
+              icon: "🏷️",
+            }),
+          ),
+        ),
+      ).toBe("limit_reached");
+      expect(await stored(groupId, entityId)).toBeUndefined();
+      expect(await readLog(database.db, groupId)).toEqual([]);
+    });
+
+    test("still changes a category once the group has reached the limit", async () => {
+      const groupId = await newGroup();
+      const [first] = await fillCategories(groupId);
+
+      if (first === undefined) {
+        throw new Error("The group has no category.");
+      }
+
+      expect(
+        (
+          await upsert(groupId, {
+            entityId: first,
+            name: "Renamed",
+            icon: "🏷️",
+          })
+        ).rev,
+      ).toBe(2);
     });
 
     test("renames a category and changes its icon, keeping its place, with a log row naming the fields", async () => {

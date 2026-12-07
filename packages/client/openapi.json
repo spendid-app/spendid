@@ -1893,6 +1893,11 @@
                 "type": "integer",
                 "exclusiveMinimum": 0
               },
+              "categoriesPerGroup": {
+                "type": "integer",
+                "exclusiveMinimum": 0,
+                "description": "Most categories per group, the same on every instance."
+              },
               "photosPerExpense": {
                 "type": "integer",
                 "exclusiveMinimum": 0
@@ -1905,6 +1910,7 @@
             "required": [
               "participantsPerGroup",
               "expensesPerGroup",
+              "categoriesPerGroup",
               "photosPerExpense",
               "photoBytes"
             ],
