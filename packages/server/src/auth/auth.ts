@@ -32,9 +32,10 @@ export const AUTH_PREFIX = "/auth";
  *
  * The first three would change a profile or an account outside the rules of spendid. `/verify-password` would let a
  * stolen session guess the password of its account, and no client needs it: a password change carries the current
- * password, and the deletion of an account asks for none.
+ * password, and the deletion of an account asks for none. `/unlink-account` removes a sign-in method, and an account
+ * of spendid has only its password.
  */
-const DISABLED_PATHS = ["/update-user", "/change-email", "/delete-user", VERIFY_PASSWORD_PATH];
+const DISABLED_PATHS = ["/update-user", "/change-email", "/delete-user", "/unlink-account", VERIFY_PASSWORD_PATH];
 
 /** Seconds in one day, the unit of the lifetime of a session. */
 const SECONDS_PER_DAY = MS_PER_DAY / MS_PER_SECOND;
@@ -44,6 +45,15 @@ export const SESSION_LIFETIME_DAYS = 90;
 
 /** Days after which a session that is used again is extended, so that its lifetime slides with use. */
 const SESSION_EXTENSION_AGE_DAYS = 1;
+
+/**
+ * Age, in seconds, past which better-auth no longer counts a session as fresh: never, with 0.
+ *
+ * better-auth asks for a fresh session to list the sessions of an account, which a device signed in weeks ago must
+ * do to revoke another one. The routes it also guards that way, the deletion and the unlinking of an account, are not
+ * served.
+ */
+const SESSION_FRESH_AGE_SECONDS = 0;
 
 /**
  * Lowest level of better-auth's own logs that reach the server logs.
@@ -305,6 +315,7 @@ export function createAuth(
       ...AUTH_SCHEMA_OPTIONS.session,
       expiresIn: SESSION_LIFETIME_DAYS * SECONDS_PER_DAY,
       updateAge: SESSION_EXTENSION_AGE_DAYS * SECONDS_PER_DAY,
+      freshAge: SESSION_FRESH_AGE_SECONDS,
     },
     databaseHooks: {
       session: {

@@ -472,6 +472,33 @@ describe.each(DATABASE_KINDS)("authentication on %s", (kind) => {
       expect(await expiryOf(token)).toBeWithin(Date.now() + lifetimeMs - MS_PER_MINUTE, Date.now() + lifetimeMs + 1);
     });
 
+    test("a session opened days ago lists the sessions of its account and revokes another one", async () => {
+      const email = await signUpNew();
+      const phone = await signInForToken(app, email);
+      const laptop = await signInForToken(app, email);
+
+      await database.db
+        .updateTable("session")
+        .set({ created_at: new Date(Date.now() - 7 * MS_PER_DAY).toISOString() })
+        .where("token", "=", sessionTokenOf(phone))
+        .execute();
+
+      const list = await app.request("/auth/list-sessions", { headers: bearer(phone) });
+      const revoke = await postJson(app, "/auth/revoke-session", { token: sessionTokenOf(laptop) }, bearer(phone));
+
+      expect(list.status).toBe(200);
+      expect(revoke.status).toBe(200);
+      expect((await getProfileWith(app, laptop)).status).toBe(401);
+    });
+
+    test("better-auth's unlinking of a sign-in method is not served", async () => {
+      const email = await signUpNew();
+      const token = await signInForToken(app, email);
+      const response = await postJson(app, "/auth/unlink-account", { providerId: "credential" }, bearer(token));
+
+      expect(response.status).toBe(404);
+    });
+
     test("better-auth's password check is not served", async () => {
       const email = await signUpNew();
       const token = await signInForToken(app, email);
