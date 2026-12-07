@@ -39,7 +39,7 @@ bun run test
 bun run db:test:down
 ```
 
-- `bun run db:test:up` démarre PostgreSQL 18 sur le port 5433 avec Docker et attend qu'il réponde ; il tourne jusqu'à `bun run db:test:down`, qui efface aussi ses données. Chaque fichier de test y crée sa propre base, donc plusieurs exécutions peuvent le partager.
+- `bun run db:test:up` démarre PostgreSQL 19 sur le port 5433 avec Docker et attend qu'il réponde ; il tourne jusqu'à `bun run db:test:down`, qui efface aussi ses données. Chaque fichier de test y crée sa propre base, donc plusieurs exécutions peuvent le partager.
 - Pour utiliser un autre serveur, définissez `TEST_DATABASE_URL` (`postgres://user:password@host:port/<nom>_test`, avec un utilisateur autorisé à créer des bases).
 - `bun run test:scripts` teste les scripts et les règles de lint du dépôt ; `bun run test` lance le script `test` de chaque paquet.
 - `bun run mutation` lance les tests de mutation de `core` (environ deux minutes, chaque mutant doit être tué). Lancez-le après une modification de `core`, `shared` ou `fixtures`.

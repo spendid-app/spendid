@@ -72,7 +72,7 @@ Follow it for every change that adds or fixes a behavior: it says where the test
    bun run test
    ```
 
-   `bun run db:test:up` starts PostgreSQL 18 on port 5433 (Docker) and waits for it; it keeps running until `bun run db:test:down`. To use another server, set `TEST_DATABASE_URL` (`postgres://user:password@host:port/<name>_test`, a user allowed to create databases). Dart packages: `fvm flutter test` (`mobile`) or `fvm dart test` (`core_dart`, `client_dart`) in each package folder.
+   `bun run db:test:up` starts PostgreSQL 19 on port 5433 (Docker) and waits for it; it keeps running until `bun run db:test:down`. To use another server, set `TEST_DATABASE_URL` (`postgres://user:password@host:port/<name>_test`, a user allowed to create databases). Dart packages: `fvm flutter test` (`mobile`) or `fvm dart test` (`core_dart`, `client_dart`) in each package folder.
 
 8. A change to `packages/core`, `packages/shared` or `packages/fixtures` also runs the mutation tests (Linux, macOS or WSL; CI runs them on each such change). Every mutant must be killed:
 

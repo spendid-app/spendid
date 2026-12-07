@@ -57,7 +57,7 @@ flowchart LR
 | Layer             | Choice                                                       | Note                                                                                                       |
 | ----------------- | ------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------- |
 | Framework         | Hono + `@hono/zod-openapi` (zod v4)                          | routes → services → repositories                                                                           |
-| Database          | PostgreSQL 18 (`pg`) and SQLite (`bun:sqlite`), Kysely       |                                                                                                            |
+| Database          | PostgreSQL 19 (`pg`) and SQLite (`bun:sqlite`), Kysely       |                                                                                                            |
 | Migrations        | Kysely Migrator with checksum                                |                                                                                                            |
 | Authentication    | better-auth, `bearer` plugin for the app                     | cookie for the web, token for Flutter; its user table is the only one, extended through `additionalFields` |
 | Real time         | SSE via Hono's `streamSSE`, one stream per user              | replaces WebSocket/Hocuspocus; unbuffered proxy setting to document                                        |

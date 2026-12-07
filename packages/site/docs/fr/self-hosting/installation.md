@@ -72,7 +72,7 @@ docker compose --file compose.minimal.yaml down
 
 ## Installer avec PostgreSQL
 
-`compose.yaml` démarre le serveur et PostgreSQL 18. La base de données est sur le volume `pgdata`, les médias sur `spendid-data`. Le mot de passe de la base, son URL et la clé secrète sont des [fichiers](./configuration#secrets-dans-des-fichiers) de `docker/secrets/`, que git ignore ; toutes les autres variables sont dans `complete.env`.
+`compose.yaml` démarre le serveur et PostgreSQL 19. La base de données est sur le volume `pgdata`, les médias sur `spendid-data`. Le mot de passe de la base, son URL et la clé secrète sont des [fichiers](./configuration#secrets-dans-des-fichiers) de `docker/secrets/`, que git ignore ; toutes les autres variables sont dans `complete.env`.
 
 Créez les trois secrets :
 
