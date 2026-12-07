@@ -441,6 +441,14 @@ describe.each(DATABASE_KINDS)("authentication on %s", (kind) => {
       expect(await countSessions(email)).toBe(1);
     });
 
+    test("better-auth's password check is not served", async () => {
+      const email = await signUpNew();
+      const token = await signInForToken(app, email);
+      const response = await postJson(app, "/auth/verify-password", { password: PASSWORD }, bearer(token));
+
+      expect(response.status).toBe(404);
+    });
+
     test("a token that is not one answers 401 unauthenticated", async () => {
       const response = await getProfileWith(app, "not-a-session.token");
 

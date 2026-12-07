@@ -25,7 +25,7 @@ export const WEB_ORIGIN = new URL(BASE_URL).origin;
 /** Origin of a site that is not allowed to write. */
 export const FOREIGN_ORIGIN = "https://attacker.example.net";
 
-/** Limits of the joins and imports high enough that only a test of a limit itself reaches them. */
+/** Limits of the joins, imports and password changes high enough that only a test of a limit itself reaches them. */
 const TEST_ACCOUNT_RATE_RULE: AccountRateRule = {
   perAccount: {
     max: 1000,
@@ -80,7 +80,8 @@ export function recordingMailer(): RecordingMailer {
 /**
  * Builds the application with accounts on a migrated test database, with open registration by default.
  *
- * Joins through an invitation link are limited far above what a test sends, unless the overrides set their limits.
+ * Joins through an invitation link, imports and password changes are limited far above what a test sends, unless the
+ * overrides set their limits.
  *
  * @param database - Migrated test database.
  * @param overrides - Settings of the accounts that replace the defaults.
@@ -103,6 +104,7 @@ export function createAccountsApp(
       trustProxy: false,
       joinRateRule: TEST_ACCOUNT_RATE_RULE,
       importRateRule: TEST_ACCOUNT_RATE_RULE,
+      passwordChangeRateRule: TEST_ACCOUNT_RATE_RULE,
       storageDir: TEST_STORAGE_DIR,
       ...overrides,
     },

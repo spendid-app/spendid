@@ -19,15 +19,21 @@ import { ApiError } from "../utils/errors";
 import { SOURCE_LOCALE } from "../utils/i18n";
 import { createLogger } from "../utils/logger";
 import type { ScopedLogger } from "../utils/logger";
-import { CHANGE_PASSWORD_PATH, SIGN_IN_PATH, SIGN_UP_PATH } from "./paths";
+import { CHANGE_PASSWORD_PATH, SIGN_IN_PATH, SIGN_UP_PATH, VERIFY_PASSWORD_PATH } from "./paths";
 
 const log = createLogger("auth");
 
 /** Path under which better-auth serves its routes. */
 export const AUTH_PREFIX = "/auth";
 
-/** Routes of better-auth that would change a profile or an account outside the rules of spendid. */
-const DISABLED_PATHS = ["/update-user", "/change-email", "/delete-user"];
+/**
+ * Routes of better-auth that are not served.
+ *
+ * The first three would change a profile or an account outside the rules of spendid. `/verify-password` would let a
+ * stolen session guess the password of its account, and no client needs it: a password change carries the current
+ * password, and the deletion of an account asks for none.
+ */
+const DISABLED_PATHS = ["/update-user", "/change-email", "/delete-user", VERIFY_PASSWORD_PATH];
 
 /**
  * Lowest level of better-auth's own logs that reach the server logs.
