@@ -51,7 +51,7 @@ import { createServerInfoRouter } from "./routes/server-info";
 import { createSnapshotRouter } from "./routes/snapshot";
 import { createUsersRouter } from "./routes/users";
 import { signalGroupChanges } from "./services/group-signals";
-import { isSessionLive } from "./services/sessions";
+import { isSessionLive, liveSessionIdsOf } from "./services/sessions";
 import { MediaFiles } from "./storage/media-files";
 import { API_PREFIX, API_TAGS, API_TITLE, API_VERSION, OPENAPI_DOC_PATH, OPENAPI_VERSION } from "./utils/openapi";
 import { createLogger } from "./utils/logger";
@@ -60,7 +60,7 @@ import type { PaymentMethodKeyRing } from "./utils/payment-method-cipher";
 import { RateLimiter } from "./utils/rate-limiter";
 import { createRouter } from "./utils/router";
 import { OpenStreams } from "./utils/shutdown";
-import { SSE_HEARTBEAT_MS } from "./utils/sse";
+import { SSE_END_TIMEOUT_MS, SSE_HEARTBEAT_MS } from "./utils/sse";
 import type { Clock } from "./utils/time";
 import { UserStreams } from "./utils/user-streams";
 
@@ -134,10 +134,13 @@ function createAccounts(config: AccountsConfig, events: EventsConfig | undefined
   const userStreams = events?.userStreams ?? new UserStreams();
 
   return {
-    ...createAuth(config.database, config, async function endSessionStreams(userId, sessionId): Promise<void> {
-      log.debug("A session ended; its event streams are ending.", {
+    ...createAuth(config.database, config, async function endRevokedStreams(userId): Promise<void> {
+      // better-auth dates its sessions by the system clock, not by the clock of the configuration.
+      const liveSessionIds = await liveSessionIdsOf(config.database.db, userId, Date.now());
+
+      log.debug("A session ended; the event streams of the sessions that ended are ending.", {
         userId,
-        endedStreams: await userStreams.endSession(userId, sessionId),
+        endedStreams: userStreams.endRevokedSessions(userId, liveSessionIds),
       });
     }),
     config,
@@ -293,6 +296,7 @@ function mountAccountRoutes(api: OpenAPIHono, accounts: Accounts, appConfig: App
       heartbeatMs: appConfig.events?.heartbeatMs ?? SSE_HEARTBEAT_MS,
       // better-auth dates its sessions by the system clock, not by the clock of the configuration.
       isSessionLive: async (sessionId) => await isSessionLive(db, sessionId, Date.now()),
+      endTimeoutMs: SSE_END_TIMEOUT_MS,
     }),
   );
 }

@@ -19,7 +19,7 @@ import {
 import type { RecordingMailer } from "./accounts";
 import { DATABASE_KINDS, openEmptyDatabase } from "./db/databases";
 import type { TestDatabase } from "./db/databases";
-import { subscribe } from "./event-stream";
+import { openEvents, subscribe } from "./event-stream";
 import type { EventStreamReader, StreamMessage } from "./event-stream";
 import { userIdOf } from "./groups";
 
@@ -36,6 +36,15 @@ const END_DEADLINE_MS = 1000;
 /** Heartbeat of the application whose streams find out at their heartbeat that their session ended. */
 const TEST_HEARTBEAT_MS = 50;
 
+/** Longest wait for a revocation, which never waits for the streams it ends. */
+const REVOCATION_DEADLINE_MS = 3000;
+
+/** Rows that better-auth reads at once, by default, before it deletes them and calls their hooks. */
+const BETTER_AUTH_READ_LIMIT = 100;
+
+/** Sessions of an account beyond the rows that better-auth reads at once. */
+const MANY_SESSIONS = BETTER_AUTH_READ_LIMIT + 20;
+
 const NEW_PASSWORD = "battery staple";
 
 /** Address that the reset link of the e-mails points to. */
@@ -50,6 +59,25 @@ type Devices = {
 };
 
 let accountNumber = 0;
+
+/**
+ * Waits for a request, or fails once the deadline is over.
+ *
+ * @param request - The request in progress.
+ * @returns Its response, within the deadline.
+ */
+async function withinDeadline(request: Promise<Response>): Promise<Response> {
+  const late = Promise.withResolvers<never>();
+  const timeout = setTimeout(() => {
+    late.reject(new Error(`The request did not answer within ${REVOCATION_DEADLINE_MS} ms.`));
+  }, REVOCATION_DEADLINE_MS);
+
+  try {
+    return await Promise.race([request, late.promise]);
+  } finally {
+    clearTimeout(timeout);
+  }
+}
 
 /** Reads the next message of a stream that is not a heartbeat comment. */
 async function nextBesidesHeartbeats(reader: EventStreamReader): Promise<StreamMessage> {
@@ -109,6 +137,26 @@ describe.each(DATABASE_KINDS)("end of the event streams of an ended session on %
       phone: await signInForToken(app, email),
       laptop: await signInForToken(app, email),
     };
+  }
+
+  /** Writes sessions of an account straight into the database, as many devices would have opened them. */
+  async function insertSessions(userId: string, count: number): Promise<void> {
+    const now = new Date().toISOString();
+    const expiresAt = new Date(Date.now() + 60 * 60 * 1000).toISOString();
+
+    await database.db
+      .insertInto("session")
+      .values(
+        Array.from({ length: count }, () => ({
+          id: crypto.randomUUID(),
+          token: crypto.randomUUID(),
+          user_id: userId,
+          expires_at: expiresAt,
+          created_at: now,
+          updated_at: now,
+        })),
+      )
+      .execute();
   }
 
   beforeAll(async () => {
@@ -289,6 +337,37 @@ describe.each(DATABASE_KINDS)("end of the event streams of an ended session on %
       const streams = [await listen(phone, heartbeatApp), await listen(laptop, heartbeatApp)];
 
       await resetPassword(database.db, email, NEW_PASSWORD);
+      await Promise.all(streams.map(async (stream) => await expectEnded(stream)));
+    },
+    TEST_TIMEOUT_MS,
+  );
+
+  test(
+    "a client that never reads its stream does not hold up the sign-out that ends it",
+    async () => {
+      const { phone } = await signUpDevices();
+      const unread = await openEvents(app, phone);
+
+      try {
+        expect((await withinDeadline(postJson(app, "/auth/sign-out", {}, bearer(phone)))).status).toBe(200);
+      } finally {
+        await unread.body?.cancel();
+      }
+    },
+    TEST_TIMEOUT_MS,
+  );
+
+  test(
+    `revoking the sessions of an account with more than ${BETTER_AUTH_READ_LIMIT} of them ends every stream`,
+    async () => {
+      const { email, userId, phone, laptop } = await signUpDevices();
+
+      await insertSessions(userId, MANY_SESSIONS);
+
+      const tablet = await signInForToken(app, email);
+      const streams = [await listen(phone), await listen(tablet)];
+
+      expect((await postJson(app, "/auth/revoke-sessions", {}, bearer(laptop))).status).toBe(200);
       await Promise.all(streams.map(async (stream) => await expectEnded(stream)));
     },
     TEST_TIMEOUT_MS,

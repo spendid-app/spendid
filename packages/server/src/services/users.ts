@@ -73,8 +73,8 @@ export async function updateProfile(
 /**
  * Records the deletion request of an account and revokes every one of its sessions, in one transaction.
  *
- * Every device is signed out at once, and its event stream ended after the commit; only a new sign-in before the end
- * of the delay cancels the request.
+ * Every device is signed out at once, and its event stream ended in the background after the commit; only a new
+ * sign-in before the end of the delay cancels the request.
  *
  * @param streams - Open event streams, where those of the account are ended.
  * @param userId - Account to delete.
@@ -93,7 +93,7 @@ export async function requestAccountDeletion(
 
   log.debug("The deletion of an account was requested; its sessions are revoked.", {
     userId,
-    endedStreams: await streams.endAccount(userId),
+    endedStreams: streams.endAccount(userId),
   });
 }
 

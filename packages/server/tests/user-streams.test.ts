@@ -75,7 +75,7 @@ describe("UserStreams", () => {
     expect(streams.streamsOf(["alice", "bob"])).toEqual([laptop, other]);
   });
 
-  test("ends the streams of one session as revoked, and keeps those of the other sessions", async () => {
+  test("ends the streams of the sessions that are no longer live as revoked, and keeps the others", () => {
     const streams = new UserStreams();
     const [phone, phoneAgain, laptop] = [silentStream("phone"), silentStream("phone"), silentStream("laptop")];
 
@@ -83,12 +83,12 @@ describe("UserStreams", () => {
     streams.add("alice", phoneAgain);
     streams.add("alice", laptop);
 
-    expect(await streams.endSession("alice", "phone")).toBe(2);
+    expect(streams.endRevokedSessions("alice", new Set(["laptop"]))).toBe(2);
     expect([phone.ends, phoneAgain.ends, laptop.ends]).toEqual([["revoked"], ["revoked"], []]);
     expect(streams.streamsOf(["alice"])).toEqual([laptop]);
   });
 
-  test("ends every stream of an account as revoked, and none of another account", async () => {
+  test("ends every stream of an account as revoked, and none of another account", () => {
     const streams = new UserStreams();
     const [phone, laptop, other] = [silentStream("phone"), silentStream("laptop"), silentStream("other")];
 
@@ -96,7 +96,7 @@ describe("UserStreams", () => {
     streams.add("alice", laptop);
     streams.add("bob", other);
 
-    expect(await streams.endAccount("alice")).toBe(2);
+    expect(streams.endAccount("alice")).toBe(2);
     expect([phone.ends, laptop.ends, other.ends]).toEqual([["revoked"], ["revoked"], []]);
     expect(streams.streamsOf(["alice", "bob"])).toEqual([other]);
   });

@@ -149,11 +149,13 @@ export type AuthSettings = {
 };
 
 /**
- * Told after the commit of each deletion of a session by better-auth.
+ * Told, with the account of the session, after the commit of each deletion of a session by better-auth.
  *
  * better-auth deletes a session on a sign-out, a revocation, a password change or reset, and once it finds it expired.
+ * Of a deletion of many sessions it tells only the first rows it reads, a hundred by default: the listener must look
+ * at every session of the account, not only at the one it is told of.
  */
-export type SessionEndListener = (userId: string, sessionId: string) => Promise<void>;
+export type SessionEndListener = (userId: string) => Promise<void>;
 
 /** better-auth instance of the server, with the session check and the writes spendid needs from it. */
 export type ServerAuth = {
@@ -295,7 +297,7 @@ function emailOptions(mailer: Mailer | undefined): Pick<BetterAuthOptions, "emai
  * error handler of the server answers them with the error body.
  *
  * @param database - Open database, shared with the rest of the server.
- * @param onSessionEnd - Told of each session deleted, once its deletion is committed.
+ * @param onSessionEnd - Told of the account of each session deleted, once its deletion is committed.
  * @returns The instance and the writes of the account columns better-auth owns.
  */
 export function createAuth(
@@ -321,7 +323,7 @@ export function createAuth(
       session: {
         delete: {
           after: async (session) => {
-            await onSessionEnd(session.userId, session.id);
+            await onSessionEnd(session.userId);
           },
         },
       },

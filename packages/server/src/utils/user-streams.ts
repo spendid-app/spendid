@@ -15,7 +15,7 @@ export type SignalStream = {
   readonly sessionId: string;
   /** Writes the signal to the device; resolves once it is written, never rejects. */
   readonly send: (groupId: string, seq: number) => Promise<void>;
-  /** Ends the stream; resolves once it is closed, never rejects. */
+  /** Ends the stream; resolves once it is closed or aborted, never rejects. */
   readonly end: (reason: StreamEnd) => Promise<void>;
 };
 
@@ -76,35 +76,39 @@ export class UserStreams {
   }
 
   /**
-   * Ends the streams opened with a session that was revoked or expired.
+   * Ends the streams of an account whose session is no longer one of its live sessions.
    *
-   * @param userId - Account of the session.
-   * @param sessionId - Session that ended.
-   * @returns The number of streams ended, once they are closed.
+   * The streams are unregistered at once, so that they get no more signal, and ended in the background: a client that
+   * stops reading never holds up the revocation that ends its stream.
+   *
+   * @param userId - Account whose sessions changed.
+   * @param liveSessionIds - Sessions of the account that are still valid.
+   * @returns The number of streams ended.
    */
-  async endSession(userId: string, sessionId: string): Promise<number> {
-    return await this.#end(
+  endRevokedSessions(userId: string, liveSessionIds: ReadonlySet<string>): number {
+    return this.#end(
       userId,
-      this.streamsOf([userId]).filter((stream) => stream.sessionId === sessionId),
+      this.streamsOf([userId]).filter((stream) => !liveSessionIds.has(stream.sessionId)),
     );
   }
 
   /**
    * Ends every stream of an account whose sessions were all revoked.
    *
+   * The streams end in the background, as {@link UserStreams.endRevokedSessions} ends them.
+   *
    * @param userId - Account whose sessions were revoked.
-   * @returns The number of streams ended, once they are closed.
+   * @returns The number of streams ended.
    */
-  async endAccount(userId: string): Promise<number> {
-    return await this.#end(userId, this.streamsOf([userId]));
+  endAccount(userId: string): number {
+    return this.#end(userId, this.streamsOf([userId]));
   }
 
-  async #end(userId: string, streams: readonly SignalStream[]): Promise<number> {
+  #end(userId: string, streams: readonly SignalStream[]): number {
     for (const stream of streams) {
       this.#forget(userId, stream);
+      void stream.end("revoked");
     }
-
-    await Promise.all(streams.map(async (stream) => await stream.end("revoked")));
 
     return streams.length;
   }
