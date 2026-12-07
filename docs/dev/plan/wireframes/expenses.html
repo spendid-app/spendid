@@ -1,0 +1,358 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Expenses · spendid wireframes</title>
+    <link rel="stylesheet" href="wireframe.css" />
+  </head>
+  <body>
+    <nav class="side" aria-label="Groups">
+      <strong class="brand">spendid</strong>
+      <a class="home" href="home.html" title="Overview"><span class="ic">⌂</span><span class="label">Overview</span></a>
+      <div class="heading">GROUPS</div>
+      <a class="current" href="expenses.html" title="Italy trip"
+        ><span class="ic">IT</span><span class="label">Italy trip</span><span class="bal">+86.40</span></a
+      >
+      <a href="#" title="Flatshare"
+        ><span class="ic">FL</span><span class="label">Flatshare</span><span class="bal">−12.50</span></a
+      >
+      <a href="#" title="Ski 2026"
+        ><span class="ic">SK</span><span class="label">Ski 2026</span><span class="bal">0.00</span></a
+      >
+      <a href="#" title="Léa’s birthday"
+        ><span class="ic">LB</span><span class="label">Léa’s birthday</span><span class="bal">+30.00</span></a
+      >
+      <a class="add" href="create-group.html" title="Create or join"
+        ><span class="ic">+</span><span class="label">+ Create or join</span></a
+      >
+      <a class="account" href="account.html" title="Settings"
+        ><span class="ic round">AN</span><span class="label">Ana · Settings</span></a
+      >
+    </nav>
+    <main>
+      <header class="group-header">
+        <div class="title">
+          <a class="b phone-only" href="home.html" aria-label="Back to groups">‹</a>
+          <span class="ic wide-only">IT</span>
+          <h1>Italy trip</h1>
+          <span class="muted no-phone"><span class="wide-only">EUR · </span>Total €1,842.60</span>
+          <span class="grow no-phone"></span>
+          <a class="b participants" href="balance.html#members" aria-label="4 participants"
+            ><span class="wide-only">AN BE CH DA ·&nbsp;</span>4<span class="no-phone">&nbsp;participants</span></a
+          >
+          <a class="b" href="balance.html#members">Invite</a>
+        </div>
+        <nav class="tabs" aria-label="Group sections">
+          <a class="current" href="expenses.html">Expenses</a>
+          <a href="balance.html">Balance</a>
+          <a href="stats.html">Stats</a>
+          <a href="activity.html">Activity</a>
+          <a href="settings.html">Settings</a>
+        </nav>
+      </header>
+      <div class="content">
+        <section class="expense-list">
+          <div class="my-balance-bar"><span>My balance</span><strong>+€86.40</strong></div>
+          <div class="toolbar">
+            <input class="b" placeholder="Search expenses" aria-label="Search expenses" />
+            <button class="b phone-only" type="button">Filters</button>
+            <button class="b no-phone" type="button">Category ▾</button>
+            <button class="b no-phone" type="button">
+              <span class="wide-only">Participant ▾</span><span class="not-wide">Who ▾</span>
+            </button>
+            <button class="b no-phone" type="button">Period ▾</button>
+            <a class="b p no-phone" href="#form">+ Add<span class="wide-only">&nbsp;an expense</span></a>
+          </div>
+          <table class="expenses">
+            <thead>
+              <tr>
+                <th>Title</th>
+                <th>Category</th>
+                <th>Paid by</th>
+                <th class="wide-only">For</th>
+                <th class="n">Amount</th>
+                <th class="n">My share</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td class="day" colspan="6">Today · Dec 5</td>
+              </tr>
+              <tr>
+                <td class="title">
+                  <strong>Fuel</strong> <span class="s">⟳<span class="wide-only"> pending</span></span>
+                </td>
+                <td class="category">Transport</td>
+                <td class="payer">Ben</td>
+                <td class="wide-only">All (4)</td>
+                <td class="n amount">€60.00</td>
+                <td class="n mine"><span class="phone-only">my share </span><span class="no-phone">€</span>15.00</td>
+                <td class="sub">Ben · Transport · ⟳ pending</td>
+              </tr>
+              <tr>
+                <td class="title"><strong>Ice cream</strong></td>
+                <td class="category">Leisure</td>
+                <td class="payer">Chloé</td>
+                <td class="wide-only">Ana, Chloé</td>
+                <td class="n amount">€11.00</td>
+                <td class="n mine"><span class="phone-only">my share </span><span class="no-phone">€</span>5.50</td>
+                <td class="sub">Chloé · Leisure</td>
+              </tr>
+              <tr>
+                <td class="day" colspan="6">December 4</td>
+              </tr>
+              <tr>
+                <td class="title"><strong>Market shopping</strong></td>
+                <td class="category">Groceries</td>
+                <td class="payer">Ana</td>
+                <td class="wide-only">All (4)</td>
+                <td class="n amount">€54.20</td>
+                <td class="n mine"><span class="phone-only">my share </span><span class="no-phone">€</span>13.55</td>
+                <td class="sub">Ana · Groceries</td>
+              </tr>
+              <tr>
+                <td class="title"><strong>Genoa toll</strong></td>
+                <td class="category">Transport</td>
+                <td class="payer">David</td>
+                <td class="wide-only">All (4)</td>
+                <td class="n amount">€27.40</td>
+                <td class="n mine"><span class="phone-only">my share </span><span class="no-phone">€</span>6.85</td>
+                <td class="sub">David · Transport</td>
+              </tr>
+              <tr>
+                <td class="title"><strong>Museum</strong></td>
+                <td class="category">Leisure</td>
+                <td class="payer">Ana</td>
+                <td class="wide-only">3 of 4</td>
+                <td class="n amount">€36.00</td>
+                <td class="n mine"><span class="phone-only">my share </span><span class="no-phone">€</span>12.00</td>
+                <td class="sub">Ana · Leisure</td>
+              </tr>
+              <tr>
+                <td class="day" colspan="6">December 3</td>
+              </tr>
+              <tr class="selected">
+                <td class="title">
+                  <a href="#detail"><strong>Harbor restaurant</strong></a> <span class="s">▣ 2</span>
+                </td>
+                <td class="category">Restaurant</td>
+                <td class="payer">Ana, Ben</td>
+                <td class="wide-only">All (4)</td>
+                <td class="n amount">€88.00</td>
+                <td class="n mine"><span class="phone-only">my share </span><span class="no-phone">€</span>22.00</td>
+                <td class="sub">Ana, Ben · Restaurant · 2 photos</td>
+              </tr>
+              <tr>
+                <td class="title"><strong>Ben reimburses David</strong></td>
+                <td class="category">Reimbursement</td>
+                <td class="payer">Ben</td>
+                <td class="wide-only">David</td>
+                <td class="n amount">€20.00</td>
+                <td class="n mine">—</td>
+                <td class="sub">Reimbursement</td>
+              </tr>
+              <tr class="no-phone">
+                <td class="title"><strong>Parking</strong></td>
+                <td class="category">Transport</td>
+                <td class="payer">Chloé</td>
+                <td class="wide-only">All (4)</td>
+                <td class="n amount">€18.00</td>
+                <td class="n mine"><span class="phone-only">my share </span><span class="no-phone">€</span>4.50</td>
+                <td class="sub">Chloé · Transport</td>
+              </tr>
+              <tr class="no-phone">
+                <td class="title"><strong>Pharmacy</strong></td>
+                <td class="category">Health</td>
+                <td class="payer">David</td>
+                <td class="wide-only">Ben</td>
+                <td class="n amount">€14.30</td>
+                <td class="n mine">—</td>
+              </tr>
+              <tr class="no-phone">
+                <td class="day" colspan="6">December 2</td>
+              </tr>
+              <tr class="no-phone">
+                <td class="title"><strong>Hotel, 2 nights</strong> <span class="s">▣ 1</span></td>
+                <td class="category">Housing</td>
+                <td class="payer">Ana</td>
+                <td class="wide-only">All (4)</td>
+                <td class="n amount">€420.00</td>
+                <td class="n mine">€105.00</td>
+              </tr>
+              <tr class="no-phone">
+                <td class="title"><strong>Breakfast</strong></td>
+                <td class="category">Restaurant</td>
+                <td class="payer">Ben</td>
+                <td class="wide-only">All (4)</td>
+                <td class="n amount">€32.00</td>
+                <td class="n mine">€8.00</td>
+              </tr>
+              <tr class="no-phone">
+                <td class="title"><strong>Bike rental</strong></td>
+                <td class="category">Leisure</td>
+                <td class="payer">David</td>
+                <td class="wide-only">Ana, David</td>
+                <td class="n amount">€40.00</td>
+                <td class="n mine">€20.00</td>
+              </tr>
+              <tr class="wide-only">
+                <td class="day" colspan="6">December 1</td>
+              </tr>
+              <tr class="wide-only">
+                <td class="title"><strong>Train tickets</strong></td>
+                <td class="category">Transport</td>
+                <td class="payer">Ana</td>
+                <td>All (4)</td>
+                <td class="n amount">€236.00</td>
+                <td class="n mine">€59.00</td>
+              </tr>
+              <tr class="wide-only">
+                <td class="title"><strong>Station coffee</strong></td>
+                <td class="category">Restaurant</td>
+                <td class="payer">Chloé</td>
+                <td>All (4)</td>
+                <td class="n amount">€12.80</td>
+                <td class="n mine">€3.20</td>
+              </tr>
+              <tr class="wide-only">
+                <td class="title"><strong>Plug adapters</strong></td>
+                <td class="category">Other</td>
+                <td class="payer">Ben</td>
+                <td>Ana, Ben</td>
+                <td class="n amount">€15.90</td>
+                <td class="n mine">€7.95</td>
+              </tr>
+            </tbody>
+          </table>
+        </section>
+
+        <aside class="panel" id="detail" aria-label="Expense detail">
+          <div class="panel-title">
+            <h2>Harbor restaurant</h2>
+            <a class="b back" href="#" aria-label="Back">‹</a>
+            <a class="b no-phone" href="#" aria-label="Close">✕</a>
+          </div>
+          <div class="big-amount">€88.00</div>
+          <div class="muted">
+            Dec 3, 2026 · Restaurant<span class="no-phone"> ·</span><br class="phone-only" />
+            added by Ben<span class="wide-only"> on Dec 3</span>, edited by Chloé yesterday
+          </div>
+          <div class="detail-columns">
+            <section>
+              <h3>Paid by</h3>
+              <div class="r"><span>Ana</span><span>€60.00</span></div>
+              <div class="r"><span>Ben</span><span>€28.00</span></div>
+            </section>
+            <section>
+              <h3>Shares (even)</h3>
+              <div class="r"><span>Ana</span><span>€22.00</span></div>
+              <div class="r"><span>Ben</span><span>€22.00</span></div>
+              <div class="r"><span>Chloé</span><span>€22.00</span></div>
+              <div class="r"><span>David</span><span>€22.00</span></div>
+            </section>
+          </div>
+          <h3 class="wide-only">Description</h3>
+          <div>Last evening’s dinner.</div>
+          <h3 class="wide-only">Photos (2)</h3>
+          <div class="row">
+            <div class="placeholder photo">Receipt</div>
+            <div class="placeholder photo">Photo</div>
+          </div>
+          <div class="actions">
+            <a class="b p" href="#form">Edit</a>
+            <button class="b" type="button">Delete</button>
+          </div>
+        </aside>
+
+        <aside class="panel" id="form" aria-label="New expense">
+          <div class="panel-title">
+            <h2>New expense</h2>
+            <a class="b leading" href="#" aria-label="Close">✕</a>
+          </div>
+          <div class="segmented"><span class="b p">Expense</span><span class="b">Reimbursement</span></div>
+          <label class="f">Title<input class="b" value="Food shopping" /></label>
+          <div class="form-grid">
+            <label class="f full-on-phone">Amount (EUR)<input class="b amount-input" value="42.10" /></label>
+            <label class="f">Date<input class="b" value="12/05/2026" /></label>
+            <label class="f">Category<button class="b left" type="button">Groceries ▾</button></label>
+            <label class="f full-on-phone">Paid by<button class="b left" type="button">Ana (me) ▾</button></label>
+          </div>
+          <span class="link no-phone">+ Several payers</span>
+          <div class="split-header">
+            <strong>For whom</strong>
+            <span class="split-methods">
+              <span class="b p">Even</span><span class="b">Shares</span><span class="b">Amounts</span
+              ><span class="b">%</span>
+            </span>
+          </div>
+          <div>
+            <label class="r"
+              ><span><input type="checkbox" checked /> Ana</span><span>€10.53</span></label
+            >
+            <label class="r"
+              ><span><input type="checkbox" checked /> Ben</span><span>€10.53</span></label
+            >
+            <label class="r"
+              ><span><input type="checkbox" checked /> Chloé</span><span>€10.52</span></label
+            >
+            <label class="r"
+              ><span><input type="checkbox" checked /> David</span><span>€10.52</span></label
+            >
+          </div>
+          <label class="f wide-only">Description (optional)<textarea class="b" rows="2"></textarea></label>
+          <div class="placeholder drop-zone wide-only">Drop photos here (5 at most)</div>
+          <span class="link not-wide">+ Description and photos</span>
+          <div class="actions">
+            <button class="b p" type="button">Save</button>
+            <a class="b no-phone" href="#">Cancel</a>
+          </div>
+        </aside>
+
+        <aside class="balances-aside no-phone">
+          <div class="muted">My balance</div>
+          <div class="big-amount">+€86.40</div>
+          <h2>Balances</h2>
+          <div class="r">
+            <span>Ana (me)</span><strong>+<span class="wide-only">€</span>86.40</strong>
+          </div>
+          <div class="r">
+            <span>David</span><strong>+<span class="wide-only">€</span>17.00</strong>
+          </div>
+          <div class="r">
+            <span>Ben</span><strong>−<span class="wide-only">€</span>42.10</strong>
+          </div>
+          <div class="r">
+            <span>Chloé</span><strong>−<span class="wide-only">€</span>61.30</strong>
+          </div>
+          <h2>Settlement plan</h2>
+          <div class="r">
+            <span>Chloé → Ana<br /><strong>€61.30</strong></span>
+            <button class="b" type="button" aria-label="Mark as reimbursed">
+              <span class="wide-only">Mark as reimbursed</span><span class="not-wide">✓</span>
+            </button>
+          </div>
+          <div class="r">
+            <span>Ben → Ana<br /><strong>€25.10</strong></span>
+            <button class="b" type="button" aria-label="Mark as reimbursed">
+              <span class="wide-only">Mark as reimbursed</span><span class="not-wide">✓</span>
+            </button>
+          </div>
+          <div class="r">
+            <span>Ben → David<br /><strong>€17.00</strong></span>
+            <button class="b" type="button" aria-label="Mark as reimbursed">
+              <span class="wide-only">Mark as reimbursed</span><span class="not-wide">✓</span>
+            </button>
+          </div>
+        </aside>
+      </div>
+    </main>
+    <nav class="bottom-bar" aria-label="Group sections">
+      <a class="current" href="expenses.html">Expenses</a>
+      <a href="balance.html">Balance</a>
+      <a href="stats.html">Stats</a>
+      <a class="more" href="activity.html">More</a>
+    </nav>
+    <a class="fab" href="#form" aria-label="Add an expense">+</a>
+  </body>
+</html>

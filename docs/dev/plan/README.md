@@ -10,6 +10,7 @@ Reference for all agents and contributors. Any deviation goes through an ADR (`d
 | [stack.md](stack.md)                     | technical choices per layer                         |
 | [monorepo.md](monorepo.md)               | layout and dependency rules                         |
 | [functional.md](functional.md)           | navigation, screens, business rules                 |
+| [wireframes/](wireframes/README.md)      | web wireframes, a guide (functional.md prevails)    |
 | [data-api.md](data-api.md)               | data model, routes, PostgreSQL and SQLite           |
 | [schema.sql](schema.sql)                 | reference SQL schema (PostgreSQL 18)                |
 | [openapi.yaml](openapi.yaml)             | API sketch (OpenAPI 3.1)                            |

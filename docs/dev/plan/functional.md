@@ -2,6 +2,8 @@
 
 The general workflow is Tricount's: you list your groups, **you enter a group**, and that is where you create an expense. A global add button that asks for the group afterwards, like Splitwise, will come later.
 
+The [web wireframes](wireframes/README.md) draw most of these screens at three widths. They are a guide: this specification prevails, and the README of the wireframes lists what goes beyond it.
+
 ### Navigation map
 
 ```text

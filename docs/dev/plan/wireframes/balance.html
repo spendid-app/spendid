@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Balance · spendid wireframes</title>
+    <link rel="stylesheet" href="wireframe.css" />
+  </head>
+  <body>
+    <nav class="side" aria-label="Groups">
+      <strong class="brand">spendid</strong>
+      <a class="home" href="home.html" title="Overview"><span class="ic">⌂</span><span class="label">Overview</span></a>
+      <div class="heading">GROUPS</div>
+      <a class="current" href="expenses.html" title="Italy trip"
+        ><span class="ic">IT</span><span class="label">Italy trip</span><span class="bal">+86.40</span></a
+      >
+      <a href="#" title="Flatshare"
+        ><span class="ic">FL</span><span class="label">Flatshare</span><span class="bal">−12.50</span></a
+      >
+      <a href="#" title="Ski 2026"
+        ><span class="ic">SK</span><span class="label">Ski 2026</span><span class="bal">0.00</span></a
+      >
+      <a href="#" title="Léa’s birthday"
+        ><span class="ic">LB</span><span class="label">Léa’s birthday</span><span class="bal">+30.00</span></a
+      >
+      <a class="add" href="create-group.html" title="Create or join"
+        ><span class="ic">+</span><span class="label">+ Create or join</span></a
+      >
+      <a class="account" href="account.html" title="Settings"
+        ><span class="ic round">AN</span><span class="label">Ana · Settings</span></a
+      >
+    </nav>
+    <main>
+      <header class="group-header">
+        <div class="title">
+          <a class="b phone-only" href="home.html" aria-label="Back to groups">‹</a>
+          <span class="ic no-phone">IT</span>
+          <h1><span class="no-phone">Italy trip</span><span class="phone-only">Balance</span></h1>
+          <span class="muted no-phone">EUR · Total €1,842.60</span>
+          <span class="grow no-phone"></span>
+          <a class="b no-phone" href="#members">AN BE CH DA · 4 participants</a>
+          <a class="b" href="#members">Invite</a>
+        </div>
+        <nav class="tabs" aria-label="Group sections">
+          <a href="expenses.html">Expenses</a>
+          <a class="current" href="balance.html">Balance</a>
+          <a href="stats.html">Stats</a>
+          <a href="activity.html">Activity</a>
+          <a href="settings.html">Settings</a>
+        </nav>
+      </header>
+      <div class="tab">
+        <div class="two">
+          <section class="box plain">
+            <h2>Balances</h2>
+            <div class="r">
+              <span class="name-column">Ana (me)</span>
+              <span class="grow no-phone"><span class="bar" style="width: 100%"></span></span>
+              <strong class="value-column">+€86.40</strong>
+            </div>
+            <div class="r">
+              <span class="name-column">David</span>
+              <span class="grow no-phone"><span class="bar" style="width: 20%"></span></span>
+              <strong class="value-column">+€17.00</strong>
+            </div>
+            <div class="r">
+              <span class="name-column">Ben</span>
+              <span class="grow no-phone"><span class="bar negative" style="width: 49%"></span></span>
+              <strong class="value-column">−€42.10</strong>
+            </div>
+            <div class="r">
+              <span class="name-column">Chloé</span>
+              <span class="grow no-phone"><span class="bar negative" style="width: 71%"></span></span>
+              <strong class="value-column">−€61.30</strong>
+            </div>
+            <p class="s no-phone">Positive: they are owed. Clicking a participant shows their expenses.</p>
+          </section>
+          <section class="box plain">
+            <h2>Settlement plan</h2>
+            <div class="r">
+              <span
+                >Chloé → Ana<span class="no-phone"> ·</span><br class="phone-only" />
+                <strong>€61.30</strong></span
+              >
+              <button class="b" type="button">
+                <span class="no-phone">Mark as reimbursed</span><span class="phone-only">Reimbursed</span>
+              </button>
+            </div>
+            <div class="r">
+              <span
+                >Ben → Ana<span class="no-phone"> ·</span><br class="phone-only" />
+                <strong>€25.10</strong></span
+              >
+              <button class="b" type="button">
+                <span class="no-phone">Mark as reimbursed</span><span class="phone-only">Reimbursed</span>
+              </button>
+            </div>
+            <div class="r">
+              <span
+                >Ben → David<span class="no-phone"> ·</span><br class="phone-only" />
+                <strong>€17.00</strong></span
+              >
+              <button class="b" type="button">
+                <span class="no-phone">Mark as reimbursed</span><span class="phone-only">Reimbursed</span>
+              </button>
+            </div>
+            <div class="box payment-box no-phone">
+              <strong>When I pay: the payee’s payment methods</strong>
+              <div class="r">
+                <span>IBAN •••• •••• 1234</span>
+                <span><button class="b" type="button">Show</button> <button class="b" type="button">Copy</button></span>
+              </div>
+              <div class="r"><span>PayPal ••••••</span><button class="b" type="button">Show</button></div>
+            </div>
+            <div class="no-phone">
+              <h2 class="spaced">Past reimbursements</h2>
+              <div class="r"><span>Ben → David · Dec 3</span><span>€20.00</span></div>
+            </div>
+          </section>
+        </div>
+      </div>
+    </main>
+
+    <aside class="panel overlay" id="members" aria-label="Participants and invitation">
+      <div class="panel-title">
+        <h2>Participants</h2>
+        <a class="b back" href="#" aria-label="Back">‹</a>
+        <a class="b no-phone" href="#" aria-label="Close">✕</a>
+        <button class="b phone-only" type="button">Invite</button>
+      </div>
+      <div>
+        <div class="r">
+          <span
+            ><strong>Ana</strong> (me)<br /><span class="s"
+              >owner<span class="no-phone"> · linked account</span></span
+            ></span
+          >
+          <span><span class="no-phone">✎</span><span class="phone-only">⋯</span></span>
+        </div>
+        <div class="r">
+          <span>Ben<br /><span class="s">linked account</span></span>
+          <span><span class="no-phone">✎ · Remove account</span><span class="phone-only">⋯</span></span>
+        </div>
+        <div class="r">
+          <span>Chloé<br /><span class="s">no account</span></span>
+          <span><span class="no-phone">✎ · Archive · ✕</span><span class="phone-only">⋯</span></span>
+        </div>
+        <div class="r">
+          <span>David<br /><span class="s">linked account</span></span>
+          <span><span class="no-phone">✎ · Remove account</span><span class="phone-only">⋯</span></span>
+        </div>
+      </div>
+      <div class="row no-phone">
+        <input class="b" placeholder="Name" aria-label="Participant name" />
+        <button class="b" type="button">Add</button>
+      </div>
+      <button class="b phone-only" type="button">+ Participant</button>
+      <h2 class="spaced">Invitation</h2>
+      <div class="invitation">
+        <div class="placeholder qr">QR code</div>
+        <div class="stack grow">
+          <input class="b no-phone" value="https://instance/join/…" aria-label="Invitation link" />
+          <button class="b p" type="button">Copy link</button>
+          <button class="b" type="button">Share</button>
+          <button class="b" type="button">Regenerate (owner)</button>
+        </div>
+      </div>
+    </aside>
+    <nav class="bottom-bar" aria-label="Group sections">
+      <a href="expenses.html">Expenses</a>
+      <a class="current" href="balance.html">Balance</a>
+      <a href="stats.html">Stats</a>
+      <a class="more" href="activity.html">More</a>
+    </nav>
+  </body>
+</html>
