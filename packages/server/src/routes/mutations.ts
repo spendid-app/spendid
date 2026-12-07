@@ -3,6 +3,7 @@ import { API_TAGS } from "../utils/openapi";
 import type { OpenAPIHono } from "@hono/zod-openapi";
 import { MAX_MUTATION_BATCH_BYTES, MAX_MUTATIONS_PER_BATCH } from "@spendid/shared";
 import { handleValidationErrors } from "../middlewares/errors";
+import type { ClientEnv } from "../middlewares/client-version";
 import type { GroupEnv } from "../middlewares/membership";
 import { groupParamsSchema } from "../models/groups";
 import { mutationBatchResultSchema } from "../models/mutation-results";
@@ -61,15 +62,17 @@ const applyMutationsRoute = createRoute({
  * @param dependencies - Database, clock, limits and listener of the group log.
  * @returns The router, to mount on the versioned API behind the session and membership checks.
  */
-export function createMutationsRouter(dependencies: MutationBatchDependencies): OpenAPIHono<GroupEnv> {
+export function createMutationsRouter(dependencies: MutationBatchDependencies): OpenAPIHono<GroupEnv & ClientEnv> {
   // A NUL character in a payload rejects its mutation alone, in the batch, instead of the whole request.
-  const router = createRouter<GroupEnv>(handleValidationErrors);
+  const router = createRouter<GroupEnv & ClientEnv>(handleValidationErrors);
 
   router.openAPIRegistry.register("Mutation", mutationSchema);
 
   return router.openapi(applyMutationsRoute, async function handleApplyMutations(c) {
     const { mutations } = c.req.valid("json");
 
-    return c.json({ results: await applyMutationBatch(dependencies, c.var.membership, mutations) }, 200);
+    const results = await applyMutationBatch(dependencies, c.var.membership, mutations, c.var.knownValues);
+
+    return c.json({ results }, 200);
   });
 }

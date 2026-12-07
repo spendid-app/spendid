@@ -1,6 +1,7 @@
 import { createRoute } from "@hono/zod-openapi";
 import { API_TAGS } from "../utils/openapi";
 import type { OpenAPIHono } from "@hono/zod-openapi";
+import type { ClientEnv } from "../middlewares/client-version";
 import type { GroupEnv } from "../middlewares/membership";
 import { changesPageSchema, changesQuerySchema } from "../models/changes";
 import { groupParamsSchema } from "../models/groups";
@@ -48,10 +49,10 @@ const readChangesRoute = createRoute({
  * @param dependencies - Database of the server.
  * @returns The router, to mount on the versioned API behind the session and membership checks.
  */
-export function createChangesRouter(dependencies: GroupsRouterDependencies): OpenAPIHono<GroupEnv> {
+export function createChangesRouter(dependencies: GroupsRouterDependencies): OpenAPIHono<GroupEnv & ClientEnv> {
   const { db } = dependencies;
 
-  return createRouter<GroupEnv>().openapi(readChangesRoute, async function handleReadChanges(c) {
-    return c.json(await readChanges(db, c.var.membership, c.req.valid("query")), 200);
+  return createRouter<GroupEnv & ClientEnv>().openapi(readChangesRoute, async function handleReadChanges(c) {
+    return c.json(await readChanges(db, c.var.membership, c.req.valid("query"), c.var.knownValues), 200);
   });
 }

@@ -1,6 +1,7 @@
 import type { Kysely } from "kysely";
 import type { Database } from "../db/schema";
 import { writeTransaction } from "../db/transaction";
+import type { KnownValues } from "../models/client-version";
 import type { GroupLogListener } from "../models/group-log";
 import type { GroupMembership } from "../models/memberships";
 import type { MutationResult } from "../models/mutation-results";
@@ -9,6 +10,7 @@ import { createLogger } from "../utils/logger";
 import type { Clock } from "../utils/time";
 import type { BatchContext, MutationLimits } from "./batch-context";
 import { applyBatchMutation } from "./batch-mutation";
+import { EVERY_VALUE, mutationResultsForClient } from "./client-compatibility";
 import { lockMembership } from "./membership-access";
 
 const log = createLogger("sync");
@@ -76,6 +78,7 @@ function countByStatus(results: readonly MutationResult[]): Record<string, numbe
  * @param dependencies - Database, clock, limits and listener of the log.
  * @param membership - Membership of the caller, as the membership check read it.
  * @param envelopes - Mutations as the client sent them, whose identifiers and types the route checked.
+ * @param known - Values that the app that sent the batch knows; every value by default.
  * @returns One result per mutation, in the order of the batch.
  * @throws {ApiError} `group_deleted` or `not_found` when the group was deleted, or the caller removed from it, before
  *   the lock.
@@ -84,6 +87,7 @@ export async function applyMutationBatch(
   dependencies: MutationBatchDependencies,
   membership: GroupMembership,
   envelopes: readonly MutationEnvelope[],
+  known: KnownValues = EVERY_VALUE,
 ): Promise<MutationResult[]> {
   const groupId = membership.group.id;
   const results = await writeTransaction(dependencies.db, async (trx) => {
@@ -111,5 +115,5 @@ export async function applyMutationBatch(
   });
   announceLogAdvance(dependencies.onGroupLogAdvanced, groupId, results);
 
-  return results;
+  return mutationResultsForClient(results, known);
 }

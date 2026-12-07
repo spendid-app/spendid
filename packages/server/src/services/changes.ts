@@ -3,10 +3,12 @@ import type { Kysely } from "kysely";
 import type { Database } from "../db/schema";
 import { readTransaction } from "../db/transaction";
 import type { Change, ChangesPage, ChangesQuery } from "../models/changes";
+import type { KnownValues } from "../models/client-version";
 import type { GroupMembership } from "../models/memberships";
 import { readLogAfter } from "../repositories/change-log-reads";
 import type { LoggedChange } from "../repositories/change-log-reads";
 import { createLogger } from "../utils/logger";
+import { EVERY_VALUE, changesForClient } from "./client-compatibility";
 import { readEntityStates } from "./entity-states";
 import type { EntityState } from "./entity-states";
 import { readMembership } from "./membership-access";
@@ -50,6 +52,7 @@ function toChange(entry: LoggedChange, state: EntityState): Change {
  *
  * @param membership - Member who reads the log, whose group is read.
  * @param query - Last entry the client applied, and the size of the page.
+ * @param known - Values that the app that reads knows; every value by default.
  * @returns The page, or an empty page with `resetRequired` when the client must reload the snapshot.
  * @throws {ApiError} `not_found` when the caller is no longer a member or the group no longer exists,
  *   `group_deleted` when the group was deleted.
@@ -58,6 +61,7 @@ export async function readChanges(
   db: Kysely<Database>,
   membership: GroupMembership,
   query: ChangesQuery,
+  known: KnownValues = EVERY_VALUE,
 ): Promise<ChangesPage> {
   const groupId = membership.group.id;
 
@@ -89,7 +93,10 @@ export async function readChanges(
     });
 
     return {
-      changes: page.map((entry) => toChange(entry, stateOf(entry))),
+      changes: changesForClient(
+        page.map((entry) => toChange(entry, stateOf(entry))),
+        known,
+      ),
       nextSeq: page.at(-1)?.seq ?? query.since,
       hasMore,
       resetRequired: false,
