@@ -366,10 +366,9 @@ describe.each(DATABASE_KINDS)("attachment routes on %s", (kind) => {
 
       await uploaded(target, await photoWithGps("jpeg", 7));
 
-      const responses = await Promise.all([
-        upload(target, await photoWithGps("jpeg", 8)),
-        upload(target, await photoWithGps("jpeg", 9)),
-      ]);
+      const eighth = await photoWithGps("jpeg", 8);
+      const ninth = await photoWithGps("jpeg", 9);
+      const responses = await Promise.all([upload(target, eighth), upload(target, ninth)]);
 
       expect(responses.map((response) => response.status).toSorted((left, right) => left - right)).toEqual([201, 409]);
       expect(await mediaRows(target)).toBe(PHOTOS_PER_EXPENSE);
