@@ -40,6 +40,8 @@ Every route of `/v1`, except `GET /v1/doc` and `GET /v1/server`, needs a session
 
 A password has 10 to 128 characters. With e-mail configured, an account confirms its address before it can sign in.
 
+A session lasts 90 days, extended each day it is used: a device left unused for 90 days signs in again.
+
 A sign-in, and a sign-up that needs no confirmation, answer with the session token in the `set-auth-token` response header. Scripts and apps send it back with each request:
 
 ```txt

@@ -186,6 +186,16 @@ export function bearer(token: string): Record<string, string> {
 }
 
 /**
+ * Reads the part of a bearer token that better-auth names a session by, its `session.token`.
+ *
+ * @param token - Bearer token, signed.
+ * @returns The token without its signature.
+ */
+export function sessionTokenOf(token: string): string {
+  return token.split(".")[0] ?? "";
+}
+
+/**
  * Reads the profile of the account of a token.
  *
  * @param app - Application to call.

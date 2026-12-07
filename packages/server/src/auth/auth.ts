@@ -19,6 +19,7 @@ import { ApiError } from "../utils/errors";
 import { SOURCE_LOCALE } from "../utils/i18n";
 import { createLogger } from "../utils/logger";
 import type { ScopedLogger } from "../utils/logger";
+import { MS_PER_DAY, MS_PER_SECOND } from "../utils/time";
 import { CHANGE_PASSWORD_PATH, SIGN_IN_PATH, SIGN_UP_PATH, VERIFY_PASSWORD_PATH } from "./paths";
 
 const log = createLogger("auth");
@@ -34,6 +35,15 @@ export const AUTH_PREFIX = "/auth";
  * password, and the deletion of an account asks for none.
  */
 const DISABLED_PATHS = ["/update-user", "/change-email", "/delete-user", VERIFY_PASSWORD_PATH];
+
+/** Seconds in one day, the unit of the lifetime of a session. */
+const SECONDS_PER_DAY = MS_PER_DAY / MS_PER_SECOND;
+
+/** Days a session lasts after it was last extended: a device unused for that long signs in again. */
+export const SESSION_LIFETIME_DAYS = 90;
+
+/** Days after which a session that is used again is extended, so that its lifetime slides with use. */
+const SESSION_EXTENSION_AGE_DAYS = 1;
 
 /**
  * Lowest level of better-auth's own logs that reach the server logs.
@@ -261,7 +271,8 @@ function emailOptions(mailer: Mailer | undefined): Pick<BetterAuthOptions, "emai
  * Accounts sign up and sign in with an e-mail and a password. The web gets a `Secure`, `HttpOnly`, `SameSite=Lax`
  * session cookie, the mobile app the same session as a bearer token (`set-auth-token` header). Each sign-in opens a
  * session of its own; changing the password always revokes the other sessions, and a password reset revokes all of
- * them. A sign-up must pass the registration policy, and a sign-in cancels a pending deletion of the account.
+ * them. A session lasts {@link SESSION_LIFETIME_DAYS} days, extended each day it is used. A sign-up must pass the
+ * registration policy, and a sign-in cancels a pending deletion of the account.
  * Errors of spendid's checks (registration, sign-up fields) are thrown out of better-auth's handler, so that the
  * error handler of the server answers them with the error body.
  *
@@ -277,6 +288,11 @@ export function createAuth(database: OpenDatabase<Database>, settings: AuthSetti
     baseURL: settings.baseUrl,
     basePath: AUTH_PREFIX,
     secret: settings.secret,
+    session: {
+      ...AUTH_SCHEMA_OPTIONS.session,
+      expiresIn: SESSION_LIFETIME_DAYS * SECONDS_PER_DAY,
+      updateAge: SESSION_EXTENSION_AGE_DAYS * SECONDS_PER_DAY,
+    },
     trustedOrigins: [...settings.allowedOrigins],
     database: {
       db,

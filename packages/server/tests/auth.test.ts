@@ -4,6 +4,8 @@ import { PASSWORD_LENGTH } from "@spendid/shared";
 import type { RegistrationPolicy } from "../src/services/registration";
 import { requestAccountDeletion } from "../src/services/users";
 import { migrateToLatest } from "../src/db/migrator";
+import { SESSION_LIFETIME_DAYS } from "../src/auth/auth";
+import { MS_PER_DAY, MS_PER_MINUTE } from "../src/utils/time";
 import { DATABASE_KINDS, openEmptyDatabase } from "./db/databases";
 import type { TestDatabase } from "./db/databases";
 import {
@@ -16,6 +18,7 @@ import {
   postJson,
   recordingMailer,
   signInForToken,
+  sessionTokenOf,
   signUp,
 } from "./accounts";
 import type { RecordingMailer } from "./accounts";
@@ -90,6 +93,16 @@ describe.each(DATABASE_KINDS)("authentication on %s", (kind) => {
       .select(["id", "deletion_requested_at"])
       .where("email", "=", email)
       .executeTakeFirstOrThrow();
+  }
+
+  async function expiryOf(token: string): Promise<number> {
+    const row = await database.db
+      .selectFrom("session")
+      .select("expires_at")
+      .where("token", "=", sessionTokenOf(token))
+      .executeTakeFirstOrThrow();
+
+    return new Date(row.expires_at).getTime();
   }
 
   async function isEmailVerified(email: string): Promise<boolean> {
@@ -439,6 +452,23 @@ describe.each(DATABASE_KINDS)("authentication on %s", (kind) => {
       expect((await getProfileWith(app, laptop)).status).toBe(401);
       expect((await getProfileWith(app, renewed)).status).toBe(200);
       expect(await countSessions(email)).toBe(1);
+    });
+
+    test(`a session lasts ${SESSION_LIFETIME_DAYS} days, extended again when it is used a day later`, async () => {
+      const email = await signUpNew();
+      const token = await signInForToken(app, email);
+      const lifetimeMs = SESSION_LIFETIME_DAYS * MS_PER_DAY;
+
+      expect(await expiryOf(token)).toBeWithin(Date.now() + lifetimeMs - MS_PER_MINUTE, Date.now() + lifetimeMs + 1);
+
+      await database.db
+        .updateTable("session")
+        .set({ expires_at: new Date(Date.now() + lifetimeMs - 2 * MS_PER_DAY).toISOString() })
+        .where("token", "=", sessionTokenOf(token))
+        .execute();
+
+      expect((await getProfileWith(app, token)).status).toBe(200);
+      expect(await expiryOf(token)).toBeWithin(Date.now() + lifetimeMs - MS_PER_MINUTE, Date.now() + lifetimeMs + 1);
     });
 
     test("better-auth's password check is not served", async () => {
