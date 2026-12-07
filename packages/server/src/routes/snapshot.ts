@@ -1,6 +1,7 @@
 import { createRoute } from "@hono/zod-openapi";
 import { API_TAGS } from "../utils/openapi";
 import type { OpenAPIHono } from "@hono/zod-openapi";
+import type { ClientEnv } from "../middlewares/client-version";
 import type { GroupEnv } from "../middlewares/membership";
 import { groupParamsSchema } from "../models/groups";
 import { snapshotPageSchema, snapshotQuerySchema } from "../models/snapshot";
@@ -49,10 +50,10 @@ const readSnapshotRoute = createRoute({
  * @param dependencies - Database of the server.
  * @returns The router, to mount on the versioned API behind the session and membership checks.
  */
-export function createSnapshotRouter(dependencies: GroupsRouterDependencies): OpenAPIHono<GroupEnv> {
+export function createSnapshotRouter(dependencies: GroupsRouterDependencies): OpenAPIHono<GroupEnv & ClientEnv> {
   const { db } = dependencies;
 
-  return createRouter<GroupEnv>().openapi(readSnapshotRoute, async function handleReadSnapshot(c) {
-    return c.json(await readSnapshotPage(db, c.var.membership, c.req.valid("query")), 200);
+  return createRouter<GroupEnv & ClientEnv>().openapi(readSnapshotRoute, async function handleReadSnapshot(c) {
+    return c.json(await readSnapshotPage(db, c.var.membership, c.req.valid("query"), c.var.knownValues), 200);
   });
 }

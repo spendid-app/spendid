@@ -1,7 +1,9 @@
 import { describe, expect, test } from "bun:test";
 import type { OpenAPIHono } from "@hono/zod-openapi";
+import type { Context } from "hono";
 import { createApp } from "../src/app";
 import { CLIENT_HEADER } from "../src/middlewares/client-version";
+import type { ClientEnv } from "../src/middlewares/client-version";
 import { API_PREFIX } from "../src/utils/openapi";
 import { errorCode } from "./error-body";
 
@@ -70,5 +72,25 @@ describe("x-spendid-client on other routes", () => {
   test("is not checked", async () => {
     expect((await requestSync("other", "android/0.0.1")).status).toBe(204);
     expect((await requestSync("other", "malformed")).status).toBe(204);
+  });
+});
+
+describe("values known by the client", () => {
+  const probedApp = createApp({ minClientVersion: MIN_CLIENT_VERSION });
+
+  probedApp.get(`${API_PREFIX}/groups/:groupId/changes`, function answerKnownValues(c: Context<ClientEnv>): Response {
+    return c.json({
+      expense: c.var.knownValues.entity("expense"),
+      even: c.var.knownValues.splitMethod("even"),
+    });
+  });
+
+  test.each([undefined, "android/1.4.0"])("reach a synchronization route, with the header %s", async (header) => {
+    const response = await requestSync("changes", header, probedApp);
+
+    expect(await response.json()).toEqual({
+      expense: true,
+      even: true,
+    });
   });
 });

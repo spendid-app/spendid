@@ -1,6 +1,7 @@
 import type { Kysely } from "kysely";
 import type { Database, Executor } from "../db/schema";
 import { readTransaction } from "../db/transaction";
+import type { KnownValues } from "../models/client-version";
 import type { Group } from "../models/groups";
 import type { GroupMembership } from "../models/memberships";
 import { formatSnapshotCursor, parseSnapshotCursor } from "../models/snapshot";
@@ -9,6 +10,7 @@ import { findEntryId, readLogPosition } from "../repositories/change-log-reads";
 import { findMemberGroup } from "../repositories/member-groups";
 import { ApiError } from "../utils/errors";
 import { createLogger } from "../utils/logger";
+import { EVERY_VALUE, snapshotForClient } from "./client-compatibility";
 import { readMembership } from "./membership-access";
 import { readSnapshotRows } from "./snapshot-sections";
 
@@ -64,6 +66,7 @@ async function hasRowAfter(executor: Executor, groupId: string, last: SnapshotCu
  *
  * @param membership - Member who reads the snapshot, whose group is read.
  * @param query - Cursor of the previous page, and the number of rows of the page at most.
+ * @param known - Values that the app that reads knows; every value by default.
  * @returns The page, with the group on the first page only and the cursor of the next page, `null` on the last one.
  * @throws {ApiError} `not_found` when the caller is no longer a member or the group no longer exists,
  *   `group_deleted` when the group was deleted.
@@ -72,6 +75,7 @@ export async function readSnapshotPage(
   db: Kysely<Database>,
   membership: GroupMembership,
   query: SnapshotQuery,
+  known: KnownValues = EVERY_VALUE,
 ): Promise<SnapshotPage> {
   const groupId = membership.group.id;
   const start = query.cursor === undefined ? undefined : parseSnapshotCursor(query.cursor);
@@ -92,11 +96,14 @@ export async function readSnapshotPage(
       lastPage: nextCursor === null,
     });
 
-    return {
-      ...head,
-      ...(group === undefined ? {} : { group }),
-      ...rows,
-      nextCursor,
-    };
+    return snapshotForClient(
+      {
+        ...head,
+        ...(group === undefined ? {} : { group }),
+        ...rows,
+        nextCursor,
+      },
+      known,
+    );
   });
 }

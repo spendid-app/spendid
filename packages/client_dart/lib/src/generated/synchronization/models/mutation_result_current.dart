@@ -22,7 +22,7 @@ class MutationResultCurrent {
     final hasExpense = _matches70(json);
     final hasNull = _matches71(json);
     if (!(hasGroup || hasParticipant || hasCategory || hasExpense || hasNull)) {
-      throw const FormatException("No matching MutationResultCurrent variant.");
+      return MutationResultCurrentUnknown(json);
     }
     return MutationResultCurrent._(_copyJson(json), hasGroup, hasParticipant, hasCategory, hasExpense, hasNull);
   }
@@ -80,6 +80,12 @@ class MutationResultCurrent {
   }
 
   Object? toJson() => _copyJson(_json);
+}
+
+final class MutationResultCurrentUnknown extends MutationResultCurrent {
+  MutationResultCurrentUnknown(Object? json) : super._(_freezeUnknownJson(json), false, false, false, false, false);
+
+  Object? get rawJson => _json;
 }
 
 bool _matches67(Object? value) => (_matches2(value));
@@ -270,6 +276,15 @@ bool _matches41(Object? value) =>
     (value is! num || (value >= 1)) &&
     ((value is num && (value is int || (value.isFinite && value == value.truncateToDouble()))));
 bool _matches71(Object? value) => ((value == null));
+Object? _freezeUnknownJson(Object? value) => switch (value) {
+  Map<String, Object?>() => Map<String, Object?>.unmodifiable(
+    value.map((key, item) => MapEntry(key, _freezeUnknownJson(item))),
+  ),
+  List<Object?>() => List<Object?>.unmodifiable(value.map(_freezeUnknownJson)),
+  null || String() || bool() => value,
+  num() when value.isFinite => value,
+  _ => throw ArgumentError('Expected a JSON value.'),
+};
 Object? _copyJson(Object? value) {
   return switch (value) {
     Map<String, Object?> map => map.map((key, item) => MapEntry(key, _copyJson(item))),
