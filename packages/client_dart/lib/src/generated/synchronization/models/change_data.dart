@@ -28,7 +28,7 @@ class ChangeData {
     final hasMedia = _matches60(json);
     final hasNull = _matches66(json);
     if (!(hasGroup || hasParticipant || hasCategory || hasExpense || hasMembership || hasMedia || hasNull)) {
-      throw const FormatException("No matching ChangeData variant.");
+      return ChangeDataUnknown(json);
     }
     return ChangeData._(
       _copyJson(json),
@@ -115,6 +115,12 @@ class ChangeData {
   }
 
   Object? toJson() => _copyJson(_json);
+}
+
+final class ChangeDataUnknown extends ChangeData {
+  ChangeDataUnknown(Object? json) : super._(_freezeUnknownJson(json), false, false, false, false, false, false, false);
+
+  Object? get rawJson => _json;
 }
 
 bool _matches1(Object? value) => (_matches2(value));
@@ -335,6 +341,15 @@ bool _matches65(Object? value) =>
     (value is! num || (value > 0)) &&
     ((value is num && (value is int || (value.isFinite && value == value.truncateToDouble()))));
 bool _matches66(Object? value) => ((value == null));
+Object? _freezeUnknownJson(Object? value) => switch (value) {
+  Map<String, Object?>() => Map<String, Object?>.unmodifiable(
+    value.map((key, item) => MapEntry(key, _freezeUnknownJson(item))),
+  ),
+  List<Object?>() => List<Object?>.unmodifiable(value.map(_freezeUnknownJson)),
+  null || String() || bool() => value,
+  num() when value.isFinite => value,
+  _ => throw ArgumentError('Expected a JSON value.'),
+};
 Object? _copyJson(Object? value) {
   return switch (value) {
     Map<String, Object?> map => map.map((key, item) => MapEntry(key, _copyJson(item))),
