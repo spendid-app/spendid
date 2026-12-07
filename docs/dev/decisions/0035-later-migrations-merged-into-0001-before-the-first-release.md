@@ -23,3 +23,4 @@ Rejected option: a new migration `0004` that rebuilds the payer and share tables
 - A development database migrated before this change no longer starts: its fingerprint of `0001_init` differs, and the server says so. It is dropped and created again; test databases are created for each run and are not concerned.
 - [ADR 0028](0028-validation-and-results-of-the-mutation-batch.md) names migration 0002 for `request_digest`: that column now comes from `0001_init`.
 - The exception cannot be repeated once an instance exists, since its database would refuse to start; a later fix of the schema is a migration of its own.
+- [ADR 0040](0040-enum-checks-only-on-closed-lists.md) used it once more, still before the first release, to remove the checks on lists of values that grow and add the missing indexes: a development database migrated before that change is dropped and created again too.

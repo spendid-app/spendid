@@ -34,14 +34,16 @@ type Member = {
   readonly participantId: string;
 };
 
-type InvalidWrite = readonly [description: string, statement: (row: CheckedRows) => RawBuilder<unknown>];
+type CheckedWrite = readonly [description: string, statement: (row: CheckedRows) => RawBuilder<unknown>];
 
-/** Rows that each check constraint test tries to update with a value out of range. */
+/** Rows that each check constraint test tries to update with a value out of range, or with a value of a later version. */
 type CheckedRows = {
   readonly userId: string;
   readonly groupId: string;
   readonly expenseId: string;
   readonly deviceId: string;
+  readonly mediaId: string;
+  readonly paymentMethodId: string;
   readonly jobId: string;
 };
 
@@ -71,7 +73,7 @@ async function expectConstraintViolation(write: Promise<unknown>): Promise<void>
 }
 
 /** Writes that a check constraint refuses, each on a row that was valid until then. */
-const INVALID_WRITES: readonly InvalidWrite[] = [
+const INVALID_WRITES: readonly CheckedWrite[] = [
   ["an empty display name", (rows) => sql`update users set display_name = '' where id = ${rows.userId}`],
   ["an empty group title", (rows) => sql`update groups set title = '' where id = ${rows.groupId}`],
   [
@@ -85,19 +87,30 @@ const INVALID_WRITES: readonly InvalidWrite[] = [
   ],
   ["an empty participant name", (rows) => sql`update participants set name = '' where group_id = ${rows.groupId}`],
   ["an empty category name", (rows) => sql`update categories set name = '' where group_id = ${rows.groupId}`],
-  ["an unknown member role", (rows) => sql`update memberships set role = 'admin' where group_id = ${rows.groupId}`],
   ["an expense amount of zero", (rows) => sql`update expenses set amount = 0 where id = ${rows.expenseId}`],
   [
     "an expense amount above 10^12",
     (rows) => sql`update expenses set amount = 1000000000001 where id = ${rows.expenseId}`,
   ],
-  ["an unknown expense type", (rows) => sql`update expenses set type = 'gift' where id = ${rows.expenseId}`],
-  ["an unknown split method", (rows) => sql`update expenses set split_method = 'random' where id = ${rows.expenseId}`],
   ["a payer amount of zero", (rows) => sql`update expense_payers set amount = 0 where group_id = ${rows.groupId}`],
   ["a negative share", (rows) => sql`update expense_shares set amount = -1 where group_id = ${rows.groupId}`],
-  ["an unknown platform", (rows) => sql`update devices set platform = 'windows' where id = ${rows.deviceId}`],
-  ["an unknown push provider", (rows) => sql`update devices set push_provider = 'apns' where id = ${rows.deviceId}`],
+  ["an unknown change op", (rows) => sql`update change_log set op = 'move' where group_id = ${rows.groupId}`],
   ["an unknown job state", (rows) => sql`update jobs set state = 'lost' where id = ${rows.jobId}`],
+];
+
+/** Writes of a value that a later version may add to a list: the server checks these lists, not the database. */
+const LATER_VALUES: readonly CheckedWrite[] = [
+  ["a new member role", (rows) => sql`update memberships set role = 'admin' where group_id = ${rows.groupId}`],
+  ["a new expense type", (rows) => sql`update expenses set type = 'gift' where id = ${rows.expenseId}`],
+  ["a new split method", (rows) => sql`update expenses set split_method = 'random' where id = ${rows.expenseId}`],
+  ["a new platform", (rows) => sql`update devices set platform = 'windows' where id = ${rows.deviceId}`],
+  ["a new push provider", (rows) => sql`update devices set push_provider = 'apns' where id = ${rows.deviceId}`],
+  ["a new image type", (rows) => sql`update media set mime = 'image/avif' where id = ${rows.mediaId}`],
+  ["a new change entity", (rows) => sql`update change_log set entity = 'comment' where group_id = ${rows.groupId}`],
+  [
+    "a new payment method kind",
+    (rows) => sql`update payment_methods set kind = 'crypto' where id = ${rows.paymentMethodId}`,
+  ],
 ];
 
 describe.each(DATABASE_KINDS)("constraints of the schema on %s", (kind) => {
@@ -491,6 +504,8 @@ describe.each(DATABASE_KINDS)("constraints of the schema on %s", (kind) => {
       const expenseId = await addExpense(groupId, await addCategory(groupId, "Food"));
       const sessionId = nextId();
       const deviceId = nextId();
+      const mediaId = nextId();
+      const paymentMethodId = nextId();
       const jobId = nextId();
 
       await insertPayer(groupId, expenseId, member.participantId);
@@ -519,6 +534,43 @@ describe.each(DATABASE_KINDS)("constraints of the schema on %s", (kind) => {
         })
         .execute();
       await database.db
+        .insertInto("media")
+        .values({
+          id: mediaId,
+          group_id: groupId,
+          expense_id: expenseId,
+          mime: "image/jpeg",
+          size: 1,
+          sha256: new Uint8Array(32),
+          storage_key: mediaId,
+          thumb_key: mediaId,
+          created_at: NOW,
+        })
+        .execute();
+      await database.db
+        .insertInto("change_log")
+        .values({
+          group_id: groupId,
+          seq: 1,
+          entry_id: nextId(),
+          entity: "expense",
+          entity_id: expenseId,
+          op: "upsert",
+          created_at: NOW,
+        })
+        .execute();
+      await database.db
+        .insertInto("payment_methods")
+        .values({
+          id: paymentMethodId,
+          user_id: member.userId,
+          kind: "iban",
+          label: "Bank",
+          value_encrypted: new Uint8Array(1),
+          created_at: NOW,
+        })
+        .execute();
+      await database.db
         .insertInto("jobs")
         .values({
           id: jobId,
@@ -532,12 +584,20 @@ describe.each(DATABASE_KINDS)("constraints of the schema on %s", (kind) => {
         groupId,
         expenseId,
         deviceId,
+        mediaId,
+        paymentMethodId,
         jobId,
       };
     });
 
     test.each(INVALID_WRITES)("refuse %s", async (_description, statement) => {
       await expectConstraintViolation(statement(rows).execute(database.db));
+    });
+
+    test.each(LATER_VALUES)("accept %s", async (_description, statement) => {
+      const result = await statement(rows).execute(database.db);
+
+      expect(result.numAffectedRows).toBe(1n);
     });
   });
 

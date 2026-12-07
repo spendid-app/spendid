@@ -509,6 +509,26 @@ describe.each(DATABASE_KINDS)("group import on %s", (kind) => {
     expect(answers).toEqual(broken.map(() => [400, "invalid_request"]));
   });
 
+  test.each([
+    ["an unknown type", { type: "gift" }],
+    ["an unknown split method", { splitMethod: "random" }],
+  ])("refuses an expense of %s with 400 invalid_request", async (_case, field) => {
+    await expectRefused(
+      {
+        export: {
+          ...exported,
+          expenses: exported.expenses.map((expense) => ({
+            ...expense,
+            ...field,
+          })),
+        },
+        participantId: filled.zoeId,
+      },
+      400,
+      "invalid_request",
+    );
+  });
+
   test("refuses a category placed beyond what its column holds with 400 invalid_request", async () => {
     expect(exported.categories.length).toBeGreaterThan(0);
 
