@@ -6,11 +6,13 @@ import { groupSchema } from "../src/models/groups";
 import { paymentMethodMaskedSchema, paymentMethodReadPageSchema } from "../src/models/payment-methods";
 import type { PaymentMethodMasked, PaymentMethodReadPage } from "../src/models/payment-methods";
 import { API_PREFIX } from "../src/utils/openapi";
+import { createPaymentMethodKeyRing } from "../src/utils/payment-method-cipher";
 import { bearer, requestAs } from "./accounts";
 import type { TestAccount } from "./accounts";
 import { evenExpense, upsertExpense } from "./expense-mutations";
 import { groupPath, ownerGroup } from "./group-api";
 import { joinPath } from "./invitation-api";
+import { SECRET_KEY } from "./required-vars";
 
 /** Path of the payment methods of the signed-in account. */
 export const OWN_PAYMENT_METHODS_PATH = `${API_PREFIX}/users/me/payment-methods`;
@@ -49,6 +51,58 @@ export const PAYMENT_METHODS_OF_EACH_KIND: readonly PaymentMethodBody[] = [
   },
 ];
 
+/** One value of each kind that the rule of its kind refuses. */
+export const INVALID_PAYMENT_METHODS: readonly PaymentMethodBody[] = [
+  {
+    kind: "iban",
+    label: "Bad key",
+    value: "FR1520041010050500013M02606",
+  },
+  {
+    kind: "phone",
+    label: "Local number",
+    value: "0612345678",
+  },
+  {
+    kind: "paypal",
+    label: "Not an account",
+    value: "jane doe",
+  },
+  {
+    kind: "link",
+    label: "Plain http",
+    value: "http://pay.example.org/jane",
+  },
+];
+
+const NEW_SECRET = "n".repeat(SECRET_KEY.length);
+
+/** Keys of the application before any rotation. */
+export const OLD_KEYS = createPaymentMethodKeyRing({
+  version: 1,
+  secret: SECRET_KEY,
+});
+
+/** Keys after a rotation: version 2 encrypts, version 1 is still read until the re-encryption. */
+export const ROTATED_KEYS = createPaymentMethodKeyRing(
+  {
+    version: 2,
+    secret: NEW_SECRET,
+  },
+  [
+    {
+      version: 1,
+      secret: SECRET_KEY,
+    },
+  ],
+);
+
+/** Keys once the old secret is dropped. */
+export const NEW_KEYS = createPaymentMethodKeyRing({
+  version: 2,
+  secret: NEW_SECRET,
+});
+
 /** Accounts of a debt: the creditor creates the group, the debtor joins it and owes the creditor. */
 export type DebtParties = {
   readonly creditor: TestAccount;
@@ -77,6 +131,16 @@ export type DebtGroup = {
  */
 export function participantPaymentMethodsPath(groupId: string, participantId: string): string {
   return groupPath(groupId, `/participants/${participantId}/payment-methods`);
+}
+
+/**
+ * Builds the path of one payment method of the signed-in account.
+ *
+ * @param paymentMethodId - Payment method.
+ * @returns The path, with the prefix of the versioned API.
+ */
+export function paymentMethodPath(paymentMethodId: string): string {
+  return `${OWN_PAYMENT_METHODS_PATH}/${paymentMethodId}`;
 }
 
 /**

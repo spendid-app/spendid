@@ -12,7 +12,13 @@ import { DATABASE_KINDS, openEmptyDatabase } from "./db/databases";
 import type { TestDatabase } from "./db/databases";
 import { errorCode } from "./error-body";
 import { documentSchema } from "./openapi-document";
-import { OWN_PAYMENT_METHODS_PATH, PAYMENT_METHODS_OF_EACH_KIND, addPaymentMethodAs } from "./payment-method-api";
+import {
+  INVALID_PAYMENT_METHODS,
+  OWN_PAYMENT_METHODS_PATH,
+  PAYMENT_METHODS_OF_EACH_KIND,
+  addPaymentMethodAs,
+  paymentMethodPath,
+} from "./payment-method-api";
 import type { PaymentMethodBody } from "./payment-method-api";
 import { SECRET_KEY } from "./required-vars";
 
@@ -32,34 +38,6 @@ const PHONE: PaymentMethodBody = {
   label: "Mobile",
   value: "+33612345678",
 };
-
-/** One value of each kind that the rule of its kind refuses. */
-const INVALID_VALUES: readonly PaymentMethodBody[] = [
-  {
-    kind: "iban",
-    label: "Bad key",
-    value: "FR1520041010050500013M02606",
-  },
-  {
-    kind: "phone",
-    label: "Local number",
-    value: "0612345678",
-  },
-  {
-    kind: "paypal",
-    label: "Not an account",
-    value: "jane doe",
-  },
-  {
-    kind: "link",
-    label: "Plain http",
-    value: "http://pay.example.org/jane",
-  },
-];
-
-function deletePath(paymentMethodId: string): string {
-  return `${OWN_PAYMENT_METHODS_PATH}/${paymentMethodId}`;
-}
 
 describe.each(DATABASE_KINDS)("payment methods of the account on %s", (kind) => {
   let database: TestDatabase;
@@ -158,10 +136,10 @@ describe.each(DATABASE_KINDS)("payment methods of the account on %s", (kind) => 
     const account = await signUpAccount(app, database, "Deleter");
     const created = await addPaymentMethodAs(app, account, PHONE);
 
-    expect((await requestAs(app, "DELETE", deletePath(created.id), account.token)).status).toBe(204);
+    expect((await requestAs(app, "DELETE", paymentMethodPath(created.id), account.token)).status).toBe(204);
     expect(await listAs(account)).toEqual([]);
 
-    const again = await requestAs(app, "DELETE", deletePath(created.id), account.token);
+    const again = await requestAs(app, "DELETE", paymentMethodPath(created.id), account.token);
 
     expect(again.status).toBe(404);
     expect(await errorCode(again)).toBe("not_found");
@@ -169,7 +147,7 @@ describe.each(DATABASE_KINDS)("payment methods of the account on %s", (kind) => 
 
   test("answers 404 not_found to the deletion of another account's payment method, and keeps it", async () => {
     const created = await addPaymentMethodAs(app, owner, PHONE);
-    const response = await requestAs(app, "DELETE", deletePath(created.id), other.token);
+    const response = await requestAs(app, "DELETE", paymentMethodPath(created.id), other.token);
 
     expect(response.status).toBe(404);
     expect(await errorCode(response)).toBe("not_found");
@@ -178,14 +156,17 @@ describe.each(DATABASE_KINDS)("payment methods of the account on %s", (kind) => 
     );
   });
 
-  test.each(INVALID_VALUES)("refuses an invalid $kind with 400 invalid_request, without repeating it", async (body) => {
-    const response = await requestAs(app, "POST", OWN_PAYMENT_METHODS_PATH, owner.token, body);
-    const text = await response.text();
+  test.each(INVALID_PAYMENT_METHODS)(
+    "refuses an invalid $kind with 400 invalid_request, without repeating it",
+    async (body) => {
+      const response = await requestAs(app, "POST", OWN_PAYMENT_METHODS_PATH, owner.token, body);
+      const text = await response.text();
 
-    expect(response.status).toBe(400);
-    expect(text).toContain('"code":"invalid_request"');
-    expect(text).not.toContain(body.value);
-  });
+      expect(response.status).toBe(400);
+      expect(text).toContain('"code":"invalid_request"');
+      expect(text).not.toContain(body.value);
+    },
+  );
 
   test("refuses an empty label with 400 invalid_request", async () => {
     const response = await requestAs(app, "POST", OWN_PAYMENT_METHODS_PATH, owner.token, {
@@ -214,7 +195,7 @@ describe.each(DATABASE_KINDS)("payment methods of the account on %s", (kind) => 
     const responses = [
       await requestAs(app, "GET", OWN_PAYMENT_METHODS_PATH, undefined),
       await requestAs(app, "POST", OWN_PAYMENT_METHODS_PATH, undefined, PHONE),
-      await requestAs(app, "DELETE", deletePath(created.id), undefined),
+      await requestAs(app, "DELETE", paymentMethodPath(created.id), undefined),
     ];
 
     expect(await Promise.all(responses.map(async (response) => await errorCode(response)))).toEqual([
@@ -245,9 +226,12 @@ describe.each(DATABASE_KINDS)("payment methods of the account on %s", (kind) => 
     const schemas = parseOpenApiDocument(body).components?.schemas ?? {};
 
     expect(Object.keys(paths["/users/me/payment-methods"] ?? {}).toSorted()).toEqual(["get", "post"]);
-    expect(paths["/users/me/payment-methods/{paymentMethodId}"]).toHaveProperty("delete");
+    expect(Object.keys(paths["/users/me/payment-methods/{paymentMethodId}"] ?? {}).toSorted()).toEqual([
+      "delete",
+      "patch",
+    ]);
 
-    for (const name of ["PaymentMethodInput", "PaymentMethodMasked"]) {
+    for (const name of ["PaymentMethodInput", "PaymentMethodUpdate", "PaymentMethodMasked"]) {
       const contract = contractSchema(name);
 
       expect(schemas[name]?.required?.toSorted()).toEqual(contract.required?.toSorted());

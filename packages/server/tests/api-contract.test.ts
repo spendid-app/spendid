@@ -218,6 +218,12 @@ const CASES_BY_OPERATION: Readonly<Record<string, ContractCase>> = {
       params: { paymentMethodId: (await addPaymentMethodAs(app, owner, paymentMethodOfKind(2))).id },
     }),
   },
+  updatePaymentMethod: {
+    prepare: async ({ app, owner }) => ({
+      params: { paymentMethodId: (await addPaymentMethodAs(app, owner, paymentMethodOfKind(2))).id },
+      body: paymentMethodOfKind(0),
+    }),
+  },
   listPaymentMethodReads: { prepare: readOwnerPaymentMethodsAsDebtor },
   previewInvitation: {
     caller: "member",

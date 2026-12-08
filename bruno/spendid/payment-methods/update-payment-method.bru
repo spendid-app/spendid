@@ -1,0 +1,28 @@
+meta {
+  name: Change a payment method
+  type: http
+  seq: 3
+}
+
+patch {
+  url: {{baseUrl}}/v1/users/me/payment-methods/{{paymentMethodId}}
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token}}
+}
+
+body:json {
+  {
+    "kind": "phone",
+    "label": "Mobile",
+    "value": "+33 6 12 34 56 78"
+  }
+}
+
+docs {
+  Changes the payment method kept in paymentMethodId by the addition. Send a label, a kind with its value, or both:
+  what is left out stays as it is. One of another account answers 404 not_found.
+}

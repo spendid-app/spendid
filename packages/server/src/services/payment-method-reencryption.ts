@@ -1,8 +1,8 @@
 import { writeTransaction } from "../db/transaction";
 import type { PaymentMethodStore } from "../models/payment-methods";
 import { listPaymentMethodsAfter, replaceEncryptedValue } from "../repositories/payment-methods";
-import type { StoredPaymentMethod } from "../repositories/payment-methods";
-import type { EncryptedValue, UndecryptableValueError, UnknownKeyVersionError } from "../utils/payment-method-cipher";
+import type { ReencryptedValue, StoredPaymentMethod } from "../repositories/payment-methods";
+import type { UndecryptableValueError, UnknownKeyVersionError } from "../utils/payment-method-cipher";
 import { isUnreadableValueError, revealPaymentValue, sealPaymentValue } from "./payment-method-values";
 
 /** Payment methods re-encrypted in one transaction, so that no transaction holds the database for long. */
@@ -23,18 +23,14 @@ export type Reencryption = {
   readonly unreadable: readonly UnreadableStoredValue[];
 };
 
-/** Value of a payment method encrypted again, to write in place of the former one. */
-type Replacement = {
-  readonly id: string;
-  readonly encryptedValue: EncryptedValue;
-};
-
 /**
  * Payment method of a batch once read.
  *
  * Its value encrypted with the current key, `undefined` when it already is, or why it cannot be read.
  */
-type ReadOutcome = { readonly replacement: Replacement | undefined } | { readonly unreadable: UnreadableStoredValue };
+type ReadOutcome =
+  | { readonly replacement: ReencryptedValue | undefined }
+  | { readonly unreadable: UnreadableStoredValue };
 
 /** Reads a value with the key of its version, and encrypts it with the current key when that is another one. */
 function reencryptValue(store: PaymentMethodStore, paymentMethod: StoredPaymentMethod): ReadOutcome {
@@ -50,6 +46,7 @@ function reencryptValue(store: PaymentMethodStore, paymentMethod: StoredPaymentM
     return {
       replacement: {
         id,
+        formerValue: paymentMethod.encryptedValue,
         encryptedValue: sealPaymentValue(store.keys, paymentMethod, value),
       },
     };
@@ -76,9 +73,7 @@ async function reencryptBatch(store: PaymentMethodStore, batch: readonly StoredP
   );
 
   await writeTransaction(store.db, async (trx) => {
-    await Promise.all(
-      replacements.map(async ({ id, encryptedValue }) => await replaceEncryptedValue(trx, id, encryptedValue)),
-    );
+    await Promise.all(replacements.map(async (replacement) => await replaceEncryptedValue(trx, replacement)));
   });
 
   return {
@@ -93,7 +88,8 @@ async function reencryptBatch(store: PaymentMethodStore, batch: readonly StoredP
  * Each value is read with the key of its version, those of the current one included: they no longer decrypt when
  * `SECRET_KEY` changed without a new version. One that cannot be read is left as it is and reported, and does not keep
  * the others from the current key. The work goes by batches of {@link REENCRYPTION_BATCH_SIZE} in the order of the
- * identifiers; a payment method added meanwhile is already encrypted with the current key.
+ * identifiers; a payment method added or given a new value meanwhile is already encrypted with the current key, and
+ * keeps that value.
  *
  * @param store - Database and keys of the payment methods.
  * @returns How many payment methods were re-encrypted, and which cannot be read.

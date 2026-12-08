@@ -29,6 +29,7 @@ import {
   PAYMENT_METHODS_OF_EACH_KIND,
   addPaymentMethodAs,
   debtGroup,
+  paymentMethodPath,
 } from "./payment-method-api";
 import type { DebtGroup, PaymentMethodBody } from "./payment-method-api";
 import { expenseDelete, expenseUpsert, postMutations } from "./sync-api";
@@ -64,9 +65,21 @@ const REFUSED_PAYMENT_METHODS: readonly PaymentMethodBody[] = [
   },
 ];
 
-const SECRET_VALUES: readonly string[] = [...PAYMENT_METHODS_OF_EACH_KIND, ...REFUSED_PAYMENT_METHODS].map(
-  (paymentMethod) => paymentMethod.value,
-);
+/** What the phone number holds between two edits, before it gets its value of every other test back. */
+const REPLACED_PAYMENT_METHOD: PaymentMethodBody = {
+  kind: "phone",
+  label: "Former mobile",
+  value: "+33611223344",
+};
+
+/** Every payment method the file sends, accepted or not. */
+const SENT_PAYMENT_METHODS: readonly PaymentMethodBody[] = [
+  ...PAYMENT_METHODS_OF_EACH_KIND,
+  ...REFUSED_PAYMENT_METHODS,
+  REPLACED_PAYMENT_METHOD,
+];
+
+const SECRET_VALUES: readonly string[] = SENT_PAYMENT_METHODS.map((paymentMethod) => paymentMethod.value);
 
 /** Amount of the expense that the purge removes, found in no other test data, so that a log line holding it shows. */
 const PURGED_AMOUNT_MINOR = 7_654_321;
@@ -89,7 +102,7 @@ const UPLOADED_FILE_NAME = "receipt.jpg";
 const PERSONAL_VALUES: readonly string[] = [
   ...Object.values(DISPLAY_NAMES),
   ...Object.values(DISPLAY_NAMES).map((name) => `${name.toLowerCase()}@example.org`),
-  ...[...PAYMENT_METHODS_OF_EACH_KIND, ...REFUSED_PAYMENT_METHODS].map((paymentMethod) => paymentMethod.label),
+  ...SENT_PAYMENT_METHODS.map((paymentMethod) => paymentMethod.label),
   PASSWORD,
   "Flat",
   evenExpense("", []).title,
@@ -196,6 +209,32 @@ async function purgeDeletedExpense(
   expect(await runner.poll()).toBe(1);
 }
 
+/**
+ * Edits a phone number twice, so that it ends with its former value, and sends it every refused value.
+ *
+ * @returns The body of each answer.
+ */
+async function editPhone(app: OpenAPIHono, owner: TestAccount, paymentMethodId: string): Promise<string[]> {
+  const original = PAYMENT_METHODS_OF_EACH_KIND.find(({ kind }) => kind === REPLACED_PAYMENT_METHOD.kind);
+  const edits = [
+    [REPLACED_PAYMENT_METHOD, 200],
+    [original, 200],
+    ...REFUSED_PAYMENT_METHODS.map((refused) => [refused, 400] as const),
+  ] as const;
+  const bodies = [];
+
+  for (const [body, status] of edits) {
+    // oxlint-disable-next-line no-await-in-loop -- each edit follows the previous one
+    const response = await requestAs(app, "PATCH", paymentMethodPath(paymentMethodId), owner.token, body);
+
+    expect(response.status).toBe(status);
+    // oxlint-disable-next-line no-await-in-loop -- each answer is read before the next edit
+    bodies.push(await response.text());
+  }
+
+  return bodies;
+}
+
 /** Lists the paths of the OpenAPI document that answer `GET`. */
 function readRoutes(document: unknown): string[] {
   const { paths } = documentSchema.parse(document);
@@ -212,6 +251,7 @@ describe.each(DATABASE_KINDS)("no payment method value leaks on %s", (kind) => {
   let accounts: WalkAccounts;
   let group: DebtGroup;
   let pathValues: Readonly<Record<string, string>>;
+  let editAnswers: string[];
 
   function fillPath(path: string): string {
     return path.replaceAll(/\{(\w+)\}/g, (_placeholder, name: string) =>
@@ -266,6 +306,12 @@ describe.each(DATABASE_KINDS)("no payment method value leaks on %s", (kind) => {
       expect((await requestAs(app, "POST", OWN_PAYMENT_METHODS_PATH, creditor.token, body)).status).toBe(400);
     }
 
+    editAnswers = await editPhone(
+      app,
+      creditor,
+      created.find((paymentMethod) => paymentMethod.kind === "phone")?.id ?? "",
+    );
+
     const expenseId = nextId();
 
     group = await debtGroup(
@@ -315,6 +361,11 @@ describe.each(DATABASE_KINDS)("no payment method value leaks on %s", (kind) => {
     expect(leakedValues(disclosures.find((response) => response.account === "debtor")?.body ?? "")).toEqual(
       PAYMENT_METHODS_OF_EACH_KIND.map((paymentMethod) => paymentMethod.value),
     );
+  });
+
+  test("no answer to an edit holds a value", () => {
+    expect(editAnswers.length).toBeGreaterThan(0);
+    expect(editAnswers.flatMap(leakedValues)).toEqual([]);
   });
 
   test("reads every route with success for some account, so that none is checked on a refusal alone", async () => {

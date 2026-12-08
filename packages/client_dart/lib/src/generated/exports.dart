@@ -67,6 +67,8 @@ export 'payment_methods/models/payment_method_masked.dart';
 export 'payment_methods/models/payment_method_masked_kind.dart';
 export 'payment_methods/models/payment_method_read.dart';
 export 'payment_methods/models/payment_method_read_page.dart';
+export 'payment_methods/models/payment_method_update.dart';
+export 'payment_methods/models/payment_method_update_kind.dart';
 export 'payment_methods/payment_methods_client.dart';
 export 'receipt_photos/models/download_attachment_variant.dart';
 export 'receipt_photos/models/upload_attachment_request.dart';

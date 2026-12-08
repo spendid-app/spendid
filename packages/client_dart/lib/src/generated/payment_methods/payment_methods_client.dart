@@ -8,6 +8,7 @@ import 'models/payment_method_clear.dart' as models show PaymentMethodClear;
 import 'models/payment_method_input.dart' as models show PaymentMethodInput;
 import 'models/payment_method_masked.dart' as models show PaymentMethodMasked;
 import 'models/payment_method_read_page.dart' as models show PaymentMethodReadPage;
+import 'models/payment_method_update.dart' as models show PaymentMethodUpdate;
 
 class PaymentMethodsClient {
   PaymentMethodsClient(this._transport);
@@ -91,6 +92,40 @@ class PaymentMethodsClient {
       options: _options,
       cancelToken: cancelToken,
     );
+  }
+
+  /// Change a payment method
+  ///
+  /// Change the label, the value with its kind, or both; the identifier is kept. A new value is checked as on the addition and encrypted with the current key. Earlier reads stay in the access log, which records who read the payment methods and when, not what they held: such a read does not tell whether it saw the former value.
+  Future<models.PaymentMethodMasked> updatePaymentMethod({
+    Map<String, Object?> extra = const {},
+    CancelToken? cancelToken,
+    Options? options,
+    required String paymentMethodId,
+    required models.PaymentMethodUpdate body,
+  }) async {
+    if (const {'', '.', '..'}.contains(Uri.encodeComponent(paymentMethodId))) {
+      throw ArgumentError('Invalid path segment.');
+    }
+    final _options = (options ?? Options()).copyWith(
+      method: "PATCH",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      contentType: "application/json",
+      headers: {
+        for (final entry in (options?.headers ?? const <String, Object?>{}).entries)
+          if (entry.key.toLowerCase() != 'content-type') entry.key: entry.value,
+        'Accept': "application/json",
+      },
+      validateStatus: (status) => status != null && (status == 200),
+    );
+    final response = await _transport.request<dynamic>(
+      "/users/me/payment-methods/" + Uri.encodeComponent(paymentMethodId),
+      options: _options,
+      data: convert.jsonEncode(body),
+      cancelToken: cancelToken,
+    );
+    return models.PaymentMethodMasked.fromJson(response.data as Map<String, Object?>);
   }
 
   /// List the reads of my payment methods

@@ -469,6 +469,17 @@ export const zPaymentMethodInput = z.object({
     value: z.string().max(2048)
 });
 
+export const zPaymentMethodUpdate = z.object({
+    kind: z.enum([
+        'iban',
+        'phone',
+        'paypal',
+        'link'
+    ]).optional(),
+    label: z.string().min(1).max(60).optional(),
+    value: z.string().max(2048).optional()
+});
+
 export const zPaymentMethodRead = z.object({
     id: z.uuid(),
     readerUserId: z.uuid().nullable(),
@@ -798,6 +809,17 @@ export const zDeletePaymentMethodPath = z.object({
  * Deleted.
  */
 export const zDeletePaymentMethodResponse = z.void();
+
+export const zUpdatePaymentMethodBody = zPaymentMethodUpdate;
+
+export const zUpdatePaymentMethodPath = z.object({
+    paymentMethodId: z.uuid()
+});
+
+/**
+ * The payment method once changed, value masked.
+ */
+export const zUpdatePaymentMethodResponse = zPaymentMethodMasked;
 
 export const zListPaymentMethodReadsQuery = z.object({
     limit: z.int().gte(1).lte(500).optional().default(50),
