@@ -59,6 +59,43 @@ export const DEFAULT_IMPORT_RATE_RULE: AccountRateRule = {
   },
 };
 
+/**
+ * Limits of the exports, the JSON and CSV exports of a group and the export of an account counted together.
+ *
+ * Each export reads a whole group, or every group of the account: saving each group of an account fits in a window;
+ * reading them over and over does not.
+ */
+export const DEFAULT_EXPORT_RATE_RULE: AccountRateRule = {
+  perAccount: {
+    max: 30,
+    windowMs: MS_PER_HOUR,
+  },
+  perIp: {
+    max: 100,
+    windowMs: MS_PER_HOUR,
+  },
+};
+
+/** Time over which the uploads of images are counted: short, so that an app sending a backlog of photos waits little. */
+const UPLOAD_WINDOW_MS = 10 * MS_PER_MINUTE;
+
+/**
+ * Limits of the uploads of images, the receipt photos and the profile photo counted together.
+ *
+ * Each upload is decoded and re-encoded: an app that sends the photos it took offline fits in a few windows; a
+ * stream of uploads that keeps the encoders busy does not.
+ */
+export const DEFAULT_UPLOAD_RATE_RULE: AccountRateRule = {
+  perAccount: {
+    max: 50,
+    windowMs: UPLOAD_WINDOW_MS,
+  },
+  perIp: {
+    max: 150,
+    windowMs: UPLOAD_WINDOW_MS,
+  },
+};
+
 /** Settings of the rate limit of a route of a signed-in account. */
 export type AccountRateLimitSettings = {
   readonly rule: AccountRateRule;

@@ -50,4 +50,4 @@ Une connexion, ainsi qu'une inscription qui ne demande pas de confirmation, rép
 Authorization: Bearer <token>
 ```
 
-Un navigateur reçoit la même session sous la forme d'un cookie `Secure` et `HttpOnly`. Les écritures ne sont acceptées que depuis les [origines autorisées](../self-hosting/configuration#serveur), et les routes qui utilisent ou permettent de deviner un mot de passe sont limitées en débit : elles répondent 429 avec `retry-after`.
+Un navigateur reçoit la même session sous la forme d'un cookie `Secure` et `HttpOnly`. Les écritures ne sont acceptées que depuis les [origines autorisées](../self-hosting/configuration#serveur), et les routes qui utilisent ou permettent de deviner un mot de passe sont limitées en débit : elles répondent 429 avec `retry-after`, comme les arrivées dans un groupe, les imports, les exports et les envois d'images (voir les [limites](../self-hosting/configuration#serveur)).

@@ -11,9 +11,9 @@ import { avatarParamsSchema, userSchema } from "../models/users";
 import { readAvatarFile, removeAvatar, replaceAvatar } from "../services/avatars";
 import type { AvatarDependencies } from "../services/avatars";
 import { createRouter } from "../utils/router";
-import { errorResponse, foreignOriginResponse, unauthenticatedResponse } from "./responses";
+import { errorResponse, foreignOriginResponse, rateLimitedResponse, unauthenticatedResponse } from "./responses";
 
-/** Path of the profile photo of the signed-in account, also in the syntax of Hono for its body limit. */
+/** Path of the profile photo of the signed-in account, also in the syntax of Hono for its body and rate limits. */
 export const AVATAR_PATH = "/users/me/avatar";
 
 /**
@@ -74,6 +74,7 @@ const replaceAvatarRoute = createRoute({
     401: unauthenticatedResponse,
     403: foreignOriginResponse,
     413: errorResponse(`Larger than ${AVATAR_MAX_BYTES} bytes (code payload_too_large).`),
+    429: rateLimitedResponse,
   },
 });
 
@@ -96,7 +97,7 @@ const removeAvatarRoute = createRoute({
  *
  * Any account in a shared group downloads a photo; only the signed-in account changes its own, outside any group log.
  *
- * @param dependencies - Database and media files.
+ * @param dependencies - Database, media files and the bound of the images re-encoded at once.
  * @returns The router, to mount on the versioned API behind the session check.
  */
 export function createAvatarRouter(dependencies: AvatarDependencies): OpenAPIHono<AccountEnv> {

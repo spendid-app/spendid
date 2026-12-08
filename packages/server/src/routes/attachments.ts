@@ -14,9 +14,15 @@ import { uploadAttachment } from "../services/attachment-uploads";
 import { deleteAttachment, listAttachments, readAttachmentFile } from "../services/attachments";
 import type { AttachmentDependencies } from "../services/attachments";
 import { createRouter } from "../utils/router";
-import { errorResponse, foreignOriginResponse, groupDeletedResponse, unauthenticatedResponse } from "./responses";
+import {
+  errorResponse,
+  foreignOriginResponse,
+  groupDeletedResponse,
+  rateLimitedResponse,
+  unauthenticatedResponse,
+} from "./responses";
 
-/** Path of the upload of a photo, in the syntax of Hono, for its body limit. */
+/** Path of the upload of a photo, in the syntax of Hono, for its body limit and its rate limit. */
 export const ATTACHMENT_UPLOAD_PATH = "/groups/:groupId/expenses/:expenseId/attachments";
 
 /**
@@ -65,6 +71,7 @@ const uploadAttachmentRoute = createRoute({
     409: errorResponse("The expense already has the maximum number of photos (code limit_reached)."),
     410: groupDeletedResponse,
     413: errorResponse("Larger than the photo limit of the instance, LIMIT_PHOTO_MB (code payload_too_large)."),
+    429: rateLimitedResponse,
   },
 });
 

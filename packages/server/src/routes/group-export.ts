@@ -8,10 +8,13 @@ import { readGroupCsv } from "../services/group-csv";
 import { readGroupExport } from "../services/group-export";
 import { createRouter } from "../utils/router";
 import type { GroupsRouterDependencies } from "./groups";
-import { groupDeletedResponse, groupNotFoundResponse, unauthenticatedResponse } from "./responses";
+import { groupDeletedResponse, groupNotFoundResponse, rateLimitedResponse, unauthenticatedResponse } from "./responses";
 
 /** Media type of the CSV export, in UTF-8. */
 const CSV_CONTENT_TYPE = "text/csv; charset=utf-8";
+
+/** Paths of the exports of a group, in the syntax of Hono, for their rate limit. */
+export const GROUP_EXPORT_PATHS: readonly string[] = ["/groups/:groupId/export.csv", "/groups/:groupId/export.json"];
 
 const exportCsvRoute = createRoute({
   method: "get",
@@ -35,6 +38,7 @@ const exportCsvRoute = createRoute({
     401: unauthenticatedResponse,
     404: groupNotFoundResponse,
     410: groupDeletedResponse,
+    429: rateLimitedResponse,
   },
 });
 
@@ -56,6 +60,7 @@ const exportJsonRoute = createRoute({
     401: unauthenticatedResponse,
     404: groupNotFoundResponse,
     410: groupDeletedResponse,
+    429: rateLimitedResponse,
   },
 });
 

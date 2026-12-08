@@ -1,6 +1,7 @@
 import type { ImageMimeType } from "@spendid/shared";
 import { UndecodableImageError } from "../images/reencode";
 import { detectImageType } from "../images/signature";
+import type { ConcurrencyLimit } from "../utils/concurrency-limit";
 import { ApiError } from "../utils/errors";
 import { createLogger } from "../utils/logger";
 
@@ -51,19 +52,35 @@ export async function readImageUpload(file: File, maxBytes: number): Promise<Ima
 }
 
 /**
- * Re-encodes an upload, and answers an image that cannot be decoded as an invalid request.
+ * Re-encodes an upload once the bound of the images re-encoded at once lets it.
  *
+ * Uploads wait for their turn in the order they came; an image that cannot be decoded is answered as an invalid
+ * request.
+ *
+ * @param encodes - Bound of the images re-encoded at once, shared by every upload of the server.
  * @param encode - Re-encoding of the upload.
  * @returns What the re-encoding returns.
  * @throws {ApiError} `invalid_request` when the image cannot be decoded or declares too many pixels.
  */
-export async function reencodeUpload<Encoded>(encode: () => Promise<Encoded>): Promise<Encoded> {
+export async function reencodeUpload<Encoded>(
+  encodes: ConcurrencyLimit,
+  encode: () => Promise<Encoded>,
+): Promise<Encoded> {
+  const queuedAt = performance.now();
+
+  return await encodes.run(async () => await encodeNow(encode, Math.round(performance.now() - queuedAt)));
+}
+
+async function encodeNow<Encoded>(encode: () => Promise<Encoded>, waitedMs: number): Promise<Encoded> {
   const startedAt = performance.now();
 
   try {
     const encoded = await encode();
 
-    log.debug("An upload is re-encoded.", { durationMs: Math.round(performance.now() - startedAt) });
+    log.debug("An upload is re-encoded.", {
+      waitedMs,
+      durationMs: Math.round(performance.now() - startedAt),
+    });
 
     return encoded;
   } catch (error) {

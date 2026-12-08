@@ -29,6 +29,17 @@ Le serveur répond au [CORS](https://fetch.spec.whatwg.org/#http-cors-protocol) 
 
 Une écriture (toute méthode sauf `GET`, `HEAD` et `OPTIONS`) dont l'`Origin` n'est ni celle de `BASE_URL` ni l'une de `WEB_URLS` est refusée avec un 403, de même qu'une écriture qui porte le cookie de session sans `Origin`. La connexion, l'inscription, le changement et la réinitialisation du mot de passe et le renvoi de l'e-mail de vérification sont limités par adresse IP et par compte, dans la mémoire du serveur ; au-delà de la limite, elles répondent 429 avec un en-tête `retry-after`. Derrière un reverse proxy, activez `TRUST_PROXY` pour que la limite compte chaque client et non le proxy.
 
+Les routes qui coûtent davantage au serveur sont limitées de la même façon, par compte et par adresse IP :
+
+| Requêtes                                                                        | Par compte        | Par adresse IP     |
+| ------------------------------------------------------------------------------- | ----------------- | ------------------ |
+| Arrivées par un lien d'invitation                                               | 5 par minute      | 20 par minute      |
+| Imports d'un groupe                                                             | 10 par heure      | 30 par heure       |
+| Exports : exports JSON et CSV d'un groupe, export d'un compte, comptés ensemble | 30 par heure      | 100 par heure      |
+| Envois d'images : photos de justificatifs et photo de profil, comptés ensemble  | 50 par 10 minutes | 150 par 10 minutes |
+
+Un export lit son groupe en courtes transactions de 200 dépenses, tel que le groupe était au début de l'export : sur SQLite, le serveur répond aux autres requêtes entre deux d'entre elles. Une écriture dans le groupe pendant l'export le fait recommencer ; après trois recommencements, l'export lit le groupe en une seule transaction, pendant laquelle un serveur SQLite ne répond à rien d'autre.
+
 `BETTER_AUTH_TELEMETRY`, lue par la bibliothèque d'authentification, doit rester absente ou valoir `false` : le serveur refuse de démarrer quand elle active la télémétrie.
 
 L'app envoie sa plateforme et sa version dans l'en-tête `x-spendid-client` (`android/1.4.0`). En dessous de `MIN_CLIENT_VERSION`, les routes de synchronisation répondent 426 `client_too_old` et l'app affiche « mise à jour requise » sans perdre ses modifications en attente. Une requête sans l'en-tête (web, scripts) est acceptée ; un en-tête mal formé est refusé avec un 400. La route publique `GET /v1/server` sert `MIN_CLIENT_VERSION`, avec la version, le mode d'inscription et les limites du serveur, à tout client, même trop ancien.
@@ -78,8 +89,11 @@ Le serveur crée lui-même ses tables : à chaque démarrage, avant d'accepter d
 | `LIMIT_PHOTOS_PER_EXPENSE`  | `5`           | `1` | `20`      | Photos par dépense                                     |
 | `LIMIT_PHOTO_MB`            | `5`           | `1` | `20`      | Taille d'une photo, en Mio                             |
 | `EVENT_STREAMS_PER_ACCOUNT` | `10`          | `1` | `100`     | Flux d'événements qu'un compte garde ouverts à la fois |
+| `IMAGE_ENCODES`             | `2`           | `1` | `16`      | Images réencodées à la fois                            |
 
 Chaque appareil d'un compte garde un flux d'événements, qui le prévient quand un groupe change. Ouvrir un flux de plus que `EVENT_STREAMS_PER_ACCOUNT` ferme le plus ancien, dont l'appareil attend une minute avant de se reconnecter.
+
+Le serveur réencode chaque image envoyée, photo de justificatif ou photo de profil, avant de la stocker, et décoder la plus grande image acceptée prend plus d'une centaine de Mio. Il réencode au plus `IMAGE_ENCODES` images à la fois, et les autres envois attendent leur tour : abaissez-la à 1 sur un serveur qui a peu de mémoire, augmentez-la sur un serveur qui a de la mémoire et des cœurs en réserve.
 
 Avec l'image, gardez `STORAGE_DIR` sous `/data`, le volume : un dossier ailleurs est perdu quand le conteneur est recréé.
 

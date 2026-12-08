@@ -11,6 +11,7 @@ import { listExpenseMedia, readExpenseMedia } from "../repositories/media-reads"
 import { deleteMedia } from "../repositories/media-writes";
 import type { MediaFiles } from "../storage/media-files";
 import { ApiError } from "../utils/errors";
+import type { ConcurrencyLimit } from "../utils/concurrency-limit";
 import { createLogger } from "../utils/logger";
 import type { Clock } from "../utils/time";
 import { announceLogAdvance, logEntry } from "./log-entries";
@@ -26,6 +27,8 @@ export type AttachmentDependencies = {
   readonly now: Clock;
   readonly limits: Pick<ServerLimits, "photosPerExpense" | "photoBytes">;
   readonly files: MediaFiles;
+  /** Bound of the images re-encoded at once, shared by every upload of the server. */
+  readonly imageEncodes: ConcurrencyLimit;
   /** Told after the commit of each upload or deletion that wrote a log row. */
   readonly onGroupLogAdvanced: GroupLogListener;
 };

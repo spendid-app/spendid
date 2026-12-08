@@ -69,8 +69,13 @@ async function writeAfter(files: MediaFiles, written: readonly string[], content
 }
 
 /** Re-encodes the upload and writes the image and its thumbnail, before the transaction that references them. */
-async function writePhotoFiles(files: MediaFiles, upload: ImageUpload, expenseId: string): Promise<StoredMedia> {
-  const encoded = await reencodeUpload(async () => await encodePhoto(upload.content, upload.mime));
+async function writePhotoFiles(
+  dependencies: AttachmentDependencies,
+  upload: ImageUpload,
+  expenseId: string,
+): Promise<StoredMedia> {
+  const { files, imageEncodes } = dependencies;
+  const encoded = await reencodeUpload(imageEncodes, async () => await encodePhoto(upload.content, upload.mime));
   const storageKey = await files.write(encoded.image);
 
   return {
@@ -143,7 +148,7 @@ async function storeUnderLock(
  * the photo they already stored, without storing or logging it again. A new photo writes a `media` row of the group
  * log, announced once committed.
  *
- * @param dependencies - Database, clock, limits, files and listener of the log.
+ * @param dependencies - Database, clock, limits, files, bound of the re-encodings and listener of the log.
  * @param membership - Membership of the caller, as the membership check read it.
  * @param expenseId - Expense of the group.
  * @param file - File of the multipart body.
@@ -173,7 +178,7 @@ export async function uploadAttachment(
     return toMedia(earlier);
   }
 
-  const photo = await writePhotoFiles(files, upload, expenseId);
+  const photo = await writePhotoFiles(dependencies, upload, expenseId);
   const written = [photo.storageKey, photo.thumbnailKey];
   let outcome: UploadOutcome;
 
