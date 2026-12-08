@@ -592,6 +592,10 @@ export type ExportAccountErrors = {
      * No valid session or token (code unauthenticated).
      */
     401: ErrorBody;
+    /**
+     * Too many requests from this account or address; retry after the delay of retry-after (code rate_limited).
+     */
+    429: ErrorBody;
 };
 
 export type ExportAccountError = ExportAccountErrors[keyof ExportAccountErrors];
@@ -695,6 +699,10 @@ export type ReplaceAvatarErrors = {
      * Larger than 5242880 bytes (code payload_too_large).
      */
     413: ErrorBody;
+    /**
+     * Too many requests from this account or address; retry after the delay of retry-after (code rate_limited).
+     */
+    429: ErrorBody;
 };
 
 export type ReplaceAvatarError = ReplaceAvatarErrors[keyof ReplaceAvatarErrors];
@@ -1421,6 +1429,10 @@ export type ExportGroupCsvErrors = {
      * The group was deleted; only its former members learn it (code group_deleted).
      */
     410: ErrorBody;
+    /**
+     * Too many requests from this account or address; retry after the delay of retry-after (code rate_limited).
+     */
+    429: ErrorBody;
 };
 
 export type ExportGroupCsvError = ExportGroupCsvErrors[keyof ExportGroupCsvErrors];
@@ -1456,6 +1468,10 @@ export type ExportGroupJsonErrors = {
      * The group was deleted; only its former members learn it (code group_deleted).
      */
     410: ErrorBody;
+    /**
+     * Too many requests from this account or address; retry after the delay of retry-after (code rate_limited).
+     */
+    429: ErrorBody;
 };
 
 export type ExportGroupJsonError = ExportGroupJsonErrors[keyof ExportGroupJsonErrors];
@@ -1817,6 +1833,10 @@ export type UploadAttachmentErrors = {
      * Larger than the photo limit of the instance, LIMIT_PHOTO_MB (code payload_too_large).
      */
     413: ErrorBody;
+    /**
+     * Too many requests from this account or address; retry after the delay of retry-after (code rate_limited).
+     */
+    429: ErrorBody;
 };
 
 export type UploadAttachmentError = UploadAttachmentErrors[keyof UploadAttachmentErrors];

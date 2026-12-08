@@ -11,6 +11,7 @@ import { signalGroupChanges } from "./services/group-signals";
 import { serverJobDefinitions } from "./services/job-definitions";
 import { JobRunner } from "./services/job-runner";
 import { MediaFiles } from "./storage/media-files";
+import { ConcurrencyLimit } from "./utils/concurrency-limit";
 import { configureLogging, createLogger } from "./utils/logger";
 import { OpenStreams, stopOnSigterm } from "./utils/shutdown";
 import { UserStreams } from "./utils/user-streams";
@@ -88,6 +89,7 @@ log.debug("The configuration is read.", {
   smtp: vars.SMTP_URL !== undefined,
   trustProxy: vars.TRUST_PROXY,
   eventStreamsPerAccount: vars.EVENT_STREAMS_PER_ACCOUNT,
+  imageEncodes: vars.IMAGE_ENCODES,
   keyVersion: vars.SECRET_KEY_VERSION,
   previousKey: vars.SECRET_KEY_PREVIOUS !== undefined,
 });
@@ -106,6 +108,7 @@ const app = createApp({
     ...authSettings(vars, createMailer(vars)),
     database,
     storageDir: vars.STORAGE_DIR,
+    imageEncodes: new ConcurrencyLimit(vars.IMAGE_ENCODES),
     paymentMethodKeys: paymentMethodKeyRing(vars),
   },
   events: {

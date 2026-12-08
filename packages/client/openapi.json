@@ -2316,6 +2316,16 @@
                 }
               }
             }
+          },
+          "429": {
+            "description": "Too many requests from this account or address; retry after the delay of retry-after (code rate_limited).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
           }
         }
       }
@@ -2457,6 +2467,16 @@
           },
           "413": {
             "description": "Larger than 5242880 bytes (code payload_too_large).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests from this account or address; retry after the delay of retry-after (code rate_limited).",
             "content": {
               "application/json": {
                 "schema": {
@@ -3907,6 +3927,16 @@
                 }
               }
             }
+          },
+          "429": {
+            "description": "Too many requests from this account or address; retry after the delay of retry-after (code rate_limited).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
           }
         }
       }
@@ -3963,6 +3993,16 @@
           },
           "410": {
             "description": "The group was deleted; only its former members learn it (code group_deleted).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests from this account or address; retry after the delay of retry-after (code rate_limited).",
             "content": {
               "application/json": {
                 "schema": {
@@ -4634,6 +4674,16 @@
           },
           "413": {
             "description": "Larger than the photo limit of the instance, LIMIT_PHOTO_MB (code payload_too_large).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests from this account or address; retry after the delay of retry-after (code rate_limited).",
             "content": {
               "application/json": {
                 "schema": {

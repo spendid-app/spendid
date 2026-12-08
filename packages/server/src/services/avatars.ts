@@ -8,6 +8,7 @@ import { shareLiveGroup } from "../repositories/membership-reads";
 import { readProfile, swapAvatarKey } from "../repositories/users";
 import type { PreviousAvatar } from "../repositories/users";
 import type { MediaFiles } from "../storage/media-files";
+import type { ConcurrencyLimit } from "../utils/concurrency-limit";
 import { ApiError } from "../utils/errors";
 import { createLogger } from "../utils/logger";
 import { readImageUpload, reencodeUpload } from "./image-uploads";
@@ -19,6 +20,8 @@ const log = createLogger("media");
 export type AvatarDependencies = {
   readonly db: Kysely<Database>;
   readonly files: MediaFiles;
+  /** Bound of the images re-encoded at once, shared by every upload of the server. */
+  readonly imageEncodes: ConcurrencyLimit;
 };
 
 function accountGone(): ApiError {
@@ -52,7 +55,7 @@ async function swapAvatar(dependencies: AvatarDependencies, userId: string, key:
  *
  * The upload is re-encoded to webp and downscaled, without metadata; the original is never stored.
  *
- * @param dependencies - Database and media files.
+ * @param dependencies - Database, media files and the bound of the images re-encoded at once.
  * @param userId - Signed-in account.
  * @param file - File of the multipart body.
  * @returns The profile after the change.
@@ -61,7 +64,10 @@ async function swapAvatar(dependencies: AvatarDependencies, userId: string, key:
  */
 export async function replaceAvatar(dependencies: AvatarDependencies, userId: string, file: File): Promise<User> {
   const upload = await readImageUpload(file, AVATAR_MAX_BYTES);
-  const image = await reencodeUpload(async () => await encodeAvatar(upload.content, upload.mime));
+  const image = await reencodeUpload(
+    dependencies.imageEncodes,
+    async () => await encodeAvatar(upload.content, upload.mime),
+  );
 
   await swapAvatar(dependencies, userId, await dependencies.files.write(image));
   log.debug("The profile photo of an account is replaced.", { userId });

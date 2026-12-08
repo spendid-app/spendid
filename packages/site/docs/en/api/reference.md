@@ -50,4 +50,4 @@ A sign-in, and a sign-up that needs no confirmation, answer with the session tok
 Authorization: Bearer <token>
 ```
 
-A browser gets the same session as a `Secure`, `HttpOnly` cookie. Writes are only accepted from the [allowed origins](../self-hosting/configuration#server), and the routes that spend or guess a password are rate limited, answering 429 with `retry-after`.
+A browser gets the same session as a `Secure`, `HttpOnly` cookie. Writes are only accepted from the [allowed origins](../self-hosting/configuration#server), and the routes that spend or guess a password are rate limited, answering 429 with `retry-after`, as are the joins, the imports, the exports and the uploads of images (see the [limits](../self-hosting/configuration#server)).

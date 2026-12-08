@@ -15,9 +15,11 @@ import { limitRaisedBodies, useBodyLimits } from "./middlewares/body-limit";
 import { VERSIONED_CLIENT_PATHS, requireClientVersion } from "./middlewares/client-version";
 import { handleError, handleNotFound } from "./middlewares/errors";
 import {
+  DEFAULT_EXPORT_RATE_RULE,
   DEFAULT_IMPORT_RATE_RULE,
   DEFAULT_JOIN_RATE_RULE,
   DEFAULT_PASSWORD_CHANGE_RATE_RULE,
+  DEFAULT_UPLOAD_RATE_RULE,
   limitAccountRequests,
 } from "./middlewares/account-rate-limit";
 import type { AccountRateRule } from "./middlewares/account-rate-limit";
@@ -29,14 +31,14 @@ import { logRequests } from "./middlewares/request-log";
 import { identifyAccount, requireAccount } from "./middlewares/session";
 import { errorBodySchema } from "./models/error";
 import { createArchiveRouter } from "./routes/archive";
-import { createAttachmentsRouter } from "./routes/attachments";
-import { createAvatarRouter } from "./routes/avatar";
+import { ATTACHMENT_UPLOAD_PATH, createAttachmentsRouter } from "./routes/attachments";
+import { AVATAR_PATH, createAvatarRouter } from "./routes/avatar";
 import { createBalancesRouter } from "./routes/balances";
 import { createCategoriesRouter } from "./routes/categories";
 import { createActivityRouter } from "./routes/activity";
 import { createChangesRouter } from "./routes/changes";
 import { EVENTS_PATH, createEventsRouter } from "./routes/events";
-import { createGroupExportRouter } from "./routes/group-export";
+import { GROUP_EXPORT_PATHS, createGroupExportRouter } from "./routes/group-export";
 import { createGroupImportRouter } from "./routes/group-import";
 import { createGroupRouter, createGroupsRouter } from "./routes/groups";
 import { healthRouter } from "./routes/health";
@@ -50,10 +52,12 @@ import { createPaymentMethodsRouter } from "./routes/payment-methods";
 import { createReadinessRouter } from "./routes/readiness";
 import { createServerInfoRouter } from "./routes/server-info";
 import { createSnapshotRouter } from "./routes/snapshot";
-import { createUsersRouter } from "./routes/users";
+import { ACCOUNT_EXPORT_PATH, createUsersRouter } from "./routes/users";
 import { signalGroupChanges } from "./services/group-signals";
 import { isSessionLive, liveSessionIdsOf } from "./services/sessions";
 import { MediaFiles } from "./storage/media-files";
+import { DEFAULT_IMAGE_ENCODES } from "./images/image-encodes";
+import { ConcurrencyLimit } from "./utils/concurrency-limit";
 import { API_PREFIX, API_TAGS, API_TITLE, API_VERSION, OPENAPI_DOC_PATH, OPENAPI_VERSION } from "./utils/openapi";
 import { createLogger } from "./utils/logger";
 import { INITIAL_KEY_VERSION, createPaymentMethodKeyRing } from "./utils/payment-method-cipher";
@@ -86,6 +90,16 @@ export type AccountsConfig = AuthSettings & {
   readonly importRateRule?: AccountRateRule | undefined;
   /** Limits of the password changes; {@link DEFAULT_PASSWORD_CHANGE_RATE_RULE} by default. */
   readonly passwordChangeRateRule?: AccountRateRule | undefined;
+  /** Limits of the exports of a group or an account; {@link DEFAULT_EXPORT_RATE_RULE} by default. */
+  readonly exportRateRule?: AccountRateRule | undefined;
+  /** Limits of the uploads of images; {@link DEFAULT_UPLOAD_RATE_RULE} by default. */
+  readonly uploadRateRule?: AccountRateRule | undefined;
+  /**
+   * Bound of the images re-encoded at once, shared by every upload of the server.
+   *
+   * {@link DEFAULT_IMAGE_ENCODES} at once by default.
+   */
+  readonly imageEncodes?: ConcurrencyLimit | undefined;
   /** Clock of the rate limits and of the timestamps the server writes, `Date.now` by default. */
   readonly now?: Clock | undefined;
   /** Keys of the payment methods; one key derived from `secret`, of the initial version, by default. */
@@ -183,8 +197,9 @@ function useOnPaths(api: OpenAPIHono, paths: readonly string[], middleware: Midd
  *
  * The routes of a group also need a member of it, and the routes of an invitation link its current token; both checks
  * run after the session check, so that a request without a session gets 401 before anything is read of the group.
- * The rate limit of the joins runs before the check of the token, so that an unknown token counts too. A body sent
- * in chunks to a route whose limit is above the default is only read behind all these checks.
+ * The rate limit of the joins runs before the check of the token, so that an unknown token counts too; those of the
+ * exports and of the uploads of images run behind the membership check. A body sent in chunks to a route whose limit
+ * is above the default is only read behind all these checks.
  */
 function mountAccountRoutes(api: OpenAPIHono, accounts: Accounts, appConfig: AppConfig): void {
   const { config, userStreams } = accounts;
@@ -201,6 +216,7 @@ function mountAccountRoutes(api: OpenAPIHono, accounts: Accounts, appConfig: App
     onGroupLogAdvanced,
   };
   const files = new MediaFiles(config.storageDir);
+  const imageEncodes = config.imageEncodes ?? new ConcurrencyLimit(DEFAULT_IMAGE_ENCODES);
   const paymentMethodDependencies = {
     ...groupDependencies,
     keys: paymentMethodKeysOf(config),
@@ -228,6 +244,24 @@ function mountAccountRoutes(api: OpenAPIHono, accounts: Accounts, appConfig: App
       trustProxy: config.trustProxy,
     }),
   );
+  api.on(
+    "GET",
+    [ACCOUNT_EXPORT_PATH, ...GROUP_EXPORT_PATHS],
+    limitAccountRequests("export", {
+      rule: config.exportRateRule ?? DEFAULT_EXPORT_RATE_RULE,
+      limiter: accountLimiter,
+      trustProxy: config.trustProxy,
+    }),
+  );
+
+  const limitUploads = limitAccountRequests("upload", {
+    rule: config.uploadRateRule ?? DEFAULT_UPLOAD_RATE_RULE,
+    limiter: accountLimiter,
+    trustProxy: config.trustProxy,
+  });
+
+  api.on("POST", ATTACHMENT_UPLOAD_PATH, limitUploads);
+  api.on("PUT", AVATAR_PATH, limitUploads);
   api.use(INVITATION_PATH, requireInvitation(db));
   api.use("*", limitRaisedBodies);
   api.route(
@@ -244,6 +278,7 @@ function mountAccountRoutes(api: OpenAPIHono, accounts: Accounts, appConfig: App
     createAvatarRouter({
       db,
       files,
+      imageEncodes,
     }),
   );
   api.route("/", createGroupsRouter(groupDependencies));
@@ -281,6 +316,7 @@ function mountAccountRoutes(api: OpenAPIHono, accounts: Accounts, appConfig: App
       ...groupDependencies,
       limits,
       files,
+      imageEncodes,
     }),
   );
   api.route(

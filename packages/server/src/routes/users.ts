@@ -13,9 +13,17 @@ import type { AccountWriter } from "../services/users";
 import { createRouter } from "../utils/router";
 import type { Clock } from "../utils/time";
 import type { UserStreams } from "../utils/user-streams";
-import { foreignOriginResponse, payloadTooLargeResponse, unauthenticatedResponse } from "./responses";
+import {
+  foreignOriginResponse,
+  payloadTooLargeResponse,
+  rateLimitedResponse,
+  unauthenticatedResponse,
+} from "./responses";
 
 const PROFILE_PATH = "/users/me";
+
+/** Path of the export of the signed-in account, also in the syntax of Hono for its rate limit. */
+export const ACCOUNT_EXPORT_PATH = `${PROFILE_PATH}/export`;
 
 /** Name of the file of the export of an account, so that a browser saves it instead of showing it. */
 const ACCOUNT_EXPORT_DISPOSITION = 'attachment; filename="spendid-account.json"';
@@ -90,7 +98,7 @@ const deleteAccountRoute = createRoute({
 const exportAccountRoute = createRoute({
   method: "get",
   operationId: "exportAccount",
-  path: `${PROFILE_PATH}/export`,
+  path: ACCOUNT_EXPORT_PATH,
   summary: "Export my account data",
   description: "Export of the account's data (profile, groups, expenses) as JSON.",
   tags: [API_TAGS.account.name],
@@ -103,6 +111,7 @@ const exportAccountRoute = createRoute({
       content: { "application/json": { schema: accountExportSchema } },
     },
     401: unauthenticatedResponse,
+    429: rateLimitedResponse,
   },
 });
 

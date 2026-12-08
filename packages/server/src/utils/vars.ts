@@ -3,6 +3,7 @@ import { z } from "@hono/zod-openapi";
 import type { LogLevel } from "@logtape/logtape";
 import { BYTES_PER_MIB, DEFAULT_SERVER_LIMITS, SERVER_LIMIT_MAXIMUMS } from "@spendid/shared";
 import type { ServerLimits } from "@spendid/shared";
+import { DEFAULT_IMAGE_ENCODES } from "../images/image-encodes";
 import type { LogFormat } from "./logger";
 import { INITIAL_KEY_VERSION, createPaymentMethodKeyRing } from "./payment-method-cipher";
 import type { PaymentMethodKeyRing } from "./payment-method-cipher";
@@ -25,6 +26,9 @@ export const SECRET_KEY_VERSION_MAX = 32_767;
 
 /** Highest value of `EVENT_STREAMS_PER_ACCOUNT`. */
 export const EVENT_STREAMS_PER_ACCOUNT_MAX = 100;
+
+/** Highest value of `IMAGE_ENCODES`. */
+export const IMAGE_ENCODES_MAX = 16;
 
 const LOG_LEVELS = ["trace", "debug", "info", "warning", "error", "fatal"] as const satisfies readonly LogLevel[];
 
@@ -159,6 +163,7 @@ const varsSchema = z
       DEFAULT_EVENT_STREAMS_PER_ACCOUNT,
       EVENT_STREAMS_PER_ACCOUNT_MAX,
     ),
+    IMAGE_ENCODES: limitSchema("IMAGE_ENCODES", DEFAULT_IMAGE_ENCODES, IMAGE_ENCODES_MAX),
     PUSH_WEBPUSH: z.stringbool({ error: "PUSH_WEBPUSH must be true or false." }).default(false),
     PUSH_UNIFIEDPUSH: z.stringbool({ error: "PUSH_UNIFIEDPUSH must be true or false." }).default(false),
     PUSH_FCM_RELAY_URL: z

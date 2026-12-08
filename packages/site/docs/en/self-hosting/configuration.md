@@ -27,6 +27,17 @@ Generate a key with `openssl rand -base64 48`. Keep it apart from your backups: 
 
 A write (any method but `GET`, `HEAD` and `OPTIONS`) whose `Origin` is neither that of `BASE_URL` nor one of `WEB_URLS` is refused with 403, as is a write that carries the session cookie without an `Origin`. Sign-in, sign-up, password change and reset, and the resend of the verification e-mail are limited per IP address and per account, in the memory of the server; beyond the limit they answer 429 with a `retry-after` header. Behind a reverse proxy, set `TRUST_PROXY` so that the limit counts each client rather than the proxy.
 
+Routes that cost the server more are limited the same way, per account and per IP address:
+
+| Requests                                                                         | Per account       | Per IP address     |
+| -------------------------------------------------------------------------------- | ----------------- | ------------------ |
+| Joins through an invitation link                                                 | 5 per minute      | 20 per minute      |
+| Imports of a group                                                               | 10 per hour       | 30 per hour        |
+| Exports: JSON and CSV exports of a group, export of an account, counted together | 30 per hour       | 100 per hour       |
+| Uploads of images: receipt photos and profile photo, counted together            | 50 per 10 minutes | 150 per 10 minutes |
+
+An export reads its group in short transactions of 200 expenses, as the group stood when the export started: on SQLite, the server answers other requests between two of them. A write to the group during the export makes it start again; after three such restarts, the export reads the group in a single transaction, during which a SQLite server answers nothing else.
+
 `BETTER_AUTH_TELEMETRY`, read by the authentication library, must stay unset or `false`: the server refuses to start when it turns telemetry on.
 
 The app sends its platform and version in the `x-spendid-client` header (`android/1.4.0`). Below `MIN_CLIENT_VERSION`, the synchronization routes answer 426 `client_too_old` and the app shows "update required" without losing its pending changes. A request without the header (web, scripts) is accepted; a malformed one is refused with 400. The public `GET /v1/server` serves `MIN_CLIENT_VERSION`, with the version, registration mode and limits of the server, to any client, even a too old one.
@@ -76,8 +87,11 @@ Set both or neither. Without them, no e-mail is sent: addresses are not verified
 | `LIMIT_PHOTOS_PER_EXPENSE`  | `5`           | `1` | `20`      | Photos per expense                          |
 | `LIMIT_PHOTO_MB`            | `5`           | `1` | `20`      | Size of a photo, in MiB                     |
 | `EVENT_STREAMS_PER_ACCOUNT` | `10`          | `1` | `100`     | Event streams an account holds open at once |
+| `IMAGE_ENCODES`             | `2`           | `1` | `16`      | Images re-encoded at once                   |
 
 Each device of an account holds one event stream, which tells it when a group changes. Opening one stream more than `EVENT_STREAMS_PER_ACCOUNT` ends the oldest one, whose device waits a minute before it reconnects.
+
+The server re-encodes every uploaded image, receipt photo or profile photo, before it stores it, and decoding the largest accepted image takes over a hundred MiB. It re-encodes at most `IMAGE_ENCODES` images at once, and the other uploads wait their turn: lower it to 1 on a server with little memory, raise it on one with memory and cores to spare.
 
 With the image, keep `STORAGE_DIR` under `/data`, the volume: a folder elsewhere is lost when the container is recreated.
 
