@@ -179,7 +179,6 @@ describe.each(DATABASE_KINDS)("conflicts of the mutation batch on %s", (kind) =>
       id: bobId,
       name: "Robert",
       archived: false,
-      anonymized: false,
       linked: false,
       rev: 2,
     });

@@ -5,7 +5,6 @@ class Participant {
     required this.id,
     required this.name,
     required this.archived,
-    required this.anonymized,
     required this.linked,
     required this.rev,
     this.additionalProperties = const {},
@@ -15,7 +14,6 @@ class Participant {
     id: json["id"] as String,
     name: json["name"] as String,
     archived: json["archived"] as bool,
-    anonymized: json["anonymized"] as bool,
     linked: json["linked"] as bool,
     rev: _readJsonInteger(json["rev"]),
     additionalProperties: {
@@ -30,13 +28,11 @@ class Participant {
 
   final bool archived;
 
-  final bool anonymized;
-
   final bool linked;
 
   final int rev;
 
-  static const _knownKeys = <String>{"id", "name", "archived", "anonymized", "linked", "rev"};
+  static const _knownKeys = <String>{"id", "name", "archived", "linked", "rev"};
 
   final Map<String, Object?> additionalProperties;
 
@@ -46,7 +42,6 @@ class Participant {
     "id": this.id,
     "name": this.name,
     "archived": this.archived,
-    "anonymized": this.anonymized,
     "linked": this.linked,
     "rev": this.rev,
   };

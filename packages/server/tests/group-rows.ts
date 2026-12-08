@@ -17,12 +17,11 @@ export const FIXTURE_CONTEXT: LogContext = {
   now: FIXTURE_NOW,
 };
 
-/** Participant row to write, active and not anonymized unless told otherwise. */
+/** Participant row to write, active unless told otherwise. */
 export type ParticipantRow = {
   readonly id: string;
   readonly name: string;
   readonly archived?: boolean;
-  readonly anonymized?: boolean;
 };
 
 /** Expense row to write, with one payer who also owes the whole amount unless shares are given. */
@@ -77,7 +76,6 @@ export async function insertParticipantRow(
       name: participant.name,
       name_key: nameKey(participant.name),
       archived: participant.archived ?? false,
-      anonymized: participant.anonymized ?? false,
     })
     .execute();
 }

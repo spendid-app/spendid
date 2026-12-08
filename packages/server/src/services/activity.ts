@@ -20,10 +20,10 @@ const log = createLogger("sync");
  * The membership of the caller, the page and the participants it names are read in one read transaction, in a fixed
  * number of queries whatever the size of the page. Each entry carries its summary and names its actor and the
  * participants of its summary as they stand now, by name, so that a client shows it without the state of the group.
- * A deleted account reads as its anonymized participant in the groups it still belonged to, and as the participant it
- * left in the others. No account identifier is served: a membership is named by its participant. The activity reaches
- * back to the creation of the group, whenever the reader joined. An entry of an entity kind that the app does not
- * know is left out; its number still moves `nextBefore` on.
+ * An account that left the group or was deleted since reads as the participant it was linked to. No account
+ * identifier is served: a membership is named by its participant. The activity reaches back to the creation of the
+ * group, whenever the reader joined. An entry of an entity kind that the app does not know is left out; its number
+ * still moves `nextBefore` on.
  *
  * @param membership - Member who reads the activity, whose group is read.
  * @param query - Entry the page stops before, and the size of the page.

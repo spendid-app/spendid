@@ -28,7 +28,7 @@ describe.each(DATABASE_KINDS)("reads of the participants and categories of a gro
   let owner: TestAccount;
   let group: Group;
   let memberParticipantId: string;
-  let formerId: string;
+  let archivedId: string;
 
   async function readList(account: TestAccount, suffix: string): Promise<unknown> {
     const response = await app.request(groupPath(group.id, suffix), { headers: bearer(account.token) });
@@ -54,12 +54,11 @@ describe.each(DATABASE_KINDS)("reads of the participants and categories of a gro
 
     group = created;
     memberParticipantId = groupSchema.parse(await joined.json()).participantId;
-    formerId = nextId();
+    archivedId = nextId();
     await insertParticipantRow(database.db, group.id, {
-      id: formerId,
-      name: "former-ab12",
+      id: archivedId,
+      name: "Ada",
       archived: true,
-      anonymized: true,
     });
   }, SETUP_TIMEOUT_MS);
 
@@ -67,15 +66,14 @@ describe.each(DATABASE_KINDS)("reads of the participants and categories of a gro
     await database.destroy();
   });
 
-  test("GET participants lists every participant with anonymized, parsed by its response schema", async () => {
+  test("GET participants lists every participant, archived ones included, parsed by its response schema", async () => {
     const participants: Participant[] = participantListSchema.parse(await readList(owner, "/participants"));
 
     expect(participants).toEqual([
       {
-        id: formerId,
-        name: "former-ab12",
+        id: archivedId,
+        name: "Ada",
         archived: true,
-        anonymized: true,
         linked: false,
         rev: 1,
       },
@@ -83,7 +81,6 @@ describe.each(DATABASE_KINDS)("reads of the participants and categories of a gro
         id: group.participantId,
         name: "Owner",
         archived: false,
-        anonymized: false,
         linked: true,
         rev: 1,
       },
@@ -91,7 +88,6 @@ describe.each(DATABASE_KINDS)("reads of the participants and categories of a gro
         id: memberParticipantId,
         name: "Zoe",
         archived: false,
-        anonymized: false,
         linked: true,
         rev: 1,
       },

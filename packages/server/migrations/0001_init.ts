@@ -160,10 +160,8 @@ async function createParticipants(db: Kysely<unknown>, columns: DialectColumns):
     .addColumn("name", "text", (column) => column.notNull().check(lengthWithin("name", PARTICIPANT_NAME_LENGTH)))
     .addColumn("name_key", "text", (column) => column.notNull())
     .addColumn("archived", columns.boolean, (column) => column.notNull().defaultTo(false))
-    .addColumn("anonymized", columns.boolean, (column) => column.notNull().defaultTo(false))
     .addColumn("rev", "integer", (column) => column.notNull().defaultTo(1))
     .addPrimaryKeyConstraint("participants_pkey", ["id", "group_id"])
-    .addCheckConstraint("participants_anonymized_check", sql`archived or not anonymized`)
     .execute();
   await db.schema
     .createIndex("participants_name_key")

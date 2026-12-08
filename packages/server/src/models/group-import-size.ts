@@ -69,7 +69,6 @@ const WIDEST_PARTICIPANT: ExportedParticipant = {
   id: WIDEST_ID,
   name: widestText(PARTICIPANT_NAME_LENGTH.max),
   archived: false,
-  anonymized: false,
 };
 
 const WIDEST_CATEGORY: ExportedCategory = {

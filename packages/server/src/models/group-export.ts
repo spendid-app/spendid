@@ -35,8 +35,6 @@ const exportedParticipantSchema = z
     id: clientIdSchema,
     name: participantNameSchema,
     archived: z.boolean(),
-    /** Whether the account once linked to the participant was deleted; an anonymized participant stays archived. */
-    anonymized: z.boolean(),
   })
   .openapi("ExportedParticipant");
 

@@ -83,14 +83,13 @@ describe.each(DATABASE_KINDS)("participant mutations on %s", (kind) => {
     return groupId;
   }
 
-  async function participant(groupId: string, name: string, archived = false, anonymized = false): Promise<string> {
+  async function participant(groupId: string, name: string, archived = false): Promise<string> {
     const id = nextId();
 
     await insertParticipantRow(database.db, groupId, {
       id,
       name,
       archived,
-      anonymized,
     });
 
     return id;
@@ -142,7 +141,6 @@ describe.each(DATABASE_KINDS)("participant mutations on %s", (kind) => {
       expect(await stored(groupId, entityId)).toEqual({
         name: "Alice",
         archived: false,
-        anonymized: false,
         rev: 1,
       });
       expect(await readLog(database.db, groupId)).toMatchObject([
@@ -295,43 +293,6 @@ describe.each(DATABASE_KINDS)("participant mutations on %s", (kind) => {
         }),
       ).toBe("name_taken");
       expect((await stored(groupId, id))?.archived).toBe(true);
-    });
-
-    test("refuses to unarchive an anonymized participant with invalid_reference, which stays as it was", async () => {
-      const groupId = await newGroup();
-      const id = await participant(groupId, "former-ab12", true, true);
-
-      expect(
-        await upsertRejection(groupId, {
-          entityId: id,
-          name: "former-ab12",
-          archived: false,
-        }),
-      ).toBe("invalid_reference");
-      expect(await stored(groupId, id)).toEqual({
-        name: "former-ab12",
-        archived: true,
-        anonymized: true,
-        rev: 1,
-      });
-      expect(await readLog(database.db, groupId)).toEqual([]);
-    });
-
-    test("renames an anonymized participant, which stays archived and anonymized", async () => {
-      const groupId = await newGroup();
-      const id = await participant(groupId, "former-ab12", true, true);
-
-      await upsert(groupId, {
-        entityId: id,
-        name: "Former flatmate",
-      });
-
-      expect(await stored(groupId, id)).toEqual({
-        name: "Former flatmate",
-        archived: true,
-        anonymized: true,
-        rev: 2,
-      });
     });
 
     test("refuses a creation beyond the participant limit, archived participants included, with limit_reached", async () => {

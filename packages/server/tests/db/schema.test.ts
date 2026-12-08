@@ -11,7 +11,6 @@ const SCHEMA_PATH = join(import.meta.dir, "..", "..", "..", "..", "docs", "dev",
 type ParticipantRow = {
   readonly name: string;
   readonly archived: boolean;
-  readonly anonymized: boolean;
 };
 
 type CountRow = {
@@ -88,13 +87,6 @@ async function countDevices(userId: string): Promise<number> {
   return rows[0]?.count ?? 0;
 }
 
-/** Anonymizes the participant of an account the way the deletion job does, then deletes the account. */
-async function anonymizeAndDelete(groupId: string, member: Member, code: string): Promise<void> {
-  await sql`UPDATE participants SET name = ${`former-${code}`}, archived = true, anonymized = true, rev = rev + 1
-    WHERE id = ${member.participantId} AND group_id = ${groupId}`.execute(database.db);
-  await sql`DELETE FROM users WHERE id = ${member.userId}`.execute(database.db);
-}
-
 describe("schema.sql on PostgreSQL", () => {
   beforeAll(async () => {
     database = await openEmptyDatabase("postgres");
@@ -148,40 +140,22 @@ describe("schema.sql on PostgreSQL", () => {
     expect(await rejectionOf(orphan)).toBeInstanceOf(Error);
   });
 
-  test("anonymizing the accounts of one group gives each participant its own neutral name", async () => {
+  test("deleting an account removes its membership and keeps its participant as it was", async () => {
     const groupId = await insertGroup();
     const alice = await insertMember(groupId, "alice");
-    const bob = await insertMember(groupId, "bob");
 
-    await anonymizeAndDelete(groupId, alice, "7k2q");
-    await anonymizeAndDelete(groupId, bob, "m9xd");
+    await sql`DELETE FROM users WHERE id = ${alice.userId}`.execute(database.db);
 
-    const { rows } = await sql<ParticipantRow>`SELECT name, archived, anonymized FROM participants
-      WHERE group_id = ${groupId} ORDER BY name`.execute(database.db);
+    const { rows } = await sql<ParticipantRow>`SELECT name, archived FROM participants
+      WHERE id = ${alice.participantId} AND group_id = ${groupId}`.execute(database.db);
 
     expect(rows).toEqual([
       {
-        name: "former-7k2q",
-        archived: true,
-        anonymized: true,
-      },
-      {
-        name: "former-m9xd",
-        archived: true,
-        anonymized: true,
+        name: "alice",
+        archived: false,
       },
     ]);
     expect(await countInGroup("memberships", groupId)).toBe(0);
-  });
-
-  test("an anonymized participant is archived", async () => {
-    const groupId = await insertGroup();
-    const alice = await insertMember(groupId, "alice");
-    const active = sql`UPDATE participants SET anonymized = true WHERE id = ${alice.participantId}`.execute(
-      database.db,
-    );
-
-    expect(await rejectionOf(active)).toBeInstanceOf(Error);
   });
 
   test("revoking a session removes the device that belongs to it", async () => {

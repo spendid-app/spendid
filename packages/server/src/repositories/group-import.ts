@@ -9,8 +9,6 @@ export type ImportedParticipant = {
   /** Name, already trimmed; its case-insensitive key is derived from it. */
   readonly name: string;
   readonly archived: boolean;
-  /** Whether the account once linked to it was deleted; such a participant is archived too. */
-  readonly anonymized: boolean;
 };
 
 /** Expense of an imported group, under its new identifier, with its payers and the shares the server computed. */
@@ -27,7 +25,7 @@ export type ImportOrigin = {
 };
 
 /**
- * Inserts the participants of an imported group, archived and anonymized ones included.
+ * Inserts the participants of an imported group, archived ones included.
  *
  * @param groupId - New group.
  * @param participants - Participants, the names of the active ones unique, case-insensitive.
@@ -46,7 +44,6 @@ export async function insertImportedParticipants(
       name: participant.name,
       name_key: nameKey(participant.name),
       archived: participant.archived,
-      anonymized: participant.anonymized,
     })),
   );
 }

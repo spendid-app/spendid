@@ -6,11 +6,11 @@ import { migrateToLatest } from "../src/db/migrator";
 import { groupSchema } from "../src/models/groups";
 import { paymentMethodClearListSchema, paymentMethodMaskedListSchema } from "../src/models/payment-methods";
 import type { PaymentMethodClear, PaymentMethodMasked } from "../src/models/payment-methods";
-import { anonymizeMember } from "../src/services/anonymization";
 import { PURGE_JOB_TYPE, serverJobDefinitions } from "../src/services/job-definitions";
 import { JobRunner } from "../src/services/job-runner";
 import { MediaFiles } from "../src/storage/media-files";
 import { MS_PER_DAY } from "../src/utils/time";
+import { deleteAccountNow } from "./account-deletions";
 import { TEST_STORAGE_DIR, WEB_ORIGIN, bearer, createAccountsApp, requestAs, signUpAccount } from "./accounts";
 import type { TestAccount } from "./accounts";
 import { DATABASE_KINDS, openEmptyDatabase } from "./db/databases";
@@ -45,10 +45,6 @@ const NOW = 1_767_000_000_000;
 const SENT_VALUE = "GB82WEST12345698765432";
 
 const nextId = fixedIdSequence();
-
-function ignoreSignal(): void {
-  // No stream listens to the group log in these tests.
-}
 
 /** Values of a read by a debtor that answered. */
 async function clearValues(response: Response): Promise<PaymentMethodClear["value"][]> {
@@ -219,17 +215,16 @@ describe.each(DATABASE_KINDS)("security review of the payment methods on %s", (k
   });
 
   test.each(["reader", "creditor"] as const)(
-    "answers 404 not_found and logs nothing once the %s is anonymized just before the read",
-    async (anonymized) => {
+    "answers 404 not_found and logs nothing once the account of the %s is deleted just before the read",
+    async (deleted) => {
       const creditor = await newCreditor();
       const debtor = await newAccount("Debtor");
       const group = await newDebt(creditor, debtor);
-      const { userId } = anonymized === "reader" ? debtor : creditor;
       const racedApp = createAccountsApp(
         {
           ...database,
           db: actingBeforeTransaction(database.db, async () => {
-            expect(await anonymizeMember(database.db, group.groupId, userId, NOW, ignoreSignal)).toBe(true);
+            await deleteAccountNow(database.db, deleted === "reader" ? debtor : creditor);
           }),
         },
         { rateLimits: {} },
@@ -238,8 +233,13 @@ describe.each(DATABASE_KINDS)("security review of the payment methods on %s", (k
 
       expect(response.status).toBe(404);
       expect(await errorCode(response)).toBe("not_found");
-      expect((await read(debtor, group.groupId, group.creditorParticipantId)).status).toBe(404);
-      expect((await readAccessLog(app, creditor)).items).toEqual([]);
+      expect(
+        await database.db
+          .selectFrom("payment_method_reads")
+          .select("id")
+          .where("group_id", "=", group.groupId)
+          .execute(),
+      ).toEqual([]);
     },
   );
 

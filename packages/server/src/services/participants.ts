@@ -80,10 +80,6 @@ async function changeParticipant(
     archived: upsert.archived ?? current.archived,
   };
 
-  if (current.anonymized && !next.archived) {
-    throw new MutationRejection("invalid_reference", "An anonymized participant cannot be reactivated.");
-  }
-
   if (!next.archived && (await isParticipantNameTaken(trx, groupId, next.name, upsert.entityId))) {
     throw nameTakenRejection();
   }
@@ -106,8 +102,7 @@ async function changeParticipant(
  * Applies a `participant.upsert`: creates, renames, archives or reactivates the participant, and writes its log row.
  *
  * Names are unique among the active participants of a group, case-insensitive: an archived participant may share
- * its name, but its reactivation is then refused. An anonymized participant stays archived for good; it may still be
- * renamed.
+ * its name, but its reactivation is then refused.
  *
  * @param trx - Transaction, or savepoint, of the mutation; the caller holds the group lock.
  * @param groupId - Group of the participant.
@@ -116,7 +111,7 @@ async function changeParticipant(
  * @param context - Account behind the mutation, and time of the change.
  * @returns The new revision and the number of the log row.
  * @throws {MutationRejection} `limit_reached` when a creation exceeds the participants of the group, `name_taken`
- *   when an active participant has the name, `invalid_reference` when an anonymized participant is reactivated.
+ *   when an active participant has the name.
  */
 export async function applyParticipantUpsert(
   trx: Transaction<Database>,
@@ -172,7 +167,7 @@ export async function applyParticipantDelete(
 }
 
 /**
- * Reads the participants of a group, archived and anonymized ones included.
+ * Reads the participants of a group, archived ones included.
  *
  * @param groupId - Group whose participants are read; the caller checked that the account is a member.
  * @returns The participants, in the order of their names.

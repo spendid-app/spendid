@@ -67,7 +67,7 @@ async function readLiveExpensesAfter(
  * Reads the JSON export of a group, which an import turns into a new group.
  *
  * Everything is read in one read transaction, so the expenses reference only participants and categories of the
- * same state. The export holds the settings, the participants, archived and anonymized ones included, the categories
+ * same state. The export holds the settings, the participants, archived ones included, the categories
  * and the live expenses with their payers and shares; never an account, a membership, a payment method, the
  * invitation link or a photo.
  *
@@ -114,11 +114,10 @@ export async function readGroupExportIn(executor: Executor, groupId: string, now
       icon: settings.icon,
       currencyCode: settings.currency,
     },
-    participants: participants.map(({ id, name, archived, anonymized }) => ({
+    participants: participants.map(({ id, name, archived }) => ({
       id,
       name,
       archived,
-      anonymized,
     })),
     categories: categories.map(({ id, name, icon, position }) => ({
       id,

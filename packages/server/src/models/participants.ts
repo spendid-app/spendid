@@ -15,8 +15,6 @@ export const participantSchema = z
     id: z.uuid(),
     name: z.string().min(PARTICIPANT_NAME_LENGTH.min).max(PARTICIPANT_NAME_LENGTH.max),
     archived: z.boolean(),
-    /** Whether the account once linked to the participant was deleted; an anonymized participant stays archived. */
-    anonymized: z.boolean(),
     /**
      * Whether an account of a member is linked to the participant.
      *
@@ -31,7 +29,7 @@ export const participantSchema = z
 /** Participant of a group, as the clients read it. */
 export type Participant = z.infer<typeof participantSchema>;
 
-/** Participants of a group, archived and anonymized ones included, in the order of their names. */
+/** Participants of a group, archived ones included, in the order of their names. */
 export const participantListSchema = z.array(participantSchema);
 
 /** Creation or change of a participant, sent through the mutations of the group. */

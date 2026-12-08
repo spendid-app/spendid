@@ -69,13 +69,11 @@ CREATE TABLE participants (
   group_id uuid NOT NULL REFERENCES groups ON DELETE CASCADE,
   name text NOT NULL CHECK (char_length(name) BETWEEN 1 AND 60),
   archived boolean NOT NULL DEFAULT false,
-  anonymized boolean NOT NULL DEFAULT false,   -- the account was deleted: clients show the translated "Former member"
   rev integer NOT NULL DEFAULT 1,
-  PRIMARY KEY (id, group_id),
-  CHECK (archived OR NOT anonymized)
+  PRIMARY KEY (id, group_id)
 );
 CREATE UNIQUE INDEX participants_name_key ON participants (group_id, lower(name)) WHERE NOT archived;
--- Anonymization (see security.md) archives the participant and gives it a unique neutral name: no label is stored.
+-- Deleting an account removes its membership only: its participant keeps its name and state (see security.md).
 
 CREATE TABLE memberships (            -- account <-> participant link, one per group and per account
   group_id uuid NOT NULL REFERENCES groups ON DELETE CASCADE,

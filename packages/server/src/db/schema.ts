@@ -98,7 +98,6 @@ type ParticipantsTable = {
   /** Name normalized and lowercased by the application, unique among the participants of a group not archived. */
   name_key: string;
   archived: Generated<boolean>;
-  anonymized: Generated<boolean>;
   rev: Generated<number>;
 };
 
@@ -279,6 +278,6 @@ type BooleanColumn<Table extends keyof Database> = {
  * names.
  */
 export const BOOLEAN_COLUMNS = {
-  participants: ["archived", "anonymized"],
+  participants: ["archived"],
   memberships: ["archived"],
 } as const satisfies { readonly [Table in keyof Database]?: readonly BooleanColumn<Table>[] };

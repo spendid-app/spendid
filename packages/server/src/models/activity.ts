@@ -21,7 +21,6 @@ const activityParticipantSchema = participantSchema
   .pick({
     id: true,
     name: true,
-    anonymized: true,
   })
   .openapi("ActivityParticipant");
 
@@ -39,8 +38,8 @@ export const activityEntrySchema = z
     /**
      * Participant the account behind the write was linked to then.
      *
-     * `null` for a job, or for a participant deleted since. In a group that a deleted account still belonged to, the
-     * account reads as its anonymized participant; in a group it had left, as the participant it left, under its name.
+     * `null` for a job, or for a participant deleted since. An account that left the group or was deleted since still
+     * reads as the participant it was linked to, under the name that participant has now.
      */
     actor: activityParticipantSchema.nullable(),
     /**

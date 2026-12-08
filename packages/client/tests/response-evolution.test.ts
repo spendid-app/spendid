@@ -72,7 +72,6 @@ describe("responses of a later server", () => {
           actor: {
             id: ID,
             name: LONG_TITLE,
-            anonymized: false,
           },
           participants: [],
           summary: { mentionIds: [ID] },

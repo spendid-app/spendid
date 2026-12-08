@@ -2,7 +2,7 @@ import { sql } from "kysely";
 import type { Executor } from "../db/schema";
 import { nameKey } from "../utils/names";
 
-/** Participant to insert, never anonymized. */
+/** Participant to insert. */
 export type NewParticipant = {
   readonly id: string;
   readonly groupId: string;

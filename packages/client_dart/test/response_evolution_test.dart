@@ -52,7 +52,7 @@ void main() {
       final page = ActivityPage.fromJson(
         decodeObject(
           '{"entries":[{"seq":2,"entity":"comment","entityId":"$id","op":"resolve",'
-          '"actor":{"id":"$id","name":"${'n' * 500}","anonymized":false},"participants":[],'
+          '"actor":{"id":"$id","name":"${'n' * 500}"},"participants":[],'
           '"summary":{"mentionIds":["$id"]},"at":"2026-05-01T10:00:00.000Z"}],"nextBefore":2}',
         ),
       );

@@ -125,7 +125,6 @@ function exportWithExpenses(count: number, description: string | null = null): G
         id: participantId,
         name: "Solo",
         archived: false,
-        anonymized: false,
       },
     ],
     categories: [],
@@ -286,34 +285,20 @@ describe.each(DATABASE_KINDS)("group import on %s", (kind) => {
     });
   });
 
-  test("keeps the archived and anonymized participants, and leaves out what the export does not hold", async () => {
-    const formerId = nextId();
+  test("keeps the archived participants, and leaves out what the export does not hold", async () => {
     const imported = await importAs({
-      export: exportWith({
-        participants: [
-          ...exported.participants,
-          {
-            id: formerId,
-            name: "former-7k2q",
-            archived: true,
-            anonymized: true,
-          },
-        ],
-      }),
+      export: exported,
       participantId: filled.ownerId,
     });
     const [page] = await readSnapshotPages(app, importer, imported.id);
 
     const participants = page?.participants.toSorted((first, second) => first.name.localeCompare(second.name));
 
-    expect(participants?.map(({ name, archived, anonymized, linked }) => [name, archived, anonymized, linked])).toEqual(
-      [
-        ["former-7k2q", true, true, false],
-        ["Owner", false, false, true],
-        ["Yann", true, false, false],
-        ["Zoe", false, false, false],
-      ],
-    );
+    expect(participants?.map(({ name, archived, linked }) => [name, archived, linked])).toEqual([
+      ["Owner", false, true],
+      ["Yann", true, false],
+      ["Zoe", false, false],
+    ]);
     expect(page?.memberships).toEqual([
       {
         userId: importer.userId,
@@ -436,18 +421,6 @@ describe.each(DATABASE_KINDS)("group import on %s", (kind) => {
             id: unknownId,
             name: "zoe",
             archived: false,
-            anonymized: false,
-          },
-        ],
-      },
-      {
-        participants: [
-          ...exported.participants,
-          {
-            id: unknownId,
-            name: "former-1234",
-            archived: false,
-            anonymized: true,
           },
         ],
       },

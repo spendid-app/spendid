@@ -44,7 +44,6 @@ function widestImport(limits: ImportSizeLimits): GroupImport {
         id,
         name: widest(PARTICIPANT_NAME_LENGTH.max),
         archived: false,
-        anonymized: false,
       })),
       categories: Array.from({ length: MAX_CATEGORIES_PER_GROUP }, () => ({
         id: ID,

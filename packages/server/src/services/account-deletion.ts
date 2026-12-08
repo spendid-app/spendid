@@ -4,8 +4,10 @@ import type { Database } from "../db/schema";
 import { writeTransaction } from "../db/transaction";
 import type { GroupLogListener } from "../models/group-log";
 import { lockGroupIfPresent } from "../repositories/change-log";
+import type { LogEntry } from "../repositories/change-log";
 import { clearExpenseAuthor } from "../repositories/expense-writes";
-import { listGroupIdsOfMember } from "../repositories/membership-reads";
+import { findMemberLink, findOldestOtherMember, listGroupIdsOfMember } from "../repositories/membership-reads";
+import { deleteMembership, setMemberRole } from "../repositories/membership-writes";
 import {
   deleteAccount,
   isDeletionDue,
@@ -17,9 +19,8 @@ import type { MediaFiles } from "../storage/media-files";
 import { createLogger } from "../utils/logger";
 import { mapInSequence } from "../utils/sequence";
 import { MS_PER_DAY } from "../utils/time";
-import { anonymizeMemberIn, drawFormerSuffix } from "./anonymization";
-import type { SuffixDraw } from "./anonymization";
-import { announceLogAdvance } from "./log-entries";
+import { announceLogAdvance, appendLogEntries, logEntry } from "./log-entries";
+import type { LogContext } from "./log-entries";
 
 const log = createLogger("jobs");
 
@@ -28,15 +29,13 @@ export type AccountDeletionDependencies = {
   readonly db: Kysely<Database>;
   /** Files of the media, where the profile photo of a deleted account is removed. */
   readonly files: Pick<MediaFiles, "remove">;
-  /** Told after the commit, for each group where an account was anonymized. */
+  /** Told after the commit, for each group that an account was unlinked from. */
   readonly onGroupLogAdvanced: GroupLogListener;
-  /** Draws the random end of the name of an anonymized participant; four random characters by default. */
-  readonly drawSuffix?: SuffixDraw | undefined;
 };
 
 /** What the deletion of one account committed, to announce and clean up once the transaction is over. */
 type DeletedAccount = {
-  /** Last log number written in each group where the account was anonymized. */
+  /** Last log number written in each group that the account was unlinked from. */
   readonly logAdvances: readonly (readonly [string, number | undefined])[];
   /** Key of the file of its profile photo, `null` without one. */
   readonly avatarKey: string | null;
@@ -54,16 +53,78 @@ async function lockPresentGroups(trx: Transaction<Database>, groupIds: readonly 
   return groupIds.filter((_, index) => present[index]);
 }
 
+/** Passes ownership to the member who joined first, if any, and returns the log row of that change. */
+async function passOwnership(
+  trx: Transaction<Database>,
+  groupId: string,
+  formerOwnerId: string,
+  context: LogContext,
+): Promise<LogEntry[]> {
+  const heir = await findOldestOtherMember(trx, groupId, formerOwnerId);
+
+  if (heir === undefined) {
+    return [];
+  }
+
+  await setMemberRole(trx, groupId, heir.userId, "owner");
+
+  return [
+    logEntry("membership", heir.userId, "upsert", context, {
+      participantId: heir.participantId,
+      role: "owner",
+    }),
+  ];
+}
+
+/**
+ * Unlinks a deleted account from its participant in one locked group, within the transaction of the caller.
+ *
+ * The participant keeps its name and its state, so that the balances and the activity do not change. When the account
+ * was the owner, ownership passes to the member who joined first, the smaller account identifier first among those
+ * who joined at the same time. The membership of the account is then removed, and the log gets the rows of a job.
+ *
+ * @param trx - Write transaction of the caller, which holds the lock of the group.
+ * @param groupId - Group of the account.
+ * @param userId - Deleted account.
+ * @param now - Time of the deletion, in milliseconds since the epoch.
+ * @returns The last log number written, or `undefined` when the account is no longer a member of the group.
+ */
+async function unlinkMember(
+  trx: Transaction<Database>,
+  groupId: string,
+  userId: string,
+  now: number,
+): Promise<number | undefined> {
+  const context: LogContext = {
+    actorUserId: null,
+    now,
+  };
+  const link = await findMemberLink(trx, groupId, userId);
+
+  if (link === undefined) {
+    return undefined;
+  }
+
+  const ownership = link.role === "owner" ? await passOwnership(trx, groupId, userId, context) : [];
+
+  await deleteMembership(trx, groupId, userId);
+
+  return await appendLogEntries(trx, groupId, [
+    ...ownership,
+    logEntry("membership", userId, "delete", context, { participantId: link.participantId }),
+  ]);
+}
+
 /**
  * Deletes one account if its deletion is still due, in one transaction.
  *
  * The account row is locked first and the request checked again under that lock, which a sign-in takes to cancel
  * it: an account that signed in again in the meantime is left alone. The groups of the account are then locked in
- * the order of their identifiers, so that two such transactions never wait on each other, the account is anonymized
- * in each of them, the expenses it created forget it in every group, those it left included, without a new revision
- * or a log row, and it is deleted with everything that cascades from it. A deleted group that the purge erased
- * once listed is passed over: its membership went with it. The other members hear of the change, and the file of the
- * profile photo goes, once the transaction is committed.
+ * the order of their identifiers, so that two such transactions never wait on each other, the account is unlinked
+ * from its participant in each of them, the expenses it created forget it in every group, those it left included,
+ * without a new revision or a log row, and it is deleted with everything that cascades from it. A deleted group that
+ * the purge erased once listed is passed over: its membership went with it. The other members hear of the change, and
+ * the file of the profile photo goes, once the transaction is committed.
  *
  * @param dependencies - Database, media files and listener of the group logs.
  * @param userId - Account to delete.
@@ -77,7 +138,6 @@ export async function deleteAccountIfDue(
   requestedBefore: number,
   now: number,
 ): Promise<boolean> {
-  const drawSuffix = dependencies.drawSuffix ?? drawFormerSuffix;
   const deleted = await writeTransaction(dependencies.db, async (trx): Promise<DeletedAccount | undefined> => {
     await lockAccount(trx, userId);
 
@@ -89,7 +149,7 @@ export async function deleteAccountIfDue(
 
     const logAdvances = await mapInSequence(
       groupIds,
-      async (groupId) => [groupId, await anonymizeMemberIn(trx, groupId, userId, now, drawSuffix)] as const,
+      async (groupId) => [groupId, await unlinkMember(trx, groupId, userId, now)] as const,
     );
     const avatarKey = (await readProfile(trx, userId))?.avatarKey ?? null;
 
@@ -108,7 +168,7 @@ export async function deleteAccountIfDue(
     return false;
   }
 
-  log.debug("An account is deleted, and anonymized in its groups.", {
+  log.debug("An account is deleted, and unlinked from its participants.", {
     userId,
     groups: deleted.logAdvances.length,
     avatar: deleted.avatarKey !== null,
