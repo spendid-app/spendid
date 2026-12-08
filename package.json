@@ -15,8 +15,7 @@
     "knip": "knip",
     "check": "bun run lint && bun run format:check && bun run typecheck && bun run knip && bun run check:agents && bun run check:dart-docs && bun run check:adrs && bun run check:translations",
     "check:links": "bun scripts/check-links.ts",
-    "check:openapi": "redocly lint --config redocly.yaml",
-    "check:docs": "bun run check:links && bun run check:openapi",
+    "check:docs": "bun run check:links",
     "check:agents": "bun scripts/check-agents.ts",
     "check:dart-docs": "bun scripts/check-dart-docs.ts",
     "check:adrs": "bun scripts/check-adrs.ts",
@@ -39,7 +38,6 @@
     "db:test:down": "docker compose --file docker/compose.test.yaml down"
   },
   "devDependencies": {
-    "@redocly/cli": "2.86.0",
     "@types/bun": "1.4.5",
     "github-slugger": "2.0.0",
     "knip": "6.49.0",

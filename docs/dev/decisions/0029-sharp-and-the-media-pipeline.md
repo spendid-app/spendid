@@ -6,7 +6,7 @@
 
 ## Context
 
-Receipt photos and the profile photo come from phones: their EXIF block holds the GPS position, the device and the date. [Security](../plan/security.md#authorization) wants them served through an authenticated route, re-encoded by sharp with EXIF stripped and dimensions capped, never the original; [stack](../plan/stack.md) checks the type by signature and keeps thumbnails on a local volume (`STORAGE_DIR`). sharp is not a dependency yet, and the [contract](../plan/openapi.yaml) leaves open how a thumbnail is fetched, which format is stored, and what a retried upload does, since the client queue retries each upload on its own and the server creates the identifier of a photo.
+Receipt photos and the profile photo come from phones: their EXIF block holds the GPS position, the device and the date. [Security](../plan/security.md#authorization) wants them served through an authenticated route, re-encoded by sharp with EXIF stripped and dimensions capped, never the original; [stack](../plan/stack.md) checks the type by signature and keeps thumbnails on a local volume (`STORAGE_DIR`). sharp is not a dependency yet, and the contract leaves open how a thumbnail is fetched, which format is stored, and what a retried upload does, since the client queue retries each upload on its own and the server creates the identifier of a photo.
 
 Rejected options: keeping the uploaded format (three encoders to keep without metadata, and `GET` already serves `image/webp` only); a separate route for the thumbnail (a second path for the same authorization); an identifier chosen by the client for idempotency (a contract change for every client, where the bytes already identify a retry).
 

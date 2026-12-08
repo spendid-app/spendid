@@ -92,7 +92,7 @@ A backup restore can bring the log back to an earlier number: new writes then re
 
 ### Business error codes
 
-Stable codes, listed in `ErrorCode` in `openapi.yaml` and in `ERROR_CODES` in `packages/shared`.
+Stable codes, listed in `ErrorCode` in `packages/client/openapi.json` and in `ERROR_CODES` in `packages/shared`.
 
 | Code                 | Carried by                              | Cause                                                                                                                                                                                                                          |
 | -------------------- | --------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
