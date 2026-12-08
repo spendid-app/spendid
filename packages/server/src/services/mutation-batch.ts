@@ -1,6 +1,5 @@
 import type { Kysely } from "kysely";
 import type { Database } from "../db/schema";
-import { writeTransaction } from "../db/transaction";
 import type { KnownValues } from "../models/client-version";
 import type { GroupLogListener } from "../models/group-log";
 import type { GroupMembership } from "../models/memberships";
@@ -11,8 +10,7 @@ import type { Clock } from "../utils/time";
 import type { BatchContext, MutationLimits } from "./batch-context";
 import { applyBatchMutation } from "./batch-mutation";
 import { EVERY_VALUE, mutationResultsForClient } from "./client-compatibility";
-import { announceLogAdvance } from "./log-entries";
-import { lockMembership } from "./membership-access";
+import { runGroupWrite } from "./group-writes";
 
 const log = createLogger("sync");
 
@@ -38,13 +36,6 @@ async function applyInOrder(batch: BatchContext, envelopes: readonly MutationEnv
   return results;
 }
 
-/** Number of the last log row a batch wrote; replayed results wrote none in this batch. */
-function lastWrittenSeq(results: readonly MutationResult[]): number | undefined {
-  const written = results.flatMap((result) => (result.replayed || result.seq === null ? [] : [result.seq]));
-
-  return written.length === 0 ? undefined : Math.max(...written);
-}
-
 function countByStatus(results: readonly MutationResult[]): Record<string, number> {
   return {
     applied: results.filter((result) => result.status === "applied").length,
@@ -57,10 +48,8 @@ function countByStatus(results: readonly MutationResult[]): Record<string, numbe
 /**
  * Applies a batch of mutations to a group, in one transaction and in the order of the batch.
  *
- * The group lock comes first, before any read, without consuming a log number; the membership of the caller is read
- * again under it. Each mutation then runs in its own savepoint, so that a rejected one is undone alone and consumes no
- * number. Once the transaction is committed, and only when the batch wrote to the log, the listener learns the number
- * of the last row.
+ * The batch is one write of the group by a member ({@link runGroupWrite}). Each mutation runs in its own savepoint, so
+ * that a rejected one is undone alone and consumes no number.
  *
  * @param dependencies - Database, clock, limits and listener of the log.
  * @param membership - Membership of the caller, as the membership check read it.
@@ -77,30 +66,28 @@ export async function applyMutationBatch(
   known: KnownValues = EVERY_VALUE,
 ): Promise<MutationResult[]> {
   const groupId = membership.group.id;
-  const results = await writeTransaction(dependencies.db, async (trx) => {
-    await lockMembership(trx, membership);
-
-    return await applyInOrder(
-      {
-        trx,
-        groupId,
-        userId: membership.userId,
-        limits: dependencies.limits,
-        log: {
-          actorUserId: membership.userId,
-          now: dependencies.now(),
+  const results = await runGroupWrite(dependencies, {
+    kind: "member",
+    membership,
+    now: dependencies.now(),
+    work: async (scope) =>
+      await applyInOrder(
+        {
+          trx: scope.trx,
+          groupId,
+          userId: membership.userId,
+          limits: dependencies.limits,
+          log: scope.log,
+          refusedCreations: new Set(),
         },
-        refusedCreations: new Set(),
-      },
-      envelopes,
-    );
+        envelopes,
+      ),
   });
 
   log.debug("The batch of mutations is committed.", {
     groupId,
     ...countByStatus(results),
   });
-  announceLogAdvance(dependencies.onGroupLogAdvanced, groupId, lastWrittenSeq(results));
 
   return mutationResultsForClient(results, known);
 }
