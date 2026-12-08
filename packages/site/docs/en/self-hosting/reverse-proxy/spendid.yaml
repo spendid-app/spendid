@@ -8,6 +8,13 @@ http:
       entryPoints:
         - web
       service: spendid
+      middlewares:
+        - hsts
+  middlewares:
+    # HSTS belongs where TLS ends: Traefik sends it over HTTPS only. The server sends the other security headers itself.
+    hsts:
+      headers:
+        stsSeconds: 31536000
   services:
     spendid:
       loadBalancer:

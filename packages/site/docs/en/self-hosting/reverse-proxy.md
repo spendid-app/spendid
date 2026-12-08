@@ -33,6 +33,23 @@ Two routes outside the API are meant for monitoring, not for browsers or the app
 
 Each example below answers `/ready` itself, with 404, before forwarding anything. A load balancer or an orchestrator calls it on `spendid:3000`, from the internal network that the proxy shares with the server (see [monitoring](./operations#health-logs-and-stop)). The smoke test checks that each proxy keeps it private.
 
+## Security headers
+
+The server sends these on every response, so the proxy only has to forward them:
+
+| Header                         | Value                                                                                                |
+| ------------------------------ | ---------------------------------------------------------------------------------------------------- |
+| `Content-Security-Policy`      | `default-src 'self'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; object-src 'none'` |
+| `Referrer-Policy`              | `no-referrer`                                                                                        |
+| `Permissions-Policy`           | `camera=(), geolocation=(), microphone=(), payment=(), usb=()`                                       |
+| `Cross-Origin-Resource-Policy` | `same-site`                                                                                          |
+| `X-Frame-Options`              | `DENY`                                                                                               |
+| `X-Content-Type-Options`       | `nosniff`                                                                                            |
+
+Do not set them again in the proxy: a second `Content-Security-Policy` applies on top of the first. [CORS](./configuration#server) is also answered by the server alone, so the proxy needs no setting for it.
+
+The one header left to the proxy is `Strict-Transport-Security`, since TLS ends there. Each example sets it for a year, without `includeSubDomains`; browsers then refuse plain HTTP for your domain during that time, so remove the line if you may serve it without TLS again. The smoke test checks that each proxy forwards the headers of the server unchanged.
+
 ## Caddy
 
 `Caddyfile`:
@@ -59,4 +76,4 @@ Dynamic configuration, `spendid.yaml`:
 
 <<< ./reverse-proxy/spendid.yaml{yaml}
 
-Traefik flushes `text/event-stream` responses at once, and its `compress` middleware skips them. Its entry point `readTimeout` (60 s by default) only covers reading the request, so it does not cut the stream; never set `respondingTimeouts.writeTimeout` on the entry point that serves spendid. For HTTPS, add a `websecure` entry point on `:443` with a certificate resolver and point the router to it: Traefik then serves HTTP/2. With the Docker provider, the same router and service are declared as labels on the `spendid` container.
+Traefik flushes `text/event-stream` responses at once, and its `compress` middleware skips them. Its entry point `readTimeout` (60 s by default) only covers reading the request, so it does not cut the stream; never set `respondingTimeouts.writeTimeout` on the entry point that serves spendid. For HTTPS, add a `websecure` entry point on `:443` with a certificate resolver and point the router to it: Traefik then serves HTTP/2. With the Docker provider, the same router, middleware and service are declared as labels on the `spendid` container.

@@ -14,6 +14,8 @@ import {
   type ProxyTarget,
   READY_DEADLINE_MS,
   READY_EVENT,
+  SERVER_PORT,
+  SERVER_SECURITY_HEADERS,
   SIGNAL_DEADLINE_MS,
   SIGNAL_PATH,
 } from "./config";
@@ -186,10 +188,28 @@ async function checkPrivatePath(lane: Lane, path: string): Promise<void> {
   }
 }
 
+/** Checks that a proxy forwards the security headers of the server, neither repeated nor replaced, and its HSTS. */
+async function checkSecurityHeaders(lane: Lane): Promise<void> {
+  const sent = await fetch(`http://127.0.0.1:${SERVER_PORT}${HEALTH_PATH}`);
+  const received = await fetch(`${lane.baseUrl}${HEALTH_PATH}`, { headers: HEADERS });
+  const expected = new Map<string, string | null>(
+    SERVER_SECURITY_HEADERS.map((name) => [name, sent.headers.get(name)]),
+  );
+
+  expected.set("strict-transport-security", lane.proxy.strictTransportSecurity);
+  await Promise.all([sent.body?.cancel(), received.body?.cancel()]);
+
+  for (const [name, value] of expected) {
+    if (received.headers.get(name) !== value) {
+      throw new Error(`${lane.proxy.service} answered ${name} with ${received.headers.get(name)}, not ${value}.`);
+    }
+  }
+}
+
 /**
  * Runs the checks that do not cut anything on one proxy.
  *
- * They are the private routes, the first signal, the silent hold and the signal after the hold.
+ * They are the private routes, the security headers, the first signal, the silent hold and the signal after the hold.
  */
 async function checkLane(lane: Lane): Promise<void> {
   const name = lane.proxy.service;
@@ -197,6 +217,8 @@ async function checkLane(lane: Lane): Promise<void> {
   await waitForProxy(lane);
   await Promise.all(PRIVATE_PATHS.map(async (path) => await checkPrivatePath(lane, path)));
   report(`${name}: ${PRIVATE_PATHS.join(" and ")} kept private.`);
+  await checkSecurityHeaders(lane);
+  report(`${name}: security headers forwarded as the server sends them.`);
   lane.subscriber.start();
   await lane.subscriber.waitFor(isReady, 0, READY_DEADLINE_MS);
   report(`${name}: signal received in ${await checkSignal(lane, `${name}-first`)} ms.`);

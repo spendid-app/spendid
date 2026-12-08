@@ -1,6 +1,7 @@
 import { Hono } from "hono";
 import type { Context } from "hono";
 import { streamSSE, type SSEStreamingApi } from "hono/streaming";
+import { sendSecurityHeaders } from "../../src/middlewares/security-headers";
 import {
   EVENTS_PATH,
   GROUP_CHANGED_EVENT,
@@ -72,6 +73,7 @@ function keepAlive(stream: SSEStreamingApi, heartbeatMs: number): Promise<void> 
 /**
  * Builds the spike application: one SSE stream per user and a route that signals a user.
  *
+ * Every response carries the security headers of the server, for the proxies to forward.
  * The stream starts with a `retry` field and a `ready` event, so headers and a first byte cross the proxy at once.
  * The `X-Accel-Buffering: no` header turns nginx buffering off for this response even when the proxy keeps it on.
  *
@@ -81,6 +83,8 @@ export function createEventsApp(options: EventsAppOptions): Hono {
   const registry: Registry = new Map();
   const app = new Hono();
   let seq = 0;
+
+  app.use("*", sendSecurityHeaders);
 
   app.get(HEALTH_PATH, function handleHealth(c: Context): Response {
     return c.json({ status: "ok" });
