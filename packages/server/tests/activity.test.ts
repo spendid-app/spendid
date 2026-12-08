@@ -1,16 +1,15 @@
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import type { OpenAPIHono } from "@hono/zod-openapi";
 import { ACTIVITY_PAGE_SIZE } from "@spendid/shared";
-import type { KyselyPlugin } from "kysely";
 import { migrateToLatest } from "../src/db/migrator";
 import { activityPageSchema } from "../src/models/activity";
 import type { ActivityEntry, ActivityPage, ActivityParticipant } from "../src/models/activity";
 import type { Group } from "../src/models/groups";
 import { groupSchema } from "../src/models/groups";
 import { readActivity } from "../src/services/activity";
-import { deleteAccountIfDue } from "../src/services/account-deletion";
 import { readMembership } from "../src/services/membership-access";
 import { API_PREFIX, OPENAPI_DOC_PATH } from "../src/utils/openapi";
+import { deleteAccountNow } from "./account-deletions";
 import { createAccountsApp, requestAs, signUpAccount } from "./accounts";
 import type { TestAccount } from "./accounts";
 import { DATABASE_KINDS, openEmptyDatabase } from "./db/databases";
@@ -20,9 +19,9 @@ import { evenExpense } from "./expense-mutations";
 import { groupPath, ownerGroup, readLog } from "./group-api";
 import { fixedIdSequence } from "./ids";
 import { joinPath } from "./invitation-api";
-import { ignoreLogAdvance } from "./log-advances";
 import { mutationOf } from "./mutation-batches";
 import { documentSchema } from "./openapi-document";
+import { queryCounter } from "./query-counter";
 import { expenseDelete, expenseUpsert, postMutations, readChangesPage, readSnapshotPage } from "./sync-api";
 
 /** Signing up the accounts of the file hashes a password on each database. */
@@ -49,21 +48,6 @@ function activityPath(groupId: string, request: ActivityRequest = {}): string {
   ).toString();
 
   return groupPath(groupId, `/activity${search === "" ? "" : `?${search}`}`);
-}
-
-/** Counts the queries that run through a database, transactions included. */
-function queryCounter(): KyselyPlugin & { count: () => number } {
-  let queries = 0;
-
-  return {
-    transformQuery: (args) => {
-      queries += 1;
-
-      return args.node;
-    },
-    transformResult: async (args) => await Promise.resolve(args.result),
-    count: () => queries,
-  };
 }
 
 describe.each(DATABASE_KINDS)("activity route on %s", (kind) => {
@@ -120,29 +104,6 @@ describe.each(DATABASE_KINDS)("activity route on %s", (kind) => {
       .where("group_id", "=", groupId)
       .where("id", "=", participantId)
       .executeTakeFirstOrThrow();
-  }
-
-  /** Deletes an account as the deletion job does once its delay is over, in every group it belongs to. */
-  async function deleteAccountNow(account: TestAccount): Promise<void> {
-    const now = Date.now();
-
-    await database.db
-      .updateTable("users")
-      .set({ deletion_requested_at: now })
-      .where("id", "=", account.userId)
-      .execute();
-    expect(
-      await deleteAccountIfDue(
-        {
-          db: database.db,
-          files: { remove: async () => await Promise.resolve() },
-          onGroupLogAdvanced: ignoreLogAdvance,
-        },
-        account.userId,
-        now,
-        now,
-      ),
-    ).toBe(true);
   }
 
   async function sharedGroup(joiner: TestAccount = member, name = "Member"): Promise<SharedGroup> {
@@ -378,7 +339,7 @@ describe.each(DATABASE_KINDS)("activity route on %s", (kind) => {
     await postMutations(app, leaving, group.id, [
       expenseUpsert(nextId, expenseId, evenExpense(ownerParticipant.id, [memberParticipant.id])),
     ]);
-    await deleteAccountNow(leaving);
+    await deleteAccountNow(database.db, leaving);
 
     const response = await requestAs(app, "GET", activityPath(group.id), owner.token);
     const body = await response.text();
@@ -414,7 +375,7 @@ describe.each(DATABASE_KINDS)("activity route on %s", (kind) => {
       [ownerExpenseId, owner.userId],
     ]);
 
-    await deleteAccountNow(leaving);
+    await deleteAccountNow(database.db, leaving);
 
     const after = await readSnapshotPage(app, owner, group.id, {});
     const changes = await readChangesPage(app, owner, group.id, { since: 0 });

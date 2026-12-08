@@ -36,13 +36,17 @@ paths:
         "200": { description: Event stream, content: { text/event-stream: { schema: { type: string } } } }
   /groups:
     get:
-      summary: Groups of the current user (cursor pagination)
+      summary: >
+        Groups of the current user (cursor pagination), each with its summary: the balance of the member, the total
+        spent, the active participants and the newest entry of the activity (ADR 0044). A page costs a fixed number of
+        queries whatever the number of its groups.
       parameters:
         - { $ref: "#/components/parameters/Limit" }
         - { $ref: "#/components/parameters/Cursor" }
       responses:
         "200":
           { description: Groups, content: { application/json: { schema: { $ref: "#/components/schemas/GroupPage" } } } }
+        "426": { $ref: "#/components/responses/ClientTooOld" }
     post:
       summary: Create a group (the client generates the id)
       requestBody:
@@ -50,6 +54,7 @@ paths:
       responses:
         "201":
           { description: Created, content: { application/json: { schema: { $ref: "#/components/schemas/Group" } } } }
+        "426": { $ref: "#/components/responses/ClientTooOld" }
   /groups/import:
     post:
       summary: >
@@ -615,6 +620,11 @@ components:
         units, as a decimal string: a JSON number is no longer exact there.
       type: string
       pattern: "^[1-9][0-9]*$"
+    TotalMinorUnits:
+      description: >
+        Sum of amounts that can exceed 10^12 and 2^53, zero when nothing is summed, in minor units, as a decimal string
+      type: string
+      pattern: "^(0|[1-9][0-9]*)$"
     SignedAggregateMinorUnits:
       description: Balance in minor units, as a decimal string; negative when the participant owes.
       type: string
@@ -732,8 +742,42 @@ components:
       type: object
       required: [items, nextCursor]
       properties:
-        items: { type: array, items: { $ref: "#/components/schemas/Group" } }
+        items: { type: array, items: { $ref: "#/components/schemas/GroupListItem" } }
         nextCursor: { type: [string, "null"] }
+    GroupListItem:
+      description: A group of the list of the account, with its summary; the summary is never part of the synchronized group
+      allOf:
+        - { $ref: "#/components/schemas/Group" }
+        - { type: object, required: [summary], properties: { summary: { $ref: "#/components/schemas/GroupSummary" } } }
+    GroupSummary:
+      type: object
+      required: [balanceMinor, totalSpentMinor, activeParticipantCount, activeParticipants, latestActivity]
+      properties:
+        balanceMinor:
+          allOf: [{ $ref: "#/components/schemas/SignedAggregateMinorUnits" }]
+          description: >
+            Balance of the participant of the member over the live expenses, as GET /groups/{groupId}/balances gives
+            it; 0 when the participant has no live expense
+        totalSpentMinor:
+          allOf: [{ $ref: "#/components/schemas/TotalMinorUnits" }]
+          description: Sum of the amounts of the live expenses, reimbursements left out
+        activeParticipantCount: { type: integer, minimum: 0, description: Participants that are not archived }
+        activeParticipants:
+          description: The first active participants in the order of their identifiers
+          type: array
+          maxItems: 5
+          items: { $ref: "#/components/schemas/GroupSummaryParticipant" }
+        latestActivity:
+          description: >
+            Newest entry of the activity, as GET /groups/{groupId}/activity serves it, among the entity kinds the app
+            knows; null when there is none
+          oneOf: [{ $ref: "#/components/schemas/ActivityEntry" }, { type: "null" }]
+    GroupSummaryParticipant:
+      type: object
+      required: [id, name]
+      properties:
+        id: { $ref: "#/components/schemas/Uuid" }
+        name: { type: string, minLength: 1, maxLength: 60 }
     InvitationPreview:
       type: object
       required: [title, participants]

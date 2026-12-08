@@ -32,7 +32,7 @@ const OPEN_ENUMS: ReadonlySet<string> = new Set([
   "ExportedExpense.splitMethod",
   "ExportedExpense.type",
   "ExportedMembership.role",
-  "Group.role",
+  "GroupRole",
   "GroupExport.format",
   "GroupExport.version",
   "Media.mime",

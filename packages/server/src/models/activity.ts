@@ -29,7 +29,7 @@ const activityParticipantSchema = participantSchema
 export type ActivityParticipant = z.infer<typeof activityParticipantSchema>;
 
 /** One entry of the activity of a group: what a write did, by whom, without the state of its entity. */
-const activityEntrySchema = z
+export const activityEntrySchema = z
   .object({
     seq: z.int().min(1),
     entity: z.enum(CHANGE_ENTITIES),

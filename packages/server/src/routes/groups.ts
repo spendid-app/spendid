@@ -5,6 +5,7 @@ import type { Kysely } from "kysely";
 import type { Database } from "../db/schema";
 import { requireOwner } from "../middlewares/membership";
 import type { GroupEnv } from "../middlewares/membership";
+import type { ClientEnv } from "../middlewares/client-version";
 import type { AccountEnv } from "../middlewares/session";
 import type { GroupLogListener } from "../models/group-log";
 import {
@@ -20,6 +21,7 @@ import { listGroups, readMemberGroup } from "../services/groups";
 import { createRouter } from "../utils/router";
 import type { Clock } from "../utils/time";
 import {
+  clientTooOldResponse,
   errorResponse,
   foreignOriginResponse,
   groupDeletedResponse,
@@ -37,16 +39,19 @@ const listGroupsRoute = createRoute({
   operationId: "listGroups",
   path: "/groups",
   summary: "List my groups",
-  description: "Groups of the current user (cursor pagination).",
+  description:
+    "Groups of the current user (cursor pagination), each with its summary: the balance of the member, the total " +
+    "spent, the active participants and the newest entry of the activity.",
   tags: [API_TAGS.groups.name],
   request: { query: groupListQuerySchema },
   responses: {
     200: {
-      description: "One page of the groups of the account, deleted groups left out.",
+      description: "One page of the groups of the account, deleted groups left out, each with its summary.",
       content: { "application/json": { schema: groupPageSchema } },
     },
     400: invalidRequestResponse,
     401: unauthenticatedResponse,
+    426: clientTooOldResponse,
   },
 });
 
@@ -74,6 +79,7 @@ const createGroupRoute = createRoute({
     401: unauthenticatedResponse,
     403: foreignOriginResponse,
     413: payloadTooLargeResponse,
+    426: clientTooOldResponse,
   },
 });
 
@@ -128,12 +134,12 @@ export type GroupsRouterDependencies = {
  * @param dependencies - Database and clock.
  * @returns The router, to mount on the versioned API behind the session check.
  */
-export function createGroupsRouter(dependencies: GroupsRouterDependencies): OpenAPIHono<AccountEnv> {
+export function createGroupsRouter(dependencies: GroupsRouterDependencies): OpenAPIHono<AccountEnv & ClientEnv> {
   const { db, now, onGroupLogAdvanced } = dependencies;
 
-  return createRouter<AccountEnv>()
+  return createRouter<AccountEnv & ClientEnv>()
     .openapi(listGroupsRoute, async function handleListGroups(c) {
-      return c.json(await listGroups(db, c.var.account.userId, c.req.valid("query")), 200);
+      return c.json(await listGroups(db, c.var.account.userId, c.req.valid("query"), c.var.knownValues), 200);
     })
     .openapi(createGroupRoute, async function handleCreateGroup(c) {
       return c.json(await createGroup(db, c.var.account.userId, c.req.valid("json"), now(), onGroupLogAdvanced), 201);

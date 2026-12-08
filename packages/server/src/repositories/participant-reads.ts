@@ -325,6 +325,11 @@ export async function readArchivedStates(
   return new Map(rows.map((row) => [row.id, row.archived]));
 }
 
+/** Participant of one group among several, as the activity names it. */
+export type GroupActivityParticipant = ActivityParticipant & {
+  readonly groupId: string;
+};
+
 /**
  * Reads the name of some participants of a group, and whether each is anonymized.
  *
@@ -338,14 +343,43 @@ export async function readParticipantNames(
   groupId: string,
   participantIds: readonly string[],
 ): Promise<ActivityParticipant[]> {
-  if (participantIds.length === 0) {
+  const participants = await readParticipantNamesOfGroups(executor, [groupId], participantIds);
+
+  return participants.map(({ id, name, anonymized }) => ({
+    id,
+    name,
+    anonymized,
+  }));
+}
+
+/**
+ * Reads the name of some participants of some groups, and whether each is anonymized, through the primary key.
+ *
+ * @param groupIds - Groups of the participants.
+ * @param participantIds - Participants to read, of any of these groups.
+ * @returns Each participant of one of these groups whose identifier is listed, archived and anonymized ones included,
+ *   with its group, in no order.
+ */
+export async function readParticipantNamesOfGroups(
+  executor: Executor,
+  groupIds: readonly string[],
+  participantIds: readonly string[],
+): Promise<GroupActivityParticipant[]> {
+  if (groupIds.length === 0 || participantIds.length === 0) {
     return [];
   }
 
-  return await executor
+  const rows = await executor
     .selectFrom("participants")
-    .select(["id", "name", "anonymized"])
-    .where("group_id", "=", groupId)
+    .select(["group_id", "id", "name", "anonymized"])
+    .where("group_id", "in", groupIds)
     .where("id", "in", participantIds)
     .execute();
+
+  return rows.map((row) => ({
+    groupId: row.group_id,
+    id: row.id,
+    name: row.name,
+    anonymized: row.anonymized,
+  }));
 }
