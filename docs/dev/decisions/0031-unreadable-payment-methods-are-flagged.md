@@ -6,7 +6,7 @@
 
 ## Context
 
-A stored payment method value may no longer decrypt: it was altered, or its key version has no secret, as when `SECRET_KEY_PREVIOUS` is removed before the re-encryption ran. The list of the owner must still answer, so that the owner can delete the entry, and the client must be able to say why that entry shows nothing. `PaymentMethodMasked` of the contract ([openapi.yaml](../plan/openapi.yaml)) held only `id`, `kind`, `label` and `maskedValue`, and the plan does not say what to do with such a value.
+A stored payment method value may no longer decrypt: it was altered, or its key version has no secret, as when `SECRET_KEY_PREVIOUS` is removed before the re-encryption ran. The list of the owner must still answer, so that the owner can delete the entry, and the client must be able to say why that entry shows nothing. `PaymentMethodMasked` of the contract (`openapi.yaml`) held only `id`, `kind`, `label` and `maskedValue`, and the plan does not say what to do with such a value.
 
 Rejected options:
 

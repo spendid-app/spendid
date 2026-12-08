@@ -6,7 +6,7 @@
 
 ## Context
 
-[functional](../plan/functional.md#business-rules) makes the profile photo visible to the members of shared groups, and [security](../plan/security.md) serves media only through an authenticated route, with `Content-Disposition` and `X-Content-Type-Options: nosniff`. The contract ([openapi.yaml](../plan/openapi.yaml)) only had `PUT` and `DELETE /users/me/avatar`, which set and clear the photo: nothing served it, and `User.avatarUrl` stayed `null`.
+[functional](../plan/functional.md#business-rules) makes the profile photo visible to the members of shared groups, and [security](../plan/security.md) serves media only through an authenticated route, with `Content-Disposition` and `X-Content-Type-Options: nosniff`. The contract (`openapi.yaml`) only had `PUT` and `DELETE /users/me/avatar`, which set and clear the photo: nothing served it, and `User.avatarUrl` stayed `null`.
 
 Rejected options: a route under a group (`/groups/{groupId}/members/{userId}/avatar`), which serves the same file under one address per group, so a client downloads and caches it once per group; a public or signed address, which the security plan rules out; a key of the file in the address, which would expose a storage key that no response gives today.
 

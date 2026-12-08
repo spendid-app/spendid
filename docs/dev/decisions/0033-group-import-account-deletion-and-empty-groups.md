@@ -6,7 +6,7 @@
 
 ## Context
 
-[data-api](../plan/data-api.md#routes) lists `POST /v1/groups/import`, which "creates a new group with new identifiers", but says neither which participant the importing account is linked to nor how far an export is trusted; [openapi.yaml](../plan/openapi.yaml) took the export itself as the body. A group without a member account cannot exist, and the account that imports cannot be linked to a participant chosen by the server, since names say nothing of who is who.
+[data-api](../plan/data-api.md#routes) lists `POST /v1/groups/import`, which "creates a new group with new identifiers", but says neither which participant the importing account is linked to nor how far an export is trusted; `openapi.yaml` took the export itself as the body. A group without a member account cannot exist, and the account that imports cannot be linked to a participant chosen by the server, since names say nothing of who is who.
 
 The same plan has the deletion job anonymize the account [in one transaction per group](../plan/data-api.md#computation-and-retention-constraints), then delete the account. Between two of these transactions, a sign-in cancels the deletion: the account then survives, but it has already left some of its groups, renamed `former-…`. The plan also has a job delete "groups with no member account after 30 days" without saying whether the deletion is logical, nor from when the 30 days count.
 

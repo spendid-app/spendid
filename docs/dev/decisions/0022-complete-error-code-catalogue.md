@@ -14,7 +14,7 @@ Rejected options: one generic code per HTTP status (clients could not tell `part
 
 ## Decision
 
-`ErrorCode` gains one code per case, declared in `ERROR_CODES` of `@spendid/shared` with the HTTP status or the mutation status that carries it, and added to the contract ([openapi.yaml](../plan/openapi.yaml)) in the same change:
+`ErrorCode` gains one code per case, declared in `ERROR_CODES` of `@spendid/shared` with the HTTP status or the mutation status that carries it, and added to the contract (`openapi.yaml`) in the same change:
 
 | Code                          | Carried by                           | Cause                                                                                                                                                 |
 | ----------------------------- | ------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------- |

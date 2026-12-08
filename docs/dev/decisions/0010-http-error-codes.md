@@ -6,7 +6,7 @@
 
 ## Context
 
-The API contract ([openapi.yaml](../plan/openapi.yaml)) answers every HTTP error with `ErrorBody` (`code`, `message`), and `code` must be one of the `ErrorCode` enum. That enum only lists business codes: `group_deleted` and `client_too_old` for HTTP, the others for mutation results. Yet the contract already documents 404 responses with an `ErrorBody` (unknown group, not a member), and every route can also fail validation or crash. Without a code for these cases, the server either sends a body outside the contract or a different shape for each case (plain text for an unknown route, the raw zod shape for a validation error).
+The API contract (`openapi.yaml`) answers every HTTP error with `ErrorBody` (`code`, `message`), and `code` must be one of the `ErrorCode` enum. That enum only lists business codes: `group_deleted` and `client_too_old` for HTTP, the others for mutation results. Yet the contract already documents 404 responses with an `ErrorBody` (unknown group, not a member), and every route can also fail validation or crash. Without a code for these cases, the server either sends a body outside the contract or a different shape for each case (plain text for an unknown route, the raw zod shape for a validation error).
 
 Rejected options: a second body shape for technical errors (clients would parse two formats), and an optional `code` (clients could no longer switch on it).
 

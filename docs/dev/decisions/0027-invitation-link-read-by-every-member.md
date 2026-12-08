@@ -6,7 +6,7 @@
 
 ## Context
 
-The Invitation screen of [functional](../plan/functional.md#screens) shows the link of a group and its QR code, to copy and share, and offers to regenerate it. The contract ([openapi.yaml](../plan/openapi.yaml)) gave no way to read that link: `Group` carried no token, and only `POST /groups/{groupId}/invitation/regenerate`, which is owner-only, returned one. A member could not share the link, and the owner could get it only by revoking the previous one.
+The Invitation screen of [functional](../plan/functional.md#screens) shows the link of a group and its QR code, to copy and share, and offers to regenerate it. The contract (`openapi.yaml`) gave no way to read that link: `Group` carried no token, and only `POST /groups/{groupId}/invitation/regenerate`, which is owner-only, returned one. A member could not share the link, and the owner could get it only by revoking the previous one.
 
 Rejected options: a separate read route for the token (one more request and one more row of the authorization matrix for a field every member may read anyway); keeping the token out of the group log and having clients read the group online whenever they open the screen (every member's local copy of the group would keep a revoked link after a regeneration, since clients ignore a group state whose `rev` is not above theirs).
 
