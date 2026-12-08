@@ -94,20 +94,6 @@ export async function rereadMembership(trx: Transaction<Database>, membership: G
 }
 
 /**
- * Takes the group lock and checks, under it, that the caller is still the owner of the group.
- *
- * @param trx - Write transaction of the service.
- * @param membership - Membership of the caller, as the middleware read it.
- * @returns The role and the participant of the owner, under the lock.
- * @throws {ApiError} `forbidden` when the caller is no longer the owner, or an error of {@link lockMembership}.
- */
-export async function lockAsOwner(trx: Transaction<Database>, membership: GroupMembership): Promise<MemberLink> {
-  await lockGroup(trx, membership.group.id);
-
-  return await rereadOwnership(trx, membership);
-}
-
-/**
  * Checks, under the group lock that the caller already holds, that the caller is still the owner of the group.
  *
  * @param trx - Write transaction of the service, which holds the group lock.
