@@ -13,6 +13,7 @@ Single source of instructions for every agent (Claude Code, Codex, Gemini CLI, C
 - Monorepo: Bun for TypeScript (`packages/*`), pub workspaces for Dart.
 - Non-goals: advertising, analytics, tracking, mandatory dependency on a third-party service.
 - The design plan (`docs/dev/plan/`) is the reference; any deviation goes through an ADR.
+- The API contract is the exported `packages/client/openapi.json` and the database schema is the migrations (`packages/server/migrations/`): no copy of either is written first.
 - Tasks live in GitHub issues, nowhere else.
 
 ## Commands

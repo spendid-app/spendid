@@ -1,11 +1,12 @@
 # Roadmap
 
-Nine phases, each closed by a gate to pass before the next. The spikes (Dart client, databases, Web Push under Bun, SSE behind a proxy) are in phase 0.
+Nine phases and a refactoring one, 1.5, each closed by a gate to pass before the next. The spikes (Dart client, databases, Web Push under Bun, SSE behind a proxy) are in phase 0.
 
 | Phase                  | Content                                                                                                                                                 | Gate                                                     |
 | ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------- |
 | 0 Foundations          | monorepo, governance, money algorithms in TypeScript, skeletons, CI, spikes (Dart client, two databases, Web Push under Bun, SSE behind a proxy)        | `check` green locally and in CI; spike decisions in ADRs |
 | 1 Server core and sync | accounts, groups, expenses, media, log, mutations, SSE, exports, sync scenarios                                                                         | demo instance drivable by Bruno; sync scenarios green    |
+| 1.5 Refactoring        | what the architecture review found, before the web client: contract, route policy, group writes, server composition, repository conventions (#256)      | all its issues closed; behavior and API unchanged        |
 | 2 Online web           | auth, groups, participants, expenses, balances, reimbursements, invitation, without offline: a vertical slice that validates the API with a real client | a group can be run end to end from the browser           |
 | 3 Offline web          | Dexie, outbox, synchronization, SSE, conflicts, PWA, sync fixtures                                                                                      | offline then reconnection scenario green in Playwright   |
 | 4 Complete web         | stats, search, attachments, payment methods, exports, notifications (activity feed, e-mail, Web Push)                                                   | web feature parity                                       |

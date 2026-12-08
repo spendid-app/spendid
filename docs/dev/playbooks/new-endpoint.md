@@ -6,15 +6,11 @@ A write to a group's data (expense, reimbursement, participant, category, group 
 
 ## Steps
 
-1. Read the issue, then the route in the API contract `docs/dev/plan/openapi.yaml` (path, parameters, bodies, statuses), its business rules in `docs/dev/plan/functional.md` and its access rules in `docs/dev/plan/security.md`. The contract is the reference: a route that is missing from it or must differ from it goes through an ADR that updates the contract in the same change.
+1. Read the issue, then the route in `docs/dev/plan/data-api.md` ("Routes"), its business rules in `docs/dev/plan/functional.md` and its access rules in `docs/dev/plan/security.md`. A route that is missing from the plan or must differ from it goes through an ADR that updates the plan in the same change. The API contract is the document exported from the routes (`packages/client/openapi.json`): it is not written beforehand, but comes out of the schemas and the route written below.
 
-2. List the errors the route can answer. Each one is a code of `ERROR_CODES` (`packages/shared/src/errors/codes.ts`) with the status declared for it: `invalid_request` (400) for an invalid input, `unauthenticated` (401), `forbidden` (403) for an owner-only action, `not_found` (404) for a resource the caller may not see, `group_deleted` (410), `participant_taken`, `already_member` or `ownership_transfer_required` (409), `payload_too_large` (413), `rate_limited` (429). A route with a body declares `payloadTooLargeResponse` (413): the server refuses any body over 1 MiB, and a route that needs more gets a rule in `packages/server/src/body-limits.ts`. A new business rule gets a new code: add it to `ERROR_CODES` with its status and to the `ErrorCode` enum of the contract together, then run the tests of `shared`, which compare both:
+2. List the errors the route can answer. Each one is a code of `ERROR_CODES` (`packages/shared/src/errors/codes.ts`) with the status declared for it: `invalid_request` (400) for an invalid input, `unauthenticated` (401), `forbidden` (403) for an owner-only action, `not_found` (404) for a resource the caller may not see, `group_deleted` (410), `participant_taken`, `already_member` or `ownership_transfer_required` (409), `payload_too_large` (413), `rate_limited` (429). A route with a body declares `payloadTooLargeResponse` (413): the server refuses any body over 1 MiB, and a route that needs more gets a rule in `packages/server/src/body-limits.ts`. A new business rule gets a new code: add it to `ERROR_CODES` with its status, from which the `ErrorCode` schema of the exported document is built.
 
-   ```sh
-   bun run --filter @spendid/shared test
-   ```
-
-3. Write the zod schemas in `packages/server/src/models/<resource>.ts`: path parameters, query, request body and response body, in camelCase, each named with `.openapi("<Name>")` as in the contract, with its type exported through `z.infer`. Limits and lengths come from the constants of `@spendid/shared`, never from a literal. Identifiers are `z.uuid()`, amounts integers in minor units.
+3. Write the zod schemas in `packages/server/src/models/<resource>.ts`: path parameters, query, request body and response body, in camelCase, each named with `.openapi("<Name>")`, its name in the exported document and the generated clients, with its type exported through `z.infer`. Limits and lengths come from the constants of `@spendid/shared`, never from a literal. Identifiers are `z.uuid()`, amounts integers in minor units.
 
 4. Write the repository functions in `packages/server/src/repositories/<table>.ts`. Each takes an `Executor` (`src/db/schema.ts`) as its first parameter, writes portable Kysely queries only, calls a function of `src/db/dialect/` for the rare difference, and maps rows (snake_case) to the types of `models/` (camelCase). A new table or column comes with a new migration in `packages/server/migrations/` and the matching change of the `Database` type; never edit a published migration.
 
@@ -49,8 +45,8 @@ A write to a group's data (expense, reimbursement, participant, category, group 
 
 ## Done when
 
-- The route is declared with `createRoute` on the `/v1` application and matches the contract, or an ADR updates the contract.
-- Every error it answers uses a code of `ERROR_CODES` with its declared status; a new code is in `ERROR_CODES` and in the contract.
+- The route is declared with `createRoute` on the `/v1` application and matches the plan, or an ADR updates the plan.
+- Every error it answers uses a code of `ERROR_CODES` with its declared status.
 - The route holds no rule and no query, the service opens the only transaction, the repositories take an `Executor` and stay portable.
 - The tests cover the success case, each business rule, each error code and the authorization cases, on SQLite and PostgreSQL.
 - The Bruno request exists, the contract test has its case, and `openapi.json` and both generated clients are up to date.
