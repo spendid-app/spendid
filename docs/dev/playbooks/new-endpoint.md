@@ -16,7 +16,7 @@ A write to a group's data (expense, reimbursement, participant, category, group 
 
 5. Write the service function in `packages/server/src/services/<resource>.ts`. It checks the business rules, throws `ApiError` (`src/utils/errors.ts`) with the code of step 2 and a full sentence that reveals no internal detail, opens the transaction with `writeTransaction` when it writes and passes it to every repository call, and runs the effects outside the database (SSE signal, push, job worker wake-up) after the commit.
 
-6. Declare the route in `packages/server/src/routes/<resource>.ts` with `createRoute`: an `operationId` in camel case (`createGroup`), which names its function in the generated clients and its Bruno request, the schemas of step 3 under `request`, and under `responses` the success status and one entry per error status of step 2, whose content is the `ErrorBody` schema (`src/models/error.ts`). Create its router with `createRouter()` (`src/utils/router.ts`), never `new OpenAPIHono()`. The handler reads `c.req.valid(...)`, calls the service and answers with `c.json(body, status)`; it holds no rule and no query.
+6. Declare the route in `packages/server/src/routes/<resource>.ts` with `defineRoute` (`src/routes/route-policy.ts`): first its policy (`access`, and `bodyLimit`, `rate` or `versioned` when it needs one), then the configuration of `createRoute`, with an `operationId` in camel case (`createGroup`), which names its function in the generated clients and its Bruno request, the schemas of step 3 under `request`, and under `responses` the success status and one entry per error status of step 2, whose content is the `ErrorBody` schema (`src/models/error.ts`). Create its router with `createRouter()` (`src/utils/router.ts`), never `new OpenAPIHono()`. The handler reads `c.req.valid(...)`, calls the service and answers with `c.json(body, status)`; it holds no rule and no query.
 
 7. Mount the router on the versioned API in `createApi` (`packages/server/src/app.ts`) with `api.route("/", <resource>Router)`, never on the root application, so the route is served under `/v1` and written in the OpenAPI document of `/v1/doc`.
 
@@ -45,7 +45,7 @@ A write to a group's data (expense, reimbursement, participant, category, group 
 
 ## Done when
 
-- The route is declared with `createRoute` on the `/v1` application and matches the plan, or an ADR updates the plan.
+- The route is declared with `defineRoute` on the `/v1` application and matches the plan, or an ADR updates the plan.
 - Every error it answers uses a code of `ERROR_CODES` with its declared status.
 - The route holds no rule and no query, the service opens the only transaction, the repositories take an `Executor` and stay portable.
 - The tests cover the success case, each business rule, each error code and the authorization cases, on SQLite and PostgreSQL.

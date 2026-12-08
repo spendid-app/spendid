@@ -53,6 +53,7 @@ import { createParticipantsRouter } from "./routes/participants";
 import { createPaymentMethodReadsRouter } from "./routes/payment-method-reads";
 import { createPaymentMethodsRouter } from "./routes/payment-methods";
 import { createReadinessRouter } from "./routes/readiness";
+import { readRoutePolicies } from "./routes/route-policy";
 import { createServerInfoRouter } from "./routes/server-info";
 import { createSnapshotRouter } from "./routes/snapshot";
 import { ACCOUNT_EXPORT_PATH, createUsersRouter } from "./routes/users";
@@ -79,7 +80,7 @@ const log = createLogger("init");
 const GROUPS_PATH = "/groups";
 
 /** Paths of the versioned API, relative to it, that only a signed-in account may call. */
-const ACCOUNT_PATHS: readonly string[] = ["/users/*", GROUPS_PATH, GROUP_PATH, INVITATION_PATH, EVENTS_PATH];
+export const ACCOUNT_PATHS: readonly string[] = ["/users/*", GROUPS_PATH, GROUP_PATH, INVITATION_PATH, EVENTS_PATH];
 
 /** Accounts of the server: the database they live in and the settings of authentication. */
 export type AccountsConfig = AuthSettings & {
@@ -443,6 +444,8 @@ export function createApp(config: AppConfig = {}): OpenAPIHono {
   app.route("/", healthRouter);
   app.route("/", createReadinessRouter({ database: config.accounts?.database }));
   app.route(API_PREFIX, createApi(config, accounts));
+  // Throws at startup on a route declared without its policy.
+  readRoutePolicies(app);
   app.notFound(handleNotFound);
   app.onError(handleError);
   log.debug("The application is built.", {

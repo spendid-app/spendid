@@ -1,4 +1,4 @@
-import { createRoute, z } from "@hono/zod-openapi";
+import { z } from "@hono/zod-openapi";
 import { API_TAGS } from "../utils/openapi";
 import type { OpenAPIHono } from "@hono/zod-openapi";
 import { AVATAR_MAX_BYTES } from "@spendid/shared";
@@ -11,6 +11,7 @@ import { avatarParamsSchema, userSchema } from "../models/users";
 import { readAvatarFile, removeAvatar, replaceAvatar } from "../services/avatars";
 import type { AvatarDependencies } from "../services/avatars";
 import { createRouter } from "../utils/router";
+import { defineRoute } from "./route-policy";
 import { errorResponse, foreignOriginResponse, rateLimitedResponse, unauthenticatedResponse } from "./responses";
 
 /** Path of the profile photo of the signed-in account, also in the syntax of Hono for its body and rate limits. */
@@ -24,73 +25,86 @@ export const AVATAR_PATH = "/users/me/avatar";
  */
 const AVATAR_CACHE_CONTROL = "private, no-cache";
 
-const downloadAvatarRoute = createRoute({
-  method: "get",
-  operationId: "downloadAvatar",
-  path: "/users/{userId}/avatar",
-  summary: "Download a profile photo",
-  description:
-    "Download the profile photo of an account: my own, or that of a member of a group I belong to " +
-    "(authenticated route, never a public URL).",
-  tags: [API_TAGS.account.name],
-  middleware: [etag({ retainedHeaders: RETAINED_304_HEADERS_WITH_CORS })],
-  request: { params: avatarParamsSchema },
-  responses: {
-    200: {
-      description: "The re-encoded image, served as an attachment that a browser never sniffs, with its entity tag.",
-      content: { [STORED_IMAGE_TYPE]: { schema: z.string().openapi({ format: "binary" }) } },
+const downloadAvatarRoute = defineRoute(
+  { access: "account" },
+  {
+    method: "get",
+    operationId: "downloadAvatar",
+    path: "/users/{userId}/avatar",
+    summary: "Download a profile photo",
+    description:
+      "Download the profile photo of an account: my own, or that of a member of a group I belong to " +
+      "(authenticated route, never a public URL).",
+    tags: [API_TAGS.account.name],
+    middleware: [etag({ retainedHeaders: RETAINED_304_HEADERS_WITH_CORS })],
+    request: { params: avatarParamsSchema },
+    responses: {
+      200: {
+        description: "The re-encoded image, served as an attachment that a browser never sniffs, with its entity tag.",
+        content: { [STORED_IMAGE_TYPE]: { schema: z.string().openapi({ format: "binary" }) } },
+      },
+      304: { description: "The photo matches the entity tag of If-None-Match." },
+      400: errorResponse("The identifier of the path is not a UUID (code invalid_request)."),
+      401: unauthenticatedResponse,
+      404: errorResponse(
+        "Unknown account, an account that shares no group with mine (a deleted group or one I left does not count), " +
+          "or an account without a profile photo (code not_found).",
+      ),
     },
-    304: { description: "The photo matches the entity tag of If-None-Match." },
-    400: errorResponse("The identifier of the path is not a UUID (code invalid_request)."),
-    401: unauthenticatedResponse,
-    404: errorResponse(
-      "Unknown account, an account that shares no group with mine (a deleted group or one I left does not count), " +
-        "or an account without a profile photo (code not_found).",
-    ),
   },
-});
+);
 
-const replaceAvatarRoute = createRoute({
-  method: "put",
-  operationId: "replaceAvatar",
-  path: AVATAR_PATH,
-  summary: "Replace my profile photo",
-  description:
-    "Replace my profile photo (multipart, jpeg, png or webp, at most 5 MiB), re-encoded and downscaled " +
-    "by the server, EXIF stripped.",
-  tags: [API_TAGS.account.name],
-  request: {
-    body: {
-      required: true,
-      content: { "multipart/form-data": { schema: imageUploadSchema } },
+const replaceAvatarRoute = defineRoute(
+  {
+    access: "account",
+    bodyLimit: "avatar-upload",
+    rate: "upload",
+  },
+  {
+    method: "put",
+    operationId: "replaceAvatar",
+    path: AVATAR_PATH,
+    summary: "Replace my profile photo",
+    description:
+      "Replace my profile photo (multipart, jpeg, png or webp, at most 5 MiB), re-encoded and downscaled " +
+      "by the server, EXIF stripped.",
+    tags: [API_TAGS.account.name],
+    request: {
+      body: {
+        required: true,
+        content: { "multipart/form-data": { schema: imageUploadSchema } },
+      },
+    },
+    responses: {
+      200: {
+        description: "The profile after the change.",
+        content: { "application/json": { schema: userSchema } },
+      },
+      400: errorResponse("The file is missing, or is not a jpeg, png or webp image (code invalid_request)."),
+      401: unauthenticatedResponse,
+      403: foreignOriginResponse,
+      413: errorResponse(`Larger than ${AVATAR_MAX_BYTES} bytes (code payload_too_large).`),
+      429: rateLimitedResponse,
     },
   },
-  responses: {
-    200: {
-      description: "The profile after the change.",
-      content: { "application/json": { schema: userSchema } },
-    },
-    400: errorResponse("The file is missing, or is not a jpeg, png or webp image (code invalid_request)."),
-    401: unauthenticatedResponse,
-    403: foreignOriginResponse,
-    413: errorResponse(`Larger than ${AVATAR_MAX_BYTES} bytes (code payload_too_large).`),
-    429: rateLimitedResponse,
-  },
-});
+);
 
-const removeAvatarRoute = createRoute({
-  method: "delete",
-  operationId: "removeAvatar",
-  path: AVATAR_PATH,
-  summary: "Remove my profile photo",
-  description: "Remove my profile photo (initials are shown instead).",
-  tags: [API_TAGS.account.name],
-  responses: {
-    204: { description: "The photo and its file are deleted, or the account had none." },
-    401: unauthenticatedResponse,
-    403: foreignOriginResponse,
+const removeAvatarRoute = defineRoute(
+  { access: "account" },
+  {
+    method: "delete",
+    operationId: "removeAvatar",
+    path: AVATAR_PATH,
+    summary: "Remove my profile photo",
+    description: "Remove my profile photo (initials are shown instead).",
+    tags: [API_TAGS.account.name],
+    responses: {
+      204: { description: "The photo and its file are deleted, or the account had none." },
+      401: unauthenticatedResponse,
+      403: foreignOriginResponse,
+    },
   },
-});
+);
 
 /**
  * Creates the routes of the profile photos.
