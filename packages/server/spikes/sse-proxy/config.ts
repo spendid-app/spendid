@@ -38,12 +38,26 @@ export const GROUP_CHANGED_EVENT = "group-changed";
 /** Comment line written as a heartbeat; a comment is ignored by `EventSource`. */
 export const HEARTBEAT_COMMENT = "heartbeat";
 
+/** Security headers of the server that a proxy forwards as they are. */
+export const SERVER_SECURITY_HEADERS: readonly string[] = [
+  "content-security-policy",
+  "referrer-policy",
+  "permissions-policy",
+  "x-content-type-options",
+  "x-frame-options",
+];
+
+/** `Strict-Transport-Security` that the proxy examples add. */
+const HSTS = "max-age=31536000";
+
 /** A proxy of the smoke test: its Compose service and the local port it listens on. */
 export type ProxyTarget = {
   /** Name of the Compose service. */
   service: string;
   /** Port published on 127.0.0.1. */
   port: number;
+  /** `Strict-Transport-Security` of its responses over the plain HTTP of the test, `null` when it sends none. */
+  strictTransportSecurity: string | null;
 };
 
 /** Proxies the smoke test goes through. */
@@ -51,14 +65,18 @@ export const PROXIES: readonly ProxyTarget[] = [
   {
     service: "caddy",
     port: 8081,
+    strictTransportSecurity: HSTS,
   },
   {
     service: "nginx",
     port: 8082,
+    strictTransportSecurity: HSTS,
   },
   {
     service: "traefik",
     port: 8083,
+    // Traefik adds it to the responses it serves over TLS only.
+    strictTransportSecurity: null,
   },
 ];
 

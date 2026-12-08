@@ -3,5 +3,7 @@
 {$SPENDID_ADDRESS:spendid.example.com} {
 	# Readiness stays private: monitoring calls spendid:3000 on the internal network.
 	respond /ready 404
+	# HSTS belongs where TLS ends; the server sends the other security headers itself.
+	header Strict-Transport-Security "max-age=31536000"
 	reverse_proxy spendid:3000
 }

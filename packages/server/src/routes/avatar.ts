@@ -4,6 +4,7 @@ import type { OpenAPIHono } from "@hono/zod-openapi";
 import { AVATAR_MAX_BYTES } from "@spendid/shared";
 import { etag } from "hono/etag";
 import { STORED_IMAGE_TYPE } from "../images/reencode";
+import { RETAINED_304_HEADERS_WITH_CORS } from "../middlewares/cors";
 import type { AccountEnv } from "../middlewares/session";
 import { imageUploadSchema } from "../models/media";
 import { avatarParamsSchema, userSchema } from "../models/users";
@@ -32,7 +33,7 @@ const downloadAvatarRoute = createRoute({
     "Download the profile photo of an account: my own, or that of a member of a group I belong to " +
     "(authenticated route, never a public URL).",
   tags: [API_TAGS.account.name],
-  middleware: [etag()],
+  middleware: [etag({ retainedHeaders: RETAINED_304_HEADERS_WITH_CORS })],
   request: { params: avatarParamsSchema },
   responses: {
     200: {

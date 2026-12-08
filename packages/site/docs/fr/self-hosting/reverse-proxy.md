@@ -33,6 +33,23 @@ Deux routes hors de l'API servent à la supervision, pas aux navigateurs ni à l
 
 Chaque exemple ci-dessous répond lui-même 404 à `/ready`, sans rien transmettre. Un répartiteur de charge ou un orchestrateur l'appelle sur `spendid:3000`, depuis le réseau interne que le proxy partage avec le serveur (voir [la supervision](./operations#sante-journaux-et-arret)). Le test de fumée vérifie que chaque proxy la garde privée.
 
+## En-têtes de sécurité
+
+Le serveur envoie ceux-ci sur chaque réponse, le proxy n'a donc qu'à les transmettre :
+
+| En-tête                        | Valeur                                                                                               |
+| ------------------------------ | ---------------------------------------------------------------------------------------------------- |
+| `Content-Security-Policy`      | `default-src 'self'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; object-src 'none'` |
+| `Referrer-Policy`              | `no-referrer`                                                                                        |
+| `Permissions-Policy`           | `camera=(), geolocation=(), microphone=(), payment=(), usb=()`                                       |
+| `Cross-Origin-Resource-Policy` | `same-site`                                                                                          |
+| `X-Frame-Options`              | `DENY`                                                                                               |
+| `X-Content-Type-Options`       | `nosniff`                                                                                            |
+
+Ne les redéfinissez pas dans le proxy : une seconde `Content-Security-Policy` s'applique en plus de la première. Le [CORS](./configuration#serveur) est lui aussi traité par le serveur seul, le proxy n'a donc rien à régler.
+
+Le seul en-tête laissé au proxy est `Strict-Transport-Security`, puisque le TLS s'arrête là. Chaque exemple le définit pour un an, sans `includeSubDomains` ; les navigateurs refusent alors le HTTP simple pour votre domaine pendant ce temps, retirez donc la ligne si vous risquez de le servir à nouveau sans TLS. Le test de fumée vérifie que chaque proxy transmet les en-têtes du serveur sans les modifier.
+
 ## Caddy
 
 `Caddyfile` :
@@ -59,4 +76,4 @@ Configuration dynamique, `spendid.yaml` :
 
 <<< ../../en/self-hosting/reverse-proxy/spendid.yaml{yaml}
 
-Traefik vide aussitôt son tampon pour les réponses `text/event-stream`, et son middleware `compress` les laisse de côté. Le `readTimeout` de son entry point (60 s par défaut) ne couvre que la lecture de la requête, il ne coupe donc pas le flux ; ne définissez jamais `respondingTimeouts.writeTimeout` sur l'entry point qui sert spendid. Pour le HTTPS, ajoutez un entry point `websecure` sur `:443` avec un résolveur de certificats et dirigez-y le routeur : Traefik sert alors HTTP/2. Avec le fournisseur Docker, le même routeur et le même service se déclarent en labels sur le conteneur `spendid`.
+Traefik vide aussitôt son tampon pour les réponses `text/event-stream`, et son middleware `compress` les laisse de côté. Le `readTimeout` de son entry point (60 s par défaut) ne couvre que la lecture de la requête, il ne coupe donc pas le flux ; ne définissez jamais `respondingTimeouts.writeTimeout` sur l'entry point qui sert spendid. Pour le HTTPS, ajoutez un entry point `websecure` sur `:443` avec un résolveur de certificats et dirigez-y le routeur : Traefik sert alors HTTP/2. Avec le fournisseur Docker, le même routeur, le même middleware et le même service se déclarent en labels sur le conteneur `spendid`.

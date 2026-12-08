@@ -13,6 +13,7 @@ import { DEFAULT_AUTH_RATE_RULES, limitAuthRequests } from "./middlewares/auth-r
 import type { AuthRateRules } from "./middlewares/auth-rate-limit";
 import { limitRaisedBodies, useBodyLimits } from "./middlewares/body-limit";
 import { VERSIONED_CLIENT_PATHS, requireClientVersion } from "./middlewares/client-version";
+import { allowWebOrigins } from "./middlewares/cors";
 import { handleError, handleNotFound } from "./middlewares/errors";
 import {
   DEFAULT_IMPORT_RATE_RULE,
@@ -26,6 +27,7 @@ import { GROUP_IMPORT_PATH, GROUP_PATH, requireMembership } from "./middlewares/
 import { rejectNulCharacters } from "./middlewares/nul-characters";
 import { rejectForeignOrigins } from "./middlewares/origin";
 import { logRequests } from "./middlewares/request-log";
+import { sendSecurityHeaders } from "./middlewares/security-headers";
 import { identifyAccount, requireAccount } from "./middlewares/session";
 import { errorBodySchema } from "./models/error";
 import { createArchiveRouter } from "./routes/archive";
@@ -378,8 +380,8 @@ function mountAuth(app: OpenAPIHono, accounts: Accounts): void {
  * Builds the whole HTTP application: liveness and readiness routes, authentication, versioned API and error handlers.
  *
  * Unknown routes, validation errors and thrown errors are all answered with the error body. Every body is limited:
- * to 1 MiB, or to the limit of its route in {@link bodyLimitRules}. With accounts, a write from an origin that is not
- * allowed is refused on every route.
+ * to 1 MiB, or to the limit of its route in {@link bodyLimitRules}. Every response carries the security headers.
+ * With accounts, the allowed origins may call every route from a browser, and a write from any other is refused.
  *
  * @param config - Settings of the application; none by default.
  * @returns The Hono application, ready to be served or called through `app.request`.
@@ -389,6 +391,13 @@ export function createApp(config: AppConfig = {}): OpenAPIHono {
   const accounts = config.accounts === undefined ? undefined : createAccounts(config.accounts, config.events);
 
   app.use("*", logRequests);
+  app.use("*", sendSecurityHeaders);
+
+  // Installed before every check, so that a web client of an allowed origin can read their refusals too.
+  if (accounts !== undefined) {
+    app.use("*", allowWebOrigins(accounts.config.allowedOrigins));
+  }
+
   app.use("*", rejectNulCharacters);
   useBodyLimits(app, bodyLimitRules(config.limits ?? DEFAULT_SERVER_LIMITS));
 

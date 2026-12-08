@@ -32,7 +32,8 @@ We protect: a group's data against non-members, payment methods against any data
 
 ### Web application
 
-- Headers through the reverse proxy provided as an example and through Hono (`secureHeaders`): strict CSP (no inline, `default-src 'self'`), `Referrer-Policy: no-referrer`, minimal `Permissions-Policy`, HSTS recommended.
+- Headers sent by Hono (`secureHeaders`) on every response: strict CSP (no inline, `default-src 'self'`), `Referrer-Policy: no-referrer`, minimal `Permissions-Policy`. HSTS is recommended and set by the reverse proxy, whose examples add nothing else ([ADR 0047](../decisions/0047-security-headers-from-the-server.md)).
+- CORS, with credentials, only for the origins of `BASE_URL` and `WEB_URLS`; any other origin gets no CORS header.
 - No `v-html` on user data (lint rule). External links with `rel="noopener noreferrer"`.
 - Service worker: only caches static resources and keeps no API response containing a payment method.
 
