@@ -18,7 +18,6 @@ Rejected option: keeping the flag without the renaming, so that clients still sh
 - The participant becomes a participant without an account, like any other: a member may rename, archive or delete it under the usual rules, and an account that joins through the link may claim it.
 - The rest of the deletion is unchanged: the expenses the account created forget their author in every group, and the account, its sessions, devices, payment methods and memberships are deleted. No account identifier or account data stays reachable.
 - The `anonymized` flag is removed everywhere: the column and its `CHECK` constraint, the `Participant`, `ActivityParticipant` and `ExportedParticipant` schemas, the import checks, the generated clients and the `former-` names.
-- A JSON export that still carries `anonymized` on a participant is refused with 400 `invalid_request`, as any export with an unknown field: no release ever wrote one, so only exports of development instances hold it, and removing the field from the file imports it.
 - Exception to the rule on published migrations, for this change only and still before the first release, approved by the maintainer: the column and its constraint are removed from `0001_init`, as [ADR 0035](0035-later-migrations-merged-into-0001-before-the-first-release.md) and [ADR 0043](0043-activity-feed-route.md) did, rather than by a migration of their own. A later change of the schema is a new file.
 
 ## Consequences

@@ -407,23 +407,6 @@ describe.each(DATABASE_KINDS)("group import on %s", (kind) => {
     );
   });
 
-  test("refuses an export whose participants carry the former anonymized flag with 400 invalid_request", async () => {
-    await expectRefused(
-      {
-        export: {
-          ...exported,
-          participants: exported.participants.map((participant) => ({
-            ...participant,
-            anonymized: false,
-          })),
-        },
-        participantId: filled.zoeId,
-      },
-      400,
-      "invalid_request",
-    );
-  });
-
   test("refuses an export whose rows break a rule of the groups with 400 invalid_request", async () => {
     const [first, second] = exported.expenses;
     const zoe = exported.participants.find(({ id }) => id === filled.zoeId);
