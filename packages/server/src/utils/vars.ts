@@ -7,6 +7,7 @@ import type { LogFormat } from "./logger";
 import { INITIAL_KEY_VERSION, createPaymentMethodKeyRing } from "./payment-method-cipher";
 import type { PaymentMethodKeyRing } from "./payment-method-cipher";
 import { SQLITE_SCHEME, sqliteFilePath } from "./sqlite-url";
+import { DEFAULT_EVENT_STREAMS_PER_ACCOUNT } from "./user-streams";
 
 /** Port the server listens on when `PORT` is not set. */
 export const DEFAULT_PORT = 3000;
@@ -21,6 +22,9 @@ export const SECRET_KEY_MIN_BYTES = 32;
 
 /** Largest `SECRET_KEY_VERSION`: the largest `payment_methods.key_version`, a `smallint`. */
 export const SECRET_KEY_VERSION_MAX = 32_767;
+
+/** Highest value of `EVENT_STREAMS_PER_ACCOUNT`. */
+export const EVENT_STREAMS_PER_ACCOUNT_MAX = 100;
 
 const LOG_LEVELS = ["trace", "debug", "info", "warning", "error", "fatal"] as const satisfies readonly LogLevel[];
 
@@ -149,6 +153,11 @@ const varsSchema = z
       "LIMIT_PHOTO_MB",
       DEFAULT_SERVER_LIMITS.photoBytes / BYTES_PER_MIB,
       SERVER_LIMIT_MAXIMUMS.photoBytes / BYTES_PER_MIB,
+    ),
+    EVENT_STREAMS_PER_ACCOUNT: limitSchema(
+      "EVENT_STREAMS_PER_ACCOUNT",
+      DEFAULT_EVENT_STREAMS_PER_ACCOUNT,
+      EVENT_STREAMS_PER_ACCOUNT_MAX,
     ),
     PUSH_WEBPUSH: z.stringbool({ error: "PUSH_WEBPUSH must be true or false." }).default(false),
     PUSH_UNIFIEDPUSH: z.stringbool({ error: "PUSH_UNIFIEDPUSH must be true or false." }).default(false),

@@ -4,6 +4,9 @@ import { PASSWORD_LENGTH } from "@spendid/shared";
 import type { RegistrationPolicy } from "../src/services/registration";
 import { requestAccountDeletion } from "../src/services/users";
 import { migrateToLatest } from "../src/db/migrator";
+import { SESSION_LIFETIME_DAYS } from "../src/auth/auth";
+import { MS_PER_DAY, MS_PER_MINUTE } from "../src/utils/time";
+import { UserStreams } from "../src/utils/user-streams";
 import { DATABASE_KINDS, openEmptyDatabase } from "./db/databases";
 import type { TestDatabase } from "./db/databases";
 import {
@@ -16,6 +19,7 @@ import {
   postJson,
   recordingMailer,
   signInForToken,
+  sessionTokenOf,
   signUp,
 } from "./accounts";
 import type { RecordingMailer } from "./accounts";
@@ -90,6 +94,16 @@ describe.each(DATABASE_KINDS)("authentication on %s", (kind) => {
       .select(["id", "deletion_requested_at"])
       .where("email", "=", email)
       .executeTakeFirstOrThrow();
+  }
+
+  async function expiryOf(token: string): Promise<number> {
+    const row = await database.db
+      .selectFrom("session")
+      .select("expires_at")
+      .where("token", "=", sessionTokenOf(token))
+      .executeTakeFirstOrThrow();
+
+    return new Date(row.expires_at).getTime();
   }
 
   async function isEmailVerified(email: string): Promise<boolean> {
@@ -441,6 +455,58 @@ describe.each(DATABASE_KINDS)("authentication on %s", (kind) => {
       expect(await countSessions(email)).toBe(1);
     });
 
+    test(`a session lasts ${SESSION_LIFETIME_DAYS} days, extended again when it is used a day later`, async () => {
+      const email = await signUpNew();
+      const token = await signInForToken(app, email);
+      const lifetimeMs = SESSION_LIFETIME_DAYS * MS_PER_DAY;
+
+      expect(await expiryOf(token)).toBeWithin(Date.now() + lifetimeMs - MS_PER_MINUTE, Date.now() + lifetimeMs + 1);
+
+      await database.db
+        .updateTable("session")
+        .set({ expires_at: new Date(Date.now() + lifetimeMs - 2 * MS_PER_DAY).toISOString() })
+        .where("token", "=", sessionTokenOf(token))
+        .execute();
+
+      expect((await getProfileWith(app, token)).status).toBe(200);
+      expect(await expiryOf(token)).toBeWithin(Date.now() + lifetimeMs - MS_PER_MINUTE, Date.now() + lifetimeMs + 1);
+    });
+
+    test("a session opened days ago lists the sessions of its account and revokes another one", async () => {
+      const email = await signUpNew();
+      const phone = await signInForToken(app, email);
+      const laptop = await signInForToken(app, email);
+
+      await database.db
+        .updateTable("session")
+        .set({ created_at: new Date(Date.now() - 7 * MS_PER_DAY).toISOString() })
+        .where("token", "=", sessionTokenOf(phone))
+        .execute();
+
+      const list = await app.request("/auth/list-sessions", { headers: bearer(phone) });
+      const revoke = await postJson(app, "/auth/revoke-session", { token: sessionTokenOf(laptop) }, bearer(phone));
+
+      expect(list.status).toBe(200);
+      expect(revoke.status).toBe(200);
+      expect((await getProfileWith(app, laptop)).status).toBe(401);
+    });
+
+    test("better-auth's unlinking of a sign-in method is not served", async () => {
+      const email = await signUpNew();
+      const token = await signInForToken(app, email);
+      const response = await postJson(app, "/auth/unlink-account", { providerId: "credential" }, bearer(token));
+
+      expect(response.status).toBe(404);
+    });
+
+    test("better-auth's password check is not served", async () => {
+      const email = await signUpNew();
+      const token = await signInForToken(app, email);
+      const response = await postJson(app, "/auth/verify-password", { password: PASSWORD }, bearer(token));
+
+      expect(response.status).toBe(404);
+    });
+
     test("a token that is not one answers 401 unauthenticated", async () => {
       const response = await getProfileWith(app, "not-a-session.token");
 
@@ -469,7 +535,7 @@ describe.each(DATABASE_KINDS)("authentication on %s", (kind) => {
       const laptop = await signInForToken(app, email);
       const { id } = await userOf(email);
 
-      await requestAccountDeletion(database.db, id, DELETION_REQUESTED_AT);
+      await requestAccountDeletion(database.db, new UserStreams(), id, DELETION_REQUESTED_AT);
 
       const responses = [await getProfileWith(app, phone), await getProfileWith(app, laptop)];
 
@@ -486,7 +552,7 @@ describe.each(DATABASE_KINDS)("authentication on %s", (kind) => {
         password: PASSWORD,
         name: "Bob",
       });
-      await requestAccountDeletion(database.db, (await userOf(email)).id, DELETION_REQUESTED_AT);
+      await requestAccountDeletion(database.db, new UserStreams(), (await userOf(email)).id, DELETION_REQUESTED_AT);
 
       const token = await signInForToken(app, email);
 
@@ -502,7 +568,7 @@ describe.each(DATABASE_KINDS)("authentication on %s", (kind) => {
         password: PASSWORD,
         name: "Bob",
       });
-      await requestAccountDeletion(database.db, (await userOf(email)).id, DELETION_REQUESTED_AT);
+      await requestAccountDeletion(database.db, new UserStreams(), (await userOf(email)).id, DELETION_REQUESTED_AT);
 
       const response = await postJson(app, "/auth/sign-in/email", {
         email,

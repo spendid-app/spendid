@@ -7,6 +7,7 @@ import {
   DEFAULT_PORT,
   DEFAULT_POSTGRES_POOL_SIZE,
   DEFAULT_TEST_DATABASE_URL,
+  EVENT_STREAMS_PER_ACCOUNT_MAX,
   FILE_VARIABLES,
   InvalidVarsError,
   SECRET_KEY_MIN_BYTES,
@@ -16,6 +17,7 @@ import {
   readVars,
   serverLimits,
 } from "../src/utils/vars";
+import { DEFAULT_EVENT_STREAMS_PER_ACCOUNT } from "../src/utils/user-streams";
 import { decryptPaymentValue, encryptPaymentValue } from "../src/utils/payment-method-cipher";
 import type { ValueOwner } from "../src/utils/payment-method-cipher";
 import { REQUIRED_VARS, SECRET_KEY, withRequiredVars } from "./required-vars";
@@ -47,6 +49,7 @@ const LIMITS: readonly LimitCase[] = [
     DEFAULT_SERVER_LIMITS.photoBytes / BYTES_PER_MIB,
     SERVER_LIMIT_MAXIMUMS.photoBytes / BYTES_PER_MIB,
   ],
+  ["EVENT_STREAMS_PER_ACCOUNT", DEFAULT_EVENT_STREAMS_PER_ACCOUNT, EVENT_STREAMS_PER_ACCOUNT_MAX],
 ];
 
 function writeTemporaryFile(content: string): string {
@@ -87,6 +90,7 @@ describe("readVars", () => {
       LIMIT_EXPENSES: 10_000,
       LIMIT_PHOTOS_PER_EXPENSE: 5,
       LIMIT_PHOTO_MB: 5,
+      EVENT_STREAMS_PER_ACCOUNT: 10,
       PUSH_WEBPUSH: false,
       PUSH_UNIFIEDPUSH: false,
       LOG_LEVEL: "info",
@@ -260,7 +264,7 @@ describe("readVars", () => {
   });
 });
 
-describe("LIMIT_* variables", () => {
+describe("LIMIT_* variables and EVENT_STREAMS_PER_ACCOUNT", () => {
   test.each(LIMITS)("%s defaults to %d", (name, defaultValue) => {
     expect(readVars(REQUIRED_VARS)).toMatchObject({ [name]: defaultValue });
   });

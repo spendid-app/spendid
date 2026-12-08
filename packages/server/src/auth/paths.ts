@@ -15,3 +15,6 @@ export const SEND_VERIFICATION_EMAIL_PATH = "/send-verification-email";
 
 /** Path of the route of better-auth that changes the password of the signed-in account. */
 export const CHANGE_PASSWORD_PATH = "/change-password";
+
+/** Path of the route of better-auth that checks the password of the signed-in account. */
+export const VERIFY_PASSWORD_PATH = "/verify-password";

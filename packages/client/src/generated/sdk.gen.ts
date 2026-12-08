@@ -646,7 +646,7 @@ export const joinGroup = <ThrowOnError extends boolean = false>(options: Options
 /**
  * Open the event stream
  *
- * One server-sent events stream per user, multiplexing all their groups. Each event only says "group X is now at seq N" (a hint to synchronize). No replay: after a disconnection the client synchronizes all its groups. Heartbeat comment every 25 s.
+ * One server-sent events stream per user, multiplexing all their groups. Each event only says "group X is now at seq N" (a hint to synchronize). No replay: after a disconnection the client synchronizes all its groups. Heartbeat comment every 25 s. The stream ends when its session is revoked or expires. An account holds a limited number of streams (10 by default): opening one more ends the oldest, after a retry field of 60 s.
  */
 export const openEvents = <ThrowOnError extends boolean = false>(options?: Options<OpenEventsData, ThrowOnError, OpenEventsResponse>): Promise<ServerSentEventsResult<OpenEventsResponses>> => (options?.client ?? client).sse.get<OpenEventsResponses, OpenEventsErrors, ThrowOnError>({
     requestValidator: async (data) => await z.object({

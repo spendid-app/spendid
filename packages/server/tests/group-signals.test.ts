@@ -54,6 +54,8 @@ describe.each(DATABASE_KINDS)("group signals on %s", (kind) => {
     const groupId = nextId();
 
     streams.add("former", {
+      sessionId: nextId(),
+      end: async () => await Promise.resolve(),
       send: async (group, seq) => {
         received.push([group, seq]);
         await Promise.resolve();
@@ -69,7 +71,11 @@ describe.each(DATABASE_KINDS)("group signals on %s", (kind) => {
     const streams = new UserStreams();
     const logs = captureLogs("error");
 
-    streams.add("alice", { send: async () => await Promise.resolve() });
+    streams.add("alice", {
+      sessionId: nextId(),
+      send: async () => await Promise.resolve(),
+      end: async () => await Promise.resolve(),
+    });
 
     try {
       const groupId = nextId();

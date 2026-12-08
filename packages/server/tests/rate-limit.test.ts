@@ -7,7 +7,7 @@ import { errorBodySchema } from "../src/models/error";
 import { RateLimiter } from "../src/utils/rate-limiter";
 import { DATABASE_KINDS, openEmptyDatabase } from "./db/databases";
 import type { TestDatabase } from "./db/databases";
-import { ALICE, PASSWORD, createAccountsApp, postJson } from "./accounts";
+import { ALICE, PASSWORD, bearer, createAccountsApp, postJson, signInForToken, signUp } from "./accounts";
 
 const START = 1_767_225_600_000;
 
@@ -15,6 +15,12 @@ const WINDOW_MS = 60_000;
 
 const LIMIT = {
   max: 2,
+  windowMs: WINDOW_MS,
+};
+
+/** Limit of the password changes of an address, above that of an account so that each can be reached alone. */
+const PASSWORD_CHANGE_IP_LIMIT = {
+  max: 3,
   windowMs: WINDOW_MS,
 };
 
@@ -145,6 +151,16 @@ async function expectRateLimited(response: Response, retryAfter: string): Promis
   expect(errorBodySchema.parse(await response.json()).code).toBe("rate_limited");
 }
 
+async function signedIn(app: OpenAPIHono, email: string): Promise<string> {
+  await signUp(app, {
+    email,
+    password: PASSWORD,
+    name: "Bob",
+  });
+
+  return await signInForToken(app, email);
+}
+
 describe.each(DATABASE_KINDS)("rate limits of authentication on %s", (kind) => {
   let database: TestDatabase;
 
@@ -152,6 +168,17 @@ describe.each(DATABASE_KINDS)("rate limits of authentication on %s", (kind) => {
     return createAccountsApp(database, {
       rateLimits: RULES,
       now: clock.now,
+      trustProxy: true,
+    });
+  }
+
+  function passwordChangeApp(): OpenAPIHono {
+    return createAccountsApp(database, {
+      rateLimits: {},
+      passwordChangeRateRule: {
+        perAccount: LIMIT,
+        perIp: PASSWORD_CHANGE_IP_LIMIT,
+      },
       trustProxy: true,
     });
   }
@@ -294,5 +321,51 @@ describe.each(DATABASE_KINDS)("rate limits of authentication on %s", (kind) => {
     );
 
     expect(responses.map((response) => response.status)).not.toContain(429);
+  });
+
+  describe("password changes", () => {
+    const wrongChange = {
+      currentPassword: "not the password",
+      newPassword: "battery staple",
+    };
+
+    async function changeFrom(app: OpenAPIHono, address: string, token: string): Promise<Response> {
+      return await postJson(app, "/auth/change-password", wrongChange, {
+        ...bearer(token),
+        "x-forwarded-for": address,
+      });
+    }
+
+    test("beyond the limit of an account answer 429 rate_limited, from any address", async () => {
+      const app = passwordChangeApp();
+      const token = await signedIn(app, "erin@example.org");
+      const other = await signedIn(app, "frank@example.org");
+
+      expect((await changeFrom(app, "192.0.2.31", token)).status).toBe(400);
+      expect((await changeFrom(app, "192.0.2.32", token)).status).toBe(400);
+      await expectRateLimited(await changeFrom(app, "192.0.2.33", token), "60");
+      expect((await changeFrom(app, "192.0.2.34", other)).status).toBe(400);
+    });
+
+    test("beyond the limit of an address answer 429 rate_limited, for any account", async () => {
+      const app = passwordChangeApp();
+      const tokens = await Promise.all(
+        ["gina", "hugo", "ines"].map(async (name) => await signedIn(app, `${name}@example.org`)),
+      );
+
+      await Promise.all(tokens.map(async (token) => await changeFrom(app, "198.51.100.9", token)));
+
+      await expectRateLimited(await changeFrom(app, "198.51.100.9", tokens[0] ?? ""), "60");
+    });
+
+    test("without a session answer 401 unauthenticated, and count for no account", async () => {
+      const app = passwordChangeApp();
+      const responses = await postTimes(
+        PASSWORD_CHANGE_IP_LIMIT.max + 1,
+        async () => await postJson(app, "/auth/change-password", wrongChange, { "x-forwarded-for": "192.0.2.41" }),
+      );
+
+      expect(new Set(responses.map((response) => response.status))).toEqual(new Set([401]));
+    });
   });
 });

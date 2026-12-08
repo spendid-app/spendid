@@ -16,6 +16,33 @@ export type AccountEnv = {
 };
 
 /**
+ * Identifies the account of a request that better-auth then handles itself, without extending its session.
+ *
+ * better-auth reads the session again and answers with its own cookies: extending the session here would add a cookie
+ * of its own to that answer, which a password change, which replaces the session, must not get.
+ *
+ * @returns The middleware, which sets `c.var.account` and throws `unauthenticated` without a valid session.
+ */
+export function identifyAccount(auth: Auth): MiddlewareHandler<AccountEnv> {
+  return createMiddleware<AccountEnv>(async function identifySession(c, next): Promise<void> {
+    const session = await auth.api.getSession({
+      headers: c.req.raw.headers,
+      query: { disableRefresh: true },
+    });
+
+    if (session === null) {
+      throw new ApiError("unauthenticated", "This route needs a signed-in account.");
+    }
+
+    c.set("account", {
+      userId: session.user.id,
+      sessionId: session.session.id,
+    });
+    await next();
+  });
+}
+
+/**
  * Lets through only a request with a valid session: the web cookie or the bearer token of the mobile app.
  *
  * A revoked or expired session counts as none. When better-auth extends the session, the refreshed cookie is sent

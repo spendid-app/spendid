@@ -40,6 +40,8 @@ Chaque route de `/v1`, sauf `GET /v1/doc` et `GET /v1/server`, demande une sessi
 
 Un mot de passe compte de 10 à 128 caractères. Avec l'e-mail configuré, un compte confirme son adresse avant de pouvoir se connecter.
 
+Une session dure 90 jours, prolongée chaque jour où elle sert : un appareil inutilisé pendant 90 jours se reconnecte. Une session qui prend fin, qu'elle soit déconnectée, révoquée, remplacée par un changement ou une réinitialisation du mot de passe, ou expirée, ferme aussi le flux d'événements de son appareil (`GET /v1/events`).
+
 Une connexion, ainsi qu'une inscription qui ne demande pas de confirmation, répondent avec le jeton de session dans l'en-tête de réponse `set-auth-token`. Les scripts et les applications le renvoient avec chaque requête :
 
 ```txt

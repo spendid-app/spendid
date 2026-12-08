@@ -3,6 +3,7 @@ import { DEFAULT_SERVER_LIMITS } from "@spendid/shared";
 import type { ServerLimits } from "@spendid/shared";
 import type { MiddlewareHandler } from "hono";
 import { AUTH_PREFIX, createAuth } from "./auth/auth";
+import { CHANGE_PASSWORD_PATH } from "./auth/paths";
 import type { AuthSettings, ServerAuth } from "./auth/auth";
 import { bodyLimitRules } from "./body-limits";
 import type { OpenDatabase } from "./db/database";
@@ -16,6 +17,7 @@ import { handleError, handleNotFound } from "./middlewares/errors";
 import {
   DEFAULT_IMPORT_RATE_RULE,
   DEFAULT_JOIN_RATE_RULE,
+  DEFAULT_PASSWORD_CHANGE_RATE_RULE,
   limitAccountRequests,
 } from "./middlewares/account-rate-limit";
 import type { AccountRateRule } from "./middlewares/account-rate-limit";
@@ -24,7 +26,7 @@ import { GROUP_IMPORT_PATH, GROUP_PATH, requireMembership } from "./middlewares/
 import { rejectNulCharacters } from "./middlewares/nul-characters";
 import { rejectForeignOrigins } from "./middlewares/origin";
 import { logRequests } from "./middlewares/request-log";
-import { requireAccount } from "./middlewares/session";
+import { identifyAccount, requireAccount } from "./middlewares/session";
 import { errorBodySchema } from "./models/error";
 import { createArchiveRouter } from "./routes/archive";
 import { createAttachmentsRouter } from "./routes/attachments";
@@ -49,6 +51,7 @@ import { createServerInfoRouter } from "./routes/server-info";
 import { createSnapshotRouter } from "./routes/snapshot";
 import { createUsersRouter } from "./routes/users";
 import { signalGroupChanges } from "./services/group-signals";
+import { isSessionLive, liveSessionIdsOf } from "./services/sessions";
 import { MediaFiles } from "./storage/media-files";
 import { API_PREFIX, API_TAGS, API_TITLE, API_VERSION, OPENAPI_DOC_PATH, OPENAPI_VERSION } from "./utils/openapi";
 import { createLogger } from "./utils/logger";
@@ -57,7 +60,7 @@ import type { PaymentMethodKeyRing } from "./utils/payment-method-cipher";
 import { RateLimiter } from "./utils/rate-limiter";
 import { createRouter } from "./utils/router";
 import { OpenStreams } from "./utils/shutdown";
-import { SSE_HEARTBEAT_MS } from "./utils/sse";
+import { SSE_END_TIMEOUT_MS, SSE_HEARTBEAT_MS } from "./utils/sse";
 import type { Clock } from "./utils/time";
 import { UserStreams } from "./utils/user-streams";
 
@@ -80,6 +83,8 @@ export type AccountsConfig = AuthSettings & {
   readonly joinRateRule?: AccountRateRule | undefined;
   /** Limits of the imports of a group; {@link DEFAULT_IMPORT_RATE_RULE} by default. */
   readonly importRateRule?: AccountRateRule | undefined;
+  /** Limits of the password changes; {@link DEFAULT_PASSWORD_CHANGE_RATE_RULE} by default. */
+  readonly passwordChangeRateRule?: AccountRateRule | undefined;
   /** Clock of the rate limits and of the timestamps the server writes, `Date.now` by default. */
   readonly now?: Clock | undefined;
   /** Keys of the payment methods; one key derived from `secret`, of the initial version, by default. */
@@ -92,7 +97,11 @@ type EventsConfig = {
   readonly openStreams?: OpenStreams | undefined;
   /** Interval between two heartbeats, in milliseconds; {@link SSE_HEARTBEAT_MS} by default. */
   readonly heartbeatMs?: number | undefined;
-  /** Open streams by account, which the jobs of the server signal too; the application's own by default. */
+  /**
+   * Open streams by account, which the jobs of the server signal too.
+   *
+   * The application's own by default, with the default limit of streams per account.
+   */
   readonly userStreams?: UserStreams | undefined;
 };
 
@@ -117,12 +126,25 @@ export type AppConfig = {
 
 type Accounts = ServerAuth & {
   readonly config: AccountsConfig;
+  /** Open event streams, which every revocation of a session ends. */
+  readonly userStreams: UserStreams;
 };
 
-function createAccounts(config: AccountsConfig): Accounts {
+function createAccounts(config: AccountsConfig, events: EventsConfig | undefined): Accounts {
+  const userStreams = events?.userStreams ?? new UserStreams();
+
   return {
-    ...createAuth(config.database, config),
+    ...createAuth(config.database, config, async function endRevokedStreams(userId): Promise<void> {
+      // better-auth dates its sessions by the system clock, not by the clock of the configuration.
+      const liveSessionIds = await liveSessionIdsOf(config.database.db, userId, Date.now());
+
+      log.debug("A session ended; the event streams of the sessions that ended are ending.", {
+        userId,
+        endedStreams: userStreams.endRevokedSessions(userId, liveSessionIds),
+      });
+    }),
     config,
+    userStreams,
   };
 }
 
@@ -164,11 +186,10 @@ function useOnPaths(api: OpenAPIHono, paths: readonly string[], middleware: Midd
  * in chunks to a route whose limit is above the default is only read behind all these checks.
  */
 function mountAccountRoutes(api: OpenAPIHono, accounts: Accounts, appConfig: AppConfig): void {
-  const { config } = accounts;
+  const { config, userStreams } = accounts;
   const limits = appConfig.limits ?? DEFAULT_SERVER_LIMITS;
   const { db } = config.database;
   const now = config.now ?? Date.now;
-  const userStreams = appConfig.events?.userStreams ?? new UserStreams();
   const onGroupLogAdvanced = bothListeners(
     signalGroupChanges(db, userStreams),
     appConfig.onGroupLogAdvanced ?? ignoreLogAdvance,
@@ -214,6 +235,7 @@ function mountAccountRoutes(api: OpenAPIHono, accounts: Accounts, appConfig: App
       db,
       writeAccount: accounts.writeAccount,
       now,
+      userStreams,
     }),
   );
   api.route(
@@ -272,6 +294,9 @@ function mountAccountRoutes(api: OpenAPIHono, accounts: Accounts, appConfig: App
       userStreams,
       openStreams: appConfig.events?.openStreams ?? new OpenStreams(),
       heartbeatMs: appConfig.events?.heartbeatMs ?? SSE_HEARTBEAT_MS,
+      // better-auth dates its sessions by the system clock, not by the clock of the configuration.
+      isSessionLive: async (sessionId) => await isSessionLive(db, sessionId, Date.now()),
+      endTimeoutMs: SSE_END_TIMEOUT_MS,
     }),
   );
 }
@@ -313,16 +338,32 @@ function createApi(config: AppConfig, accounts: Accounts | undefined): OpenAPIHo
   return api;
 }
 
-/** Serves better-auth under its prefix, behind the rate limits. */
+/**
+ * Serves better-auth under its prefix, behind the rate limits.
+ *
+ * A password change is limited per account, which its body does not name: it goes through the session check first,
+ * so that a request without a session gets 401 and a stolen session cannot guess the password at will.
+ */
 function mountAuth(app: OpenAPIHono, accounts: Accounts): void {
   const { config, auth } = accounts;
+  const limiter = new RateLimiter(config.now);
 
   app.use(
     `${AUTH_PREFIX}/*`,
     limitAuthRequests({
       prefix: AUTH_PREFIX,
       rules: config.rateLimits ?? DEFAULT_AUTH_RATE_RULES,
-      limiter: new RateLimiter(config.now),
+      limiter,
+      trustProxy: config.trustProxy,
+    }),
+  );
+  app.on(
+    "POST",
+    `${AUTH_PREFIX}${CHANGE_PASSWORD_PATH}`,
+    identifyAccount(auth),
+    limitAccountRequests("change-password", {
+      rule: config.passwordChangeRateRule ?? DEFAULT_PASSWORD_CHANGE_RATE_RULE,
+      limiter,
       trustProxy: config.trustProxy,
     }),
   );
@@ -343,7 +384,7 @@ function mountAuth(app: OpenAPIHono, accounts: Accounts): void {
  */
 export function createApp(config: AppConfig = {}): OpenAPIHono {
   const app = createRouter();
-  const accounts = config.accounts === undefined ? undefined : createAccounts(config.accounts);
+  const accounts = config.accounts === undefined ? undefined : createAccounts(config.accounts, config.events);
 
   app.use("*", logRequests);
   app.use("*", rejectNulCharacters);

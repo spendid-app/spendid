@@ -25,7 +25,7 @@ Generate a key with `openssl rand -base64 48`. Keep it apart from your backups: 
 | `TRUST_PROXY`        | `false` |     |         | `true` reads the real IP of a client from the last address of `X-Forwarded-For`; set it only [behind a reverse proxy](./operations#behind-a-reverse-proxy) |
 | `MIN_CLIENT_VERSION` | none    |     |         | Oldest accepted version of the mobile app, as `major.minor.patch` (for example `1.4.0`). Without it, every version passes                                  |
 
-A write (any method but `GET`, `HEAD` and `OPTIONS`) whose `Origin` is neither that of `BASE_URL` nor one of `WEB_URLS` is refused with 403, as is a write that carries the session cookie without an `Origin`. Sign-in, sign-up, password reset and the resend of the verification e-mail are limited per IP address and per account, in the memory of the server; beyond the limit they answer 429 with a `retry-after` header. Behind a reverse proxy, set `TRUST_PROXY` so that the limit counts each client rather than the proxy.
+A write (any method but `GET`, `HEAD` and `OPTIONS`) whose `Origin` is neither that of `BASE_URL` nor one of `WEB_URLS` is refused with 403, as is a write that carries the session cookie without an `Origin`. Sign-in, sign-up, password change and reset, and the resend of the verification e-mail are limited per IP address and per account, in the memory of the server; beyond the limit they answer 429 with a `retry-after` header. Behind a reverse proxy, set `TRUST_PROXY` so that the limit counts each client rather than the proxy.
 
 `BETTER_AUTH_TELEMETRY`, read by the authentication library, must stay unset or `false`: the server refuses to start when it turns telemetry on.
 
@@ -68,13 +68,16 @@ Set both or neither. Without them, no e-mail is sent: addresses are not verified
 
 ## Storage and limits
 
-| Variable                   | Default       | Min | Max       | Role                                 |
-| -------------------------- | ------------- | --- | --------- | ------------------------------------ |
-| `STORAGE_DIR`              | `/data/media` |     |           | Folder of the attachments and photos |
-| `LIMIT_PARTICIPANTS`       | `100`         | `1` | `1000`    | Participants per group               |
-| `LIMIT_EXPENSES`           | `10000`       | `1` | `1000000` | Expenses per group                   |
-| `LIMIT_PHOTOS_PER_EXPENSE` | `5`           | `1` | `20`      | Photos per expense                   |
-| `LIMIT_PHOTO_MB`           | `5`           | `1` | `20`      | Size of a photo, in MiB              |
+| Variable                    | Default       | Min | Max       | Role                                        |
+| --------------------------- | ------------- | --- | --------- | ------------------------------------------- |
+| `STORAGE_DIR`               | `/data/media` |     |           | Folder of the attachments and photos        |
+| `LIMIT_PARTICIPANTS`        | `100`         | `1` | `1000`    | Participants per group                      |
+| `LIMIT_EXPENSES`            | `10000`       | `1` | `1000000` | Expenses per group                          |
+| `LIMIT_PHOTOS_PER_EXPENSE`  | `5`           | `1` | `20`      | Photos per expense                          |
+| `LIMIT_PHOTO_MB`            | `5`           | `1` | `20`      | Size of a photo, in MiB                     |
+| `EVENT_STREAMS_PER_ACCOUNT` | `10`          | `1` | `100`     | Event streams an account holds open at once |
+
+Each device of an account holds one event stream, which tells it when a group changes. Opening one stream more than `EVENT_STREAMS_PER_ACCOUNT` ends the oldest one, whose device waits a minute before it reconnects.
 
 With the image, keep `STORAGE_DIR` under `/data`, the volume: a folder elsewhere is lost when the container is recreated.
 

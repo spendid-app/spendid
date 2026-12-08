@@ -25,7 +25,7 @@ Générez une clé avec `openssl rand -base64 48`. Conservez-la à part de vos s
 | `TRUST_PROXY`        | `false` |     |         | `true` lit l'IP réelle d'un client dans la dernière adresse de `X-Forwarded-For` ; à activer seulement [derrière un reverse proxy](./operations#derriere-un-reverse-proxy) |
 | `MIN_CLIENT_VERSION` | aucune  |     |         | Plus ancienne version acceptée de l'app mobile, au format `major.minor.patch` (par exemple `1.4.0`). Sans elle, toutes sont acceptées                                      |
 
-Une écriture (toute méthode sauf `GET`, `HEAD` et `OPTIONS`) dont l'`Origin` n'est ni celle de `BASE_URL` ni l'une de `WEB_URLS` est refusée avec un 403, de même qu'une écriture qui porte le cookie de session sans `Origin`. La connexion, l'inscription, la réinitialisation du mot de passe et le renvoi de l'e-mail de vérification sont limités par adresse IP et par compte, dans la mémoire du serveur ; au-delà de la limite, elles répondent 429 avec un en-tête `retry-after`. Derrière un reverse proxy, activez `TRUST_PROXY` pour que la limite compte chaque client et non le proxy.
+Une écriture (toute méthode sauf `GET`, `HEAD` et `OPTIONS`) dont l'`Origin` n'est ni celle de `BASE_URL` ni l'une de `WEB_URLS` est refusée avec un 403, de même qu'une écriture qui porte le cookie de session sans `Origin`. La connexion, l'inscription, le changement et la réinitialisation du mot de passe et le renvoi de l'e-mail de vérification sont limités par adresse IP et par compte, dans la mémoire du serveur ; au-delà de la limite, elles répondent 429 avec un en-tête `retry-after`. Derrière un reverse proxy, activez `TRUST_PROXY` pour que la limite compte chaque client et non le proxy.
 
 `BETTER_AUTH_TELEMETRY`, lue par la bibliothèque d'authentification, doit rester absente ou valoir `false` : le serveur refuse de démarrer quand elle active la télémétrie.
 
@@ -68,13 +68,16 @@ Le serveur crée lui-même ses tables : à chaque démarrage, avant d'accepter d
 
 ## Stockage et limites
 
-| Variable                   | Défaut        | Min | Max       | Rôle                                 |
-| -------------------------- | ------------- | --- | --------- | ------------------------------------ |
-| `STORAGE_DIR`              | `/data/media` |     |           | Dossier des pièces jointes et photos |
-| `LIMIT_PARTICIPANTS`       | `100`         | `1` | `1000`    | Participants par groupe              |
-| `LIMIT_EXPENSES`           | `10000`       | `1` | `1000000` | Dépenses par groupe                  |
-| `LIMIT_PHOTOS_PER_EXPENSE` | `5`           | `1` | `20`      | Photos par dépense                   |
-| `LIMIT_PHOTO_MB`           | `5`           | `1` | `20`      | Taille d'une photo, en Mio           |
+| Variable                    | Défaut        | Min | Max       | Rôle                                                   |
+| --------------------------- | ------------- | --- | --------- | ------------------------------------------------------ |
+| `STORAGE_DIR`               | `/data/media` |     |           | Dossier des pièces jointes et photos                   |
+| `LIMIT_PARTICIPANTS`        | `100`         | `1` | `1000`    | Participants par groupe                                |
+| `LIMIT_EXPENSES`            | `10000`       | `1` | `1000000` | Dépenses par groupe                                    |
+| `LIMIT_PHOTOS_PER_EXPENSE`  | `5`           | `1` | `20`      | Photos par dépense                                     |
+| `LIMIT_PHOTO_MB`            | `5`           | `1` | `20`      | Taille d'une photo, en Mio                             |
+| `EVENT_STREAMS_PER_ACCOUNT` | `10`          | `1` | `100`     | Flux d'événements qu'un compte garde ouverts à la fois |
+
+Chaque appareil d'un compte garde un flux d'événements, qui le prévient quand un groupe change. Ouvrir un flux de plus que `EVENT_STREAMS_PER_ACCOUNT` ferme le plus ancien, dont l'appareil attend une minute avant de se reconnecter.
 
 Avec l'image, gardez `STORAGE_DIR` sous `/data`, le volume : un dossier ailleurs est perdu quand le conteneur est recréé.
 

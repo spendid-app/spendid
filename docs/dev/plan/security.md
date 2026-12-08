@@ -6,8 +6,8 @@ We protect: a group's data against non-members, payment methods against any data
 
 ### Authentication and sessions
 
-- Passwords hashed by better-auth (scrypt), minimum length 10, no composition rules. E-mail verification only if an SMTP is configured. Rate limiting on sign-in, sign-up and reset (per IP and per account, in memory).
-- Web: `HttpOnly`, `Secure`, `SameSite=Lax` session cookie, `Origin` check on every write. Mobile: bearer token stored in the keystore (flutter\_secure\_storage). Each device has its own session, revocable from the settings; changing the password revokes the others.
+- Passwords hashed by better-auth (scrypt), minimum length 10, no composition rules. E-mail verification only if an SMTP is configured. Rate limiting on sign-in, sign-up, reset and password change (per IP and per account, in memory). better-auth's `/verify-password` is not served: no client needs it, and it would let a stolen session guess the password.
+- Web: `HttpOnly`, `Secure`, `SameSite=Lax` session cookie, `Origin` check on every write. Mobile: bearer token stored in the keystore (flutter\_secure\_storage). Each device has its own session, revocable from the settings; changing the password revokes the others. A session lasts 90 days, extended each day it is used. Every end of a session (sign-out, revocation, password change or reset, deletion request, expiry) ends the event streams opened with it; an account holds at most `EVENT_STREAMS_PER_ACCOUNT` streams (10 by default), and one more ends the oldest.
 - Registrations can be closed or subject to an invitation code defined by an environment variable. In invitation mode, a valid group invitation link also works as a registration code; when registrations are closed, it does not. There is no administrator role in the app in v1: administration goes only through environment variables.
 
 ### Authorization

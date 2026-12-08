@@ -6,6 +6,7 @@ import type { ErrorBody } from "../models/error";
 import { ApiError, type HttpErrorCode } from "../utils/errors";
 import { createLogger } from "../utils/logger";
 import { findNulCharacter } from "../utils/nul-characters";
+import { matchedRoutePattern } from "../utils/route-pattern";
 
 const log = createLogger("http");
 
@@ -188,7 +189,7 @@ export function handleNotFound(c: Context): Response {
  * An `HTTPException` raised by Hono or a middleware (a body that is not JSON, a body over the limit, a missing
  * session, too many requests) gets the code of its status and keeps the headers of its response. A body sent with
  * a media type its route does not accept is an invalid request. An exception whose status has no such code is an
- * unexpected error.
+ * unexpected error, logged with the pattern of its route, never its path, which may hold an invitation token.
  *
  * @param error - The error thrown while handling the request.
  */
@@ -213,7 +214,7 @@ export function handleError(error: Error, c: Context): Response {
     }
   }
 
-  log.error(`Unexpected error while handling ${c.req.method} ${c.req.path}.`, error);
+  log.error(`Unexpected error while handling ${c.req.method} ${matchedRoutePattern(c)}.`, error);
 
   return respondWithError(c, "internal_error", INTERNAL_ERROR_MESSAGE);
 }

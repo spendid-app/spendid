@@ -19,15 +19,41 @@ import { ApiError } from "../utils/errors";
 import { SOURCE_LOCALE } from "../utils/i18n";
 import { createLogger } from "../utils/logger";
 import type { ScopedLogger } from "../utils/logger";
-import { CHANGE_PASSWORD_PATH, SIGN_IN_PATH, SIGN_UP_PATH } from "./paths";
+import { MS_PER_DAY, MS_PER_SECOND } from "../utils/time";
+import { CHANGE_PASSWORD_PATH, SIGN_IN_PATH, SIGN_UP_PATH, VERIFY_PASSWORD_PATH } from "./paths";
 
 const log = createLogger("auth");
 
 /** Path under which better-auth serves its routes. */
 export const AUTH_PREFIX = "/auth";
 
-/** Routes of better-auth that would change a profile or an account outside the rules of spendid. */
-const DISABLED_PATHS = ["/update-user", "/change-email", "/delete-user"];
+/**
+ * Routes of better-auth that are not served.
+ *
+ * The first three would change a profile or an account outside the rules of spendid. `/verify-password` would let a
+ * stolen session guess the password of its account, and no client needs it: a password change carries the current
+ * password, and the deletion of an account asks for none. `/unlink-account` removes a sign-in method, and an account
+ * of spendid has only its password.
+ */
+const DISABLED_PATHS = ["/update-user", "/change-email", "/delete-user", "/unlink-account", VERIFY_PASSWORD_PATH];
+
+/** Seconds in one day, the unit of the lifetime of a session. */
+const SECONDS_PER_DAY = MS_PER_DAY / MS_PER_SECOND;
+
+/** Days a session lasts after it was last extended: a device unused for that long signs in again. */
+export const SESSION_LIFETIME_DAYS = 90;
+
+/** Days after which a session that is used again is extended, so that its lifetime slides with use. */
+const SESSION_EXTENSION_AGE_DAYS = 1;
+
+/**
+ * Age, in seconds, past which better-auth no longer counts a session as fresh: never, with 0.
+ *
+ * better-auth asks for a fresh session to list the sessions of an account, which a device signed in weeks ago must
+ * do to revoke another one. The routes it also guards that way, the deletion and the unlinking of an account, are not
+ * served.
+ */
+const SESSION_FRESH_AGE_SECONDS = 0;
 
 /**
  * Lowest level of better-auth's own logs that reach the server logs.
@@ -121,6 +147,15 @@ export type AuthSettings = {
   /** Sends the verification and reset e-mails; without one, e-mails are neither verified nor sent. */
   readonly mailer?: Mailer | undefined;
 };
+
+/**
+ * Told, with the account of the session, after the commit of each deletion of a session by better-auth.
+ *
+ * better-auth deletes a session on a sign-out, a revocation, a password change or reset, and once it finds it expired.
+ * Of a deletion of many sessions it tells only the first rows it reads, a hundred by default: the listener must look
+ * at every session of the account, not only at the one it is told of.
+ */
+export type SessionEndListener = (userId: string) => Promise<void>;
 
 /** better-auth instance of the server, with the session check and the writes spendid needs from it. */
 export type ServerAuth = {
@@ -255,14 +290,21 @@ function emailOptions(mailer: Mailer | undefined): Pick<BetterAuthOptions, "emai
  * Accounts sign up and sign in with an e-mail and a password. The web gets a `Secure`, `HttpOnly`, `SameSite=Lax`
  * session cookie, the mobile app the same session as a bearer token (`set-auth-token` header). Each sign-in opens a
  * session of its own; changing the password always revokes the other sessions, and a password reset revokes all of
- * them. A sign-up must pass the registration policy, and a sign-in cancels a pending deletion of the account.
+ * them. A session lasts {@link SESSION_LIFETIME_DAYS} days, extended each day it is used; each one that better-auth
+ * deletes is told to `onSessionEnd`. A sign-up must pass the registration policy, and a sign-in cancels a pending
+ * deletion of the account.
  * Errors of spendid's checks (registration, sign-up fields) are thrown out of better-auth's handler, so that the
  * error handler of the server answers them with the error body.
  *
  * @param database - Open database, shared with the rest of the server.
+ * @param onSessionEnd - Told of the account of each session deleted, once its deletion is committed.
  * @returns The instance and the writes of the account columns better-auth owns.
  */
-export function createAuth(database: OpenDatabase<Database>, settings: AuthSettings): ServerAuth {
+export function createAuth(
+  database: OpenDatabase<Database>,
+  settings: AuthSettings,
+  onSessionEnd: SessionEndListener,
+): ServerAuth {
   const { db } = database;
   const options: BetterAuthOptions = {
     ...AUTH_SCHEMA_OPTIONS,
@@ -271,6 +313,21 @@ export function createAuth(database: OpenDatabase<Database>, settings: AuthSetti
     baseURL: settings.baseUrl,
     basePath: AUTH_PREFIX,
     secret: settings.secret,
+    session: {
+      ...AUTH_SCHEMA_OPTIONS.session,
+      expiresIn: SESSION_LIFETIME_DAYS * SECONDS_PER_DAY,
+      updateAge: SESSION_EXTENSION_AGE_DAYS * SECONDS_PER_DAY,
+      freshAge: SESSION_FRESH_AGE_SECONDS,
+    },
+    databaseHooks: {
+      session: {
+        delete: {
+          after: async (session) => {
+            await onSessionEnd(session.userId);
+          },
+        },
+      },
+    },
     trustedOrigins: [...settings.allowedOrigins],
     database: {
       db,

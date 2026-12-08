@@ -12,6 +12,7 @@ import { getProfile, requestAccountDeletion, updateProfile } from "../services/u
 import type { AccountWriter } from "../services/users";
 import { createRouter } from "../utils/router";
 import type { Clock } from "../utils/time";
+import type { UserStreams } from "../utils/user-streams";
 import { foreignOriginResponse, payloadTooLargeResponse, unauthenticatedResponse } from "./responses";
 
 const PROFILE_PATH = "/users/me";
@@ -111,16 +112,18 @@ export type UsersRouterDependencies = {
   readonly writeAccount: AccountWriter;
   /** Clock of the deletion requests and of the exports. */
   readonly now: Clock;
+  /** Open event streams, which a deletion request ends with the sessions of its account. */
+  readonly userStreams: UserStreams;
 };
 
 /**
  * Creates the routes of the profile of the signed-in account, which need an account.
  *
- * @param dependencies - Database, account writes and clock.
+ * @param dependencies - Database, account writes, clock and open event streams.
  * @returns The router, to mount on the versioned API behind the session check.
  */
 export function createUsersRouter(dependencies: UsersRouterDependencies): OpenAPIHono<AccountEnv> {
-  const { db, writeAccount, now } = dependencies;
+  const { db, writeAccount, now, userStreams } = dependencies;
 
   return createRouter<AccountEnv>()
     .openapi(getProfileRoute, async function handleGetProfile(c) {
@@ -130,7 +133,7 @@ export function createUsersRouter(dependencies: UsersRouterDependencies): OpenAP
       return c.json(await updateProfile(db, writeAccount, c.var.account.userId, c.req.valid("json")), 200);
     })
     .openapi(deleteAccountRoute, async function handleDeleteAccount(c) {
-      await requestAccountDeletion(db, c.var.account.userId, now());
+      await requestAccountDeletion(db, userStreams, c.var.account.userId, now());
 
       return c.body(null, 204);
     })

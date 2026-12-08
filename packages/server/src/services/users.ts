@@ -7,6 +7,7 @@ import { deleteUserSessions } from "../repositories/sessions";
 import { clearDeletionRequest, markDeletionRequested, readProfile } from "../repositories/users";
 import { ApiError } from "../utils/errors";
 import { createLogger } from "../utils/logger";
+import type { UserStreams } from "../utils/user-streams";
 
 const log = createLogger("accounts");
 
@@ -72,18 +73,28 @@ export async function updateProfile(
 /**
  * Records the deletion request of an account and revokes every one of its sessions, in one transaction.
  *
- * Every device is signed out at once; only a new sign-in before the end of the delay cancels the request.
+ * Every device is signed out at once, and its event stream ended in the background after the commit; only a new
+ * sign-in before the end of the delay cancels the request.
  *
+ * @param streams - Open event streams, where those of the account are ended.
  * @param userId - Account to delete.
  * @param requestedAt - Time of the request, in milliseconds since the epoch.
  */
-export async function requestAccountDeletion(db: Kysely<Database>, userId: string, requestedAt: number): Promise<void> {
+export async function requestAccountDeletion(
+  db: Kysely<Database>,
+  streams: Pick<UserStreams, "endAccount">,
+  userId: string,
+  requestedAt: number,
+): Promise<void> {
   await writeTransaction(db, async (trx) => {
     await markDeletionRequested(trx, userId, requestedAt);
     await deleteUserSessions(trx, userId);
   });
 
-  log.debug("The deletion of an account was requested; its sessions are revoked.", { userId });
+  log.debug("The deletion of an account was requested; its sessions are revoked.", {
+    userId,
+    endedStreams: streams.endAccount(userId),
+  });
 }
 
 /**

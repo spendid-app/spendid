@@ -28,6 +28,22 @@ export const DEFAULT_JOIN_RATE_RULE: AccountRateRule = {
 };
 
 /**
+ * Limits of the password changes, the shape of those of the sign-in.
+ *
+ * Each change checks the current password, which a stolen session would otherwise guess at will.
+ */
+export const DEFAULT_PASSWORD_CHANGE_RATE_RULE: AccountRateRule = {
+  perAccount: {
+    max: 5,
+    windowMs: MS_PER_MINUTE,
+  },
+  perIp: {
+    max: 20,
+    windowMs: MS_PER_MINUTE,
+  },
+};
+
+/**
  * Limits of the imports of a group, each of which writes a whole group in one transaction.
  *
  * Moving a few groups from one instance to another fits in a window; flooding the server with large imports does not.
