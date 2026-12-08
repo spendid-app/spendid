@@ -9,6 +9,8 @@ class MutationResult {
     required this.mutationId,
     required this.status,
     required this.code,
+
+    /// Stable code of the money, split or balance rule that a mutation rejected as invalid_mutation breaks, such as split.amounts_sum_mismatch. Null for any other result, and for an invalid_mutation whose payload the schema of its type refuses or whose type is unknown.
     required this.detail,
     required this.rev,
     required this.seq,
@@ -55,6 +57,7 @@ class MutationResult {
 
   final ErrorCode? code;
 
+  /// Stable code of the money, split or balance rule that a mutation rejected as invalid_mutation breaks, such as split.amounts_sum_mismatch. Null for any other result, and for an invalid_mutation whose payload the schema of its type refuses or whose type is unknown.
   final String? detail;
 
   final int? rev;

@@ -454,6 +454,9 @@ export type MutationResult = {
     mutationId: string;
     status: 'applied' | 'conflict' | 'rejected' | (string & {});
     code: ErrorCode | null;
+    /**
+     * Stable code of the money, split or balance rule that a mutation rejected as invalid_mutation breaks, such as split.amounts_sum_mismatch. Null for any other result, and for an invalid_mutation whose payload the schema of its type refuses or whose type is unknown.
+     */
     detail: string | null;
     rev: number | null;
     seq: number | null;
