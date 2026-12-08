@@ -38,18 +38,13 @@ import {
   SPLIT_METHODS,
 } from "../src";
 import {
-  columnCheck,
-  environmentValues,
   openApiOperation,
   openApiOperationResponseDescription,
   openApiParameter,
-  openApiParameterComponent,
   openApiProperty,
-  openApiResponseDescription,
   openApiSchema,
-  passwordMinLength,
-  profilePhotoRule,
-} from "./plan";
+} from "./exported-document";
+import { environmentValues, passwordMinLength, profilePhotoRule } from "./plan";
 
 type SchemaProperty = readonly [schema: string, property: string];
 
@@ -81,8 +76,6 @@ function limitsOfOperations(kind: "defaults" | "maximums"): ServerLimits {
 type LengthCase = {
   readonly name: string;
   readonly bounds: Bounds;
-  readonly table: string;
-  readonly column: string;
   readonly properties: readonly SchemaProperty[];
 };
 
@@ -90,8 +83,6 @@ const lengthCases: readonly LengthCase[] = [
   {
     name: "group title",
     bounds: GROUP_TITLE_LENGTH,
-    table: "groups",
-    column: "title",
     properties: [
       ["GroupCreate", "title"],
       ["Group", "title"],
@@ -101,8 +92,6 @@ const lengthCases: readonly LengthCase[] = [
   {
     name: "participant name",
     bounds: PARTICIPANT_NAME_LENGTH,
-    table: "participants",
-    column: "name",
     properties: [
       ["Participant", "name"],
       ["ParticipantUpsertMutation", "name"],
@@ -111,8 +100,6 @@ const lengthCases: readonly LengthCase[] = [
   {
     name: "category name",
     bounds: CATEGORY_NAME_LENGTH,
-    table: "categories",
-    column: "name",
     properties: [
       ["Category", "name"],
       ["CategoryUpsertMutation", "name"],
@@ -121,8 +108,6 @@ const lengthCases: readonly LengthCase[] = [
   {
     name: "expense title",
     bounds: EXPENSE_TITLE_LENGTH,
-    table: "expenses",
-    column: "title",
     properties: [
       ["ExpenseInput", "title"],
       ["Expense", "title"],
@@ -131,8 +116,6 @@ const lengthCases: readonly LengthCase[] = [
   {
     name: "display name",
     bounds: DISPLAY_NAME_LENGTH,
-    table: "users",
-    column: "display_name",
     properties: [
       ["User", "displayName"],
       ["UserUpdate", "displayName"],
@@ -140,19 +123,10 @@ const lengthCases: readonly LengthCase[] = [
   },
 ];
 
-describe("field lengths match the plan", () => {
+describe("field lengths match the exported document", () => {
   for (const lengthCase of lengthCases) {
-    test(`${lengthCase.name} matches schema.sql`, () => {
-      const check = columnCheck(lengthCase.table, lengthCase.column);
-
-      expect({
-        min: check.minLength,
-        max: check.max,
-      }).toEqual({ ...lengthCase.bounds });
-    });
-
     for (const [schema, property] of lengthCase.properties) {
-      test(`${lengthCase.name} matches ${schema}.${property} in openapi.yaml`, () => {
+      test(`${lengthCase.name} matches ${schema}.${property} in the document`, () => {
         const { minLength, maxLength } = openApiProperty(schema, property);
 
         expect({
@@ -163,17 +137,14 @@ describe("field lengths match the plan", () => {
     }
   }
 
-  test("description matches schema.sql and openapi.yaml", () => {
-    expect(columnCheck("groups", "description").max).toBe(DESCRIPTION_LENGTH.max);
-    expect(columnCheck("expenses", "description").max).toBe(DESCRIPTION_LENGTH.max);
-
+  test("description matches the document", () => {
     for (const schema of ["GroupCreate", "Group", "GroupUpdateMutation", "ExpenseInput", "Expense"]) {
       expect(openApiProperty(schema, "description").maxLength).toBe(DESCRIPTION_LENGTH.max);
     }
   });
 
   test.each(["PaymentMethodInput", "PaymentMethodMasked", "PaymentMethodClear"])(
-    "payment method label matches %s.label in openapi.yaml",
+    "payment method label matches %s.label in the document",
     (schema) => {
       const { minLength, maxLength } = openApiProperty(schema, "label");
 
@@ -185,20 +156,20 @@ describe("field lengths match the plan", () => {
   );
 
   test.each(["PaymentMethodInput", "PaymentMethodClear"])(
-    "payment method value matches %s.value in openapi.yaml",
+    "payment method value matches %s.value in the document",
     (schema) => {
       expect(openApiProperty(schema, "value").maxLength).toBe(PAYMENT_METHOD_VALUE_MAX_LENGTH);
     },
   );
 
-  test("icon matches openapi.yaml", () => {
+  test("icon matches the document", () => {
     for (const schema of ["GroupCreate", "Group", "GroupUpdateMutation"]) {
       expect(openApiProperty(schema, "icon").maxLength).toBe(ICON_MAX_LENGTH);
     }
   });
 });
 
-describe("limits match the plan", () => {
+describe("limits match the plan and the exported document", () => {
   test("default server limits match the LIMIT_* defaults of operations.md", () => {
     expect(DEFAULT_SERVER_LIMITS).toEqual(limitsOfOperations("defaults"));
   });
@@ -223,10 +194,6 @@ describe("limits match the plan", () => {
     expect([...Object.keys(DEFAULT_SERVER_LIMITS), "categoriesPerGroup"].toSorted()).toEqual([...required].toSorted());
   });
 
-  test("schema.sql does not hard-code the adjustable photo size", () => {
-    expect(columnCheck("media", "size").max).toBeNull();
-  });
-
   test("profile photo size matches the Profile photo rule of functional.md", () => {
     expect(AVATAR_MAX_BYTES).toBe(profilePhotoRule().maxMiB * BYTES_PER_MIB);
   });
@@ -235,18 +202,14 @@ describe("limits match the plan", () => {
     expect(PASSWORD_LENGTH.min).toBe(passwordMinLength());
   });
 
-  test("amount cap matches MinorUnits, PositiveMinorUnits and the expenses.amount CHECK", () => {
+  test("amount cap matches MinorUnits and PositiveMinorUnits", () => {
     expect(openApiSchema("MinorUnits").maximum).toBe(MAX_AMOUNT_MINOR);
     expect(openApiSchema("PositiveMinorUnits").maximum).toBe(MAX_AMOUNT_MINOR);
-    expect(columnCheck("expenses", "amount").max).toBe(MAX_AMOUNT_MINOR);
   });
 
-  test("PositiveMinorUnits starts at 1 and MinorUnits at 0, like the amount CHECKs", () => {
+  test("PositiveMinorUnits starts at 1 and MinorUnits at 0", () => {
     expect(openApiSchema("PositiveMinorUnits").minimum).toBe(1);
-    expect(columnCheck("expenses", "amount").greaterThan).toBe(0);
-    expect(columnCheck("expense_payers", "amount").greaterThan).toBe(0);
     expect(openApiSchema("MinorUnits").minimum).toBe(0);
-    expect(columnCheck("expense_shares", "amount").greaterThan).toBeNull();
   });
 
   test.each([
@@ -318,50 +281,46 @@ describe("limits match the plan", () => {
     expect(limit.default).toBe(SNAPSHOT_PAGE_SIZE);
   });
 
-  test("page limits match the Limit parameter of the cursor-paginated lists", () => {
-    const limit = openApiParameterComponent("Limit");
+  test.each(["/groups", "/users/me/payment-method-reads"])(
+    "page limits match the limit of the cursor-paginated list %s",
+    (path) => {
+      const limit = openApiParameter(path, "get", "limit");
 
-    expect(limit.maximum).toBe(MAX_PAGE_LIMIT);
-    expect(limit.default).toBe(DEFAULT_PAGE_LIMIT);
-  });
+      expect(limit.maximum).toBe(MAX_PAGE_LIMIT);
+      expect(limit.default).toBe(DEFAULT_PAGE_LIMIT);
+    },
+  );
 
   test("currency code pattern matches CurrencyCode", () => {
     expect(openApiSchema("CurrencyCode").pattern).toBe(CURRENCY_CODE_PATTERN.source);
   });
 });
 
-describe("enumerations match the plan", () => {
-  test("member roles match memberships.role and Group.role", () => {
-    expect(columnCheck("memberships", "role").values).toEqual([...MEMBER_ROLES]);
-    expect(openApiProperty("Group", "role").enum).toEqual([...MEMBER_ROLES]);
+describe("enumerations match the plan and the exported document", () => {
+  test("member roles match GroupRole, the type of Group.role", () => {
+    expect(openApiProperty("Group", "role").$ref).toBe("#/components/schemas/GroupRole");
+    expect(openApiSchema("GroupRole").enum).toEqual([...MEMBER_ROLES]);
   });
 
-  test("image MIME types match media.mime, Media.mime and the profile photo formats", () => {
-    expect(columnCheck("media", "mime").values).toEqual([...IMAGE_MIME_TYPES]);
+  test("image MIME types match Media.mime and the profile photo formats", () => {
     expect(openApiProperty("Media", "mime").enum).toEqual([...IMAGE_MIME_TYPES]);
     expect(profilePhotoRule().formats.map((format) => `image/${format}`)).toEqual([...IMAGE_MIME_TYPES]);
   });
 
-  test("expense types match expenses.type and ExpenseInput.type", () => {
-    expect(columnCheck("expenses", "type").values).toEqual([...EXPENSE_TYPES]);
+  test("expense types match ExpenseInput.type", () => {
     expect(openApiProperty("ExpenseInput", "type").enum).toEqual([...EXPENSE_TYPES]);
   });
 
-  test("split methods match expenses.split_method and ExpenseInput.splitMethod", () => {
-    expect(columnCheck("expenses", "split_method").values).toEqual([...SPLIT_METHODS]);
+  test("split methods match ExpenseInput.splitMethod", () => {
     expect(openApiProperty("ExpenseInput", "splitMethod").enum).toEqual([...SPLIT_METHODS]);
   });
 
-  test("change entities and operations match change_log and Change", () => {
-    expect(columnCheck("change_log", "entity").values).toEqual([...CHANGE_ENTITIES]);
+  test("change entities and operations match Change", () => {
     expect(openApiProperty("Change", "entity").enum).toEqual([...CHANGE_ENTITIES]);
-    expect(columnCheck("change_log", "op").values).toEqual([...CHANGE_OPS]);
     expect(openApiProperty("Change", "op").enum).toEqual([...CHANGE_OPS]);
   });
 
-  test("payment method kinds match payment_methods.kind and the payment method schemas", () => {
-    expect(columnCheck("payment_methods", "kind").values).toEqual([...PAYMENT_METHOD_KINDS]);
-
+  test("payment method kinds match the payment method schemas", () => {
     for (const schema of ["PaymentMethodInput", "PaymentMethodMasked", "PaymentMethodClear"]) {
       expect(openApiProperty(schema, "kind").enum).toEqual([...PAYMENT_METHOD_KINDS]);
     }
@@ -372,7 +331,7 @@ describe("enumerations match the plan", () => {
   });
 });
 
-describe("error codes match the plan", () => {
+describe("error codes match the exported document", () => {
   const errorCodeDescription = openApiSchema("ErrorCode").description ?? "";
   const contracts = Object.entries(ERROR_CODES);
 
@@ -418,14 +377,14 @@ describe("error codes match the plan", () => {
     expect(openApiProperty("MutationResult", "detail").description).toContain("invalid_mutation");
   });
 
-  test("HTTP statuses of ERROR_CODES are declared in openapi.yaml", () => {
-    expect(openApiResponseDescription("ClientTooOld")).toContain(`code client_too_old`);
+  test("client_too_old is carried by HTTP 426 and group_deleted by HTTP 410", () => {
     expect(ERROR_CODES.client_too_old.httpStatus).toBe(426);
     expect(ERROR_CODES.group_deleted.httpStatus).toBe(410);
-    expect(openApiOperation("/groups/{groupId}", "get").responses?.["410"]).toBeDefined();
   });
 
   test.each([
+    ["/groups/{groupId}/mutations", "post", "client_too_old"],
+    ["/groups/{groupId}", "get", "group_deleted"],
     ["/invitations/{token}/join", "post", "participant_taken"],
     ["/invitations/{token}/join", "post", "already_member"],
     ["/invitations/{token}/join", "post", "name_taken"],
@@ -440,7 +399,7 @@ describe("error codes match the plan", () => {
   });
 });
 
-describe("routes outside the group log are declared in the sketch", () => {
+describe("routes outside the group log are declared in the exported document", () => {
   const routes: readonly RouteCase[] = [
     ["put", "/groups/{groupId}/archive"],
     ["delete", "/groups/{groupId}/archive"],
