@@ -1,11 +1,13 @@
 import { defineConfig, type DefaultTheme, type LocaleSpecificConfig, type UserConfig } from "vitepress";
 import { siteFooter } from "./footer.ts";
 import { inlineFeatureIcons } from "./icons.ts";
+import { siteNavigation } from "./navigation.ts";
 
 /** Public repository of the project, linked from the navigation bar and the footer. */
 const REPOSITORY_URL = "https://github.com/spendid-app/spendid";
 
-/** Path prefix of the French pages; English pages are served from the root. */
+/** Path prefixes of the pages of each language: English pages are served from the root. */
+const ENGLISH_PREFIX = "/";
 const FRENCH_PREFIX = "/fr/";
 
 type LocaleConfig = LocaleSpecificConfig<DefaultTheme.Config> & {
@@ -21,94 +23,7 @@ function englishLocale(): LocaleConfig {
     lang: "en",
     description: "Share expenses with your groups: a free, open-source and self-hostable Tricount alternative.",
     themeConfig: {
-      nav: [
-        {
-          text: "Guide",
-          link: "/guide/",
-        },
-        {
-          text: "Self-hosting",
-          link: "/self-hosting/",
-        },
-        {
-          text: "API",
-          link: "/api/reference",
-        },
-        {
-          text: "Development",
-          link: "/development/",
-        },
-      ],
-      sidebar: {
-        "/guide/": [
-          {
-            text: "Guide",
-            items: [
-              {
-                text: "Overview",
-                link: "/guide/",
-              },
-            ],
-          },
-        ],
-        "/self-hosting/": [
-          {
-            text: "Self-hosting",
-            items: [
-              {
-                text: "Overview",
-                link: "/self-hosting/",
-              },
-              {
-                text: "Installation",
-                link: "/self-hosting/installation",
-              },
-              {
-                text: "Operations",
-                link: "/self-hosting/operations",
-              },
-              {
-                text: "Configuration",
-                link: "/self-hosting/configuration",
-              },
-              {
-                text: "Reverse proxy",
-                link: "/self-hosting/reverse-proxy",
-              },
-              {
-                text: "Backup and restore",
-                link: "/self-hosting/backup",
-              },
-            ],
-          },
-        ],
-        "/api/": [
-          {
-            text: "API",
-            items: [
-              {
-                text: "Reference",
-                link: "/api/reference",
-              },
-            ],
-          },
-        ],
-        "/development/": [
-          {
-            text: "Development",
-            items: [
-              {
-                text: "Run the project",
-                link: "/development/",
-              },
-              {
-                text: "Architecture",
-                link: "/development/architecture",
-              },
-            ],
-          },
-        ],
-      },
+      ...siteNavigation("en", ENGLISH_PREFIX),
       footer: siteFooter(REPOSITORY_URL, {
         source: "Source code",
         bugs: "Report a bug",
@@ -129,94 +44,7 @@ function frenchLocale(): LocaleConfig {
     description:
       "Partagez les dépenses de vos groupes : une alternative à Tricount libre, open source et auto-hébergeable.",
     themeConfig: {
-      nav: [
-        {
-          text: "Guide",
-          link: "/fr/guide/",
-        },
-        {
-          text: "Auto-hébergement",
-          link: "/fr/self-hosting/",
-        },
-        {
-          text: "API",
-          link: "/fr/api/reference",
-        },
-        {
-          text: "Développement",
-          link: "/fr/development/",
-        },
-      ],
-      sidebar: {
-        "/fr/guide/": [
-          {
-            text: "Guide",
-            items: [
-              {
-                text: "Présentation",
-                link: "/fr/guide/",
-              },
-            ],
-          },
-        ],
-        "/fr/self-hosting/": [
-          {
-            text: "Auto-hébergement",
-            items: [
-              {
-                text: "Présentation",
-                link: "/fr/self-hosting/",
-              },
-              {
-                text: "Installation",
-                link: "/fr/self-hosting/installation",
-              },
-              {
-                text: "Exploitation",
-                link: "/fr/self-hosting/operations",
-              },
-              {
-                text: "Configuration",
-                link: "/fr/self-hosting/configuration",
-              },
-              {
-                text: "Reverse proxy",
-                link: "/fr/self-hosting/reverse-proxy",
-              },
-              {
-                text: "Sauvegarde et restauration",
-                link: "/fr/self-hosting/backup",
-              },
-            ],
-          },
-        ],
-        "/fr/api/": [
-          {
-            text: "API",
-            items: [
-              {
-                text: "Référence",
-                link: "/fr/api/reference",
-              },
-            ],
-          },
-        ],
-        "/fr/development/": [
-          {
-            text: "Développement",
-            items: [
-              {
-                text: "Lancer le projet",
-                link: "/fr/development/",
-              },
-              {
-                text: "Architecture",
-                link: "/fr/development/architecture",
-              },
-            ],
-          },
-        ],
-      },
+      ...siteNavigation("fr", FRENCH_PREFIX),
       footer: siteFooter(REPOSITORY_URL, {
         source: "Code source",
         bugs: "Signaler un bug",
