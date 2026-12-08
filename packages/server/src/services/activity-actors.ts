@@ -50,22 +50,22 @@ function linkAt(links: readonly ParticipantLink[], seq: number): string | undefi
 }
 
 /**
- * Reads, in one query, the participant linked to each account behind entries of a group log.
+ * Lists the accounts behind some entries of a log, jobs left out, each once.
  *
- * It reads the `membership` rows of the log rather than the memberships, so that an account that left the group, or
- * was deleted and anonymized since, still reads as the participant it was linked to.
- *
- * @param groupId - Group of the log.
- * @param entries - Entries whose actors are read.
- * @returns The finder of the participant of the actor of each of these entries.
+ * @param entries - Entries whose actors are listed.
  */
-export async function readActorParticipants(
-  executor: Executor,
-  groupId: string,
-  entries: readonly LoggedChange[],
-): Promise<ActorParticipantOf> {
-  const actorIds = [...new Set(entries.flatMap((entry) => (entry.actorUserId === null ? [] : [entry.actorUserId])))];
-  const rows = await readMembershipRows(executor, groupId, actorIds);
+export function actorIdsOf(entries: readonly LoggedChange[]): string[] {
+  return [...new Set(entries.flatMap((entry) => (entry.actorUserId === null ? [] : [entry.actorUserId])))];
+}
+
+/**
+ * Finds the participant linked to each account behind entries of a group log, from its `membership` rows.
+ *
+ * @param rows - Every `membership` row of the group log of the accounts behind the entries, in the order of their
+ *   numbers.
+ * @returns The finder of the participant of the actor of an entry of the group.
+ */
+export function actorParticipantFinder(rows: readonly MembershipLogRow[]): ActorParticipantOf {
   const linksByAccount = new Map(
     Array.from(
       Map.groupBy(rows, (row) => row.userId),
@@ -80,4 +80,22 @@ export async function readActorParticipants(
 
     return linkAt(linksByAccount.get(entry.actorUserId) ?? [], entry.seq);
   };
+}
+
+/**
+ * Reads, in one query, the participant linked to each account behind entries of a group log.
+ *
+ * It reads the `membership` rows of the log rather than the memberships, so that an account that left the group, or
+ * was deleted and anonymized since, still reads as the participant it was linked to.
+ *
+ * @param groupId - Group of the log.
+ * @param entries - Entries whose actors are read.
+ * @returns The finder of the participant of the actor of each of these entries.
+ */
+export async function readActorParticipants(
+  executor: Executor,
+  groupId: string,
+  entries: readonly LoggedChange[],
+): Promise<ActorParticipantOf> {
+  return actorParticipantFinder(await readMembershipRows(executor, groupId, actorIdsOf(entries)));
 }
