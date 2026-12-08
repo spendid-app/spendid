@@ -329,7 +329,10 @@ export const zExpense = z.object({
     categoryId: z.uuid().nullable(),
     payers: z.array(zPayer),
     shares: z.array(zShare),
-    rev: z.int()
+    rev: z.int(),
+    createdBy: z.uuid().nullable(),
+    createdAt: z.iso.datetime(),
+    updatedAt: z.iso.datetime()
 });
 
 export const zMembership = z.object({
@@ -381,6 +384,35 @@ export const zChangesPage = z.object({
     nextSeq: z.int(),
     hasMore: z.boolean(),
     resetRequired: z.boolean()
+});
+
+export const zActivityParticipant = z.object({
+    id: z.uuid(),
+    name: z.string(),
+    anonymized: z.boolean()
+}).nullable();
+
+export const zActivityEntry = z.object({
+    seq: z.int(),
+    entity: z.enum([
+        'group',
+        'participant',
+        'category',
+        'expense',
+        'membership',
+        'media'
+    ]).or(z.string()),
+    entityId: z.uuid(),
+    op: z.enum(['upsert', 'delete']).or(z.string()),
+    actor: zActivityParticipant,
+    participants: z.array(zActivityParticipant),
+    summary: z.record(z.string(), z.unknown()),
+    at: z.iso.datetime()
+});
+
+export const zActivityPage = z.object({
+    entries: z.array(zActivityEntry),
+    nextBefore: z.int().nullable()
 });
 
 export const zSnapshotPage = z.object({
@@ -681,6 +713,20 @@ export const zReadChangesQuery = z.object({
  * A page of the log after since, each entry with the current state of its entity or its tombstone; resetRequired when the client must reload the snapshot. Deleting an expense writes no media entry: a client that removes an expense also removes its photos.
  */
 export const zReadChangesResponse = zChangesPage;
+
+export const zReadActivityPath = z.object({
+    groupId: z.uuid()
+});
+
+export const zReadActivityQuery = z.object({
+    before: z.coerce.bigint().gte(BigInt(1)).max(BigInt('9223372036854775807'), { error: 'Invalid value: Expected int64 to be <= 9223372036854775807' }).optional(),
+    limit: z.int().gte(1).lte(50).optional().default(50)
+});
+
+/**
+ * A page of the activity before before, newest first, back to the creation of the group: each entry with its summary, its actor and the participants it names, by name.
+ */
+export const zReadActivityResponse = zActivityPage;
 
 export const zReadSnapshotPath = z.object({
     groupId: z.uuid()

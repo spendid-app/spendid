@@ -112,12 +112,20 @@ export type ExpenseFields = Pick<
   "type" | "title" | "description" | "date" | "amountMinor" | "splitMethod" | "categoryId"
 >;
 
-/** What the activity feed shows of an expense: its identifier, title and amount. */
-export type LoggedExpense = {
+/** Participant who pays or owes part of an expense, as its log row reads it. */
+type LoggedPart = {
+  readonly participantId: string;
+};
+
+/**
+ * What the activity feed shows of an expense: its identifier, kind, title and amount, and who takes part in it.
+ *
+ * The payers and shares only serve to name the payer and the payee of a reimbursement.
+ */
+export type LoggedExpense = Pick<ExpenseFields, "type" | "title" | "amountMinor"> & {
   readonly id: string;
-  readonly title: string;
-  /** Amount of the expense, in minor units. */
-  readonly amountMinor: number;
+  readonly payers: readonly LoggedPart[];
+  readonly shares: readonly LoggedPart[];
 };
 
 /** Payer of an expense as the server stores it. */
@@ -175,6 +183,12 @@ export const expenseSchema = z
     payers: z.array(payerSchema).min(1),
     shares: z.array(shareSchema).min(1),
     rev: z.int().min(1),
+    /** Account that created the expense, or imported its group; `null` once that account is deleted. */
+    createdBy: z.uuid().nullable(),
+    /** Time of the creation of the expense. */
+    createdAt: z.iso.datetime(),
+    /** Time of the last change of the expense, its creation until it is edited. */
+    updatedAt: z.iso.datetime(),
   })
   .openapi("Expense");
 

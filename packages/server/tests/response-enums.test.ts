@@ -9,12 +9,14 @@ import { readResponseEnums } from "./response-enums";
  * The server leaves out or rewrites a value for an app older than the version that introduced it, by the table of each.
  */
 const GATED_ENUMS: Readonly<Record<string, Introductions<string>>> = {
+  "ActivityEntry.entity": VALUE_INTRODUCTIONS.entities,
   "Change.entity": VALUE_INTRODUCTIONS.entities,
   "Expense.splitMethod": VALUE_INTRODUCTIONS.splitMethods,
 };
 
 /** Values of the gated enums in the first release, which every app knows; any later value needs its version. */
 const FIRST_RELEASE_VALUES: Readonly<Record<string, readonly string[]>> = {
+  "ActivityEntry.entity": ["group", "participant", "category", "expense", "membership", "media"],
   "Change.entity": ["group", "participant", "category", "expense", "membership", "media"],
   "Expense.splitMethod": ["even", "shares", "amounts", "percentages"],
 };
@@ -23,6 +25,7 @@ const FIRST_RELEASE_VALUES: Readonly<Record<string, readonly string[]>> = {
 const OPEN_ENUMS: ReadonlySet<string> = new Set([
   "AccountExport.format",
   "AccountExport.version",
+  "ActivityEntry.op",
   "Change.op",
   "ErrorCode",
   "Expense.type",

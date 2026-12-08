@@ -201,7 +201,10 @@ async function changeExpense(
       },
       "upsert",
       context,
-      changedFields(current, next),
+      {
+        fields: changedFields(current, next),
+        previousAmountMinor: current.amountMinor,
+      },
     ),
   );
 

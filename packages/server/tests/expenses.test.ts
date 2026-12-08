@@ -145,6 +145,7 @@ describe.each(DATABASE_KINDS)("expense mutations on %s", (kind) => {
           actor_user_id: FIXTURE_ACTOR_ID,
           created_at: FIXTURE_NOW,
           summary: {
+            type: "expense",
             title: "Dinner",
             amountMinor: "1000",
           },
@@ -223,8 +224,10 @@ describe.each(DATABASE_KINDS)("expense mutations on %s", (kind) => {
         [carol, 666],
       ]);
       expect(logged(await readLog(database.db, groupId))[1]?.summary).toEqual({
+        type: "expense",
         title: "Dinner and drinks",
         amountMinor: "2000",
+        previousAmountMinor: "1000",
         fields: ["title", "amountMinor", "payers", "shares"],
       });
     });
@@ -254,6 +257,7 @@ describe.each(DATABASE_KINDS)("expense mutations on %s", (kind) => {
         [bob, 250],
       ]);
       expect(logged(await readLog(database.db, groupId))[1]?.summary).toEqual({
+        type: "expense",
         title: "Dinner",
         amountMinor: "1000",
         fields: ["splitMethod", "shares"],
@@ -271,6 +275,7 @@ describe.each(DATABASE_KINDS)("expense mutations on %s", (kind) => {
         seq: 2,
       });
       expect(logged(await readLog(database.db, groupId))[1]?.summary).toEqual({
+        type: "expense",
         title: "Dinner",
         amountMinor: "3000",
         fields: [],
@@ -562,6 +567,7 @@ describe.each(DATABASE_KINDS)("expense mutations on %s", (kind) => {
         actor_user_id: FIXTURE_ACTOR_ID,
         created_at: deletedAt,
         summary: {
+          type: "expense",
           title: "Dinner",
           amountMinor: "1000",
         },

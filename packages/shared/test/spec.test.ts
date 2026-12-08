@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
 
 import {
+  ACTIVITY_PAGE_SIZE,
   AVATAR_MAX_BYTES,
   BASIS_POINTS_BOUNDS,
   type Bounds,
@@ -301,6 +302,13 @@ describe("limits match the plan", () => {
 
     expect(limit.maximum).toBe(CHANGES_PAGE_SIZE);
     expect(limit.default).toBe(CHANGES_PAGE_SIZE);
+  });
+
+  test("activity page size matches the limit of the activity route", () => {
+    const limit = openApiParameter("/groups/{groupId}/activity", "get", "limit");
+
+    expect(limit.maximum).toBe(ACTIVITY_PAGE_SIZE);
+    expect(limit.default).toBe(ACTIVITY_PAGE_SIZE);
   });
 
   test("snapshot page size matches the limit of the snapshot route", () => {

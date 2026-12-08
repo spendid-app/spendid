@@ -17,6 +17,12 @@ export type ExpenseTotals = {
 export type StoredExpense = ExpenseFields &
   ExpenseParts & {
     readonly rev: number;
+    /** Account that created the expense; `null` once that account is deleted. */
+    readonly createdBy: string | null;
+    /** Time of the creation, in milliseconds since the epoch. */
+    readonly createdAt: number;
+    /** Time of the last change, in milliseconds since the epoch; the creation until an edit. */
+    readonly updatedAt: number;
     /** Time of the logical deletion, in milliseconds since the epoch; `null` while the expense is live. */
     readonly deletedAt: number | null;
   };
@@ -117,6 +123,9 @@ const EXPENSE_COLUMNS = [
   "split_method",
   "category_id",
   "rev",
+  "created_by",
+  "created_at",
+  "updated_at",
   "deleted_at",
 ] as const;
 
@@ -207,6 +216,9 @@ async function withParts(
         payers: payers.get(row.id) ?? [],
         shares: shares.get(row.id) ?? [],
         rev: row.rev,
+        createdBy: row.created_by,
+        createdAt: row.created_at,
+        updatedAt: row.updated_at,
         deletedAt: row.deleted_at,
       },
     ]),

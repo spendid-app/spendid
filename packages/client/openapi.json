@@ -1410,6 +1410,21 @@
           "rev": {
             "type": "integer",
             "minimum": 1
+          },
+          "createdBy": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
           }
         },
         "required": [
@@ -1423,7 +1438,10 @@
           "categoryId",
           "payers",
           "shares",
-          "rev"
+          "rev",
+          "createdBy",
+          "createdAt",
+          "updatedAt"
         ]
       },
       "Share": {
@@ -1509,6 +1527,111 @@
           "expenseId",
           "mime",
           "size"
+        ]
+      },
+      "ActivityPage": {
+        "type": "object",
+        "properties": {
+          "entries": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ActivityEntry"
+            }
+          },
+          "nextBefore": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 1
+          }
+        },
+        "required": [
+          "entries",
+          "nextBefore"
+        ]
+      },
+      "ActivityEntry": {
+        "type": "object",
+        "properties": {
+          "seq": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "entity": {
+            "type": "string",
+            "enum": [
+              "group",
+              "participant",
+              "category",
+              "expense",
+              "membership",
+              "media"
+            ]
+          },
+          "entityId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "op": {
+            "type": "string",
+            "enum": [
+              "upsert",
+              "delete"
+            ]
+          },
+          "actor": {
+            "$ref": "#/components/schemas/ActivityParticipant"
+          },
+          "participants": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ActivityParticipant"
+            }
+          },
+          "summary": {
+            "type": "object",
+            "additionalProperties": {}
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "seq",
+          "entity",
+          "entityId",
+          "op",
+          "actor",
+          "participants",
+          "summary",
+          "at"
+        ]
+      },
+      "ActivityParticipant": {
+        "type": [
+          "object",
+          "null"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 60
+          },
+          "anonymized": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "anonymized"
         ]
       },
       "SnapshotPage": {
@@ -3348,6 +3471,110 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ChangesPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The query or the x-spendid-client header is malformed (code invalid_request).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No valid session or token (code unauthenticated).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown group, or the account is not a member of it (code not_found).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "410": {
+            "description": "The group was deleted; only its former members learn it (code group_deleted).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "426": {
+            "description": "The version in x-spendid-client is older than the minimum the server supports (code client_too_old).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/groups/{groupId}/activity": {
+      "get": {
+        "operationId": "readActivity",
+        "summary": "Read the activity",
+        "description": "Entries of the log of the group, newest first, without the state of their entities.",
+        "tags": [
+          "Synchronization"
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "groupId",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "integer",
+              "format": "int64",
+              "minimum": 1
+            },
+            "required": false,
+            "name": "before",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 50,
+              "default": 50
+            },
+            "required": false,
+            "name": "limit",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A page of the activity before before, newest first, back to the creation of the group: each entry with its summary, its actor and the participants it names, by name.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ActivityPage"
                 }
               }
             }

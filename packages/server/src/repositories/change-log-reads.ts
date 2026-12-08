@@ -1,5 +1,6 @@
 import type { ChangeEntity, ChangeOp } from "@spendid/shared";
-import type { Executor } from "../db/schema";
+import type { Selectable, SelectQueryBuilder } from "kysely";
+import type { Database, Executor } from "../db/schema";
 
 /** Row of a group log, as the changes of the group read it. */
 export type LoggedChange = {
@@ -30,6 +31,45 @@ export type LogRange = {
   readonly afterSeq: number;
   readonly limit: number;
 };
+
+/** Rows of a group log to read backwards: those before a number, or the newest without one, at most a count. */
+export type LogRangeBefore = {
+  readonly beforeSeq: number | undefined;
+  readonly limit: number;
+};
+
+/** `membership` row of a group log: an account joined, changed role, left or was removed. */
+export type MembershipLogRow = {
+  readonly seq: number;
+  readonly userId: string;
+  /** JSON text, which names the participant of the account. */
+  readonly summary: string;
+};
+
+type LogRow = Pick<
+  Selectable<Database["change_log"]>,
+  "seq" | "entry_id" | "entity" | "entity_id" | "op" | "actor_user_id" | "summary" | "created_at"
+>;
+
+function selectLog(executor: Executor, groupId: string): SelectQueryBuilder<Database, "change_log", LogRow> {
+  return executor
+    .selectFrom("change_log")
+    .select(["seq", "entry_id", "entity", "entity_id", "op", "actor_user_id", "summary", "created_at"])
+    .where("group_id", "=", groupId);
+}
+
+function toLoggedChange(row: LogRow): LoggedChange {
+  return {
+    seq: row.seq,
+    entryId: row.entry_id,
+    entity: row.entity,
+    entityId: row.entity_id,
+    op: row.op,
+    actorUserId: row.actor_user_id,
+    summary: row.summary,
+    createdAt: row.created_at,
+  };
+}
 
 /**
  * Reads where the log of a group stands.
@@ -78,25 +118,70 @@ export async function findEntryId(executor: Executor, groupId: string, seq: numb
  * @returns The rows, in the order of their numbers.
  */
 export async function readLogAfter(executor: Executor, groupId: string, range: LogRange): Promise<LoggedChange[]> {
-  const rows = await executor
-    .selectFrom("change_log")
-    .select(["seq", "entry_id", "entity", "entity_id", "op", "actor_user_id", "summary", "created_at"])
-    .where("group_id", "=", groupId)
+  const rows = await selectLog(executor, groupId)
     .where("seq", ">", range.afterSeq)
     .orderBy("seq")
     .limit(range.limit)
     .execute();
 
-  return rows.map((row) => ({
-    seq: row.seq,
-    entryId: row.entry_id,
-    entity: row.entity,
-    entityId: row.entity_id,
-    op: row.op,
-    actorUserId: row.actor_user_id,
-    summary: row.summary,
-    createdAt: row.created_at,
-  }));
+  return rows.map(toLoggedChange);
+}
+
+/**
+ * Reads rows of a group log backwards, through the primary key of the log.
+ *
+ * @param groupId - Group of the log.
+ * @param range - Number before which the rows stop, none for the newest, and how many to read at most.
+ * @returns The rows, newest first.
+ */
+export async function readLogBefore(
+  executor: Executor,
+  groupId: string,
+  range: LogRangeBefore,
+): Promise<LoggedChange[]> {
+  let query = selectLog(executor, groupId);
+
+  if (range.beforeSeq !== undefined) {
+    query = query.where("seq", "<", range.beforeSeq);
+  }
+
+  return (await query.orderBy("seq", "desc").limit(range.limit).execute()).map(toLoggedChange);
+}
+
+/**
+ * Reads the `membership` rows of some accounts in a group log, through the index of the entities of the log.
+ *
+ * The rows are sorted here rather than by the query, which SQLite would otherwise read through the primary key, over
+ * the whole log of the group.
+ *
+ * @param groupId - Group of the log.
+ * @param userIds - Accounts whose rows are read.
+ * @returns The rows, in the order of their numbers.
+ */
+export async function readMembershipRows(
+  executor: Executor,
+  groupId: string,
+  userIds: readonly string[],
+): Promise<MembershipLogRow[]> {
+  if (userIds.length === 0) {
+    return [];
+  }
+
+  const rows = await executor
+    .selectFrom("change_log")
+    .select(["seq", "entity_id", "summary"])
+    .where("group_id", "=", groupId)
+    .where("entity", "=", "membership")
+    .where("entity_id", "in", userIds)
+    .execute();
+
+  return rows
+    .map((row) => ({
+      seq: row.seq,
+      userId: row.entity_id,
+      summary: row.summary,
+    }))
+    .toSorted((first, second) => first.seq - second.seq);
 }
 
 /**

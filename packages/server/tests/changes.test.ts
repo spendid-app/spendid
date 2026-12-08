@@ -211,6 +211,7 @@ describe.each(DATABASE_KINDS)("changes route on %s", (kind) => {
       ["expense", "delete", tombstone.rev, null],
     ]);
     expect(page.changes.at(-1)?.summary).toEqual({
+      type: "expense",
       title: "Dinner",
       amountMinor: "3000",
     });

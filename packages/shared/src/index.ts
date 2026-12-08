@@ -41,6 +41,7 @@ export {
   TOMBSTONE_RETENTION_DAYS,
 } from "./constants/retention";
 export {
+  ACTIVITY_PAGE_SIZE,
   CHANGES_PAGE_SIZE,
   LOCAL_LIST_PAGE_SIZE,
   MAX_MUTATION_BATCH_BYTES,

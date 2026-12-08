@@ -15,6 +15,7 @@ import type { StoredCategory } from "../repositories/category-reads";
 import { deleteCategory, insertCategories, updateCategory } from "../repositories/category-writes";
 import type { CategoryChange } from "../repositories/category-writes";
 import { resetExpenseCategory } from "../repositories/expense-categories";
+import { readExpenses } from "../repositories/expense-reads";
 import { MutationRejection } from "../utils/errors";
 import { expenseLogEntry } from "./expense-log";
 import { appendLogEntries, logEntry } from "./log-entries";
@@ -142,13 +143,30 @@ export async function applyCategoryDelete(
     return { seq: null };
   }
 
-  const resetExpenses = await resetExpenseCategory(trx, groupId, categoryId, context.now);
+  const resetIds = await resetExpenseCategory(trx, groupId, categoryId, context.now);
+  const resetExpenses = await readExpenses(trx, groupId, resetIds);
 
   await deleteCategory(trx, groupId, categoryId);
   await appendLogEntries(
     trx,
     groupId,
-    resetExpenses.map((expense) => expenseLogEntry(expense, "upsert", context, ["categoryId"])),
+    resetIds.flatMap((expenseId) => {
+      const expense = resetExpenses.get(expenseId);
+
+      return expense === undefined
+        ? []
+        : [
+            expenseLogEntry(
+              {
+                ...expense,
+                id: expenseId,
+              },
+              "upsert",
+              context,
+              { fields: ["categoryId"] },
+            ),
+          ];
+    }),
   );
 
   const { seq } = await appendLogEntry(trx, groupId, logEntry("category", categoryId, "delete", context));

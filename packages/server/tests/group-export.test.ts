@@ -103,7 +103,9 @@ describe.each(DATABASE_KINDS)("group exports on %s", (kind) => {
     });
     expect(exported.expenses.map(({ title }) => title)).toEqual(["Cinema", "Groceries", "Train", "Payback", "Hotel"]);
     expect(exported.expenses.toSorted((first, second) => (first.id < second.id ? -1 : 1))).toEqual(
-      snapshot.map(({ rev: _rev, ...expense }) => expense),
+      snapshot.map(
+        ({ rev: _rev, createdBy: _createdBy, createdAt: _createdAt, updatedAt: _updatedAt, ...expense }) => expense,
+      ),
     );
   });
 
