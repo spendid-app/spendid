@@ -20,9 +20,7 @@ import { fixedIdSequence } from "./ids";
 import { joinPath } from "./invitation-api";
 import { documentSchema } from "./openapi-document";
 import { PAYMENT_METHODS_OF_EACH_KIND, addPaymentMethodAs } from "./payment-method-api";
-
-/** Signing up the accounts of the file hashes passwords on each database. */
-const SETUP_TIMEOUT_MS = 30_000;
+import { SETUP_TIMEOUT_MS } from "./timeouts";
 
 /** Time of the exports, which the application reads from its clock. */
 const NOW = Date.UTC(2026, 6, 14, 9, 30);

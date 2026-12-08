@@ -19,9 +19,7 @@ import { writeAfterFirstSelectFrom } from "./interleaved-write";
 import { queryCounter } from "./query-counter";
 import type { QueryCounter } from "./query-counter";
 import { documentSchema } from "./openapi-document";
-
-/** Signing up the accounts of the file hashes passwords on each database. */
-const SETUP_TIMEOUT_MS = 30_000;
+import { SETUP_TIMEOUT_MS } from "./timeouts";
 
 /** Importing a group of several pages of expenses writes a few hundred rows of each kind. */
 const LARGE_EXPORT_TIMEOUT_MS = 60_000;

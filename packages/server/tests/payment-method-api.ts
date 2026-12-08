@@ -12,6 +12,7 @@ import type { TestAccount } from "./accounts";
 import { evenExpense, upsertExpense } from "./expense-mutations";
 import { groupPath, ownerGroup } from "./group-api";
 import { joinPath } from "./invitation-api";
+import { jsonOf } from "./json-response";
 import { SECRET_KEY } from "./required-vars";
 
 /** Path of the payment methods of the signed-in account. */
@@ -159,11 +160,7 @@ export async function addPaymentMethodAs(
 ): Promise<PaymentMethodMasked> {
   const response = await requestAs(app, "POST", OWN_PAYMENT_METHODS_PATH, account.token, body);
 
-  if (response.status !== 201) {
-    throw new Error(`The addition of a payment method answered ${response.status}: ${await response.text()}`);
-  }
-
-  return paymentMethodMaskedSchema.parse(await response.json());
+  return paymentMethodMaskedSchema.parse(await jsonOf(response, 201));
 }
 
 /**
@@ -182,11 +179,7 @@ export async function readAccessLog(
 ): Promise<PaymentMethodReadPage> {
   const response = await app.request(`${PAYMENT_METHOD_READS_PATH}?${query}`, { headers: bearer(account.token) });
 
-  if (response.status !== 200) {
-    throw new Error(`The access log answered ${response.status}: ${await response.text()}`);
-  }
-
-  return paymentMethodReadPageSchema.parse(await response.json());
+  return paymentMethodReadPageSchema.parse(await jsonOf(response, 200));
 }
 
 /**
@@ -209,11 +202,7 @@ export async function debtGroup(
   const [group, token] = await ownerGroup(app, db, members.creditor, ids.groupId);
   const joined = await requestAs(app, "POST", joinPath(token), members.debtor.token, { newParticipantName: "Debtor" });
 
-  if (joined.status !== 200) {
-    throw new Error(`The join answered ${joined.status}: ${await joined.text()}`);
-  }
-
-  const debtorParticipantId = groupSchema.parse(await joined.json()).participantId;
+  const debtorParticipantId = groupSchema.parse(await jsonOf(joined, 200)).participantId;
 
   await upsertExpense(db, group.id, {
     entityId: ids.expenseId,

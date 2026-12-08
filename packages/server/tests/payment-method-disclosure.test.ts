@@ -26,9 +26,7 @@ import {
   readAccessLog,
 } from "./payment-method-api";
 import type { DebtGroup } from "./payment-method-api";
-
-/** Signing up the accounts of the file hashes passwords on each database. */
-const SETUP_TIMEOUT_MS = 30_000;
+import { SETUP_TIMEOUT_MS } from "./timeouts";
 
 /** Time of the first read; the clock moves forward by one second at each read unless a test sets it. */
 const FIRST_READ_AT = 1_767_000_000_000;

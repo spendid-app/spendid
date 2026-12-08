@@ -34,9 +34,7 @@ import {
   readAccessLog,
 } from "./payment-method-api";
 import type { PaymentMethodBody } from "./payment-method-api";
-
-/** Signing up the accounts of the file hashes passwords on each database. */
-const SETUP_TIMEOUT_MS = 30_000;
+import { SETUP_TIMEOUT_MS } from "./timeouts";
 
 const NEW_LABEL = "Savings";
 

@@ -37,12 +37,10 @@ import { fixedIdSequence } from "./ids";
 import { documentSchema } from "./openapi-document";
 import { mutationOf } from "./mutation-batches";
 import { postMutations, readSnapshotPages } from "./sync-api";
+import { SETUP_TIMEOUT_MS } from "./timeouts";
 
 /** Operation of the served OpenAPI document, by its responses. */
 const operationSchema = z.object({ responses: z.record(z.string(), z.unknown()) });
-
-/** Signing up the accounts of the file hashes passwords on each database. */
-const SETUP_TIMEOUT_MS = 30_000;
 
 /** An import of a thousand expenses and more writes several chunks of rows on each database. */
 const LARGE_IMPORT_TIMEOUT_MS = 60_000;

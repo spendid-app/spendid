@@ -17,9 +17,7 @@ import { corsHeaderNames } from "./cors-headers";
 import { DATABASE_KINDS, openEmptyDatabase } from "./db/databases";
 import type { TestDatabase } from "./db/databases";
 import { EVENTS_URL } from "./event-stream";
-
-/** Signing up the account of the file hashes a password on each database. */
-const SETUP_TIMEOUT_MS = 30_000;
+import { SETUP_TIMEOUT_MS } from "./timeouts";
 
 /** A web client hosted away from the instance, as `WEB_URLS` names it. */
 const OTHER_WEB_ORIGIN = "https://app.example.org";

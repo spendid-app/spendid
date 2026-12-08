@@ -13,9 +13,7 @@ import { errorCode } from "./error-body";
 import { groupPath, joinTokenOf, ownerGroup, readLog, roles } from "./group-api";
 import { fixedIdSequence } from "./ids";
 import { documentSchema } from "./openapi-document";
-
-/** Signing up and signing in the accounts of the file hashes passwords on each database. */
-const SETUP_TIMEOUT_MS = 60_000;
+import { LONG_SETUP_TIMEOUT_MS } from "./timeouts";
 
 const NOW = 1_764_000_000_000;
 
@@ -102,7 +100,7 @@ describe.each(DATABASE_KINDS)("members of a group on %s", (kind) => {
     owner = await signUpAccount(app, database, "Owner");
     bruno = await signUpAccount(app, database, "Bruno");
     carol = await signUpAccount(app, database, "Carol");
-  }, SETUP_TIMEOUT_MS);
+  }, LONG_SETUP_TIMEOUT_MS);
 
   afterAll(async () => {
     await database.destroy();

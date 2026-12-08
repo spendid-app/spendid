@@ -21,9 +21,7 @@ import {
 } from "./payment-method-api";
 import type { PaymentMethodBody } from "./payment-method-api";
 import { SECRET_KEY } from "./required-vars";
-
-/** Signing up the accounts of the file hashes passwords on each database. */
-const SETUP_TIMEOUT_MS = 30_000;
+import { SETUP_TIMEOUT_MS } from "./timeouts";
 
 const CREATED_AT = 1_767_000_000_000;
 

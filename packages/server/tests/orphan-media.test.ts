@@ -23,9 +23,7 @@ import { fixedIdSequence } from "./ids";
 import { photoWithGps, sendForm, uploadForm } from "./images";
 import { rejectionOf } from "./rejection";
 import { expenseUpsert, postMutations, uploadPhoto } from "./sync-api";
-
-/** Signing up the account of the file hashes a password on each database. */
-const SETUP_TIMEOUT_MS = 30_000;
+import { SETUP_TIMEOUT_MS } from "./timeouts";
 
 const AVATAR_PATH = `${API_PREFIX}/users/me/avatar`;
 

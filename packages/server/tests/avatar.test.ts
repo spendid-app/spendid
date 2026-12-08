@@ -19,9 +19,7 @@ import { deleteGroup, insertGroup, removeMember } from "./groups";
 import { fixedIdSequence } from "./ids";
 import { holdsTestExif, imageInfo, photoOfAtLeast, photoWithGps, sendForm, uploadForm } from "./images";
 import { documentSchema } from "./openapi-document";
-
-/** Signing up the accounts of the file hashes passwords on each database. */
-const SETUP_TIMEOUT_MS = 30_000;
+import { SETUP_TIMEOUT_MS } from "./timeouts";
 
 const AVATAR_PATH = `${API_PREFIX}/users/me/avatar`;
 

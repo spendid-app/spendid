@@ -30,9 +30,7 @@ import {
   uploadPhoto,
 } from "./sync-api";
 import type { NextId } from "./sync-api";
-
-/** Signing up the account of the file hashes a password on each database. */
-const SETUP_TIMEOUT_MS = 30_000;
+import { SETUP_TIMEOUT_MS } from "./timeouts";
 
 /** Writing a thousand log rows through the API takes a few seconds on each database. */
 const BUSY_HISTORY_TIMEOUT_MS = 60_000;

@@ -19,9 +19,7 @@ import { joinPath, previewPath } from "./invitation-api";
 import { documentSchema } from "./openapi-document";
 import { fillPath, requestHeaders, requestInit, sendRouteRequest } from "./route-requests";
 import { MEMBER_PROBE_PATH, OWNER_PROBE_PATH, createGroupProbeRouter, membershipBodySchema } from "./probe-routes";
-
-/** Signing up and signing in the accounts of the matrix hashes six passwords on each database. */
-const SETUP_TIMEOUT_MS = 30_000;
+import { SETUP_TIMEOUT_MS } from "./timeouts";
 
 /** Prefix of the paths of the OpenAPI document that belong to one group. */
 const GROUP_PATH_PREFIX = "/groups/{groupId}";

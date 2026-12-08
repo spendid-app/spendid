@@ -15,9 +15,7 @@ import { groupPath, ownerGroup } from "./group-api";
 import { fixedIdSequence } from "./ids";
 import { asReplayed, contiguous, mutationOf, readCounter, readSeqs } from "./mutation-batches";
 import type { LogAdvance } from "./mutation-batches";
-
-/** Signing up the account of the file hashes a password on each database. */
-const SETUP_TIMEOUT_MS = 30_000;
+import { SETUP_TIMEOUT_MS } from "./timeouts";
 
 /** Clients that send their batches to one group at the same time. */
 const CLIENT_COUNT = 20;

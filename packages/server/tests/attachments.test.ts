@@ -24,9 +24,7 @@ import { holdsTestExif, imageInfo, photoOfAtLeast, photoWithGps, pngDeclaring, s
 import type { TestImageFormat } from "./images";
 import { contractSchema, parseOpenApiDocument } from "./contract";
 import { documentSchema } from "./openapi-document";
-
-/** Signing up the accounts of the file hashes passwords on each database. */
-const SETUP_TIMEOUT_MS = 30_000;
+import { SETUP_TIMEOUT_MS } from "./timeouts";
 
 /** Photos per expense of the test instance, low enough to reach. */
 const PHOTOS_PER_EXPENSE = 2;

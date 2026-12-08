@@ -35,9 +35,7 @@ import {
 } from "./payment-method-api";
 import type { DebtGroup } from "./payment-method-api";
 import { expenseDelete, expenseUpsert, postMutations, readChangesPage } from "./sync-api";
-
-/** Signing up the accounts of the file hashes passwords on each database. */
-const SETUP_TIMEOUT_MS = 30_000;
+import { SETUP_TIMEOUT_MS } from "./timeouts";
 
 const NOW = 1_767_000_000_000;
 

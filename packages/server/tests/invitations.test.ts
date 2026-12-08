@@ -24,9 +24,7 @@ import { recordingListener } from "./log-advances";
 import { captureLogs, stopCapturingLogs } from "./logs";
 import { documentSchema } from "./openapi-document";
 import { rejectionOf } from "./rejection";
-
-/** Signing up and signing in the accounts of the file hashes passwords on each database. */
-const SETUP_TIMEOUT_MS = 60_000;
+import { LONG_SETUP_TIMEOUT_MS } from "./timeouts";
 
 const NOW = 1_764_000_000_000;
 
@@ -105,7 +103,7 @@ describe.each(DATABASE_KINDS)("invitation links on %s", (kind) => {
       now: () => NOW,
     });
     owner = await signUp("Owner");
-  }, SETUP_TIMEOUT_MS);
+  }, LONG_SETUP_TIMEOUT_MS);
 
   afterAll(async () => {
     await database.destroy();
@@ -156,7 +154,7 @@ describe.each(DATABASE_KINDS)("invitation links on %s", (kind) => {
       await insertParticipant(group.id, "Zoe");
       former = await insertParticipant(group.id, "Former", true);
       bruno = await signUp("Bruno");
-    }, SETUP_TIMEOUT_MS);
+    }, LONG_SETUP_TIMEOUT_MS);
 
     test("claims a participant: the account becomes a member linked to it, with one log row", async () => {
       const member = await joined(token, bruno, { participantId: ben });
@@ -241,7 +239,7 @@ describe.each(DATABASE_KINDS)("invitation links on %s", (kind) => {
             .execute(),
         ).toHaveLength(1);
       },
-      SETUP_TIMEOUT_MS,
+      LONG_SETUP_TIMEOUT_MS,
     );
 
     test("refuses an archived participant with 409 participant_taken", async () => {

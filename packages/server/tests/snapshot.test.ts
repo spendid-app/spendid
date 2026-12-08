@@ -33,9 +33,7 @@ import {
   requestSnapshot,
   uploadPhoto,
 } from "./sync-api";
-
-/** Signing up the accounts of the file hashes a password on each database. */
-const SETUP_TIMEOUT_MS = 30_000;
+import { SETUP_TIMEOUT_MS } from "./timeouts";
 
 const nextId = fixedIdSequence();
 

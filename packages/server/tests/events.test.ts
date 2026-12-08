@@ -23,9 +23,7 @@ import { joinPath } from "./invitation-api";
 import { captureLogs, stopCapturingLogs } from "./logs";
 import { mutationOf } from "./mutation-batches";
 import { documentSchema } from "./openapi-document";
-
-/** Signing up the accounts of the file hashes a password on each database. */
-const SETUP_TIMEOUT_MS = 30_000;
+import { SETUP_TIMEOUT_MS } from "./timeouts";
 
 /** Longest delay accepted between a write and the reception of its signal by another client. */
 const SIGNAL_DEADLINE_MS = 2000;

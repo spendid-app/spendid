@@ -8,6 +8,7 @@ import { backupGroup, restoreGroup } from "./group-backup";
 import type { GroupBackup } from "./group-backup";
 import { createGroupAs } from "./group-api";
 import { joinPath } from "./invitation-api";
+import { jsonOf } from "./json-response";
 import { OutboxClient } from "./outbox-client";
 import type { NetworkFailure, ReceivedBatch } from "./outbox-client";
 import { mapInSequence } from "../src/utils/sequence";
@@ -142,9 +143,7 @@ async function join(play: Play, accountName: string, participantId: string): Pro
     participantId,
   });
 
-  if (response.status !== 200) {
-    throw new Error(`The join of ${accountName} answered ${response.status}: ${await response.text()}`);
-  }
+  await jsonOf(response, 200);
 }
 
 async function backup(play: Play): Promise<void> {

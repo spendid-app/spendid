@@ -17,6 +17,7 @@ import { createGroupAs } from "./group-api";
 import { insertGroup } from "./groups";
 import type { FixtureMember } from "./groups";
 import { photoWithGps, sendForm, uploadForm } from "./images";
+import { jsonOf } from "./json-response";
 import {
   PAYMENT_METHODS_OF_EACH_KIND,
   addPaymentMethodAs,
@@ -105,9 +106,7 @@ function groupRouteCase(row: AuthorizationRow): ContractCase {
 async function putAvatar({ app, owner }: ContractTarget): Promise<void> {
   const response = await sendForm(app, "PUT", AVATAR_PATH, owner.token, uploadForm(await photoWithGps()));
 
-  if (response.status !== 200) {
-    throw new Error(`The upload of the profile photo answered ${response.status}: ${await response.text()}`);
-  }
+  await jsonOf(response, 200);
 }
 
 function paymentMethodOfKind(index: number): PaymentMethodBody {
@@ -142,9 +141,7 @@ async function readOwnerPaymentMethodsAsDebtor({ app, db, owner, member }: Contr
     member.token,
   );
 
-  if (read.status !== 200) {
-    throw new Error(`The read of the payment methods answered ${read.status}: ${await read.text()}`);
-  }
+  await jsonOf(read, 200);
 
   return {};
 }
@@ -152,15 +149,14 @@ async function readOwnerPaymentMethodsAsDebtor({ app, db, owner, member }: Contr
 /** Exports a group of the owner as JSON, to import it back as a new group. */
 async function importOwnGroupExport({ app, db, owner }: ContractTarget): Promise<RowRequest> {
   const group = await insertGroup(db, "Exported", [asOwner(owner)]);
-  const exported = await requestAs(app, "GET", `${API_PREFIX}/groups/${group.id}/export.json`, owner.token);
-
-  if (exported.status !== 200) {
-    throw new Error(`The JSON export of a group answered ${exported.status}: ${await exported.text()}`);
-  }
+  const exported = await jsonOf(
+    await requestAs(app, "GET", `${API_PREFIX}/groups/${group.id}/export.json`, owner.token),
+    200,
+  );
 
   return {
     body: {
-      export: await exported.json(),
+      export: exported,
       newParticipantName: "Importer",
     },
   };
