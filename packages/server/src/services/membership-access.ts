@@ -63,9 +63,22 @@ export function assertOwner(membership: GroupMembership): void {
  *   longer a member.
  */
 export async function lockMembership(trx: Transaction<Database>, membership: GroupMembership): Promise<MemberLink> {
-  const { group, userId } = membership;
+  await lockGroup(trx, membership.group.id);
 
-  await lockGroup(trx, group.id);
+  return await rereadMembership(trx, membership);
+}
+
+/**
+ * Reads again, under the group lock that the caller already holds, the membership that the middleware read before it.
+ *
+ * @param trx - Write transaction of the service, which holds the group lock.
+ * @param membership - Membership of the caller, as the middleware read it.
+ * @returns The role and the participant of the caller, under the lock.
+ * @throws {ApiError} `group_deleted` when the group was deleted in the meantime, `not_found` when the caller is no
+ *   longer a member.
+ */
+export async function rereadMembership(trx: Transaction<Database>, membership: GroupMembership): Promise<MemberLink> {
+  const { group, userId } = membership;
 
   if (await isGroupDeleted(trx, group.id)) {
     throw new ApiError("group_deleted", "The group was deleted.");
@@ -89,7 +102,21 @@ export async function lockMembership(trx: Transaction<Database>, membership: Gro
  * @throws {ApiError} `forbidden` when the caller is no longer the owner, or an error of {@link lockMembership}.
  */
 export async function lockAsOwner(trx: Transaction<Database>, membership: GroupMembership): Promise<MemberLink> {
-  const link = await lockMembership(trx, membership);
+  await lockGroup(trx, membership.group.id);
+
+  return await rereadOwnership(trx, membership);
+}
+
+/**
+ * Checks, under the group lock that the caller already holds, that the caller is still the owner of the group.
+ *
+ * @param trx - Write transaction of the service, which holds the group lock.
+ * @param membership - Membership of the caller, as the middleware read it.
+ * @returns The role and the participant of the owner, under the lock.
+ * @throws {ApiError} `forbidden` when the caller is no longer the owner, or an error of {@link rereadMembership}.
+ */
+export async function rereadOwnership(trx: Transaction<Database>, membership: GroupMembership): Promise<MemberLink> {
+  const link = await rereadMembership(trx, membership);
 
   assertOwner({
     ...membership,

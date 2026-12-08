@@ -38,12 +38,17 @@ function unknownGroupError(groupId: string): Error {
  *
  * @param trx - Write transaction, or savepoint, of the caller, which commits or rolls it back.
  * @param groupId - Group to lock.
+ * @returns The number of the last row of the group log when the lock was taken, `0` for an empty log.
  * @throws An error when the group does not exist, so that nothing runs without the lock.
  */
-export async function lockGroup(trx: Transaction<Database>, groupId: string): Promise<void> {
-  if (!(await lockGroupIfPresent(trx, groupId))) {
+export async function lockGroup(trx: Transaction<Database>, groupId: string): Promise<number> {
+  const seq = await lockAndReadSeq(trx, groupId);
+
+  if (seq === undefined) {
     throw unknownGroupError(groupId);
   }
+
+  return seq;
 }
 
 /**
@@ -54,13 +59,37 @@ export async function lockGroup(trx: Transaction<Database>, groupId: string): Pr
  * @returns Whether the group exists, and is now locked.
  */
 export async function lockGroupIfPresent(trx: Transaction<Database>, groupId: string): Promise<boolean> {
-  const result = await trx
+  return (await lockAndReadSeq(trx, groupId)) !== undefined;
+}
+
+/** Locks the row of a group and returns its counter, `undefined` when the group does not exist. */
+async function lockAndReadSeq(trx: Transaction<Database>, groupId: string): Promise<number | undefined> {
+  const row = await trx
     .updateTable("groups")
     .set({ change_seq: sql<number>`change_seq` })
     .where("id", "=", groupId)
+    .returning("change_seq")
     .executeTakeFirst();
 
-  return result.numUpdatedRows > 0n;
+  return row?.change_seq;
+}
+
+/**
+ * Reads the number of the last row of a group log, as the transaction of the caller sees it.
+ *
+ * @param trx - Write transaction of the caller, which already holds the group lock.
+ * @param groupId - Group whose log is read.
+ * @returns The number of the last row, `0` for an empty log.
+ * @throws An error when the group does not exist.
+ */
+export async function readChangeSeq(trx: Transaction<Database>, groupId: string): Promise<number> {
+  const { change_seq: seq } = await trx
+    .selectFrom("groups")
+    .select("change_seq")
+    .where("id", "=", groupId)
+    .executeTakeFirstOrThrow(() => unknownGroupError(groupId));
+
+  return seq;
 }
 
 async function takeNextSeq(trx: Transaction<Database>, groupId: string): Promise<number> {
