@@ -32,8 +32,3 @@ export function recordingListener(): RecordingListener {
     },
   };
 }
-
-/** Listener of the group logs for a test that does not look at what it is told. */
-export function ignoreLogAdvance(): void {
-  // The test checks the write itself, not its announcement.
-}

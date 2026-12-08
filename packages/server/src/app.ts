@@ -57,6 +57,7 @@ import { createServerInfoRouter } from "./routes/server-info";
 import { createSnapshotRouter } from "./routes/snapshot";
 import { ACCOUNT_EXPORT_PATH, createUsersRouter } from "./routes/users";
 import { signalGroupChanges } from "./services/group-signals";
+import { ignoreLogAdvance } from "./services/log-entries";
 import { isSessionLive, liveSessionIdsOf } from "./services/sessions";
 import { MediaFiles } from "./storage/media-files";
 import { DEFAULT_IMAGE_ENCODES } from "./images/image-encodes";
@@ -164,11 +165,6 @@ function createAccounts(config: AccountsConfig, events: EventsConfig | undefined
     config,
     userStreams,
   };
-}
-
-/** Listener of the group log of an application that adds nothing to the event streams. */
-function ignoreLogAdvance(): void {
-  // Only the event streams listen to the group logs unless the configuration adds a listener.
 }
 
 /** Tells the event streams, then the listener of the configuration, that the log of a group moved on. */
