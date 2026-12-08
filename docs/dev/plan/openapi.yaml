@@ -108,7 +108,7 @@ paths:
         "204": { description: Deleted }
   /groups/{groupId}/participants:
     get:
-      summary: Participants of the group, archived and anonymized ones included (writes go through mutations)
+      summary: Participants of the group, archived ones included (writes go through mutations)
       parameters:
         - { $ref: "#/components/parameters/GroupId" }
       responses:
@@ -786,16 +786,11 @@ components:
         participants: { type: array, items: { $ref: "#/components/schemas/Participant" } }
     Participant:
       type: object
-      required: [id, name, archived, anonymized, linked, rev]
+      required: [id, name, archived, linked, rev]
       properties:
         id: { $ref: "#/components/schemas/Uuid" }
         name: { type: string, minLength: 1, maxLength: 60 }
         archived: { type: boolean }
-        anonymized:
-          type: boolean
-          description: >
-            The account linked to the participant was deleted: the participant is archived for good, cannot be
-            reactivated (code invalid_reference), and clients show the translated "Former member" instead of its name.
         linked:
           type: boolean
           description: >
@@ -1066,14 +1061,13 @@ components:
         at: { type: string, format: date-time }
     ActivityParticipant:
       description: >
-        Participant named by an activity entry, as it stands at the time of the read; an anonymized one is a deleted
-        account, shown as the translated "Former member".
+        Participant named by an activity entry, as it stands at the time of the read; an account that left the group
+        or was deleted since shows as the participant it was linked to.
       type: object
-      required: [id, name, anonymized]
+      required: [id, name]
       properties:
         id: { $ref: "#/components/schemas/Uuid" }
         name: { type: string }
-        anonymized: { type: boolean }
     ActivityEntry:
       type: object
       required: [seq, entity, entityId, op, actor, participants, summary, at]
@@ -1223,12 +1217,11 @@ components:
     ExportedParticipant:
       type: object
       additionalProperties: false
-      required: [id, name, archived, anonymized]
+      required: [id, name, archived]
       properties:
         id: { $ref: "#/components/schemas/Uuid" }
         name: { type: string, minLength: 1, maxLength: 60 }
         archived: { type: boolean }
-        anonymized: { type: boolean }
     ExportedCategory:
       type: object
       additionalProperties: false

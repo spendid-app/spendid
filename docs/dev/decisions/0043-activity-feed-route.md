@@ -22,9 +22,9 @@ Rejected options:
 
 - `GET /v1/groups/{groupId}/activity?before=&limit=` answers the log of the group newest first, at most `ACTIVITY_PAGE_SIZE` (50) entries before `before`, back to the creation of the group, to every member whenever they joined, with `nextBefore` for the next, older page and `null` at the creation. It reads backwards through the primary key `(group_id, seq)` of the log, on both databases, in one read transaction with the membership check.
 - An entry is `{seq, entity, entityId, op, actor, participants, summary, at}`, without the state of its entity:
-  - `actor` is the participant that the account behind the write was linked to at the time of the entry, read from the `membership` rows of the log through the index `change_log_entity`, so that it outlives leaving and anonymization; `null` for a job.
+  - `actor` is the participant that the account behind the write was linked to at the time of the entry, read from the `membership` rows of the log through the index `change_log_entity`, so that it outlives leaving and the deletion of the account; `null` for a job.
   - `participants` lists the participants that the summary names (`participantId`, `payerId`, `payeeId`), and the participant of a participant entry.
-  - Both carry `{id, name, anonymized}` as the participant stands at the time of the read: in a group that a deleted account still belonged to, it shows as its anonymized participant, which clients show as "Former member". In a group it had left, its participant was not anonymized and keeps its name.
+  - Both carry `{id, name}` as the participant stands at the time of the read: an account that left the group or was deleted shows as the participant it was linked to, which keeps its name ([ADR 0045](0045-account-deletion-unlinks-participants.md) removed the `anonymized` flag that this route first served).
   - No account identifier is served: a membership entry names the participant of its account in `entityId`.
   - A page costs a fixed number of queries, whatever the number of its entries and actors.
 - The summary of an expense row also holds its `type`, `previousAmountMinor` when an edit changed the amount, and the `payerId` and `payeeId` of a reimbursement. A row written before lacks them, and clients read it without them.
