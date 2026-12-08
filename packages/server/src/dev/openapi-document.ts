@@ -21,7 +21,7 @@ const UNUSED_SECRET_BYTES = 32;
  * Every route of an account is declared, so that the document lists it; none of these settings is ever read by a
  * request, and the secret is random so that no value of a real instance is needed.
  */
-function documentOnlyAccounts(): AccountsConfig {
+export function documentOnlyAccounts(): AccountsConfig {
   return {
     database: openOfflineDatabase(),
     storageDir: join(tmpdir(), "spendid-openapi-export"),

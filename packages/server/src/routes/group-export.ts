@@ -1,4 +1,4 @@
-import { createRoute, z } from "@hono/zod-openapi";
+import { z } from "@hono/zod-openapi";
 import { API_TAGS } from "../utils/openapi";
 import type { OpenAPIHono } from "@hono/zod-openapi";
 import type { GroupEnv } from "../middlewares/membership";
@@ -7,6 +7,7 @@ import { groupParamsSchema } from "../models/groups";
 import { readGroupCsv } from "../services/group-csv";
 import { readGroupExport } from "../services/group-export";
 import { createRouter } from "../utils/router";
+import { defineRoute } from "./route-policy";
 import type { GroupsRouterDependencies } from "./groups";
 import { groupDeletedResponse, groupNotFoundResponse, rateLimitedResponse, unauthenticatedResponse } from "./responses";
 
@@ -16,53 +17,65 @@ const CSV_CONTENT_TYPE = "text/csv; charset=utf-8";
 /** Paths of the exports of a group, in the syntax of Hono, for their rate limit. */
 export const GROUP_EXPORT_PATHS: readonly string[] = ["/groups/:groupId/export.csv", "/groups/:groupId/export.json"];
 
-const exportCsvRoute = createRoute({
-  method: "get",
-  operationId: "exportGroupCsv",
-  path: "/groups/{groupId}/export.csv",
-  summary: "Export expenses as CSV",
-  description:
-    "CSV export of the group's expenses. An apostrophe goes before any =, +, -, @, tab or carriage " +
-    "return that starts a cell, past leading spaces, and before any of them or a quote that follows a " +
-    "semicolon or a line break inside a cell, so that a spreadsheet, even one that splits cells on " +
-    "semicolons, shows user text instead of running it as a formula.",
-  tags: [API_TAGS.importExport.name],
-  request: { params: groupParamsSchema },
-  responses: {
-    200: {
-      description:
-        "One row per live expense, in the order of their dates: date, title, type, category, description, amount " +
-        "and currency, then what each participant paid and owes. Header in the language of the account.",
-      content: { "text/csv": { schema: z.string() } },
-    },
-    401: unauthenticatedResponse,
-    404: groupNotFoundResponse,
-    410: groupDeletedResponse,
-    429: rateLimitedResponse,
+const exportCsvRoute = defineRoute(
+  {
+    access: "member",
+    rate: "export",
   },
-});
+  {
+    method: "get",
+    operationId: "exportGroupCsv",
+    path: "/groups/{groupId}/export.csv",
+    summary: "Export expenses as CSV",
+    description:
+      "CSV export of the group's expenses. An apostrophe goes before any =, +, -, @, tab or carriage " +
+      "return that starts a cell, past leading spaces, and before any of them or a quote that follows a " +
+      "semicolon or a line break inside a cell, so that a spreadsheet, even one that splits cells on " +
+      "semicolons, shows user text instead of running it as a formula.",
+    tags: [API_TAGS.importExport.name],
+    request: { params: groupParamsSchema },
+    responses: {
+      200: {
+        description:
+          "One row per live expense, in the order of their dates: date, title, type, category, description, amount " +
+          "and currency, then what each participant paid and owes. Header in the language of the account.",
+        content: { "text/csv": { schema: z.string() } },
+      },
+      401: unauthenticatedResponse,
+      404: groupNotFoundResponse,
+      410: groupDeletedResponse,
+      429: rateLimitedResponse,
+    },
+  },
+);
 
-const exportJsonRoute = createRoute({
-  method: "get",
-  operationId: "exportGroupJson",
-  path: "/groups/{groupId}/export.json",
-  summary: "Export a group as JSON",
-  description: "JSON export of the group (no payment methods, no accounts), re-importable.",
-  tags: [API_TAGS.importExport.name],
-  request: { params: groupParamsSchema },
-  responses: {
-    200: {
-      description:
-        "Settings, participants, categories and live expenses of the group, never an account, a membership, a " +
-        "payment method, the invitation link or a photo; POST /groups/import turns it into a new group.",
-      content: { "application/json": { schema: groupExportSchema } },
-    },
-    401: unauthenticatedResponse,
-    404: groupNotFoundResponse,
-    410: groupDeletedResponse,
-    429: rateLimitedResponse,
+const exportJsonRoute = defineRoute(
+  {
+    access: "member",
+    rate: "export",
   },
-});
+  {
+    method: "get",
+    operationId: "exportGroupJson",
+    path: "/groups/{groupId}/export.json",
+    summary: "Export a group as JSON",
+    description: "JSON export of the group (no payment methods, no accounts), re-importable.",
+    tags: [API_TAGS.importExport.name],
+    request: { params: groupParamsSchema },
+    responses: {
+      200: {
+        description:
+          "Settings, participants, categories and live expenses of the group, never an account, a membership, a " +
+          "payment method, the invitation link or a photo; POST /groups/import turns it into a new group.",
+        content: { "application/json": { schema: groupExportSchema } },
+      },
+      401: unauthenticatedResponse,
+      404: groupNotFoundResponse,
+      410: groupDeletedResponse,
+      429: rateLimitedResponse,
+    },
+  },
+);
 
 /**
  * Names the file of an export after its group, so that a browser saves it instead of showing it.

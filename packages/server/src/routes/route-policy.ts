@@ -1,0 +1,133 @@
+import { createRoute } from "@hono/zod-openapi";
+import type { OpenAPIHono, RouteConfig } from "@hono/zod-openapi";
+import type { Context } from "hono";
+import { matchedRoutePattern } from "../utils/route-pattern";
+
+/**
+ * Who may call a route.
+ *
+ * - `public`: anyone, without a session.
+ * - `account`: a signed-in account.
+ * - `invitation`: a signed-in account, on the current invitation link of a group.
+ * - `member`: a signed-in member of the group of the path.
+ * - `owner`: a signed-in owner of the group of the path.
+ */
+export type RouteAccess = "public" | "account" | "invitation" | "member" | "owner";
+
+/** Body limit of a route above or below the default one, whose size depends on the limits of the instance. */
+export type RouteBodyLimit = "mutation-batch" | "group-import" | "attachment-upload" | "avatar-upload";
+
+/** Requests counted together by the rate limit of the signed-in accounts. */
+export type RouteRateAction = "join" | "import" | "export" | "upload";
+
+/** What a route requires of a request, declared with the route. */
+export type RoutePolicy = {
+  readonly access: RouteAccess;
+  /** Body limit of the route; the default one when absent. */
+  readonly bodyLimit?: RouteBodyLimit;
+  /** Rate limit of the route; none when absent. */
+  readonly rate?: RouteRateAction;
+  /** Whether the route checks the version of the app that calls it (`x-spendid-client`). */
+  readonly versioned?: boolean;
+};
+
+/** A route registered on an application, with its policy. */
+export type DeclaredRoutePolicy = {
+  /** Method of the route, in capitals. */
+  readonly method: string;
+  /** Path of the route from the root of the application, in the syntax of Hono (`:groupId`). */
+  readonly path: string;
+  readonly policy: RoutePolicy;
+};
+
+/** Gives the policy of the route that a request matched, `undefined` when it matched none. */
+export type RoutePolicyReader = (c: Context) => RoutePolicy | undefined;
+
+/**
+ * Key of the policy on the configuration of a route.
+ *
+ * A symbol survives the copies that mounting a router makes of the configuration, and never reaches the JSON of the
+ * OpenAPI document.
+ */
+const ROUTE_POLICY = Symbol("routePolicy");
+
+type PolicyCarrier = {
+  readonly [ROUTE_POLICY]?: RoutePolicy;
+};
+
+/** Method under which Hono matches a `HEAD` request: that of the `GET` route of its path. */
+const HEAD_MATCHED_AS = "GET";
+
+/**
+ * Declares an API route with its policy.
+ *
+ * @param policy - What the route requires of a request.
+ * @param config - Configuration of the route, as `createRoute` takes it.
+ * @returns The route of `createRoute`, which carries its policy.
+ */
+export function defineRoute<P extends string, R extends Omit<RouteConfig, "path"> & { path: P }>(
+  policy: RoutePolicy,
+  config: R,
+): ReturnType<typeof createRoute<P, R>> {
+  return Object.assign(createRoute(config), { [ROUTE_POLICY]: policy });
+}
+
+function honoPath(openApiPath: string): string {
+  return openApiPath.replaceAll(/\{([^}]+)\}/g, ":$1");
+}
+
+function policyKey(method: string, path: string): string {
+  return `${method.toUpperCase()} ${path}`;
+}
+
+/**
+ * Lists the routes of an application with their policies.
+ *
+ * @param app - Application whose routers are all mounted.
+ * @returns Every route of its OpenAPI registry, with its path from the root of the application.
+ * @throws {Error} If a route was declared without {@link defineRoute}.
+ */
+export function listRoutePolicies(app: OpenAPIHono): readonly DeclaredRoutePolicy[] {
+  return app.openAPIRegistry.definitions.flatMap(function declaredPolicy(definition): DeclaredRoutePolicy[] {
+    if (definition.type !== "route") {
+      return [];
+    }
+
+    const { method, path } = definition.route;
+    const policy = (definition.route as RouteConfig & PolicyCarrier)[ROUTE_POLICY];
+
+    if (policy === undefined) {
+      throw new Error(`The route ${method.toUpperCase()} ${path} has no policy: declare it with defineRoute.`);
+    }
+
+    return [
+      {
+        method: method.toUpperCase(),
+        path: honoPath(path),
+        policy,
+      },
+    ];
+  });
+}
+
+/**
+ * Reads the policies of the routes of an application, to find that of each request.
+ *
+ * A `HEAD` request gets the policy of the `GET` route it matched. A preflight `OPTIONS` request, a request on an
+ * unknown path and a request with a method its path does not declare match no route and get `undefined`.
+ *
+ * @param app - Application whose routers are all mounted.
+ * @returns The reader, which looks up the pattern of the last route the request matched.
+ * @throws {Error} If a route was declared without {@link defineRoute}.
+ */
+export function readRoutePolicies(app: OpenAPIHono): RoutePolicyReader {
+  const policies = new Map(
+    listRoutePolicies(app).map(({ method, path, policy }) => [policyKey(method, path), policy] as const),
+  );
+
+  return function policyOf(c: Context): RoutePolicy | undefined {
+    const method = c.req.method === "HEAD" ? HEAD_MATCHED_AS : c.req.method;
+
+    return policies.get(policyKey(method, matchedRoutePattern(c)));
+  };
+}

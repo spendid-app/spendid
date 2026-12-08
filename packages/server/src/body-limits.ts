@@ -8,6 +8,7 @@ import { maxGroupImportBytes } from "./models/group-import-size";
 import { ATTACHMENT_UPLOAD_PATH } from "./routes/attachments";
 import { AVATAR_PATH } from "./routes/avatar";
 import { MUTATIONS_PATH } from "./routes/mutations";
+import type { RouteBodyLimit } from "./routes/route-policy";
 import { API_PREFIX } from "./utils/openapi";
 
 /** Largest body of an authentication request, far above any sign-up or sign-in. */
@@ -22,6 +23,25 @@ const MULTIPART_OVERHEAD_BYTES = 16 * 1024;
 
 function uploadBodyBytes(maxFileBytes: number): number {
   return maxFileBytes + MULTIPART_OVERHEAD_BYTES;
+}
+
+/** Size of each body limit that a route policy names, for the limits of an instance. */
+const ROUTE_BODY_LIMITS: Readonly<Record<RouteBodyLimit, (limits: ServerLimits) => number>> = {
+  "mutation-batch": () => MAX_MUTATION_BATCH_BYTES,
+  "group-import": maxGroupImportBytes,
+  "attachment-upload": (limits) => uploadBodyBytes(limits.photoBytes),
+  "avatar-upload": () => uploadBodyBytes(AVATAR_MAX_BYTES),
+};
+
+/**
+ * Gives the size of a body limit that a route policy names.
+ *
+ * @param bodyLimit - Body limit of the policy of a route.
+ * @param limits - Limits of the instance, on which the largest import of a group and the largest photo depend.
+ * @returns The largest body of the route, in bytes.
+ */
+export function routeBodyLimitBytes(bodyLimit: RouteBodyLimit, limits: ServerLimits): number {
+  return ROUTE_BODY_LIMITS[bodyLimit](limits);
 }
 
 /**
@@ -43,22 +63,22 @@ export function bodyLimitRules(limits: ServerLimits): readonly BodyLimitRule[] {
     {
       method: "POST",
       path: `${API_PREFIX}${MUTATIONS_PATH}`,
-      maxBytes: MAX_MUTATION_BATCH_BYTES,
+      maxBytes: routeBodyLimitBytes("mutation-batch", limits),
     },
     {
       method: "POST",
       path: `${API_PREFIX}${GROUP_IMPORT_PATH}`,
-      maxBytes: maxGroupImportBytes(limits),
+      maxBytes: routeBodyLimitBytes("group-import", limits),
     },
     {
       method: "POST",
       path: `${API_PREFIX}${ATTACHMENT_UPLOAD_PATH}`,
-      maxBytes: uploadBodyBytes(limits.photoBytes),
+      maxBytes: routeBodyLimitBytes("attachment-upload", limits),
     },
     {
       method: "PUT",
       path: `${API_PREFIX}${AVATAR_PATH}`,
-      maxBytes: uploadBodyBytes(AVATAR_MAX_BYTES),
+      maxBytes: routeBodyLimitBytes("avatar-upload", limits),
     },
   ];
 }
