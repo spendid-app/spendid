@@ -7,9 +7,7 @@ import { WEB_ORIGIN, bearer, createAccountsApp, signInForToken, signUp } from ".
 import { DATABASE_KINDS, openEmptyDatabase } from "./db/databases";
 import type { TestDatabase } from "./db/databases";
 import { EVENTS_URL } from "./event-stream";
-
-/** Signing up the account of the file hashes a password on each database. */
-const SETUP_TIMEOUT_MS = 30_000;
+import { SETUP_TIMEOUT_MS } from "./timeouts";
 
 /** Security headers of every response, with their exact values. */
 const SECURITY_HEADERS: Readonly<Record<string, string>> = {

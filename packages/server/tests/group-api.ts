@@ -7,6 +7,7 @@ import type { Group } from "../src/models/groups";
 import { API_PREFIX } from "../src/utils/openapi";
 import { requestAs } from "./accounts";
 import type { TestAccount } from "./accounts";
+import { jsonOf } from "./json-response";
 
 /** Body of `POST /v1/groups`. */
 export type GroupCreateBody = {
@@ -43,11 +44,7 @@ export function groupPath(groupId: string, suffix = ""): string {
 export async function createGroupAs(app: OpenAPIHono, token: string, body: GroupCreateBody): Promise<Group> {
   const response = await requestAs(app, "POST", `${API_PREFIX}/groups`, token, body);
 
-  if (response.status !== 201) {
-    throw new Error(`The creation of the group answered ${response.status}: ${await response.text()}`);
-  }
-
-  return groupSchema.parse(await response.json());
+  return groupSchema.parse(await jsonOf(response, 201));
 }
 
 /**

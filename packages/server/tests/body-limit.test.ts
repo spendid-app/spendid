@@ -18,9 +18,7 @@ import { DATABASE_KINDS, openEmptyDatabase } from "./db/databases";
 import type { TestDatabase } from "./db/databases";
 import { errorCode } from "./error-body";
 import { fixedIdSequence } from "./ids";
-
-/** Signing up the accounts of the file hashes passwords on each database. */
-const SETUP_TIMEOUT_MS = 30_000;
+import { SETUP_TIMEOUT_MS } from "./timeouts";
 
 /** Path of the creation of a group: an ordinary JSON route, under the default body limit. */
 const GROUPS_PATH = `${API_PREFIX}/groups`;

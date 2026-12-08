@@ -23,12 +23,11 @@ import { groupPath, ownerGroup, readLog } from "./group-api";
 import { FIXTURE_NOW } from "./group-rows";
 import { fixedIdSequence } from "./ids";
 import { joinPath } from "./invitation-api";
+import { jsonOf } from "./json-response";
 import { mutationOf } from "./mutation-batches";
 import { queryCounter } from "./query-counter";
 import { expenseDelete, expenseUpsert, participantUpsert, postMutations, readSnapshotPage } from "./sync-api";
-
-/** Signing up the accounts of the file hashes passwords on each database. */
-const SETUP_TIMEOUT_MS = 60_000;
+import { LONG_SETUP_TIMEOUT_MS } from "./timeouts";
 
 /** Writing more than 2^53 in expenses of the largest amount takes thousands of rows. */
 const LARGE_GROUP_TIMEOUT_MS = 120_000;
@@ -67,11 +66,7 @@ describe.each(DATABASE_KINDS)("summaries of the list of the groups on %s", (kind
   async function listAs(account: TestAccount, query = ""): Promise<GroupListItem[]> {
     const response = await app.request(`${GROUPS_PATH}${query}`, { headers: bearer(account.token) });
 
-    if (response.status !== 200) {
-      throw new Error(`The list of the groups answered ${response.status}: ${await response.text()}`);
-    }
-
-    return groupPageSchema.parse(await response.json()).items;
+    return groupPageSchema.parse(await jsonOf(response, 200)).items;
   }
 
   async function summaryOf(account: TestAccount, groupId: string): Promise<GroupSummary> {
@@ -119,7 +114,7 @@ describe.each(DATABASE_KINDS)("summaries of the list of the groups on %s", (kind
     app = createAccountsApp(database, { rateLimits: {} }, { minClientVersion: MIN_CLIENT_VERSION });
     owner = await signUpAccount(app, database, "Owner");
     member = await signUpAccount(app, database, "Member");
-  }, SETUP_TIMEOUT_MS);
+  }, LONG_SETUP_TIMEOUT_MS);
 
   afterAll(async () => {
     await database.destroy();

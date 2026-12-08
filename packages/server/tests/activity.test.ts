@@ -19,13 +19,12 @@ import { evenExpense } from "./expense-mutations";
 import { groupPath, ownerGroup, readLog } from "./group-api";
 import { fixedIdSequence } from "./ids";
 import { joinPath } from "./invitation-api";
+import { jsonOf } from "./json-response";
 import { mutationOf } from "./mutation-batches";
 import { documentSchema } from "./openapi-document";
 import { queryCounter } from "./query-counter";
 import { expenseDelete, expenseUpsert, postMutations, readChangesPage, readSnapshotPage } from "./sync-api";
-
-/** Signing up the accounts of the file hashes a password on each database. */
-const SETUP_TIMEOUT_MS = 60_000;
+import { LONG_SETUP_TIMEOUT_MS } from "./timeouts";
 
 const nextId = fixedIdSequence();
 
@@ -59,11 +58,7 @@ describe.each(DATABASE_KINDS)("activity route on %s", (kind) => {
   async function readPage(account: TestAccount, groupId: string, request: ActivityRequest = {}): Promise<ActivityPage> {
     const response = await requestAs(app, "GET", activityPath(groupId, request), account.token);
 
-    if (response.status !== 200) {
-      throw new Error(`The activity answered ${response.status}: ${await response.text()}`);
-    }
-
-    return activityPageSchema.parse(await response.json());
+    return activityPageSchema.parse(await jsonOf(response, 200));
   }
 
   /** Reads the page that ends before an entry, then every older page. */
@@ -124,7 +119,7 @@ describe.each(DATABASE_KINDS)("activity route on %s", (kind) => {
     app = createAccountsApp(database, { rateLimits: {} });
     owner = await signUpAccount(app, database, "Owner");
     member = await signUpAccount(app, database, "Member");
-  }, SETUP_TIMEOUT_MS);
+  }, LONG_SETUP_TIMEOUT_MS);
 
   afterAll(async () => {
     await database.destroy();

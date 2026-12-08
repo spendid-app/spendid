@@ -27,9 +27,7 @@ import { captureLogs, stopCapturingLogs } from "./logs";
 import { mutationOf } from "./mutation-batches";
 import { rejectionOf } from "./rejection";
 import { readChangesPage, expenseDelete, expenseUpsert, postMutations, uploadPhoto } from "./sync-api";
-
-/** Signing up the account of the file hashes a password on each database. */
-const SETUP_TIMEOUT_MS = 30_000;
+import { SETUP_TIMEOUT_MS } from "./timeouts";
 
 const TOMBSTONE_RETENTION_MS = TOMBSTONE_RETENTION_DAYS * MS_PER_DAY;
 

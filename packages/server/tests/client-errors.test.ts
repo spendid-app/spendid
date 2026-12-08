@@ -18,9 +18,7 @@ import { type CapturedLogs, captureLogs, stopCapturingLogs } from "./logs";
 import { applied, mutationOf, readSeqs, rejected, summaries } from "./mutation-batches";
 import { OWN_PAYMENT_METHODS_PATH, PAYMENT_METHOD_READS_PATH } from "./payment-method-api";
 import type { PaymentMethodBody } from "./payment-method-api";
-
-/** Signing up the account of the file hashes a password on each database. */
-const SETUP_TIMEOUT_MS = 30_000;
+import { SETUP_TIMEOUT_MS } from "./timeouts";
 
 const GROUPS_PATH = `${API_PREFIX}/groups`;
 

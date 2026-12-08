@@ -13,6 +13,7 @@ import { requestAs } from "./accounts";
 import type { TestAccount } from "./accounts";
 import { groupPath } from "./group-api";
 import { photoWithGps, sendForm, uploadForm } from "./images";
+import { jsonOf } from "./json-response";
 import { mutationOf } from "./mutation-batches";
 
 /** Query of a page of the changes, as a client sends it. */
@@ -65,11 +66,7 @@ export async function postMutations(
 ): Promise<MutationResult[]> {
   const response = await requestAs(app, "POST", groupPath(groupId, "/mutations"), account.token, { mutations });
 
-  if (response.status !== 200) {
-    throw new Error(`The mutation batch answered ${response.status}: ${await response.text()}`);
-  }
-
-  return mutationBatchResultSchema.parse(await response.json()).results;
+  return mutationBatchResultSchema.parse(await jsonOf(response, 200)).results;
 }
 
 /**
@@ -108,11 +105,7 @@ export async function readChangesPage(
 ): Promise<ChangesPage> {
   const response = await requestChanges(app, account, groupId, request);
 
-  if (response.status !== 200) {
-    throw new Error(`The changes answered ${response.status}: ${await response.text()}`);
-  }
-
-  return changesPageSchema.parse(await response.json());
+  return changesPageSchema.parse(await jsonOf(response, 200));
 }
 
 /**
@@ -151,11 +144,7 @@ export async function readSnapshotPage(
 ): Promise<SnapshotPage> {
   const response = await requestSnapshot(app, account, groupId, request);
 
-  if (response.status !== 200) {
-    throw new Error(`The snapshot answered ${response.status}: ${await response.text()}`);
-  }
-
-  return snapshotPageSchema.parse(await response.json());
+  return snapshotPageSchema.parse(await jsonOf(response, 200));
 }
 
 /**
@@ -293,11 +282,7 @@ export async function uploadPhoto(
   const path = groupPath(groupId, `/expenses/${expenseId}/attachments`);
   const response = await sendForm(app, "POST", path, account.token, uploadForm(await photoWithGps("jpeg", red)));
 
-  if (response.status !== 201) {
-    throw new Error(`The upload answered ${response.status}: ${await response.text()}`);
-  }
-
-  return mediaSchema.parse(await response.json());
+  return mediaSchema.parse(await jsonOf(response, 201));
 }
 
 /**

@@ -24,9 +24,7 @@ import {
   participantPaymentMethodsPath,
 } from "./payment-method-api";
 import type { DebtGroup } from "./payment-method-api";
-
-/** Signing up the accounts of the file hashes passwords on each database. */
-const SETUP_TIMEOUT_MS = 30_000;
+import { SETUP_TIMEOUT_MS } from "./timeouts";
 
 /** More payment methods than one batch of the re-encryption holds, so that it goes through several. */
 const MANY_PAYMENT_METHODS = 250;

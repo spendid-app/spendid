@@ -11,9 +11,7 @@ import { evenExpense, upsertExpense } from "./expense-mutations";
 import { ownerGroup } from "./group-api";
 import { fixedIdSequence } from "./ids";
 import { rejectionOf } from "./rejection";
-
-/** Signing up the account of the file hashes its password on each database. */
-const SETUP_TIMEOUT_MS = 30_000;
+import { SETUP_TIMEOUT_MS } from "./timeouts";
 
 /** Expenses of each group of the file: three pages of {@link EXPENSES_PER_READ}. */
 const EXPENSE_COUNT = 5;

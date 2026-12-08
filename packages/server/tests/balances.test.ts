@@ -16,9 +16,7 @@ import { deleteExpense, evenExpense, upsertExpense } from "./expense-mutations";
 import { groupPath, ownerGroup } from "./group-api";
 import { fixedIdSequence } from "./ids";
 import { documentSchema } from "./openapi-document";
-
-/** Signing up the accounts of the file hashes passwords on each database. */
-const SETUP_TIMEOUT_MS = 30_000;
+import { SETUP_TIMEOUT_MS } from "./timeouts";
 
 const nextId = fixedIdSequence();
 

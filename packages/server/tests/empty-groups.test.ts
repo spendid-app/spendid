@@ -30,9 +30,7 @@ import { joinPath } from "./invitation-api";
 import { onlyJobType } from "./job-types";
 import { rejectionOf } from "./rejection";
 import { uploadPhoto } from "./sync-api";
-
-/** Signing up the accounts of the file hashes passwords on each database. */
-const SETUP_TIMEOUT_MS = 30_000;
+import { SETUP_TIMEOUT_MS } from "./timeouts";
 
 const START = Date.UTC(2026, 9, 1, 8);
 

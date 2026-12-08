@@ -10,9 +10,7 @@ import { DATABASE_KINDS, openEmptyDatabase } from "./db/databases";
 import type { TestDatabase } from "./db/databases";
 import { createGroupAs, groupPath, readLog } from "./group-api";
 import { documentSchema } from "./openapi-document";
-
-/** Signing up and signing in the accounts of the file hashes passwords on each database. */
-const SETUP_TIMEOUT_MS = 30_000;
+import { SETUP_TIMEOUT_MS } from "./timeouts";
 
 const GROUP_ID = "0190a5c0-0000-7000-8000-000000000001";
 

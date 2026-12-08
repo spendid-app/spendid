@@ -21,12 +21,11 @@ import { evenExpense } from "./expense-mutations";
 import { createGroupAs, groupPath, joinTokenOf } from "./group-api";
 import { fixedIdSequence } from "./ids";
 import { joinPath } from "./invitation-api";
+import { jsonOf } from "./json-response";
 import { documentSchema } from "./openapi-document";
 import { queryCounter } from "./query-counter";
 import { expenseUpsert, postMutations } from "./sync-api";
-
-/** Signing up the accounts of the file hashes a password on each database. */
-const SETUP_TIMEOUT_MS = 60_000;
+import { LONG_SETUP_TIMEOUT_MS } from "./timeouts";
 
 /** A test signs up its own accounts, so that the groups of the other tests stay out of their activity. */
 const TEST_TIMEOUT_MS = 30_000;
@@ -80,11 +79,7 @@ describe.each(DATABASE_KINDS)("recent activity route on %s", (kind) => {
   async function readPage(account: TestAccount, request: RecentActivityRequest = {}): Promise<RecentActivityPage> {
     const response = await requestAs(app, "GET", recentActivityPath(request), account.token);
 
-    if (response.status !== 200) {
-      throw new Error(`The recent activity answered ${response.status}: ${await response.text()}`);
-    }
-
-    return recentActivityPageSchema.parse(await response.json());
+    return recentActivityPageSchema.parse(await jsonOf(response, 200));
   }
 
   /** Reads every page, each of at most `limit` entries. */
@@ -158,7 +153,7 @@ describe.each(DATABASE_KINDS)("recent activity route on %s", (kind) => {
       rateLimits: {},
       now: () => time,
     });
-  }, SETUP_TIMEOUT_MS);
+  }, LONG_SETUP_TIMEOUT_MS);
 
   afterAll(async () => {
     await database.destroy();
