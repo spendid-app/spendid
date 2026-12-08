@@ -74,10 +74,6 @@ function assertConsistentExport(groupExport: GroupExport): void {
     "categories",
     categories.map((category) => category.name),
   );
-
-  if (participants.some((participant) => participant.anonymized && !participant.archived)) {
-    throw invalidExport("An anonymized participant of the export is not archived.");
-  }
 }
 
 function participantToLink(participants: readonly ExportedParticipant[], participantId: string): ExportedParticipant {
@@ -105,7 +101,6 @@ function participantToCreate(participants: readonly ExportedParticipant[], name:
     id: Bun.randomUUIDv7(),
     name,
     archived: false,
-    anonymized: false,
   };
 }
 
@@ -235,7 +230,6 @@ function importParticipants(participants: readonly ExportedParticipant[]): Map<s
         id: newIdOf(newIds, participant.id),
         name: participant.name,
         archived: participant.archived,
-        anonymized: participant.anonymized,
       },
     ]),
   );
@@ -283,9 +277,9 @@ function importerParticipant(
 /**
  * Checks a group export as untrusted input and maps every row of it to a new identifier.
  *
- * The export must hold each identifier once, unique names for its active participants and its categories, archived
- * anonymized participants, and expenses that reference only its own participants and categories and pass the rules
- * of an expense mutation, their shares computed again by `core`. The account chooses an active participant of the
+ * The export must hold each identifier once, unique names for its active participants and its categories, and
+ * expenses that reference only its own participants and categories and pass the rules of an expense mutation, their
+ * shares computed again by `core`. The account chooses an active participant of the
  * export, or the name of a new one, and the group must fit the limits of the instance and hold at most
  * {@link MAX_CATEGORIES_PER_GROUP} categories.
  *

@@ -167,8 +167,7 @@ export const zExportedGroup = z.object({
 export const zExportedParticipant = z.object({
     id: z.uuid(),
     name: z.string(),
-    archived: z.boolean(),
-    anonymized: z.boolean()
+    archived: z.boolean()
 });
 
 export const zExportedCategory = z.object({
@@ -243,8 +242,7 @@ export const zGroupSummaryParticipant = z.object({
 
 export const zActivityParticipant = z.object({
     id: z.uuid(),
-    name: z.string(),
-    anonymized: z.boolean()
+    name: z.string()
 }).nullable();
 
 export const zActivityEntry = z.object({
@@ -322,7 +320,6 @@ export const zParticipant = z.object({
     id: z.uuid(),
     name: z.string(),
     archived: z.boolean(),
-    anonymized: z.boolean(),
     linked: z.boolean(),
     rev: z.int()
 });

@@ -127,7 +127,6 @@ describe.each(DATABASE_KINDS)("group creation and reads on %s", (kind) => {
         name: "Alice",
         name_key: "alice",
         archived: false,
-        anonymized: false,
       });
       expect(membership).toMatchObject({
         user_id: alice.userId,

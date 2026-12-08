@@ -86,7 +86,7 @@ export function actorParticipantFinder(rows: readonly MembershipLogRow[]): Actor
  * Reads, in one query, the participant linked to each account behind entries of a group log.
  *
  * It reads the `membership` rows of the log rather than the memberships, so that an account that left the group, or
- * was deleted and anonymized since, still reads as the participant it was linked to.
+ * was deleted since, still reads as the participant it was linked to.
  *
  * @param groupId - Group of the log.
  * @param entries - Entries whose actors are read.

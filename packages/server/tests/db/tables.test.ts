@@ -102,7 +102,6 @@ const ROWS = {
     name: "Alice",
     name_key: "alice",
     archived: true,
-    anonymized: true,
     rev: 3,
   },
   memberships: {
@@ -312,7 +311,7 @@ describe.each(DATABASE_KINDS)("tables on %s", (kind) => {
           name: "Bob",
           name_key: "bob",
         })
-        .returning(["archived", "anonymized"])
+        .returning("archived")
         .executeTakeFirstOrThrow();
       const membership = await database.db
         .insertInto("memberships")
@@ -325,34 +324,21 @@ describe.each(DATABASE_KINDS)("tables on %s", (kind) => {
         .returning("archived")
         .executeTakeFirstOrThrow();
 
-      expect(inserted).toEqual({
-        archived: false,
-        anonymized: false,
-      });
+      expect(inserted).toEqual({ archived: false });
       expect(membership).toEqual({ archived: false });
     });
 
     test("read back true and false as booleans", async () => {
-      await database.db
-        .updateTable("participants")
-        .set({
-          archived: true,
-          anonymized: true,
-        })
-        .where("id", "=", participantId)
-        .execute();
+      await database.db.updateTable("participants").set({ archived: true }).where("id", "=", participantId).execute();
 
       const participant = await database.db
         .selectFrom("participants")
-        .select(["archived", "anonymized"])
+        .select("archived")
         .where("id", "=", participantId)
         .executeTakeFirstOrThrow();
       const memberships = await database.db.selectFrom("memberships").select("archived").orderBy("archived").execute();
 
-      expect(participant).toEqual({
-        archived: true,
-        anonymized: true,
-      });
+      expect(participant).toEqual({ archived: true });
       expect(memberships).toEqual([{ archived: false }, { archived: true }]);
     });
 

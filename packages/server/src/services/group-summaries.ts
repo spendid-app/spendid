@@ -52,12 +52,11 @@ function participantsByGroup(
       ([groupId, groupParticipants]) => [
         groupId,
         new Map(
-          groupParticipants.map(({ id, name, anonymized }) => [
+          groupParticipants.map(({ id, name }) => [
             id,
             {
               id,
               name,
-              anonymized,
             },
           ]),
         ),

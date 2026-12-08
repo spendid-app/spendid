@@ -104,7 +104,6 @@ function importBeyondDefaultLimit(): string {
         id: participantId,
         name: "Solo",
         archived: false,
-        anonymized: false,
       },
     ],
     categories: [],

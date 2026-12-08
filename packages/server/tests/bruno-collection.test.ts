@@ -48,7 +48,6 @@ const SCRIPT_VARIABLE_SAMPLES: Readonly<Record<string, unknown>> = {
         id: VARIABLE_VALUE,
         name: "Ada",
         archived: false,
-        anonymized: false,
       },
     ],
     categories: [],

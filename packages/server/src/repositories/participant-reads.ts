@@ -20,7 +20,7 @@ export type ParticipantClaimState = {
 export async function listClaimableParticipants(executor: Executor, groupId: string): Promise<Participant[]> {
   const rows = await executor
     .selectFrom("participants")
-    .select(["id", "name", "archived", "anonymized", "rev"])
+    .select(["id", "name", "archived", "rev"])
     .where("group_id", "=", groupId)
     .where("archived", "=", false)
     .where((eb) =>
@@ -41,7 +41,6 @@ export async function listClaimableParticipants(executor: Executor, groupId: str
     id: row.id,
     name: row.name,
     archived: row.archived,
-    anonymized: row.anonymized,
     linked: false,
     rev: row.rev,
   }));
@@ -143,7 +142,6 @@ function selectLinkedParticipants(
       "participants.id",
       "participants.name",
       "participants.archived",
-      "participants.anonymized",
       "participants.rev",
       "memberships.user_id",
     ])
@@ -155,14 +153,13 @@ function toParticipant(row: LinkedParticipantRow): Participant {
     id: row.id,
     name: row.name,
     archived: row.archived,
-    anonymized: row.anonymized,
     linked: row.user_id !== null,
     rev: row.rev,
   };
 }
 
 /**
- * Lists the participants of a group, archived and anonymized ones included, with whether an account is linked.
+ * Lists the participants of a group, archived ones included, with whether an account is linked.
  *
  * @param groupId - Group whose participants are read.
  * @returns The participants, in the order of their names.
@@ -221,7 +218,7 @@ export async function findParticipants(
 /**
  * Reads participants of a group in the order of their identifiers, after one of them.
  *
- * @param groupId - Group whose participants are read, archived and anonymized ones included.
+ * @param groupId - Group whose participants are read, archived ones included.
  * @param range - Identifier after which they start, and how many to read at most.
  * @returns The participants, with whether an account is linked to each.
  */
@@ -245,7 +242,6 @@ export async function listParticipantsAfter(
 export type StoredParticipant = {
   readonly name: string;
   readonly archived: boolean;
-  readonly anonymized: boolean;
   readonly rev: number;
 };
 
@@ -263,7 +259,7 @@ export async function readParticipant(
 ): Promise<StoredParticipant | undefined> {
   return await executor
     .selectFrom("participants")
-    .select(["name", "archived", "anonymized", "rev"])
+    .select(["name", "archived", "rev"])
     .where("group_id", "=", groupId)
     .where("id", "=", participantId)
     .executeTakeFirst();
@@ -331,12 +327,11 @@ export type GroupActivityParticipant = ActivityParticipant & {
 };
 
 /**
- * Reads the name of some participants of a group, and whether each is anonymized.
+ * Reads the name of some participants of a group.
  *
  * @param groupId - Group of the participants.
  * @param participantIds - Participants to read.
- * @returns The participants the group has, archived and anonymized ones included, in no order; one it lacks is left
- *   out.
+ * @returns The participants the group has, archived ones included, in no order; one it lacks is left out.
  */
 export async function readParticipantNames(
   executor: Executor,
@@ -345,20 +340,19 @@ export async function readParticipantNames(
 ): Promise<ActivityParticipant[]> {
   const participants = await readParticipantNamesOfGroups(executor, [groupId], participantIds);
 
-  return participants.map(({ id, name, anonymized }) => ({
+  return participants.map(({ id, name }) => ({
     id,
     name,
-    anonymized,
   }));
 }
 
 /**
- * Reads the name of some participants of some groups, and whether each is anonymized, through the primary key.
+ * Reads the name of some participants of some groups, through the primary key.
  *
  * @param groupIds - Groups of the participants.
  * @param participantIds - Participants to read, of any of these groups.
- * @returns Each participant of one of these groups whose identifier is listed, archived and anonymized ones included,
- *   with its group, in no order.
+ * @returns Each participant of one of these groups whose identifier is listed, archived ones included, with its group,
+ *   in no order.
  */
 export async function readParticipantNamesOfGroups(
   executor: Executor,
@@ -371,7 +365,7 @@ export async function readParticipantNamesOfGroups(
 
   const rows = await executor
     .selectFrom("participants")
-    .select(["group_id", "id", "name", "anonymized"])
+    .select(["group_id", "id", "name"])
     .where("group_id", "in", groupIds)
     .where("id", "in", participantIds)
     .execute();
@@ -380,6 +374,5 @@ export async function readParticipantNamesOfGroups(
     groupId: row.group_id,
     id: row.id,
     name: row.name,
-    anonymized: row.anonymized,
   }));
 }

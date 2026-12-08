@@ -761,16 +761,12 @@
           },
           "archived": {
             "type": "boolean"
-          },
-          "anonymized": {
-            "type": "boolean"
           }
         },
         "required": [
           "id",
           "name",
-          "archived",
-          "anonymized"
+          "archived"
         ],
         "additionalProperties": false
       },
@@ -1099,15 +1095,11 @@
             "type": "string",
             "minLength": 1,
             "maxLength": 60
-          },
-          "anonymized": {
-            "type": "boolean"
           }
         },
         "required": [
           "id",
-          "name",
-          "anonymized"
+          "name"
         ]
       },
       "Group": {
@@ -1274,9 +1266,6 @@
           "archived": {
             "type": "boolean"
           },
-          "anonymized": {
-            "type": "boolean"
-          },
           "linked": {
             "type": "boolean"
           },
@@ -1289,7 +1278,6 @@
           "id",
           "name",
           "archived",
-          "anonymized",
           "linked",
           "rev"
         ]
@@ -3326,7 +3314,7 @@
       "get": {
         "operationId": "listParticipants",
         "summary": "List participants",
-        "description": "Participants of the group, archived and anonymized ones included (writes go through mutations).",
+        "description": "Participants of the group, archived ones included (writes go through mutations).",
         "tags": [
           "Group data"
         ],

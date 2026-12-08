@@ -80,19 +80,16 @@ describe.each(DATABASE_KINDS)("group exports on %s", (kind) => {
         id: filled.ownerId,
         name: "Owner",
         archived: false,
-        anonymized: false,
       },
       {
         id: filled.yannId,
         name: "Yann",
         archived: true,
-        anonymized: false,
       },
       {
         id: filled.zoeId,
         name: "Zoe",
         archived: false,
-        anonymized: false,
       },
     ]);
     expect(exported.categories).toContainEqual({

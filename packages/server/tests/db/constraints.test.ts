@@ -27,7 +27,7 @@ const GROUP_TABLES = [
 
 type GroupTable = (typeof GROUP_TABLES)[number];
 
-type ParticipantFlags = Pick<Insertable<Database["participants"]>, "archived" | "anonymized">;
+type ParticipantFlags = Pick<Insertable<Database["participants"]>, "archived">;
 
 type Member = {
   readonly userId: string;
@@ -455,43 +455,6 @@ describe.each(DATABASE_KINDS)("constraints of the schema on %s", (kind) => {
       await database.db.deleteFrom("session").where("id", "=", sessionId).execute();
 
       expect(await database.db.selectFrom("devices").select("id").where("user_id", "=", userId).execute()).toEqual([]);
-    });
-  });
-
-  describe("anonymized participants", () => {
-    test("are refused unless archived", async () => {
-      const groupId = await insertGroup();
-      const activeId = await addParticipant(groupId, "Alice");
-
-      await insertParticipant(groupId, "former-7k2q", {
-        archived: true,
-        anonymized: true,
-      });
-      await expectConstraintViolation(insertParticipant(groupId, "former-m9xd", { anonymized: true }));
-      await expectConstraintViolation(
-        database.db.updateTable("participants").set({ anonymized: true }).where("id", "=", activeId).execute(),
-      );
-    });
-
-    test("coexist within a group", async () => {
-      const groupId = await insertGroup();
-      const anonymized = {
-        archived: true,
-        anonymized: true,
-      };
-
-      await insertParticipant(groupId, "former-7k2q", anonymized);
-      await insertParticipant(groupId, "former-m9xd", anonymized);
-
-      const rows = await database.db
-        .selectFrom("participants")
-        .select("name")
-        .where("group_id", "=", groupId)
-        .where("anonymized", "=", true)
-        .orderBy("name")
-        .execute();
-
-      expect(rows).toEqual([{ name: "former-7k2q" }, { name: "former-m9xd" }]);
     });
   });
 

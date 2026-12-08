@@ -100,7 +100,7 @@ describe.each(DATABASE_KINDS)("activity route on %s", (kind) => {
   async function participantOf(groupId: string, participantId: string): Promise<ActivityParticipant> {
     return await database.db
       .selectFrom("participants")
-      .select(["id", "name", "anonymized"])
+      .select(["id", "name"])
       .where("group_id", "=", groupId)
       .where("id", "=", participantId)
       .executeTakeFirstOrThrow();
@@ -331,7 +331,7 @@ describe.each(DATABASE_KINDS)("activity route on %s", (kind) => {
     ]);
   });
 
-  test("shows a deleted account as its anonymized participant, without its identifier or name", async () => {
+  test("shows a deleted account as the participant it was linked to, without its identifier or account name", async () => {
     const leaving = await signUpAccount(app, database, "Leaving Lou");
     const { group, ownerParticipant, memberParticipant } = await sharedGroup(leaving, "Lou");
     const expenseId = nextId();
@@ -344,15 +344,20 @@ describe.each(DATABASE_KINDS)("activity route on %s", (kind) => {
     const response = await requestAs(app, "GET", activityPath(group.id), owner.token);
     const body = await response.text();
     const entries = activityPageSchema.parse(JSON.parse(body)).entries;
-    const anonymized = await participantOf(group.id, memberParticipant.id);
+    const participant = await participantOf(group.id, memberParticipant.id);
     const leavingEntries = entries.filter((entry) => entry.actor?.id === memberParticipant.id);
 
-    expect(anonymized.anonymized).toBe(true);
+    expect(participant).toEqual({
+      id: memberParticipant.id,
+      name: "Lou",
+    });
     expect(leavingEntries.map((entry) => entry.entity)).toEqual(["expense", "membership", "participant"]);
-    expect(leavingEntries.every((entry) => JSON.stringify(entry.actor) === JSON.stringify(anonymized))).toBe(true);
-    expect(entries.slice(0, 2).map((entry) => entry.actor)).toEqual([null, null]);
+    expect(leavingEntries.every((entry) => JSON.stringify(entry.actor) === JSON.stringify(participant))).toBe(true);
+    expect(entries.slice(0, 1).map((entry) => [entry.entity, entry.op, entry.actor])).toEqual([
+      ["membership", "delete", null],
+    ]);
     expect(body).not.toContain(leaving.userId);
-    expect(body).not.toContain("Lou");
+    expect(body).not.toContain("Leaving Lou");
   });
 
   test("leaves out the createdBy of the expenses of a deleted account, and keeps the others", async () => {

@@ -13,7 +13,7 @@ class GroupDataClient {
 
   /// List participants
   ///
-  /// Participants of the group, archived and anonymized ones included (writes go through mutations).
+  /// Participants of the group, archived ones included (writes go through mutations).
   Future<List<models.Participant>> listParticipants({
     Map<String, Object?> extra = const {},
     CancelToken? cancelToken,

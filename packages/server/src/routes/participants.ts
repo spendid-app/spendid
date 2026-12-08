@@ -14,7 +14,7 @@ const listParticipantsRoute = createRoute({
   operationId: "listParticipants",
   path: "/groups/{groupId}/participants",
   summary: "List participants",
-  description: "Participants of the group, archived and anonymized ones included (writes go through mutations).",
+  description: "Participants of the group, archived ones included (writes go through mutations).",
   tags: [API_TAGS.groupData.name],
   request: { params: groupParamsSchema },
   responses: {

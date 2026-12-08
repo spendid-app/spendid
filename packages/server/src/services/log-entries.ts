@@ -17,8 +17,8 @@ type LogSummaryValue = string | null | readonly string[];
 /**
  * What the activity feed keeps of one log row: identifiers and the names of changed fields.
  *
- * The log is kept in full, so a summary never holds a participant or account name: anonymizing an account then leaves
- * nothing of it in the log.
+ * The log is kept in full, so a summary never holds a participant or account name: the activity names participants as
+ * they stand now, and deleting an account leaves nothing of it in the log.
  */
 export type LogSummary = Readonly<Record<string, LogSummaryValue>>;
 

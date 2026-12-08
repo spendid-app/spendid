@@ -176,7 +176,6 @@ export type ExportedParticipant = {
     id: string;
     name: string;
     archived: boolean;
-    anonymized: boolean;
 };
 
 export type ExportedCategory = {
@@ -251,7 +250,6 @@ export type ActivityEntry = {
 export type ActivityParticipant = {
     id: string;
     name: string;
-    anonymized: boolean;
 } | null;
 
 export type Group = {
@@ -294,7 +292,6 @@ export type Participant = {
     id: string;
     name: string;
     archived: boolean;
-    anonymized: boolean;
     linked: boolean;
     rev: number;
 };

@@ -331,7 +331,7 @@ export const archiveGroup = <ThrowOnError extends boolean = false>(options: Opti
 /**
  * List participants
  *
- * Participants of the group, archived and anonymized ones included (writes go through mutations).
+ * Participants of the group, archived ones included (writes go through mutations).
  */
 export const listParticipants = <ThrowOnError extends boolean = false>(options: Options<ListParticipantsData, ThrowOnError>): RequestResult<ListParticipantsResponses, ListParticipantsErrors, ThrowOnError> => (options.client ?? client).get<ListParticipantsResponses, ListParticipantsErrors, ThrowOnError>({
     requestValidator: async (data) => await z.object({

@@ -170,7 +170,6 @@ describe.each(DATABASE_KINDS)("changes route on %s", (kind) => {
           id: participantId,
           name: "Robert",
           archived: false,
-          anonymized: false,
           linked: false,
           rev: 2,
         },
