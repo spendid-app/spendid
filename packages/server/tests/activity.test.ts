@@ -394,6 +394,35 @@ describe.each(DATABASE_KINDS)("activity route on %s", (kind) => {
     expect(body).not.toContain("Lou");
   });
 
+  test("shows a deleted account that had left the group as its anonymized participant too", async () => {
+    const leaving = await signUpAccount(app, database, "Leaving Zoe");
+    const { group, ownerParticipant, memberParticipant } = await sharedGroup(leaving, "Zoe");
+
+    await postMutations(app, leaving, group.id, [
+      expenseUpsert(nextId, nextId(), evenExpense(ownerParticipant.id, [memberParticipant.id])),
+    ]);
+    await requestAs(app, "POST", groupPath(group.id, "/leave"), leaving.token);
+    await deleteAccountNow(leaving);
+
+    const response = await requestAs(app, "GET", activityPath(group.id), owner.token);
+    const body = await response.text();
+    const [renamed, ...entries] = activityPageSchema.parse(JSON.parse(body)).entries;
+    const anonymized = await participantOf(group.id, memberParticipant.id);
+
+    expect(anonymized.anonymized).toBe(true);
+    expect(renamed).toMatchObject({
+      entity: "participant",
+      actor: null,
+      participants: [anonymized],
+    });
+    const leavingEntries = entries.filter((entry) => entry.actor?.id === anonymized.id);
+
+    expect(leavingEntries.map((entry) => entry.entity)).toEqual(["membership", "expense", "membership", "participant"]);
+    expect(leavingEntries.every((entry) => JSON.stringify(entry.actor) === JSON.stringify(anonymized))).toBe(true);
+    expect(body).not.toContain(leaving.userId);
+    expect(body).not.toContain("Zoe");
+  });
+
   test("leaves out the createdBy of the expenses of a deleted account, and keeps the others", async () => {
     const leaving = await signUpAccount(app, database, "Leaving Max");
     const { group, ownerParticipant, memberParticipant } = await sharedGroup(leaving, "Max");

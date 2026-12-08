@@ -1,7 +1,7 @@
-import { z } from "@hono/zod-openapi";
 import type { Executor } from "../db/schema";
 import { readMembershipRows } from "../repositories/change-log-reads";
 import type { LoggedChange, MembershipLogRow } from "../repositories/change-log-reads";
+import { linkedParticipantOf } from "./membership-links";
 
 /** Participant an account was linked to, from one `membership` row of the log on. */
 type ParticipantLink = {
@@ -14,19 +14,16 @@ type ParticipantLink = {
 /** Finds the participant of the account behind an entry of the log, `undefined` for a job. */
 export type ActorParticipantOf = (entry: LoggedChange) => string | undefined;
 
-/** Summary of a `membership` row: every one names the participant of its account. */
-const membershipSummarySchema = z.object({ participantId: z.string() }).loose();
-
 function toLink(row: MembershipLogRow): ParticipantLink | undefined {
-  const summary = membershipSummarySchema.safeParse(JSON.parse(row.summary));
+  const participantId = linkedParticipantOf(row);
 
-  return summary.success
-    ? {
+  return participantId === undefined
+    ? undefined
+    : {
         seq: row.seq,
-        participantId: summary.data.participantId,
+        participantId,
         member: row.op === "upsert",
-      }
-    : undefined;
+      };
 }
 
 /**

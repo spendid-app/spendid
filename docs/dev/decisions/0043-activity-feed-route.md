@@ -24,7 +24,7 @@ Rejected options:
 - An entry is `{seq, entity, entityId, op, actor, participants, summary, at}`, without the state of its entity:
   - `actor` is the participant that the account behind the write was linked to at the time of the entry, read from the `membership` rows of the log through the index `change_log_entity`, so that it outlives leaving and anonymization; `null` for a job.
   - `participants` lists the participants that the summary names (`participantId`, `payerId`, `payeeId`), and the participant of a participant entry.
-  - Both carry `{id, name, anonymized}` as the participant stands at the time of the read: in a group that a deleted account still belonged to, it shows as its anonymized participant, which clients show as "Former member". In a group it had left, its participant was not anonymized and keeps its name.
+  - Both carry `{id, name, anonymized}` as the participant stands at the time of the read: a deleted account shows as its anonymized participant, which clients show as "Former member", in the groups it had left too, unless another account has linked that participant since ([ADR 0033](0033-group-import-account-deletion-and-empty-groups.md)).
   - No account identifier is served: a membership entry names the participant of its account in `entityId`.
   - A page costs a fixed number of queries, whatever the number of its entries and actors.
 - The summary of an expense row also holds its `type`, `previousAmountMinor` when an edit changed the amount, and the `payerId` and `payeeId` of a reimbursement. A row written before lacks them, and clients read it without them.

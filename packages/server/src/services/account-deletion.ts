@@ -4,6 +4,7 @@ import type { Database } from "../db/schema";
 import { writeTransaction } from "../db/transaction";
 import type { GroupLogListener } from "../models/group-log";
 import { lockGroupIfPresent } from "../repositories/change-log";
+import { listGroupIdsEverJoined } from "../repositories/change-log-reads";
 import { clearExpenseAuthor } from "../repositories/expense-writes";
 import { listGroupIdsOfMember } from "../repositories/membership-reads";
 import {
@@ -17,7 +18,7 @@ import type { MediaFiles } from "../storage/media-files";
 import { createLogger } from "../utils/logger";
 import { mapInSequence } from "../utils/sequence";
 import { MS_PER_DAY } from "../utils/time";
-import { anonymizeMemberIn, drawFormerSuffix } from "./anonymization";
+import { anonymizeAccountIn, drawFormerSuffix } from "./anonymization";
 import type { SuffixDraw } from "./anonymization";
 import { announceLogAdvance } from "./log-entries";
 
@@ -28,7 +29,7 @@ export type AccountDeletionDependencies = {
   readonly db: Kysely<Database>;
   /** Files of the media, where the profile photo of a deleted account is removed. */
   readonly files: Pick<MediaFiles, "remove">;
-  /** Told after the commit, for each group where an account was anonymized. */
+  /** Told after the commit, for each group where an account was anonymized, those it had left included. */
   readonly onGroupLogAdvanced: GroupLogListener;
   /** Draws the random end of the name of an anonymized participant; four random characters by default. */
   readonly drawSuffix?: SuffixDraw | undefined;
@@ -36,11 +37,23 @@ export type AccountDeletionDependencies = {
 
 /** What the deletion of one account committed, to announce and clean up once the transaction is over. */
 type DeletedAccount = {
-  /** Last log number written in each group where the account was anonymized. */
+  /** Last log number written in each group of the account, `undefined` where nothing changed. */
   readonly logAdvances: readonly (readonly [string, number | undefined])[];
   /** Key of the file of its profile photo, `null` without one. */
   readonly avatarKey: string | null;
 };
+
+/**
+ * Lists the groups of an account: those it is a member of, and those it left or was removed from.
+ *
+ * @returns Their identifiers, in order, the order in which a write that spans them locks them.
+ */
+async function listGroupIdsOfAccount(trx: Transaction<Database>, userId: string): Promise<string[]> {
+  const current = await listGroupIdsOfMember(trx, userId);
+  const everJoined = await listGroupIdsEverJoined(trx, userId);
+
+  return [...new Set([...current, ...everJoined])].toSorted();
+}
 
 /**
  * Locks groups one after the other, in the order given, and keeps those that still exist.
@@ -58,12 +71,12 @@ async function lockPresentGroups(trx: Transaction<Database>, groupIds: readonly 
  * Deletes one account if its deletion is still due, in one transaction.
  *
  * The account row is locked first and the request checked again under that lock, which a sign-in takes to cancel
- * it: an account that signed in again in the meantime is left alone. The groups of the account are then locked in
- * the order of their identifiers, so that two such transactions never wait on each other, the account is anonymized
- * in each of them, the expenses it created forget it in every group, those it left included, without a new revision
- * or a log row, and it is deleted with everything that cascades from it. A deleted group that the purge erased
- * once listed is passed over: its membership went with it. The other members hear of the change, and the file of the
- * profile photo goes, once the transaction is committed.
+ * it: an account that signed in again in the meantime is left alone. The groups of the account, those it left or was
+ * removed from included, are then locked in the order of their identifiers, so that two such transactions never wait
+ * on each other, the account is anonymized in each of them, the expenses it created forget it in every group, without
+ * a new revision or a log row, and it is deleted with everything that cascades from it. A deleted group that the
+ * purge erased once listed is passed over: its membership and its log went with it. The members of the groups hear of
+ * the change, and the file of the profile photo goes, once the transaction is committed.
  *
  * @param dependencies - Database, media files and listener of the group logs.
  * @param userId - Account to delete.
@@ -85,11 +98,11 @@ export async function deleteAccountIfDue(
       return undefined;
     }
 
-    const groupIds = await lockPresentGroups(trx, await listGroupIdsOfMember(trx, userId));
+    const groupIds = await lockPresentGroups(trx, await listGroupIdsOfAccount(trx, userId));
 
     const logAdvances = await mapInSequence(
       groupIds,
-      async (groupId) => [groupId, await anonymizeMemberIn(trx, groupId, userId, now, drawSuffix)] as const,
+      async (groupId) => [groupId, await anonymizeAccountIn(trx, groupId, userId, now, drawSuffix)] as const,
     );
     const avatarKey = (await readProfile(trx, userId))?.avatarKey ?? null;
 

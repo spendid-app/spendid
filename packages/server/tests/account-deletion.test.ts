@@ -8,6 +8,7 @@ import { migrateToLatest } from "../src/db/migrator";
 import { balancesSchema } from "../src/models/balances";
 import type { Balances } from "../src/models/balances";
 import { groupSchema } from "../src/models/groups";
+import type { InvitationJoin } from "../src/models/invitations";
 import { deleteGroupDeletedBefore } from "../src/repositories/groups";
 import { listAccountsDueForDeletion } from "../src/repositories/users";
 import { deleteAccountIfDue, deleteDueAccounts } from "../src/services/account-deletion";
@@ -33,7 +34,7 @@ import type { TestAccount } from "./accounts";
 import { DATABASE_KINDS, openEmptyDatabase } from "./db/databases";
 import type { TestDatabase } from "./db/databases";
 import { evenExpense, upsertExpense } from "./expense-mutations";
-import { groupPath, ownerGroup, readLog, roles } from "./group-api";
+import { groupPath, joinTokenOf, ownerGroup, readLog, roles } from "./group-api";
 import { FIXTURE_ACTOR_ID } from "./group-rows";
 import { fixedIdSequence } from "./ids";
 import { photoWithGps, sendForm, uploadForm } from "./images";
@@ -46,6 +47,7 @@ import { captureLogs, stopCapturingLogs } from "./logs";
 import { addPaymentMethodAs } from "./payment-method-api";
 import type { PaymentMethodBody } from "./payment-method-api";
 import { rejectionOf } from "./rejection";
+import { participantDelete, postMutations, readChangesPage } from "./sync-api";
 
 /** Signing up the accounts of a test hashes passwords on each database. */
 const TEST_TIMEOUT_MS = 30_000;
@@ -185,6 +187,24 @@ describe.each(DATABASE_KINDS)("account deletion on %s", (kind) => {
       .where("group_id", "=", groupId)
       .where("id", "=", participantId)
       .executeTakeFirstOrThrow();
+  }
+
+  /** Joins a group through its link, claiming a participant or creating one, and returns the participant held. */
+  async function joinAs(groupId: string, account: TestAccount, choice: InvitationJoin): Promise<string> {
+    const token = await joinTokenOf(database.db, groupId);
+    const response = await requestAs(app, "POST", joinPath(token), account.token, choice);
+
+    return groupSchema.parse(await response.json()).participantId;
+  }
+
+  async function leave(groupId: string, account: TestAccount): Promise<void> {
+    expect((await requestAs(app, "POST", groupPath(groupId, "/leave"), account.token)).status).toBe(204);
+  }
+
+  async function remove(groupId: string, owner: TestAccount, member: TestAccount): Promise<void> {
+    const path = groupPath(groupId, `/members/${member.userId}`);
+
+    expect((await requestAs(app, "DELETE", path, owner.token)).status).toBe(204);
   }
 
   async function readBalances(viewer: TestAccount, groupId: string): Promise<Balances> {
@@ -623,6 +643,204 @@ describe.each(DATABASE_KINDS)("account deletion on %s", (kind) => {
         expect(Object.keys(await roles(database.db, group.id))).not.toContain(account.userId);
         expect(await countRowsOf("session", account.userId)).toBe(0);
       }
+    },
+    TEST_TIMEOUT_MS,
+  );
+
+  test(
+    "anonymizes its participant in a group it left and in one it was removed from, and tells their members",
+    async () => {
+      const [account, owner] = [await newAccount(), await newAccount()];
+      const left = await sharedGroup(owner, [account]);
+      const removed = await sharedGroup(owner, [account]);
+      const listener = recordingListener();
+
+      await leave(left.id, account);
+      await remove(removed.id, owner, account);
+
+      const balancesBefore = await readBalances(owner, left.id);
+      const logBefore = await readLog(database.db, left.id);
+
+      await requestDeletion(account);
+      await deleteDueAccounts(
+        {
+          ...deletionDependencies(),
+          onGroupLogAdvanced: listener.listener,
+        },
+        DUE_AT,
+      );
+
+      for (const group of [left, removed]) {
+        // oxlint-disable-next-line no-await-in-loop -- each group is read in turn
+        expect(await readParticipant(group.id, participantOf(group, account))).toEqual({
+          name: expect.stringMatching(FORMER_NAME),
+          archived: true,
+          anonymized: true,
+        });
+      }
+
+      expect(await readBalances(owner, left.id)).toEqual(balancesBefore);
+      expect(listener.advances.map(({ groupId }) => groupId)).toEqual([left.id, removed.id]);
+
+      const { changes } = await readChangesPage(app, owner, left.id, {
+        since: logBefore.length,
+        sinceEntryId: logBefore.at(-1)?.entry_id,
+      });
+
+      expect(changes).toMatchObject([
+        {
+          entity: "participant",
+          entityId: participantOf(left, account),
+          op: "upsert",
+          actorUserId: null,
+          data: {
+            name: expect.stringMatching(FORMER_NAME),
+            archived: true,
+            anonymized: true,
+          },
+        },
+      ]);
+    },
+    TEST_TIMEOUT_MS,
+  );
+
+  test(
+    "keeps a participant that another account claimed since, whether that account is still a member or not",
+    async () => {
+      const [account, owner, other] = [await newAccount(), await newAccount(), await newAccount()];
+      const held = await sharedGroup(owner, [account]);
+      const freed = await sharedGroup(owner, [account]);
+      const groups = [held, freed];
+
+      for (const group of groups) {
+        // oxlint-disable-next-line no-await-in-loop -- the participant changes hands in one group after the other
+        await leave(group.id, account);
+        // oxlint-disable-next-line no-await-in-loop -- claimed once the account has left
+        await joinAs(group.id, other, { participantId: participantOf(group, account) });
+      }
+
+      await leave(freed.id, other);
+
+      const logs = await Promise.all(groups.map(async (group) => await readLog(database.db, group.id)));
+
+      await requestDeletion(account);
+      await deleteDue(DUE_AT, scriptedDraws());
+
+      expect(await accountExists(account)).toBe(false);
+      expect(
+        await Promise.all(groups.map(async (group) => await readParticipant(group.id, participantOf(group, account)))),
+      ).toEqual(
+        groups.map(() => ({
+          name: "Member 1",
+          archived: false,
+          anonymized: false,
+        })),
+      );
+      expect(await Promise.all(groups.map(async (group) => await readLog(database.db, group.id)))).toEqual(logs);
+    },
+    TEST_TIMEOUT_MS,
+  );
+
+  test(
+    "anonymizes a participant that it claimed after another account had left it",
+    async () => {
+      const [account, owner, former] = [await newAccount(), await newAccount(), await newAccount()];
+      const group = await sharedGroup(owner, [former]);
+      const participantId = participantOf(group, former);
+
+      await leave(group.id, former);
+      await joinAs(group.id, account, { participantId });
+      await leave(group.id, account);
+      await requestDeletion(account);
+      await deleteDue(DUE_AT);
+
+      expect(await readParticipant(group.id, participantId)).toMatchObject({ anonymized: true });
+    },
+    TEST_TIMEOUT_MS,
+  );
+
+  test(
+    "anonymizes every participant it held in a group, the one it left and the one it holds, each under its own name",
+    async () => {
+      const [account, owner] = [await newAccount(), await newAccount()];
+      const group = await sharedGroup(owner, [account]);
+
+      await leave(group.id, account);
+
+      const current = await joinAs(group.id, account, { newParticipantName: "Back again" });
+
+      await requestDeletion(account);
+      await deleteDue(DUE_AT, scriptedDraws("aaaa", "bbbb"));
+
+      const participants = await Promise.all(
+        [participantOf(group, account), current].map(async (id) => await readParticipant(group.id, id)),
+      );
+
+      expect(participants.map(({ name }) => name).toSorted()).toEqual(["former-aaaa", "former-bbbb"]);
+      expect(participants.every(({ anonymized }) => anonymized)).toBe(true);
+      expect(Object.keys(await roles(database.db, group.id))).toEqual([owner.userId]);
+    },
+    TEST_TIMEOUT_MS,
+  );
+
+  test(
+    "anonymizes its participant in a deleted group that it had left",
+    async () => {
+      const [account, owner] = [await newAccount(), await newAccount()];
+      const group = await sharedGroup(owner, [account]);
+
+      await leave(group.id, account);
+      expect((await requestAs(app, "DELETE", groupPath(group.id), owner.token)).status).toBe(204);
+      await requestDeletion(account);
+      await deleteDue(DUE_AT);
+
+      expect(await readParticipant(group.id, participantOf(group, account))).toMatchObject({
+        archived: true,
+        anonymized: true,
+      });
+    },
+    TEST_TIMEOUT_MS,
+  );
+
+  test(
+    "passes over a participant that was deleted since the account left",
+    async () => {
+      const [account, owner] = [await newAccount(), await newAccount()];
+      const [group] = await ownerGroup(app, database.db, owner, nextId());
+      const participantId = await joinAs(group.id, account, { newParticipantName: "Unused" });
+
+      await leave(group.id, account);
+      expect(await postMutations(app, owner, group.id, [participantDelete(nextId, participantId, 1)])).toMatchObject([
+        { status: "applied" },
+      ]);
+
+      const log = await readLog(database.db, group.id);
+
+      await requestDeletion(account);
+
+      expect(await deleteDue(DUE_AT, scriptedDraws())).toBe(1);
+      expect(await readLog(database.db, group.id)).toEqual(log);
+    },
+    TEST_TIMEOUT_MS,
+  );
+
+  test(
+    "rolls back every group, those it had left included, when one of them cannot be anonymized",
+    async () => {
+      captureLogs("error");
+
+      const [account, owner] = [await newAccount(), await newAccount()];
+      const groups = [await sharedGroup(owner, [account]), await sharedGroup(owner, [account])];
+
+      await Promise.all(groups.map(async (group) => await leave(group.id, account)));
+      await requestDeletion(account);
+
+      expect(await rejectionOf(deleteDue(DUE_AT, scriptedDraws("aaaa")))).toBeInstanceOf(AggregateError);
+      expect(await accountExists(account)).toBe(true);
+      expect(
+        await Promise.all(groups.map(async (group) => await readParticipant(group.id, participantOf(group, account)))),
+      ).toMatchObject([{ anonymized: false }, { anonymized: false }]);
+      expect(await deleteDue(DUE_AT)).toBe(1);
     },
     TEST_TIMEOUT_MS,
   );

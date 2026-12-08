@@ -3,7 +3,7 @@ import type { OpenAPIHono } from "@hono/zod-openapi";
 import { migrateToLatest } from "../src/db/migrator";
 import { groupSchema } from "../src/models/groups";
 import { invitationPreviewSchema } from "../src/models/invitations";
-import { anonymizeMember, drawFormerSuffix } from "../src/services/anonymization";
+import { anonymizeAccount, drawFormerSuffix } from "../src/services/anonymization";
 import type { SuffixDraw } from "../src/services/anonymization";
 import { API_PREFIX } from "../src/utils/openapi";
 import { bearer, createAccountsApp, requestAs, signUpAccount } from "./accounts";
@@ -142,7 +142,7 @@ describe.each(DATABASE_KINDS)("anonymization of a deleted account on %s", (kind)
     const before = (await readLog(database.db, group.id)).length;
     const { listener, advances } = recordingListener();
 
-    expect(await anonymizeMember(database.db, group.id, bruno.userId, LATER, listener)).toBe(true);
+    expect(await anonymizeAccount(database.db, group.id, bruno.userId, LATER, listener)).toBe(true);
 
     const participant = await readParticipant(group.id, participantId);
     const log = (await readLog(database.db, group.id)).slice(before);
@@ -183,8 +183,8 @@ describe.each(DATABASE_KINDS)("anonymization of a deleted account on %s", (kind)
         archived: true,
       })
       .execute();
-    await anonymizeMember(database.db, group.id, bruno.userId, LATER, ignoreLogAdvance, scriptedDraws("abcd"));
-    await anonymizeMember(
+    await anonymizeAccount(database.db, group.id, bruno.userId, LATER, ignoreLogAdvance, scriptedDraws("abcd"));
+    await anonymizeAccount(
       database.db,
       group.id,
       carol.userId,
@@ -206,7 +206,7 @@ describe.each(DATABASE_KINDS)("anonymization of a deleted account on %s", (kind)
 
     const before = (await readLog(database.db, group.id)).length;
 
-    await anonymizeMember(database.db, group.id, owner.userId, LATER, ignoreLogAdvance);
+    await anonymizeAccount(database.db, group.id, owner.userId, LATER, ignoreLogAdvance);
 
     const log = (await readLog(database.db, group.id)).slice(before);
 
@@ -239,7 +239,7 @@ describe.each(DATABASE_KINDS)("anonymization of a deleted account on %s", (kind)
 
     await setJoinedAt(group.id, bruno, NOW + 1);
     await setJoinedAt(group.id, carol, NOW + 1);
-    await anonymizeMember(database.db, group.id, owner.userId, LATER, ignoreLogAdvance);
+    await anonymizeAccount(database.db, group.id, owner.userId, LATER, ignoreLogAdvance);
 
     const heir = [bruno.userId, carol.userId].toSorted()[0] ?? "";
 
@@ -259,7 +259,7 @@ describe.each(DATABASE_KINDS)("anonymization of a deleted account on %s", (kind)
       .where("id", "=", group.id)
       .executeTakeFirstOrThrow();
 
-    await anonymizeMember(database.db, group.id, dave.userId, LATER, ignoreLogAdvance);
+    await anonymizeAccount(database.db, group.id, dave.userId, LATER, ignoreLogAdvance);
     await database.db.deleteFrom("users").where("id", "=", dave.userId).execute();
 
     const preview = await app.request(`${API_PREFIX}/invitations/${token}`, { headers: bearer(bruno.token) });
@@ -277,7 +277,7 @@ describe.each(DATABASE_KINDS)("anonymization of a deleted account on %s", (kind)
     const before = await readLog(database.db, group.id);
     const { listener, advances } = recordingListener();
 
-    expect(await anonymizeMember(database.db, group.id, bruno.userId, LATER, listener)).toBe(false);
+    expect(await anonymizeAccount(database.db, group.id, bruno.userId, LATER, listener)).toBe(false);
     expect(await readLog(database.db, group.id)).toEqual(before);
     expect(advances).toEqual([]);
   });
@@ -288,7 +288,7 @@ describe.each(DATABASE_KINDS)("anonymization of a deleted account on %s", (kind)
     const before = await readLog(database.db, group.id);
     const { listener, advances } = recordingListener();
 
-    await rejectionOf(anonymizeMember(database.db, group.id, bruno.userId, LATER, listener, failingDraw));
+    await rejectionOf(anonymizeAccount(database.db, group.id, bruno.userId, LATER, listener, failingDraw));
 
     expect(advances).toEqual([]);
 

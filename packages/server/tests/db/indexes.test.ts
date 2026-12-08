@@ -44,6 +44,23 @@ const LOOKUPS: readonly Lookup[] = [
         .where("entity", "=", "expense")
         .where("entity_id", "=", OTHER_ID),
   ],
+  [
+    "change_log_entity",
+    (db) =>
+      db
+        .selectFrom("groups")
+        .select("id")
+        .where((eb) =>
+          eb.exists(
+            eb
+              .selectFrom("change_log")
+              .select("seq")
+              .whereRef("change_log.group_id", "=", "groups.id")
+              .where("change_log.entity", "=", "membership")
+              .where("change_log.entity_id", "=", ID),
+          ),
+        ),
+  ],
   ["applied_mutations_applied_at", (db) => db.deleteFrom("applied_mutations").where("applied_at", "<", NOW)],
   [
     "expenses_deleted",

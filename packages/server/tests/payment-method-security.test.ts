@@ -6,7 +6,7 @@ import { migrateToLatest } from "../src/db/migrator";
 import { groupSchema } from "../src/models/groups";
 import { paymentMethodClearListSchema, paymentMethodMaskedListSchema } from "../src/models/payment-methods";
 import type { PaymentMethodClear, PaymentMethodMasked } from "../src/models/payment-methods";
-import { anonymizeMember } from "../src/services/anonymization";
+import { anonymizeAccount } from "../src/services/anonymization";
 import { PURGE_JOB_TYPE, serverJobDefinitions } from "../src/services/job-definitions";
 import { JobRunner } from "../src/services/job-runner";
 import { MediaFiles } from "../src/storage/media-files";
@@ -229,7 +229,7 @@ describe.each(DATABASE_KINDS)("security review of the payment methods on %s", (k
         {
           ...database,
           db: actingBeforeTransaction(database.db, async () => {
-            expect(await anonymizeMember(database.db, group.groupId, userId, NOW, ignoreSignal)).toBe(true);
+            expect(await anonymizeAccount(database.db, group.groupId, userId, NOW, ignoreSignal)).toBe(true);
           }),
         },
         { rateLimits: {} },

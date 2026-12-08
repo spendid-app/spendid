@@ -16,5 +16,6 @@ auth:bearer {
 
 docs {
   Signs out every device of the account at once, so the token stops working. Signing in again within the delay
-  cancels the deletion; after it, the account is deleted and its participants stay, anonymized.
+  cancels the deletion; after it, the account is deleted and its participants stay, anonymized, those of the groups
+  it left or was removed from included, unless another account was linked to one since.
 }

@@ -150,11 +150,38 @@ export async function readLogBefore(
   return (await query.orderBy("seq", "desc").limit(range.limit).execute()).map(toLoggedChange);
 }
 
+type MembershipRow = Pick<Selectable<Database["change_log"]>, "seq" | "entity_id" | "op" | "summary">;
+
+function selectMembershipRows(
+  executor: Executor,
+  groupId: string,
+): SelectQueryBuilder<Database, "change_log", MembershipRow> {
+  return executor
+    .selectFrom("change_log")
+    .select(["seq", "entity_id", "op", "summary"])
+    .where("group_id", "=", groupId)
+    .where("entity", "=", "membership");
+}
+
 /**
- * Reads the `membership` rows of some accounts in a group log, through the index of the entities of the log.
+ * Orders `membership` rows by their numbers.
  *
  * The rows are sorted here rather than by the query, which SQLite would otherwise read through the primary key, over
  * the whole log of the group.
+ */
+function toMembershipLogRows(rows: readonly MembershipRow[]): MembershipLogRow[] {
+  return rows
+    .map((row) => ({
+      seq: row.seq,
+      userId: row.entity_id,
+      op: row.op,
+      summary: row.summary,
+    }))
+    .toSorted((first, second) => first.seq - second.seq);
+}
+
+/**
+ * Reads the `membership` rows of some accounts in a group log, through the index of the entities of the log.
  *
  * @param groupId - Group of the log.
  * @param userIds - Accounts whose rows are read.
@@ -169,22 +196,45 @@ export async function readMembershipRows(
     return [];
   }
 
+  return toMembershipLogRows(await selectMembershipRows(executor, groupId).where("entity_id", "in", userIds).execute());
+}
+
+/**
+ * Reads every `membership` row of a group log, through the index of the entities of the log.
+ *
+ * @param groupId - Group of the log.
+ * @returns The rows, in the order of their numbers.
+ */
+export async function readGroupMembershipRows(executor: Executor, groupId: string): Promise<MembershipLogRow[]> {
+  return toMembershipLogRows(await selectMembershipRows(executor, groupId).execute());
+}
+
+/**
+ * Lists the groups whose log has a `membership` row of an account: those it joined, whether it is still a member.
+ *
+ * It looks the account up group by group, through the index of the entities of the log, which starts with the group:
+ * the cost grows with the number of groups, not with the length of their logs.
+ *
+ * @param userId - Account to look for.
+ * @returns The identifiers of the groups, deleted ones included, in no order.
+ */
+export async function listGroupIdsEverJoined(executor: Executor, userId: string): Promise<string[]> {
   const rows = await executor
-    .selectFrom("change_log")
-    .select(["seq", "entity_id", "op", "summary"])
-    .where("group_id", "=", groupId)
-    .where("entity", "=", "membership")
-    .where("entity_id", "in", userIds)
+    .selectFrom("groups")
+    .select("id")
+    .where((eb) =>
+      eb.exists(
+        eb
+          .selectFrom("change_log")
+          .select("seq")
+          .whereRef("change_log.group_id", "=", "groups.id")
+          .where("change_log.entity", "=", "membership")
+          .where("change_log.entity_id", "=", userId),
+      ),
+    )
     .execute();
 
-  return rows
-    .map((row) => ({
-      seq: row.seq,
-      userId: row.entity_id,
-      op: row.op,
-      summary: row.summary,
-    }))
-    .toSorted((first, second) => first.seq - second.seq);
+  return rows.map((row) => row.id);
 }
 
 /**
