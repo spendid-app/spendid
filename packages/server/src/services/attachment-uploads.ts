@@ -1,5 +1,4 @@
 import type { Executor } from "../db/schema";
-import { writeTransaction } from "../db/transaction";
 import { encodePhoto, STORED_IMAGE_TYPE } from "../images/reencode";
 import type { Media, StoredMedia } from "../models/media";
 import type { GroupMembership } from "../models/memberships";
@@ -9,24 +8,17 @@ import { insertMedia } from "../repositories/media-writes";
 import type { MediaFiles } from "../storage/media-files";
 import { ApiError } from "../utils/errors";
 import { createLogger } from "../utils/logger";
-import { assertLiveExpense, mediaLogContext, toMedia } from "./attachments";
+import { assertLiveExpense, toMedia } from "./attachments";
 import type { AttachmentDependencies } from "./attachments";
+import { runGroupWrite } from "./group-writes";
 import { readImageUpload, reencodeUpload } from "./image-uploads";
 import type { ImageUpload } from "./image-uploads";
-import { announceLogAdvance, logEntry } from "./log-entries";
-import { lockMembership } from "./membership-access";
+import { logEntry } from "./log-entries";
 
 const log = createLogger("media");
 
 /** Algorithm of the digest of an upload, which tells a retried upload apart from a new photo. */
 const UPLOAD_DIGEST_ALGORITHM = "sha256";
-
-/** Outcome of the transaction of an upload: the photo, and the log row when this upload stored it. */
-type UploadOutcome = {
-  readonly media: StoredMedia;
-  /** Number of the log row written, `undefined` when an earlier upload of the same bytes already stored the photo. */
-  readonly seq: number | undefined;
-};
 
 /**
  * Checks that an expense may get the photo of an upload.
@@ -91,52 +83,50 @@ async function writePhotoFiles(
 /**
  * Stores the photo under the group lock, where its checks run again.
  *
- * Two uploads at the same time then never both pass the limit, nor both store the same bytes.
+ * Two uploads at the same time then never both pass the limit, nor both store the same bytes: the one that comes second
+ * with the same bytes stores nothing, and its files are removed once committed.
+ *
+ * @returns The photo of the expense for these bytes: `photo`, or the one an earlier upload stored.
  */
 async function storeUnderLock(
   dependencies: AttachmentDependencies,
   membership: GroupMembership,
   photo: StoredMedia,
   uploadDigest: Uint8Array,
-): Promise<UploadOutcome> {
-  const groupId = membership.group.id;
-  const context = mediaLogContext(dependencies, membership);
+): Promise<StoredMedia> {
+  return await runGroupWrite(dependencies, {
+    kind: "member",
+    membership,
+    now: dependencies.now(),
+    work: async ({ trx, groupId, log: logContext, removeFilesAfterCommit }) => {
+      const earlier = await checkUpload(
+        trx,
+        groupId,
+        photo.expenseId,
+        uploadDigest,
+        dependencies.limits.photosPerExpense,
+      );
 
-  return await writeTransaction(dependencies.db, async (trx) => {
-    await lockMembership(trx, membership);
+      if (earlier !== undefined) {
+        removeFilesAfterCommit([photo.storageKey, photo.thumbnailKey]);
 
-    const earlier = await checkUpload(
-      trx,
-      groupId,
-      photo.expenseId,
-      uploadDigest,
-      dependencies.limits.photosPerExpense,
-    );
+        return earlier;
+      }
 
-    if (earlier !== undefined) {
-      return {
-        media: earlier,
-        seq: undefined,
-      };
-    }
+      await insertMedia(trx, {
+        ...photo,
+        groupId,
+        uploadDigest,
+        createdAt: logContext.now,
+      });
+      await appendLogEntry(
+        trx,
+        groupId,
+        logEntry("media", photo.id, "upsert", logContext, { expenseId: photo.expenseId }),
+      );
 
-    await insertMedia(trx, {
-      ...photo,
-      groupId,
-      uploadDigest,
-      createdAt: context.now,
-    });
-
-    const { seq } = await appendLogEntry(
-      trx,
-      groupId,
-      logEntry("media", photo.id, "upsert", context, { expenseId: photo.expenseId }),
-    );
-
-    return {
-      media: photo,
-      seq,
-    };
+      return photo;
+    },
   });
 }
 
@@ -179,28 +169,21 @@ export async function uploadAttachment(
   }
 
   const photo = await writePhotoFiles(dependencies, upload, expenseId);
-  const written = [photo.storageKey, photo.thumbnailKey];
-  let outcome: UploadOutcome;
+  let stored: StoredMedia;
 
   try {
-    outcome = await storeUnderLock(dependencies, membership, photo, uploadDigest);
+    stored = await storeUnderLock(dependencies, membership, photo, uploadDigest);
   } catch (error) {
-    await files.remove(written);
+    await files.remove([photo.storageKey, photo.thumbnailKey]);
     throw error;
   }
 
   log.debug("A receipt photo is stored.", {
     groupId,
     expenseId,
-    mediaId: outcome.media.id,
-    replayed: outcome.seq === undefined,
+    mediaId: stored.id,
+    replayed: stored.id !== photo.id,
   });
 
-  if (outcome.seq === undefined) {
-    await files.remove(written);
-  } else {
-    announceLogAdvance(dependencies.onGroupLogAdvanced, groupId, outcome.seq);
-  }
-
-  return toMedia(outcome.media);
+  return toMedia(stored);
 }

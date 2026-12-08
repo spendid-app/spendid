@@ -1,7 +1,6 @@
 import type { ServerLimits } from "@spendid/shared";
 import type { Kysely } from "kysely";
 import type { Database, Executor } from "../db/schema";
-import { writeTransaction } from "../db/transaction";
 import type { GroupLogListener } from "../models/group-log";
 import type { Media, MediaVariant, StoredMedia } from "../models/media";
 import type { GroupMembership } from "../models/memberships";
@@ -14,9 +13,8 @@ import { ApiError } from "../utils/errors";
 import type { ConcurrencyLimit } from "../utils/concurrency-limit";
 import { createLogger } from "../utils/logger";
 import type { Clock } from "../utils/time";
-import { announceLogAdvance, logEntry } from "./log-entries";
-import type { LogContext } from "./log-entries";
-import { lockMembership } from "./membership-access";
+import { runGroupWrite } from "./group-writes";
+import { logEntry } from "./log-entries";
 
 const log = createLogger("media");
 
@@ -62,21 +60,6 @@ export async function assertLiveExpense(executor: Executor, groupId: string, exp
   if (!(await hasLiveExpense(executor, groupId, expenseId))) {
     throw new ApiError("not_found", "The expense does not exist in this group.");
   }
-}
-
-/**
- * Actor and time of the log row of a change of the photos.
- *
- * @param membership - Membership of the caller.
- */
-export function mediaLogContext(
-  dependencies: Pick<AttachmentDependencies, "now">,
-  membership: GroupMembership,
-): LogContext {
-  return {
-    actorUserId: membership.userId,
-    now: dependencies.now(),
-  };
 }
 
 function mediaNotFound(): ApiError {
@@ -140,25 +123,24 @@ export async function deleteAttachment(
   mediaId: string,
 ): Promise<void> {
   const groupId = membership.group.id;
-  const context = mediaLogContext(dependencies, membership);
-  const { media, seq } = await writeTransaction(dependencies.db, async (trx) => {
-    await lockMembership(trx, membership);
-    await assertLiveExpense(trx, groupId, expenseId);
 
-    const stored = await readExpenseMedia(trx, groupId, expenseId, mediaId);
+  await runGroupWrite(dependencies, {
+    kind: "member",
+    membership,
+    now: dependencies.now(),
+    work: async ({ trx, log: logContext, removeFilesAfterCommit }) => {
+      await assertLiveExpense(trx, groupId, expenseId);
 
-    if (stored === undefined) {
-      throw mediaNotFound();
-    }
+      const media = await readExpenseMedia(trx, groupId, expenseId, mediaId);
 
-    await deleteMedia(trx, groupId, expenseId, mediaId);
+      if (media === undefined) {
+        throw mediaNotFound();
+      }
 
-    const written = await appendLogEntry(trx, groupId, logEntry("media", mediaId, "delete", context, { expenseId }));
-
-    return {
-      media: stored,
-      seq: written.seq,
-    };
+      await deleteMedia(trx, groupId, expenseId, mediaId);
+      await appendLogEntry(trx, groupId, logEntry("media", mediaId, "delete", logContext, { expenseId }));
+      removeFilesAfterCommit([media.storageKey, media.thumbnailKey]);
+    },
   });
 
   log.debug("A receipt photo is deleted.", {
@@ -166,6 +148,4 @@ export async function deleteAttachment(
     expenseId,
     mediaId,
   });
-  await dependencies.files.remove([media.storageKey, media.thumbnailKey]);
-  announceLogAdvance(dependencies.onGroupLogAdvanced, groupId, seq);
 }
