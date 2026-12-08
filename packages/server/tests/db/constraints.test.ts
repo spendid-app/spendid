@@ -1,3 +1,14 @@
+import {
+  CATEGORY_NAME_LENGTH,
+  CHANGE_OPS,
+  DESCRIPTION_LENGTH,
+  DISPLAY_NAME_LENGTH,
+  EXPENSE_TITLE_LENGTH,
+  GROUP_TITLE_LENGTH,
+  MAX_AMOUNT_MINOR,
+  PARTICIPANT_NAME_LENGTH,
+} from "@spendid/shared";
+import type { Bounds } from "@spendid/shared";
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { sql } from "kysely";
 import type { Insertable, RawBuilder } from "kysely";
@@ -36,7 +47,7 @@ type Member = {
 
 type CheckedWrite = readonly [description: string, statement: (row: CheckedRows) => RawBuilder<unknown>];
 
-/** Rows that each check constraint test tries to update with a value out of range, or with a value of a later version. */
+/** Rows that each check constraint test tries to update. */
 type CheckedRows = {
   readonly userId: string;
   readonly groupId: string;
@@ -46,6 +57,19 @@ type CheckedRows = {
   readonly paymentMethodId: string;
   readonly jobId: string;
 };
+
+/** Column that check constraints bound, with the values on each side of its bounds. */
+type BoundedColumn = {
+  readonly name: string;
+  readonly accepted: readonly number[];
+  readonly refused: readonly number[];
+  /** Writes the integer, or a text of that length. */
+  readonly write: (rows: CheckedRows, value: number) => RawBuilder<unknown>;
+};
+
+type BoundedValues = Pick<BoundedColumn, "accepted" | "refused">;
+
+type BoundedWrite = readonly [column: string, value: number, write: BoundedColumn["write"]];
 
 type TwoGroups = {
   readonly groupId: string;
@@ -72,28 +96,103 @@ async function expectConstraintViolation(write: Promise<unknown>): Promise<void>
   expect(String(await rejectionOf(write))).toMatch(/constraint/i);
 }
 
+/** Largest integer of the column of the size of a photo, whose limit each instance sets. */
+const LARGEST_MEDIA_SIZE = 2_147_483_647;
+
+function within(bounds: Bounds): BoundedValues {
+  return {
+    accepted: [bounds.min, bounds.max],
+    refused: [bounds.min - 1, bounds.max + 1],
+  };
+}
+
+function atMost(max: number): BoundedValues {
+  return {
+    accepted: [max],
+    refused: [max + 1],
+  };
+}
+
+function textOfLength(length: number): string {
+  return "x".repeat(length);
+}
+
+/** The migrations write their limits as literals: these hold them to the constants that the application checks. */
+const BOUNDED_COLUMNS: readonly BoundedColumn[] = [
+  {
+    name: "users.display_name length",
+    ...within(DISPLAY_NAME_LENGTH),
+    write: (rows, length) => sql`update users set display_name = ${textOfLength(length)} where id = ${rows.userId}`,
+  },
+  {
+    name: "groups.title length",
+    ...within(GROUP_TITLE_LENGTH),
+    write: (rows, length) => sql`update groups set title = ${textOfLength(length)} where id = ${rows.groupId}`,
+  },
+  {
+    name: "groups.description length",
+    ...atMost(DESCRIPTION_LENGTH.max),
+    write: (rows, length) => sql`update groups set description = ${textOfLength(length)} where id = ${rows.groupId}`,
+  },
+  {
+    name: "participants.name length",
+    ...within(PARTICIPANT_NAME_LENGTH),
+    write: (rows, length) =>
+      sql`update participants set name = ${textOfLength(length)} where group_id = ${rows.groupId}`,
+  },
+  {
+    name: "categories.name length",
+    ...within(CATEGORY_NAME_LENGTH),
+    write: (rows, length) => sql`update categories set name = ${textOfLength(length)} where group_id = ${rows.groupId}`,
+  },
+  {
+    name: "expenses.title length",
+    ...within(EXPENSE_TITLE_LENGTH),
+    write: (rows, length) => sql`update expenses set title = ${textOfLength(length)} where id = ${rows.expenseId}`,
+  },
+  {
+    name: "expenses.description length",
+    ...atMost(DESCRIPTION_LENGTH.max),
+    write: (rows, length) =>
+      sql`update expenses set description = ${textOfLength(length)} where id = ${rows.expenseId}`,
+  },
+  {
+    name: "expenses.amount",
+    ...within({
+      min: 1,
+      max: MAX_AMOUNT_MINOR,
+    }),
+    write: (rows, amount) => sql`update expenses set amount = ${amount} where id = ${rows.expenseId}`,
+  },
+  {
+    name: "expense_payers.amount",
+    accepted: [1],
+    refused: [0],
+    write: (rows, amount) => sql`update expense_payers set amount = ${amount} where group_id = ${rows.groupId}`,
+  },
+  {
+    name: "expense_shares.amount",
+    accepted: [0],
+    refused: [-1],
+    write: (rows, amount) => sql`update expense_shares set amount = ${amount} where group_id = ${rows.groupId}`,
+  },
+  {
+    name: "media.size",
+    accepted: [LARGEST_MEDIA_SIZE],
+    refused: [],
+    write: (rows, size) => sql`update media set size = ${size} where id = ${rows.mediaId}`,
+  },
+];
+
+function boundedWrites(side: keyof BoundedValues): readonly BoundedWrite[] {
+  return BOUNDED_COLUMNS.flatMap((column) =>
+    column[side].map((value): BoundedWrite => [column.name, value, column.write]),
+  );
+}
+
 /** Writes that a check constraint refuses, each on a row that was valid until then. */
 const INVALID_WRITES: readonly CheckedWrite[] = [
-  ["an empty display name", (rows) => sql`update users set display_name = '' where id = ${rows.userId}`],
-  ["an empty group title", (rows) => sql`update groups set title = '' where id = ${rows.groupId}`],
-  [
-    "a group title of 81 characters",
-    (rows) => sql`update groups set title = ${"x".repeat(81)} where id = ${rows.groupId}`,
-  ],
   ["a currency of four letters", (rows) => sql`update groups set currency = 'EURO' where id = ${rows.groupId}`],
-  [
-    "a description of 1025 characters",
-    (rows) => sql`update groups set description = ${"x".repeat(1025)} where id = ${rows.groupId}`,
-  ],
-  ["an empty participant name", (rows) => sql`update participants set name = '' where group_id = ${rows.groupId}`],
-  ["an empty category name", (rows) => sql`update categories set name = '' where group_id = ${rows.groupId}`],
-  ["an expense amount of zero", (rows) => sql`update expenses set amount = 0 where id = ${rows.expenseId}`],
-  [
-    "an expense amount above 10^12",
-    (rows) => sql`update expenses set amount = 1000000000001 where id = ${rows.expenseId}`,
-  ],
-  ["a payer amount of zero", (rows) => sql`update expense_payers set amount = 0 where group_id = ${rows.groupId}`],
-  ["a negative share", (rows) => sql`update expense_shares set amount = -1 where group_id = ${rows.groupId}`],
   ["an unknown change op", (rows) => sql`update change_log set op = 'move' where group_id = ${rows.groupId}`],
   ["an unknown job state", (rows) => sql`update jobs set state = 'lost' where id = ${rows.jobId}`],
 ];
@@ -551,6 +650,22 @@ describe.each(DATABASE_KINDS)("constraints of the schema on %s", (kind) => {
         paymentMethodId,
         jobId,
       };
+    });
+
+    test.each(boundedWrites("accepted"))("accept %s %d", async (_column, value, write) => {
+      const result = await write(rows, value).execute(database.db);
+
+      expect(result.numAffectedRows).toBe(1n);
+    });
+
+    test.each(boundedWrites("refused"))("refuse %s %d", async (_column, value, write) => {
+      await expectConstraintViolation(write(rows, value).execute(database.db));
+    });
+
+    test.each(CHANGE_OPS)("accept the change op %s", async (op) => {
+      const result = await sql`update change_log set op = ${op} where group_id = ${rows.groupId}`.execute(database.db);
+
+      expect(result.numAffectedRows).toBe(1n);
     });
 
     test.each(INVALID_WRITES)("refuse %s", async (_description, statement) => {

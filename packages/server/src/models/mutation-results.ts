@@ -34,7 +34,15 @@ const resultSchema = z.object({
   status: z.enum(MUTATION_RESULT_STATUSES),
   code: resultCodeSchema,
   /** Code of the rule of `core` that an `invalid_mutation` breaks, `null` otherwise. */
-  detail: z.string().nullable(),
+  detail: z
+    .string()
+    .nullable()
+    .openapi({
+      description:
+        "Stable code of the money, split or balance rule that a mutation rejected as invalid_mutation breaks, such as " +
+        "split.amounts_sum_mismatch. Null for any other result, and for an invalid_mutation whose payload the schema of " +
+        "its type refuses or whose type is unknown.",
+    }),
   /** Revision of the entity after an applied upsert, or the server's revision of a conflicting entity. */
   rev: z.int().min(1).nullable(),
   /** Number of the last log row of an applied mutation, `null` when it wrote none. */
