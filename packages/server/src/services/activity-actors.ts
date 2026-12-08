@@ -7,6 +7,8 @@ import type { LoggedChange, MembershipLogRow } from "../repositories/change-log-
 type ParticipantLink = {
   readonly seq: number;
   readonly participantId: string;
+  /** Whether the account is a member from the row on: `false` from the row of its leaving or removal. */
+  readonly member: boolean;
 };
 
 /** Finds the participant of the account behind an entry of the log, `undefined` for a job. */
@@ -22,6 +24,7 @@ function toLink(row: MembershipLogRow): ParticipantLink | undefined {
     ? {
         seq: row.seq,
         participantId: summary.data.participantId,
+        member: row.op === "upsert",
       }
     : undefined;
 }
@@ -29,14 +32,21 @@ function toLink(row: MembershipLogRow): ParticipantLink | undefined {
 /**
  * Picks the participant an account was linked to at the time of an entry.
  *
- * The last link written up to the entry counts; an entry written before the first link of its account, such as the
- * rows of a creation that precede the membership of its creator, takes that first link.
+ * The last link written up to the entry counts while the account was a member then, the row of its leaving included.
+ * An account that was not a member yet, or no longer, writes only the rows that a join writes before its membership:
+ * the creation of a group, or of the participant it joins with. Such an entry takes the next link of the account.
  *
  * @param links - Links of the account, in the order of their numbers.
  * @param seq - Number of the entry.
  */
 function linkAt(links: readonly ParticipantLink[], seq: number): string | undefined {
-  return (links.findLast((link) => link.seq <= seq) ?? links[0])?.participantId;
+  const current = links.findLast((link) => link.seq <= seq);
+
+  if (current !== undefined && (current.member || current.seq === seq)) {
+    return current.participantId;
+  }
+
+  return (links.find((link) => link.seq > seq) ?? current)?.participantId;
 }
 
 /**

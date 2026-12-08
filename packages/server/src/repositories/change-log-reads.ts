@@ -42,6 +42,8 @@ export type LogRangeBefore = {
 export type MembershipLogRow = {
   readonly seq: number;
   readonly userId: string;
+  /** `upsert` while the account is a member from that row on, `delete` once it left or was removed. */
+  readonly op: ChangeOp;
   /** JSON text, which names the participant of the account. */
   readonly summary: string;
 };
@@ -169,7 +171,7 @@ export async function readMembershipRows(
 
   const rows = await executor
     .selectFrom("change_log")
-    .select(["seq", "entity_id", "summary"])
+    .select(["seq", "entity_id", "op", "summary"])
     .where("group_id", "=", groupId)
     .where("entity", "=", "membership")
     .where("entity_id", "in", userIds)
@@ -179,6 +181,7 @@ export async function readMembershipRows(
     .map((row) => ({
       seq: row.seq,
       userId: row.entity_id,
+      op: row.op,
       summary: row.summary,
     }))
     .toSorted((first, second) => first.seq - second.seq);

@@ -8,7 +8,7 @@ import type { ActivityEntry, ActivityPage, ActivityParticipant } from "../src/mo
 import type { Group } from "../src/models/groups";
 import { groupSchema } from "../src/models/groups";
 import { readActivity } from "../src/services/activity";
-import { anonymizeMember } from "../src/services/anonymization";
+import { deleteAccountIfDue } from "../src/services/account-deletion";
 import { readMembership } from "../src/services/membership-access";
 import { API_PREFIX, OPENAPI_DOC_PATH } from "../src/utils/openapi";
 import { createAccountsApp, requestAs, signUpAccount } from "./accounts";
@@ -120,6 +120,29 @@ describe.each(DATABASE_KINDS)("activity route on %s", (kind) => {
       .where("group_id", "=", groupId)
       .where("id", "=", participantId)
       .executeTakeFirstOrThrow();
+  }
+
+  /** Deletes an account as the deletion job does once its delay is over, in every group it belongs to. */
+  async function deleteAccountNow(account: TestAccount): Promise<void> {
+    const now = Date.now();
+
+    await database.db
+      .updateTable("users")
+      .set({ deletion_requested_at: now })
+      .where("id", "=", account.userId)
+      .execute();
+    expect(
+      await deleteAccountIfDue(
+        {
+          db: database.db,
+          files: { remove: async () => await Promise.resolve() },
+          onGroupLogAdvanced: ignoreLogAdvance,
+        },
+        account.userId,
+        now,
+        now,
+      ),
+    ).toBe(true);
   }
 
   async function sharedGroup(joiner: TestAccount = member, name = "Member"): Promise<SharedGroup> {
@@ -329,6 +352,24 @@ describe.each(DATABASE_KINDS)("activity route on %s", (kind) => {
     expect(expense?.actor).toEqual(memberParticipant);
   });
 
+  test("names the participant a member rejoined with on the entries of the rejoin, the former one before", async () => {
+    const { group, memberParticipant } = await sharedGroup();
+
+    await requestAs(app, "POST", groupPath(group.id, "/leave"), member.token);
+    const rejoin = await requestAs(app, "POST", joinPath(group.invitationToken), member.token, {
+      newParticipantName: "Member again",
+    });
+    const rejoined = await participantOf(group.id, groupSchema.parse(await rejoin.json()).participantId);
+    const [join, created, left] = (await readPage(owner, group.id)).entries;
+
+    expect(rejoined.id).not.toBe(memberParticipant.id);
+    expect([join, created, left].map((entry) => [entry?.entity, entry?.op, entry?.actor])).toEqual([
+      ["membership", "upsert", rejoined],
+      ["participant", "upsert", rejoined],
+      ["membership", "delete", memberParticipant],
+    ]);
+  });
+
   test("shows a deleted account as its anonymized participant, without its identifier or name", async () => {
     const leaving = await signUpAccount(app, database, "Leaving Lou");
     const { group, ownerParticipant, memberParticipant } = await sharedGroup(leaving, "Lou");
@@ -337,7 +378,7 @@ describe.each(DATABASE_KINDS)("activity route on %s", (kind) => {
     await postMutations(app, leaving, group.id, [
       expenseUpsert(nextId, expenseId, evenExpense(ownerParticipant.id, [memberParticipant.id])),
     ]);
-    await anonymizeMember(database.db, group.id, leaving.userId, Date.now(), ignoreLogAdvance);
+    await deleteAccountNow(leaving);
 
     const response = await requestAs(app, "GET", activityPath(group.id), owner.token);
     const body = await response.text();
@@ -373,7 +414,7 @@ describe.each(DATABASE_KINDS)("activity route on %s", (kind) => {
       [ownerExpenseId, owner.userId],
     ]);
 
-    await anonymizeMember(database.db, group.id, leaving.userId, Date.now(), ignoreLogAdvance);
+    await deleteAccountNow(leaving);
 
     const after = await readSnapshotPage(app, owner, group.id, {});
     const changes = await readChangesPage(app, owner, group.id, { since: 0 });
