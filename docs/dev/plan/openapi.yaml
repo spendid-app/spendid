@@ -890,7 +890,7 @@ components:
           format: uuid
           description: Account that created the expense, or imported its group; null once that account is deleted
         createdAt: { type: string, format: date-time }
-        updatedAt: { type: string, format: date-time, description: Last change, the creation until an edit }
+        updatedAt: { type: string, format: date-time, description: "Last change, the creation until an edit" }
     SnapshotPage:
       type: object
       required: [seq, nextCursor]
