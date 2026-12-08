@@ -4,6 +4,7 @@ import type { Database } from "../db/schema";
 import { writeTransaction } from "../db/transaction";
 import type { GroupLogListener } from "../models/group-log";
 import { lockGroupIfPresent } from "../repositories/change-log";
+import { clearExpenseAuthor } from "../repositories/expense-writes";
 import { listGroupIdsOfMember } from "../repositories/membership-reads";
 import {
   deleteAccount,
@@ -59,7 +60,8 @@ async function lockPresentGroups(trx: Transaction<Database>, groupIds: readonly 
  * The account row is locked first and the request checked again under that lock, which a sign-in takes to cancel
  * it: an account that signed in again in the meantime is left alone. The groups of the account are then locked in
  * the order of their identifiers, so that two such transactions never wait on each other, the account is anonymized
- * in each of them, and it is deleted with everything that cascades from it. A deleted group that the purge erased
+ * in each of them, the expenses it created forget it in every group, those it left included, without a new revision
+ * or a log row, and it is deleted with everything that cascades from it. A deleted group that the purge erased
  * once listed is passed over: its membership went with it. The other members hear of the change, and the file of the
  * profile photo goes, once the transaction is committed.
  *
@@ -91,6 +93,7 @@ export async function deleteAccountIfDue(
     );
     const avatarKey = (await readProfile(trx, userId))?.avatarKey ?? null;
 
+    await clearExpenseAuthor(trx, userId);
     await deleteAccount(trx, userId);
 
     return {

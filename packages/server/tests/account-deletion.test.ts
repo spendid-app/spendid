@@ -34,6 +34,7 @@ import { DATABASE_KINDS, openEmptyDatabase } from "./db/databases";
 import type { TestDatabase } from "./db/databases";
 import { evenExpense, upsertExpense } from "./expense-mutations";
 import { groupPath, ownerGroup, readLog, roles } from "./group-api";
+import { FIXTURE_ACTOR_ID } from "./group-rows";
 import { fixedIdSequence } from "./ids";
 import { photoWithGps, sendForm, uploadForm } from "./images";
 import { writeAfterFirstSelectFrom } from "./interleaved-write";
@@ -401,6 +402,61 @@ describe.each(DATABASE_KINDS)("account deletion on %s", (kind) => {
         ["participant", "upsert"],
         ["membership", "upsert"],
         ["membership", "delete"],
+      ]);
+    },
+    TEST_TIMEOUT_MS,
+  );
+
+  test(
+    "forgets the account as the author of its expenses in every group, one it left included, deleted ones too",
+    async () => {
+      const [account, owner] = [await newAccount(), await newAccount()];
+      const current = await sharedGroup(owner, [account]);
+      const left = await sharedGroup(owner, [account]);
+      const authored = await Promise.all(
+        [current.id, left.id, left.id].map(async (groupId, index) => {
+          const expenseId = nextId();
+
+          await upsertExpense(database.db, groupId, {
+            entityId: expenseId,
+            expense: evenExpense(participantOf(index === 0 ? current : left, account), [
+              participantOf(index === 0 ? current : left, owner),
+            ]),
+          });
+          await database.db
+            .updateTable("expenses")
+            .set({
+              created_by: account.userId,
+              deleted_at: index === 2 ? REQUESTED_AT : null,
+            })
+            .where("group_id", "=", groupId)
+            .where("id", "=", expenseId)
+            .execute();
+
+          return expenseId;
+        }),
+      );
+
+      expect((await requestAs(app, "POST", groupPath(left.id, "/leave"), account.token)).status).toBe(204);
+      await requestDeletion(account);
+      await deleteDue(DUE_AT);
+
+      const authors = await database.db
+        .selectFrom("expenses")
+        .select(["id", "created_by", "rev"])
+        .where("group_id", "in", [current.id, left.id])
+        .execute();
+
+      expect(authored.map((expenseId) => authors.find((expense) => expense.id === expenseId))).toEqual(
+        authored.map((expenseId) => ({
+          id: expenseId,
+          created_by: null,
+          rev: 1,
+        })),
+      );
+      expect(authors.filter((expense) => !authored.includes(expense.id)).map((expense) => expense.created_by)).toEqual([
+        FIXTURE_ACTOR_ID,
+        FIXTURE_ACTOR_ID,
       ]);
     },
     TEST_TIMEOUT_MS,

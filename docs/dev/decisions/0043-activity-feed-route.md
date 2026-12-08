@@ -24,12 +24,13 @@ Rejected options:
 - An entry is `{seq, entity, entityId, op, actor, participants, summary, at}`, without the state of its entity:
   - `actor` is the participant that the account behind the write was linked to at the time of the entry, read from the `membership` rows of the log through the index `change_log_entity`, so that it outlives leaving and anonymization; `null` for a job.
   - `participants` lists the participants that the summary names (`participantId`, `payerId`, `payeeId`), and the participant of a participant entry.
-  - Both carry `{id, name, anonymized}` as the participant stands at the time of the read: a deleted account shows as its anonymized participant, which clients show as "Former member".
+  - Both carry `{id, name, anonymized}` as the participant stands at the time of the read: in a group that a deleted account still belonged to, it shows as its anonymized participant, which clients show as "Former member". In a group it had left, its participant was not anonymized and keeps its name.
   - No account identifier is served: a membership entry names the participant of its account in `entityId`.
   - A page costs a fixed number of queries, whatever the number of its entries and actors.
 - The summary of an expense row also holds its `type`, `previousAmountMinor` when an edit changed the amount, and the `payerId` and `payeeId` of a reimbursement. A row written before lacks them, and clients read it without them.
 - The route sits with the synchronization routes behind `x-spendid-client` (ADR 0041): an entry of an entity kind that the app does not know is left out, and `ActivityEntry.entity` is gated by the same table as `Change.entity`.
-- An expense carries `createdBy`, `createdAt` and `updatedAt`. The anonymization of a deleted account sets `created_by` to null on its expenses in each of its groups, deleted ones included, without a new revision or a log row.
+- An expense carries `createdBy`, `createdAt` and `updatedAt`. The deletion of an account sets `created_by` to null on the expenses it created, in every group, those it had left and deleted expenses included, through the index `expenses_created_by`, without a new revision or a log row.
+- Exception to the rule on published migrations, for this index only and still before the first release: it is written into `0001_init`, as [ADR 0035](0035-later-migrations-merged-into-0001-before-the-first-release.md) did, rather than in a migration of its own. A later change of the schema is a new file.
 
 ## Consequences
 
@@ -38,3 +39,4 @@ Rejected options:
 - A participant deleted since an entry leaves `actor` null or drops out of `participants`; a client shows such a line without a name.
 - A client that held an expense of a deleted account keeps its former `createdBy`, which names no account any more, until the expense changes: no log row announces the change, so that the deletion of an account with many expenses writes no more rows than before.
 - A new kind of summary field that names a participant joins the list of the route, or the client gets its identifier without its name.
+- A development database migrated before this change no longer starts: the fingerprint of `0001_init` differs. It is dropped and created again, as after ADR 0035; test databases are created for each run and are not concerned.

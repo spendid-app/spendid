@@ -11,7 +11,6 @@ import type { TestAccount } from "./accounts";
 import { DATABASE_KINDS, openEmptyDatabase } from "./db/databases";
 import type { TestDatabase } from "./db/databases";
 import { createGroupAs, ownerGroup, readLog, roles } from "./group-api";
-import { insertExpenseRow } from "./group-rows";
 import { fixedIdSequence } from "./ids";
 import { ignoreLogAdvance, recordingListener } from "./log-advances";
 import { rejectionOf } from "./rejection";
@@ -168,58 +167,6 @@ describe.each(DATABASE_KINDS)("anonymization of a deleted account on %s", (kind)
         lastSeq: before + 2,
         formerMemberIds: [],
       },
-    ]);
-  });
-
-  test("forgets the author of the expenses of the account, deleted ones included, without a revision or a log row", async () => {
-    const group = await groupOf([bruno]);
-    const authors = [
-      [nextId(), bruno.userId, null],
-      [nextId(), bruno.userId, LATER],
-      [nextId(), owner.userId, null],
-    ] as const;
-
-    await Promise.all(
-      authors.map(async ([id, userId, deletedAt]) => {
-        await insertExpenseRow(database.db, group.id, {
-          id,
-          payerId: participantOf(group, bruno),
-          deletedAt,
-        });
-        await database.db.updateTable("expenses").set({ created_by: userId }).where("id", "=", id).execute();
-      }),
-    );
-    const before = (await readLog(database.db, group.id)).length;
-
-    await anonymizeMember(database.db, group.id, bruno.userId, LATER, ignoreLogAdvance);
-
-    const expenses = await database.db
-      .selectFrom("expenses")
-      .select(["id", "created_by", "rev"])
-      .where("group_id", "=", group.id)
-      .orderBy("id")
-      .execute();
-
-    expect(expenses).toEqual([
-      {
-        id: authors[0][0],
-        created_by: null,
-        rev: 1,
-      },
-      {
-        id: authors[1][0],
-        created_by: null,
-        rev: 1,
-      },
-      {
-        id: authors[2][0],
-        created_by: owner.userId,
-        rev: 1,
-      },
-    ]);
-    expect((await readLog(database.db, group.id)).slice(before).map((row) => row.entity)).toEqual([
-      "participant",
-      "membership",
     ]);
   });
 

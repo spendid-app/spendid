@@ -4,7 +4,6 @@ import type { Database } from "../db/schema";
 import { writeTransaction } from "../db/transaction";
 import type { GroupLogListener } from "../models/group-log";
 import { lockGroup } from "../repositories/change-log";
-import { clearExpenseAuthor } from "../repositories/expense-writes";
 import type { LogEntry } from "../repositories/change-log";
 import { findMemberLink, findOldestOtherMember } from "../repositories/membership-reads";
 import { deleteMembership, setMemberRole } from "../repositories/membership-writes";
@@ -87,8 +86,7 @@ async function passOwnership(
  *
  * The participant of the account stays, so that the balances do not change, but nothing of the account is left in
  * it: it is renamed `former-` followed by four random characters, drawn again while the group has a participant of
- * that name, then archived and flagged `anonymized`, and its revision goes up. The expenses the account created forget
- * their author, without a new revision or a log row. When the account was the owner,
+ * that name, then archived and flagged `anonymized`, and its revision goes up. When the account was the owner,
  * ownership passes to the member who joined first, the smaller account identifier first among those who joined at
  * the same time. The membership of the account is then removed, and the log gets the rows of a job. Running it again
  * for an account that is no longer a member does nothing.
@@ -123,7 +121,6 @@ export async function anonymizeMemberIn(
   const name = await drawFormerName(trx, groupId, drawSuffix);
 
   await anonymizeParticipant(trx, groupId, link.participantId, name);
-  await clearExpenseAuthor(trx, groupId, userId);
 
   const ownership = link.role === "owner" ? await passOwnership(trx, groupId, userId, context) : [];
 

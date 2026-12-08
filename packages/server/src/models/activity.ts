@@ -39,7 +39,8 @@ const activityEntrySchema = z
     /**
      * Participant the account behind the write was linked to then.
      *
-     * `null` for a job, or for a participant deleted since. A deleted account reads as its anonymized participant.
+     * `null` for a job, or for a participant deleted since. In a group that a deleted account still belonged to, the
+     * account reads as its anonymized participant; in a group it had left, as the participant it left, under its name.
      */
     actor: activityParticipantSchema.nullable(),
     /**

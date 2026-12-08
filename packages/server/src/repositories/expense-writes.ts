@@ -185,27 +185,12 @@ export async function deleteExpensesDeletedBefore(
 }
 
 /**
- * Forgets the account that created the expenses of a group, deleted expenses included, once that account is deleted.
+ * Forgets the account that created expenses, in every group and deleted expenses included, once it is deleted.
  *
- * Live and deleted expenses are updated apart, each through the partial index that holds them: the expenses have no
- * index on their group alone.
+ * It reads them through the index of their author, whether the account is still a member of their group or not.
  *
- * @param groupId - Group whose expenses are changed.
  * @param userId - Deleted account.
  */
-export async function clearExpenseAuthor(executor: Executor, groupId: string, userId: string): Promise<void> {
-  await executor
-    .updateTable("expenses")
-    .set({ created_by: null })
-    .where("group_id", "=", groupId)
-    .where("deleted_at", "is", null)
-    .where("created_by", "=", userId)
-    .execute();
-  await executor
-    .updateTable("expenses")
-    .set({ created_by: null })
-    .where("deleted_at", "is not", null)
-    .where("group_id", "=", groupId)
-    .where("created_by", "=", userId)
-    .execute();
+export async function clearExpenseAuthor(executor: Executor, userId: string): Promise<void> {
+  await executor.updateTable("expenses").set({ created_by: null }).where("created_by", "=", userId).execute();
 }
