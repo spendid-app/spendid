@@ -2,8 +2,8 @@ import { expect } from "bun:test";
 import type { Kysely } from "kysely";
 import type { Database } from "../src/db/schema";
 import { deleteAccountIfDue } from "../src/services/account-deletion";
+import { ignoreLogAdvance } from "../src/services/log-entries";
 import type { TestAccount } from "./accounts";
-import { ignoreLogAdvance } from "./log-advances";
 
 /**
  * Deletes an account as the deletion job does once its delay is over, in every group it belongs to.

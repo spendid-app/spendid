@@ -568,7 +568,7 @@ describe.each(DATABASE_KINDS)("mutation batch on %s", (kind: DatabaseKind) => {
         );
 
         expect(summaries(results)).toEqual([applied(1, 1)]);
-        expect(logs.lines.join("\n")).toContain("failed after the batch was committed");
+        expect(logs.lines.join("\n")).toContain("failed after the write was committed");
       } finally {
         stopCapturingLogs();
       }

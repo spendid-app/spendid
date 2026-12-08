@@ -12,6 +12,7 @@ import type { TestDatabase } from "./db/databases";
 import { errorCode } from "./error-body";
 import { groupPath, joinTokenOf, ownerGroup, readLog, roles } from "./group-api";
 import { fixedIdSequence } from "./ids";
+import { captureLogs, stopCapturingLogs } from "./logs";
 import { documentSchema } from "./openapi-document";
 
 /** Signing up and signing in the accounts of the file hashes passwords on each database. */
@@ -305,6 +306,34 @@ describe.each(DATABASE_KINDS)("members of a group on %s", (kind) => {
 
       expect(groupPageSchema.parse(await list.json()).items.map((item) => item.id)).not.toContain(group.id);
       expect(preview.status).toBe(404);
+    });
+
+    test("answers 204 and logs the error of a listener of the group log that throws after the commit", async () => {
+      const { group } = await sharedGroup([]);
+      const failingApp = createAccountsApp(
+        database,
+        {
+          rateLimits: {},
+          now: () => NOW,
+        },
+        {
+          onGroupLogAdvanced: () => {
+            throw new Error("The listener fails.");
+          },
+        },
+      );
+      const logs = captureLogs("error");
+
+      try {
+        const response = await requestAs(failingApp, "DELETE", groupPath(group.id), owner.token);
+
+        expect(response.status).toBe(204);
+        expect(logs.lines.join("\n")).toContain("failed after the write was committed");
+      } finally {
+        stopCapturingLogs();
+      }
+
+      expect((await readGroup(group.id, owner)).status).toBe(410);
     });
   });
 

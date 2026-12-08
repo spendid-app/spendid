@@ -3,6 +3,9 @@ import type { Database } from "../db/schema";
 import type { GroupLogListener } from "../models/group-log";
 import { appendLogEntry } from "../repositories/change-log";
 import type { LogEntry } from "../repositories/change-log";
+import { createLogger } from "../utils/logger";
+
+const log = createLogger("sync");
 
 /** Who makes a write of a group log, and when. */
 export type LogContext = {
@@ -72,8 +75,15 @@ export async function appendLogEntries(
   }, Promise.resolve(undefined));
 }
 
+/** Listener of the group logs for a caller that has nobody to tell. */
+export function ignoreLogAdvance(): void {
+  // Clients learn of a write at their next synchronization all the same.
+}
+
 /**
  * Tells the listener of the group logs that a committed write added to the log of a group.
+ *
+ * The error of a listener is logged and goes no further: the write is committed, so its caller must not fail.
  *
  * @param listener - Listener of the group logs.
  * @param groupId - Group whose log moved on.
@@ -86,7 +96,13 @@ export function announceLogAdvance(
   lastSeq: number | undefined,
   formerMemberIds: readonly string[] = [],
 ): void {
-  if (lastSeq !== undefined) {
+  if (lastSeq === undefined) {
+    return;
+  }
+
+  try {
     listener(groupId, lastSeq, formerMemberIds);
+  } catch (error) {
+    log.error(`The listener of the log of the group ${groupId} failed after the write was committed.`, error);
   }
 }

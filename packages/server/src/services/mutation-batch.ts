@@ -11,6 +11,7 @@ import type { Clock } from "../utils/time";
 import type { BatchContext, MutationLimits } from "./batch-context";
 import { applyBatchMutation } from "./batch-mutation";
 import { EVERY_VALUE, mutationResultsForClient } from "./client-compatibility";
+import { announceLogAdvance } from "./log-entries";
 import { lockMembership } from "./membership-access";
 
 const log = createLogger("sync");
@@ -42,20 +43,6 @@ function lastWrittenSeq(results: readonly MutationResult[]): number | undefined 
   const written = results.flatMap((result) => (result.replayed || result.seq === null ? [] : [result.seq]));
 
   return written.length === 0 ? undefined : Math.max(...written);
-}
-
-function announceLogAdvance(listener: GroupLogListener, groupId: string, results: readonly MutationResult[]): void {
-  const lastSeq = lastWrittenSeq(results);
-
-  if (lastSeq === undefined) {
-    return;
-  }
-
-  try {
-    listener(groupId, lastSeq);
-  } catch (error) {
-    log.error(`The listener of the log of the group ${groupId} failed after the batch was committed.`, error);
-  }
 }
 
 function countByStatus(results: readonly MutationResult[]): Record<string, number> {
@@ -113,7 +100,7 @@ export async function applyMutationBatch(
     groupId,
     ...countByStatus(results),
   });
-  announceLogAdvance(dependencies.onGroupLogAdvanced, groupId, results);
+  announceLogAdvance(dependencies.onGroupLogAdvanced, groupId, lastWrittenSeq(results));
 
   return mutationResultsForClient(results, known);
 }

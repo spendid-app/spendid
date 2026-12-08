@@ -8,6 +8,7 @@ import { MS_PER_DAY } from "../utils/time";
 import type { Clock } from "../utils/time";
 import { deleteDueAccounts } from "./account-deletion";
 import { deleteEmptyGroups } from "./empty-groups";
+import { ignoreLogAdvance } from "./log-entries";
 import { removeOrphanMedia } from "./orphan-media";
 import { purgeExpiredData } from "./purge";
 
@@ -47,11 +48,6 @@ export type JobDependencies = {
   /** Told after the commit of each write of a job to the log of a group; nothing by default. */
   readonly onGroupLogAdvanced?: GroupLogListener | undefined;
 };
-
-/** Listener of the group logs of jobs that nobody listens to. */
-function ignoreLogAdvance(): void {
-  // Without a listener, members learn of the writes of the jobs at their next synchronization.
-}
 
 /**
  * Lists the job types of the server, with how the runner handles each.

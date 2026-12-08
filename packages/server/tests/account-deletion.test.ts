@@ -25,6 +25,7 @@ import { deleteAccountIfDue, deleteDueAccounts } from "../src/services/account-d
 import type { AccountDeletionDependencies } from "../src/services/account-deletion";
 import { ACCOUNT_DELETION_JOB_TYPE, serverJobDefinitions } from "../src/services/job-definitions";
 import { JobRunner } from "../src/services/job-runner";
+import { ignoreLogAdvance } from "../src/services/log-entries";
 import { MediaFiles } from "../src/storage/media-files";
 import { API_PREFIX, OPENAPI_DOC_PATH } from "../src/utils/openapi";
 import { MS_PER_DAY } from "../src/utils/time";
@@ -51,7 +52,7 @@ import { writeAfterFirstSelectFrom } from "./interleaved-write";
 import { joinPath } from "./invitation-api";
 import { onlyJobType } from "./job-types";
 import { documentSchema } from "./openapi-document";
-import { ignoreLogAdvance, recordingListener } from "./log-advances";
+import { recordingListener } from "./log-advances";
 import { captureLogs, stopCapturingLogs } from "./logs";
 import { addPaymentMethodAs } from "./payment-method-api";
 import type { PaymentMethodBody } from "./payment-method-api";

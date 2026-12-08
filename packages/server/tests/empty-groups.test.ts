@@ -12,6 +12,7 @@ import { joinGroup } from "../src/services/group-join";
 import { readInvitation } from "../src/services/invitations";
 import { EMPTY_GROUPS_JOB_TYPE, serverJobDefinitions } from "../src/services/job-definitions";
 import { JobRunner } from "../src/services/job-runner";
+import { ignoreLogAdvance } from "../src/services/log-entries";
 import { purgeExpiredData } from "../src/services/purge";
 import { MediaFiles } from "../src/storage/media-files";
 import { ApiError } from "../src/utils/errors";
@@ -27,7 +28,6 @@ import { fixedIdSequence } from "./ids";
 import { writeAfterFirstSelectFrom } from "./interleaved-write";
 import { joinPath } from "./invitation-api";
 import { onlyJobType } from "./job-types";
-import { ignoreLogAdvance } from "./log-advances";
 import { rejectionOf } from "./rejection";
 import { uploadPhoto } from "./sync-api";
 
