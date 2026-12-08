@@ -410,6 +410,12 @@ export type PaymentMethodInput = {
     value: string;
 };
 
+export type PaymentMethodUpdate = {
+    kind?: 'iban' | 'phone' | 'paypal' | 'link';
+    label?: string;
+    value?: string;
+};
+
 export type PaymentMethodReadPage = {
     items: Array<PaymentMethodRead>;
     nextCursor: string | null;
@@ -1563,6 +1569,49 @@ export type DeletePaymentMethodResponses = {
 };
 
 export type DeletePaymentMethodResponse = DeletePaymentMethodResponses[keyof DeletePaymentMethodResponses];
+
+export type UpdatePaymentMethodData = {
+    body: PaymentMethodUpdate;
+    path: {
+        paymentMethodId: string;
+    };
+    query?: never;
+    url: '/users/me/payment-methods/{paymentMethodId}';
+};
+
+export type UpdatePaymentMethodErrors = {
+    /**
+     * Nothing to change, a kind or a value without the other, an invalid label, or a value that does not follow the rule of its kind (code invalid_request).
+     */
+    400: ErrorBody;
+    /**
+     * No valid session or token (code unauthenticated).
+     */
+    401: ErrorBody;
+    /**
+     * The request comes from an origin that is not allowed (code forbidden).
+     */
+    403: ErrorBody;
+    /**
+     * The account has no payment method with this identifier (code not_found).
+     */
+    404: ErrorBody;
+    /**
+     * The body is larger than 1048576 bytes (code payload_too_large).
+     */
+    413: ErrorBody;
+};
+
+export type UpdatePaymentMethodError = UpdatePaymentMethodErrors[keyof UpdatePaymentMethodErrors];
+
+export type UpdatePaymentMethodResponses = {
+    /**
+     * The payment method once changed, value masked.
+     */
+    200: PaymentMethodMasked;
+};
+
+export type UpdatePaymentMethodResponse = UpdatePaymentMethodResponses[keyof UpdatePaymentMethodResponses];
 
 export type ListPaymentMethodReadsData = {
     body?: never;

@@ -1833,6 +1833,29 @@
           "value"
         ]
       },
+      "PaymentMethodUpdate": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "iban",
+              "phone",
+              "paypal",
+              "link"
+            ]
+          },
+          "label": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 60
+          },
+          "value": {
+            "type": "string",
+            "maxLength": 2048
+          }
+        }
+      },
       "PaymentMethodReadPage": {
         "type": "object",
         "properties": {
@@ -4067,6 +4090,97 @@
       }
     },
     "/users/me/payment-methods/{paymentMethodId}": {
+      "patch": {
+        "operationId": "updatePaymentMethod",
+        "summary": "Change a payment method",
+        "description": "Change the label, the value with its kind, or both; the identifier is kept. A new value is checked as on the addition and encrypted with the current key. Earlier reads stay in the access log, which records who read the payment methods and when, not what they held: such a read does not tell whether it saw the former value.",
+        "tags": [
+          "Payment methods"
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "paymentMethodId",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PaymentMethodUpdate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The payment method once changed, value masked.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaymentMethodMasked"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Nothing to change, a kind or a value without the other, an invalid label, or a value that does not follow the rule of its kind (code invalid_request).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No valid session or token (code unauthenticated).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The request comes from an origin that is not allowed (code forbidden).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The account has no payment method with this identifier (code not_found).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "The body is larger than 1048576 bytes (code payload_too_large).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      },
       "delete": {
         "operationId": "deletePaymentMethod",
         "summary": "Delete a payment method",

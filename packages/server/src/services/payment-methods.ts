@@ -1,13 +1,19 @@
 import { MAX_PAYMENT_METHODS_PER_ACCOUNT } from "@spendid/shared";
 import { writeTransaction } from "../db/transaction";
-import type { PaymentMethodInput, PaymentMethodMasked, PaymentMethodStore } from "../models/payment-methods";
+import type {
+  PaymentMethodInput,
+  PaymentMethodMasked,
+  PaymentMethodStore,
+  PaymentMethodUpdate,
+} from "../models/payment-methods";
 import {
   countPaymentMethods,
   deletePaymentMethod,
   insertPaymentMethod,
   listPaymentMethods,
+  updatePaymentMethod,
 } from "../repositories/payment-methods";
-import type { StoredPaymentMethod } from "../repositories/payment-methods";
+import type { PaymentMethodChange, StoredPaymentMethod } from "../repositories/payment-methods";
 import { lockAccount } from "../repositories/users";
 import { ApiError } from "../utils/errors";
 import { createLogger } from "../utils/logger";
@@ -28,11 +34,33 @@ function toMaskedPaymentMethod(store: PaymentMethodStore, paymentMethod: StoredP
   };
 }
 
+function noSuchPaymentMethod(): ApiError {
+  return new ApiError("not_found", "The account has no such payment method.");
+}
+
+/** Writes an edit as it is stored: a new value encrypted with the current key, bound to its payment method. */
+function toStoredChange(
+  store: PaymentMethodStore,
+  holder: Pick<StoredPaymentMethod, "id" | "userId">,
+  { label, kind, value }: PaymentMethodUpdate,
+): PaymentMethodChange {
+  return {
+    label,
+    newValue:
+      kind === undefined || value === undefined
+        ? undefined
+        : {
+            kind,
+            encryptedValue: sealPaymentValue(store.keys, holder, value),
+          },
+  };
+}
+
 /**
  * Reads the payment methods of the signed-in account, values masked.
  *
  * A payment method whose value cannot be read is listed as `unreadable`, its masked value
- * {@link UNREADABLE_MASKED_VALUE}, so that its owner can still delete it.
+ * {@link UNREADABLE_MASKED_VALUE}, so that its owner can still give it a new value or delete it.
  *
  * @param store - Database and keys of the payment methods.
  * @param userId - Signed-in account.
@@ -103,6 +131,48 @@ export async function addPaymentMethod(
 }
 
 /**
+ * Changes a payment method of the signed-in account, a new value encrypted with the current key.
+ *
+ * The payment method keeps its identifier and its place in the list, and the access log of the account is left as it
+ * is: it records who read the payment methods, not what they held then.
+ *
+ * @param store - Database and keys of the payment methods.
+ * @param userId - Signed-in account.
+ * @param paymentMethodId - Payment method to change.
+ * @param update - Validated change, its new value normalized.
+ * @returns The payment method once changed, value masked.
+ * @throws {ApiError} `not_found` when the account has no payment method with that identifier.
+ */
+export async function updateOwnPaymentMethod(
+  store: PaymentMethodStore,
+  userId: string,
+  paymentMethodId: string,
+  update: PaymentMethodUpdate,
+): Promise<PaymentMethodMasked> {
+  const holder = {
+    id: paymentMethodId,
+    userId,
+  };
+  const change = toStoredChange(store, holder, update);
+  const updated = await writeTransaction(store.db, async (trx) => {
+    return await updatePaymentMethod(trx, userId, paymentMethodId, change);
+  });
+
+  if (updated === undefined) {
+    throw noSuchPaymentMethod();
+  }
+
+  log.debug("A payment method of an account was changed.", {
+    userId,
+    methodId: updated.id,
+    kind: updated.kind,
+    valueChanged: change.newValue !== undefined,
+  });
+
+  return toMaskedPaymentMethod(store, updated);
+}
+
+/**
  * Deletes a payment method of the signed-in account.
  *
  * @param store - Database of the payment methods.
@@ -120,7 +190,7 @@ export async function deleteOwnPaymentMethod(
   });
 
   if (!deleted) {
-    throw new ApiError("not_found", "The account has no such payment method.");
+    throw noSuchPaymentMethod();
   }
 
   log.debug("A payment method was deleted from an account.", {

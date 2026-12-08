@@ -30,6 +30,10 @@ const labelInputSchema = z
 
 const valueSchema = z.string().max(PAYMENT_METHOD_VALUE_MAX_LENGTH);
 
+const valueInputSchema = z
+  .string()
+  .max(PAYMENT_METHOD_VALUE_MAX_LENGTH, `The value must have at most ${PAYMENT_METHOD_VALUE_MAX_LENGTH} characters.`);
+
 /** Kind and value of a payment method, checked together since the rule of the value depends on the kind. */
 type KindAndValue = {
   readonly kind: PaymentMethodKind;
@@ -60,6 +64,47 @@ function checkValueOfKind(input: KindAndValue, context: z.RefinementCtx): void {
   }
 }
 
+/** Change of a payment method as sent: a new label, a new value with its kind, or both. */
+type SentUpdate = {
+  readonly label?: string | undefined;
+  readonly kind?: PaymentMethodKind | undefined;
+  readonly value?: string | undefined;
+};
+
+function withNormalizedNewValue<Update extends SentUpdate>(update: Update): Update {
+  const { kind, value } = update;
+
+  return kind === undefined || value === undefined
+    ? update
+    : {
+        ...update,
+        value: normalizePaymentValue(kind, value),
+      };
+}
+
+function checkUpdate({ label, kind, value }: SentUpdate, context: z.RefinementCtx): void {
+  if (kind !== undefined && value !== undefined) {
+    checkValueOfKind(
+      {
+        kind,
+        value,
+      },
+      context,
+    );
+  } else if (kind !== undefined || value !== undefined) {
+    context.addIssue({
+      code: "custom",
+      path: [kind === undefined ? "kind" : "value"],
+      message: "The kind and the value of a payment method are changed together.",
+    });
+  } else if (label === undefined) {
+    context.addIssue({
+      code: "custom",
+      message: "The update must change the label or the value.",
+    });
+  }
+}
+
 /** Path of a route of one payment method of the signed-in account. */
 export const paymentMethodParamsSchema = z.object({ paymentMethodId: z.uuid() });
 
@@ -79,12 +124,7 @@ export const paymentMethodInputSchema = z
   .object({
     kind: kindSchema,
     label: labelInputSchema,
-    value: z
-      .string()
-      .max(
-        PAYMENT_METHOD_VALUE_MAX_LENGTH,
-        `The value must have at most ${PAYMENT_METHOD_VALUE_MAX_LENGTH} characters.`,
-      ),
+    value: valueInputSchema,
   })
   .overwrite(withNormalizedValue)
   .superRefine(checkValueOfKind)
@@ -92,6 +132,25 @@ export const paymentMethodInputSchema = z
 
 /** Payment method to add to the signed-in account, its value normalized and valid for its kind. */
 export type PaymentMethodInput = z.infer<typeof paymentMethodInputSchema>;
+
+/**
+ * Change of a payment method of the signed-in account: its label, its value with its kind, or both.
+ *
+ * The owner never reads a value back, so what is left out stays as it is. A new value is normalized and checked as on
+ * the addition.
+ */
+export const paymentMethodUpdateSchema = z
+  .object({
+    kind: kindSchema.optional(),
+    label: labelInputSchema.optional(),
+    value: valueInputSchema.optional(),
+  })
+  .overwrite(withNormalizedNewValue)
+  .superRefine(checkUpdate)
+  .openapi("PaymentMethodUpdate");
+
+/** Change of a payment method, its new value normalized and valid for its kind. */
+export type PaymentMethodUpdate = z.infer<typeof paymentMethodUpdateSchema>;
 
 /** Payment method of the signed-in account, as its owner lists it: the value masked. */
 export const paymentMethodMaskedSchema = z
@@ -101,7 +160,7 @@ export const paymentMethodMaskedSchema = z
     label: labelSchema,
     /** Enough of the value for its owner to recognize it, never all of it; `•••` when nothing of it can be shown. */
     maskedValue: z.string(),
-    /** Whether the stored value cannot be read, so that its owner can only delete the payment method. */
+    /** Whether the stored value cannot be read, so that its owner gives it a new value or deletes it. */
     unreadable: z.boolean(),
   })
   .openapi("PaymentMethodMasked");

@@ -158,12 +158,12 @@ The wireframes show the following, which [the functional specification](../funct
 
 ### Agreed, with the server work it needs
 
-| Wireframe                                                                            | Server work                                                                                                                                          |
-| ------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Recent activity across all the groups, on the overview                               | [#207](https://github.com/spendid-app/spendid/issues/207)                                                                                            |
-| Per group on the overview: my balance, total spent, participants, last activity      | [#209](https://github.com/spendid-app/spendid/issues/209). The specification only lists my balance and the last activity; the other two go beyond it |
-| Activity feed of a group; "added by" and "edited by" on the expense detail           | [#203](https://github.com/spendid-app/spendid/issues/203)                                                                                            |
-| Editing a payment method (the specification lists it, the API only adds and deletes) | [#210](https://github.com/spendid-app/spendid/issues/210)                                                                                            |
+| Wireframe                                                                       | Server work                                                                                                                                          |
+| ------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Recent activity across all the groups, on the overview                          | [#207](https://github.com/spendid-app/spendid/issues/207)                                                                                            |
+| Per group on the overview: my balance, total spent, participants, last activity | [#209](https://github.com/spendid-app/spendid/issues/209). The specification only lists my balance and the last activity; the other two go beyond it |
+| Activity feed of a group; "added by" and "edited by" on the expense detail      | [#203](https://github.com/spendid-app/spendid/issues/203)                                                                                            |
+| Editing a payment method (the specification lists it)                           | [#210](https://github.com/spendid-app/spendid/issues/210)                                                                                            |
 
 ### Not decided yet
 

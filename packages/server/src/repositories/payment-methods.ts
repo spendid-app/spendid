@@ -16,6 +16,13 @@ export type NewPaymentMethod = StoredPaymentMethod & {
   readonly createdAt: number;
 };
 
+/** What an edit writes of a payment method; what it leaves out stays as stored. */
+export type PaymentMethodChange = {
+  readonly label?: string | undefined;
+  /** New value, encrypted, with its kind. */
+  readonly newValue?: Pick<StoredPaymentMethod, "kind" | "encryptedValue"> | undefined;
+};
+
 type PaymentMethodRow = {
   id: string;
   user_id: string;
@@ -94,6 +101,36 @@ export async function countPaymentMethods(executor: Executor, userId: string): P
 }
 
 /**
+ * Changes a payment method, keeping its identifier and the time it was added.
+ *
+ * @param userId - Owner of the payment method.
+ * @param paymentMethodId - Payment method to change.
+ * @param change - New label, new value or both; at least one of them.
+ * @returns The payment method once changed, or `undefined` when the account has none with that identifier.
+ */
+export async function updatePaymentMethod(
+  executor: Executor,
+  userId: string,
+  paymentMethodId: string,
+  { label, newValue }: PaymentMethodChange,
+): Promise<StoredPaymentMethod | undefined> {
+  const row = await executor
+    .updateTable("payment_methods")
+    .set({
+      label,
+      kind: newValue?.kind,
+      value_encrypted: newValue && Buffer.from(newValue.encryptedValue.ciphertext),
+      key_version: newValue?.encryptedValue.keyVersion,
+    })
+    .where("id", "=", paymentMethodId)
+    .where("user_id", "=", userId)
+    .returning(PAYMENT_METHOD_COLUMNS)
+    .executeTakeFirst();
+
+  return row === undefined ? undefined : toStoredPaymentMethod(row);
+}
+
+/**
  * Deletes a payment method of an account.
  *
  * @param userId - Owner of the payment method.
@@ -131,16 +168,24 @@ export async function listPaymentMethodsAfter(
   return rows.map(toStoredPaymentMethod);
 }
 
+/** Value of a payment method encrypted again, to write in place of the one it was read from. */
+export type ReencryptedValue = {
+  readonly id: string;
+  readonly formerValue: EncryptedValue;
+  /** Same value, encrypted with the new key. */
+  readonly encryptedValue: EncryptedValue;
+};
+
 /**
- * Replaces the stored value of a payment method, re-encrypted with another key version.
+ * Replaces the stored value of a payment method with its re-encryption, unless it changed since it was read.
  *
- * @param paymentMethodId - Payment method to change.
- * @param encryptedValue - Same value, encrypted with the new key.
+ * An owner may give the payment method a new value in the meantime, which the former one must not overwrite.
+ *
+ * @param reencrypted - Payment method, the value it was read with and its re-encryption.
  */
 export async function replaceEncryptedValue(
   executor: Executor,
-  paymentMethodId: string,
-  encryptedValue: EncryptedValue,
+  { id, formerValue, encryptedValue }: ReencryptedValue,
 ): Promise<void> {
   await executor
     .updateTable("payment_methods")
@@ -148,6 +193,7 @@ export async function replaceEncryptedValue(
       value_encrypted: Buffer.from(encryptedValue.ciphertext),
       key_version: encryptedValue.keyVersion,
     })
-    .where("id", "=", paymentMethodId)
+    .where("id", "=", id)
+    .where("value_encrypted", "=", Buffer.from(formerValue.ciphertext))
     .execute();
 }

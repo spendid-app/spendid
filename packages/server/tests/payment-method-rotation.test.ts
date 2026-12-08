@@ -6,7 +6,7 @@ import type { PaymentMethodStore } from "../src/models/payment-methods";
 import { insertPaymentMethod, listPaymentMethods } from "../src/repositories/payment-methods";
 import { reencryptPaymentMethods } from "../src/services/payment-method-reencryption";
 import { revealPaymentValue, sealPaymentValue } from "../src/services/payment-method-values";
-import { UnknownKeyVersionError, createPaymentMethodKeyRing } from "../src/utils/payment-method-cipher";
+import { UnknownKeyVersionError } from "../src/utils/payment-method-cipher";
 import type { PaymentMethodKeyRing } from "../src/utils/payment-method-cipher";
 import { bearer, createAccountsApp, signUpAccount } from "./accounts";
 import type { TestAccount } from "./accounts";
@@ -14,19 +14,19 @@ import { DATABASE_KINDS, openEmptyDatabase } from "./db/databases";
 import type { TestDatabase } from "./db/databases";
 import { fixedIdSequence } from "./ids";
 import {
+  NEW_KEYS,
+  OLD_KEYS,
   OWN_PAYMENT_METHODS_PATH,
   PAYMENT_METHODS_OF_EACH_KIND,
+  ROTATED_KEYS,
   addPaymentMethodAs,
   debtGroup,
   participantPaymentMethodsPath,
 } from "./payment-method-api";
 import type { DebtGroup } from "./payment-method-api";
-import { SECRET_KEY } from "./required-vars";
 
 /** Signing up the accounts of the file hashes passwords on each database. */
 const SETUP_TIMEOUT_MS = 30_000;
-
-const NEW_SECRET = "n".repeat(SECRET_KEY.length);
 
 /** More payment methods than one batch of the re-encryption holds, so that it goes through several. */
 const MANY_PAYMENT_METHODS = 250;
@@ -34,31 +34,6 @@ const MANY_PAYMENT_METHODS = 250;
 const CREATED_AT = 1_767_000_000_000;
 
 const nextId = fixedIdSequence();
-
-const OLD_KEYS = createPaymentMethodKeyRing({
-  version: 1,
-  secret: SECRET_KEY,
-});
-
-/** Keys after the rotation: version 2 encrypts, version 1 is still read until the re-encryption. */
-const ROTATED_KEYS = createPaymentMethodKeyRing(
-  {
-    version: 2,
-    secret: NEW_SECRET,
-  },
-  [
-    {
-      version: 1,
-      secret: SECRET_KEY,
-    },
-  ],
-);
-
-/** Keys once the old secret is dropped. */
-const NEW_KEYS = createPaymentMethodKeyRing({
-  version: 2,
-  secret: NEW_SECRET,
-});
 
 describe.each(DATABASE_KINDS)("rotation of the payment method key on %s", (kind) => {
   let database: TestDatabase;

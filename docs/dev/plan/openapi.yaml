@@ -546,6 +546,29 @@ paths:
             content: { application/json: { schema: { $ref: "#/components/schemas/ErrorBody" } } },
           }
   /users/me/payment-methods/{paymentMethodId}:
+    patch:
+      summary: >
+        Change one of my payment methods, which keeps its identifier: its label, its value with its kind, or both. The
+        access log keeps its earlier reads, which do not tell whether they saw the former value.
+      tags: [payment-methods]
+      parameters:
+        - { name: paymentMethodId, in: path, required: true, schema: { $ref: "#/components/schemas/Uuid" } }
+      requestBody:
+        {
+          required: true,
+          content: { application/json: { schema: { $ref: "#/components/schemas/PaymentMethodUpdate" } } },
+        }
+      responses:
+        "200":
+          {
+            description: Payment method once changed (value masked),
+            content: { application/json: { schema: { $ref: "#/components/schemas/PaymentMethodMasked" } } },
+          }
+        "404":
+          {
+            description: I have no payment method with this identifier (code not_found),
+            content: { application/json: { schema: { $ref: "#/components/schemas/ErrorBody" } } },
+          }
     delete:
       summary: Delete one of my payment methods
       tags: [payment-methods]
@@ -1144,6 +1167,15 @@ components:
         kind: { type: string, enum: [iban, phone, paypal, link] }
         label: { type: string, minLength: 1, maxLength: 60 }
         value: { type: string, maxLength: 2048 }
+    PaymentMethodUpdate:
+      description: >
+        A new label, a new value with its kind, or both: the kind and the value go together, and a request that changes
+        nothing is refused. A new value is validated and encrypted as on the addition.
+      type: object
+      properties:
+        kind: { type: string, enum: [iban, phone, paypal, link] }
+        label: { type: string, minLength: 1, maxLength: 60 }
+        value: { type: string, maxLength: 2048 }
     PaymentMethodMasked:
       type: object
       required: [id, kind, label, maskedValue, unreadable]
@@ -1160,7 +1192,7 @@ components:
           type: boolean
           description: >
             Whether the stored value cannot be read, altered or encrypted with a key the server no longer has: the
-            client then offers to delete the payment method, which the debtor does not get.
+            client then offers to give it a new value or to delete it; the debtor does not get it meanwhile.
     PaymentMethodRead:
       description: >
         One read of my payment methods by another account. The reader and the group become null once their account

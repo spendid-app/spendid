@@ -9,8 +9,14 @@ import {
   paymentMethodMaskedListSchema,
   paymentMethodMaskedSchema,
   paymentMethodParamsSchema,
+  paymentMethodUpdateSchema,
 } from "../models/payment-methods";
-import { addPaymentMethod, deleteOwnPaymentMethod, listOwnPaymentMethods } from "../services/payment-methods";
+import {
+  addPaymentMethod,
+  deleteOwnPaymentMethod,
+  listOwnPaymentMethods,
+  updateOwnPaymentMethod,
+} from "../services/payment-methods";
 import type { PaymentMethodKeyRing } from "../utils/payment-method-cipher";
 import { createRouter } from "../utils/router";
 import type { Clock } from "../utils/time";
@@ -65,6 +71,39 @@ const addPaymentMethodRoute = createRoute({
   },
 });
 
+const updatePaymentMethodRoute = createRoute({
+  method: "patch",
+  operationId: "updatePaymentMethod",
+  path: `${PAYMENT_METHODS_PATH}/{paymentMethodId}`,
+  summary: "Change a payment method",
+  description:
+    "Change the label, the value with its kind, or both; the identifier is kept. A new value is checked as on the " +
+    "addition and encrypted with the current key. Earlier reads stay in the access log, which records who read the " +
+    "payment methods and when, not what they held: such a read does not tell whether it saw the former value.",
+  tags: [API_TAGS.paymentMethods.name],
+  request: {
+    params: paymentMethodParamsSchema,
+    body: {
+      required: true,
+      content: { "application/json": { schema: paymentMethodUpdateSchema } },
+    },
+  },
+  responses: {
+    200: {
+      description: "The payment method once changed, value masked.",
+      content: { "application/json": { schema: paymentMethodMaskedSchema } },
+    },
+    400: errorResponse(
+      "Nothing to change, a kind or a value without the other, an invalid label, or a value that does not follow the " +
+        "rule of its kind (code invalid_request).",
+    ),
+    401: unauthenticatedResponse,
+    403: foreignOriginResponse,
+    404: errorResponse("The account has no payment method with this identifier (code not_found)."),
+    413: payloadTooLargeResponse,
+  },
+});
+
 const deletePaymentMethodRoute = createRoute({
   method: "delete",
   operationId: "deletePaymentMethod",
@@ -89,7 +128,7 @@ export type PaymentMethodsRouterDependencies = {
 };
 
 /**
- * Creates the routes of the payment methods of the signed-in account: list, addition and deletion.
+ * Creates the routes of the payment methods of the signed-in account: list, addition, change and deletion.
  *
  * @param dependencies - Database, keys of the payment methods and clock.
  * @returns The router, to mount on the versioned API behind the session check.
@@ -103,6 +142,14 @@ export function createPaymentMethodsRouter(dependencies: PaymentMethodsRouterDep
     })
     .openapi(addPaymentMethodRoute, async function handleAddPaymentMethod(c) {
       return c.json(await addPaymentMethod(dependencies, c.var.account.userId, c.req.valid("json"), now()), 201);
+    })
+    .openapi(updatePaymentMethodRoute, async function handleUpdatePaymentMethod(c) {
+      const { paymentMethodId } = c.req.valid("param");
+
+      return c.json(
+        await updateOwnPaymentMethod(dependencies, c.var.account.userId, paymentMethodId, c.req.valid("json")),
+        200,
+      );
     })
     .openapi(deletePaymentMethodRoute, async function handleDeletePaymentMethod(c) {
       await deleteOwnPaymentMethod(dependencies, c.var.account.userId, c.req.valid("param").paymentMethodId);
