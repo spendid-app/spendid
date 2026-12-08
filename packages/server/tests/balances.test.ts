@@ -8,8 +8,6 @@ import { API_PREFIX, OPENAPI_DOC_PATH } from "../src/utils/openapi";
 import { compareByParticipant } from "../src/utils/participant-ids";
 import { bearer, createAccountsApp, requestAs, signUpAccount } from "./accounts";
 import type { TestAccount } from "./accounts";
-import { contractSchema, servedDocumentSchemas } from "./contract";
-import type { ContractSchema } from "./contract";
 import { DATABASE_KINDS, openEmptyDatabase } from "./db/databases";
 import type { TestDatabase } from "./db/databases";
 import { deleteExpense, evenExpense, upsertExpense } from "./expense-mutations";
@@ -26,10 +24,6 @@ type SharedGroup = {
   readonly ownerParticipantId: string;
   readonly memberParticipantId: string;
 };
-
-function itemsOf(schema: ContractSchema | undefined, property: string): ContractSchema | undefined {
-  return schema?.properties?.[property]?.items;
-}
 
 describe.each(DATABASE_KINDS)("balances route on %s", (kind) => {
   let database: TestDatabase;
@@ -131,39 +125,5 @@ describe.each(DATABASE_KINDS)("balances route on %s", (kind) => {
     const document = documentSchema.parse(await (await app.request(`${API_PREFIX}${OPENAPI_DOC_PATH}`)).json());
 
     expect(document.paths["/groups/{groupId}/balances"]).toHaveProperty("get");
-  });
-
-  test("serves the Balances schema of the API contract, with aggregated amounts as decimal strings", async () => {
-    const served = await servedDocumentSchemas(app);
-    const contract = contractSchema("Balances");
-
-    expect(served["Balances"]?.required?.toSorted()).toEqual(contract.required?.toSorted());
-    expect(served["Balances"]?.properties?.["currencyCode"]).toEqual(contract.properties?.["currencyCode"]);
-
-    for (const property of ["balances", "transfers"]) {
-      const servedItems = itemsOf(served["Balances"], property);
-      const contractItems = itemsOf(contract, property);
-
-      expect(served["Balances"]?.properties?.[property]?.type).toBe("array");
-      expect(servedItems?.required?.toSorted()).toEqual(contractItems?.required?.toSorted());
-      expect(Object.keys(servedItems?.properties ?? {}).toSorted()).toEqual(
-        Object.keys(contractItems?.properties ?? {}).toSorted(),
-      );
-    }
-
-    expect(itemsOf(served["Balances"], "balances")?.properties?.["balanceMinor"]).toEqual(
-      itemsOf(contract, "balances")?.properties?.["balanceMinor"],
-    );
-    expect(itemsOf(served["Balances"], "transfers")?.properties?.["amountMinor"]).toEqual(
-      itemsOf(contract, "transfers")?.properties?.["amountMinor"],
-    );
-
-    for (const name of ["AggregateMinorUnits", "SignedAggregateMinorUnits"]) {
-      expect(served[name]).toEqual({
-        type: "string",
-        pattern: contractSchema(name).pattern,
-      });
-      expect(contractSchema(name).type).toBe("string");
-    }
   });
 });

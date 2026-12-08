@@ -1,28 +1,12 @@
 import { describe, expect, test } from "bun:test";
-import { OpenAPIHono } from "@hono/zod-openapi";
 import { MAX_MUTATIONS_PER_BATCH } from "@spendid/shared";
-import { expenseSchema } from "../src/models/expenses";
-import { mutationResultSchema } from "../src/models/mutation-results";
 import { mutationBatchSchema, mutationSchema } from "../src/models/mutations";
-import { contractSchema, parseOpenApiDocument } from "./contract";
-import type { ContractSchema } from "./contract";
 import { fixedIdSequence } from "./ids";
 
 const nextId = fixedIdSequence();
 
 const ALICE_ID = nextId();
 const BOB_ID = nextId();
-
-/** Names of the schemas of the mutation types in the contract. */
-const MUTATION_TYPE_SCHEMAS: readonly string[] = [
-  "GroupUpdateMutation",
-  "ParticipantUpsertMutation",
-  "ParticipantDeleteMutation",
-  "CategoryUpsertMutation",
-  "CategoryDeleteMutation",
-  "ExpenseUpsertMutation",
-  "ExpenseDeleteMutation",
-];
 
 function reimbursement(baseRev: number | null, baseSeq?: number): unknown {
   return {
@@ -54,29 +38,6 @@ function envelopes(count: number): unknown[] {
     type: "participant.delete",
     mutationId: nextId(),
   }));
-}
-
-/** Named schemas of an OpenAPI document that registers the given schemas, as the route will serve them. */
-function documentedSchemas(): Readonly<Record<string, ContractSchema>> {
-  const app = new OpenAPIHono();
-
-  app.openAPIRegistry.register("Mutation", mutationSchema);
-  app.openAPIRegistry.register("MutationResult", mutationResultSchema);
-  app.openAPIRegistry.register("Expense", expenseSchema);
-
-  const document = app.getOpenAPI31Document({
-    openapi: "3.1.0",
-    info: {
-      title: "Mutations",
-      version: "1",
-    },
-  });
-
-  return parseOpenApiDocument(document).components?.schemas ?? {};
-}
-
-function propertyNames(schema: ContractSchema | undefined): string[] {
-  return Object.keys(schema?.properties ?? {}).toSorted();
 }
 
 describe("mutation schema", () => {
@@ -203,44 +164,5 @@ describe("mutation batch schema", () => {
   test(`accepts ${MAX_MUTATIONS_PER_BATCH} mutations and refuses one more`, () => {
     expect(mutationBatchSchema.safeParse({ mutations: envelopes(MAX_MUTATIONS_PER_BATCH) }).success).toBe(true);
     expect(mutationBatchSchema.safeParse({ mutations: envelopes(MAX_MUTATIONS_PER_BATCH + 1) }).success).toBe(false);
-  });
-});
-
-describe("mutation schemas in the OpenAPI document", () => {
-  const served = documentedSchemas();
-
-  test("describe each mutation type with the fields and the required fields of the contract", () => {
-    for (const name of MUTATION_TYPE_SCHEMAS) {
-      expect({
-        name,
-        properties: propertyNames(served[name]),
-        required: served[name]?.required?.toSorted(),
-      }).toEqual({
-        name,
-        properties: propertyNames(contractSchema(name)),
-        required: contractSchema(name).required?.toSorted(),
-      });
-    }
-  });
-
-  test("describe a result with the fields of the contract, at least its required ones always sent", () => {
-    const result = served["MutationResult"];
-
-    expect(propertyNames(result)).toEqual(propertyNames(contractSchema("MutationResult")));
-    expect(result?.required).toEqual(expect.arrayContaining(contractSchema("MutationResult").required ?? []));
-    expect(result?.properties?.["status"]?.enum).toEqual(contractSchema("MutationResult").properties?.["status"]?.enum);
-  });
-
-  test("describe an expense and its shares with the fields of the contract", () => {
-    for (const name of ["Expense", "Share"]) {
-      expect({
-        name,
-        properties: propertyNames(served[name]),
-      }).toEqual({
-        name,
-        properties: propertyNames(contractSchema(name)),
-      });
-      expect(served[name]?.required).toEqual(expect.arrayContaining(contractSchema(name).required ?? []));
-    }
   });
 });

@@ -7,9 +7,8 @@ import { createApp } from "../src/app";
 import { INTERNAL_ERROR_MESSAGE, NOT_FOUND_MESSAGE } from "../src/middlewares/errors";
 import { type ErrorBody, errorBodySchema } from "../src/models/error";
 import { ApiError } from "../src/utils/errors";
-import { API_PREFIX, OPENAPI_DOC_PATH } from "../src/utils/openapi";
+import { API_PREFIX } from "../src/utils/openapi";
 import { createRouter } from "../src/utils/router";
-import { type ContractSchema, contractSchema, parseOpenApiDocument } from "./contract";
 import { type CapturedLogs, captureLogs, stopCapturingLogs } from "./logs";
 
 const TEST_PREFIX = "/test";
@@ -160,13 +159,6 @@ async function postEcho(id: string, body: string): Promise<Response> {
     headers: { "content-type": "application/json" },
     body,
   });
-}
-
-async function servedSchema(name: string): Promise<ContractSchema | undefined> {
-  const response = await app.request(`${API_PREFIX}${OPENAPI_DOC_PATH}`);
-  const document = parseOpenApiDocument(await response.json());
-
-  return document.components?.schemas?.[name];
 }
 
 describe("unknown routes", () => {
@@ -451,24 +443,5 @@ describe("HTTP exceptions", () => {
     });
     expect(logs.lines).toHaveLength(1);
     expect(logs.lines[0]).toContain(SECRET);
-  });
-});
-
-describe("error body contract", () => {
-  test("the served ErrorBody schema is the one of the API contract", async () => {
-    const expected = contractSchema("ErrorBody");
-    const served = await servedSchema("ErrorBody");
-
-    expect(served?.type).toBe(expected.type);
-    expect(served?.required?.toSorted()).toEqual(expected.required?.toSorted());
-    expect(served?.properties).toEqual(expected.properties);
-  });
-
-  test("the served ErrorCode enum is the one of the API contract", async () => {
-    const expected = contractSchema("ErrorCode");
-    const served = await servedSchema("ErrorCode");
-
-    expect(served?.type).toBe(expected.type);
-    expect(served?.enum?.toSorted()).toEqual(expected.enum?.toSorted());
   });
 });

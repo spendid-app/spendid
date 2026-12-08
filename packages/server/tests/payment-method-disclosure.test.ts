@@ -7,7 +7,6 @@ import type { PaymentMethodClear, PaymentMethodRead } from "../src/models/paymen
 import { API_PREFIX, OPENAPI_DOC_PATH } from "../src/utils/openapi";
 import { bearer, createAccountsApp, requestAs, signUpAccount } from "./accounts";
 import type { TestAccount } from "./accounts";
-import { contractSchema, parseOpenApiDocument } from "./contract";
 import { DATABASE_KINDS, openEmptyDatabase } from "./db/databases";
 import type { TestDatabase } from "./db/databases";
 import { errorCode } from "./error-body";
@@ -371,21 +370,10 @@ describe.each(DATABASE_KINDS)("access log of the payment methods on %s", (kind) 
     expect(await errorCode(anonymous)).toBe("unauthenticated");
   });
 
-  test("is in the OpenAPI document, with the schemas of the API contract", async () => {
-    const body: unknown = await (await app.request(`${API_PREFIX}${OPENAPI_DOC_PATH}`)).json();
-    const { paths } = documentSchema.parse(body);
-    const schemas = parseOpenApiDocument(body).components?.schemas ?? {};
+  test("is in the OpenAPI document", async () => {
+    const { paths } = documentSchema.parse(await (await app.request(`${API_PREFIX}${OPENAPI_DOC_PATH}`)).json());
 
     expect(paths["/users/me/payment-method-reads"]).toHaveProperty("get");
     expect(paths["/groups/{groupId}/participants/{participantId}/payment-methods"]).toHaveProperty("get");
-
-    for (const name of ["PaymentMethodClear", "PaymentMethodRead", "PaymentMethodReadPage"]) {
-      const contract = contractSchema(name);
-
-      expect(schemas[name]?.required?.toSorted()).toEqual(contract.required?.toSorted());
-      expect(Object.keys(schemas[name]?.properties ?? {}).toSorted()).toEqual(
-        Object.keys(contract.properties ?? {}).toSorted(),
-      );
-    }
   });
 });

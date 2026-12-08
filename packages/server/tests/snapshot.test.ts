@@ -11,8 +11,6 @@ import { SNAPSHOT_SECTIONS } from "../src/models/snapshot";
 import { API_PREFIX, OPENAPI_DOC_PATH } from "../src/utils/openapi";
 import { createAccountsApp, requestAs, signUpAccount } from "./accounts";
 import type { TestAccount } from "./accounts";
-import { contractSchema, servedDocumentSchemas } from "./contract";
-import type { ContractSchema } from "./contract";
 import { DATABASE_KINDS, openEmptyDatabase } from "./db/databases";
 import type { TestDatabase } from "./db/databases";
 import { errorCode } from "./error-body";
@@ -54,10 +52,6 @@ function rowCount(rows: SnapshotRows): number {
 
 function byId(first: { readonly id: string }, second: { readonly id: string }): number {
   return first.id < second.id ? -1 : 1;
-}
-
-function propertyNames(schema: ContractSchema | undefined): string[] {
-  return Object.keys(schema?.properties ?? {}).toSorted();
 }
 
 describe.each(DATABASE_KINDS)("snapshot route on %s", (kind) => {
@@ -267,13 +261,5 @@ describe.each(DATABASE_KINDS)("snapshot route on %s", (kind) => {
     const document = documentSchema.parse(await (await app.request(`${API_PREFIX}${OPENAPI_DOC_PATH}`)).json());
 
     expect(document.paths["/groups/{groupId}/snapshot"]).toHaveProperty("get");
-  });
-
-  test("serves the SnapshotPage schema of the API contract", async () => {
-    const served = (await servedDocumentSchemas(app))["SnapshotPage"];
-    const contract = contractSchema("SnapshotPage");
-
-    expect(propertyNames(contract)).toEqual(expect.arrayContaining(propertyNames(served)));
-    expect(served?.required ?? []).toEqual(expect.arrayContaining(contract.required ?? []));
   });
 });

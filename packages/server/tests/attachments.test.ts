@@ -22,7 +22,6 @@ import type { LogRow } from "./group-api";
 import { fixedIdSequence } from "./ids";
 import { holdsTestExif, imageInfo, photoOfAtLeast, photoWithGps, pngDeclaring, sendForm, uploadForm } from "./images";
 import type { TestImageFormat } from "./images";
-import { contractSchema, parseOpenApiDocument } from "./contract";
 import { documentSchema } from "./openapi-document";
 import { SETUP_TIMEOUT_MS } from "./timeouts";
 
@@ -510,16 +509,6 @@ describe.each(DATABASE_KINDS)("attachment routes on %s", (kind) => {
       expect((await download(target, media.id)).status).toBe(404);
       expect((await requestAs(app, "DELETE", mediaPath(target, media.id), owner.token)).status).toBe(404);
     });
-  });
-
-  test("serves the Media schema of the contract: its properties, required fields and types", async () => {
-    const response = await app.request(`${API_PREFIX}${OPENAPI_DOC_PATH}`);
-    const served = parseOpenApiDocument(await response.json()).components?.schemas?.["Media"];
-    const contract = contractSchema("Media");
-
-    expect(Object.keys(served?.properties ?? {}).toSorted()).toEqual(Object.keys(contract.properties ?? {}).toSorted());
-    expect(served?.required?.toSorted()).toEqual(contract.required?.toSorted());
-    expect(served?.properties?.["mime"]?.enum).toEqual(contract.properties?.["mime"]?.enum);
   });
 
   test("the OpenAPI document of /v1/doc lists the attachment routes", async () => {

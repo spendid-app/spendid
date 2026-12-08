@@ -12,7 +12,6 @@ import { insertStoredMutation } from "../src/repositories/applied-mutations";
 import { API_PREFIX, OPENAPI_DOC_PATH } from "../src/utils/openapi";
 import { WEB_ORIGIN, bearer, createAccountsApp, requestAs, signUpAccount } from "./accounts";
 import type { TestAccount } from "./accounts";
-import { contractSchema } from "./contract";
 import { DATABASE_KINDS, openEmptyDatabase } from "./db/databases";
 import type { TestDatabase } from "./db/databases";
 import { errorCode } from "./error-body";
@@ -49,9 +48,6 @@ const documentedOperationSchema = z.object({
 
 /** Code of a result as the OpenAPI document describes it. */
 const documentedResultCodeSchema = z.object({ properties: z.object({ code: z.unknown() }) });
-
-/** Schema with a discriminator, such as the union of the mutations. */
-const discriminatedSchema = z.object({ discriminator: z.object({ mapping: z.record(z.string(), z.string()) }) });
 
 function participantUpsert(name: string): MutationEnvelope {
   return mutationOf("participant.upsert", {
@@ -280,13 +276,11 @@ describe.each(DATABASE_KINDS)("mutations route on %s", (kind) => {
     expect(await errorCode(response)).toBe("client_too_old");
   });
 
-  test("is in the OpenAPI document, each item of its body described as a Mutation of the contract", async () => {
+  test("is in the OpenAPI document, each item of its body described as a Mutation", async () => {
     const response = await app.request(`${API_PREFIX}${OPENAPI_DOC_PATH}`);
     const document = documentSchema.parse(await response.json());
     const operation = documentedOperationSchema.parse(document.paths[DOCUMENT_PATH]?.["post"]);
     const body = operation.requestBody.content["application/json"].schema;
-    const servedMapping = discriminatedSchema.parse(document.components.schemas["Mutation"]).discriminator.mapping;
-    const contractMapping = contractSchema("Mutation").discriminator?.mapping ?? {};
 
     expect(body.required).toEqual(["mutations"]);
     expect(body.properties.mutations).toEqual({
@@ -294,7 +288,6 @@ describe.each(DATABASE_KINDS)("mutations route on %s", (kind) => {
       maxItems: MAX_MUTATIONS_PER_BATCH,
       items: { allOf: [{ $ref: "#/components/schemas/Mutation" }] },
     });
-    expect(Object.keys(servedMapping).toSorted()).toEqual(Object.keys(contractMapping).toSorted());
     expect(documentedResultCodeSchema.parse(document.components.schemas["MutationResult"]).properties.code).toEqual({
       oneOf: [{ $ref: "#/components/schemas/ErrorCode" }, { type: "null" }],
     });

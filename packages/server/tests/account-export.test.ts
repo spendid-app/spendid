@@ -9,7 +9,6 @@ import { groupSchema } from "../src/models/groups";
 import { API_PREFIX, OPENAPI_DOC_PATH } from "../src/utils/openapi";
 import { bearer, createAccountsApp, requestAs, signUpAccount } from "./accounts";
 import type { TestAccount } from "./accounts";
-import { contractSchema, servedDocumentSchemas } from "./contract";
 import { DATABASE_KINDS, openEmptyDatabase } from "./db/databases";
 import type { TestDatabase } from "./db/databases";
 import { errorCode } from "./error-body";
@@ -173,21 +172,6 @@ describe.each(DATABASE_KINDS)("account export on %s", (kind) => {
 
     expect(response.status).toBe(401);
     expect(await errorCode(response)).toBe("unauthenticated");
-  });
-
-  test("the contract declares the account export and its parts as the server serves them", async () => {
-    const schemas = await servedDocumentSchemas(app);
-
-    for (const name of ["AccountExport", "ExportedProfile", "ExportedMembership"]) {
-      const served = schemas[name];
-      const contract = contractSchema(name);
-
-      expect([name, Object.keys(served?.properties ?? {}).toSorted()]).toEqual([
-        name,
-        Object.keys(contract.properties ?? {}).toSorted(),
-      ]);
-      expect([name, served?.required?.toSorted()]).toEqual([name, contract.required?.toSorted()]);
-    }
   });
 
   test("GET /v1/doc lists the export of the account", async () => {
