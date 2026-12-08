@@ -145,7 +145,7 @@ export const replaceAvatar = <ThrowOnError extends boolean = false>(options: Opt
 /**
  * List my groups
  *
- * Groups of the current user (cursor pagination).
+ * Groups of the current user (cursor pagination), each with its summary: the balance of the member, the total spent, the active participants and the newest entry of the activity.
  */
 export const listGroups = <ThrowOnError extends boolean = false>(options?: Options<ListGroupsData, ThrowOnError>): RequestResult<ListGroupsResponses, ListGroupsErrors, ThrowOnError> => (options?.client ?? client).get<ListGroupsResponses, ListGroupsErrors, ThrowOnError>({
     requestValidator: async (data) => await z.object({

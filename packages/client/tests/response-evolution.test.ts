@@ -2,6 +2,7 @@ import { describe, expect, test } from "bun:test";
 import {
   zErrorBody,
   zGroupCreate,
+  zListGroupsResponse,
   zMutation,
   zReadActivityResponse,
   zReadChangesResponse,
@@ -82,6 +83,61 @@ describe("responses of a later server", () => {
     };
 
     expect(zReadActivityResponse.parse(page)).toEqual(page);
+  });
+
+  test("a page of the groups decodes with a summary beyond today's values, and without a newest entry", () => {
+    const group = {
+      id: ID,
+      title: LONG_TITLE,
+      description: null,
+      icon: null,
+      currencyCode: "EUR",
+      role: "auditor",
+      archived: false,
+      participantId: ID,
+      invitationToken: "token",
+      changeSeq: 2,
+      rev: 1,
+    };
+    const page = {
+      items: [
+        {
+          ...group,
+          summary: {
+            balanceMinor: "-9007199254740993",
+            totalSpentMinor: "9007199254740993",
+            activeParticipantCount: 7,
+            activeParticipants: Array.from({ length: 7 }, () => ({
+              id: ID,
+              name: LONG_TITLE,
+            })),
+            latestActivity: {
+              seq: 2,
+              entity: "comment",
+              entityId: ID,
+              op: "resolve",
+              actor: null,
+              participants: [],
+              summary: {},
+              at: "2026-05-01T10:00:00.000Z",
+            },
+          },
+        },
+        {
+          ...group,
+          summary: {
+            balanceMinor: "0",
+            totalSpentMinor: "0",
+            activeParticipantCount: 0,
+            activeParticipants: [],
+            latestActivity: null,
+          },
+        },
+      ],
+      nextCursor: null,
+    };
+
+    expect(zListGroupsResponse.parse(page)).toEqual(page);
   });
 
   test("the description of the server decodes with a new push provider and registration mode", () => {

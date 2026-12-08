@@ -230,13 +230,56 @@ export const zAccountExport = z.object({
     groups: z.array(zExportedMembership)
 });
 
+export const zGroupRole = z.enum(['owner', 'member']).or(z.string());
+
+export const zSignedAggregateMinorUnits = z.string().regex(/^(0|-?[1-9][0-9]*)$/);
+
+export const zTotalMinorUnits = z.string().regex(/^(0|[1-9][0-9]*)$/);
+
+export const zGroupSummaryParticipant = z.object({
+    id: z.uuid(),
+    name: z.string()
+});
+
+export const zActivityParticipant = z.object({
+    id: z.uuid(),
+    name: z.string(),
+    anonymized: z.boolean()
+}).nullable();
+
+export const zActivityEntry = z.object({
+    seq: z.int(),
+    entity: z.enum([
+        'group',
+        'participant',
+        'category',
+        'expense',
+        'membership',
+        'media'
+    ]).or(z.string()),
+    entityId: z.uuid(),
+    op: z.enum(['upsert', 'delete']).or(z.string()),
+    actor: zActivityParticipant,
+    participants: z.array(zActivityParticipant),
+    summary: z.record(z.string(), z.unknown()),
+    at: z.iso.datetime()
+});
+
+export const zGroupSummary = z.object({
+    balanceMinor: zSignedAggregateMinorUnits,
+    totalSpentMinor: zTotalMinorUnits,
+    activeParticipantCount: z.int(),
+    activeParticipants: z.array(zGroupSummaryParticipant),
+    latestActivity: zActivityEntry.nullable()
+});
+
 export const zGroup = z.object({
     id: z.uuid(),
     title: z.string(),
     description: z.string().nullable(),
     icon: z.string().nullable(),
     currencyCode: z.string().regex(/^[A-Z]{3}$/),
-    role: z.enum(['owner', 'member']).or(z.string()),
+    role: zGroupRole,
     archived: z.boolean(),
     participantId: z.uuid(),
     invitationToken: z.string(),
@@ -244,8 +287,12 @@ export const zGroup = z.object({
     rev: z.int()
 });
 
+export const zGroupListItem = zGroup.and(z.object({
+    summary: zGroupSummary
+}));
+
 export const zGroupPage = z.object({
-    items: z.array(zGroup),
+    items: z.array(zGroupListItem),
     nextCursor: z.string().nullable()
 });
 
@@ -287,8 +334,6 @@ export const zCategory = z.object({
     position: z.int(),
     rev: z.int()
 });
-
-export const zSignedAggregateMinorUnits = z.string().regex(/^(0|-?[1-9][0-9]*)$/);
 
 export const zAggregateMinorUnits = z.string().regex(/^[1-9][0-9]*$/);
 
@@ -384,30 +429,6 @@ export const zChangesPage = z.object({
     nextSeq: z.int(),
     hasMore: z.boolean(),
     resetRequired: z.boolean()
-});
-
-export const zActivityParticipant = z.object({
-    id: z.uuid(),
-    name: z.string(),
-    anonymized: z.boolean()
-}).nullable();
-
-export const zActivityEntry = z.object({
-    seq: z.int(),
-    entity: z.enum([
-        'group',
-        'participant',
-        'category',
-        'expense',
-        'membership',
-        'media'
-    ]).or(z.string()),
-    entityId: z.uuid(),
-    op: z.enum(['upsert', 'delete']).or(z.string()),
-    actor: zActivityParticipant,
-    participants: z.array(zActivityParticipant),
-    summary: z.record(z.string(), z.unknown()),
-    at: z.iso.datetime()
 });
 
 export const zActivityPage = z.object({
@@ -579,7 +600,7 @@ export const zListGroupsQuery = z.object({
 });
 
 /**
- * One page of the groups of the account, deleted groups left out.
+ * One page of the groups of the account, deleted groups left out, each with its summary.
  */
 export const zListGroupsResponse = zGroupPage;
 

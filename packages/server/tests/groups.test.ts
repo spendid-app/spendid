@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
-import type { OpenAPIHono, z } from "@hono/zod-openapi";
+import type { OpenAPIHono } from "@hono/zod-openapi";
 import { DEFAULT_PAGE_LIMIT, GROUP_TITLE_LENGTH, MAX_PAGE_LIMIT } from "@spendid/shared";
 import { migrateToLatest } from "../src/db/migrator";
 import { groupPageSchema, groupSchema } from "../src/models/groups";
@@ -42,6 +42,12 @@ function tripBody(id: string = nextGroupId()): GroupCreateBody {
   };
 }
 
+/** A page of the list of the groups, without the summaries, which `group-summaries.test.ts` checks. */
+type ListedGroups = {
+  readonly items: Group[];
+  readonly nextCursor: string | null;
+};
+
 describe.each(DATABASE_KINDS)("group creation and reads on %s", (kind) => {
   let database: TestDatabase;
   let app: OpenAPIHono;
@@ -52,12 +58,18 @@ describe.each(DATABASE_KINDS)("group creation and reads on %s", (kind) => {
     return await requestAs(app, "POST", GROUPS_PATH, token, body);
   }
 
-  async function listPage(token: string, query = ""): Promise<z.infer<typeof groupPageSchema>> {
+  /** Reads a page of the list, each group without its summary. */
+  async function listPage(token: string, query = ""): Promise<ListedGroups> {
     const response = await app.request(`${GROUPS_PATH}${query}`, { headers: bearer(token) });
 
     expect(response.status).toBe(200);
 
-    return groupPageSchema.parse(await response.json());
+    const page = groupPageSchema.parse(await response.json());
+
+    return {
+      items: page.items.map((item) => groupSchema.parse(item)),
+      nextCursor: page.nextCursor,
+    };
   }
 
   beforeAll(async () => {

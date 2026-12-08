@@ -15,7 +15,7 @@ class GroupsClient {
 
   /// List my groups
   ///
-  /// Groups of the current user (cursor pagination).
+  /// Groups of the current user (cursor pagination), each with its summary: the balance of the member, the total spent, the active participants and the newest entry of the activity.
   Future<models.GroupPage> listGroups({
     Map<String, Object?> extra = const {},
     CancelToken? cancelToken,

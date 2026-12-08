@@ -208,9 +208,51 @@ export type ExportedShare = {
 };
 
 export type GroupPage = {
-    items: Array<Group>;
+    items: Array<GroupListItem>;
     nextCursor: string | null;
 };
+
+export type GroupListItem = Group & {
+    summary: GroupSummary;
+};
+
+export type GroupRole = 'owner' | 'member' | (string & {});
+
+export type GroupSummary = {
+    balanceMinor: SignedAggregateMinorUnits;
+    totalSpentMinor: TotalMinorUnits;
+    activeParticipantCount: number;
+    activeParticipants: Array<GroupSummaryParticipant>;
+    latestActivity: ActivityEntry | null;
+};
+
+export type SignedAggregateMinorUnits = string;
+
+export type TotalMinorUnits = string;
+
+export type GroupSummaryParticipant = {
+    id: string;
+    name: string;
+};
+
+export type ActivityEntry = {
+    seq: number;
+    entity: 'group' | 'participant' | 'category' | 'expense' | 'membership' | 'media' | (string & {});
+    entityId: string;
+    op: 'upsert' | 'delete' | (string & {});
+    actor: ActivityParticipant;
+    participants: Array<ActivityParticipant>;
+    summary: {
+        [key: string]: unknown;
+    };
+    at: string;
+};
+
+export type ActivityParticipant = {
+    id: string;
+    name: string;
+    anonymized: boolean;
+} | null;
 
 export type Group = {
     id: string;
@@ -218,7 +260,7 @@ export type Group = {
     description: string | null;
     icon: string | null;
     currencyCode: string;
-    role: 'owner' | 'member' | (string & {});
+    role: GroupRole;
     archived: boolean;
     participantId: string;
     invitationToken: string;
@@ -277,8 +319,6 @@ export type Balances = {
         amountMinor: AggregateMinorUnits;
     }>;
 };
-
-export type SignedAggregateMinorUnits = string;
 
 export type AggregateMinorUnits = string;
 
@@ -346,25 +386,6 @@ export type ActivityPage = {
     entries: Array<ActivityEntry>;
     nextBefore: number | null;
 };
-
-export type ActivityEntry = {
-    seq: number;
-    entity: 'group' | 'participant' | 'category' | 'expense' | 'membership' | 'media' | (string & {});
-    entityId: string;
-    op: 'upsert' | 'delete' | (string & {});
-    actor: ActivityParticipant;
-    participants: Array<ActivityParticipant>;
-    summary: {
-        [key: string]: unknown;
-    };
-    at: string;
-};
-
-export type ActivityParticipant = {
-    id: string;
-    name: string;
-    anonymized: boolean;
-} | null;
 
 export type SnapshotPage = {
     seq: number;
@@ -703,13 +724,17 @@ export type ListGroupsErrors = {
      * No valid session or token (code unauthenticated).
      */
     401: ErrorBody;
+    /**
+     * The version in x-spendid-client is older than the minimum the server supports (code client_too_old).
+     */
+    426: ErrorBody;
 };
 
 export type ListGroupsError = ListGroupsErrors[keyof ListGroupsErrors];
 
 export type ListGroupsResponses = {
     /**
-     * One page of the groups of the account, deleted groups left out.
+     * One page of the groups of the account, deleted groups left out, each with its summary.
      */
     200: GroupPage;
 };
@@ -740,6 +765,10 @@ export type CreateGroupErrors = {
      * The body is larger than 1048576 bytes (code payload_too_large).
      */
     413: ErrorBody;
+    /**
+     * The version in x-spendid-client is older than the minimum the server supports (code client_too_old).
+     */
+    426: ErrorBody;
 };
 
 export type CreateGroupError = CreateGroupErrors[keyof CreateGroupErrors];

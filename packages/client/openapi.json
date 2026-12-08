@@ -922,7 +922,7 @@
           "items": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/Group"
+              "$ref": "#/components/schemas/GroupListItem"
             }
           },
           "nextCursor": {
@@ -935,6 +935,179 @@
         "required": [
           "items",
           "nextCursor"
+        ]
+      },
+      "GroupListItem": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/Group"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "summary": {
+                "$ref": "#/components/schemas/GroupSummary"
+              }
+            },
+            "required": [
+              "summary"
+            ]
+          }
+        ]
+      },
+      "GroupRole": {
+        "type": "string",
+        "enum": [
+          "owner",
+          "member"
+        ]
+      },
+      "GroupSummary": {
+        "type": "object",
+        "properties": {
+          "balanceMinor": {
+            "$ref": "#/components/schemas/SignedAggregateMinorUnits"
+          },
+          "totalSpentMinor": {
+            "$ref": "#/components/schemas/TotalMinorUnits"
+          },
+          "activeParticipantCount": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "activeParticipants": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/GroupSummaryParticipant"
+            },
+            "maxItems": 5
+          },
+          "latestActivity": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ActivityEntry"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "balanceMinor",
+          "totalSpentMinor",
+          "activeParticipantCount",
+          "activeParticipants",
+          "latestActivity"
+        ]
+      },
+      "SignedAggregateMinorUnits": {
+        "type": "string",
+        "pattern": "^(0|-?[1-9][0-9]*)$"
+      },
+      "TotalMinorUnits": {
+        "type": "string",
+        "pattern": "^(0|[1-9][0-9]*)$"
+      },
+      "GroupSummaryParticipant": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 60
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ]
+      },
+      "ActivityEntry": {
+        "type": "object",
+        "properties": {
+          "seq": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "entity": {
+            "type": "string",
+            "enum": [
+              "group",
+              "participant",
+              "category",
+              "expense",
+              "membership",
+              "media"
+            ]
+          },
+          "entityId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "op": {
+            "type": "string",
+            "enum": [
+              "upsert",
+              "delete"
+            ]
+          },
+          "actor": {
+            "$ref": "#/components/schemas/ActivityParticipant"
+          },
+          "participants": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ActivityParticipant"
+            }
+          },
+          "summary": {
+            "type": "object",
+            "additionalProperties": {}
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "seq",
+          "entity",
+          "entityId",
+          "op",
+          "actor",
+          "participants",
+          "summary",
+          "at"
+        ]
+      },
+      "ActivityParticipant": {
+        "type": [
+          "object",
+          "null"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 60
+          },
+          "anonymized": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "anonymized"
         ]
       },
       "Group": {
@@ -968,11 +1141,7 @@
             "pattern": "^[A-Z]{3}$"
           },
           "role": {
-            "type": "string",
-            "enum": [
-              "owner",
-              "member"
-            ]
+            "$ref": "#/components/schemas/GroupRole"
           },
           "archived": {
             "type": "boolean"
@@ -1214,10 +1383,6 @@
           "balances",
           "transfers"
         ]
-      },
-      "SignedAggregateMinorUnits": {
-        "type": "string",
-        "pattern": "^(0|-?[1-9][0-9]*)$"
       },
       "AggregateMinorUnits": {
         "type": "string",
@@ -1549,89 +1714,6 @@
         "required": [
           "entries",
           "nextBefore"
-        ]
-      },
-      "ActivityEntry": {
-        "type": "object",
-        "properties": {
-          "seq": {
-            "type": "integer",
-            "minimum": 1
-          },
-          "entity": {
-            "type": "string",
-            "enum": [
-              "group",
-              "participant",
-              "category",
-              "expense",
-              "membership",
-              "media"
-            ]
-          },
-          "entityId": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "op": {
-            "type": "string",
-            "enum": [
-              "upsert",
-              "delete"
-            ]
-          },
-          "actor": {
-            "$ref": "#/components/schemas/ActivityParticipant"
-          },
-          "participants": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/ActivityParticipant"
-            }
-          },
-          "summary": {
-            "type": "object",
-            "additionalProperties": {}
-          },
-          "at": {
-            "type": "string",
-            "format": "date-time"
-          }
-        },
-        "required": [
-          "seq",
-          "entity",
-          "entityId",
-          "op",
-          "actor",
-          "participants",
-          "summary",
-          "at"
-        ]
-      },
-      "ActivityParticipant": {
-        "type": [
-          "object",
-          "null"
-        ],
-        "properties": {
-          "id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "name": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 60
-          },
-          "anonymized": {
-            "type": "boolean"
-          }
-        },
-        "required": [
-          "id",
-          "name",
-          "anonymized"
         ]
       },
       "SnapshotPage": {
@@ -2412,7 +2494,7 @@
       "get": {
         "operationId": "listGroups",
         "summary": "List my groups",
-        "description": "Groups of the current user (cursor pagination).",
+        "description": "Groups of the current user (cursor pagination), each with its summary: the balance of the member, the total spent, the active participants and the newest entry of the activity.",
         "tags": [
           "Groups"
         ],
@@ -2440,7 +2522,7 @@
         ],
         "responses": {
           "200": {
-            "description": "One page of the groups of the account, deleted groups left out.",
+            "description": "One page of the groups of the account, deleted groups left out, each with its summary.",
             "content": {
               "application/json": {
                 "schema": {
@@ -2461,6 +2543,16 @@
           },
           "401": {
             "description": "No valid session or token (code unauthenticated).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "426": {
+            "description": "The version in x-spendid-client is older than the minimum the server supports (code client_too_old).",
             "content": {
               "application/json": {
                 "schema": {
@@ -2531,6 +2623,16 @@
           },
           "413": {
             "description": "The body is larger than 1048576 bytes (code payload_too_large).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "426": {
+            "description": "The version in x-spendid-client is older than the minimum the server supports (code client_too_old).",
             "content": {
               "application/json": {
                 "schema": {
