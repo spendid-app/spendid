@@ -2,9 +2,10 @@ import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import type { OpenAPIHono } from "@hono/zod-openapi";
 import { DEFAULT_PAGE_LIMIT, GROUP_TITLE_LENGTH, MAX_PAGE_LIMIT } from "@spendid/shared";
 import { migrateToLatest } from "../src/db/migrator";
-import { groupPageSchema, groupSchema } from "../src/models/groups";
+import { groupCreateSchema, groupPageSchema, groupSchema } from "../src/models/groups";
 import type { Group } from "../src/models/groups";
 import enUS from "../src/locales/en-US.json";
+import { createGroup } from "../src/services/group-creation";
 import { API_PREFIX, OPENAPI_DOC_PATH } from "../src/utils/openapi";
 import { FOREIGN_ORIGIN, bearer, createAccountsApp, requestAs, signUpAccount } from "./accounts";
 import type { TestAccount } from "./accounts";
@@ -15,6 +16,7 @@ import { createGroupAs, groupPath, readLog } from "./group-api";
 import type { GroupCreateBody } from "./group-api";
 import { deleteGroup } from "./groups";
 import { fixedIdSequence } from "./ids";
+import { recordingListener } from "./log-advances";
 import { documentSchema } from "./openapi-document";
 import { SETUP_TIMEOUT_MS } from "./timeouts";
 
@@ -226,6 +228,22 @@ describe.each(DATABASE_KINDS)("group creation and reads on %s", (kind) => {
       expect(again.status).toBe(201);
       expect(groupSchema.parse(await again.json())).toEqual(first);
       expect(await readLog(database.db, body.id)).toHaveLength(CREATION_LOG_ROWS);
+    });
+
+    test("announces a creation once, and nothing when it is sent again", async () => {
+      const input = groupCreateSchema.parse(tripBody());
+      const { listener, advances } = recordingListener();
+
+      await createGroup(database.db, alice.userId, input, NOW, listener);
+      await createGroup(database.db, alice.userId, input, NOW, listener);
+
+      expect(advances).toEqual([
+        {
+          groupId: input.id,
+          lastSeq: CREATION_LOG_ROWS,
+          formerMemberIds: [],
+        },
+      ]);
     });
 
     test("refuses an identifier already used by a group of another account with 400 invalid_request", async () => {

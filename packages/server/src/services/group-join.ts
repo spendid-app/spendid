@@ -1,22 +1,18 @@
 import type { MemberRole } from "@spendid/shared";
 import type { Kysely, Transaction } from "kysely";
 import type { Database } from "../db/schema";
-import { writeTransaction } from "../db/transaction";
 import type { GroupLogListener } from "../models/group-log";
 import type { Group } from "../models/groups";
 import type { Invitation, InvitationJoin } from "../models/invitations";
-import { lockGroupIfPresent } from "../repositories/change-log";
-import { findJoinableGroupId } from "../repositories/groups";
 import { countMembers, isMember } from "../repositories/membership-reads";
 import { insertMembership } from "../repositories/membership-writes";
 import { countParticipants, isParticipantNameTaken, readClaimState } from "../repositories/participant-reads";
 import { insertParticipant } from "../repositories/participant-writes";
 import { ApiError } from "../utils/errors";
 import { createLogger } from "../utils/logger";
+import { runGroupWrite } from "./group-writes";
 import { readMemberGroup } from "./groups";
-import { notFoundError } from "./invitations";
-import { announceLogAdvance, appendLogEntries, logEntry } from "./log-entries";
-import type { LogContext } from "./log-entries";
+import { appendLogEntries, logEntry } from "./log-entries";
 
 const log = createLogger("groups");
 
@@ -33,13 +29,8 @@ type ChosenParticipant = {
   readonly created: boolean;
 };
 
-/** Checks, under the lock, that the link still leads to the group and that the account is not a member yet. */
-async function assertCanJoin(trx: Transaction<Database>, invitation: Invitation, userId: string): Promise<void> {
-  if ((await findJoinableGroupId(trx, invitation.token)) !== invitation.groupId) {
-    throw notFoundError();
-  }
-
-  if (await isMember(trx, invitation.groupId, userId)) {
+async function assertNotMember(trx: Transaction<Database>, groupId: string, userId: string): Promise<void> {
+  if (await isMember(trx, groupId, userId)) {
     throw new ApiError("already_member", "The account is already a member of the group.");
   }
 }
@@ -159,30 +150,36 @@ export async function joinGroup(
   onGroupLogAdvanced: GroupLogListener,
 ): Promise<Group> {
   const { groupId } = invitation;
-  const context: LogContext = {
-    actorUserId: userId,
-    now,
-  };
-  const [group, lastSeq] = await writeTransaction(db, async (trx): Promise<[Group, number | undefined]> => {
-    if (!(await lockGroupIfPresent(trx, groupId))) {
-      throw notFoundError();
-    }
+  const group = await runGroupWrite(
+    {
+      db,
+      onGroupLogAdvanced,
+    },
+    {
+      kind: "invitation",
+      invitation,
+      userId,
+      now,
+      work: async (scope) => {
+        const { trx } = scope;
 
-    await assertCanJoin(trx, invitation, userId);
+        await assertNotMember(trx, groupId, userId);
 
-    const participant = await chooseParticipant(trx, groupId, choice, limits);
-    const role = await addMember(trx, groupId, userId, participant.id, now);
+        const participant = await chooseParticipant(trx, groupId, choice, limits);
+        const role = await addMember(trx, groupId, userId, participant.id, now);
 
-    const seq = await appendLogEntries(trx, groupId, [
-      ...(participant.created ? [logEntry("participant", participant.id, "upsert", context)] : []),
-      logEntry("membership", userId, "upsert", context, {
-        participantId: participant.id,
-        role,
-      }),
-    ]);
+        await appendLogEntries(trx, groupId, [
+          ...(participant.created ? [logEntry("participant", participant.id, "upsert", scope.log)] : []),
+          logEntry("membership", userId, "upsert", scope.log, {
+            participantId: participant.id,
+            role,
+          }),
+        ]);
 
-    return [await readMemberGroup(trx, groupId, userId), seq];
-  });
+        return await readMemberGroup(trx, groupId, userId);
+      },
+    },
+  );
 
   log.debug("An account joined a group.", {
     groupId,
@@ -190,7 +187,6 @@ export async function joinGroup(
     participantId: group.participantId,
     claimed: choice.participantId !== undefined,
   });
-  announceLogAdvance(onGroupLogAdvanced, groupId, lastSeq);
 
   return group;
 }

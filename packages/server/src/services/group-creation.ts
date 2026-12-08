@@ -1,11 +1,9 @@
 import type { Kysely, Transaction } from "kysely";
 import type { Database } from "../db/schema";
-import { writeTransaction } from "../db/transaction";
 import type { GroupLogListener } from "../models/group-log";
 import type { Group, GroupCreate } from "../models/groups";
 import type { NewCategory } from "../repositories/category-writes";
 import { insertCategories } from "../repositories/category-writes";
-import { lockGroup } from "../repositories/change-log";
 import { insertGroupIfAbsent, isCreatorOf } from "../repositories/groups";
 import { findMemberGroup } from "../repositories/member-groups";
 import { insertMembership } from "../repositories/membership-writes";
@@ -15,8 +13,9 @@ import { ApiError } from "../utils/errors";
 import { createLogger } from "../utils/logger";
 import { newJoinToken } from "../utils/tokens";
 import { defaultCategories } from "./default-categories";
+import { runGroupWrite } from "./group-writes";
 import { readMemberGroup } from "./groups";
-import { announceLogAdvance, appendLogEntries, logEntry } from "./log-entries";
+import { appendLogEntries, logEntry } from "./log-entries";
 import type { LogContext } from "./log-entries";
 
 const log = createLogger("groups");
@@ -32,6 +31,12 @@ type Creator = {
 type GroupContent = {
   readonly participantId: string;
   readonly categories: readonly NewCategory[];
+};
+
+/** Group that a creation answers, and whether an earlier creation had already written it. */
+type CreationOutcome = {
+  readonly group: Group;
+  readonly replayed: boolean;
 };
 
 async function writeGroupContent(
@@ -67,14 +72,9 @@ async function logGroupCreation(
   groupId: string,
   creatorId: string,
   content: GroupContent,
-  now: number,
-): Promise<number | undefined> {
-  const context: LogContext = {
-    actorUserId: creatorId,
-    now,
-  };
-
-  return await appendLogEntries(trx, groupId, [
+  context: LogContext,
+): Promise<void> {
+  await appendLogEntries(trx, groupId, [
     logEntry("group", groupId, "upsert", context),
     logEntry("participant", content.participantId, "upsert", context),
     ...content.categories.map((category) => logEntry("category", category.id, "upsert", context)),
@@ -124,46 +124,64 @@ export async function createGroup(
     throw new ApiError("unauthenticated", "The account of this session no longer exists.");
   }
 
-  const [group, lastSeq] = await writeTransaction(db, async (trx): Promise<[Group, number | undefined]> => {
-    const inserted = await insertGroupIfAbsent(trx, {
-      id: input.id,
-      title: input.title,
-      description: input.description,
-      icon: input.icon,
-      currency: input.currencyCode,
-      joinToken: newJoinToken(),
-      createdBy: userId,
-      createdAt: now,
-    });
-
-    if (!inserted) {
-      return [await replayCreation(trx, input.id, userId), undefined];
-    }
-
-    await lockGroup(trx, input.id);
-
-    const content = await writeGroupContent(
-      trx,
-      input.id,
-      {
-        userId,
-        displayName: creator.displayName,
-        locale: creator.locale,
-      },
+  const { group, replayed } = await runGroupWrite(
+    {
+      db,
+      onGroupLogAdvanced,
+    },
+    {
+      kind: "new",
+      groupId: input.id,
+      userId,
       now,
-    );
+      work: async (scope): Promise<CreationOutcome> => {
+        const { trx } = scope;
+        const inserted = await insertGroupIfAbsent(trx, {
+          id: input.id,
+          title: input.title,
+          description: input.description,
+          icon: input.icon,
+          currency: input.currencyCode,
+          joinToken: newJoinToken(),
+          createdBy: userId,
+          createdAt: now,
+        });
 
-    const seq = await logGroupCreation(trx, input.id, userId, content, now);
+        if (!inserted) {
+          return {
+            group: await replayCreation(trx, input.id, userId),
+            replayed: true,
+          };
+        }
 
-    return [await readMemberGroup(trx, input.id, userId), seq];
-  });
+        await scope.lockNewGroup();
+
+        const content = await writeGroupContent(
+          trx,
+          input.id,
+          {
+            userId,
+            displayName: creator.displayName,
+            locale: creator.locale,
+          },
+          now,
+        );
+
+        await logGroupCreation(trx, input.id, userId, content, scope.log);
+
+        return {
+          group: await readMemberGroup(trx, input.id, userId),
+          replayed: false,
+        };
+      },
+    },
+  );
 
   log.debug("A group was created.", {
     groupId: input.id,
     userId,
-    replayed: lastSeq === undefined,
+    replayed,
   });
-  announceLogAdvance(onGroupLogAdvanced, input.id, lastSeq);
 
   return group;
 }
