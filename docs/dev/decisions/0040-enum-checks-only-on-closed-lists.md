@@ -6,7 +6,7 @@
 
 ## Context
 
-The [reference schema](../plan/schema.sql) stores every enumeration as a `text` column with a `CHECK (column IN (...))`. SQLite cannot alter a check constraint: adding a value means creating the table again, copying its rows and swapping it in, inside a migration that every self-hosted instance runs. For `change_log`, the largest table, that copy grows with the history of every group. Most of these lists will grow: a new entity kind, split method, push provider (APNs), payment method kind or image type is a normal feature.
+The reference schema stores every enumeration as a `text` column with a `CHECK (column IN (...))`. SQLite cannot alter a check constraint: adding a value means creating the table again, copying its rows and swapping it in, inside a migration that every self-hosted instance runs. For `change_log`, the largest table, that copy grows with the history of every group. Most of these lists will grow: a new entity kind, split method, push provider (APNs), payment method kind or image type is a normal feature.
 
 The review of phase 1 (#199, findings D1 and D2) also found common lookups that read a whole table or a whole primary key: the groups of an account (`GET /v1/groups`, every avatar read, the account export and deletion), the payment methods of an account and their access log, the log rows of one expense (the duplicate-reimbursement check), and the listings of the daily purges.
 
