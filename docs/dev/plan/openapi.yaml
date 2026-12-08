@@ -209,6 +209,29 @@ paths:
             content: { application/json: { schema: { $ref: "#/components/schemas/ChangesPage" } } },
           }
         "426": { $ref: "#/components/responses/ClientTooOld" }
+  /groups/{groupId}/activity:
+    get:
+      summary: >
+        Activity feed of the group: its log entries, newest first, back to its creation, without the state of their
+        entities (ADR 0043). Each entry names its actor and the participants of its summary by name, as they stand at
+        the time of the read; no account identifier is served. Entries of an entity kind the app does not know are
+        left out.
+      parameters:
+        - { $ref: "#/components/parameters/GroupId" }
+        - {
+            name: before,
+            in: query,
+            description: "nextBefore of the previous page; the newest entries without it",
+            schema: { type: integer, format: int64, minimum: 1 },
+          }
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 50, default: 50 } }
+      responses:
+        "200":
+          {
+            description: A page of the activity,
+            content: { application/json: { schema: { $ref: "#/components/schemas/ActivityPage" } } },
+          }
+        "426": { $ref: "#/components/responses/ClientTooOld" }
   /groups/{groupId}/balances:
     get:
       summary: Balances and settlement plan computed by the server (source of truth)
@@ -810,7 +833,7 @@ components:
         shares: { type: array, minItems: 1, items: { $ref: "#/components/schemas/ShareInput" } }
     Expense:
       type: object
-      required: [id, type, title, date, amountMinor, splitMethod, payers, shares, rev]
+      required: [id, type, title, date, amountMinor, splitMethod, payers, shares, rev, createdBy, createdAt, updatedAt]
       properties:
         id: { $ref: "#/components/schemas/Uuid" }
         type: { type: string, enum: [expense, reimbursement] }
@@ -823,6 +846,12 @@ components:
         payers: { type: array, minItems: 1, items: { $ref: "#/components/schemas/Payer" } }
         shares: { type: array, minItems: 1, items: { $ref: "#/components/schemas/Share" } }
         rev: { type: integer, minimum: 1 }
+        createdBy:
+          type: [string, "null"]
+          format: uuid
+          description: Account that created the expense, or imported its group; null once that account is deleted
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time, description: Last change, the creation until an edit }
     SnapshotPage:
       type: object
       required: [seq, nextCursor]
@@ -991,6 +1020,51 @@ components:
         summary: { type: object, description: "Activity feed: title, amountMinor, changed fields" }
         actorUserId: { type: [string, "null"], format: uuid }
         at: { type: string, format: date-time }
+    ActivityParticipant:
+      description: >
+        Participant named by an activity entry, as it stands at the time of the read; an anonymized one is a deleted
+        account, shown as the translated "Former member".
+      type: object
+      required: [id, name, anonymized]
+      properties:
+        id: { $ref: "#/components/schemas/Uuid" }
+        name: { type: string }
+        anonymized: { type: boolean }
+    ActivityEntry:
+      type: object
+      required: [seq, entity, entityId, op, actor, participants, summary, at]
+      properties:
+        seq: { type: integer, format: int64 }
+        entity: { type: string, enum: [group, participant, category, expense, membership, media] }
+        entityId:
+          allOf: [{ $ref: "#/components/schemas/Uuid" }]
+          description: Entity of the entry; for a membership, the participant of the account, never the account
+        op: { type: string, enum: [upsert, delete] }
+        actor:
+          description: >
+            Participant the account behind the write was linked to then; null for a job or a participant deleted since
+          oneOf: [{ $ref: "#/components/schemas/ActivityParticipant" }, { type: "null" }]
+        participants:
+          description: Participants named by the summary (participantId, payerId, payeeId) or by a participant entry
+          type: array
+          items: { $ref: "#/components/schemas/ActivityParticipant" }
+        summary:
+          type: object
+          description: >
+            As written: changed fields; for an expense type, title, amountMinor, previousAmountMinor after an edit of
+            the amount, payerId and payeeId of a reimbursement. Rows written before a field existed lack it.
+        at: { type: string, format: date-time }
+    ActivityPage:
+      type: object
+      required: [entries, nextBefore]
+      properties:
+        entries: { type: array, items: { $ref: "#/components/schemas/ActivityEntry" } }
+        nextBefore:
+          {
+            type: [integer, "null"],
+            format: int64,
+            description: "before of the next, older page; null at the creation",
+          }
     ChangesPage:
       type: object
       required: [changes, nextSeq, hasMore, resetRequired]

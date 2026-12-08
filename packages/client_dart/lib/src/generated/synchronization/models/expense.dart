@@ -19,6 +19,9 @@ class Expense {
     required this.payers,
     required this.shares,
     required this.rev,
+    required this.createdBy,
+    required this.createdAt,
+    required this.updatedAt,
     this.additionalProperties = const {},
   });
 
@@ -32,6 +35,9 @@ class Expense {
     if (!json.containsKey("categoryId")) {
       throw ArgumentError("Missing required property: categoryId");
     }
+    if (!json.containsKey("createdBy")) {
+      throw ArgumentError("Missing required property: createdBy");
+    }
     return Expense(
       id: json["id"] as String,
       type: ExpenseType.fromJson(json["type"]),
@@ -44,6 +50,9 @@ class Expense {
       payers: (json["payers"] as List<Object?>).map((item) => Payer.fromJson(item as Map<String, Object?>)).toList(),
       shares: (json["shares"] as List<Object?>).map((item) => Share.fromJson(item as Map<String, Object?>)).toList(),
       rev: _readJsonInteger(json["rev"]),
+      createdBy: json["createdBy"] as String?,
+      createdAt: DateTime.parse(json["createdAt"] as String).toUtc(),
+      updatedAt: DateTime.parse(json["updatedAt"] as String).toUtc(),
       additionalProperties: {
         for (final entry in json.entries)
           if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
@@ -73,6 +82,12 @@ class Expense {
 
   final int rev;
 
+  final String? createdBy;
+
+  final DateTime createdAt;
+
+  final DateTime updatedAt;
+
   static const _knownKeys = <String>{
     "id",
     "type",
@@ -85,6 +100,9 @@ class Expense {
     "payers",
     "shares",
     "rev",
+    "createdBy",
+    "createdAt",
+    "updatedAt",
   };
 
   final Map<String, Object?> additionalProperties;
@@ -103,6 +121,9 @@ class Expense {
     "payers": this.payers.map((item) => item.toJson()).toList(),
     "shares": this.shares.map((item) => item.toJson()).toList(),
     "rev": this.rev,
+    "createdBy": this.createdBy,
+    "createdAt": this.createdAt.toUtc().toIso8601String(),
+    "updatedAt": this.updatedAt.toUtc().toIso8601String(),
   };
 }
 

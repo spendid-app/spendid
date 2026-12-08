@@ -48,6 +48,7 @@ const CATEGORIES_BEYOND_ONE_INSERT = 42_000;
 
 /** Summary of the log row of an expense whose category a deletion reset: the expense written by `insertExpenseRow`. */
 const RESET_SUMMARY = JSON.stringify({
+  type: "expense",
   title: "Dinner",
   amountMinor: "3000",
   fields: ["categoryId"],

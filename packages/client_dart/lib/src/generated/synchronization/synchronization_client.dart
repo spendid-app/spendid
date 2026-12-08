@@ -4,6 +4,7 @@ import 'dart:convert' as convert;
 
 import 'package:dio/dio.dart' show Dio, Options, ResponseType, ResponseBody, CancelToken;
 
+import 'models/activity_page.dart' as models show ActivityPage;
 import 'models/apply_mutations_request.dart' as models show ApplyMutationsRequest;
 import 'models/apply_mutations_response200.dart' as models show ApplyMutationsResponse200;
 import 'models/changes_page.dart' as models show ChangesPage;
@@ -96,6 +97,36 @@ class SynchronizationClient {
       cancelToken: cancelToken,
     );
     return models.ChangesPage.fromJson(response.data as Map<String, Object?>);
+  }
+
+  /// Read the activity
+  ///
+  /// Entries of the log of the group, newest first, without the state of their entities.
+  Future<models.ActivityPage> readActivity({
+    Map<String, Object?> extra = const {},
+    CancelToken? cancelToken,
+    Options? options,
+    required String groupId,
+    int? before,
+    int? limit,
+  }) async {
+    if (const {'', '.', '..'}.contains(Uri.encodeComponent(groupId))) {
+      throw ArgumentError('Invalid path segment.');
+    }
+    final _options = (options ?? Options()).copyWith(
+      method: "GET",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      headers: {...?options?.headers, 'Accept': "application/json"},
+      validateStatus: (status) => status != null && (status == 200),
+    );
+    final response = await _transport.request<dynamic>(
+      "/groups/" + Uri.encodeComponent(groupId) + "/activity",
+      options: _options,
+      queryParameters: <String, Object?>{if (before != null) "before": before, if (limit != null) "limit": limit},
+      cancelToken: cancelToken,
+    );
+    return models.ActivityPage.fromJson(response.data as Map<String, Object?>);
   }
 
   /// Read the snapshot

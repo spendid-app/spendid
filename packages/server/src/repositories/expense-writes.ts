@@ -183,3 +183,14 @@ export async function deleteExpensesDeletedBefore(
 
   return rows.map((row) => row.id);
 }
+
+/**
+ * Forgets the account that created expenses, in every group and deleted expenses included, once it is deleted.
+ *
+ * It reads them through the index of their author, whether the account is still a member of their group or not.
+ *
+ * @param userId - Deleted account.
+ */
+export async function clearExpenseAuthor(executor: Executor, userId: string): Promise<void> {
+  await executor.updateTable("expenses").set({ created_by: null }).where("created_by", "=", userId).execute();
+}

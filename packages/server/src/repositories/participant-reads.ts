@@ -1,5 +1,6 @@
 import type { SelectQueryBuilder } from "kysely";
 import type { Database, Executor } from "../db/schema";
+import type { ActivityParticipant } from "../models/activity";
 import type { Participant } from "../models/participants";
 import type { IdRange } from "../models/snapshot";
 import { nameKey } from "../utils/names";
@@ -322,4 +323,29 @@ export async function readArchivedStates(
     .execute();
 
   return new Map(rows.map((row) => [row.id, row.archived]));
+}
+
+/**
+ * Reads the name of some participants of a group, and whether each is anonymized.
+ *
+ * @param groupId - Group of the participants.
+ * @param participantIds - Participants to read.
+ * @returns The participants the group has, archived and anonymized ones included, in no order; one it lacks is left
+ *   out.
+ */
+export async function readParticipantNames(
+  executor: Executor,
+  groupId: string,
+  participantIds: readonly string[],
+): Promise<ActivityParticipant[]> {
+  if (participantIds.length === 0) {
+    return [];
+  }
+
+  return await executor
+    .selectFrom("participants")
+    .select(["id", "name", "anonymized"])
+    .where("group_id", "=", groupId)
+    .where("id", "in", participantIds)
+    .execute();
 }

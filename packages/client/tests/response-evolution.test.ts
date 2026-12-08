@@ -3,6 +3,7 @@ import {
   zErrorBody,
   zGroupCreate,
   zMutation,
+  zReadActivityResponse,
   zReadChangesResponse,
   zApplyMutationsResponse,
   zGetServerInfoResponse,
@@ -29,6 +30,9 @@ const laterExpense = {
   payers: [],
   shares: [],
   rev: 1,
+  createdBy: null,
+  createdAt: "2026-05-01T10:00:00.000Z",
+  updatedAt: "2026-05-01T10:00:00.000Z",
 };
 
 describe("responses of a later server", () => {
@@ -54,6 +58,30 @@ describe("responses of a later server", () => {
     };
 
     expect(zReadChangesResponse.parse(page)).toEqual(page);
+  });
+
+  test("a page of the activity decodes with a new entity kind, operation and summary field", () => {
+    const page = {
+      entries: [
+        {
+          seq: 2,
+          entity: "comment",
+          entityId: ID,
+          op: "resolve",
+          actor: {
+            id: ID,
+            name: LONG_TITLE,
+            anonymized: false,
+          },
+          participants: [],
+          summary: { mentionIds: [ID] },
+          at: "2026-05-01T10:00:00.000Z",
+        },
+      ],
+      nextBefore: 2,
+    };
+
+    expect(zReadActivityResponse.parse(page)).toEqual(page);
   });
 
   test("the description of the server decodes with a new push provider and registration mode", () => {

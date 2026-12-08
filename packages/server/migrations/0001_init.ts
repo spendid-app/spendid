@@ -253,6 +253,12 @@ async function createExpenses(db: Kysely<unknown>): Promise<void> {
     .columns(["deleted_at", "group_id"])
     .where(sql.ref("deleted_at"), "is not", null)
     .execute();
+  await db.schema
+    .createIndex("expenses_created_by")
+    .on("expenses")
+    .column("created_by")
+    .where(sql.ref("created_by"), "is not", null)
+    .execute();
 }
 
 /**

@@ -1,0 +1,25 @@
+meta {
+  name: Read the activity of a group
+  type: http
+  seq: 3
+}
+
+get {
+  url: {{baseUrl}}/v1/groups/{{groupId}}/activity?limit=50
+  body: none
+  auth: bearer
+}
+
+params:query {
+  limit: 50
+}
+
+auth:bearer {
+  token: {{token}}
+}
+
+docs {
+  Entries of the group log, newest first, without the state of their entities: each names its actor and the
+  participants of its summary, by name, as they stand now. An anonymized participant is a deleted account: show it as
+  a former member. Request the next, older page with before set to nextBefore while it is not null.
+}

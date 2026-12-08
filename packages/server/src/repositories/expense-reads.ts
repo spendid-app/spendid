@@ -3,6 +3,7 @@ import { aggregateAsText, parseAggregate } from "../db/dialect/aggregate";
 import type { Database, Executor } from "../db/schema";
 import type { ExpenseFields, ExpenseParts, StoredPayer, StoredShare } from "../models/expenses";
 import type { IdRange } from "../models/snapshot";
+import { chunksOf, mapInSequence } from "../utils/sequence";
 
 /** Amount of an expense and the sums of the amounts of its payers and of its shares, exact, in minor units. */
 export type ExpenseTotals = {
@@ -17,6 +18,12 @@ export type ExpenseTotals = {
 export type StoredExpense = ExpenseFields &
   ExpenseParts & {
     readonly rev: number;
+    /** Account that created the expense; `null` once that account is deleted. */
+    readonly createdBy: string | null;
+    /** Time of the creation, in milliseconds since the epoch. */
+    readonly createdAt: number;
+    /** Time of the last change, in milliseconds since the epoch; the creation until an edit. */
+    readonly updatedAt: number;
     /** Time of the logical deletion, in milliseconds since the epoch; `null` while the expense is live. */
     readonly deletedAt: number | null;
   };
@@ -106,6 +113,13 @@ export async function countLiveExpenses(executor: Executor, groupId: string): Pr
   return row.count;
 }
 
+/**
+ * Expenses that one read binds at most, in a list of identifiers.
+ *
+ * A list stays well below what PostgreSQL (65,535) and a stock SQLite (32,766) bind in one statement.
+ */
+const EXPENSES_PER_READ = 1000;
+
 /** Columns of an expense that the reads of whole expenses select. */
 const EXPENSE_COLUMNS = [
   "id",
@@ -117,6 +131,9 @@ const EXPENSE_COLUMNS = [
   "split_method",
   "category_id",
   "rev",
+  "created_by",
+  "created_at",
+  "updated_at",
   "deleted_at",
 ] as const;
 
@@ -207,6 +224,9 @@ async function withParts(
         payers: payers.get(row.id) ?? [],
         shares: shares.get(row.id) ?? [],
         rev: row.rev,
+        createdBy: row.created_by,
+        createdAt: row.created_at,
+        updatedAt: row.updated_at,
         deletedAt: row.deleted_at,
       },
     ]),
@@ -214,7 +234,7 @@ async function withParts(
 }
 
 /**
- * Reads expenses of a group with their payers and their shares, in three queries whatever their number.
+ * Reads expenses of a group with their payers and their shares, in three queries per {@link EXPENSES_PER_READ}.
  *
  * @param expenseIds - Expenses to read, deleted or not.
  * @returns The expenses the group has, by identifier; one it lacks is left out. Payers and shares come in no order.
@@ -224,15 +244,13 @@ export async function readExpenses(
   groupId: string,
   expenseIds: readonly string[],
 ): Promise<Map<string, StoredExpense>> {
-  if (expenseIds.length === 0) {
-    return new Map();
-  }
-
-  return await withParts(
-    executor,
-    groupId,
-    await selectExpenses(executor, groupId).where("id", "in", expenseIds).execute(),
+  const chunks = await mapInSequence(
+    chunksOf(expenseIds, EXPENSES_PER_READ),
+    async (chunk) =>
+      await withParts(executor, groupId, await selectExpenses(executor, groupId).where("id", "in", chunk).execute()),
   );
+
+  return new Map(chunks.flatMap((chunk) => Array.from(chunk)));
 }
 
 /**

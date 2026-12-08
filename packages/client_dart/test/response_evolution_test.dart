@@ -8,7 +8,8 @@ const String id = '0190a0b2-0000-7000-8000-000000000001';
 /// An expense as a later server could send it: a new type and split method, a longer title, a larger amount.
 final String laterExpense =
     '{"id":"$id","type":"gift","title":"${'t' * 500}","description":null,"date":"2026-05-01",'
-    '"amountMinor":10000000000000,"splitMethod":"itemized","categoryId":null,"payers":[],"shares":[],"rev":1}';
+    '"amountMinor":10000000000000,"splitMethod":"itemized","categoryId":null,"payers":[],"shares":[],"rev":1,'
+    '"createdBy":null,"createdAt":"2026-05-01T10:00:00.000Z","updatedAt":"2026-05-01T10:00:00.000Z"}';
 
 Map<String, Object?> decodeObject(String text) {
   return jsonDecode(text) as Map<String, Object?>;
@@ -45,6 +46,23 @@ void main() {
       expect(expense.splitMethod, const ExpenseSplitMethodUnknown('itemized'));
       expect(expense.title, hasLength(500));
       expect(expense.amountMinor.value, 10000000000000);
+    });
+
+    test('a page of the activity decodes with a new entity kind, operation and summary field', () {
+      final page = ActivityPage.fromJson(
+        decodeObject(
+          '{"entries":[{"seq":2,"entity":"comment","entityId":"$id","op":"resolve",'
+          '"actor":{"id":"$id","name":"${'n' * 500}","anonymized":false},"participants":[],'
+          '"summary":{"mentionIds":["$id"]},"at":"2026-05-01T10:00:00.000Z"}],"nextBefore":2}',
+        ),
+      );
+      final entry = page.entries.single;
+
+      expect(entry.entity, const ActivityEntryEntityUnknown('comment'));
+      expect(entry.op, const ActivityEntryOpUnknown('resolve'));
+      expect(entry.actor?.name, hasLength(500));
+      expect(entry.summary['mentionIds'], [id]);
+      expect(page.nextBefore, 2);
     });
 
     test('the description of the server decodes with a new push provider and registration mode', () {

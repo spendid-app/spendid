@@ -122,6 +122,7 @@ CREATE TABLE expenses (
 );
 CREATE INDEX expenses_group_date ON expenses (group_id, spent_at DESC) WHERE deleted_at IS NULL;
 CREATE INDEX expenses_deleted ON expenses (deleted_at, group_id) WHERE deleted_at IS NOT NULL;   -- the purge lists them
+CREATE INDEX expenses_created_by ON expenses (created_by) WHERE created_by IS NOT NULL;   -- the deletion of an account clears it
 
 CREATE TABLE expense_payers (
   expense_id uuid NOT NULL,

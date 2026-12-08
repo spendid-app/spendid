@@ -12,5 +12,8 @@ export const SNAPSHOT_PAGE_SIZE = 500;
 /** Number of log entries per `/changes` page: the default and largest `limit`. */
 export const CHANGES_PAGE_SIZE = 500;
 
+/** Number of log entries per `/activity` page: the default and largest `limit`. */
+export const ACTIVITY_PAGE_SIZE = 50;
+
 /** Number of items per page of the local lists read from Dexie or Drift: expenses, activity feed, groups. */
 export const LOCAL_LIST_PAGE_SIZE = 50;

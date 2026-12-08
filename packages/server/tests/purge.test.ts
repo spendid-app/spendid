@@ -297,6 +297,7 @@ describe.each(DATABASE_KINDS)("purge on %s", (kind) => {
         null,
         null,
         {
+          type: "expense",
           title: "Dinner",
           amountMinor: "3000",
         },
@@ -306,6 +307,7 @@ describe.each(DATABASE_KINDS)("purge on %s", (kind) => {
         null,
         null,
         {
+          type: "expense",
           title: "Dinner",
           amountMinor: "3000",
         },

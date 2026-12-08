@@ -53,5 +53,8 @@ export function toExpense(expenseId: string, stored: StoredExpense): Expense {
     payers: stored.payers.toSorted(compareByParticipant).map(toPayer),
     shares: stored.shares.toSorted(compareByParticipant).map((share) => toShare(stored.splitMethod, share)),
     rev: stored.rev,
+    createdBy: stored.createdBy,
+    createdAt: new Date(stored.createdAt).toISOString(),
+    updatedAt: new Date(stored.updatedAt).toISOString(),
   };
 }

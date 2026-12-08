@@ -316,6 +316,9 @@ export type Expense = {
     payers: Array<Payer>;
     shares: Array<Share>;
     rev: number;
+    createdBy: string | null;
+    createdAt: string;
+    updatedAt: string;
 };
 
 export type Share = {
@@ -338,6 +341,30 @@ export type Media = {
     mime: 'image/jpeg' | 'image/png' | 'image/webp' | (string & {});
     size: number;
 };
+
+export type ActivityPage = {
+    entries: Array<ActivityEntry>;
+    nextBefore: number | null;
+};
+
+export type ActivityEntry = {
+    seq: number;
+    entity: 'group' | 'participant' | 'category' | 'expense' | 'membership' | 'media' | (string & {});
+    entityId: string;
+    op: 'upsert' | 'delete' | (string & {});
+    actor: ActivityParticipant;
+    participants: Array<ActivityParticipant>;
+    summary: {
+        [key: string]: unknown;
+    };
+    at: string;
+};
+
+export type ActivityParticipant = {
+    id: string;
+    name: string;
+    anonymized: boolean;
+} | null;
 
 export type SnapshotPage = {
     seq: number;
@@ -1247,6 +1274,52 @@ export type ReadChangesResponses = {
 };
 
 export type ReadChangesResponse = ReadChangesResponses[keyof ReadChangesResponses];
+
+export type ReadActivityData = {
+    body?: never;
+    path: {
+        groupId: string;
+    };
+    query?: {
+        before?: number;
+        limit?: number;
+    };
+    url: '/groups/{groupId}/activity';
+};
+
+export type ReadActivityErrors = {
+    /**
+     * The query or the x-spendid-client header is malformed (code invalid_request).
+     */
+    400: ErrorBody;
+    /**
+     * No valid session or token (code unauthenticated).
+     */
+    401: ErrorBody;
+    /**
+     * Unknown group, or the account is not a member of it (code not_found).
+     */
+    404: ErrorBody;
+    /**
+     * The group was deleted; only its former members learn it (code group_deleted).
+     */
+    410: ErrorBody;
+    /**
+     * The version in x-spendid-client is older than the minimum the server supports (code client_too_old).
+     */
+    426: ErrorBody;
+};
+
+export type ReadActivityError = ReadActivityErrors[keyof ReadActivityErrors];
+
+export type ReadActivityResponses = {
+    /**
+     * A page of the activity before before, newest first, back to the creation of the group: each entry with its summary, its actor and the participants it names, by name.
+     */
+    200: ActivityPage;
+};
+
+export type ReadActivityResponse = ReadActivityResponses[keyof ReadActivityResponses];
 
 export type ReadSnapshotData = {
     body?: never;

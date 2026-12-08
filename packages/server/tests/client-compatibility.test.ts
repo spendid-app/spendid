@@ -1,9 +1,10 @@
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
-import { CHANGE_ENTITIES, SPLIT_METHODS } from "@spendid/shared";
+import { ACTIVITY_PAGE_SIZE, CHANGE_ENTITIES, SPLIT_METHODS } from "@spendid/shared";
 import { migrateToLatest } from "../src/db/migrator";
 import type { Change } from "../src/models/changes";
 import type { KnownValues, ValueIntroductions } from "../src/models/client-version";
 import type { Expense, ExpenseInput } from "../src/models/expenses";
+import { readActivity } from "../src/services/activity";
 import { readChanges } from "../src/services/changes";
 import { EVERY_VALUE, VALUE_INTRODUCTIONS, knownValuesOf, knowsValue } from "../src/services/client-compatibility";
 import { applyMutationBatch } from "../src/services/mutation-batch";
@@ -166,6 +167,18 @@ describe.each(DATABASE_KINDS)("values sent to an older app on %s", (kind) => {
     expect(older.map((change) => change.seq)).toEqual(
       every.filter((change) => change.entity !== "category").map((change) => change.seq),
     );
+  });
+
+  test("the activity leaves out the entries of an entity kind the app does not know", async () => {
+    const query = { limit: ACTIVITY_PAGE_SIZE };
+    const every = await readActivity(database.db, group.membership, query);
+    const older = await readActivity(database.db, group.membership, query, OLDER_APP);
+
+    expect(every.entries.map((entry) => entry.entity)).toContain("category");
+    expect(older).toEqual({
+      ...every,
+      entries: every.entries.filter((entry) => entry.entity !== "category"),
+    });
   });
 
   test("the changes write an expense split by a method the app does not know as split by amounts", async () => {
