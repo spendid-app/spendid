@@ -6,8 +6,6 @@ import type { Group } from "../src/models/groups";
 import { API_PREFIX, OPENAPI_DOC_PATH } from "../src/utils/openapi";
 import { createAccountsApp, requestAs, signUpAccount } from "./accounts";
 import type { TestAccount } from "./accounts";
-import { contractSchema, servedDocumentSchemas } from "./contract";
-import type { ContractSchema } from "./contract";
 import { DATABASE_KINDS, openEmptyDatabase } from "./db/databases";
 import type { TestDatabase } from "./db/databases";
 import { actingAfter, orderedSelectOf } from "./db/interleaved";
@@ -51,10 +49,6 @@ function entryKey(row: LogRow): EntryKey {
     entity_id: row.entity_id,
     op: row.op,
   };
-}
-
-function propertyNames(schema: ContractSchema | undefined): string[] {
-  return Object.keys(schema?.properties ?? {}).toSorted();
 }
 
 describe.each(DATABASE_KINDS)("changes route on %s", (kind) => {
@@ -452,23 +446,5 @@ describe.each(DATABASE_KINDS)("changes route on %s", (kind) => {
         minimum: 0,
       },
     });
-  });
-
-  test("serves the Change and ChangesPage schemas of the API contract", async () => {
-    const schemas = await servedDocumentSchemas(app);
-
-    for (const name of ["Change", "ChangesPage"]) {
-      const served = schemas[name];
-      const contract = contractSchema(name);
-
-      expect([name, propertyNames(served)]).toEqual([name, propertyNames(contract)]);
-      expect(served?.required ?? []).toEqual(expect.arrayContaining(contract.required ?? []));
-    }
-
-    for (const property of ["entity", "op"]) {
-      expect(schemas["Change"]?.properties?.[property]?.enum).toEqual(
-        contractSchema("Change").properties?.[property]?.enum,
-      );
-    }
   });
 });

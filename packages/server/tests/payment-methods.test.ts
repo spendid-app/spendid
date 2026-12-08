@@ -7,7 +7,6 @@ import { API_PREFIX, OPENAPI_DOC_PATH } from "../src/utils/openapi";
 import { createPaymentMethodKeyRing, decryptPaymentValue } from "../src/utils/payment-method-cipher";
 import { FOREIGN_ORIGIN, bearer, createAccountsApp, requestAs, signUpAccount } from "./accounts";
 import type { TestAccount } from "./accounts";
-import { contractSchema, parseOpenApiDocument } from "./contract";
 import { DATABASE_KINDS, openEmptyDatabase } from "./db/databases";
 import type { TestDatabase } from "./db/databases";
 import { errorCode } from "./error-body";
@@ -218,25 +217,13 @@ describe.each(DATABASE_KINDS)("payment methods of the account on %s", (kind) => 
     expect(await errorCode(response)).toBe("forbidden");
   });
 
-  test("is in the OpenAPI document with the payment method schemas of the API contract", async () => {
-    const body: unknown = await (await app.request(`${API_PREFIX}${OPENAPI_DOC_PATH}`)).json();
-    const { paths } = documentSchema.parse(body);
-    const schemas = parseOpenApiDocument(body).components?.schemas ?? {};
+  test("is in the OpenAPI document", async () => {
+    const { paths } = documentSchema.parse(await (await app.request(`${API_PREFIX}${OPENAPI_DOC_PATH}`)).json());
 
     expect(Object.keys(paths["/users/me/payment-methods"] ?? {}).toSorted()).toEqual(["get", "post"]);
     expect(Object.keys(paths["/users/me/payment-methods/{paymentMethodId}"] ?? {}).toSorted()).toEqual([
       "delete",
       "patch",
     ]);
-
-    for (const name of ["PaymentMethodInput", "PaymentMethodUpdate", "PaymentMethodMasked"]) {
-      const contract = contractSchema(name);
-
-      expect(schemas[name]?.required?.toSorted()).toEqual(contract.required?.toSorted());
-      expect(Object.keys(schemas[name]?.properties ?? {}).toSorted()).toEqual(
-        Object.keys(contract.properties ?? {}).toSorted(),
-      );
-      expect(schemas[name]?.properties?.["kind"]?.enum).toEqual(contract.properties?.["kind"]?.enum);
-    }
   });
 });

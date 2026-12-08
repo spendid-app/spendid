@@ -73,7 +73,7 @@ export function parseStoredMutationResult(json: string): StoredMutationResult {
 }
 
 /** Result of one mutation of a batch. */
-export const mutationResultSchema = resultSchema
+const mutationResultSchema = resultSchema
   .extend({
     /** Whether the mutation was already seen, so that the stored result is answered again. */
     replayed: z.boolean(),

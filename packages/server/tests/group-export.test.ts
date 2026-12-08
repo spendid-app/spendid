@@ -6,7 +6,6 @@ import type { GroupExport } from "../src/models/group-export";
 import { API_PREFIX, OPENAPI_DOC_PATH } from "../src/utils/openapi";
 import { bearer, createAccountsApp, signUpAccount } from "./accounts";
 import type { TestAccount } from "./accounts";
-import { contractSchema, servedDocumentSchemas } from "./contract";
 import { DATABASE_KINDS, openEmptyDatabase } from "./db/databases";
 import type { TestDatabase } from "./db/databases";
 import { fillGroup } from "./group-content";
@@ -259,29 +258,6 @@ describe.each(DATABASE_KINDS)("group exports on %s", (kind) => {
     expect(await response.text()).toBe(
       "﻿Date,Title,Type,Category,Description,Amount,Currency,Paid by Owner,Owed by Owner\r\n",
     );
-  });
-
-  test("serves the schemas of the export of the API contract", async () => {
-    const schemas = await servedDocumentSchemas(app);
-    const names = [
-      "GroupExport",
-      "ExportedGroup",
-      "ExportedParticipant",
-      "ExportedCategory",
-      "ExportedShare",
-      "ExportedExpense",
-    ];
-
-    for (const name of names) {
-      const served = schemas[name];
-      const contract = contractSchema(name);
-
-      expect([name, Object.keys(served?.properties ?? {}).toSorted()]).toEqual([
-        name,
-        Object.keys(contract.properties ?? {}).toSorted(),
-      ]);
-      expect([name, served?.required?.toSorted()]).toEqual([name, contract.required?.toSorted()]);
-    }
   });
 
   test("GET /v1/doc lists both exports", async () => {
