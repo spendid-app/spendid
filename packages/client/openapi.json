@@ -1704,6 +1704,63 @@
           "nextBefore"
         ]
       },
+      "RecentActivityPage": {
+        "type": "object",
+        "properties": {
+          "entries": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RecentActivityEntry"
+            }
+          },
+          "nextBefore": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "entries",
+          "nextBefore"
+        ]
+      },
+      "RecentActivityEntry": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/ActivityEntry"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "group": {
+                "$ref": "#/components/schemas/RecentActivityGroup"
+              }
+            },
+            "required": [
+              "group"
+            ]
+          }
+        ]
+      },
+      "RecentActivityGroup": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          }
+        },
+        "required": [
+          "id",
+          "title"
+        ]
+      },
       "SnapshotPage": {
         "type": "object",
         "properties": {
@@ -3724,6 +3781,80 @@
           },
           "410": {
             "description": "The group was deleted; only its former members learn it (code group_deleted).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "426": {
+            "description": "The version in x-spendid-client is older than the minimum the server supports (code client_too_old).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/users/me/activity": {
+      "get": {
+        "operationId": "readRecentActivity",
+        "summary": "Read the recent activity",
+        "description": "Entries of the logs of the groups of the account, newest first, each with its group, without the state of their entities. Archived and deleted groups, and groups the account left, are left out.",
+        "tags": [
+          "Synchronization"
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^(?<createdAt>\\d{1,15}):(?<seq>\\d{1,15}):(?<groupId>[0-9a-f-]{36})$"
+            },
+            "required": false,
+            "name": "before",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 50,
+              "default": 50
+            },
+            "required": false,
+            "name": "limit",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A page of the recent activity before before, newest first: each entry of the activity of its group, with the identifier and title of the group.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecentActivityPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The query or the x-spendid-client header is malformed (code invalid_request).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No valid session or token (code unauthenticated).",
             "content": {
               "application/json": {
                 "schema": {

@@ -384,6 +384,20 @@ export type ActivityPage = {
     nextBefore: number | null;
 };
 
+export type RecentActivityPage = {
+    entries: Array<RecentActivityEntry>;
+    nextBefore: string | null;
+};
+
+export type RecentActivityEntry = ActivityEntry & {
+    group: RecentActivityGroup;
+};
+
+export type RecentActivityGroup = {
+    id: string;
+    title: string;
+};
+
 export type SnapshotPage = {
     seq: number;
     entryId: string | null;
@@ -1352,6 +1366,42 @@ export type ReadActivityResponses = {
 };
 
 export type ReadActivityResponse = ReadActivityResponses[keyof ReadActivityResponses];
+
+export type ReadRecentActivityData = {
+    body?: never;
+    path?: never;
+    query?: {
+        before?: string;
+        limit?: number;
+    };
+    url: '/users/me/activity';
+};
+
+export type ReadRecentActivityErrors = {
+    /**
+     * The query or the x-spendid-client header is malformed (code invalid_request).
+     */
+    400: ErrorBody;
+    /**
+     * No valid session or token (code unauthenticated).
+     */
+    401: ErrorBody;
+    /**
+     * The version in x-spendid-client is older than the minimum the server supports (code client_too_old).
+     */
+    426: ErrorBody;
+};
+
+export type ReadRecentActivityError = ReadRecentActivityErrors[keyof ReadRecentActivityErrors];
+
+export type ReadRecentActivityResponses = {
+    /**
+     * A page of the recent activity before before, newest first: each entry of the activity of its group, with the identifier and title of the group.
+     */
+    200: RecentActivityPage;
+};
+
+export type ReadRecentActivityResponse = ReadRecentActivityResponses[keyof ReadRecentActivityResponses];
 
 export type ReadSnapshotData = {
     body?: never;

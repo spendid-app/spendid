@@ -1,0 +1,92 @@
+import { z } from "@hono/zod-openapi";
+import { ACTIVITY_PAGE_SIZE } from "@spendid/shared";
+import { activityEntrySchema } from "./activity";
+import { groupSchema } from "./groups";
+
+/**
+ * Place of a row among the rows of several group logs, newest first: by time, then number, then group.
+ *
+ * Numbers break ties within a group, groups between groups, so that every row has its own place.
+ */
+export type LogPlace = {
+  /** Milliseconds since the epoch. */
+  readonly createdAt: number;
+  readonly seq: number;
+  readonly groupId: string;
+};
+
+/** Cursor of the recent activity: the time, number and group of the last entry of the previous page. */
+const RECENT_ACTIVITY_CURSOR_PATTERN = /^(?<createdAt>\d{1,15}):(?<seq>\d{1,15}):(?<groupId>[0-9a-f-]{36})$/;
+
+/** Query of `GET /users/me/activity`: where the page ends, and its size. */
+export const recentActivityQuerySchema = z.object({
+  /** Opaque cursor, the `nextBefore` of the previous page; the newest entries without it. */
+  before: z.string().regex(RECENT_ACTIVITY_CURSOR_PATTERN, "The cursor must be the nextBefore of a page.").optional(),
+  limit: z.coerce.number().int().min(1).max(ACTIVITY_PAGE_SIZE).default(ACTIVITY_PAGE_SIZE),
+});
+
+/** Query of `GET /users/me/activity`. */
+export type RecentActivityQuery = z.infer<typeof recentActivityQuerySchema>;
+
+/**
+ * Reads a cursor of the recent activity that the query schema accepted.
+ *
+ * @param cursor - `nextBefore` of a page.
+ * @returns The place of the last entry of that page.
+ * @throws {Error} The cursor does not match the pattern of the query schema.
+ */
+export function parseRecentActivityCursor(cursor: string): LogPlace {
+  const groups = RECENT_ACTIVITY_CURSOR_PATTERN.exec(cursor)?.groups;
+  const createdAt = groups?.["createdAt"];
+  const seq = groups?.["seq"];
+  const groupId = groups?.["groupId"];
+
+  if (createdAt === undefined || seq === undefined || groupId === undefined) {
+    throw new Error("The cursor of the recent activity does not match its pattern.");
+  }
+
+  return {
+    createdAt: Number(createdAt),
+    seq: Number(seq),
+    groupId,
+  };
+}
+
+/**
+ * Writes the cursor of the page that follows an entry of the recent activity.
+ *
+ * @param place - Place of the last entry of the page.
+ * @returns The opaque cursor, which {@link parseRecentActivityCursor} reads back.
+ */
+export function formatRecentActivityCursor(place: LogPlace): string {
+  return `${place.createdAt}:${place.seq}:${place.groupId}`;
+}
+
+/** Group of an entry of the recent activity. */
+const recentActivityGroupSchema = groupSchema
+  .pick({
+    id: true,
+    title: true,
+  })
+  .openapi("RecentActivityGroup");
+
+/** One entry of the recent activity: an entry of the activity of a group, with its group. */
+const recentActivityEntrySchema = activityEntrySchema
+  .extend({ group: recentActivityGroupSchema })
+  .openapi("RecentActivityEntry");
+
+/** One entry of the recent activity. */
+export type RecentActivityEntry = z.infer<typeof recentActivityEntrySchema>;
+
+/** One page of the recent activity of the groups of an account, newest entry first. */
+export const recentActivityPageSchema = z
+  .object({
+    /** Entries before `before`, newest first; an entry of a kind the app does not know is left out. */
+    entries: z.array(recentActivityEntrySchema),
+    /** `before` of the next, older page; `null` once no older entry remains. */
+    nextBefore: z.string().nullable(),
+  })
+  .openapi("RecentActivityPage");
+
+/** One page of the recent activity of the groups of an account. */
+export type RecentActivityPage = z.infer<typeof recentActivityPageSchema>;

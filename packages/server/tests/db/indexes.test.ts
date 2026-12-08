@@ -1,3 +1,4 @@
+import { ACTIVITY_PAGE_SIZE } from "@spendid/shared";
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { CompiledQuery, sql } from "kysely";
 import type { Compilable, Kysely } from "kysely";
@@ -43,6 +44,33 @@ const LOOKUPS: readonly Lookup[] = [
         .where("group_id", "=", ID)
         .where("entity", "=", "expense")
         .where("entity_id", "=", OTHER_ID),
+  ],
+  [
+    "change_log_time",
+    (db) =>
+      db
+        .selectFrom("change_log")
+        .select("created_at")
+        .where("group_id", "=", ID)
+        .where("created_at", "<=", NOW)
+        .orderBy("created_at", "desc")
+        .orderBy("seq", "desc")
+        .limit(1)
+        .offset(ACTIVITY_PAGE_SIZE + 1),
+  ],
+  [
+    "change_log_time",
+    (db) =>
+      db
+        .selectFrom("change_log")
+        .select("seq")
+        .where("group_id", "in", [ID, OTHER_ID])
+        .where("created_at", ">=", NOW - 1)
+        .where("created_at", "<=", NOW)
+        .orderBy("created_at", "desc")
+        .orderBy("seq", "desc")
+        .orderBy("group_id", "desc")
+        .limit(ACTIVITY_PAGE_SIZE + 1),
   ],
   ["applied_mutations_applied_at", (db) => db.deleteFrom("applied_mutations").where("applied_at", "<", NOW)],
   [

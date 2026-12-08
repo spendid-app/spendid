@@ -20,7 +20,8 @@ export type ClientEnv = {
 /**
  * Paths of the routes, relative to the versioned API, whose clients must be recent enough.
  *
- * The synchronization routes, and the activity and the list of the groups, which name the entity kinds of the log.
+ * The synchronization routes, and the activity, the recent activity and the list of the groups, which name the entity
+ * kinds of the log.
  */
 export const VERSIONED_CLIENT_PATHS: readonly string[] = [
   "/groups",
@@ -28,6 +29,7 @@ export const VERSIONED_CLIENT_PATHS: readonly string[] = [
   "/groups/:groupId/changes",
   "/groups/:groupId/activity",
   "/groups/:groupId/mutations",
+  "/users/me/activity",
 ];
 
 function clientVersion(header: string): string {

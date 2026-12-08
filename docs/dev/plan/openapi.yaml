@@ -512,6 +512,27 @@ paths:
             description: Export,
             content: { application/json: { schema: { $ref: "#/components/schemas/AccountExport" } } },
           }
+  /users/me/activity:
+    get:
+      summary: >
+        Recent activity of the account (ADR 0048): the entries of the activity of every group it is a member of, newest
+        first by time, then number, then group, each with its group. Groups it archived, deleted groups and groups it
+        left or was removed from are left out. Entries of an entity kind the app does not know are left out.
+      parameters:
+        - {
+            name: before,
+            in: query,
+            description: "nextBefore of the previous page, an opaque cursor; the newest entries without it",
+            schema: { type: string, pattern: "^[0-9]{1,15}:[0-9]{1,15}:[0-9a-f-]{36}$" },
+          }
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 50, default: 50 } }
+      responses:
+        "200":
+          {
+            description: A page of the recent activity,
+            content: { application/json: { schema: { $ref: "#/components/schemas/RecentActivityPage" } } },
+          }
+        "426": { $ref: "#/components/responses/ClientTooOld" }
   /users/me/payment-methods:
     get:
       summary: List my own payment methods (values masked)
@@ -1126,6 +1147,27 @@ components:
             format: int64,
             description: "before of the next, older page; null at the creation",
           }
+    RecentActivityGroup:
+      type: object
+      required: [id, title]
+      properties:
+        id: { $ref: "#/components/schemas/Uuid" }
+        title: { type: string }
+    RecentActivityEntry:
+      description: An entry of the activity of a group, with its group
+      allOf:
+        - { $ref: "#/components/schemas/ActivityEntry" }
+        - type: object
+          required: [group]
+          properties:
+            group: { $ref: "#/components/schemas/RecentActivityGroup" }
+    RecentActivityPage:
+      type: object
+      required: [entries, nextBefore]
+      properties:
+        entries: { type: array, items: { $ref: "#/components/schemas/RecentActivityEntry" } }
+        nextBefore:
+          { type: [string, "null"], description: "before of the next, older page; null once no older entry remains" }
     ChangesPage:
       type: object
       required: [changes, nextSeq, hasMore, resetRequired]

@@ -8,6 +8,7 @@ import 'models/activity_page.dart' as models show ActivityPage;
 import 'models/apply_mutations_request.dart' as models show ApplyMutationsRequest;
 import 'models/apply_mutations_response200.dart' as models show ApplyMutationsResponse200;
 import 'models/changes_page.dart' as models show ChangesPage;
+import 'models/recent_activity_page.dart' as models show RecentActivityPage;
 import 'models/snapshot_page.dart' as models show SnapshotPage;
 
 class SynchronizationClient {
@@ -127,6 +128,32 @@ class SynchronizationClient {
       cancelToken: cancelToken,
     );
     return models.ActivityPage.fromJson(response.data as Map<String, Object?>);
+  }
+
+  /// Read the recent activity
+  ///
+  /// Entries of the logs of the groups of the account, newest first, each with its group, without the state of their entities. Archived and deleted groups, and groups the account left, are left out.
+  Future<models.RecentActivityPage> readRecentActivity({
+    Map<String, Object?> extra = const {},
+    CancelToken? cancelToken,
+    Options? options,
+    String? before,
+    int? limit,
+  }) async {
+    final _options = (options ?? Options()).copyWith(
+      method: "GET",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      headers: {...?options?.headers, 'Accept': "application/json"},
+      validateStatus: (status) => status != null && (status == 200),
+    );
+    final response = await _transport.request<dynamic>(
+      "/users/me/activity",
+      options: _options,
+      queryParameters: <String, Object?>{if (before != null) "before": before, if (limit != null) "limit": limit},
+      cancelToken: cancelToken,
+    );
+    return models.RecentActivityPage.fromJson(response.data as Map<String, Object?>);
   }
 
   /// Read the snapshot
