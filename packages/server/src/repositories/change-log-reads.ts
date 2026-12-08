@@ -66,7 +66,8 @@ function selectLog(executor: Executor, groupId: string): SelectQueryBuilder<Data
     .where("group_id", "=", groupId);
 }
 
-function toLoggedChange(row: LogRow): LoggedChange {
+/** Maps a row of the log to the shape the services read. */
+export function toLoggedChange(row: LogRow): LoggedChange {
   return {
     seq: row.seq,
     entryId: row.entry_id,

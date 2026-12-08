@@ -1,0 +1,25 @@
+meta {
+  name: Read the recent activity of my groups
+  type: http
+  seq: 4
+}
+
+get {
+  url: {{baseUrl}}/v1/users/me/activity?limit=50
+  body: none
+  auth: bearer
+}
+
+params:query {
+  limit: 50
+}
+
+auth:bearer {
+  token: {{token}}
+}
+
+docs {
+  Entries of the logs of every group I am a member of, newest first, each as the activity of its group writes it and
+  with the identifier and title of its group. Archived and deleted groups, and groups I left, are left out. Request
+  the next, older page with before set to nextBefore while it is not null.
+}

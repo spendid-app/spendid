@@ -433,6 +433,20 @@ export const zActivityPage = z.object({
     nextBefore: z.int().nullable()
 });
 
+export const zRecentActivityGroup = z.object({
+    id: z.uuid(),
+    title: z.string()
+});
+
+export const zRecentActivityEntry = zActivityEntry.and(z.object({
+    group: zRecentActivityGroup
+}));
+
+export const zRecentActivityPage = z.object({
+    entries: z.array(zRecentActivityEntry),
+    nextBefore: z.string().nullable()
+});
+
 export const zSnapshotPage = z.object({
     seq: z.int(),
     entryId: z.uuid().nullable(),
@@ -756,6 +770,16 @@ export const zReadActivityQuery = z.object({
  * A page of the activity before before, newest first, back to the creation of the group: each entry with its summary, its actor and the participants it names, by name.
  */
 export const zReadActivityResponse = zActivityPage;
+
+export const zReadRecentActivityQuery = z.object({
+    before: z.string().regex(/^(?<createdAt>\d{1,15}):(?<seq>\d{1,15}):(?<groupId>[0-9a-f-]{36})$/).optional(),
+    limit: z.int().gte(1).lte(50).optional().default(50)
+});
+
+/**
+ * A page of the recent activity before before, newest first: each entry of the activity of its group, with the identifier and title of the group.
+ */
+export const zReadRecentActivityResponse = zRecentActivityPage;
 
 export const zReadSnapshotPath = z.object({
     groupId: z.uuid()

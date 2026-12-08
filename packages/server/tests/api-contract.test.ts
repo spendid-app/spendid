@@ -13,6 +13,7 @@ import { DATABASE_KINDS, openEmptyDatabase } from "./db/databases";
 import type { TestDatabase } from "./db/databases";
 import { generatedOperationSchema, readExportedOperations } from "./exported-document";
 import type { ExportedOperation } from "./exported-document";
+import { createGroupAs } from "./group-api";
 import { insertGroup } from "./groups";
 import type { FixtureMember } from "./groups";
 import { photoWithGps, sendForm, uploadForm } from "./images";
@@ -192,6 +193,17 @@ const CASES_BY_OPERATION: Readonly<Record<string, ContractCase>> = {
   listGroups: {
     prepare: async ({ db, owner }) => {
       await insertGroup(db, "Listed", [asOwner(owner)]);
+
+      return {};
+    },
+  },
+  readRecentActivity: {
+    prepare: async ({ app, owner }) => {
+      await createGroupAs(app, owner.token, {
+        id: Bun.randomUUIDv7(),
+        title: "Recently active",
+        currencyCode: "EUR",
+      });
 
       return {};
     },

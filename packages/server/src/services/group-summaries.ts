@@ -1,75 +1,22 @@
 import { CHANGE_ENTITIES } from "@spendid/shared";
 import type { Executor } from "../db/schema";
-import type { ActivityEntry, ActivityParticipant } from "../models/activity";
+import type { ActivityEntry } from "../models/activity";
 import type { KnownValues } from "../models/client-version";
 import type { GroupSummary } from "../models/groups";
 import { readMemberBalances } from "../repositories/balances";
-import { readMembershipRowsOfGroups, readNewestLogRows } from "../repositories/change-log-reads";
-import type { GroupLoggedChange, MembershipLogRow } from "../repositories/change-log-reads";
+import { readNewestLogRows } from "../repositories/change-log-reads";
 import { readFirstActiveParticipants, readTotalsSpent } from "../repositories/group-summaries";
 import type { RankedParticipant } from "../repositories/group-summaries";
-import { readParticipantNamesOfGroups } from "../repositories/participant-reads";
-import type { GroupActivityParticipant } from "../repositories/participant-reads";
-import { actorIdsOf, actorParticipantFinder } from "./activity-actors";
-import { namedParticipantIdsOf, readEntry, toActivityEntry } from "./activity-entries";
-import type { ReadEntry } from "./activity-entries";
+import { nameGroupEntries } from "./group-activity-entries";
 
 /** Finds the summary of a group of the page whose summaries were read. */
 export type GroupSummaryOf = (groupId: string) => GroupSummary;
 
-/** Entry of the activity of one group among several, read but not yet named. */
-type GroupReadEntry = {
-  readonly groupId: string;
-  readonly read: ReadEntry;
-};
-
-/**
- * Reads the summary of each row and finds the participant of its actor among the `membership` rows of its group.
- *
- * @param rows - Rows of several groups, at most one per group.
- * @param membershipRows - `membership` rows of the actors of these rows, in their groups.
- */
-function readGroupEntries(
-  rows: readonly GroupLoggedChange[],
-  membershipRows: readonly MembershipLogRow[],
-): GroupReadEntry[] {
-  const membershipRowsByGroup = Map.groupBy(membershipRows, (row) => row.groupId);
-
-  return rows.flatMap((row) =>
-    readEntry(row, actorParticipantFinder(membershipRowsByGroup.get(row.groupId) ?? [])).map((read) => ({
-      groupId: row.groupId,
-      read,
-    })),
-  );
-}
-
-function participantsByGroup(
-  participants: readonly GroupActivityParticipant[],
-): Map<string, Map<string, ActivityParticipant>> {
-  return new Map(
-    Array.from(
-      Map.groupBy(participants, (participant) => participant.groupId),
-      ([groupId, groupParticipants]) => [
-        groupId,
-        new Map(
-          groupParticipants.map(({ id, name }) => [
-            id,
-            {
-              id,
-              name,
-            },
-          ]),
-        ),
-      ],
-    ),
-  );
-}
-
 /**
  * Reads the newest entry of the activity of each of some groups, as the activity route writes it.
  *
- * Three queries whatever the number of groups: the newest row of each log of a kind the app knows, the `membership`
- * rows of their actors, and the names of the participants they name.
+ * Three queries whatever the number of groups: the newest row of each log of a kind the app knows, then the actors
+ * and names of these rows.
  *
  * @param groupIds - Groups whose activity is read.
  * @param known - Values that the app that reads knows.
@@ -81,22 +28,8 @@ async function readLatestActivities(
   known: KnownValues,
 ): Promise<Map<string, ActivityEntry>> {
   const rows = await readNewestLogRows(executor, groupIds, CHANGE_ENTITIES.filter(known.entity));
-  const membershipRows = await readMembershipRowsOfGroups(
-    executor,
-    rows.map((row) => row.groupId),
-    actorIdsOf(rows),
-  );
-  const entries = readGroupEntries(rows, membershipRows);
-  const named = await readParticipantNamesOfGroups(
-    executor,
-    entries.map((entry) => entry.groupId),
-    namedParticipantIdsOf(entries.map((entry) => entry.read)),
-  );
-  const participants = participantsByGroup(named);
 
-  return new Map(
-    entries.map(({ groupId, read }) => [groupId, toActivityEntry(read, participants.get(groupId) ?? new Map())]),
-  );
+  return new Map((await nameGroupEntries(executor, rows)).map(({ row, entry }) => [row.groupId, entry]));
 }
 
 function firstParticipantsByGroup(participants: readonly RankedParticipant[]): Map<string, RankedParticipant[]> {

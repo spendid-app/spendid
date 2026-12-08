@@ -348,6 +348,7 @@ async function createLog(db: Kysely<unknown>): Promise<void> {
     .on("change_log")
     .columns(["group_id", "entity", "entity_id"])
     .execute();
+  await db.schema.createIndex("change_log_time").on("change_log").columns(["group_id", "created_at", "seq"]).execute();
   await db.schema
     .createTable("applied_mutations")
     .addColumn("group_id", "text", (column) => column.notNull().references("groups.id").onDelete("cascade"))

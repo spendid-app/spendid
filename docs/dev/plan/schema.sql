@@ -171,6 +171,7 @@ CREATE TABLE change_log (
   PRIMARY KEY (group_id, seq)
 );
 CREATE INDEX change_log_entity ON change_log (group_id, entity, entity_id);   -- the log rows of one entity
+CREATE INDEX change_log_time ON change_log (group_id, created_at, seq);       -- the newest rows of each log, by time
 -- The log does not store the full data: /changes rereads the current state of the entities mentioned.
 -- Kept in full: the 90-day purge removes the data of deleted entities, and their delete rows stay.
 
