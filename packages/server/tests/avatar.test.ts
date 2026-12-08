@@ -9,7 +9,7 @@ import { AVATAR_MAX_SIDE_PX } from "../src/images/reencode";
 import { DEFAULT_BODY_LIMIT_BYTES } from "../src/middlewares/body-limit";
 import { avatarPath, userSchema } from "../src/models/users";
 import { API_PREFIX, OPENAPI_DOC_PATH } from "../src/utils/openapi";
-import { bearer, createAccountsApp, getProfileWith, requestAs, signUpAccount } from "./accounts";
+import { WEB_ORIGIN, bearer, createAccountsApp, getProfileWith, requestAs, signUpAccount } from "./accounts";
 import type { TestAccount } from "./accounts";
 import { DATABASE_KINDS, openEmptyDatabase } from "./db/databases";
 import type { TestDatabase } from "./db/databases";
@@ -281,6 +281,25 @@ describe.each(DATABASE_KINDS)("profile photo routes on %s", (kind) => {
 
     expect(changed.status).toBe(200);
     expect(new Uint8Array(await changed.arrayBuffer())).toEqual(await storedAvatar(account));
+  });
+
+  test("answers a 304 that a web client of an allowed origin may still read", async () => {
+    const account = await newAccount();
+
+    await putAvatar(account, await photoWithGps("jpeg", 28));
+
+    const tag = (await downloadAvatar(account, account.userId)).headers.get("etag") ?? "";
+    const response = await app.request(avatarPath(account.userId), {
+      headers: {
+        ...bearer(account.token),
+        "if-none-match": tag,
+        origin: WEB_ORIGIN,
+      },
+    });
+
+    expect(response.status).toBe(304);
+    expect(response.headers.get("access-control-allow-origin")).toBe(WEB_ORIGIN);
+    expect(response.headers.get("access-control-allow-credentials")).toBe("true");
   });
 
   test("serves the photo to a member of a group the account belongs to", async () => {
