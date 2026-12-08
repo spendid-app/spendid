@@ -1,12 +1,11 @@
 import type { Kysely } from "kysely";
 import type { Database } from "../db/schema";
-import { writeTransaction } from "../db/transaction";
 import type { GroupLogListener } from "../models/group-log";
 import type { GroupMembership } from "../models/memberships";
 import { markGroupDeleted } from "../repositories/groups";
 import { createLogger } from "../utils/logger";
-import { announceLogAdvance, appendLogEntries, logEntry } from "./log-entries";
-import { lockAsOwner } from "./membership-access";
+import { runGroupWrite } from "./group-writes";
+import { appendLogEntries, logEntry } from "./log-entries";
 
 const log = createLogger("groups");
 
@@ -27,21 +26,25 @@ export async function deleteGroup(
   onGroupLogAdvanced: GroupLogListener,
 ): Promise<void> {
   const { group, userId } = membership;
-  const lastSeq = await writeTransaction(db, async (trx) => {
-    await lockAsOwner(trx, membership);
-    await markGroupDeleted(trx, group.id, now);
 
-    return await appendLogEntries(trx, group.id, [
-      logEntry("group", group.id, "delete", {
-        actorUserId: userId,
-        now,
-      }),
-    ]);
-  });
+  await runGroupWrite(
+    {
+      db,
+      onGroupLogAdvanced,
+    },
+    {
+      kind: "owner",
+      membership,
+      now,
+      work: async (scope) => {
+        await markGroupDeleted(scope.trx, group.id, now);
+        await appendLogEntries(scope.trx, group.id, [logEntry("group", group.id, "delete", scope.log)]);
+      },
+    },
+  );
 
   log.debug("A group was deleted.", {
     groupId: group.id,
     userId,
   });
-  announceLogAdvance(onGroupLogAdvanced, group.id, lastSeq);
 }

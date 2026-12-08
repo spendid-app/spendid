@@ -1,14 +1,13 @@
 import type { Kysely } from "kysely";
 import type { Database } from "../db/schema";
-import { writeTransaction } from "../db/transaction";
 import type { InvitationToken } from "../models/invitations";
 import type { GroupLogListener } from "../models/group-log";
 import type { GroupMembership } from "../models/memberships";
 import { replaceJoinToken } from "../repositories/groups";
 import { createLogger } from "../utils/logger";
 import { newJoinToken } from "../utils/tokens";
-import { announceLogAdvance, appendLogEntries, logEntry } from "./log-entries";
-import { lockAsOwner } from "./membership-access";
+import { runGroupWrite } from "./group-writes";
+import { appendLogEntries, logEntry } from "./log-entries";
 
 const log = createLogger("groups");
 
@@ -34,29 +33,29 @@ export async function regenerateInvitation(
 ): Promise<InvitationToken> {
   const { group, userId } = membership;
   const token = newJoinToken();
-  const lastSeq = await writeTransaction(db, async (trx) => {
-    await lockAsOwner(trx, membership);
-    await replaceJoinToken(trx, group.id, token);
 
-    return await appendLogEntries(trx, group.id, [
-      logEntry(
-        "group",
-        group.id,
-        "upsert",
-        {
-          actorUserId: userId,
-          now,
-        },
-        { fields: ["invitationToken"] },
-      ),
-    ]);
-  });
+  await runGroupWrite(
+    {
+      db,
+      onGroupLogAdvanced,
+    },
+    {
+      kind: "owner",
+      membership,
+      now,
+      work: async (scope) => {
+        await replaceJoinToken(scope.trx, group.id, token);
+        await appendLogEntries(scope.trx, group.id, [
+          logEntry("group", group.id, "upsert", scope.log, { fields: ["invitationToken"] }),
+        ]);
+      },
+    },
+  );
 
   log.debug("The invitation link of a group was regenerated.", {
     groupId: group.id,
     userId,
   });
-  announceLogAdvance(onGroupLogAdvanced, group.id, lastSeq);
 
   return { token };
 }
