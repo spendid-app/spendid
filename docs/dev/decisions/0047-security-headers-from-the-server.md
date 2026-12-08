@@ -1,4 +1,4 @@
-# 0045. The server sends the security headers, the reverse proxy only HSTS
+# 0047. The server sends the security headers, the reverse proxy only HSTS
 
 - Status: accepted
 - Date: 2026-12-08
