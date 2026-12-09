@@ -11,6 +11,7 @@ import { avatarParamsSchema, userSchema } from "../models/users";
 import { readAvatarFile, removeAvatar, replaceAvatar } from "../services/avatars";
 import type { AvatarDependencies } from "../services/avatars";
 import { createRouter } from "../utils/router";
+import { NOSNIFF_HEADERS, attachmentDisposition } from "./response-headers";
 import { defineRoute } from "./route-policy";
 import { errorResponse } from "./responses";
 
@@ -105,8 +106,8 @@ export function createAvatarRouter(dependencies: AvatarDependencies): OpenAPIHon
 
       return c.body(content, 200, {
         "content-type": STORED_IMAGE_TYPE,
-        "content-disposition": `attachment; filename="${userId}.webp"`,
-        "x-content-type-options": "nosniff",
+        "content-disposition": attachmentDisposition(`${userId}.webp`),
+        ...NOSNIFF_HEADERS,
         "cache-control": AVATAR_CACHE_CONTROL,
       });
     })

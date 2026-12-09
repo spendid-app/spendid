@@ -4,12 +4,10 @@ import type { GroupEnv } from "../middlewares/membership";
 import { participantPaymentMethodsParamsSchema, paymentMethodClearListSchema } from "../models/payment-methods";
 import { discloseParticipantPaymentMethods } from "../services/payment-method-disclosure";
 import { createRouter } from "../utils/router";
+import { NO_STORE_CACHE_CONTROL } from "./response-headers";
 import { defineRoute } from "./route-policy";
 import type { PaymentMethodsRouterDependencies } from "./payment-methods";
 import { errorResponse } from "./responses";
-
-/** Keeps the payment methods in clear out of every cache, of the browser and of any proxy. */
-const NO_STORE = "no-store";
 
 const readParticipantPaymentMethodsRoute = defineRoute(
   { access: "member" },
@@ -60,7 +58,7 @@ export function createParticipantPaymentMethodsRouter(
         now: now(),
       });
 
-      c.header("cache-control", NO_STORE);
+      c.header("cache-control", NO_STORE_CACHE_CONTROL);
 
       return c.json(paymentMethods, 200);
     },

@@ -10,6 +10,7 @@ import { getProfile, requestAccountDeletion, updateProfile } from "../services/u
 import type { AccountWriter } from "../services/users";
 import { createRouter } from "../utils/router";
 import { errorResponse } from "./responses";
+import { attachmentDisposition } from "./response-headers";
 import { defineRoute } from "./route-policy";
 import type { Clock } from "../utils/time";
 import type { UserStreams } from "../utils/user-streams";
@@ -19,7 +20,7 @@ const PROFILE_PATH = "/users/me";
 const ACCOUNT_EXPORT_PATH = `${PROFILE_PATH}/export`;
 
 /** Name of the file of the export of an account, so that a browser saves it instead of showing it. */
-const ACCOUNT_EXPORT_DISPOSITION = 'attachment; filename="spendid-account.json"';
+const ACCOUNT_EXPORT_DISPOSITION = attachmentDisposition("spendid-account.json");
 
 const profileContent = { "application/json": { schema: userSchema } };
 
