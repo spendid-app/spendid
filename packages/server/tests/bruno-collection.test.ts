@@ -27,6 +27,12 @@ const FILE_FIELD_VALUE = "binary";
 
 const HTTP_METHODS: readonly string[] = ["get", "put", "post", "delete", "patch"];
 
+/** Method that changes nothing, which the server accepts without an `Origin`. */
+const READ_METHOD = "get";
+
+/** Value of the `Origin` header of a write, the origin of the instance that the collection calls. */
+const ORIGIN_HEADER_VALUE = "{{baseUrl}}";
+
 /**
  * Sample value of each variable that a pre-request script adds to a body, which another request of the collection keeps.
  *
@@ -55,6 +61,8 @@ type BrunoRequest = {
   readonly name: string;
   readonly method: string;
   readonly url: string;
+  /** Headers of the request, by name. */
+  readonly headers: Readonly<Record<string, string>>;
   /** Mode of the body: `none`, `json` or `multipartForm`. */
   readonly bodyMode: string;
   /** Text of the JSON body, with its variables. */
@@ -97,6 +105,7 @@ function parseBrunoRequest(file: string, text: string): BrunoRequest | undefined
   }
 
   const lines = blockLines(text, method) ?? [];
+  const headerLines = blockLines(text, "headers") ?? [];
   const jsonBody = blockLines(text, "body:json");
   const form = blockLines(text, "body:multipart-form");
   const script = (blockLines(text, "script:pre-request") ?? []).join("\n");
@@ -107,6 +116,13 @@ function parseBrunoRequest(file: string, text: string): BrunoRequest | undefined
     name: basename(file, ".bru"),
     method,
     url: blockValue(lines, "url") ?? "",
+    headers: Object.fromEntries(
+      headerLines.flatMap((line) => {
+        const [name, ...value] = line.trim().split(": ");
+
+        return name === undefined || name === "" ? [] : [[name, value.join(": ")]];
+      }),
+    ),
     bodyMode: blockValue(lines, "body") ?? "none",
     ...(jsonBody === undefined ? {} : { jsonBody: jsonBody.join("\n") }),
     ...(form === undefined ? {} : { formFields: form.map((line) => line.trim().split(":")[0] ?? "") }),
@@ -116,14 +132,13 @@ function parseBrunoRequest(file: string, text: string): BrunoRequest | undefined
   };
 }
 
-/** Reads every request of the collection that calls the versioned API. */
-function readApiRequests(): readonly BrunoRequest[] {
+/** Reads every request of the collection. */
+function readRequests(): readonly BrunoRequest[] {
   return readdirSync(COLLECTION_DIR, { recursive: true, withFileTypes: true })
     .filter((entry) => entry.isFile() && entry.name.endsWith(".bru"))
     .map((entry) => relative(COLLECTION_DIR, join(entry.parentPath, entry.name)).replaceAll("\\", "/"))
     .filter((file) => !file.startsWith(`${ENVIRONMENTS_DIR}/`))
-    .flatMap((file) => parseBrunoRequest(file, readFileSync(join(COLLECTION_DIR, file), "utf8")) ?? [])
-    .filter((request) => request.url.startsWith(API_URL_PREFIX));
+    .flatMap((file) => parseBrunoRequest(file, readFileSync(join(COLLECTION_DIR, file), "utf8")) ?? []);
 }
 
 function kebabCase(operationId: string): string {
@@ -176,7 +191,8 @@ function sentBody(request: BrunoRequest): unknown {
 }
 
 const operations = readExportedOperations();
-const requests = readApiRequests();
+const allRequests = readRequests();
+const requests = allRequests.filter((request) => request.url.startsWith(API_URL_PREFIX));
 const requestsByName = new Map(requests.map((request) => [request.name, request]));
 
 function requestOf(operation: ExportedOperation): BrunoRequest {
@@ -204,6 +220,14 @@ describe("Bruno collection", () => {
     const names = new Set(operations.map((operation) => kebabCase(operation.operationId)));
 
     expect(requests.filter((request) => !names.has(request.name)).map((request) => request.file)).toEqual([]);
+  });
+
+  test("every write request sends the Origin header, so that the collection works with cookies on", () => {
+    const withoutOrigin = allRequests
+      .filter((request) => request.method !== READ_METHOD)
+      .filter((request) => request.headers["Origin"] !== ORIGIN_HEADER_VALUE);
+
+    expect(withoutOrigin.map((request) => request.file)).toEqual([]);
   });
 
   test.each(operationCases)("the request of %s has the method and the path of its route", (_id, operation) => {

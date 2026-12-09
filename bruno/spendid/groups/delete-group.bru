@@ -10,6 +10,10 @@ delete {
   auth: bearer
 }
 
+headers {
+  Origin: {{baseUrl}}
+}
+
 auth:bearer {
   token: {{token}}
 }
