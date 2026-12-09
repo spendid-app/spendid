@@ -4,7 +4,7 @@ import { readTransaction } from "../db/transaction";
 import type { KnownValues } from "../models/client-version";
 import type { Group, GroupListQuery, GroupPage } from "../models/groups";
 import { findMemberGroup, listMemberGroups } from "../repositories/member-groups";
-import { ApiError } from "../utils/errors";
+import { groupNotFoundError } from "../utils/errors";
 import { createLogger } from "../utils/logger";
 import { cutPage } from "../utils/pagination";
 import { EVERY_VALUE } from "./client-compatibility";
@@ -24,7 +24,7 @@ export async function readMemberGroup(executor: Executor, groupId: string, userI
   const group = await findMemberGroup(executor, groupId, userId);
 
   if (group === undefined) {
-    throw new ApiError("not_found", "The group does not exist or is not shared with this account.");
+    throw groupNotFoundError();
   }
 
   return group;

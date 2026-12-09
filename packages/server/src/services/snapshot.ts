@@ -8,7 +8,7 @@ import { formatSnapshotCursor } from "../models/snapshot";
 import type { SnapshotCursor, SnapshotPage, SnapshotQuery } from "../models/snapshot";
 import { findEntryId, readLogPosition } from "../repositories/change-log-reads";
 import { findMemberGroup } from "../repositories/member-groups";
-import { ApiError } from "../utils/errors";
+import { groupNotFoundError } from "../utils/errors";
 import { createLogger } from "../utils/logger";
 import { EVERY_VALUE, snapshotForClient } from "./client-compatibility";
 import { readMembership } from "./membership-access";
@@ -22,15 +22,11 @@ type LogHead = Pick<SnapshotPage, "seq" | "entryId">;
 /** Rows read to tell whether a page that is full is the last one. */
 const NEXT_ROW_PROBE = 1;
 
-function groupNotFound(): ApiError {
-  return new ApiError("not_found", "The group does not exist or is not shared with this account.");
-}
-
 async function readLogHead(executor: Executor, groupId: string): Promise<LogHead> {
   const position = await readLogPosition(executor, groupId);
 
   if (position === undefined) {
-    throw groupNotFound();
+    throw groupNotFoundError();
   }
 
   return {
@@ -43,7 +39,7 @@ async function readFirstPageGroup(executor: Executor, membership: GroupMembershi
   const group = await findMemberGroup(executor, membership.group.id, membership.userId);
 
   if (group === undefined) {
-    throw groupNotFound();
+    throw groupNotFoundError();
   }
 
   return group;

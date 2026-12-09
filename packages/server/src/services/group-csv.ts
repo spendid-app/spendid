@@ -4,7 +4,7 @@ import type { Database } from "../db/schema";
 import type { ExportedExpense, ExportedParticipant, GroupExport } from "../models/group-export";
 import { readProfile } from "../repositories/users";
 import { csvDocument } from "../utils/csv";
-import { ApiError } from "../utils/errors";
+import { accountGoneError } from "../utils/errors";
 import { translate } from "../utils/i18n";
 import { readGroupExport } from "./group-export";
 
@@ -97,7 +97,7 @@ export async function readGroupCsv(
   const profile = await readProfile(db, userId);
 
   if (profile === undefined) {
-    throw new ApiError("unauthenticated", "The account of this session no longer exists.");
+    throw accountGoneError();
   }
 
   return writeGroupCsv(await readGroupExport(db, groupId, now), profile.locale);

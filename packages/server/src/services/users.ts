@@ -5,7 +5,7 @@ import { avatarPath } from "../models/users";
 import type { User, UserUpdate } from "../models/users";
 import { deleteUserSessions } from "../repositories/sessions";
 import { clearDeletionRequest, markDeletionRequested, readProfile } from "../repositories/users";
-import { ApiError } from "../utils/errors";
+import { accountGoneError } from "../utils/errors";
 import { createLogger } from "../utils/logger";
 import type { UserStreams } from "../utils/user-streams";
 
@@ -30,7 +30,7 @@ export async function getProfile(db: Kysely<Database>, userId: string): Promise<
   const profile = await readProfile(db, userId);
 
   if (profile === undefined) {
-    throw new ApiError("unauthenticated", "The account of this session no longer exists.");
+    throw accountGoneError();
   }
 
   return {

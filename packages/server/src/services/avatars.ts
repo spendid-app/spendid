@@ -9,7 +9,7 @@ import { readProfile, swapAvatarKey } from "../repositories/users";
 import type { PreviousAvatar } from "../repositories/users";
 import type { MediaFiles } from "../storage/media-files";
 import type { ConcurrencyLimit } from "../utils/concurrency-limit";
-import { ApiError } from "../utils/errors";
+import { ApiError, accountGoneError } from "../utils/errors";
 import { createLogger } from "../utils/logger";
 import { readImageUpload, reencodeUpload } from "./image-uploads";
 import { getProfile } from "./users";
@@ -23,10 +23,6 @@ export type AvatarDependencies = {
   /** Bound of the images re-encoded at once, shared by every upload of the server. */
   readonly imageEncodes: ConcurrencyLimit;
 };
-
-function accountGone(): ApiError {
-  return new ApiError("unauthenticated", "The account of this session no longer exists.");
-}
 
 /** Sets or clears the key of the photo of an account, and deletes the file of the photo it replaces once committed. */
 async function swapAvatar(dependencies: AvatarDependencies, userId: string, key: string | null): Promise<void> {
@@ -42,7 +38,7 @@ async function swapAvatar(dependencies: AvatarDependencies, userId: string, key:
 
   if (previous === undefined) {
     await files.remove(key === null ? [] : [key]);
-    throw accountGone();
+    throw accountGoneError();
   }
 
   if (previous.key !== null) {

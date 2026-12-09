@@ -9,7 +9,7 @@ import { findMemberGroup } from "../repositories/member-groups";
 import { insertMembership } from "../repositories/membership-writes";
 import { insertParticipant } from "../repositories/participant-writes";
 import { readProfile } from "../repositories/users";
-import { ApiError } from "../utils/errors";
+import { ApiError, accountGoneError } from "../utils/errors";
 import { createLogger } from "../utils/logger";
 import { newJoinToken } from "../utils/tokens";
 import { defaultCategories } from "./default-categories";
@@ -111,7 +111,7 @@ export async function createGroup(
   const creator = await readProfile(db, userId);
 
   if (creator === undefined) {
-    throw new ApiError("unauthenticated", "The account of this session no longer exists.");
+    throw accountGoneError();
   }
 
   const { group, replayed } = await runGroupWrite(

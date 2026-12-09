@@ -7,7 +7,7 @@ import { listLiveMemberships } from "../repositories/membership-reads";
 import type { LiveMembership } from "../repositories/membership-reads";
 import { readAccountDetails } from "../repositories/users";
 import type { AccountDetails } from "../repositories/users";
-import { ApiError } from "../utils/errors";
+import { accountGoneError } from "../utils/errors";
 import { createLogger } from "../utils/logger";
 import { mapInSequence } from "../utils/sequence";
 import { readGroupExport } from "./group-export";
@@ -31,7 +31,7 @@ async function readAccountHead(db: Kysely<Database>, userId: string): Promise<Ac
     const details = await readAccountDetails(trx, userId);
 
     if (details === undefined) {
-      throw new ApiError("unauthenticated", "The account of this session no longer exists.");
+      throw accountGoneError();
     }
 
     return { details, memberships: await listLiveMemberships(trx, userId) };
