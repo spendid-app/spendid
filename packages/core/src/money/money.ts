@@ -36,10 +36,7 @@ export function fromBigIntMinorUnits(amount: bigint, currency: string): Money {
     throw amountOverflowError(amount, MAX_AMOUNT_MINOR);
   }
 
-  return Object.freeze({
-    amount: Number(amount),
-    currency,
-  });
+  return Object.freeze({ amount: Number(amount), currency });
 }
 
 /**

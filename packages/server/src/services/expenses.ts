@@ -145,33 +145,13 @@ async function createExpense(
   next: ExpenseVersion,
   context: LogContext,
 ): Promise<AppliedUpsert> {
-  await insertExpense(trx, {
-    ...next,
-    id: expenseId,
-    groupId,
-    createdBy: context.actorUserId,
-    createdAt: context.now,
-  });
+  await insertExpense(trx, { ...next, id: expenseId, groupId, createdBy: context.actorUserId, createdAt: context.now });
   await replaceExpenseParts(trx, groupId, expenseId, next);
   await checkExpenseSums(trx, groupId, expenseId);
 
-  const { seq } = await appendLogEntry(
-    trx,
-    groupId,
-    expenseLogEntry(
-      {
-        ...next,
-        id: expenseId,
-      },
-      "upsert",
-      context,
-    ),
-  );
+  const { seq } = await appendLogEntry(trx, groupId, expenseLogEntry({ ...next, id: expenseId }, "upsert", context));
 
-  return {
-    rev: 1,
-    seq,
-  };
+  return { rev: 1, seq };
 }
 
 async function changeExpense(
@@ -183,35 +163,20 @@ async function changeExpense(
 ): Promise<AppliedUpsert> {
   const rev = current.rev + 1;
 
-  await updateExpense(trx, groupId, current.id, {
-    ...next,
-    rev,
-    updatedAt: context.now,
-  });
+  await updateExpense(trx, groupId, current.id, { ...next, rev, updatedAt: context.now });
   await replaceExpenseParts(trx, groupId, current.id, next);
   await checkExpenseSums(trx, groupId, current.id);
 
   const { seq } = await appendLogEntry(
     trx,
     groupId,
-    expenseLogEntry(
-      {
-        ...next,
-        id: current.id,
-      },
-      "upsert",
-      context,
-      {
-        fields: changedFields(current, next),
-        previousAmountMinor: current.amountMinor,
-      },
-    ),
+    expenseLogEntry({ ...next, id: current.id }, "upsert", context, {
+      fields: changedFields(current, next),
+      previousAmountMinor: current.amountMinor,
+    }),
   );
 
-  return {
-    rev,
-    seq,
-  };
+  return { rev, seq };
 }
 
 /**
@@ -255,25 +220,13 @@ export async function applyExpenseUpsert(
 
   await assertReferences(trx, groupId, upsert.expense, current);
 
-  const next: ExpenseVersion = {
-    ...fieldsOf(upsert.expense),
-    ...computeExpenseParts(upsert.expense, currency),
-  };
+  const next: ExpenseVersion = { ...fieldsOf(upsert.expense), ...computeExpenseParts(upsert.expense, currency) };
 
   if (current === undefined) {
     return await createExpense(trx, groupId, upsert.entityId, next, context);
   }
 
-  return await changeExpense(
-    trx,
-    groupId,
-    {
-      ...current,
-      id: upsert.entityId,
-    },
-    next,
-    context,
-  );
+  return await changeExpense(trx, groupId, { ...current, id: upsert.entityId }, next, context);
 }
 
 /**
@@ -300,23 +253,9 @@ export async function applyExpenseDelete(
     return { seq: null };
   }
 
-  await markExpenseDeleted(trx, groupId, expenseId, {
-    rev: current.rev + 1,
-    deletedAt: context.now,
-  });
+  await markExpenseDeleted(trx, groupId, expenseId, { rev: current.rev + 1, deletedAt: context.now });
 
-  const { seq } = await appendLogEntry(
-    trx,
-    groupId,
-    expenseLogEntry(
-      {
-        ...current,
-        id: expenseId,
-      },
-      "delete",
-      context,
-    ),
-  );
+  const { seq } = await appendLogEntry(trx, groupId, expenseLogEntry({ ...current, id: expenseId }, "delete", context));
 
   return { seq };
 }

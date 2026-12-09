@@ -90,10 +90,7 @@ export class SqliteBooleanPlugin implements KyselyPlugin {
   }
 
   transformResult(args: PluginTransformResultArgs): Promise<QueryResult<UnknownRow>> {
-    return Promise.resolve({
-      ...args.result,
-      rows: args.result.rows.map((row) => this.#readBooleans(row)),
-    });
+    return Promise.resolve({ ...args.result, rows: args.result.rows.map((row) => this.#readBooleans(row)) });
   }
 
   #readBooleans(row: UnknownRow): UnknownRow {
@@ -117,10 +114,7 @@ export class SqliteBooleanPlugin implements KyselyPlugin {
  * @returns The dialect, which owns the connection and closes it when Kysely is destroyed.
  */
 export function createSqliteDialect(path: string): SqliteDialect {
-  const database = new Database(path, {
-    create: true,
-    strict: true,
-  });
+  const database = new Database(path, { create: true, strict: true });
 
   for (const [name, value] of Object.entries(SQLITE_PRAGMAS)) {
     database.run(`pragma ${name} = ${value}`);

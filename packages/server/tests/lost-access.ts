@@ -6,16 +6,8 @@ import { deleteGroup, removeMember } from "./groups";
 
 /** How an account can lose its access to a group, and what a route of the group then answers. */
 export const ACCESS_LOSSES = [
-  {
-    loss: "removed from the group",
-    status: 404,
-    code: "not_found",
-  },
-  {
-    loss: "of a deleted group",
-    status: 410,
-    code: "group_deleted",
-  },
+  { loss: "removed from the group", status: 404, code: "not_found" },
+  { loss: "of a deleted group", status: 410, code: "group_deleted" },
 ] as const;
 
 /** How an account can lose its access to a group. */
@@ -44,11 +36,5 @@ export function appLosingAccess(
       : removeMember(database.db, groupId, userId));
   });
 
-  return createAccountsApp(
-    {
-      ...database,
-      db,
-    },
-    { rateLimits: {} },
-  );
+  return createAccountsApp({ ...database, db }, { rateLimits: {} });
 }

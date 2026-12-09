@@ -47,12 +47,7 @@ const LATER = FIXTURE_NOW + 60_000;
 const CATEGORIES_BEYOND_ONE_INSERT = 42_000;
 
 /** Summary of the log row of an expense whose category a deletion reset: the expense written by `insertExpenseRow`. */
-const RESET_SUMMARY = JSON.stringify({
-  type: "expense",
-  title: "Dinner",
-  amountMinor: "3000",
-  fields: ["categoryId"],
-});
+const RESET_SUMMARY = JSON.stringify({ type: "expense", title: "Dinner", amountMinor: "3000", fields: ["categoryId"] });
 
 const nextId = fixedIdSequence();
 
@@ -65,12 +60,7 @@ describe("category mutation inputs", () => {
   };
 
   test("trims the name and leaves the place out", () => {
-    expect(
-      categoryUpsertMutationSchema.parse({
-        ...upsert,
-        name: "  Pizza  ",
-      }),
-    ).toEqual({
+    expect(categoryUpsertMutationSchema.parse({ ...upsert, name: "  Pizza  " })).toEqual({
       ...upsert,
       type: "category.upsert",
       name: "Pizza",
@@ -80,41 +70,12 @@ describe("category mutation inputs", () => {
   test.each([
     ["an empty name", { name: " " }],
     ["a name longer than the limit", { name: "a".repeat(CATEGORY_NAME_LENGTH.max + 1) }],
-    [
-      "an empty icon",
-      {
-        name: "Pizza",
-        icon: "",
-      },
-    ],
-    [
-      "an icon longer than the limit",
-      {
-        name: "Pizza",
-        icon: "a".repeat(ICON_MAX_LENGTH + 1),
-      },
-    ],
-    [
-      "a negative place",
-      {
-        name: "Pizza",
-        position: -1,
-      },
-    ],
-    [
-      "a place beyond the largest that the column holds",
-      {
-        name: "Pizza",
-        position: MAX_CATEGORY_POSITION + 1,
-      },
-    ],
+    ["an empty icon", { name: "Pizza", icon: "" }],
+    ["an icon longer than the limit", { name: "Pizza", icon: "a".repeat(ICON_MAX_LENGTH + 1) }],
+    ["a negative place", { name: "Pizza", position: -1 }],
+    ["a place beyond the largest that the column holds", { name: "Pizza", position: MAX_CATEGORY_POSITION + 1 }],
   ])("refuses %s", (_case, change) => {
-    expect(
-      categoryUpsertMutationSchema.safeParse({
-        ...upsert,
-        ...change,
-      }).success,
-    ).toBe(false);
+    expect(categoryUpsertMutationSchema.safeParse({ ...upsert, ...change }).success).toBe(false);
   });
 
   test("refuses a delete without a base revision", () => {
@@ -155,10 +116,7 @@ describe.each(DATABASE_KINDS)("category mutations on %s", (kind) => {
 
   async function remove(groupId: string, categoryId: string): Promise<AppliedDelete> {
     return await applyLocked(database.db, groupId, async (trx) => {
-      return await applyCategoryDelete(trx, groupId, categoryId, {
-        ...FIXTURE_CONTEXT,
-        now: LATER,
-      });
+      return await applyCategoryDelete(trx, groupId, categoryId, { ...FIXTURE_CONTEXT, now: LATER });
     });
   }
 
@@ -206,30 +164,10 @@ describe.each(DATABASE_KINDS)("category mutations on %s", (kind) => {
       await category(groupId, "Groceries", 0);
       await category(groupId, "Travel", 4);
 
-      expect(
-        await upsert(groupId, {
-          entityId,
-          name: "Pizza",
-          icon: "🍕",
-        }),
-      ).toEqual({
-        rev: 1,
-        seq: 1,
-      });
-      expect(await stored(groupId, entityId)).toEqual({
-        name: "Pizza",
-        icon: "🍕",
-        position: 5,
-        rev: 1,
-      });
+      expect(await upsert(groupId, { entityId, name: "Pizza", icon: "🍕" })).toEqual({ rev: 1, seq: 1 });
+      expect(await stored(groupId, entityId)).toEqual({ name: "Pizza", icon: "🍕", position: 5, rev: 1 });
       expect(await readLog(database.db, groupId)).toMatchObject([
-        {
-          entity: "category",
-          entity_id: entityId,
-          op: "upsert",
-          actor_user_id: FIXTURE_ACTOR_ID,
-          summary: "{}",
-        },
+        { entity: "category", entity_id: entityId, op: "upsert", actor_user_id: FIXTURE_ACTOR_ID, summary: "{}" },
       ]);
     });
 
@@ -238,17 +176,8 @@ describe.each(DATABASE_KINDS)("category mutations on %s", (kind) => {
       const first = nextId();
       const placed = nextId();
 
-      await upsert(groupId, {
-        entityId: first,
-        name: "Pizza",
-        icon: "🍕",
-      });
-      await upsert(groupId, {
-        entityId: placed,
-        name: "Sushi",
-        icon: "🍣",
-        position: 7,
-      });
+      await upsert(groupId, { entityId: first, name: "Pizza", icon: "🍕" });
+      await upsert(groupId, { entityId: placed, name: "Sushi", icon: "🍣", position: 7 });
 
       expect((await stored(groupId, first))?.position).toBe(0);
       expect((await stored(groupId, placed))?.position).toBe(7);
@@ -259,17 +188,8 @@ describe.each(DATABASE_KINDS)("category mutations on %s", (kind) => {
       const last = nextId();
       const next = nextId();
 
-      await upsert(groupId, {
-        entityId: last,
-        name: "Pizza",
-        icon: "🍕",
-        position: MAX_CATEGORY_POSITION,
-      });
-      await upsert(groupId, {
-        entityId: next,
-        name: "Sushi",
-        icon: "🍣",
-      });
+      await upsert(groupId, { entityId: last, name: "Pizza", icon: "🍕", position: MAX_CATEGORY_POSITION });
+      await upsert(groupId, { entityId: next, name: "Sushi", icon: "🍣" });
 
       expect((await stored(groupId, last))?.position).toBe(MAX_CATEGORY_POSITION);
       expect((await stored(groupId, next))?.position).toBe(MAX_CATEGORY_POSITION);
@@ -282,15 +202,7 @@ describe.each(DATABASE_KINDS)("category mutations on %s", (kind) => {
       await category(groupId, "Groceries");
 
       expect(
-        mutationRejectionCode(
-          await rejectionOf(
-            upsert(groupId, {
-              entityId,
-              name: "GROCERIES",
-              icon: "🛒",
-            }),
-          ),
-        ),
+        mutationRejectionCode(await rejectionOf(upsert(groupId, { entityId, name: "GROCERIES", icon: "🛒" }))),
       ).toBe("name_taken");
       expect(await stored(groupId, entityId)).toBeUndefined();
       expect(await readLog(database.db, groupId)).toEqual([]);
@@ -303,15 +215,7 @@ describe.each(DATABASE_KINDS)("category mutations on %s", (kind) => {
       await category(groupId, "Travel", 1);
 
       expect(
-        mutationRejectionCode(
-          await rejectionOf(
-            upsert(groupId, {
-              entityId: id,
-              name: "travel",
-              icon: "🛒",
-            }),
-          ),
-        ),
+        mutationRejectionCode(await rejectionOf(upsert(groupId, { entityId: id, name: "travel", icon: "🛒" }))),
       ).toBe("name_taken");
       expect((await stored(groupId, id))?.name).toBe("Groceries");
     });
@@ -323,15 +227,7 @@ describe.each(DATABASE_KINDS)("category mutations on %s", (kind) => {
       await fillCategories(groupId);
 
       expect(
-        mutationRejectionCode(
-          await rejectionOf(
-            upsert(groupId, {
-              entityId,
-              name: "One too many",
-              icon: "🏷️",
-            }),
-          ),
-        ),
+        mutationRejectionCode(await rejectionOf(upsert(groupId, { entityId, name: "One too many", icon: "🏷️" }))),
       ).toBe("limit_reached");
       expect(await stored(groupId, entityId)).toBeUndefined();
       expect(await readLog(database.db, groupId)).toEqual([]);
@@ -345,37 +241,15 @@ describe.each(DATABASE_KINDS)("category mutations on %s", (kind) => {
         throw new Error("The group has no category.");
       }
 
-      expect(
-        (
-          await upsert(groupId, {
-            entityId: first,
-            name: "Renamed",
-            icon: "🏷️",
-          })
-        ).rev,
-      ).toBe(2);
+      expect((await upsert(groupId, { entityId: first, name: "Renamed", icon: "🏷️" })).rev).toBe(2);
     });
 
     test("renames a category and changes its icon, keeping its place, with a log row naming the fields", async () => {
       const groupId = await newGroup();
       const id = await category(groupId, "groceries", 3);
 
-      expect(
-        await upsert(groupId, {
-          entityId: id,
-          name: "Groceries",
-          icon: "🥦",
-        }),
-      ).toEqual({
-        rev: 2,
-        seq: 1,
-      });
-      expect(await stored(groupId, id)).toEqual({
-        name: "Groceries",
-        icon: "🥦",
-        position: 3,
-        rev: 2,
-      });
+      expect(await upsert(groupId, { entityId: id, name: "Groceries", icon: "🥦" })).toEqual({ rev: 2, seq: 1 });
+      expect(await stored(groupId, id)).toEqual({ name: "Groceries", icon: "🥦", position: 3, rev: 2 });
       expect((await readLog(database.db, groupId)).map((row) => row.summary)).toEqual([
         JSON.stringify({ fields: ["name", "icon"] }),
       ]);
@@ -410,53 +284,23 @@ describe.each(DATABASE_KINDS)("category mutations on %s", (kind) => {
       const payerId = nextId();
       const [firstId, secondId, deletedId, otherId] = [nextId(), nextId(), nextId(), nextId()];
 
-      await insertParticipantRow(database.db, groupId, {
-        id: payerId,
-        name: "Alice",
-      });
+      await insertParticipantRow(database.db, groupId, { id: payerId, name: "Alice" });
 
       await Promise.all(
-        [secondId, firstId].map((id) =>
-          insertExpenseRow(database.db, groupId, {
-            id,
-            payerId,
-            categoryId,
-          }),
-        ),
+        [secondId, firstId].map((id) => insertExpenseRow(database.db, groupId, { id, payerId, categoryId })),
       );
-      await insertExpenseRow(database.db, groupId, {
-        id: deletedId,
-        payerId,
-        categoryId,
-        deletedAt: FIXTURE_NOW,
-      });
-      await insertExpenseRow(database.db, groupId, {
-        id: otherId,
-        payerId,
-        categoryId: keptCategoryId,
-      });
+      await insertExpenseRow(database.db, groupId, { id: deletedId, payerId, categoryId, deletedAt: FIXTURE_NOW });
+      await insertExpenseRow(database.db, groupId, { id: otherId, payerId, categoryId: keptCategoryId });
 
       expect(await remove(groupId, categoryId)).toEqual({ seq: 3 });
       expect(await stored(groupId, categoryId)).toBeUndefined();
 
       expect(await Promise.all([firstId, secondId].map((id) => expenseState(groupId, id)))).toEqual([
-        {
-          category_id: null,
-          rev: 2,
-          updated_at: LATER,
-        },
-        {
-          category_id: null,
-          rev: 2,
-          updated_at: LATER,
-        },
+        { category_id: null, rev: 2, updated_at: LATER },
+        { category_id: null, rev: 2, updated_at: LATER },
       ]);
 
-      expect(await expenseState(groupId, deletedId)).toEqual({
-        category_id: null,
-        rev: 1,
-        updated_at: FIXTURE_NOW,
-      });
+      expect(await expenseState(groupId, deletedId)).toEqual({ category_id: null, rev: 1, updated_at: FIXTURE_NOW });
       expect((await expenseState(groupId, otherId)).category_id).toBe(keptCategoryId);
       expect(
         (await readLog(database.db, groupId)).map((row) => ({
@@ -468,30 +312,9 @@ describe.each(DATABASE_KINDS)("category mutations on %s", (kind) => {
           created_at: row.created_at,
         })),
       ).toEqual([
-        {
-          seq: 1,
-          entity: "expense",
-          entity_id: firstId,
-          op: "upsert",
-          summary: RESET_SUMMARY,
-          created_at: LATER,
-        },
-        {
-          seq: 2,
-          entity: "expense",
-          entity_id: secondId,
-          op: "upsert",
-          summary: RESET_SUMMARY,
-          created_at: LATER,
-        },
-        {
-          seq: 3,
-          entity: "category",
-          entity_id: categoryId,
-          op: "delete",
-          summary: "{}",
-          created_at: LATER,
-        },
+        { seq: 1, entity: "expense", entity_id: firstId, op: "upsert", summary: RESET_SUMMARY, created_at: LATER },
+        { seq: 2, entity: "expense", entity_id: secondId, op: "upsert", summary: RESET_SUMMARY, created_at: LATER },
+        { seq: 3, entity: "category", entity_id: categoryId, op: "delete", summary: "{}", created_at: LATER },
       ]);
     });
 

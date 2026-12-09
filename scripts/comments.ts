@@ -127,12 +127,7 @@ export function findDartLineComments(source: string): DartLineComment[] {
     const text = line.trim();
 
     return text.startsWith(DART_LINE_COMMENT_MARKER)
-      ? [
-          {
-            line: index + 1,
-            text: text.replace(/^\/+/, "").trim(),
-          },
-        ]
+      ? [{ line: index + 1, text: text.replace(/^\/+/, "").trim() }]
       : [];
   });
 }
@@ -196,10 +191,7 @@ export function findDartDocComments(source: string): DartDocComment[] {
     if (current === undefined) {
       current = [];
       start = index + 1;
-      comments.push({
-        line: start,
-        lines: current,
-      });
+      comments.push({ line: start, lines: current });
     }
 
     current.push(text.slice(DART_DOC_MARKER.length).trim());
@@ -222,10 +214,7 @@ export function findCommentProblem(lines: readonly string[], maxLength: number):
   const start = lines.findIndex((line) => line.trim() !== "");
 
   if (start === -1) {
-    return {
-      reason: "empty",
-      line: 0,
-    };
+    return { reason: "empty", line: 0 };
   }
 
   const summary = lines[start]?.trim() ?? "";
@@ -235,26 +224,17 @@ export function findCommentProblem(lines: readonly string[], maxLength: number):
   }
 
   if (summary.length > maxLength) {
-    return {
-      reason: "too-long",
-      line: start,
-    };
+    return { reason: "too-long", line: start };
   }
 
   if (!SENTENCE_ENDINGS.some((ending) => summary.endsWith(ending))) {
-    return {
-      reason: "no-period",
-      line: start,
-    };
+    return { reason: "no-period", line: start };
   }
 
   const next = lines[start + 1];
 
   if (next !== undefined && next.trim() !== "") {
-    return {
-      reason: "no-blank-line",
-      line: start + 1,
-    };
+    return { reason: "no-blank-line", line: start + 1 };
   }
 
   return undefined;

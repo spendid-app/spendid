@@ -96,13 +96,7 @@ describe.each(DATABASE_KINDS)("purge on %s", (kind) => {
 
   /** Runs one purge of the database of the file, with the media files of its application unless others are given. */
   async function purge(now: number, mediaFiles: PurgeDependencies["files"] = files): Promise<PurgeReport> {
-    return await purgeExpiredData(
-      {
-        db: database.db,
-        files: mediaFiles,
-      },
-      now,
-    );
+    return await purgeExpiredData({ db: database.db, files: mediaFiles }, now);
   }
 
   async function groupWithPhotos(): Promise<GroupWithPhotos> {
@@ -130,13 +124,7 @@ describe.each(DATABASE_KINDS)("purge on %s", (kind) => {
     clock += STEP_MS;
     await postMutations(app, owner, group.id, [expenseDelete(nextId, secondId, 1)]);
 
-    return {
-      group,
-      first,
-      second,
-      kept,
-      firstDeletedAt,
-    };
+    return { group, first, second, kept, firstDeletedAt };
   }
 
   /** Deletes a group through the API as its owner, at the current time. */
@@ -223,21 +211,13 @@ describe.each(DATABASE_KINDS)("purge on %s", (kind) => {
     clock += STEP_MS;
     await postMutations(app, owner, group.id, [expenseDelete(nextId, secondId, 1)]);
 
-    return {
-      group,
-      firstId,
-      secondId,
-      firstDeletedAt,
-    };
+    return { group, firstId, secondId, firstDeletedAt };
   }
 
   beforeAll(async () => {
     database = await openEmptyDatabase(kind);
     await migrateToLatest(database);
-    app = createAccountsApp(database, {
-      rateLimits: {},
-      now: () => clock,
-    });
+    app = createAccountsApp(database, { rateLimits: {}, now: () => clock });
     owner = await signUpAccount(app, database, "Owner");
   }, SETUP_TIMEOUT_MS);
 
@@ -290,26 +270,8 @@ describe.each(DATABASE_KINDS)("purge on %s", (kind) => {
         .executeTakeFirstOrThrow(),
     ).toEqual(counterBefore);
     expect(purgedEntries.map((change) => [change.op, change.rev, change.data, change.summary])).toEqual([
-      [
-        "upsert",
-        null,
-        null,
-        {
-          type: "expense",
-          title: "Dinner",
-          amountMinor: "3000",
-        },
-      ],
-      [
-        "delete",
-        null,
-        null,
-        {
-          type: "expense",
-          title: "Dinner",
-          amountMinor: "3000",
-        },
-      ],
+      ["upsert", null, null, { type: "expense", title: "Dinner", amountMinor: "3000" }],
+      ["delete", null, null, { type: "expense", title: "Dinner", amountMinor: "3000" }],
     ]);
   });
 
@@ -357,18 +319,11 @@ describe.each(DATABASE_KINDS)("purge on %s", (kind) => {
     await purge(firstDeletedAt + TOMBSTONE_RETENTION_MS + STEP_MS + 1);
 
     const [result] = await postMutations(app, owner, group.id, [
-      mutationOf("group.update", {
-        mutationId: nextId(),
-        baseRev: group.rev,
-        currencyCode: "USD",
-      }),
+      mutationOf("group.update", { mutationId: nextId(), baseRev: group.rev, currencyCode: "USD" }),
     ]);
 
     expect(await readExpenseIds(group.id)).toEqual([]);
-    expect(result).toMatchObject({
-      status: "rejected",
-      code: "currency_locked",
-    });
+    expect(result).toMatchObject({ status: "rejected", code: "currency_locked" });
   });
 
   test("removes nothing more when it runs again", async () => {
@@ -378,11 +333,7 @@ describe.each(DATABASE_KINDS)("purge on %s", (kind) => {
     const second = await purge(later);
 
     expect(first.expenses).toBe(2);
-    expect(second).toEqual({
-      groups: 0,
-      expenses: 0,
-      appliedMutations: 0,
-    });
+    expect(second).toEqual({ groups: 0, expenses: 0, appliedMutations: 0 });
   });
 
   test("removes the photos of the expenses it purges with their files, and keeps those of the others", async () => {
@@ -422,13 +373,7 @@ describe.each(DATABASE_KINDS)("purge on %s", (kind) => {
       await database.db.updateTable("groups").set({ deleted_at: null }).where("id", "=", group.id).execute();
     });
 
-    const report = await purgeExpiredData(
-      {
-        db: revivedAfterListing,
-        files,
-      },
-      deletedAt + TOMBSTONE_RETENTION_MS + 1,
-    );
+    const report = await purgeExpiredData({ db: revivedAfterListing, files }, deletedAt + TOMBSTONE_RETENTION_MS + 1);
 
     expect(report.groups).toBe(0);
     expect(await database.db.selectFrom("groups").select("id").where("id", "=", group.id).execute()).toHaveLength(1);
@@ -448,23 +393,14 @@ describe.each(DATABASE_KINDS)("purge on %s", (kind) => {
 
     await purge(other.firstDeletedAt + TOMBSTONE_RETENTION_MS + 1, {
       remove: async (keys) => {
-        removals.push({
-          files: keys.length,
-          rows: await countRowsReferencing(keys),
-        });
+        removals.push({ files: keys.length, rows: await countRowsReferencing(keys) });
         await files.remove(keys);
       },
     });
 
     expect(removals).toEqual([
-      {
-        files: 6,
-        rows: 0,
-      },
-      {
-        files: 2,
-        rows: 0,
-      },
+      { files: 6, rows: 0 },
+      { files: 2, rows: 0 },
     ]);
   });
 
@@ -612,15 +548,8 @@ describe.each(DATABASE_KINDS)("purge on %s", (kind) => {
     })[PURGE_JOB_TYPE];
 
     await rejectionOf(
-      definition?.run(
-        {
-          id: nextId(),
-          type: PURGE_JOB_TYPE,
-          payload: "{}",
-          attempts: 1,
-        },
-        AbortSignal.abort(),
-      ) ?? Promise.resolve(),
+      definition?.run({ id: nextId(), type: PURGE_JOB_TYPE, payload: "{}", attempts: 1 }, AbortSignal.abort()) ??
+        Promise.resolve(),
     );
 
     expect(await readExpenseIds(group.id)).toHaveLength(3);
@@ -655,14 +584,7 @@ describe.each(DATABASE_KINDS)("purge on %s", (kind) => {
     const purgeAt = firstDeletedAt + TOMBSTONE_RETENTION_MS + STEP_MS + 1;
     const runner = new JobRunner({
       database,
-      definitions: onlyJobType(
-        serverJobDefinitions({
-          db: database.db,
-          files,
-          now: () => purgeAt,
-        }),
-        PURGE_JOB_TYPE,
-      ),
+      definitions: onlyJobType(serverJobDefinitions({ db: database.db, files, now: () => purgeAt }), PURGE_JOB_TYPE),
       now: () => purgeAt,
     });
 
@@ -677,14 +599,8 @@ describe.each(DATABASE_KINDS)("purge on %s", (kind) => {
         .orderBy("run_at")
         .execute(),
     ).toEqual([
-      {
-        state: "done",
-        run_at: purgeAt,
-      },
-      {
-        state: "queued",
-        run_at: purgeAt + MS_PER_DAY,
-      },
+      { state: "done", run_at: purgeAt },
+      { state: "queued", run_at: purgeAt + MS_PER_DAY },
     ]);
   });
 });

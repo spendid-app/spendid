@@ -20,26 +20,16 @@ function parseInput(
   value: string,
   label = "Main",
 ): ReturnType<typeof paymentMethodInputSchema.safeParse> {
-  return paymentMethodInputSchema.safeParse({
-    kind,
-    label,
-    value,
-  });
+  return paymentMethodInputSchema.safeParse({ kind, label, value });
 }
 
 function issueMessages(kind: PaymentMethodKind, value: string): string[] {
   return parseInput(kind, value).error?.issues.map((issue) => `${issue.path.join(".")}: ${issue.message}`) ?? [];
 }
 
-const HOLDER = {
-  id: "0190a5c0-0000-7000-8000-000000000001",
-  userId: "0190a5c0-0000-7000-8000-000000000002",
-};
+const HOLDER = { id: "0190a5c0-0000-7000-8000-000000000001", userId: "0190a5c0-0000-7000-8000-000000000002" };
 
-const keys = createPaymentMethodKeyRing({
-  version: 1,
-  secret: "secret-of-the-payment-method-values-test-0123456789",
-});
+const keys = createPaymentMethodKeyRing({ version: 1, secret: "secret-of-the-payment-method-values-test-0123456789" });
 
 function normalized(kind: PaymentMethodKind, value: string): string {
   return sealPaymentValue(keys, HOLDER, kind, value).normalized;
@@ -136,11 +126,7 @@ describe("payment method values", () => {
   });
 
   test("checks only the kind when the kind is unknown", () => {
-    const result = paymentMethodInputSchema.safeParse({
-      kind: "bitcoin",
-      label: "Wallet",
-      value: "bc1q",
-    });
+    const result = paymentMethodInputSchema.safeParse({ kind: "bitcoin", label: "Wallet", value: "bc1q" });
 
     expect(result.error?.issues.map((issue) => issue.path.join("."))).toEqual(["kind"]);
   });

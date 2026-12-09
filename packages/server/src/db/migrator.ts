@@ -121,13 +121,7 @@ async function recordFingerprint(db: Kysely<FingerprintSchema>, file: MigrationF
     .addColumn("name", "text", (column) => column.notNull().primaryKey())
     .addColumn("fingerprint", "text", (column) => column.notNull())
     .execute();
-  await db
-    .insertInto(FINGERPRINT_TABLE)
-    .values({
-      name: file.name,
-      fingerprint: file.fingerprint,
-    })
-    .execute();
+  await db.insertInto(FINGERPRINT_TABLE).values({ name: file.name, fingerprint: file.fingerprint }).execute();
 }
 
 /** Kysely migration that applies a file, then records its fingerprint in the same transaction. */
@@ -144,10 +138,7 @@ function createMigrator(database: OpenDatabase<Database>, files: readonly Migrat
   const columns = DIALECT_COLUMNS[database.kind];
   const migrations = Object.fromEntries(files.map((file) => [file.name, toMigration(file, columns)]));
 
-  return new Migrator({
-    db: database.db,
-    provider: { getMigrations: () => Promise.resolve(migrations) },
-  });
+  return new Migrator({ db: database.db, provider: { getMigrations: () => Promise.resolve(migrations) } });
 }
 
 function logResults(results: readonly MigrationResult[]): void {

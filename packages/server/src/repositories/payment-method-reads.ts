@@ -63,12 +63,7 @@ async function findReadPosition(
     .where("owner_user_id", "=", ownerUserId)
     .executeTakeFirst();
 
-  return row === undefined
-    ? undefined
-    : {
-        id: row.id,
-        readAt: row.read_at,
-      };
+  return row === undefined ? undefined : { id: row.id, readAt: row.read_at };
 }
 
 /**

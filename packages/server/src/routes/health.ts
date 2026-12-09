@@ -12,10 +12,7 @@ const healthRoute = defineRoute(
     method: "get",
     path: HEALTH_PATH,
     responses: {
-      200: {
-        description: "The process is alive.",
-        content: { "application/json": { schema: healthSchema } },
-      },
+      200: { description: "The process is alive.", content: { "application/json": { schema: healthSchema } } },
     },
   },
 );

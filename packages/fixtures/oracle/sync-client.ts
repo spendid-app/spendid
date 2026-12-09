@@ -201,19 +201,13 @@ export class ClientModel {
 
   #keptMutation(mutation: SentMutation, conflict: ServerResult): SentMutation {
     if (conflict.code === "possible_duplicate") {
-      return {
-        ...mutation,
-        baseSeq: this.position,
-      };
+      return { ...mutation, baseSeq: this.position };
     }
 
     if (conflict.rev === null) {
       throw new Error(`The conflict on ${mutation.mutationId} has no revision of the server to keep the mutation on.`);
     }
 
-    return {
-      ...mutation,
-      baseRev: conflict.rev,
-    };
+    return { ...mutation, baseRev: conflict.rev };
   }
 }

@@ -14,11 +14,7 @@ import { defineRoute } from "./route-policy";
 import { errorResponse } from "./responses";
 
 const applyMutationsRoute = defineRoute(
-  {
-    access: "member",
-    bodyLimit: "mutation-batch",
-    versioned: true,
-  },
+  { access: "member", bodyLimit: "mutation-batch", versioned: true },
   {
     method: "post",
     operationId: "applyMutations",
@@ -28,10 +24,7 @@ const applyMutationsRoute = defineRoute(
     tags: [API_TAGS.synchronization.name],
     request: {
       params: groupParamsSchema,
-      body: {
-        required: true,
-        content: { "application/json": { schema: mutationBatchSchema } },
-      },
+      body: { required: true, content: { "application/json": { schema: mutationBatchSchema } } },
     },
     responses: {
       200: {

@@ -164,10 +164,7 @@ export async function readSnapshotPages(
   limit?: number,
   cursor?: string,
 ): Promise<SnapshotPage[]> {
-  const page = await readSnapshotPage(app, account, groupId, {
-    cursor,
-    limit,
-  });
+  const page = await readSnapshotPage(app, account, groupId, { cursor, limit });
 
   return page.nextCursor === null
     ? [page]
@@ -199,11 +196,7 @@ export function participantUpsert(nextId: NextId, entityId: string, name: string
  * @param baseRev - Revision the deletion starts from.
  */
 export function participantDelete(nextId: NextId, entityId: string, baseRev: number): MutationEnvelope {
-  return mutationOf("participant.delete", {
-    mutationId: nextId(),
-    entityId,
-    baseRev,
-  });
+  return mutationOf("participant.delete", { mutationId: nextId(), entityId, baseRev });
 }
 
 /**
@@ -254,11 +247,7 @@ export function expenseUpsert(
  * @param baseRev - Revision the deletion starts from.
  */
 export function expenseDelete(nextId: NextId, entityId: string, baseRev: number): MutationEnvelope {
-  return mutationOf("expense.delete", {
-    mutationId: nextId(),
-    entityId,
-    baseRev,
-  });
+  return mutationOf("expense.delete", { mutationId: nextId(), entityId, baseRev });
 }
 
 /**

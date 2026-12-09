@@ -44,13 +44,7 @@ function throwHttpException(
   message: string,
   headers: Readonly<Record<string, string>> = {},
 ): never {
-  throw new HTTPException(status, {
-    message,
-    res: new Response(message, {
-      status,
-      headers,
-    }),
-  });
+  throw new HTTPException(status, { message, res: new Response(message, { status, headers }) });
 }
 
 const echoRoute = defineRoute(PROBE_POLICY, {
@@ -82,10 +76,7 @@ const notesRoute = defineRoute(PROBE_POLICY, {
       required: true,
       content: {
         "application/json": {
-          schema: z.object({
-            title: z.string(),
-            tags: z.record(z.string(), z.array(z.string())),
-          }),
+          schema: z.object({ title: z.string(), tags: z.record(z.string(), z.array(z.string())) }),
         },
       },
     },
@@ -171,10 +162,7 @@ describe("unknown routes", () => {
     const response = await app.request(path);
 
     expect(response.status).toBe(404);
-    expect(await readErrorBody(response)).toEqual({
-      code: "not_found",
-      message: NOT_FOUND_MESSAGE,
-    });
+    expect(await readErrorBody(response)).toEqual({ code: "not_found", message: NOT_FOUND_MESSAGE });
   });
 });
 
@@ -252,19 +240,13 @@ describe("NUL characters", () => {
   }
 
   test("let a note without one through", async () => {
-    const response = await postNote({
-      title: "Groceries",
-      tags: { shop: ["food", "weekly"] },
-    });
+    const response = await postNote({ title: "Groceries", tags: { shop: ["food", "weekly"] } });
 
     expect(response.status).toBe(204);
   });
 
   test("answer 400 invalid_request with the path of a body text that holds one", async () => {
-    const response = await postNote({
-      title: "Groceries",
-      tags: { shop: ["food", "week ly"] },
-    });
+    const response = await postNote({ title: "Groceries", tags: { shop: ["food", "week ly"] } });
 
     expect(response.status).toBe(400);
 
@@ -275,10 +257,7 @@ describe("NUL characters", () => {
   });
 
   test("answer 400 invalid_request to a key of the body that holds one", async () => {
-    const response = await postNote({
-      title: "Groceries",
-      tags: { "sh op": [] },
-    });
+    const response = await postNote({ title: "Groceries", tags: { "sh op": [] } });
 
     expect(response.status).toBe(400);
     expect((await readErrorBody(response)).code).toBe("invalid_request");
@@ -290,10 +269,7 @@ describe("NUL characters", () => {
       const response = await app.request(path, {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({
-          title: "Groceries",
-          tags: {},
-        }),
+        body: JSON.stringify({ title: "Groceries", tags: {} }),
       });
 
       expect(response.status).toBe(400);
@@ -315,10 +291,7 @@ describe("thrown errors", () => {
     const response = await app.request(`${TEST_PREFIX}/deleted`);
 
     expect(response.status).toBe(410);
-    expect(await readErrorBody(response)).toEqual({
-      code: "group_deleted",
-      message: "The group was deleted.",
-    });
+    expect(await readErrorBody(response)).toEqual({ code: "group_deleted", message: "The group was deleted." });
   });
 
   test("answer limit_reached with HTTP 409", async () => {

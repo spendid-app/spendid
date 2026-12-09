@@ -99,13 +99,7 @@ describe.each(DATABASE_KINDS)("change log on %s", (kind) => {
     await database.db.deleteFrom("groups").execute();
     await database.db
       .insertInto("groups")
-      .values({
-        id: GROUP_ID,
-        title: "Trip",
-        currency: "EUR",
-        join_token: GROUP_ID,
-        created_at: NOW,
-      })
+      .values({ id: GROUP_ID, title: "Trip", currency: "EUR", join_token: GROUP_ID, created_at: NOW })
       .execute();
   });
 
@@ -159,10 +153,7 @@ describe.each(DATABASE_KINDS)("change log on %s", (kind) => {
     const written = await writeTransaction(database.db, async (trx) => {
       await lockGroup(trx, GROUP_ID);
       const first = await appendLogEntry(trx, GROUP_ID, ENTRY);
-      const second = await appendLogEntry(trx, GROUP_ID, {
-        ...ENTRY,
-        op: "delete",
-      });
+      const second = await appendLogEntry(trx, GROUP_ID, { ...ENTRY, op: "delete" });
 
       return [first, second];
     });
@@ -176,12 +167,9 @@ describe.each(DATABASE_KINDS)("change log on %s", (kind) => {
     const rows = await readRows();
 
     expect(new Set(rows.map((row) => row.entry_id)).size).toBe(rows.length);
-    expect(
-      rows.map((row) => ({
-        seq: row.seq,
-        entryId: row.entry_id,
-      })),
-    ).toEqual(written.toSorted((left, right) => left.seq - right.seq));
+    expect(rows.map((row) => ({ seq: row.seq, entryId: row.entry_id }))).toEqual(
+      written.toSorted((left, right) => left.seq - right.seq),
+    );
   });
 
   test("the row holds the content given by the caller", async () => {
@@ -203,10 +191,7 @@ describe.each(DATABASE_KINDS)("change log on %s", (kind) => {
   test("a row written by a job has no actor", async () => {
     await writeTransaction(database.db, async (trx) => {
       await lockGroup(trx, GROUP_ID);
-      await appendLogEntry(trx, GROUP_ID, {
-        ...ENTRY,
-        actorUserId: null,
-      });
+      await appendLogEntry(trx, GROUP_ID, { ...ENTRY, actorUserId: null });
     });
 
     const [row] = await readRows();

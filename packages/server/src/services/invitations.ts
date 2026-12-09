@@ -26,10 +26,7 @@ export async function readInvitation(db: Kysely<Database>, token: string): Promi
     throw notFoundError();
   }
 
-  return {
-    groupId,
-    token,
-  };
+  return { groupId, token };
 }
 
 /**
@@ -46,8 +43,5 @@ export async function previewInvitation(db: Kysely<Database>, invitation: Invita
     throw notFoundError();
   }
 
-  return {
-    title,
-    participants: await listClaimableParticipants(db, invitation.groupId),
-  };
+  return { title, participants: await listClaimableParticipants(db, invitation.groupId) };
 }

@@ -80,10 +80,7 @@ describe.each(DATABASE_KINDS)("security headers on %s", (kind) => {
     const stream = await app.request(EVENTS_URL, { headers: bearer(token) });
     const preflight = await app.request(EVENTS_URL, {
       method: "OPTIONS",
-      headers: {
-        origin: WEB_ORIGIN,
-        "access-control-request-method": "GET",
-      },
+      headers: { origin: WEB_ORIGIN, "access-control-request-method": "GET" },
     });
 
     expect([stream.status, preflight.status]).toEqual([200, 204]);

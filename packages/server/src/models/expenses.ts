@@ -32,10 +32,7 @@ export const expenseTitleSchema = z
 
 /** Participant who paid part of an expense, and how much. */
 export const payerSchema = z
-  .object({
-    participantId: clientIdSchema,
-    amountMinor: positiveMinorUnitsSchema,
-  })
+  .object({ participantId: clientIdSchema, amountMinor: positiveMinorUnitsSchema })
   .openapi("Payer");
 
 /**

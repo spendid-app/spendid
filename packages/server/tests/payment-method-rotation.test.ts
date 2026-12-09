@@ -39,17 +39,11 @@ describe.each(DATABASE_KINDS)("rotation of the payment method key on %s", (kind)
   let group: DebtGroup;
 
   function appWith(keys: PaymentMethodKeyRing): OpenAPIHono {
-    return createAccountsApp(database, {
-      rateLimits: {},
-      paymentMethodKeys: keys,
-    });
+    return createAccountsApp(database, { rateLimits: {}, paymentMethodKeys: keys });
   }
 
   function storeWith(keys: PaymentMethodKeyRing): PaymentMethodStore {
-    return {
-      db: database.db,
-      keys,
-    };
+    return { db: database.db, keys };
   }
 
   async function keyVersions(): Promise<number[]> {
@@ -84,18 +78,7 @@ describe.each(DATABASE_KINDS)("rotation of the payment method key on %s", (kind)
 
     creditor = await signUpAccount(app, database, "Creditor");
     debtor = await signUpAccount(app, database, "Debtor");
-    group = await debtGroup(
-      app,
-      database.db,
-      {
-        creditor,
-        debtor,
-      },
-      {
-        groupId: nextId(),
-        expenseId: nextId(),
-      },
-    );
+    group = await debtGroup(app, database.db, { creditor, debtor }, { groupId: nextId(), expenseId: nextId() });
 
     for (const body of PAYMENT_METHODS_OF_EACH_KIND) {
       await addPaymentMethodAs(app, creditor, body);
@@ -130,10 +113,7 @@ describe.each(DATABASE_KINDS)("rotation of the payment method key on %s", (kind)
   });
 
   test("goes through every payment method in several batches", async () => {
-    const owner = {
-      id: "",
-      userId: debtor.userId,
-    };
+    const owner = { id: "", userId: debtor.userId };
 
     for (let index = 0; index < MANY_PAYMENT_METHODS; index += 1) {
       const id = nextId();
@@ -143,14 +123,7 @@ describe.each(DATABASE_KINDS)("rotation of the payment method key on %s", (kind)
         userId: owner.userId,
         kind: "phone",
         label: `Phone ${index}`,
-        encryptedValue: resealPaymentValue(
-          OLD_KEYS,
-          {
-            ...owner,
-            id,
-          },
-          `+3361000${String(index).padStart(4, "0")}`,
-        ),
+        encryptedValue: resealPaymentValue(OLD_KEYS, { ...owner, id }, `+3361000${String(index).padStart(4, "0")}`),
         createdAt: CREATED_AT,
       });
     }
@@ -169,10 +142,7 @@ describe.each(DATABASE_KINDS)("rotation of the payment method key on %s", (kind)
 
   test("leaves a value of a version whose secret is no longer given, and reports it", async () => {
     const id = nextId();
-    const holder = {
-      id,
-      userId: creditor.userId,
-    };
+    const holder = { id, userId: creditor.userId };
 
     await insertPaymentMethod(database.db, {
       ...holder,
@@ -184,13 +154,7 @@ describe.each(DATABASE_KINDS)("rotation of the payment method key on %s", (kind)
 
     expect(await reencryptPaymentMethods(storeWith(NEW_KEYS))).toEqual({
       count: 0,
-      unreadable: [
-        {
-          id,
-          keyVersion: 1,
-          reason: "unknown-key",
-        },
-      ],
+      unreadable: [{ id, keyVersion: 1, reason: "unknown-key" }],
     });
     expect((await reencryptPaymentMethods(storeWith(ROTATED_KEYS))).count).toBe(1);
   });

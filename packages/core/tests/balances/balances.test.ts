@@ -34,14 +34,8 @@ function expense(total: number, paid: Amounts, owed: Amounts, type: ExpenseType 
   return {
     type,
     total: eur(total),
-    payers: paid.map(([participantId, amount]) => ({
-      participantId,
-      amount: eur(amount),
-    })),
-    shares: owed.map(([participantId, amount]) => ({
-      participantId,
-      share: eur(amount),
-    })),
+    payers: paid.map(([participantId, amount]) => ({ participantId, amount: eur(amount) })),
+    shares: owed.map(([participantId, amount]) => ({ participantId, share: eur(amount) })),
   };
 }
 
@@ -150,19 +144,7 @@ describe("computeBalances", () => {
   test("accepts the shares computed by computeShares", () => {
     const shares = computeShares(eur(1000), "even", [{ participantId: C }, { participantId: A }, { participantId: B }]);
     const balances = computeBalances(
-      [
-        {
-          type: "expense",
-          total: eur(1000),
-          payers: [
-            {
-              participantId: C,
-              amount: eur(1000),
-            },
-          ],
-          shares,
-        },
-      ],
+      [{ type: "expense", total: eur(1000), payers: [{ participantId: C, amount: eur(1000) }], shares }],
       "EUR",
     );
 
@@ -184,16 +166,7 @@ describe("computeBalances", () => {
     );
     const second = expense(200, [[A, 200]], [[C, 200]]);
     const forward = computeBalances([first, second], "EUR");
-    const backward = computeBalances(
-      [
-        second,
-        {
-          ...first,
-          shares: first.shares.toReversed(),
-        },
-      ],
-      "EUR",
-    );
+    const backward = computeBalances([second, { ...first, shares: first.shares.toReversed() }], "EUR");
 
     expect(Object.isFrozen(forward)).toBe(true);
     expect(forward.every((entry) => Object.isFrozen(entry))).toBe(true);
@@ -240,10 +213,7 @@ describe("computeBalances: errors", () => {
   });
 
   test("rejects an unknown expense type", () => {
-    const unknown = {
-      ...valid,
-      type: "gift",
-    };
+    const unknown = { ...valid, type: "gift" };
 
     expect(balanceErrorOf(() => callUnchecked(computeBalances, [valid, unknown], "EUR"))).toMatchObject({
       code: BALANCE_ERROR_CODES.unknownExpenseType,
@@ -252,10 +222,7 @@ describe("computeBalances: errors", () => {
   });
 
   test("rejects a total in another currency", () => {
-    const usd = {
-      ...valid,
-      total: fromMinorUnits(1000, "USD"),
-    };
+    const usd = { ...valid, total: fromMinorUnits(1000, "USD") };
 
     expect(moneyErrorCodeOf(() => computeBalances([usd], "EUR"))).toBe(MONEY_ERROR_CODES.currencyMismatch);
   });
@@ -268,13 +235,7 @@ describe("computeBalances: errors", () => {
   });
 
   test("rejects an amount that was not built by the money module", () => {
-    const forged = {
-      ...valid,
-      total: {
-        amount: 10.5,
-        currency: "EUR",
-      },
-    };
+    const forged = { ...valid, total: { amount: 10.5, currency: "EUR" } };
 
     expect(moneyErrorCodeOf(() => computeBalances([forged], "EUR"))).toBe(MONEY_ERROR_CODES.invalidAmount);
   });
@@ -337,15 +298,7 @@ describe("computeBalances: errors", () => {
   });
 
   test("rejects a payer amount in another currency", () => {
-    const usd: ExpenseEntry = {
-      ...valid,
-      payers: [
-        {
-          participantId: A,
-          amount: fromMinorUnits(1000, "USD"),
-        },
-      ],
-    };
+    const usd: ExpenseEntry = { ...valid, payers: [{ participantId: A, amount: fromMinorUnits(1000, "USD") }] };
 
     expect(moneyErrorCodeOf(() => computeBalances([usd], "EUR"))).toBe(MONEY_ERROR_CODES.currencyMismatch);
   });
@@ -403,15 +356,7 @@ describe("computeBalances: errors", () => {
   });
 
   test("rejects a share in another currency", () => {
-    const usd: ExpenseEntry = {
-      ...valid,
-      shares: [
-        {
-          participantId: B,
-          share: fromMinorUnits(1000, "USD"),
-        },
-      ],
-    };
+    const usd: ExpenseEntry = { ...valid, shares: [{ participantId: B, share: fromMinorUnits(1000, "USD") }] };
 
     expect(moneyErrorCodeOf(() => computeBalances([usd], "EUR"))).toBe(MONEY_ERROR_CODES.currencyMismatch);
   });

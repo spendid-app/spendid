@@ -48,10 +48,7 @@ describe.each(DATABASE_KINDS)("deletion of empty groups on %s", (kind) => {
   const root = mkdtempSync(join(tmpdir(), "spendid-empty-groups-"));
   const storageDir = join(root, "media");
   const files = new MediaFiles(storageDir);
-  const dependencies = (): EmptyGroupsDependencies => ({
-    db: database.db,
-    files,
-  });
+  const dependencies = (): EmptyGroupsDependencies => ({ db: database.db, files });
   let database: TestDatabase;
   let app: OpenAPIHono;
   let owner: TestAccount;
@@ -82,10 +79,7 @@ describe.each(DATABASE_KINDS)("deletion of empty groups on %s", (kind) => {
     at(time);
     await leave(owner, group.id);
 
-    return {
-      id: group.id,
-      token,
-    };
+    return { id: group.id, token };
   }
 
   async function groupExists(groupId: string): Promise<boolean> {
@@ -115,21 +109,14 @@ describe.each(DATABASE_KINDS)("deletion of empty groups on %s", (kind) => {
   beforeAll(async () => {
     database = await openEmptyDatabase(kind);
     await migrateToLatest(database);
-    app = createAccountsApp(database, {
-      rateLimits: {},
-      now: () => clockTime,
-      storageDir,
-    });
+    app = createAccountsApp(database, { rateLimits: {}, now: () => clockTime, storageDir });
     owner = await signUpAccount(app, database, "Owner");
     joiner = await signUpAccount(app, database, "Joiner");
   }, SETUP_TIMEOUT_MS);
 
   afterAll(async () => {
     await database.destroy();
-    rmSync(root, {
-      recursive: true,
-      force: true,
-    });
+    rmSync(root, { recursive: true, force: true });
   });
 
   test("a group left by its last member is deleted once the delay is over, not before", async () => {
@@ -237,13 +224,7 @@ describe.each(DATABASE_KINDS)("deletion of empty groups on %s", (kind) => {
       await deleteEmptyGroups(dependencies(), purgeAt);
     });
 
-    await purgeExpiredData(
-      {
-        db: database.db.withPlugin(eraseOnceListed),
-        files,
-      },
-      purgeAt,
-    );
+    await purgeExpiredData({ db: database.db.withPlugin(eraseOnceListed), files }, purgeAt);
 
     expect(await groupExists(group.id)).toBe(false);
   });
@@ -302,11 +283,7 @@ describe.each(DATABASE_KINDS)("deletion of empty groups on %s", (kind) => {
     const runner = new JobRunner({
       database,
       definitions: onlyJobType(
-        serverJobDefinitions({
-          db: database.db,
-          files,
-          now: () => runAt,
-        }),
+        serverJobDefinitions({ db: database.db, files, now: () => runAt }),
         EMPTY_GROUPS_JOB_TYPE,
       ),
       now: () => runAt,
@@ -322,14 +299,8 @@ describe.each(DATABASE_KINDS)("deletion of empty groups on %s", (kind) => {
         .orderBy("run_at")
         .execute(),
     ).toEqual([
-      {
-        state: "done",
-        run_at: runAt,
-      },
-      {
-        state: "queued",
-        run_at: runAt + MS_PER_DAY,
-      },
+      { state: "done", run_at: runAt },
+      { state: "queued", run_at: runAt + MS_PER_DAY },
     ]);
   });
 });

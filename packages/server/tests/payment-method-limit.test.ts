@@ -104,10 +104,7 @@ describe.each(DATABASE_KINDS)("number of payment methods of an account on %s", (
     }
 
     const racedApp = createAccountsApp(
-      {
-        ...database,
-        db: actingAfter(database.db, selectOf("payment_methods"), addMeanwhile),
-      },
+      { ...database, db: actingAfter(database.db, selectOf("payment_methods"), addMeanwhile) },
       { rateLimits: {} },
     );
     const first = await add(account, racedApp);

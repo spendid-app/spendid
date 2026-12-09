@@ -36,37 +36,25 @@ describe("findCommentProblem", () => {
   });
 
   test("rejects a summary one character too long", () => {
-    const expected: CommentProblem = {
-      reason: "too-long",
-      line: 0,
-    };
+    const expected: CommentProblem = { reason: "too-long", line: 0 };
 
     expect(findCommentProblem([`${"a".repeat(MAX)}.`], MAX)).toEqual(expected);
   });
 
   test("rejects a summary that does not end a sentence", () => {
-    const expected: CommentProblem = {
-      reason: "no-period",
-      line: 1,
-    };
+    const expected: CommentProblem = { reason: "no-period", line: 1 };
 
     expect(findCommentProblem(["", "Wrapped summary", "on two lines."], MAX)).toEqual(expected);
   });
 
   test("rejects details right after the summary", () => {
-    const expected: CommentProblem = {
-      reason: "no-blank-line",
-      line: 2,
-    };
+    const expected: CommentProblem = { reason: "no-blank-line", line: 2 };
 
     expect(findCommentProblem(["", "Summary.", "Details."], MAX)).toEqual(expected);
   });
 
   test("rejects an empty comment", () => {
-    const expected: CommentProblem = {
-      reason: "empty",
-      line: 0,
-    };
+    const expected: CommentProblem = { reason: "empty", line: 0 };
 
     expect(findCommentProblem(["", " "], MAX)).toEqual(expected);
   });
@@ -94,14 +82,8 @@ describe("findDartDocComments", () => {
       "  // Not a doc.",
     ].join("\n");
     const expected: DartDocComment[] = [
-      {
-        line: 1,
-        lines: ["Library."],
-      },
-      {
-        line: 4,
-        lines: ["Summary.", "", "Details."],
-      },
+      { line: 1, lines: ["Library."] },
+      { line: 4, lines: ["Summary.", "", "Details."] },
     ];
 
     expect(findDartDocComments(source)).toEqual(expected);
@@ -186,14 +168,8 @@ describe("findDartLineComments", () => {
   test("finds the // and /// lines, without their slashes", () => {
     const source = ["/// Doc.", "const a = 1; // trailing", "  // Indented.", "const b = '//';"].join("\n");
     const expected: DartLineComment[] = [
-      {
-        line: 1,
-        text: "Doc.",
-      },
-      {
-        line: 3,
-        text: "Indented.",
-      },
+      { line: 1, text: "Doc." },
+      { line: 3, text: "Indented." },
     ];
 
     expect(findDartLineComments(source)).toEqual(expected);

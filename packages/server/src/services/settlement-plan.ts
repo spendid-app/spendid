@@ -20,10 +20,7 @@ export type GroupSettlement = {
 export async function readGroupSettlement(executor: Executor, groupId: string): Promise<GroupSettlement> {
   const balances = (await readParticipantBalances(executor, groupId)).toSorted(compareByParticipant);
 
-  return {
-    balances,
-    transfers: computeSettlementPlan(balances),
-  };
+  return { balances, transfers: computeSettlementPlan(balances) };
 }
 
 /**

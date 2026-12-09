@@ -42,10 +42,7 @@ export async function readActivity(
   return await readTransaction(db, async (trx) => {
     await readMembership(trx, membership.userId, groupId);
 
-    const rows = await readLogBefore(trx, groupId, {
-      beforeSeq: query.before,
-      limit: query.limit + 1,
-    });
+    const rows = await readLogBefore(trx, groupId, { beforeSeq: query.before, limit: query.limit + 1 });
     const { items: page, hasMore } = cutPage(rows, query.limit);
     const visible = page.filter((entry) => known.entity(entry.entity));
     const entries = (
@@ -62,9 +59,6 @@ export async function readActivity(
       hasMore,
     });
 
-    return {
-      entries,
-      nextBefore: hasMore ? (page.at(-1)?.seq ?? null) : null,
-    };
+    return { entries, nextBefore: hasMore ? (page.at(-1)?.seq ?? null) : null };
   });
 }

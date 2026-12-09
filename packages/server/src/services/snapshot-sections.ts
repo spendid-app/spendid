@@ -12,13 +12,7 @@ export type SectionsRead = {
 };
 
 function noRows(): SnapshotRows {
-  return {
-    participants: [],
-    categories: [],
-    memberships: [],
-    expenses: [],
-    media: [],
-  };
+  return { participants: [], categories: [], memberships: [], expenses: [], media: [] };
 }
 
 /** Reads rows of the sections in their order, the first one after an identifier, until the limit is reached. */
@@ -31,11 +25,7 @@ async function readFrom(
   const [section, ...nextSections] = sections;
 
   if (section === undefined || range.limit === 0) {
-    return {
-      rows: noRows(),
-      last: undefined,
-      count: 0,
-    };
+    return { rows: noRows(), last: undefined, count: 0 };
   }
 
   const read = await readSection(executor, groupId, section, range);
@@ -46,18 +36,8 @@ async function readFrom(
   const lastId = read.ids.at(-1);
 
   return {
-    rows: {
-      ...next.rows,
-      ...read.rows,
-    },
-    last:
-      next.last ??
-      (lastId === undefined
-        ? undefined
-        : {
-            section,
-            after: lastId,
-          }),
+    rows: { ...next.rows, ...read.rows },
+    last: next.last ?? (lastId === undefined ? undefined : { section, after: lastId }),
     count: read.ids.length + next.count,
   };
 }
@@ -80,8 +60,5 @@ export async function readSnapshotRows(
   const sections =
     start === undefined ? SNAPSHOT_SECTIONS : SNAPSHOT_SECTIONS.slice(SNAPSHOT_SECTIONS.indexOf(start.section));
 
-  return await readFrom(executor, groupId, sections, {
-    after: start?.after,
-    limit,
-  });
+  return await readFrom(executor, groupId, sections, { after: start?.after, limit });
 }

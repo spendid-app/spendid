@@ -34,11 +34,7 @@ describe.each(DATABASE_KINDS)("identifiers of the entities of two groups on %s",
     const participantId = nextId();
     const expenseId = nextId();
     const statuses = await mapInSequence(["Trip", "Flat"], async (title) => {
-      const group = await createGroupAs(app, owner.token, {
-        id: nextId(),
-        title,
-        currencyCode: "EUR",
-      });
+      const group = await createGroupAs(app, owner.token, { id: nextId(), title, currencyCode: "EUR" });
       const response = await requestAs(app, "POST", groupPath(group.id, "/mutations"), owner.token, {
         mutations: [
           participantUpsert(nextId, participantId, "Ann"),

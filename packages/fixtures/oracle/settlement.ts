@@ -147,10 +147,7 @@ function balancesOf(expenses: readonly BuiltExpense[]): Party[] {
   }
 
   return [...balances]
-    .map(([participantId, amount]) => ({
-      participantId,
-      amount,
-    }))
+    .map(([participantId, amount]) => ({ participantId, amount }))
     .toSorted((a, b) => compareUuids(a.participantId, b.participantId));
 }
 
@@ -163,10 +160,7 @@ function greedyPlan(balances: readonly Party[]): Transfer[] {
   let creditors = balances.filter(({ amount }) => amount > 0n);
   let debtors = balances
     .filter(({ amount }) => amount < 0n)
-    .map(({ participantId, amount }) => ({
-      participantId,
-      amount: -amount,
-    }));
+    .map(({ participantId, amount }) => ({ participantId, amount: -amount }));
   const transfers: Transfer[] = [];
 
   while (creditors.length > 0 && debtors.length > 0) {
@@ -179,20 +173,9 @@ function greedyPlan(balances: readonly Party[]): Transfer[] {
 
     const amount = creditor.amount < debtor.amount ? creditor.amount : debtor.amount;
     const remaining = (party: Party): Party[] =>
-      party.amount === amount
-        ? []
-        : [
-            {
-              participantId: party.participantId,
-              amount: party.amount - amount,
-            },
-          ];
+      party.amount === amount ? [] : [{ participantId: party.participantId, amount: party.amount - amount }];
 
-    transfers.push({
-      from: debtor.participantId,
-      to: creditor.participantId,
-      amount: String(amount),
-    });
+    transfers.push({ from: debtor.participantId, to: creditor.participantId, amount: String(amount) });
     creditors = [...otherCreditors, ...remaining(creditor)];
     debtors = [...otherDebtors, ...remaining(debtor)];
   }
@@ -212,10 +195,7 @@ function computeSettlement(fixture: SettlementCase): SettlementExpectation {
   const balances = balancesOf(expenses);
 
   return {
-    balances: balances.map(({ participantId, amount }) => ({
-      participantId,
-      amount: String(amount),
-    })),
+    balances: balances.map(({ participantId, amount }) => ({ participantId, amount: String(amount) })),
     transfers: greedyPlan(balances),
   };
 }

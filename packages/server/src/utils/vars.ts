@@ -103,10 +103,7 @@ const databaseVarsSchema = z.object({ DATABASE_URL: databaseUrlSchema });
 const varsSchema = z
   .object({
     DATABASE_URL: databaseUrlSchema,
-    BASE_URL: z.url({
-      protocol: /^https?$/,
-      error: "BASE_URL must be an http:// or https:// URL.",
-    }),
+    BASE_URL: z.url({ protocol: /^https?$/, error: "BASE_URL must be an http:// or https:// URL." }),
     SECRET_KEY: secretKeySchema("SECRET_KEY"),
     SECRET_KEY_VERSION: z.coerce
       .number()
@@ -118,23 +115,11 @@ const varsSchema = z
     WEB_URLS: z
       .string()
       .transform(splitUrlList)
-      .pipe(
-        z.array(
-          z.url({
-            protocol: /^https?$/,
-            error: "WEB_URLS must list http:// or https:// URLs.",
-          }),
-        ),
-      )
+      .pipe(z.array(z.url({ protocol: /^https?$/, error: "WEB_URLS must list http:// or https:// URLs." })))
       .default([]),
     REGISTRATION: z.enum(REGISTRATION_MODES, { error: "REGISTRATION must be open, invite or closed." }).default("open"),
     INVITE_CODE: z.string().optional(),
-    SMTP_URL: z
-      .url({
-        protocol: /^smtps?$/,
-        error: "SMTP_URL must be an smtp:// or smtps:// URL.",
-      })
-      .optional(),
+    SMTP_URL: z.url({ protocol: /^smtps?$/, error: "SMTP_URL must be an smtp:// or smtps:// URL." }).optional(),
     SMTP_FROM: z.string().optional(),
     STORAGE_DIR: z.string().default(DEFAULT_STORAGE_DIR),
     LIMIT_PARTICIPANTS: limitSchema(
@@ -165,12 +150,7 @@ const varsSchema = z
     IMAGE_ENCODES: limitSchema("IMAGE_ENCODES", DEFAULT_IMAGE_ENCODES, IMAGE_ENCODES_MAX),
     PUSH_WEBPUSH: z.stringbool({ error: "PUSH_WEBPUSH must be true or false." }).default(false),
     PUSH_UNIFIEDPUSH: z.stringbool({ error: "PUSH_UNIFIEDPUSH must be true or false." }).default(false),
-    PUSH_FCM_RELAY_URL: z
-      .url({
-        protocol: /^https$/,
-        error: "PUSH_FCM_RELAY_URL must be an https:// URL.",
-      })
-      .optional(),
+    PUSH_FCM_RELAY_URL: z.url({ protocol: /^https$/, error: "PUSH_FCM_RELAY_URL must be an https:// URL." }).optional(),
     PUSH_FCM_RELAY_TOKEN: z.string().optional(),
     MIN_CLIENT_VERSION: z
       .string()
@@ -323,20 +303,9 @@ export function paymentMethodKeyRing(vars: Vars): PaymentMethodKeyRing {
   const previous =
     vars.SECRET_KEY_PREVIOUS === undefined
       ? []
-      : [
-          {
-            version: vars.SECRET_KEY_VERSION - 1,
-            secret: vars.SECRET_KEY_PREVIOUS,
-          },
-        ];
+      : [{ version: vars.SECRET_KEY_VERSION - 1, secret: vars.SECRET_KEY_PREVIOUS }];
 
-  return createPaymentMethodKeyRing(
-    {
-      version: vars.SECRET_KEY_VERSION,
-      secret: vars.SECRET_KEY,
-    },
-    previous,
-  );
+  return createPaymentMethodKeyRing({ version: vars.SECRET_KEY_VERSION, secret: vars.SECRET_KEY }, previous);
 }
 
 /** PostgreSQL test database used when `TEST_DATABASE_URL` is not set. */

@@ -101,12 +101,7 @@ function mutationBody(fixture: SplitFixtureCase, expenseId: string): Readonly<Re
       amountMinor: total,
       currencyCode: fixture.currency,
       splitMethod: fixture.method,
-      payers: [
-        {
-          participantId: PAYER_ID,
-          amountMinor: total,
-        },
-      ],
+      payers: [{ participantId: PAYER_ID, amountMinor: total }],
       shares: fixture.inputs.map(shareBody),
     },
   };
@@ -118,10 +113,7 @@ function expectedOutcome(expected: SplitFixtureExpectation): ReplayOutcome {
   }
 
   return {
-    rejection: {
-      code: "invalid_mutation",
-      detail: expected.error,
-    },
+    rejection: { code: "invalid_mutation", detail: expected.error },
   };
 }
 
@@ -151,10 +143,7 @@ describe.each(DATABASE_KINDS)("the cases of split.json replayed through expense.
 
     await Promise.all(
       [PAYER_ID, ...fixtureParticipantIds()].map(async (participantId, index) => {
-        await insertParticipantRow(database.db, groupId, {
-          id: participantId,
-          name: `Participant ${index}`,
-        });
+        await insertParticipantRow(database.db, groupId, { id: participantId, name: `Participant ${index}` });
       }),
     );
 

@@ -40,10 +40,7 @@ function toStoredPaymentMethod(row: PaymentMethodRow): StoredPaymentMethod {
     userId: row.user_id,
     kind: row.kind,
     label: row.label,
-    encryptedValue: {
-      ciphertext: row.value_encrypted,
-      keyVersion: row.key_version,
-    },
+    encryptedValue: { ciphertext: row.value_encrypted, keyVersion: row.key_version },
   };
 }
 
@@ -189,10 +186,7 @@ export async function replaceEncryptedValue(
 ): Promise<void> {
   await executor
     .updateTable("payment_methods")
-    .set({
-      value_encrypted: Buffer.from(encryptedValue.ciphertext),
-      key_version: encryptedValue.keyVersion,
-    })
+    .set({ value_encrypted: Buffer.from(encryptedValue.ciphertext), key_version: encryptedValue.keyVersion })
     .where("id", "=", id)
     .where("value_encrypted", "=", Buffer.from(formerValue.ciphertext))
     .execute();

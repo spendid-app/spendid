@@ -74,10 +74,6 @@ function enhanceApp({ app }: EnhanceAppContext): void {
 }
 
 /** Default VitePress theme, with interactive Mermaid diagrams that follow the page's language and color theme. */
-const theme: Theme = {
-  extends: DefaultTheme,
-  setup,
-  enhanceApp,
-};
+const theme: Theme = { extends: DefaultTheme, setup, enhanceApp };
 
 export default theme;

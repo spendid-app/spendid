@@ -42,13 +42,7 @@ const documentedOperationSchema = z.object({ parameters: z.array(z.object({ name
 type EntryKey = Pick<LogRow, "seq" | "entry_id" | "entity" | "entity_id" | "op">;
 
 function entryKey(row: LogRow): EntryKey {
-  return {
-    seq: row.seq,
-    entry_id: row.entry_id,
-    entity: row.entity,
-    entity_id: row.entity_id,
-    op: row.op,
-  };
+  return { seq: row.seq, entry_id: row.entry_id, entity: row.entity, entity_id: row.entity_id, op: row.op };
 }
 
 describe.each(DATABASE_KINDS)("changes route on %s", (kind) => {
@@ -102,11 +96,7 @@ describe.each(DATABASE_KINDS)("changes route on %s", (kind) => {
     expect(page.changes.map((change) => [change.actorUserId, change.at, change.summary])).toEqual(
       log.map((row) => [row.actor_user_id, new Date(row.created_at).toISOString(), JSON.parse(row.summary)]),
     );
-    expect(page).toMatchObject({
-      nextSeq: log.length,
-      hasMore: false,
-      resetRequired: false,
-    });
+    expect(page).toMatchObject({ nextSeq: log.length, hasMore: false, resetRequired: false });
   });
 
   test("carries the group as the reader sees it, and each member account with its participant and role", async () => {
@@ -119,29 +109,10 @@ describe.each(DATABASE_KINDS)("changes route on %s", (kind) => {
     const memberships = page.changes.filter((change) => change.entity === "membership");
 
     expect(join.status).toBeLessThan(300);
-    expect(memberGroup).toMatchObject({
-      id: group.id,
-      role: "member",
-      rev: group.rev,
-    });
+    expect(memberGroup).toMatchObject({ id: group.id, role: "member", rev: group.rev });
     expect(memberships.map((change) => [change.entityId, change.rev, change.data])).toEqual([
-      [
-        owner.userId,
-        null,
-        {
-          userId: owner.userId,
-          participantId: group.participantId,
-          role: "owner",
-        },
-      ],
-      [
-        member.userId,
-        null,
-        expect.objectContaining({
-          userId: member.userId,
-          role: "member",
-        }),
-      ],
+      [owner.userId, null, { userId: owner.userId, participantId: group.participantId, role: "owner" }],
+      [member.userId, null, expect.objectContaining({ userId: member.userId, role: "member" })],
     ]);
   });
 
@@ -156,16 +127,7 @@ describe.each(DATABASE_KINDS)("changes route on %s", (kind) => {
     const page = await readChangesPage(app, owner, group.id, { since: 0 });
 
     expect(page.changes.filter((change) => change.seq > before).map((change) => [change.rev, change.data])).toEqual([
-      [
-        2,
-        {
-          id: participantId,
-          name: "Robert",
-          archived: false,
-          linked: false,
-          rev: 2,
-        },
-      ],
+      [2, { id: participantId, name: "Robert", archived: false, linked: false, rev: 2 }],
       [2, expect.objectContaining({ name: "Robert" })],
     ]);
   });
@@ -190,10 +152,7 @@ describe.each(DATABASE_KINDS)("changes route on %s", (kind) => {
       .select("rev")
       .where("id", "=", expenseId)
       .executeTakeFirstOrThrow();
-    const page = await readChangesPage(app, owner, group.id, {
-      since: before.seq,
-      sinceEntryId: before.entry_id,
-    });
+    const page = await readChangesPage(app, owner, group.id, { since: before.seq, sinceEntryId: before.entry_id });
 
     expect(page.changes.map((change) => [change.entity, change.op, change.rev, change.data])).toEqual([
       ["participant", "upsert", null, null],
@@ -201,11 +160,7 @@ describe.each(DATABASE_KINDS)("changes route on %s", (kind) => {
       ["participant", "delete", null, null],
       ["expense", "delete", tombstone.rev, null],
     ]);
-    expect(page.changes.at(-1)?.summary).toEqual({
-      type: "expense",
-      title: "Dinner",
-      amountMinor: "3000",
-    });
+    expect(page.changes.at(-1)?.summary).toEqual({ type: "expense", title: "Dinner", amountMinor: "3000" });
   });
 
   test("carries each photo of a live expense, and no state once the photo or its expense is deleted", async () => {
@@ -227,10 +182,7 @@ describe.each(DATABASE_KINDS)("changes route on %s", (kind) => {
     await deletePhoto(app, owner, group.id, removed);
     await postMutations(app, owner, group.id, [expenseDelete(nextId, deletedExpenseId, 1)]);
 
-    const page = await readChangesPage(app, owner, group.id, {
-      since: before.seq,
-      sinceEntryId: before.entry_id,
-    });
+    const page = await readChangesPage(app, owner, group.id, { since: before.seq, sinceEntryId: before.entry_id });
     const photoEntries = page.changes.filter((change) => change.entity === "media");
 
     expect(photoEntries.map((change) => [change.entityId, change.op, change.rev, change.data])).toEqual([
@@ -273,26 +225,16 @@ describe.each(DATABASE_KINDS)("changes route on %s", (kind) => {
     const group = await newGroup();
     const log = await readLog(database.db, group.id);
     const pageSize = 2;
-    const first = await readChangesPage(app, owner, group.id, {
-      since: 0,
-      limit: pageSize,
-    });
+    const first = await readChangesPage(app, owner, group.id, { since: 0, limit: pageSize });
     const second = await readChangesPage(app, owner, group.id, {
       since: first.nextSeq,
       sinceEntryId: first.changes.at(-1)?.entryId,
       limit: log.length,
     });
 
-    expect(first).toMatchObject({
-      nextSeq: pageSize,
-      hasMore: true,
-      resetRequired: false,
-    });
+    expect(first).toMatchObject({ nextSeq: pageSize, hasMore: true, resetRequired: false });
     expect(first.changes.map((change) => change.seq)).toEqual([1, 2]);
-    expect(second).toMatchObject({
-      nextSeq: log.length,
-      hasMore: false,
-    });
+    expect(second).toMatchObject({ nextSeq: log.length, hasMore: false });
     expect([...first.changes, ...second.changes].map((change) => change.entryId)).toEqual(
       log.map((row) => row.entry_id),
     );
@@ -302,12 +244,7 @@ describe.each(DATABASE_KINDS)("changes route on %s", (kind) => {
     const group = await newGroup();
     const last = await lastEntry(group.id);
 
-    expect(
-      await readChangesPage(app, owner, group.id, {
-        since: last.seq,
-        sinceEntryId: last.entry_id,
-      }),
-    ).toEqual({
+    expect(await readChangesPage(app, owner, group.id, { since: last.seq, sinceEntryId: last.entry_id })).toEqual({
       changes: [],
       nextSeq: last.seq,
       hasMore: false,
@@ -330,25 +267,12 @@ describe.each(DATABASE_KINDS)("changes route on %s", (kind) => {
   test("requires a reset when the log has no entry at since, or one with another entryId", async () => {
     const group = await newGroup();
     const last = await lastEntry(group.id);
-    const reset = {
-      changes: [],
-      nextSeq: 0,
-      hasMore: false,
-      resetRequired: true,
-    };
+    const reset = { changes: [], nextSeq: 0, hasMore: false, resetRequired: true };
 
-    expect(
-      await readChangesPage(app, owner, group.id, {
-        since: last.seq + 1,
-        sinceEntryId: last.entry_id,
-      }),
-    ).toEqual(reset);
-    expect(
-      await readChangesPage(app, owner, group.id, {
-        since: last.seq,
-        sinceEntryId: nextId(),
-      }),
-    ).toEqual(reset);
+    expect(await readChangesPage(app, owner, group.id, { since: last.seq + 1, sinceEntryId: last.entry_id })).toEqual(
+      reset,
+    );
+    expect(await readChangesPage(app, owner, group.id, { since: last.seq, sinceEntryId: nextId() })).toEqual(reset);
     expect(await readChangesPage(app, owner, group.id, { since: last.seq })).toEqual(reset);
   });
 
@@ -363,14 +287,8 @@ describe.each(DATABASE_KINDS)("changes route on %s", (kind) => {
 
     await database.db.updateTable("groups").set({ min_valid_seq: third.seq }).where("id", "=", group.id).execute();
 
-    const below = await readChangesPage(app, owner, group.id, {
-      since: second.seq,
-      sinceEntryId: second.entry_id,
-    });
-    const at = await readChangesPage(app, owner, group.id, {
-      since: third.seq,
-      sinceEntryId: third.entry_id,
-    });
+    const below = await readChangesPage(app, owner, group.id, { since: second.seq, sinceEntryId: second.entry_id });
+    const at = await readChangesPage(app, owner, group.id, { since: third.seq, sinceEntryId: third.entry_id });
     const fromStart = await readChangesPage(app, owner, group.id, { since: 0 });
 
     expect(below.resetRequired).toBe(true);
@@ -440,11 +358,7 @@ describe.each(DATABASE_KINDS)("changes route on %s", (kind) => {
       name: "since",
       in: "query",
       required: true,
-      schema: {
-        type: "integer",
-        format: "int64",
-        minimum: 0,
-      },
+      schema: { type: "integer", format: "int64", minimum: 0 },
     });
   });
 });

@@ -24,17 +24,9 @@ import { SETUP_TIMEOUT_MS } from "./timeouts";
 
 const CREATED_AT = 1_767_000_000_000;
 
-const IBAN: PaymentMethodBody = {
-  kind: "iban",
-  label: "Main account",
-  value: "FR14 2004 1010 0505 0001 3M02 606",
-};
+const IBAN: PaymentMethodBody = { kind: "iban", label: "Main account", value: "FR14 2004 1010 0505 0001 3M02 606" };
 
-const PHONE: PaymentMethodBody = {
-  kind: "phone",
-  label: "Mobile",
-  value: "+33612345678",
-};
+const PHONE: PaymentMethodBody = { kind: "phone", label: "Mobile", value: "+33612345678" };
 
 describe.each(DATABASE_KINDS)("payment methods of the account on %s", (kind) => {
   let database: TestDatabase;
@@ -53,10 +45,7 @@ describe.each(DATABASE_KINDS)("payment methods of the account on %s", (kind) => 
   beforeAll(async () => {
     database = await openEmptyDatabase(kind);
     await migrateToLatest(database);
-    app = createAccountsApp(database, {
-      rateLimits: {},
-      now: () => CREATED_AT,
-    });
+    app = createAccountsApp(database, { rateLimits: {}, now: () => CREATED_AT });
     owner = await signUpAccount(app, database, "Owner");
     other = await signUpAccount(app, database, "Other");
   }, SETUP_TIMEOUT_MS);
@@ -76,10 +65,7 @@ describe.each(DATABASE_KINDS)("payment methods of the account on %s", (kind) => 
       .selectAll()
       .where("id", "=", created.id)
       .executeTakeFirstOrThrow();
-    const keys = createPaymentMethodKeyRing({
-      version: 1,
-      secret: SECRET_KEY,
-    });
+    const keys = createPaymentMethodKeyRing({ version: 1, secret: SECRET_KEY });
 
     expect(created).toEqual({
       id: created.id,
@@ -99,14 +85,8 @@ describe.each(DATABASE_KINDS)("payment methods of the account on %s", (kind) => 
     expect(
       decryptPaymentValue(
         keys,
-        {
-          ciphertext: row.value_encrypted,
-          keyVersion: row.key_version,
-        },
-        {
-          paymentMethodId: created.id,
-          userId: owner.userId,
-        },
+        { ciphertext: row.value_encrypted, keyVersion: row.key_version },
+        { paymentMethodId: created.id, userId: owner.userId },
       ),
     ).toBe("FR1420041010050500013M02606");
   });
@@ -165,10 +145,7 @@ describe.each(DATABASE_KINDS)("payment methods of the account on %s", (kind) => 
   );
 
   test("refuses an empty label with 400 invalid_request", async () => {
-    const response = await requestAs(app, "POST", OWN_PAYMENT_METHODS_PATH, owner.token, {
-      ...PHONE,
-      label: " ",
-    });
+    const response = await requestAs(app, "POST", OWN_PAYMENT_METHODS_PATH, owner.token, { ...PHONE, label: " " });
 
     expect(response.status).toBe(400);
     expect(await errorCode(response)).toBe("invalid_request");
@@ -176,10 +153,7 @@ describe.each(DATABASE_KINDS)("payment methods of the account on %s", (kind) => 
 
   test("refuses an unknown kind with 400 invalid_request, storing nothing", async () => {
     const before = await database.db.selectFrom("payment_methods").select("id").execute();
-    const response = await requestAs(app, "POST", OWN_PAYMENT_METHODS_PATH, owner.token, {
-      ...PHONE,
-      kind: "bitcoin",
-    });
+    const response = await requestAs(app, "POST", OWN_PAYMENT_METHODS_PATH, owner.token, { ...PHONE, kind: "bitcoin" });
 
     expect(response.status).toBe(400);
     expect(await errorCode(response)).toBe("invalid_request");
@@ -204,11 +178,7 @@ describe.each(DATABASE_KINDS)("payment methods of the account on %s", (kind) => 
   test("refuses a write from an origin that is not allowed with 403 forbidden", async () => {
     const response = await app.request(OWN_PAYMENT_METHODS_PATH, {
       method: "POST",
-      headers: {
-        ...bearer(owner.token),
-        origin: FOREIGN_ORIGIN,
-        "content-type": "application/json",
-      },
+      headers: { ...bearer(owner.token), origin: FOREIGN_ORIGIN, "content-type": "application/json" },
       body: JSON.stringify(PHONE),
     });
 

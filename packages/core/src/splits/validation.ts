@@ -153,10 +153,7 @@ export function readParticipantValues(
     }
 
     seen.add(participantId);
-    values.push({
-      participantId,
-      value: readValue(method, input, currency),
-    });
+    values.push({ participantId, value: readValue(method, input, currency) });
   }
 
   const sum = sumBigInts(values.map((entry) => entry.value));

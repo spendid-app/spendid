@@ -48,34 +48,14 @@ function buildEntries(): ExpenseEntry[] {
   const big: ExpenseEntry = {
     type: "expense",
     total: money(MAX_AMOUNT_MINOR),
-    payers: [
-      {
-        participantId: PAYER,
-        amount: money(MAX_AMOUNT_MINOR),
-      },
-    ],
-    shares: [
-      {
-        participantId: DEBTOR,
-        share: money(MAX_AMOUNT_MINOR),
-      },
-    ],
+    payers: [{ participantId: PAYER, amount: money(MAX_AMOUNT_MINOR) }],
+    shares: [{ participantId: DEBTOR, share: money(MAX_AMOUNT_MINOR) }],
   };
   const odd: ExpenseEntry = {
     type: "expense",
     total: money(1),
-    payers: [
-      {
-        participantId: LATE_PAYER,
-        amount: money(1),
-      },
-    ],
-    shares: [
-      {
-        participantId: PAYER,
-        share: money(1),
-      },
-    ],
+    payers: [{ participantId: LATE_PAYER, amount: money(1) }],
+    shares: [{ participantId: PAYER, share: money(1) }],
   };
 
   return [...Array.from({ length: BIG_EXPENSE_COUNT }, () => big), odd];

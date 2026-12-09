@@ -110,10 +110,7 @@ async function openMemberAccess(
       ? await rereadOwnership(trx, write.membership)
       : await rereadMembership(trx, write.membership);
 
-  return {
-    link,
-    startSeq,
-  };
+  return { link, startSeq };
 }
 
 async function openInvitationAccess(
@@ -128,17 +125,11 @@ async function openInvitationAccess(
     throw notFoundError();
   }
 
-  return {
-    link: undefined,
-    startSeq: await readChangeSeq(trx, invitation.groupId),
-  };
+  return { link: undefined, startSeq: await readChangeSeq(trx, invitation.groupId) };
 }
 
 function openNewGroupAccess(): Promise<OpenedAccess<undefined>> {
-  return Promise.resolve({
-    link: undefined,
-    startSeq: undefined,
-  });
+  return Promise.resolve({ link: undefined, startSeq: undefined });
 }
 
 /** Number of the last log row, read before the commit, when the work added to the log; a rolled back part adds none. */
@@ -196,11 +187,7 @@ async function runLocked<Link extends MemberLink | undefined, Result>(
     },
   );
 
-  await runCommitEffects(dependencies, groupId, {
-    lastSeq,
-    formerMemberIds,
-    fileKeys,
-  });
+  await runCommitEffects(dependencies, groupId, { lastSeq, formerMemberIds, fileKeys });
 
   return result;
 }
@@ -254,30 +241,21 @@ export async function runGroupWrite<Result>(
     case "owner":
       return await runLocked(dependencies, {
         groupId: write.membership.group.id,
-        log: {
-          actorUserId: write.membership.userId,
-          now: write.now,
-        },
+        log: { actorUserId: write.membership.userId, now: write.now },
         open: async (trx) => await openMemberAccess(trx, write),
         work: write.work,
       });
     case "invitation":
       return await runLocked(dependencies, {
         groupId: write.invitation.groupId,
-        log: {
-          actorUserId: write.userId,
-          now: write.now,
-        },
+        log: { actorUserId: write.userId, now: write.now },
         open: async (trx) => await openInvitationAccess(trx, write.invitation),
         work: write.work,
       });
     case "new":
       return await runLocked(dependencies, {
         groupId: write.groupId,
-        log: {
-          actorUserId: write.userId,
-          now: write.now,
-        },
+        log: { actorUserId: write.userId, now: write.now },
         open: openNewGroupAccess,
         work: write.work,
       });

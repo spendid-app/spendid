@@ -5,11 +5,7 @@ import { participantSchema } from "./participants";
 /** Query of `GET /groups/{groupId}/activity`: where the page ends, and its size. */
 export const activityQuerySchema = z.object({
   /** Number of the entry the page stops before, the `nextBefore` of the previous page; the newest entry without it. */
-  before: z.coerce.number().int().min(1).optional().openapi({
-    type: "integer",
-    format: "int64",
-    minimum: 1,
-  }),
+  before: z.coerce.number().int().min(1).optional().openapi({ type: "integer", format: "int64", minimum: 1 }),
   limit: z.coerce.number().int().min(1).max(ACTIVITY_PAGE_SIZE).default(ACTIVITY_PAGE_SIZE),
 });
 
@@ -17,12 +13,7 @@ export const activityQuerySchema = z.object({
 export type ActivityQuery = z.infer<typeof activityQuerySchema>;
 
 /** Participant that an entry of the activity names, as it stands at the time of the read. */
-const activityParticipantSchema = participantSchema
-  .pick({
-    id: true,
-    name: true,
-  })
-  .openapi("ActivityParticipant");
+const activityParticipantSchema = participantSchema.pick({ id: true, name: true }).openapi("ActivityParticipant");
 
 /** Participant that an entry of the activity names, as it stands at the time of the read. */
 export type ActivityParticipant = z.infer<typeof activityParticipantSchema>;

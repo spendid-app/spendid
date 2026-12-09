@@ -9,26 +9,11 @@ type Length = {
   readonly max: number;
 };
 
-const DISPLAY_NAME_LENGTH: Length = {
-  min: 1,
-  max: 60,
-};
-const GROUP_TITLE_LENGTH: Length = {
-  min: 1,
-  max: 80,
-};
-const PARTICIPANT_NAME_LENGTH: Length = {
-  min: 1,
-  max: 60,
-};
-const CATEGORY_NAME_LENGTH: Length = {
-  min: 1,
-  max: 40,
-};
-const EXPENSE_TITLE_LENGTH: Length = {
-  min: 1,
-  max: 128,
-};
+const DISPLAY_NAME_LENGTH: Length = { min: 1, max: 60 };
+const GROUP_TITLE_LENGTH: Length = { min: 1, max: 80 };
+const PARTICIPANT_NAME_LENGTH: Length = { min: 1, max: 60 };
+const CATEGORY_NAME_LENGTH: Length = { min: 1, max: 40 };
+const EXPENSE_TITLE_LENGTH: Length = { min: 1, max: 128 };
 const DESCRIPTION_MAX_LENGTH = 1024;
 const CURRENCY_CODE_LENGTH = 3;
 const MAX_AMOUNT_MINOR = 1_000_000_000_000;

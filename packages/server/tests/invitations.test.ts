@@ -47,13 +47,7 @@ describe.each(DATABASE_KINDS)("invitation links on %s", (kind) => {
 
     await database.db
       .insertInto("participants")
-      .values({
-        id,
-        group_id: groupId,
-        name,
-        name_key: name.toLowerCase(),
-        archived,
-      })
+      .values({ id, group_id: groupId, name, name_key: name.toLowerCase(), archived })
       .execute();
 
     return id;
@@ -98,10 +92,7 @@ describe.each(DATABASE_KINDS)("invitation links on %s", (kind) => {
   beforeAll(async () => {
     database = await openEmptyDatabase(kind);
     await migrateToLatest(database);
-    app = createAccountsApp(database, {
-      rateLimits: {},
-      now: () => NOW,
-    });
+    app = createAccountsApp(database, { rateLimits: {}, now: () => NOW });
     owner = await signUp("Owner");
   }, LONG_SETUP_TIMEOUT_MS);
 
@@ -122,20 +113,8 @@ describe.each(DATABASE_KINDS)("invitation links on %s", (kind) => {
       expect(await preview(token, visitor)).toEqual({
         title: "Flat",
         participants: [
-          {
-            id: ben,
-            name: "Ben",
-            archived: false,
-            linked: false,
-            rev: 1,
-          },
-          {
-            id: zoe,
-            name: "Zoe",
-            archived: false,
-            linked: false,
-            rev: 1,
-          },
+          { id: ben, name: "Ben", archived: false, linked: false, rev: 1 },
+          { id: zoe, name: "Zoe", archived: false, linked: false, rev: 1 },
         ],
       });
     });
@@ -174,10 +153,7 @@ describe.each(DATABASE_KINDS)("invitation links on %s", (kind) => {
           entity_id: bruno.userId,
           op: "upsert",
           actor_user_id: bruno.userId,
-          summary: JSON.stringify({
-            participantId: ben,
-            role: "member",
-          }),
+          summary: JSON.stringify({ participantId: ben, role: "member" }),
           created_at: NOW,
         },
       ]);
@@ -197,11 +173,7 @@ describe.each(DATABASE_KINDS)("invitation links on %s", (kind) => {
       const log = (await readLog(database.db, group.id)).slice(before);
 
       expect(member.role).toBe("member");
-      expect(participant).toEqual({
-        name: "Carol",
-        name_key: "carol",
-        archived: false,
-      });
+      expect(participant).toEqual({ name: "Carol", name_key: "carol", archived: false });
       expect(log.map((row) => [row.entity, row.entity_id])).toEqual([
         ["participant", member.participantId],
         ["membership", carol.userId],
@@ -284,10 +256,7 @@ describe.each(DATABASE_KINDS)("invitation links on %s", (kind) => {
         database,
         { rateLimits: {} },
         {
-          limits: {
-            ...DEFAULT_SERVER_LIMITS,
-            participantsPerGroup: 2,
-          },
+          limits: { ...DEFAULT_SERVER_LIMITS, participantsPerGroup: 2 },
         },
       );
       const hana = await signUp("Hana");
@@ -308,10 +277,7 @@ describe.each(DATABASE_KINDS)("invitation links on %s", (kind) => {
       ["neither a participant nor a name", {}],
       [
         "both a participant and a name",
-        {
-          participantId: "0190a5c0-0000-7000-8000-000000009999",
-          newParticipantName: "Ivy",
-        },
+        { participantId: "0190a5c0-0000-7000-8000-000000009999", newParticipantName: "Ivy" },
       ],
       ["a blank name", { newParticipantName: "   " }],
       ["a name over 60 characters", { newParticipantName: "n".repeat(PARTICIPANT_NAME_LENGTH.max + 1) }],
@@ -389,11 +355,7 @@ describe.each(DATABASE_KINDS)("invitation links on %s", (kind) => {
 
     test("the first account that joins a group emptied by deleted accounts becomes its owner", async () => {
       const kim = await signUp("Kim");
-      const group = await createGroupAs(app, kim.token, {
-        id: nextId(),
-        title: "Orphan",
-        currencyCode: "EUR",
-      });
+      const group = await createGroupAs(app, kim.token, { id: nextId(), title: "Orphan", currencyCode: "EUR" });
       const { join_token: token } = await database.db
         .selectFrom("groups")
         .select("join_token")
@@ -480,16 +442,7 @@ describe.each(DATABASE_KINDS)("invitation links on %s", (kind) => {
         rateLimits: {},
         accountRateRules: {
           ...TEST_ACCOUNT_RATE_RULES,
-          join: {
-            perAccount: {
-              max: 2,
-              windowMs: MS_PER_MINUTE,
-            },
-            perIp: {
-              max: 100,
-              windowMs: MS_PER_MINUTE,
-            },
-          },
+          join: { perAccount: { max: 2, windowMs: MS_PER_MINUTE }, perIp: { max: 100, windowMs: MS_PER_MINUTE } },
         },
       });
       const nina = await signUp("Nina");
@@ -507,16 +460,7 @@ describe.each(DATABASE_KINDS)("invitation links on %s", (kind) => {
         rateLimits: {},
         accountRateRules: {
           ...TEST_ACCOUNT_RATE_RULES,
-          join: {
-            perAccount: {
-              max: 100,
-              windowMs: MS_PER_MINUTE,
-            },
-            perIp: {
-              max: 1,
-              windowMs: MS_PER_MINUTE,
-            },
-          },
+          join: { perAccount: { max: 100, windowMs: MS_PER_MINUTE }, perIp: { max: 1, windowMs: MS_PER_MINUTE } },
         },
       });
       const [oscar, paula] = [await signUp("Oscar"), await signUp("Paula")];
@@ -531,16 +475,7 @@ describe.each(DATABASE_KINDS)("invitation links on %s", (kind) => {
         rateLimits: {},
         accountRateRules: {
           ...TEST_ACCOUNT_RATE_RULES,
-          join: {
-            perAccount: {
-              max: 1,
-              windowMs: MS_PER_MINUTE,
-            },
-            perIp: {
-              max: 1,
-              windowMs: MS_PER_MINUTE,
-            },
-          },
+          join: { perAccount: { max: 1, windowMs: MS_PER_MINUTE }, perIp: { max: 1, windowMs: MS_PER_MINUTE } },
         },
       });
       const [, token] = await ownerGroup(app, database.db, owner, nextId());

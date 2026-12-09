@@ -53,11 +53,7 @@ const downloadAvatarRoute = defineRoute(
 );
 
 const replaceAvatarRoute = defineRoute(
-  {
-    access: "account",
-    bodyLimit: "avatar-upload",
-    rate: "upload",
-  },
+  { access: "account", bodyLimit: "avatar-upload", rate: "upload" },
   {
     method: "put",
     operationId: "replaceAvatar",
@@ -68,16 +64,10 @@ const replaceAvatarRoute = defineRoute(
       "by the server, EXIF stripped.",
     tags: [API_TAGS.account.name],
     request: {
-      body: {
-        required: true,
-        content: { "multipart/form-data": { schema: imageUploadSchema } },
-      },
+      body: { required: true, content: { "multipart/form-data": { schema: imageUploadSchema } } },
     },
     responses: {
-      200: {
-        description: "The profile after the change.",
-        content: { "application/json": { schema: userSchema } },
-      },
+      200: { description: "The profile after the change.", content: { "application/json": { schema: userSchema } } },
       400: errorResponse("The file is missing, or is not a jpeg, png or webp image (code invalid_request)."),
       413: errorResponse(`Larger than ${AVATAR_MAX_BYTES} bytes (code payload_too_large).`),
     },

@@ -38,10 +38,5 @@ export type ServeOptions = {
  *   the largest body that a route accepts, in place of the 128 MiB of Bun.
  */
 export function serveOptions(port: number, fetch: FetchHandler, limits: ServerLimits): ServeOptions {
-  return {
-    port,
-    idleTimeout: IDLE_TIMEOUT_SECONDS,
-    maxRequestBodySize: largestBodyLimit(limits),
-    fetch,
-  };
+  return { port, idleTimeout: IDLE_TIMEOUT_SECONDS, maxRequestBodySize: largestBodyLimit(limits), fetch };
 }

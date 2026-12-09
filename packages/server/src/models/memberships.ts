@@ -4,11 +4,7 @@ import type { MemberRole } from "@spendid/shared";
 
 /** Member account of a group as the clients read it: the account, the participant linked to it and its role. */
 export const membershipSchema = z
-  .object({
-    userId: z.uuid(),
-    participantId: z.uuid(),
-    role: z.enum(MEMBER_ROLES),
-  })
+  .object({ userId: z.uuid(), participantId: z.uuid(), role: z.enum(MEMBER_ROLES) })
   .openapi("Membership");
 
 /** Member account of a group as the clients read it: the account, the participant linked to it and its role. */

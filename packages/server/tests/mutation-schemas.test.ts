@@ -22,65 +22,26 @@ function reimbursement(baseRev: number | null, baseSeq?: number): unknown {
       amountMinor: 1000,
       currencyCode: "EUR",
       splitMethod: "even",
-      payers: [
-        {
-          participantId: ALICE_ID,
-          amountMinor: 1000,
-        },
-      ],
+      payers: [{ participantId: ALICE_ID, amountMinor: 1000 }],
       shares: [{ participantId: BOB_ID }],
     },
   };
 }
 
 function envelopes(count: number): unknown[] {
-  return Array.from({ length: count }, () => ({
-    type: "participant.delete",
-    mutationId: nextId(),
-  }));
+  return Array.from({ length: count }, () => ({ type: "participant.delete", mutationId: nextId() }));
 }
 
 describe("mutation schema", () => {
   test("reads each mutation type", () => {
     const mutations = [
-      {
-        type: "group.update",
-        mutationId: nextId(),
-        baseRev: 1,
-        title: "Flat",
-      },
-      {
-        type: "participant.upsert",
-        mutationId: nextId(),
-        entityId: nextId(),
-        name: "Zoe",
-      },
-      {
-        type: "participant.delete",
-        mutationId: nextId(),
-        entityId: nextId(),
-        baseRev: 1,
-      },
-      {
-        type: "category.upsert",
-        mutationId: nextId(),
-        entityId: nextId(),
-        name: "Food",
-        icon: "🍕",
-      },
-      {
-        type: "category.delete",
-        mutationId: nextId(),
-        entityId: nextId(),
-        baseRev: 2,
-      },
+      { type: "group.update", mutationId: nextId(), baseRev: 1, title: "Flat" },
+      { type: "participant.upsert", mutationId: nextId(), entityId: nextId(), name: "Zoe" },
+      { type: "participant.delete", mutationId: nextId(), entityId: nextId(), baseRev: 1 },
+      { type: "category.upsert", mutationId: nextId(), entityId: nextId(), name: "Food", icon: "🍕" },
+      { type: "category.delete", mutationId: nextId(), entityId: nextId(), baseRev: 2 },
       reimbursement(null, 0),
-      {
-        type: "expense.delete",
-        mutationId: nextId(),
-        entityId: nextId(),
-        baseRev: 1,
-      },
+      { type: "expense.delete", mutationId: nextId(), entityId: nextId(), baseRev: 1 },
     ];
 
     expect(mutations.map((mutation) => mutationSchema.parse(mutation).type)).toEqual([
@@ -95,12 +56,7 @@ describe("mutation schema", () => {
   });
 
   test("refuses an unknown type", () => {
-    expect(
-      mutationSchema.safeParse({
-        type: "media.delete",
-        mutationId: nextId(),
-      }).success,
-    ).toBe(false);
+    expect(mutationSchema.safeParse({ type: "media.delete", mutationId: nextId() }).success).toBe(false);
   });
 
   test("refuses the creation of a reimbursement without the last number of the log the client knows", () => {
@@ -117,33 +73,14 @@ describe("mutation batch schema", () => {
   test("checks only the envelope of each mutation, keeps its other fields and lowercases its identifier", () => {
     const mutationId = nextId();
     const body = mutationBatchSchema.parse({
-      mutations: [
-        {
-          type: "unknown.type",
-          mutationId: mutationId.toUpperCase(),
-          title: 3,
-        },
-      ],
+      mutations: [{ type: "unknown.type", mutationId: mutationId.toUpperCase(), title: 3 }],
     });
 
-    expect(body.mutations).toEqual([
-      {
-        type: "unknown.type",
-        mutationId,
-        title: 3,
-      },
-    ]);
+    expect(body.mutations).toEqual([{ type: "unknown.type", mutationId, title: 3 }]);
   });
 
   test("refuses an item without an identifier, with an identifier that is not a UUID, or that is not an object", () => {
-    for (const item of [
-      { type: "group.update" },
-      {
-        type: "group.update",
-        mutationId: "42",
-      },
-      "group.update",
-    ]) {
+    for (const item of [{ type: "group.update" }, { type: "group.update", mutationId: "42" }, "group.update"]) {
       expect(mutationBatchSchema.safeParse({ mutations: [item] }).success).toBe(false);
     }
   });
@@ -151,12 +88,7 @@ describe("mutation batch schema", () => {
   test("refuses an item whose type is not a string", () => {
     expect(
       mutationBatchSchema.safeParse({
-        mutations: [
-          {
-            type: 7,
-            mutationId: nextId(),
-          },
-        ],
+        mutations: [{ type: 7, mutationId: nextId() }],
       }).success,
     ).toBe(false);
   });

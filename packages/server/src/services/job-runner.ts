@@ -142,13 +142,7 @@ export class JobRunner {
   }
 
   #newJob(type: string, runAt: number): NewJob {
-    return {
-      id: crypto.randomUUID(),
-      type,
-      payload: EMPTY_PAYLOAD,
-      runAt,
-      createdAt: this.#now(),
-    };
+    return { id: crypto.randomUUID(), type, payload: EMPTY_PAYLOAD, runAt, createdAt: this.#now() };
   }
 
   async #queueRecurringJobs(): Promise<void> {
@@ -177,11 +171,7 @@ export class JobRunner {
       return 0;
     }
 
-    log.debug("A due job is claimed.", {
-      jobId: job.id,
-      type: job.type,
-      attempts: job.attempts,
-    });
+    log.debug("A due job is claimed.", { jobId: job.id, type: job.type, attempts: job.attempts });
     await this.#run(job);
 
     return 1 + (await this.#runDueJobs());
@@ -238,11 +228,7 @@ export class JobRunner {
       await markJobDone(trx, job.id);
       await this.#queueNextRun(trx, job.type, definition);
     });
-    log.debug("A job ran to its end.", {
-      jobId: job.id,
-      type: job.type,
-      attempts: job.attempts,
-    });
+    log.debug("A job ran to its end.", { jobId: job.id, type: job.type, attempts: job.attempts });
   }
 
   /** Marks a job failed for good once it has had its runs, and queues the next run of a recurring type. */

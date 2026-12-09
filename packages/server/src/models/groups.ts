@@ -68,10 +68,7 @@ export type GroupListQuery = PageQuery;
 
 /** Active participant that the summary of a group names. */
 const groupSummaryParticipantSchema = participantSchema
-  .pick({
-    id: true,
-    name: true,
-  })
+  .pick({ id: true, name: true })
   .openapi("GroupSummaryParticipant");
 
 /** What the list of the groups shows of each group, read when the list is: never part of the synchronized group. */

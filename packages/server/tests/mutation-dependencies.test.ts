@@ -23,20 +23,11 @@ import type { BatchGroup } from "./mutation-batches";
 const nextId = fixedIdSequence();
 
 function participantUpsert(entityId: string, name: string, baseRev: number | null = null): MutationEnvelope {
-  return mutationOf("participant.upsert", {
-    mutationId: nextId(),
-    entityId,
-    name,
-    baseRev,
-  });
+  return mutationOf("participant.upsert", { mutationId: nextId(), entityId, name, baseRev });
 }
 
 function participantDelete(entityId: string): MutationEnvelope {
-  return mutationOf("participant.delete", {
-    mutationId: nextId(),
-    entityId,
-    baseRev: 1,
-  });
+  return mutationOf("participant.delete", { mutationId: nextId(), entityId, baseRev: 1 });
 }
 
 function expenseUpsert(entityId: string, payerId: string, baseRev: number | null = null): MutationEnvelope {
@@ -70,12 +61,7 @@ describe.each(DATABASE_KINDS)("dependencies within a mutation batch on %s", (kin
     const results = await send(group, [
       participantUpsert(duplicateId, "ALICE"),
       expenseUpsert(nextId(), duplicateId),
-      mutationOf("category.upsert", {
-        mutationId: nextId(),
-        entityId: nextId(),
-        name: "Food",
-        icon: "🍕",
-      }),
+      mutationOf("category.upsert", { mutationId: nextId(), entityId: nextId(), name: "Food", icon: "🍕" }),
       participantUpsert(duplicateId, "Alicia", 1),
       participantDelete(duplicateId),
       expenseUpsert(nextId(), group.aliceId),
@@ -99,17 +85,10 @@ describe.each(DATABASE_KINDS)("dependencies within a mutation batch on %s", (kin
       mutationOf("expense.upsert", {
         mutationId: nextId(),
         entityId: expenseId,
-        expense: {
-          ...evenExpense(group.aliceId, [group.aliceId]),
-          currencyCode: "USD",
-        },
+        expense: { ...evenExpense(group.aliceId, [group.aliceId]), currencyCode: "USD" },
       }),
       expenseUpsert(expenseId, group.aliceId, 1),
-      mutationOf("expense.delete", {
-        mutationId: nextId(),
-        entityId: expenseId,
-        baseRev: 1,
-      }),
+      mutationOf("expense.delete", { mutationId: nextId(), entityId: expenseId, baseRev: 1 }),
     ]);
 
     expect(summaries(results)).toEqual([
@@ -124,41 +103,21 @@ describe.each(DATABASE_KINDS)("dependencies within a mutation batch on %s", (kin
     const bob = await insertOtherMember(database.db, group, nextId, "Bob");
     const bobId = bob.membership.participantId;
     const reimbursementId = nextId();
-    const payback = {
-      ...evenExpense(bobId, [group.aliceId], 1500),
-      type: "reimbursement" as const,
-    };
+    const payback = { ...evenExpense(bobId, [group.aliceId], 1500), type: "reimbursement" as const };
 
     await send(bob, [
-      mutationOf("expense.upsert", {
-        mutationId: nextId(),
-        entityId: nextId(),
-        baseSeq: 0,
-        expense: payback,
-      }),
+      mutationOf("expense.upsert", { mutationId: nextId(), entityId: nextId(), baseSeq: 0, expense: payback }),
     ]);
 
     const results = await send(group, [
-      mutationOf("expense.upsert", {
-        mutationId: nextId(),
-        entityId: reimbursementId,
-        baseSeq: 0,
-        expense: payback,
-      }),
+      mutationOf("expense.upsert", { mutationId: nextId(), entityId: reimbursementId, baseSeq: 0, expense: payback }),
       mutationOf("expense.upsert", {
         mutationId: nextId(),
         entityId: reimbursementId,
         baseRev: 1,
-        expense: {
-          ...payback,
-          title: "Payback, edited",
-        },
+        expense: { ...payback, title: "Payback, edited" },
       }),
-      mutationOf("expense.delete", {
-        mutationId: nextId(),
-        entityId: reimbursementId,
-        baseRev: 1,
-      }),
+      mutationOf("expense.delete", { mutationId: nextId(), entityId: reimbursementId, baseRev: 1 }),
     ]);
 
     expect(summaries(results)).toEqual([
@@ -172,12 +131,7 @@ describe.each(DATABASE_KINDS)("dependencies within a mutation batch on %s", (kin
     const group = await insertBatchGroup(database.db, nextId);
     const participantId = nextId();
     const results = await send(group, [
-      {
-        type: "participant.upsert",
-        mutationId: nextId(),
-        entityId: participantId,
-        name: "",
-      },
+      { type: "participant.upsert", mutationId: nextId(), entityId: participantId, name: "" },
       participantUpsert(participantId, "Bob", 1),
     ]);
 

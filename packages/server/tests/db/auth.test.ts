@@ -15,10 +15,7 @@ const SECRET_BYTES = 32;
 
 const AUTH_TABLES = ["account", "session", "users", "verification"];
 
-const ACCOUNT = {
-  email: "alice@example.org",
-  password: "correct horse battery",
-};
+const ACCOUNT = { email: "alice@example.org", password: "correct horse battery" };
 
 type AuthColumn = Pick<ColumnMetadata, "name" | "dataType" | "isNullable" | "hasDefaultValue">;
 
@@ -45,11 +42,7 @@ function randomSecret(): string {
 }
 
 function databaseOptions(database: TestDatabase): AuthDatabaseOptions {
-  return {
-    db: database.db,
-    type: database.kind,
-    transaction: true,
-  };
+  return { db: database.db, type: database.kind, transaction: true };
 }
 
 async function readAuthTables(db: Kysely<Database>): Promise<AuthTable[]> {
@@ -60,12 +53,7 @@ async function readAuthTables(db: Kysely<Database>): Promise<AuthTable[]> {
     .map((table) => ({
       name: table.name,
       columns: table.columns
-        .map(({ name, dataType, isNullable, hasDefaultValue }) => ({
-          name,
-          dataType,
-          isNullable,
-          hasDefaultValue,
-        }))
+        .map(({ name, dataType, isNullable, hasDefaultValue }) => ({ name, dataType, isNullable, hasDefaultValue }))
         .toSorted((left, right) => left.name.localeCompare(right.name)),
     }))
     .toSorted((left, right) => left.name.localeCompare(right.name));
@@ -76,12 +64,7 @@ function withLocaleDefault(tables: readonly AuthTable[]): AuthTable[] {
   return tables.map((table) => ({
     name: table.name,
     columns: table.columns.map((column) =>
-      table.name === "users" && column.name === "locale"
-        ? {
-            ...column,
-            hasDefaultValue: true,
-          }
-        : column,
+      table.name === "users" && column.name === "locale" ? { ...column, hasDefaultValue: true } : column,
     ),
   }));
 }
@@ -113,10 +96,7 @@ describe.each(DATABASE_KINDS)("better-auth on %s", (kind) => {
   });
 
   test("finds nothing to create, add or warn about in the schema of migration 0001", async () => {
-    const plan = await getMigrations({
-      ...options,
-      database: databaseOptions(migrated),
-    });
+    const plan = await getMigrations({ ...options, database: databaseOptions(migrated) });
 
     expect({
       toBeCreated: plan.toBeCreated,
@@ -124,20 +104,11 @@ describe.each(DATABASE_KINDS)("better-auth on %s", (kind) => {
       toBeAddedIndexes: plan.toBeAddedIndexes,
       schemaProblems: plan.schemaProblems,
       warnings,
-    }).toEqual({
-      toBeCreated: [],
-      toBeAdded: [],
-      toBeAddedIndexes: [],
-      schemaProblems: [],
-      warnings: [],
-    });
+    }).toEqual({ toBeCreated: [], toBeAdded: [], toBeAddedIndexes: [], schemaProblems: [], warnings: [] });
   });
 
   test("migration 0001 gives its tables the columns that its own migration generates", async () => {
-    const { runMigrations } = await getMigrations({
-      ...options,
-      database: databaseOptions(generated),
-    });
+    const { runMigrations } = await getMigrations({ ...options, database: databaseOptions(generated) });
 
     await runMigrations();
 
@@ -148,31 +119,15 @@ describe.each(DATABASE_KINDS)("better-auth on %s", (kind) => {
   });
 
   test("signs up and signs in, with the name stored as the display name and the English locale", async () => {
-    const auth = betterAuth({
-      ...options,
-      database: databaseOptions(migrated),
-    });
+    const auth = betterAuth({ ...options, database: databaseOptions(migrated) });
     const signUp = await auth.api.signUpEmail({
-      body: {
-        ...ACCOUNT,
-        name: "Alice",
-      },
+      body: { ...ACCOUNT, name: "Alice" },
     });
-    const signIn = await auth.api.signInEmail({
-      body: ACCOUNT,
-      asResponse: true,
-    });
+    const signIn = await auth.api.signInEmail({ body: ACCOUNT, asResponse: true });
     const users = await migrated.db.selectFrom("users").select(["id", "email", "display_name", "locale"]).execute();
 
     expect(signUp.user.id).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);
     expect(signIn.status).toBe(200);
-    expect(users).toEqual([
-      {
-        id: signUp.user.id,
-        email: ACCOUNT.email,
-        display_name: "Alice",
-        locale: "en-US",
-      },
-    ]);
+    expect(users).toEqual([{ id: signUp.user.id, email: ACCOUNT.email, display_name: "Alice", locale: "en-US" }]);
   });
 });

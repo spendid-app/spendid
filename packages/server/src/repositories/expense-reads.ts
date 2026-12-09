@@ -62,11 +62,7 @@ export async function readExpenseTotals(
     return undefined;
   }
 
-  return {
-    amount: BigInt(row.amount),
-    paid: parseAggregate(row.paid),
-    owed: parseAggregate(row.owed),
-  };
+  return { amount: BigInt(row.amount), paid: parseAggregate(row.paid), owed: parseAggregate(row.owed) };
 }
 
 /**
@@ -171,10 +167,7 @@ async function readPayersOf(
     .where("expense_id", "in", expenseIds)
     .execute();
 
-  return partsByExpense(rows, (row) => ({
-    participantId: row.participant_id,
-    amount: row.amount,
-  }));
+  return partsByExpense(rows, (row) => ({ participantId: row.participant_id, amount: row.amount }));
 }
 
 async function readSharesOf(
@@ -189,11 +182,7 @@ async function readSharesOf(
     .where("expense_id", "in", expenseIds)
     .execute();
 
-  return partsByExpense(rows, (row) => ({
-    participantId: row.participant_id,
-    input: row.weight,
-    amount: row.amount,
-  }));
+  return partsByExpense(rows, (row) => ({ participantId: row.participant_id, input: row.weight, amount: row.amount }));
 }
 
 /** Adds their payers and shares to expense rows, in two queries whatever the number of rows. */

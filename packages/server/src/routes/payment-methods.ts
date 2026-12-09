@@ -54,10 +54,7 @@ const addPaymentMethodRoute = defineRoute(
     description: "Add a payment method (value encrypted at rest).",
     tags: [API_TAGS.paymentMethods.name],
     request: {
-      body: {
-        required: true,
-        content: { "application/json": { schema: paymentMethodInputSchema } },
-      },
+      body: { required: true, content: { "application/json": { schema: paymentMethodInputSchema } } },
     },
     responses: {
       201: {
@@ -87,10 +84,7 @@ const updatePaymentMethodRoute = defineRoute(
     tags: [API_TAGS.paymentMethods.name],
     request: {
       params: paymentMethodParamsSchema,
-      body: {
-        required: true,
-        content: { "application/json": { schema: paymentMethodUpdateSchema } },
-      },
+      body: { required: true, content: { "application/json": { schema: paymentMethodUpdateSchema } } },
     },
     responses: {
       200: {

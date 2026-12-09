@@ -52,10 +52,7 @@ type SharedGroup = {
 
 /** Reads only the values of a summary that the newest entry of the log does not decide. */
 function amountsOf(summary: GroupSummary): Pick<GroupSummary, "balanceMinor" | "totalSpentMinor"> {
-  return {
-    balanceMinor: summary.balanceMinor,
-    totalSpentMinor: summary.totalSpentMinor,
-  };
+  return { balanceMinor: summary.balanceMinor, totalSpentMinor: summary.totalSpentMinor };
 }
 
 describe.each(DATABASE_KINDS)("summaries of the list of the groups on %s", (kind) => {
@@ -159,15 +156,9 @@ describe.each(DATABASE_KINDS)("summaries of the list of the groups on %s", (kind
     const memberSummary = await summaryOf(member, group.id);
     const ownerSummary = await summaryOf(owner, group.id);
 
-    expect(amountsOf(memberSummary)).toEqual({
-      balanceMinor: "2500",
-      totalSpentMinor: "12000",
-    });
+    expect(amountsOf(memberSummary)).toEqual({ balanceMinor: "2500", totalSpentMinor: "12000" });
     expect(await balanceOf(member, group.id, memberParticipantId)).toBe(memberSummary.balanceMinor);
-    expect(amountsOf(ownerSummary)).toEqual({
-      balanceMinor: "-2500",
-      totalSpentMinor: "12000",
-    });
+    expect(amountsOf(ownerSummary)).toEqual({ balanceMinor: "-2500", totalSpentMinor: "12000" });
     expect(await balanceOf(owner, group.id, ownerParticipantId)).toBe(ownerSummary.balanceMinor);
   });
 
@@ -178,12 +169,7 @@ describe.each(DATABASE_KINDS)("summaries of the list of the groups on %s", (kind
       balanceMinor: "0",
       totalSpentMinor: "0",
       activeParticipantCount: 1,
-      activeParticipants: [
-        {
-          id: group.participantId,
-          name: "Owner",
-        },
-      ],
+      activeParticipants: [{ id: group.participantId, name: "Owner" }],
       latestActivity: (await newestEntry(owner, group.id)) ?? null,
     });
   });
@@ -236,20 +222,8 @@ describe.each(DATABASE_KINDS)("summaries of the list of the groups on %s", (kind
 
     const summary = await summaryOf(owner, group.id);
     const active = [
-      {
-        id: group.participantId,
-        name: "Owner",
-      },
-      ...names.flatMap((name, index) =>
-        ids[index] === archivedId
-          ? []
-          : [
-              {
-                id: ids[index] ?? "",
-                name,
-              },
-            ],
-      ),
+      { id: group.participantId, name: "Owner" },
+      ...names.flatMap((name, index) => (ids[index] === archivedId ? [] : [{ id: ids[index] ?? "", name }])),
     ].toSorted((first, second) => (first.id < second.id ? -1 : 1));
 
     expect(summary.activeParticipantCount).toBe(active.length);
@@ -333,10 +307,7 @@ describe.each(DATABASE_KINDS)("summaries of the list of the groups on %s", (kind
 
     expect(summary.latestActivity).toEqual((await newestEntry(owner, group.id)) ?? null);
     expect(JSON.stringify(summary)).not.toContain(leaving.userId);
-    expect(amountsOf(summary)).toEqual({
-      balanceMinor: "-600",
-      totalSpentMinor: "600",
-    });
+    expect(amountsOf(summary)).toEqual({ balanceMinor: "-600", totalSpentMinor: "600" });
   });
 
   test("takes the newest entry of a kind the app knows, and answers 426 to an app below the minimum version", async () => {
@@ -346,29 +317,17 @@ describe.each(DATABASE_KINDS)("summaries of the list of the groups on %s", (kind
       expenseUpsert(nextId, nextId(), evenExpense(ownerParticipantId, [memberParticipantId], 800)),
     ]);
 
-    const withoutExpenses: KnownValues = {
-      entity: (entity) => entity !== "expense",
-      splitMethod: () => true,
-    };
+    const withoutExpenses: KnownValues = { entity: (entity) => entity !== "expense", splitMethod: () => true };
     const page = await listGroups(database.db, owner.userId, { limit: 500 }, withoutExpenses);
     const latest = page.items.find((item) => item.id === group.id)?.summary.latestActivity;
     const tooOld = await app.request(GROUPS_PATH, {
-      headers: {
-        ...bearer(owner.token),
-        [CLIENT_HEADER]: "android/1.3.9",
-      },
+      headers: { ...bearer(owner.token), [CLIENT_HEADER]: "android/1.3.9" },
     });
     const recent = await app.request(GROUPS_PATH, {
-      headers: {
-        ...bearer(owner.token),
-        [CLIENT_HEADER]: `android/${MIN_CLIENT_VERSION}`,
-      },
+      headers: { ...bearer(owner.token), [CLIENT_HEADER]: `android/${MIN_CLIENT_VERSION}` },
     });
 
-    expect(latest).toMatchObject({
-      entity: "membership",
-      entityId: memberParticipantId,
-    });
+    expect(latest).toMatchObject({ entity: "membership", entityId: memberParticipantId });
     expect((await newestEntry(owner, group.id))?.entity).toBe("expense");
     expect([tooOld.status, await errorCode(tooOld)]).toEqual([426, "client_too_old"]);
     expect(recent.status).toBe(200);

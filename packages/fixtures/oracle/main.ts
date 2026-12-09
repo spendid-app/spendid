@@ -47,21 +47,12 @@ function compareWithOracle<Case extends NamedCase>(
       `${file}: "${fixture.name}" expects ${JSON.stringify(fixture.expected)}, the oracle gives ${JSON.stringify(expected)}.\n`,
     );
 
-    return {
-      ...fixture,
-      expected,
-    };
+    return { ...fixture, expected };
   });
 
   process.stdout.write(`${file}: ${document.cases.length} case(s), ${differences} difference(s) with the oracle.\n`);
 
-  return {
-    document: {
-      ...document,
-      cases,
-    },
-    differences,
-  };
+  return { document: { ...document, cases }, differences };
 }
 
 function writeJson(path: string, value: unknown): void {
@@ -109,10 +100,7 @@ function compareScenarioWithOracle(path: string, write: boolean): number {
   }
 
   if (differs && write) {
-    writeJson(path, {
-      ...scenario,
-      expected,
-    });
+    writeJson(path, { ...scenario, expected });
   }
 
   return differs ? 1 : 0;

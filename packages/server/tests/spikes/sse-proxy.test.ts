@@ -58,18 +58,11 @@ describe("parseBlock", () => {
   });
 
   test("names an event without event field message", () => {
-    expect(parseBlock("data:x")).toMatchObject({
-      kind: "event",
-      event: "message",
-      data: "x",
-    });
+    expect(parseBlock("data:x")).toMatchObject({ kind: "event", event: "message", data: "x" });
   });
 
   test("reads a comment", () => {
-    expect(parseBlock(": heartbeat")).toMatchObject({
-      kind: "comment",
-      text: "heartbeat",
-    });
+    expect(parseBlock(": heartbeat")).toMatchObject({ kind: "comment", text: "heartbeat" });
   });
 
   test("ignores a block with only a retry field", () => {

@@ -12,10 +12,7 @@ export const FIXTURE_NOW = 1_764_000_000_000;
 export const FIXTURE_ACTOR_ID = "0190a5c0-0000-7000-8000-00000000a001";
 
 /** Actor and time of the mutations of the tests. */
-export const FIXTURE_CONTEXT: LogContext = {
-  actorUserId: FIXTURE_ACTOR_ID,
-  now: FIXTURE_NOW,
-};
+export const FIXTURE_CONTEXT: LogContext = { actorUserId: FIXTURE_ACTOR_ID, now: FIXTURE_NOW };
 
 /** Participant row to write, active unless told otherwise. */
 export type ParticipantRow = {
@@ -46,13 +43,7 @@ const EXPENSE_AMOUNT = 3000;
 export async function insertBareGroup(db: Kysely<Database>, groupId: string, currency = "EUR"): Promise<void> {
   await db
     .insertInto("groups")
-    .values({
-      id: groupId,
-      title: "Trip",
-      currency,
-      join_token: groupId,
-      created_at: FIXTURE_NOW,
-    })
+    .values({ id: groupId, title: "Trip", currency, join_token: groupId, created_at: FIXTURE_NOW })
     .execute();
 }
 
@@ -98,14 +89,7 @@ export async function insertCategoryRow(
 ): Promise<void> {
   await db
     .insertInto("categories")
-    .values({
-      id,
-      group_id: groupId,
-      name,
-      name_key: nameKey(name),
-      icon: "🛒",
-      position,
-    })
+    .values({ id, group_id: groupId, name, name_key: nameKey(name), icon: "🛒", position })
     .execute();
 }
 
@@ -138,12 +122,7 @@ export async function insertExpenseRow(db: Kysely<Database>, groupId: string, ex
     .execute();
   await db
     .insertInto("expense_payers")
-    .values({
-      expense_id: expense.id,
-      group_id: groupId,
-      participant_id: expense.payerId,
-      amount: EXPENSE_AMOUNT,
-    })
+    .values({ expense_id: expense.id, group_id: groupId, participant_id: expense.payerId, amount: EXPENSE_AMOUNT })
     .execute();
   await db
     .insertInto("expense_shares")
@@ -187,12 +166,7 @@ export async function linkMember(
     .execute();
   await db
     .insertInto("memberships")
-    .values({
-      group_id: groupId,
-      participant_id: participantId,
-      user_id: userId,
-      joined_at: FIXTURE_NOW,
-    })
+    .values({ group_id: groupId, participant_id: participantId, user_id: userId, joined_at: FIXTURE_NOW })
     .execute();
 }
 

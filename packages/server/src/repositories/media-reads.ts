@@ -95,12 +95,7 @@ type LiveMediaRow = {
 };
 
 function toLiveMedia(row: LiveMediaRow): Media {
-  return {
-    id: row.id,
-    expenseId: row.expense_id,
-    mime: row.mime,
-    size: row.size,
-  };
+  return { id: row.id, expenseId: row.expense_id, mime: row.mime, size: row.size };
 }
 
 /** Photos of the live expenses of a group: a deleted expense has none to show. */

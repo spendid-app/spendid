@@ -15,40 +15,13 @@ export const API_TITLE = "spendid API";
 
 /** Categories of the operations in the document, in the order the API references list them. */
 export const API_TAGS = {
-  instance: {
-    name: "Instance",
-    description: "What the server runs and accepts, readable before signing in.",
-  },
-  account: {
-    name: "Account",
-    description: "The profile, photo, data export and deletion of the signed-in account.",
-  },
-  paymentMethods: {
-    name: "Payment methods",
-    description: "How to be paid back, and who read it.",
-  },
-  groups: {
-    name: "Groups",
-    description: "Creating, reading, archiving and deleting groups.",
-  },
-  members: {
-    name: "Members and invitations",
-    description: "Who belongs to a group and how they join it.",
-  },
-  groupData: {
-    name: "Group data",
-    description: "Participants, categories and balances of a group.",
-  },
-  synchronization: {
-    name: "Synchronization",
-    description: "Writing mutations and following the changes of a group.",
-  },
-  receiptPhotos: {
-    name: "Receipt photos",
-    description: "The photos attached to an expense.",
-  },
-  importExport: {
-    name: "Import and export",
-    description: "Taking a group out of an instance and bringing one in.",
-  },
+  instance: { name: "Instance", description: "What the server runs and accepts, readable before signing in." },
+  account: { name: "Account", description: "The profile, photo, data export and deletion of the signed-in account." },
+  paymentMethods: { name: "Payment methods", description: "How to be paid back, and who read it." },
+  groups: { name: "Groups", description: "Creating, reading, archiving and deleting groups." },
+  members: { name: "Members and invitations", description: "Who belongs to a group and how they join it." },
+  groupData: { name: "Group data", description: "Participants, categories and balances of a group." },
+  synchronization: { name: "Synchronization", description: "Writing mutations and following the changes of a group." },
+  receiptPhotos: { name: "Receipt photos", description: "The photos attached to an expense." },
+  importExport: { name: "Import and export", description: "Taking a group out of an instance and bringing one in." },
 } as const;

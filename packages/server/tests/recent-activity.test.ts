@@ -84,15 +84,7 @@ describe.each(DATABASE_KINDS)("recent activity route on %s", (kind) => {
 
   /** Reads every page, each of at most `limit` entries. */
   async function readAll(account: TestAccount, limit: number, before?: string): Promise<RecentActivityPage[]> {
-    const page = await readPage(
-      account,
-      before === undefined
-        ? { limit }
-        : {
-            before,
-            limit,
-          },
-    );
+    const page = await readPage(account, before === undefined ? { limit } : { before, limit });
 
     return page.nextBefore === null ? [page] : [page, ...(await readAll(account, limit, page.nextBefore))];
   }
@@ -104,11 +96,7 @@ describe.each(DATABASE_KINDS)("recent activity route on %s", (kind) => {
   }
 
   async function createGroup(owner: TestAccount, title: string): Promise<Group> {
-    return await createGroupAs(app, owner.token, {
-      id: nextId(),
-      title,
-      currencyCode: "EUR",
-    });
+    return await createGroupAs(app, owner.token, { id: nextId(), title, currencyCode: "EUR" });
   }
 
   async function sharedGroup(
@@ -122,10 +110,7 @@ describe.each(DATABASE_KINDS)("recent activity route on %s", (kind) => {
       newParticipantName: participantName,
     });
 
-    return {
-      group,
-      memberParticipantId: groupSchema.parse(await response.json()).participantId,
-    };
+    return { group, memberParticipantId: groupSchema.parse(await response.json()).participantId };
   }
 
   async function addExpense(account: TestAccount, groupId: string, participantId: string): Promise<void> {
@@ -149,10 +134,7 @@ describe.each(DATABASE_KINDS)("recent activity route on %s", (kind) => {
   beforeAll(async () => {
     database = await openEmptyDatabase(kind);
     await migrateToLatest(database);
-    app = createAccountsApp(database, {
-      rateLimits: {},
-      now: () => time,
-    });
+    app = createAccountsApp(database, { rateLimits: {}, now: () => time });
   }, LONG_SETUP_TIMEOUT_MS);
 
   afterAll(async () => {
@@ -185,10 +167,7 @@ describe.each(DATABASE_KINDS)("recent activity route on %s", (kind) => {
       ]);
       expect(page.entries.filter((entry) => entry.group.id === trip.id).map(withoutGroup)).toEqual(tripEntries);
       expect(page.entries.filter((entry) => entry.group.id === flat.id).map(withoutGroup)).toEqual(flatEntries);
-      expect(page.entries.map((entry) => entry.group)).toContainEqual({
-        id: flat.id,
-        title: "Flat",
-      });
+      expect(page.entries.map((entry) => entry.group)).toContainEqual({ id: flat.id, title: "Flat" });
       expect(page.nextBefore).toBeNull();
     },
     TEST_TIMEOUT_MS,
@@ -217,10 +196,7 @@ describe.each(DATABASE_KINDS)("recent activity route on %s", (kind) => {
       const whole = await readPage(owner);
 
       const pagings = await Promise.all(
-        PAGE_LIMITS.map(async (limit) => ({
-          limit,
-          pages: await readAll(owner, limit),
-        })),
+        PAGE_LIMITS.map(async (limit) => ({ limit, pages: await readAll(owner, limit) })),
       );
 
       for (const { limit, pages } of pagings) {
@@ -293,10 +269,7 @@ describe.each(DATABASE_KINDS)("recent activity route on %s", (kind) => {
         .parse(JSON.parse(body))
         .entries.find((entry) => entry.entity === "expense");
 
-      expect(expense?.actor).toEqual({
-        id: memberParticipantId,
-        name: "Lou",
-      });
+      expect(expense?.actor).toEqual({ id: memberParticipantId, name: "Lou" });
       expect(body).not.toContain(leaving.userId);
     },
     TEST_TIMEOUT_MS,
@@ -314,10 +287,7 @@ describe.each(DATABASE_KINDS)("recent activity route on %s", (kind) => {
         database.db,
         owner.userId,
         { limit: ACTIVITY_PAGE_SIZE },
-        {
-          ...EVERY_VALUE,
-          entity: (entity) => entity !== "expense",
-        },
+        { ...EVERY_VALUE, entity: (entity) => entity !== "expense" },
       );
 
       expect(page.entries.length).toBeGreaterThan(0);
@@ -352,10 +322,7 @@ describe.each(DATABASE_KINDS)("recent activity route on %s", (kind) => {
       const lonely = await signUp("Lonely");
       const anonymous = await app.request(RECENT_ACTIVITY_PATH);
 
-      expect(await readPage(lonely)).toEqual({
-        entries: [],
-        nextBefore: null,
-      });
+      expect(await readPage(lonely)).toEqual({ entries: [], nextBefore: null });
       expect([anonymous.status, await errorCode(anonymous)]).toEqual([401, "unauthenticated"]);
     },
     TEST_TIMEOUT_MS,

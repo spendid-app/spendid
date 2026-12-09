@@ -40,11 +40,7 @@ const GROUP_COUNT = 10;
 const nextId = fixedIdSequence();
 
 function participantUpsert(name: string, mutationId: string = nextId()): MutationEnvelope {
-  return mutationOf("participant.upsert", {
-    mutationId,
-    entityId: nextId(),
-    name,
-  });
+  return mutationOf("participant.upsert", { mutationId, entityId: nextId(), name });
 }
 
 describe.each(DATABASE_KINDS)("event stream on %s", (kind) => {
@@ -112,10 +108,7 @@ describe.each(DATABASE_KINDS)("event stream on %s", (kind) => {
     expect(response.headers.get("content-type")).toStartWith("text/event-stream");
     expect(response.headers.get("cache-control")).toBe("no-cache");
     expect(response.headers.get("x-accel-buffering")).toBe("no");
-    expect(await reader.next()).toMatchObject({
-      event: READY_EVENT,
-      retry: SSE_RETRY_MS,
-    });
+    expect(await reader.next()).toMatchObject({ event: READY_EVENT, retry: SSE_RETRY_MS });
   });
 
   test("answers 401 unauthenticated without a session", async () => {
@@ -134,10 +127,7 @@ describe.each(DATABASE_KINDS)("event stream on %s", (kind) => {
     const change = await reader.nextGroupChange();
 
     expect(performance.now() - started).toBeLessThan(SIGNAL_DEADLINE_MS);
-    expect(change).toEqual({
-      groupId,
-      seq: result?.seq ?? 0,
-    });
+    expect(change).toEqual({ groupId, seq: result?.seq ?? 0 });
   });
 
   test("sends nothing to an account that is not a member of the group", async () => {
@@ -148,10 +138,7 @@ describe.each(DATABASE_KINDS)("event stream on %s", (kind) => {
 
     const [own] = await ownerGroup(app, database.db, outsider, nextId());
 
-    expect(await reader.nextGroupChange()).toEqual({
-      groupId: own.id,
-      seq: await lastSeq(own.id),
-    });
+    expect(await reader.nextGroupChange()).toEqual({ groupId: own.id, seq: await lastSeq(own.id) });
   });
 
   test(`multiplexes the ${GROUP_COUNT} groups of an account on its one stream`, async () => {
@@ -164,12 +151,7 @@ describe.each(DATABASE_KINDS)("event stream on %s", (kind) => {
     await Promise.all(groups.map(async (groupId) => await postMutations(groupId, many, [participantUpsert("Bob")])));
 
     const changes = await Promise.all(groups.map(async () => await reader.nextGroupChange()));
-    const expected = await Promise.all(
-      groups.map(async (groupId) => ({
-        groupId,
-        seq: await lastSeq(groupId),
-      })),
-    );
+    const expected = await Promise.all(groups.map(async (groupId) => ({ groupId, seq: await lastSeq(groupId) })));
 
     expect(changes.toSorted((a, b) => a.groupId.localeCompare(b.groupId))).toEqual(
       expected.toSorted((a, b) => a.groupId.localeCompare(b.groupId)),
@@ -199,10 +181,7 @@ describe.each(DATABASE_KINDS)("event stream on %s", (kind) => {
 
     await postMutations(committedId, owner, [participantUpsert("Bob")]);
 
-    expect(await reader.nextGroupChange()).toEqual({
-      groupId: committedId,
-      seq: await lastSeq(committedId),
-    });
+    expect(await reader.nextGroupChange()).toEqual({ groupId: committedId, seq: await lastSeq(committedId) });
   });
 
   test("signals a join to the members already there", async () => {
@@ -211,20 +190,14 @@ describe.each(DATABASE_KINDS)("event stream on %s", (kind) => {
 
     await requestAs(app, "POST", joinPath(token), member.token, { newParticipantName: "Member" });
 
-    expect(await reader.nextGroupChange()).toEqual({
-      groupId: group.id,
-      seq: await lastSeq(group.id),
-    });
+    expect(await reader.nextGroupChange()).toEqual({ groupId: group.id, seq: await lastSeq(group.id) });
   });
 
   test("signals the creation of a group to the other devices of its creator", async () => {
     const reader = await listen(outsider);
     const [group] = await ownerGroup(app, database.db, outsider, nextId());
 
-    expect(await reader.nextGroupChange()).toEqual({
-      groupId: group.id,
-      seq: await lastSeq(group.id),
-    });
+    expect(await reader.nextGroupChange()).toEqual({ groupId: group.id, seq: await lastSeq(group.id) });
   });
 
   test("signals a departure to the account that left and to the members", async () => {
@@ -234,10 +207,7 @@ describe.each(DATABASE_KINDS)("event stream on %s", (kind) => {
 
     await requestAs(app, "POST", groupPath(groupId, "/leave"), member.token);
 
-    const expected = {
-      groupId,
-      seq: await lastSeq(groupId),
-    };
+    const expected = { groupId, seq: await lastSeq(groupId) };
 
     expect(await leaver.nextGroupChange()).toEqual(expected);
     expect(await stayer.nextGroupChange()).toEqual(expected);
@@ -249,10 +219,7 @@ describe.each(DATABASE_KINDS)("event stream on %s", (kind) => {
 
     await requestAs(app, "DELETE", groupPath(groupId, `/members/${member.userId}`), owner.token);
 
-    expect(await reader.nextGroupChange()).toEqual({
-      groupId,
-      seq: await lastSeq(groupId),
-    });
+    expect(await reader.nextGroupChange()).toEqual({ groupId, seq: await lastSeq(groupId) });
   });
 
   test("signals a transfer of ownership to the members", async () => {
@@ -261,10 +228,7 @@ describe.each(DATABASE_KINDS)("event stream on %s", (kind) => {
 
     await requestAs(app, "POST", groupPath(groupId, "/transfer-ownership"), owner.token, { userId: member.userId });
 
-    expect(await reader.nextGroupChange()).toEqual({
-      groupId,
-      seq: await lastSeq(groupId),
-    });
+    expect(await reader.nextGroupChange()).toEqual({ groupId, seq: await lastSeq(groupId) });
   });
 
   test("signals the regeneration of the invitation link to the members", async () => {
@@ -273,10 +237,7 @@ describe.each(DATABASE_KINDS)("event stream on %s", (kind) => {
 
     await requestAs(app, "POST", groupPath(groupId, "/invitation/regenerate"), owner.token);
 
-    expect(await reader.nextGroupChange()).toEqual({
-      groupId,
-      seq: await lastSeq(groupId),
-    });
+    expect(await reader.nextGroupChange()).toEqual({ groupId, seq: await lastSeq(groupId) });
   });
 
   test("signals the deletion of a group to its former members", async () => {
@@ -285,10 +246,7 @@ describe.each(DATABASE_KINDS)("event stream on %s", (kind) => {
 
     await requestAs(app, "DELETE", groupPath(groupId), owner.token);
 
-    expect(await reader.nextGroupChange()).toEqual({
-      groupId,
-      seq: await lastSeq(groupId),
-    });
+    expect(await reader.nextGroupChange()).toEqual({ groupId, seq: await lastSeq(groupId) });
   });
 
   test("signals the upload and the deletion of a photo to the other members", async () => {
@@ -306,17 +264,11 @@ describe.each(DATABASE_KINDS)("event stream on %s", (kind) => {
     const upload = await sendForm(app, "POST", attachments, owner.token, uploadForm(await photoWithGps()));
     const media = mediaSchema.parse(await upload.json());
 
-    expect(await reader.nextGroupChange()).toEqual({
-      groupId: group.id,
-      seq: await lastSeq(group.id),
-    });
+    expect(await reader.nextGroupChange()).toEqual({ groupId: group.id, seq: await lastSeq(group.id) });
 
     await requestAs(app, "DELETE", `${attachments}/${media.id}`, owner.token);
 
-    expect(await reader.nextGroupChange()).toEqual({
-      groupId: group.id,
-      seq: await lastSeq(group.id),
-    });
+    expect(await reader.nextGroupChange()).toEqual({ groupId: group.id, seq: await lastSeq(group.id) });
   });
 
   test("writes a heartbeat comment at its interval", async () => {
@@ -331,12 +283,7 @@ describe.each(DATABASE_KINDS)("event stream on %s", (kind) => {
 
     const started = performance.now();
 
-    expect(await reader.next()).toEqual({
-      event: undefined,
-      data: undefined,
-      retry: undefined,
-      comment: "heartbeat",
-    });
+    expect(await reader.next()).toEqual({ event: undefined, data: undefined, retry: undefined, comment: "heartbeat" });
     expect((await reader.next()).comment).toBe("heartbeat");
     expect(performance.now() - started).toBeGreaterThanOrEqual(TEST_HEARTBEAT_MS);
   });
@@ -352,10 +299,7 @@ describe.each(DATABASE_KINDS)("event stream on %s", (kind) => {
 
     readers.push(...opened);
 
-    expect(await opened[0]?.next()).toMatchObject({
-      event: undefined,
-      retry: SSE_EVICTED_RETRY_MS,
-    });
+    expect(await opened[0]?.next()).toMatchObject({ event: undefined, retry: SSE_EVICTED_RETRY_MS });
     expect(String(await opened[0]?.next().catch((error: unknown) => error))).toContain("The event stream ended.");
     expect(userStreams.streamsOf([member.userId])).toHaveLength(STREAM_LIMIT);
   });

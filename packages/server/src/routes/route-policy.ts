@@ -130,18 +130,9 @@ export function defineRoute<P extends string, R extends Omit<RouteConfig, "path"
   policy: RoutePolicy,
   config: R,
 ): ReturnType<typeof createRoute<P, R>> {
-  const responses = {
-    ...policyResponses(policy, config),
-    ...config.responses,
-  };
+  const responses = { ...policyResponses(policy, config), ...config.responses };
 
-  return Object.assign(
-    createRoute({
-      ...config,
-      responses,
-    }),
-    { [ROUTE_POLICY]: policy },
-  );
+  return Object.assign(createRoute({ ...config, responses }), { [ROUTE_POLICY]: policy });
 }
 
 function honoPath(openApiPath: string): string {
@@ -172,13 +163,7 @@ export function listRoutePolicies(app: OpenAPIHono): readonly DeclaredRoutePolic
       throw new Error(`The route ${method.toUpperCase()} ${path} has no policy: declare it with defineRoute.`);
     }
 
-    return [
-      {
-        method: method.toUpperCase(),
-        path: honoPath(path),
-        policy,
-      },
-    ];
+    return [{ method: method.toUpperCase(), path: honoPath(path), policy }];
   });
 }
 

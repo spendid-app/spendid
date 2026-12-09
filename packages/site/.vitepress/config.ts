@@ -56,10 +56,7 @@ function frenchLocale(): LocaleConfig {
       outline: {
         label: "Sur cette page",
       },
-      docFooter: {
-        prev: "Page précédente",
-        next: "Page suivante",
-      },
+      docFooter: { prev: "Page précédente", next: "Page suivante" },
       returnToTopLabel: "Retour en haut",
       sidebarMenuLabel: "Menu",
       darkModeSwitchLabel: "Thème",
@@ -81,20 +78,13 @@ function searchLocales(): LocalSearchLocales {
   return {
     fr: {
       translations: {
-        button: {
-          buttonText: "Rechercher",
-          buttonAriaLabel: "Rechercher",
-        },
+        button: { buttonText: "Rechercher", buttonAriaLabel: "Rechercher" },
         modal: {
           displayDetails: "Afficher les détails",
           resetButtonTitle: "Effacer la recherche",
           backButtonTitle: "Fermer la recherche",
           noResultsText: "Aucun résultat pour",
-          footer: {
-            selectText: "choisir",
-            navigateText: "naviguer",
-            closeText: "fermer",
-          },
+          footer: { selectText: "choisir", navigateText: "naviguer", closeText: "fermer" },
         },
       },
     },
@@ -112,17 +102,9 @@ function siteConfig(): UserConfig<DefaultTheme.Config> {
     cleanUrls: true,
     lastUpdated: false,
     transformPageData: inlineFeatureIcons,
-    locales: {
-      root: englishLocale(),
-      fr: frenchLocale(),
-    },
+    locales: { root: englishLocale(), fr: frenchLocale() },
     themeConfig: {
-      socialLinks: [
-        {
-          icon: "github",
-          link: REPOSITORY_URL,
-        },
-      ],
+      socialLinks: [{ icon: "github", link: REPOSITORY_URL }],
       search: {
         provider: "local",
         options: {

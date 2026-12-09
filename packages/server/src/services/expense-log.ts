@@ -20,12 +20,7 @@ function reimbursementParties(expense: LoggedExpense): LogSummary {
   const payerId = expense.payers[0]?.participantId;
   const payeeId = expense.shares.find((share) => share.participantId !== payerId)?.participantId;
 
-  return payerId === undefined || payeeId === undefined
-    ? {}
-    : {
-        payerId,
-        payeeId,
-      };
+  return payerId === undefined || payeeId === undefined ? {} : { payerId, payeeId };
 }
 
 function editSummary(expense: LoggedExpense, edit: ExpenseEdit | undefined): LogSummary {

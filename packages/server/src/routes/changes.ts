@@ -11,10 +11,7 @@ import type { GroupsRouterDependencies } from "./groups";
 import { errorResponse } from "./responses";
 
 const readChangesRoute = defineRoute(
-  {
-    access: "member",
-    versioned: true,
-  },
+  { access: "member", versioned: true },
   {
     method: "get",
     operationId: "readChanges",
@@ -22,10 +19,7 @@ const readChangesRoute = defineRoute(
     summary: "Read changes",
     description: "Changes of the group after a sequence number.",
     tags: [API_TAGS.synchronization.name],
-    request: {
-      params: groupParamsSchema,
-      query: changesQuerySchema,
-    },
+    request: { params: groupParamsSchema, query: changesQuerySchema },
     responses: {
       200: {
         description:

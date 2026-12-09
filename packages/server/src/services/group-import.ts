@@ -44,10 +44,7 @@ function importLogEntries(groupId: string, plan: ImportPlan, context: LogContext
     ...plan.participants.map((participant) => logEntry("participant", participant.id, "upsert", context)),
     ...plan.categories.map((category) => logEntry("category", category.id, "upsert", context)),
     ...plan.expenses.map((expense) => expenseLogEntry(expense, "upsert", context)),
-    logEntry("membership", userId, "upsert", context, {
-      participantId: plan.importerParticipantId,
-      role: "owner",
-    }),
+    logEntry("membership", userId, "upsert", context, { participantId: plan.importerParticipantId, role: "owner" }),
   ];
 }
 
@@ -117,10 +114,7 @@ export async function importGroup(
     userId,
     now,
     work: async (scope) => {
-      await writeImportedGroup(scope, plan, {
-        userId,
-        now,
-      });
+      await writeImportedGroup(scope, plan, { userId, now });
 
       return await readMemberGroup(scope.trx, groupId, userId);
     },

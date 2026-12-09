@@ -33,13 +33,7 @@ const DEFAULT_CATEGORY_ICONS = ["🛒", "🍽️", "🏠", "🚗", "✈️", "�
 const nextGroupId = fixedIdSequence();
 
 function tripBody(id: string = nextGroupId()): GroupCreateBody {
-  return {
-    id,
-    title: "Trip to Lisbon",
-    currencyCode: "EUR",
-    description: "Four days in May",
-    icon: "🏖️",
-  };
+  return { id, title: "Trip to Lisbon", currencyCode: "EUR", description: "Four days in May", icon: "🏖️" };
 }
 
 /** A page of the list of the groups, without the summaries, which `group-summaries.test.ts` checks. */
@@ -66,19 +60,13 @@ describe.each(DATABASE_KINDS)("group creation and reads on %s", (kind) => {
 
     const page = groupPageSchema.parse(await response.json());
 
-    return {
-      items: page.items.map((item) => groupSchema.parse(item)),
-      nextCursor: page.nextCursor,
-    };
+    return { items: page.items.map((item) => groupSchema.parse(item)), nextCursor: page.nextCursor };
   }
 
   beforeAll(async () => {
     database = await openEmptyDatabase(kind);
     await migrateToLatest(database);
-    app = createAccountsApp(database, {
-      rateLimits: {},
-      now: () => NOW,
-    });
+    app = createAccountsApp(database, { rateLimits: {}, now: () => NOW });
     alice = await signUpAccount(app, database, "Alice");
     bruno = await signUpAccount(app, database, "Bruno", "fr-FR");
   }, SETUP_TIMEOUT_MS);
@@ -123,11 +111,7 @@ describe.each(DATABASE_KINDS)("group creation and reads on %s", (kind) => {
         rev: 1,
       });
       expect(token).toMatch(/^[\w-]{22}$/);
-      expect(participant).toMatchObject({
-        name: "Alice",
-        name_key: "alice",
-        archived: false,
-      });
+      expect(participant).toMatchObject({ name: "Alice", name_key: "alice", archived: false });
       expect(membership).toMatchObject({
         user_id: alice.userId,
         participant_id: participant.id,
@@ -187,10 +171,7 @@ describe.each(DATABASE_KINDS)("group creation and reads on %s", (kind) => {
       expect(rows.every((row) => row.actor_user_id === alice.userId && row.created_at === NOW)).toBe(true);
       expect(rows.at(-1)).toMatchObject({
         entity_id: alice.userId,
-        summary: JSON.stringify({
-          participantId: group.participantId,
-          role: "owner",
-        }),
+        summary: JSON.stringify({ participantId: group.participantId, role: "owner" }),
       });
       expect(rows.some((row) => row.summary.includes("Alice"))).toBe(false);
       expect(rows.some((row) => row.summary.includes(group.invitationToken))).toBe(false);
@@ -198,26 +179,15 @@ describe.each(DATABASE_KINDS)("group creation and reads on %s", (kind) => {
 
     test("stores an identifier sent in uppercase in lowercase", async () => {
       const body = tripBody();
-      const group = await createGroupAs(app, alice.token, {
-        ...body,
-        id: body.id.toUpperCase(),
-      });
+      const group = await createGroupAs(app, alice.token, { ...body, id: body.id.toUpperCase() });
 
       expect(group.id).toBe(body.id);
     });
 
     test("leaves out the description and the icon when the client sends none", async () => {
-      const group = await createGroupAs(app, alice.token, {
-        id: nextGroupId(),
-        title: "Flat",
-        currencyCode: "JPY",
-      });
+      const group = await createGroupAs(app, alice.token, { id: nextGroupId(), title: "Flat", currencyCode: "JPY" });
 
-      expect(group).toMatchObject({
-        description: null,
-        icon: null,
-        currencyCode: "JPY",
-      });
+      expect(group).toMatchObject({ description: null, icon: null, currencyCode: "JPY" });
     });
 
     test("answers the same group, without writing again, when the creation is sent again", async () => {
@@ -237,13 +207,7 @@ describe.each(DATABASE_KINDS)("group creation and reads on %s", (kind) => {
       await createGroup(database.db, alice.userId, input, NOW, listener);
       await createGroup(database.db, alice.userId, input, NOW, listener);
 
-      expect(advances).toEqual([
-        {
-          groupId: input.id,
-          lastSeq: CREATION_LOG_ROWS,
-          formerMemberIds: [],
-        },
-      ]);
+      expect(advances).toEqual([{ groupId: input.id, lastSeq: CREATION_LOG_ROWS, formerMemberIds: [] }]);
     });
 
     test("refuses an identifier already used by a group of another account with 400 invalid_request", async () => {
@@ -251,13 +215,7 @@ describe.each(DATABASE_KINDS)("group creation and reads on %s", (kind) => {
 
       await createGroupAs(app, alice.token, body);
 
-      const response = await postGroup(
-        {
-          ...body,
-          title: "Mine now",
-        },
-        bruno.token,
-      );
+      const response = await postGroup({ ...body, title: "Mine now" }, bruno.token);
 
       expect(response.status).toBe(400);
       expect(await errorCode(response)).toBe("invalid_request");
@@ -285,10 +243,7 @@ describe.each(DATABASE_KINDS)("group creation and reads on %s", (kind) => {
       ["an empty description", { description: "" }],
       ["an icon over 32 characters", { icon: "i".repeat(33) }],
     ])("refuses %s with 400 invalid_request", async (_case, change) => {
-      const response = await postGroup({
-        ...tripBody(),
-        ...change,
-      });
+      const response = await postGroup({ ...tripBody(), ...change });
 
       expect(response.status).toBe(400);
       expect(await errorCode(response)).toBe("invalid_request");
@@ -298,11 +253,7 @@ describe.each(DATABASE_KINDS)("group creation and reads on %s", (kind) => {
       const anonymous = await requestAs(app, "POST", GROUPS_PATH, undefined, tripBody());
       const foreign = await app.request(GROUPS_PATH, {
         method: "POST",
-        headers: {
-          ...bearer(alice.token),
-          origin: FOREIGN_ORIGIN,
-          "content-type": "application/json",
-        },
+        headers: { ...bearer(alice.token), origin: FOREIGN_ORIGIN, "content-type": "application/json" },
         body: JSON.stringify(tripBody()),
       });
 
@@ -319,11 +270,7 @@ describe.each(DATABASE_KINDS)("group creation and reads on %s", (kind) => {
       carol = await signUpAccount(app, database, "Carol");
       carolGroups = await Promise.all(
         ["First", "Second", "Third"].map(
-          async (title) =>
-            await createGroupAs(app, carol.token, {
-              ...tripBody(),
-              title,
-            }),
+          async (title) => await createGroupAs(app, carol.token, { ...tripBody(), title }),
         ),
       );
     }, SETUP_TIMEOUT_MS);
@@ -334,10 +281,7 @@ describe.each(DATABASE_KINDS)("group creation and reads on %s", (kind) => {
 
       expect(first.items).toEqual(carolGroups.slice(0, 2));
       expect(first.nextCursor).not.toBeNull();
-      expect(second).toEqual({
-        items: carolGroups.slice(2),
-        nextCursor: null,
-      });
+      expect(second).toEqual({ items: carolGroups.slice(2), nextCursor: null });
     });
 
     test("lists only the groups the account is a member of, deleted groups left out", async () => {
@@ -345,10 +289,7 @@ describe.each(DATABASE_KINDS)("group creation and reads on %s", (kind) => {
 
       await deleteGroup(database.db, deleted.id);
 
-      expect(await listPage(carol.token)).toEqual({
-        items: carolGroups,
-        nextCursor: null,
-      });
+      expect(await listPage(carol.token)).toEqual({ items: carolGroups, nextCursor: null });
     });
 
     test(

@@ -40,11 +40,7 @@ function widestImport(limits: ImportSizeLimits): GroupImport {
         icon: widest(ICON_MAX_LENGTH),
         currencyCode: "EUR",
       },
-      participants: participantIds.map((id) => ({
-        id,
-        name: widest(PARTICIPANT_NAME_LENGTH.max),
-        archived: false,
-      })),
+      participants: participantIds.map((id) => ({ id, name: widest(PARTICIPANT_NAME_LENGTH.max), archived: false })),
       categories: Array.from({ length: MAX_CATEGORIES_PER_GROUP }, () => ({
         id: ID,
         name: widest(CATEGORY_NAME_LENGTH.max),
@@ -60,10 +56,7 @@ function widestImport(limits: ImportSizeLimits): GroupImport {
         amountMinor: MAX_AMOUNT_MINOR,
         splitMethod: "percentages" as const,
         categoryId: ID,
-        payers: participantIds.map((participantId) => ({
-          participantId,
-          amountMinor: MAX_AMOUNT_MINOR,
-        })),
+        payers: participantIds.map((participantId) => ({ participantId, amountMinor: MAX_AMOUNT_MINOR })),
         shares: participantIds.map((participantId) => ({
           participantId,
           shareMinor: MAX_AMOUNT_MINOR,
@@ -83,10 +76,7 @@ describe("maxGroupImportBytes", () => {
   ])(
     "bounds the widest import of %p participants and %p expenses, closely",
     (participantsPerGroup, expensesPerGroup) => {
-      const limits: ImportSizeLimits = {
-        participantsPerGroup,
-        expensesPerGroup,
-      };
+      const limits: ImportSizeLimits = { participantsPerGroup, expensesPerGroup };
       const body = widestImport(limits);
       const bytes = Buffer.byteLength(JSON.stringify(body));
       const bound = maxGroupImportBytes(limits);

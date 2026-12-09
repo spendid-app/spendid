@@ -39,15 +39,9 @@ function runInCopy(script: string): number {
   try {
     copyRepository(copy);
 
-    return Bun.spawnSync(["bash", "-c", script], {
-      cwd: copy,
-      stdio: ["ignore", "inherit", "inherit"],
-    }).exitCode;
+    return Bun.spawnSync(["bash", "-c", script], { cwd: copy, stdio: ["ignore", "inherit", "inherit"] }).exitCode;
   } finally {
-    rmSync(copy, {
-      recursive: true,
-      force: true,
-    });
+    rmSync(copy, { recursive: true, force: true });
   }
 }
 

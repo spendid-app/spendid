@@ -23,10 +23,7 @@ type AmountsSplit = {
 
 const BASIS_POINTS = 10_000;
 
-const ids = participantIds({
-  minLength: 1,
-  maxLength: 20,
-});
+const ids = participantIds({ minLength: 1, maxLength: 20 });
 
 /**
  * Basis points of `count` participants, at most 20.
@@ -39,10 +36,7 @@ function basisPoints(count: number): fc.Arbitrary<number[]> {
   }
 
   const dominant = fc
-    .integer({
-      min: 9008,
-      max: BASIS_POINTS - count + 1,
-    })
+    .integer({ min: 9008, max: BASIS_POINTS - count + 1 })
     .chain((first) => partition(BASIS_POINTS - first, count - 1, false).map((rest) => [first].concat(rest)));
 
   return fc.oneof(partition(BASIS_POINTS, count, false), dominant);
@@ -57,35 +51,12 @@ const weightedSplit: fc.Arbitrary<WeightedSplit> = fc
         ? fc.constant(participants.map(() => 1))
         : method === "shares"
           ? fc.oneof(
-              fc.array(
-                fc.integer({
-                  min: 1,
-                  max: 1000,
-                }),
-                {
-                  minLength: count,
-                  maxLength: count,
-                },
-              ),
-              fc.array(
-                fc.integer({
-                  min: 1,
-                  max: 3,
-                }),
-                {
-                  minLength: count,
-                  maxLength: count,
-                },
-              ),
+              fc.array(fc.integer({ min: 1, max: 1000 }), { minLength: count, maxLength: count }),
+              fc.array(fc.integer({ min: 1, max: 3 }), { minLength: count, maxLength: count }),
             )
           : basisPoints(count);
 
-    return weights.map((values) => ({
-      method,
-      total: amount,
-      ids: participants,
-      weights: values,
-    }));
+    return weights.map((values) => ({ method, total: amount, ids: participants, weights: values }));
   });
 
 const amountsSplit: fc.Arbitrary<AmountsSplit> = fc.tuple(total, ids).chain(([amount, participants]) =>
@@ -105,15 +76,9 @@ type InputBuilder = (participantId: string, weight: number) => ShareInput;
 const INPUT_BUILDERS: Readonly<Record<WeightedSplit["method"], InputBuilder>> = {
   even: (participantId) => ({ participantId }),
 
-  shares: (participantId, weight) => ({
-    participantId,
-    weight,
-  }),
+  shares: (participantId, weight) => ({ participantId, weight }),
 
-  percentages: (participantId, weight) => ({
-    participantId,
-    basisPoints: weight,
-  }),
+  percentages: (participantId, weight) => ({ participantId, basisPoints: weight }),
 };
 
 function inputsOf(split: WeightedSplit): ShareInput[] {
@@ -180,10 +145,7 @@ describe("split properties", () => {
           fc
             .shuffledSubarray(
               split.ids.map((_, index) => index),
-              {
-                minLength: split.ids.length,
-                maxLength: split.ids.length,
-              },
+              { minLength: split.ids.length, maxLength: split.ids.length },
             )
             .map((order) => [split, order] as const),
         ),
@@ -203,12 +165,7 @@ describe("split properties", () => {
   test("identical inputs give identical results", () => {
     fc.assert(
       fc.property(weightedSplit, (split) => {
-        expect(sharesOf(split)).toEqual(
-          sharesOf({
-            ...split,
-            ids: [...split.ids],
-          }),
-        );
+        expect(sharesOf(split)).toEqual(sharesOf({ ...split, ids: [...split.ids] }));
       }),
     );
   });
@@ -268,11 +225,7 @@ describe("split properties", () => {
 
           expect(extra === 0n || extra === 1n).toBe(true);
 
-          return {
-            participantId,
-            remainder: product % weightSum,
-            extra,
-          };
+          return { participantId, remainder: product % weightSum, extra };
         });
 
         for (const first of ranked) {

@@ -122,12 +122,7 @@ describe("GET /ready on postgres, server unreachable or stuck", () => {
     await locked.promise;
 
     try {
-      expect(
-        await isReady({
-          database: migrated,
-          timeoutMs: SHORT_TIMEOUT_MS,
-        }),
-      ).toBe(false);
+      expect(await isReady({ database: migrated, timeoutMs: SHORT_TIMEOUT_MS })).toBe(false);
     } finally {
       released.resolve();
       await holder;

@@ -45,16 +45,9 @@ async function writeGroupContent(
   creator: Creator,
   now: number,
 ): Promise<GroupContent> {
-  const content: GroupContent = {
-    participantId: Bun.randomUUIDv7(),
-    categories: defaultCategories(creator.locale),
-  };
+  const content: GroupContent = { participantId: Bun.randomUUIDv7(), categories: defaultCategories(creator.locale) };
 
-  await insertParticipant(trx, {
-    id: content.participantId,
-    groupId,
-    name: creator.displayName,
-  });
+  await insertParticipant(trx, { id: content.participantId, groupId, name: creator.displayName });
   await insertCategories(trx, groupId, content.categories);
   await insertMembership(trx, {
     groupId,
@@ -78,10 +71,7 @@ async function logGroupCreation(
     logEntry("group", groupId, "upsert", context),
     logEntry("participant", content.participantId, "upsert", context),
     ...content.categories.map((category) => logEntry("category", category.id, "upsert", context)),
-    logEntry("membership", creatorId, "upsert", context, {
-      participantId: content.participantId,
-      role: "owner",
-    }),
+    logEntry("membership", creatorId, "upsert", context, { participantId: content.participantId, role: "owner" }),
   ]);
 }
 
@@ -125,10 +115,7 @@ export async function createGroup(
   }
 
   const { group, replayed } = await runGroupWrite(
-    {
-      db,
-      onGroupLogAdvanced,
-    },
+    { db, onGroupLogAdvanced },
     {
       kind: "new",
       groupId: input.id,
@@ -148,10 +135,7 @@ export async function createGroup(
         });
 
         if (!inserted) {
-          return {
-            group: await replayCreation(trx, input.id, userId),
-            replayed: true,
-          };
+          return { group: await replayCreation(trx, input.id, userId), replayed: true };
         }
 
         await scope.lockNewGroup();
@@ -159,29 +143,18 @@ export async function createGroup(
         const content = await writeGroupContent(
           trx,
           input.id,
-          {
-            userId,
-            displayName: creator.displayName,
-            locale: creator.locale,
-          },
+          { userId, displayName: creator.displayName, locale: creator.locale },
           now,
         );
 
         await logGroupCreation(trx, input.id, userId, content, scope.log);
 
-        return {
-          group: await readMemberGroup(trx, input.id, userId),
-          replayed: false,
-        };
+        return { group: await readMemberGroup(trx, input.id, userId), replayed: false };
       },
     },
   );
 
-  log.debug("A group was created.", {
-    groupId: input.id,
-    userId,
-    replayed,
-  });
+  log.debug("A group was created.", { groupId: input.id, userId, replayed });
 
   return group;
 }

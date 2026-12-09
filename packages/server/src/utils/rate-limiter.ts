@@ -61,17 +61,11 @@ export class RateLimiter {
       return { allowed: true };
     }
 
-    return {
-      allowed: false,
-      retryAfterSeconds: Math.max(1, Math.ceil((window.endsAt - now) / MS_PER_SECOND)),
-    };
+    return { allowed: false, retryAfterSeconds: Math.max(1, Math.ceil((window.endsAt - now) / MS_PER_SECOND)) };
   }
 
   #open(key: string, now: number, limit: RateLimit): Window {
-    const window: Window = {
-      count: 0,
-      endsAt: now + limit.windowMs,
-    };
+    const window: Window = { count: 0, endsAt: now + limit.windowMs };
 
     this.#windows.set(key, window);
 

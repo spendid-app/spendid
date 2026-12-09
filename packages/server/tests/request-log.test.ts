@@ -24,10 +24,7 @@ describe("request log", () => {
 
     expect(lines.map((line) => line.level)).toEqual(["DEBUG", "DEBUG"]);
     expect(lines.map((line) => line.properties["status"])).toEqual([200, 404]);
-    expect(lines[0]?.properties).toMatchObject({
-      method: "GET",
-      route: "/health",
-    });
+    expect(lines[0]?.properties).toMatchObject({ method: "GET", route: "/health" });
     expect(lines[0]?.properties["durationMs"]).toBeNumber();
   });
 
@@ -60,10 +57,7 @@ describe("request log", () => {
       {
         level: "DEBUG",
         message: "The application is built.",
-        properties: {
-          apiPrefix: "/v1",
-          minClientVersion: "1.2.0",
-        },
+        properties: { apiPrefix: "/v1", minClientVersion: "1.2.0" },
       },
     ]);
   });

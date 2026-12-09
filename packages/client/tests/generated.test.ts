@@ -10,10 +10,7 @@ const GENERATION_TIMEOUT_MS = 30_000;
 
 /** Reads every file under a folder, by its path relative to that folder. */
 function readTree(root: string): ReadonlyMap<string, string> {
-  const entries = readdirSync(root, {
-    recursive: true,
-    withFileTypes: true,
-  });
+  const entries = readdirSync(root, { recursive: true, withFileTypes: true });
 
   return new Map(
     entries
@@ -30,10 +27,7 @@ describe("generated TypeScript client", () => {
   const freshPath = mkdtempSync(join(tmpdir(), "spendid-client-"));
 
   afterAll(() => {
-    rmSync(freshPath, {
-      recursive: true,
-      force: true,
-    });
+    rmSync(freshPath, { recursive: true, force: true });
   });
 
   test(

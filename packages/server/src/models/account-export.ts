@@ -10,12 +10,7 @@ export const ACCOUNT_EXPORT_VERSION = 1;
 
 /** Profile of an exported account, without its sessions, devices, credentials or photo. */
 const exportedProfileSchema = z
-  .strictObject({
-    displayName: z.string(),
-    email: z.string(),
-    locale: z.string(),
-    createdAt: z.iso.datetime(),
-  })
+  .strictObject({ displayName: z.string(), email: z.string(), locale: z.string(), createdAt: z.iso.datetime() })
   .openapi("ExportedProfile");
 
 /** Membership of an exported account in a group that is not deleted, with the export of that group. */

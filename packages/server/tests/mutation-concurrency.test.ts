@@ -29,20 +29,11 @@ const CATEGORIES_LEFT = 2;
 const nextId = fixedIdSequence();
 
 function participantUpsert(name: string): MutationEnvelope {
-  return mutationOf("participant.upsert", {
-    mutationId: nextId(),
-    entityId: nextId(),
-    name,
-  });
+  return mutationOf("participant.upsert", { mutationId: nextId(), entityId: nextId(), name });
 }
 
 function categoryUpsert(name: string): MutationEnvelope {
-  return mutationOf("category.upsert", {
-    mutationId: nextId(),
-    entityId: nextId(),
-    name,
-    icon: "🎁",
-  });
+  return mutationOf("category.upsert", { mutationId: nextId(), entityId: nextId(), name, icon: "🎁" });
 }
 
 /** Batch of one client: a participant of its own, one whose name is taken, and a category of its own. */
@@ -83,10 +74,7 @@ describe.each(DATABASE_KINDS)("concurrent mutation batches on %s", (kind) => {
       { rateLimits: {} },
       {
         onGroupLogAdvanced: (groupId, lastSeq) => {
-          advances.push({
-            groupId,
-            lastSeq,
-          });
+          advances.push({ groupId, lastSeq });
         },
       },
     );

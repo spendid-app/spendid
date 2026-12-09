@@ -49,10 +49,7 @@ export function parseIsoList(xml: string): IsoCurrencyList {
     throw new Error("The ISO 4217 list contains no currency with a minor unit.");
   }
 
-  return {
-    published: PUBLISHED_PATTERN.exec(xml)?.[1] ?? "",
-    exponents,
-  };
+  return { published: PUBLISHED_PATTERN.exec(xml)?.[1] ?? "", exponents };
 }
 
 /**
@@ -94,9 +91,5 @@ export function diffCurrencies(iso: ReadonlyMap<string, number>, table: Readonly
   const extra = [...table.keys()].filter((code) => !iso.has(code));
   const changed = [...iso.keys()].filter((code) => table.has(code) && iso.get(code) !== table.get(code));
 
-  return {
-    missing: missing.toSorted(),
-    extra: extra.toSorted(),
-    changed: changed.toSorted(),
-  };
+  return { missing: missing.toSorted(), extra: extra.toSorted(), changed: changed.toSorted() };
 }

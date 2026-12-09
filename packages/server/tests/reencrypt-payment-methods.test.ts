@@ -26,28 +26,13 @@ const CREATED_AT = 1_767_000_000_000;
 
 const PHONE_VALUES: readonly string[] = ["+33611110001", "+33611110002"];
 
-const OLD_KEYS = createPaymentMethodKeyRing({
-  version: 1,
-  secret: OLD_SECRET,
-});
+const OLD_KEYS = createPaymentMethodKeyRing({ version: 1, secret: OLD_SECRET });
 
-const ROTATED_KEYS = createPaymentMethodKeyRing(
-  {
-    version: 2,
-    secret: NEW_SECRET,
-  },
-  [
-    {
-      version: 1,
-      secret: OLD_SECRET,
-    },
-  ],
-);
+const ROTATED_KEYS = createPaymentMethodKeyRing({ version: 2, secret: NEW_SECRET }, [
+  { version: 1, secret: OLD_SECRET },
+]);
 
-const NEW_KEYS = createPaymentMethodKeyRing({
-  version: 2,
-  secret: NEW_SECRET,
-});
+const NEW_KEYS = createPaymentMethodKeyRing({ version: 2, secret: NEW_SECRET });
 
 const nextId = fixedIdSequence();
 
@@ -71,10 +56,7 @@ async function runCommand(env: NodeJS.ProcessEnv): Promise<CommandResult> {
     child.exited,
   ]);
 
-  return {
-    exitCode,
-    output: stdout + stderr,
-  };
+  return { exitCode, output: stdout + stderr };
 }
 
 describe.each(DATABASE_KINDS)("re-encryption command on %s", (kind) => {
@@ -83,10 +65,7 @@ describe.each(DATABASE_KINDS)("re-encryption command on %s", (kind) => {
 
   async function insertOldPhones(): Promise<void> {
     for (const value of PHONE_VALUES) {
-      const holder = {
-        id: nextId(),
-        userId,
-      };
+      const holder = { id: nextId(), userId };
 
       await insertPaymentMethod(database.db, {
         ...holder,
@@ -105,12 +84,7 @@ describe.each(DATABASE_KINDS)("re-encryption command on %s", (kind) => {
   }
 
   function commandEnv(env: NodeJS.ProcessEnv): NodeJS.ProcessEnv {
-    return {
-      ...REQUIRED_VARS,
-      DATABASE_URL: database.url,
-      SECRET_KEY: NEW_SECRET,
-      ...env,
-    };
+    return { ...REQUIRED_VARS, DATABASE_URL: database.url, SECRET_KEY: NEW_SECRET, ...env };
   }
 
   beforeAll(async () => {
@@ -122,10 +96,7 @@ describe.each(DATABASE_KINDS)("re-encryption command on %s", (kind) => {
 
     userId = nextId();
     await insertBareGroup(database.db, groupId);
-    await insertParticipantRow(database.db, groupId, {
-      id: participantId,
-      name: "Owner",
-    });
+    await insertParticipantRow(database.db, groupId, { id: participantId, name: "Owner" });
     await linkMember(database.db, groupId, participantId, userId);
   });
 
@@ -140,20 +111,12 @@ describe.each(DATABASE_KINDS)("re-encryption command on %s", (kind) => {
 
     const logs = captureLogs("info");
 
-    expect(
-      await reencryptToCurrentKey({
-        db: database.db,
-        keys: ROTATED_KEYS,
-      }),
-    ).toBe(true);
+    expect(await reencryptToCurrentKey({ db: database.db, keys: ROTATED_KEYS })).toBe(true);
     expect(logs.parsed().map((line) => [line.level, line.message, line.properties])).toEqual([
       [
         "INFO",
         "The payment methods of older key versions are re-encrypted with the current key.",
-        {
-          count: PHONE_VALUES.length,
-          keyVersion: 2,
-        },
+        { count: PHONE_VALUES.length, keyVersion: 2 },
       ],
     ]);
     expect(await keyVersions()).toEqual([2, 2]);
@@ -164,12 +127,7 @@ describe.each(DATABASE_KINDS)("re-encryption command on %s", (kind) => {
 
     const logs = captureLogs("info");
 
-    expect(
-      await reencryptToCurrentKey({
-        db: database.db,
-        keys: NEW_KEYS,
-      }),
-    ).toBe(false);
+    expect(await reencryptToCurrentKey({ db: database.db, keys: NEW_KEYS })).toBe(false);
     expect(logs.parsed().map((line) => [line.level, line.message])).toEqual([
       ...PHONE_VALUES.map(() => ["ERROR", expect.stringContaining("no secret is given for its key version 1.")]),
       ["WARN", `${PHONE_VALUES.length} payment method(s) cannot be read and are left as they are, 0 re-encrypted.`],
@@ -185,12 +143,7 @@ describe.each(DATABASE_KINDS)("re-encryption command on %s", (kind) => {
       expect(refused.exitCode).toBe(1);
       expect(refused.output).toContain("no secret is given for its key version 1.");
 
-      const done = await runCommand(
-        commandEnv({
-          SECRET_KEY_VERSION: "2",
-          SECRET_KEY_PREVIOUS: OLD_SECRET,
-        }),
-      );
+      const done = await runCommand(commandEnv({ SECRET_KEY_VERSION: "2", SECRET_KEY_PREVIOUS: OLD_SECRET }));
       const reencrypted = await listPaymentMethods(database.db, userId);
 
       expect(done.exitCode).toBe(0);
@@ -229,10 +182,7 @@ describe.each(DATABASE_KINDS)("re-encryption command on an unmigrated %s databas
   test(
     "refuses to run and leaves the migrations to the server",
     async () => {
-      const { exitCode, output } = await runCommand({
-        ...REQUIRED_VARS,
-        DATABASE_URL: database.url,
-      });
+      const { exitCode, output } = await runCommand({ ...REQUIRED_VARS, DATABASE_URL: database.url });
       const tables = await database.db.introspection.getTables();
 
       expect(exitCode).toBe(1);

@@ -25,10 +25,7 @@ describe("web-push under Bun", () => {
   test("signs the request with a VAPID token that the public key verifies", async () => {
     const keys = generateVapidKeys();
     const subscription = await createTestSubscription(ENDPOINT);
-    const request = buildWebPushRequest(subscription, PAYLOAD, {
-      ...keys,
-      subject: TEST_VAPID_SUBJECT,
-    });
+    const request = buildWebPushRequest(subscription, PAYLOAD, { ...keys, subject: TEST_VAPID_SUBJECT });
     const match = /^vapid t=([^,]+), k=(.+)$/.exec(String(request.headers["Authorization"]));
 
     expect(request.method).toBe("POST");
@@ -48,22 +45,13 @@ describe("web-push under Bun", () => {
     const keys = generateVapidKeys();
     const subscription = await createTestSubscription(ENDPOINT);
     const other = await createTestSubscription(ENDPOINT);
-    const request = buildWebPushRequest(subscription, PAYLOAD, {
-      ...keys,
-      subject: TEST_VAPID_SUBJECT,
-    });
+    const request = buildWebPushRequest(subscription, PAYLOAD, { ...keys, subject: TEST_VAPID_SUBJECT });
     const body = new Uint8Array(request.body ?? []);
 
     expect(request.headers["Content-Encoding"]).toBe("aes128gcm");
     expect(Buffer.from(body).includes(PAYLOAD)).toBe(false);
     expect(await decryptPushBody(subscription, body)).toBe(PAYLOAD);
-    const wrongKeyAttempt = decryptPushBody(
-      {
-        ...other,
-        keys: subscription.keys,
-      },
-      body,
-    );
+    const wrongKeyAttempt = decryptPushBody({ ...other, keys: subscription.keys }, body);
 
     expect(await rejectionOf(wrongKeyAttempt)).toBeInstanceOf(Error);
   });

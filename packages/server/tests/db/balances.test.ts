@@ -89,11 +89,7 @@ async function insertChunks<Row>(rows: readonly Row[], insert: (chunk: Row[]) =>
 }
 
 function expenseRows(groupId: string, entries: readonly ExpenseEntry[]): ExpenseRows {
-  const rows: ExpenseRows = {
-    expenses: [],
-    payers: [],
-    shares: [],
-  };
+  const rows: ExpenseRows = { expenses: [], payers: [], shares: [] };
 
   for (const entry of entries) {
     const expenseId = nextId();
@@ -151,12 +147,7 @@ function evenEntry(total: number, payerId: string, sharerIds: readonly string[])
   return {
     type: "expense",
     total: money,
-    payers: [
-      {
-        participantId: payerId,
-        amount: money,
-      },
-    ],
+    payers: [{ participantId: payerId, amount: money }],
     shares: computeShares(
       money,
       "even",
@@ -248,10 +239,7 @@ describe.each(DATABASE_KINDS)("balances aggregated in SQL on %s", (kind) => {
     await insertBareGroup(database.db, groupId, currency);
     await Promise.all(
       participantIds.map(async (id, index) => {
-        await insertParticipantRow(database.db, groupId, {
-          id,
-          name: `Participant ${index}`,
-        });
+        await insertParticipantRow(database.db, groupId, { id, name: `Participant ${index}` });
       }),
     );
 
@@ -259,11 +247,7 @@ describe.each(DATABASE_KINDS)("balances aggregated in SQL on %s", (kind) => {
   }
 
   async function balancesOf(groupId: string, currency: string): Promise<Balances> {
-    return await readGroupBalances(database.db, {
-      id: groupId,
-      title: "Trip",
-      currency,
-    });
+    return await readGroupBalances(database.db, { id: groupId, title: "Trip", currency });
   }
 
   beforeAll(async () => {

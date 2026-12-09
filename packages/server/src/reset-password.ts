@@ -47,10 +47,7 @@ export async function resetPasswordOf(
   try {
     const { userId, revokedSessions } = await resetPassword(db, email, await readPassword());
 
-    log.info("The password of the account is reset and all its sessions are revoked.", {
-      userId,
-      revokedSessions,
-    });
+    log.info("The password of the account is reset and all its sessions are revoked.", { userId, revokedSessions });
 
     return true;
   } catch (error) {

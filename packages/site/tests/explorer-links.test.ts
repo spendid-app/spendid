@@ -43,20 +43,14 @@ function schemaFragments(document: OpenApiDocument): string[] {
 }
 
 function markdownPages(directory: string): string[] {
-  return readdirSync(directory, {
-    recursive: true,
-    encoding: "utf8",
-  })
+  return readdirSync(directory, { recursive: true, encoding: "utf8" })
     .filter((file) => file.endsWith(".md"))
     .map((file) => join(directory, file));
 }
 
 function explorerLinks(): ExplorerLink[] {
   return markdownPages(DOCS_DIRECTORY).flatMap((page) =>
-    [...readFileSync(page, "utf8").matchAll(EXPLORER_LINK)].map((match) => ({
-      page,
-      fragment: match[1] ?? "",
-    })),
+    [...readFileSync(page, "utf8").matchAll(EXPLORER_LINK)].map((match) => ({ page, fragment: match[1] ?? "" })),
   );
 }
 

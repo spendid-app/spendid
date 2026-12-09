@@ -20,35 +20,13 @@ const ASCII_WEBP = [0x57, 0x45, 0x42, 0x50];
 const RIFF_FORM_TYPE_OFFSET = 8;
 
 const IMAGE_SIGNATURES: readonly ImageSignature[] = [
-  {
-    mime: "image/jpeg",
-    parts: [
-      {
-        offset: 0,
-        bytes: [0xff, 0xd8, 0xff],
-      },
-    ],
-  },
-  {
-    mime: "image/png",
-    parts: [
-      {
-        offset: 0,
-        bytes: [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a],
-      },
-    ],
-  },
+  { mime: "image/jpeg", parts: [{ offset: 0, bytes: [0xff, 0xd8, 0xff] }] },
+  { mime: "image/png", parts: [{ offset: 0, bytes: [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a] }] },
   {
     mime: "image/webp",
     parts: [
-      {
-        offset: 0,
-        bytes: ASCII_RIFF,
-      },
-      {
-        offset: RIFF_FORM_TYPE_OFFSET,
-        bytes: ASCII_WEBP,
-      },
+      { offset: 0, bytes: ASCII_RIFF },
+      { offset: RIFF_FORM_TYPE_OFFSET, bytes: ASCII_WEBP },
     ],
   },
 ];

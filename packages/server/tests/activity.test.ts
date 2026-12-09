@@ -73,13 +73,7 @@ describe.each(DATABASE_KINDS)("activity route on %s", (kind) => {
       return [page];
     }
 
-    return [
-      page,
-      ...(await readFrom(account, groupId, {
-        before: page.nextBefore,
-        limit: request.limit,
-      })),
-    ];
+    return [page, ...(await readFrom(account, groupId, { before: page.nextBefore, limit: request.limit }))];
   }
 
   async function newestEntry(account: TestAccount, groupId: string): Promise<ActivityEntry> {
@@ -144,11 +138,7 @@ describe.each(DATABASE_KINDS)("activity route on %s", (kind) => {
       ]),
     );
     expect(page.entries.every((entry) => entry.actor !== null && entry.actor.id === actor.id)).toBe(true);
-    expect(page.entries.at(-1)).toMatchObject({
-      seq: 1,
-      entity: "group",
-      actor,
-    });
+    expect(page.entries.at(-1)).toMatchObject({ seq: 1, entity: "group", actor });
     expect(page.nextBefore).toBeNull();
   });
 
@@ -212,10 +202,7 @@ describe.each(DATABASE_KINDS)("activity route on %s", (kind) => {
       expenseUpsert(
         nextId,
         expenseId,
-        {
-          ...evenExpense(ownerParticipant.id, [ownerParticipant.id, memberParticipant.id], 8800),
-          title: "Harbor",
-        },
+        { ...evenExpense(ownerParticipant.id, [ownerParticipant.id, memberParticipant.id], 8800), title: "Harbor" },
         2,
       ),
     ]);
@@ -230,11 +217,7 @@ describe.each(DATABASE_KINDS)("activity route on %s", (kind) => {
       op: "upsert",
       actor: memberParticipant,
       participants: [],
-      summary: {
-        type: "expense",
-        title: "Dinner",
-        amountMinor: "8000",
-      },
+      summary: { type: "expense", title: "Dinner", amountMinor: "8000" },
     });
     expect(edited.actor).toEqual(ownerParticipant);
     expect(edited.summary).toEqual({
@@ -244,20 +227,8 @@ describe.each(DATABASE_KINDS)("activity route on %s", (kind) => {
       previousAmountMinor: "8000",
       fields: ["title", "amountMinor", "payers", "shares"],
     });
-    expect(renamed.summary).toEqual({
-      type: "expense",
-      title: "Harbor",
-      amountMinor: "8800",
-      fields: ["title"],
-    });
-    expect(deleted).toMatchObject({
-      op: "delete",
-      summary: {
-        type: "expense",
-        title: "Harbor",
-        amountMinor: "8800",
-      },
-    });
+    expect(renamed.summary).toEqual({ type: "expense", title: "Harbor", amountMinor: "8800", fields: ["title"] });
+    expect(deleted).toMatchObject({ op: "delete", summary: { type: "expense", title: "Harbor", amountMinor: "8800" } });
   });
 
   test("names the payer and the payee of a reimbursement", async () => {
@@ -342,10 +313,7 @@ describe.each(DATABASE_KINDS)("activity route on %s", (kind) => {
     const participant = await participantOf(group.id, memberParticipant.id);
     const leavingEntries = entries.filter((entry) => entry.actor?.id === memberParticipant.id);
 
-    expect(participant).toEqual({
-      id: memberParticipant.id,
-      name: "Lou",
-    });
+    expect(participant).toEqual({ id: memberParticipant.id, name: "Lou" });
     expect(leavingEntries.map((entry) => entry.entity)).toEqual(["expense", "membership", "participant"]);
     expect(leavingEntries.every((entry) => JSON.stringify(entry.actor) === JSON.stringify(participant))).toBe(true);
     expect(entries.slice(0, 1).map((entry) => [entry.entity, entry.op, entry.actor])).toEqual([
@@ -407,10 +375,7 @@ describe.each(DATABASE_KINDS)("activity route on %s", (kind) => {
         entity_id: expenseId,
         op: "delete",
         actor_user_id: owner.userId,
-        summary: JSON.stringify({
-          title: "Toll",
-          amountMinor: "1200",
-        }),
+        summary: JSON.stringify({ title: "Toll", amountMinor: "1200" }),
         created_at: Date.now(),
       })
       .execute();
@@ -419,10 +384,7 @@ describe.each(DATABASE_KINDS)("activity route on %s", (kind) => {
       entityId: expenseId,
       actor: await participantOf(group.id, group.participantId),
       participants: [],
-      summary: {
-        title: "Toll",
-        amountMinor: "1200",
-      },
+      summary: { title: "Toll", amountMinor: "1200" },
     });
   });
 

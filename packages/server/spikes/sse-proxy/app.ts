@@ -109,11 +109,7 @@ export function createEventsApp(options: EventsAppOptions): Hono {
       const unregister = register(registry, userId, sse);
 
       try {
-        await sse.writeSSE({
-          event: READY_EVENT,
-          data: userId,
-          retry: RETRY_MS,
-        });
+        await sse.writeSSE({ event: READY_EVENT, data: userId, retry: RETRY_MS });
         await keepAlive(sse, options.heartbeatMs);
       } finally {
         unregister();
@@ -132,17 +128,11 @@ export function createEventsApp(options: EventsAppOptions): Hono {
     seq += 1;
 
     const streams = [...(registry.get(userId) ?? [])];
-    const signal: GroupChanged = {
-      groupId,
-      seq,
-    };
+    const signal: GroupChanged = { groupId, seq };
 
     await Promise.all(
       streams.map(function send(sse: SSEStreamingApi): Promise<void> {
-        return sse.writeSSE({
-          event: GROUP_CHANGED_EVENT,
-          data: JSON.stringify(signal),
-        });
+        return sse.writeSSE({ event: GROUP_CHANGED_EVENT, data: JSON.stringify(signal) });
       }),
     );
 

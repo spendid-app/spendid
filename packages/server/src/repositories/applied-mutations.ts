@@ -23,10 +23,7 @@ export async function findStoredMutation(
 
   return row === undefined
     ? undefined
-    : {
-        result: parseStoredMutationResult(row.result),
-        requestDigest: row.request_digest,
-      };
+    : { result: parseStoredMutationResult(row.result), requestDigest: row.request_digest };
 }
 
 /**

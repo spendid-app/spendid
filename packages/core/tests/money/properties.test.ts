@@ -19,10 +19,7 @@ import {
 } from "../../src/index";
 
 const CAP = BigInt(MAX_AMOUNT_MINOR);
-const amount = fc.integer({
-  min: -MAX_AMOUNT_MINOR,
-  max: MAX_AMOUNT_MINOR,
-});
+const amount = fc.integer({ min: -MAX_AMOUNT_MINOR, max: MAX_AMOUNT_MINOR });
 const money = fc
   .tuple(amount, fc.constantFrom(...CURRENCY_CODES))
   .map(([value, currency]) => fromMinorUnits(value, currency));

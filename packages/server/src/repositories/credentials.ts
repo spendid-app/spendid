@@ -19,10 +19,7 @@ export async function replacePasswordHash(
 ): Promise<boolean> {
   const result = await executor
     .updateTable("account")
-    .set({
-      password: passwordHash,
-      updated_at: updatedAt.toISOString(),
-    })
+    .set({ password: passwordHash, updated_at: updatedAt.toISOString() })
     .where("user_id", "=", userId)
     .where("provider_id", "=", CREDENTIAL_PROVIDER_ID)
     .executeTakeFirst();

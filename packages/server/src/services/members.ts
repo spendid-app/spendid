@@ -35,10 +35,7 @@ export async function leaveGroup(
   const { group, userId } = membership;
 
   await runGroupWrite(
-    {
-      db,
-      onGroupLogAdvanced,
-    },
+    { db, onGroupLogAdvanced },
     {
       kind: "member",
       membership,
@@ -62,10 +59,7 @@ export async function leaveGroup(
     },
   );
 
-  log.debug("An account left a group.", {
-    groupId: group.id,
-    userId,
-  });
+  log.debug("An account left a group.", { groupId: group.id, userId });
 }
 
 async function readOtherMember(
@@ -105,10 +99,7 @@ export async function transferOwnership(
   const { group, userId } = membership;
 
   await runGroupWrite(
-    {
-      db,
-      onGroupLogAdvanced,
-    },
+    { db, onGroupLogAdvanced },
     {
       kind: "owner",
       membership,
@@ -160,10 +151,7 @@ export async function removeMember(
   const { group } = membership;
 
   await runGroupWrite(
-    {
-      db,
-      onGroupLogAdvanced,
-    },
+    { db, onGroupLogAdvanced },
     {
       kind: "owner",
       membership,
@@ -180,9 +168,5 @@ export async function removeMember(
     },
   );
 
-  log.debug("The owner removed a member from a group.", {
-    groupId: group.id,
-    ownerId: membership.userId,
-    memberId,
-  });
+  log.debug("The owner removed a member from a group.", { groupId: group.id, ownerId: membership.userId, memberId });
 }

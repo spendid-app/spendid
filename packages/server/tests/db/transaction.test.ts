@@ -35,13 +35,7 @@ const LOG_ENTRY: LogEntry = {
 async function insertGroup(trx: Transaction<Database>, id: string): Promise<void> {
   await trx
     .insertInto("groups")
-    .values({
-      id,
-      title: "Trip",
-      currency: "EUR",
-      join_token: id,
-      created_at: NOW,
-    })
+    .values({ id, title: "Trip", currency: "EUR", join_token: id, created_at: NOW })
     .execute();
 }
 
@@ -290,20 +284,12 @@ describe.each(DATABASE_KINDS)("readTransaction on %s", (kind) => {
         Bun.sleep(CONCURRENT_WRITE_WAIT_MS).then(() => false),
       ]);
 
-      return {
-        before,
-        after: await countGroups(trx),
-        committedMeanwhile,
-      };
+      return { before, after: await countGroups(trx), committedMeanwhile };
     });
 
     await write;
 
-    expect(seen).toEqual({
-      before: 1,
-      after: 1,
-      committedMeanwhile: kind === "postgres",
-    });
+    expect(seen).toEqual({ before: 1, after: 1, committedMeanwhile: kind === "postgres" });
     expect(await countGroups(database.db)).toBe(2);
   });
 });

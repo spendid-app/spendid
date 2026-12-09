@@ -52,10 +52,7 @@ function checkUpdate({ label, kind, value }: SentUpdate, context: z.RefinementCt
       message: "The kind and the value of a payment method are changed together.",
     });
   } else if (label === undefined) {
-    context.addIssue({
-      code: "custom",
-      message: "The update must change the label or the value.",
-    });
+    context.addIssue({ code: "custom", message: "The update must change the label or the value." });
   }
 }
 
@@ -63,10 +60,7 @@ function checkUpdate({ label, kind, value }: SentUpdate, context: z.RefinementCt
 export const paymentMethodParamsSchema = z.object({ paymentMethodId: z.uuid() });
 
 /** Path of the read of the payment methods of the account linked to a participant. */
-export const participantPaymentMethodsParamsSchema = z.object({
-  groupId: z.uuid(),
-  participantId: z.uuid(),
-});
+export const participantPaymentMethodsParamsSchema = z.object({ groupId: z.uuid(), participantId: z.uuid() });
 
 /**
  * Payment method to add to the signed-in account.
@@ -74,11 +68,7 @@ export const participantPaymentMethodsParamsSchema = z.object({
  * The value is as typed: the vault normalizes it and checks it against the rule of its kind when it seals it.
  */
 export const paymentMethodInputSchema = z
-  .object({
-    kind: kindSchema,
-    label: labelInputSchema,
-    value: valueInputSchema,
-  })
+  .object({ kind: kindSchema, label: labelInputSchema, value: valueInputSchema })
   .openapi("PaymentMethodInput");
 
 /** Payment method to add to the signed-in account, its value as typed. */
@@ -91,11 +81,7 @@ export type PaymentMethodInput = z.infer<typeof paymentMethodInputSchema>;
  * addition.
  */
 export const paymentMethodUpdateSchema = z
-  .object({
-    kind: kindSchema.optional(),
-    label: labelInputSchema.optional(),
-    value: valueInputSchema.optional(),
-  })
+  .object({ kind: kindSchema.optional(), label: labelInputSchema.optional(), value: valueInputSchema.optional() })
   .superRefine(checkUpdate)
   .openapi("PaymentMethodUpdate");
 
@@ -123,11 +109,7 @@ export const paymentMethodMaskedListSchema = z.array(paymentMethodMaskedSchema);
 
 /** Payment method of another account, in clear, as the member who owes that account reads it. */
 const paymentMethodClearSchema = z
-  .object({
-    kind: kindSchema,
-    label: labelSchema,
-    value: valueSchema,
-  })
+  .object({ kind: kindSchema, label: labelSchema, value: valueSchema })
   .openapi("PaymentMethodClear");
 
 /** Payment method of another account, in clear, as the member who owes that account reads it. */

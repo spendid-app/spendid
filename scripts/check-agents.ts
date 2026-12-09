@@ -45,14 +45,8 @@ export type PointerProblem = {
 
 /** The pointer files of the repository. */
 export const POINTERS: readonly PointerSpec[] = [
-  {
-    path: "CLAUDE.md",
-    expected: `@${AGENTS_FILE}`,
-  },
-  {
-    path: "GEMINI.md",
-    expected: `@${AGENTS_FILE}`,
-  },
+  { path: "CLAUDE.md", expected: `@${AGENTS_FILE}` },
+  { path: "GEMINI.md", expected: `@${AGENTS_FILE}` },
   {
     path: ".cursor/rules/agents.mdc",
     expected: [
@@ -92,17 +86,11 @@ async function checkFile(root: string, spec: FileSpec): Promise<PointerProblem |
   const content = await readIfExists(root, spec.path);
 
   if (content === undefined) {
-    return {
-      path: spec.path,
-      reason: "missing",
-    };
+    return { path: spec.path, reason: "missing" };
   }
 
   if (spec.expected !== undefined && normalize(content) !== spec.expected) {
-    return {
-      path: spec.path,
-      reason: "diverges",
-    };
+    return { path: spec.path, reason: "diverges" };
   }
 
   return undefined;
@@ -119,10 +107,7 @@ export async function findPointerProblems(
   pointers: readonly PointerSpec[] = POINTERS,
 ): Promise<PointerProblem[]> {
   const checks = await Promise.all([
-    checkFile(root, {
-      path: AGENTS_FILE,
-      expected: undefined,
-    }),
+    checkFile(root, { path: AGENTS_FILE, expected: undefined }),
     ...pointers.map((pointer) => checkFile(root, pointer)),
   ]);
 
@@ -191,20 +176,14 @@ async function checkSkill(root: string, name: string): Promise<PointerProblem | 
   const content = await readIfExists(root, path);
 
   if (content === undefined) {
-    return {
-      path,
-      reason: "missing",
-    };
+    return { path, reason: "missing" };
   }
 
   const normalized = normalize(content);
   const description = SKILL_DESCRIPTION_LINE.exec(normalized)?.[1];
 
   if (description === undefined || normalized !== skillPointer(name, description)) {
-    return {
-      path,
-      reason: "diverges",
-    };
+    return { path, reason: "diverges" };
   }
 
   return undefined;
@@ -220,10 +199,7 @@ export async function findSkillProblems(root: string): Promise<PointerProblem[]>
   const checks = await Promise.all(playbooks.map((name) => checkSkill(root, name)));
   const orphans: PointerProblem[] = skills
     .filter((name) => !playbooks.includes(name))
-    .map((name) => ({
-      path: skillPath(name),
-      reason: "orphan",
-    }));
+    .map((name) => ({ path: skillPath(name), reason: "orphan" }));
 
   return [...checks.filter((problem) => problem !== undefined), ...orphans];
 }

@@ -45,14 +45,8 @@ function settlementCase(expenses: SettlementCase["expenses"]): SettlementCase {
 
 describe("rational", () => {
   test("keeps a fraction in lowest terms with a positive denominator", () => {
-    expect(rational(6n, -4n)).toEqual({
-      numerator: -3n,
-      denominator: 2n,
-    });
-    expect(rational(0n, 5n)).toEqual({
-      numerator: 0n,
-      denominator: 1n,
-    });
+    expect(rational(6n, -4n)).toEqual({ numerator: -3n, denominator: 2n });
+    expect(rational(0n, 5n)).toEqual({ numerator: 0n, denominator: 1n });
   });
 
   test("rejects a zero denominator", () => {
@@ -112,18 +106,9 @@ describe("split oracle", () => {
 
     expect(splitOracle(fixture)).toEqual({
       shares: [
-        {
-          participantId: A,
-          amount: "334",
-        },
-        {
-          participantId: B,
-          amount: "333",
-        },
-        {
-          participantId: C,
-          amount: "333",
-        },
+        { participantId: A, amount: "334" },
+        { participantId: B, amount: "333" },
+        { participantId: C, amount: "333" },
       ],
     });
   });
@@ -134,93 +119,37 @@ describe("split oracle", () => {
       total: "100",
       method: "shares",
       inputs: [
-        {
-          participantId: A,
-          weight: 3,
-        },
-        {
-          participantId: B,
-          weight: 2,
-        },
-        {
-          participantId: C,
-          weight: 1,
-        },
+        { participantId: A, weight: 3 },
+        { participantId: B, weight: 2 },
+        { participantId: C, weight: 1 },
       ],
     });
 
     expect(splitOracle(fixture)).toEqual({
       shares: [
-        {
-          participantId: A,
-          amount: "50",
-        },
-        {
-          participantId: B,
-          amount: "33",
-        },
-        {
-          participantId: C,
-          amount: "17",
-        },
+        { participantId: A, amount: "50" },
+        { participantId: B, amount: "33" },
+        { participantId: C, amount: "17" },
       ],
     });
   });
 
   test("reports the first broken rule as an error code", () => {
-    expect(
-      splitOracle(
-        splitCase({
-          total: "0",
-          method: "even",
-          inputs: [],
-        }),
-      ),
-    ).toEqual({
+    expect(splitOracle(splitCase({ total: "0", method: "even", inputs: [] }))).toEqual({
       error: "split.invalid_total",
     });
-    expect(
-      splitOracle(
-        splitCase({
-          total: "1000",
-          method: "random",
-          inputs: [{ participantId: A }],
-        }),
-      ),
-    ).toEqual({
+    expect(splitOracle(splitCase({ total: "1000", method: "random", inputs: [{ participantId: A }] }))).toEqual({
       error: "split.unknown_method",
     });
-    expect(
-      splitOracle(
-        splitCase({
-          total: "1000",
-          method: "shares",
-          inputs: [{ participantId: A }],
-        }),
-      ),
-    ).toEqual({
+    expect(splitOracle(splitCase({ total: "1000", method: "shares", inputs: [{ participantId: A }] }))).toEqual({
       error: "split.missing_value",
     });
-    expect(
-      splitOracle(
-        splitCase({
-          total: "1000",
-          method: "even",
-          inputs: [{ participantId: "a" }],
-        }),
-      ),
-    ).toEqual({
+    expect(splitOracle(splitCase({ total: "1000", method: "even", inputs: [{ participantId: "a" }] }))).toEqual({
       error: "split.invalid_participant_id",
     });
-    expect(
-      splitOracle(
-        splitCase({
-          total: "1000000000001",
-          method: "even",
-          inputs: [{ participantId: A }],
-        }),
-      ),
-    ).toEqual({ error: "money.amount_overflow" });
+    expect(splitOracle(splitCase({ total: "1000000000001", method: "even", inputs: [{ participantId: A }] }))).toEqual({
+      error: "money.amount_overflow",
+    });
   });
 
   test.each(SPLIT_CASES.map((fixture) => [fixture.name, fixture] as const))(
@@ -238,58 +167,26 @@ describe("settlement oracle", () => {
         type: "expense",
         total: "900",
         payers: [
-          {
-            participantId: A,
-            amount: "600",
-          },
-          {
-            participantId: B,
-            amount: "300",
-          },
+          { participantId: A, amount: "600" },
+          { participantId: B, amount: "300" },
         ],
         shares: [
-          {
-            participantId: A,
-            amount: "100",
-          },
-          {
-            participantId: B,
-            amount: "100",
-          },
-          {
-            participantId: C,
-            amount: "700",
-          },
+          { participantId: A, amount: "100" },
+          { participantId: B, amount: "100" },
+          { participantId: C, amount: "700" },
         ],
       },
     ]);
 
     expect(settlementOracle(fixture)).toEqual({
       balances: [
-        {
-          participantId: A,
-          amount: "500",
-        },
-        {
-          participantId: B,
-          amount: "200",
-        },
-        {
-          participantId: C,
-          amount: "-700",
-        },
+        { participantId: A, amount: "500" },
+        { participantId: B, amount: "200" },
+        { participantId: C, amount: "-700" },
       ],
       transfers: [
-        {
-          from: C,
-          to: A,
-          amount: "500",
-        },
-        {
-          from: C,
-          to: B,
-          amount: "200",
-        },
+        { from: C, to: A, amount: "500" },
+        { from: C, to: B, amount: "200" },
       ],
     });
   });
@@ -300,39 +197,17 @@ describe("settlement oracle", () => {
         type: "reimbursement",
         total: "100",
         repeat: 3,
-        payers: [
-          {
-            participantId: B,
-            amount: "100",
-          },
-        ],
-        shares: [
-          {
-            participantId: A,
-            amount: "100",
-          },
-        ],
+        payers: [{ participantId: B, amount: "100" }],
+        shares: [{ participantId: A, amount: "100" }],
       },
     ]);
 
     expect(settlementOracle(fixture)).toEqual({
       balances: [
-        {
-          participantId: A,
-          amount: "-300",
-        },
-        {
-          participantId: B,
-          amount: "300",
-        },
+        { participantId: A, amount: "-300" },
+        { participantId: B, amount: "300" },
       ],
-      transfers: [
-        {
-          from: A,
-          to: B,
-          amount: "300",
-        },
-      ],
+      transfers: [{ from: A, to: B, amount: "300" }],
     });
   });
 
@@ -340,31 +215,14 @@ describe("settlement oracle", () => {
     const expense = {
       type: "gift",
       total: "100",
-      payers: [
-        {
-          participantId: A,
-          amount: "100",
-        },
-      ],
-      shares: [
-        {
-          participantId: "a",
-          amount: "100",
-        },
-      ],
+      payers: [{ participantId: A, amount: "100" }],
+      shares: [{ participantId: "a", amount: "100" }],
     };
 
     expect(settlementOracle(settlementCase([expense]))).toEqual({ error: "balance.unknown_expense_type" });
-    expect(
-      settlementOracle(
-        settlementCase([
-          {
-            ...expense,
-            type: "expense",
-          },
-        ]),
-      ),
-    ).toEqual({ error: "split.invalid_participant_id" });
+    expect(settlementOracle(settlementCase([{ ...expense, type: "expense" }]))).toEqual({
+      error: "split.invalid_participant_id",
+    });
   });
 
   test.each(SETTLEMENT_CASES.map((fixture) => [fixture.name, fixture] as const))(
@@ -379,16 +237,7 @@ function withPendingFirstSplitCase(directory: string): void {
   const path = join(directory, "split.json");
   const document = readSplitDocument(path);
   const [first, ...others] = document.cases;
-  const changed = {
-    ...document,
-    cases: [
-      {
-        ...first,
-        expected: PENDING,
-      },
-      ...others,
-    ],
-  };
+  const changed = { ...document, cases: [{ ...first, expected: PENDING }, ...others] };
 
   writeFileSync(path, `${JSON.stringify(changed, null, 2)}\n`);
 }
@@ -400,10 +249,7 @@ describe("oracle command", () => {
     mock.restore();
 
     for (const directory of directories.splice(0)) {
-      rmSync(directory, {
-        recursive: true,
-        force: true,
-      });
+      rmSync(directory, { recursive: true, force: true });
     }
   });
 
@@ -455,16 +301,7 @@ describe("oracle command", () => {
 
     const scenario = readSyncScenario(path);
 
-    writeFileSync(
-      path,
-      JSON.stringify({
-        ...scenario,
-        expected: {
-          ...scenario.expected,
-          pulls: [],
-        },
-      }),
-    );
+    writeFileSync(path, JSON.stringify({ ...scenario, expected: { ...scenario.expected, pulls: [] } }));
 
     expect(main([], directory)).toBe(1);
     expect(main(["--write"], directory)).toBe(0);

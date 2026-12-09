@@ -16,10 +16,7 @@ type ErrorResponse = {
  * @returns The response, with the shared error body.
  */
 export function errorResponse(description: string): ErrorResponse {
-  return {
-    description,
-    content: errorContent,
-  };
+  return { description, content: errorContent };
 }
 
 /** Response of a route that needs an account, without a valid session. */

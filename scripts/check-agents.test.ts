@@ -49,10 +49,7 @@ beforeEach(async () => {
 });
 
 afterEach(async () => {
-  await rm(root, {
-    recursive: true,
-    force: true,
-  });
+  await rm(root, { recursive: true, force: true });
 });
 
 describe("findPointerProblems", () => {
@@ -73,12 +70,7 @@ describe("findPointerProblems", () => {
     await writeValidRepository();
     await write("CLAUDE.md", "@AGENTS.md\n\nAlways answer in English.\n");
 
-    const expected: PointerProblem[] = [
-      {
-        path: "CLAUDE.md",
-        reason: "diverges",
-      },
-    ];
+    const expected: PointerProblem[] = [{ path: "CLAUDE.md", reason: "diverges" }];
 
     expect(await findPointerProblems(root)).toEqual(expected);
   });
@@ -87,12 +79,7 @@ describe("findPointerProblems", () => {
     await writeValidRepository();
     await write("GEMINI.md", "# Instructions\n\nSee the README.\n");
 
-    const expected: PointerProblem[] = [
-      {
-        path: "GEMINI.md",
-        reason: "diverges",
-      },
-    ];
+    const expected: PointerProblem[] = [{ path: "GEMINI.md", reason: "diverges" }];
 
     expect(await findPointerProblems(root)).toEqual(expected);
   });
@@ -101,12 +88,7 @@ describe("findPointerProblems", () => {
     await writeValidRepository();
     await write(".cursor/rules/agents.mdc", "---\nalwaysApply: true\n---\n\nUse tabs.\n");
 
-    const expected: PointerProblem[] = [
-      {
-        path: ".cursor/rules/agents.mdc",
-        reason: "diverges",
-      },
-    ];
+    const expected: PointerProblem[] = [{ path: ".cursor/rules/agents.mdc", reason: "diverges" }];
 
     expect(await findPointerProblems(root)).toEqual(expected);
   });
@@ -115,12 +97,7 @@ describe("findPointerProblems", () => {
     await writeValidRepository();
     await rm(join(root, ".github/copilot-instructions.md"));
 
-    const expected: PointerProblem[] = [
-      {
-        path: ".github/copilot-instructions.md",
-        reason: "missing",
-      },
-    ];
+    const expected: PointerProblem[] = [{ path: ".github/copilot-instructions.md", reason: "missing" }];
 
     expect(await findPointerProblems(root)).toEqual(expected);
   });
@@ -129,12 +106,7 @@ describe("findPointerProblems", () => {
     await writeValidRepository();
     await rm(join(root, AGENTS_FILE));
 
-    const expected: PointerProblem[] = [
-      {
-        path: AGENTS_FILE,
-        reason: "missing",
-      },
-    ];
+    const expected: PointerProblem[] = [{ path: AGENTS_FILE, reason: "missing" }];
 
     expect(await findPointerProblems(root)).toEqual(expected);
   });
@@ -162,12 +134,7 @@ describe("findSkillProblems", () => {
   test("reports a playbook without a skill", async () => {
     await writePlaybook(PLAYBOOK);
 
-    const expected: PointerProblem[] = [
-      {
-        path: skillPath(PLAYBOOK),
-        reason: "missing",
-      },
-    ];
+    const expected: PointerProblem[] = [{ path: skillPath(PLAYBOOK), reason: "missing" }];
 
     expect(await findSkillProblems(root)).toEqual(expected);
   });
@@ -176,12 +143,7 @@ describe("findSkillProblems", () => {
     await writePlaybook(PLAYBOOK);
     await write(skillPath(PLAYBOOK), `${skillPointer(PLAYBOOK, DESCRIPTION)}\n\nRun the tests twice.\n`);
 
-    const expected: PointerProblem[] = [
-      {
-        path: skillPath(PLAYBOOK),
-        reason: "diverges",
-      },
-    ];
+    const expected: PointerProblem[] = [{ path: skillPath(PLAYBOOK), reason: "diverges" }];
 
     expect(await findSkillProblems(root)).toEqual(expected);
   });
@@ -190,12 +152,7 @@ describe("findSkillProblems", () => {
     await writePlaybook(PLAYBOOK);
     await write(skillPath(PLAYBOOK), `${skillPointer(PLAYBOOK, DESCRIPTION).replace("check.md", "review.md")}\n`);
 
-    const expected: PointerProblem[] = [
-      {
-        path: skillPath(PLAYBOOK),
-        reason: "diverges",
-      },
-    ];
+    const expected: PointerProblem[] = [{ path: skillPath(PLAYBOOK), reason: "diverges" }];
 
     expect(await findSkillProblems(root)).toEqual(expected);
   });
@@ -204,12 +161,7 @@ describe("findSkillProblems", () => {
     await writePlaybook(PLAYBOOK);
     await write(skillPath(PLAYBOOK), `${skillPointer("review", DESCRIPTION).replace("review.md", "check.md")}\n`);
 
-    const expected: PointerProblem[] = [
-      {
-        path: skillPath(PLAYBOOK),
-        reason: "diverges",
-      },
-    ];
+    const expected: PointerProblem[] = [{ path: skillPath(PLAYBOOK), reason: "diverges" }];
 
     expect(await findSkillProblems(root)).toEqual(expected);
   });
@@ -218,12 +170,7 @@ describe("findSkillProblems", () => {
     await writePlaybook(PLAYBOOK);
     await write(skillPath(PLAYBOOK), `${skillPointer(PLAYBOOK, "")}\n`);
 
-    const expected: PointerProblem[] = [
-      {
-        path: skillPath(PLAYBOOK),
-        reason: "diverges",
-      },
-    ];
+    const expected: PointerProblem[] = [{ path: skillPath(PLAYBOOK), reason: "diverges" }];
 
     expect(await findSkillProblems(root)).toEqual(expected);
   });
@@ -232,12 +179,7 @@ describe("findSkillProblems", () => {
     await writePlaybookWithSkill(PLAYBOOK);
     await write(skillPath("release"), `${skillPointer("release", DESCRIPTION)}\n`);
 
-    const expected: PointerProblem[] = [
-      {
-        path: skillPath("release"),
-        reason: "orphan",
-      },
-    ];
+    const expected: PointerProblem[] = [{ path: skillPath("release"), reason: "orphan" }];
 
     expect(await findSkillProblems(root)).toEqual(expected);
   });

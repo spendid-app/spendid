@@ -21,14 +21,8 @@ const nextId = fixedIdSequence();
 
 /** Table of a later server: categories and the split by weights come with version 1.3.0 of the apps. */
 const LATER_INTRODUCTIONS: ValueIntroductions = {
-  entities: {
-    ...VALUE_INTRODUCTIONS.entities,
-    category: "1.3.0",
-  },
-  splitMethods: {
-    ...VALUE_INTRODUCTIONS.splitMethods,
-    shares: "1.3.0",
-  },
+  entities: { ...VALUE_INTRODUCTIONS.entities, category: "1.3.0" },
+  splitMethods: { ...VALUE_INTRODUCTIONS.splitMethods, shares: "1.3.0" },
 };
 
 /** An app of version 1.2.0 against {@link LATER_INTRODUCTIONS}. */
@@ -107,21 +101,10 @@ describe.each(DATABASE_KINDS)("values sent to an older app on %s", (kind) => {
       currencyCode: "EUR",
       splitMethod: "shares",
       categoryId: null,
-      payers: [
-        {
-          participantId: group.aliceId,
-          amountMinor: 3000,
-        },
-      ],
+      payers: [{ participantId: group.aliceId, amountMinor: 3000 }],
       shares: [
-        {
-          participantId: group.aliceId,
-          weight: 1,
-        },
-        {
-          participantId: bobId,
-          weight: 2,
-        },
+        { participantId: group.aliceId, weight: 1 },
+        { participantId: bobId, weight: 2 },
       ],
     };
   }
@@ -131,10 +114,7 @@ describe.each(DATABASE_KINDS)("values sent to an older app on %s", (kind) => {
     await migrateToLatest(database);
     group = await insertBatchGroup(database.db, nextId);
     bobId = nextId();
-    await insertParticipantRow(database.db, group.groupId, {
-      id: bobId,
-      name: "Bob",
-    });
+    await insertParticipantRow(database.db, group.groupId, { id: bobId, name: "Bob" });
     await sendBatch(recordingDependencies(database.db), group, [
       categoryUpsert(nextId, nextId(), "Food"),
       expenseUpsert(nextId, expenseId, weightedExpense("Dinner")),
@@ -146,15 +126,7 @@ describe.each(DATABASE_KINDS)("values sent to an older app on %s", (kind) => {
   });
 
   async function readAllChanges(known: KnownValues): Promise<Change[]> {
-    const page = await readChanges(
-      database.db,
-      group.membership,
-      {
-        since: 0,
-        limit: MAX_CHANGES,
-      },
-      known,
-    );
+    const page = await readChanges(database.db, group.membership, { since: 0, limit: MAX_CHANGES }, known);
 
     return page.changes;
   }
@@ -175,10 +147,7 @@ describe.each(DATABASE_KINDS)("values sent to an older app on %s", (kind) => {
     const older = await readActivity(database.db, group.membership, query, OLDER_APP);
 
     expect(every.entries.map((entry) => entry.entity)).toContain("category");
-    expect(older).toEqual({
-      ...every,
-      entries: every.entries.filter((entry) => entry.entity !== "category"),
-    });
+    expect(older).toEqual({ ...every, entries: every.entries.filter((entry) => entry.entity !== "category") });
   });
 
   test("the changes write an expense split by a method the app does not know as split by amounts", async () => {
@@ -196,10 +165,7 @@ describe.each(DATABASE_KINDS)("values sent to an older app on %s", (kind) => {
     const every = await readSnapshotPage(database.db, group.membership, query);
     const older = await readSnapshotPage(database.db, group.membership, query, OLDER_APP);
 
-    expect(older).toEqual({
-      ...every,
-      expenses: every.expenses.map(splitByAmounts),
-    });
+    expect(older).toEqual({ ...every, expenses: every.expenses.map(splitByAmounts) });
   });
 
   test("a conflict writes the version of the expense split by amounts", async () => {
@@ -214,9 +180,6 @@ describe.each(DATABASE_KINDS)("values sent to an older app on %s", (kind) => {
     );
 
     expect(conflict?.status).toBe("conflict");
-    expect(conflict?.current).toMatchObject({
-      title: "Lunch",
-      splitMethod: "amounts",
-    });
+    expect(conflict?.current).toMatchObject({ title: "Lunch", splitMethod: "amounts" });
   });
 });

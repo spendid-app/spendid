@@ -24,14 +24,8 @@ export type AccountRateRules = Readonly<Record<AccountRateAction, AccountRateRul
 
 /** Limits of the joins through an invitation link, the shape of those of the sign-in: a few per account, more per address. */
 const DEFAULT_JOIN_RATE_RULE: AccountRateRule = {
-  perAccount: {
-    max: 5,
-    windowMs: MS_PER_MINUTE,
-  },
-  perIp: {
-    max: 20,
-    windowMs: MS_PER_MINUTE,
-  },
+  perAccount: { max: 5, windowMs: MS_PER_MINUTE },
+  perIp: { max: 20, windowMs: MS_PER_MINUTE },
 };
 
 /**
@@ -40,14 +34,8 @@ const DEFAULT_JOIN_RATE_RULE: AccountRateRule = {
  * Each change checks the current password, which a stolen session would otherwise guess at will.
  */
 const DEFAULT_PASSWORD_CHANGE_RATE_RULE: AccountRateRule = {
-  perAccount: {
-    max: 5,
-    windowMs: MS_PER_MINUTE,
-  },
-  perIp: {
-    max: 20,
-    windowMs: MS_PER_MINUTE,
-  },
+  perAccount: { max: 5, windowMs: MS_PER_MINUTE },
+  perIp: { max: 20, windowMs: MS_PER_MINUTE },
 };
 
 /**
@@ -56,14 +44,8 @@ const DEFAULT_PASSWORD_CHANGE_RATE_RULE: AccountRateRule = {
  * Moving a few groups from one instance to another fits in a window; flooding the server with large imports does not.
  */
 const DEFAULT_IMPORT_RATE_RULE: AccountRateRule = {
-  perAccount: {
-    max: 10,
-    windowMs: MS_PER_HOUR,
-  },
-  perIp: {
-    max: 30,
-    windowMs: MS_PER_HOUR,
-  },
+  perAccount: { max: 10, windowMs: MS_PER_HOUR },
+  perIp: { max: 30, windowMs: MS_PER_HOUR },
 };
 
 /**
@@ -73,14 +55,8 @@ const DEFAULT_IMPORT_RATE_RULE: AccountRateRule = {
  * reading them over and over does not.
  */
 const DEFAULT_EXPORT_RATE_RULE: AccountRateRule = {
-  perAccount: {
-    max: 30,
-    windowMs: MS_PER_HOUR,
-  },
-  perIp: {
-    max: 100,
-    windowMs: MS_PER_HOUR,
-  },
+  perAccount: { max: 30, windowMs: MS_PER_HOUR },
+  perIp: { max: 100, windowMs: MS_PER_HOUR },
 };
 
 /** Time over which the uploads of images are counted: short, so that an app sending a backlog of photos waits little. */
@@ -93,14 +69,8 @@ const UPLOAD_WINDOW_MS = 10 * MS_PER_MINUTE;
  * stream of uploads that keeps the encoders busy does not.
  */
 const DEFAULT_UPLOAD_RATE_RULE: AccountRateRule = {
-  perAccount: {
-    max: 50,
-    windowMs: UPLOAD_WINDOW_MS,
-  },
-  perIp: {
-    max: 150,
-    windowMs: UPLOAD_WINDOW_MS,
-  },
+  perAccount: { max: 50, windowMs: UPLOAD_WINDOW_MS },
+  perIp: { max: 150, windowMs: UPLOAD_WINDOW_MS },
 };
 
 /** Limits of the signed-in accounts by default. */

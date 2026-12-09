@@ -98,12 +98,7 @@ export function findDartDocProblems(file: string, source: string): DartDocProble
     const reference = findPlanReference(comment.text, planReferences);
 
     if (reference !== undefined) {
-      problems.push({
-        file,
-        line: comment.line,
-        reason: "plan-reference",
-        reference,
-      });
+      problems.push({ file, line: comment.line, reason: "plan-reference", reference });
     }
   }
 
@@ -111,11 +106,7 @@ export function findDartDocProblems(file: string, source: string): DartDocProble
     const problem = findCommentProblem(comment.lines, COMMENT_SUMMARY_MAX_LENGTH);
 
     if (problem !== undefined) {
-      problems.push({
-        file,
-        line: comment.line + problem.line,
-        reason: problem.reason,
-      });
+      problems.push({ file, line: comment.line + problem.line, reason: problem.reason });
     }
   }
 

@@ -8,10 +8,7 @@ import type { SyncScenario } from "./sync-scenario";
 
 const SCHEMAS_DIRECTORY = join(import.meta.dir, "..", "schemas");
 
-const ajv = new Ajv2020({
-  strict: true,
-  allErrors: true,
-});
+const ajv = new Ajv2020({ strict: true, allErrors: true });
 
 function readJson(path: string): unknown {
   return JSON.parse(readFileSync(path, "utf8"));

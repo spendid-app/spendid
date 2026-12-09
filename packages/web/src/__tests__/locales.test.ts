@@ -42,10 +42,7 @@ function readLocale(file: string): MessageTree {
 const TRANSLATION_FILES: string[] = Object.keys(LOCALE_FILES).filter((file) => file !== SOURCE_FILE);
 
 const SOURCE: MessageTree = {
-  home: {
-    title: "spendid",
-    tagline: "Share expenses with your groups.",
-  },
+  home: { title: "spendid", tagline: "Share expenses with your groups." },
 };
 
 describe("orphanKeys", () => {
@@ -59,10 +56,7 @@ describe("orphanKeys", () => {
 
   test("reports a key that the source does not define", () => {
     const translation: MessageTree = {
-      home: {
-        title: "spendid",
-        subtitle: "Sous-titre",
-      },
+      home: { title: "spendid", subtitle: "Sous-titre" },
     };
 
     expect(orphanKeys(SOURCE, translation)).toEqual(["home.subtitle"]);

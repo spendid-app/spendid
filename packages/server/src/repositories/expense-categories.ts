@@ -21,11 +21,7 @@ export async function resetExpenseCategory(
 ): Promise<string[]> {
   const live = await executor
     .updateTable("expenses")
-    .set({
-      category_id: null,
-      rev: sql<number>`rev + 1`,
-      updated_at: now,
-    })
+    .set({ category_id: null, rev: sql<number>`rev + 1`, updated_at: now })
     .where("group_id", "=", groupId)
     .where("category_id", "=", categoryId)
     .where("deleted_at", "is", null)

@@ -62,10 +62,7 @@ export async function updateProfile(
     ...(update.locale === undefined ? {} : { locale: update.locale }),
   });
 
-  log.debug("The profile of an account was updated.", {
-    userId,
-    fields: Object.keys(update),
-  });
+  log.debug("The profile of an account was updated.", { userId, fields: Object.keys(update) });
 
   return await getProfile(db, userId);
 }

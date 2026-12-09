@@ -70,11 +70,7 @@ describe.each(DATABASE_KINDS)("authentication on %s", (kind) => {
   let database: TestDatabase;
 
   function appWith(registration: RegistrationPolicy, mailer?: RecordingMailer): OpenAPIHono {
-    return createAccountsApp(database, {
-      registration,
-      mailer,
-      rateLimits: NO_RATE_LIMITS,
-    });
+    return createAccountsApp(database, { registration, mailer, rateLimits: NO_RATE_LIMITS });
   }
 
   async function countSessions(email: string): Promise<number> {
@@ -122,13 +118,7 @@ describe.each(DATABASE_KINDS)("authentication on %s", (kind) => {
     await database.db
       .insertInto("groups")
       .values([
-        {
-          id: GROUP_ID,
-          title: "Trip",
-          currency: "EUR",
-          join_token: JOIN_TOKEN,
-          created_at: CREATED_AT,
-        },
+        { id: GROUP_ID, title: "Trip", currency: "EUR", join_token: JOIN_TOKEN, created_at: CREATED_AT },
         {
           id: DELETED_GROUP_ID,
           title: "Old trip",
@@ -156,34 +146,19 @@ describe.each(DATABASE_KINDS)("authentication on %s", (kind) => {
     });
 
     test("invite: the INVITE_CODE lets a sign-up in", async () => {
-      const response = await signUpWith(
-        appWith({
-          mode: "invite",
-          inviteCode: INVITE_CODE,
-        }),
-        INVITE_CODE,
-      );
+      const response = await signUpWith(appWith({ mode: "invite", inviteCode: INVITE_CODE }), INVITE_CODE);
 
       expect(response.status).toBe(200);
     });
 
     test("invite: the token of a valid group invitation link lets a sign-up in", async () => {
-      const response = await signUpWith(
-        appWith({
-          mode: "invite",
-          inviteCode: INVITE_CODE,
-        }),
-        JOIN_TOKEN,
-      );
+      const response = await signUpWith(appWith({ mode: "invite", inviteCode: INVITE_CODE }), JOIN_TOKEN);
 
       expect(response.status).toBe(200);
     });
 
     test("invite: a sign-up without a code, or with a wrong one, answers 403 forbidden", async () => {
-      const app = appWith({
-        mode: "invite",
-        inviteCode: INVITE_CODE,
-      });
+      const app = appWith({ mode: "invite", inviteCode: INVITE_CODE });
       const withoutCode = await signUpWith(app);
       const wrongCode = await signUpWith(app, `${INVITE_CODE}-wrong`);
 
@@ -192,10 +167,7 @@ describe.each(DATABASE_KINDS)("authentication on %s", (kind) => {
     });
 
     test("invite: a revoked link answers 403 forbidden, the regenerated one lets in", async () => {
-      const app = appWith({
-        mode: "invite",
-        inviteCode: INVITE_CODE,
-      });
+      const app = appWith({ mode: "invite", inviteCode: INVITE_CODE });
 
       await database.db
         .updateTable("groups")
@@ -216,13 +188,7 @@ describe.each(DATABASE_KINDS)("authentication on %s", (kind) => {
     });
 
     test("invite: the link of a deleted group answers 403 forbidden", async () => {
-      const response = await signUpWith(
-        appWith({
-          mode: "invite",
-          inviteCode: INVITE_CODE,
-        }),
-        DELETED_GROUP_JOIN_TOKEN,
-      );
+      const response = await signUpWith(appWith({ mode: "invite", inviteCode: INVITE_CODE }), DELETED_GROUP_JOIN_TOKEN);
 
       expect(response.status).toBe(403);
       expect(await errorCode(response)).toBe("forbidden");
@@ -231,12 +197,7 @@ describe.each(DATABASE_KINDS)("authentication on %s", (kind) => {
     test("closed: every sign-up answers 403 forbidden, a valid link included, and creates no account", async () => {
       const app = appWith({ mode: "closed" });
       const email = newEmail();
-      const withLink = await signUp(app, {
-        email,
-        password: PASSWORD,
-        name: "Bob",
-        registrationCode: JOIN_TOKEN,
-      });
+      const withLink = await signUp(app, { email, password: PASSWORD, name: "Bob", registrationCode: JOIN_TOKEN });
       const withoutLink = await signUpWith(app);
       const created = await database.db.selectFrom("users").select("id").where("email", "=", email).execute();
 
@@ -254,11 +215,7 @@ describe.each(DATABASE_KINDS)("authentication on %s", (kind) => {
         password: "p".repeat(PASSWORD_LENGTH.min - 1),
         name: "Bob",
       });
-      const shortest = await signUp(app, {
-        email: newEmail(),
-        password: "p".repeat(PASSWORD_LENGTH.min),
-        name: "Bob",
-      });
+      const shortest = await signUp(app, { email: newEmail(), password: "p".repeat(PASSWORD_LENGTH.min), name: "Bob" });
 
       expect(tooShort.status).toBe(400);
       expect(await tooShort.json()).toMatchObject({ code: "PASSWORD_TOO_SHORT" });
@@ -268,14 +225,7 @@ describe.each(DATABASE_KINDS)("authentication on %s", (kind) => {
     test("a display name outside 1 to 60 characters answers 400 invalid_request", async () => {
       const app = appWith({ mode: "open" });
       const responses = await Promise.all(
-        ["   ", "n".repeat(61)].map(
-          async (name) =>
-            await signUp(app, {
-              email: newEmail(),
-              password: PASSWORD,
-              name,
-            }),
-        ),
+        ["   ", "n".repeat(61)].map(async (name) => await signUp(app, { email: newEmail(), password: PASSWORD, name })),
       );
 
       expect(responses.map((response) => response.status)).toEqual([400, 400]);
@@ -297,10 +247,7 @@ describe.each(DATABASE_KINDS)("authentication on %s", (kind) => {
         .executeTakeFirstOrThrow();
 
       expect(response.status).toBe(200);
-      expect(user).toEqual({
-        display_name: "Bob",
-        locale: "fr-FR",
-      });
+      expect(user).toEqual({ display_name: "Bob", locale: "fr-FR" });
     });
   });
 
@@ -313,10 +260,7 @@ describe.each(DATABASE_KINDS)("authentication on %s", (kind) => {
     });
 
     test("sign-in gives the web an HttpOnly, Secure, SameSite=Lax session cookie and the app a bearer token", async () => {
-      const response = await postJson(app, "/auth/sign-in/email", {
-        email: ALICE.email,
-        password: PASSWORD,
-      });
+      const response = await postJson(app, "/auth/sign-in/email", { email: ALICE.email, password: PASSWORD });
       const cookie = response.headers.get("set-cookie") ?? "";
 
       expect(response.status).toBe(200);
@@ -328,10 +272,7 @@ describe.each(DATABASE_KINDS)("authentication on %s", (kind) => {
     });
 
     test("the session cookie and the bearer token both authenticate a route that needs an account", async () => {
-      const signIn = await postJson(app, "/auth/sign-in/email", {
-        email: ALICE.email,
-        password: PASSWORD,
-      });
+      const signIn = await postJson(app, "/auth/sign-in/email", { email: ALICE.email, password: PASSWORD });
       const [cookie = ""] = (signIn.headers.get("set-cookie") ?? "").split(";");
       const withCookie = await app.request("/v1/users/me", { headers: { cookie } });
       const withToken = await getProfileWith(app, signIn.headers.get("set-auth-token") ?? "");
@@ -343,10 +284,7 @@ describe.each(DATABASE_KINDS)("authentication on %s", (kind) => {
       const response = await postJson(
         app,
         "/auth/sign-in/email",
-        {
-          email: ALICE.email,
-          password: PASSWORD,
-        },
+        { email: ALICE.email, password: PASSWORD },
         { origin: FOREIGN_ORIGIN },
       );
 
@@ -368,10 +306,7 @@ describe.each(DATABASE_KINDS)("authentication on %s", (kind) => {
       const response = await app.request("/auth/sign-in/email", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({
-          email: ALICE.email,
-          password: PASSWORD,
-        }),
+        body: JSON.stringify({ email: ALICE.email, password: PASSWORD }),
       });
 
       expect(response.status).toBe(200);
@@ -388,11 +323,7 @@ describe.each(DATABASE_KINDS)("authentication on %s", (kind) => {
     async function signUpNew(): Promise<string> {
       const email = newEmail();
 
-      await signUp(app, {
-        email,
-        password: PASSWORD,
-        name: "Bob",
-      });
+      await signUp(app, { email, password: PASSWORD, name: "Bob" });
 
       return email;
     }
@@ -440,11 +371,7 @@ describe.each(DATABASE_KINDS)("authentication on %s", (kind) => {
       const change = await postJson(
         app,
         "/auth/change-password",
-        {
-          currentPassword: PASSWORD,
-          newPassword: NEW_PASSWORD,
-          revokeOtherSessions: false,
-        },
+        { currentPassword: PASSWORD, newPassword: NEW_PASSWORD, revokeOtherSessions: false },
         bearer(phone),
       );
       const renewed = change.headers.get("set-auth-token") ?? "";
@@ -525,11 +452,7 @@ describe.each(DATABASE_KINDS)("authentication on %s", (kind) => {
     test("revokes every session; an earlier token answers 401 without cancelling the deletion", async () => {
       const email = newEmail();
 
-      await signUp(app, {
-        email,
-        password: PASSWORD,
-        name: "Bob",
-      });
+      await signUp(app, { email, password: PASSWORD, name: "Bob" });
 
       const phone = await signInForToken(app, email);
       const laptop = await signInForToken(app, email);
@@ -547,11 +470,7 @@ describe.each(DATABASE_KINDS)("authentication on %s", (kind) => {
     test("a new sign-in before the delay cancels the deletion", async () => {
       const email = newEmail();
 
-      await signUp(app, {
-        email,
-        password: PASSWORD,
-        name: "Bob",
-      });
+      await signUp(app, { email, password: PASSWORD, name: "Bob" });
       await requestAccountDeletion(database.db, new UserStreams(), (await userOf(email)).id, DELETION_REQUESTED_AT);
 
       const token = await signInForToken(app, email);
@@ -563,17 +482,10 @@ describe.each(DATABASE_KINDS)("authentication on %s", (kind) => {
     test("a failed sign-in does not cancel the deletion", async () => {
       const email = newEmail();
 
-      await signUp(app, {
-        email,
-        password: PASSWORD,
-        name: "Bob",
-      });
+      await signUp(app, { email, password: PASSWORD, name: "Bob" });
       await requestAccountDeletion(database.db, new UserStreams(), (await userOf(email)).id, DELETION_REQUESTED_AT);
 
-      const response = await postJson(app, "/auth/sign-in/email", {
-        email,
-        password: NEW_PASSWORD,
-      });
+      const response = await postJson(app, "/auth/sign-in/email", { email, password: NEW_PASSWORD });
 
       expect(response.status).toBe(401);
       expect((await userOf(email)).deletion_requested_at).toBe(DELETION_REQUESTED_AT);
@@ -583,11 +495,7 @@ describe.each(DATABASE_KINDS)("authentication on %s", (kind) => {
   describe("e-mails", () => {
     test("without a mailer, the account signs in at once and its e-mail stays unverified", async () => {
       const email = newEmail();
-      const response = await signUp(appWith({ mode: "open" }), {
-        email,
-        password: PASSWORD,
-        name: "Bob",
-      });
+      const response = await signUp(appWith({ mode: "open" }), { email, password: PASSWORD, name: "Bob" });
       const reset = await postJson(appWith({ mode: "open" }), "/auth/request-password-reset", { email });
 
       expect(response.status).toBe(200);
@@ -600,15 +508,8 @@ describe.each(DATABASE_KINDS)("authentication on %s", (kind) => {
       const mailer = recordingMailer();
       const app = appWith({ mode: "open" }, mailer);
       const email = newEmail();
-      const response = await signUp(app, {
-        email,
-        password: PASSWORD,
-        name: "Bob",
-      });
-      const beforeVerification = await postJson(app, "/auth/sign-in/email", {
-        email,
-        password: PASSWORD,
-      });
+      const response = await signUp(app, { email, password: PASSWORD, name: "Bob" });
+      const beforeVerification = await postJson(app, "/auth/sign-in/email", { email, password: PASSWORD });
       const [verification] = mailer.sent;
       const link = verification?.text.match(/https:\/\/\S+/)?.[0] ?? "";
       const verify = await app.request(link.replace(/^https:\/\/[^/]+/, ""));
@@ -616,10 +517,7 @@ describe.each(DATABASE_KINDS)("authentication on %s", (kind) => {
       expect(response.status).toBe(200);
       expect(response.headers.get("set-auth-token")).toBeNull();
       expect(beforeVerification.status).toBe(403);
-      expect(verification).toMatchObject({
-        to: email,
-        subject: "Confirm your e-mail address for spendid",
-      });
+      expect(verification).toMatchObject({ to: email, subject: "Confirm your e-mail address for spendid" });
       expect(link).toStartWith("https://spendid.example.com/auth/verify-email?token=");
       expect(verify.status).toBeLessThan(400);
       expect(await isEmailVerified(email)).toBe(true);
@@ -631,11 +529,7 @@ describe.each(DATABASE_KINDS)("authentication on %s", (kind) => {
       const app = appWith({ mode: "open" }, mailer);
       const email = newEmail();
 
-      await signUp(app, {
-        email,
-        password: PASSWORD,
-        name: "Bob",
-      });
+      await signUp(app, { email, password: PASSWORD, name: "Bob" });
       await database.db.updateTable("users").set({ email_verified: true }).where("email", "=", email).execute();
 
       const token = await signInForToken(app, email);
@@ -645,10 +539,7 @@ describe.each(DATABASE_KINDS)("authentication on %s", (kind) => {
       });
       const reset = mailer.sent.find((message) => message.subject === "Reset your spendid password");
       const resetToken = reset?.text.match(/\/auth\/reset-password\/([^?\s]+)/)?.[1] ?? "";
-      const change = await postJson(app, "/auth/reset-password", {
-        token: resetToken,
-        newPassword: NEW_PASSWORD,
-      });
+      const change = await postJson(app, "/auth/reset-password", { token: resetToken, newPassword: NEW_PASSWORD });
 
       expect(request.status).toBe(200);
       expect(reset?.to).toBe(email);

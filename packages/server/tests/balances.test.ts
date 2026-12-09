@@ -75,26 +75,14 @@ describe.each(DATABASE_KINDS)("balances route on %s", (kind) => {
     });
 
     const expectedBalances = [
-      {
-        participantId: ownerParticipantId,
-        balanceMinor: "1500",
-      },
-      {
-        participantId: memberParticipantId,
-        balanceMinor: "-1500",
-      },
+      { participantId: ownerParticipantId, balanceMinor: "1500" },
+      { participantId: memberParticipantId, balanceMinor: "-1500" },
     ];
 
     expect(await readBalances(member, groupId)).toEqual({
       currencyCode: "EUR",
       balances: expectedBalances.toSorted(compareByParticipant),
-      transfers: [
-        {
-          from: memberParticipantId,
-          to: ownerParticipantId,
-          amountMinor: "1500",
-        },
-      ],
+      transfers: [{ from: memberParticipantId, to: ownerParticipantId, amountMinor: "1500" }],
     });
   });
 
@@ -102,11 +90,7 @@ describe.each(DATABASE_KINDS)("balances route on %s", (kind) => {
     const { groupId, ownerParticipantId, memberParticipantId } = await newSharedGroup();
     const expenseId = nextId();
 
-    expect(await readBalances(owner, groupId)).toEqual({
-      currencyCode: "EUR",
-      balances: [],
-      transfers: [],
-    });
+    expect(await readBalances(owner, groupId)).toEqual({ currencyCode: "EUR", balances: [], transfers: [] });
 
     await upsertExpense(database.db, groupId, {
       entityId: expenseId,
@@ -114,11 +98,7 @@ describe.each(DATABASE_KINDS)("balances route on %s", (kind) => {
     });
     await deleteExpense(database.db, groupId, expenseId);
 
-    expect(await readBalances(owner, groupId)).toEqual({
-      currencyCode: "EUR",
-      balances: [],
-      transfers: [],
-    });
+    expect(await readBalances(owner, groupId)).toEqual({ currencyCode: "EUR", balances: [], transfers: [] });
   });
 
   test("is in the OpenAPI document", async () => {

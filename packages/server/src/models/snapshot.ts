@@ -46,10 +46,7 @@ function parseSnapshotCursor(cursor: string): SnapshotCursor {
     throw new Error("The cursor of the snapshot does not match its pattern.");
   }
 
-  return {
-    section,
-    after,
-  };
+  return { section, after };
 }
 
 /** Query of `GET /groups/{groupId}/snapshot`: where the page starts and how many rows it holds at most. */

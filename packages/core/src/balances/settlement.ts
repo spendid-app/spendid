@@ -99,10 +99,7 @@ export function computeSettlementPlan(balances: readonly ParticipantBalance[]): 
 
   const parties: Party[] = balances
     .filter(({ amount }) => amount !== 0n)
-    .map(({ participantId, amount }) => ({
-      participantId,
-      balance: amount,
-    }));
+    .map(({ participantId, amount }) => ({ participantId, balance: amount }));
   const transfers: Transfer[] = [];
 
   while (parties.length > 0) {
@@ -112,13 +109,7 @@ export function computeSettlementPlan(balances: readonly ParticipantBalance[]): 
     // Stryker disable next-line EqualityOperator: when both amounts are equal, either one is the amount.
     const amount = creditor.balance < owed ? creditor.balance : owed;
 
-    transfers.push(
-      Object.freeze({
-        from: debtor.participantId,
-        to: creditor.participantId,
-        amount,
-      }),
-    );
+    transfers.push(Object.freeze({ from: debtor.participantId, to: creditor.participantId, amount }));
     creditor.balance -= amount;
     debtor.balance += amount;
     removeIfSettled(parties, creditor);

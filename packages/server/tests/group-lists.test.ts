@@ -53,11 +53,7 @@ describe.each(DATABASE_KINDS)("reads of the participants and categories of a gro
     group = created;
     memberParticipantId = groupSchema.parse(await joined.json()).participantId;
     archivedId = nextId();
-    await insertParticipantRow(database.db, group.id, {
-      id: archivedId,
-      name: "Ada",
-      archived: true,
-    });
+    await insertParticipantRow(database.db, group.id, { id: archivedId, name: "Ada", archived: true });
   }, SETUP_TIMEOUT_MS);
 
   afterAll(async () => {
@@ -68,27 +64,9 @@ describe.each(DATABASE_KINDS)("reads of the participants and categories of a gro
     const participants: Participant[] = participantListSchema.parse(await readList(owner, "/participants"));
 
     expect(participants).toEqual([
-      {
-        id: archivedId,
-        name: "Ada",
-        archived: true,
-        linked: false,
-        rev: 1,
-      },
-      {
-        id: group.participantId,
-        name: "Owner",
-        archived: false,
-        linked: true,
-        rev: 1,
-      },
-      {
-        id: memberParticipantId,
-        name: "Zoe",
-        archived: false,
-        linked: true,
-        rev: 1,
-      },
+      { id: archivedId, name: "Ada", archived: true, linked: false, rev: 1 },
+      { id: group.participantId, name: "Owner", archived: false, linked: true, rev: 1 },
+      { id: memberParticipantId, name: "Zoe", archived: false, linked: true, rev: 1 },
     ]);
   });
 

@@ -61,11 +61,7 @@ const SIXTEEN_MIB = 16 * BYTES_PER_MIB;
 const EXPENSES_BEYOND_SIXTEEN_MIB = 3000;
 
 /** Limits of an instance small enough that a body beyond its import limit stays small too. */
-const SMALL_LIMITS: ServerLimits = {
-  ...DEFAULT_SERVER_LIMITS,
-  participantsPerGroup: 2,
-  expensesPerGroup: 2,
-};
+const SMALL_LIMITS: ServerLimits = { ...DEFAULT_SERVER_LIMITS, participantsPerGroup: 2, expensesPerGroup: 2 };
 
 /** Description at its longest, in the character that JSON writes the longest: a control character, 6 bytes. */
 const WIDEST_DESCRIPTION = "\u0001".repeat(DESCRIPTION_LENGTH.max);
@@ -118,19 +114,8 @@ function exportWithExpenses(count: number, description: string | null = null): G
     format: "spendid.group",
     version: 1,
     exportedAt: "2026-07-14T09:30:00.000Z",
-    group: {
-      title: "Big",
-      description: null,
-      icon: null,
-      currencyCode: "EUR",
-    },
-    participants: [
-      {
-        id: participantId,
-        name: "Solo",
-        archived: false,
-      },
-    ],
+    group: { title: "Big", description: null, icon: null, currencyCode: "EUR" },
+    participants: [{ id: participantId, name: "Solo", archived: false }],
     categories: [],
     expenses: Array.from({ length: count }, () => ({
       id: nextId(),
@@ -141,18 +126,8 @@ function exportWithExpenses(count: number, description: string | null = null): G
       amountMinor: 1,
       splitMethod: "even" as const,
       categoryId: null,
-      payers: [
-        {
-          participantId,
-          amountMinor: 1,
-        },
-      ],
-      shares: [
-        {
-          participantId,
-          shareMinor: 1,
-        },
-      ],
+      payers: [{ participantId, amountMinor: 1 }],
+      shares: [{ participantId, shareMinor: 1 }],
     })),
   };
 }
@@ -196,10 +171,7 @@ describe.each(DATABASE_KINDS)("group import on %s", (kind) => {
   function limitedApp(rule: AccountRateRule): OpenAPIHono {
     return createAccountsApp(database, {
       rateLimits: {},
-      accountRateRules: {
-        ...TEST_ACCOUNT_RATE_RULES,
-        import: rule,
-      },
+      accountRateRules: { ...TEST_ACCOUNT_RATE_RULES, import: rule },
     });
   }
 
@@ -216,10 +188,7 @@ describe.each(DATABASE_KINDS)("group import on %s", (kind) => {
   }
 
   function exportWith(changes: Partial<GroupExport>): GroupExport {
-    return {
-      ...exported,
-      ...changes,
-    };
+    return { ...exported, ...changes };
   }
 
   async function expectRefused(body: ImportBody, status: number, code: string): Promise<void> {
@@ -246,10 +215,7 @@ describe.each(DATABASE_KINDS)("group import on %s", (kind) => {
   });
 
   test("an export then an import give identical balances, and no identifier of the new group is an original one", async () => {
-    const imported = await importAs({
-      export: exported,
-      participantId: filled.zoeId,
-    });
+    const imported = await importAs({ export: exported, participantId: filled.zoeId });
     const original = await readBalances(owner, filled.groupId);
     const copy = await readBalances(importer, imported.id);
     const originalNames = await participantNames(owner, filled.groupId);
@@ -266,10 +232,7 @@ describe.each(DATABASE_KINDS)("group import on %s", (kind) => {
   });
 
   test("answers the new group as its owner sees it, linked to the participant chosen, with a log row per row", async () => {
-    const imported = await importAs({
-      export: exported,
-      participantId: filled.zoeId,
-    });
+    const imported = await importAs({ export: exported, participantId: filled.zoeId });
     const names = await participantNames(importer, imported.id);
     const log = await readLog(database.db, imported.id);
     const rowCount = 1 + exported.participants.length + exported.categories.length + exported.expenses.length + 1;
@@ -285,18 +248,11 @@ describe.each(DATABASE_KINDS)("group import on %s", (kind) => {
     expect(names.get(imported.participantId)).toBe("Zoe");
     expect(log.map(({ seq }) => seq)).toEqual(Array.from({ length: rowCount }, (_, index) => index + 1));
     expect(new Set(log.map(({ actor_user_id: actor }) => actor))).toEqual(new Set([importer.userId]));
-    expect(log.at(-1)).toMatchObject({
-      entity: "membership",
-      entity_id: importer.userId,
-      op: "upsert",
-    });
+    expect(log.at(-1)).toMatchObject({ entity: "membership", entity_id: importer.userId, op: "upsert" });
   });
 
   test("keeps the archived participants, and leaves out what the export does not hold", async () => {
-    const imported = await importAs({
-      export: exported,
-      participantId: filled.ownerId,
-    });
+    const imported = await importAs({ export: exported, participantId: filled.ownerId });
     const [page] = await readSnapshotPages(app, importer, imported.id);
 
     const participants = page?.participants.toSorted((first, second) => first.name.localeCompare(second.name));
@@ -307,24 +263,14 @@ describe.each(DATABASE_KINDS)("group import on %s", (kind) => {
       ["Zoe", false, false],
     ]);
     expect(page?.memberships).toEqual([
-      {
-        userId: importer.userId,
-        participantId: imported.participantId,
-        role: "owner",
-      },
+      { userId: importer.userId, participantId: imported.participantId, role: "owner" },
     ]);
     expect(page?.media).toEqual([]);
   });
 
   test("importing the same export twice makes two independent groups", async () => {
-    const first = await importAs({
-      export: exported,
-      participantId: filled.zoeId,
-    });
-    const second = await importAs({
-      export: exported,
-      participantId: filled.zoeId,
-    });
+    const first = await importAs({ export: exported, participantId: filled.zoeId });
+    const second = await importAs({ export: exported, participantId: filled.zoeId });
 
     expect(first.id).not.toBe(second.id);
     expect(first.invitationToken).not.toBe(second.invitationToken);
@@ -332,10 +278,7 @@ describe.each(DATABASE_KINDS)("group import on %s", (kind) => {
   });
 
   test("creates a participant for the account under the name it gives, which an archived one may have", async () => {
-    const imported = await importAs({
-      export: exported,
-      newParticipantName: "  yann  ",
-    });
+    const imported = await importAs({ export: exported, newParticipantName: "  yann  " });
     const names = await participantNames(importer, imported.id);
 
     expect(names.get(imported.participantId)).toBe("yann");
@@ -343,46 +286,19 @@ describe.each(DATABASE_KINDS)("group import on %s", (kind) => {
   });
 
   test("refuses a new participant whose name an active participant has with 409 name_taken", async () => {
-    await expectRefused(
-      {
-        export: exported,
-        newParticipantName: "ZOE",
-      },
-      409,
-      "name_taken",
-    );
+    await expectRefused({ export: exported, newParticipantName: "ZOE" }, 409, "name_taken");
   });
 
   test.each([
     ["no participant choice", {}],
-    [
-      "both participant choices",
-      {
-        participantId: "0190a5c0-0000-7000-8000-00000000ffff",
-        newParticipantName: "Ann",
-      },
-    ],
+    ["both participant choices", { participantId: "0190a5c0-0000-7000-8000-00000000ffff", newParticipantName: "Ann" }],
     ["a participant that is not in the export", { participantId: "0190a5c0-0000-7000-8000-00000000ffff" }],
   ])("refuses %s with 400 invalid_request", async (_case, choice) => {
-    await expectRefused(
-      {
-        export: exported,
-        ...choice,
-      },
-      400,
-      "invalid_request",
-    );
+    await expectRefused({ export: exported, ...choice }, 400, "invalid_request");
   });
 
   test("refuses to link the account to an archived participant with 400 invalid_request", async () => {
-    await expectRefused(
-      {
-        export: exported,
-        participantId: filled.yannId,
-      },
-      400,
-      "invalid_request",
-    );
+    await expectRefused({ export: exported, participantId: filled.yannId }, 400, "invalid_request");
   });
 
   test.each([
@@ -392,26 +308,11 @@ describe.each(DATABASE_KINDS)("group import on %s", (kind) => {
     [
       "a currency that is not ISO 4217",
       {
-        group: {
-          title: "Flat",
-          description: null,
-          icon: null,
-          currencyCode: "XYZ",
-        },
+        group: { title: "Flat", description: null, icon: null, currencyCode: "XYZ" },
       },
     ],
   ])("refuses an export with %s with 400 invalid_request", async (_case, changes) => {
-    await expectRefused(
-      {
-        export: {
-          ...exported,
-          ...changes,
-        },
-        participantId: filled.zoeId,
-      },
-      400,
-      "invalid_request",
-    );
+    await expectRefused({ export: { ...exported, ...changes }, participantId: filled.zoeId }, 400, "invalid_request");
   });
 
   test("refuses an export whose rows break a rule of the groups with 400 invalid_request", async () => {
@@ -422,14 +323,7 @@ describe.each(DATABASE_KINDS)("group import on %s", (kind) => {
       { participants: [...exported.participants, ...exported.participants.slice(0, 1)] },
       { expenses: first === undefined ? [] : [first, first] },
       {
-        participants: [
-          ...exported.participants,
-          {
-            id: unknownId,
-            name: "zoe",
-            archived: false,
-          },
-        ],
+        participants: [...exported.participants, { id: unknownId, name: "zoe", archived: false }],
       },
       {
         categories: [
@@ -444,34 +338,18 @@ describe.each(DATABASE_KINDS)("group import on %s", (kind) => {
       {
         expenses: exported.expenses.map((expense) =>
           expense.id === second?.id
-            ? {
-                ...expense,
-                payers: expense.payers.map((payer) => ({
-                  ...payer,
-                  participantId: unknownId,
-                })),
-              }
+            ? { ...expense, payers: expense.payers.map((payer) => ({ ...payer, participantId: unknownId })) }
             : expense,
         ),
       },
       {
         expenses: exported.expenses.map((expense) =>
-          expense.id === second?.id
-            ? {
-                ...expense,
-                categoryId: unknownId,
-              }
-            : expense,
+          expense.id === second?.id ? { ...expense, categoryId: unknownId } : expense,
         ),
       },
       {
         expenses: exported.expenses.map((expense) =>
-          expense.id === second?.id
-            ? {
-                ...expense,
-                amountMinor: expense.amountMinor + 1,
-              }
-            : expense,
+          expense.id === second?.id ? { ...expense, amountMinor: expense.amountMinor + 1 } : expense,
         ),
       },
     ];
@@ -480,10 +358,7 @@ describe.each(DATABASE_KINDS)("group import on %s", (kind) => {
 
     const answers = await Promise.all(
       broken.map(async (changes) => {
-        const response = await postImport({
-          export: exportWith(changes),
-          participantId: filled.zoeId,
-        });
+        const response = await postImport({ export: exportWith(changes), participantId: filled.zoeId });
 
         return [response.status, await errorCode(response)];
       }),
@@ -498,13 +373,7 @@ describe.each(DATABASE_KINDS)("group import on %s", (kind) => {
   ])("refuses an expense of %s with 400 invalid_request", async (_case, field) => {
     await expectRefused(
       {
-        export: {
-          ...exported,
-          expenses: exported.expenses.map((expense) => ({
-            ...expense,
-            ...field,
-          })),
-        },
+        export: { ...exported, expenses: exported.expenses.map((expense) => ({ ...expense, ...field })) },
         participantId: filled.zoeId,
       },
       400,
@@ -518,10 +387,7 @@ describe.each(DATABASE_KINDS)("group import on %s", (kind) => {
     await expectRefused(
       {
         export: exportWith({
-          categories: exported.categories.map((category) => ({
-            ...category,
-            position: MAX_CATEGORY_POSITION + 1,
-          })),
+          categories: exported.categories.map((category) => ({ ...category, position: MAX_CATEGORY_POSITION + 1 })),
         }),
         participantId: filled.zoeId,
       },
@@ -534,16 +400,10 @@ describe.each(DATABASE_KINDS)("group import on %s", (kind) => {
     const tampered = exportWith({
       expenses: exported.expenses.map((expense) => ({
         ...expense,
-        shares: expense.shares.map((share) => ({
-          ...share,
-          shareMinor: 0,
-        })),
+        shares: expense.shares.map((share) => ({ ...share, shareMinor: 0 })),
       })),
     });
-    const imported = await importAs({
-      export: tampered,
-      participantId: filled.zoeId,
-    });
+    const imported = await importAs({ export: tampered, participantId: filled.zoeId });
     const names = await participantNames(importer, imported.id);
     const originalNames = await participantNames(owner, filled.groupId);
 
@@ -606,17 +466,9 @@ describe.each(DATABASE_KINDS)("group import on %s", (kind) => {
 
     const response = await app.request(groupPath(full.groupId, "/export.json"), { headers: bearer(owner.token) });
     const fullExport = groupExportSchema.parse(await response.json());
-    const imported = await importAs({
-      export: fullExport,
-      participantId: full.zoeId,
-    });
+    const imported = await importAs({ export: fullExport, participantId: full.zoeId });
     const [oneMore] = await postMutations(app, importer, imported.id, [
-      mutationOf("category.upsert", {
-        mutationId: nextId(),
-        entityId: nextId(),
-        name: "One too many",
-        icon: "🏷️",
-      }),
+      mutationOf("category.upsert", { mutationId: nextId(), entityId: nextId(), name: "One too many", icon: "🏷️" }),
     ]);
 
     expect(fullExport.categories).toHaveLength(MAX_CATEGORIES_PER_GROUP);
@@ -640,17 +492,11 @@ describe.each(DATABASE_KINDS)("group import on %s", (kind) => {
     async () => {
       const large = exportWithExpenses(1001);
       const [participant] = large.participants;
-      const imported = await importAs({
-        export: large,
-        participantId: participant?.id ?? "",
-      });
+      const imported = await importAs({ export: large, participantId: participant?.id ?? "" });
       expect(await countLiveExpenses(database.db, imported.id)).toBe(1001);
       expect(imported.changeSeq).toBe(1 + 1 + 1001 + 1);
       expect((await readBalances(importer, imported.id)).balances).toEqual([
-        {
-          participantId: imported.participantId,
-          balanceMinor: "0",
-        },
+        { participantId: imported.participantId, balanceMinor: "0" },
       ]);
     },
     LARGE_IMPORT_TIMEOUT_MS,
@@ -661,10 +507,7 @@ describe.each(DATABASE_KINDS)("group import on %s", (kind) => {
     async () => {
       const large = exportWithExpenses(EXPENSES_BEYOND_SIXTEEN_MIB, WIDEST_DESCRIPTION);
       const [participant] = large.participants;
-      const body: ImportBody = {
-        export: large,
-        participantId: participant?.id ?? "",
-      };
+      const body: ImportBody = { export: large, participantId: participant?.id ?? "" };
 
       expect(Buffer.byteLength(JSON.stringify(body))).toBeGreaterThan(SIXTEEN_MIB);
 
@@ -682,15 +525,8 @@ describe.each(DATABASE_KINDS)("group import on %s", (kind) => {
     });
     const foreign = await app.request(IMPORT_PATH, {
       method: "POST",
-      headers: {
-        "content-type": "application/json",
-        origin: FOREIGN_ORIGIN,
-        ...bearer(importer.token),
-      },
-      body: JSON.stringify({
-        export: exported,
-        participantId: filled.zoeId,
-      }),
+      headers: { "content-type": "application/json", origin: FOREIGN_ORIGIN, ...bearer(importer.token) },
+      body: JSON.stringify({ export: exported, participantId: filled.zoeId }),
     });
 
     expect([anonymous.status, await errorCode(anonymous)]).toEqual([401, "unauthenticated"]);
@@ -699,21 +535,12 @@ describe.each(DATABASE_KINDS)("group import on %s", (kind) => {
 
   describe("rate limit of the imports", () => {
     /** Import that the schema refuses at once, so that a test of the limit writes nothing. */
-    const UNKNOWN_FORMAT: ImportBody = {
-      export: { format: "unknown" },
-      newParticipantName: "Ann",
-    };
+    const UNKNOWN_FORMAT: ImportBody = { export: { format: "unknown" }, newParticipantName: "Ann" };
 
     test("refuses imports beyond the limit of the account with 429 rate_limited and retry-after, refused ones included", async () => {
       const limited = limitedApp({
-        perAccount: {
-          max: 2,
-          windowMs: MS_PER_MINUTE,
-        },
-        perIp: {
-          max: 100,
-          windowMs: MS_PER_MINUTE,
-        },
+        perAccount: { max: 2, windowMs: MS_PER_MINUTE },
+        perIp: { max: 100, windowMs: MS_PER_MINUTE },
       });
       const responses = [
         await requestAs(limited, "POST", IMPORT_PATH, importer.token, UNKNOWN_FORMAT),
@@ -729,14 +556,8 @@ describe.each(DATABASE_KINDS)("group import on %s", (kind) => {
 
     test("refuses imports beyond the limit of the address with 429 rate_limited, whatever the account", async () => {
       const limited = limitedApp({
-        perAccount: {
-          max: 100,
-          windowMs: MS_PER_MINUTE,
-        },
-        perIp: {
-          max: 1,
-          windowMs: MS_PER_MINUTE,
-        },
+        perAccount: { max: 100, windowMs: MS_PER_MINUTE },
+        perIp: { max: 1, windowMs: MS_PER_MINUTE },
       });
       const first = await requestAs(limited, "POST", IMPORT_PATH, importer.token, UNKNOWN_FORMAT);
       const second = await requestAs(limited, "POST", IMPORT_PATH, owner.token, UNKNOWN_FORMAT);

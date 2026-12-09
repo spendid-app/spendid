@@ -40,10 +40,7 @@ const transferOwnershipRoute = defineRoute(
     tags: [API_TAGS.members.name],
     request: {
       params: groupParamsSchema,
-      body: {
-        required: true,
-        content: { "application/json": { schema: ownershipTransferSchema } },
-      },
+      body: { required: true, content: { "application/json": { schema: ownershipTransferSchema } } },
     },
     responses: {
       204: { description: "Transferred; the former owner stays as a member." },

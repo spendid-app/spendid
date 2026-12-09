@@ -17,16 +17,10 @@ const FROZEN: StoredPaymentMethod = {
   userId: "0190a5c0-0000-7000-8000-000000000002",
   kind: "iban",
   label: "Main account",
-  encryptedValue: {
-    ciphertext: Buffer.from(FROZEN_CIPHERTEXT, "hex"),
-    keyVersion: 1,
-  },
+  encryptedValue: { ciphertext: Buffer.from(FROZEN_CIPHERTEXT, "hex"), keyVersion: 1 },
 };
 
-const keys = createPaymentMethodKeyRing({
-  version: 1,
-  secret: FROZEN_SECRET,
-});
+const keys = createPaymentMethodKeyRing({ version: 1, secret: FROZEN_SECRET });
 
 describe("payment method vault", () => {
   test("reveals a frozen ciphertext", () => {
@@ -36,24 +30,14 @@ describe("payment method vault", () => {
   test("reveals what it sealed", () => {
     const sealed = sealPaymentValue(keys, FROZEN, "iban", IBAN);
 
-    expect(
-      revealPaymentValue(keys, {
-        ...FROZEN,
-        encryptedValue: sealed.encryptedValue,
-      }),
-    ).toEqual({ value: IBAN });
+    expect(revealPaymentValue(keys, { ...FROZEN, encryptedValue: sealed.encryptedValue })).toEqual({ value: IBAN });
   });
 
   test("seals the normalized value of what was typed, and reveals it", () => {
     const sealed = sealPaymentValue(keys, FROZEN, "iban", "fr14 2004 1010 0505 0001 3m02 606");
 
     expect(sealed.normalized).toBe(IBAN);
-    expect(
-      revealPaymentValue(keys, {
-        ...FROZEN,
-        encryptedValue: sealed.encryptedValue,
-      }),
-    ).toEqual({ value: IBAN });
+    expect(revealPaymentValue(keys, { ...FROZEN, encryptedValue: sealed.encryptedValue })).toEqual({ value: IBAN });
   });
 
   test("refuses a value that does not follow the rule of its kind with invalid_request, without repeating it", () => {
@@ -75,13 +59,7 @@ describe("payment method vault", () => {
   });
 
   test("says unknown-key when no secret is given for the key version", () => {
-    const stored = {
-      ...FROZEN,
-      encryptedValue: {
-        ...FROZEN.encryptedValue,
-        keyVersion: 7,
-      },
-    };
+    const stored = { ...FROZEN, encryptedValue: { ...FROZEN.encryptedValue, keyVersion: 7 } };
 
     expect(revealPaymentValue(keys, stored)).toEqual({ unreadable: "unknown-key" });
   });
@@ -97,20 +75,9 @@ describe("payment method vault", () => {
     });
 
     expect(
-      revealPaymentValue(keys, {
-        ...FROZEN,
-        encryptedValue: {
-          ...FROZEN.encryptedValue,
-          ciphertext: altered,
-        },
-      }),
+      revealPaymentValue(keys, { ...FROZEN, encryptedValue: { ...FROZEN.encryptedValue, ciphertext: altered } }),
     ).toEqual({ unreadable: "not-authentic" });
-    expect(
-      revealPaymentValue(keys, {
-        ...FROZEN,
-        userId: "0190a5c0-0000-7000-8000-000000000003",
-      }),
-    ).toEqual({
+    expect(revealPaymentValue(keys, { ...FROZEN, userId: "0190a5c0-0000-7000-8000-000000000003" })).toEqual({
       unreadable: "not-authentic",
     });
     expect(revealPaymentValue(otherSecret, FROZEN)).toEqual({ unreadable: "not-authentic" });

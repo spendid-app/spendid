@@ -13,10 +13,7 @@ const SILENT_HEARTBEAT_MS = 60_000;
 /** Interval of the tests that wait for a heartbeat. */
 const TEST_HEARTBEAT_MS = 20;
 
-const ALICE_PHONE = {
-  userId: "alice",
-  sessionId: "phone",
-};
+const ALICE_PHONE = { userId: "alice", sessionId: "phone" };
 
 /** A stream of a response, with the text its server side wrote. */
 type TestStream = {
@@ -57,10 +54,7 @@ function newStream(): TestStream {
   const { readable, writable } = new TransformStream<Uint8Array, Uint8Array>();
   const [served, read] = readable.tee();
 
-  return {
-    sse: new SSEStreamingApi(writable, served),
-    written: new Response(read).text(),
-  };
+  return { sse: new SSEStreamingApi(writable, served), written: new Response(read).text() };
 }
 
 const failingCheck: SessionCheck = async () => await Promise.reject(new Error("The database went away."));
@@ -98,14 +92,7 @@ describe("serveEventStream", () => {
     const openStreams = new OpenStreams();
     const userStreams = new UserStreams();
     const { sse } = newStream();
-    const served = serveEventStream(
-      dependencies({
-        userStreams,
-        openStreams,
-      }),
-      ALICE_PHONE,
-      sse,
-    );
+    const served = serveEventStream(dependencies({ userStreams, openStreams }), ALICE_PHONE, sse);
 
     await openStreams.closeAll();
     await served;
@@ -119,10 +106,7 @@ describe("serveEventStream", () => {
     const { sse, written } = newStream();
 
     await serveEventStream(
-      dependencies({
-        userStreams,
-        isSessionLive: async () => await Promise.resolve(false),
-      }),
+      dependencies({ userStreams, isSessionLive: async () => await Promise.resolve(false) }),
       ALICE_PHONE,
       sse,
     );
@@ -160,10 +144,7 @@ describe("serveEventStream", () => {
 
     try {
       const served = serveEventStream(
-        dependencies({
-          heartbeatMs: TEST_HEARTBEAT_MS,
-          isSessionLive: failingCheck,
-        }),
+        dependencies({ heartbeatMs: TEST_HEARTBEAT_MS, isSessionLive: failingCheck }),
         ALICE_PHONE,
         sse,
       );
@@ -224,10 +205,7 @@ describe("serveEventStream", () => {
     const sessionChecked = Promise.withResolvers<boolean>();
     const { sse, written } = newStream();
     const served = serveEventStream(
-      dependencies({
-        userStreams,
-        isSessionLive: async () => await sessionChecked.promise,
-      }),
+      dependencies({ userStreams, isSessionLive: async () => await sessionChecked.promise }),
       ALICE_PHONE,
       sse,
     );

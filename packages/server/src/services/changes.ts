@@ -21,12 +21,7 @@ const log = createLogger("sync");
 const summarySchema = z.record(z.string(), z.unknown());
 
 /** Page that sends the client back to the snapshot: no entry, and nothing to catch up from. */
-const RESET_PAGE: ChangesPage = {
-  changes: [],
-  nextSeq: 0,
-  hasMore: false,
-  resetRequired: true,
-};
+const RESET_PAGE: ChangesPage = { changes: [], nextSeq: 0, hasMore: false, resetRequired: true };
 
 function toChange(entry: LoggedChange, view: EntityView): Change {
   return {
@@ -78,10 +73,7 @@ export async function readChanges(
       return RESET_PAGE;
     }
 
-    const entries = await readLogAfter(trx, groupId, {
-      afterSeq: query.since,
-      limit: query.limit + 1,
-    });
+    const entries = await readLogAfter(trx, groupId, { afterSeq: query.since, limit: query.limit + 1 });
     const { items: page, hasMore } = cutPage(entries, query.limit);
     const viewOf = await readViews(trx, current, page);
 

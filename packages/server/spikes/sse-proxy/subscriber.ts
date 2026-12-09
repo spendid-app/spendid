@@ -62,20 +62,11 @@ export function parseBlock(block: string): StreamEntry | undefined {
   }
 
   if (data.length > 0) {
-    return {
-      kind: "event",
-      event,
-      data: data.join("\n"),
-      at,
-    };
+    return { kind: "event", event, data: data.join("\n"), at };
   }
 
   if (comment !== undefined) {
-    return {
-      kind: "comment",
-      text: comment,
-      at,
-    };
+    return { kind: "comment", text: comment, at };
   }
 
   return undefined;
@@ -151,11 +142,7 @@ export class Subscriber {
     }
 
     const { promise, resolve, reject } = Promise.withResolvers<StreamEntry>();
-    const waiter: Waiter = {
-      from,
-      predicate,
-      resolve,
-    };
+    const waiter: Waiter = { from, predicate, resolve };
     const timer = setTimeout(() => {
       this.waiters = this.waiters.filter((other) => other !== waiter);
       reject(new Error(`No matching entry on ${this.url} within ${timeoutMs} ms.`));
@@ -190,13 +177,7 @@ export class Subscriber {
    * @param signal - Aborts the request when the subscriber stops.
    */
   private async read(signal: AbortSignal): Promise<void> {
-    const response = await fetch(this.url, {
-      signal,
-      headers: {
-        ...this.headers,
-        Accept: "text/event-stream",
-      },
-    });
+    const response = await fetch(this.url, { signal, headers: { ...this.headers, Accept: "text/event-stream" } });
 
     if (!response.ok || !response.body) {
       return;
@@ -232,10 +213,7 @@ export class Subscriber {
       return;
     }
 
-    this.record({
-      kind: "closed",
-      at: Date.now(),
-    });
+    this.record({ kind: "closed", at: Date.now() });
     await Bun.sleep(RETRY_MS);
 
     return this.run();

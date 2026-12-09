@@ -54,11 +54,7 @@ type PasswordSource = NodeJS.ReadStream;
  */
 export function typeKeys(text: string, keys: string): TypedLine {
   if (keys.startsWith(ESCAPE)) {
-    return {
-      text,
-      done: false,
-      rest: "",
-    };
+    return { text, done: false, rest: "" };
   }
 
   let typed = text;
@@ -72,11 +68,7 @@ export function typeKeys(text: string, keys: string): TypedLine {
     }
 
     if (ENTER_KEYS.has(key)) {
-      return {
-        text: typed,
-        done: true,
-        rest: keys.slice(consumed),
-      };
+      return { text: typed, done: true, rest: keys.slice(consumed) };
     }
 
     if (ERASE_KEYS.has(key)) {
@@ -86,11 +78,7 @@ export function typeKeys(text: string, keys: string): TypedLine {
     }
   }
 
-  return {
-    text: typed,
-    done: false,
-    rest: "",
-  };
+  return { text: typed, done: false, rest: "" };
 }
 
 /**

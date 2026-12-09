@@ -53,11 +53,7 @@ function reimbursement(payerId: string, payeeId: string, fields: ReimbursementFi
     entityId: fields.entityId ?? nextId(),
     baseRev: null,
     ...(fields.baseSeq === undefined ? {} : { baseSeq: fields.baseSeq }),
-    expense: {
-      ...evenExpense(payerId, [payeeId], AMOUNT),
-      type: "reimbursement",
-      title: "Payback",
-    },
+    expense: { ...evenExpense(payerId, [payeeId], AMOUNT), type: "reimbursement", title: "Payback" },
   });
 }
 
@@ -72,12 +68,7 @@ describe.each(DATABASE_KINDS)("duplicate reimbursements on %s", (kind) => {
     const alice = await insertBatchGroup(database.db, nextId);
     const bob = await insertOtherMember(database.db, alice, nextId, "Bob");
 
-    return {
-      alice,
-      bob,
-      aliceId: alice.aliceId,
-      bobId: bob.membership.participantId,
-    };
+    return { alice, bob, aliceId: alice.aliceId, bobId: bob.membership.participantId };
   }
 
   /** Writes a group where Bob's account recorded that Bob paid Alice back, at log number 1. */
@@ -87,13 +78,7 @@ describe.each(DATABASE_KINDS)("duplicate reimbursements on %s", (kind) => {
 
     expect(
       summaries(
-        await send(
-          group.bob,
-          reimbursement(group.bobId, group.aliceId, {
-            entityId: reimbursementId,
-            baseSeq: 0,
-          }),
-        ),
+        await send(group.bob, reimbursement(group.bobId, group.aliceId, { entityId: reimbursementId, baseSeq: 0 })),
       ),
     ).toEqual([applied(1, 1)]);
 
@@ -134,20 +119,13 @@ describe.each(DATABASE_KINDS)("duplicate reimbursements on %s", (kind) => {
     const [group, reimbursementId] = await groupWithReimbursement();
     const zoeId = nextId();
 
-    await insertParticipantRow(database.db, group.alice.groupId, {
-      id: zoeId,
-      name: "Zoe",
-    });
+    await insertParticipantRow(database.db, group.alice.groupId, { id: zoeId, name: "Zoe" });
 
     const results = await send(
       group.alice,
       reimbursement(group.aliceId, group.bobId, { baseSeq: 0 }),
       reimbursement(zoeId, group.aliceId, { baseSeq: 0 }),
-      mutationOf("expense.delete", {
-        mutationId: nextId(),
-        entityId: reimbursementId,
-        baseRev: 1,
-      }),
+      mutationOf("expense.delete", { mutationId: nextId(), entityId: reimbursementId, baseRev: 1 }),
       reimbursement(group.bobId, group.aliceId, { baseSeq: 0 }),
     );
 
@@ -196,14 +174,8 @@ describe.each(DATABASE_KINDS)("duplicate reimbursements on %s", (kind) => {
     const greaterId = nextId();
     const created = await send(
       group.bob,
-      reimbursement(group.bobId, group.aliceId, {
-        entityId: greaterId,
-        baseSeq: 0,
-      }),
-      reimbursement(group.bobId, group.aliceId, {
-        entityId: smallerId,
-        baseSeq: 0,
-      }),
+      reimbursement(group.bobId, group.aliceId, { entityId: greaterId, baseSeq: 0 }),
+      reimbursement(group.bobId, group.aliceId, { entityId: smallerId, baseSeq: 0 }),
     );
     const [result] = await send(group.alice, reimbursement(group.bobId, group.aliceId, { baseSeq: 0 }));
 
@@ -217,19 +189,11 @@ describe.each(DATABASE_KINDS)("duplicate reimbursements on %s", (kind) => {
     const entityId = nextId();
     const first = await send(
       group.alice,
-      reimbursement(group.bobId, group.aliceId, {
-        mutationId,
-        entityId,
-        baseSeq: 0,
-      }),
+      reimbursement(group.bobId, group.aliceId, { mutationId, entityId, baseSeq: 0 }),
     );
     const kept = await send(
       group.alice,
-      reimbursement(group.bobId, group.aliceId, {
-        mutationId,
-        entityId,
-        baseSeq: 1,
-      }),
+      reimbursement(group.bobId, group.aliceId, { mutationId, entityId, baseSeq: 1 }),
     );
 
     expect(summaries(first)).toEqual([conflict(null, "possible_duplicate")]);
@@ -248,11 +212,7 @@ describe.each(DATABASE_KINDS)("duplicate reimbursements on %s", (kind) => {
         entityId: reimbursementId,
         baseRev: 1,
         baseSeq: 0,
-        expense: {
-          ...evenExpense(group.bobId, [group.aliceId], AMOUNT + 1),
-          type: "reimbursement",
-          title: "Payback",
-        },
+        expense: { ...evenExpense(group.bobId, [group.aliceId], AMOUNT + 1), type: "reimbursement", title: "Payback" },
       }),
     );
 

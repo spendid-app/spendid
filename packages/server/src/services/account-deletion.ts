@@ -82,12 +82,7 @@ async function passOwnership(
 
   await setMemberRole(trx, groupId, heir.userId, "owner");
 
-  return [
-    logEntry("membership", heir.userId, "upsert", context, {
-      participantId: heir.participantId,
-      role: "owner",
-    }),
-  ];
+  return [logEntry("membership", heir.userId, "upsert", context, { participantId: heir.participantId, role: "owner" })];
 }
 
 /**
@@ -109,10 +104,7 @@ async function unlinkMember(
   userId: string,
   now: number,
 ): Promise<number | undefined> {
-  const context: LogContext = {
-    actorUserId: null,
-    now,
-  };
+  const context: LogContext = { actorUserId: null, now };
   const link = await findMemberLink(trx, groupId, userId);
 
   if (link === undefined) {
@@ -170,10 +162,7 @@ export async function deleteAccountIfDue(
     await clearExpenseAuthor(trx, userId);
     await deleteAccount(trx, userId);
 
-    return {
-      logAdvances,
-      avatarKey,
-    };
+    return { logAdvances, avatarKey };
   });
 
   if (deleted === undefined) {

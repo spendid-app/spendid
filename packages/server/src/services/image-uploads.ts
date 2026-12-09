@@ -25,10 +25,7 @@ export type ImageUpload = {
  */
 export async function readImageUpload(file: File, maxBytes: number): Promise<ImageUpload> {
   if (file.size > maxBytes) {
-    log.debug("An upload is refused: its file is larger than the limit.", {
-      bytes: file.size,
-      maxBytes,
-    });
+    log.debug("An upload is refused: its file is larger than the limit.", { bytes: file.size, maxBytes });
     throw new ApiError("payload_too_large", `The file is larger than ${maxBytes} bytes.`);
   }
 
@@ -40,15 +37,9 @@ export async function readImageUpload(file: File, maxBytes: number): Promise<Ima
     throw new ApiError("invalid_request", "The file is not a jpeg, png or webp image.");
   }
 
-  log.debug("An upload is read.", {
-    bytes: file.size,
-    mime,
-  });
+  log.debug("An upload is read.", { bytes: file.size, mime });
 
-  return {
-    content,
-    mime,
-  };
+  return { content, mime };
 }
 
 /**
@@ -77,10 +68,7 @@ async function encodeNow<Encoded>(encode: () => Promise<Encoded>, waitedMs: numb
   try {
     const encoded = await encode();
 
-    log.debug("An upload is re-encoded.", {
-      waitedMs,
-      durationMs: Math.round(performance.now() - startedAt),
-    });
+    log.debug("An upload is re-encoded.", { waitedMs, durationMs: Math.round(performance.now() - startedAt) });
 
     return encoded;
   } catch (error) {

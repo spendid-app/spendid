@@ -69,10 +69,7 @@ describe("responses of a later server", () => {
           entity: "comment",
           entityId: ID,
           op: "resolve",
-          actor: {
-            id: ID,
-            name: LONG_TITLE,
-          },
+          actor: { id: ID, name: LONG_TITLE },
           participants: [],
           summary: { mentionIds: [ID] },
           at: "2026-05-01T10:00:00.000Z",
@@ -106,10 +103,7 @@ describe("responses of a later server", () => {
             balanceMinor: "-9007199254740993",
             totalSpentMinor: "9007199254740993",
             activeParticipantCount: 7,
-            activeParticipants: Array.from({ length: 7 }, () => ({
-              id: ID,
-              name: LONG_TITLE,
-            })),
+            activeParticipants: Array.from({ length: 7 }, () => ({ id: ID, name: LONG_TITLE })),
             latestActivity: {
               seq: 2,
               entity: "comment",
@@ -158,10 +152,7 @@ describe("responses of a later server", () => {
   });
 
   test("an error body decodes with a new error code", () => {
-    const body = {
-      code: "quota_exceeded",
-      message: "The quota of the account is reached.",
-    };
+    const body = { code: "quota_exceeded", message: "The quota of the account is reached." };
 
     expect(zErrorBody.parse(body)).toEqual(body);
   });
@@ -199,43 +190,21 @@ describe("requests of this client", () => {
         title: "Dinner",
         amountMinor: 1500,
         currencyCode: "EUR",
-        payers: [
-          {
-            participantId: ID,
-            amountMinor: 1500,
-          },
-        ],
+        payers: [{ participantId: ID, amountMinor: 1500 }],
         shares: [{ participantId: ID }],
       },
     };
 
-    const evenExpense = {
-      ...mutation.expense,
-      splitMethod: "even",
-    };
+    const evenExpense = { ...mutation.expense, splitMethod: "even" };
 
     expect(zMutation.safeParse(mutation).success).toBe(false);
-    expect(
-      zMutation.safeParse({
-        ...mutation,
-        expense: evenExpense,
-      }).success,
-    ).toBe(true);
+    expect(zMutation.safeParse({ ...mutation, expense: evenExpense }).success).toBe(true);
   });
 
   test("keep their lengths checked", () => {
-    const group = {
-      id: ID,
-      title: "Trip",
-      currencyCode: "EUR",
-    };
+    const group = { id: ID, title: "Trip", currencyCode: "EUR" };
 
     expect(zGroupCreate.safeParse(group).success).toBe(true);
-    expect(
-      zGroupCreate.safeParse({
-        ...group,
-        title: LONG_TITLE,
-      }).success,
-    ).toBe(false);
+    expect(zGroupCreate.safeParse({ ...group, title: LONG_TITLE }).success).toBe(false);
   });
 });

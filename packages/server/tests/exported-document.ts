@@ -8,14 +8,7 @@ const HTTP_METHODS: ReadonlySet<string> = new Set(["get", "put", "post", "delete
 
 const exportedOperationParser = z.object({
   operationId: z.string(),
-  parameters: z
-    .array(
-      z.object({
-        in: z.string(),
-        name: z.string(),
-      }),
-    )
-    .default([]),
+  parameters: z.array(z.object({ in: z.string(), name: z.string() })).default([]),
   requestBody: z.object({ content: z.record(z.string(), z.unknown()) }).optional(),
   responses: z.record(z.string(), z.object({ content: z.record(z.string(), z.unknown()).optional() })),
 });

@@ -72,10 +72,7 @@ export function computeShares(
     shares
       .toSorted((a, b) => compareParticipantIds(a.participantId, b.participantId))
       .map((entry) =>
-        Object.freeze({
-          participantId: entry.participantId,
-          share: fromBigIntMinorUnits(entry.value, total.currency),
-        }),
+        Object.freeze({ participantId: entry.participantId, share: fromBigIntMinorUnits(entry.value, total.currency) }),
       ),
   );
 }

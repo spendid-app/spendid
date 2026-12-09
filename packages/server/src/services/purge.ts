@@ -78,10 +78,7 @@ async function purgeDeletedGroup(
     return false;
   }
 
-  log.debug("A deleted group is purged.", {
-    groupId,
-    files: fileKeys.length,
-  });
+  log.debug("A deleted group is purged.", { groupId, files: fileKeys.length });
   await dependencies.files.remove(fileKeys);
 
   return true;
@@ -115,10 +112,7 @@ async function deleteExpensesWithPhotos(
   deletedBefore: number,
 ): Promise<PurgedExpenses> {
   if (!(await lockGroupIfPresent(trx, groupId))) {
-    return {
-      expenses: 0,
-      fileKeys: [],
-    };
+    return { expenses: 0, fileKeys: [] };
   }
 
   const expenseIds = await deleteExpensesDeletedBefore(trx, groupId, deletedBefore);
@@ -126,10 +120,7 @@ async function deleteExpensesWithPhotos(
     deleteMediaOfExpenses(trx, groupId, chunk),
   );
 
-  return {
-    expenses: expenseIds.length,
-    fileKeys: fileKeys.flat(),
-  };
+  return { expenses: expenseIds.length, fileKeys: fileKeys.flat() };
 }
 
 /** Removes the deleted expenses of each group in a transaction of its own, as a write of that group, then the files. */
@@ -148,11 +139,7 @@ async function purgeDeletedExpenses(
       deleteExpensesWithPhotos(trx, groupId, deletedBefore),
     );
 
-    log.debug("The deleted expenses of a group are purged.", {
-      groupId,
-      expenses,
-      files: fileKeys.length,
-    });
+    log.debug("The deleted expenses of a group are purged.", { groupId, expenses, files: fileKeys.length });
     await files.remove(fileKeys);
 
     return expenses;
@@ -203,9 +190,5 @@ export async function purgeExpiredData(
 
   throwIfAny(errors, (count) => `The purge failed ${count} time(s), each failure logged with its group.`);
 
-  return {
-    groups: groups.results.filter(Boolean).length,
-    expenses: sum(expenses.results),
-    appliedMutations,
-  };
+  return { groups: groups.results.filter(Boolean).length, expenses: sum(expenses.results), appliedMutations };
 }

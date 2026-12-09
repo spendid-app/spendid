@@ -39,15 +39,9 @@ const RETRY_AFTER_END_MS: Readonly<Record<StreamEnd, number>> = {
 
 /** Writes the signal that a group reached a log number. */
 async function writeGroupChanged(sse: SSEStreamingApi, groupId: string, seq: number): Promise<void> {
-  const signal: GroupChanged = {
-    groupId,
-    seq,
-  };
+  const signal: GroupChanged = { groupId, seq };
 
-  await sse.writeSSE({
-    event: GROUP_CHANGED_EVENT,
-    data: JSON.stringify(signal),
-  });
+  await sse.writeSSE({ event: GROUP_CHANGED_EVENT, data: JSON.stringify(signal) });
 }
 
 /**
@@ -139,10 +133,7 @@ export async function serveEventStream(
 
     stop();
     await closeWithin(sse, `retry: ${RETRY_AFTER_END_MS[reason]}\n\n`, dependencies.endTimeoutMs);
-    log.debug("The server ended an event stream.", {
-      userId,
-      reason,
-    });
+    log.debug("The server ended an event stream.", { userId, reason });
   }
 
   async function send(groupId: string, seq: number): Promise<void> {
@@ -169,11 +160,7 @@ export async function serveEventStream(
       return;
     }
 
-    await sse.writeSSE({
-      event: READY_EVENT,
-      data: "{}",
-      retry: SSE_RETRY_MS,
-    });
+    await sse.writeSSE({ event: READY_EVENT, data: "{}", retry: SSE_RETRY_MS });
     ready = true;
     await mapInSequence([...signalsBeforeReady], async ([groupId, seq]) => {
       await writeGroupChanged(sse, groupId, seq);
@@ -192,11 +179,7 @@ export async function serveEventStream(
   const heartbeat = setInterval(function writeHeartbeat(): void {
     void beat();
   }, dependencies.heartbeatMs);
-  const forgetSignals = dependencies.userStreams.add(userId, {
-    sessionId,
-    send,
-    end,
-  });
+  const forgetSignals = dependencies.userStreams.add(userId, { sessionId, send, end });
   const forgetShutdown = dependencies.openStreams.add({
     close: async () => {
       stop();

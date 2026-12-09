@@ -34,10 +34,7 @@ type CommandResult = {
  */
 async function runCommand(databaseUrl: string, args: readonly string[], input: string): Promise<CommandResult> {
   const child = Bun.spawn([process.execPath, "--no-env-file", COMMAND, ...args], {
-    env: {
-      ...REQUIRED_VARS,
-      DATABASE_URL: databaseUrl,
-    },
+    env: { ...REQUIRED_VARS, DATABASE_URL: databaseUrl },
     stdin: new Blob([input]),
     stdout: "pipe",
     stderr: "pipe",
@@ -49,10 +46,7 @@ async function runCommand(databaseUrl: string, args: readonly string[], input: s
     child.exited,
   ]);
 
-  return {
-    exitCode,
-    output: stdout + stderr,
-  };
+  return { exitCode, output: stdout + stderr };
 }
 
 let accountNumber = 0;
@@ -69,21 +63,14 @@ describe.each(DATABASE_KINDS)("password reset command on %s", (kind) => {
   let app: OpenAPIHono;
 
   async function signInStatus(email: string, password: string): Promise<number> {
-    const response = await postJson(app, "/auth/sign-in/email", {
-      email,
-      password,
-    });
+    const response = await postJson(app, "/auth/sign-in/email", { email, password });
 
     return response.status;
   }
 
   /** Signs up an account, which opens a session, then signs it in on two other devices. */
   async function accountWithSessions(email: string): Promise<readonly string[]> {
-    await signUp(app, {
-      email,
-      password: PASSWORD,
-      name: "Alice",
-    });
+    await signUp(app, { email, password: PASSWORD, name: "Alice" });
 
     return [await signInForToken(app, email), await signInForToken(app, email)];
   }

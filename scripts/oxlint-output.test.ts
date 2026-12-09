@@ -2,11 +2,7 @@ import { describe, expect, test } from "bun:test";
 
 import { parseOxlintOutput } from "./oxlint-output";
 
-const DIAGNOSTIC = {
-  code: "eslint(no-debugger)",
-  filename: "scratch.ts",
-  labels: [{ span: { line: 3 } }],
-};
+const DIAGNOSTIC = { code: "eslint(no-debugger)", filename: "scratch.ts", labels: [{ span: { line: 3 } }] };
 
 describe("parseOxlintOutput", () => {
   test("reads the diagnostics", () => {
@@ -25,34 +21,19 @@ describe("parseOxlintOutput", () => {
     [
       "a diagnostic without code",
       {
-        diagnostics: [
-          {
-            ...DIAGNOSTIC,
-            code: 1,
-          },
-        ],
+        diagnostics: [{ ...DIAGNOSTIC, code: 1 }],
       },
     ],
     [
       "a diagnostic without filename",
       {
-        diagnostics: [
-          {
-            code: DIAGNOSTIC.code,
-            labels: [],
-          },
-        ],
+        diagnostics: [{ code: DIAGNOSTIC.code, labels: [] }],
       },
     ],
     [
       "a label without line",
       {
-        diagnostics: [
-          {
-            ...DIAGNOSTIC,
-            labels: [{ span: {} }],
-          },
-        ],
+        diagnostics: [{ ...DIAGNOSTIC, labels: [{ span: {} }] }],
       },
     ],
   ])("refuses %s", (_name, output) => {

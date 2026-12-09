@@ -88,10 +88,7 @@ function copyExceptionHeaders(c: Context, error: HTTPException): void {
 }
 
 function respondWithError(c: Context, code: HttpErrorCode, message: string): Response {
-  const body: ErrorBody = {
-    code,
-    message,
-  };
+  const body: ErrorBody = { code, message };
 
   return c.json(body, ERROR_CODES[code].httpStatus);
 }
@@ -112,10 +109,7 @@ type InputIssue = {
 
 function zodIssues(error: z.ZodError): readonly InputIssue[] {
   return error.issues.map(function toInputIssue(issue): InputIssue {
-    return {
-      path: issue.path.map(String),
-      message: issue.message,
-    };
+    return { path: issue.path.map(String), message: issue.message };
   });
 }
 
@@ -165,12 +159,7 @@ export function handleValidation(result: ValidationResult, c: Context): Response
   return respondWithError(
     c,
     "invalid_request",
-    describeInvalidInput(result.target, [
-      {
-        path,
-        message: NUL_CHARACTER_MESSAGE,
-      },
-    ]),
+    describeInvalidInput(result.target, [{ path, message: NUL_CHARACTER_MESSAGE }]),
   );
 }
 
@@ -204,10 +193,7 @@ export function handleError(error: Error, c: Context): Response {
     const code = httpExceptionCode(error.status);
 
     if (code !== undefined) {
-      log.debug("A request is refused by a check of the framework or of a middleware.", {
-        code,
-        status: error.status,
-      });
+      log.debug("A request is refused by a check of the framework or of a middleware.", { code, status: error.status });
       copyExceptionHeaders(c, error);
 
       return respondWithError(c, code, describeHttpException(code, error));

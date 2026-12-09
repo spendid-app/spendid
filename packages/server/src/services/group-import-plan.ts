@@ -97,11 +97,7 @@ function participantToCreate(participants: readonly ExportedParticipant[], name:
     throw new ApiError("name_taken", "An active participant of the export already has this name.");
   }
 
-  return {
-    id: Bun.randomUUIDv7(),
-    name,
-    archived: false,
-  };
+  return { id: Bun.randomUUIDv7(), name, archived: false };
 }
 
 /** Number of rows of each kind that an import writes. */
@@ -226,11 +222,7 @@ function importParticipants(participants: readonly ExportedParticipant[]): Map<s
   return new Map(
     participants.map((participant) => [
       participant.id,
-      {
-        id: newIdOf(newIds, participant.id),
-        name: participant.name,
-        archived: participant.archived,
-      },
+      { id: newIdOf(newIds, participant.id), name: participant.name, archived: participant.archived },
     ]),
   );
 }
@@ -240,12 +232,7 @@ function importCategories(categories: GroupExport["categories"]): Map<string, Ne
   return new Map(
     categories.map((category) => [
       category.id,
-      {
-        id: Bun.randomUUIDv7(),
-        name: category.name,
-        icon: category.icon,
-        position: category.position,
-      },
+      { id: Bun.randomUUIDv7(), name: category.name, icon: category.icon, position: category.position },
     ]),
   );
 }
@@ -315,12 +302,7 @@ export function planImport(input: GroupImport, limits: ImportLimits): ImportPlan
   };
 
   return {
-    settings: {
-      title: group.title,
-      description: group.description,
-      icon: group.icon,
-      currency: group.currencyCode,
-    },
+    settings: { title: group.title, description: group.description, icon: group.icon, currency: group.currencyCode },
     participants: [...importedParticipants.values(), ...createdParticipants],
     categories: [...importedCategories.values()],
     expenses: expenses.map((expense) => planExpense(expense, ids, group.currencyCode)),

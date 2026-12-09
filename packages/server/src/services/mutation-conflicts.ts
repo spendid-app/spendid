@@ -60,11 +60,7 @@ function staleBaseConflict(baseRev: number | null | undefined, rev: number, curr
 }
 
 function tombstoneConflict(rev: number): MutationConflict {
-  return new MutationConflict("The mutation changes an entity that was deleted.", {
-    code: null,
-    rev,
-    current: null,
-  });
+  return new MutationConflict("The mutation changes an entity that was deleted.", { code: null, rev, current: null });
 }
 
 /** Reads the entity of a mutation: no revision when it does not exist, no data for a tombstone. */
@@ -73,10 +69,7 @@ async function readVersion(
   entity: VersionedEntity,
   entityId: string,
 ): Promise<EntityView<CurrentVersion>> {
-  return await readView(batch.trx, batch.membership, {
-    entity,
-    entityId,
-  });
+  return await readView(batch.trx, batch.membership, { entity, entityId });
 }
 
 /**
@@ -87,10 +80,7 @@ async function readVersion(
  * @throws {MutationConflict} The group is at another revision; the conflict holds the group as the caller sees it.
  */
 export async function assertGroupBase(batch: BatchContext, baseRev: number): Promise<void> {
-  const { data: group } = await readView(batch.trx, batch.membership, {
-    entity: "group",
-    entityId: batch.groupId,
-  });
+  const { data: group } = await readView(batch.trx, batch.membership, { entity: "group", entityId: batch.groupId });
 
   if (group === null) {
     throw new Error(`The group ${batch.groupId} does not exist or the caller of the batch is no longer a member.`);

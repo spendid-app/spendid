@@ -56,11 +56,7 @@ function getTypeParser(oid: TypeParserArguments[0], format?: TypeParserArguments
  * @returns The dialect, which owns the pool and closes it when Kysely is destroyed.
  */
 export function createPostgresDialect(connectionString: string, poolSize: number): PostgresDialect {
-  const pool = new Pool({
-    connectionString,
-    max: poolSize,
-    types: { getTypeParser },
-  });
+  const pool = new Pool({ connectionString, max: poolSize, types: { getTypeParser } });
 
   pool.on("error", logIdleConnectionError);
 

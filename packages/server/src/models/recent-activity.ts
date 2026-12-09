@@ -35,11 +35,7 @@ function parseRecentActivityCursor(cursor: string): LogPlace {
     throw new Error("The cursor of the recent activity does not match its pattern.");
   }
 
-  return {
-    createdAt: Number(createdAt),
-    seq: Number(seq),
-    groupId,
-  };
+  return { createdAt: Number(createdAt), seq: Number(seq), groupId };
 }
 
 /** Query of `GET /users/me/activity`: where the page ends, and its size. */
@@ -67,12 +63,7 @@ export function formatRecentActivityCursor(place: LogPlace): string {
 }
 
 /** Group of an entry of the recent activity. */
-const recentActivityGroupSchema = groupSchema
-  .pick({
-    id: true,
-    title: true,
-  })
-  .openapi("RecentActivityGroup");
+const recentActivityGroupSchema = groupSchema.pick({ id: true, title: true }).openapi("RecentActivityGroup");
 
 /** One entry of the recent activity: an entry of the activity of a group, with its group. */
 const recentActivityEntrySchema = activityEntrySchema

@@ -28,24 +28,10 @@ const UNKNOWN_KEY_VERSION = 7;
 
 const PHONE = "+33611110001";
 
-const OLD_KEYS = createPaymentMethodKeyRing({
-  version: 1,
-  secret: OLD_SECRET,
-});
+const OLD_KEYS = createPaymentMethodKeyRing({ version: 1, secret: OLD_SECRET });
 
 function rotatedKeys(previousSecret: string): PaymentMethodKeyRing {
-  return createPaymentMethodKeyRing(
-    {
-      version: 2,
-      secret: NEW_SECRET,
-    },
-    [
-      {
-        version: 1,
-        secret: previousSecret,
-      },
-    ],
-  );
+  return createPaymentMethodKeyRing({ version: 2, secret: NEW_SECRET }, [{ version: 1, secret: previousSecret }]);
 }
 
 const nextId = fixedIdSequence();
@@ -63,20 +49,14 @@ describe.each(DATABASE_KINDS)("re-encryption of values that cannot be read on %s
 
   /** Writes a payment method encrypted with the keys of a rotation, or of another version than any ring holds. */
   async function insertPhone(keys: PaymentMethodKeyRing, keyVersion?: number): Promise<string> {
-    const holder = {
-      id: nextId(),
-      userId,
-    };
+    const holder = { id: nextId(), userId };
     const encryptedValue = resealPaymentValue(keys, holder, PHONE);
 
     await insertPaymentMethod(database.db, {
       ...holder,
       kind: "phone",
       label: "Phone",
-      encryptedValue: {
-        ...encryptedValue,
-        keyVersion: keyVersion ?? encryptedValue.keyVersion,
-      },
+      encryptedValue: { ...encryptedValue, keyVersion: keyVersion ?? encryptedValue.keyVersion },
       createdAt: CREATED_AT,
     });
 
@@ -109,10 +89,7 @@ describe.each(DATABASE_KINDS)("re-encryption of values that cannot be read on %s
 
   async function run(keys: PaymentMethodKeyRing): Promise<Run> {
     const logs = captureLogs("info");
-    const done = await reencryptToCurrentKey({
-      db: database.db,
-      keys,
-    });
+    const done = await reencryptToCurrentKey({ db: database.db, keys });
 
     return {
       done,
@@ -130,10 +107,7 @@ describe.each(DATABASE_KINDS)("re-encryption of values that cannot be read on %s
 
     userId = nextId();
     await insertBareGroup(database.db, groupId);
-    await insertParticipantRow(database.db, groupId, {
-      id: participantId,
-      name: "Owner",
-    });
+    await insertParticipantRow(database.db, groupId, { id: participantId, name: "Owner" });
     await linkMember(database.db, groupId, participantId, userId);
   });
 
@@ -179,23 +153,14 @@ describe.each(DATABASE_KINDS)("re-encryption of values that cannot be read on %s
       ["WARN", `2 payment method(s) cannot be read and are left as they are, ${MORE_THAN_A_BATCH} re-encrypted.`],
     ]);
     expect(output).not.toContain(PHONE);
-    expect(await versionCounts()).toEqual({
-      1: 1,
-      2: MORE_THAN_A_BATCH,
-      [UNKNOWN_KEY_VERSION]: 1,
-    });
+    expect(await versionCounts()).toEqual({ 1: 1, 2: MORE_THAN_A_BATCH, [UNKNOWN_KEY_VERSION]: 1 });
     expect((await storedValues()).slice(0, 2)).toEqual(untouched);
   });
 
   test("fails on a value of the current version that SECRET_KEY does not decrypt, as after a change of it", async () => {
     const keys = rotatedKeys(OLD_SECRET);
     const readable = await insertPhone(keys);
-    const changed = await insertPhone(
-      createPaymentMethodKeyRing({
-        version: keys.currentVersion,
-        secret: OLD_SECRET,
-      }),
-    );
+    const changed = await insertPhone(createPaymentMethodKeyRing({ version: keys.currentVersion, secret: OLD_SECRET }));
 
     const stored = await storedValues();
     const { done, lines, output } = await run(keys);
@@ -218,12 +183,9 @@ describe.each(DATABASE_KINDS)("re-encryption of values that cannot be read on %s
   test("does not blame the secrets for another failure", async () => {
     const logs = captureLogs("info");
 
-    expect(
-      await reencryptToCurrentKey({
-        db: database.db.withSchema("missing"),
-        keys: rotatedKeys(OLD_SECRET),
-      }),
-    ).toBe(false);
+    expect(await reencryptToCurrentKey({ db: database.db.withSchema("missing"), keys: rotatedKeys(OLD_SECRET) })).toBe(
+      false,
+    );
     expect(logs.parsed().map(({ level, message }) => [level, message])).toEqual([
       ["ERROR", "The re-encryption of the payment methods failed."],
     ]);

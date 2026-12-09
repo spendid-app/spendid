@@ -78,14 +78,7 @@ export function serverJobDefinitions(dependencies: JobDependencies): JobDefiniti
     },
     [ACCOUNT_DELETION_JOB_TYPE]: {
       run: async function runAccountDeletion(_job, signal): Promise<void> {
-        const accounts = await deleteDueAccounts(
-          {
-            ...dependencies,
-            onGroupLogAdvanced,
-          },
-          now(),
-          signal,
-        );
+        const accounts = await deleteDueAccounts({ ...dependencies, onGroupLogAdvanced }, now(), signal);
 
         log.info("The deletion of the accounts past their delay ended.", { accounts });
       },

@@ -36,11 +36,7 @@ const nextId = fixedIdSequence();
 
 /** The payment methods of each kind, as the debtor reads them. */
 const CLEAR_PAYMENT_METHODS: readonly PaymentMethodClear[] = PAYMENT_METHODS_OF_EACH_KIND.map(
-  ({ kind, label, value }) => ({
-    kind,
-    label,
-    value,
-  }),
+  ({ kind, label, value }) => ({ kind, label, value }),
 );
 
 describe.each(DATABASE_KINDS)("payment methods read by a debtor on %s", (kind) => {
@@ -70,18 +66,7 @@ describe.each(DATABASE_KINDS)("payment methods read by a debtor on %s", (kind) =
   }
 
   async function newDebtGroup(): Promise<DebtGroup> {
-    return await debtGroup(
-      app,
-      database.db,
-      {
-        creditor,
-        debtor,
-      },
-      {
-        groupId: nextId(),
-        expenseId: nextId(),
-      },
-    );
+    return await debtGroup(app, database.db, { creditor, debtor }, { groupId: nextId(), expenseId: nextId() });
   }
 
   async function join(groupId: string, account: TestAccount, name: string): Promise<string> {
@@ -101,10 +86,7 @@ describe.each(DATABASE_KINDS)("payment methods read by a debtor on %s", (kind) =
   beforeAll(async () => {
     database = await openEmptyDatabase(kind);
     await migrateToLatest(database);
-    app = createAccountsApp(database, {
-      rateLimits: {},
-      now: tick,
-    });
+    app = createAccountsApp(database, { rateLimits: {}, now: tick });
     creditor = await signUpAccount(app, database, "Creditor");
     debtor = await signUpAccount(app, database, "Debtor");
     bystander = await signUpAccount(app, database, "Bystander");
@@ -201,10 +183,7 @@ describe.each(DATABASE_KINDS)("payment methods read by a debtor on %s", (kind) =
     const group = await newDebtGroup();
     const unlinkedId = nextId();
 
-    await insertParticipantRow(database.db, group.groupId, {
-      id: unlinkedId,
-      name: "Unlinked",
-    });
+    await insertParticipantRow(database.db, group.groupId, { id: unlinkedId, name: "Unlinked" });
     await upsertExpense(database.db, group.groupId, {
       entityId: nextId(),
       expense: evenExpense(unlinkedId, [unlinkedId, group.debtorParticipantId], 9000),
@@ -248,14 +227,8 @@ describe.each(DATABASE_KINDS)("payment methods read by a debtor on %s", (kind) =
     const group = await debtGroup(
       app,
       database.db,
-      {
-        creditor: owner,
-        debtor: reader,
-      },
-      {
-        groupId: nextId(),
-        expenseId: nextId(),
-      },
+      { creditor: owner, debtor: reader },
+      { groupId: nextId(), expenseId: nextId() },
     );
 
     expect((await readAs(reader, group.groupId, group.creditorParticipantId)).status).toBe(200);
@@ -264,12 +237,7 @@ describe.each(DATABASE_KINDS)("payment methods read by a debtor on %s", (kind) =
     await database.db.deleteFrom("groups").where("id", "=", group.groupId).execute();
 
     expect(await readsOf(owner)).toEqual([
-      expect.objectContaining({
-        readerUserId: null,
-        readerDisplayName: null,
-        groupId: null,
-        groupTitle: null,
-      }),
+      expect.objectContaining({ readerUserId: null, readerDisplayName: null, groupId: null, groupTitle: null }),
     ]);
   });
 });
@@ -296,24 +264,10 @@ describe.each(DATABASE_KINDS)("access log of the payment methods on %s", (kind) 
   beforeAll(async () => {
     database = await openEmptyDatabase(kind);
     await migrateToLatest(database);
-    app = createAccountsApp(database, {
-      rateLimits: {},
-      now: () => clock,
-    });
+    app = createAccountsApp(database, { rateLimits: {}, now: () => clock });
     creditor = await signUpAccount(app, database, "Creditor");
     debtor = await signUpAccount(app, database, "Debtor");
-    group = await debtGroup(
-      app,
-      database.db,
-      {
-        creditor,
-        debtor,
-      },
-      {
-        groupId: nextId(),
-        expenseId: nextId(),
-      },
-    );
+    group = await debtGroup(app, database.db, { creditor, debtor }, { groupId: nextId(), expenseId: nextId() });
   }, SETUP_TIMEOUT_MS);
 
   afterAll(async () => {
@@ -321,10 +275,7 @@ describe.each(DATABASE_KINDS)("access log of the payment methods on %s", (kind) 
   });
 
   test("starts empty", async () => {
-    expect(await readAccessLog(app, creditor)).toEqual({
-      items: [],
-      nextCursor: null,
-    });
+    expect(await readAccessLog(app, creditor)).toEqual({ items: [], nextCursor: null });
   });
 
   test("pages the reads newest first by cursor, reads at the same time by decreasing identifier", async () => {
@@ -343,19 +294,13 @@ describe.each(DATABASE_KINDS)("access log of the payment methods on %s", (kind) 
     expect((all[1]?.id ?? "") > (all[2]?.id ?? "")).toBe(true);
     expect(first.items).toEqual(all.slice(0, 3));
     expect(first.nextCursor).toBe(all[2]?.id ?? "");
-    expect(second).toEqual({
-      items: all.slice(3),
-      nextCursor: null,
-    });
+    expect(second).toEqual({ items: all.slice(3), nextCursor: null });
   });
 
   test("answers an empty page after a cursor that is not a read of the account", async () => {
     const [read] = (await readAccessLog(app, creditor)).items;
 
-    expect(await readAccessLog(app, debtor, `cursor=${read?.id ?? ""}`)).toEqual({
-      items: [],
-      nextCursor: null,
-    });
+    expect(await readAccessLog(app, debtor, `cursor=${read?.id ?? ""}`)).toEqual({ items: [], nextCursor: null });
   });
 
   test("refuses a page size out of range with 400 invalid_request, and a request without a session with 401", async () => {

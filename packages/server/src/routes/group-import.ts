@@ -13,11 +13,7 @@ import { defineRoute } from "./route-policy";
 import { errorResponse } from "./responses";
 
 const importGroupRoute = defineRoute(
-  {
-    access: "account",
-    bodyLimit: "group-import",
-    rate: "import",
-  },
+  { access: "account", bodyLimit: "group-import", rate: "import" },
   {
     method: "post",
     operationId: "importGroup",
@@ -28,10 +24,7 @@ const importGroupRoute = defineRoute(
       "of the export is regenerated, so importing the same file twice creates two independent groups.",
     tags: [API_TAGS.importExport.name],
     request: {
-      body: {
-        required: true,
-        content: { "application/json": { schema: groupImportSchema } },
-      },
+      body: { required: true, content: { "application/json": { schema: groupImportSchema } } },
     },
     responses: {
       201: {

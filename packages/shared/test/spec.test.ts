@@ -129,10 +129,7 @@ describe("field lengths match the exported document", () => {
       test(`${lengthCase.name} matches ${schema}.${property} in the document`, () => {
         const { minLength, maxLength } = openApiProperty(schema, property);
 
-        expect({
-          min: minLength,
-          max: maxLength,
-        }).toEqual({ ...lengthCase.bounds });
+        expect({ min: minLength, max: maxLength }).toEqual({ ...lengthCase.bounds });
       });
     }
   }
@@ -148,10 +145,7 @@ describe("field lengths match the exported document", () => {
     (schema) => {
       const { minLength, maxLength } = openApiProperty(schema, "label");
 
-      expect({
-        min: minLength,
-        max: maxLength,
-      }).toEqual({ ...PAYMENT_METHOD_LABEL_LENGTH });
+      expect({ min: minLength, max: maxLength }).toEqual({ ...PAYMENT_METHOD_LABEL_LENGTH });
     },
   );
 
@@ -236,20 +230,14 @@ describe("limits match the plan and the exported document", () => {
   test("share weight bounds match ShareInput.weight", () => {
     const { minimum, maximum } = openApiProperty("ShareInput", "weight");
 
-    expect({
-      min: minimum,
-      max: maximum,
-    }).toEqual({ ...SHARE_WEIGHT_BOUNDS });
+    expect({ min: minimum, max: maximum }).toEqual({ ...SHARE_WEIGHT_BOUNDS });
   });
 
   test("basis point bounds match ShareInput and Share", () => {
     for (const schema of ["ShareInput", "Share"]) {
       const { minimum, maximum } = openApiProperty(schema, "basisPoints");
 
-      expect({
-        min: minimum,
-        max: maximum,
-      }).toEqual({ ...BASIS_POINTS_BOUNDS });
+      expect({ min: minimum, max: maximum }).toEqual({ ...BASIS_POINTS_BOUNDS });
     }
   });
 
@@ -354,17 +342,11 @@ describe("error codes match the exported document", () => {
   });
 
   test("limit_reached is carried by a rejected mutation result and by HTTP 409", () => {
-    expect(ERROR_CODES.limit_reached).toEqual({
-      httpStatus: 409,
-      mutationStatus: "rejected",
-    });
+    expect(ERROR_CODES.limit_reached).toEqual({ httpStatus: 409, mutationStatus: "rejected" });
   });
 
   test("name_taken is carried by a rejected mutation result and by HTTP 409", () => {
-    expect(ERROR_CODES.name_taken).toEqual({
-      httpStatus: 409,
-      mutationStatus: "rejected",
-    });
+    expect(ERROR_CODES.name_taken).toEqual({ httpStatus: 409, mutationStatus: "rejected" });
   });
 
   test("the mutation statuses of ERROR_CODES are statuses of MutationResult", () => {

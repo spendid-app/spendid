@@ -83,8 +83,5 @@ export async function applyGroupUpdate(
     logEntry("group", groupId, "upsert", context, { fields: changedFields(current, next) }),
   );
 
-  return {
-    rev: next.rev,
-    seq,
-  };
+  return { rev: next.rev, seq };
 }

@@ -43,12 +43,7 @@ export type MediaContent = {
  * @param media - Photo as the repositories read it.
  */
 export function toMedia(media: StoredMedia): Media {
-  return {
-    id: media.id,
-    expenseId: media.expenseId,
-    mime: media.mime,
-    size: media.size,
-  };
+  return { id: media.id, expenseId: media.expenseId, mime: media.mime, size: media.size };
 }
 
 /**
@@ -143,9 +138,5 @@ export async function deleteAttachment(
     },
   });
 
-  log.debug("A receipt photo is deleted.", {
-    groupId,
-    expenseId,
-    mediaId,
-  });
+  log.debug("A receipt photo is deleted.", { groupId, expenseId, mediaId });
 }

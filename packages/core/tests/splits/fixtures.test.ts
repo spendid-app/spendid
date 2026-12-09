@@ -61,10 +61,7 @@ function run(fixture: SplitCase): SplitExpectation {
     }
 
     return {
-      shares: shares.map(({ participantId, share }) => ({
-        participantId,
-        amount: String(share.amount),
-      })),
+      shares: shares.map(({ participantId, share }) => ({ participantId, amount: String(share.amount) })),
     };
   } catch (error) {
     if (error instanceof SplitError || error instanceof MoneyError) {

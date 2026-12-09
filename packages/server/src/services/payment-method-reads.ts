@@ -7,10 +7,7 @@ import { cutPage } from "../utils/pagination";
 import type { PaymentMethodReadRecord } from "../repositories/payment-method-reads";
 
 function toPaymentMethodRead(record: PaymentMethodReadRecord): PaymentMethodRead {
-  return {
-    ...record,
-    readAt: new Date(record.readAt).toISOString(),
-  };
+  return { ...record, readAt: new Date(record.readAt).toISOString() };
 }
 
 /**
@@ -25,15 +22,9 @@ export async function listOwnPaymentMethodReads(
   userId: string,
   query: PageQuery,
 ): Promise<PaymentMethodReadPage> {
-  const reads = await listPaymentMethodReads(db, userId, {
-    after: query.cursor,
-    limit: query.limit + 1,
-  });
+  const reads = await listPaymentMethodReads(db, userId, { after: query.cursor, limit: query.limit + 1 });
   const { items, hasMore } = cutPage(reads, query.limit);
   const last = items.at(-1);
 
-  return {
-    items: items.map(toPaymentMethodRead),
-    nextCursor: hasMore && last !== undefined ? last.id : null,
-  };
+  return { items: items.map(toPaymentMethodRead), nextCursor: hasMore && last !== undefined ? last.id : null };
 }

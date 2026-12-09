@@ -17,10 +17,7 @@ type Exit = {
 function waitForExit(): Exit {
   const { promise, resolve } = Promise.withResolvers<number>();
 
-  return {
-    code: promise,
-    call: resolve,
-  };
+  return { code: promise, call: resolve };
 }
 
 function recordStream(steps: Steps, name: string): { readonly close: () => void } {

@@ -36,12 +36,7 @@ export type MutationOf<Type extends Mutation["type"]> = Extract<Mutation, { read
  */
 const mutationEnvelopeSchema = z
   .unknown()
-  .pipe(
-    z.looseObject({
-      mutationId: clientIdSchema,
-      type: z.string(),
-    }),
-  )
+  .pipe(z.looseObject({ mutationId: clientIdSchema, type: z.string() }))
   .openapi({ allOf: [{ $ref: `#/components/schemas/${MUTATION_SCHEMA_NAME}` }] });
 
 /** Envelope of one mutation of a batch: its identifier and its type, the other fields kept as sent. */

@@ -93,12 +93,7 @@ export async function readLogPosition(executor: Executor, groupId: string): Prom
     .where("id", "=", groupId)
     .executeTakeFirst();
 
-  return row === undefined
-    ? undefined
-    : {
-        lastSeq: row.change_seq,
-        minValidSeq: row.min_valid_seq,
-      };
+  return row === undefined ? undefined : { lastSeq: row.change_seq, minValidSeq: row.min_valid_seq };
 }
 
 /**
@@ -185,13 +180,7 @@ export async function readMembershipRowsOfGroups(
     .execute();
 
   return rows
-    .map((row) => ({
-      groupId: row.group_id,
-      seq: row.seq,
-      userId: row.entity_id,
-      op: row.op,
-      summary: row.summary,
-    }))
+    .map((row) => ({ groupId: row.group_id, seq: row.seq, userId: row.entity_id, op: row.op, summary: row.summary }))
     .toSorted((first, second) => first.seq - second.seq);
 }
 

@@ -39,11 +39,7 @@ describe("serveOptions", () => {
   });
 
   test("lowers the body limit of Bun below its default when the limits make every route smaller", () => {
-    const small = {
-      ...DEFAULT_SERVER_LIMITS,
-      participantsPerGroup: 2,
-      expensesPerGroup: 2,
-    };
+    const small = { ...DEFAULT_SERVER_LIMITS, participantsPerGroup: 2, expensesPerGroup: 2 };
     const { maxRequestBodySize } = serveOptions(3000, createOfflineApp().fetch, small);
 
     expect(maxRequestBodySize).toBeLessThan(BUN_DEFAULT_MAX_BODY_BYTES);

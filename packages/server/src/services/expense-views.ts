@@ -15,10 +15,7 @@ const SHARE_INPUT_FIELDS: Readonly<Record<SplitMethod, ShareInputField | undefin
 };
 
 function toPayer(payer: StoredPayer): Expense["payers"][number] {
-  return {
-    participantId: payer.participantId,
-    amountMinor: payer.amount,
-  };
+  return { participantId: payer.participantId, amountMinor: payer.amount };
 }
 
 function toShare(splitMethod: SplitMethod, share: StoredShare): Share {

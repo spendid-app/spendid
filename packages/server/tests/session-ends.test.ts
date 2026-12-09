@@ -92,10 +92,7 @@ async function nextBesidesHeartbeats(reader: EventStreamReader): Promise<StreamM
  * @param reader - Reader of the stream, past its `ready` event.
  */
 async function expectEnded(reader: EventStreamReader): Promise<void> {
-  expect(await nextBesidesHeartbeats(reader)).toMatchObject({
-    event: undefined,
-    retry: SSE_RETRY_MS,
-  });
+  expect(await nextBesidesHeartbeats(reader)).toMatchObject({ event: undefined, retry: SSE_RETRY_MS });
   expect(String(await reader.next(END_DEADLINE_MS).catch((error: unknown) => error))).toContain(
     "The event stream ended.",
   );
@@ -124,11 +121,7 @@ describe.each(DATABASE_KINDS)("end of the event streams of an ended session on %
 
     const email = `device${accountNumber}@example.org`;
 
-    await signUp(app, {
-      email,
-      password: PASSWORD,
-      name: "Bob",
-    });
+    await signUp(app, { email, password: PASSWORD, name: "Bob" });
     await database.db.updateTable("users").set({ email_verified: true }).where("email", "=", email).execute();
 
     return {
@@ -164,23 +157,13 @@ describe.each(DATABASE_KINDS)("end of the event streams of an ended session on %
     await migrateToLatest(database);
     mailer = recordingMailer();
     userStreams = new UserStreams();
-    app = createAccountsApp(
-      database,
-      {
-        rateLimits: {},
-        mailer,
-      },
-      { events: { userStreams } },
-    );
+    app = createAccountsApp(database, { rateLimits: {}, mailer }, { events: { userStreams } });
     heartbeatStreams = new UserStreams();
     heartbeatApp = createAccountsApp(
       database,
       { rateLimits: {} },
       {
-        events: {
-          userStreams: heartbeatStreams,
-          heartbeatMs: TEST_HEARTBEAT_MS,
-        },
+        events: { userStreams: heartbeatStreams, heartbeatMs: TEST_HEARTBEAT_MS },
       },
     );
   });
@@ -260,10 +243,7 @@ describe.each(DATABASE_KINDS)("end of the event streams of an ended session on %
       const change = await postJson(
         app,
         "/auth/change-password",
-        {
-          currentPassword: PASSWORD,
-          newPassword: NEW_PASSWORD,
-        },
+        { currentPassword: PASSWORD, newPassword: NEW_PASSWORD },
         bearer(phone),
       );
 
@@ -279,17 +259,11 @@ describe.each(DATABASE_KINDS)("end of the event streams of an ended session on %
       const { email, phone, laptop } = await signUpDevices();
       const streams = [await listen(phone), await listen(laptop)];
 
-      await postJson(app, "/auth/request-password-reset", {
-        email,
-        redirectTo: RESET_REDIRECT,
-      });
+      await postJson(app, "/auth/request-password-reset", { email, redirectTo: RESET_REDIRECT });
 
       const reset = mailer.sent.findLast((message) => message.to === email);
       const resetToken = reset?.text.match(/\/auth\/reset-password\/([^?\s]+)/)?.[1] ?? "";
-      const change = await postJson(app, "/auth/reset-password", {
-        token: resetToken,
-        newPassword: NEW_PASSWORD,
-      });
+      const change = await postJson(app, "/auth/reset-password", { token: resetToken, newPassword: NEW_PASSWORD });
 
       expect(change.status).toBe(200);
       await Promise.all(streams.map(async (stream) => await expectEnded(stream)));

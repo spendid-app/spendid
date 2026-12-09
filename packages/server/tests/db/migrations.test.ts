@@ -19,13 +19,7 @@ describe.each(DATABASE_KINDS)("example migration on %s", (kind) => {
     const first = await migrateExampleSchema(database.db);
     const second = await migrateExampleSchema(database.db);
 
-    expect(first).toEqual([
-      {
-        migrationName: EXAMPLE_MIGRATION_NAME,
-        direction: "Up",
-        status: "Success",
-      },
-    ]);
+    expect(first).toEqual([{ migrationName: EXAMPLE_MIGRATION_NAME, direction: "Up", status: "Success" }]);
     expect(second).toEqual([]);
   });
 
@@ -45,11 +39,7 @@ describe.each(DATABASE_KINDS)("example migration on %s", (kind) => {
   test("enforces the foreign key from the log to its group", async () => {
     const orphan = database.db
       .insertInto("change_log")
-      .values({
-        group_id: "0190a5c0-0000-7000-8000-00000000dead",
-        seq: 1,
-        created_at: Date.now(),
-      })
+      .values({ group_id: "0190a5c0-0000-7000-8000-00000000dead", seq: 1, created_at: Date.now() })
       .execute();
 
     expect(await rejectionOf(orphan)).toBeInstanceOf(Error);
@@ -60,14 +50,7 @@ describe.each(DATABASE_KINDS)("example migration on %s", (kind) => {
     const big = Number.MAX_SAFE_INTEGER;
 
     await database.db.insertInto("groups").values({ id }).execute();
-    await database.db
-      .insertInto("change_log")
-      .values({
-        group_id: id,
-        seq: big,
-        created_at: Date.now(),
-      })
-      .execute();
+    await database.db.insertInto("change_log").values({ group_id: id, seq: big, created_at: Date.now() }).execute();
 
     const row = await database.db
       .selectFrom("change_log")
@@ -75,9 +58,6 @@ describe.each(DATABASE_KINDS)("example migration on %s", (kind) => {
       .where("group_id", "=", id)
       .executeTakeFirstOrThrow();
 
-    expect(row).toEqual({
-      seq: big,
-      total: 1,
-    });
+    expect(row).toEqual({ seq: big, total: 1 });
   });
 });

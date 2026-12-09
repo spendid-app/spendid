@@ -35,10 +35,7 @@ export async function regenerateInvitation(
   const token = newJoinToken();
 
   await runGroupWrite(
-    {
-      db,
-      onGroupLogAdvanced,
-    },
+    { db, onGroupLogAdvanced },
     {
       kind: "owner",
       membership,
@@ -52,10 +49,7 @@ export async function regenerateInvitation(
     },
   );
 
-  log.debug("The invitation link of a group was regenerated.", {
-    groupId: group.id,
-    userId,
-  });
+  log.debug("The invitation link of a group was regenerated.", { groupId: group.id, userId });
 
   return { token };
 }

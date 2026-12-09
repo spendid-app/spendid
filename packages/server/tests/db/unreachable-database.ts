@@ -66,8 +66,5 @@ function unreachableDialect(kind: DatabaseKind): Dialect {
  * @param kind - Engine whose SQL the database speaks.
  */
 export function openUnreachableDatabase(kind: DatabaseKind): OpenDatabase<Database> {
-  return {
-    db: new Kysely<Database>({ dialect: unreachableDialect(kind) }),
-    kind,
-  };
+  return { db: new Kysely<Database>({ dialect: unreachableDialect(kind) }), kind };
 }

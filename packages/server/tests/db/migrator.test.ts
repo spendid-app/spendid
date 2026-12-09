@@ -76,11 +76,7 @@ describe.each(DATABASE_KINDS)("migrateToLatest on %s", (kind) => {
       const second = await migrateToLatest(database);
 
       expect(first).toEqual(
-        [INIT_MIGRATION].map((migrationName) => ({
-          migrationName,
-          direction: "Up",
-          status: "Success",
-        })),
+        [INIT_MIGRATION].map((migrationName) => ({ migrationName, direction: "Up", status: "Success" })),
       );
       expect(second).toEqual([]);
     });
@@ -195,10 +191,7 @@ describe.each(DATABASE_KINDS)("migrateToLatest on %s", (kind) => {
     });
 
     test("leaves nothing behind when a migration fails halfway", async () => {
-      const directory = migrationDirectory({
-        "0001_first.ts": CREATE_FIRST,
-        "0002_half.ts": FAIL_HALFWAY,
-      });
+      const directory = migrationDirectory({ "0001_first.ts": CREATE_FIRST, "0002_half.ts": FAIL_HALFWAY });
 
       const failure = await rejectionOf(migrateToLatest(database, directory));
       const { rows } = await sql<MigrationRow>`select name from kysely_migration`.execute(database.db);

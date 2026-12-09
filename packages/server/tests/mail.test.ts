@@ -61,11 +61,7 @@ describe("createSmtpMailer", () => {
       port: 0,
       socket: {
         open(socket) {
-          socket.data = {
-            inData: false,
-            data: "",
-            buffer: "",
-          };
+          socket.data = { inData: false, data: "", buffer: "" };
           socket.write("220 sink ESMTP\r\n");
         },
         data(socket, chunk) {

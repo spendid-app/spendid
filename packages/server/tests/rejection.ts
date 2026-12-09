@@ -52,8 +52,5 @@ export function mutationRejectionOutcome(reason: unknown): RejectionOutcome | un
     return undefined;
   }
 
-  return {
-    code: reason.code,
-    detail: reason.detail,
-  };
+  return { code: reason.code, detail: reason.detail };
 }

@@ -71,10 +71,7 @@ describe.each(DATABASE_KINDS)("account export on %s", (kind) => {
   beforeAll(async () => {
     database = await openEmptyDatabase(kind);
     await migrateToLatest(database);
-    app = createAccountsApp(database, {
-      rateLimits: {},
-      now: clock,
-    });
+    app = createAccountsApp(database, { rateLimits: {}, now: clock });
     owner = await signUpAccount(app, database, "Owner", "fr-FR");
     member = await signUpAccount(app, database, "Member");
     filled = await fillGroup(app, database, owner, nextId);
@@ -130,11 +127,7 @@ describe.each(DATABASE_KINDS)("account export on %s", (kind) => {
       format: "spendid.account",
       version: 1,
       exportedAt,
-      profile: {
-        displayName: "Owner",
-        email: "owner@example.org",
-        locale: "fr-FR",
-      },
+      profile: { displayName: "Owner", email: "owner@example.org", locale: "fr-FR" },
     });
     expect(Date.parse(exported.profile.createdAt)).not.toBeNaN();
     expect(exported.groups).toEqual(

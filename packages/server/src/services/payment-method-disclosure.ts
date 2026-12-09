@@ -93,15 +93,7 @@ export async function discloseParticipantPaymentMethods(
   const disclosed = paymentMethods.flatMap((paymentMethod) => {
     const value = revealReadablePaymentValue(store.keys, paymentMethod);
 
-    return value === undefined
-      ? []
-      : [
-          {
-            kind: paymentMethod.kind,
-            label: paymentMethod.label,
-            value,
-          },
-        ];
+    return value === undefined ? [] : [{ kind: paymentMethod.kind, label: paymentMethod.label, value }];
   });
 
   log.debug("The payment methods of a participant were disclosed to a debtor.", {

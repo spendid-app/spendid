@@ -34,12 +34,7 @@ export function evenExpense(payerId: string, sharerIds: readonly string[], amoun
     currencyCode: "EUR",
     splitMethod: "even",
     categoryId: null,
-    payers: [
-      {
-        participantId: payerId,
-        amountMinor,
-      },
-    ],
+    payers: [{ participantId: payerId, amountMinor }],
     shares: sharerIds.map((participantId) => ({ participantId })),
   };
 }

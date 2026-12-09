@@ -22,10 +22,7 @@ beforeEach(async () => {
 });
 
 afterEach(async () => {
-  await rm(root, {
-    recursive: true,
-    force: true,
-  });
+  await rm(root, { recursive: true, force: true });
 });
 
 describe("findDartDocProblems", () => {
@@ -35,25 +32,13 @@ describe("findDartDocProblems", () => {
 
   test("rejects a summary wrapped on two lines, at the line of the problem", () => {
     const source = "const a = 1;\n\n/// A summary that the width\n/// wrapped.\nconst b = 2;\n";
-    const expected: DartDocProblem[] = [
-      {
-        file: "a.dart",
-        line: 3,
-        reason: "no-period",
-      },
-    ];
+    const expected: DartDocProblem[] = [{ file: "a.dart", line: 3, reason: "no-period" }];
 
     expect(findDartDocProblems("a.dart", source)).toEqual(expected);
   });
 
   test("rejects details right after the summary", () => {
-    const expected: DartDocProblem[] = [
-      {
-        file: "a.dart",
-        line: 2,
-        reason: "no-blank-line",
-      },
-    ];
+    const expected: DartDocProblem[] = [{ file: "a.dart", line: 2, reason: "no-blank-line" }];
 
     expect(findDartDocProblems("a.dart", "/// Summary.\n/// Details.\nconst a = 1;\n")).toEqual(expected);
   });
@@ -65,18 +50,8 @@ describe("findDartDocProblems", () => {
   test("rejects a doc or a regular comment that cites the design documents", () => {
     const source = "/// Summary.\n///\n/// See ADR 0004.\nconst a = 1;\n\n// As in `functional.md`.\nconst b = 2;\n";
     const expected: DartDocProblem[] = [
-      {
-        file: "a.dart",
-        line: 3,
-        reason: "plan-reference",
-        reference: "ADR 0004",
-      },
-      {
-        file: "a.dart",
-        line: 6,
-        reason: "plan-reference",
-        reference: "functional.md",
-      },
+      { file: "a.dart", line: 3, reason: "plan-reference", reference: "ADR 0004" },
+      { file: "a.dart", line: 6, reason: "plan-reference", reference: "functional.md" },
     ];
 
     expect(findDartDocProblems("a.dart", source)).toEqual(expected);

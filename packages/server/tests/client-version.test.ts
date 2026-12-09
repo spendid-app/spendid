@@ -32,10 +32,7 @@ function createTestApp(minClientVersion: string | undefined): OpenAPIHono {
   const app = createOfflineApp({ minClientVersion });
 
   for (const route of SYNC_ROUTES) {
-    declareRoute(app, route, {
-      access: "public",
-      versioned: true,
-    });
+    declareRoute(app, route, { access: "public", versioned: true });
   }
 
   declareRoute(app, "other", { access: "public" });
@@ -99,21 +96,11 @@ describe("values known by the client", () => {
 
   router.openapi(
     defineRoute(
-      {
-        access: "public",
-        versioned: true,
-      },
-      {
-        method: "get",
-        path: `${API_PREFIX}/probes/{groupId}/changes`,
-        responses: { 200: { description: "Read." } },
-      },
+      { access: "public", versioned: true },
+      { method: "get", path: `${API_PREFIX}/probes/{groupId}/changes`, responses: { 200: { description: "Read." } } },
     ),
     function answerKnownValues(c: Context<ClientEnv>): Response {
-      return c.json({
-        expense: c.var.knownValues.entity("expense"),
-        even: c.var.knownValues.splitMethod("even"),
-      });
+      return c.json({ expense: c.var.knownValues.entity("expense"), even: c.var.knownValues.splitMethod("even") });
     },
   );
 
@@ -122,9 +109,6 @@ describe("values known by the client", () => {
   test.each([undefined, "android/1.4.0"])("reach a synchronization route, with the header %s", async (header) => {
     const response = await requestSync("changes", header, probedApp);
 
-    expect(await response.json()).toEqual({
-      expense: true,
-      even: true,
-    });
+    expect(await response.json()).toEqual({ expense: true, even: true });
   });
 });

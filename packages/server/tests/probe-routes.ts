@@ -21,11 +21,7 @@ export const OWNER_PROBE_BODY = { confirmed: true };
 /** Membership that the group probes answer. */
 export const membershipBodySchema = z.object({
   userId: z.string(),
-  group: z.object({
-    id: z.string(),
-    title: z.string(),
-    currency: z.string(),
-  }),
+  group: z.object({ id: z.string(), title: z.string(), currency: z.string() }),
   role: z.enum(MEMBER_ROLES),
   participantId: z.string(),
 });
@@ -55,24 +51,14 @@ export function createGroupProbeRouter(): OpenAPIHono<GroupEnv> {
     .openapi(
       defineRoute(
         { access: "member" },
-        {
-          method: "put",
-          path: GROUP_PROBE_PATH,
-          request: { params: groupParams },
-          responses: membershipResponses,
-        },
+        { method: "put", path: GROUP_PROBE_PATH, request: { params: groupParams }, responses: membershipResponses },
       ),
       answerMembership,
     )
     .openapi(
       defineRoute(
         { access: "member" },
-        {
-          method: "get",
-          path: MEMBER_PROBE_PATH,
-          request: { params: groupParams },
-          responses: membershipResponses,
-        },
+        { method: "get", path: MEMBER_PROBE_PATH, request: { params: groupParams }, responses: membershipResponses },
       ),
       answerMembership,
     )

@@ -38,11 +38,7 @@ async function yieldToEventLoop(): Promise<void> {
  * still a few tens of milliseconds at 100 participants. Three interrupted reads in a row are rare outside a group
  * written to without pause.
  */
-export const DEFAULT_EXPORT_READS: ExportReads = {
-  expensesPerRead: 200,
-  pagedAttempts: 3,
-  pause: yieldToEventLoop,
-};
+export const DEFAULT_EXPORT_READS: ExportReads = { expensesPerRead: 200, pagedAttempts: 3, pause: yieldToEventLoop };
 
 /** Settings, participants and categories of a group, which the first transaction of a read takes with them. */
 type GroupHead = {
@@ -97,10 +93,7 @@ async function readExpensePage(
   after: string | undefined,
   limit: number,
 ): Promise<Expense[]> {
-  const page = await listLiveExpensesAfter(executor, groupId, {
-    after,
-    limit,
-  });
+  const page = await listLiveExpensesAfter(executor, groupId, { after, limit });
 
   return Array.from(page, ([expenseId, stored]) => toExpense(expenseId, stored));
 }
@@ -139,14 +132,7 @@ async function readFirstPage(db: Kysely<Database>, groupId: string, limit: numbe
     const head = await readHead(trx, groupId);
     const expenses = await readExpensePage(trx, groupId, undefined, limit);
 
-    return {
-      head,
-      read: {
-        lastSeq: position.lastSeq,
-        expenses,
-        pageFull: expenses.length === limit,
-      },
-    };
+    return { head, read: { lastSeq: position.lastSeq, expenses, pageFull: expenses.length === limit } };
   });
 }
 
@@ -195,15 +181,7 @@ async function readRemainingPages(
 
   read.expenses.push(...page);
 
-  return await readRemainingPages(
-    db,
-    groupId,
-    {
-      ...read,
-      pageFull: page.length === reads.expensesPerRead,
-    },
-    reads,
-  );
+  return await readRemainingPages(db, groupId, { ...read, pageFull: page.length === reads.expensesPerRead }, reads);
 }
 
 /** Reads a group in pages, and gives up as soon as a write reaches it, which would mix two states in the export. */
@@ -215,12 +193,7 @@ async function readInPages(
   const { head, read } = await readFirstPage(db, groupId, reads.expensesPerRead);
   const expenses = await readRemainingPages(db, groupId, read, reads);
 
-  return expenses === undefined
-    ? undefined
-    : {
-        ...head,
-        expenses,
-      };
+  return expenses === undefined ? undefined : { ...head, expenses };
 }
 
 async function readFromAttempt(
@@ -244,10 +217,7 @@ async function readFromAttempt(
     return content;
   }
 
-  log.debug("A write reached a group during the read of its export; the read starts again.", {
-    groupId,
-    attempt,
-  });
+  log.debug("A write reached a group during the read of its export; the read starts again.", { groupId, attempt });
   await reads.pause();
 
   return await readFromAttempt(db, groupId, reads, attempt + 1);

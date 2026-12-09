@@ -73,30 +73,15 @@ export type BatchScope = {
 const PENDING_EXPECTATION = { error: "oracle.pending" };
 
 function applied(rev: number | null, position: number | null): Outcome {
-  return {
-    status: "applied",
-    code: null,
-    rev,
-    position,
-  };
+  return { status: "applied", code: null, rev, position };
 }
 
 function conflict(code: string | null, rev: number | null): Outcome {
-  return {
-    status: "conflict",
-    code,
-    rev,
-    position: null,
-  };
+  return { status: "conflict", code, rev, position: null };
 }
 
 function rejected(code: string): Outcome {
-  return {
-    status: "rejected",
-    code,
-    rev: null,
-    position: null,
-  };
+  return { status: "rejected", code, rev: null, position: null };
 }
 
 function nameKey(name: string): string {
@@ -231,14 +216,7 @@ function isValidExpense(expense: ScenarioExpense, currency: string): boolean {
     name: "expense",
     description: "The payers of an expense of a scenario.",
     currency,
-    expenses: [
-      {
-        type: expense.type,
-        total: expense.amount,
-        payers: expense.payers,
-        shares: split.shares,
-      },
-    ],
+    expenses: [{ type: expense.type, total: expense.amount, payers: expense.payers, shares: split.shares }],
     expected: PENDING_EXPECTATION,
   });
 
@@ -313,11 +291,7 @@ function deleteExpense(scope: BatchScope, mutation: ScenarioExpenseDelete & Sent
     return conflict(null, current.rev);
   }
 
-  scope.entities.expenses.set(mutation.entityId, {
-    ...current,
-    rev: current.rev + 1,
-    deleted: true,
-  });
+  scope.entities.expenses.set(mutation.entityId, { ...current, rev: current.rev + 1, deleted: true });
 
   return applied(null, scope.appendLogRow());
 }

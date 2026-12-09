@@ -44,8 +44,5 @@ export function syncScenarios(): ScenarioFile[] {
   return readdirSync(SYNC_DIRECTORY)
     .filter((file) => file.endsWith(".json"))
     .toSorted()
-    .map((file) => ({
-      file: basename(file, ".json"),
-      scenario: readSyncScenario(join(SYNC_DIRECTORY, file)),
-    }));
+    .map((file) => ({ file: basename(file, ".json"), scenario: readSyncScenario(join(SYNC_DIRECTORY, file)) }));
 }
