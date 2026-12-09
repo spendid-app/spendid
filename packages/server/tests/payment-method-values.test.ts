@@ -2,6 +2,8 @@ import { describe, expect, test } from "bun:test";
 import { PAYMENT_METHOD_LABEL_LENGTH, PAYMENT_METHOD_VALUE_MAX_LENGTH } from "@spendid/shared";
 import type { PaymentMethodKind } from "@spendid/shared";
 import { paymentMethodInputSchema } from "../src/models/payment-methods";
+import { sealPaymentValue } from "../src/services/payment-method-vault";
+import { createPaymentMethodKeyRing } from "../src/utils/payment-method-cipher";
 import { maskPaymentValue } from "../src/models/payment-method-values";
 
 /** Value typed by an account and the form it is stored in. */
@@ -29,6 +31,31 @@ function issueMessages(kind: PaymentMethodKind, value: string): string[] {
   return parseInput(kind, value).error?.issues.map((issue) => `${issue.path.join(".")}: ${issue.message}`) ?? [];
 }
 
+const HOLDER = {
+  id: "0190a5c0-0000-7000-8000-000000000001",
+  userId: "0190a5c0-0000-7000-8000-000000000002",
+};
+
+const keys = createPaymentMethodKeyRing({
+  version: 1,
+  secret: "secret-of-the-payment-method-values-test-0123456789",
+});
+
+function normalized(kind: PaymentMethodKind, value: string): string {
+  return sealPaymentValue(keys, HOLDER, kind, value).normalized;
+}
+
+/** What the vault refuses a value with, as the error message of the request. */
+function refusal(kind: PaymentMethodKind, value: string): string[] {
+  try {
+    sealPaymentValue(keys, HOLDER, kind, value);
+
+    return [];
+  } catch (error) {
+    return error instanceof Error ? [error.message] : [];
+  }
+}
+
 describe("payment method values", () => {
   const accepted: readonly NormalizationCase[] = [
     ["iban", "FR14 2004 1010 0505 0001 3M02 606", "FR1420041010050500013M02606"],
@@ -51,7 +78,7 @@ describe("payment method values", () => {
   ];
 
   test.each(accepted)("accepts a valid %s and stores it normalized: %s", (kind, typed, stored) => {
-    expect(parseInput(kind, typed).data?.value).toBe(stored);
+    expect(normalized(kind, typed)).toBe(stored);
   });
 
   const refused: readonly RefusalCase[] = [
@@ -77,25 +104,26 @@ describe("payment method values", () => {
   ];
 
   test.each(refused)("refuses a %s %s (%s), on the value, without repeating it", (kind, value) => {
-    const messages = issueMessages(kind, value);
+    const messages = refusal(kind, value);
 
     expect(messages).toHaveLength(1);
-    expect(messages[0]).toStartWith("value: ");
+    expect(messages[0]).toStartWith("The request is invalid (body.value: ");
     expect(messages.join(" ")).not.toContain(value);
   });
 
   test("says what it checks of an IBAN: its format and its check digits, no country nor length of a country", () => {
-    expect(issueMessages("iban", "GB83WEST12345698765432")).toEqual([
-      "value: The IBAN must be two letters, two check digits and 11 to 30 letters or digits, and pass its check.",
+    expect(refusal("iban", "GB83WEST12345698765432")).toEqual([
+      "The request is invalid (body.value: The IBAN must be two letters, two check digits and 11 to 30 letters or " +
+        "digits, and pass its check.).",
     ]);
   });
 
   test("refuses a link that is longer than the longest one once written as it is stored", () => {
     const value = `https://pay.example.org/${"é".repeat(PAYMENT_METHOD_VALUE_MAX_LENGTH / 4)}`;
 
-    expect(issueMessages("link", value)).toEqual([
-      "value: The link must be an https:// address without a user name or password, of at most " +
-        `${PAYMENT_METHOD_VALUE_MAX_LENGTH} characters.`,
+    expect(refusal("link", value)).toEqual([
+      "The request is invalid (body.value: The link must be an https:// address without a user name or password, of at " +
+        `most ${PAYMENT_METHOD_VALUE_MAX_LENGTH} characters.).`,
     ]);
   });
 

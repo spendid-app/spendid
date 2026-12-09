@@ -10,7 +10,6 @@ import type { PaymentMethodKind } from "@spendid/shared";
 import type { Kysely } from "kysely";
 import type { Database } from "../db/schema";
 import type { PaymentMethodKeyRing } from "../utils/payment-method-cipher";
-import { normalizePaymentValue, paymentValueProblem } from "./payment-method-values";
 
 /** Where the payment methods live and the keys of their values. */
 export type PaymentMethodStore = {
@@ -34,36 +33,6 @@ const valueInputSchema = z
   .string()
   .max(PAYMENT_METHOD_VALUE_MAX_LENGTH, `The value must have at most ${PAYMENT_METHOD_VALUE_MAX_LENGTH} characters.`);
 
-/** Kind and value of a payment method, checked together since the rule of the value depends on the kind. */
-type KindAndValue = {
-  readonly kind: PaymentMethodKind;
-  readonly value: string;
-};
-
-function withNormalizedValue<Input extends KindAndValue>(input: Input): Input {
-  return {
-    ...input,
-    value: normalizePaymentValue(input.kind, input.value),
-  };
-}
-
-function checkValueOfKind(input: KindAndValue, context: z.RefinementCtx): void {
-  // A value already refused, as one longer than the schema allows, is not checked against its kind as well.
-  if (context.issues.some((issue) => issue.path?.[0] === "value")) {
-    return;
-  }
-
-  const problem = paymentValueProblem(input.kind, input.value);
-
-  if (problem !== undefined) {
-    context.addIssue({
-      code: "custom",
-      path: ["value"],
-      message: problem,
-    });
-  }
-}
-
 /** Change of a payment method as sent: a new label, a new value with its kind, or both. */
 type SentUpdate = {
   readonly label?: string | undefined;
@@ -71,27 +40,12 @@ type SentUpdate = {
   readonly value?: string | undefined;
 };
 
-function withNormalizedNewValue<Update extends SentUpdate>(update: Update): Update {
-  const { kind, value } = update;
-
-  return kind === undefined || value === undefined
-    ? update
-    : {
-        ...update,
-        value: normalizePaymentValue(kind, value),
-      };
-}
-
 function checkUpdate({ label, kind, value }: SentUpdate, context: z.RefinementCtx): void {
   if (kind !== undefined && value !== undefined) {
-    checkValueOfKind(
-      {
-        kind,
-        value,
-      },
-      context,
-    );
-  } else if (kind !== undefined || value !== undefined) {
+    return;
+  }
+
+  if (kind !== undefined || value !== undefined) {
     context.addIssue({
       code: "custom",
       path: [kind === undefined ? "kind" : "value"],
@@ -117,8 +71,7 @@ export const participantPaymentMethodsParamsSchema = z.object({
 /**
  * Payment method to add to the signed-in account.
  *
- * The value is normalized (an IBAN without spaces and in capitals, a phone number without spaces), then checked
- * against the rule of its kind; an error never repeats it.
+ * The value is as typed: the vault normalizes it and checks it against the rule of its kind when it seals it.
  */
 export const paymentMethodInputSchema = z
   .object({
@@ -126,18 +79,16 @@ export const paymentMethodInputSchema = z
     label: labelInputSchema,
     value: valueInputSchema,
   })
-  .overwrite(withNormalizedValue)
-  .superRefine(checkValueOfKind)
   .openapi("PaymentMethodInput");
 
-/** Payment method to add to the signed-in account, its value normalized and valid for its kind. */
+/** Payment method to add to the signed-in account, its value as typed. */
 export type PaymentMethodInput = z.infer<typeof paymentMethodInputSchema>;
 
 /**
  * Change of a payment method of the signed-in account: its label, its value with its kind, or both.
  *
- * The owner never reads a value back, so what is left out stays as it is. A new value is normalized and checked as on
- * the addition.
+ * The owner never reads a value back, so what is left out stays as it is. A new value is as typed, as on the
+ * addition.
  */
 export const paymentMethodUpdateSchema = z
   .object({
@@ -145,11 +96,10 @@ export const paymentMethodUpdateSchema = z
     label: labelInputSchema.optional(),
     value: valueInputSchema.optional(),
   })
-  .overwrite(withNormalizedNewValue)
   .superRefine(checkUpdate)
   .openapi("PaymentMethodUpdate");
 
-/** Change of a payment method, its new value normalized and valid for its kind. */
+/** Change of a payment method, its new value as typed. */
 export type PaymentMethodUpdate = z.infer<typeof paymentMethodUpdateSchema>;
 
 /** Payment method of the signed-in account, as its owner lists it: the value masked. */

@@ -5,7 +5,7 @@ import { paymentMethodClearListSchema, paymentMethodMaskedListSchema } from "../
 import type { PaymentMethodStore } from "../src/models/payment-methods";
 import { insertPaymentMethod, listPaymentMethods } from "../src/repositories/payment-methods";
 import { reencryptPaymentMethods } from "../src/services/payment-method-reencryption";
-import { revealPaymentValue, sealPaymentValue } from "../src/services/payment-method-vault";
+import { revealPaymentValue, resealPaymentValue } from "../src/services/payment-method-vault";
 import type { PaymentMethodKeyRing } from "../src/utils/payment-method-cipher";
 import { bearer, createAccountsApp, signUpAccount } from "./accounts";
 import type { TestAccount } from "./accounts";
@@ -145,7 +145,7 @@ describe.each(DATABASE_KINDS)("rotation of the payment method key on %s", (kind)
         userId: owner.userId,
         kind: "phone",
         label: `Phone ${index}`,
-        encryptedValue: sealPaymentValue(
+        encryptedValue: resealPaymentValue(
           OLD_KEYS,
           {
             ...owner,
@@ -180,7 +180,7 @@ describe.each(DATABASE_KINDS)("rotation of the payment method key on %s", (kind)
       ...holder,
       kind: "phone",
       label: "Old phone",
-      encryptedValue: sealPaymentValue(OLD_KEYS, holder, "+33611112222"),
+      encryptedValue: resealPaymentValue(OLD_KEYS, holder, "+33611112222"),
       createdAt: CREATED_AT,
     });
 
