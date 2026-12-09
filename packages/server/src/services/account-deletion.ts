@@ -18,6 +18,7 @@ import {
 import type { MediaFiles } from "../storage/media-files";
 import { createLogger } from "../utils/logger";
 import { mapInSequence } from "../utils/sequence";
+import { settleEach, throwIfAny } from "../utils/settle";
 import { MS_PER_DAY } from "../utils/time";
 import { appendLogEntries, logEntry } from "./log-entries";
 import type { LogContext } from "./log-entries";
@@ -219,22 +220,14 @@ export async function deleteDueAccounts(
   const userIds = await listAccountsDueForDeletion(dependencies.db, requestedBefore);
 
   log.debug("The accounts whose deletion is due are listed.", { accounts: userIds.length });
-  const outcomes = await mapInSequence(userIds, async (userId) => {
-    signal?.throwIfAborted();
+  const { results, errors } = await settleEach(
+    userIds,
+    (userId) => deleteAccountIfDue(dependencies, userId, requestedBefore, now),
+    (userId) => `The account ${userId} could not be deleted.`,
+    signal,
+  );
 
-    const [outcome] = await Promise.allSettled([deleteAccountIfDue(dependencies, userId, requestedBefore, now)]);
+  throwIfAny(errors, (count) => `The deletion of ${count} account(s) failed, each failure logged.`);
 
-    if (outcome.status === "rejected") {
-      log.error(`The account ${userId} could not be deleted.`, outcome.reason);
-    }
-
-    return outcome;
-  });
-  const errors = outcomes.flatMap((outcome): unknown[] => (outcome.status === "rejected" ? [outcome.reason] : []));
-
-  if (errors.length > 0) {
-    throw new AggregateError(errors, `The deletion of ${errors.length} account(s) failed, each failure logged.`);
-  }
-
-  return outcomes.filter((outcome) => outcome.status === "fulfilled" && outcome.value).length;
+  return results.filter(Boolean).length;
 }

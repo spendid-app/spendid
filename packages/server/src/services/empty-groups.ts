@@ -7,7 +7,7 @@ import { eraseGroup, isGroupEmptyBefore, listGroupsEmptyBefore } from "../reposi
 import { listGroupMediaKeys } from "../repositories/media-reads";
 import type { MediaFiles } from "../storage/media-files";
 import { createLogger } from "../utils/logger";
-import { mapInSequence } from "../utils/sequence";
+import { settleEach, throwIfAny } from "../utils/settle";
 import { MS_PER_DAY } from "../utils/time";
 
 const log = createLogger("jobs");
@@ -86,22 +86,14 @@ export async function deleteEmptyGroups(
   const groupIds = await listGroupsEmptyBefore(dependencies.db, emptyBefore);
 
   log.debug("The groups left empty past their retention are listed.", { groups: groupIds.length });
-  const outcomes = await mapInSequence(groupIds, async (groupId) => {
-    signal?.throwIfAborted();
+  const { results, errors } = await settleEach(
+    groupIds,
+    (groupId) => deleteGroupIfEmpty(dependencies, groupId, emptyBefore),
+    (groupId) => `The empty group ${groupId} could not be deleted.`,
+    signal,
+  );
 
-    const [outcome] = await Promise.allSettled([deleteGroupIfEmpty(dependencies, groupId, emptyBefore)]);
+  throwIfAny(errors, (count) => `The deletion of ${count} empty group(s) failed, each failure logged.`);
 
-    if (outcome.status === "rejected") {
-      log.error(`The empty group ${groupId} could not be deleted.`, outcome.reason);
-    }
-
-    return outcome;
-  });
-  const errors = outcomes.flatMap((outcome): unknown[] => (outcome.status === "rejected" ? [outcome.reason] : []));
-
-  if (errors.length > 0) {
-    throw new AggregateError(errors, `The deletion of ${errors.length} empty group(s) failed, each failure logged.`);
-  }
-
-  return outcomes.filter((outcome) => outcome.status === "fulfilled" && outcome.value).length;
+  return results.filter(Boolean).length;
 }

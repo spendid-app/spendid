@@ -12,6 +12,7 @@ import { deleteMediaOfExpenses } from "../repositories/media-writes";
 import type { MediaFiles } from "../storage/media-files";
 import { createLogger } from "../utils/logger";
 import { chunksOf, mapInSequence } from "../utils/sequence";
+import { type Settled, settleEach, throwIfAny } from "../utils/settle";
 import { MS_PER_DAY } from "../utils/time";
 
 const log = createLogger("jobs");
@@ -36,12 +37,6 @@ export type PurgeReport = {
 /** Expenses whose photos one query deletes at most, well below the parameters a PostgreSQL query may bind. */
 const EXPENSES_PER_MEDIA_DELETION = 10_000;
 
-/** What one step of the purge did over its groups: what it did to each, and why each of the others failed. */
-type GroupsPurge<Result> = {
-  readonly results: readonly Result[];
-  readonly errors: readonly unknown[];
-};
-
 /** Expenses removed from one group, and the files that their photos leave behind. */
 type PurgedExpenses = {
   readonly expenses: number;
@@ -52,35 +47,9 @@ function sum(counts: readonly number[]): number {
   return counts.reduce((total, count) => total + count, 0);
 }
 
-/**
- * Purges each group in turn: one that fails is logged and does not keep the others from theirs.
- *
- * @param groupIds - Groups to purge, one after the other.
- * @param purgeGroup - Purge of one group, which commits on its own.
- * @param signal - Checked before each group: once aborted, no other group is purged.
- * @throws The reason of the signal, once it is aborted.
- */
-async function purgeEachGroup<Result>(
-  groupIds: readonly string[],
-  purgeGroup: (groupId: string) => Promise<Result>,
-  signal: AbortSignal | undefined,
-): Promise<GroupsPurge<Result>> {
-  const outcomes = await mapInSequence(groupIds, async (groupId) => {
-    signal?.throwIfAborted();
-
-    const [outcome] = await Promise.allSettled([purgeGroup(groupId)]);
-
-    if (outcome.status === "rejected") {
-      log.error(`The purge could not remove the data of the group ${groupId}.`, outcome.reason);
-    }
-
-    return outcome;
-  });
-
-  return {
-    results: outcomes.flatMap((outcome) => (outcome.status === "fulfilled" ? [outcome.value] : [])),
-    errors: outcomes.flatMap((outcome): unknown[] => (outcome.status === "rejected" ? [outcome.reason] : [])),
-  };
+/** The sentence logged when the purge of a group fails. */
+function purgeFailureMessage(groupId: string): string {
+  return `The purge could not remove the data of the group ${groupId}.`;
 }
 
 /**
@@ -122,12 +91,17 @@ async function purgeDeletedGroups(
   dependencies: PurgeDependencies,
   deletedBefore: number,
   signal: AbortSignal | undefined,
-): Promise<GroupsPurge<boolean>> {
+): Promise<Settled<boolean>> {
   const groupIds = await listGroupsDeletedBefore(dependencies.db, deletedBefore);
 
   log.debug("The purge lists the groups deleted past their retention.", { groups: groupIds.length });
 
-  return await purgeEachGroup(groupIds, (groupId) => purgeDeletedGroup(dependencies, groupId, deletedBefore), signal);
+  return await settleEach(
+    groupIds,
+    (groupId) => purgeDeletedGroup(dependencies, groupId, deletedBefore),
+    purgeFailureMessage,
+    signal,
+  );
 }
 
 /**
@@ -163,7 +137,7 @@ async function purgeDeletedExpenses(
   dependencies: PurgeDependencies,
   deletedBefore: number,
   signal: AbortSignal | undefined,
-): Promise<GroupsPurge<number>> {
+): Promise<Settled<number>> {
   const { db, files } = dependencies;
   const groupIds = await listGroupsWithExpensesDeletedBefore(db, deletedBefore);
 
@@ -184,7 +158,7 @@ async function purgeDeletedExpenses(
     return expenses;
   }
 
-  return await purgeEachGroup(groupIds, purgeExpensesOf, signal);
+  return await settleEach(groupIds, purgeExpensesOf, purgeFailureMessage, signal);
 }
 
 /**
@@ -227,9 +201,7 @@ export async function purgeExpiredData(
 
   const errors = [...groups.errors, ...expenses.errors];
 
-  if (errors.length > 0) {
-    throw new AggregateError(errors, `The purge failed ${errors.length} time(s), each failure logged with its group.`);
-  }
+  throwIfAny(errors, (count) => `The purge failed ${count} time(s), each failure logged with its group.`);
 
   return {
     groups: groups.results.filter(Boolean).length,
