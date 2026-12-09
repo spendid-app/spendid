@@ -35,7 +35,6 @@ async function signUpParties(app: OpenAPIHono, database: TestDatabase): Promise<
   const debtor = await signUpAccount(app, database, "Debtor");
 
   for (const body of PAYMENT_METHODS_OF_EACH_KIND) {
-    // oxlint-disable-next-line no-await-in-loop -- the payment methods are added one after the other, in order
     await addPaymentMethodAs(app, creditor, body);
   }
 

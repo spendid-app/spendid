@@ -92,7 +92,6 @@ describe.each(DATABASE_KINDS)("password reset command on %s", (kind) => {
     expect(await signInStatus(email, PASSWORD)).toBe(200);
 
     for (const token of tokens) {
-      // oxlint-disable-next-line no-await-in-loop -- one session after the other
       expect((await getProfileWith(app, token)).status).toBe(200);
     }
   }
@@ -125,7 +124,6 @@ describe.each(DATABASE_KINDS)("password reset command on %s", (kind) => {
       expect(await signInStatus(email, PASSWORD)).toBe(401);
 
       for (const token of tokens) {
-        // oxlint-disable-next-line no-await-in-loop -- one session after the other
         expect((await getProfileWith(app, token)).status).toBe(401);
       }
     },

@@ -46,7 +46,6 @@ describe.each(DATABASE_KINDS)("media repositories on %s", (kind) => {
       [GROUP_ID, PAYER_ID, [PURGED_EXPENSE_ID, KEPT_EXPENSE_ID]],
       [OTHER_GROUP_ID, OTHER_PAYER_ID, [OTHER_GROUP_EXPENSE_ID]],
     ] as const) {
-      /* oxlint-disable no-await-in-loop -- the rows reference the ones written before them */
       await insertBareGroup(database.db, groupId);
       await insertParticipantRow(database.db, groupId, {
         id: payerId,
@@ -59,7 +58,6 @@ describe.each(DATABASE_KINDS)("media repositories on %s", (kind) => {
           payerId,
         });
       }
-      /* oxlint-enable no-await-in-loop */
     }
 
     await insertExpenseRow(database.db, GROUP_ID, {
@@ -69,7 +67,6 @@ describe.each(DATABASE_KINDS)("media repositories on %s", (kind) => {
     });
 
     for (const media of [PURGED_PHOTO, KEPT_PHOTO, OTHER_GROUP_PHOTO]) {
-      // oxlint-disable-next-line no-await-in-loop -- one row after the other
       await insertMedia(database.db, media);
     }
   });

@@ -68,7 +68,6 @@ describe.each(DATABASE_KINDS)("security review of the payment methods on %s", (k
     const creditor = await newAccount("Creditor");
 
     for (const body of PAYMENT_METHODS_OF_EACH_KIND) {
-      // oxlint-disable-next-line no-await-in-loop -- the payment methods are added one after the other, in order
       await addPaymentMethodAs(app, creditor, body);
     }
 

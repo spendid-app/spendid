@@ -116,7 +116,6 @@ describe.each(DATABASE_KINDS)("payment methods of the account on %s", (kind) => 
     const added = [];
 
     for (const body of PAYMENT_METHODS_OF_EACH_KIND) {
-      // oxlint-disable-next-line no-await-in-loop -- the payment methods are added one after the other, in order
       added.push(await addPaymentMethodAs(app, account, body));
     }
 

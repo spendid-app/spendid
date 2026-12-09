@@ -44,7 +44,6 @@ describe("media files", () => {
     const outside = ["../secret.webp", "..\\secret.webp", "/etc/passwd", "photo.jpg", ""];
 
     for (const key of outside) {
-      // oxlint-disable-next-line no-await-in-loop -- each key is checked on its own
       expect(await rejectionOf(files.read(key))).toBeInstanceOf(InvalidStorageKeyError);
     }
   });

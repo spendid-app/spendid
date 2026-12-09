@@ -49,7 +49,6 @@ async function waitUntilAborted(sse: SSEStreamingApi): Promise<void> {
   const deadline = performance.now() + ABORT_DEADLINE_MS;
 
   while (!sse.aborted && performance.now() < deadline) {
-    // oxlint-disable-next-line no-await-in-loop -- each look waits for the timeout of the end to run out
     await Bun.sleep(POLL_MS);
   }
 }
