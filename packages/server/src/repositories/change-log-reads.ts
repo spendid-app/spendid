@@ -158,21 +158,6 @@ export async function readLogBefore(
 }
 
 /**
- * Reads the `membership` rows of some accounts in a group log, through the index of the entities of the log.
- *
- * @param groupId - Group of the log.
- * @param userIds - Accounts whose rows are read.
- * @returns The rows, in the order of their numbers.
- */
-export async function readMembershipRows(
-  executor: Executor,
-  groupId: string,
-  userIds: readonly string[],
-): Promise<MembershipLogRow[]> {
-  return await readMembershipRowsOfGroups(executor, [groupId], userIds);
-}
-
-/**
  * Reads the `membership` rows of some accounts in the logs of some groups, through the index of the entities of the log.
  *
  * Every row of these accounts in these groups is read, each with its group. The rows are sorted here rather than by
