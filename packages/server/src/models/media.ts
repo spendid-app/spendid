@@ -1,5 +1,6 @@
 import { z } from "@hono/zod-openapi";
 import { IMAGE_MIME_TYPES } from "@spendid/shared";
+import { groupParamsSchema } from "./groups";
 
 /** Receipt photo of an expense, as stored and served: always the re-encoded file, never the upload. */
 export const mediaSchema = z
@@ -17,7 +18,7 @@ export const mediaSchema = z
 export type Media = z.infer<typeof mediaSchema>;
 
 /** Expense whose photos a route reads or changes. */
-export const expenseAttachmentsParamsSchema = z.object({ groupId: z.uuid(), expenseId: z.uuid() });
+export const expenseAttachmentsParamsSchema = groupParamsSchema.extend({ expenseId: z.uuid() });
 
 /** One photo of an expense. */
 export const attachmentParamsSchema = expenseAttachmentsParamsSchema.extend({ mediaId: z.uuid() });

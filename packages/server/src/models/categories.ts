@@ -1,6 +1,13 @@
 import { z } from "@hono/zod-openapi";
 import { CATEGORY_NAME_LENGTH, ICON_MAX_LENGTH, MAX_CATEGORY_POSITION } from "@spendid/shared";
-import { clientIdSchema, iconSchema } from "./fields";
+import {
+  baseRevSchema,
+  clientIdSchema,
+  creationBaseRevSchema,
+  iconSchema,
+  mutationIdSchema,
+  trimmedTextSchema,
+} from "./fields";
 
 /** Place of a category in the list of its group, from 0 to {@link MAX_CATEGORY_POSITION}, which its column holds. */
 export const positionSchema = z
@@ -9,11 +16,7 @@ export const positionSchema = z
   .max(MAX_CATEGORY_POSITION, `The place must be at most ${MAX_CATEGORY_POSITION}.`);
 
 /** Name of a category that a client sends, trimmed. */
-export const categoryNameSchema = z
-  .string()
-  .trim()
-  .min(CATEGORY_NAME_LENGTH.min, `The name must have at least ${CATEGORY_NAME_LENGTH.min} character.`)
-  .max(CATEGORY_NAME_LENGTH.max, `The name must have at most ${CATEGORY_NAME_LENGTH.max} characters.`);
+export const categoryNameSchema = trimmedTextSchema("name", CATEGORY_NAME_LENGTH);
 
 /** Category of a group, as the clients read it. */
 export const categorySchema = z
@@ -36,11 +39,11 @@ export const categoryListSchema = z.array(categorySchema);
 export const categoryUpsertMutationSchema = z
   .object({
     type: z.literal("category.upsert"),
-    mutationId: z.uuid(),
+    mutationId: mutationIdSchema,
     /** Category to create or change, with the identifier the client generated. */
     entityId: clientIdSchema,
     /** `rev` of the category that the client edited, `null` or left out for a creation. */
-    baseRev: z.int().min(1).nullable().optional(),
+    baseRev: creationBaseRevSchema,
     name: categoryNameSchema,
     icon: iconSchema,
     /** Place in the list; left out, a creation goes last and a change keeps the current place. */
@@ -58,8 +61,8 @@ export type CategoryUpsert = Pick<CategoryUpsertMutation, "entityId" | "name" | 
 export const categoryDeleteMutationSchema = z
   .object({
     type: z.literal("category.delete"),
-    mutationId: z.uuid(),
+    mutationId: mutationIdSchema,
     entityId: clientIdSchema,
-    baseRev: z.int().min(1),
+    baseRev: baseRevSchema,
   })
   .openapi("CategoryDeleteMutation");

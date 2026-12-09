@@ -1,14 +1,15 @@
 import { z } from "@hono/zod-openapi";
-import {
-  BASIS_POINTS_BOUNDS,
-  EXPENSE_TYPES,
-  SERVER_LIMIT_MAXIMUMS,
-  SHARE_WEIGHT_BOUNDS,
-  SPLIT_METHODS,
-} from "@spendid/shared";
+import { EXPENSE_TYPES, SERVER_LIMIT_MAXIMUMS, SPLIT_METHODS } from "@spendid/shared";
 import { categoryNameSchema, positionSchema } from "./categories";
 import { expenseTitleSchema, minorUnitsSchema, payerSchema, positiveMinorUnitsSchema } from "./expenses";
-import { clientIdSchema, currencyCodeSchema, descriptionSchema, iconSchema } from "./fields";
+import {
+  basisPointsSchema,
+  clientIdSchema,
+  currencyCodeSchema,
+  descriptionSchema,
+  iconSchema,
+  shareWeightSchema,
+} from "./fields";
 import { groupTitleSchema } from "./groups";
 import { participantNameSchema } from "./participants";
 
@@ -62,8 +63,8 @@ const exportedShareSchema = z
   .strictObject({
     participantId: clientIdSchema,
     shareMinor: minorUnitsSchema,
-    weight: z.int().min(SHARE_WEIGHT_BOUNDS.min).max(SHARE_WEIGHT_BOUNDS.max).optional(),
-    basisPoints: z.int().min(BASIS_POINTS_BOUNDS.min).max(BASIS_POINTS_BOUNDS.max).optional(),
+    weight: shareWeightSchema.optional(),
+    basisPoints: basisPointsSchema.optional(),
     inputAmountMinor: minorUnitsSchema.optional(),
   })
   .openapi("ExportedShare");

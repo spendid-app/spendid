@@ -9,15 +9,19 @@ import {
 } from "@spendid/shared";
 import { activityEntrySchema } from "./activity";
 import { signedAggregateMinorUnitsSchema, totalMinorUnitsSchema } from "./aggregates";
-import { clientIdSchema, currencyCodeSchema, descriptionSchema, iconSchema, pageQuerySchema } from "./fields";
+import {
+  baseRevSchema,
+  clientIdSchema,
+  currencyCodeSchema,
+  descriptionSchema,
+  iconSchema,
+  mutationIdSchema,
+  trimmedTextSchema,
+} from "./fields";
 import type { PageQuery } from "./fields";
 import { participantSchema } from "./participants";
 
-export const groupTitleSchema = z
-  .string()
-  .trim()
-  .min(GROUP_TITLE_LENGTH.min, `The title must have at least ${GROUP_TITLE_LENGTH.min} character.`)
-  .max(GROUP_TITLE_LENGTH.max, `The title must have at most ${GROUP_TITLE_LENGTH.max} characters.`);
+export const groupTitleSchema = trimmedTextSchema("title", GROUP_TITLE_LENGTH);
 
 /** Path of a route of one group. */
 export const groupParamsSchema = z.object({ groupId: z.uuid() });
@@ -59,9 +63,6 @@ export const groupSchema = z
 
 /** A group as one of its members sees it: its settings, the member's role, archive and participant. */
 export type Group = z.infer<typeof groupSchema>;
-
-/** Query of the list of the groups of the signed-in account. */
-export const groupListQuerySchema = pageQuerySchema;
 
 /** Query of the list of the groups of the signed-in account. */
 export type GroupListQuery = PageQuery;
@@ -120,9 +121,9 @@ export type GroupPage = z.infer<typeof groupPageSchema>;
 export const groupUpdateMutationSchema = z
   .object({
     type: z.literal("group.update"),
-    mutationId: z.uuid(),
+    mutationId: mutationIdSchema,
     /** `rev` of the group that the client edited. */
-    baseRev: z.int().min(1),
+    baseRev: baseRevSchema,
     title: groupTitleSchema.optional(),
     description: descriptionSchema.nullable().optional(),
     icon: iconSchema.nullable().optional(),
