@@ -2,7 +2,6 @@ import { API_TAGS } from "../utils/openapi";
 import type { OpenAPIHono } from "@hono/zod-openapi";
 import type { Kysely } from "kysely";
 import type { Database } from "../db/schema";
-import { requireOwner } from "../middlewares/membership";
 import type { GroupEnv } from "../middlewares/membership";
 import type { ClientEnv } from "../middlewares/client-version";
 import type { AccountEnv } from "../middlewares/session";
@@ -125,7 +124,6 @@ const deleteGroupRoute = defineRoute(
     summary: "Delete a group",
     description: "Delete the group (owner only, soft delete).",
     tags: [API_TAGS.groups.name],
-    middleware: [requireOwner],
     request: { params: groupParamsSchema },
     responses: {
       204: { description: "Deleted; its former members get 410 group_deleted on it from then on." },

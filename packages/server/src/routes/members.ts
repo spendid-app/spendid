@@ -1,6 +1,5 @@
 import { API_TAGS } from "../utils/openapi";
 import type { OpenAPIHono } from "@hono/zod-openapi";
-import { requireOwner } from "../middlewares/membership";
 import type { GroupEnv } from "../middlewares/membership";
 import { groupParamsSchema } from "../models/groups";
 import { memberParamsSchema, ownershipTransferSchema } from "../models/members";
@@ -52,7 +51,6 @@ const transferOwnershipRoute = defineRoute(
     summary: "Transfer ownership",
     description: "Transfer ownership to another member (owner only).",
     tags: [API_TAGS.members.name],
-    middleware: [requireOwner],
     request: {
       params: groupParamsSchema,
       body: {
@@ -81,7 +79,6 @@ const removeMemberRoute = defineRoute(
     summary: "Remove a member",
     description: "Remove an account from the group (owner only; its participant stays, unlinked).",
     tags: [API_TAGS.members.name],
-    middleware: [requireOwner],
     request: { params: memberParamsSchema },
     responses: {
       204: { description: "Removed; the account gets 404 on the group from then on." },

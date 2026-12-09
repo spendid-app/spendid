@@ -13,7 +13,7 @@ import { DEFAULT_EVENT_STREAMS_PER_ACCOUNT } from "../utils/user-streams";
 import { unauthenticatedResponse } from "./responses";
 
 /** Path of the event stream of the signed-in account, relative to the versioned API. */
-export const EVENTS_PATH = "/events";
+const EVENTS_PATH = "/events";
 
 const eventsRoute = defineRoute(
   { access: "account" },
