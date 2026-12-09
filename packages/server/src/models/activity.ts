@@ -1,12 +1,13 @@
 import { z } from "@hono/zod-openapi";
 import { ACTIVITY_PAGE_SIZE, CHANGE_ENTITIES, CHANGE_OPS } from "@spendid/shared";
+import { pageLimitSchema } from "./fields";
 import { participantSchema } from "./participants";
 
 /** Query of `GET /groups/{groupId}/activity`: where the page ends, and its size. */
 export const activityQuerySchema = z.object({
   /** Number of the entry the page stops before, the `nextBefore` of the previous page; the newest entry without it. */
   before: z.coerce.number().int().min(1).optional().openapi({ type: "integer", format: "int64", minimum: 1 }),
-  limit: z.coerce.number().int().min(1).max(ACTIVITY_PAGE_SIZE).default(ACTIVITY_PAGE_SIZE),
+  limit: pageLimitSchema(ACTIVITY_PAGE_SIZE),
 });
 
 /** Query of `GET /groups/{groupId}/activity`. */

@@ -33,6 +33,20 @@ function declaresLength(request: Request): boolean {
   return headers.has("content-length") && !headers.has("transfer-encoding");
 }
 
+const bodyLimiters = new Map<number, MiddlewareHandler>();
+
+/** Gives the check of Hono for a size, built once: a request only has a few sizes to pick from. */
+function bodyLimiterOf(maxSize: number): MiddlewareHandler {
+  let limiter = bodyLimiters.get(maxSize);
+
+  if (limiter === undefined) {
+    limiter = bodyLimit({ maxSize });
+    bodyLimiters.set(maxSize, limiter);
+  }
+
+  return limiter;
+}
+
 function limitBodyTo(limitOf: BodyLimitResolver): MiddlewareHandler<BodyLimitEnv> {
   return createMiddleware<BodyLimitEnv>(async function limitBody(c, next): Promise<Response | void> {
     const maxBytes = limitOf(c) ?? DEFAULT_BODY_LIMIT_BYTES;
@@ -45,7 +59,7 @@ function limitBodyTo(limitOf: BodyLimitResolver): MiddlewareHandler<BodyLimitEnv
       return;
     }
 
-    return await bodyLimit({ maxSize: maxBytes })(c, next);
+    return await bodyLimiterOf(maxBytes)(c, next);
   });
 }
 
@@ -83,6 +97,6 @@ export const limitRaisedBodies = createMiddleware<BodyLimitEnv>(
       return;
     }
 
-    return await bodyLimit({ maxSize: maxBytes })(c, next);
+    return await bodyLimiterOf(maxBytes)(c, next);
   },
 );

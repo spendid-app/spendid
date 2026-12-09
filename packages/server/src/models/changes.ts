@@ -2,7 +2,7 @@ import { z } from "@hono/zod-openapi";
 import { CHANGE_ENTITIES, CHANGE_OPS, CHANGES_PAGE_SIZE } from "@spendid/shared";
 import { categorySchema } from "./categories";
 import { expenseSchema } from "./expenses";
-import { clientIdSchema } from "./fields";
+import { clientIdSchema, pageLimitSchema } from "./fields";
 import { groupSchema } from "./groups";
 import { mediaSchema } from "./media";
 import { membershipSchema } from "./memberships";
@@ -18,7 +18,7 @@ export const changesQuerySchema = z.object({
     .openapi({ type: "integer", format: "int64", minimum: 0, param: { required: true } }),
   /** `entryId` of the entry at `since` the client holds, in either letter case; left out when `since` is 0. */
   sinceEntryId: clientIdSchema.optional(),
-  limit: z.coerce.number().int().min(1).max(CHANGES_PAGE_SIZE).default(CHANGES_PAGE_SIZE),
+  limit: pageLimitSchema(CHANGES_PAGE_SIZE),
 });
 
 /** Query of `GET /groups/{groupId}/changes`. */

@@ -1,6 +1,7 @@
 import { z } from "@hono/zod-openapi";
 import { ACTIVITY_PAGE_SIZE } from "@spendid/shared";
 import { activityEntrySchema } from "./activity";
+import { pageLimitSchema, UUID_CURSOR_FRAGMENT } from "./fields";
 import { groupSchema } from "./groups";
 
 /**
@@ -16,7 +17,9 @@ export type LogPlace = {
 };
 
 /** Cursor of the recent activity: the time, number and group of the last entry of the previous page. */
-const RECENT_ACTIVITY_CURSOR_PATTERN = /^(?<createdAt>\d{1,15}):(?<seq>\d{1,15}):(?<groupId>[0-9a-f-]{36})$/;
+const RECENT_ACTIVITY_CURSOR_PATTERN = new RegExp(
+  `^(?<createdAt>\\d{1,15}):(?<seq>\\d{1,15}):(?<groupId>${UUID_CURSOR_FRAGMENT})$`,
+);
 
 /**
  * Reads a cursor of the recent activity that matches {@link RECENT_ACTIVITY_CURSOR_PATTERN}.
@@ -46,7 +49,7 @@ export const recentActivityQuerySchema = z.object({
     .regex(RECENT_ACTIVITY_CURSOR_PATTERN, "The cursor must be the nextBefore of a page.")
     .transform(parseRecentActivityCursor)
     .optional(),
-  limit: z.coerce.number().int().min(1).max(ACTIVITY_PAGE_SIZE).default(ACTIVITY_PAGE_SIZE),
+  limit: pageLimitSchema(ACTIVITY_PAGE_SIZE),
 });
 
 /** Query of `GET /users/me/activity`. */

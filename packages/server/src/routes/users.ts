@@ -4,12 +4,13 @@ import type { Kysely } from "kysely";
 import type { Database } from "../db/schema";
 import type { AccountEnv } from "../middlewares/session";
 import { accountExportSchema } from "../models/account-export";
-import { errorBodySchema } from "../models/error";
 import { userSchema, userUpdateSchema } from "../models/users";
 import { readAccountExport } from "../services/account-export";
 import { getProfile, requestAccountDeletion, updateProfile } from "../services/users";
 import type { AccountWriter } from "../services/users";
 import { createRouter } from "../utils/router";
+import { errorResponse } from "./responses";
+import { attachmentDisposition } from "./response-headers";
 import { defineRoute } from "./route-policy";
 import type { Clock } from "../utils/time";
 import type { UserStreams } from "../utils/user-streams";
@@ -19,9 +20,7 @@ const PROFILE_PATH = "/users/me";
 const ACCOUNT_EXPORT_PATH = `${PROFILE_PATH}/export`;
 
 /** Name of the file of the export of an account, so that a browser saves it instead of showing it. */
-const ACCOUNT_EXPORT_DISPOSITION = 'attachment; filename="spendid-account.json"';
-
-const errorContent = { "application/json": { schema: errorBodySchema } };
+const ACCOUNT_EXPORT_DISPOSITION = attachmentDisposition("spendid-account.json");
 
 const profileContent = { "application/json": { schema: userSchema } };
 
@@ -54,14 +53,7 @@ const updateProfileRoute = defineRoute(
     },
     responses: {
       200: { description: "The profile after the change.", content: profileContent },
-      400: {
-        description: "The display name or the language is invalid (code invalid_request).",
-        content: errorContent,
-      },
-      403: {
-        description: "The request comes from an origin that is not allowed (code forbidden).",
-        content: errorContent,
-      },
+      400: errorResponse("The display name or the language is invalid (code invalid_request)."),
     },
   },
 );

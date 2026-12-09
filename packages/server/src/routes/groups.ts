@@ -6,13 +6,8 @@ import type { GroupEnv } from "../middlewares/membership";
 import type { ClientEnv } from "../middlewares/client-version";
 import type { AccountEnv } from "../middlewares/session";
 import type { GroupLogListener } from "../models/group-log";
-import {
-  groupCreateSchema,
-  groupListQuerySchema,
-  groupPageSchema,
-  groupParamsSchema,
-  groupSchema,
-} from "../models/groups";
+import { groupCreateSchema, groupPageSchema, groupParamsSchema, groupSchema } from "../models/groups";
+import { pageQuerySchema } from "../models/fields";
 import { createGroup } from "../services/group-creation";
 import { deleteGroup } from "../services/group-deletion";
 import { listGroups, readMemberGroup } from "../services/groups";
@@ -34,7 +29,7 @@ const listGroupsRoute = defineRoute(
       "Groups of the current user (cursor pagination), each with its summary: the balance of the member, the total " +
       "spent, the active participants and the newest entry of the activity.",
     tags: [API_TAGS.groups.name],
-    request: { query: groupListQuerySchema },
+    request: { query: pageQuerySchema },
     responses: {
       200: {
         description: "One page of the groups of the account, deleted groups left out, each with its summary.",

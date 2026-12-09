@@ -3,12 +3,11 @@ import { READY_STATUS, UNAVAILABLE_STATUS, readinessSchema } from "../models/rea
 import { isReady } from "../services/readiness";
 import type { ReadinessDependencies } from "../services/readiness";
 import { createRouter } from "../utils/router";
+import { NO_STORE_HEADERS } from "./response-headers";
 import { defineRoute } from "./route-policy";
 
 /** Path of the readiness route, which a load balancer or an orchestrator polls. */
 export const READY_PATH = "/ready";
-
-const NO_STORE = { "cache-control": "no-store" };
 
 const readinessRoute = defineRoute(
   { access: "public" },
@@ -36,9 +35,9 @@ const readinessRoute = defineRoute(
 export function createReadinessRouter(dependencies: ReadinessDependencies): OpenAPIHono {
   return createRouter().openapi(readinessRoute, async function handleReadiness(c) {
     if (await isReady(dependencies)) {
-      return c.json({ status: READY_STATUS }, 200, NO_STORE);
+      return c.json({ status: READY_STATUS }, 200, NO_STORE_HEADERS);
     }
 
-    return c.json({ status: UNAVAILABLE_STATUS }, 503, NO_STORE);
+    return c.json({ status: UNAVAILABLE_STATUS }, 503, NO_STORE_HEADERS);
   });
 }

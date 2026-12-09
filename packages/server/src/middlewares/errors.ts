@@ -93,14 +93,6 @@ function respondWithError(c: Context, code: HttpErrorCode, message: string): Res
   return c.json(body, ERROR_CODES[code].httpStatus);
 }
 
-function describeInvalidInput(target: string, issues: readonly InputIssue[]): string {
-  const descriptions = issues.map(function describeIssue(issue): string {
-    return `${[target, ...issue.path].join(".")}: ${issue.message}`;
-  });
-
-  return `The request is invalid (${descriptions.join("; ")}).`;
-}
-
 /** Part of an input that its route refuses: the keys down to it and the reason. */
 type InputIssue = {
   readonly path: readonly string[];
@@ -113,14 +105,23 @@ function zodIssues(error: z.ZodError): readonly InputIssue[] {
   });
 }
 
+function describeInvalidInput(target: string, issues: readonly InputIssue[]): string {
+  const descriptions = issues.map(function describeIssue(issue): string {
+    return `${[target, ...issue.path].join(".")}: ${issue.message}`;
+  });
+
+  return `The request is invalid (${descriptions.join("; ")}).`;
+}
+
 /**
  * Answers every request whose parameters, query, headers or body do not match the schema of its route.
  *
- * For a route whose body holds parts that it checks further down, such as the payloads of the mutation batch.
+ * Unlike {@link handleValidation}, it does not look for a NUL character: a route whose body holds parts that it checks
+ * further down, such as the payloads of the mutation batch, installs it to reject those parts alone.
  *
  * @returns A 400 response with the `invalid_request` code, or nothing when the validation succeeded.
  */
-export function handleValidationErrors(result: ValidationResult, c: Context): Response | undefined {
+export function handleSchemaErrors(result: ValidationResult, c: Context): Response | undefined {
   if (result.success || result.error === undefined) {
     return undefined;
   }
@@ -142,7 +143,7 @@ export function handleValidationErrors(result: ValidationResult, c: Context): Re
  * @returns A 400 response with the `invalid_request` code, or nothing when the input is valid.
  */
 export function handleValidation(result: ValidationResult, c: Context): Response | undefined {
-  const invalid = handleValidationErrors(result, c);
+  const invalid = handleSchemaErrors(result, c);
 
   if (invalid !== undefined) {
     return invalid;

@@ -1,6 +1,7 @@
 import { z } from "@hono/zod-openapi";
 import { DISPLAY_NAME_LENGTH } from "@spendid/shared";
 import { API_PREFIX } from "../utils/openapi";
+import { trimmedTextSchema } from "./fields";
 
 /** Longest BCP 47 tag accepted as a language, well above any tag a client ships. */
 const LOCALE_MAX_LENGTH = 35;
@@ -13,11 +14,7 @@ function isLocaleTag(tag: string): boolean {
   }
 }
 
-const displayNameSchema = z
-  .string()
-  .trim()
-  .min(DISPLAY_NAME_LENGTH.min, `The display name must have at least ${DISPLAY_NAME_LENGTH.min} character.`)
-  .max(DISPLAY_NAME_LENGTH.max, `The display name must have at most ${DISPLAY_NAME_LENGTH.max} characters.`);
+const displayNameSchema = trimmedTextSchema("display name", DISPLAY_NAME_LENGTH);
 
 const localeSchema = z
   .string()

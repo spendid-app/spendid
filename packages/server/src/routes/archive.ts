@@ -47,7 +47,7 @@ const unarchiveRoute = defineRoute(
  * @param dependencies - Database and clock.
  * @returns The router, to mount on the versioned API behind the session and membership checks.
  */
-export function createArchiveRouter(dependencies: GroupsRouterDependencies): OpenAPIHono<GroupEnv> {
+export function createArchiveRouter(dependencies: Pick<GroupsRouterDependencies, "db">): OpenAPIHono<GroupEnv> {
   const { db } = dependencies;
 
   return createRouter<GroupEnv>()

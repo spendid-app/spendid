@@ -16,6 +16,7 @@ import type { AttachmentDependencies } from "../services/attachments";
 import { createRouter } from "../utils/router";
 import { defineRoute } from "./route-policy";
 import { errorResponse } from "./responses";
+import { NOSNIFF_HEADERS, attachmentDisposition } from "./response-headers";
 
 /**
  * Caching of a served photo, by the client only and never by a shared cache.
@@ -130,7 +131,7 @@ const deleteAttachmentRoute = defineRoute(
 function contentDisposition(mediaId: string, variant: string): string {
   const suffix = variant === "thumbnail" ? "-thumbnail" : "";
 
-  return `attachment; filename="${mediaId}${suffix}.webp"`;
+  return attachmentDisposition(`${mediaId}${suffix}.webp`);
 }
 
 /**
@@ -140,9 +141,7 @@ function contentDisposition(mediaId: string, variant: string): string {
  * @returns The router, to mount on the versioned API behind the session and membership checks.
  */
 export function createAttachmentsRouter(dependencies: AttachmentDependencies): OpenAPIHono<GroupEnv> {
-  const router = createRouter<GroupEnv>();
-
-  return router
+  return createRouter<GroupEnv>()
     .openapi(uploadAttachmentRoute, async function handleUploadAttachment(c) {
       const { expenseId } = c.req.valid("param");
       const { file } = c.req.valid("form");
@@ -162,7 +161,7 @@ export function createAttachmentsRouter(dependencies: AttachmentDependencies): O
       return c.body(media.content, 200, {
         "content-type": media.mime,
         "content-disposition": contentDisposition(mediaId, variant),
-        "x-content-type-options": "nosniff",
+        ...NOSNIFF_HEADERS,
         "cache-control": MEDIA_CACHE_CONTROL,
       });
     })

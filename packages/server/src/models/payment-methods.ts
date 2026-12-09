@@ -10,6 +10,8 @@ import type { PaymentMethodKind } from "@spendid/shared";
 import type { Kysely } from "kysely";
 import type { Database } from "../db/schema";
 import type { PaymentMethodKeyRing } from "../utils/payment-method-cipher";
+import { trimmedTextSchema } from "./fields";
+import { groupParamsSchema } from "./groups";
 
 /** Where the payment methods live and the keys of their values. */
 export type PaymentMethodStore = {
@@ -21,11 +23,7 @@ const kindSchema = z.enum(PAYMENT_METHOD_KINDS);
 
 const labelSchema = z.string().min(PAYMENT_METHOD_LABEL_LENGTH.min).max(PAYMENT_METHOD_LABEL_LENGTH.max);
 
-const labelInputSchema = z
-  .string()
-  .trim()
-  .min(PAYMENT_METHOD_LABEL_LENGTH.min, `The label must have at least ${PAYMENT_METHOD_LABEL_LENGTH.min} character.`)
-  .max(PAYMENT_METHOD_LABEL_LENGTH.max, `The label must have at most ${PAYMENT_METHOD_LABEL_LENGTH.max} characters.`);
+const labelInputSchema = trimmedTextSchema("label", PAYMENT_METHOD_LABEL_LENGTH);
 
 const valueSchema = z.string().max(PAYMENT_METHOD_VALUE_MAX_LENGTH);
 
@@ -60,7 +58,7 @@ function checkUpdate({ label, kind, value }: SentUpdate, context: z.RefinementCt
 export const paymentMethodParamsSchema = z.object({ paymentMethodId: z.uuid() });
 
 /** Path of the read of the payment methods of the account linked to a participant. */
-export const participantPaymentMethodsParamsSchema = z.object({ groupId: z.uuid(), participantId: z.uuid() });
+export const participantPaymentMethodsParamsSchema = groupParamsSchema.extend({ participantId: z.uuid() });
 
 /**
  * Payment method to add to the signed-in account.

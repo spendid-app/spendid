@@ -7,6 +7,7 @@ import { groupParamsSchema } from "../models/groups";
 import { readGroupCsv } from "../services/group-csv";
 import { readGroupExport } from "../services/group-export";
 import { createRouter } from "../utils/router";
+import { NOSNIFF_HEADERS, attachmentDisposition } from "./response-headers";
 import { defineRoute } from "./route-policy";
 import type { GroupsRouterDependencies } from "./groups";
 
@@ -66,7 +67,7 @@ const exportJsonRoute = defineRoute(
  * @param extension - Extension of the file, `csv` or `json`.
  */
 function attachment(groupId: string, extension: string): string {
-  return `attachment; filename="spendid-group-${groupId}.${extension}"`;
+  return attachmentDisposition(`spendid-group-${groupId}.${extension}`);
 }
 
 /**
@@ -75,7 +76,9 @@ function attachment(groupId: string, extension: string): string {
  * @param dependencies - Database and clock of the server.
  * @returns The router, to mount on the versioned API behind the session and membership checks.
  */
-export function createGroupExportRouter(dependencies: GroupsRouterDependencies): OpenAPIHono<GroupEnv> {
+export function createGroupExportRouter(
+  dependencies: Pick<GroupsRouterDependencies, "db" | "now">,
+): OpenAPIHono<GroupEnv> {
   const { db, now } = dependencies;
 
   return createRouter<GroupEnv>()
@@ -85,7 +88,7 @@ export function createGroupExportRouter(dependencies: GroupsRouterDependencies):
       return c.body(await readGroupCsv(db, group.id, userId, now()), 200, {
         "content-type": CSV_CONTENT_TYPE,
         "content-disposition": attachment(group.id, "csv"),
-        "x-content-type-options": "nosniff",
+        ...NOSNIFF_HEADERS,
       });
     })
     .openapi(exportJsonRoute, async function handleExportJson(c) {

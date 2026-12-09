@@ -2,6 +2,7 @@ import { z } from "@hono/zod-openapi";
 import { SNAPSHOT_PAGE_SIZE } from "@spendid/shared";
 import { categorySchema } from "./categories";
 import { expenseSchema } from "./expenses";
+import { pageLimitSchema, UUID_CURSOR_FRAGMENT } from "./fields";
 import { groupSchema } from "./groups";
 import { mediaSchema } from "./media";
 import { membershipSchema } from "./memberships";
@@ -14,7 +15,9 @@ export const SNAPSHOT_SECTIONS = ["participants", "categories", "memberships", "
 export type SnapshotSection = (typeof SNAPSHOT_SECTIONS)[number];
 
 /** Cursor of a page of the snapshot: the kind of rows it goes on with, then the identifier of the last row read. */
-const SNAPSHOT_CURSOR_PATTERN = new RegExp(`^(?<section>${SNAPSHOT_SECTIONS.join("|")}):(?<after>[0-9a-f-]{36})$`);
+const SNAPSHOT_CURSOR_PATTERN = new RegExp(
+  `^(?<section>${SNAPSHOT_SECTIONS.join("|")}):(?<after>${UUID_CURSOR_FRAGMENT})$`,
+);
 
 /** Where a page of the snapshot starts: after a row of one kind, in the order of the identifiers. */
 export type SnapshotCursor = {
@@ -57,7 +60,7 @@ export const snapshotQuerySchema = z.object({
     .regex(SNAPSHOT_CURSOR_PATTERN, "The cursor must be the nextCursor of a page.")
     .transform(parseSnapshotCursor)
     .optional(),
-  limit: z.coerce.number().int().min(1).max(SNAPSHOT_PAGE_SIZE).default(SNAPSHOT_PAGE_SIZE),
+  limit: pageLimitSchema(SNAPSHOT_PAGE_SIZE),
 });
 
 /** Query of `GET /groups/{groupId}/snapshot`. */

@@ -1,7 +1,7 @@
 import { z } from "@hono/zod-openapi";
 import { clientIdSchema } from "./fields";
 import { groupExportSchema } from "./group-export";
-import { participantNameSchema } from "./participants";
+import { givesOneParticipant, participantNameSchema } from "./participants";
 
 /**
  * Import of a JSON group export as a new group, of which the importing account becomes the owner.
@@ -17,7 +17,7 @@ export const groupImportSchema = z
     /** Name of a participant to create and link to the account. */
     newParticipantName: participantNameSchema.optional(),
   })
-  .refine((choice) => (choice.participantId === undefined) !== (choice.newParticipantName === undefined), {
+  .refine(givesOneParticipant, {
     error: "The import must give either participantId or newParticipantName.",
   })
   .openapi("GroupImport");

@@ -1,14 +1,22 @@
 import { z } from "@hono/zod-openapi";
 import {
-  BASIS_POINTS_BOUNDS,
   DESCRIPTION_LENGTH,
   EXPENSE_TITLE_LENGTH,
   EXPENSE_TYPES,
   MAX_AMOUNT_MINOR,
-  SHARE_WEIGHT_BOUNDS,
   SPLIT_METHODS,
 } from "@spendid/shared";
-import { clientIdSchema, currencyCodeSchema, descriptionSchema } from "./fields";
+import {
+  baseRevSchema,
+  basisPointsSchema,
+  clientIdSchema,
+  creationBaseRevSchema,
+  currencyCodeSchema,
+  descriptionSchema,
+  mutationIdSchema,
+  shareWeightSchema,
+  trimmedTextSchema,
+} from "./fields";
 
 /** Amount of one expense, payer or share, in minor units of the group currency, zero allowed: a share. */
 export const minorUnitsSchema = z
@@ -24,11 +32,7 @@ export const positiveMinorUnitsSchema = z
   .max(MAX_AMOUNT_MINOR, `The amount must be at most ${MAX_AMOUNT_MINOR} minor units.`)
   .openapi("PositiveMinorUnits");
 
-export const expenseTitleSchema = z
-  .string()
-  .trim()
-  .min(EXPENSE_TITLE_LENGTH.min, `The title must have at least ${EXPENSE_TITLE_LENGTH.min} character.`)
-  .max(EXPENSE_TITLE_LENGTH.max, `The title must have at most ${EXPENSE_TITLE_LENGTH.max} characters.`);
+export const expenseTitleSchema = trimmedTextSchema("title", EXPENSE_TITLE_LENGTH);
 
 /** Participant who paid part of an expense, and how much. */
 export const payerSchema = z
@@ -44,8 +48,8 @@ export const payerSchema = z
 const shareInputSchema = z
   .strictObject({
     participantId: clientIdSchema,
-    weight: z.int().min(SHARE_WEIGHT_BOUNDS.min).max(SHARE_WEIGHT_BOUNDS.max).optional(),
-    basisPoints: z.int().min(BASIS_POINTS_BOUNDS.min).max(BASIS_POINTS_BOUNDS.max).optional(),
+    weight: shareWeightSchema.optional(),
+    basisPoints: basisPointsSchema.optional(),
     amountMinor: minorUnitsSchema.optional(),
   })
   .openapi("ShareInput");
@@ -75,11 +79,11 @@ export type ExpenseInput = z.infer<typeof expenseInputSchema>;
 export const expenseUpsertMutationSchema = z
   .object({
     type: z.literal("expense.upsert"),
-    mutationId: z.uuid(),
+    mutationId: mutationIdSchema,
     /** Expense to create or change, with the identifier the client generated. */
     entityId: clientIdSchema,
     /** `rev` of the expense that the client edited, `null` or left out for a creation. */
-    baseRev: z.int().min(1).nullable().optional(),
+    baseRev: creationBaseRevSchema,
     /** Last number of the group log known to the client, which tells a duplicate reimbursement apart. */
     baseSeq: z.int().min(0).optional(),
     expense: expenseInputSchema,
@@ -157,8 +161,8 @@ const shareSchema = z
   .object({
     participantId: z.uuid(),
     shareMinor: minorUnitsSchema,
-    weight: z.int().min(SHARE_WEIGHT_BOUNDS.min).max(SHARE_WEIGHT_BOUNDS.max).optional(),
-    basisPoints: z.int().min(BASIS_POINTS_BOUNDS.min).max(BASIS_POINTS_BOUNDS.max).optional(),
+    weight: shareWeightSchema.optional(),
+    basisPoints: basisPointsSchema.optional(),
     inputAmountMinor: minorUnitsSchema.optional(),
   })
   .openapi("Share");
@@ -196,8 +200,8 @@ export type Expense = z.infer<typeof expenseSchema>;
 export const expenseDeleteMutationSchema = z
   .object({
     type: z.literal("expense.delete"),
-    mutationId: z.uuid(),
+    mutationId: mutationIdSchema,
     entityId: clientIdSchema,
-    baseRev: z.int().min(1),
+    baseRev: baseRevSchema,
   })
   .openapi("ExpenseDeleteMutation");
