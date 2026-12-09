@@ -6,6 +6,7 @@ import type { Group, GroupListQuery, GroupPage } from "../models/groups";
 import { findMemberGroup, listMemberGroups } from "../repositories/member-groups";
 import { ApiError } from "../utils/errors";
 import { createLogger } from "../utils/logger";
+import { cutPage } from "../utils/pagination";
 import { EVERY_VALUE } from "./client-compatibility";
 import { readGroupSummaries } from "./group-summaries";
 
@@ -51,7 +52,7 @@ export async function listGroups(
       after: query.cursor,
       limit: query.limit + 1,
     });
-    const items = groups.slice(0, query.limit);
+    const { items, hasMore } = cutPage(groups, query.limit);
     const last = items.at(-1);
     const summaryOf = await readGroupSummaries(
       trx,
@@ -67,7 +68,7 @@ export async function listGroups(
 
     return {
       items: items.map((group) => Object.assign(group, { summary: summaryOf(group.id) })),
-      nextCursor: groups.length > query.limit && last !== undefined ? last.id : null,
+      nextCursor: hasMore && last !== undefined ? last.id : null,
     };
   });
 }

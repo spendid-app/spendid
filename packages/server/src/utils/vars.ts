@@ -7,6 +7,7 @@ import { DEFAULT_IMAGE_ENCODES } from "../images/image-encodes";
 import type { LogFormat } from "./logger";
 import { INITIAL_KEY_VERSION, createPaymentMethodKeyRing } from "./payment-method-cipher";
 import type { PaymentMethodKeyRing } from "./payment-method-cipher";
+import { VERSION_PATTERN } from "./server-version";
 import { SQLITE_SCHEME, sqliteFilePath } from "./sqlite-url";
 import { DEFAULT_EVENT_STREAMS_PER_ACCOUNT } from "./user-streams";
 
@@ -34,8 +35,6 @@ const LOG_LEVELS = ["trace", "debug", "info", "warning", "error", "fatal"] as co
 
 /** Log level when `LOG_LEVEL` is not set, also used to report invalid variables. */
 export const DEFAULT_LOG_LEVEL = "info" satisfies LogLevel;
-
-const VERSION_PATTERN = /^\d+\.\d+\.\d+$/;
 
 /** Variables that can also be given as the path of a file holding the value, in `<name>_FILE`, for Docker secrets. */
 export const FILE_VARIABLES = ["SECRET_KEY", "SECRET_KEY_PREVIOUS", "DATABASE_URL", "SMTP_URL"] as const;
