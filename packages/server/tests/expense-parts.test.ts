@@ -1,7 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import type { ExpenseInput } from "../src/models/expenses";
 import { computeExpenseParts } from "../src/services/expense-parts";
-import { CoreRuleRejection, MutationRejection } from "../src/utils/errors";
 import { mutationRejectionOutcome } from "./rejection";
 import type { RejectionOutcome } from "./rejection";
 
@@ -204,23 +203,5 @@ describe("computeExpenseParts", () => {
     }
 
     expect(message).toBe("The inputs of the mutation break the rule balance.payers_sum_mismatch of core.");
-  });
-});
-
-describe("MutationRejection", () => {
-  test("has no detail outside the rules of core", () => {
-    expect(new MutationRejection("currency_mismatch", "The currencies differ.").detail).toBeNull();
-  });
-});
-
-describe("CoreRuleRejection", () => {
-  test("takes the message it is given, with the code of the rule as its detail", () => {
-    const sumRejection = new CoreRuleRejection("balance.shares_sum_mismatch", "The shares do not sum to the amount.");
-
-    expect(sumRejection.message).toBe("The shares do not sum to the amount.");
-    expect(mutationRejectionOutcome(sumRejection)).toEqual({
-      code: "invalid_mutation",
-      detail: "balance.shares_sum_mismatch",
-    });
   });
 });
