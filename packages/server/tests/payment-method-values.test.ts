@@ -2,6 +2,7 @@ import { describe, expect, test } from "bun:test";
 import { PAYMENT_METHOD_LABEL_LENGTH, PAYMENT_METHOD_VALUE_MAX_LENGTH } from "@spendid/shared";
 import type { PaymentMethodKind } from "@spendid/shared";
 import { paymentMethodInputSchema } from "../src/models/payment-methods";
+import { ApiError } from "../src/utils/errors";
 import { sealPaymentValue } from "../src/services/payment-method-vault";
 import { createPaymentMethodKeyRing } from "../src/utils/payment-method-cipher";
 import { maskPaymentValue } from "../src/models/payment-method-values";
@@ -35,15 +36,22 @@ function normalized(kind: PaymentMethodKind, value: string): string {
   return sealPaymentValue(keys, HOLDER, kind, value).normalized;
 }
 
-/** What the vault refuses a value with, as the error message of the request. */
-function refusal(kind: PaymentMethodKind, value: string): string[] {
+/** What the vault refuses a value with. */
+function refusalError(kind: PaymentMethodKind, value: string): unknown {
   try {
     sealPaymentValue(keys, HOLDER, kind, value);
 
-    return [];
+    return undefined;
   } catch (error) {
-    return error instanceof Error ? [error.message] : [];
+    return error;
   }
+}
+
+/** What the vault refuses a value with, as the error message of the request. */
+function refusal(kind: PaymentMethodKind, value: string): string[] {
+  const error = refusalError(kind, value);
+
+  return error instanceof Error ? [error.message] : [];
 }
 
 describe("payment method values", () => {
@@ -102,6 +110,10 @@ describe("payment method values", () => {
   });
 
   test("says what it checks of an IBAN: its format and its check digits, no country nor length of a country", () => {
+    const error = refusalError("iban", "GB83WEST12345698765432");
+
+    expect(error).toBeInstanceOf(ApiError);
+    expect(error).toMatchObject({ code: "invalid_request" });
     expect(refusal("iban", "GB83WEST12345698765432")).toEqual([
       "The request is invalid (body.value: The IBAN must be two letters, two check digits and 11 to 30 letters or " +
         "digits, and pass its check.).",

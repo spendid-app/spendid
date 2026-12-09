@@ -131,32 +131,18 @@ describe.each(DATABASE_KINDS)("payment methods of the account on %s", (kind) => 
   });
 
   test.each(INVALID_PAYMENT_METHODS)(
-    "refuses an invalid $kind with 400 invalid_request, without repeating it",
+    "refuses an invalid $kind with 400 invalid_request, without repeating it and storing nothing",
     async (body) => {
+      const before = await database.db.selectFrom("payment_methods").select("id").execute();
       const response = await requestAs(app, "POST", OWN_PAYMENT_METHODS_PATH, owner.token, body);
       const text = await response.text();
 
       expect(response.status).toBe(400);
       expect(text).toContain('"code":"invalid_request"');
       expect(text).not.toContain(body.value);
+      expect(await database.db.selectFrom("payment_methods").select("id").execute()).toEqual(before);
     },
   );
-
-  test("refuses an empty label with 400 invalid_request", async () => {
-    const response = await requestAs(app, "POST", OWN_PAYMENT_METHODS_PATH, owner.token, { ...PHONE, label: " " });
-
-    expect(response.status).toBe(400);
-    expect(await errorCode(response)).toBe("invalid_request");
-  });
-
-  test("refuses an unknown kind with 400 invalid_request, storing nothing", async () => {
-    const before = await database.db.selectFrom("payment_methods").select("id").execute();
-    const response = await requestAs(app, "POST", OWN_PAYMENT_METHODS_PATH, owner.token, { ...PHONE, kind: "bitcoin" });
-
-    expect(response.status).toBe(400);
-    expect(await errorCode(response)).toBe("invalid_request");
-    expect(await database.db.selectFrom("payment_methods").select("id").execute()).toEqual(before);
-  });
 
   test("answers 401 unauthenticated without a session", async () => {
     const created = await addPaymentMethodAs(app, owner, PHONE);
