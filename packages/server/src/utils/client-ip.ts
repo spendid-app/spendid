@@ -4,7 +4,8 @@ import { getConnInfo } from "hono/bun";
 /** Address given to a request whose client is unknown, such as one made through `app.request` in a test. */
 export const UNKNOWN_CLIENT_IP = "unknown";
 
-const FORWARDED_FOR_HEADER = "x-forwarded-for";
+/** Header that a trusted reverse proxy fills with the address of the client. */
+export const FORWARDED_FOR_HEADER = "x-forwarded-for";
 
 /** Last address of `X-Forwarded-For`: the one the trusted proxy saw, which the client cannot forge. */
 function lastForwardedAddress(header: string | undefined): string | undefined {

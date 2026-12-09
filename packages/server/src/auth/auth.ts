@@ -15,17 +15,15 @@ import { checkRegistration } from "../services/registration";
 import type { RegistrationPolicy } from "../services/registration";
 import { cancelAccountDeletion } from "../services/users";
 import type { AccountWriter } from "../services/users";
+import { FORWARDED_FOR_HEADER } from "../utils/client-ip";
 import { ApiError } from "../utils/errors";
 import { SOURCE_LOCALE } from "../utils/i18n";
 import { createLogger } from "../utils/logger";
 import type { ScopedLogger } from "../utils/logger";
 import { MS_PER_DAY, MS_PER_SECOND } from "../utils/time";
-import { CHANGE_PASSWORD_PATH, SIGN_IN_PATH, SIGN_UP_PATH, VERIFY_PASSWORD_PATH } from "./paths";
+import { AUTH_PREFIX, CHANGE_PASSWORD_PATH, SIGN_IN_PATH, SIGN_UP_PATH, VERIFY_PASSWORD_PATH } from "./paths";
 
 const log = createLogger("auth");
-
-/** Path under which better-auth serves its routes. */
-export const AUTH_PREFIX = "/auth";
 
 /**
  * Routes of better-auth that are not served.
@@ -311,7 +309,7 @@ export function createAuth(
     advanced: {
       ...AUTH_SCHEMA_OPTIONS.advanced,
       useSecureCookies: true,
-      ipAddress: settings.trustProxy ? { ipAddressHeaders: ["x-forwarded-for"] } : { disableIpTracking: true },
+      ipAddress: settings.trustProxy ? { ipAddressHeaders: [FORWARDED_FOR_HEADER] } : { disableIpTracking: true },
     },
     onAPIError: { throw: true },
     logger: {
