@@ -1,7 +1,13 @@
 import { describe, expect, test } from "bun:test";
 
 import { EXPENSE_TYPES } from "@spendid/shared";
-import fixtureFile from "../../../fixtures/settlement.json" with { type: "json" };
+import {
+  type Settlement,
+  type SettlementCase,
+  type SettlementExpectation,
+  type SettlementExpense,
+  settlementDocuments,
+} from "@spendid/fixtures";
 import {
   BalanceError,
   computeBalances,
@@ -12,47 +18,7 @@ import {
   SplitError,
 } from "../../src/index";
 
-type FixtureAmount = {
-  readonly participantId: string;
-  readonly amount: string;
-};
-
-type FixtureExpense = {
-  readonly type: string;
-  readonly total: string;
-  readonly currency?: string;
-  readonly repeat?: number;
-  readonly payers: readonly FixtureAmount[];
-  readonly shares: readonly FixtureAmount[];
-};
-
-type FixtureTransfer = {
-  readonly from: string;
-  readonly to: string;
-  readonly amount: string;
-};
-
-type FixtureSettlement = {
-  readonly balances: readonly FixtureAmount[];
-  readonly transfers: readonly FixtureTransfer[];
-};
-
-type FixtureExpectation = FixtureSettlement | { readonly error: string };
-
-type FixtureCase = {
-  readonly name: string;
-  readonly description: string;
-  readonly currency: string;
-  readonly expenses: readonly FixtureExpense[];
-  readonly expected: FixtureExpectation;
-};
-
-type FixtureFile = {
-  readonly description: string;
-  readonly cases: readonly FixtureCase[];
-};
-
-const file: FixtureFile = fixtureFile;
+const file = settlementDocuments();
 
 const CASE_NAMES: readonly string[] = [
   "empty-list",
@@ -88,7 +54,7 @@ const CASE_NAMES: readonly string[] = [
   "first-expense-fault-wins",
 ];
 
-function toEntry(expense: FixtureExpense, groupCurrency: string): ExpenseEntry {
+function toEntry(expense: SettlementExpense, groupCurrency: string): ExpenseEntry {
   const type = EXPENSE_TYPES.find((candidate) => candidate === expense.type);
 
   if (type === undefined) {
@@ -111,7 +77,7 @@ function toEntry(expense: FixtureExpense, groupCurrency: string): ExpenseEntry {
   };
 }
 
-function run(fixture: FixtureCase): FixtureExpectation {
+function run(fixture: SettlementCase): SettlementExpectation {
   try {
     const expenses = fixture.expenses.flatMap((expense) => {
       const entry = toEntry(expense, fixture.currency);
@@ -140,7 +106,7 @@ function run(fixture: FixtureCase): FixtureExpectation {
   }
 }
 
-function settlementOf(fixture: FixtureCase): FixtureSettlement | undefined {
+function settlementOf(fixture: SettlementCase): Settlement | undefined {
   return "balances" in fixture.expected ? fixture.expected : undefined;
 }
 

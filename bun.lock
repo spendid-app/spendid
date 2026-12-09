@@ -32,6 +32,7 @@
       },
       "devDependencies": {
         "@hughescr/stryker-bun-runner": "1.8.2",
+        "@spendid/fixtures": "workspace:*",
         "@stryker-mutator/core": "10.1.1",
         "fast-check": "4.11.0",
       },
@@ -66,6 +67,7 @@
       },
       "devDependencies": {
         "@spendid/client": "workspace:*",
+        "@spendid/fixtures": "workspace:*",
         "@types/pg": "8.23.1",
         "playwright": "1.65.1",
       },

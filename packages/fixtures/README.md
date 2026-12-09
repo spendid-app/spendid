@@ -2,7 +2,7 @@
 
 JSON test cases shared by `core` (TypeScript) and `core_dart` (Dart). From phase 5, both implementations run every case and must give the same results; until then `core_dart` only loads and validates every file (`packages/core_dart/test/fixtures_test.dart`) and lists the cases it skips. A new algorithm case is added here first, then both implementations pass it (`docs/dev/plan/tests.md`).
 
-The files are data; the package `@spendid/fixtures` only holds their JSON Schemas, the oracle that computes their expected values, and the tests of both. Nothing imports it.
+The files are data; the package `@spendid/fixtures` holds their JSON Schemas, the oracle that computes their expected values, and the tests of both. It also exposes the validating readers `splitDocuments()`, `settlementDocuments()` and `syncScenarios()`, with the types of the cases, to the tests of `core` and `server`, which declare them as a development dependency.
 
 ## Schemas
 

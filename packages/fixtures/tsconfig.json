@@ -3,5 +3,5 @@
   "compilerOptions": {
     "types": ["bun"]
   },
-  "include": ["oracle", "tests"]
+  "include": ["index.ts", "oracle", "tests"]
 }
