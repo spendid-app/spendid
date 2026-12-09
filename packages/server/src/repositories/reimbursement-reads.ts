@@ -73,6 +73,7 @@ export async function findReimbursementCreatedAfter(
       eb.not(eb.exists(logRowsOfExpense(eb).select("change_log.seq").where("change_log.seq", "<=", search.afterSeq))),
     )
     .orderBy((eb) => logRowsOfExpense(eb).select((log) => log.fn.min("change_log.seq").as("first_seq")), "desc")
+    .limit(1)
     .executeTakeFirst();
 
   return row?.id;

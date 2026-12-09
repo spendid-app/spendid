@@ -47,6 +47,7 @@ export async function hasPendingJob(executor: Executor, type: string): Promise<b
     .select("id")
     .where("type", "=", type)
     .where("state", "in", ["queued", "running"])
+    .limit(1)
     .executeTakeFirst();
 
   return row !== undefined;

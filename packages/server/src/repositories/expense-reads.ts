@@ -71,7 +71,12 @@ export async function readExpenseTotals(
  * @param groupId - Group to check.
  */
 export async function hasAnyExpense(executor: Executor, groupId: string): Promise<boolean> {
-  const row = await executor.selectFrom("expenses").select("id").where("group_id", "=", groupId).executeTakeFirst();
+  const row = await executor
+    .selectFrom("expenses")
+    .select("id")
+    .where("group_id", "=", groupId)
+    .limit(1)
+    .executeTakeFirst();
 
   return row !== undefined;
 }
