@@ -170,6 +170,12 @@ export function generationConfig(outputPath: string): UserConfig {
     input: OPENAPI_DOCUMENT_PATH,
     output: outputPath,
     logs: { level: "silent" },
-    plugins: ["@hey-api/client-fetch", typesPlugin(), zodPlugin(), { name: "@hey-api/sdk", validator: true }],
+    plugins: [
+      "@hey-api/client-ofetch",
+      typesPlugin(),
+      zodPlugin(),
+      { name: "@hey-api/sdk", validator: true },
+      "@pinia/colada",
+    ],
   };
 }
