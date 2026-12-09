@@ -37,7 +37,6 @@ export const groupCreateSchema = z
   })
   .openapi("GroupCreate");
 
-/** Group to create, with the identifier the client generated. */
 export type GroupCreate = z.infer<typeof groupCreateSchema>;
 
 /** A group as one of its members sees it: its settings, the member's role, archive and participant. */
@@ -61,13 +60,10 @@ export const groupSchema = z
   })
   .openapi("Group");
 
-/** A group as one of its members sees it: its settings, the member's role, archive and participant. */
 export type Group = z.infer<typeof groupSchema>;
 
-/** Query of the list of the groups of the signed-in account. */
 export type GroupListQuery = PageQuery;
 
-/** Active participant that the summary of a group names. */
 const groupSummaryParticipantSchema = participantSchema
   .pick({ id: true, name: true })
   .openapi("GroupSummaryParticipant");
@@ -92,7 +88,6 @@ const groupSummarySchema = z
   })
   .openapi("GroupSummary");
 
-/** What the list of the groups shows of each group. */
 export type GroupSummary = z.infer<typeof groupSummarySchema>;
 
 /** A group of the list of the account: the group as the member sees it, and its summary. */
@@ -102,7 +97,6 @@ const groupListItemSchema = groupSchema
   })
   .openapi("GroupListItem");
 
-/** A group of the list of the account: the group as the member sees it, and its summary. */
 export type GroupListItem = z.infer<typeof groupListItemSchema>;
 
 /** One page of the groups of the signed-in account. */
@@ -114,7 +108,6 @@ export const groupPageSchema = z
   })
   .openapi("GroupPage");
 
-/** One page of the groups of the signed-in account. */
 export type GroupPage = z.infer<typeof groupPageSchema>;
 
 /** Change of the settings of a group, sent through the mutations of the group. */
@@ -132,13 +125,11 @@ export const groupUpdateMutationSchema = z
   })
   .openapi("GroupUpdateMutation");
 
-/** Change of the settings of a group, sent through the mutations of the group. */
 type GroupUpdateMutation = z.infer<typeof groupUpdateMutationSchema>;
 
 /** Settings of a group that a `group.update` may change; a field left out keeps its value. */
 export type GroupChanges = Pick<GroupUpdateMutation, "title" | "description" | "icon" | "currencyCode">;
 
-/** Outcome of an applied `group.update`. */
 export type AppliedGroupUpdate = {
   /** New revision of the group. */
   readonly rev: number;

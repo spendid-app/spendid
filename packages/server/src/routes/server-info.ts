@@ -6,7 +6,6 @@ import { API_TAGS } from "../utils/openapi";
 import { createRouter } from "../utils/router";
 import { defineRoute } from "./route-policy";
 
-/** Path of the description of the server, relative to the versioned API. */
 export const SERVER_INFO_PATH = "/server";
 
 const serverInfoRoute = defineRoute(
@@ -30,11 +29,6 @@ const serverInfoRoute = defineRoute(
   },
 );
 
-/**
- * Creates the public route that describes the server.
- *
- * @param settings - Registration mode, limits and oldest accepted client version of the instance.
- */
 export function createServerInfoRouter(settings: ServerInfoSettings): OpenAPIHono {
   return createRouter().openapi(serverInfoRoute, function handleServerInfo(c) {
     return c.json(describeServer(settings), 200);

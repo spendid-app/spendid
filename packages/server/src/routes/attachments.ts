@@ -125,7 +125,6 @@ const deleteAttachmentRoute = defineRoute(
 /**
  * Names the downloaded file after the photo, so that nothing of the upload, not even its name, is served back.
  *
- * @param mediaId - Photo downloaded.
  * @param variant - The image, or its thumbnail.
  */
 function contentDisposition(mediaId: string, variant: string): string {
@@ -134,12 +133,7 @@ function contentDisposition(mediaId: string, variant: string): string {
   return attachmentDisposition(`${mediaId}${suffix}.webp`);
 }
 
-/**
- * Creates the routes of the receipt photos of an expense.
- *
- * @param dependencies - Database, clock, limits, media files and listener of the group log.
- * @returns The router, to mount on the versioned API behind the session and membership checks.
- */
+/** Creates the routes of the receipt photos of an expense. */
 export function createAttachmentsRouter(dependencies: AttachmentDependencies): OpenAPIHono<GroupEnv> {
   return createRouter<GroupEnv>()
     .openapi(uploadAttachmentRoute, async function handleUploadAttachment(c) {

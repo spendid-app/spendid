@@ -33,17 +33,12 @@ export const userSchema = z
   })
   .openapi("User");
 
-/** Profile of the signed-in account, outside any group. */
 export type User = z.infer<typeof userSchema>;
 
 /** Account whose profile photo a download asks for. */
 export const avatarParamsSchema = z.object({ userId: z.uuid() });
 
-/**
- * Builds the path of the profile photo of an account, under the versioned API.
- *
- * @param userId - Account whose photo is served.
- */
+/** Builds the path of the profile photo of an account, under the versioned API. */
 export function avatarPath(userId: string): string {
   return `${API_PREFIX}/users/${userId}/avatar`;
 }
@@ -56,7 +51,6 @@ export const userUpdateSchema = z
   })
   .openapi("UserUpdate");
 
-/** Change of the profile: at least one of the display name and the language. */
 export type UserUpdate = z.infer<typeof userUpdateSchema>;
 
 /**
@@ -71,5 +65,4 @@ export const signUpSchema = z.object({
   registrationCode: z.string().optional(),
 });
 
-/** Fields of a sign-up that spendid checks before better-auth creates the account. */
 export type SignUp = z.infer<typeof signUpSchema>;

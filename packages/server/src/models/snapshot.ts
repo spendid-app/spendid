@@ -37,7 +37,6 @@ export type IdRange = {
  * Reads a cursor of the snapshot that matches {@link SNAPSHOT_CURSOR_PATTERN}.
  *
  * @param cursor - `nextCursor` of a page.
- * @returns Where the next page starts.
  * @throws {Error} The cursor does not match the pattern.
  */
 function parseSnapshotCursor(cursor: string): SnapshotCursor {
@@ -63,13 +62,11 @@ export const snapshotQuerySchema = z.object({
   limit: pageLimitSchema(SNAPSHOT_PAGE_SIZE),
 });
 
-/** Query of `GET /groups/{groupId}/snapshot`. */
 export type SnapshotQuery = z.infer<typeof snapshotQuerySchema>;
 
 /**
  * Writes the cursor of the page that follows a row of the snapshot.
  *
- * @param cursor - Last row of the page.
  * @returns The opaque cursor, which the query schema reads back.
  */
 export function formatSnapshotCursor(cursor: SnapshotCursor): string {
@@ -97,7 +94,6 @@ export const snapshotPageSchema = z
   })
   .openapi("SnapshotPage");
 
-/** One page of the full state of a group. */
 export type SnapshotPage = z.infer<typeof snapshotPageSchema>;
 
 /** Rows of a page of the snapshot, by kind. */

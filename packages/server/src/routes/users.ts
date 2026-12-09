@@ -106,12 +106,7 @@ export type UsersRouterDependencies = {
   readonly userStreams: UserStreams;
 };
 
-/**
- * Creates the routes of the profile of the signed-in account, which need an account.
- *
- * @param dependencies - Database, account writes, clock and open event streams.
- * @returns The router, to mount on the versioned API behind the session check.
- */
+/** Creates the routes of the profile of the signed-in account, which need an account. */
 export function createUsersRouter(dependencies: UsersRouterDependencies): OpenAPIHono<AccountEnv> {
   const { db, writeAccount, now, userStreams } = dependencies;
 

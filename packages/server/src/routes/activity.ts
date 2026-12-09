@@ -32,12 +32,7 @@ const readActivityRoute = defineRoute(
   },
 );
 
-/**
- * Creates the route of the activity of a group, which a client shows without holding the group.
- *
- * @param dependencies - Database of the server.
- * @returns The router, to mount on the versioned API behind the session and membership checks.
- */
+/** Creates the route of the activity of a group, which a client shows without holding the group. */
 export function createActivityRouter(
   dependencies: Pick<GroupsRouterDependencies, "db">,
 ): OpenAPIHono<GroupEnv & ClientEnv> {

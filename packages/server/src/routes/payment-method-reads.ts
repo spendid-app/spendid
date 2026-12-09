@@ -29,12 +29,7 @@ const listPaymentMethodReadsRoute = defineRoute(
   },
 );
 
-/**
- * Creates the route of the access log of the payment methods of the signed-in account.
- *
- * @param dependencies - Database of the server.
- * @returns The router, to mount on the versioned API behind the session check.
- */
+/** Creates the route of the access log of the payment methods of the signed-in account. */
 export function createPaymentMethodReadsRouter(
   dependencies: PaymentMethodsRouterDependencies,
 ): OpenAPIHono<AccountEnv> {

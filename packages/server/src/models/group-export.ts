@@ -39,10 +39,8 @@ const exportedParticipantSchema = z
   })
   .openapi("ExportedParticipant");
 
-/** Exported participant, linked to no account. */
 export type ExportedParticipant = z.infer<typeof exportedParticipantSchema>;
 
-/** Category of an exported group. */
 const exportedCategorySchema = z
   .strictObject({
     /** Identifier in the export, which the expenses reference; an import gives the category a new one. */
@@ -87,7 +85,6 @@ const exportedExpenseSchema = z
   })
   .openapi("ExportedExpense");
 
-/** Exported expense or reimbursement. */
 export type ExportedExpense = z.infer<typeof exportedExpenseSchema>;
 
 /**
@@ -110,5 +107,4 @@ export const groupExportSchema = z
   })
   .openapi("GroupExport");
 
-/** JSON export of a group, which an import turns into a new group. */
 export type GroupExport = z.infer<typeof groupExportSchema>;

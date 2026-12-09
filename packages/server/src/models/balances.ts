@@ -19,5 +19,4 @@ export const balancesSchema = z
   })
   .openapi("Balances");
 
-/** Balances of a group computed by the server, and the transfers that settle them. */
 export type Balances = z.infer<typeof balancesSchema>;

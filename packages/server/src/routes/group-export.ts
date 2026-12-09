@@ -63,19 +63,13 @@ const exportJsonRoute = defineRoute(
 /**
  * Names the file of an export after its group, so that a browser saves it instead of showing it.
  *
- * @param groupId - Group exported.
  * @param extension - Extension of the file, `csv` or `json`.
  */
 function attachment(groupId: string, extension: string): string {
   return attachmentDisposition(`spendid-group-${groupId}.${extension}`);
 }
 
-/**
- * Creates the routes of the exports of a group, open to every member.
- *
- * @param dependencies - Database and clock of the server.
- * @returns The router, to mount on the versioned API behind the session and membership checks.
- */
+/** Creates the routes of the exports of a group, open to every member. */
 export function createGroupExportRouter(
   dependencies: Pick<GroupsRouterDependencies, "db" | "now">,
 ): OpenAPIHono<GroupEnv> {

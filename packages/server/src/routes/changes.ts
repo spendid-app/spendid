@@ -33,12 +33,7 @@ const readChangesRoute = defineRoute(
   },
 );
 
-/**
- * Creates the route of the changes of a group, which a client catches up with after its last applied entry.
- *
- * @param dependencies - Database of the server.
- * @returns The router, to mount on the versioned API behind the session and membership checks.
- */
+/** Creates the route of the changes of a group, which a client catches up with after its last applied entry. */
 export function createChangesRouter(
   dependencies: Pick<GroupsRouterDependencies, "db">,
 ): OpenAPIHono<GroupEnv & ClientEnv> {

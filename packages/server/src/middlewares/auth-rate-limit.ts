@@ -44,13 +44,11 @@ export const DEFAULT_AUTH_RATE_RULES: AuthRateRules = {
   },
 };
 
-/** Settings of the rate limit of the authentication routes. */
 export type AuthRateLimitSettings = {
   /** Path of the authentication routes, such as `/auth`. */
   readonly prefix: string;
   readonly rules: AuthRateRules;
   readonly limiter: RateLimiter;
-  /** Whether `X-Forwarded-For` gives the address of the client. */
   readonly trustProxy: boolean;
 };
 
@@ -73,7 +71,6 @@ async function accountOf(request: Request): Promise<string | undefined> {
   }
 }
 
-/** Counts the request against the limit of its address, and of its account when the rule has one. */
 async function consumeLimits(
   c: Context,
   settings: AuthRateLimitSettings,

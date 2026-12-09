@@ -10,13 +10,11 @@ export const activityQuerySchema = z.object({
   limit: pageLimitSchema(ACTIVITY_PAGE_SIZE),
 });
 
-/** Query of `GET /groups/{groupId}/activity`. */
 export type ActivityQuery = z.infer<typeof activityQuerySchema>;
 
 /** Participant that an entry of the activity names, as it stands at the time of the read. */
 const activityParticipantSchema = participantSchema.pick({ id: true, name: true }).openapi("ActivityParticipant");
 
-/** Participant that an entry of the activity names, as it stands at the time of the read. */
 export type ActivityParticipant = z.infer<typeof activityParticipantSchema>;
 
 /** One entry of the activity of a group: what a write did, by whom, without the state of its entity. */
@@ -52,7 +50,6 @@ export const activityEntrySchema = z
   })
   .openapi("ActivityEntry");
 
-/** One entry of the activity of a group. */
 export type ActivityEntry = z.infer<typeof activityEntrySchema>;
 
 /** One page of the activity of a group, newest entry first. */
@@ -65,5 +62,4 @@ export const activityPageSchema = z
   })
   .openapi("ActivityPage");
 
-/** One page of the activity of a group, newest entry first. */
 export type ActivityPage = z.infer<typeof activityPageSchema>;

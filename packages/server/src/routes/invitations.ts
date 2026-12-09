@@ -100,12 +100,7 @@ export type InvitationsRouterDependencies = {
   readonly onGroupLogAdvanced: GroupLogListener;
 };
 
-/**
- * Creates the routes of an invitation link, which the invitation check lets through only for a current link.
- *
- * @param dependencies - Database, clock and limits of the instance.
- * @returns The router, to mount on the versioned API behind the session and invitation checks.
- */
+/** Creates the routes of an invitation link, which the invitation check lets through only for a current link. */
 export function createInvitationsRouter(dependencies: InvitationsRouterDependencies): OpenAPIHono<InvitationEnv> {
   const { db, now, limits, onGroupLogAdvanced } = dependencies;
 
@@ -128,12 +123,7 @@ export function createInvitationsRouter(dependencies: InvitationsRouterDependenc
     });
 }
 
-/**
- * Creates the route of the invitation link of one group that its owner calls: the regeneration of the link.
- *
- * @param dependencies - Database and clock.
- * @returns The router, to mount on the versioned API behind the session and membership checks.
- */
+/** Creates the route of the invitation link of one group that its owner calls: the regeneration of the link. */
 export function createGroupInvitationRouter(dependencies: GroupsRouterDependencies): OpenAPIHono<GroupEnv> {
   const { db, now, onGroupLogAdvanced } = dependencies;
 

@@ -3,7 +3,6 @@ import { getHealth } from "../services/health";
 import { createRouter } from "../utils/router";
 import { defineRoute } from "./route-policy";
 
-/** Path of the liveness route, used by the container `HEALTHCHECK`. */
 export const HEALTH_PATH = "/health";
 
 const healthRoute = defineRoute(
@@ -17,7 +16,6 @@ const healthRoute = defineRoute(
   },
 );
 
-/** Liveness route, outside the versioned API. */
 export const healthRouter = createRouter().openapi(healthRoute, function handleHealth(c) {
   return c.json(getHealth(), 200);
 });

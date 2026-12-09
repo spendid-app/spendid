@@ -48,5 +48,4 @@ const errorCodeSchema = z
 /** Body of every error response of the server. */
 export const errorBodySchema = z.object({ code: errorCodeSchema, message: z.string() }).openapi("ErrorBody");
 
-/** Body of every error response of the server. */
 export type ErrorBody = z.infer<typeof errorBodySchema>;

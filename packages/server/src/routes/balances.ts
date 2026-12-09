@@ -27,12 +27,7 @@ const readBalancesRoute = defineRoute(
   },
 );
 
-/**
- * Creates the read route of the balances of a group and of their settlement plan.
- *
- * @param dependencies - Database of the server.
- * @returns The router, to mount on the versioned API behind the session and membership checks.
- */
+/** Creates the read route of the balances of a group and of their settlement plan. */
 export function createBalancesRouter(dependencies: Pick<GroupsRouterDependencies, "db">): OpenAPIHono<GroupEnv> {
   const { db } = dependencies;
 

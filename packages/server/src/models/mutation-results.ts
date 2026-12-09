@@ -59,7 +59,6 @@ const resultSchema = z.object({
  */
 const storedMutationResultSchema = resultSchema.extend({ current: currentVersionSchema.catch(null) });
 
-/** Result of a mutation as the batch stores it, to answer it again when the client sends the mutation again. */
 export type StoredMutationResult = z.infer<typeof storedMutationResultSchema>;
 
 /** Result of a mutation as the batch stores it, with the digest of the mutation it answers. */
@@ -88,7 +87,6 @@ const mutationResultSchema = resultSchema
   })
   .openapi("MutationResult");
 
-/** Result of one mutation of a batch. */
 export type MutationResult = z.infer<typeof mutationResultSchema>;
 
 /** What applying a mutation decides, before its identifier is attached to it; its code is one of the catalogue. */

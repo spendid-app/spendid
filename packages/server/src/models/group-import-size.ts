@@ -21,13 +21,10 @@ import type { GroupImport } from "./group-import";
 /** Limits of an instance on which the size of the exports of its groups depends. */
 export type ImportSizeLimits = Pick<ServerLimits, "participantsPerGroup" | "expensesPerGroup">;
 
-/** Category of an exported group. */
 type ExportedCategory = GroupExport["categories"][number];
 
-/** Payer of an exported expense. */
 type ExportedPayer = ExportedExpense["payers"][number];
 
-/** Share of an exported expense. */
 type ExportedShare = ExportedExpense["shares"][number];
 
 /**
@@ -138,8 +135,7 @@ const PARTS_BYTES_PER_PARTICIPANT =
  * It bounds the body that imports any JSON export that the server writes within those limits, sent as compact JSON
  * with a participant to create: every participant, as many categories as an import holds and every expense, each
  * paid and shared by every participant, every text at its longest in the widest JSON a character takes, and every
- * number at its largest. So a server never refuses an export it wrote, whatever its limits. With the default
- * limits, it is about 262 MiB, most of it the payers and shares of 10,000 expenses split between 100 participants.
+ * number at its largest. So a server never refuses an export it wrote, whatever its limits.
  *
  * @param limits - Participants and expenses that a group of the instance holds at most.
  * @returns The bound, in bytes.

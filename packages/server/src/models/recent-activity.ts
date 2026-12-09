@@ -3,6 +3,7 @@ import { ACTIVITY_PAGE_SIZE } from "@spendid/shared";
 import { activityEntrySchema } from "./activity";
 import { pageLimitSchema, UUID_CURSOR_FRAGMENT } from "./fields";
 import { groupSchema } from "./groups";
+import type { EpochMs } from "../utils/time";
 
 /**
  * Place of a row among the rows of several group logs, newest first: by time, then number, then group.
@@ -10,8 +11,7 @@ import { groupSchema } from "./groups";
  * Numbers break ties within a group, groups between groups, so that every row has its own place.
  */
 export type LogPlace = {
-  /** Milliseconds since the epoch. */
-  readonly createdAt: number;
+  readonly createdAt: EpochMs;
   readonly seq: number;
   readonly groupId: string;
 };
@@ -52,7 +52,6 @@ export const recentActivityQuerySchema = z.object({
   limit: pageLimitSchema(ACTIVITY_PAGE_SIZE),
 });
 
-/** Query of `GET /users/me/activity`. */
 export type RecentActivityQuery = z.infer<typeof recentActivityQuerySchema>;
 
 /**
@@ -65,7 +64,6 @@ export function formatRecentActivityCursor(place: LogPlace): string {
   return `${place.createdAt}:${place.seq}:${place.groupId}`;
 }
 
-/** Group of an entry of the recent activity. */
 const recentActivityGroupSchema = groupSchema.pick({ id: true, title: true }).openapi("RecentActivityGroup");
 
 /** One entry of the recent activity: an entry of the activity of a group, with its group. */
@@ -73,7 +71,6 @@ const recentActivityEntrySchema = activityEntrySchema
   .extend({ group: recentActivityGroupSchema })
   .openapi("RecentActivityEntry");
 
-/** One entry of the recent activity. */
 export type RecentActivityEntry = z.infer<typeof recentActivityEntrySchema>;
 
 /** One page of the recent activity of the groups of an account, newest entry first. */
@@ -86,5 +83,4 @@ export const recentActivityPageSchema = z
   })
   .openapi("RecentActivityPage");
 
-/** One page of the recent activity of the groups of an account. */
 export type RecentActivityPage = z.infer<typeof recentActivityPageSchema>;

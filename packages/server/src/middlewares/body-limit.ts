@@ -66,16 +66,15 @@ function limitBodyTo(limitOf: BodyLimitResolver): MiddlewareHandler<BodyLimitEnv
 /**
  * Limits the body of every request of an application, in front of every route registered after it.
  *
- * Each request gets the limit that the resolver gives it, or {@link DEFAULT_BODY_LIMIT_BYTES}, so
- * that a new route is limited without asking for it. A body that declares its
- * length beyond the limit is refused without reading a byte of it. A body sent in chunks up to the default limit is
- * read and counted up to the limit, and refused beyond it; above the default limit, the count waits for
- * {@link limitRaisedBodies}, behind the checks of the sender, so that an anonymous request never makes the server
- * hold the largest body. Beyond its limit, a request gets 413 `payload_too_large`.
+ * A request gets the limit that the resolver gives it, or {@link DEFAULT_BODY_LIMIT_BYTES}, so that a new route is
+ * limited without asking for it. Beyond its limit it gets 413 `payload_too_large`.
+ *
+ * A body that declares its length beyond the limit is refused without reading a byte. A body sent in chunks is read
+ * and counted up to the default limit; above it, the count waits for {@link limitRaisedBodies}, behind the checks of
+ * the sender, so that an anonymous request never makes the server hold the largest body.
  *
  * @param app - Application to limit, before any of its routes or middlewares that read a body.
- * @param limitOf - Gives the limit of a request whose route sets its own, `undefined` for the others. It runs on every
- *   request, once the routes of the application are mounted.
+ * @param limitOf - Resolves the limit once the routes of the application are mounted, on every request.
  */
 export function useBodyLimits(app: OpenAPIHono, limitOf: BodyLimitResolver): void {
   app.use("*", limitBodyTo(limitOf));

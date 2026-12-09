@@ -1,15 +1,12 @@
 import { z } from "@hono/zod-openapi";
 import { REGISTRATION_MODES } from "../utils/vars";
 
-/** Push services a server can deliver notifications through. */
 const PUSH_PROVIDERS = ["webpush", "unifiedpush", "fcm"] as const;
 
-/** Push service a server can deliver notifications through, one of {@link PUSH_PROVIDERS}. */
 export type PushProvider = (typeof PUSH_PROVIDERS)[number];
 
 const limitSchema = z.number().int().positive();
 
-/** Response body of `GET /v1/server`. */
 export const serverInfoSchema = z
   .object({
     version: z.string().openapi({ description: "Version of the server, as `major.minor.patch`.", example: "0.1.0" }),
@@ -44,7 +41,6 @@ export const serverInfoSchema = z
   })
   .openapi("ServerInfo");
 
-/** Response body of `GET /v1/server`. */
 export type ServerInfo = z.infer<typeof serverInfoSchema>;
 
 /** Who may sign up on the server, one of {@link REGISTRATION_MODES}. */

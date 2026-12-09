@@ -6,7 +6,6 @@ import { createRouter } from "../utils/router";
 import { NO_STORE_HEADERS } from "./response-headers";
 import { defineRoute } from "./route-policy";
 
-/** Path of the readiness route, which a load balancer or an orchestrator polls. */
 export const READY_PATH = "/ready";
 
 const readinessRoute = defineRoute(
@@ -27,11 +26,6 @@ const readinessRoute = defineRoute(
   },
 );
 
-/**
- * Creates the readiness route, outside the versioned API.
- *
- * @param dependencies - Database to check.
- */
 export function createReadinessRouter(dependencies: ReadinessDependencies): OpenAPIHono {
   return createRouter().openapi(readinessRoute, async function handleReadiness(c) {
     if (await isReady(dependencies)) {

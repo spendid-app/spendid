@@ -38,12 +38,7 @@ const readParticipantPaymentMethodsRoute = defineRoute(
   },
 );
 
-/**
- * Creates the route that reads the payment methods of a participant's account for the member who owes it money.
- *
- * @param dependencies - Database, keys of the payment methods and clock.
- * @returns The router, to mount on the versioned API behind the session and membership checks.
- */
+/** Creates the route that reads the payment methods of a participant's account for the member who owes it money. */
 export function createParticipantPaymentMethodsRouter(
   dependencies: PaymentMethodsRouterDependencies,
 ): OpenAPIHono<GroupEnv> {

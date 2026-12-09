@@ -41,12 +41,7 @@ const unarchiveRoute = defineRoute(
   },
 );
 
-/**
- * Creates the routes of the personal archive of a group, which stays outside the group log.
- *
- * @param dependencies - Database and clock.
- * @returns The router, to mount on the versioned API behind the session and membership checks.
- */
+/** Creates the routes of the personal archive of a group, which stays outside the group log. */
 export function createArchiveRouter(dependencies: Pick<GroupsRouterDependencies, "db">): OpenAPIHono<GroupEnv> {
   const { db } = dependencies;
 

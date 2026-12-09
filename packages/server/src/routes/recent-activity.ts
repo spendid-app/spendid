@@ -10,7 +10,6 @@ import { createRouter } from "../utils/router";
 import { defineRoute } from "./route-policy";
 import { errorResponse } from "./responses";
 
-/** Dependencies of the route of the recent activity. */
 export type RecentActivityRouterDependencies = {
   readonly db: Kysely<Database>;
 };
@@ -39,12 +38,7 @@ const readRecentActivityRoute = defineRoute(
   },
 );
 
-/**
- * Creates the route of the recent activity of the groups of an account, which the overview of a client shows.
- *
- * @param dependencies - Database of the server.
- * @returns The router, to mount on the versioned API behind the session check.
- */
+/** Creates the route of the recent activity of the groups of an account, which the overview of a client shows. */
 export function createRecentActivityRouter(
   dependencies: RecentActivityRouterDependencies,
 ): OpenAPIHono<AccountEnv & ClientEnv> {

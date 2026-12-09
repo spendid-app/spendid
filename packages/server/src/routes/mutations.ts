@@ -41,12 +41,7 @@ const applyMutationsRoute = defineRoute(
   },
 );
 
-/**
- * Creates the route of the mutation batch of a group, the only entry point of the client outboxes.
- *
- * @param dependencies - Database, clock, limits and listener of the group log.
- * @returns The router, to mount on the versioned API behind the session and membership checks.
- */
+/** Creates the route of the mutation batch of a group, the only entry point of the client outboxes. */
 export function createMutationsRouter(dependencies: MutationBatchDependencies): OpenAPIHono<GroupEnv & ClientEnv> {
   // A NUL character in a payload rejects its mutation alone, in the batch, instead of the whole request.
   const router = createRouter<GroupEnv & ClientEnv>(handleSchemaErrors);

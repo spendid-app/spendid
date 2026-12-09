@@ -104,12 +104,7 @@ export type GroupsRouterDependencies = {
   readonly onGroupLogAdvanced: GroupLogListener;
 };
 
-/**
- * Creates the routes of the groups of the signed-in account: the list and the creation.
- *
- * @param dependencies - Database and clock.
- * @returns The router, to mount on the versioned API behind the session check.
- */
+/** Creates the routes of the groups of the signed-in account: the list and the creation. */
 export function createGroupsRouter(dependencies: GroupsRouterDependencies): OpenAPIHono<AccountEnv & ClientEnv> {
   const { db, now, onGroupLogAdvanced } = dependencies;
 
@@ -122,12 +117,7 @@ export function createGroupsRouter(dependencies: GroupsRouterDependencies): Open
     });
 }
 
-/**
- * Creates the routes of one group, which the membership check lets through only for its members.
- *
- * @param dependencies - Database and clock.
- * @returns The router, to mount on the versioned API behind the session and membership checks.
- */
+/** Creates the routes of one group, which the membership check lets through only for its members. */
 export function createGroupRouter(dependencies: GroupsRouterDependencies): OpenAPIHono<GroupEnv> {
   const { db, now, onGroupLogAdvanced } = dependencies;
 

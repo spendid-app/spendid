@@ -68,7 +68,6 @@ export function bodyLimitResolver(
 /**
  * Gives the largest body that a route of the server accepts, for the limits of an instance.
  *
- * @param limits - Limits of the instance.
  * @returns The largest of the default limit and of the limits that route policies name, in bytes.
  */
 export function largestBodyLimit(limits: ServerLimits): number {
