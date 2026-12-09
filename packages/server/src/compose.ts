@@ -1,14 +1,12 @@
 import type { OpenAPIHono } from "@hono/zod-openapi";
-import { createApp } from "./app";
+import { createApp, groupLogListener } from "./app";
 import { authSettings } from "./auth/settings";
 import type { OpenDatabase } from "./db/database";
 import type { Database } from "./db/schema";
 import type { Mailer } from "./mail/mailer";
 import type { GroupLogListener } from "./models/group-log";
-import { bothListeners, signalGroupChanges } from "./services/group-signals";
 import { serverJobDefinitions } from "./services/job-definitions";
 import { JobRunner } from "./services/job-runner";
-import { ignoreLogAdvance } from "./services/log-entries";
 import { MediaFiles } from "./storage/media-files";
 import { ConcurrencyLimit } from "./utils/concurrency-limit";
 import { OpenStreams } from "./utils/shutdown";
@@ -50,7 +48,6 @@ export function composeServer(settings: Vars, environment: ServerEnvironment): C
   const streams = new OpenStreams();
   const userStreams = new UserStreams(settings.EVENT_STREAMS_PER_ACCOUNT);
   const files = new MediaFiles(settings.STORAGE_DIR);
-  const onGroupLogAdvanced = environment.onGroupLogAdvanced ?? ignoreLogAdvance;
   const app = createApp({
     minClientVersion: settings.MIN_CLIENT_VERSION,
     limits: serverLimits(settings),
@@ -63,7 +60,7 @@ export function composeServer(settings: Vars, environment: ServerEnvironment): C
       paymentMethodKeys: paymentMethodKeyRing(settings),
       now,
     },
-    onGroupLogAdvanced,
+    onGroupLogAdvanced: environment.onGroupLogAdvanced,
     events: { openStreams: streams, userStreams },
   });
   const jobs = new JobRunner({
@@ -72,7 +69,7 @@ export function composeServer(settings: Vars, environment: ServerEnvironment): C
       db: database.db,
       files,
       now: now ?? Date.now,
-      onGroupLogAdvanced: bothListeners(signalGroupChanges(database.db, userStreams), onGroupLogAdvanced),
+      onGroupLogAdvanced: groupLogListener(database.db, userStreams, environment.onGroupLogAdvanced),
     }),
     now,
   });
