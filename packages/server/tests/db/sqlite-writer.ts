@@ -5,16 +5,32 @@
  * process waits for the start time so that every process writes at once, then exits with 1 if a write failed.
  */
 import { openDatabase } from "../../src/db/database";
-import { appendLogEntry } from "./example-schema";
-import type { ExampleSchema } from "./example-schema";
+import type { Database } from "../../src/db/schema";
+import { writeTransaction } from "../../src/db/transaction";
+import { appendLogEntry, lockGroup } from "../../src/repositories/change-log";
+import type { LogEntry } from "../../src/repositories/change-log";
 
 const [url = "", groupId = "", writerCount = "0", startAt = "0"] = process.argv.slice(2);
-const { db } = openDatabase<ExampleSchema>(url);
+const { db } = openDatabase<Database>(url);
+
+const entry: LogEntry = {
+  entity: "expense",
+  entityId: "0190a5c0-0000-7000-8000-000000000101",
+  op: "upsert",
+  actorUserId: null,
+  summary: "{}",
+  createdAt: Date.now(),
+};
 
 await Bun.sleep(Math.max(0, Number(startAt) - Date.now()));
 
 const results = await Promise.allSettled(
-  Array.from({ length: Number(writerCount) }, () => db.transaction().execute((trx) => appendLogEntry(trx, groupId))),
+  Array.from({ length: Number(writerCount) }, () =>
+    writeTransaction(db, async (trx) => {
+      await lockGroup(trx, groupId);
+      await appendLogEntry(trx, groupId, entry);
+    }),
+  ),
 );
 
 await db.destroy();
