@@ -2,16 +2,14 @@ import { describe, expect, test } from "bun:test";
 
 import { MAX_AMOUNT_MINOR } from "@spendid/shared";
 import {
-  AmountOverflowError,
   fromBigIntMinorUnits,
   fromMinorUnits,
-  InvalidAmountError,
   type Money,
   MONEY_ERROR_CODES,
   MoneyError,
   toBigIntMinorUnits,
-  UnknownCurrencyError,
 } from "../../src/index";
+import { moneyErrorCodeOf, moneyErrorOf } from "./error-code";
 
 describe("fromMinorUnits", () => {
   test("builds a frozen value", () => {
@@ -30,16 +28,16 @@ describe("fromMinorUnits", () => {
   });
 
   test("rejects an amount beyond the cap", () => {
-    expect(() => fromMinorUnits(MAX_AMOUNT_MINOR + 1, "EUR")).toThrow(AmountOverflowError);
-    expect(() => fromMinorUnits(-MAX_AMOUNT_MINOR - 1, "EUR")).toThrow(AmountOverflowError);
+    expect(moneyErrorCodeOf(() => fromMinorUnits(MAX_AMOUNT_MINOR + 1, "EUR"))).toBe(MONEY_ERROR_CODES.amountOverflow);
+    expect(moneyErrorCodeOf(() => fromMinorUnits(-MAX_AMOUNT_MINOR - 1, "EUR"))).toBe(MONEY_ERROR_CODES.amountOverflow);
   });
 
   test.each([1.5, Number.NaN, Number.POSITIVE_INFINITY, 2 ** 53])("rejects %p", (amount) => {
-    expect(() => fromMinorUnits(amount, "EUR")).toThrow(InvalidAmountError);
+    expect(moneyErrorCodeOf(() => fromMinorUnits(amount, "EUR"))).toBe(MONEY_ERROR_CODES.invalidAmount);
   });
 
   test("rejects an unknown currency", () => {
-    expect(() => fromMinorUnits(1, "ABC")).toThrow(UnknownCurrencyError);
+    expect(moneyErrorCodeOf(() => fromMinorUnits(1, "ABC"))).toBe(MONEY_ERROR_CODES.unknownCurrency);
   });
 
   test("stores negative zero as zero", () => {
@@ -47,7 +45,7 @@ describe("fromMinorUnits", () => {
   });
 
   test("gives the overflow error a stable code and a full sentence", () => {
-    const error = new AmountOverflowError(10n ** 12n + 1n, MAX_AMOUNT_MINOR);
+    const error = moneyErrorOf(() => fromBigIntMinorUnits(10n ** 12n + 1n, "EUR"));
 
     expect(error).toBeInstanceOf(MoneyError);
     expect(error.code).toBe(MONEY_ERROR_CODES.amountOverflow);
@@ -66,7 +64,7 @@ describe("fromBigIntMinorUnits", () => {
   });
 
   test("rejects a large bigint without losing precision", () => {
-    expect(() => fromBigIntMinorUnits(2n ** 64n, "EUR")).toThrow(AmountOverflowError);
+    expect(moneyErrorCodeOf(() => fromBigIntMinorUnits(2n ** 64n, "EUR"))).toBe(MONEY_ERROR_CODES.amountOverflow);
   });
 });
 
@@ -81,10 +79,6 @@ describe("toBigIntMinorUnits", () => {
       currency: "EUR",
     };
 
-    expect(() => toBigIntMinorUnits(forged)).toThrow(InvalidAmountError);
-  });
-
-  test("gives the invalid amount error a stable code", () => {
-    expect(new InvalidAmountError("The amount is invalid.").code).toBe(MONEY_ERROR_CODES.invalidAmount);
+    expect(moneyErrorCodeOf(() => toBigIntMinorUnits(forged))).toBe(MONEY_ERROR_CODES.invalidAmount);
   });
 });

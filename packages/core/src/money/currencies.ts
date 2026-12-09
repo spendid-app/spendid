@@ -1,4 +1,4 @@
-import { UnknownCurrencyError } from "./errors";
+import { unknownCurrencyError } from "./errors";
 
 /**
  * ISO 4217 currency codes in use, mapped to their exponent: 0 for JPY, 2 for EUR, 3 for KWD, 4 for CLF.
@@ -203,13 +203,13 @@ export function isCurrencyCode(code: string): boolean {
  *
  * @param code - An ISO 4217 code, for example `"EUR"`.
  * @returns The exponent, for example `2` for EUR and `0` for JPY.
- * @throws {UnknownCurrencyError} If the code is not in {@link CURRENCY_CODES}.
+ * @throws {MoneyError} If the code is not in {@link CURRENCY_CODES}.
  */
 export function getCurrencyExponent(code: string): number {
   const exponent = CURRENCY_EXPONENTS.get(code);
 
   if (exponent === undefined) {
-    throw new UnknownCurrencyError(code);
+    throw unknownCurrencyError(code);
   }
 
   return exponent;

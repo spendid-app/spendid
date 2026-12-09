@@ -4,7 +4,10 @@ import type { Context } from "hono";
 import { createApp } from "../src/app";
 import { CLIENT_HEADER } from "../src/middlewares/client-version";
 import type { ClientEnv } from "../src/middlewares/client-version";
+import { defineRoute } from "../src/routes/route-policy";
+import type { RoutePolicy } from "../src/routes/route-policy";
 import { API_PREFIX } from "../src/utils/openapi";
+import { createRouter } from "../src/utils/router";
 import { errorCode } from "./error-body";
 
 const MIN_CLIENT_VERSION = "1.4.0";
@@ -14,14 +17,28 @@ const GROUP_ID = "01936b2e-8f6c-7c3a-9d4e-1f2a3b4c5d6e";
 /** Synchronization routes, which only recent enough clients may call. */
 const SYNC_ROUTES = ["snapshot", "changes", "mutations"] as const;
 
+function declareRoute(app: OpenAPIHono, route: string, policy: RoutePolicy): void {
+  app.openapi(
+    defineRoute(policy, {
+      method: "get",
+      path: `${API_PREFIX}/groups/{groupId}/${route}`,
+      responses: { 204: { description: "Read." } },
+    }),
+    (c) => c.body(null, 204),
+  );
+}
+
 function createTestApp(minClientVersion: string | undefined): OpenAPIHono {
   const app = createApp({ minClientVersion });
 
   for (const route of SYNC_ROUTES) {
-    app.all(`${API_PREFIX}/groups/:groupId/${route}`, (c) => c.body(null, 204));
+    declareRoute(app, route, {
+      access: "public",
+      versioned: true,
+    });
   }
 
-  app.get(`${API_PREFIX}/groups/:groupId/other`, (c) => c.body(null, 204));
+  declareRoute(app, "other", { access: "public" });
 
   return app;
 }
@@ -78,12 +95,29 @@ describe("x-spendid-client on other routes", () => {
 describe("values known by the client", () => {
   const probedApp = createApp({ minClientVersion: MIN_CLIENT_VERSION });
 
-  probedApp.get(`${API_PREFIX}/groups/:groupId/changes`, function answerKnownValues(c: Context<ClientEnv>): Response {
-    return c.json({
-      expense: c.var.knownValues.entity("expense"),
-      even: c.var.knownValues.splitMethod("even"),
-    });
-  });
+  const router = createRouter<ClientEnv>();
+
+  router.openapi(
+    defineRoute(
+      {
+        access: "public",
+        versioned: true,
+      },
+      {
+        method: "get",
+        path: `${API_PREFIX}/groups/{groupId}/changes`,
+        responses: { 200: { description: "Read." } },
+      },
+    ),
+    function answerKnownValues(c: Context<ClientEnv>): Response {
+      return c.json({
+        expense: c.var.knownValues.entity("expense"),
+        even: c.var.knownValues.splitMethod("even"),
+      });
+    },
+  );
+
+  probedApp.route("/", router);
 
   test.each([undefined, "android/1.4.0"])("reach a synchronization route, with the header %s", async (header) => {
     const response = await requestSync("changes", header, probedApp);

@@ -3,10 +3,11 @@ import type { Kysely } from "kysely";
 import type { Database } from "../db/schema";
 import { readTransaction } from "../db/transaction";
 import type { KnownValues } from "../models/client-version";
-import { formatRecentActivityCursor, parseRecentActivityCursor } from "../models/recent-activity";
+import { formatRecentActivityCursor } from "../models/recent-activity";
 import type { RecentActivityPage, RecentActivityQuery } from "../models/recent-activity";
 import { readRecentLogRows, readRecentWindows } from "../repositories/recent-activity";
 import { createLogger } from "../utils/logger";
+import { cutPage } from "../utils/pagination";
 import { EVERY_VALUE } from "./client-compatibility";
 import { nameGroupEntries } from "./group-activity-entries";
 
@@ -35,7 +36,7 @@ export async function readRecentActivity(
 ): Promise<RecentActivityPage> {
   return await readTransaction(db, async (trx) => {
     const range = {
-      before: query.before === undefined ? undefined : parseRecentActivityCursor(query.before),
+      before: query.before,
       entities: CHANGE_ENTITIES.filter(known.entity),
       limit: query.limit + 1,
     };
@@ -55,9 +56,9 @@ export async function readRecentActivity(
       Math.max(0, ...windows.map((window) => window.since)),
       range,
     );
-    const page = rows.slice(0, query.limit);
+    const { items: page, hasMore: moreRows } = cutPage(rows, query.limit);
     const last = page.at(-1);
-    const hasMore = rows.length > query.limit && last !== undefined;
+    const hasMore = moreRows && last !== undefined;
     const entries = await nameGroupEntries(trx, page);
 
     log.debug("A page of the recent activity of an account is read.", {

@@ -1,6 +1,6 @@
 import { EXPENSE_TYPES } from "@spendid/shared";
 
-import { CurrencyMismatchError } from "../money/errors";
+import { currencyMismatchError } from "../money/errors";
 import { type Money, toBigIntMinorUnits } from "../money/money";
 import { DuplicateParticipantError, NegativeShareAmountError } from "../splits/errors";
 import { readParticipantId } from "../splits/participants";
@@ -29,7 +29,7 @@ interface ExpenseUnits {
 
 function readUnits(amount: Money, currency: string): bigint {
   if (amount.currency !== currency) {
-    throw new CurrencyMismatchError(currency, amount.currency);
+    throw currencyMismatchError(currency, amount.currency);
   }
 
   return toBigIntMinorUnits(amount);
@@ -112,8 +112,8 @@ function readShares(shares: readonly ParticipantShare[], currency: string): Part
  * @returns What each payer paid and what each participant owes, in minor units.
  * @throws {BalanceError} If a balance rule is broken (see the error classes).
  * @throws {SplitError} If the total, an identifier or a share breaks a split rule.
- * @throws {CurrencyMismatchError} If an amount is not in the currency of the group.
- * @throws {InvalidAmountError} If an amount was not built by the money module and is not a safe integer.
+ * @throws {MoneyError} If an amount is not in the currency of the group.
+ * @throws {MoneyError} If an amount was not built by the money module and is not a safe integer.
  */
 export function readExpense(entry: ExpenseEntry, index: number, currency: string): ExpenseUnits {
   if (!EXPENSE_TYPES.includes(entry.type)) {
@@ -121,7 +121,7 @@ export function readExpense(entry: ExpenseEntry, index: number, currency: string
   }
 
   if (entry.total.currency !== currency) {
-    throw new CurrencyMismatchError(currency, entry.total.currency);
+    throw currencyMismatchError(currency, entry.total.currency);
   }
 
   const total = readTotal(entry.total);

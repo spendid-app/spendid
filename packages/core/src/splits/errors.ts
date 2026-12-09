@@ -21,7 +21,7 @@ export type SplitErrorCode = (typeof SPLIT_ERROR_CODES)[keyof typeof SPLIT_ERROR
 /**
  * Base class of every error raised by the split module because of its inputs, carrying a stable {@link code}.
  *
- * A currency mismatch is a `CurrencyMismatchError` of the money module.
+ * A currency mismatch is a `MoneyError` of the money module.
  */
 export abstract class SplitError extends Error {
   /** Stable code of the error, independent of the message wording. */

@@ -1,5 +1,5 @@
 import { compareOrdered } from "../compare";
-import { CurrencyMismatchError } from "./errors";
+import { currencyMismatchError } from "./errors";
 import { fromBigIntMinorUnits, type Money, toBigIntMinorUnits } from "./money";
 
 /** Result of {@link compareMoney}: negative, zero or positive, like a sort comparator. */
@@ -7,7 +7,7 @@ export type Comparison = -1 | 0 | 1;
 
 function assertSameCurrency(a: Money, b: Money): void {
   if (a.currency !== b.currency) {
-    throw new CurrencyMismatchError(a.currency, b.currency);
+    throw currencyMismatchError(a.currency, b.currency);
   }
 }
 
@@ -15,8 +15,8 @@ function assertSameCurrency(a: Money, b: Money): void {
  * Adds two amounts of the same currency.
  *
  * @returns `a + b`.
- * @throws {CurrencyMismatchError} If the currencies differ.
- * @throws {AmountOverflowError} If the result exceeds the cap.
+ * @throws {MoneyError} If the currencies differ.
+ * @throws {MoneyError} If the result exceeds the cap.
  */
 export function addMoney(a: Money, b: Money): Money {
   assertSameCurrency(a, b);
@@ -28,8 +28,8 @@ export function addMoney(a: Money, b: Money): Money {
  * Subtracts an amount from another of the same currency.
  *
  * @returns `a - b`.
- * @throws {CurrencyMismatchError} If the currencies differ.
- * @throws {AmountOverflowError} If the result exceeds the cap.
+ * @throws {MoneyError} If the currencies differ.
+ * @throws {MoneyError} If the result exceeds the cap.
  */
 export function subtractMoney(a: Money, b: Money): Money {
   assertSameCurrency(a, b);
@@ -55,16 +55,16 @@ export function negateMoney(a: Money): Money {
  * @param items - The amounts to add, possibly empty.
  * @param currency - ISO 4217 code of the result, required so that an empty list sums to zero.
  * @returns The total, `0` for an empty list.
- * @throws {CurrencyMismatchError} If an item is not in `currency`.
- * @throws {AmountOverflowError} If the total exceeds the cap.
- * @throws {UnknownCurrencyError} If the currency is not known.
+ * @throws {MoneyError} If an item is not in `currency`.
+ * @throws {MoneyError} If the total exceeds the cap.
+ * @throws {MoneyError} If the currency is not known.
  */
 export function sumMoney(items: readonly Money[], currency: string): Money {
   let total = 0n;
 
   for (const item of items) {
     if (item.currency !== currency) {
-      throw new CurrencyMismatchError(currency, item.currency);
+      throw currencyMismatchError(currency, item.currency);
     }
 
     total += toBigIntMinorUnits(item);
@@ -77,7 +77,7 @@ export function sumMoney(items: readonly Money[], currency: string): Money {
  * Compares two amounts of the same currency; usable as an `Array.prototype.sort` comparator.
  *
  * @returns `-1` if `a < b`, `0` if they are equal, `1` if `a > b`.
- * @throws {CurrencyMismatchError} If the currencies differ.
+ * @throws {MoneyError} If the currencies differ.
  */
 export function compareMoney(a: Money, b: Money): Comparison {
   assertSameCurrency(a, b);

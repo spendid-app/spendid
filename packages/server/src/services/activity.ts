@@ -7,6 +7,7 @@ import type { GroupMembership } from "../models/memberships";
 import { readLogBefore } from "../repositories/change-log-reads";
 import { readParticipantNames } from "../repositories/participant-reads";
 import { createLogger } from "../utils/logger";
+import { cutPage } from "../utils/pagination";
 import { readActorParticipants } from "./activity-actors";
 import { namedParticipantIdsOf, readEntry, toActivityEntry } from "./activity-entries";
 import { EVERY_VALUE } from "./client-compatibility";
@@ -47,7 +48,7 @@ export async function readActivity(
       beforeSeq: query.before,
       limit: query.limit + 1,
     });
-    const page = rows.slice(0, query.limit);
+    const { items: page, hasMore } = cutPage(rows, query.limit);
     const visible = page.filter((entry) => known.entity(entry.entity));
     const actorParticipantOf = await readActorParticipants(trx, groupId, visible);
     const entries = visible.flatMap((entry) => readEntry(entry, actorParticipantOf));
@@ -57,7 +58,6 @@ export async function readActivity(
         participant,
       ]),
     );
-    const hasMore = rows.length > query.limit;
 
     log.debug("A page of the activity of a group is read.", {
       groupId,

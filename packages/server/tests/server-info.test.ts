@@ -8,6 +8,7 @@ import { migrateToLatest } from "../src/db/migrator";
 import { CLIENT_HEADER } from "../src/middlewares/client-version";
 import { serverInfoSchema } from "../src/models/server-info";
 import type { ServerInfo } from "../src/models/server-info";
+import { defineRoute } from "../src/routes/route-policy";
 import { SERVER_INFO_PATH } from "../src/routes/server-info";
 import type { RegistrationPolicy } from "../src/services/registration";
 import { API_PREFIX, OPENAPI_DOC_PATH } from "../src/utils/openapi";
@@ -88,6 +89,22 @@ describe("GET /v1/server", () => {
 
   test("answers a client older than the minimum, which the synchronization routes refuse", async () => {
     const app = createApp({ minClientVersion: MIN_CLIENT_VERSION });
+
+    app.openapi(
+      defineRoute(
+        {
+          access: "public",
+          versioned: true,
+        },
+        {
+          method: "get",
+          path: `${API_PREFIX}/groups/{groupId}/snapshot`,
+          responses: { 204: { description: "Read." } },
+        },
+      ),
+      (c) => c.body(null, 204),
+    );
+
     const info = await app.request(SERVER_INFO_URL, { headers: OLD_CLIENT });
     const snapshot = await app.request(SNAPSHOT_URL, { headers: OLD_CLIENT });
 

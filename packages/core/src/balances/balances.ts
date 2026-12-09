@@ -48,9 +48,9 @@ function addToBalance(balances: Map<string, bigint>, participantId: string, delt
  * balances included, sorted by identifier (smallest first) whatever the order of the input.
  * @throws {BalanceError} If an expense breaks a balance rule above; its `code` names the rule.
  * @throws {SplitError} If a total, an identifier or a share breaks a split rule above.
- * @throws {CurrencyMismatchError} If an amount is not in the group currency.
- * @throws {UnknownCurrencyError} If the group currency is not known.
- * @throws {InvalidAmountError} If an amount was not built by the money module and is not a safe integer.
+ * @throws {MoneyError} If an amount is not in the group currency.
+ * @throws {MoneyError} If the group currency is not known.
+ * @throws {MoneyError} If an amount was not built by the money module and is not a safe integer.
  */
 export function computeBalances(expenses: readonly ExpenseEntry[], currency: string): readonly ParticipantBalance[] {
   getCurrencyExponent(currency);

@@ -1,7 +1,8 @@
 import { z } from "@hono/zod-openapi";
 import rootManifest from "../../../../package.json" with { type: "json" };
 
-const VERSION_PATTERN = /^\d+\.\d+\.\d+$/;
+/** Pattern of a version, `major.minor.patch`. */
+export const VERSION_PATTERN = /^\d+\.\d+\.\d+$/;
 
 /**
  * Version of the server, `major.minor.patch`, read from the `version` of the root `package.json`.

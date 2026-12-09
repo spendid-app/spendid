@@ -4,7 +4,7 @@ import { readTransaction } from "../db/transaction";
 import type { KnownValues } from "../models/client-version";
 import type { Group } from "../models/groups";
 import type { GroupMembership } from "../models/memberships";
-import { formatSnapshotCursor, parseSnapshotCursor } from "../models/snapshot";
+import { formatSnapshotCursor } from "../models/snapshot";
 import type { SnapshotCursor, SnapshotPage, SnapshotQuery } from "../models/snapshot";
 import { findEntryId, readLogPosition } from "../repositories/change-log-reads";
 import { findMemberGroup } from "../repositories/member-groups";
@@ -78,7 +78,7 @@ export async function readSnapshotPage(
   known: KnownValues = EVERY_VALUE,
 ): Promise<SnapshotPage> {
   const groupId = membership.group.id;
-  const start = query.cursor === undefined ? undefined : parseSnapshotCursor(query.cursor);
+  const start = query.cursor;
 
   return await readTransaction(db, async (trx) => {
     const current = await readMembership(trx, membership.userId, groupId);

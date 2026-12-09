@@ -8,9 +8,10 @@ import type { GroupMembership } from "../models/memberships";
 import { readLogAfter } from "../repositories/change-log-reads";
 import type { LoggedChange } from "../repositories/change-log-reads";
 import { createLogger } from "../utils/logger";
+import { cutPage } from "../utils/pagination";
 import { EVERY_VALUE, changesForClient } from "./client-compatibility";
-import { readEntityStates } from "./entity-states";
-import type { EntityState } from "./entity-states";
+import { readViews } from "./entity-views";
+import type { EntityView } from "./entity-views";
 import { readMembership } from "./membership-access";
 import { isResetRequired } from "./restore-detection";
 
@@ -27,15 +28,15 @@ const RESET_PAGE: ChangesPage = {
   resetRequired: true,
 };
 
-function toChange(entry: LoggedChange, state: EntityState): Change {
+function toChange(entry: LoggedChange, view: EntityView): Change {
   return {
     seq: entry.seq,
     entryId: entry.entryId,
     entity: entry.entity,
     entityId: entry.entityId,
     op: entry.op,
-    rev: state.rev,
-    data: state.data,
+    rev: view.rev,
+    data: view.data,
     summary: summarySchema.parse(JSON.parse(entry.summary)),
     actorUserId: entry.actorUserId,
     at: new Date(entry.createdAt).toISOString(),
@@ -43,11 +44,11 @@ function toChange(entry: LoggedChange, state: EntityState): Change {
 }
 
 /**
- * Reads one page of the log of a group after the last entry a client applied, with the current state of each entity.
+ * Reads one page of the log of a group after the last entry a client applied, with the current view of each entity.
  *
- * The membership of the caller, the page, its states and the check of the client's last entry are read in one read
+ * The membership of the caller, the page, its views and the check of the client's last entry are read in one read
  * transaction, so that a write committed meanwhile shows in none of them or in all of them: a member removed or a
- * group deleted since the membership check of the route reads nothing. Each entry carries the state of its entity at
+ * group deleted since the membership check of the route reads nothing. Each entry carries the view of its entity at
  * the time of the read, not at the time of the entry: a client applies the pages in one go, once `hasMore` is false.
  *
  * @param membership - Member who reads the log, whose group is read.
@@ -81,9 +82,8 @@ export async function readChanges(
       afterSeq: query.since,
       limit: query.limit + 1,
     });
-    const page = entries.slice(0, query.limit);
-    const stateOf = await readEntityStates(trx, current, page);
-    const hasMore = entries.length > query.limit;
+    const { items: page, hasMore } = cutPage(entries, query.limit);
+    const viewOf = await readViews(trx, current, page);
 
     log.debug("A page of the changes of a group is read.", {
       groupId,
@@ -94,7 +94,7 @@ export async function readChanges(
 
     return {
       changes: changesForClient(
-        page.map((entry) => toChange(entry, stateOf(entry))),
+        page.map((entry) => toChange(entry, viewOf(entry))),
         known,
       ),
       nextSeq: page.at(-1)?.seq ?? query.since,

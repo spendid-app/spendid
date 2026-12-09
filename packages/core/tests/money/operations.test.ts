@@ -3,9 +3,7 @@ import { describe, expect, test } from "bun:test";
 import { MAX_AMOUNT_MINOR } from "@spendid/shared";
 import {
   addMoney,
-  AmountOverflowError,
   compareMoney,
-  CurrencyMismatchError,
   equalsMoney,
   fromMinorUnits,
   type Money,
@@ -13,8 +11,8 @@ import {
   negateMoney,
   subtractMoney,
   sumMoney,
-  UnknownCurrencyError,
 } from "../../src/index";
+import { moneyErrorCodeOf, moneyErrorOf } from "./error-code";
 
 function eur(amount: number): Money {
   return fromMinorUnits(amount, "EUR");
@@ -28,11 +26,11 @@ describe("addMoney", () => {
   });
 
   test("rejects a result beyond the cap", () => {
-    expect(() => addMoney(max, eur(1))).toThrow(AmountOverflowError);
+    expect(moneyErrorCodeOf(() => addMoney(max, eur(1)))).toBe(MONEY_ERROR_CODES.amountOverflow);
   });
 
   test("refuses to mix currencies", () => {
-    expect(() => addMoney(eur(1), fromMinorUnits(1, "USD"))).toThrow(CurrencyMismatchError);
+    expect(moneyErrorCodeOf(() => addMoney(eur(1), fromMinorUnits(1, "USD")))).toBe(MONEY_ERROR_CODES.currencyMismatch);
   });
 });
 
@@ -42,11 +40,13 @@ describe("subtractMoney", () => {
   });
 
   test("rejects a result beyond the cap", () => {
-    expect(() => subtractMoney(negateMoney(max), eur(1))).toThrow(AmountOverflowError);
+    expect(moneyErrorCodeOf(() => subtractMoney(negateMoney(max), eur(1)))).toBe(MONEY_ERROR_CODES.amountOverflow);
   });
 
   test("refuses to mix currencies", () => {
-    expect(() => subtractMoney(eur(1), fromMinorUnits(1, "JPY"))).toThrow(CurrencyMismatchError);
+    expect(moneyErrorCodeOf(() => subtractMoney(eur(1), fromMinorUnits(1, "JPY")))).toBe(
+      MONEY_ERROR_CODES.currencyMismatch,
+    );
   });
 });
 
@@ -75,15 +75,15 @@ describe("sumMoney", () => {
   });
 
   test("rejects a total beyond the cap", () => {
-    expect(() => sumMoney([max, eur(1)], "EUR")).toThrow(AmountOverflowError);
+    expect(moneyErrorCodeOf(() => sumMoney([max, eur(1)], "EUR"))).toBe(MONEY_ERROR_CODES.amountOverflow);
   });
 
   test("refuses an item in another currency", () => {
-    expect(() => sumMoney([eur(1)], "USD")).toThrow(CurrencyMismatchError);
+    expect(moneyErrorCodeOf(() => sumMoney([eur(1)], "USD"))).toBe(MONEY_ERROR_CODES.currencyMismatch);
   });
 
   test("rejects an unknown currency", () => {
-    expect(() => sumMoney([], "ABC")).toThrow(UnknownCurrencyError);
+    expect(moneyErrorCodeOf(() => sumMoney([], "ABC"))).toBe(MONEY_ERROR_CODES.unknownCurrency);
   });
 });
 
@@ -99,7 +99,9 @@ describe("compareMoney", () => {
   });
 
   test("refuses to mix currencies", () => {
-    expect(() => compareMoney(eur(1), fromMinorUnits(1, "USD"))).toThrow(CurrencyMismatchError);
+    expect(moneyErrorCodeOf(() => compareMoney(eur(1), fromMinorUnits(1, "USD")))).toBe(
+      MONEY_ERROR_CODES.currencyMismatch,
+    );
   });
 });
 
@@ -112,7 +114,7 @@ describe("equalsMoney", () => {
 });
 
 test("gives the mismatch error a stable code and a full sentence", () => {
-  const error = new CurrencyMismatchError("EUR", "USD");
+  const error = moneyErrorOf(() => addMoney(eur(1), fromMinorUnits(1, "USD")));
 
   expect(error.code).toBe(MONEY_ERROR_CODES.currencyMismatch);
   expect(error.message).toBe('The currencies "EUR" and "USD" cannot be combined.');

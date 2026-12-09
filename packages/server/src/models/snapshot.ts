@@ -30,24 +30,14 @@ export type IdRange = {
   readonly limit: number;
 };
 
-/** Query of `GET /groups/{groupId}/snapshot`: where the page starts and how many rows it holds at most. */
-export const snapshotQuerySchema = z.object({
-  /** Opaque cursor, the `nextCursor` of the previous page; the first page without it. */
-  cursor: z.string().regex(SNAPSHOT_CURSOR_PATTERN, "The cursor must be the nextCursor of a page.").optional(),
-  limit: z.coerce.number().int().min(1).max(SNAPSHOT_PAGE_SIZE).default(SNAPSHOT_PAGE_SIZE),
-});
-
-/** Query of `GET /groups/{groupId}/snapshot`. */
-export type SnapshotQuery = z.infer<typeof snapshotQuerySchema>;
-
 /**
- * Reads a cursor of the snapshot that the query schema accepted.
+ * Reads a cursor of the snapshot that matches {@link SNAPSHOT_CURSOR_PATTERN}.
  *
  * @param cursor - `nextCursor` of a page.
  * @returns Where the next page starts.
- * @throws {Error} The cursor does not match the pattern of the query schema.
+ * @throws {Error} The cursor does not match the pattern.
  */
-export function parseSnapshotCursor(cursor: string): SnapshotCursor {
+function parseSnapshotCursor(cursor: string): SnapshotCursor {
   const groups = SNAPSHOT_CURSOR_PATTERN.exec(cursor)?.groups;
   const section = SNAPSHOT_SECTIONS.find((name) => name === groups?.["section"]);
   const after = groups?.["after"];
@@ -62,11 +52,25 @@ export function parseSnapshotCursor(cursor: string): SnapshotCursor {
   };
 }
 
+/** Query of `GET /groups/{groupId}/snapshot`: where the page starts and how many rows it holds at most. */
+export const snapshotQuerySchema = z.object({
+  /** Opaque cursor, the `nextCursor` of the previous page; the first page without it. */
+  cursor: z
+    .string()
+    .regex(SNAPSHOT_CURSOR_PATTERN, "The cursor must be the nextCursor of a page.")
+    .transform(parseSnapshotCursor)
+    .optional(),
+  limit: z.coerce.number().int().min(1).max(SNAPSHOT_PAGE_SIZE).default(SNAPSHOT_PAGE_SIZE),
+});
+
+/** Query of `GET /groups/{groupId}/snapshot`. */
+export type SnapshotQuery = z.infer<typeof snapshotQuerySchema>;
+
 /**
  * Writes the cursor of the page that follows a row of the snapshot.
  *
  * @param cursor - Last row of the page.
- * @returns The opaque cursor, which {@link parseSnapshotCursor} reads back.
+ * @returns The opaque cursor, which the query schema reads back.
  */
 export function formatSnapshotCursor(cursor: SnapshotCursor): string {
   return `${cursor.section}:${cursor.after}`;

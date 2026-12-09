@@ -9,7 +9,6 @@ import {
 } from "@spendid/shared";
 
 import {
-  AmountOverflowError,
   BasisPointsOutOfRangeError,
   computeShares,
   fromMinorUnits,
@@ -18,7 +17,9 @@ import {
   type ShareInput,
   UnknownSplitMethodError,
   WeightOutOfRangeError,
+  MONEY_ERROR_CODES,
 } from "../src/index";
+import { moneyErrorCodeOf } from "./money/error-code";
 import { callUnchecked } from "./unchecked";
 
 const A = "0193a8c2-5e10-7cc1-9a3e-4f2b8d6e1a01";
@@ -47,7 +48,7 @@ const VALID_INPUT: Readonly<Record<SplitMethod, ShareInput>> = {
 describe("core follows the limits of @spendid/shared", () => {
   test("MAX_AMOUNT_MINOR is the largest amount of a Money", () => {
     expect(fromMinorUnits(MAX_AMOUNT_MINOR, "EUR").amount).toBe(MAX_AMOUNT_MINOR);
-    expect(() => fromMinorUnits(MAX_AMOUNT_MINOR + 1, "EUR")).toThrow(AmountOverflowError);
+    expect(moneyErrorCodeOf(() => fromMinorUnits(MAX_AMOUNT_MINOR + 1, "EUR"))).toBe(MONEY_ERROR_CODES.amountOverflow);
   });
 
   test("SHARE_WEIGHT_BOUNDS are the allowed weights of the shares method", () => {

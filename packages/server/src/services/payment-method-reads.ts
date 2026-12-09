@@ -3,6 +3,7 @@ import type { Database } from "../db/schema";
 import type { PageQuery } from "../models/fields";
 import type { PaymentMethodRead, PaymentMethodReadPage } from "../models/payment-methods";
 import { listPaymentMethodReads } from "../repositories/payment-method-reads";
+import { cutPage } from "../utils/pagination";
 import type { PaymentMethodReadRecord } from "../repositories/payment-method-reads";
 
 function toPaymentMethodRead(record: PaymentMethodReadRecord): PaymentMethodRead {
@@ -28,11 +29,11 @@ export async function listOwnPaymentMethodReads(
     after: query.cursor,
     limit: query.limit + 1,
   });
-  const items = reads.slice(0, query.limit);
+  const { items, hasMore } = cutPage(reads, query.limit);
   const last = items.at(-1);
 
   return {
     items: items.map(toPaymentMethodRead),
-    nextCursor: reads.length > query.limit && last !== undefined ? last.id : null,
+    nextCursor: hasMore && last !== undefined ? last.id : null,
   };
 }
