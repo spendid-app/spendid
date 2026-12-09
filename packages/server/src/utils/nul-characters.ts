@@ -18,24 +18,6 @@ function isPlainObject(value: unknown): value is Readonly<Record<string, unknown
   return prototype === Object.prototype || prototype === null;
 }
 
-function findInEntries(entries: ReadonlyArray<readonly [string, unknown]>, path: ValuePath): ValuePath | undefined {
-  for (const [key, child] of entries) {
-    const childPath = [...path, key];
-
-    if (holdsNulCharacter(key)) {
-      return childPath;
-    }
-
-    const found = findNulCharacterAt(child, childPath);
-
-    if (found !== undefined) {
-      return found;
-    }
-  }
-
-  return undefined;
-}
-
 /**
  * Tells whether a text holds a NUL character.
  *
@@ -46,20 +28,43 @@ export function holdsNulCharacter(text: string): boolean {
   return text.includes(NUL_CHARACTER);
 }
 
-function findNulCharacterAt(value: unknown, path: ValuePath): ValuePath | undefined {
+/** Looks into one key and its value; the path it returns starts at that key. */
+function findInEntry(key: string, child: unknown): ValuePath | undefined {
+  if (holdsNulCharacter(key)) {
+    return [key];
+  }
+
+  const found = findNulCharacterIn(child);
+
+  return found === undefined ? undefined : [key, ...found];
+}
+
+/** Finds the path to the first NUL character below a value, built only once one is found. */
+function findNulCharacterIn(value: unknown): ValuePath | undefined {
   if (typeof value === "string") {
-    return holdsNulCharacter(value) ? path : undefined;
+    return holdsNulCharacter(value) ? [] : undefined;
   }
 
   if (Array.isArray(value)) {
-    return findInEntries(
-      value.map((item: unknown, index): readonly [string, unknown] => [String(index), item]),
-      path,
-    );
+    for (const [index, item] of value.entries()) {
+      const found = findInEntry(String(index), item);
+
+      if (found !== undefined) {
+        return found;
+      }
+    }
+
+    return undefined;
   }
 
   if (isPlainObject(value)) {
-    return findInEntries(Object.entries(value), path);
+    for (const [key, child] of Object.entries(value)) {
+      const found = findInEntry(key, child);
+
+      if (found !== undefined) {
+        return found;
+      }
+    }
   }
 
   return undefined;
@@ -74,5 +79,5 @@ function findNulCharacterAt(value: unknown, path: ValuePath): ValuePath | undefi
  * @returns The keys from the root down to the text or the key that holds it, empty for a text root, or `undefined`.
  */
 export function findNulCharacter(value: unknown): ValuePath | undefined {
-  return findNulCharacterAt(value, []);
+  return findNulCharacterIn(value);
 }

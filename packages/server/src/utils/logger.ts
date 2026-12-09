@@ -188,8 +188,9 @@ export type ScopedLogger = {
  * @returns The logger, usable before logging is configured, when its lines are dropped.
  */
 export function createLogger(scope: LogScope): ScopedLogger {
+  const category = getLogger([LOG_CATEGORY, scope]);
   const logger = new LogLayer({
-    transport: new LogTapeTransport({ logger: getLogger([LOG_CATEGORY, scope]) }),
+    transport: new LogTapeTransport({ logger: category }),
     errorSerializer: serializeThrown,
   });
 
@@ -199,10 +200,14 @@ export function createLogger(scope: LogScope): ScopedLogger {
 
   return {
     debug: (message, data) => {
-      withData(data).debug(message);
+      if (category.isEnabledFor("debug")) {
+        withData(data).debug(message);
+      }
     },
     info: (message, data) => {
-      withData(data).info(message);
+      if (category.isEnabledFor("info")) {
+        withData(data).info(message);
+      }
     },
     warning: (message) => {
       logger.warn(message);
