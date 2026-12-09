@@ -9,18 +9,16 @@ import {
 } from "@spendid/shared";
 
 import {
-  BasisPointsOutOfRangeError,
   computeShares,
   fromMinorUnits,
   type Money,
-  PercentagesSumMismatchError,
   type ShareInput,
-  UnknownSplitMethodError,
-  WeightOutOfRangeError,
   MONEY_ERROR_CODES,
+  SPLIT_ERROR_CODES,
 } from "../src/index";
 import { moneyErrorCodeOf } from "./money/error-code";
 import { callUnchecked } from "./unchecked";
+import { splitErrorCodeOf } from "./splits/error-code";
 
 const A = "0193a8c2-5e10-7cc1-9a3e-4f2b8d6e1a01";
 const B = "0193a8c2-5e10-7cc1-9a3e-4f2b8d6e1a02";
@@ -64,14 +62,16 @@ describe("core follows the limits of @spendid/shared", () => {
     }
 
     for (const weight of [SHARE_WEIGHT_BOUNDS.min - 1, SHARE_WEIGHT_BOUNDS.max + 1]) {
-      expect(() =>
-        computeShares(eur(100), "shares", [
-          {
-            participantId: A,
-            weight,
-          },
-        ]),
-      ).toThrow(WeightOutOfRangeError);
+      expect(
+        splitErrorCodeOf(() =>
+          computeShares(eur(100), "shares", [
+            {
+              participantId: A,
+              weight,
+            },
+          ]),
+        ),
+      ).toBe(SPLIT_ERROR_CODES.weightOutOfRange);
     }
   });
 
@@ -90,22 +90,26 @@ describe("core follows the limits of @spendid/shared", () => {
         },
       ]),
     ).toHaveLength(2);
-    expect(() =>
-      computeShares(eur(100), "percentages", [
-        {
-          participantId: A,
-          basisPoints: BASIS_POINTS_BOUNDS.min - 1,
-        },
-      ]),
-    ).toThrow(BasisPointsOutOfRangeError);
-    expect(() =>
-      computeShares(eur(100), "percentages", [
-        {
-          participantId: A,
-          basisPoints: BASIS_POINTS_BOUNDS.max + 1,
-        },
-      ]),
-    ).toThrow(BasisPointsOutOfRangeError);
+    expect(
+      splitErrorCodeOf(() =>
+        computeShares(eur(100), "percentages", [
+          {
+            participantId: A,
+            basisPoints: BASIS_POINTS_BOUNDS.min - 1,
+          },
+        ]),
+      ),
+    ).toBe(SPLIT_ERROR_CODES.basisPointsOutOfRange);
+    expect(
+      splitErrorCodeOf(() =>
+        computeShares(eur(100), "percentages", [
+          {
+            participantId: A,
+            basisPoints: BASIS_POINTS_BOUNDS.max + 1,
+          },
+        ]),
+      ),
+    ).toBe(SPLIT_ERROR_CODES.basisPointsOutOfRange);
   });
 
   test("PERCENTAGES_TOTAL_BASIS_POINTS is the required sum of a percentages split", () => {
@@ -117,14 +121,16 @@ describe("core follows the limits of @spendid/shared", () => {
         },
       ]),
     ).toHaveLength(1);
-    expect(() =>
-      computeShares(eur(100), "percentages", [
-        {
-          participantId: A,
-          basisPoints: PERCENTAGES_TOTAL_BASIS_POINTS - 1,
-        },
-      ]),
-    ).toThrow(PercentagesSumMismatchError);
+    expect(
+      splitErrorCodeOf(() =>
+        computeShares(eur(100), "percentages", [
+          {
+            participantId: A,
+            basisPoints: PERCENTAGES_TOTAL_BASIS_POINTS - 1,
+          },
+        ]),
+      ),
+    ).toBe(SPLIT_ERROR_CODES.percentagesSumMismatch);
   });
 
   test("SPLIT_METHODS are the methods computeShares knows", () => {
@@ -132,8 +138,8 @@ describe("core follows the limits of @spendid/shared", () => {
       expect(computeShares(eur(100), method, [VALID_INPUT[method]])).toHaveLength(1);
     }
 
-    expect(() => callUnchecked(computeShares, eur(100), "random", [{ participantId: A }])).toThrow(
-      new UnknownSplitMethodError("random", SPLIT_METHODS),
+    expect(splitErrorCodeOf(() => callUnchecked(computeShares, eur(100), "random", [{ participantId: A }]))).toBe(
+      SPLIT_ERROR_CODES.unknownMethod,
     );
   });
 });

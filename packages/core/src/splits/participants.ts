@@ -1,6 +1,6 @@
 import { compareOrdered } from "../compare";
 import type { Comparison } from "../money/operations";
-import { InvalidParticipantIdError } from "./errors";
+import { invalidParticipantIdError } from "./errors";
 
 const CANONICAL_UUID = /^[\da-f]{8}-[\da-f]{4}-[\da-f]{4}-[\da-f]{4}-[\da-f]{12}$/u;
 
@@ -11,11 +11,11 @@ const CANONICAL_UUID = /^[\da-f]{8}-[\da-f]{4}-[\da-f]{4}-[\da-f]{4}-[\da-f]{12}
  * {@link compareParticipantIds} matches the byte order of the UUID.
  *
  * @returns The identifier, unchanged.
- * @throws {InvalidParticipantIdError} If the identifier is not in lowercase canonical form.
+ * @throws {SplitError} If the identifier is not in lowercase canonical form.
  */
 export function readParticipantId(participantId: string): string {
   if (!CANONICAL_UUID.test(participantId)) {
-    throw new InvalidParticipantIdError(participantId);
+    throw invalidParticipantIdError(participantId);
   }
 
   return participantId;

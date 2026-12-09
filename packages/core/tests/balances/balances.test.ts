@@ -6,16 +6,13 @@ import {
   BalanceError,
   computeBalances,
   computeShares,
-  DuplicateParticipantError,
   DuplicatePayerError,
   type ExpenseEntry,
   fromMinorUnits,
-  InvalidParticipantIdError,
+  SPLIT_ERROR_CODES,
   InvalidPayerAmountError,
   InvalidReimbursementError,
-  InvalidTotalError,
   type Money,
-  NegativeShareAmountError,
   type ParticipantBalance,
   PayersSumMismatchError,
   SharesSumMismatchError,
@@ -24,6 +21,7 @@ import {
 } from "../../src/index";
 import { moneyErrorCodeOf } from "../money/error-code";
 import { callUnchecked } from "../unchecked";
+import { splitErrorCodeOf } from "../splits/error-code";
 
 const A = "0193a8c2-5e10-7cc1-9a3e-4f2b8d6e1a01";
 const B = "0193a8c2-5e10-7cc1-9a3e-4f2b8d6e1a02";
@@ -260,8 +258,10 @@ describe("computeBalances: errors", () => {
   });
 
   test("rejects a total that is not strictly positive", () => {
-    expect(() => computeBalances([expense(0, [], [])], "EUR")).toThrow(InvalidTotalError);
-    expect(() => computeBalances([expense(-100, [[A, -100]], [[B, -100]])], "EUR")).toThrow(InvalidTotalError);
+    expect(splitErrorCodeOf(() => computeBalances([expense(0, [], [])], "EUR"))).toBe(SPLIT_ERROR_CODES.invalidTotal);
+    expect(splitErrorCodeOf(() => computeBalances([expense(-100, [[A, -100]], [[B, -100]])], "EUR"))).toBe(
+      SPLIT_ERROR_CODES.invalidTotal,
+    );
   });
 
   test("rejects an amount that was not built by the money module", () => {
@@ -309,8 +309,8 @@ describe("computeBalances: errors", () => {
   test("rejects a payer identifier that is not in lowercase canonical form", () => {
     const upper = A.toUpperCase();
 
-    expect(() => computeBalances([expense(1000, [[upper, 1000]], [[B, 1000]])], "EUR")).toThrow(
-      new InvalidParticipantIdError(upper),
+    expect(splitErrorCodeOf(() => computeBalances([expense(1000, [[upper, 1000]], [[B, 1000]])], "EUR"))).toBe(
+      SPLIT_ERROR_CODES.invalidParticipantId,
     );
   });
 
@@ -373,8 +373,8 @@ describe("computeBalances: errors", () => {
   });
 
   test("rejects a share identifier that is not in lowercase canonical form", () => {
-    expect(() => computeBalances([expense(1000, [[A, 1000]], [["b", 1000]])], "EUR")).toThrow(
-      new InvalidParticipantIdError("b"),
+    expect(splitErrorCodeOf(() => computeBalances([expense(1000, [[A, 1000]], [["b", 1000]])], "EUR"))).toBe(
+      SPLIT_ERROR_CODES.invalidParticipantId,
     );
   });
 
@@ -388,7 +388,7 @@ describe("computeBalances: errors", () => {
       ],
     );
 
-    expect(() => computeBalances([twice], "EUR")).toThrow(new DuplicateParticipantError(B));
+    expect(splitErrorCodeOf(() => computeBalances([twice], "EUR"))).toBe(SPLIT_ERROR_CODES.duplicateParticipant);
   });
 
   test("rejects a share in another currency", () => {
@@ -415,7 +415,7 @@ describe("computeBalances: errors", () => {
       ],
     );
 
-    expect(() => computeBalances([negative], "EUR")).toThrow(new NegativeShareAmountError(B, -100n));
+    expect(splitErrorCodeOf(() => computeBalances([negative], "EUR"))).toBe(SPLIT_ERROR_CODES.negativeAmount);
   });
 
   test("rejects shares that do not sum to the total, or no share at all", () => {

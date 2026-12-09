@@ -2,7 +2,7 @@ import { EXPENSE_TYPES } from "@spendid/shared";
 
 import { currencyMismatchError } from "../money/errors";
 import { type Money, toBigIntMinorUnits } from "../money/money";
-import { DuplicateParticipantError, NegativeShareAmountError } from "../splits/errors";
+import { duplicateParticipantError, negativeShareAmountError } from "../splits/errors";
 import { readParticipantId } from "../splits/participants";
 import type { ParticipantShare } from "../splits/types";
 import { readTotal } from "../splits/validation";
@@ -82,7 +82,7 @@ function readShares(shares: readonly ParticipantShare[], currency: string): Part
     const participantId = readParticipantId(share.participantId);
 
     if (seen.has(participantId)) {
-      throw new DuplicateParticipantError(participantId);
+      throw duplicateParticipantError(participantId);
     }
 
     seen.add(participantId);
@@ -90,7 +90,7 @@ function readShares(shares: readonly ParticipantShare[], currency: string): Part
     const units = readUnits(share.share, currency);
 
     if (units < 0n) {
-      throw new NegativeShareAmountError(participantId, units);
+      throw negativeShareAmountError(participantId, units);
     }
 
     owed.push({
