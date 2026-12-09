@@ -1,11 +1,10 @@
-import type { Kysely, Transaction } from "kysely";
+import type { Kysely } from "kysely";
 import type { Database } from "../db/schema";
-import { writeTransaction } from "../db/transaction";
 import type { GroupLogListener } from "../models/group-log";
 import type { GroupImport } from "../models/group-import";
 import type { Group } from "../models/groups";
 import { insertCategories } from "../repositories/category-writes";
-import { appendLogEntryBlock, lockGroup } from "../repositories/change-log";
+import { appendLogEntryBlock } from "../repositories/change-log";
 import type { LogEntry } from "../repositories/change-log";
 import { insertImportedExpenses, insertImportedParticipants } from "../repositories/group-import";
 import { insertGroupIfAbsent } from "../repositories/groups";
@@ -15,8 +14,10 @@ import { newJoinToken } from "../utils/tokens";
 import { expenseLogEntry } from "./expense-log";
 import { planImport } from "./group-import-plan";
 import type { ImportLimits, ImportPlan } from "./group-import-plan";
+import { runGroupWrite } from "./group-writes";
+import type { GroupWriteScope } from "./group-writes";
 import { readMemberGroup } from "./groups";
-import { announceLogAdvance, logEntry } from "./log-entries";
+import { logEntry } from "./log-entries";
 import type { LogContext } from "./log-entries";
 
 const log = createLogger("groups");
@@ -51,11 +52,11 @@ function importLogEntries(groupId: string, plan: ImportPlan, context: LogContext
 }
 
 async function writeImportedGroup(
-  trx: Transaction<Database>,
-  groupId: string,
+  scope: GroupWriteScope<undefined>,
   plan: ImportPlan,
   importer: Importer,
-): Promise<number | undefined> {
+): Promise<void> {
+  const { trx, groupId } = scope;
   const { userId, now } = importer;
   const inserted = await insertGroupIfAbsent(trx, {
     id: groupId,
@@ -72,7 +73,7 @@ async function writeImportedGroup(
     throw new Error(`The new identifier ${groupId} of an imported group is already taken.`);
   }
 
-  await lockGroup(trx, groupId);
+  await scope.lockNewGroup();
   await insertImportedParticipants(trx, groupId, plan.participants);
   await insertCategories(trx, groupId, plan.categories);
   await insertImportedExpenses(trx, groupId, plan.expenses, importer);
@@ -84,19 +85,7 @@ async function writeImportedGroup(
     joinedAt: now,
   });
 
-  return await appendLogEntryBlock(
-    trx,
-    groupId,
-    importLogEntries(
-      groupId,
-      plan,
-      {
-        actorUserId: userId,
-        now,
-      },
-      userId,
-    ),
-  );
+  await appendLogEntryBlock(trx, groupId, importLogEntries(groupId, plan, scope.log, userId));
 }
 
 /**
@@ -122,17 +111,20 @@ export async function importGroup(
 ): Promise<Group> {
   const plan = planImport(input, dependencies.limits);
   const groupId = Bun.randomUUIDv7();
-  const [group, lastSeq] = await writeTransaction(
-    dependencies.db,
-    async (trx): Promise<[Group, number | undefined]> => {
-      const seq = await writeImportedGroup(trx, groupId, plan, {
+  const group = await runGroupWrite(dependencies, {
+    kind: "new",
+    groupId,
+    userId,
+    now,
+    work: async (scope) => {
+      await writeImportedGroup(scope, plan, {
         userId,
         now,
       });
 
-      return [await readMemberGroup(trx, groupId, userId), seq];
+      return await readMemberGroup(scope.trx, groupId, userId);
     },
-  );
+  });
 
   log.debug("A group was imported.", {
     groupId,
@@ -141,7 +133,6 @@ export async function importGroup(
     categories: plan.categories.length,
     expenses: plan.expenses.length,
   });
-  announceLogAdvance(dependencies.onGroupLogAdvanced, groupId, lastSeq);
 
   return group;
 }
