@@ -49,7 +49,7 @@ export class ApiError extends Error {
 /**
  * Classifies what the generated client threw.
  *
- * @param error - The parsed error body for a response that is not OK, or what fetch or a validator threw.
+ * @param error - The parsed error body for a response that is not OK, or what ofetch or a validator threw.
  * @param response - The response, when the server or a proxy answered.
  */
 export function classifyFailure(error: unknown, response: Response | undefined): ApiFailure {
@@ -58,7 +58,7 @@ export function classifyFailure(error: unknown, response: Response | undefined):
   }
 
   if (response === undefined) {
-    return error instanceof TypeError ? { kind: "unreachable" } : { kind: "unexpected" };
+    return isNetworkFailure(error) ? { kind: "unreachable" } : { kind: "unexpected" };
   }
 
   if (response.ok) {
@@ -72,6 +72,15 @@ export function classifyFailure(error: unknown, response: Response | undefined):
   }
 
   return failureOfCode(body.data.code);
+}
+
+/** Whether ofetch got no answer, other than for a request that the application cancelled. */
+function isNetworkFailure(error: unknown): boolean {
+  if (!(error instanceof Error) || error.name !== "FetchError") {
+    return false;
+  }
+
+  return !(error.cause instanceof Error && error.cause.name === "AbortError");
 }
 
 function failureOfCode(code: ErrorCode): ApiFailure {

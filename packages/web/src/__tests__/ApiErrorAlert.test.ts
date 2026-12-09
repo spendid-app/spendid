@@ -1,5 +1,5 @@
 import { useMutation, useQuery } from "@pinia/colada";
-import { listGroups } from "@spendid/client";
+import { deleteAccountMutation, listGroupsQuery } from "@spendid/client";
 import type { VueWrapper } from "@vue/test-utils";
 import { http, HttpResponse } from "msw";
 import { describe, expect, test, vi } from "vitest";
@@ -22,24 +22,15 @@ const GROUPS_URL = `${API_URL}/groups`;
 
 /** A page that lists the groups as soon as it opens. */
 const QueryProbe: Component = defineComponent(function QueryProbe() {
-  useQuery({
-    key: ["groups"],
-    async query() {
-      return (await listGroups({ throwOnError: true })).data;
-    },
-  });
+  useQuery(() => listGroupsQuery());
 
   return () => h("p", "probe");
 });
 
-/** A page that lists the groups through a mutation, sent at once. */
+/** A page that sends a mutation as soon as it opens. */
 const MutationProbe: Component = defineComponent(function MutationProbe() {
-  const { mutate } = useMutation({
-    async mutation() {
-      return (await listGroups({ throwOnError: true })).data;
-    },
-  });
-  mutate();
+  const { mutate } = useMutation(deleteAccountMutation());
+  mutate({});
 
   return () => h("p", "probe");
 });
@@ -109,10 +100,21 @@ describe("ApiErrorAlert", () => {
   });
 
   test("reports the failure of a mutation", async () => {
-    server.use(http.get(GROUPS_URL, () => errorResponse(409, "name_taken")));
+    server.use(http.delete(`${API_URL}/users/me`, () => errorResponse(409, "name_taken")));
     const { wrapper } = await mountAppAt(MutationProbe);
 
     expect(await alertText(wrapper)).toContain(enUS.errors.codes.nameTaken);
+  });
+
+  test("sends a failing request once, with the session cookie", async () => {
+    const fetchSpy = vi.spyOn(globalThis, "fetch");
+    server.use(http.get(GROUPS_URL, () => HttpResponse.error()));
+    const { wrapper } = await mountAppAt(QueryProbe);
+
+    expect(await alertText(wrapper)).toContain(enUS.errors.unreachable);
+    const groupCalls = fetchSpy.mock.calls.filter(([url]) => url === GROUPS_URL);
+    expect(groupCalls.map(([, init]) => init?.credentials)).toEqual(["include"]);
+    fetchSpy.mockRestore();
   });
 
   test("hides a failure once the user dismisses it", async () => {

@@ -1,5 +1,5 @@
-import { defineQueryOptions, useQuery } from "@pinia/colada";
-import { getServerInfo, type ServerInfo } from "@spendid/client";
+import { useQuery } from "@pinia/colada";
+import { getServerInfoQuery, type ServerInfo } from "@spendid/client";
 import { computed, type ComputedRef } from "vue";
 import { SERVER_INFO_STALE_MS } from "../config/api";
 
@@ -15,16 +15,6 @@ interface ServerInfoState {
   /** True when the server runs another version than the one this application was built with. */
   outdated: ComputedRef<boolean>;
 }
-
-const serverInfoQuery = defineQueryOptions({
-  key: ["server"],
-  async query({ signal }): Promise<ServerInfo> {
-    const { data } = await getServerInfo({ throwOnError: true, signal });
-
-    return data;
-  },
-  staleTime: SERVER_INFO_STALE_MS,
-});
 
 /** The sign-up mode of a registration value; a value that a later server added closes sign-up. */
 function signUpModeOf(registration: ServerInfo["registration"]): SignUpMode {
@@ -46,7 +36,7 @@ function signUpModeOf(registration: ServerInfo["registration"]): SignUpMode {
  * The server serves this application itself, so any other version means the page was loaded before an update.
  */
 export function useServerInfo(): ServerInfoState {
-  const { data } = useQuery(serverInfoQuery);
+  const { data } = useQuery(() => ({ ...getServerInfoQuery(), staleTime: SERVER_INFO_STALE_MS }));
 
   return {
     limits: computed(() => data.value?.limits),

@@ -20,6 +20,14 @@ function messageAt(key: string): string | undefined {
   return typeof node === "string" ? node : undefined;
 }
 
+/** What ofetch throws when it got no response. */
+function fetchError(cause: Error): Error {
+  const error = new Error("The request got no response.", { cause });
+  error.name = "FetchError";
+
+  return error;
+}
+
 function responseOf(status: number): Response {
   return new Response(null, { status });
 }
@@ -67,7 +75,14 @@ describe("classifyFailure", () => {
   });
 
   test("reads a failed fetch as an unreachable server", () => {
-    expect(classifyFailure(new TypeError("Failed to fetch."), undefined)).toEqual({ kind: "unreachable" });
+    expect(classifyFailure(fetchError(new TypeError("Failed to fetch.")), undefined)).toEqual({ kind: "unreachable" });
+  });
+
+  test("does not read a cancelled request as an unreachable server", () => {
+    const cancelled = new Error("The request was cancelled.");
+    cancelled.name = "AbortError";
+
+    expect(classifyFailure(fetchError(cancelled), undefined)).toEqual({ kind: "unexpected" });
   });
 
   test("reads a request that could not be built as unexpected", () => {
