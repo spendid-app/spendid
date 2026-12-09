@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test";
 import { PAYMENT_METHOD_LABEL_LENGTH, PAYMENT_METHOD_VALUE_MAX_LENGTH } from "@spendid/shared";
 import type { PaymentMethodKind } from "@spendid/shared";
 import { paymentMethodInputSchema } from "../src/models/payment-methods";
-import { maskPaymentValue } from "../src/services/payment-method-masks";
+import { maskPaymentValue } from "../src/models/payment-method-values";
 
 /** Value typed by an account and the form it is stored in. */
 type NormalizationCase = readonly [kind: PaymentMethodKind, typed: string, stored: string];
