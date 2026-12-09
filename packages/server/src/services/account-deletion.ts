@@ -19,10 +19,23 @@ import type { MediaFiles } from "../storage/media-files";
 import { createLogger } from "../utils/logger";
 import { mapInSequence } from "../utils/sequence";
 import { MS_PER_DAY } from "../utils/time";
-import { announceLogAdvance, appendLogEntries, logEntry } from "./log-entries";
+import { appendLogEntries, logEntry } from "./log-entries";
 import type { LogContext } from "./log-entries";
 
 const log = createLogger("jobs");
+
+/** Tells the listener that the deletion added to the log of a group; its error is logged, as the deletion is committed. */
+function announceLogAdvance(listener: GroupLogListener, groupId: string, lastSeq: number | undefined): void {
+  if (lastSeq === undefined) {
+    return;
+  }
+
+  try {
+    listener(groupId, lastSeq, []);
+  } catch (error) {
+    log.error(`The listener of the log of the group ${groupId} failed after the account was deleted.`, error);
+  }
+}
 
 /** What the deletion of accounts works on. */
 export type AccountDeletionDependencies = {
