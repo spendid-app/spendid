@@ -9,7 +9,7 @@ import type { MigrationResult } from "kysely/migration";
 import { openDatabase } from "../../src/db/database";
 import type { DatabaseKind, OpenDatabase } from "../../src/db/database";
 import type { Database } from "../../src/db/schema";
-import { readTestVars } from "../../src/utils/vars";
+import { readTestVars } from "../test-vars";
 import { exampleMigration } from "./example-schema";
 import type { ExampleSchema } from "./example-schema";
 

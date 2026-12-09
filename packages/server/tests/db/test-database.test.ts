@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { sql } from "kysely";
 import { z } from "zod";
 import { openDatabase } from "../../src/db/database";
-import { DEFAULT_TEST_DATABASE_URL, readTestVars } from "../../src/utils/vars";
+import { DEFAULT_TEST_DATABASE_URL, readTestVars } from "../test-vars";
 import { rejectionOf } from "../rejection";
 import { openEmptyDatabase } from "./databases";
 
