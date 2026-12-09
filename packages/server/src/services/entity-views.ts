@@ -7,12 +7,13 @@ import type { Group } from "../models/groups";
 import type { Media } from "../models/media";
 import type { GroupMembership, Membership } from "../models/memberships";
 import type { Participant } from "../models/participants";
-import { findCategories } from "../repositories/category-reads";
-import { readExpenses } from "../repositories/expense-reads";
-import { findLiveMedia } from "../repositories/media-reads";
+import type { IdRange, SnapshotRows, SnapshotSection } from "../models/snapshot";
+import { findCategories, listCategoriesAfter } from "../repositories/category-reads";
+import { listLiveExpensesAfter, readExpenses } from "../repositories/expense-reads";
+import { findLiveMedia, listLiveMediaAfter } from "../repositories/media-reads";
 import { findMemberGroup } from "../repositories/member-groups";
-import { findMemberships } from "../repositories/membership-reads";
-import { findParticipants } from "../repositories/participant-reads";
+import { findMemberships, listMembershipsAfter } from "../repositories/membership-reads";
+import { findParticipants, listParticipantsAfter } from "../repositories/participant-reads";
 import { mapInSequence } from "../utils/sequence";
 import { toExpense } from "./expense-views";
 
@@ -49,6 +50,15 @@ type ViewReader<Entity extends ChangeEntity = ChangeEntity> = (
   membership: GroupMembership,
   entityIds: readonly string[],
 ) => Promise<ReadonlyMap<string, EntityView<EntityData[Entity]>>>;
+
+/** Rows of one kind read for a page of the snapshot, with their identifiers in the order of the page. */
+export type SectionRead = {
+  readonly rows: Partial<SnapshotRows>;
+  readonly ids: readonly string[];
+};
+
+/** Reads rows of one kind of a group, in the order of their identifiers. */
+type SectionReader = (executor: Executor, groupId: string, range: IdRange) => Promise<SectionRead>;
 
 /** View of an entity that is gone without a tombstone: deleted for good, or purged. */
 const DELETED_FOR_GOOD: EntityView<never> = {
@@ -178,6 +188,59 @@ const VIEW_READERS: { readonly [Entity in ChangeEntity]: ViewReader<Entity> } = 
   media: readMediaViews,
 };
 
+async function readParticipantRows(executor: Executor, groupId: string, range: IdRange): Promise<SectionRead> {
+  const participants = await listParticipantsAfter(executor, groupId, range);
+
+  return {
+    rows: { participants },
+    ids: participants.map((participant) => participant.id),
+  };
+}
+
+async function readCategoryRows(executor: Executor, groupId: string, range: IdRange): Promise<SectionRead> {
+  const categories = await listCategoriesAfter(executor, groupId, range);
+
+  return {
+    rows: { categories },
+    ids: categories.map((category) => category.id),
+  };
+}
+
+async function readMembershipRows(executor: Executor, groupId: string, range: IdRange): Promise<SectionRead> {
+  const memberships = await listMembershipsAfter(executor, groupId, range);
+
+  return {
+    rows: { memberships },
+    ids: memberships.map((membership) => membership.userId),
+  };
+}
+
+async function readExpenseRows(executor: Executor, groupId: string, range: IdRange): Promise<SectionRead> {
+  const expenses = await listLiveExpensesAfter(executor, groupId, range);
+
+  return {
+    rows: { expenses: Array.from(expenses, ([expenseId, expense]) => toExpense(expenseId, expense)) },
+    ids: [...expenses.keys()],
+  };
+}
+
+async function readMediaRows(executor: Executor, groupId: string, range: IdRange): Promise<SectionRead> {
+  const media = await listLiveMediaAfter(executor, groupId, range);
+
+  return {
+    rows: { media },
+    ids: media.map((photo) => photo.id),
+  };
+}
+
+const SECTION_READERS: Readonly<Record<SnapshotSection, SectionReader>> = {
+  participants: readParticipantRows,
+  categories: readCategoryRows,
+  memberships: readMembershipRows,
+  expenses: readExpenseRows,
+  media: readMediaRows,
+};
+
 function viewKey(ref: EntityRef): string {
   return `${ref.entity}:${ref.entityId}`;
 }
@@ -233,4 +296,22 @@ export async function readView<Entity extends ChangeEntity>(
   const views = await VIEW_READERS[ref.entity](executor, membership, [ref.entityId]);
 
   return views.get(ref.entityId) ?? DELETED_FOR_GOOD;
+}
+
+/**
+ * Reads the live rows of one section of the snapshot of a group, in the order of their identifiers.
+ *
+ * @param executor - Read transaction of the page.
+ * @param groupId - Group whose rows are read.
+ * @param section - Kind of rows to read.
+ * @param range - Rows after an identifier, at most `limit` of them.
+ * @returns The rows of the section and their identifiers.
+ */
+export async function readSection(
+  executor: Executor,
+  groupId: string,
+  section: SnapshotSection,
+  range: IdRange,
+): Promise<SectionRead> {
+  return await SECTION_READERS[section](executor, groupId, range);
 }
