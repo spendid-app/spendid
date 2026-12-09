@@ -6,6 +6,7 @@ import type {
   PaymentMethodStore,
   PaymentMethodUpdate,
 } from "../models/payment-methods";
+import { UNREADABLE_MASKED_VALUE, maskPaymentValue } from "../models/payment-method-values";
 import {
   countPaymentMethods,
   deletePaymentMethod,
@@ -17,7 +18,6 @@ import type { PaymentMethodChange, StoredPaymentMethod } from "../repositories/p
 import { lockAccount } from "../repositories/users";
 import { ApiError } from "../utils/errors";
 import { createLogger } from "../utils/logger";
-import { UNREADABLE_MASKED_VALUE, maskPaymentValue } from "./payment-method-masks";
 import { revealReadablePaymentValue, sealPaymentValue } from "./payment-method-vault";
 
 const log = createLogger("accounts");
