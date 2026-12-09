@@ -8,6 +8,7 @@ import type { ImportedExpense, ImportedParticipant } from "../repositories/group
 import { ApiError, CoreRuleRejection } from "../utils/errors";
 import { nameKey } from "../utils/names";
 import { computeExpenseParts } from "./expense-parts";
+import { fieldsOf } from "./expenses";
 
 /** Limits of the instance that an imported group respects. */
 export type ImportLimits = Pick<ServerLimits, "participantsPerGroup" | "expensesPerGroup">;
@@ -171,13 +172,7 @@ function planExpense(expense: ExportedExpense, ids: IdMaps, currency: string): I
   try {
     return {
       id: newIdOf(ids.expenses, expense.id),
-      type: input.type,
-      title: input.title,
-      description: input.description,
-      date: input.date,
-      amountMinor: input.amountMinor,
-      splitMethod: input.splitMethod,
-      categoryId: input.categoryId,
+      ...fieldsOf(input),
       ...computeExpenseParts(input, currency),
     };
   } catch (error) {
@@ -200,9 +195,20 @@ function planExpense(expense: ExportedExpense, ids: IdMaps, currency: string): I
  * @returns The new identifier of each one.
  */
 function newIdsInSameOrder(ids: readonly string[]): Map<string, string> {
-  const drawn = ids.map(() => Bun.randomUUIDv7()).toSorted();
+  const sortedIds = ids.toSorted();
+  const drawn = sortedIds.map(() => Bun.randomUUIDv7()).toSorted();
 
-  return new Map(ids.toSorted().map((id, index) => [id, drawn[index] ?? Bun.randomUUIDv7()]));
+  return new Map(
+    sortedIds.map((id, index): [string, string] => {
+      const newId = drawn[index];
+
+      if (newId === undefined) {
+        throw new Error(`No identifier was drawn for the identifier at position ${index}.`);
+      }
+
+      return [id, newId];
+    }),
+  );
 }
 
 function newIdOf(newIds: ReadonlyMap<string, string>, id: string): string {

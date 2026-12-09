@@ -22,9 +22,11 @@ import { revealReadablePaymentValue, sealPaymentValue } from "./payment-method-v
 
 const log = createLogger("accounts");
 
-function toMaskedPaymentMethod(store: PaymentMethodStore, paymentMethod: StoredPaymentMethod): PaymentMethodMasked {
-  const value = revealReadablePaymentValue(store.keys, paymentMethod);
-
+/** Masks the value of a payment method; `undefined` stands for a value that cannot be read. */
+function maskPaymentMethod(
+  paymentMethod: Pick<StoredPaymentMethod, "id" | "kind" | "label">,
+  value: string | undefined,
+): PaymentMethodMasked {
   return {
     id: paymentMethod.id,
     kind: paymentMethod.kind,
@@ -32,6 +34,10 @@ function toMaskedPaymentMethod(store: PaymentMethodStore, paymentMethod: StoredP
     maskedValue: value === undefined ? UNREADABLE_MASKED_VALUE : maskPaymentValue(paymentMethod.kind, value),
     unreadable: value === undefined,
   };
+}
+
+function toMaskedPaymentMethod(store: PaymentMethodStore, paymentMethod: StoredPaymentMethod): PaymentMethodMasked {
+  return maskPaymentMethod(paymentMethod, revealReadablePaymentValue(store.keys, paymentMethod));
 }
 
 function noSuchPaymentMethod(): ApiError {
@@ -114,13 +120,7 @@ export async function addPaymentMethod(
     kind: paymentMethod.kind,
   });
 
-  return {
-    id: paymentMethod.id,
-    kind: paymentMethod.kind,
-    label: paymentMethod.label,
-    maskedValue: maskPaymentValue(input.kind, sealed.normalized),
-    unreadable: false,
-  };
+  return maskPaymentMethod(paymentMethod, sealed.normalized);
 }
 
 /**

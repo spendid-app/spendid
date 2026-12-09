@@ -59,7 +59,8 @@ const FIELD_NAMES: readonly (keyof ExpenseFields)[] = [
   "categoryId",
 ];
 
-function fieldsOf(expense: ExpenseInput): ExpenseFields {
+/** Picks the stored fields of an expense, apart from its payers and shares. */
+export function fieldsOf(expense: ExpenseInput): ExpenseFields {
   return {
     type: expense.type,
     title: expense.title,
