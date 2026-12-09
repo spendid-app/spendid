@@ -3,7 +3,7 @@ import { join } from "node:path";
 import type { OpenAPIHono } from "@hono/zod-openapi";
 import { createApp } from "../src/app";
 import type { AccountsConfig, AppConfig } from "../src/app";
-import type { AccountRateRule } from "../src/middlewares/account-rate-limit";
+import type { AccountRateRule, AccountRateRules } from "../src/middlewares/account-rate-limit";
 import type { MailMessage, Mailer } from "../src/mail/mailer";
 import { MS_PER_MINUTE } from "../src/utils/time";
 import type { TestDatabase } from "./db/databases";
@@ -35,6 +35,15 @@ const TEST_ACCOUNT_RATE_RULE: AccountRateRule = {
     max: 1000,
     windowMs: MS_PER_MINUTE,
   },
+};
+
+/** Limits of every action that only a test of a limit reaches; such a test replaces the one it exercises. */
+export const TEST_ACCOUNT_RATE_RULES: AccountRateRules = {
+  join: TEST_ACCOUNT_RATE_RULE,
+  import: TEST_ACCOUNT_RATE_RULE,
+  export: TEST_ACCOUNT_RATE_RULE,
+  upload: TEST_ACCOUNT_RATE_RULE,
+  "change-password": TEST_ACCOUNT_RATE_RULE,
 };
 
 /** A password that the password rules accept. */
@@ -102,11 +111,7 @@ export function createAccountsApp(
       allowedOrigins: [WEB_ORIGIN],
       registration: { mode: "open" },
       trustProxy: false,
-      joinRateRule: TEST_ACCOUNT_RATE_RULE,
-      importRateRule: TEST_ACCOUNT_RATE_RULE,
-      passwordChangeRateRule: TEST_ACCOUNT_RATE_RULE,
-      exportRateRule: TEST_ACCOUNT_RATE_RULE,
-      uploadRateRule: TEST_ACCOUNT_RATE_RULE,
+      accountRateRules: TEST_ACCOUNT_RATE_RULES,
       storageDir: TEST_STORAGE_DIR,
       ...overrides,
     },

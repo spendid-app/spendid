@@ -9,7 +9,7 @@ import type { AccountRateRule } from "../src/middlewares/account-rate-limit";
 import { ConcurrencyLimit } from "../src/utils/concurrency-limit";
 import { API_PREFIX, OPENAPI_DOC_PATH } from "../src/utils/openapi";
 import { MS_PER_MINUTE } from "../src/utils/time";
-import { createAccountsApp, signUpAccount } from "./accounts";
+import { TEST_ACCOUNT_RATE_RULES, createAccountsApp, signUpAccount } from "./accounts";
 import type { AccountsConfig } from "../src/app";
 import type { TestAccount } from "./accounts";
 import { DATABASE_KINDS, openEmptyDatabase } from "./db/databases";
@@ -125,7 +125,12 @@ describe.each(DATABASE_KINDS)("limits of the uploads of images on %s", (kind) =>
   });
 
   test("counts the receipt photos and the profile photo together, per account, refused ones included", async () => {
-    const limited = limitedApp({ uploadRateRule: TWO_PER_ACCOUNT });
+    const limited = limitedApp({
+      accountRateRules: {
+        ...TEST_ACCOUNT_RATE_RULES,
+        upload: TWO_PER_ACCOUNT,
+      },
+    });
     const responses = [await uploadPhoto(limited), await uploadAvatar(limited), await uploadPhoto(limited)];
     const [, , third] = responses;
 
@@ -136,7 +141,12 @@ describe.each(DATABASE_KINDS)("limits of the uploads of images on %s", (kind) =>
   });
 
   test("refuses uploads beyond the limit of the address, whatever the account", async () => {
-    const limited = limitedApp({ uploadRateRule: ONE_PER_ADDRESS });
+    const limited = limitedApp({
+      accountRateRules: {
+        ...TEST_ACCOUNT_RATE_RULES,
+        upload: ONE_PER_ADDRESS,
+      },
+    });
     const first = await uploadAvatar(limited);
     const second = await uploadAvatar(limited, other);
 

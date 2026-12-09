@@ -22,8 +22,7 @@ import {
 
 const PROFILE_PATH = "/users/me";
 
-/** Path of the export of the signed-in account, also in the syntax of Hono for its rate limit. */
-export const ACCOUNT_EXPORT_PATH = `${PROFILE_PATH}/export`;
+const ACCOUNT_EXPORT_PATH = `${PROFILE_PATH}/export`;
 
 /** Name of the file of the export of an account, so that a browser saves it instead of showing it. */
 const ACCOUNT_EXPORT_DISPOSITION = 'attachment; filename="spendid-account.json"';

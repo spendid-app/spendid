@@ -23,9 +23,6 @@ import {
   unauthenticatedResponse,
 } from "./responses";
 
-/** Path of the upload of a photo, in the syntax of Hono, for its body limit and its rate limit. */
-export const ATTACHMENT_UPLOAD_PATH = "/groups/:groupId/expenses/:expenseId/attachments";
-
 /**
  * Caching of a served photo, by the client only and never by a shared cache.
  *

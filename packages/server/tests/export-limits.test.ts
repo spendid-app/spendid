@@ -8,7 +8,7 @@ import { listGroupIdsOfMember } from "../src/repositories/membership-reads";
 import { DEFAULT_EXPORT_READS } from "../src/services/group-export-reads";
 import { API_PREFIX, OPENAPI_DOC_PATH } from "../src/utils/openapi";
 import { MS_PER_MINUTE } from "../src/utils/time";
-import { bearer, createAccountsApp, requestAs, signUpAccount } from "./accounts";
+import { TEST_ACCOUNT_RATE_RULES, bearer, createAccountsApp, requestAs, signUpAccount } from "./accounts";
 import type { TestAccount } from "./accounts";
 import { DATABASE_KINDS, openEmptyDatabase } from "./db/databases";
 import type { TestDatabase } from "./db/databases";
@@ -113,7 +113,10 @@ describe.each(DATABASE_KINDS)("rate limit of the exports on %s", (kind) => {
   function limitedApp(rule: AccountRateRule): OpenAPIHono {
     return createAccountsApp(database, {
       rateLimits: {},
-      exportRateRule: rule,
+      accountRateRules: {
+        ...TEST_ACCOUNT_RATE_RULES,
+        export: rule,
+      },
     });
   }
 
