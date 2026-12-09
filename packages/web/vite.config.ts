@@ -1,14 +1,35 @@
 import ui from "@nuxt/ui/vite";
 import vue from "@vitejs/plugin-vue";
+import { loadEnv, type ProxyOptions } from "vite";
 import { defineConfig } from "vitest/config";
+import rootPackage from "../../package.json" with { type: "json" };
+import { API_BASE_PATH, AUTH_BASE_PATH, DEFAULT_DEV_API_URL } from "./src/config/api.ts";
 import { uiIcons } from "./src/config/icons.ts";
 
-export default defineConfig({
-  plugins: [
-    vue(),
-    ui({ ui: { icons: uiIcons }, autoImport: false, components: false, icon: { clientBundle: { scan: true } } }),
-  ],
-  test: {
-    environment: "jsdom",
-  },
+/** Forwards the API and the authentication routes to a local server, so the page and the API share one origin. */
+function apiProxy(target: string): Record<string, ProxyOptions> {
+  return {
+    [API_BASE_PATH]: { target, changeOrigin: true },
+    [AUTH_BASE_PATH]: { target, changeOrigin: true },
+  };
+}
+
+export default defineConfig(({ mode }) => {
+  const env = loadEnv(mode, import.meta.dirname, "SPENDID_");
+
+  return {
+    plugins: [
+      vue(),
+      ui({ ui: { icons: uiIcons }, autoImport: false, components: false, icon: { clientBundle: { scan: true } } }),
+    ],
+    define: {
+      "import.meta.env.APP_VERSION": JSON.stringify(rootPackage.version),
+    },
+    server: {
+      proxy: apiProxy(env["SPENDID_API_URL"] ?? DEFAULT_DEV_API_URL),
+    },
+    test: {
+      environment: "jsdom",
+    },
+  };
 });

@@ -2,5 +2,34 @@
   "home": {
     "title": "spendid",
     "tagline": "Share expenses with your groups."
+  },
+  "signIn": {
+    "title": "Sign in"
+  },
+  "errors": {
+    "unreachable": "The server cannot be reached. Check your connection and try again.",
+    "outdated": "A new version of spendid is available. Reload the page to use it.",
+    "sessionLost": "Your session has ended. Sign in again to continue.",
+    "unexpected": "Something went wrong. Try again later.",
+    "codes": {
+      "nameTaken": "This name is already used in the group.",
+      "invalidReference": "This change refers to something that no longer exists or can no longer be used.",
+      "possibleDuplicate": "A similar reimbursement was just recorded by someone else.",
+      "limitReached": "A limit of the group has been reached.",
+      "currencyMismatch": "The currency does not match the currency of the group.",
+      "currencyLocked": "The currency of a group cannot change once it has an expense.",
+      "participantInUse": "This participant is still used by an expense or linked to a member.",
+      "invalidMutation": "This change could not be applied.",
+      "participantTaken": "This participant is already linked to another account.",
+      "alreadyMember": "You are already a member of this group.",
+      "ownershipTransferRequired": "Transfer the ownership of the group before leaving it.",
+      "groupDeleted": "This group has been deleted.",
+      "invalidRequest": "The request was not valid.",
+      "forbidden": "You are not allowed to do this.",
+      "notFound": "This item cannot be found.",
+      "payloadTooLarge": "This is too large to send.",
+      "rateLimited": "Too many attempts. Wait a moment and try again.",
+      "internalError": "The server ran into an error. Try again later."
+    }
   }
 }

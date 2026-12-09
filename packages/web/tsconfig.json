@@ -4,7 +4,8 @@
     "lib": ["esnext", "dom", "dom.iterable"],
     "types": ["vite/client"],
     "jsx": "preserve",
-    "allowImportingTsExtensions": true
+    "allowImportingTsExtensions": true,
+    "exactOptionalPropertyTypes": false
   },
   "include": ["src/**/*.ts", "src/**/*.vue", "vite.config.ts", "*.d.ts"]
 }
