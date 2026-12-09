@@ -2,7 +2,6 @@ import type { MutationOutcome } from "../models/mutation-results";
 import type { Mutation, MutationOf } from "../models/mutations";
 import type { BatchContext } from "./batch-context";
 import { applyCategoryDelete, applyCategoryUpsert } from "./categories";
-import { readCategoryVersion, readExpenseVersion, readParticipantVersion } from "./entity-versions";
 import { applyExpenseDelete, applyExpenseUpsert } from "./expenses";
 import { applyGroupUpdate } from "./group-settings";
 import { assertDeleteBase, assertGroupBase, assertUpsertBase } from "./mutation-conflicts";
@@ -34,7 +33,7 @@ async function applyParticipantUpsertMutation(
   batch: BatchContext,
   mutation: MutationOf<"participant.upsert">,
 ): Promise<MutationOutcome> {
-  await assertUpsertBase(batch, readParticipantVersion, mutation);
+  await assertUpsertBase(batch, "participant", mutation);
 
   return appliedUpsertOutcome(
     await applyParticipantUpsert(batch.trx, batch.groupId, mutation, batch.limits, batch.log),
@@ -45,7 +44,7 @@ async function applyParticipantDeleteMutation(
   batch: BatchContext,
   mutation: MutationOf<"participant.delete">,
 ): Promise<MutationOutcome> {
-  await assertDeleteBase(batch, readParticipantVersion, mutation);
+  await assertDeleteBase(batch, "participant", mutation);
 
   return appliedDeleteOutcome(await applyParticipantDelete(batch.trx, batch.groupId, mutation.entityId, batch.log));
 }
@@ -54,7 +53,7 @@ async function applyCategoryUpsertMutation(
   batch: BatchContext,
   mutation: MutationOf<"category.upsert">,
 ): Promise<MutationOutcome> {
-  await assertUpsertBase(batch, readCategoryVersion, mutation);
+  await assertUpsertBase(batch, "category", mutation);
 
   return appliedUpsertOutcome(await applyCategoryUpsert(batch.trx, batch.groupId, mutation, batch.log));
 }
@@ -63,7 +62,7 @@ async function applyCategoryDeleteMutation(
   batch: BatchContext,
   mutation: MutationOf<"category.delete">,
 ): Promise<MutationOutcome> {
-  await assertDeleteBase(batch, readCategoryVersion, mutation);
+  await assertDeleteBase(batch, "category", mutation);
 
   return appliedDeleteOutcome(await applyCategoryDelete(batch.trx, batch.groupId, mutation.entityId, batch.log));
 }
@@ -72,7 +71,7 @@ async function applyExpenseUpsertMutation(
   batch: BatchContext,
   mutation: MutationOf<"expense.upsert">,
 ): Promise<MutationOutcome> {
-  if ((await assertUpsertBase(batch, readExpenseVersion, mutation)) === "creation") {
+  if ((await assertUpsertBase(batch, "expense", mutation)) === "creation") {
     await assertNoDuplicateReimbursement(batch, mutation);
   }
 
@@ -83,7 +82,7 @@ async function applyExpenseDeleteMutation(
   batch: BatchContext,
   mutation: MutationOf<"expense.delete">,
 ): Promise<MutationOutcome> {
-  await assertDeleteBase(batch, readExpenseVersion, mutation);
+  await assertDeleteBase(batch, "expense", mutation);
 
   return appliedDeleteOutcome(await applyExpenseDelete(batch.trx, batch.groupId, mutation.entityId, batch.log));
 }

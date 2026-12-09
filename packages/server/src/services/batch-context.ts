@@ -1,6 +1,7 @@
 import type { ServerLimits } from "@spendid/shared";
 import type { Transaction } from "kysely";
 import type { Database } from "../db/schema";
+import type { GroupMembership } from "../models/memberships";
 import type { LogContext } from "./log-entries";
 
 /** Limits of the instance that the mutations of a batch respect. */
@@ -10,6 +11,8 @@ export type MutationLimits = Pick<ServerLimits, "participantsPerGroup" | "expens
 export type BatchContext = {
   /** Transaction of the batch, which holds the group lock. */
   readonly trx: Transaction<Database>;
+  /** Caller of the batch, as the membership check read it. */
+  readonly membership: GroupMembership;
   readonly groupId: string;
   /** Account that sent the batch. */
   readonly userId: string;

@@ -1,7 +1,12 @@
 import type { ChangeEntity } from "@spendid/shared";
 import type { Executor } from "../db/schema";
+import type { Category } from "../models/categories";
 import type { ChangeData } from "../models/changes";
-import type { GroupMembership } from "../models/memberships";
+import type { Expense } from "../models/expenses";
+import type { Group } from "../models/groups";
+import type { Media } from "../models/media";
+import type { GroupMembership, Membership } from "../models/memberships";
+import type { Participant } from "../models/participants";
 import { findCategories } from "../repositories/category-reads";
 import { readExpenses } from "../repositories/expense-reads";
 import { findLiveMedia } from "../repositories/media-reads";
@@ -12,16 +17,26 @@ import { mapInSequence } from "../utils/sequence";
 import { toExpense } from "./expense-views";
 
 /** Current view of an entity named by the log of a group, which a client applies for each row about it. */
-export type EntityView = {
+export type EntityView<Data extends NonNullable<ChangeData> = NonNullable<ChangeData>> = {
   /** Current revision; `null` for an entity without one, or one deleted for good. */
   readonly rev: number | null;
   /** The entity as the clients read it; `null` for a tombstone, or an entity deleted for good. */
-  readonly data: ChangeData;
+  readonly data: Data | null;
+};
+
+/** What each kind of entity reads as when it is live. */
+type EntityData = {
+  readonly group: Group;
+  readonly participant: Participant;
+  readonly category: Category;
+  readonly expense: Expense;
+  readonly membership: Membership;
+  readonly media: Media;
 };
 
 /** Entity named by a row of the log of a group: its kind and its identifier, the account for a membership. */
-export type EntityRef = {
-  readonly entity: ChangeEntity;
+export type EntityRef<Entity extends ChangeEntity = ChangeEntity> = {
+  readonly entity: Entity;
   readonly entityId: string;
 };
 
@@ -29,14 +44,14 @@ export type EntityRef = {
 export type EntityViews = (ref: EntityRef) => EntityView;
 
 /** Reads the current views of entities of one kind of the group of a member, by identifier. */
-type ViewReader = (
+type ViewReader<Entity extends ChangeEntity = ChangeEntity> = (
   executor: Executor,
   membership: GroupMembership,
   entityIds: readonly string[],
-) => Promise<ReadonlyMap<string, EntityView>>;
+) => Promise<ReadonlyMap<string, EntityView<EntityData[Entity]>>>;
 
 /** View of an entity that is gone without a tombstone: deleted for good, or purged. */
-const DELETED_FOR_GOOD: EntityView = {
+const DELETED_FOR_GOOD: EntityView<never> = {
   rev: null,
   data: null,
 };
@@ -45,7 +60,7 @@ const DELETED_FOR_GOOD: EntityView = {
 async function readGroupViews(
   executor: Executor,
   membership: GroupMembership,
-): Promise<ReadonlyMap<string, EntityView>> {
+): Promise<ReadonlyMap<string, EntityView<EntityData["group"]>>> {
   const group = await findMemberGroup(executor, membership.group.id, membership.userId);
 
   return group === undefined
@@ -65,7 +80,7 @@ async function readParticipantViews(
   executor: Executor,
   membership: GroupMembership,
   participantIds: readonly string[],
-): Promise<ReadonlyMap<string, EntityView>> {
+): Promise<ReadonlyMap<string, EntityView<EntityData["participant"]>>> {
   const participants = await findParticipants(executor, membership.group.id, participantIds);
 
   return new Map(
@@ -83,7 +98,7 @@ async function readCategoryViews(
   executor: Executor,
   membership: GroupMembership,
   categoryIds: readonly string[],
-): Promise<ReadonlyMap<string, EntityView>> {
+): Promise<ReadonlyMap<string, EntityView<EntityData["category"]>>> {
   const categories = await findCategories(executor, membership.group.id, categoryIds);
 
   return new Map(
@@ -102,7 +117,7 @@ async function readExpenseViews(
   executor: Executor,
   membership: GroupMembership,
   expenseIds: readonly string[],
-): Promise<ReadonlyMap<string, EntityView>> {
+): Promise<ReadonlyMap<string, EntityView<EntityData["expense"]>>> {
   const expenses = await readExpenses(executor, membership.group.id, expenseIds);
 
   return new Map(
@@ -121,7 +136,7 @@ async function readMembershipViews(
   executor: Executor,
   membership: GroupMembership,
   userIds: readonly string[],
-): Promise<ReadonlyMap<string, EntityView>> {
+): Promise<ReadonlyMap<string, EntityView<EntityData["membership"]>>> {
   const memberships = await findMemberships(executor, membership.group.id, userIds);
 
   return new Map(
@@ -140,7 +155,7 @@ async function readMediaViews(
   executor: Executor,
   membership: GroupMembership,
   mediaIds: readonly string[],
-): Promise<ReadonlyMap<string, EntityView>> {
+): Promise<ReadonlyMap<string, EntityView<EntityData["media"]>>> {
   const media = await findLiveMedia(executor, membership.group.id, mediaIds);
 
   return new Map(
@@ -154,7 +169,7 @@ async function readMediaViews(
   );
 }
 
-const VIEW_READERS: Readonly<Record<ChangeEntity, ViewReader>> = {
+const VIEW_READERS: { readonly [Entity in ChangeEntity]: ViewReader<Entity> } = {
   group: readGroupViews,
   participant: readParticipantViews,
   category: readCategoryViews,
@@ -186,7 +201,8 @@ export async function readViews(
   const refsByEntity = Array.from(Map.groupBy(refs, (ref) => ref.entity));
   const viewsByEntity = await mapInSequence(refsByEntity, async ([entity, entityRefs]) => {
     const entityIds = [...new Set(entityRefs.map((ref) => ref.entityId))];
-    const views = await VIEW_READERS[entity](executor, membership, entityIds);
+    const readEntityViews: ViewReader = VIEW_READERS[entity];
+    const views = await readEntityViews(executor, membership, entityIds);
 
     return Array.from(views, ([entityId, view]): [string, EntityView] => [
       viewKey({
@@ -209,8 +225,12 @@ export async function readViews(
  * @param ref - Entity to read.
  * @returns Its view; `null` without a revision for an entity deleted for good or purged.
  */
-export async function readView(executor: Executor, membership: GroupMembership, ref: EntityRef): Promise<EntityView> {
-  const viewOf = await readViews(executor, membership, [ref]);
+export async function readView<Entity extends ChangeEntity>(
+  executor: Executor,
+  membership: GroupMembership,
+  ref: EntityRef<Entity>,
+): Promise<EntityView<EntityData[Entity]>> {
+  const views = await VIEW_READERS[ref.entity](executor, membership, [ref.entityId]);
 
-  return viewOf(ref);
+  return views.get(ref.entityId) ?? DELETED_FOR_GOOD;
 }
