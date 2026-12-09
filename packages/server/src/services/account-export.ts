@@ -34,10 +34,7 @@ async function readAccountHead(db: Kysely<Database>, userId: string): Promise<Ac
       throw new ApiError("unauthenticated", "The account of this session no longer exists.");
     }
 
-    return {
-      details,
-      memberships: await listLiveMemberships(trx, userId),
-    };
+    return { details, memberships: await listLiveMemberships(trx, userId) };
   });
 }
 
@@ -81,10 +78,7 @@ export async function readAccountExport(
 ): Promise<AccountExport> {
   const { details, memberships } = await readAccountHead(db, userId);
 
-  log.debug("The export of an account is read.", {
-    userId,
-    groups: memberships.length,
-  });
+  log.debug("The export of an account is read.", { userId, groups: memberships.length });
 
   return {
     format: ACCOUNT_EXPORT_FORMAT,

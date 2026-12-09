@@ -75,18 +75,7 @@ describe.each(DATABASE_KINDS)("security review of the payment methods on %s", (k
   }
 
   async function newDebt(creditor: TestAccount, debtor: TestAccount): Promise<DebtGroup> {
-    return await debtGroup(
-      app,
-      database.db,
-      {
-        creditor,
-        debtor,
-      },
-      {
-        groupId: nextId(),
-        expenseId: nextId(),
-      },
-    );
+    return await debtGroup(app, database.db, { creditor, debtor }, { groupId: nextId(), expenseId: nextId() });
   }
 
   async function read(
@@ -112,11 +101,7 @@ describe.each(DATABASE_KINDS)("security review of the payment methods on %s", (k
   async function postRaw(account: TestAccount, body: string, contentType = "application/json"): Promise<Response> {
     return await app.request(OWN_PAYMENT_METHODS_PATH, {
       method: "POST",
-      headers: {
-        ...bearer(account.token),
-        origin: WEB_ORIGIN,
-        "content-type": contentType,
-      },
+      headers: { ...bearer(account.token), origin: WEB_ORIGIN, "content-type": contentType },
       body,
     });
   }
@@ -125,10 +110,7 @@ describe.each(DATABASE_KINDS)("security review of the payment methods on %s", (k
     logs = captureLogs("trace");
     database = await openEmptyDatabase(kind);
     await migrateToLatest(database);
-    app = createAccountsApp(database, {
-      rateLimits: {},
-      now: () => NOW,
-    });
+    app = createAccountsApp(database, { rateLimits: {}, now: () => NOW });
   }, SETUP_TIMEOUT_MS);
 
   afterAll(async () => {
@@ -170,11 +152,7 @@ describe.each(DATABASE_KINDS)("security review of the payment methods on %s", (k
     await new JobRunner({
       database,
       definitions: onlyJobType(
-        serverJobDefinitions({
-          db: database.db,
-          files: new MediaFiles(TEST_STORAGE_DIR),
-          now: purgeClock,
-        }),
+        serverJobDefinitions({ db: database.db, files: new MediaFiles(TEST_STORAGE_DIR), now: purgeClock }),
         PURGE_JOB_TYPE,
       ),
       now: purgeClock,
@@ -185,29 +163,11 @@ describe.each(DATABASE_KINDS)("security review of the payment methods on %s", (k
     );
 
     expect(history.map(({ op, actorUserId, summary }) => [op, actorUserId, summary])).toEqual([
-      [
-        "upsert",
-        member.userId,
-        expect.objectContaining({
-          title: "Dinner",
-          amountMinor: "1",
-        }),
-      ],
-      [
-        "delete",
-        member.userId,
-        expect.objectContaining({
-          title: "Dinner",
-          amountMinor: "1",
-        }),
-      ],
+      ["upsert", member.userId, expect.objectContaining({ title: "Dinner", amountMinor: "1" })],
+      ["delete", member.userId, expect.objectContaining({ title: "Dinner", amountMinor: "1" })],
     ]);
     expect((await readAccessLog(app, victim)).items).toEqual([
-      expect.objectContaining({
-        readerUserId: member.userId,
-        groupId: group.id,
-        readAt: new Date(NOW).toISOString(),
-      }),
+      expect.objectContaining({ readerUserId: member.userId, groupId: group.id, readAt: new Date(NOW).toISOString() }),
     ]);
   });
 
@@ -274,10 +234,7 @@ describe.each(DATABASE_KINDS)("security review of the payment methods on %s", (k
       .where("id", "=", target?.id ?? "")
       .execute();
 
-    expect((await listOwn(other))[0]).toMatchObject({
-      unreadable: true,
-      maskedValue: "•••",
-    });
+    expect((await listOwn(other))[0]).toMatchObject({ unreadable: true, maskedValue: "•••" });
 
     // A value of the same account, moved to another of its payment methods.
     await database.db
@@ -296,30 +253,12 @@ describe.each(DATABASE_KINDS)("security review of the payment methods on %s", (k
       await postRaw(account, `{"kind":"iban","label":"Main","value":${SENT_VALUE}}`),
       await postRaw(account, `{"kind":"iban","label":"Main","value":"${SENT_VALUE}"`),
       await postRaw(account, SENT_VALUE),
-      await postRaw(
-        account,
-        JSON.stringify({
-          kind: "iban",
-          label: "Main",
-          value: [SENT_VALUE],
-        }),
-      ),
-      await postRaw(
-        account,
-        JSON.stringify({
-          kind: SENT_VALUE,
-          label: "Main",
-          value: SENT_VALUE,
-        }),
-      ),
+      await postRaw(account, JSON.stringify({ kind: "iban", label: "Main", value: [SENT_VALUE] })),
+      await postRaw(account, JSON.stringify({ kind: SENT_VALUE, label: "Main", value: SENT_VALUE })),
     ];
     const notSentAsJson = await postRaw(
       account,
-      JSON.stringify({
-        kind: "iban",
-        label: "Main",
-        value: SENT_VALUE,
-      }),
+      JSON.stringify({ kind: "iban", label: "Main", value: SENT_VALUE }),
       "text/plain",
     );
     const answers = await Promise.all([...invalid, notSentAsJson].map(async (response) => await response.text()));
@@ -366,11 +305,7 @@ describe.each(DATABASE_KINDS)("security review of the payment methods on %s", (k
     const debtor = await newAccount("Debtor");
     const label = "'); drop table payment_methods; --";
 
-    await addPaymentMethodAs(app, creditor, {
-      kind: "phone",
-      label,
-      value: "+33612000222",
-    });
+    await addPaymentMethodAs(app, creditor, { kind: "phone", label, value: "+33612000222" });
 
     const group = await newDebt(creditor, debtor);
 
@@ -386,9 +321,6 @@ describe.each(DATABASE_KINDS)("security review of the payment methods on %s", (k
 
     expect((await listOwn(creditor)).map((paymentMethod) => paymentMethod.label)).toEqual([label]);
     expect((await readAccessLog(app, creditor)).items).toHaveLength(2);
-    expect(await page.json()).toEqual({
-      items: [],
-      nextCursor: null,
-    });
+    expect(await page.json()).toEqual({ items: [], nextCursor: null });
   });
 });

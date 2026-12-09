@@ -55,14 +55,7 @@ export function createEventsRouter(dependencies: EventStreamDependencies): OpenA
     c.header("X-Accel-Buffering", "no");
 
     return streamSSE(c, async function stream(sse): Promise<void> {
-      await serveEventStream(
-        dependencies,
-        {
-          userId,
-          sessionId,
-        },
-        sse,
-      );
+      await serveEventStream(dependencies, { userId, sessionId }, sse);
     });
   });
 }

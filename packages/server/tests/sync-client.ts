@@ -54,10 +54,7 @@ function asShown(key: string, data: object, linkedIds: ReadonlySet<unknown>): ob
   }
 
   if (key.startsWith("participant:") && "id" in data) {
-    return {
-      ...data,
-      linked: linkedIds.has(data.id),
-    };
+    return { ...data, linked: linkedIds.has(data.id) };
   }
 
   return data;
@@ -131,10 +128,7 @@ export class SimulatedClient {
       this.#applyChanges(pages.flatMap((page) => page.changes));
     }
 
-    return {
-      resetRequired,
-      pages: pages.length,
-    };
+    return { resetRequired, pages: pages.length };
   }
 
   /**
@@ -220,10 +214,7 @@ export class SimulatedClient {
     pageIndex: number,
     betweenPages: BetweenPages | undefined,
   ): Promise<SnapshotPage[]> {
-    const page = await readSnapshotPage(this.#app, this.#account, this.#groupId, {
-      cursor,
-      limit: this.#pageSize,
-    });
+    const page = await readSnapshotPage(this.#app, this.#account, this.#groupId, { cursor, limit: this.#pageSize });
 
     if (page.nextCursor === null) {
       return [page];
@@ -294,9 +285,6 @@ export class SimulatedClient {
       return;
     }
 
-    this.#entities.set(key, {
-      rev,
-      data,
-    });
+    this.#entities.set(key, { rev, data });
   }
 }

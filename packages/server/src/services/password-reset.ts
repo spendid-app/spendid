@@ -70,9 +70,6 @@ export async function resetPassword(
       throw new PasswordResetRefusal(`The account ${userId} has no password to reset.`);
     }
 
-    return {
-      userId,
-      revokedSessions: await deleteUserSessions(trx, userId),
-    };
+    return { userId, revokedSessions: await deleteUserSessions(trx, userId) };
   });
 }

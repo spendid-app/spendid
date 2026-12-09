@@ -90,11 +90,7 @@ export async function ownerGroup(
   owner: TestAccount,
   id: string,
 ): Promise<[Group, string]> {
-  const group = await createGroupAs(app, owner.token, {
-    id,
-    title: "Flat",
-    currencyCode: "EUR",
-  });
+  const group = await createGroupAs(app, owner.token, { id, title: "Flat", currencyCode: "EUR" });
 
   return [group, await joinTokenOf(db, group.id)];
 }

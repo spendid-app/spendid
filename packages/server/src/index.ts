@@ -58,10 +58,7 @@ async function migrateOrExit(database: OpenDatabase<Database>): Promise<void> {
 function createMailer(vars: Vars): Mailer | undefined {
   return vars.SMTP_URL === undefined || vars.SMTP_FROM === undefined
     ? undefined
-    : createSmtpMailer({
-        url: vars.SMTP_URL,
-        from: vars.SMTP_FROM,
-      });
+    : createSmtpMailer({ url: vars.SMTP_URL, from: vars.SMTP_FROM });
 }
 
 function exitProcess(code: number): void {
@@ -91,18 +88,9 @@ const database = openDatabaseOrExit(vars);
 
 await migrateOrExit(database);
 
-const { app, jobs, streams } = composeServer(vars, {
-  database,
-  mailer: createMailer(vars),
-});
+const { app, jobs, streams } = composeServer(vars, { database, mailer: createMailer(vars) });
 const server = Bun.serve(serveOptions(vars.PORT, app.fetch, serverLimits(vars)));
 
 jobs.start();
-stopOnSigterm({
-  server,
-  streams,
-  jobs,
-  database: database.db,
-  exit: exitProcess,
-});
+stopOnSigterm({ server, streams, jobs, database: database.db, exit: exitProcess });
 log.info(`The server listens on port ${server.port}.`);

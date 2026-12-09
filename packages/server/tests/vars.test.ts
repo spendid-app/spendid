@@ -149,12 +149,7 @@ describe("readVars", () => {
   });
 
   test("treats an empty variable as unset", () => {
-    const vars = readVars(
-      withRequiredVars({
-        LIMIT_EXPENSES: "",
-        INVITE_CODE: "",
-      }),
-    );
+    const vars = readVars(withRequiredVars({ LIMIT_EXPENSES: "", INVITE_CODE: "" }));
 
     expect(vars.LIMIT_EXPENSES).toBe(DEFAULT_SERVER_LIMITS.expensesPerGroup);
     expect(vars.INVITE_CODE).toBeUndefined();
@@ -191,20 +186,12 @@ describe("readVars", () => {
   test("refuses a SECRET_KEY_PREVIOUS shorter than 32 bytes, equal to SECRET_KEY, or without a version before", () => {
     expect(
       readVarsError(
-        withRequiredVars({
-          SECRET_KEY_VERSION: "2",
-          SECRET_KEY_PREVIOUS: "k".repeat(SECRET_KEY_MIN_BYTES - 1),
-        }),
+        withRequiredVars({ SECRET_KEY_VERSION: "2", SECRET_KEY_PREVIOUS: "k".repeat(SECRET_KEY_MIN_BYTES - 1) }),
       ),
     ).toContain("SECRET_KEY_PREVIOUS must be at least 32 bytes long.");
-    expect(
-      readVarsError(
-        withRequiredVars({
-          SECRET_KEY_VERSION: "2",
-          SECRET_KEY_PREVIOUS: SECRET_KEY,
-        }),
-      ),
-    ).toContain("SECRET_KEY_PREVIOUS must differ from SECRET_KEY.");
+    expect(readVarsError(withRequiredVars({ SECRET_KEY_VERSION: "2", SECRET_KEY_PREVIOUS: SECRET_KEY }))).toContain(
+      "SECRET_KEY_PREVIOUS must differ from SECRET_KEY.",
+    );
     expect(readVarsError(withRequiredVars({ SECRET_KEY_PREVIOUS: PREVIOUS_SECRET_KEY }))).toContain(
       "SECRET_KEY_PREVIOUS needs a SECRET_KEY_VERSION of at least 2",
     );
@@ -320,20 +307,10 @@ describe("paymentMethodKeyRing", () => {
 
   test("encrypts with SECRET_KEY at SECRET_KEY_VERSION, and reads the version before with SECRET_KEY_PREVIOUS", () => {
     const before = paymentMethodKeyRing(
-      readVars(
-        withRequiredVars({
-          SECRET_KEY: PREVIOUS_SECRET_KEY,
-          SECRET_KEY_VERSION: "2",
-        }),
-      ),
+      readVars(withRequiredVars({ SECRET_KEY: PREVIOUS_SECRET_KEY, SECRET_KEY_VERSION: "2" })),
     );
     const rotated = paymentMethodKeyRing(
-      readVars(
-        withRequiredVars({
-          SECRET_KEY_VERSION: "3",
-          SECRET_KEY_PREVIOUS: PREVIOUS_SECRET_KEY,
-        }),
-      ),
+      readVars(withRequiredVars({ SECRET_KEY_VERSION: "3", SECRET_KEY_PREVIOUS: PREVIOUS_SECRET_KEY })),
     );
     const encrypted = encryptPaymentValue(before, "+33612345678", VALUE_OWNER);
 

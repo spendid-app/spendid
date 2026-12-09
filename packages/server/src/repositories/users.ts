@@ -28,12 +28,7 @@ export async function readProfile(executor: Executor, userId: string): Promise<P
     return undefined;
   }
 
-  return {
-    id: row.id,
-    displayName: row.display_name,
-    locale: row.locale,
-    avatarKey: row.avatar_key,
-  };
+  return { id: row.id, displayName: row.display_name, locale: row.locale, avatarKey: row.avatar_key };
 }
 
 /** Columns of an account that its export holds. */

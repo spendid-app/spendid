@@ -75,11 +75,7 @@ function allocate(total: bigint, participants: readonly WeightedParticipant[]): 
     const share = rational(total * weight, weightSum);
     const whole = floor(share);
 
-    return {
-      participantId,
-      floor: whole,
-      fraction: subtract(share, integer(whole)),
-    };
+    return { participantId, floor: whole, fraction: subtract(share, integer(whole)) };
   });
   const leftover = total - sumOf(exact.map((share) => share.floor));
   const winners = new Set(
@@ -109,10 +105,7 @@ function computeSplit(fixture: SplitCase): SplitExpectation {
 
   const shares =
     fixture.method === "amounts"
-      ? participants.map(({ participantId, weight }) => ({
-          participantId,
-          amount: String(weight),
-        }))
+      ? participants.map(({ participantId, weight }) => ({ participantId, amount: String(weight) }))
       : allocate(total, participants);
 
   return { shares: shares.toSorted((a, b) => compareUuids(a.participantId, b.participantId)) };
@@ -135,10 +128,7 @@ function readParticipants(fixture: SplitCase, amounts: readonly (bigint | undefi
 
     seen.add(input.participantId);
 
-    return {
-      participantId: input.participantId,
-      weight: readWeight(fixture.method, input, amounts[index]),
-    };
+    return { participantId: input.participantId, weight: readWeight(fixture.method, input, amounts[index]) };
   });
 
   return participants;

@@ -37,10 +37,7 @@ const documentedOperationSchema = z.object({
   requestBody: z.object({
     content: z.object({
       "application/json": z.object({
-        schema: z.object({
-          required: z.array(z.string()),
-          properties: z.object({ mutations: z.unknown() }),
-        }),
+        schema: z.object({ required: z.array(z.string()), properties: z.object({ mutations: z.unknown() }) }),
       }),
     }),
   }),
@@ -50,11 +47,7 @@ const documentedOperationSchema = z.object({
 const documentedResultCodeSchema = z.object({ properties: z.object({ code: z.unknown() }) });
 
 function participantUpsert(name: string): MutationEnvelope {
-  return mutationOf("participant.upsert", {
-    mutationId: nextId(),
-    entityId: nextId(),
-    name,
-  });
+  return mutationOf("participant.upsert", { mutationId: nextId(), entityId: nextId(), name });
 }
 
 describe.each(DATABASE_KINDS)("mutations route on %s", (kind) => {
@@ -91,10 +84,7 @@ describe.each(DATABASE_KINDS)("mutations route on %s", (kind) => {
       {
         minClientVersion: "2.0.0",
         onGroupLogAdvanced: (groupId, lastSeq) => {
-          advances.push({
-            groupId,
-            lastSeq,
-          });
+          advances.push({ groupId, lastSeq });
         },
       },
     );
@@ -110,12 +100,7 @@ describe.each(DATABASE_KINDS)("mutations route on %s", (kind) => {
     const results = await postMutations(group.id, [
       participantUpsert("Bob"),
       participantUpsert("Owner"),
-      mutationOf("category.upsert", {
-        mutationId: nextId(),
-        entityId: nextId(),
-        name: "Souvenirs",
-        icon: "🎁",
-      }),
+      mutationOf("category.upsert", { mutationId: nextId(), entityId: nextId(), name: "Souvenirs", icon: "🎁" }),
     ]);
 
     expect(summaries(results)).toEqual([applied(1, created + 1), rejected("name_taken"), applied(1, created + 2)]);
@@ -137,12 +122,7 @@ describe.each(DATABASE_KINDS)("mutations route on %s", (kind) => {
     advances.length = 0;
     await postMutations(group.id, [participantUpsert("Bob"), participantUpsert("Zoe")]);
 
-    expect(advances).toEqual([
-      {
-        groupId: group.id,
-        lastSeq: created + 2,
-      },
-    ]);
+    expect(advances).toEqual([{ groupId: group.id, lastSeq: created + 2 }]);
   });
 
   test("answers a result stored with a code the catalogue no longer has as it was stored", async () => {
@@ -169,11 +149,7 @@ describe.each(DATABASE_KINDS)("mutations route on %s", (kind) => {
 
     const [result] = await postMutations(group.id, [mutation]);
 
-    expect(result).toMatchObject({
-      status: "rejected",
-      code: "former_code",
-      replayed: true,
-    });
+    expect(result).toMatchObject({ status: "rejected", code: "former_code", replayed: true });
   });
 
   test("answers a stored result whose version no longer matches its schema without it, the rest kept", async () => {
@@ -192,10 +168,7 @@ describe.each(DATABASE_KINDS)("mutations route on %s", (kind) => {
           detail: null,
           rev: 2,
           seq: 5,
-          current: {
-            id: "not an identifier",
-            name: "",
-          },
+          current: { id: "not an identifier", name: "" },
         }),
         applied_at: Date.now(),
       })
@@ -218,12 +191,7 @@ describe.each(DATABASE_KINDS)("mutations route on %s", (kind) => {
   test("answers 413 payload_too_large to a body above the limit of the route", async () => {
     const [group, created] = await newGroup();
     const response = await post(group.id, {
-      mutations: [
-        {
-          ...participantUpsert("Bob"),
-          padding: "x".repeat(MAX_MUTATION_BATCH_BYTES),
-        },
-      ],
+      mutations: [{ ...participantUpsert("Bob"), padding: "x".repeat(MAX_MUTATION_BATCH_BYTES) }],
     });
 
     expect(response.status).toBe(413);
@@ -246,11 +214,7 @@ describe.each(DATABASE_KINDS)("mutations route on %s", (kind) => {
     const withoutId = await post(group.id, { mutations: [{ type: "participant.upsert" }] });
     const notJson = await app.request(groupPath(group.id, "/mutations"), {
       method: "POST",
-      headers: {
-        ...bearer(owner.token),
-        origin: WEB_ORIGIN,
-        "content-type": "application/json",
-      },
+      headers: { ...bearer(owner.token), origin: WEB_ORIGIN, "content-type": "application/json" },
       body: "{",
     });
 

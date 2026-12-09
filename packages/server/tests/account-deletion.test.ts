@@ -71,11 +71,7 @@ const DUE_AT = REQUESTED_AT + DELAY_MS;
 
 const PROFILE_PATH = `${API_PREFIX}/users/me`;
 
-const PAYMENT_METHOD: PaymentMethodBody = {
-  kind: "iban",
-  label: "Main account",
-  value: "GB82WEST12345698765432",
-};
+const PAYMENT_METHOD: PaymentMethodBody = { kind: "iban", label: "Main account", value: "GB82WEST12345698765432" };
 
 const nextId = fixedIdSequence();
 
@@ -183,11 +179,7 @@ describe.each(DATABASE_KINDS)("account deletion on %s", (kind) => {
       expense: evenExpense(group.participantId, [...participants.values()], 3001),
     });
 
-    return {
-      id: group.id,
-      token,
-      participants,
-    };
+    return { id: group.id, token, participants };
   }
 
   async function readParticipant(groupId: string, participantId: string): Promise<ParticipantRow> {
@@ -225,11 +217,7 @@ describe.each(DATABASE_KINDS)("account deletion on %s", (kind) => {
   }
 
   function deletionDependencies(): AccountDeletionDependencies {
-    return {
-      db: database.db,
-      files,
-      onGroupLogAdvanced: ignoreLogAdvance,
-    };
+    return { db: database.db, files, onGroupLogAdvanced: ignoreLogAdvance };
   }
 
   async function deleteDue(at: number): Promise<number> {
@@ -254,21 +242,14 @@ describe.each(DATABASE_KINDS)("account deletion on %s", (kind) => {
   beforeAll(async () => {
     database = await openEmptyDatabase(kind);
     await migrateToLatest(database);
-    app = createAccountsApp(database, {
-      rateLimits: {},
-      now: () => REQUESTED_AT,
-      storageDir,
-    });
+    app = createAccountsApp(database, { rateLimits: {}, now: () => REQUESTED_AT, storageDir });
   });
 
   afterEach(stopCapturingLogs);
 
   afterAll(async () => {
     await database.destroy();
-    rmSync(root, {
-      recursive: true,
-      force: true,
-    });
+    rmSync(root, { recursive: true, force: true });
   });
 
   test(
@@ -296,10 +277,7 @@ describe.each(DATABASE_KINDS)("account deletion on %s", (kind) => {
       const account = await newAccount();
       const response = await app.request(PROFILE_PATH, {
         method: "DELETE",
-        headers: {
-          ...bearer(account.token),
-          origin: FOREIGN_ORIGIN,
-        },
+        headers: { ...bearer(account.token), origin: FOREIGN_ORIGIN },
       });
 
       expect(response.status).toBe(403);
@@ -331,10 +309,7 @@ describe.each(DATABASE_KINDS)("account deletion on %s", (kind) => {
       expect(await deleteDue(DUE_AT + MS_PER_DAY)).toBe(0);
       expect(await accountExists(account)).toBe(true);
       expect(await deletionRequestedAt(account)).toBeNull();
-      expect(await roles(database.db, group.id)).toEqual({
-        [account.userId]: "owner",
-        [member.userId]: "member",
-      });
+      expect(await roles(database.db, group.id)).toEqual({ [account.userId]: "owner", [member.userId]: "member" });
     },
     TEST_TIMEOUT_MS,
   );
@@ -388,29 +363,16 @@ describe.each(DATABASE_KINDS)("account deletion on %s", (kind) => {
 
       await requestDeletion(account);
 
-      expect(
-        await deleteDueAccounts(
-          {
-            db: database.db,
-            files,
-            onGroupLogAdvanced: listener.listener,
-          },
-          DUE_AT,
-        ),
-      ).toBe(1);
+      expect(await deleteDueAccounts({ db: database.db, files, onGroupLogAdvanced: listener.listener }, DUE_AT)).toBe(
+        1,
+      );
 
       expect(await readParticipant(group.id, participantOf(group, account))).toEqual(participantBefore);
       expect(
         (await listParticipantsAs(oldest, group.id)).find(({ id }) => id === participantOf(group, account)),
-      ).toMatchObject({
-        archived: false,
-        linked: false,
-      });
+      ).toMatchObject({ archived: false, linked: false });
       expect(await readBalances(oldest, group.id)).toEqual(balancesBefore);
-      expect(await roles(database.db, group.id)).toEqual({
-        [oldest.userId]: "owner",
-        [newest.userId]: "member",
-      });
+      expect(await roles(database.db, group.id)).toEqual({ [oldest.userId]: "owner", [newest.userId]: "member" });
       expect([
         await countRowsOf("session", account.userId),
         await countRowsOf("devices", account.userId),
@@ -428,10 +390,7 @@ describe.each(DATABASE_KINDS)("account deletion on %s", (kind) => {
           oldest.userId,
           "upsert",
           null,
-          JSON.stringify({
-            participantId: participantOf(group, oldest),
-            role: "owner",
-          }),
+          JSON.stringify({ participantId: participantOf(group, oldest), role: "owner" }),
         ],
         [
           "membership",
@@ -463,10 +422,7 @@ describe.each(DATABASE_KINDS)("account deletion on %s", (kind) => {
           });
           await database.db
             .updateTable("expenses")
-            .set({
-              created_by: account.userId,
-              deleted_at: index === 2 ? REQUESTED_AT : null,
-            })
+            .set({ created_by: account.userId, deleted_at: index === 2 ? REQUESTED_AT : null })
             .where("group_id", "=", groupId)
             .where("id", "=", expenseId)
             .execute();
@@ -486,11 +442,7 @@ describe.each(DATABASE_KINDS)("account deletion on %s", (kind) => {
         .execute();
 
       expect(authored.map((expenseId) => authors.find((expense) => expense.id === expenseId))).toEqual(
-        authored.map((expenseId) => ({
-          id: expenseId,
-          created_by: null,
-          rev: 1,
-        })),
+        authored.map((expenseId) => ({ id: expenseId, created_by: null, rev: 1 })),
       );
       expect(authors.filter((expense) => !authored.includes(expense.id)).map((expense) => expense.created_by)).toEqual([
         FIXTURE_ACTOR_ID,
@@ -513,13 +465,7 @@ describe.each(DATABASE_KINDS)("account deletion on %s", (kind) => {
       await requestDeletion(account);
 
       expect(
-        await deleteDueAccounts(
-          {
-            ...deletionDependencies(),
-            onGroupLogAdvanced: listener.listener,
-          },
-          DUE_AT,
-        ),
+        await deleteDueAccounts({ ...deletionDependencies(), onGroupLogAdvanced: listener.listener }, DUE_AT),
       ).toBe(1);
       expect(await readParticipant(group.id, participantOf(group, account))).toEqual(participantBefore);
       expect(await readBalances(owner, group.id)).toEqual(balancesBefore);
@@ -527,13 +473,7 @@ describe.each(DATABASE_KINDS)("account deletion on %s", (kind) => {
       expect(
         (await readLog(database.db, group.id)).slice(before).map((row) => [row.entity, row.entity_id, row.op]),
       ).toEqual([["membership", account.userId, "delete"]]);
-      expect(listener.advances).toEqual([
-        {
-          groupId: group.id,
-          lastSeq: before + 1,
-          formerMemberIds: [],
-        },
-      ]);
+      expect(listener.advances).toEqual([{ groupId: group.id, lastSeq: before + 1, formerMemberIds: [] }]);
     },
     TEST_TIMEOUT_MS,
   );
@@ -553,13 +493,7 @@ describe.each(DATABASE_KINDS)("account deletion on %s", (kind) => {
       await requestDeletion(account);
 
       expect(
-        await deleteDueAccounts(
-          {
-            ...deletionDependencies(),
-            onGroupLogAdvanced: listener.listener,
-          },
-          DUE_AT,
-        ),
+        await deleteDueAccounts({ ...deletionDependencies(), onGroupLogAdvanced: listener.listener }, DUE_AT),
       ).toBe(1);
       expect(await accountExists(account)).toBe(false);
       expect(await readParticipant(group.id, participantOf(group, account))).toEqual(participantBefore);
@@ -607,10 +541,7 @@ describe.each(DATABASE_KINDS)("account deletion on %s", (kind) => {
 
       const failure = await rejectionOf(
         deleteDueAccounts(
-          {
-            ...deletionDependencies(),
-            db: database.db.withPlugin(new RefusingAccountDeletion()),
-          },
+          { ...deletionDependencies(), db: database.db.withPlugin(new RefusingAccountDeletion()) },
           DUE_AT,
         ),
       );
@@ -618,14 +549,8 @@ describe.each(DATABASE_KINDS)("account deletion on %s", (kind) => {
       expect(failure).toBeInstanceOf(AggregateError);
       expect(await accountExists(account)).toBe(true);
       expect(await Promise.all(groups.map(async (group) => await roles(database.db, group.id)))).toEqual([
-        {
-          [account.userId]: "owner",
-          [member.userId]: "member",
-        },
-        {
-          [member.userId]: "owner",
-          [account.userId]: "member",
-        },
+        { [account.userId]: "owner", [member.userId]: "member" },
+        { [member.userId]: "owner", [account.userId]: "member" },
       ]);
       expect(await Promise.all(groups.map(async (group) => await readLog(database.db, group.id)))).toEqual(logs);
 
@@ -671,10 +596,7 @@ describe.each(DATABASE_KINDS)("account deletion on %s", (kind) => {
 
       expect(await deleteAccountIfDue(deletionDependencies(), account.userId, REQUESTED_AT, DUE_AT)).toBe(false);
       expect(await accountExists(account)).toBe(true);
-      expect(await roles(database.db, group.id)).toEqual({
-        [account.userId]: "owner",
-        [member.userId]: "member",
-      });
+      expect(await roles(database.db, group.id)).toEqual({ [account.userId]: "owner", [member.userId]: "member" });
     },
     TEST_TIMEOUT_MS,
   );
@@ -715,10 +637,7 @@ describe.each(DATABASE_KINDS)("account deletion on %s", (kind) => {
       await requestDeletion(account);
 
       const [signIn] = await Promise.all([
-        postJson(app, "/auth/sign-in/email", {
-          email,
-          password: PASSWORD,
-        }),
+        postJson(app, "/auth/sign-in/email", { email, password: PASSWORD }),
         deleteDue(DUE_AT),
       ]);
 
@@ -741,11 +660,7 @@ describe.each(DATABASE_KINDS)("account deletion on %s", (kind) => {
       const runner = new JobRunner({
         database,
         definitions: onlyJobType(
-          serverJobDefinitions({
-            db: database.db,
-            files,
-            now: () => DUE_AT,
-          }),
+          serverJobDefinitions({ db: database.db, files, now: () => DUE_AT }),
           ACCOUNT_DELETION_JOB_TYPE,
         ),
         now: () => DUE_AT,
@@ -763,14 +678,8 @@ describe.each(DATABASE_KINDS)("account deletion on %s", (kind) => {
           .orderBy("run_at")
           .execute(),
       ).toEqual([
-        {
-          state: "done",
-          run_at: DUE_AT,
-        },
-        {
-          state: "queued",
-          run_at: DUE_AT + MS_PER_DAY,
-        },
+        { state: "done", run_at: DUE_AT },
+        { state: "queued", run_at: DUE_AT + MS_PER_DAY },
       ]);
     },
     TEST_TIMEOUT_MS,

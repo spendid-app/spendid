@@ -22,119 +22,39 @@ type Section = {
   pages: [Page, ...Page[]];
 };
 
-const OVERVIEW: Translations = {
-  en: "Overview",
-  fr: "Présentation",
-};
+const OVERVIEW: Translations = { en: "Overview", fr: "Présentation" };
 
 const SECTIONS: Section[] = [
-  {
-    directory: "guide/",
-    title: {
-      en: "Guide",
-      fr: "Guide",
-    },
-    pages: [
-      {
-        path: "",
-        text: OVERVIEW,
-      },
-    ],
-  },
+  { directory: "guide/", title: { en: "Guide", fr: "Guide" }, pages: [{ path: "", text: OVERVIEW }] },
   {
     directory: "self-hosting/",
-    title: {
-      en: "Self-hosting",
-      fr: "Auto-hébergement",
-    },
+    title: { en: "Self-hosting", fr: "Auto-hébergement" },
     pages: [
-      {
-        path: "",
-        text: OVERVIEW,
-      },
-      {
-        path: "installation",
-        text: {
-          en: "Installation",
-          fr: "Installation",
-        },
-      },
-      {
-        path: "operations",
-        text: {
-          en: "Operations",
-          fr: "Exploitation",
-        },
-      },
-      {
-        path: "configuration",
-        text: {
-          en: "Configuration",
-          fr: "Configuration",
-        },
-      },
-      {
-        path: "reverse-proxy",
-        text: {
-          en: "Reverse proxy",
-          fr: "Reverse proxy",
-        },
-      },
-      {
-        path: "backup",
-        text: {
-          en: "Backup and restore",
-          fr: "Sauvegarde et restauration",
-        },
-      },
+      { path: "", text: OVERVIEW },
+      { path: "installation", text: { en: "Installation", fr: "Installation" } },
+      { path: "operations", text: { en: "Operations", fr: "Exploitation" } },
+      { path: "configuration", text: { en: "Configuration", fr: "Configuration" } },
+      { path: "reverse-proxy", text: { en: "Reverse proxy", fr: "Reverse proxy" } },
+      { path: "backup", text: { en: "Backup and restore", fr: "Sauvegarde et restauration" } },
     ],
   },
   {
     directory: "api/",
-    title: {
-      en: "API",
-      fr: "API",
-    },
-    pages: [
-      {
-        path: "reference",
-        text: {
-          en: "Reference",
-          fr: "Référence",
-        },
-      },
-    ],
+    title: { en: "API", fr: "API" },
+    pages: [{ path: "reference", text: { en: "Reference", fr: "Référence" } }],
   },
   {
     directory: "development/",
-    title: {
-      en: "Development",
-      fr: "Développement",
-    },
+    title: { en: "Development", fr: "Développement" },
     pages: [
-      {
-        path: "",
-        text: {
-          en: "Run the project",
-          fr: "Lancer le projet",
-        },
-      },
-      {
-        path: "architecture",
-        text: {
-          en: "Architecture",
-          fr: "Architecture",
-        },
-      },
+      { path: "", text: { en: "Run the project", fr: "Lancer le projet" } },
+      { path: "architecture", text: { en: "Architecture", fr: "Architecture" } },
     ],
   },
 ];
 
 function pageItem(sectionRoot: string, page: Page, language: Language): PageLink {
-  return {
-    text: page.text[language],
-    link: `${sectionRoot}${page.path}`,
-  };
+  return { text: page.text[language], link: `${sectionRoot}${page.path}` };
 }
 
 /** Builds the navigation bar and the sidebars of a locale whose pages are served under `localeRoot`. */
@@ -145,20 +65,11 @@ export function siteNavigation(language: Language, localeRoot: string): Pick<Def
   for (const { directory, title, pages } of SECTIONS) {
     const sectionRoot = `${localeRoot}${directory}`;
 
-    nav.push({
-      text: title[language],
-      link: pageItem(sectionRoot, pages[0], language).link,
-    });
+    nav.push({ text: title[language], link: pageItem(sectionRoot, pages[0], language).link });
     sidebar[sectionRoot] = [
-      {
-        text: title[language],
-        items: pages.map((page) => pageItem(sectionRoot, page, language)),
-      },
+      { text: title[language], items: pages.map((page) => pageItem(sectionRoot, page, language)) },
     ];
   }
 
-  return {
-    nav,
-    sidebar,
-  };
+  return { nav, sidebar };
 }

@@ -49,13 +49,7 @@ function pageSizeOf(play: Play, client: ClientModel): number {
 }
 
 function expectedResultOf({ mutationId, status, code, rev, replayed }: ServerResult): ExpectedResult {
-  return {
-    mutationId,
-    status,
-    code,
-    rev,
-    replayed,
-  };
+  return { mutationId, status, code, rev, replayed };
 }
 
 function push(play: Play, client: ClientModel, network: "request-lost" | "response-lost" | undefined): void {
@@ -71,10 +65,7 @@ function push(play: Play, client: ClientModel, network: "request-lost" | "respon
 
   const results = play.server.applyBatch(client.account, batch);
 
-  play.recording.batches.push({
-    client: client.name,
-    results: results.map(expectedResultOf),
-  });
+  play.recording.batches.push({ client: client.name, results: results.map(expectedResultOf) });
 
   if (network === "response-lost") {
     client.failInflight();
@@ -102,10 +93,7 @@ function pull(play: Play, client: ClientModel, cutAfterPages: number | undefined
 
   const resetRequired = client.loaded && play.server.isResetRequired(client.position, client.token);
 
-  play.recording.pulls.push({
-    client: client.name,
-    resetRequired,
-  });
+  play.recording.pulls.push({ client: client.name, resetRequired });
 
   if (cutAfterPages === undefined) {
     completePull(play, client);
@@ -204,12 +192,7 @@ function expectedParticipants(play: Play): ExpectedParticipant[] {
   return [...play.server.participants]
     .filter(([id]) => created.has(id))
     .toSorted(([a], [b]) => compareUuids(a, b))
-    .map(([id, row]) => ({
-      id,
-      name: row.name,
-      archived: row.archived,
-      linked: row.linkedAccount !== null,
-    }));
+    .map(([id, row]) => ({ id, name: row.name, archived: row.archived, linked: row.linkedAccount !== null }));
 }
 
 function sharesOf(row: ExpenseRow, currency: string): ExpectedExpense["shares"] {
@@ -249,12 +232,7 @@ function expectedEnd(play: Play, recording: Recording): SyncExpectation {
     name: play.scenario.name,
     description: play.scenario.description,
     currency,
-    expenses: expenses.map(({ type, total, payers, shares }) => ({
-      type,
-      total,
-      payers,
-      shares,
-    })),
+    expenses: expenses.map(({ type, total, payers, shares }) => ({ type, total, payers, shares })),
     expected: PENDING_EXPECTATION,
   });
 
@@ -266,12 +244,7 @@ function expectedEnd(play: Play, recording: Recording): SyncExpectation {
     batches: recording.batches,
     pulls: recording.pulls,
     participants: expectedParticipants(play),
-    expenses: expenses.map(({ id, rev, title, shares }) => ({
-      id,
-      rev,
-      title,
-      shares,
-    })),
+    expenses: expenses.map(({ id, rev, title, shares }) => ({ id, rev, title, shares })),
     balances: settlement.balances,
     transfers: settlement.transfers,
   };
@@ -307,10 +280,7 @@ export function syncOracle(scenario: SyncScenario): SyncExpectation {
     scenario,
     server: new ServerModel(scenario.currency, owner.name),
     clients: new Map(scenario.clients.map(({ name, account }) => [name, new ClientModel(name, account)])),
-    recording: {
-      batches: [],
-      pulls: [],
-    },
+    recording: { batches: [], pulls: [] },
   };
 
   for (const step of scenario.steps) {

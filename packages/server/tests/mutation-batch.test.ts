@@ -81,50 +81,18 @@ describe.each(DATABASE_KINDS)("mutation batch on %s", (kind: DatabaseKind) => {
     const categoryId = nextId();
     const expenseId = nextId();
     const results = await sendBatch(recordingDependencies(database.db), group, [
-      mutationOf("participant.upsert", {
-        mutationId: nextId(),
-        entityId: bobId,
-        name: "Bob",
-      }),
-      mutationOf("participant.upsert", {
-        mutationId: nextId(),
-        entityId: zoeId,
-        name: "Zoe",
-      }),
-      mutationOf("category.upsert", {
-        mutationId: nextId(),
-        entityId: categoryId,
-        name: "Food",
-        icon: "🍕",
-      }),
+      mutationOf("participant.upsert", { mutationId: nextId(), entityId: bobId, name: "Bob" }),
+      mutationOf("participant.upsert", { mutationId: nextId(), entityId: zoeId, name: "Zoe" }),
+      mutationOf("category.upsert", { mutationId: nextId(), entityId: categoryId, name: "Food", icon: "🍕" }),
       mutationOf("expense.upsert", {
         mutationId: nextId(),
         entityId: expenseId,
-        expense: {
-          ...evenExpense(group.aliceId, [group.aliceId, bobId]),
-          categoryId,
-        },
+        expense: { ...evenExpense(group.aliceId, [group.aliceId, bobId]), categoryId },
       }),
-      mutationOf("group.update", {
-        mutationId: nextId(),
-        baseRev: 1,
-        title: "Flat",
-      }),
-      mutationOf("expense.delete", {
-        mutationId: nextId(),
-        entityId: expenseId,
-        baseRev: 1,
-      }),
-      mutationOf("category.delete", {
-        mutationId: nextId(),
-        entityId: categoryId,
-        baseRev: 1,
-      }),
-      mutationOf("participant.delete", {
-        mutationId: nextId(),
-        entityId: zoeId,
-        baseRev: 1,
-      }),
+      mutationOf("group.update", { mutationId: nextId(), baseRev: 1, title: "Flat" }),
+      mutationOf("expense.delete", { mutationId: nextId(), entityId: expenseId, baseRev: 1 }),
+      mutationOf("category.delete", { mutationId: nextId(), entityId: categoryId, baseRev: 1 }),
+      mutationOf("participant.delete", { mutationId: nextId(), entityId: zoeId, baseRev: 1 }),
     ]);
 
     expect(summaries(results)).toEqual([
@@ -144,16 +112,8 @@ describe.each(DATABASE_KINDS)("mutation batch on %s", (kind: DatabaseKind) => {
   test("answers a mutation sent again with its stored result, replayed, and writes nothing more", async () => {
     const group = await newGroup();
     const batch = [
-      mutationOf("participant.upsert", {
-        mutationId: nextId(),
-        entityId: nextId(),
-        name: "Bob",
-      }),
-      mutationOf("participant.upsert", {
-        mutationId: nextId(),
-        entityId: nextId(),
-        name: "alice",
-      }),
+      mutationOf("participant.upsert", { mutationId: nextId(), entityId: nextId(), name: "Bob" }),
+      mutationOf("participant.upsert", { mutationId: nextId(), entityId: nextId(), name: "alice" }),
     ];
     const first = await sendBatch(recordingDependencies(database.db), group, batch);
     const second = await sendBatch(recordingDependencies(database.db), group, batch);
@@ -166,26 +126,14 @@ describe.each(DATABASE_KINDS)("mutation batch on %s", (kind: DatabaseKind) => {
   test("rejects a mutationId used again for another mutation, and keeps the result of the first one", async () => {
     const group = await newGroup();
     const mutationId = nextId();
-    const original = mutationOf("participant.upsert", {
-      mutationId,
-      entityId: nextId(),
-      name: "Bob",
-    });
+    const original = mutationOf("participant.upsert", { mutationId, entityId: nextId(), name: "Bob" });
     const dependencies = recordingDependencies(database.db);
 
     await sendBatch(dependencies, group, [original]);
 
     const results = await sendBatch(dependencies, group, [
-      mutationOf("category.upsert", {
-        mutationId,
-        entityId: nextId(),
-        name: "Food",
-        icon: "🍕",
-      }),
-      {
-        ...original,
-        name: "Robert",
-      },
+      mutationOf("category.upsert", { mutationId, entityId: nextId(), name: "Food", icon: "🍕" }),
+      { ...original, name: "Robert" },
       original,
     ]);
 
@@ -205,27 +153,14 @@ describe.each(DATABASE_KINDS)("mutation batch on %s", (kind: DatabaseKind) => {
       database.db,
       group.groupId,
       {
-        result: {
-          mutationId,
-          status: "applied",
-          code: null,
-          detail: null,
-          rev: 1,
-          seq: 1,
-          current: null,
-        },
+        result: { mutationId, status: "applied", code: null, detail: null, rev: 1, seq: 1, current: null },
         requestDigest: null,
       },
       Date.now(),
     );
 
     const results = await sendBatch(recordingDependencies(database.db), group, [
-      mutationOf("category.upsert", {
-        mutationId,
-        entityId: nextId(),
-        name: "Food",
-        icon: "🍕",
-      }),
+      mutationOf("category.upsert", { mutationId, entityId: nextId(), name: "Food", icon: "🍕" }),
     ]);
 
     expect(summaries(results)).toEqual([asReplayed(applied(1, 1))]);
@@ -237,22 +172,10 @@ describe.each(DATABASE_KINDS)("mutation batch on %s", (kind: DatabaseKind) => {
     const entityId = nextId();
     const dependencies = recordingDependencies(database.db);
 
-    await sendBatch(dependencies, group, [
-      {
-        type: "participant.upsert",
-        mutationId,
-        entityId,
-        name: "Bob",
-      },
-    ]);
+    await sendBatch(dependencies, group, [{ type: "participant.upsert", mutationId, entityId, name: "Bob" }]);
 
     const results = await sendBatch(dependencies, group, [
-      {
-        name: "Bob",
-        entityId,
-        mutationId,
-        type: "participant.upsert",
-      },
+      { name: "Bob", entityId, mutationId, type: "participant.upsert" },
     ]);
 
     expect(summaries(results)).toEqual([asReplayed(applied(1, 1))]);
@@ -260,11 +183,7 @@ describe.each(DATABASE_KINDS)("mutation batch on %s", (kind: DatabaseKind) => {
 
   test("answers the same mutation twice in one batch with its result, then replayed", async () => {
     const group = await newGroup();
-    const mutation = mutationOf("participant.upsert", {
-      mutationId: nextId(),
-      entityId: nextId(),
-      name: "Bob",
-    });
+    const mutation = mutationOf("participant.upsert", { mutationId: nextId(), entityId: nextId(), name: "Bob" });
     const results = await sendBatch(recordingDependencies(database.db), group, [mutation, mutation]);
 
     expect(results.map((result) => [result.seq, result.replayed])).toEqual([
@@ -277,22 +196,9 @@ describe.each(DATABASE_KINDS)("mutation batch on %s", (kind: DatabaseKind) => {
   test("rejects a mutation alone between two applied ones, which consumes no number and leaves no gap", async () => {
     const group = await newGroup();
     const results = await sendBatch(recordingDependencies(database.db), group, [
-      mutationOf("participant.upsert", {
-        mutationId: nextId(),
-        entityId: nextId(),
-        name: "Bob",
-      }),
-      mutationOf("participant.upsert", {
-        mutationId: nextId(),
-        entityId: nextId(),
-        name: "BOB",
-      }),
-      mutationOf("category.upsert", {
-        mutationId: nextId(),
-        entityId: nextId(),
-        name: "Food",
-        icon: "🍕",
-      }),
+      mutationOf("participant.upsert", { mutationId: nextId(), entityId: nextId(), name: "Bob" }),
+      mutationOf("participant.upsert", { mutationId: nextId(), entityId: nextId(), name: "BOB" }),
+      mutationOf("category.upsert", { mutationId: nextId(), entityId: nextId(), name: "Food", icon: "🍕" }),
     ]);
 
     expect(summaries(results)).toEqual([applied(1, 1), rejected("name_taken"), applied(1, 2)]);
@@ -303,41 +209,19 @@ describe.each(DATABASE_KINDS)("mutation batch on %s", (kind: DatabaseKind) => {
   test("rejects an invalid payload or an unknown type alone, with invalid_mutation and no detail", async () => {
     const group = await newGroup();
     const results = await sendBatch(recordingDependencies(database.db), group, [
-      mutationOf("participant.upsert", {
-        mutationId: nextId(),
-        entityId: nextId(),
-        name: "Bob",
-      }),
-      {
-        type: "participant.upsert",
-        mutationId: nextId(),
-        entityId: nextId(),
-        name: "x".repeat(200),
-      },
+      mutationOf("participant.upsert", { mutationId: nextId(), entityId: nextId(), name: "Bob" }),
+      { type: "participant.upsert", mutationId: nextId(), entityId: nextId(), name: "x".repeat(200) },
       {
         type: "expense.upsert",
         mutationId: nextId(),
         entityId: nextId(),
         expense: {
           ...evenExpense(group.aliceId, [group.aliceId]),
-          shares: [
-            {
-              participantId: group.aliceId,
-              shareMinor: 3000,
-            },
-          ],
+          shares: [{ participantId: group.aliceId, shareMinor: 3000 }],
         },
       },
-      {
-        type: "media.delete",
-        mutationId: nextId(),
-      },
-      mutationOf("category.upsert", {
-        mutationId: nextId(),
-        entityId: nextId(),
-        name: "Food",
-        icon: "🍕",
-      }),
+      { type: "media.delete", mutationId: nextId() },
+      mutationOf("category.upsert", { mutationId: nextId(), entityId: nextId(), name: "Food", icon: "🍕" }),
     ]);
 
     expect(summaries(results)).toEqual([
@@ -359,12 +243,7 @@ describe.each(DATABASE_KINDS)("mutation batch on %s", (kind: DatabaseKind) => {
         expense: {
           ...evenExpense(group.aliceId, [group.aliceId]),
           splitMethod: "percentages",
-          shares: [
-            {
-              participantId: group.aliceId,
-              basisPoints: 9000,
-            },
-          ],
+          shares: [{ participantId: group.aliceId, basisPoints: 9000 }],
         },
       }),
     ]);
@@ -377,21 +256,9 @@ describe.each(DATABASE_KINDS)("mutation batch on %s", (kind: DatabaseKind) => {
     const group = await newGroup();
     const dependencies = recordingDependencies(database.db);
     const results = await sendBatch(dependencies, group, [
-      mutationOf("participant.delete", {
-        mutationId: nextId(),
-        entityId: nextId(),
-        baseRev: 1,
-      }),
-      mutationOf("category.delete", {
-        mutationId: nextId(),
-        entityId: nextId(),
-        baseRev: 1,
-      }),
-      mutationOf("expense.delete", {
-        mutationId: nextId(),
-        entityId: nextId(),
-        baseRev: 1,
-      }),
+      mutationOf("participant.delete", { mutationId: nextId(), entityId: nextId(), baseRev: 1 }),
+      mutationOf("category.delete", { mutationId: nextId(), entityId: nextId(), baseRev: 1 }),
+      mutationOf("expense.delete", { mutationId: nextId(), entityId: nextId(), baseRev: 1 }),
     ]);
 
     expect(summaries(results)).toEqual([applied(null, null), applied(null, null), applied(null, null)]);
@@ -403,22 +270,9 @@ describe.each(DATABASE_KINDS)("mutation batch on %s", (kind: DatabaseKind) => {
     const group = await newGroup();
     const failing = nextId();
     const batch = [
-      mutationOf("participant.upsert", {
-        mutationId: nextId(),
-        entityId: nextId(),
-        name: "Bob",
-      }),
-      mutationOf("participant.upsert", {
-        mutationId: failing,
-        entityId: nextId(),
-        name: "Zoe",
-      }),
-      mutationOf("category.upsert", {
-        mutationId: nextId(),
-        entityId: nextId(),
-        name: "Food",
-        icon: "🍕",
-      }),
+      mutationOf("participant.upsert", { mutationId: nextId(), entityId: nextId(), name: "Bob" }),
+      mutationOf("participant.upsert", { mutationId: failing, entityId: nextId(), name: "Zoe" }),
+      mutationOf("category.upsert", { mutationId: nextId(), entityId: nextId(), name: "Food", icon: "🍕" }),
     ];
     const dependencies = recordingDependencies(database.db);
 
@@ -444,25 +298,11 @@ describe.each(DATABASE_KINDS)("mutation batch on %s", (kind: DatabaseKind) => {
       const dependencies = recordingDependencies(database.db);
 
       await sendBatch(dependencies, group, [
-        mutationOf("participant.upsert", {
-          mutationId: nextId(),
-          entityId: nextId(),
-          name: "Bob",
-        }),
-        mutationOf("category.upsert", {
-          mutationId: nextId(),
-          entityId: nextId(),
-          name: "Food",
-          icon: "🍕",
-        }),
+        mutationOf("participant.upsert", { mutationId: nextId(), entityId: nextId(), name: "Bob" }),
+        mutationOf("category.upsert", { mutationId: nextId(), entityId: nextId(), name: "Food", icon: "🍕" }),
       ]);
 
-      expect(dependencies.advances).toEqual([
-        {
-          groupId: group.groupId,
-          lastSeq: 2,
-        },
-      ]);
+      expect(dependencies.advances).toEqual([{ groupId: group.groupId, lastSeq: 2 }]);
     });
 
     test("is told once the transaction of the batch is committed, so that another connection sees the number", async () => {
@@ -473,48 +313,26 @@ describe.each(DATABASE_KINDS)("mutation batch on %s", (kind: DatabaseKind) => {
         {
           ...recordingDependencies(database.db),
           onGroupLogAdvanced: (groupId, lastSeq) => {
-            observed.push({
-              committedCounter: readCommittedCounter(database.url, groupId),
-              lastSeq,
-            });
+            observed.push({ committedCounter: readCommittedCounter(database.url, groupId), lastSeq });
           },
         },
         group,
-        [
-          mutationOf("participant.upsert", {
-            mutationId: nextId(),
-            entityId: nextId(),
-            name: "Bob",
-          }),
-        ],
+        [mutationOf("participant.upsert", { mutationId: nextId(), entityId: nextId(), name: "Bob" })],
       );
 
-      expect(observed).toEqual([
-        {
-          committedCounter: 1,
-          lastSeq: 1,
-        },
-      ]);
+      expect(observed).toEqual([{ committedCounter: 1, lastSeq: 1 }]);
     });
 
     test("learns nothing of a batch that wrote no log row: replays, rejections and conflicts", async () => {
       const group = await newGroup();
-      const creation = mutationOf("participant.upsert", {
-        mutationId: nextId(),
-        entityId: nextId(),
-        name: "Bob",
-      });
+      const creation = mutationOf("participant.upsert", { mutationId: nextId(), entityId: nextId(), name: "Bob" });
 
       await sendBatch(recordingDependencies(database.db), group, [creation]);
 
       const dependencies = recordingDependencies(database.db);
       const results = await sendBatch(dependencies, group, [
         creation,
-        mutationOf("participant.upsert", {
-          mutationId: nextId(),
-          entityId: nextId(),
-          name: "Alice",
-        }),
+        mutationOf("participant.upsert", { mutationId: nextId(), entityId: nextId(), name: "Alice" }),
       ]);
 
       expect(results.map((result) => result.status)).toEqual(["applied", "rejected"]);
@@ -529,16 +347,8 @@ describe.each(DATABASE_KINDS)("mutation batch on %s", (kind: DatabaseKind) => {
       await refuseToStore(database.db, kind, failing);
       await rejectionOf(
         sendBatch(dependencies, group, [
-          mutationOf("participant.upsert", {
-            mutationId: nextId(),
-            entityId: nextId(),
-            name: "Bob",
-          }),
-          mutationOf("participant.upsert", {
-            mutationId: failing,
-            entityId: nextId(),
-            name: "Zoe",
-          }),
+          mutationOf("participant.upsert", { mutationId: nextId(), entityId: nextId(), name: "Bob" }),
+          mutationOf("participant.upsert", { mutationId: failing, entityId: nextId(), name: "Zoe" }),
         ]),
       );
 
@@ -558,13 +368,7 @@ describe.each(DATABASE_KINDS)("mutation batch on %s", (kind: DatabaseKind) => {
             },
           },
           group,
-          [
-            mutationOf("participant.upsert", {
-              mutationId: nextId(),
-              entityId: nextId(),
-              name: "Bob",
-            }),
-          ],
+          [mutationOf("participant.upsert", { mutationId: nextId(), entityId: nextId(), name: "Bob" })],
         );
 
         expect(summaries(results)).toEqual([applied(1, 1)]);
@@ -585,22 +389,9 @@ describe.each(DATABASE_KINDS)("mutation batch on %s", (kind: DatabaseKind) => {
     try {
       failure = await rejectionOf(
         sendBatch(recordingDependencies(database.db.withPlugin(new FailingRollbackPlugin())), group, [
-          mutationOf("participant.upsert", {
-            mutationId: nextId(),
-            entityId: nextId(),
-            name: "Bob",
-          }),
-          mutationOf("participant.upsert", {
-            mutationId: nextId(),
-            entityId: nextId(),
-            name: "ALICE",
-          }),
-          mutationOf("category.upsert", {
-            mutationId: nextId(),
-            entityId: nextId(),
-            name: "Food",
-            icon: "🍕",
-          }),
+          mutationOf("participant.upsert", { mutationId: nextId(), entityId: nextId(), name: "Bob" }),
+          mutationOf("participant.upsert", { mutationId: nextId(), entityId: nextId(), name: "ALICE" }),
+          mutationOf("category.upsert", { mutationId: nextId(), entityId: nextId(), name: "Food", icon: "🍕" }),
         ]),
       );
     } finally {
@@ -627,11 +418,7 @@ describe.each(DATABASE_KINDS)("mutation batch on %s", (kind: DatabaseKind) => {
 
       const failure = await rejectionOf(
         sendBatch(recordingDependencies(database.db), group, [
-          mutationOf("participant.upsert", {
-            mutationId: nextId(),
-            entityId: nextId(),
-            name: "Bob",
-          }),
+          mutationOf("participant.upsert", { mutationId: nextId(), entityId: nextId(), name: "Bob" }),
         ]),
       );
 
@@ -654,18 +441,10 @@ describe.each(DATABASE_KINDS)("mutation batch on %s", (kind: DatabaseKind) => {
       const group = await newGroup();
       const bobId = nextId();
 
-      await insertParticipantRow(database.db, group.groupId, {
-        id: nextId(),
-        name: "Old",
-        archived: true,
-      });
+      await insertParticipantRow(database.db, group.groupId, { id: nextId(), name: "Old", archived: true });
 
       const results = await sendBatch(recordingDependencies(database.db), group, [
-        mutationOf("participant.upsert", {
-          mutationId: nextId(),
-          entityId: bobId,
-          name: "Bob",
-        }),
+        mutationOf("participant.upsert", { mutationId: nextId(), entityId: bobId, name: "Bob" }),
         mutationOf("expense.upsert", {
           mutationId: nextId(),
           entityId: nextId(),

@@ -77,11 +77,7 @@ export async function updateExpense(
 ): Promise<void> {
   await executor
     .updateTable("expenses")
-    .set({
-      ...expenseColumns(change),
-      rev: change.rev,
-      updated_at: change.updatedAt,
-    })
+    .set({ ...expenseColumns(change), rev: change.rev, updated_at: change.updatedAt })
     .where("group_id", "=", groupId)
     .where("id", "=", expenseId)
     .execute();
@@ -150,11 +146,7 @@ export async function markExpenseDeleted(
 ): Promise<void> {
   await executor
     .updateTable("expenses")
-    .set({
-      rev: deletion.rev,
-      updated_at: deletion.deletedAt,
-      deleted_at: deletion.deletedAt,
-    })
+    .set({ rev: deletion.rev, updated_at: deletion.deletedAt, deleted_at: deletion.deletedAt })
     .where("group_id", "=", groupId)
     .where("id", "=", expenseId)
     .execute();

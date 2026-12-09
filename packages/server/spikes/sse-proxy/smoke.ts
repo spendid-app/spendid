@@ -127,10 +127,7 @@ async function checkSignal(lane: Lane, groupId: string): Promise<number> {
   );
   const sentAt = Date.now();
   const url = `${lane.baseUrl}${SIGNAL_PATH}?user=${lane.proxy.service}&group=${groupId}`;
-  const response = await fetch(url, {
-    method: "POST",
-    headers: HEADERS,
-  });
+  const response = await fetch(url, { method: "POST", headers: HEADERS });
 
   if (!response.ok) {
     throw new Error(`${lane.proxy.service} answered ${response.status} to the signal.`);
@@ -252,11 +249,7 @@ async function main(): Promise<void> {
   const lanes: Lane[] = PROXIES.map((proxy) => {
     const baseUrl = `http://127.0.0.1:${proxy.port}`;
 
-    return {
-      proxy,
-      baseUrl,
-      subscriber: new Subscriber(`${baseUrl}${EVENTS_PATH}?user=${proxy.service}`, HEADERS),
-    };
+    return { proxy, baseUrl, subscriber: new Subscriber(`${baseUrl}${EVENTS_PATH}?user=${proxy.service}`, HEADERS) };
   });
   let server = serveEvents();
 

@@ -41,11 +41,7 @@ describe.each(DATABASE_KINDS)("personal archive of a group on %s", (kind) => {
     app = createAccountsApp(database, { rateLimits: {} });
     owner = await signUpAccount(app, database, "Owner");
     member = await signUpAccount(app, database, "Member");
-    created = await createGroupAs(app, owner.token, {
-      id: GROUP_ID,
-      title: "Flat",
-      currencyCode: "EUR",
-    });
+    created = await createGroupAs(app, owner.token, { id: GROUP_ID, title: "Flat", currencyCode: "EUR" });
 
     const { join_token: token } = await database.db
       .selectFrom("groups")

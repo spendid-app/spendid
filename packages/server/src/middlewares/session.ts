@@ -26,19 +26,13 @@ export type AccountEnv = {
  */
 export function identifyAccount(auth: Auth): MiddlewareHandler<AccountEnv> {
   return createMiddleware<AccountEnv>(async function identifySession(c, next): Promise<void> {
-    const session = await auth.api.getSession({
-      headers: c.req.raw.headers,
-      query: { disableRefresh: true },
-    });
+    const session = await auth.api.getSession({ headers: c.req.raw.headers, query: { disableRefresh: true } });
 
     if (session === null) {
       throw new ApiError("unauthenticated", "This route needs a signed-in account.");
     }
 
-    c.set("account", {
-      userId: session.user.id,
-      sessionId: session.session.id,
-    });
+    c.set("account", { userId: session.user.id, sessionId: session.session.id });
     await next();
   });
 }
@@ -60,19 +54,13 @@ export function requireAccount(auth: Auth, accessOf: RouteAccessReader): Middlew
       return;
     }
 
-    const { headers, response } = await auth.api.getSession({
-      headers: c.req.raw.headers,
-      returnHeaders: true,
-    });
+    const { headers, response } = await auth.api.getSession({ headers: c.req.raw.headers, returnHeaders: true });
 
     if (response === null) {
       throw new ApiError("unauthenticated", "This route needs a signed-in account.");
     }
 
-    c.set("account", {
-      userId: response.user.id,
-      sessionId: response.session.id,
-    });
+    c.set("account", { userId: response.user.id, sessionId: response.session.id });
     await next();
 
     for (const cookie of headers.getSetCookie()) {

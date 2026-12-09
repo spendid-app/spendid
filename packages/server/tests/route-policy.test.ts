@@ -6,10 +6,7 @@ import type { RoutePolicy, RoutePolicyReader } from "../src/routes/route-policy"
 import { API_PREFIX } from "../src/utils/openapi";
 import { createRouter } from "../src/utils/router";
 
-const ITEM_POLICY: RoutePolicy = {
-  access: "member",
-  rate: "export",
-};
+const ITEM_POLICY: RoutePolicy = { access: "member", rate: "export" };
 
 const itemRoute = defineRoute(ITEM_POLICY, {
   method: "get",
@@ -64,11 +61,7 @@ describe("readRoutePolicies", () => {
 
   test("throws for a route declared without its policy", () => {
     const app = createRouter().openapi(
-      createRoute({
-        method: "get",
-        path: "/bare",
-        responses: { 204: { description: "Read." } },
-      }),
+      createRoute({ method: "get", path: "/bare", responses: { 204: { description: "Read." } } }),
       (c) => c.body(null, 204),
     );
 

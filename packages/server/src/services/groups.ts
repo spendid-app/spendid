@@ -48,10 +48,7 @@ export async function listGroups(
   known: KnownValues = EVERY_VALUE,
 ): Promise<GroupPage> {
   return await readTransaction(db, async (trx) => {
-    const groups = await listMemberGroups(trx, userId, {
-      after: query.cursor,
-      limit: query.limit + 1,
-    });
+    const groups = await listMemberGroups(trx, userId, { after: query.cursor, limit: query.limit + 1 });
     const { items, hasMore } = cutPage(groups, query.limit);
     const last = items.at(-1);
     const summaryOf = await readGroupSummaries(
@@ -61,10 +58,7 @@ export async function listGroups(
       known,
     );
 
-    log.debug("A page of the groups of an account is read.", {
-      userId,
-      groups: items.length,
-    });
+    log.debug("A page of the groups of an account is read.", { userId, groups: items.length });
 
     return {
       items: items.map((group) => Object.assign(group, { summary: summaryOf(group.id) })),

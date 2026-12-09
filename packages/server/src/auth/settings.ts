@@ -12,10 +12,7 @@ function registrationPolicy(vars: Vars): RegistrationPolicy {
     throw new Error("INVITE_CODE is required when REGISTRATION is invite.");
   }
 
-  return {
-    mode: "invite",
-    inviteCode: vars.INVITE_CODE,
-  };
+  return { mode: "invite", inviteCode: vars.INVITE_CODE };
 }
 
 function allowedOrigins(vars: Vars): string[] {

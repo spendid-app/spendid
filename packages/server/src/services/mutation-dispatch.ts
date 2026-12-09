@@ -17,12 +17,7 @@ async function applyGroupMutation(batch: BatchContext, mutation: MutationOf<"gro
   const applied = await applyGroupUpdate(
     batch.trx,
     batch.groupId,
-    {
-      title,
-      description,
-      icon,
-      currencyCode,
-    },
+    { title, description, icon, currencyCode },
     batch.log,
   );
 

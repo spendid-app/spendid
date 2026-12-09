@@ -24,10 +24,7 @@ function reimbursedPair(expense: ExpenseInput): ReimbursedPair | undefined {
     return undefined;
   }
 
-  return {
-    payerId: payer.participantId,
-    payeeId: payee.participantId,
-  };
+  return { payerId: payer.participantId, payeeId: payee.participantId };
 }
 
 /**
@@ -69,10 +66,6 @@ export async function assertNoDuplicateReimbursement(
 
   throw new MutationConflict(
     "Another account created a reimbursement between the same participants since the client synced.",
-    {
-      code: "possible_duplicate",
-      rev: null,
-      current: toExpense(duplicateId, duplicate),
-    },
+    { code: "possible_duplicate", rev: null, current: toExpense(duplicateId, duplicate) },
   );
 }

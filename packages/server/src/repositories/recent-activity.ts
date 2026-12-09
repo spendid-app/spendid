@@ -84,11 +84,7 @@ export async function readRecentWindows(
     .where("groups.deleted_at", "is", null)
     .execute();
 
-  return rows.map((row) => ({
-    groupId: row.id,
-    title: row.title,
-    since: row.since,
-  }));
+  return rows.map((row) => ({ groupId: row.id, title: row.title, since: row.since }));
 }
 
 /**

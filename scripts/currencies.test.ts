@@ -21,11 +21,7 @@ describe("parseIsoList", () => {
     const list = parseIsoList(XML);
 
     expect(list.published).toBe("2026-09-17");
-    expect(Object.fromEntries(list.exponents)).toEqual({
-      CLF: 4,
-      EUR: 2,
-      JPY: 0,
-    });
+    expect(Object.fromEntries(list.exponents)).toEqual({ CLF: 4, EUR: 2, JPY: 0 });
   });
 
   test("rejects a file without any currency", () => {
@@ -43,11 +39,7 @@ describe("diffCurrencies", () => {
   ]);
 
   test("reports nothing when both sides agree", () => {
-    expect(diffCurrencies(iso, new Map(iso))).toEqual({
-      missing: [],
-      extra: [],
-      changed: [],
-    });
+    expect(diffCurrencies(iso, new Map(iso))).toEqual({ missing: [], extra: [], changed: [] });
   });
 
   test("reports missing, extra and changed currencies, sorted", () => {
@@ -58,30 +50,15 @@ describe("diffCurrencies", () => {
       ["ABC", 2],
     ]);
 
-    expect(diffCurrencies(iso, table)).toEqual({
-      missing: ["CLF"],
-      extra: ["ABC", "XYZ"],
-      changed: ["EUR"],
-    });
+    expect(diffCurrencies(iso, table)).toEqual({ missing: ["CLF"], extra: ["ABC", "XYZ"], changed: ["EUR"] });
   });
 });
 
 describe("parseCurrencyTable", () => {
   test("reads the exponents of the currencies object", () => {
-    const table = parseCurrencyTable(
-      JSON.stringify({
-        description: "Test table.",
-        currencies: {
-          EUR: 2,
-          JPY: 0,
-        },
-      }),
-    );
+    const table = parseCurrencyTable(JSON.stringify({ description: "Test table.", currencies: { EUR: 2, JPY: 0 } }));
 
-    expect(Object.fromEntries(table)).toEqual({
-      EUR: 2,
-      JPY: 0,
-    });
+    expect(Object.fromEntries(table)).toEqual({ EUR: 2, JPY: 0 });
   });
 
   test("reads the table of the fixtures", () => {

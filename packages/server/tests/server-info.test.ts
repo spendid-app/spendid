@@ -36,17 +36,11 @@ const CHANGED_LIMITS: ServerLimits = {
 };
 
 /** What the server serves of {@link CHANGED_LIMITS}, with the category limit that every instance shares. */
-const SERVED_CHANGED_LIMITS: ServerInfo["limits"] = {
-  ...CHANGED_LIMITS,
-  categoriesPerGroup: MAX_CATEGORIES_PER_GROUP,
-};
+const SERVED_CHANGED_LIMITS: ServerInfo["limits"] = { ...CHANGED_LIMITS, categoriesPerGroup: MAX_CATEGORIES_PER_GROUP };
 
 const REGISTRATION_POLICIES: readonly RegistrationPolicy[] = [
   { mode: "open" },
-  {
-    mode: "invite",
-    inviteCode: "secret-invite-code",
-  },
+  { mode: "invite", inviteCode: "secret-invite-code" },
   { mode: "closed" },
 ];
 
@@ -55,10 +49,7 @@ const DEFAULT_SERVER_INFO: ServerInfo = {
   version: rootManifest.version,
   registration: "closed",
   pushProviders: [],
-  limits: {
-    ...DEFAULT_SERVER_LIMITS,
-    categoriesPerGroup: MAX_CATEGORIES_PER_GROUP,
-  },
+  limits: { ...DEFAULT_SERVER_LIMITS, categoriesPerGroup: MAX_CATEGORIES_PER_GROUP },
   minClientVersion: null,
 };
 
@@ -91,10 +82,7 @@ describe("GET /v1/server", () => {
 
     app.openapi(
       defineRoute(
-        {
-          access: "public",
-          versioned: true,
-        },
+        { access: "public", versioned: true },
         {
           method: "get",
           path: `${API_PREFIX}/groups/{groupId}/snapshot`,
@@ -140,14 +128,7 @@ describe.each(DATABASE_KINDS)("GET /v1/server with accounts on %s", (kind) => {
   });
 
   test("answers every setting to an old client without a session, and nothing else", async () => {
-    const app = createAccountsApp(
-      database,
-      {},
-      {
-        limits: CHANGED_LIMITS,
-        minClientVersion: MIN_CLIENT_VERSION,
-      },
-    );
+    const app = createAccountsApp(database, {}, { limits: CHANGED_LIMITS, minClientVersion: MIN_CLIENT_VERSION });
 
     expect(await readServerInfo(await app.request(SERVER_INFO_URL, { headers: OLD_CLIENT }))).toEqual({
       ...DEFAULT_SERVER_INFO,

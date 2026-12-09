@@ -28,10 +28,7 @@ export async function deleteGroup(
   const { group, userId } = membership;
 
   await runGroupWrite(
-    {
-      db,
-      onGroupLogAdvanced,
-    },
+    { db, onGroupLogAdvanced },
     {
       kind: "owner",
       membership,
@@ -43,8 +40,5 @@ export async function deleteGroup(
     },
   );
 
-  log.debug("A group was deleted.", {
-    groupId: group.id,
-    userId,
-  });
+  log.debug("A group was deleted.", { groupId: group.id, userId });
 }

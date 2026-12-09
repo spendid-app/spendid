@@ -19,11 +19,7 @@ async function sendGroupSignal(
   const targets = streams.streamsOf(recipients);
 
   await Promise.all(targets.map(async (target) => await target.send(groupId, seq)));
-  log.debug("The change of a group is signalled.", {
-    groupId,
-    seq,
-    streams: targets.length,
-  });
+  log.debug("The change of a group is signalled.", { groupId, seq, streams: targets.length });
 }
 
 /**

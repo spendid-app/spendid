@@ -14,8 +14,5 @@ export type CutPage<T> = {
  * @returns The first `limit` rows, and whether `rows` held more.
  */
 export function cutPage<T>(rows: readonly T[], limit: number): CutPage<T> {
-  return {
-    items: rows.slice(0, limit),
-    hasMore: rows.length > limit,
-  };
+  return { items: rows.slice(0, limit), hasMore: rows.length > limit };
 }

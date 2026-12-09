@@ -28,14 +28,8 @@ export const FOREIGN_ORIGIN = "https://attacker.example.net";
 
 /** Limits of the joins, imports, password changes, exports and uploads that only a test of a limit reaches. */
 const TEST_ACCOUNT_RATE_RULE: AccountRateRule = {
-  perAccount: {
-    max: 1000,
-    windowMs: MS_PER_MINUTE,
-  },
-  perIp: {
-    max: 1000,
-    windowMs: MS_PER_MINUTE,
-  },
+  perAccount: { max: 1000, windowMs: MS_PER_MINUTE },
+  perIp: { max: 1000, windowMs: MS_PER_MINUTE },
 };
 
 /** Limits of every action that only a test of a limit reaches; such a test replaces the one it exercises. */
@@ -51,11 +45,7 @@ export const TEST_ACCOUNT_RATE_RULES: AccountRateRules = {
 export const PASSWORD = "correct horse";
 
 /** Account signed up by the tests unless they name another one. */
-export const ALICE = {
-  email: "alice@example.org",
-  password: PASSWORD,
-  name: "Alice",
-};
+export const ALICE = { email: "alice@example.org", password: PASSWORD, name: "Alice" };
 
 /** Credentials and profile sent to sign up. */
 export type SignUpBody = {
@@ -159,11 +149,7 @@ export async function postJson(
 ): Promise<Response> {
   return await app.request(path, {
     method: "POST",
-    headers: {
-      "content-type": "application/json",
-      origin: WEB_ORIGIN,
-      ...headers,
-    },
+    headers: { "content-type": "application/json", origin: WEB_ORIGIN, ...headers },
     body: JSON.stringify(body),
   });
 }
@@ -193,10 +179,7 @@ export async function signInForToken(
   email: string = ALICE.email,
   password: string = PASSWORD,
 ): Promise<string> {
-  const response = await postJson(app, "/auth/sign-in/email", {
-    email,
-    password,
-  });
+  const response = await postJson(app, "/auth/sign-in/email", { email, password });
   const token = response.headers.get("set-auth-token");
 
   if (response.status !== 200 || token === null) {
@@ -260,17 +243,9 @@ export async function signUpAccount(
 ): Promise<TestAccount> {
   const email = `${name.toLowerCase().replaceAll(/[^a-z0-9]/g, "")}@example.org`;
 
-  await signUp(app, {
-    email,
-    password: PASSWORD,
-    name,
-    ...(locale === undefined ? {} : { locale }),
-  });
+  await signUp(app, { email, password: PASSWORD, name, ...(locale === undefined ? {} : { locale }) });
 
-  return {
-    userId: await userIdOf(database.db, email),
-    token: await signInForToken(app, email),
-  };
+  return { userId: await userIdOf(database.db, email), token: await signInForToken(app, email) };
 }
 
 /**
@@ -290,24 +265,15 @@ export async function requestAs(
   token: string | undefined,
   body?: unknown,
 ): Promise<Response> {
-  const headers: Record<string, string> = {
-    origin: WEB_ORIGIN,
-    ...(token === undefined ? {} : bearer(token)),
-  };
+  const headers: Record<string, string> = { origin: WEB_ORIGIN, ...(token === undefined ? {} : bearer(token)) };
 
   if (body === undefined) {
-    return await app.request(path, {
-      method,
-      headers,
-    });
+    return await app.request(path, { method, headers });
   }
 
   return await app.request(path, {
     method,
-    headers: {
-      ...headers,
-      "content-type": "application/json",
-    },
+    headers: { ...headers, "content-type": "application/json" },
     body: JSON.stringify(body),
   });
 }

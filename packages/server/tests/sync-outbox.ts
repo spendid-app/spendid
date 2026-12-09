@@ -171,10 +171,7 @@ export class Outbox {
       throw new Error(`The outbox holds no conflict on the mutation ${mutationId}.`);
     }
 
-    return {
-      envelope: entry.envelope,
-      result: entry.result,
-    };
+    return { envelope: entry.envelope, result: entry.result };
   }
 
   /** "Keep my version": the mutation is pending again, sent as the user keeps it, at its place in the queue. */

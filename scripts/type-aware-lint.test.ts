@@ -31,35 +31,20 @@ async function lintScratch(code: string): Promise<string[]> {
     throw new Error("The configuration of the repository is not a JSON object.");
   }
 
-  const config = {
-    ...repositoryConfig,
-    jsPlugins: [PLUGIN_PATH.replaceAll("\\", "/")],
-  };
+  const config = { ...repositoryConfig, jsPlugins: [PLUGIN_PATH.replaceAll("\\", "/")] };
 
   await writeFile(join(root, ".oxlintrc.json"), JSON.stringify(config));
   await writeFile(
     join(root, "tsconfig.json"),
     JSON.stringify({
-      compilerOptions: {
-        strict: true,
-        target: "esnext",
-        module: "esnext",
-        moduleResolution: "bundler",
-        noEmit: true,
-      },
+      compilerOptions: { strict: true, target: "esnext", module: "esnext", moduleResolution: "bundler", noEmit: true },
       include: [SCRATCH_FILE],
     }),
   );
   await writeFile(join(root, SCRATCH_FILE), code);
 
   const args = [process.execPath, "--bun", OXLINT_BIN, "--type-aware", "--format", "json", SCRATCH_FILE];
-  const result = Bun.spawnSync(args, {
-    cwd: root,
-    env: {
-      ...process.env,
-      OXLINT_TSGOLINT_PATH: TSGOLINT_BIN,
-    },
-  });
+  const result = Bun.spawnSync(args, { cwd: root, env: { ...process.env, OXLINT_TSGOLINT_PATH: TSGOLINT_BIN } });
   const output = parseOxlintOutput(result.stdout.toString());
 
   return output.diagnostics.map((diagnostic) => diagnostic.code);
@@ -70,10 +55,7 @@ beforeEach(async () => {
 });
 
 afterEach(async () => {
-  await rm(root, {
-    recursive: true,
-    force: true,
-  });
+  await rm(root, { recursive: true, force: true });
 });
 
 describe("type-aware rules", () => {

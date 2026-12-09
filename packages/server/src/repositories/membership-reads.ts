@@ -40,11 +40,7 @@ export async function findMembership(
   }
 
   return {
-    group: {
-      id: groupId,
-      title: row.title,
-      currency: row.currency,
-    },
+    group: { id: groupId, title: row.title, currency: row.currency },
     groupDeleted: row.deleted_at !== null,
     role: row.role,
     participantId: row.participant_id,
@@ -129,10 +125,7 @@ export async function findMemberLink(
     return undefined;
   }
 
-  return {
-    role: row.role,
-    participantId: row.participant_id,
-  };
+  return { role: row.role, participantId: row.participant_id };
 }
 
 /**
@@ -162,10 +155,7 @@ export async function findOldestOtherMember(
     return undefined;
   }
 
-  return {
-    userId: row.user_id,
-    participantId: row.participant_id,
-  };
+  return { userId: row.user_id, participantId: row.participant_id };
 }
 
 /**
@@ -188,11 +178,7 @@ type MembershipRow = {
 };
 
 function toMembership(row: MembershipRow): Membership {
-  return {
-    userId: row.user_id,
-    participantId: row.participant_id,
-    role: row.role,
-  };
+  return { userId: row.user_id, participantId: row.participant_id, role: row.role };
 }
 
 /**

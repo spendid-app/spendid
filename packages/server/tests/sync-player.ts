@@ -83,31 +83,18 @@ function accountNamed(accounts: ReadonlyMap<string, TestAccount>, scenario: Sync
 
 /** What a scenario expects of a result: the result without its log number, its detail and the current version. */
 function expectedResultOf({ mutationId, status, code, rev, replayed }: MutationResult): ExpectedResult {
-  return {
-    mutationId,
-    status,
-    code,
-    rev,
-    replayed,
-  };
+  return { mutationId, status, code, rev, replayed };
 }
 
 /** Records a batch the server received, and the results it stored: every result but a conflict. */
 function recordBatch(play: Play, client: OutboxClient, { mutations, results }: ReceivedBatch): void {
-  play.batches.push({
-    client: client.name,
-    results: results.map(expectedResultOf),
-  });
+  play.batches.push({ client: client.name, results: results.map(expectedResultOf) });
 
   for (const [index, result] of results.entries()) {
     const envelope = mutations[index];
 
     if (envelope !== undefined && result.status !== "conflict" && !result.replayed) {
-      play.storedSends.set(result.mutationId, {
-        account: client.account,
-        envelope,
-        result,
-      });
+      play.storedSends.set(result.mutationId, { account: client.account, envelope, result });
     }
   }
 }
@@ -131,10 +118,7 @@ async function pushAllPending(play: Play, client: OutboxClient): Promise<void> {
 }
 
 async function pull(play: Play, client: OutboxClient, cutAfterPages: number | undefined): Promise<void> {
-  play.pulls.push({
-    client: client.name,
-    resetRequired: await client.pull(cutAfterPages),
-  });
+  play.pulls.push({ client: client.name, resetRequired: await client.pull(cutAfterPages) });
 }
 
 async function join(play: Play, accountName: string, participantId: string): Promise<void> {

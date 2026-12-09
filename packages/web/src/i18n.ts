@@ -20,10 +20,5 @@ export type AppI18n = I18n<AppMessages, NoFormats, NoFormats, typeof SOURCE_LOCA
 export function createAppI18n(): AppI18n {
   const messages: AppMessages = { [SOURCE_LOCALE]: enUS };
 
-  return createI18n({
-    legacy: false,
-    locale: SOURCE_LOCALE,
-    fallbackLocale: SOURCE_LOCALE,
-    messages,
-  });
+  return createI18n({ legacy: false, locale: SOURCE_LOCALE, fallbackLocale: SOURCE_LOCALE, messages });
 }

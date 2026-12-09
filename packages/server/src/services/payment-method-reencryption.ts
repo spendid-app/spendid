@@ -38,11 +38,7 @@ function reencryptValue(store: PaymentMethodStore, paymentMethod: StoredPaymentM
 
   if ("unreadable" in revealed) {
     return {
-      unreadable: {
-        id,
-        keyVersion: paymentMethod.encryptedValue.keyVersion,
-        reason: revealed.unreadable,
-      },
+      unreadable: { id, keyVersion: paymentMethod.encryptedValue.keyVersion, reason: revealed.unreadable },
     };
   }
 
@@ -97,10 +93,7 @@ export async function reencryptPaymentMethods(store: PaymentMethodStore): Promis
     const batch = await listPaymentMethodsAfter(store.db, after, REENCRYPTION_BATCH_SIZE);
 
     if (batch.length === 0) {
-      return {
-        count,
-        unreadable,
-      };
+      return { count, unreadable };
     }
 
     const done = await reencryptBatch(store, batch);

@@ -143,10 +143,7 @@ export async function readGroupTitle(executor: Executor, groupId: string): Promi
 export async function replaceJoinToken(executor: Executor, groupId: string, token: string): Promise<void> {
   await executor
     .updateTable("groups")
-    .set({
-      join_token: token,
-      rev: sql<number>`rev + 1`,
-    })
+    .set({ join_token: token, rev: sql<number>`rev + 1` })
     .where("id", "=", groupId)
     .execute();
 }

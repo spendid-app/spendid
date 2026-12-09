@@ -29,10 +29,7 @@ async function lint(filename: string, code: string): Promise<Diagnostic[]> {
       correctness: "off",
     },
     jsPlugins: [PLUGIN_PATH.replaceAll("\\", "/")],
-    rules: {
-      "spendid/comment-summary": "error",
-      "spendid/no-plan-reference": "error",
-    },
+    rules: { "spendid/comment-summary": "error", "spendid/no-plan-reference": "error" },
   };
 
   await writeFile(join(root, ".oxlintrc.json"), JSON.stringify(config));
@@ -52,11 +49,7 @@ async function lint(filename: string, code: string): Promise<Diagnostic[]> {
 }
 
 function expected(rule: string, filename: string, lines: readonly number[]): Diagnostic[] {
-  return lines.map((line) => ({
-    code: `spendid(${rule})`,
-    filename,
-    line,
-  }));
+  return lines.map((line) => ({ code: `spendid(${rule})`, filename, line }));
 }
 
 beforeEach(async () => {
@@ -64,10 +57,7 @@ beforeEach(async () => {
 });
 
 afterEach(async () => {
-  await rm(root, {
-    recursive: true,
-    force: true,
-  });
+  await rm(root, { recursive: true, force: true });
 });
 
 describe("comment-summary", () => {

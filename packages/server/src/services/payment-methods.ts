@@ -49,10 +49,7 @@ function toStoredChange(
     newValue:
       kind === undefined || value === undefined
         ? undefined
-        : {
-            kind,
-            encryptedValue: sealPaymentValue(store.keys, holder, kind, value).encryptedValue,
-          },
+        : { kind, encryptedValue: sealPaymentValue(store.keys, holder, kind, value).encryptedValue },
   };
 }
 
@@ -89,10 +86,7 @@ export async function addPaymentMethod(
   input: PaymentMethodInput,
   now: number,
 ): Promise<PaymentMethodMasked> {
-  const holder = {
-    id: Bun.randomUUIDv7(),
-    userId,
-  };
+  const holder = { id: Bun.randomUUIDv7(), userId };
   const sealed = sealPaymentValue(store.keys, holder, input.kind, input.value);
   const paymentMethod: StoredPaymentMethod = {
     ...holder,
@@ -111,10 +105,7 @@ export async function addPaymentMethod(
       );
     }
 
-    await insertPaymentMethod(trx, {
-      ...paymentMethod,
-      createdAt: now,
-    });
+    await insertPaymentMethod(trx, { ...paymentMethod, createdAt: now });
   });
 
   log.debug("A payment method was added to an account.", {
@@ -152,10 +143,7 @@ export async function updateOwnPaymentMethod(
   paymentMethodId: string,
   update: PaymentMethodUpdate,
 ): Promise<PaymentMethodMasked> {
-  const holder = {
-    id: paymentMethodId,
-    userId,
-  };
+  const holder = { id: paymentMethodId, userId };
   const change = toStoredChange(store, holder, update);
   const updated = await writeTransaction(store.db, async (trx) => {
     return await updatePaymentMethod(trx, userId, paymentMethodId, change);
@@ -196,8 +184,5 @@ export async function deleteOwnPaymentMethod(
     throw noSuchPaymentMethod();
   }
 
-  log.debug("A payment method was deleted from an account.", {
-    userId,
-    methodId: paymentMethodId,
-  });
+  log.debug("A payment method was deleted from an account.", { userId, methodId: paymentMethodId });
 }

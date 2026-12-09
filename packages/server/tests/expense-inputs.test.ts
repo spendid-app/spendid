@@ -17,12 +17,7 @@ function expenseBody(changes: ExpenseBody = {}): ExpenseBody {
     amountMinor: 3000,
     currencyCode: "EUR",
     splitMethod: "even",
-    payers: [
-      {
-        participantId: PAYER_ID,
-        amountMinor: 3000,
-      },
-    ],
+    payers: [{ participantId: PAYER_ID, amountMinor: 3000 }],
     shares: [{ participantId: PAYER_ID }, { participantId: SHARER_ID }],
     ...changes,
   };
@@ -42,10 +37,7 @@ function accepts(expense: ExpenseBody): boolean {
 }
 
 function withShares(shares: readonly ShareBody[]): ExpenseBody {
-  return expenseBody({
-    splitMethod: "amounts",
-    shares,
-  });
+  return expenseBody({ splitMethod: "amounts", shares });
 }
 
 describe("expense mutation inputs", () => {
@@ -54,12 +46,7 @@ describe("expense mutation inputs", () => {
       ...upsertBody(
         expenseBody({
           title: "  Dinner  ",
-          payers: [
-            {
-              participantId: PAYER_ID.toUpperCase(),
-              amountMinor: 3000,
-            },
-          ],
+          payers: [{ participantId: PAYER_ID.toUpperCase(), amountMinor: 3000 }],
           shares: [{ participantId: SHARER_ID.toUpperCase() }],
         }),
       ),
@@ -76,12 +63,7 @@ describe("expense mutation inputs", () => {
       currencyCode: "EUR",
       splitMethod: "even",
       categoryId: null,
-      payers: [
-        {
-          participantId: PAYER_ID,
-          amountMinor: 3000,
-        },
-      ],
+      payers: [{ participantId: PAYER_ID, amountMinor: 3000 }],
       shares: [{ participantId: SHARER_ID }],
     });
   });
@@ -91,31 +73,15 @@ describe("expense mutation inputs", () => {
     ["share", 1500],
     ["inputAmountMinor", 1500],
   ])("refuses a share that carries the field %s, which only the server computes", (field, value) => {
-    expect(
-      accepts(
-        withShares([
-          {
-            participantId: PAYER_ID,
-            amountMinor: 3000,
-            [field]: value,
-          },
-        ]),
-      ),
-    ).toBe(false);
+    expect(accepts(withShares([{ participantId: PAYER_ID, amountMinor: 3000, [field]: value }]))).toBe(false);
   });
 
   test("accepts a share of zero, which an amounts split may give", () => {
     expect(
       accepts(
         withShares([
-          {
-            participantId: PAYER_ID,
-            amountMinor: 3000,
-          },
-          {
-            participantId: SHARER_ID,
-            amountMinor: 0,
-          },
+          { participantId: PAYER_ID, amountMinor: 3000 },
+          { participantId: SHARER_ID, amountMinor: 0 },
         ]),
       ),
     ).toBe(true);
@@ -128,12 +94,7 @@ describe("expense mutation inputs", () => {
     [
       "a payer amount of zero",
       {
-        payers: [
-          {
-            participantId: PAYER_ID,
-            amountMinor: 0,
-          },
-        ],
+        payers: [{ participantId: PAYER_ID, amountMinor: 0 }],
       },
     ],
     ["no payer", { payers: [] }],
@@ -155,16 +116,7 @@ describe("expense mutation inputs", () => {
     ["basis points above 100 %", { basisPoints: 10_001 }],
     ["a negative amount", { amountMinor: -1 }],
   ])("refuses a share input with %s", (_case, input) => {
-    expect(
-      accepts(
-        withShares([
-          {
-            participantId: PAYER_ID,
-            ...input,
-          },
-        ]),
-      ),
-    ).toBe(false);
+    expect(accepts(withShares([{ participantId: PAYER_ID, ...input }]))).toBe(false);
   });
 
   test("refuses a delete without a base revision", () => {

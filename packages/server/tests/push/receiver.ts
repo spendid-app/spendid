@@ -13,10 +13,7 @@ const KEY_LENGTH_OFFSET = SALT_LENGTH + RECORD_SIZE_LENGTH;
 
 const LAST_RECORD_DELIMITER = 2;
 
-const ECDH = {
-  name: "ECDH",
-  namedCurve: "P-256",
-} as const;
+const ECDH = { name: "ECDH", namedCurve: "P-256" } as const;
 
 /** Subscription created by a fake browser, with the private key that decrypts its messages. */
 export type TestSubscription = {
@@ -28,11 +25,7 @@ export type TestSubscription = {
   privateKey: CryptoKey;
 };
 
-const vapidClaimsParser = z.object({
-  aud: z.string(),
-  exp: z.number(),
-  sub: z.string(),
-});
+const vapidClaimsParser = z.object({ aud: z.string(), exp: z.number(), sub: z.string() });
 
 /** Claims of a VAPID token. */
 export type VapidClaims = z.infer<typeof vapidClaimsParser>;
@@ -56,10 +49,7 @@ export async function createTestSubscription(endpoint: string): Promise<TestSubs
 
   return {
     endpoint,
-    keys: {
-      p256dh: Buffer.from(publicKey).toString("base64url"),
-      auth: Buffer.from(auth).toString("base64url"),
-    },
+    keys: { p256dh: Buffer.from(publicKey).toString("base64url"), auth: Buffer.from(auth).toString("base64url") },
     privateKey: pair.privateKey,
   };
 }
@@ -71,16 +61,7 @@ async function hkdf(
   length: number,
 ): Promise<Uint8Array<ArrayBuffer>> {
   const key = await crypto.subtle.importKey("raw", secret, "HKDF", false, ["deriveBits"]);
-  const bits = await crypto.subtle.deriveBits(
-    {
-      name: "HKDF",
-      hash: "SHA-256",
-      salt,
-      info,
-    },
-    key,
-    length * 8,
-  );
+  const bits = await crypto.subtle.deriveBits({ name: "HKDF", hash: "SHA-256", salt, info }, key, length * 8);
 
   return new Uint8Array(bits);
 }
@@ -94,30 +75,14 @@ export async function decryptPushBody(subscription: TestSubscription, body: Uint
   const receiverPublic = fromBase64Url(subscription.keys.p256dh);
   const senderKey = await crypto.subtle.importKey("raw", senderPublic, ECDH, false, []);
   const sharedSecret = new Uint8Array(
-    await crypto.subtle.deriveBits(
-      {
-        name: "ECDH",
-        public: senderKey,
-      },
-      subscription.privateKey,
-      256,
-    ),
+    await crypto.subtle.deriveBits({ name: "ECDH", public: senderKey }, subscription.privateKey, 256),
   );
   const keyInfo = concat(encoder.encode("WebPush: info\0"), receiverPublic, senderPublic);
   const secret = await hkdf(fromBase64Url(subscription.keys.auth), sharedSecret, keyInfo, 32);
   const contentKey = await hkdf(salt, secret, encoder.encode("Content-Encoding: aes128gcm\0"), 16);
   const nonce = await hkdf(salt, secret, encoder.encode("Content-Encoding: nonce\0"), 12);
   const aesKey = await crypto.subtle.importKey("raw", contentKey, "AES-GCM", false, ["decrypt"]);
-  const padded = new Uint8Array(
-    await crypto.subtle.decrypt(
-      {
-        name: "AES-GCM",
-        iv: nonce,
-      },
-      aesKey,
-      ciphertext,
-    ),
-  );
+  const padded = new Uint8Array(await crypto.subtle.decrypt({ name: "AES-GCM", iv: nonce }, aesKey, ciphertext));
   const end = padded.lastIndexOf(LAST_RECORD_DELIMITER);
 
   if (end === -1) {
@@ -138,18 +103,12 @@ export async function verifyVapidToken(token: string, publicKey: string): Promis
   const key = await crypto.subtle.importKey(
     "raw",
     fromBase64Url(publicKey),
-    {
-      name: "ECDSA",
-      namedCurve: "P-256",
-    },
+    { name: "ECDSA", namedCurve: "P-256" },
     false,
     ["verify"],
   );
   const valid = await crypto.subtle.verify(
-    {
-      name: "ECDSA",
-      hash: "SHA-256",
-    },
+    { name: "ECDSA", hash: "SHA-256" },
     key,
     fromBase64Url(signature),
     encoder.encode(`${header}.${claims}`),

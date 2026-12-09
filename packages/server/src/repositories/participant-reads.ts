@@ -37,13 +37,7 @@ export async function listClaimableParticipants(executor: Executor, groupId: str
     .orderBy("name_key")
     .execute();
 
-  return rows.map((row) => ({
-    id: row.id,
-    name: row.name,
-    archived: row.archived,
-    linked: false,
-    rev: row.rev,
-  }));
+  return rows.map((row) => ({ id: row.id, name: row.name, archived: row.archived, linked: false, rev: row.rev }));
 }
 
 /**
@@ -74,10 +68,7 @@ export async function readClaimState(
     return undefined;
   }
 
-  return {
-    archived: row.archived,
-    linked: row.user_id !== null,
-  };
+  return { archived: row.archived, linked: row.user_id !== null };
 }
 
 /**
@@ -149,13 +140,7 @@ function selectLinkedParticipants(
 }
 
 function toParticipant(row: LinkedParticipantRow): Participant {
-  return {
-    id: row.id,
-    name: row.name,
-    archived: row.archived,
-    linked: row.user_id !== null,
-    rev: row.rev,
-  };
+  return { id: row.id, name: row.name, archived: row.archived, linked: row.user_id !== null, rev: row.rev };
 }
 
 /**
@@ -331,9 +316,5 @@ export async function readParticipantNamesOfGroups(
     .where("id", "in", participantIds)
     .execute();
 
-  return rows.map((row) => ({
-    groupId: row.group_id,
-    id: row.id,
-    name: row.name,
-  }));
+  return rows.map((row) => ({ groupId: row.group_id, id: row.id, name: row.name }));
 }

@@ -48,12 +48,7 @@ function splitExpenses({ ownerId, zoeId, yannId, categoryId }: ExpenseParties): 
     expenseOf({
       title: "Groceries",
       amountMinor: 3001,
-      payers: [
-        {
-          participantId: ownerId,
-          amountMinor: 3001,
-        },
-      ],
+      payers: [{ participantId: ownerId, amountMinor: 3001 }],
       shares: [{ participantId: ownerId }, { participantId: zoeId }, { participantId: yannId }],
     }),
     expenseOf({
@@ -62,21 +57,10 @@ function splitExpenses({ ownerId, zoeId, yannId, categoryId }: ExpenseParties): 
       description: "Two tickets",
       splitMethod: "shares",
       amountMinor: 1000,
-      payers: [
-        {
-          participantId: zoeId,
-          amountMinor: 1000,
-        },
-      ],
+      payers: [{ participantId: zoeId, amountMinor: 1000 }],
       shares: [
-        {
-          participantId: ownerId,
-          weight: 1,
-        },
-        {
-          participantId: zoeId,
-          weight: 2,
-        },
+        { participantId: ownerId, weight: 1 },
+        { participantId: zoeId, weight: 2 },
       ],
     }),
     expenseOf({
@@ -84,24 +68,12 @@ function splitExpenses({ ownerId, zoeId, yannId, categoryId }: ExpenseParties): 
       splitMethod: "percentages",
       amountMinor: 999,
       payers: [
-        {
-          participantId: ownerId,
-          amountMinor: 600,
-        },
-        {
-          participantId: zoeId,
-          amountMinor: 399,
-        },
+        { participantId: ownerId, amountMinor: 600 },
+        { participantId: zoeId, amountMinor: 399 },
       ],
       shares: [
-        {
-          participantId: ownerId,
-          basisPoints: 3333,
-        },
-        {
-          participantId: zoeId,
-          basisPoints: 6667,
-        },
+        { participantId: ownerId, basisPoints: 3333 },
+        { participantId: zoeId, basisPoints: 6667 },
       ],
     }),
     expenseOf({
@@ -110,21 +82,10 @@ function splitExpenses({ ownerId, zoeId, yannId, categoryId }: ExpenseParties): 
       splitMethod: "amounts",
       categoryId,
       amountMinor: 500,
-      payers: [
-        {
-          participantId: yannId,
-          amountMinor: 500,
-        },
-      ],
+      payers: [{ participantId: yannId, amountMinor: 500 }],
       shares: [
-        {
-          participantId: ownerId,
-          amountMinor: 200,
-        },
-        {
-          participantId: zoeId,
-          amountMinor: 300,
-        },
+        { participantId: ownerId, amountMinor: 200 },
+        { participantId: zoeId, amountMinor: 300 },
       ],
     }),
   ];
@@ -139,12 +100,7 @@ function reimbursementOf(nextId: NextId, entityId: string, { ownerId, zoeId }: E
       type: "reimbursement",
       title: "Payback",
       amountMinor: 700,
-      payers: [
-        {
-          participantId: zoeId,
-          amountMinor: 700,
-        },
-      ],
+      payers: [{ participantId: zoeId, amountMinor: 700 }],
       shares: [{ participantId: ownerId }],
     }),
   });
@@ -175,10 +131,7 @@ export async function fillGroup(
     yannId: nextId(),
     categoryId: nextId(),
   };
-  const expenses = splitExpenses(parties).map((expense) => ({
-    id: nextId(),
-    expense,
-  }));
+  const expenses = splitExpenses(parties).map((expense) => ({ id: nextId(), expense }));
   const reimbursementId = nextId();
   const deletedExpenseId = nextId();
   const results = await postMutations(app, owner, group.id, [
@@ -193,12 +146,7 @@ export async function fillGroup(
       expenseOf({
         title: "Mistake",
         amountMinor: 100,
-        payers: [
-          {
-            participantId: parties.ownerId,
-            amountMinor: 100,
-          },
-        ],
+        payers: [{ participantId: parties.ownerId, amountMinor: 100 }],
         shares: [{ participantId: parties.zoeId }],
       }),
     ),

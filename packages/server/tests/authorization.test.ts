@@ -72,10 +72,7 @@ function documentedRoutes(document: unknown, keep: (path: string) => boolean): D
     .flatMap(([path, item]) =>
       Object.keys(item)
         .filter((method) => HTTP_METHODS.has(method))
-        .map((method) => ({
-          method,
-          path,
-        })),
+        .map((method) => ({ method, path })),
     );
 }
 
@@ -110,10 +107,7 @@ function probeRoutes(): DocumentedRoute[] {
   return documentedGroupRoutes(
     createGroupProbeRouter().getOpenAPI31Document({
       openapi: OPENAPI_VERSION,
-      info: {
-        title: API_TITLE,
-        version: API_VERSION,
-      },
+      info: { title: API_TITLE, version: API_VERSION },
     }),
   );
 }
@@ -123,26 +117,17 @@ function sameOutcomeForAll(rows: readonly AuthorizationRow[], expected: string):
 }
 
 function sameOutcomeForPreviewAndJoin(expected: string): InvitationOutcomes {
-  return {
-    preview: expected,
-    join: expected,
-  };
+  return { preview: expected, join: expected };
 }
 
 type AccountName = "owner" | "member" | "outsider" | "otherGroupMember" | "removedMember" | "formerMember";
 
 function asOwner(account: TestAccount): FixtureMember {
-  return {
-    userId: account.userId,
-    role: "owner",
-  };
+  return { userId: account.userId, role: "owner" };
 }
 
 function asMember(account: TestAccount): FixtureMember {
-  return {
-    userId: account.userId,
-    role: "member",
-  };
+  return { userId: account.userId, role: "member" };
 }
 
 describe.each(DATABASE_KINDS)("authorization of the group routes on %s", (kind) => {
@@ -161,16 +146,9 @@ describe.each(DATABASE_KINDS)("authorization of the group routes on %s", (kind) 
   async function signUpAccount(name: AccountName): Promise<TestAccount> {
     const email = `${name.toLowerCase()}@example.org`;
 
-    await signUp(app, {
-      email,
-      password: PASSWORD,
-      name,
-    });
+    await signUp(app, { email, password: PASSWORD, name });
 
-    return {
-      userId: await userIdOf(database.db, email),
-      token: await signInForToken(app, email),
-    };
+    return { userId: await userIdOf(database.db, email), token: await signInForToken(app, email) };
   }
 
   async function signUpAccounts(): Promise<Record<AccountName, TestAccount>> {
@@ -205,24 +183,15 @@ describe.each(DATABASE_KINDS)("authorization of the group routes on %s", (kind) 
   }
 
   function unknownGroup(): GroupFixture {
-    return {
-      ...sharedGroup,
-      id: Bun.randomUUIDv7(),
-    };
+    return { ...sharedGroup, id: Bun.randomUUIDv7() };
   }
 
   /** Request of a row on a group: the one its `prepare` builds on a group made for it, its `request` otherwise. */
   async function rowRequest(row: AuthorizationRow, group: GroupFixture, prepared: boolean): Promise<RowRequest> {
-    const target = {
-      group,
-      memberId: accounts.member.userId,
-    };
+    const target = { group, memberId: accounts.member.userId };
 
     if (prepared && row.prepare !== undefined) {
-      return await row.prepare({
-        ...target,
-        db: database.db,
-      });
+      return await row.prepare({ ...target, db: database.db });
     }
 
     return row.request?.(target) ?? {};
@@ -239,13 +208,7 @@ describe.each(DATABASE_KINDS)("authorization of the group routes on %s", (kind) 
     return await sendRouteRequest(
       app,
       row,
-      {
-        ...request,
-        params: {
-          ...request.params,
-          groupId: group.id,
-        },
-      },
+      { ...request, params: { ...request.params, groupId: group.id } },
       account?.token,
     );
   }
@@ -287,10 +250,7 @@ describe.each(DATABASE_KINDS)("authorization of the group routes on %s", (kind) 
   async function invitationOutcomes(token: string, account: TestAccount | undefined): Promise<InvitationOutcomes> {
     const [preview, join] = await previewAndJoin(token, account);
 
-    return {
-      preview: await outcome(preview),
-      join: await outcome(join),
-    };
+    return { preview: await outcome(preview), join: await outcome(join) };
   }
 
   /** Reads the membership that the middleware gives a route of the shared group. */
@@ -385,11 +345,7 @@ describe.each(DATABASE_KINDS)("authorization of the group routes on %s", (kind) 
 
   describe("membership middleware", () => {
     test("gives the route the account, the group, the role and the participant linked to the account", async () => {
-      const group = {
-        id: sharedGroup.id,
-        title: sharedGroup.title,
-        currency: sharedGroup.currency,
-      };
+      const group = { id: sharedGroup.id, title: sharedGroup.title, currency: sharedGroup.currency };
 
       expect(await membershipOf(accounts.owner)).toEqual({
         userId: accounts.owner.userId,
@@ -423,10 +379,7 @@ describe.each(DATABASE_KINDS)("authorization of the group routes on %s", (kind) 
 
       expect([preview.status, join.status]).toEqual([200, 200]);
       expect(invitationPreviewSchema.parse(await preview.json()).title).toBe("Joinable");
-      expect(groupSchema.parse(await join.json())).toMatchObject({
-        id: joinable.id,
-        role: "member",
-      });
+      expect(groupSchema.parse(await join.json())).toMatchObject({ id: joinable.id, role: "member" });
     });
 
     test("an unknown token answers 404 not_found on the preview and on the join", async () => {

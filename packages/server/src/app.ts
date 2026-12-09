@@ -149,11 +149,7 @@ function createAccounts(config: AccountsConfig, events: EventsConfig | undefined
 
 function paymentMethodKeysOf(config: AccountsConfig): PaymentMethodKeyRing {
   return (
-    config.paymentMethodKeys ??
-    createPaymentMethodKeyRing({
-      version: INITIAL_KEY_VERSION,
-      secret: config.secret,
-    })
+    config.paymentMethodKeys ?? createPaymentMethodKeyRing({ version: INITIAL_KEY_VERSION, secret: config.secret })
   );
 }
 
@@ -181,17 +177,10 @@ function mountAccountRoutes(
     signalGroupChanges(db, userStreams),
     appConfig.onGroupLogAdvanced ?? ignoreLogAdvance,
   );
-  const groupDependencies = {
-    db,
-    now,
-    onGroupLogAdvanced,
-  };
+  const groupDependencies = { db, now, onGroupLogAdvanced };
   const files = config.files ?? new MediaFiles(config.storageDir);
   const imageEncodes = config.imageEncodes ?? new ConcurrencyLimit(DEFAULT_IMAGE_ENCODES);
-  const paymentMethodDependencies = {
-    ...groupDependencies,
-    keys: paymentMethodKeysOf(config),
-  };
+  const paymentMethodDependencies = { ...groupDependencies, keys: paymentMethodKeysOf(config) };
 
   const accountLimiter = new RateLimiter(now);
 
@@ -208,31 +197,10 @@ function mountAccountRoutes(
   api.use(INVITATION_PATH, requireInvitation(db));
   api.use("*", limitRaisedBodies);
   api.use("*", requireOwner(accessOf));
-  api.route(
-    "/",
-    createUsersRouter({
-      db,
-      writeAccount: accounts.writeAccount,
-      now,
-      userStreams,
-    }),
-  );
-  api.route(
-    "/",
-    createAvatarRouter({
-      db,
-      files,
-      imageEncodes,
-    }),
-  );
+  api.route("/", createUsersRouter({ db, writeAccount: accounts.writeAccount, now, userStreams }));
+  api.route("/", createAvatarRouter({ db, files, imageEncodes }));
   api.route("/", createGroupsRouter(groupDependencies));
-  api.route(
-    "/",
-    createGroupImportRouter({
-      ...groupDependencies,
-      limits,
-    }),
-  );
+  api.route("/", createGroupImportRouter({ ...groupDependencies, limits }));
   api.route("/", createGroupRouter(groupDependencies));
   api.route("/", createGroupInvitationRouter(groupDependencies));
   api.route("/", createMembersRouter(groupDependencies));
@@ -248,29 +216,9 @@ function mountAccountRoutes(
   api.route("/", createPaymentMethodsRouter(paymentMethodDependencies));
   api.route("/", createPaymentMethodReadsRouter(paymentMethodDependencies));
   api.route("/", createParticipantPaymentMethodsRouter(paymentMethodDependencies));
-  api.route(
-    "/",
-    createMutationsRouter({
-      ...groupDependencies,
-      limits,
-    }),
-  );
-  api.route(
-    "/",
-    createAttachmentsRouter({
-      ...groupDependencies,
-      limits,
-      files,
-      imageEncodes,
-    }),
-  );
-  api.route(
-    "/",
-    createInvitationsRouter({
-      ...groupDependencies,
-      limits,
-    }),
-  );
+  api.route("/", createMutationsRouter({ ...groupDependencies, limits }));
+  api.route("/", createAttachmentsRouter({ ...groupDependencies, limits, files, imageEncodes }));
+  api.route("/", createInvitationsRouter({ ...groupDependencies, limits }));
   api.route(
     "/",
     createEventsRouter({
@@ -289,10 +237,7 @@ function serveOpenApiDocument(api: OpenAPIHono): void {
   api.openAPIRegistry.register("ErrorBody", errorBodySchema);
   api.doc31(OPENAPI_DOC_PATH, {
     openapi: OPENAPI_VERSION,
-    info: {
-      title: API_TITLE,
-      version: API_VERSION,
-    },
+    info: { title: API_TITLE, version: API_VERSION },
     tags: Object.values(API_TAGS),
   });
 }
@@ -410,10 +355,7 @@ export function createApp(config: AppConfig): OpenAPIHono {
   policyOf = readRoutePolicies(app);
   app.notFound(handleNotFound);
   app.onError(handleError);
-  log.debug("The application is built.", {
-    apiPrefix: API_PREFIX,
-    minClientVersion: config.minClientVersion ?? null,
-  });
+  log.debug("The application is built.", { apiPrefix: API_PREFIX, minClientVersion: config.minClientVersion ?? null });
 
   return app;
 }

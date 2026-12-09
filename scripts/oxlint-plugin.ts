@@ -158,10 +158,7 @@ const plugin: Plugin = {
   meta: {
     name: "spendid",
   },
-  rules: {
-    "comment-summary": commentSummary,
-    "no-plan-reference": noPlanReference,
-  },
+  rules: { "comment-summary": commentSummary, "no-plan-reference": noPlanReference },
 };
 
 export default plugin;

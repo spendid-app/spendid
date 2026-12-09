@@ -126,10 +126,7 @@ export function encryptPaymentValue(ring: PaymentMethodKeyRing, value: string, o
 
   const body = Buffer.concat([cipher.update(value, "utf8"), cipher.final()]);
 
-  return {
-    ciphertext: Buffer.concat([nonce, body, cipher.getAuthTag()]),
-    keyVersion: ring.currentVersion,
-  };
+  return { ciphertext: Buffer.concat([nonce, body, cipher.getAuthTag()]), keyVersion: ring.currentVersion };
 }
 
 /**

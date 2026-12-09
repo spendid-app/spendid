@@ -76,10 +76,7 @@ export async function readGroupSummaries(
       balanceMinor: (balances.get(groupId) ?? 0n).toString(),
       totalSpentMinor: (totals.get(groupId) ?? 0n).toString(),
       activeParticipantCount: groupParticipants[0]?.activeCount ?? 0,
-      activeParticipants: groupParticipants.map(({ id, name }) => ({
-        id,
-        name,
-      })),
+      activeParticipants: groupParticipants.map(({ id, name }) => ({ id, name })),
       latestActivity: latest.get(groupId) ?? null,
     };
   };

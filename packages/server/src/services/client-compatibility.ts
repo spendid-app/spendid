@@ -13,27 +13,12 @@ import type { SnapshotPage } from "../models/snapshot";
  * know as split by {@link FALLBACK_SPLIT_METHOD}.
  */
 export const VALUE_INTRODUCTIONS: ValueIntroductions = {
-  entities: {
-    group: null,
-    participant: null,
-    category: null,
-    expense: null,
-    membership: null,
-    media: null,
-  },
-  splitMethods: {
-    even: null,
-    shares: null,
-    amounts: null,
-    percentages: null,
-  },
+  entities: { group: null, participant: null, category: null, expense: null, membership: null, media: null },
+  splitMethods: { even: null, shares: null, amounts: null, percentages: null },
 };
 
 /** What a client that sends no version reads: every value. */
-export const EVERY_VALUE: KnownValues = {
-  entity: () => true,
-  splitMethod: () => true,
-};
+export const EVERY_VALUE: KnownValues = { entity: () => true, splitMethod: () => true };
 
 /** Split method that describes any split exactly: the amount of each share, which the server computed. */
 const FALLBACK_SPLIT_METHOD = "amounts" satisfies SplitMethod;
@@ -71,11 +56,7 @@ export function knownValuesOf(
 }
 
 function fallbackShare(share: Share): Share {
-  return {
-    participantId: share.participantId,
-    shareMinor: share.shareMinor,
-    inputAmountMinor: share.shareMinor,
-  };
+  return { participantId: share.participantId, shareMinor: share.shareMinor, inputAmountMinor: share.shareMinor };
 }
 
 /**
@@ -93,11 +74,7 @@ function expenseForClient(expense: Expense, known: KnownValues): Expense {
     return expense;
   }
 
-  return {
-    ...expense,
-    splitMethod: FALLBACK_SPLIT_METHOD,
-    shares: expense.shares.map(fallbackShare),
-  };
+  return { ...expense, splitMethod: FALLBACK_SPLIT_METHOD, shares: expense.shares.map(fallbackShare) };
 }
 
 function isExpense(state: ChangeData | CurrentVersion): state is Expense {
@@ -105,12 +82,7 @@ function isExpense(state: ChangeData | CurrentVersion): state is Expense {
 }
 
 function changeForClient(change: Change, known: KnownValues): Change {
-  return isExpense(change.data)
-    ? {
-        ...change,
-        data: expenseForClient(change.data, known),
-      }
-    : change;
+  return isExpense(change.data) ? { ...change, data: expenseForClient(change.data, known) } : change;
 }
 
 /**
@@ -132,10 +104,7 @@ export function changesForClient(changes: readonly Change[], known: KnownValues)
  * @returns The page, each expense split by a method the app knows.
  */
 export function snapshotForClient(page: SnapshotPage, known: KnownValues): SnapshotPage {
-  return {
-    ...page,
-    expenses: page.expenses.map((expense) => expenseForClient(expense, known)),
-  };
+  return { ...page, expenses: page.expenses.map((expense) => expenseForClient(expense, known)) };
 }
 
 /**
@@ -147,11 +116,6 @@ export function snapshotForClient(page: SnapshotPage, known: KnownValues): Snaps
  */
 export function mutationResultsForClient(results: readonly MutationResult[], known: KnownValues): MutationResult[] {
   return results.map((result) =>
-    isExpense(result.current)
-      ? {
-          ...result,
-          current: expenseForClient(result.current, known),
-        }
-      : result,
+    isExpense(result.current) ? { ...result, current: expenseForClient(result.current, known) } : result,
   );
 }

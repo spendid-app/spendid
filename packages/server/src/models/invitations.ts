@@ -19,10 +19,7 @@ export type InvitationPreview = z.infer<typeof invitationPreviewSchema>;
 
 /** Choice of the account that joins: a participant to claim, or the name of a participant to create. */
 export const invitationJoinSchema = z
-  .object({
-    participantId: z.uuid().toLowerCase().optional(),
-    newParticipantName: participantNameSchema.optional(),
-  })
+  .object({ participantId: z.uuid().toLowerCase().optional(), newParticipantName: participantNameSchema.optional() })
   .refine((join) => (join.participantId === undefined) !== (join.newParticipantName === undefined), {
     error: "The join must give either participantId or newParticipantName.",
   })

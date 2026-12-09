@@ -41,11 +41,7 @@ describe("currency of an expense", () => {
 });
 
 describe("group.update input", () => {
-  const mutation = {
-    type: "group.update",
-    mutationId: "0190a5c0-0000-7000-8000-000000000301",
-    baseRev: 1,
-  };
+  const mutation = { type: "group.update", mutationId: "0190a5c0-0000-7000-8000-000000000301", baseRev: 1 };
 
   test("accepts a change of some settings, the others left out", () => {
     expect(
@@ -55,13 +51,7 @@ describe("group.update input", () => {
         description: null,
         currencyCode: "USD",
       }),
-    ).toEqual({
-      ...mutation,
-      type: "group.update",
-      title: "Trip to Porto",
-      description: null,
-      currencyCode: "USD",
-    });
+    ).toEqual({ ...mutation, type: "group.update", title: "Trip to Porto", description: null, currencyCode: "USD" });
   });
 
   test.each([
@@ -70,12 +60,7 @@ describe("group.update input", () => {
     ["an empty title", { title: " " }],
     ["a base revision of 0", { baseRev: 0 }],
   ])("refuses %s", (_case, change) => {
-    expect(
-      groupUpdateMutationSchema.safeParse({
-        ...mutation,
-        ...change,
-      }).success,
-    ).toBe(false);
+    expect(groupUpdateMutationSchema.safeParse({ ...mutation, ...change }).success).toBe(false);
   });
 });
 
@@ -87,13 +72,7 @@ describe.each(DATABASE_KINDS)("group.update on %s", (kind) => {
 
     await database.db
       .insertInto("groups")
-      .values({
-        id,
-        title: "Trip",
-        currency,
-        join_token: id,
-        created_at: NOW,
-      })
+      .values({ id, title: "Trip", currency, join_token: id, created_at: NOW })
       .execute();
 
     return id;
@@ -121,10 +100,7 @@ describe.each(DATABASE_KINDS)("group.update on %s", (kind) => {
     return await writeTransaction(database.db, async (trx) => {
       await lockGroup(trx, groupId);
 
-      return await applyGroupUpdate(trx, groupId, changes, {
-        actorUserId: ACTOR_ID,
-        now: NOW,
-      });
+      return await applyGroupUpdate(trx, groupId, changes, { actorUserId: ACTOR_ID, now: NOW });
     });
   }
 
@@ -146,14 +122,8 @@ describe.each(DATABASE_KINDS)("group.update on %s", (kind) => {
     const applied = await update(groupId, { currencyCode: "USD" });
     const log = await readLog(database.db, groupId);
 
-    expect(applied).toEqual({
-      rev: 2,
-      seq: 1,
-    });
-    expect(await settingsOf(groupId)).toMatchObject({
-      currency: "USD",
-      rev: 2,
-    });
+    expect(applied).toEqual({ rev: 2, seq: 1 });
+    expect(await settingsOf(groupId)).toMatchObject({ currency: "USD", rev: 2 });
     expect(log).toMatchObject([
       {
         seq: 1,
@@ -175,10 +145,7 @@ describe.each(DATABASE_KINDS)("group.update on %s", (kind) => {
     const reason = await rejectionOf(update(groupId, { currencyCode: "USD" }));
 
     expect(mutationRejectionCode(reason)).toBe("currency_locked");
-    expect(await settingsOf(groupId)).toMatchObject({
-      currency: "EUR",
-      rev: 1,
-    });
+    expect(await settingsOf(groupId)).toMatchObject({ currency: "EUR", rev: 1 });
     expect(await readLog(database.db, groupId)).toEqual([]);
   });
 
@@ -196,11 +163,7 @@ describe.each(DATABASE_KINDS)("group.update on %s", (kind) => {
 
     await insertExpense(groupId);
 
-    const applied = await update(groupId, {
-      title: "Trip to Porto",
-      icon: "🚆",
-      currencyCode: "EUR",
-    });
+    const applied = await update(groupId, { title: "Trip to Porto", icon: "🚆", currencyCode: "EUR" });
 
     expect(applied.rev).toBe(2);
     expect(await settingsOf(groupId)).toEqual({
@@ -218,14 +181,8 @@ describe.each(DATABASE_KINDS)("group.update on %s", (kind) => {
   test("clears the description and the icon sent as null, and keeps the fields left out", async () => {
     const groupId = await insertGroup("EUR");
 
-    await update(groupId, {
-      description: "Four days",
-      icon: "🏖️",
-    });
-    await update(groupId, {
-      description: null,
-      icon: null,
-    });
+    await update(groupId, { description: "Four days", icon: "🏖️" });
+    await update(groupId, { description: null, icon: null });
 
     expect(await settingsOf(groupId)).toEqual({
       title: "Trip",

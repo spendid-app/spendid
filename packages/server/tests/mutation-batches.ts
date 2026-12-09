@@ -11,10 +11,7 @@ import { readLog } from "./group-api";
 import { FIXTURE_NOW, insertBareGroup, insertParticipantRow, linkMember } from "./group-rows";
 
 /** Limits of the batches of the tests, high enough that only a test of a limit reaches them. */
-const TEST_MUTATION_LIMITS: MutationLimits = {
-  participantsPerGroup: 1000,
-  expensesPerGroup: 10_000,
-};
+const TEST_MUTATION_LIMITS: MutationLimits = { participantsPerGroup: 1000, expensesPerGroup: 10_000 };
 
 /** Mutation as a client writes it, before the server reads it. */
 type MutationInput = z.input<typeof mutationSchema>;
@@ -52,10 +49,7 @@ export function mutationOf<Type extends MutationInput["type"]>(
   type: Type,
   fields: MutationFields<Type>,
 ): MutationEnvelope {
-  return {
-    type,
-    ...fields,
-  };
+  return { type, ...fields };
 }
 
 /**
@@ -71,10 +65,7 @@ export async function insertBatchGroup(db: Kysely<Database>, nextId: () => strin
   const userId = nextId();
 
   await insertBareGroup(db, groupId);
-  await insertParticipantRow(db, groupId, {
-    id: aliceId,
-    name: "Alice",
-  });
+  await insertParticipantRow(db, groupId, { id: aliceId, name: "Alice" });
   await linkMember(db, groupId, aliceId, userId);
 
   return {
@@ -82,11 +73,7 @@ export async function insertBatchGroup(db: Kysely<Database>, nextId: () => strin
     aliceId,
     membership: {
       userId,
-      group: {
-        id: groupId,
-        title: "Trip",
-        currency: "EUR",
-      },
+      group: { id: groupId, title: "Trip", currency: "EUR" },
       role: "member",
       participantId: aliceId,
     },
@@ -111,20 +98,10 @@ export async function insertOtherMember(
   const participantId = nextId();
   const userId = nextId();
 
-  await insertParticipantRow(db, group.groupId, {
-    id: participantId,
-    name,
-  });
+  await insertParticipantRow(db, group.groupId, { id: participantId, name });
   await linkMember(db, group.groupId, participantId, userId);
 
-  return {
-    ...group,
-    membership: {
-      ...group.membership,
-      userId,
-      participantId,
-    },
-  };
+  return { ...group, membership: { ...group.membership, userId, participantId } };
 }
 
 /**
@@ -145,10 +122,7 @@ export function recordingDependencies(
     now: () => FIXTURE_NOW,
     limits,
     onGroupLogAdvanced: (groupId, lastSeq) => {
-      advances.push({
-        groupId,
-        lastSeq,
-      });
+      advances.push({ groupId, lastSeq });
     },
     advances,
   };
@@ -211,10 +185,7 @@ export function contiguous(count: number): number[] {
  * @returns The same result, replayed.
  */
 export function asReplayed<Result extends Pick<MutationResult, "replayed">>(result: Result): Result {
-  return {
-    ...result,
-    replayed: true,
-  };
+  return { ...result, replayed: true };
 }
 
 /** What a test compares of a result: everything but its identifier and the version a conflict holds. */
@@ -227,14 +198,7 @@ export type ResultSummary = Omit<MutationResult, "mutationId" | "current">;
  * @returns Their summaries, in order.
  */
 export function summaries(results: readonly MutationResult[]): ResultSummary[] {
-  return results.map(({ status, replayed, code, detail, rev, seq }) => ({
-    status,
-    replayed,
-    code,
-    detail,
-    rev,
-    seq,
-  }));
+  return results.map(({ status, replayed, code, detail, rev, seq }) => ({ status, replayed, code, detail, rev, seq }));
 }
 
 /**
@@ -245,14 +209,7 @@ export function summaries(results: readonly MutationResult[]): ResultSummary[] {
  * @returns The summary.
  */
 export function applied(rev: number | null, seq: number | null): ResultSummary {
-  return {
-    status: "applied",
-    replayed: false,
-    code: null,
-    detail: null,
-    rev,
-    seq,
-  };
+  return { status: "applied", replayed: false, code: null, detail: null, rev, seq };
 }
 
 /**
@@ -263,14 +220,7 @@ export function applied(rev: number | null, seq: number | null): ResultSummary {
  * @returns The summary.
  */
 export function rejected(code: ResultSummary["code"], detail: string | null = null): ResultSummary {
-  return {
-    status: "rejected",
-    replayed: false,
-    code,
-    detail,
-    rev: null,
-    seq: null,
-  };
+  return { status: "rejected", replayed: false, code, detail, rev: null, seq: null };
 }
 
 /**
@@ -281,12 +231,5 @@ export function rejected(code: ResultSummary["code"], detail: string | null = nu
  * @returns The summary.
  */
 export function conflict(rev: number | null, code: ResultSummary["code"] = null): ResultSummary {
-  return {
-    status: "conflict",
-    replayed: false,
-    code,
-    detail: null,
-    rev,
-    seq: null,
-  };
+  return { status: "conflict", replayed: false, code, detail: null, rev, seq: null };
 }

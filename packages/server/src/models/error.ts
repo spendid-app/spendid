@@ -46,12 +46,7 @@ const errorCodeSchema = z
   .openapi(ERROR_CODE_SCHEMA_NAME, { description: describeErrorCodes() });
 
 /** Body of every error response of the server. */
-export const errorBodySchema = z
-  .object({
-    code: errorCodeSchema,
-    message: z.string(),
-  })
-  .openapi("ErrorBody");
+export const errorBodySchema = z.object({ code: errorCodeSchema, message: z.string() }).openapi("ErrorBody");
 
 /** Body of every error response of the server. */
 export type ErrorBody = z.infer<typeof errorBodySchema>;

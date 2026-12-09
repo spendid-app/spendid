@@ -29,51 +29,18 @@ const QUARTER_HOUR_MS = 15 * MS_PER_MINUTE;
 
 /** Limits of the routes that guess or spend a password or send an e-mail: sign-in, sign-up, reset, verification. */
 export const DEFAULT_AUTH_RATE_RULES: AuthRateRules = {
-  [SIGN_IN_PATH]: {
-    perIp: {
-      max: 20,
-      windowMs: MS_PER_MINUTE,
-    },
-    perAccount: {
-      max: 5,
-      windowMs: MS_PER_MINUTE,
-    },
-  },
-  [SIGN_UP_PATH]: {
-    perIp: {
-      max: 5,
-      windowMs: MS_PER_MINUTE,
-    },
-    perAccount: {
-      max: 3,
-      windowMs: MS_PER_MINUTE,
-    },
-  },
+  [SIGN_IN_PATH]: { perIp: { max: 20, windowMs: MS_PER_MINUTE }, perAccount: { max: 5, windowMs: MS_PER_MINUTE } },
+  [SIGN_UP_PATH]: { perIp: { max: 5, windowMs: MS_PER_MINUTE }, perAccount: { max: 3, windowMs: MS_PER_MINUTE } },
   [REQUEST_PASSWORD_RESET_PATH]: {
-    perIp: {
-      max: 5,
-      windowMs: MS_PER_MINUTE,
-    },
-    perAccount: {
-      max: 3,
-      windowMs: QUARTER_HOUR_MS,
-    },
+    perIp: { max: 5, windowMs: MS_PER_MINUTE },
+    perAccount: { max: 3, windowMs: QUARTER_HOUR_MS },
   },
   [RESET_PASSWORD_PATH]: {
-    perIp: {
-      max: 5,
-      windowMs: MS_PER_MINUTE,
-    },
+    perIp: { max: 5, windowMs: MS_PER_MINUTE },
   },
   [SEND_VERIFICATION_EMAIL_PATH]: {
-    perIp: {
-      max: 5,
-      windowMs: MS_PER_MINUTE,
-    },
-    perAccount: {
-      max: 3,
-      windowMs: QUARTER_HOUR_MS,
-    },
+    perIp: { max: 5, windowMs: MS_PER_MINUTE },
+    perAccount: { max: 3, windowMs: QUARTER_HOUR_MS },
   },
 };
 

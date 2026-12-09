@@ -22,10 +22,7 @@ describe("pretty log lines", () => {
   test("show the time, the level, the message and the fields as name=value pairs, on one line", () => {
     const logs = captureLogs("trace", "pretty");
 
-    log.info("The group was created.", {
-      participants: 3,
-      title: "Trip",
-    });
+    log.info("The group was created.", { participants: 3, title: "Trip" });
 
     expect(logs.lines).toHaveLength(1);
     expect(plain(logs.lines[0])).toMatch(
@@ -45,10 +42,7 @@ describe("pretty log lines", () => {
   test("mask the same fields as JSON lines, at any depth, and an error's too", () => {
     const logs = captureLogs("trace", "pretty");
 
-    log.info("A login was tried.", {
-      password: PASSWORD,
-      nested: { password: PASSWORD },
-    });
+    log.info("A login was tried.", { password: PASSWORD, nested: { password: PASSWORD } });
     log.error("The login failed.", Object.assign(new Error("Refused."), { password: PASSWORD }));
 
     const output = logs.lines.join("");
@@ -80,16 +74,8 @@ describe("logDebug", () => {
     log.debug("The database is up to date: no migration to apply.");
 
     expect(logs.parsed()).toEqual([
-      {
-        level: "DEBUG",
-        message: "The application is built.",
-        properties: { apiPrefix: "/v1" },
-      },
-      {
-        level: "DEBUG",
-        message: "The database is up to date: no migration to apply.",
-        properties: {},
-      },
+      { level: "DEBUG", message: "The application is built.", properties: { apiPrefix: "/v1" } },
+      { level: "DEBUG", message: "The database is up to date: no migration to apply.", properties: {} },
     ]);
   });
 

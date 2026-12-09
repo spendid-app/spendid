@@ -63,10 +63,7 @@ function expenseInputOf(expense: ScenarioExpense, currency: string): ExpenseInpu
     currencyCode: currency,
     splitMethod: expense.splitMethod,
     categoryId: null,
-    payers: expense.payers.map(({ participantId, amount }) => ({
-      participantId,
-      amountMinor: minorUnits(amount),
-    })),
+    payers: expense.payers.map(({ participantId, amount }) => ({ participantId, amountMinor: minorUnits(amount) })),
     shares: expense.shares.map(({ participantId, weight, basisPoints, amount }) => ({
       participantId,
       ...(weight === undefined ? {} : { weight }),
@@ -139,14 +136,7 @@ export class OutboxClient {
 
     switch (mutation.type) {
       case "participant.upsert": {
-        this.#enqueue(
-          entity,
-          mutationOf("participant.upsert", {
-            ...mutation,
-            mutationId,
-            ...base,
-          }),
-        );
+        this.#enqueue(entity, mutationOf("participant.upsert", { ...mutation, mutationId, ...base }));
         break;
       }
 
@@ -171,14 +161,7 @@ export class OutboxClient {
           throw new Error(`The client ${this.name} deletes the expense ${mutation.entityId}, which it does not hold.`);
         }
 
-        this.#enqueue(
-          entity,
-          mutationOf("expense.delete", {
-            mutationId,
-            entityId: mutation.entityId,
-            baseRev,
-          }),
-        );
+        this.#enqueue(entity, mutationOf("expense.delete", { mutationId, entityId: mutation.entityId, baseRev }));
         break;
       }
 
@@ -212,10 +195,7 @@ export class OutboxClient {
       this.#outbox.settle(results);
     }
 
-    return {
-      mutations,
-      results,
-    };
+    return { mutations, results };
   }
 
   /**
@@ -279,10 +259,7 @@ export class OutboxClient {
     const { envelope, result } = this.#outbox.conflictOf(mutationId);
 
     if (result.code === "possible_duplicate") {
-      this.#outbox.keep(mutationId, {
-        ...envelope,
-        baseSeq: this.#copy.lastSeq,
-      });
+      this.#outbox.keep(mutationId, { ...envelope, baseSeq: this.#copy.lastSeq });
 
       return;
     }
@@ -291,10 +268,7 @@ export class OutboxClient {
       throw new Error(`The conflict on ${mutationId} has no revision of the server to keep the mutation on.`);
     }
 
-    this.#outbox.keep(mutationId, {
-      ...envelope,
-      baseRev: result.rev,
-    });
+    this.#outbox.keep(mutationId, { ...envelope, baseRev: result.rev });
   }
 
   #enqueue(entity: ChangeEntity, envelope: MutationEnvelope): void {

@@ -51,10 +51,7 @@ function listPages(root: string, language: SiteLanguage): string[] {
     return [];
   }
 
-  return readdirSync(directory, {
-    recursive: true,
-    encoding: "utf8",
-  })
+  return readdirSync(directory, { recursive: true, encoding: "utf8" })
     .filter((path) => extname(path) === MARKDOWN_EXTENSION)
     .map((path) => path.replaceAll("\\", "/"))
     .toSorted();

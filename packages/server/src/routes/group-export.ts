@@ -14,10 +14,7 @@ import type { GroupsRouterDependencies } from "./groups";
 const CSV_CONTENT_TYPE = "text/csv; charset=utf-8";
 
 const exportCsvRoute = defineRoute(
-  {
-    access: "member",
-    rate: "export",
-  },
+  { access: "member", rate: "export" },
   {
     method: "get",
     operationId: "exportGroupCsv",
@@ -42,10 +39,7 @@ const exportCsvRoute = defineRoute(
 );
 
 const exportJsonRoute = defineRoute(
-  {
-    access: "member",
-    rate: "export",
-  },
+  { access: "member", rate: "export" },
   {
     method: "get",
     operationId: "exportGroupJson",

@@ -29,18 +29,9 @@ describe.each(DATABASE_KINDS)("reads of expenses on %s", (kind) => {
     const [first, last] = [nextId(), nextId()];
 
     await insertBareGroup(database.db, groupId);
-    await insertParticipantRow(database.db, groupId, {
-      id: payerId,
-      name: "Alice",
-    });
-    await insertExpenseRow(database.db, groupId, {
-      id: first,
-      payerId,
-    });
-    await insertExpenseRow(database.db, groupId, {
-      id: last,
-      payerId,
-    });
+    await insertParticipantRow(database.db, groupId, { id: payerId, name: "Alice" });
+    await insertExpenseRow(database.db, groupId, { id: first, payerId });
+    await insertExpenseRow(database.db, groupId, { id: last, payerId });
 
     const missing = Array.from({ length: IDENTIFIERS_BEYOND_ONE_STATEMENT }, nextId);
     const expenses = await readExpenses(database.db, groupId, [first, ...missing, last]);

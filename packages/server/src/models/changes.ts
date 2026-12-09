@@ -15,12 +15,7 @@ export const changesQuerySchema = z.object({
     .number()
     .int()
     .min(0)
-    .openapi({
-      type: "integer",
-      format: "int64",
-      minimum: 0,
-      param: { required: true },
-    }),
+    .openapi({ type: "integer", format: "int64", minimum: 0, param: { required: true } }),
   /** `entryId` of the entry at `since` the client holds, in either letter case; left out when `since` is 0. */
   sinceEntryId: clientIdSchema.optional(),
   limit: z.coerce.number().int().min(1).max(CHANGES_PAGE_SIZE).default(CHANGES_PAGE_SIZE),

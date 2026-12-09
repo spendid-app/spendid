@@ -54,10 +54,7 @@ async function createCategory(
 
   const { seq } = await appendLogEntry(trx, groupId, logEntry("category", upsert.entityId, "upsert", context));
 
-  return {
-    rev: 1,
-    seq,
-  };
+  return { rev: 1, seq };
 }
 
 async function changeCategory(
@@ -67,11 +64,7 @@ async function changeCategory(
   upsert: CategoryUpsert,
   context: LogContext,
 ): Promise<AppliedUpsert> {
-  const next: CategoryChange = {
-    name: upsert.name,
-    icon: upsert.icon,
-    position: upsert.position ?? current.position,
-  };
+  const next: CategoryChange = { name: upsert.name, icon: upsert.icon, position: upsert.position ?? current.position };
 
   await updateCategory(trx, groupId, upsert.entityId, next);
 
@@ -81,10 +74,7 @@ async function changeCategory(
     logEntry("category", upsert.entityId, "upsert", context, { fields: changedFields(current, next) }),
   );
 
-  return {
-    rev: current.rev + 1,
-    seq,
-  };
+  return { rev: current.rev + 1, seq };
 }
 
 /**
@@ -155,17 +145,7 @@ export async function applyCategoryDelete(
 
       return expense === undefined
         ? []
-        : [
-            expenseLogEntry(
-              {
-                ...expense,
-                id: expenseId,
-              },
-              "upsert",
-              context,
-              { fields: ["categoryId"] },
-            ),
-          ];
+        : [expenseLogEntry({ ...expense, id: expenseId }, "upsert", context, { fields: ["categoryId"] })];
     }),
   );
 

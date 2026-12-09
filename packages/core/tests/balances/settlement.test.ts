@@ -23,10 +23,7 @@ const T10 = "0193a8c2-5e10-7cc1-9a3e-000000000010";
 type TransferUnits = readonly [from: string, to: string, amount: bigint];
 
 function balances(...entries: (readonly [participantId: string, amount: bigint])[]): ParticipantBalance[] {
-  return entries.map(([participantId, amount]) => ({
-    participantId,
-    amount,
-  }));
+  return entries.map(([participantId, amount]) => ({ participantId, amount }));
 }
 
 function units(transfers: readonly Transfer[]): TransferUnits[] {
@@ -98,21 +95,9 @@ describe("computeSettlementPlan", () => {
     const start = balances([A, 200n], [B, 400n], [C, 500n], [D, -600n], [E, -500n]);
     const greedy = computeSettlementPlan(start);
     const shortest: Transfer[] = [
-      {
-        from: E,
-        to: C,
-        amount: 500n,
-      },
-      {
-        from: D,
-        to: B,
-        amount: 400n,
-      },
-      {
-        from: D,
-        to: A,
-        amount: 200n,
-      },
+      { from: E, to: C, amount: 500n },
+      { from: D, to: B, amount: 400n },
+      { from: D, to: A, amount: 200n },
     ];
 
     expect(units(greedy)).toEqual([

@@ -38,22 +38,13 @@ async function signUpParties(app: OpenAPIHono, database: TestDatabase): Promise<
     await addPaymentMethodAs(app, creditor, body);
   }
 
-  return {
-    creditor,
-    debtor,
-  };
+  return { creditor, debtor };
 }
 
 async function newDebt(app: OpenAPIHono, database: TestDatabase, parties: DebtParties): Promise<Debt> {
-  const ids = {
-    groupId: nextId(),
-    expenseId: nextId(),
-  };
+  const ids = { groupId: nextId(), expenseId: nextId() };
 
-  return {
-    ...(await debtGroup(app, database.db, parties, ids)),
-    expenseId: ids.expenseId,
-  };
+  return { ...(await debtGroup(app, database.db, parties, ids)), expenseId: ids.expenseId };
 }
 
 async function readAsDebtor(app: OpenAPIHono, parties: DebtParties, debt: Debt): Promise<Response> {
@@ -70,10 +61,7 @@ describe.each(DATABASE_KINDS)("payment method read against a concurrent write on
   /** Reads as the debtor on an application where a write commits just before the transaction of the read. */
   async function readAfter(debt: Debt, write: () => Promise<void>): Promise<Response> {
     const racedApp = createAccountsApp(
-      {
-        ...database,
-        db: actingBeforeTransaction(database.db, write),
-      },
+      { ...database, db: actingBeforeTransaction(database.db, write) },
       { rateLimits: {} },
     );
 
@@ -159,10 +147,7 @@ describe("payment method read holding its group on postgres", () => {
     }
 
     const probingApp = createAccountsApp(
-      {
-        ...database,
-        db: actingAfter(database.db, selectOf("payment_methods"), probeGroupLock),
-      },
+      { ...database, db: actingAfter(database.db, selectOf("payment_methods"), probeGroupLock) },
       { rateLimits: {} },
     );
 

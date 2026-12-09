@@ -45,10 +45,7 @@ function unreadableMessage({ id, keyVersion, reason }: UnreadableStoredValue, cu
 export async function reencryptToCurrentKey(store: PaymentMethodStore): Promise<boolean> {
   try {
     const { count, unreadable } = await reencryptPaymentMethods(store);
-    const outcome = {
-      count,
-      keyVersion: store.keys.currentVersion,
-    };
+    const outcome = { count, keyVersion: store.keys.currentVersion };
 
     for (const value of unreadable) {
       log.error(unreadableMessage(value, store.keys.currentVersion), value.reason);
@@ -80,10 +77,7 @@ if (import.meta.main) {
   const database = openDatabase<Database>(vars.DATABASE_URL, { postgresPoolSize: vars.POSTGRES_POOL_SIZE });
   const done =
     (await hasCurrentSchema(database, log, FAILURE)) &&
-    (await reencryptToCurrentKey({
-      db: database.db,
-      keys: paymentMethodKeyRing(vars),
-    }));
+    (await reencryptToCurrentKey({ db: database.db, keys: paymentMethodKeyRing(vars) }));
 
   await database.db.destroy();
   process.exit(done ? 0 : 1);

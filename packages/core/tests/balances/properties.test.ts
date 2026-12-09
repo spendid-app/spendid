@@ -22,16 +22,10 @@ const CURRENCY = "EUR";
 /** Number of runs of the properties over a group of 9,000 to 10,000 repeated expenses, slower than the others. */
 const LARGE_GROUP_RUNS = 20;
 
-const ids = participantIds({
-  minLength: 2,
-  maxLength: 12,
-});
+const ids = participantIds({ minLength: 2, maxLength: 12 });
 
 function participantsOf(group: readonly string[], maxCount: number): fc.Arbitrary<string[]> {
-  return fc.shuffledSubarray([...group], {
-    minLength: 1,
-    maxLength: Math.min(group.length, maxCount),
-  });
+  return fc.shuffledSubarray([...group], { minLength: 1, maxLength: Math.min(group.length, maxCount) });
 }
 
 function regularExpense(group: readonly string[]): fc.Arbitrary<ExpenseEntry> {
@@ -55,28 +49,12 @@ function regularExpense(group: readonly string[]): fc.Arbitrary<ExpenseEntry> {
 
 function reimbursement(group: readonly string[]): fc.Arbitrary<ExpenseEntry> {
   return fc
-    .tuple(
-      fc.shuffledSubarray([...group], {
-        minLength: 2,
-        maxLength: 2,
-      }),
-      total,
-    )
+    .tuple(fc.shuffledSubarray([...group], { minLength: 2, maxLength: 2 }), total)
     .map(([[payer = "", payee = ""], amount]) => ({
       type: "reimbursement" as const,
       total: fromMinorUnits(amount, CURRENCY),
-      payers: [
-        {
-          participantId: payer,
-          amount: fromMinorUnits(amount, CURRENCY),
-        },
-      ],
-      shares: [
-        {
-          participantId: payee,
-          share: fromMinorUnits(amount, CURRENCY),
-        },
-      ],
+      payers: [{ participantId: payer, amount: fromMinorUnits(amount, CURRENCY) }],
+      shares: [{ participantId: payee, share: fromMinorUnits(amount, CURRENCY) }],
     }));
 }
 
@@ -84,21 +62,12 @@ const group: fc.Arbitrary<Group> = ids.chain((participants) =>
   fc
     .array(
       fc.oneof(
-        {
-          arbitrary: regularExpense(participants),
-          weight: 4,
-        },
-        {
-          arbitrary: reimbursement(participants),
-          weight: 1,
-        },
+        { arbitrary: regularExpense(participants), weight: 4 },
+        { arbitrary: reimbursement(participants), weight: 1 },
       ),
       { maxLength: 25 },
     )
-    .map((expenses) => ({
-      ids: participants,
-      expenses,
-    })),
+    .map((expenses) => ({ ids: participants, expenses })),
 );
 
 /**
@@ -109,41 +78,19 @@ const group: fc.Arbitrary<Group> = ids.chain((participants) =>
 const largeGroup: fc.Arbitrary<Group> = group.chain((base) =>
   fc
     .tuple(
-      fc.shuffledSubarray([...base.ids], {
-        minLength: 2,
-        maxLength: 2,
-      }),
-      fc.integer({
-        min: MAX_AMOUNT_MINOR - 1000,
-        max: MAX_AMOUNT_MINOR,
-      }),
-      fc.integer({
-        min: 9100,
-        max: 10_000,
-      }),
+      fc.shuffledSubarray([...base.ids], { minLength: 2, maxLength: 2 }),
+      fc.integer({ min: MAX_AMOUNT_MINOR - 1000, max: MAX_AMOUNT_MINOR }),
+      fc.integer({ min: 9100, max: 10_000 }),
     )
     .map(([[payer = "", debtor = ""], amount, count]) => {
       const repeated: ExpenseEntry = {
         type: "expense",
         total: fromMinorUnits(amount, CURRENCY),
-        payers: [
-          {
-            participantId: payer,
-            amount: fromMinorUnits(amount, CURRENCY),
-          },
-        ],
-        shares: [
-          {
-            participantId: debtor,
-            share: fromMinorUnits(amount, CURRENCY),
-          },
-        ],
+        payers: [{ participantId: payer, amount: fromMinorUnits(amount, CURRENCY) }],
+        shares: [{ participantId: debtor, share: fromMinorUnits(amount, CURRENCY) }],
       };
 
-      return {
-        ids: base.ids,
-        expenses: [...Array.from({ length: count }, () => repeated), ...base.expenses],
-      };
+      return { ids: base.ids, expenses: [...Array.from({ length: count }, () => repeated), ...base.expenses] };
     }),
 );
 
@@ -151,40 +98,22 @@ const largeGroup: fc.Arbitrary<Group> = group.chain((base) =>
 const balanceList: fc.Arbitrary<ParticipantBalance[]> = ids.chain((participants) =>
   fc
     .array(
-      fc.oneof(
-        fc.constantFrom(-300n, -100n, 0n, 100n, 300n),
-        fc.bigInt({
-          min: -(10n ** 17n),
-          max: 10n ** 17n,
-        }),
-      ),
-      {
-        minLength: participants.length - 1,
-        maxLength: participants.length - 1,
-      },
+      fc.oneof(fc.constantFrom(-300n, -100n, 0n, 100n, 300n), fc.bigInt({ min: -(10n ** 17n), max: 10n ** 17n })),
+      { minLength: participants.length - 1, maxLength: participants.length - 1 },
     )
     .map((amounts) => {
       const last = -amounts.reduce((sum, amount) => sum + amount, 0n);
 
-      return participants.map((participantId, index) => ({
-        participantId,
-        amount: amounts[index] ?? last,
-      }));
+      return participants.map((participantId, index) => ({ participantId, amount: amounts[index] ?? last }));
     }),
 );
 
 const settledList: fc.Arbitrary<ParticipantBalance[]> = ids.map((participants) =>
-  participants.map((participantId) => ({
-    participantId,
-    amount: 0n,
-  })),
+  participants.map((participantId) => ({ participantId, amount: 0n })),
 );
 
 function permutation<T>(items: readonly T[]): fc.Arbitrary<T[]> {
-  return fc.shuffledSubarray([...items], {
-    minLength: items.length,
-    maxLength: items.length,
-  });
+  return fc.shuffledSubarray([...items], { minLength: items.length, maxLength: items.length });
 }
 
 function shuffled(base: Group): fc.Arbitrary<Group> {
@@ -200,10 +129,7 @@ function shuffled(base: Group): fc.Arbitrary<Group> {
       ),
     )
     .chain((expenses) => permutation(expenses))
-    .map((expenses) => ({
-      ids: base.ids,
-      expenses,
-    }));
+    .map((expenses) => ({ ids: base.ids, expenses }));
 }
 
 function balancesOf(base: Group): readonly ParticipantBalance[] {
@@ -293,18 +219,9 @@ describe("balance properties", () => {
 
 describe("settlement properties", () => {
   const anyBalances = fc.oneof(
-    {
-      arbitrary: group.map(balancesOf),
-      weight: 3,
-    },
-    {
-      arbitrary: balanceList,
-      weight: 3,
-    },
-    {
-      arbitrary: settledList,
-      weight: 1,
-    },
+    { arbitrary: group.map(balancesOf), weight: 3 },
+    { arbitrary: balanceList, weight: 3 },
+    { arbitrary: settledList, weight: 1 },
   );
 
   test("applying the plan sets every balance to zero", () => {
@@ -365,18 +282,12 @@ describe("settlement properties", () => {
         let left = settle(balances, []);
 
         for (const { from, to, amount } of computeSettlementPlan(balances)) {
-          const entries = [...left].map(([participantId, value]) => ({
-            participantId,
-            amount: value,
-          }));
+          const entries = [...left].map(([participantId, value]) => ({ participantId, amount: value }));
           const creditor = expectedFirst(entries.filter((entry) => entry.amount > 0n));
           const debtor = expectedFirst(
             entries
               .filter((entry) => entry.amount < 0n)
-              .map((entry) => ({
-                participantId: entry.participantId,
-                amount: -entry.amount,
-              })),
+              .map((entry) => ({ participantId: entry.participantId, amount: -entry.amount })),
           );
 
           expect(to).toBe(creditor?.participantId ?? "");
@@ -385,13 +296,7 @@ describe("settlement properties", () => {
             (creditor?.amount ?? 0n) < (debtor?.amount ?? 0n) ? (creditor?.amount ?? 0n) : (debtor?.amount ?? 0n),
           );
 
-          left = settle(entries, [
-            {
-              from,
-              to,
-              amount,
-            },
-          ]);
+          left = settle(entries, [{ from, to, amount }]);
         }
       }),
     );

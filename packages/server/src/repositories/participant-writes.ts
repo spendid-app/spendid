@@ -53,12 +53,7 @@ export async function updateParticipant(
 ): Promise<void> {
   const result = await executor
     .updateTable("participants")
-    .set({
-      name: change.name,
-      name_key: nameKey(change.name),
-      archived: change.archived,
-      rev: sql<number>`rev + 1`,
-    })
+    .set({ name: change.name, name_key: nameKey(change.name), archived: change.archived, rev: sql<number>`rev + 1` })
     .where("group_id", "=", groupId)
     .where("id", "=", participantId)
     .executeTakeFirst();

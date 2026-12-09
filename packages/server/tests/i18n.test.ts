@@ -2,10 +2,7 @@ import { describe, expect, test } from "bun:test";
 import enUS from "../src/locales/en-US.json";
 import { SOURCE_LOCALE, translate } from "../src/utils/i18n";
 
-const PARAMETERS = {
-  name: "Alice",
-  url: "https://spendid.example.com/auth/verify-email?token=abc",
-};
+const PARAMETERS = { name: "Alice", url: "https://spendid.example.com/auth/verify-email?token=abc" };
 
 describe("translate", () => {
   test("reads an English text by its dotted key", () => {

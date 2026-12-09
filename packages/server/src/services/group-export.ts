@@ -45,17 +45,8 @@ function toGroupExport(content: GroupContent, now: number): GroupExport {
       icon: settings.icon,
       currencyCode: settings.currency,
     },
-    participants: content.participants.map(({ id, name, archived }) => ({
-      id,
-      name,
-      archived,
-    })),
-    categories: content.categories.map(({ id, name, icon, position }) => ({
-      id,
-      name,
-      icon,
-      position,
-    })),
+    participants: content.participants.map(({ id, name, archived }) => ({ id, name, archived })),
+    categories: content.categories.map(({ id, name, icon, position }) => ({ id, name, icon, position })),
     expenses: content.expenses.map(toExportedExpense).toSorted(compareByDate),
   };
 }

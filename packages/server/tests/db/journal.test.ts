@@ -183,11 +183,7 @@ describe.each(DATABASE_KINDS)("log counter on %s", (kind) => {
 
     const duplicate = database.db
       .insertInto("change_log")
-      .values({
-        group_id: GROUP_ID,
-        seq: 1,
-        created_at: Date.now(),
-      })
+      .values({ group_id: GROUP_ID, seq: 1, created_at: Date.now() })
       .execute();
 
     expect(await rejectionOf(duplicate)).toBeInstanceOf(Error);

@@ -160,12 +160,7 @@ export function checkAdr(adr: AdrFile, template: AdrTemplate, numbers: ReadonlyS
   const number = adrNumberOf(adr.file);
 
   if (number === undefined) {
-    return [
-      {
-        file: adr.file,
-        message: "The file name is not a four-digit number followed by a title in kebab-case.",
-      },
-    ];
+    return [{ file: adr.file, message: "The file name is not a four-digit number followed by a title in kebab-case." }];
   }
 
   const tokens = Lexer.lex(adr.source);
@@ -175,10 +170,7 @@ export function checkAdr(adr: AdrFile, template: AdrTemplate, numbers: ReadonlyS
     ...checkSections(tokens, template),
   ];
 
-  return messages.map((message) => ({
-    file: adr.file,
-    message,
-  }));
+  return messages.map((message) => ({ file: adr.file, message }));
 }
 
 function adrNumberOf(file: string): string | undefined {
@@ -201,10 +193,7 @@ function findDuplicateNumbers(files: readonly string[]): AdrProblem[] {
     if (other === undefined) {
       firstFileByNumber.set(Number(number), file);
     } else {
-      problems.push({
-        file,
-        message: `The number ${number} is already used by ${other}.`,
-      });
+      problems.push({ file, message: `The number ${number} is already used by ${other}.` });
     }
   }
 
@@ -218,10 +207,7 @@ function findMissingNumbers(numbers: ReadonlySet<number>): AdrProblem[] {
     if (!numbers.has(expected)) {
       const missing = formatAdrNumber(expected);
 
-      problems.push({
-        file: missing,
-        message: `The number ${missing} is missing: numbers must follow each other.`,
-      });
+      problems.push({ file: missing, message: `The number ${missing} is missing: numbers must follow each other.` });
     }
   }
 
@@ -267,10 +253,7 @@ export function main(root: string): number {
   const adrs = readdirSync(directory)
     .filter((file) => file.endsWith(MARKDOWN_EXTENSION) && file !== ADR_TEMPLATE_FILE)
     .toSorted()
-    .map((file) => ({
-      file,
-      source: readFileSync(join(directory, file), "utf8"),
-    }));
+    .map((file) => ({ file, source: readFileSync(join(directory, file), "utf8") }));
   const problems = findAdrProblems(readFileSync(join(directory, ADR_TEMPLATE_FILE), "utf8"), adrs);
 
   for (const problem of problems) {

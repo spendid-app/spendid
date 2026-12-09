@@ -24,11 +24,7 @@ function requestDigestOf(envelope: MutationEnvelope): string {
 }
 
 function newResult(mutationId: string, outcome: MutationOutcome): MutationResult {
-  return {
-    mutationId,
-    ...outcome,
-    replayed: false,
-  };
+  return { mutationId, ...outcome, replayed: false };
 }
 
 /**
@@ -62,13 +58,7 @@ async function storeResult(
   await insertStoredMutation(
     batch.trx,
     batch.groupId,
-    {
-      result: {
-        mutationId: envelope.mutationId,
-        ...outcome,
-      },
-      requestDigest: requestDigestOf(envelope),
-    },
+    { result: { mutationId: envelope.mutationId, ...outcome }, requestDigest: requestDigestOf(envelope) },
     batch.log.now,
   );
 
@@ -183,8 +173,5 @@ function answerStoredMutation(batch: BatchContext, envelope: MutationEnvelope, s
     status: stored.result.status,
   });
 
-  return {
-    ...stored.result,
-    replayed: true,
-  };
+  return { ...stored.result, replayed: true };
 }

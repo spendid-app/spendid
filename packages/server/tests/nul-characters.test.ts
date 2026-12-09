@@ -17,13 +17,7 @@ describe("holdsNulCharacter", () => {
 describe("findNulCharacter", () => {
   test("finds nothing in an input without one, whatever its shape", () => {
     expect(
-      findNulCharacter({
-        title: "Trip",
-        count: 3,
-        archived: false,
-        icon: null,
-        shares: [{ participantId: "p1" }],
-      }),
+      findNulCharacter({ title: "Trip", count: 3, archived: false, icon: null, shares: [{ participantId: "p1" }] }),
     ).toBeUndefined();
   });
 

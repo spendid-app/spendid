@@ -203,12 +203,7 @@ export function createSseClient<TData = unknown>({
                 }
               }
 
-              onSseEvent?.({
-                data,
-                event: eventName,
-                id: lastEventId,
-                retry: retryDelay,
-              });
+              onSseEvent?.({ data, event: eventName, id: lastEventId, retry: retryDelay });
 
               if (dataLines.length) {
                 yield data as any;

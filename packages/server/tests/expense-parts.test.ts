@@ -21,12 +21,7 @@ function expense(changes: ExpenseChanges = {}): ExpenseInput {
     currencyCode: "EUR",
     splitMethod: "even",
     categoryId: null,
-    payers: [
-      {
-        participantId: ALICE,
-        amountMinor: 1000,
-      },
-    ],
+    payers: [{ participantId: ALICE, amountMinor: 1000 }],
     shares: [{ participantId: CAROL }, { participantId: ALICE }, { participantId: BOB }],
     ...changes,
   };
@@ -37,12 +32,7 @@ function reimbursement(changes: ExpenseChanges = {}): ExpenseInput {
     type: "reimbursement",
     title: "Reimbursement",
     amountMinor: 500,
-    payers: [
-      {
-        participantId: BOB,
-        amountMinor: 500,
-      },
-    ],
+    payers: [{ participantId: BOB, amountMinor: 500 }],
     shares: [{ participantId: ALICE }],
     ...changes,
   });
@@ -61,28 +51,11 @@ function rejection(input: ExpenseInput): RejectionOutcome | undefined {
 describe("computeExpenseParts", () => {
   test("splits evenly by largest remainder, in the order of the identifiers, with an input of 1 each", () => {
     expect(computeExpenseParts(expense(), "EUR")).toEqual({
-      payers: [
-        {
-          participantId: ALICE,
-          amount: 1000,
-        },
-      ],
+      payers: [{ participantId: ALICE, amount: 1000 }],
       shares: [
-        {
-          participantId: ALICE,
-          input: 1,
-          amount: 334,
-        },
-        {
-          participantId: BOB,
-          input: 1,
-          amount: 333,
-        },
-        {
-          participantId: CAROL,
-          input: 1,
-          amount: 333,
-        },
+        { participantId: ALICE, input: 1, amount: 334 },
+        { participantId: BOB, input: 1, amount: 333 },
+        { participantId: CAROL, input: 1, amount: 333 },
       ],
     });
   });
@@ -91,14 +64,8 @@ describe("computeExpenseParts", () => {
     [
       "shares",
       [
-        {
-          participantId: ALICE,
-          weight: 3,
-        },
-        {
-          participantId: BOB,
-          weight: 1,
-        },
+        { participantId: ALICE, weight: 3 },
+        { participantId: BOB, weight: 1 },
       ],
       [3, 1],
       [750, 250],
@@ -106,14 +73,8 @@ describe("computeExpenseParts", () => {
     [
       "percentages",
       [
-        {
-          participantId: ALICE,
-          basisPoints: 2500,
-        },
-        {
-          participantId: BOB,
-          basisPoints: 7500,
-        },
+        { participantId: ALICE, basisPoints: 2500 },
+        { participantId: BOB, basisPoints: 7500 },
       ],
       [2500, 7500],
       [250, 750],
@@ -121,14 +82,8 @@ describe("computeExpenseParts", () => {
     [
       "amounts",
       [
-        {
-          participantId: ALICE,
-          amountMinor: 1000,
-        },
-        {
-          participantId: BOB,
-          amountMinor: 0,
-        },
+        { participantId: ALICE, amountMinor: 1000 },
+        { participantId: BOB, amountMinor: 0 },
       ],
       [1000, 0],
       [1000, 0],
@@ -136,13 +91,7 @@ describe("computeExpenseParts", () => {
   ] as const)(
     "stores the input of each share of a %s split next to its computed share",
     (method, shares, inputs, amounts) => {
-      const parts = computeExpenseParts(
-        expense({
-          splitMethod: method,
-          shares: [...shares],
-        }),
-        "EUR",
-      );
+      const parts = computeExpenseParts(expense({ splitMethod: method, shares: [...shares] }), "EUR");
 
       expect(parts.shares.map((share) => share.input)).toEqual([...inputs]);
       expect(parts.shares.map((share) => share.amount)).toEqual([...amounts]);
@@ -153,40 +102,22 @@ describe("computeExpenseParts", () => {
     const parts = computeExpenseParts(
       expense({
         shares: [
-          {
-            participantId: ALICE,
-            weight: 9,
-          },
-          {
-            participantId: BOB,
-            amountMinor: 900,
-          },
+          { participantId: ALICE, weight: 9 },
+          { participantId: BOB, amountMinor: 900 },
         ],
       }),
       "EUR",
     );
 
     expect(parts.shares).toEqual([
-      {
-        participantId: ALICE,
-        input: 1,
-        amount: 500,
-      },
-      {
-        participantId: BOB,
-        input: 1,
-        amount: 500,
-      },
+      { participantId: ALICE, input: 1, amount: 500 },
+      { participantId: BOB, input: 1, amount: 500 },
     ]);
   });
 
   test("accepts a reimbursement with one payer and one other participant as payee", () => {
     expect(computeExpenseParts(reimbursement(), "EUR").shares).toEqual([
-      {
-        participantId: ALICE,
-        input: 1,
-        amount: 500,
-      },
+      { participantId: ALICE, input: 1, amount: 500 },
     ]);
   });
 
@@ -196,37 +127,20 @@ describe("computeExpenseParts", () => {
       expense({
         splitMethod: "amounts",
         shares: [
-          {
-            participantId: ALICE,
-            amountMinor: 600,
-          },
-          {
-            participantId: BOB,
-            amountMinor: 300,
-          },
+          { participantId: ALICE, amountMinor: 600 },
+          { participantId: BOB, amountMinor: 300 },
         ],
       }),
       "split.amounts_sum_mismatch",
     ],
     [
       "basis points that do not sum to 100 %",
-      expense({
-        splitMethod: "percentages",
-        shares: [
-          {
-            participantId: ALICE,
-            basisPoints: 5000,
-          },
-        ],
-      }),
+      expense({ splitMethod: "percentages", shares: [{ participantId: ALICE, basisPoints: 5000 }] }),
       "split.percentages_sum_mismatch",
     ],
     [
       "a share without the input of its method",
-      expense({
-        splitMethod: "shares",
-        shares: [{ participantId: ALICE }],
-      }),
+      expense({ splitMethod: "shares", shares: [{ participantId: ALICE }] }),
       "split.missing_value",
     ],
     [
@@ -237,12 +151,7 @@ describe("computeExpenseParts", () => {
     [
       "payers that do not sum to the total",
       expense({
-        payers: [
-          {
-            participantId: ALICE,
-            amountMinor: 999,
-          },
-        ],
+        payers: [{ participantId: ALICE, amountMinor: 999 }],
       }),
       "balance.payers_sum_mismatch",
     ],
@@ -250,14 +159,8 @@ describe("computeExpenseParts", () => {
       "a payer listed twice",
       expense({
         payers: [
-          {
-            participantId: ALICE,
-            amountMinor: 500,
-          },
-          {
-            participantId: ALICE,
-            amountMinor: 500,
-          },
+          { participantId: ALICE, amountMinor: 500 },
+          { participantId: ALICE, amountMinor: 500 },
         ],
       }),
       "balance.duplicate_payer",
@@ -271,14 +174,8 @@ describe("computeExpenseParts", () => {
       "a reimbursement with two payers",
       reimbursement({
         payers: [
-          {
-            participantId: BOB,
-            amountMinor: 250,
-          },
-          {
-            participantId: CAROL,
-            amountMinor: 250,
-          },
+          { participantId: BOB, amountMinor: 250 },
+          { participantId: CAROL, amountMinor: 250 },
         ],
       }),
       "balance.invalid_reimbursement",
@@ -289,10 +186,7 @@ describe("computeExpenseParts", () => {
       "balance.invalid_reimbursement",
     ],
   ])("rejects %s with invalid_mutation and the code of core as its detail", (_case, input, detail) => {
-    expect(rejection(input)).toEqual({
-      code: "invalid_mutation",
-      detail,
-    });
+    expect(rejection(input)).toEqual({ code: "invalid_mutation", detail });
   });
 
   test("keeps amounts out of the message of the rejection", () => {
@@ -301,12 +195,7 @@ describe("computeExpenseParts", () => {
     try {
       computeExpenseParts(
         expense({
-          payers: [
-            {
-              participantId: ALICE,
-              amountMinor: 987,
-            },
-          ],
+          payers: [{ participantId: ALICE, amountMinor: 987 }],
         }),
         "EUR",
       );

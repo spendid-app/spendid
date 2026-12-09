@@ -43,10 +43,7 @@ function recordingOutput(): { readonly stream: PassThrough; readonly text: () =>
     chunks.push(chunk.toString("utf8"));
   });
 
-  return {
-    stream,
-    text: (): string => chunks.join(""),
-  };
+  return { stream, text: (): string => chunks.join("") };
 }
 
 function pipeOf(text: string): NodeJS.ReadStream {
@@ -56,34 +53,14 @@ function pipeOf(text: string): NodeJS.ReadStream {
 
 describe("keys typed in a terminal", () => {
   test("add printable characters and end at Enter, keeping what follows for the next line", () => {
-    expect(typeKeys("", "abc")).toEqual({
-      text: "abc",
-      done: false,
-      rest: "",
-    });
-    expect(typeKeys("abc", "dé\rnext line")).toEqual({
-      text: "abcdé",
-      done: true,
-      rest: "next line",
-    });
+    expect(typeKeys("", "abc")).toEqual({ text: "abc", done: false, rest: "" });
+    expect(typeKeys("abc", "dé\rnext line")).toEqual({ text: "abcdé", done: true, rest: "next line" });
   });
 
   test("erase the last character, and ignore escape sequences and control characters", () => {
-    expect(typeKeys("abc", "\u007f")).toEqual({
-      text: "ab",
-      done: false,
-      rest: "",
-    });
-    expect(typeKeys("abc", "\b\tx")).toEqual({
-      text: "abx",
-      done: false,
-      rest: "",
-    });
-    expect(typeKeys("abc", "\u001b[D")).toEqual({
-      text: "abc",
-      done: false,
-      rest: "",
-    });
+    expect(typeKeys("abc", "\u007f")).toEqual({ text: "ab", done: false, rest: "" });
+    expect(typeKeys("abc", "\b\tx")).toEqual({ text: "abx", done: false, rest: "" });
+    expect(typeKeys("abc", "\u001b[D")).toEqual({ text: "abc", done: false, rest: "" });
   });
 
   test("cancel at Ctrl+C or Ctrl+D", () => {

@@ -53,19 +53,11 @@ async function createParticipant(
     throw nameTakenRejection();
   }
 
-  await insertParticipant(trx, {
-    id: upsert.entityId,
-    groupId,
-    name: upsert.name,
-    archived,
-  });
+  await insertParticipant(trx, { id: upsert.entityId, groupId, name: upsert.name, archived });
 
   const { seq } = await appendLogEntry(trx, groupId, logEntry("participant", upsert.entityId, "upsert", context));
 
-  return {
-    rev: 1,
-    seq,
-  };
+  return { rev: 1, seq };
 }
 
 async function changeParticipant(
@@ -75,10 +67,7 @@ async function changeParticipant(
   upsert: ParticipantUpsert,
   context: LogContext,
 ): Promise<AppliedUpsert> {
-  const next: ParticipantChange = {
-    name: upsert.name,
-    archived: upsert.archived ?? current.archived,
-  };
+  const next: ParticipantChange = { name: upsert.name, archived: upsert.archived ?? current.archived };
 
   if (!next.archived && (await isParticipantNameTaken(trx, groupId, next.name, upsert.entityId))) {
     throw nameTakenRejection();
@@ -92,10 +81,7 @@ async function changeParticipant(
     logEntry("participant", upsert.entityId, "upsert", context, { fields: changedFields(current, next) }),
   );
 
-  return {
-    rev: current.rev + 1,
-    seq,
-  };
+  return { rev: current.rev + 1, seq };
 }
 
 /**

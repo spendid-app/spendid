@@ -38,16 +38,9 @@ import { SETUP_TIMEOUT_MS } from "./timeouts";
 
 const NEW_LABEL = "Savings";
 
-const PHONE: PaymentMethodBody = {
-  kind: "phone",
-  label: "Mobile",
-  value: "+33612345678",
-};
+const PHONE: PaymentMethodBody = { kind: "phone", label: "Mobile", value: "+33612345678" };
 
-const NEW_PHONE = {
-  kind: "phone",
-  value: "+33711223344",
-} as const;
+const NEW_PHONE = { kind: "phone", value: "+33711223344" } as const;
 
 /** A new value of one kind as its owner types it, and what the server makes of it. */
 type NewValue = {
@@ -64,12 +57,7 @@ const NEW_VALUES: readonly NewValue[] = [
     stored: "FR1420041010050500013M02606",
     maskedValue: "FR ••• 2606",
   },
-  {
-    kind: "phone",
-    typed: "+33 7 11 22 33 44",
-    stored: NEW_PHONE.value,
-    maskedValue: "••• 44",
-  },
+  { kind: "phone", typed: "+33 7 11 22 33 44", stored: NEW_PHONE.value, maskedValue: "••• 44" },
   {
     kind: "paypal",
     typed: "  new.account@example.com ",
@@ -89,21 +77,9 @@ const REFUSED_BODIES: readonly (readonly [reason: string, body: object])[] = [
   ["nothing to change", {}],
   ["a kind without its value", { kind: "iban" }],
   ["a value without its kind", { value: "+33711223344" }],
-  [
-    "a new label with a value without its kind",
-    {
-      label: NEW_LABEL,
-      value: "+33711223344",
-    },
-  ],
+  ["a new label with a value without its kind", { label: NEW_LABEL, value: "+33711223344" }],
   ["an empty label", { label: " " }],
-  [
-    "an unknown kind",
-    {
-      kind: "bitcoin",
-      value: "+33711223344",
-    },
-  ],
+  ["an unknown kind", { kind: "bitcoin", value: "+33711223344" }],
 ];
 
 const nextId = fixedIdSequence();
@@ -115,10 +91,7 @@ describe.each(DATABASE_KINDS)("edit of a payment method on %s", (kind) => {
   let other: TestAccount;
 
   function appWith(keys: PaymentMethodKeyRing): OpenAPIHono {
-    return createAccountsApp(database, {
-      rateLimits: {},
-      paymentMethodKeys: keys,
-    });
+    return createAccountsApp(database, { rateLimits: {}, paymentMethodKeys: keys });
   }
 
   async function edit(account: TestAccount, paymentMethodId: string, body: object, on = app): Promise<Response> {
@@ -150,10 +123,7 @@ describe.each(DATABASE_KINDS)("edit of a payment method on %s", (kind) => {
   }
 
   function storeWith(keys: PaymentMethodKeyRing): PaymentMethodStore {
-    return {
-      db: database.db,
-      keys,
-    };
+    return { db: database.db, keys };
   }
 
   beforeAll(async () => {
@@ -178,14 +148,8 @@ describe.each(DATABASE_KINDS)("edit of a payment method on %s", (kind) => {
     const before = await stored(created.id);
     const edited = await editOwn(created.id, { label: ` ${NEW_LABEL} ` });
 
-    expect(edited).toEqual({
-      ...created,
-      label: NEW_LABEL,
-    });
-    expect(await stored(created.id)).toEqual({
-      ...before,
-      label: NEW_LABEL,
-    });
+    expect(edited).toEqual({ ...created, label: NEW_LABEL });
+    expect(await stored(created.id)).toEqual({ ...before, label: NEW_LABEL });
   });
 
   test.each(NEW_VALUES)(
@@ -193,10 +157,7 @@ describe.each(DATABASE_KINDS)("edit of a payment method on %s", (kind) => {
     async (newValue) => {
       const body = PAYMENT_METHODS_OF_EACH_KIND.find((paymentMethod) => paymentMethod.kind === newValue.kind) ?? PHONE;
       const created = await addPaymentMethodAs(app, owner, body);
-      const response = await edit(owner, created.id, {
-        kind: newValue.kind,
-        value: newValue.typed,
-      });
+      const response = await edit(owner, created.id, { kind: newValue.kind, value: newValue.typed });
       const text = await response.text();
 
       expect(response.status).toBe(200);
@@ -217,21 +178,11 @@ describe.each(DATABASE_KINDS)("edit of a payment method on %s", (kind) => {
     const account = await signUpAccount(app, database, "Switcher");
     const first = await addPaymentMethodAs(app, account, PHONE);
     const second = await addPaymentMethodAs(app, account, PHONE);
-    const response = await edit(account, first.id, {
-      kind: "paypal",
-      label: NEW_LABEL,
-      value: "switcher",
-    });
+    const response = await edit(account, first.id, { kind: "paypal", label: NEW_LABEL, value: "switcher" });
 
     expect(response.status).toBe(200);
     expect(await listAs(account)).toEqual([
-      {
-        id: first.id,
-        kind: "paypal",
-        label: NEW_LABEL,
-        maskedValue: "s•••",
-        unreadable: false,
-      },
+      { id: first.id, kind: "paypal", label: NEW_LABEL, maskedValue: "s•••", unreadable: false },
       second,
     ]);
   });
@@ -264,10 +215,7 @@ describe.each(DATABASE_KINDS)("edit of a payment method on %s", (kind) => {
   test("answers another account's identifier like an unknown one, and changes nothing", async () => {
     const created = await addPaymentMethodAs(app, owner, PHONE);
     const before = await stored(created.id);
-    const change = {
-      ...NEW_PHONE,
-      label: NEW_LABEL,
-    };
+    const change = { ...NEW_PHONE, label: NEW_LABEL };
     const foreign = await edit(other, created.id, change);
     const unknown = await edit(other, nextId(), change);
 
@@ -293,11 +241,7 @@ describe.each(DATABASE_KINDS)("edit of a payment method on %s", (kind) => {
     const created = await addPaymentMethodAs(app, owner, PHONE);
     const response = await app.request(paymentMethodPath(created.id), {
       method: "PATCH",
-      headers: {
-        ...bearer(owner.token),
-        origin: FOREIGN_ORIGIN,
-        "content-type": "application/json",
-      },
+      headers: { ...bearer(owner.token), origin: FOREIGN_ORIGIN, "content-type": "application/json" },
       body: JSON.stringify({ label: NEW_LABEL }),
     });
 
@@ -309,18 +253,7 @@ describe.each(DATABASE_KINDS)("edit of a payment method on %s", (kind) => {
     const creditor = await signUpAccount(app, database, "Creditor");
     const debtor = await signUpAccount(app, database, "Debtor");
     const created = await addPaymentMethodAs(app, creditor, PHONE);
-    const group = await debtGroup(
-      app,
-      database.db,
-      {
-        creditor,
-        debtor,
-      },
-      {
-        groupId: nextId(),
-        expenseId: nextId(),
-      },
-    );
+    const group = await debtGroup(app, database.db, { creditor, debtor }, { groupId: nextId(), expenseId: nextId() });
     const path = participantPaymentMethodsPath(group.groupId, group.creditorParticipantId);
 
     await app.request(path, { headers: bearer(debtor.token) });
@@ -333,12 +266,7 @@ describe.each(DATABASE_KINDS)("edit of a payment method on %s", (kind) => {
 
     const after = await app.request(path, { headers: bearer(debtor.token) });
 
-    expect(paymentMethodClearListSchema.parse(await after.json())).toEqual([
-      {
-        ...NEW_PHONE,
-        label: PHONE.label,
-      },
-    ]);
+    expect(paymentMethodClearListSchema.parse(await after.json())).toEqual([{ ...NEW_PHONE, label: PHONE.label }]);
     expect((await readAccessLog(app, creditor)).items.slice(1)).toEqual(before.items);
   });
 
@@ -369,10 +297,7 @@ describe.each(DATABASE_KINDS)("edit of a payment method on %s", (kind) => {
       .where("id", "=", created.id)
       .execute();
 
-    expect(await editOwn(created.id, NEW_PHONE)).toEqual({
-      ...created,
-      maskedValue: "••• 44",
-    });
+    expect(await editOwn(created.id, NEW_PHONE)).toEqual({ ...created, maskedValue: "••• 44" });
     expect(revealPaymentValue(OLD_KEYS, await stored(created.id))).toEqual({ value: NEW_PHONE.value });
   });
 

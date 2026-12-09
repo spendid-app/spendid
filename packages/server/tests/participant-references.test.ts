@@ -46,15 +46,8 @@ describe.each(DATABASE_KINDS)("references of an expense to its participants on %
     activeId = nextId();
     archivedId = nextId();
     await insertBareGroup(database.db, groupId);
-    await insertParticipantRow(database.db, groupId, {
-      id: activeId,
-      name: "Alice",
-    });
-    await insertParticipantRow(database.db, groupId, {
-      id: archivedId,
-      name: "Bob",
-      archived: true,
-    });
+    await insertParticipantRow(database.db, groupId, { id: activeId, name: "Alice" });
+    await insertParticipantRow(database.db, groupId, { id: archivedId, name: "Bob", archived: true });
   });
 
   afterAll(async () => {
@@ -76,10 +69,7 @@ describe.each(DATABASE_KINDS)("references of an expense to its participants on %
   test("refuses a deleted participant with invalid_reference, even one the previous version holds", async () => {
     const deletedId = nextId();
 
-    await insertParticipantRow(database.db, groupId, {
-      id: deletedId,
-      name: "Carol",
-    });
+    await insertParticipantRow(database.db, groupId, { id: deletedId, name: "Carol" });
     await applyLocked(database.db, groupId, async (trx) => {
       await applyParticipantDelete(trx, groupId, deletedId, FIXTURE_CONTEXT);
     });
@@ -92,10 +82,7 @@ describe.each(DATABASE_KINDS)("references of an expense to its participants on %
     const strangerId = nextId();
 
     await insertBareGroup(database.db, otherGroupId);
-    await insertParticipantRow(database.db, otherGroupId, {
-      id: strangerId,
-      name: "Dan",
-    });
+    await insertParticipantRow(database.db, otherGroupId, { id: strangerId, name: "Dan" });
 
     expect(await rejection([strangerId])).toBe("invalid_reference");
   });

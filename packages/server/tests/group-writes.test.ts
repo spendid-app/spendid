@@ -41,11 +41,7 @@ describe.each(DATABASE_KINDS)("group writes on %s", (kind) => {
   function dependencies(): GroupWriteDependencies {
     recording = recordingListener();
 
-    return {
-      db: database.db,
-      onGroupLogAdvanced: recording.listener,
-      files,
-    };
+    return { db: database.db, onGroupLogAdvanced: recording.listener, files };
   }
 
   /** Writes a group with one member of a role, and returns the membership the middleware would read. */
@@ -55,23 +51,11 @@ describe.each(DATABASE_KINDS)("group writes on %s", (kind) => {
     const userId = nextId();
 
     await insertBareGroup(database.db, groupId);
-    await insertParticipantRow(database.db, groupId, {
-      id: participantId,
-      name: "Alice",
-    });
+    await insertParticipantRow(database.db, groupId, { id: participantId, name: "Alice" });
     await linkMember(database.db, groupId, participantId, userId);
     await setRole(groupId, userId, role);
 
-    return {
-      userId,
-      group: {
-        id: groupId,
-        title: "Trip",
-        currency: "EUR",
-      },
-      role,
-      participantId,
-    };
+    return { userId, group: { id: groupId, title: "Trip", currency: "EUR" }, role, participantId };
   }
 
   async function setRole(groupId: string, userId: string, role: MemberRole): Promise<void> {
@@ -110,10 +94,7 @@ describe.each(DATABASE_KINDS)("group writes on %s", (kind) => {
 
   afterAll(async () => {
     await database.destroy();
-    rmSync(storageDir, {
-      recursive: true,
-      force: true,
-    });
+    rmSync(storageDir, { recursive: true, force: true });
   });
 
   test("announces the last row once, after the commit", async () => {
@@ -141,13 +122,7 @@ describe.each(DATABASE_KINDS)("group writes on %s", (kind) => {
       },
     );
 
-    expect(recording.advances).toEqual([
-      {
-        groupId: membership.group.id,
-        lastSeq: 2,
-        formerMemberIds: [],
-      },
-    ]);
+    expect(recording.advances).toEqual([{ groupId: membership.group.id, lastSeq: 2, formerMemberIds: [] }]);
     expect(await Promise.all(seqsSeenByListener)).toEqual([2]);
   });
 
@@ -226,11 +201,7 @@ describe.each(DATABASE_KINDS)("group writes on %s", (kind) => {
     });
 
     expect(recording.advances).toEqual([
-      {
-        groupId: membership.group.id,
-        lastSeq: 1,
-        formerMemberIds: [formerMemberId],
-      },
+      { groupId: membership.group.id, lastSeq: 1, formerMemberIds: [formerMemberId] },
     ]);
   });
 
@@ -304,10 +275,7 @@ describe.each(DATABASE_KINDS)("group writes on %s", (kind) => {
       work: async (scope) => await Promise.resolve(scope.link),
     });
 
-    expect(link).toEqual({
-      role: "owner",
-      participantId: membership.participantId,
-    });
+    expect(link).toEqual({ role: "owner", participantId: membership.participantId });
   });
 
   test("answers 404 for an invitation to a group that is gone", async () => {
@@ -316,10 +284,7 @@ describe.each(DATABASE_KINDS)("group writes on %s", (kind) => {
     const reason = await rejectionOf(
       runGroupWrite(dependencies(), {
         kind: "invitation",
-        invitation: {
-          groupId,
-          token: groupId,
-        },
+        invitation: { groupId, token: groupId },
         userId: nextId(),
         now: FIXTURE_NOW,
         work: async () => {
@@ -337,10 +302,7 @@ describe.each(DATABASE_KINDS)("group writes on %s", (kind) => {
     const reason = await rejectionOf(
       runGroupWrite(dependencies(), {
         kind: "invitation",
-        invitation: {
-          groupId: membership.group.id,
-          token: "revoked",
-        },
+        invitation: { groupId: membership.group.id, token: "revoked" },
         userId: nextId(),
         now: FIXTURE_NOW,
         work: async () => {
@@ -358,10 +320,7 @@ describe.each(DATABASE_KINDS)("group writes on %s", (kind) => {
 
     await runGroupWrite(deps, {
       kind: "invitation",
-      invitation: {
-        groupId: membership.group.id,
-        token: membership.group.id,
-      },
+      invitation: { groupId: membership.group.id, token: membership.group.id },
       userId: nextId(),
       now: FIXTURE_NOW,
       work: appendGroupRow,

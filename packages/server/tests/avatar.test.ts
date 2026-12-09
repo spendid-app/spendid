@@ -55,14 +55,8 @@ describe.each(DATABASE_KINDS)("profile photo routes on %s", (kind) => {
     const account = await newAccount();
     const member = await newAccount();
     const group = await insertGroup(database.db, "Shared", [
-      {
-        userId: account.userId,
-        role: "owner",
-      },
-      {
-        userId: member.userId,
-        role: "member",
-      },
+      { userId: account.userId, role: "owner" },
+      { userId: member.userId, role: "member" },
     ]);
 
     expect((await putAvatar(account, await photoWithGps("jpeg", 30))).status).toBe(200);
@@ -105,26 +99,17 @@ describe.each(DATABASE_KINDS)("profile photo routes on %s", (kind) => {
   beforeAll(async () => {
     database = await openEmptyDatabase(kind);
     await migrateToLatest(database);
-    app = createAccountsApp(database, {
-      rateLimits: {},
-      storageDir,
-    });
+    app = createAccountsApp(database, { rateLimits: {}, storageDir });
   }, SETUP_TIMEOUT_MS);
 
   afterAll(async () => {
     await database.destroy();
-    rmSync(root, {
-      recursive: true,
-      force: true,
-    });
+    rmSync(root, { recursive: true, force: true });
   });
 
   test("stores a re-encoded and downscaled photo without its EXIF, sets avatar_key and answers the profile", async () => {
     const account = await newAccount();
-    const original = await photoWithGps("jpeg", 20, {
-      width: AVATAR_MAX_SIDE_PX * 2,
-      height: AVATAR_MAX_SIDE_PX * 2,
-    });
+    const original = await photoWithGps("jpeg", 20, { width: AVATAR_MAX_SIDE_PX * 2, height: AVATAR_MAX_SIDE_PX * 2 });
     const response = await putAvatar(account, original);
 
     expect(response.status).toBe(200);
@@ -134,11 +119,7 @@ describe.each(DATABASE_KINDS)("profile photo routes on %s", (kind) => {
 
     expect(await holdsTestExif(original)).toBe(true);
     expect(await holdsTestExif(stored)).toBe(false);
-    expect(await imageInfo(stored)).toEqual({
-      format: "webp",
-      width: AVATAR_MAX_SIDE_PX,
-      height: AVATAR_MAX_SIDE_PX,
-    });
+    expect(await imageInfo(stored)).toEqual({ format: "webp", width: AVATAR_MAX_SIDE_PX, height: AVATAR_MAX_SIDE_PX });
   });
 
   test("replaces the previous photo and deletes its file", async () => {
@@ -264,10 +245,7 @@ describe.each(DATABASE_KINDS)("profile photo routes on %s", (kind) => {
 
     const tag = (await downloadAvatar(account, account.userId)).headers.get("etag") ?? "";
     const conditional = {
-      headers: {
-        ...bearer(account.token),
-        "if-none-match": tag,
-      },
+      headers: { ...bearer(account.token), "if-none-match": tag },
     };
 
     expect(tag).not.toBe("");
@@ -288,11 +266,7 @@ describe.each(DATABASE_KINDS)("profile photo routes on %s", (kind) => {
 
     const tag = (await downloadAvatar(account, account.userId)).headers.get("etag") ?? "";
     const response = await app.request(avatarPath(account.userId), {
-      headers: {
-        ...bearer(account.token),
-        "if-none-match": tag,
-        origin: WEB_ORIGIN,
-      },
+      headers: { ...bearer(account.token), "if-none-match": tag, origin: WEB_ORIGIN },
     });
 
     expect(response.status).toBe(304);

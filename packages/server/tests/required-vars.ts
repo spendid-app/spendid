@@ -17,8 +17,5 @@ export const REQUIRED_VARS: Readonly<NodeJS.ProcessEnv> = {
  * @returns The combined environment.
  */
 export function withRequiredVars(env: NodeJS.ProcessEnv): NodeJS.ProcessEnv {
-  return {
-    ...REQUIRED_VARS,
-    ...env,
-  };
+  return { ...REQUIRED_VARS, ...env };
 }

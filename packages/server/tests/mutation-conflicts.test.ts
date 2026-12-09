@@ -37,22 +37,11 @@ function only(results: readonly MutationResult[]): MutationResult {
 }
 
 function participantUpsert(entityId: string, name: string, baseRev: number | null): MutationEnvelope {
-  return mutationOf("participant.upsert", {
-    mutationId: nextId(),
-    entityId,
-    name,
-    baseRev,
-  });
+  return mutationOf("participant.upsert", { mutationId: nextId(), entityId, name, baseRev });
 }
 
 function categoryUpsert(entityId: string, name: string, baseRev: number | null): MutationEnvelope {
-  return mutationOf("category.upsert", {
-    mutationId: nextId(),
-    entityId,
-    name,
-    icon: "🍕",
-    baseRev,
-  });
+  return mutationOf("category.upsert", { mutationId: nextId(), entityId, name, icon: "🍕", baseRev });
 }
 
 function weightedExpense(group: BatchGroup, entityId: string, baseRev: number | null): MutationEnvelope {
@@ -63,22 +52,13 @@ function weightedExpense(group: BatchGroup, entityId: string, baseRev: number | 
     expense: {
       ...evenExpense(group.aliceId, [group.aliceId]),
       splitMethod: "shares",
-      shares: [
-        {
-          participantId: group.aliceId,
-          weight: 3,
-        },
-      ],
+      shares: [{ participantId: group.aliceId, weight: 3 }],
     },
   });
 }
 
 function expenseDelete(entityId: string, baseRev: number): MutationEnvelope {
-  return mutationOf("expense.delete", {
-    mutationId: nextId(),
-    entityId,
-    baseRev,
-  });
+  return mutationOf("expense.delete", { mutationId: nextId(), entityId, baseRev });
 }
 
 describe.each(DATABASE_KINDS)("conflicts of the mutation batch on %s", (kind) => {
@@ -100,11 +80,7 @@ describe.each(DATABASE_KINDS)("conflicts of the mutation batch on %s", (kind) =>
   test("answers a stale base revision of the group with the group as the caller sees it, and writes nothing", async () => {
     const group = await insertBatchGroup(database.db, nextId);
     const rename = (title: string): MutationEnvelope =>
-      mutationOf("group.update", {
-        mutationId: nextId(),
-        baseRev: 1,
-        title,
-      });
+      mutationOf("group.update", { mutationId: nextId(), baseRev: 1, title });
 
     expect(summaries(await send(group, rename("Flat")))).toEqual([applied(2, 1)]);
 
@@ -125,30 +101,12 @@ describe.each(DATABASE_KINDS)("conflicts of the mutation batch on %s", (kind) =>
     const group = await insertBatchGroup(database.db, nextId);
     const mutationId = nextId();
 
-    await send(
-      group,
-      mutationOf("group.update", {
-        mutationId: nextId(),
-        baseRev: 1,
-        icon: "🏠",
-      }),
-    );
+    await send(group, mutationOf("group.update", { mutationId: nextId(), baseRev: 1, icon: "🏠" }));
 
-    const stale = mutationOf("group.update", {
-      mutationId,
-      baseRev: 1,
-      title: "House",
-    });
+    const stale = mutationOf("group.update", { mutationId, baseRev: 1, title: "House" });
 
     expect(summaries(await send(group, stale))).toEqual([conflict(2)]);
-    expect(
-      summaries(
-        await send(group, {
-          ...stale,
-          baseRev: 2,
-        }),
-      ),
-    ).toEqual([applied(3, 2)]);
+    expect(summaries(await send(group, { ...stale, baseRev: 2 }))).toEqual([applied(3, 2)]);
   });
 
   test("answers a stale base revision of a participant, a category or an expense with its current version", async () => {
@@ -182,27 +140,12 @@ describe.each(DATABASE_KINDS)("conflicts of the mutation batch on %s", (kind) =>
       linked: false,
       rev: 2,
     });
-    expect(categorySchema.parse(results[1]?.current)).toMatchObject({
-      id: categoryId,
-      name: "Meals",
-      rev: 2,
-    });
+    expect(categorySchema.parse(results[1]?.current)).toMatchObject({ id: categoryId, name: "Meals", rev: 2 });
     expect(expenseSchema.parse(results[2]?.current)).toMatchObject({
       id: expenseId,
       splitMethod: "shares",
-      payers: [
-        {
-          participantId: group.aliceId,
-          amountMinor: 3000,
-        },
-      ],
-      shares: [
-        {
-          participantId: group.aliceId,
-          shareMinor: 3000,
-          weight: 3,
-        },
-      ],
+      payers: [{ participantId: group.aliceId, amountMinor: 3000 }],
+      shares: [{ participantId: group.aliceId, shareMinor: 3000, weight: 3 }],
       rev: 2,
     });
     expect(await readSeqs(database.db, group.groupId)).toEqual(contiguous(6));
@@ -213,10 +156,7 @@ describe.each(DATABASE_KINDS)("conflicts of the mutation batch on %s", (kind) =>
     const result = only(await send(group, participantUpsert(group.aliceId, "Alicia", null)));
 
     expect(summaries([result])).toEqual([conflict(1)]);
-    expect(participantSchema.parse(result.current)).toMatchObject({
-      name: "Alice",
-      linked: true,
-    });
+    expect(participantSchema.parse(result.current)).toMatchObject({ name: "Alice", linked: true });
     expect(await readSeqs(database.db, group.groupId)).toEqual([]);
   });
 
@@ -247,16 +187,8 @@ describe.each(DATABASE_KINDS)("conflicts of the mutation batch on %s", (kind) =>
       group,
       participantUpsert(bobId, "Bob", null),
       categoryUpsert(categoryId, "Food", null),
-      mutationOf("participant.delete", {
-        mutationId: nextId(),
-        entityId: bobId,
-        baseRev: 1,
-      }),
-      mutationOf("category.delete", {
-        mutationId: nextId(),
-        entityId: categoryId,
-        baseRev: 1,
-      }),
+      mutationOf("participant.delete", { mutationId: nextId(), entityId: bobId, baseRev: 1 }),
+      mutationOf("category.delete", { mutationId: nextId(), entityId: categoryId, baseRev: 1 }),
     );
 
     const results = await send(group, participantUpsert(bobId, "Robert", 1), categoryUpsert(categoryId, "Meals", 1));
@@ -281,11 +213,7 @@ describe.each(DATABASE_KINDS)("conflicts of the mutation batch on %s", (kind) =>
 
     const results = await send(
       group,
-      mutationOf("participant.delete", {
-        mutationId: nextId(),
-        entityId: bobId,
-        baseRev: 1,
-      }),
+      mutationOf("participant.delete", { mutationId: nextId(), entityId: bobId, baseRev: 1 }),
       expenseDelete(expenseId, 1),
     );
 

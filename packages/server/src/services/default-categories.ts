@@ -3,46 +3,16 @@ import { translate } from "../utils/i18n";
 
 /** Categories copied into every new group, in their order, each with the key of its name and its emoji. */
 const DEFAULT_CATEGORIES = [
-  {
-    key: "groceries",
-    icon: "🛒",
-  },
-  {
-    key: "restaurant",
-    icon: "🍽️",
-  },
-  {
-    key: "housing",
-    icon: "🏠",
-  },
-  {
-    key: "transport",
-    icon: "🚗",
-  },
-  {
-    key: "travel",
-    icon: "✈️",
-  },
-  {
-    key: "leisure",
-    icon: "🎉",
-  },
-  {
-    key: "health",
-    icon: "💊",
-  },
-  {
-    key: "gifts",
-    icon: "🎁",
-  },
-  {
-    key: "bills",
-    icon: "🧾",
-  },
-  {
-    key: "other",
-    icon: "📦",
-  },
+  { key: "groceries", icon: "🛒" },
+  { key: "restaurant", icon: "🍽️" },
+  { key: "housing", icon: "🏠" },
+  { key: "transport", icon: "🚗" },
+  { key: "travel", icon: "✈️" },
+  { key: "leisure", icon: "🎉" },
+  { key: "health", icon: "💊" },
+  { key: "gifts", icon: "🎁" },
+  { key: "bills", icon: "🧾" },
+  { key: "other", icon: "📦" },
 ] as const;
 
 /**

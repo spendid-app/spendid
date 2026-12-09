@@ -35,21 +35,9 @@ export async function readRecentActivity(
   known: KnownValues = EVERY_VALUE,
 ): Promise<RecentActivityPage> {
   return await readTransaction(db, async (trx) => {
-    const range = {
-      before: query.before,
-      entities: CHANGE_ENTITIES.filter(known.entity),
-      limit: query.limit + 1,
-    };
+    const range = { before: query.before, entities: CHANGE_ENTITIES.filter(known.entity), limit: query.limit + 1 };
     const windows = await readRecentWindows(trx, userId, range);
-    const groups = new Map(
-      windows.map((window) => [
-        window.groupId,
-        {
-          id: window.groupId,
-          title: window.title,
-        },
-      ]),
-    );
+    const groups = new Map(windows.map((window) => [window.groupId, { id: window.groupId, title: window.title }]));
     const rows = await readRecentLogRows(
       trx,
       windows.map((window) => window.groupId),
@@ -61,11 +49,7 @@ export async function readRecentActivity(
     const hasMore = moreRows && last !== undefined;
     const entries = await nameEntries(trx, page);
 
-    log.debug("A page of the recent activity of an account is read.", {
-      userId,
-      entries: entries.length,
-      hasMore,
-    });
+    log.debug("A page of the recent activity of an account is read.", { userId, entries: entries.length, hasMore });
 
     return {
       entries: entries.flatMap(({ row, entry }) => {

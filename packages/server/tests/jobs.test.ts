@@ -49,24 +49,13 @@ describe.each(DATABASE_KINDS)("job runner on %s", (kind) => {
   let now = FIXTURE_NOW;
 
   function runner(definitions: JobDefinitions): JobRunner {
-    return new JobRunner({
-      database,
-      definitions,
-      settings: TEST_SETTINGS,
-      now: () => now,
-    });
+    return new JobRunner({ database, definitions, settings: TEST_SETTINGS, now: () => now });
   }
 
   async function queue(type = WORK, runAt = now): Promise<string> {
     const id = nextId();
 
-    await insertJob(database.db, {
-      id,
-      type,
-      payload: "{}",
-      runAt,
-      createdAt: now,
-    });
+    await insertJob(database.db, { id, type, payload: "{}", runAt, createdAt: now });
 
     return id;
   }
@@ -106,19 +95,8 @@ describe.each(DATABASE_KINDS)("job runner on %s", (kind) => {
 
     expect(await jobs.poll()).toBe(1);
     expect(await jobs.poll()).toBe(0);
-    expect(runs).toEqual([
-      {
-        id: jobId,
-        type: WORK,
-        payload: "{}",
-        attempts: 1,
-      },
-    ]);
-    expect(await readJob(jobId)).toMatchObject({
-      state: "done",
-      attempts: 1,
-      locked_until: null,
-    });
+    expect(runs).toEqual([{ id: jobId, type: WORK, payload: "{}", attempts: 1 }]);
+    expect(await readJob(jobId)).toMatchObject({ state: "done", attempts: 1, locked_until: null });
   });
 
   test("leaves a job queued until its time, and a job of a type it does not know", async () => {
@@ -152,11 +130,7 @@ describe.each(DATABASE_KINDS)("job runner on %s", (kind) => {
       delays = await mapInSequence([1, 2, 3], async (attempt) => {
         const job = await readJob(jobId);
 
-        expect(job).toMatchObject({
-          state: "queued",
-          attempts: attempt,
-          last_error: `Run ${attempt} fails.`,
-        });
+        expect(job).toMatchObject({ state: "queued", attempts: attempt, last_error: `Run ${attempt} fails.` });
         expect(await jobs.poll()).toBe(0);
 
         const delay = job.run_at - now;
@@ -171,11 +145,7 @@ describe.each(DATABASE_KINDS)("job runner on %s", (kind) => {
     }
 
     expect(delays).toEqual([1000, 2000, 3000]);
-    expect(await readJob(jobId)).toMatchObject({
-      state: "failed",
-      attempts: 4,
-      last_error: "Run 4 fails.",
-    });
+    expect(await readJob(jobId)).toMatchObject({ state: "failed", attempts: 4, last_error: "Run 4 fails." });
     expect(logs.parsed().map((line) => line.level)).toEqual(["WARN", "WARN", "WARN", "ERROR"]);
   });
 
@@ -186,20 +156,12 @@ describe.each(DATABASE_KINDS)("job runner on %s", (kind) => {
 
     await database.db
       .updateTable("jobs")
-      .set({
-        state: "running",
-        attempts: 1,
-        locked_until: now,
-      })
+      .set({ state: "running", attempts: 1, locked_until: now })
       .where("id", "=", ended)
       .execute();
     await database.db
       .updateTable("jobs")
-      .set({
-        state: "running",
-        attempts: 1,
-        locked_until: now + 1,
-      })
+      .set({ state: "running", attempts: 1, locked_until: now + 1 })
       .where("id", "=", running)
       .execute();
 
@@ -227,11 +189,7 @@ describe.each(DATABASE_KINDS)("job runner on %s", (kind) => {
     // What a process that the job killed leaves behind at its last allowed run.
     await database.db
       .updateTable("jobs")
-      .set({
-        state: "running",
-        attempts: TEST_SETTINGS.maxAttempts,
-        locked_until: now,
-      })
+      .set({ state: "running", attempts: TEST_SETTINGS.maxAttempts, locked_until: now })
       .where("id", "=", jobId)
       .execute();
 
@@ -258,10 +216,7 @@ describe.each(DATABASE_KINDS)("job runner on %s", (kind) => {
       last_error: "The lease of the last run ran out before it ended.",
     });
     expect((await readJobs()).filter((job) => job.id !== jobId)).toMatchObject([
-      {
-        state: "queued",
-        run_at: now + everyMs,
-      },
+      { state: "queued", run_at: now + everyMs },
     ]);
     expect(logs.parsed().map((line) => line.level)).toEqual(["ERROR"]);
   });
@@ -336,10 +291,7 @@ describe.each(DATABASE_KINDS)("job runner on %s", (kind) => {
       runner({
         [WORK]: {
           run: async (job) => {
-            runs.push({
-              jobId: job.id,
-              runner: index,
-            });
+            runs.push({ jobId: job.id, runner: index });
             await Bun.sleep(WORK_MS);
           },
         },

@@ -48,10 +48,7 @@ describe.each(DATABASE_KINDS)("CORS on %s", (kind) => {
 
   async function getFrom(origin: string, url: string, headers: Record<string, string> = {}): Promise<Response> {
     return await app.request(url, {
-      headers: {
-        origin,
-        ...headers,
-      },
+      headers: { origin, ...headers },
     });
   }
 
@@ -103,10 +100,7 @@ describe.each(DATABASE_KINDS)("CORS on %s", (kind) => {
       const response = await postJson(
         app,
         "/auth/sign-in/email",
-        {
-          email: ALICE.email,
-          password: PASSWORD,
-        },
+        { email: ALICE.email, password: PASSWORD },
         { origin },
       );
 
@@ -165,10 +159,7 @@ describe.each(DATABASE_KINDS)("CORS on %s", (kind) => {
     const response = await app.request("/auth/sign-in/email", {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({
-        email: ALICE.email,
-        password: PASSWORD,
-      }),
+      body: JSON.stringify({ email: ALICE.email, password: PASSWORD }),
     });
 
     expect(response.status).toBe(200);

@@ -11,10 +11,7 @@ import type { GroupsRouterDependencies } from "./groups";
 import { errorResponse } from "./responses";
 
 const readActivityRoute = defineRoute(
-  {
-    access: "member",
-    versioned: true,
-  },
+  { access: "member", versioned: true },
   {
     method: "get",
     operationId: "readActivity",
@@ -22,10 +19,7 @@ const readActivityRoute = defineRoute(
     summary: "Read the activity",
     description: "Entries of the log of the group, newest first, without the state of their entities.",
     tags: [API_TAGS.synchronization.name],
-    request: {
-      params: groupParamsSchema,
-      query: activityQuerySchema,
-    },
+    request: { params: groupParamsSchema, query: activityQuerySchema },
     responses: {
       200: {
         description:

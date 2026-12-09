@@ -84,10 +84,7 @@ export async function applyMutationBatch(
       ),
   });
 
-  log.debug("The batch of mutations is committed.", {
-    groupId,
-    ...countByStatus(results),
-  });
+  log.debug("The batch of mutations is committed.", { groupId, ...countByStatus(results) });
 
   return mutationResultsForClient(results, known);
 }

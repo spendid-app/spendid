@@ -53,10 +53,7 @@ export async function deleteGroupIfEmpty(
     return false;
   }
 
-  log.debug("A group left empty is deleted.", {
-    groupId,
-    files: fileKeys.length,
-  });
+  log.debug("A group left empty is deleted.", { groupId, files: fileKeys.length });
   await dependencies.files.remove(fileKeys);
 
   return true;

@@ -50,10 +50,7 @@ async function claimParticipant(
     throw new ApiError("participant_taken", "The participant is already linked to another account.");
   }
 
-  return {
-    id: participantId,
-    created: false,
-  };
+  return { id: participantId, created: false };
 }
 
 async function createParticipant(
@@ -70,16 +67,9 @@ async function createParticipant(
     throw new ApiError("name_taken", "A participant of the group already has this name.");
   }
 
-  const participant: ChosenParticipant = {
-    id: Bun.randomUUIDv7(),
-    created: true,
-  };
+  const participant: ChosenParticipant = { id: Bun.randomUUIDv7(), created: true };
 
-  await insertParticipant(trx, {
-    id: participant.id,
-    groupId,
-    name,
-  });
+  await insertParticipant(trx, { id: participant.id, groupId, name });
 
   return participant;
 }
@@ -111,13 +101,7 @@ async function addMember(
 ): Promise<MemberRole> {
   const role: MemberRole = (await countMembers(trx, groupId)) === 0 ? "owner" : "member";
 
-  await insertMembership(trx, {
-    groupId,
-    userId,
-    participantId,
-    role,
-    joinedAt: now,
-  });
+  await insertMembership(trx, { groupId, userId, participantId, role, joinedAt: now });
 
   return role;
 }
@@ -151,10 +135,7 @@ export async function joinGroup(
 ): Promise<Group> {
   const { groupId } = invitation;
   const group = await runGroupWrite(
-    {
-      db,
-      onGroupLogAdvanced,
-    },
+    { db, onGroupLogAdvanced },
     {
       kind: "invitation",
       invitation,
@@ -170,10 +151,7 @@ export async function joinGroup(
 
         await appendLogEntries(trx, groupId, [
           ...(participant.created ? [logEntry("participant", participant.id, "upsert", scope.log)] : []),
-          logEntry("membership", userId, "upsert", scope.log, {
-            participantId: participant.id,
-            role,
-          }),
+          logEntry("membership", userId, "upsert", scope.log, { participantId: participant.id, role }),
         ]);
 
         return await readMemberGroup(trx, groupId, userId);

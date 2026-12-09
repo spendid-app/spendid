@@ -53,10 +53,7 @@ export function avatarPath(userId: string): string {
 
 /** Change of the profile: at least one of the display name and the language. */
 export const userUpdateSchema = z
-  .object({
-    displayName: displayNameSchema.optional(),
-    locale: localeSchema.optional(),
-  })
+  .object({ displayName: displayNameSchema.optional(), locale: localeSchema.optional() })
   .refine((update) => update.displayName !== undefined || update.locale !== undefined, {
     error: "The update must change the display name or the locale.",
   })

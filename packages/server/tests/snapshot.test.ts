@@ -108,26 +108,14 @@ describe.each(DATABASE_KINDS)("snapshot route on %s", (kind) => {
     expect(page).toMatchObject({
       seq: log.length,
       entryId: log.at(-1)?.entry_id,
-      group: {
-        id: group.id,
-        role: "member",
-        changeSeq: log.length,
-      },
+      group: { id: group.id, role: "member", changeSeq: log.length },
       nextCursor: null,
     });
     expect(page.participants).toEqual(participants.toSorted(byId));
     expect(page.categories).toEqual(categories.toSorted(byId));
     const memberships: Membership[] = [
-      {
-        userId: owner.userId,
-        participantId: group.participantId,
-        role: "owner",
-      },
-      {
-        userId: member.userId,
-        participantId: memberGroup.participantId,
-        role: "member",
-      },
+      { userId: owner.userId, participantId: group.participantId, role: "owner" },
+      { userId: member.userId, participantId: memberGroup.participantId, role: "member" },
     ];
 
     expect(page.memberships).toEqual(memberships.toSorted((first, second) => (first.userId < second.userId ? -1 : 1)));
@@ -137,19 +125,10 @@ describe.each(DATABASE_KINDS)("snapshot route on %s", (kind) => {
   });
 
   test("answers seq 0 and a null entryId for a group without log entries", async () => {
-    const group = await insertGroup(database.db, "Bare", [
-      {
-        userId: owner.userId,
-        role: "owner",
-      },
-    ]);
+    const group = await insertGroup(database.db, "Bare", [{ userId: owner.userId, role: "owner" }]);
     const page = await readSnapshotPage(app, owner, group.id);
 
-    expect(page).toMatchObject({
-      seq: 0,
-      entryId: null,
-      nextCursor: null,
-    });
+    expect(page).toMatchObject({ seq: 0, entryId: null, nextCursor: null });
     expect(page.participants).toHaveLength(1);
   });
 
@@ -205,10 +184,7 @@ describe.each(DATABASE_KINDS)("snapshot route on %s", (kind) => {
     const total = rowCount(await readSnapshotPage(app, owner, group.id));
     const exact = await readSnapshotPage(app, owner, group.id, { limit: total });
     const short = await readSnapshotPage(app, owner, group.id, { limit: total - 1 });
-    const rest = await readSnapshotPage(app, owner, group.id, {
-      cursor: short.nextCursor ?? undefined,
-      limit: total,
-    });
+    const rest = await readSnapshotPage(app, owner, group.id, { cursor: short.nextCursor ?? undefined, limit: total });
 
     expect(exact.nextCursor).toBeNull();
     expect(short.nextCursor).not.toBeNull();

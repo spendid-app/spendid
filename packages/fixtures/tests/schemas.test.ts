@@ -29,10 +29,7 @@ type MalformedCase = {
   readonly build: (valid: JsonObject) => JsonObject;
 };
 
-const ajv = new Ajv2020({
-  strict: true,
-  allErrors: true,
-});
+const ajv = new Ajv2020({ strict: true, allErrors: true });
 
 function readJson(path: string): unknown {
   return JSON.parse(readFileSync(path, "utf8"));
@@ -111,12 +108,7 @@ function malformedDocument(malformed: MalformedCase): unknown {
     throw new Error(`The fixture file "${malformed.file}" has no case.`);
   }
 
-  return JSON.parse(
-    JSON.stringify({
-      ...valid,
-      cases: [malformed.build(first)],
-    }),
-  );
+  return JSON.parse(JSON.stringify({ ...valid, cases: [malformed.build(first)] }));
 }
 
 function isJsonObject(value: unknown): value is JsonObject {
@@ -139,127 +131,48 @@ const PARTICIPANT_ID = "0193a8c2-5e10-7cc1-9a3e-4f2b8d6e1a01";
 const VALID_EXPENSE: JsonObject = {
   type: "expense",
   total: "100",
-  payers: [
-    {
-      participantId: PARTICIPANT_ID,
-      amount: "100",
-    },
-  ],
-  shares: [
-    {
-      participantId: PARTICIPANT_ID,
-      amount: "100",
-    },
-  ],
+  payers: [{ participantId: PARTICIPANT_ID, amount: "100" }],
+  shares: [{ participantId: PARTICIPANT_ID, amount: "100" }],
 };
 
 const MALFORMED_CASES: readonly MalformedCase[] = [
-  {
-    title: "an amount written as a JSON number",
-    file: "split.json",
-    build: (valid) => ({
-      ...valid,
-      total: 1000,
-    }),
-  },
-  {
-    title: "a missing expected outcome",
-    file: "split.json",
-    build: (valid) => ({
-      ...valid,
-      expected: undefined,
-    }),
-  },
-  {
-    title: "an unknown method",
-    file: "split.json",
-    build: (valid) => ({
-      ...valid,
-      method: "random",
-    }),
-  },
+  { title: "an amount written as a JSON number", file: "split.json", build: (valid) => ({ ...valid, total: 1000 }) },
+  { title: "a missing expected outcome", file: "split.json", build: (valid) => ({ ...valid, expected: undefined }) },
+  { title: "an unknown method", file: "split.json", build: (valid) => ({ ...valid, method: "random" }) },
   {
     title: "a field that belongs to another method",
     file: "split.json",
-    build: (valid) => ({
-      ...valid,
-      method: "even",
-      inputs: [
-        {
-          ...firstItem(valid, "inputs"),
-          weight: 2,
-        },
-      ],
-    }),
+    build: (valid) => ({ ...valid, method: "even", inputs: [{ ...firstItem(valid, "inputs"), weight: 2 }] }),
   },
   {
     title: "an identifier in uppercase",
     file: "split.json",
-    build: (valid) => ({
-      ...valid,
-      inputs: [{ participantId: "0193A8C2-5E10-7CC1-9A3E-4F2B8D6E1A01" }],
-    }),
+    build: (valid) => ({ ...valid, inputs: [{ participantId: "0193A8C2-5E10-7CC1-9A3E-4F2B8D6E1A01" }] }),
   },
   {
     title: "both expected shares and an expected error",
     file: "split.json",
-    build: (valid) => ({
-      ...valid,
-      expected: {
-        shares: [],
-        error: "split.invalid_total",
-      },
-    }),
+    build: (valid) => ({ ...valid, expected: { shares: [], error: "split.invalid_total" } }),
   },
   {
     title: "an unknown expense type",
     file: "settlement.json",
-    build: (valid) => ({
-      ...valid,
-      expenses: [
-        {
-          ...VALID_EXPENSE,
-          type: "gift",
-        },
-      ],
-    }),
+    build: (valid) => ({ ...valid, expenses: [{ ...VALID_EXPENSE, type: "gift" }] }),
   },
   {
     title: "a repeat count of zero",
     file: "settlement.json",
-    build: (valid) => ({
-      ...valid,
-      expenses: [
-        {
-          ...VALID_EXPENSE,
-          repeat: 0,
-        },
-      ],
-    }),
+    build: (valid) => ({ ...valid, expenses: [{ ...VALID_EXPENSE, repeat: 0 }] }),
   },
   {
     title: "a transfer without a payee",
     file: "settlement.json",
-    build: (valid) => ({
-      ...valid,
-      expected: {
-        balances: [],
-        transfers: [
-          {
-            from: PARTICIPANT_ID,
-            amount: "100",
-          },
-        ],
-      },
-    }),
+    build: (valid) => ({ ...valid, expected: { balances: [], transfers: [{ from: PARTICIPANT_ID, amount: "100" }] } }),
   },
   {
     title: "balances without transfers",
     file: "settlement.json",
-    build: (valid) => ({
-      ...valid,
-      expected: { balances: [] },
-    }),
+    build: (valid) => ({ ...valid, expected: { balances: [] } }),
   },
 ];
 
@@ -297,66 +210,38 @@ const MALFORMED_TABLES: readonly MalformedTable[] = [
   {
     title: "a currency code in lowercase",
     file: "currencies.json",
-    build: (valid) => ({
-      ...valid,
-      currencies: { eur: 2 },
-    }),
+    build: (valid) => ({ ...valid, currencies: { eur: 2 } }),
   },
   {
     title: "an exponent that no currency has",
     file: "currencies.json",
-    build: (valid) => ({
-      ...valid,
-      currencies: { EUR: 1 },
-    }),
+    build: (valid) => ({ ...valid, currencies: { EUR: 1 } }),
   },
   {
     title: "an exponent written as a string",
     file: "currencies.json",
-    build: (valid) => ({
-      ...valid,
-      currencies: { EUR: "2" },
-    }),
+    build: (valid) => ({ ...valid, currencies: { EUR: "2" } }),
   },
   {
     title: "a missing publication date",
     file: "currencies.json",
-    build: (valid) => ({
-      ...valid,
-      published: undefined,
-    }),
+    build: (valid) => ({ ...valid, published: undefined }),
   },
-  {
-    title: "a missing bound",
-    file: "bounds.json",
-    build: (valid) => ({
-      ...valid,
-      shareWeight: { min: 1 },
-    }),
-  },
+  { title: "a missing bound", file: "bounds.json", build: (valid) => ({ ...valid, shareWeight: { min: 1 } }) },
   {
     title: "a bound written as a string",
     file: "bounds.json",
-    build: (valid) => ({
-      ...valid,
-      maxAmountMinor: "1000000000000",
-    }),
+    build: (valid) => ({ ...valid, maxAmountMinor: "1000000000000" }),
   },
   {
     title: "an unknown split method",
     file: "bounds.json",
-    build: (valid) => ({
-      ...valid,
-      splitMethods: ["even", "random"],
-    }),
+    build: (valid) => ({ ...valid, splitMethods: ["even", "random"] }),
   },
   {
     title: "a split method listed twice",
     file: "bounds.json",
-    build: (valid) => ({
-      ...valid,
-      splitMethods: ["even", "even"],
-    }),
+    build: (valid) => ({ ...valid, splitMethods: ["even", "even"] }),
   },
 ];
 
@@ -412,10 +297,7 @@ function withStep(
     throw new Error("The scenario has no step to break.");
   }
 
-  return {
-    ...valid,
-    steps: steps.with(index, change(steps[index] ?? {})),
-  };
+  return { ...valid, steps: steps.with(index, change(steps[index] ?? {})) };
 }
 
 function isExpenseWrite(step: JsonObject): boolean {
@@ -430,13 +312,7 @@ function withFirstExpense(valid: JsonObject, change: (expense: JsonObject) => Js
     const mutation = isJsonObject(step["mutation"]) ? step["mutation"] : {};
     const expense = isJsonObject(mutation["expense"]) ? mutation["expense"] : {};
 
-    return {
-      ...step,
-      mutation: {
-        ...mutation,
-        expense: change(expense),
-      },
-    };
+    return { ...step, mutation: { ...mutation, expense: change(expense) } };
   });
 }
 
@@ -445,37 +321,16 @@ function expectedOf(valid: JsonObject): JsonObject {
 }
 
 const MALFORMED_SCENARIOS: readonly MalformedScenario[] = [
-  {
-    title: "a name that is not in kebab case",
-    build: (valid) => ({
-      ...valid,
-      name: "Multi client session",
-    }),
-  },
-  {
-    title: "an account given as a bare name",
-    build: (valid) => ({
-      ...valid,
-      accounts: ["Owner"],
-    }),
-  },
-  {
-    title: "a client without an account",
-    build: (valid) => ({
-      ...valid,
-      clients: [{ name: "owner-phone" }],
-    }),
-  },
+  { title: "a name that is not in kebab case", build: (valid) => ({ ...valid, name: "Multi client session" }) },
+  { title: "an account given as a bare name", build: (valid) => ({ ...valid, accounts: ["Owner"] }) },
+  { title: "a client without an account", build: (valid) => ({ ...valid, clients: [{ name: "owner-phone" }] }) },
   {
     title: "a step with an unknown action",
     build: (valid) =>
       withStep(
         valid,
         (step) => step["action"] === "pull",
-        (step) => ({
-          ...step,
-          action: "teleport",
-        }),
+        (step) => ({ ...step, action: "teleport" }),
       ),
   },
   {
@@ -484,36 +339,21 @@ const MALFORMED_SCENARIOS: readonly MalformedScenario[] = [
       withStep(
         valid,
         (step) => step["action"] === "sync",
-        (step) => ({
-          ...step,
-          action: "push",
-          network: "slow",
-        }),
+        (step) => ({ ...step, action: "push", network: "slow" }),
       ),
   },
   {
     title: "a write without its mutationId",
-    build: (valid) =>
-      withStep(valid, isExpenseWrite, (step) => ({
-        ...step,
-        mutationId: undefined,
-      })),
+    build: (valid) => withStep(valid, isExpenseWrite, (step) => ({ ...step, mutationId: undefined })),
   },
   {
     title: "a mutationId in uppercase",
     build: (valid) =>
-      withStep(valid, isExpenseWrite, (step) => ({
-        ...step,
-        mutationId: "0193A8C2-0000-7000-8000-000000000004",
-      })),
+      withStep(valid, isExpenseWrite, (step) => ({ ...step, mutationId: "0193A8C2-0000-7000-8000-000000000004" })),
   },
   {
     title: "an expense amount written as a JSON number",
-    build: (valid) =>
-      withFirstExpense(valid, (expense) => ({
-        ...expense,
-        amount: 9000,
-      })),
+    build: (valid) => withFirstExpense(valid, (expense) => ({ ...expense, amount: 9000 })),
   },
   {
     title: "a share input of another split method",
@@ -521,23 +361,12 @@ const MALFORMED_SCENARIOS: readonly MalformedScenario[] = [
       withFirstExpense(valid, (expense) => ({
         ...expense,
         splitMethod: "even",
-        shares: [
-          {
-            participantId: PARTICIPANT_ID,
-            weight: 2,
-          },
-        ],
+        shares: [{ participantId: PARTICIPANT_ID, weight: 2 }],
       })),
   },
   {
     title: "an expected outcome without its pulls",
-    build: (valid) => ({
-      ...valid,
-      expected: {
-        ...expectedOf(valid),
-        pulls: undefined,
-      },
-    }),
+    build: (valid) => ({ ...valid, expected: { ...expectedOf(valid), pulls: undefined } }),
   },
   {
     title: "a result that does not tell whether it was replayed",
@@ -546,17 +375,7 @@ const MALFORMED_SCENARIOS: readonly MalformedScenario[] = [
       expected: {
         ...expectedOf(valid),
         batches: [
-          {
-            client: "owner-phone",
-            results: [
-              {
-                mutationId: PARTICIPANT_ID,
-                status: "applied",
-                code: null,
-                rev: 1,
-              },
-            ],
-          },
+          { client: "owner-phone", results: [{ mutationId: PARTICIPANT_ID, status: "applied", code: null, rev: 1 }] },
         ],
       },
     }),

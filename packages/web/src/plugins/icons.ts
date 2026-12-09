@@ -8,14 +8,7 @@ import type { Plugin } from "vue";
  */
 const noNetworkModule: IconifyAPIModule = {
   prepare(provider, prefix, icons) {
-    return [
-      {
-        type: "icons",
-        provider,
-        prefix,
-        icons,
-      },
-    ];
+    return [{ type: "icons", provider, prefix, icons }];
   },
   send(_host, _params, callback) {
     callback("abort", undefined);

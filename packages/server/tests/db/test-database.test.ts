@@ -24,11 +24,7 @@ const POSTGRES_MAJOR = 19;
 const composeFileParser = z.object({
   services: z.record(
     z.string(),
-    z.object({
-      image: z.string(),
-      environment: z.record(z.string(), z.string()),
-      ports: z.array(z.string()),
-    }),
+    z.object({ image: z.string(), environment: z.record(z.string(), z.string()), ports: z.array(z.string()) }),
   ),
 });
 

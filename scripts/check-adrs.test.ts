@@ -32,10 +32,7 @@ function adr(number = "0002", status = "accepted", sections = ["Context", "Decis
 
 /** Checks the source as an ADR named `0002-a-decision.md`. */
 function messages(source: string): string[] {
-  const file: AdrFile = {
-    file: "0002-a-decision.md",
-    source,
-  };
+  const file: AdrFile = { file: "0002-a-decision.md", source };
 
   return checkAdr(file, readTemplate(TEMPLATE_SOURCE), EXISTING_NUMBERS).map((problem) => problem.message);
 }
@@ -82,10 +79,7 @@ describe("checkAdr", () => {
   });
 
   test("rejects a file name that is not a number and a title in kebab-case", () => {
-    const file: AdrFile = {
-      file: "2-A_Decision.md",
-      source: adr(),
-    };
+    const file: AdrFile = { file: "2-A_Decision.md", source: adr() };
 
     expect(checkAdr(file, readTemplate(TEMPLATE_SOURCE), EXISTING_NUMBERS)).toHaveLength(1);
   });
@@ -98,19 +92,13 @@ describe("checkNumbering", () => {
 
   test("rejects a number used twice", () => {
     expect(checkNumbering(["0001-a.md", "0002-b.md", "0002-c.md"])).toEqual([
-      {
-        file: "0002-c.md",
-        message: "The number 0002 is already used by 0002-b.md.",
-      },
+      { file: "0002-c.md", message: "The number 0002 is already used by 0002-b.md." },
     ]);
   });
 
   test("rejects a gap", () => {
     expect(checkNumbering(["0001-a.md", "0003-c.md"])).toEqual([
-      {
-        file: "0002",
-        message: "The number 0002 is missing: numbers must follow each other.",
-      },
+      { file: "0002", message: "The number 0002 is missing: numbers must follow each other." },
     ]);
   });
 });
@@ -118,14 +106,8 @@ describe("checkNumbering", () => {
 describe("findAdrProblems", () => {
   test("combines the numbering and the content checks", () => {
     const adrs: AdrFile[] = [
-      {
-        file: "0001-first.md",
-        source: adr("0001"),
-      },
-      {
-        file: "0003-third.md",
-        source: adr("0002"),
-      },
+      { file: "0001-first.md", source: adr("0001") },
+      { file: "0003-third.md", source: adr("0002") },
     ];
 
     expect(findAdrProblems(TEMPLATE_SOURCE, adrs).map((problem) => problem.file)).toEqual(["0002", "0003-third.md"]);

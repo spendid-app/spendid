@@ -22,10 +22,5 @@ export const DIALECT_COLUMNS: Readonly<Record<DatabaseKind, DialectColumns>> = {
     authDate: "timestamptz",
     authDateDefault: (column) => column.defaultTo(sql`CURRENT_TIMESTAMP`),
   },
-  sqlite: {
-    boolean: "integer",
-    binary: "blob",
-    authDate: "date",
-    authDateDefault: (column) => column,
-  },
+  sqlite: { boolean: "integer", binary: "blob", authDate: "date", authDateDefault: (column) => column },
 };

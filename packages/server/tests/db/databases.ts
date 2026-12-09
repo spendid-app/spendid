@@ -147,11 +147,7 @@ function openEmptySqliteDatabase<Schema>(): TestDatabase<Schema> {
   const url = temporarySqliteUrl();
   const database = openDatabase<Schema>(url);
 
-  return {
-    ...database,
-    url,
-    destroy: () => database.db.destroy(),
-  };
+  return { ...database, url, destroy: () => database.db.destroy() };
 }
 
 /**

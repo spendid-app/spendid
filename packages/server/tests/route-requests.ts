@@ -25,35 +25,22 @@ export function fillPath(path: string, params: Readonly<Record<string, string>>)
 
 /** Headers of a request from the web client, signed in with the token when there is one. */
 export function requestHeaders(token: string | undefined): Record<string, string> {
-  return {
-    origin: WEB_ORIGIN,
-    ...(token === undefined ? {} : bearer(token)),
-  };
+  return { origin: WEB_ORIGIN, ...(token === undefined ? {} : bearer(token)) };
 }
 
 /** Builds a request from the web client, with a multipart body or a JSON body when there is one. */
 export function requestInit(method: string, token: string | undefined, body: unknown, form?: FormData): RequestInit {
   if (form !== undefined) {
-    return {
-      method,
-      headers: requestHeaders(token),
-      body: form,
-    };
+    return { method, headers: requestHeaders(token), body: form };
   }
 
   if (body === undefined) {
-    return {
-      method,
-      headers: requestHeaders(token),
-    };
+    return { method, headers: requestHeaders(token) };
   }
 
   return {
     method,
-    headers: {
-      ...requestHeaders(token),
-      "content-type": "application/json",
-    },
+    headers: { ...requestHeaders(token), "content-type": "application/json" },
     body: JSON.stringify(body),
   };
 }

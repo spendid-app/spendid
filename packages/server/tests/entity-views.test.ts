@@ -59,30 +59,12 @@ describe.each(DATABASE_KINDS)("entity views on %s", (kind) => {
     ]);
     await postMutations(app, owner, group.id, [expenseDelete(nextId, deletedExpenseId, 1)]);
     refs = [
-      {
-        entity: "group",
-        entityId: group.id,
-      },
-      {
-        entity: "participant",
-        entityId: participantId,
-      },
-      {
-        entity: "expense",
-        entityId: liveExpenseId,
-      },
-      {
-        entity: "expense",
-        entityId: deletedExpenseId,
-      },
-      {
-        entity: "membership",
-        entityId: owner.userId,
-      },
-      {
-        entity: "category",
-        entityId: nextId(),
-      },
+      { entity: "group", entityId: group.id },
+      { entity: "participant", entityId: participantId },
+      { entity: "expense", entityId: liveExpenseId },
+      { entity: "expense", entityId: deletedExpenseId },
+      { entity: "membership", entityId: owner.userId },
+      { entity: "category", entityId: nextId() },
     ];
   }, SETUP_TIMEOUT_MS);
 
@@ -99,24 +81,9 @@ describe.each(DATABASE_KINDS)("entity views on %s", (kind) => {
     );
 
     expect(alone).toEqual(refs.map((ref) => together(ref)));
-    expect(
-      together({
-        entity: "group",
-        entityId: group.id,
-      }).data,
-    ).toMatchObject({ id: group.id });
-    expect(
-      together({
-        entity: "expense",
-        entityId: liveExpenseId,
-      }).data,
-    ).not.toBeNull();
-    expect(
-      together({
-        entity: "membership",
-        entityId: owner.userId,
-      }),
-    ).toMatchObject({
+    expect(together({ entity: "group", entityId: group.id }).data).toMatchObject({ id: group.id });
+    expect(together({ entity: "expense", entityId: liveExpenseId }).data).not.toBeNull();
+    expect(together({ entity: "membership", entityId: owner.userId })).toMatchObject({
       rev: null,
       data: { userId: owner.userId },
     });
@@ -127,29 +94,17 @@ describe.each(DATABASE_KINDS)("entity views on %s", (kind) => {
 
     await readTransaction(database.db, async (trx) => {
       await mapInSequence(SNAPSHOT_SECTIONS, async (section) => {
-        const { rows, ids } = await readSection(trx, group.id, section, {
-          after: undefined,
-          limit: 100,
-        });
+        const { rows, ids } = await readSection(trx, group.id, section, { after: undefined, limit: 100 });
         const views = await readViews(
           trx,
           membership,
-          ids.map((entityId) => ({
-            entity: SECTION_ENTITIES[section],
-            entityId,
-          })),
+          ids.map((entityId) => ({ entity: SECTION_ENTITIES[section], entityId })),
         );
 
         expect(Object.keys(rows)).toEqual([section]);
-        expect(
-          ids.map(
-            (entityId) =>
-              views({
-                entity: SECTION_ENTITIES[section],
-                entityId,
-              }).data,
-          ),
-        ).toEqual(rows[section] ?? []);
+        expect(ids.map((entityId) => views({ entity: SECTION_ENTITIES[section], entityId }).data)).toEqual(
+          rows[section] ?? [],
+        );
         expect(ids.length).toBe(rows[section]?.length ?? -1);
       });
     });
@@ -162,22 +117,10 @@ describe.each(DATABASE_KINDS)("entity views on %s", (kind) => {
       .select("rev")
       .where("id", "=", deletedExpenseId)
       .executeTakeFirstOrThrow();
-    const deleted = await readView(database.db, membership, {
-      entity: "expense",
-      entityId: deletedExpenseId,
-    });
-    const unknown = await readView(database.db, membership, {
-      entity: "category",
-      entityId: nextId(),
-    });
+    const deleted = await readView(database.db, membership, { entity: "expense", entityId: deletedExpenseId });
+    const unknown = await readView(database.db, membership, { entity: "category", entityId: nextId() });
 
-    expect(deleted).toEqual({
-      rev: tombstone.rev,
-      data: null,
-    });
-    expect(unknown).toEqual({
-      rev: null,
-      data: null,
-    });
+    expect(deleted).toEqual({ rev: tombstone.rev, data: null });
+    expect(unknown).toEqual({ rev: null, data: null });
   });
 });

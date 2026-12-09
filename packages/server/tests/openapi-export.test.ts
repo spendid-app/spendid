@@ -24,14 +24,7 @@ const exportedOperationParser = z.object({
 
 const exportedDocumentParser = z.object({
   paths: z.record(z.string(), z.record(z.string(), exportedOperationParser)),
-  tags: z
-    .array(
-      z.object({
-        name: z.string(),
-        description: z.string().optional(),
-      }),
-    )
-    .optional(),
+  tags: z.array(z.object({ name: z.string(), description: z.string().optional() })).optional(),
   components: z.object({ schemas: z.record(z.string(), exportedSchemaParser) }),
 });
 

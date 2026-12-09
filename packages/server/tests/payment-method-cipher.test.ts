@@ -22,10 +22,7 @@ const OWNER: ValueOwner = {
 
 const OTHER_SECRET = "o".repeat(SECRET_KEY.length);
 
-const ring = createPaymentMethodKeyRing({
-  version: 1,
-  secret: SECRET_KEY,
-});
+const ring = createPaymentMethodKeyRing({ version: 1, secret: SECRET_KEY });
 
 /** Decrypts a value with WebCrypto, independently of node:crypto: HKDF-SHA256 key, nonce first, tag last. */
 async function decryptWithWebCrypto(secret: string, encrypted: EncryptedValue, owner: ValueOwner): Promise<string> {
@@ -39,10 +36,7 @@ async function decryptWithWebCrypto(secret: string, encrypted: EncryptedValue, o
       info: encoder.encode("spendid/payment-methods/aes-256-gcm"),
     },
     material,
-    {
-      name: "AES-GCM",
-      length: 256,
-    },
+    { name: "AES-GCM", length: 256 },
     false,
     ["decrypt"],
   );
@@ -98,18 +92,12 @@ describe("payment method cipher", () => {
 
     expect(
       catchError(() =>
-        decryptPaymentValue(ring, encrypted, {
-          ...OWNER,
-          paymentMethodId: "0190a5c0-0000-7000-8000-000000000003",
-        }),
+        decryptPaymentValue(ring, encrypted, { ...OWNER, paymentMethodId: "0190a5c0-0000-7000-8000-000000000003" }),
       ),
     ).toBeInstanceOf(UndecryptableValueError);
     expect(
       catchError(() =>
-        decryptPaymentValue(ring, encrypted, {
-          ...OWNER,
-          userId: "0190a5c0-0000-7000-8000-000000000004",
-        }),
+        decryptPaymentValue(ring, encrypted, { ...OWNER, userId: "0190a5c0-0000-7000-8000-000000000004" }),
       ),
     ).toBeInstanceOf(UndecryptableValueError);
   });
@@ -120,24 +108,12 @@ describe("payment method cipher", () => {
 
     altered[NONCE_BYTES] = (altered[NONCE_BYTES] ?? 0) ^ 1;
 
-    const otherRing = createPaymentMethodKeyRing({
-      version: 1,
-      secret: OTHER_SECRET,
-    });
+    const otherRing = createPaymentMethodKeyRing({ version: 1, secret: OTHER_SECRET });
 
     for (const ciphertext of [altered, encrypted.ciphertext.slice(0, NONCE_BYTES + TAG_BYTES - 1)]) {
-      expect(
-        catchError(() =>
-          decryptPaymentValue(
-            ring,
-            {
-              ...encrypted,
-              ciphertext,
-            },
-            OWNER,
-          ),
-        ),
-      ).toBeInstanceOf(UndecryptableValueError);
+      expect(catchError(() => decryptPaymentValue(ring, { ...encrypted, ciphertext }, OWNER))).toBeInstanceOf(
+        UndecryptableValueError,
+      );
     }
 
     expect(catchError(() => decryptPaymentValue(otherRing, encrypted, OWNER))).toBeInstanceOf(UndecryptableValueError);
@@ -145,18 +121,9 @@ describe("payment method cipher", () => {
 
   test("reads a value of an older version with its own secret, and encrypts with the current one", () => {
     const encryptedBefore = encryptPaymentValue(ring, IBAN, OWNER);
-    const rotated = createPaymentMethodKeyRing(
-      {
-        version: 2,
-        secret: OTHER_SECRET,
-      },
-      [
-        {
-          version: 1,
-          secret: SECRET_KEY,
-        },
-      ],
-    );
+    const rotated = createPaymentMethodKeyRing({ version: 2, secret: OTHER_SECRET }, [
+      { version: 1, secret: SECRET_KEY },
+    ]);
 
     expect(decryptPaymentValue(rotated, encryptedBefore, OWNER)).toBe(IBAN);
     expect(encryptPaymentValue(rotated, IBAN, OWNER).keyVersion).toBe(2);
@@ -164,16 +131,7 @@ describe("payment method cipher", () => {
 
   test("names the version of a value whose key it does not hold, never the value", () => {
     const encrypted = encryptPaymentValue(ring, IBAN, OWNER);
-    const error = catchError(() =>
-      decryptPaymentValue(
-        ring,
-        {
-          ...encrypted,
-          keyVersion: 7,
-        },
-        OWNER,
-      ),
-    );
+    const error = catchError(() => decryptPaymentValue(ring, { ...encrypted, keyVersion: 7 }, OWNER));
 
     expect(error).toBeInstanceOf(UnknownKeyVersionError);
     expect(String(error)).toContain("version 7");

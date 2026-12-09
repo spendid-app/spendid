@@ -110,9 +110,6 @@ export function readResponseEnums(): ResponseEnum[] {
   }
 
   return [...walker.enums.entries()]
-    .map(([location, values]) => ({
-      location,
-      values,
-    }))
+    .map(([location, values]) => ({ location, values }))
     .toSorted((first, second) => first.location.localeCompare(second.location));
 }

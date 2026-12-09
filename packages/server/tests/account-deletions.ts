@@ -17,11 +17,7 @@ export async function deleteAccountNow(db: Kysely<Database>, account: TestAccoun
   await db.updateTable("users").set({ deletion_requested_at: now }).where("id", "=", account.userId).execute();
   expect(
     await deleteAccountIfDue(
-      {
-        db,
-        files: { remove: async () => await Promise.resolve() },
-        onGroupLogAdvanced: ignoreLogAdvance,
-      },
+      { db, files: { remove: async () => await Promise.resolve() }, onGroupLogAdvanced: ignoreLogAdvance },
       account.userId,
       now,
       now,

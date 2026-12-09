@@ -39,11 +39,7 @@ export type LogFormat = "json" | "pretty";
 
 type LineFormatter = (record: LogRecord) => string;
 
-const PRETTY_HEAD_FORMATTER = getAnsiColorFormatter({
-  timestamp: "time",
-  level: "ABBR",
-  category: ".",
-});
+const PRETTY_HEAD_FORMATTER = getAnsiColorFormatter({ timestamp: "time", level: "ABBR", category: "." });
 
 type SerializedError = Record<string, unknown>;
 
@@ -133,25 +129,14 @@ export function configureLogging(level: LogLevel, write: LineWriter = writeToStd
     write(formatRecord(record));
   }
 
-  const sink: Sink = redactByField(writeRecord, {
-    fieldPatterns: [...MASKED_FIELDS],
-    action: maskValue,
-  });
+  const sink: Sink = redactByField(writeRecord, { fieldPatterns: [...MASKED_FIELDS], action: maskValue });
 
   configureSync({
     reset: true,
     sinks: { stdout: sink },
     loggers: [
-      {
-        category: LOG_CATEGORY,
-        lowestLevel: level,
-        sinks: ["stdout"],
-      },
-      {
-        category: LOGTAPE_META_CATEGORY,
-        lowestLevel: "warning",
-        sinks: ["stdout"],
-      },
+      { category: LOG_CATEGORY, lowestLevel: level, sinks: ["stdout"] },
+      { category: LOGTAPE_META_CATEGORY, lowestLevel: "warning", sinks: ["stdout"] },
     ],
   });
 }

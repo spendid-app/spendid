@@ -73,18 +73,7 @@ describe.each(DATABASE_KINDS)("payment method that no longer decrypts on %s", (k
       ids.push((await addPaymentMethodAs(app, creditor, body)).id);
     }
 
-    group = await debtGroup(
-      app,
-      database.db,
-      {
-        creditor,
-        debtor,
-      },
-      {
-        groupId: nextId(),
-        expenseId: nextId(),
-      },
-    );
+    group = await debtGroup(app, database.db, { creditor, debtor }, { groupId: nextId(), expenseId: nextId() });
     await alterValue(ids[0] ?? "");
     await database.db
       .updateTable("payment_methods")

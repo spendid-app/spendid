@@ -113,12 +113,7 @@ async function storeUnderLock(
         return earlier;
       }
 
-      await insertMedia(trx, {
-        ...photo,
-        groupId,
-        uploadDigest,
-        createdAt: logContext.now,
-      });
+      await insertMedia(trx, { ...photo, groupId, uploadDigest, createdAt: logContext.now });
       await appendLogEntry(
         trx,
         groupId,
@@ -178,12 +173,7 @@ export async function uploadAttachment(
     throw error;
   }
 
-  log.debug("A receipt photo is stored.", {
-    groupId,
-    expenseId,
-    mediaId: stored.id,
-    replayed: stored.id !== photo.id,
-  });
+  log.debug("A receipt photo is stored.", { groupId, expenseId, mediaId: stored.id, replayed: stored.id !== photo.id });
 
   return toMedia(stored);
 }

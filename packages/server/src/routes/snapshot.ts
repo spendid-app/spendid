@@ -11,10 +11,7 @@ import type { GroupsRouterDependencies } from "./groups";
 import { errorResponse } from "./responses";
 
 const readSnapshotRoute = defineRoute(
-  {
-    access: "member",
-    versioned: true,
-  },
+  { access: "member", versioned: true },
   {
     method: "get",
     operationId: "readSnapshot",
@@ -24,10 +21,7 @@ const readSnapshotRoute = defineRoute(
       "Full state of the group, paginated by cursor; the client catches up with /changes?since=<seq of the " +
       "first page>.",
     tags: [API_TAGS.synchronization.name],
-    request: {
-      params: groupParamsSchema,
-      query: snapshotQuerySchema,
-    },
+    request: { params: groupParamsSchema, query: snapshotQuerySchema },
     responses: {
       200: {
         description:

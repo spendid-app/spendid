@@ -57,10 +57,7 @@ async function runCommand(args: readonly string[], env: NodeJS.ProcessEnv): Prom
     child.exited,
   ]);
 
-  return {
-    exitCode,
-    output: stdout + stderr,
-  };
+  return { exitCode, output: stdout + stderr };
 }
 
 function sqliteUrl(path: string): string {
@@ -92,12 +89,7 @@ function readLedger(path: string): LedgerState {
 
     expect(row).not.toBeNull();
 
-    return (
-      row ?? {
-        rows: 0,
-        total: 0,
-      }
-    );
+    return row ?? { rows: 0, total: 0 };
   } finally {
     database.close();
   }
@@ -133,10 +125,7 @@ describe("SQLite backup command", () => {
   afterEach(() => {
     stopCapturingLogs();
     database.close();
-    rmSync(folder, {
-      recursive: true,
-      force: true,
-    });
+    rmSync(folder, { recursive: true, force: true });
   });
 
   test("copies a consistent state while another connection keeps writing", async () => {

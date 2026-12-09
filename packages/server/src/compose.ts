@@ -64,10 +64,7 @@ export function composeServer(settings: Vars, environment: ServerEnvironment): C
       now,
     },
     onGroupLogAdvanced,
-    events: {
-      openStreams: streams,
-      userStreams,
-    },
+    events: { openStreams: streams, userStreams },
   });
   const jobs = new JobRunner({
     database,
@@ -80,9 +77,5 @@ export function composeServer(settings: Vars, environment: ServerEnvironment): C
     now,
   });
 
-  return {
-    app,
-    jobs,
-    streams,
-  };
+  return { app, jobs, streams };
 }

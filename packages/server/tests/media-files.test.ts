@@ -14,10 +14,7 @@ describe("media files", () => {
   const files = new MediaFiles(directory);
 
   afterAll(() => {
-    rmSync(root, {
-      recursive: true,
-      force: true,
-    });
+    rmSync(root, { recursive: true, force: true });
   });
 
   test("writes a file under a new random key, creating the folder, and reads it back", async () => {

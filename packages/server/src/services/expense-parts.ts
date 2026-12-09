@@ -47,25 +47,12 @@ function splitExpense(expense: ExpenseInput, currency: string): ExpenseParts {
     amount: fromMinorUnits(payer.amountMinor, currency),
   }));
 
-  computeBalances(
-    [
-      {
-        type: expense.type,
-        total,
-        payers,
-        shares,
-      },
-    ],
-    currency,
-  );
+  computeBalances([{ type: expense.type, total, payers, shares }], currency);
 
   const inputs = new Map(expense.shares.map((share) => [share.participantId, share]));
 
   return {
-    payers: expense.payers.map((payer) => ({
-      participantId: payer.participantId,
-      amount: payer.amountMinor,
-    })),
+    payers: expense.payers.map((payer) => ({ participantId: payer.participantId, amount: payer.amountMinor })),
     shares: shares.map((share): StoredShare => ({
       participantId: share.participantId,
       input: enteredInput(expense.splitMethod, inputs.get(share.participantId)),

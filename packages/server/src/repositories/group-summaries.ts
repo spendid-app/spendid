@@ -44,10 +44,7 @@ export async function readTotalsSpent(executor: Executor, groupIds: readonly str
     .groupBy("group_id")
     .execute();
 
-  return rows.map((row) => ({
-    groupId: row.group_id,
-    totalMinor: parseAggregate(row.total),
-  }));
+  return rows.map((row) => ({ groupId: row.group_id, totalMinor: parseAggregate(row.total) }));
 }
 
 /**

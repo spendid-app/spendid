@@ -96,14 +96,6 @@ export async function readSnapshotPage(
       lastPage: nextCursor === null,
     });
 
-    return snapshotForClient(
-      {
-        ...head,
-        ...(group === undefined ? {} : { group }),
-        ...rows,
-        nextCursor,
-      },
-      known,
-    );
+    return snapshotForClient({ ...head, ...(group === undefined ? {} : { group }), ...rows, nextCursor }, known);
   });
 }

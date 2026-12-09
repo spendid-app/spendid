@@ -15,10 +15,7 @@ describe("fromMinorUnits", () => {
   test("builds a frozen value", () => {
     const money = fromMinorUnits(1050, "EUR");
 
-    expect(money).toEqual({
-      amount: 1050,
-      currency: "EUR",
-    });
+    expect(money).toEqual({ amount: 1050, currency: "EUR" });
     expect(Object.isFrozen(money)).toBe(true);
   });
 
@@ -57,10 +54,7 @@ describe("fromMinorUnits", () => {
 
 describe("fromBigIntMinorUnits", () => {
   test("converts an amount within the cap", () => {
-    expect(fromBigIntMinorUnits(-42n, "JPY")).toEqual({
-      amount: -42,
-      currency: "JPY",
-    });
+    expect(fromBigIntMinorUnits(-42n, "JPY")).toEqual({ amount: -42, currency: "JPY" });
   });
 
   test("rejects a large bigint without losing precision", () => {
@@ -74,10 +68,7 @@ describe("toBigIntMinorUnits", () => {
   });
 
   test("rejects a value not built by the module", () => {
-    const forged: Money = {
-      amount: 0.5,
-      currency: "EUR",
-    };
+    const forged: Money = { amount: 0.5, currency: "EUR" };
 
     expect(moneyErrorCodeOf(() => toBigIntMinorUnits(forged))).toBe(MONEY_ERROR_CODES.invalidAmount);
   });

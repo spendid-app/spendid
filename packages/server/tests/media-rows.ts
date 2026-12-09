@@ -9,12 +9,7 @@ import type { GroupFixture } from "./groups";
 
 async function tinyWebp(): Promise<Uint8Array> {
   return await sharp({
-    create: {
-      width: 2,
-      height: 2,
-      channels: 3,
-      background: "#808080",
-    },
+    create: { width: 2, height: 2, channels: 3, background: "#808080" },
   })
     .webp()
     .toBuffer();
@@ -36,10 +31,7 @@ export async function insertLiveExpense(db: Kysely<Database>, group: GroupFixtur
 
   const expenseId = Bun.randomUUIDv7();
 
-  await insertExpenseRow(db, group.id, {
-    id: expenseId,
-    payerId,
-  });
+  await insertExpenseRow(db, group.id, { id: expenseId, payerId });
 
   return expenseId;
 }

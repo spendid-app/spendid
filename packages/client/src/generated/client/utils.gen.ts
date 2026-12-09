@@ -291,14 +291,8 @@ export const createInterceptors = <Req, Res, Err, Options>(): Middleware<
 
 const defaultQuerySerializer = createQuerySerializer({
   allowReserved: false,
-  array: {
-    explode: true,
-    style: 'form',
-  },
-  object: {
-    explode: true,
-    style: 'deepObject',
-  },
+  array: { explode: true, style: 'form' },
+  object: { explode: true, style: 'deepObject' },
 });
 
 const defaultHeaders = {

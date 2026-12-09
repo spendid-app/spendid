@@ -16,10 +16,7 @@ export type EmailRecipient = {
 type EmailKind = "verification" | "passwordReset";
 
 async function sendEmail(mailer: Mailer, kind: EmailKind, recipient: EmailRecipient, url: string): Promise<void> {
-  const parameters = {
-    name: recipient.name,
-    url,
-  };
+  const parameters = { name: recipient.name, url };
 
   await mailer.send({
     to: recipient.email,

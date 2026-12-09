@@ -16,119 +16,59 @@ export const ERROR_CODES = {
    * Carried by a rejected mutation result, and by HTTP 409 when joining through an invitation link creates a
    * participant whose name is taken.
    */
-  name_taken: {
-    httpStatus: 409,
-    mutationStatus: "rejected",
-  },
+  name_taken: { httpStatus: 409, mutationStatus: "rejected" },
   /**
    * The mutation references an archived or deleted participant, or an entity its batch did not create.
    *
    * The batch did not create an entity when it rejected the mutation that created it, or answered it with a conflict.
    */
-  invalid_reference: {
-    httpStatus: null,
-    mutationStatus: "rejected",
-  },
+  invalid_reference: { httpStatus: null, mutationStatus: "rejected" },
   /** Another account created a reimbursement from the same payer to the same payee after the client's `baseSeq`. */
-  possible_duplicate: {
-    httpStatus: null,
-    mutationStatus: "conflict",
-  },
+  possible_duplicate: { httpStatus: null, mutationStatus: "conflict" },
   /**
    * A limit of the instance (participants, expenses, categories, photos) would be exceeded.
    *
    * Carried by a rejected mutation result, and by HTTP 409 when an upload exceeds the photo limit of an expense or
    * when joining through an invitation link creates a participant beyond the participant limit of the group.
    */
-  limit_reached: {
-    httpStatus: 409,
-    mutationStatus: "rejected",
-  },
+  limit_reached: { httpStatus: 409, mutationStatus: "rejected" },
   /** The currency of an expense is not the currency of its group. */
-  currency_mismatch: {
-    httpStatus: null,
-    mutationStatus: "rejected",
-  },
+  currency_mismatch: { httpStatus: null, mutationStatus: "rejected" },
   /** The currency of a group cannot change once the group has an expense, deleted expenses included. */
-  currency_locked: {
-    httpStatus: null,
-    mutationStatus: "rejected",
-  },
+  currency_locked: { httpStatus: null, mutationStatus: "rejected" },
   /** The participant cannot be deleted: an expense uses it, or it is linked to a member's account. */
-  participant_in_use: {
-    httpStatus: null,
-    mutationStatus: "rejected",
-  },
+  participant_in_use: { httpStatus: null, mutationStatus: "rejected" },
   /**
    * The mutation breaks a rule of the money, split or balance computations, or its payload does not match its type.
    *
    * `MutationResult.detail` carries the stable code of the broken rule, for example `split.amounts_sum_mismatch`, and is
    * `null` for a payload that the schema of its type refuses or an unknown type.
    */
-  invalid_mutation: {
-    httpStatus: null,
-    mutationStatus: "rejected",
-  },
+  invalid_mutation: { httpStatus: null, mutationStatus: "rejected" },
   /** The participant claimed through an invitation link is already linked to another account. */
-  participant_taken: {
-    httpStatus: 409,
-    mutationStatus: null,
-  },
+  participant_taken: { httpStatus: 409, mutationStatus: null },
   /** The account joining through an invitation link is already a member of the group. */
-  already_member: {
-    httpStatus: 409,
-    mutationStatus: null,
-  },
+  already_member: { httpStatus: 409, mutationStatus: null },
   /** The owner cannot leave the group before transferring ownership to another member. */
-  ownership_transfer_required: {
-    httpStatus: 409,
-    mutationStatus: null,
-  },
+  ownership_transfer_required: { httpStatus: 409, mutationStatus: null },
   /** The group was deleted; only sent to its former members. */
-  group_deleted: {
-    httpStatus: 410,
-    mutationStatus: null,
-  },
+  group_deleted: { httpStatus: 410, mutationStatus: null },
   /** The client version, sent in `x-spendid-client`, is below the minimum supported version. */
-  client_too_old: {
-    httpStatus: 426,
-    mutationStatus: null,
-  },
+  client_too_old: { httpStatus: 426, mutationStatus: null },
   /** The request does not match the schema of its route: parameters, query, headers or body. */
-  invalid_request: {
-    httpStatus: 400,
-    mutationStatus: null,
-  },
+  invalid_request: { httpStatus: 400, mutationStatus: null },
   /** The request carries no valid session or token. */
-  unauthenticated: {
-    httpStatus: 401,
-    mutationStatus: null,
-  },
+  unauthenticated: { httpStatus: 401, mutationStatus: null },
   /** The account is authenticated but its role does not allow the action, for example an owner-only action. */
-  forbidden: {
-    httpStatus: 403,
-    mutationStatus: null,
-  },
+  forbidden: { httpStatus: 403, mutationStatus: null },
   /** The route or the resource does not exist, or the account is not allowed to know that it exists. */
-  not_found: {
-    httpStatus: 404,
-    mutationStatus: null,
-  },
+  not_found: { httpStatus: 404, mutationStatus: null },
   /** The request body is larger than the limit of its route. */
-  payload_too_large: {
-    httpStatus: 413,
-    mutationStatus: null,
-  },
+  payload_too_large: { httpStatus: 413, mutationStatus: null },
   /** Too many requests from the same client or account in the window of the rate limit. */
-  rate_limited: {
-    httpStatus: 429,
-    mutationStatus: null,
-  },
+  rate_limited: { httpStatus: 429, mutationStatus: null },
   /** An unexpected server error; its details are logged on the server, never sent to the client. */
-  internal_error: {
-    httpStatus: 500,
-    mutationStatus: null,
-  },
+  internal_error: { httpStatus: 500, mutationStatus: null },
 } as const satisfies Readonly<Record<string, ErrorCodeContract>>;
 
 /** Business error code, one of the keys of {@link ERROR_CODES}. */

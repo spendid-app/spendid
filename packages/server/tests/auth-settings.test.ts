@@ -24,20 +24,12 @@ describe("authSettings", () => {
   test("reads the registration policy, with the invitation code in invite mode", () => {
     const open = readVars(withRequiredVars({}));
     const closed = readVars(withRequiredVars({ REGISTRATION: "closed" }));
-    const invite = readVars(
-      withRequiredVars({
-        REGISTRATION: "invite",
-        INVITE_CODE: "welcome",
-      }),
-    );
+    const invite = readVars(withRequiredVars({ REGISTRATION: "invite", INVITE_CODE: "welcome" }));
 
     expect([open, closed, invite].map((vars) => authSettings(vars, undefined).registration)).toEqual([
       { mode: "open" },
       { mode: "closed" },
-      {
-        mode: "invite",
-        inviteCode: "welcome",
-      },
+      { mode: "invite", inviteCode: "welcome" },
     ]);
   });
 
@@ -45,11 +37,7 @@ describe("authSettings", () => {
     const mailer = recordingMailer();
     const settings = authSettings(readVars(withRequiredVars({ TRUST_PROXY: "true" })), mailer);
 
-    expect(settings).toMatchObject({
-      baseUrl: "https://spendid.example.com",
-      secret: SECRET_KEY,
-      trustProxy: true,
-    });
+    expect(settings).toMatchObject({ baseUrl: "https://spendid.example.com", secret: SECRET_KEY, trustProxy: true });
     expect(settings.mailer).toBe(mailer);
   });
 });

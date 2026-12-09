@@ -181,10 +181,7 @@ function splitHref(href: string): HrefParts {
   const hashIndex = href.indexOf("#");
   const withoutFragment = hashIndex === -1 ? href : href.slice(0, hashIndex);
 
-  return {
-    path: withoutFragment.split("?")[0] ?? "",
-    fragment: hashIndex === -1 ? "" : href.slice(hashIndex + 1),
-  };
+  return { path: withoutFragment.split("?")[0] ?? "", fragment: hashIndex === -1 ? "" : href.slice(hashIndex + 1) };
 }
 
 type AnchorLookup = (path: string) => ReadonlySet<string>;
@@ -247,15 +244,7 @@ export function checkLinks(root: string, files: readonly string[]): LinkProblem[
       .flatMap((href) => {
         const reason = findLinkProblem(file, href, anchorsOf);
 
-        return reason === undefined
-          ? []
-          : [
-              {
-                file: relative(root, file),
-                href,
-                reason,
-              },
-            ];
+        return reason === undefined ? [] : [{ file: relative(root, file), href, reason }];
       }),
   );
 }

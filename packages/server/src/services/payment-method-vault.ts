@@ -17,10 +17,7 @@ const log = createLogger("db");
 type ValueHolder = Pick<StoredPaymentMethod, "id" | "userId">;
 
 function ownerOf(holder: ValueHolder): ValueOwner {
-  return {
-    paymentMethodId: holder.id,
-    userId: holder.userId,
-  };
+  return { paymentMethodId: holder.id, userId: holder.userId };
 }
 
 /** Value of a payment method as it is stored: encrypted, and in clear in its normalized form. */
@@ -54,10 +51,7 @@ export function sealPaymentValue(
     throw new ApiError("invalid_request", `The request is invalid (body.value: ${problem}).`);
   }
 
-  return {
-    encryptedValue: encryptPaymentValue(keys, normalized, ownerOf(holder)),
-    normalized,
-  };
+  return { encryptedValue: encryptPaymentValue(keys, normalized, ownerOf(holder)), normalized };
 }
 
 /**

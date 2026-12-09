@@ -67,10 +67,7 @@ export const updateProfile = <ThrowOnError extends boolean = false>(options: Opt
     responseValidator: async (data) => await zUpdateProfileResponse.parseAsync(data),
     url: '/users/me',
     ...options,
-    headers: {
-        'Content-Type': 'application/json',
-        ...options.headers
-    }
+    headers: { 'Content-Type': 'application/json', ...options.headers }
 });
 
 /**
@@ -136,10 +133,7 @@ export const replaceAvatar = <ThrowOnError extends boolean = false>(options: Opt
     responseValidator: async (data) => await zReplaceAvatarResponse.parseAsync(data),
     url: '/users/me/avatar',
     ...options,
-    headers: {
-        'Content-Type': null,
-        ...options.headers
-    }
+    headers: { 'Content-Type': null, ...options.headers }
 });
 
 /**
@@ -172,10 +166,7 @@ export const createGroup = <ThrowOnError extends boolean = false>(options: Optio
     responseValidator: async (data) => await zCreateGroupResponse.parseAsync(data),
     url: '/groups',
     ...options,
-    headers: {
-        'Content-Type': 'application/json',
-        ...options.headers
-    }
+    headers: { 'Content-Type': 'application/json', ...options.headers }
 });
 
 /**
@@ -192,10 +183,7 @@ export const importGroup = <ThrowOnError extends boolean = false>(options: Optio
     responseValidator: async (data) => await zImportGroupResponse.parseAsync(data),
     url: '/groups/import',
     ...options,
-    headers: {
-        'Content-Type': 'application/json',
-        ...options.headers
-    }
+    headers: { 'Content-Type': 'application/json', ...options.headers }
 });
 
 /**
@@ -274,10 +262,7 @@ export const transferOwnership = <ThrowOnError extends boolean = false>(options:
     responseValidator: async (data) => await zTransferOwnershipResponse.parseAsync(data),
     url: '/groups/{groupId}/transfer-ownership',
     ...options,
-    headers: {
-        'Content-Type': 'application/json',
-        ...options.headers
-    }
+    headers: { 'Content-Type': 'application/json', ...options.headers }
 });
 
 /**
@@ -502,10 +487,7 @@ export const addPaymentMethod = <ThrowOnError extends boolean = false>(options: 
     responseValidator: async (data) => await zAddPaymentMethodResponse.parseAsync(data),
     url: '/users/me/payment-methods',
     ...options,
-    headers: {
-        'Content-Type': 'application/json',
-        ...options.headers
-    }
+    headers: { 'Content-Type': 'application/json', ...options.headers }
 });
 
 /**
@@ -536,10 +518,7 @@ export const updatePaymentMethod = <ThrowOnError extends boolean = false>(option
     responseValidator: async (data) => await zUpdatePaymentMethodResponse.parseAsync(data),
     url: '/users/me/payment-methods/{paymentMethodId}',
     ...options,
-    headers: {
-        'Content-Type': 'application/json',
-        ...options.headers
-    }
+    headers: { 'Content-Type': 'application/json', ...options.headers }
 });
 
 /**
@@ -588,10 +567,7 @@ export const applyMutations = <ThrowOnError extends boolean = false>(options: Op
     responseValidator: async (data) => await zApplyMutationsResponse.parseAsync(data),
     url: '/groups/{groupId}/mutations',
     ...options,
-    headers: {
-        'Content-Type': 'application/json',
-        ...options.headers
-    }
+    headers: { 'Content-Type': 'application/json', ...options.headers }
 });
 
 /**
@@ -623,10 +599,7 @@ export const uploadAttachment = <ThrowOnError extends boolean = false>(options: 
     responseValidator: async (data) => await zUploadAttachmentResponse.parseAsync(data),
     url: '/groups/{groupId}/expenses/{expenseId}/attachments',
     ...options,
-    headers: {
-        'Content-Type': null,
-        ...options.headers
-    }
+    headers: { 'Content-Type': null, ...options.headers }
 });
 
 /**
@@ -689,10 +662,7 @@ export const joinGroup = <ThrowOnError extends boolean = false>(options: Options
     responseValidator: async (data) => await zJoinGroupResponse.parseAsync(data),
     url: '/invitations/{token}/join',
     ...options,
-    headers: {
-        'Content-Type': 'application/json',
-        ...options.headers
-    }
+    headers: { 'Content-Type': 'application/json', ...options.headers }
 });
 
 /**

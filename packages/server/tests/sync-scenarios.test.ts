@@ -167,10 +167,7 @@ describe.each(DATABASE_KINDS)("synchronization scenarios on %s", (kind) => {
 
       await send(group.id, busyHistory(nextId));
 
-      expect(await client.catchUp()).toEqual({
-        resetRequired: false,
-        pages: 2,
-      });
+      expect(await client.catchUp()).toEqual({ resetRequired: false, pages: 2 });
       expect(client.lastSeq).toBe(before + MISSED_CHANGES);
       expect(client.lastSeq).toBe(await readCounter(database.db, group.id));
       expect(client.state()).toEqual(await serverState(group.id));
@@ -346,19 +343,13 @@ describe.each(DATABASE_KINDS)("synchronization scenarios on %s", (kind) => {
     await beforeCreation.loadSnapshot();
     await send(group.id, [
       categoryUpsert(nextId, categoryId, "Souvenirs"),
-      expenseUpsert(nextId, expenseId, {
-        ...evenExpense(group.participantId, [group.participantId]),
-        categoryId,
-      }),
+      expenseUpsert(nextId, expenseId, { ...evenExpense(group.participantId, [group.participantId]), categoryId }),
     ]);
     await beforeDeletion.loadSnapshot();
     await send(group.id, [expenseDelete(nextId, expenseId, 1)]);
 
     const report = await purgeExpiredData(
-      {
-        db: database.db,
-        files: new MediaFiles(TEST_STORAGE_DIR),
-      },
+      { db: database.db, files: new MediaFiles(TEST_STORAGE_DIR) },
       Date.now() + TOMBSTONE_RETENTION_DAYS * MS_PER_DAY + 1,
     );
 

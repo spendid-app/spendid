@@ -29,22 +29,11 @@ type ExpenseInput = {
 };
 
 const EVEN_SHARES: readonly Part[] = [
-  {
-    participantId: ALICE_ID,
-    amount: AMOUNT / 2,
-  },
-  {
-    participantId: BOB_ID,
-    amount: AMOUNT / 2,
-  },
+  { participantId: ALICE_ID, amount: AMOUNT / 2 },
+  { participantId: BOB_ID, amount: AMOUNT / 2 },
 ];
 
-const ALICE_PAYS: readonly Part[] = [
-  {
-    participantId: ALICE_ID,
-    amount: AMOUNT,
-  },
-];
+const ALICE_PAYS: readonly Part[] = [{ participantId: ALICE_ID, amount: AMOUNT }];
 
 let lastExpense = 0;
 
@@ -149,29 +138,13 @@ describe.each(DATABASE_KINDS)("checkExpenseSums on %s", (kind) => {
     await migrateToLatest(database);
     await database.db
       .insertInto("groups")
-      .values({
-        id: GROUP_ID,
-        title: "Trip",
-        currency: "EUR",
-        join_token: GROUP_ID,
-        created_at: NOW,
-      })
+      .values({ id: GROUP_ID, title: "Trip", currency: "EUR", join_token: GROUP_ID, created_at: NOW })
       .execute();
     await database.db
       .insertInto("participants")
       .values([
-        {
-          id: ALICE_ID,
-          group_id: GROUP_ID,
-          name: "Alice",
-          name_key: "alice",
-        },
-        {
-          id: BOB_ID,
-          group_id: GROUP_ID,
-          name: "Bob",
-          name_key: "bob",
-        },
+        { id: ALICE_ID, group_id: GROUP_ID, name: "Alice", name_key: "alice" },
+        { id: BOB_ID, group_id: GROUP_ID, name: "Bob", name_key: "bob" },
       ])
       .execute();
   });
@@ -187,14 +160,8 @@ describe.each(DATABASE_KINDS)("checkExpenseSums on %s", (kind) => {
       writeExpense(trx, {
         id,
         payers: [
-          {
-            participantId: ALICE_ID,
-            amount: 1000,
-          },
-          {
-            participantId: BOB_ID,
-            amount: 2000,
-          },
+          { participantId: ALICE_ID, amount: 1000 },
+          { participantId: BOB_ID, amount: 2000 },
         ],
         shares: EVEN_SHARES,
       }),
@@ -207,21 +174,8 @@ describe.each(DATABASE_KINDS)("checkExpenseSums on %s", (kind) => {
     const broken = nextExpenseId();
     const valid = nextExpenseId();
     const failure = await sendBatch(
-      {
-        id: broken,
-        payers: [
-          {
-            participantId: ALICE_ID,
-            amount: AMOUNT - 1,
-          },
-        ],
-        shares: EVEN_SHARES,
-      },
-      {
-        id: valid,
-        payers: ALICE_PAYS,
-        shares: EVEN_SHARES,
-      },
+      { id: broken, payers: [{ participantId: ALICE_ID, amount: AMOUNT - 1 }], shares: EVEN_SHARES },
+      { id: valid, payers: ALICE_PAYS, shares: EVEN_SHARES },
     );
 
     expect(failure).toBeInstanceOf(ExpenseSumMismatchError);
@@ -247,21 +201,11 @@ describe.each(DATABASE_KINDS)("checkExpenseSums on %s", (kind) => {
         id: broken,
         payers: ALICE_PAYS,
         shares: [
-          {
-            participantId: ALICE_ID,
-            amount: AMOUNT / 2,
-          },
-          {
-            participantId: BOB_ID,
-            amount: AMOUNT / 2 + 1,
-          },
+          { participantId: ALICE_ID, amount: AMOUNT / 2 },
+          { participantId: BOB_ID, amount: AMOUNT / 2 + 1 },
         ],
       },
-      {
-        id: valid,
-        payers: ALICE_PAYS,
-        shares: EVEN_SHARES,
-      },
+      { id: valid, payers: ALICE_PAYS, shares: EVEN_SHARES },
     );
 
     expect(failure).toBeInstanceOf(ExpenseSumMismatchError);

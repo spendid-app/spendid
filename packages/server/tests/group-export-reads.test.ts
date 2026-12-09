@@ -43,11 +43,7 @@ function amountsOf(content: GroupContent): number[] {
 }
 
 function readsWith(pause: () => Promise<void>, pagedAttempts = DEFAULT_EXPORT_READS.pagedAttempts): ExportReads {
-  return {
-    expensesPerRead: EXPENSES_PER_READ,
-    pagedAttempts,
-    pause,
-  };
+  return { expensesPerRead: EXPENSES_PER_READ, pagedAttempts, pause };
 }
 
 /** Pause that runs a write on the calls it is given, numbered from 1, and nothing on the others. */

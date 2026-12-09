@@ -72,11 +72,6 @@ export function computeBalances(expenses: readonly ExpenseEntry[], currency: str
   return Object.freeze(
     [...balances]
       .toSorted(([a], [b]) => compareParticipantIds(a, b))
-      .map(([participantId, amount]) =>
-        Object.freeze({
-          participantId,
-          amount,
-        }),
-      ),
+      .map(([participantId, amount]) => Object.freeze({ participantId, amount })),
   );
 }

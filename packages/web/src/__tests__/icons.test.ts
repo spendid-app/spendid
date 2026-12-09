@@ -24,10 +24,7 @@ afterAll(() => {
 describe("iconsWithoutApi", () => {
   test("never queries the Iconify API for an icon that is not bundled", async () => {
     vi.useFakeTimers();
-    mount(UIcon, {
-      props: { name: "i-tabler-not-a-bundled-icon" },
-      global: { plugins: [ui, iconsWithoutApi] },
-    });
+    mount(UIcon, { props: { name: "i-tabler-not-a-bundled-icon" }, global: { plugins: [ui, iconsWithoutApi] } });
     await nextTick();
     await vi.runAllTimersAsync();
     vi.useRealTimers();

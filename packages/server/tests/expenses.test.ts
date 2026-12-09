@@ -47,11 +47,7 @@ describe.each(DATABASE_KINDS)("expense mutations on %s", (kind) => {
   async function participant(groupId: string, name: string, archived = false): Promise<string> {
     const id = nextId();
 
-    await insertParticipantRow(database.db, groupId, {
-      id,
-      name,
-      archived,
-    });
+    await insertParticipantRow(database.db, groupId, { id, name, archived });
 
     return id;
   }
@@ -70,10 +66,7 @@ describe.each(DATABASE_KINDS)("expense mutations on %s", (kind) => {
   }
 
   async function upsert(groupId: string, entityId: string, expense: ExpenseInput): Promise<AppliedUpsert> {
-    return await upsertExpense(database.db, groupId, {
-      entityId,
-      expense,
-    });
+    return await upsertExpense(database.db, groupId, { entityId, expense });
   }
 
   async function upsertRejection(
@@ -125,12 +118,7 @@ describe.each(DATABASE_KINDS)("expense mutations on %s", (kind) => {
         categoryId: null,
         rev: 1,
         deletedAt: null,
-        payers: [
-          {
-            participantId: alice,
-            amount: 1000,
-          },
-        ],
+        payers: [{ participantId: alice, amount: 1000 }],
       });
       expect(await sharesOf(groupId, expenseId)).toEqual([
         [alice, 334],
@@ -144,11 +132,7 @@ describe.each(DATABASE_KINDS)("expense mutations on %s", (kind) => {
           op: "upsert",
           actor_user_id: FIXTURE_ACTOR_ID,
           created_at: FIXTURE_NOW,
-          summary: {
-            type: "expense",
-            title: "Dinner",
-            amountMinor: "1000",
-          },
+          summary: { type: "expense", title: "Dinner", amountMinor: "1000" },
         },
       ]);
     });
@@ -166,11 +150,7 @@ describe.each(DATABASE_KINDS)("expense mutations on %s", (kind) => {
           .where("group_id", "=", groupId)
           .where("id", "=", expenseId)
           .executeTakeFirst(),
-      ).toEqual({
-        created_by: FIXTURE_ACTOR_ID,
-        created_at: FIXTURE_NOW,
-        updated_at: FIXTURE_NOW,
-      });
+      ).toEqual({ created_by: FIXTURE_ACTOR_ID, created_at: FIXTURE_NOW, updated_at: FIXTURE_NOW });
     });
 
     test("creates an expense paid by several payers", async () => {
@@ -180,26 +160,14 @@ describe.each(DATABASE_KINDS)("expense mutations on %s", (kind) => {
       await upsert(groupId, expenseId, {
         ...evenExpense(alice, [alice, bob, carol], 900),
         payers: [
-          {
-            participantId: alice,
-            amountMinor: 600,
-          },
-          {
-            participantId: bob,
-            amountMinor: 300,
-          },
+          { participantId: alice, amountMinor: 600 },
+          { participantId: bob, amountMinor: 300 },
         ],
       });
 
       expect(byParticipant((await stored(groupId, expenseId))?.payers ?? [])).toEqual([
-        {
-          participantId: alice,
-          amount: 600,
-        },
-        {
-          participantId: bob,
-          amount: 300,
-        },
+        { participantId: alice, amount: 600 },
+        { participantId: bob, amount: 300 },
       ]);
     });
 
@@ -214,10 +182,7 @@ describe.each(DATABASE_KINDS)("expense mutations on %s", (kind) => {
           ...evenExpense(alice, [alice, bob, carol], 2000),
           title: "Dinner and drinks",
         }),
-      ).toEqual({
-        rev: 2,
-        seq: 2,
-      });
+      ).toEqual({ rev: 2, seq: 2 });
       expect(await sharesOf(groupId, expenseId)).toEqual([
         [alice, 667],
         [bob, 667],
@@ -241,14 +206,8 @@ describe.each(DATABASE_KINDS)("expense mutations on %s", (kind) => {
         ...evenExpense(alice, [alice, bob], 1000),
         splitMethod: "shares",
         shares: [
-          {
-            participantId: alice,
-            weight: 3,
-          },
-          {
-            participantId: bob,
-            weight: 1,
-          },
+          { participantId: alice, weight: 3 },
+          { participantId: bob, weight: 1 },
         ],
       });
 
@@ -270,10 +229,7 @@ describe.each(DATABASE_KINDS)("expense mutations on %s", (kind) => {
 
       await upsert(groupId, expenseId, evenExpense(alice, [bob, alice]));
 
-      expect(await upsert(groupId, expenseId, evenExpense(alice, [alice, bob]))).toEqual({
-        rev: 2,
-        seq: 2,
-      });
+      expect(await upsert(groupId, expenseId, evenExpense(alice, [alice, bob]))).toEqual({ rev: 2, seq: 2 });
       expect(logged(await readLog(database.db, groupId))[1]?.summary).toEqual({
         type: "expense",
         title: "Dinner",
@@ -294,19 +250,8 @@ describe.each(DATABASE_KINDS)("expense mutations on %s", (kind) => {
 
       expect(await stored(groupId, expenseId)).toMatchObject({
         type: "reimbursement",
-        payers: [
-          {
-            participantId: bob,
-            amount: 500,
-          },
-        ],
-        shares: [
-          {
-            participantId: alice,
-            input: 1,
-            amount: 500,
-          },
-        ],
+        payers: [{ participantId: bob, amount: 500 }],
+        shares: [{ participantId: alice, input: 1, amount: 500 }],
       });
     });
 
@@ -314,14 +259,8 @@ describe.each(DATABASE_KINDS)("expense mutations on %s", (kind) => {
       const { groupId, alice, bob, carol } = await newGroup();
 
       expect(
-        await upsertRejection(groupId, nextId(), {
-          ...evenExpense(bob, [alice, carol], 500),
-          type: "reimbursement",
-        }),
-      ).toEqual({
-        code: "invalid_mutation",
-        detail: "balance.invalid_reimbursement",
-      });
+        await upsertRejection(groupId, nextId(), { ...evenExpense(bob, [alice, carol], 500), type: "reimbursement" }),
+      ).toEqual({ code: "invalid_mutation", detail: "balance.invalid_reimbursement" });
     });
 
     test("rejects amounts that do not sum to the total with split.amounts_sum_mismatch, and writes nothing", async () => {
@@ -333,20 +272,11 @@ describe.each(DATABASE_KINDS)("expense mutations on %s", (kind) => {
           ...evenExpense(alice, [alice, bob], 1000),
           splitMethod: "amounts",
           shares: [
-            {
-              participantId: alice,
-              amountMinor: 600,
-            },
-            {
-              participantId: bob,
-              amountMinor: 300,
-            },
+            { participantId: alice, amountMinor: 600 },
+            { participantId: bob, amountMinor: 300 },
           ],
         }),
-      ).toEqual({
-        code: "invalid_mutation",
-        detail: "split.amounts_sum_mismatch",
-      });
+      ).toEqual({ code: "invalid_mutation", detail: "split.amounts_sum_mismatch" });
       expect(await stored(groupId, expenseId)).toBeUndefined();
       expect(await readLog(database.db, groupId)).toEqual([]);
     });
@@ -354,15 +284,9 @@ describe.each(DATABASE_KINDS)("expense mutations on %s", (kind) => {
     test("rejects an expense in another currency than its group with currency_mismatch and no detail", async () => {
       const { groupId, alice } = await newGroup();
 
-      expect(
-        await upsertRejection(groupId, nextId(), {
-          ...evenExpense(alice, [alice]),
-          currencyCode: "USD",
-        }),
-      ).toEqual({
-        code: "currency_mismatch",
-        detail: null,
-      });
+      expect(await upsertRejection(groupId, nextId(), { ...evenExpense(alice, [alice]), currencyCode: "USD" })).toEqual(
+        { code: "currency_mismatch", detail: null },
+      );
     });
 
     test("checks the currency before the rules of core", async () => {
@@ -374,10 +298,7 @@ describe.each(DATABASE_KINDS)("expense mutations on %s", (kind) => {
           currencyCode: "USD",
           splitMethod: "shares",
         }),
-      ).toEqual({
-        code: "currency_mismatch",
-        detail: null,
-      });
+      ).toEqual({ code: "currency_mismatch", detail: null });
     });
 
     test("keeps an archived participant that the previous version holds, and refuses a new reference to one", async () => {
@@ -409,14 +330,8 @@ describe.each(DATABASE_KINDS)("expense mutations on %s", (kind) => {
       const { groupId, alice } = await newGroup();
 
       expect(
-        await upsertRejection(groupId, nextId(), {
-          ...evenExpense(alice, [alice, nextId()]),
-          splitMethod: "shares",
-        }),
-      ).toEqual({
-        code: "invalid_reference",
-        detail: null,
-      });
+        await upsertRejection(groupId, nextId(), { ...evenExpense(alice, [alice, nextId()]), splitMethod: "shares" }),
+      ).toEqual({ code: "invalid_reference", detail: null });
     });
 
     test("refuses a category that the group lacks, and accepts one it has", async () => {
@@ -427,19 +342,10 @@ describe.each(DATABASE_KINDS)("expense mutations on %s", (kind) => {
       await insertCategoryRow(database.db, groupId, categoryId, "Groceries");
 
       expect(
-        await upsertRejection(groupId, nextId(), {
-          ...evenExpense(alice, [alice]),
-          categoryId: nextId(),
-        }),
-      ).toEqual({
-        code: "invalid_reference",
-        detail: null,
-      });
+        await upsertRejection(groupId, nextId(), { ...evenExpense(alice, [alice]), categoryId: nextId() }),
+      ).toEqual({ code: "invalid_reference", detail: null });
 
-      await upsert(groupId, expenseId, {
-        ...evenExpense(alice, [alice]),
-        categoryId,
-      });
+      await upsert(groupId, expenseId, { ...evenExpense(alice, [alice]), categoryId });
 
       expect((await stored(groupId, expenseId))?.categoryId).toBe(categoryId);
     });
@@ -454,10 +360,7 @@ describe.each(DATABASE_KINDS)("expense mutations on %s", (kind) => {
         return await upsertExpense(
           database.db,
           groupId,
-          {
-            entityId: expenseId,
-            expense: evenExpense(alice, [alice]),
-          },
+          { entityId: expenseId, expense: evenExpense(alice, [alice]) },
           limits,
         );
       }
@@ -465,10 +368,7 @@ describe.each(DATABASE_KINDS)("expense mutations on %s", (kind) => {
       await create(first);
       await create(second);
 
-      const third = {
-        entityId: nextId(),
-        expense: evenExpense(alice, [alice]),
-      };
+      const third = { entityId: nextId(), expense: evenExpense(alice, [alice]) };
 
       expect(mutationRejectionOutcome(await rejectionOf(upsertExpense(database.db, groupId, third, limits)))).toEqual({
         code: "limit_reached",
@@ -478,10 +378,7 @@ describe.each(DATABASE_KINDS)("expense mutations on %s", (kind) => {
         await upsertExpense(
           database.db,
           groupId,
-          {
-            entityId: second,
-            expense: evenExpense(alice, [alice], 4000),
-          },
+          { entityId: second, expense: evenExpense(alice, [alice], 4000) },
           limits,
         ),
       ).toMatchObject({ rev: 2 });
@@ -502,10 +399,7 @@ describe.each(DATABASE_KINDS)("expense mutations on %s", (kind) => {
         entityId: upperId.toUpperCase(),
         expense: {
           ...input,
-          payers: input.payers.map((payer) => ({
-            ...payer,
-            participantId: payer.participantId.toUpperCase(),
-          })),
+          payers: input.payers.map((payer) => ({ ...payer, participantId: payer.participantId.toUpperCase() })),
           shares: input.shares.map((share) => ({ participantId: share.participantId.toUpperCase() })),
         },
       });
@@ -513,12 +407,7 @@ describe.each(DATABASE_KINDS)("expense mutations on %s", (kind) => {
       await upsert(groupId, lowerId, input);
       await upsertExpense(database.db, groupId, parsed);
 
-      expect((await stored(groupId, upperId))?.payers).toEqual([
-        {
-          participantId: alice,
-          amount: 1000,
-        },
-      ]);
+      expect((await stored(groupId, upperId))?.payers).toEqual([{ participantId: alice, amount: 1000 }]);
       expect(await sharesOf(groupId, upperId)).toEqual(await sharesOf(groupId, lowerId));
     });
 
@@ -546,16 +435,9 @@ describe.each(DATABASE_KINDS)("expense mutations on %s", (kind) => {
       await upsert(groupId, expenseId, evenExpense(alice, [alice, bob], 1000));
 
       expect(
-        await deleteExpense(database.db, groupId, expenseId, {
-          actorUserId: FIXTURE_ACTOR_ID,
-          now: deletedAt,
-        }),
+        await deleteExpense(database.db, groupId, expenseId, { actorUserId: FIXTURE_ACTOR_ID, now: deletedAt }),
       ).toEqual({ seq: 2 });
-      expect(await stored(groupId, expenseId)).toMatchObject({
-        rev: 2,
-        deletedAt,
-        amountMinor: 1000,
-      });
+      expect(await stored(groupId, expenseId)).toMatchObject({ rev: 2, deletedAt, amountMinor: 1000 });
       expect(await sharesOf(groupId, expenseId)).toEqual([
         [alice, 500],
         [bob, 500],
@@ -566,11 +448,7 @@ describe.each(DATABASE_KINDS)("expense mutations on %s", (kind) => {
         op: "delete",
         actor_user_id: FIXTURE_ACTOR_ID,
         created_at: deletedAt,
-        summary: {
-          type: "expense",
-          title: "Dinner",
-          amountMinor: "1000",
-        },
+        summary: { type: "expense", title: "Dinner", amountMinor: "1000" },
       });
     });
 

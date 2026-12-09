@@ -26,8 +26,5 @@ const offlineDialect: Dialect = {
  * @returns A database of the SQLite kind with no file behind it.
  */
 export function openOfflineDatabase(): OpenDatabase<Database> {
-  return {
-    db: new Kysely<Database>({ dialect: offlineDialect }),
-    kind: "sqlite",
-  };
+  return { db: new Kysely<Database>({ dialect: offlineDialect }), kind: "sqlite" };
 }

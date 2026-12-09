@@ -61,17 +61,11 @@ function routeKey(route: DocumentedRoute): string {
 }
 
 function asOwner(account: TestAccount): FixtureMember {
-  return {
-    userId: account.userId,
-    role: "owner",
-  };
+  return { userId: account.userId, role: "owner" };
 }
 
 function asMember(account: TestAccount): FixtureMember {
-  return {
-    userId: account.userId,
-    role: "member",
-  };
+  return { userId: account.userId, role: "member" };
 }
 
 /** Runs a route of a group the way its authorization row does for an allowed account, on a group made for it. */
@@ -80,25 +74,10 @@ function groupRouteCase(row: AuthorizationRow): ContractCase {
     prepare: async ({ db, owner, member }) => {
       const members = row.callerAlone === true ? [asOwner(owner)] : [asOwner(owner), asMember(member)];
       const group = await insertGroup(db, routeKey(row), members);
-      const target = {
-        group,
-        memberId: member.userId,
-      };
-      const request =
-        row.prepare === undefined
-          ? (row.request?.(target) ?? {})
-          : await row.prepare({
-              ...target,
-              db,
-            });
+      const target = { group, memberId: member.userId };
+      const request = row.prepare === undefined ? (row.request?.(target) ?? {}) : await row.prepare({ ...target, db });
 
-      return {
-        ...request,
-        params: {
-          ...request.params,
-          groupId: group.id,
-        },
-      };
+      return { ...request, params: { ...request.params, groupId: group.id } };
     },
   };
 }
@@ -125,14 +104,8 @@ async function readOwnerPaymentMethodsAsDebtor({ app, db, owner, member }: Contr
   const debt = await debtGroup(
     app,
     db,
-    {
-      creditor: owner,
-      debtor: member,
-    },
-    {
-      groupId: Bun.randomUUIDv7(),
-      expenseId: Bun.randomUUIDv7(),
-    },
+    { creditor: owner, debtor: member },
+    { groupId: Bun.randomUUIDv7(), expenseId: Bun.randomUUIDv7() },
   );
   const read = await requestAs(
     app,
@@ -155,10 +128,7 @@ async function importOwnGroupExport({ app, db, owner }: ContractTarget): Promise
   );
 
   return {
-    body: {
-      export: exported,
-      newParticipantName: "Importer",
-    },
+    body: { export: exported, newParticipantName: "Importer" },
   };
 }
 
@@ -195,22 +165,14 @@ const CASES_BY_OPERATION: Readonly<Record<string, ContractCase>> = {
   },
   readRecentActivity: {
     prepare: async ({ app, owner }) => {
-      await createGroupAs(app, owner.token, {
-        id: Bun.randomUUIDv7(),
-        title: "Recently active",
-        currencyCode: "EUR",
-      });
+      await createGroupAs(app, owner.token, { id: Bun.randomUUIDv7(), title: "Recently active", currencyCode: "EUR" });
 
       return {};
     },
   },
   createGroup: {
     prepare: async () => ({
-      body: {
-        id: Bun.randomUUIDv7(),
-        title: "Created",
-        currencyCode: "EUR",
-      },
+      body: { id: Bun.randomUUIDv7(), title: "Created", currencyCode: "EUR" },
     }),
   },
   listPaymentMethods: {

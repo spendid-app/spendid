@@ -6,10 +6,7 @@ describe("canonicalJson", () => {
     expect(
       canonicalJson({
         type: "expense.upsert",
-        expense: {
-          title: "Dinner",
-          amountMinor: 3000,
-        },
+        expense: { title: "Dinner", amountMinor: 3000 },
         mutationId: "0190a5c0-0000-7000-8000-000000000001",
       }),
     ).toBe(
@@ -19,38 +16,13 @@ describe("canonicalJson", () => {
   });
 
   test("gives the same text for the same value whatever the order of its keys", () => {
-    expect(
-      canonicalJson({
-        b: [
-          1,
-          {
-            y: true,
-            x: null,
-          },
-        ],
-        a: "é",
-      }),
-    ).toBe(
-      canonicalJson({
-        a: "é",
-        b: [
-          1,
-          {
-            x: null,
-            y: true,
-          },
-        ],
-      }),
+    expect(canonicalJson({ b: [1, { y: true, x: null }], a: "é" })).toBe(
+      canonicalJson({ a: "é", b: [1, { x: null, y: true }] }),
     );
   });
 
   test("keeps the order of arrays and leaves out the keys without a value", () => {
-    expect(
-      canonicalJson({
-        shares: ["b", "a"],
-        description: undefined,
-      }),
-    ).toBe('{"shares":["b","a"]}');
+    expect(canonicalJson({ shares: ["b", "a"], description: undefined })).toBe('{"shares":["b","a"]}');
   });
 
   test("writes a lone value as JSON does", () => {

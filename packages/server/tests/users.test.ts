@@ -25,11 +25,7 @@ describe.each(DATABASE_KINDS)("profile routes on %s", (kind) => {
   async function patchProfile(body: unknown, headers: Readonly<Record<string, string>> = {}): Promise<Response> {
     return await app.request("/v1/users/me", {
       method: "PATCH",
-      headers: {
-        "content-type": "application/json",
-        ...bearer(token),
-        ...headers,
-      },
+      headers: { "content-type": "application/json", ...bearer(token), ...headers },
       body: JSON.stringify(body),
     });
   }
@@ -51,11 +47,7 @@ describe.each(DATABASE_KINDS)("profile routes on %s", (kind) => {
     const profile = userSchema.parse(await response.json());
 
     expect(response.status).toBe(200);
-    expect(profile).toMatchObject({
-      displayName: "Alice",
-      locale: "en-US",
-      avatarUrl: null,
-    });
+    expect(profile).toMatchObject({ displayName: "Alice", locale: "en-US", avatarUrl: null });
   });
 
   test("GET and PATCH /v1/users/me answer 401 unauthenticated without a session", async () => {
@@ -71,18 +63,12 @@ describe.each(DATABASE_KINDS)("profile routes on %s", (kind) => {
   });
 
   test("PATCH /v1/users/me changes the display name and the language, without a log row", async () => {
-    const response = await patchProfile({
-      displayName: "  Alice B.  ",
-      locale: "fr-fr",
-    });
+    const response = await patchProfile({ displayName: "  Alice B.  ", locale: "fr-fr" });
     const profile = userSchema.parse(await response.json());
     const logRows = await database.db.selectFrom("change_log").selectAll().execute();
 
     expect(response.status).toBe(200);
-    expect(profile).toMatchObject({
-      displayName: "Alice B.",
-      locale: "fr-FR",
-    });
+    expect(profile).toMatchObject({ displayName: "Alice B.", locale: "fr-FR" });
     expect(userSchema.parse(await (await getProfileWith(app, token)).json())).toEqual(profile);
     expect(logRows).toEqual([]);
   });
@@ -92,10 +78,7 @@ describe.each(DATABASE_KINDS)("profile routes on %s", (kind) => {
 
     const response = await patchProfile({ displayName: "Alice" });
 
-    expect(userSchema.parse(await response.json())).toMatchObject({
-      displayName: "Alice",
-      locale: "en-US",
-    });
+    expect(userSchema.parse(await response.json())).toMatchObject({ displayName: "Alice", locale: "en-US" });
   });
 
   test.each([
@@ -131,10 +114,7 @@ describe.each(DATABASE_KINDS)("profile routes on %s", (kind) => {
   test("better-auth's own profile route is not served", async () => {
     const response = await app.request("/auth/update-user", {
       method: "POST",
-      headers: {
-        "content-type": "application/json",
-        ...bearer(token),
-      },
+      headers: { "content-type": "application/json", ...bearer(token) },
       body: JSON.stringify({ name: "n".repeat(DISPLAY_NAME_LENGTH.max + 1) }),
     });
 

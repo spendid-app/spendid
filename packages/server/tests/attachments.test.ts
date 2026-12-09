@@ -159,10 +159,7 @@ describe.each(DATABASE_KINDS)("attachment routes on %s", (kind) => {
     await migrateToLatest(database);
     app = createAccountsApp(
       database,
-      {
-        rateLimits: {},
-        storageDir,
-      },
+      { rateLimits: {}, storageDir },
       {
         limits: TEST_LIMITS,
         onGroupLogAdvanced: (groupId, lastSeq) => {
@@ -176,10 +173,7 @@ describe.each(DATABASE_KINDS)("attachment routes on %s", (kind) => {
 
   afterAll(async () => {
     await database.destroy();
-    rmSync(join(storageDir, ".."), {
-      recursive: true,
-      force: true,
-    });
+    rmSync(join(storageDir, ".."), { recursive: true, force: true });
   });
 
   describe("upload", () => {
@@ -188,17 +182,9 @@ describe.each(DATABASE_KINDS)("attachment routes on %s", (kind) => {
       const media = await uploaded(target, await photoWithGps());
       const last = await lastLogRow(target.groupId);
 
-      expect(media).toMatchObject({
-        expenseId: target.expenseId,
-        mime: "image/webp",
-      });
+      expect(media).toMatchObject({ expenseId: target.expenseId, mime: "image/webp" });
       expect(await listed(target)).toEqual([media]);
-      expect(last).toMatchObject({
-        entity: "media",
-        entity_id: media.id,
-        op: "upsert",
-        actor_user_id: owner.userId,
-      });
+      expect(last).toMatchObject({ entity: "media", entity_id: media.id, op: "upsert", actor_user_id: owner.userId });
       expect(JSON.parse(last.summary)).toEqual({ expenseId: target.expenseId });
       expect(advances).toContainEqual([target.groupId, last.seq]);
     });
@@ -288,10 +274,7 @@ describe.each(DATABASE_KINDS)("attachment routes on %s", (kind) => {
 
     test("accepts a photo larger than the 1 MiB that a route without a body limit of its own takes", async () => {
       const target = await newExpense();
-      const defaultLimitsApp = createAccountsApp(database, {
-        rateLimits: {},
-        storageDir,
-      });
+      const defaultLimitsApp = createAccountsApp(database, { rateLimits: {}, storageDir });
       const photo = await photoOfAtLeast(DEFAULT_BODY_LIMIT_BYTES + 1);
       const response = await sendForm(
         defaultLimitsApp,
@@ -395,14 +378,8 @@ describe.each(DATABASE_KINDS)("attachment routes on %s", (kind) => {
       await deleteExpense(database.db, deleted.groupId, deleted.expenseId);
 
       const missing: readonly ExpenseTarget[] = [
-        {
-          groupId: target.groupId,
-          expenseId: nextId(),
-        },
-        {
-          groupId: target.groupId,
-          expenseId: other.expenseId,
-        },
+        { groupId: target.groupId, expenseId: nextId() },
+        { groupId: target.groupId, expenseId: other.expenseId },
         deleted,
       ];
 
@@ -455,13 +432,7 @@ describe.each(DATABASE_KINDS)("attachment routes on %s", (kind) => {
 
     test("serves the thumbnail on request, downscaled to its own size", async () => {
       const target = await newExpense();
-      const media = await uploaded(
-        target,
-        await photoWithGps("png", 15, {
-          width: 1200,
-          height: 600,
-        }),
-      );
+      const media = await uploaded(target, await photoWithGps("png", 15, { width: 1200, height: 600 }));
       const full = await download(target, media.id, "?variant=full");
       const thumbnail = await download(target, media.id, "?variant=thumbnail");
 
@@ -493,12 +464,7 @@ describe.each(DATABASE_KINDS)("attachment routes on %s", (kind) => {
       expect(deleted.status).toBe(204);
       expect(await listed(target)).toEqual([kept]);
       expect(storedFiles()).toHaveLength(filesBefore - 2);
-      expect(last).toMatchObject({
-        entity: "media",
-        entity_id: media.id,
-        op: "delete",
-        actor_user_id: owner.userId,
-      });
+      expect(last).toMatchObject({ entity: "media", entity_id: media.id, op: "delete", actor_user_id: owner.userId });
       expect(advances).toContainEqual([target.groupId, last.seq]);
       expect((await download(target, media.id)).status).toBe(404);
       expect((await requestAs(app, "DELETE", mediaPath(target, media.id), owner.token)).status).toBe(404);

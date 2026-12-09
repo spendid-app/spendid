@@ -28,10 +28,7 @@ export function describeServer(settings: ServerInfoSettings): ServerInfo {
     version: SERVER_VERSION,
     registration: settings.registration,
     pushProviders: [...PUSH_PROVIDERS_SERVED],
-    limits: {
-      ...settings.limits,
-      categoriesPerGroup: MAX_CATEGORIES_PER_GROUP,
-    },
+    limits: { ...settings.limits, categoriesPerGroup: MAX_CATEGORIES_PER_GROUP },
     minClientVersion: settings.minClientVersion ?? null,
   };
 }

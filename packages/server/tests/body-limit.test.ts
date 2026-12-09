@@ -40,11 +40,7 @@ const CHUNK_BYTES = 64 * 1024;
 const UNREAD_BODY_BYTES = 4 * DEFAULT_BODY_LIMIT_BYTES;
 
 /** Limits of an instance whose import limit is a little above the default body limit. */
-const IMPORT_LIMITS: ServerLimits = {
-  ...DEFAULT_SERVER_LIMITS,
-  participantsPerGroup: 2,
-  expensesPerGroup: 200,
-};
+const IMPORT_LIMITS: ServerLimits = { ...DEFAULT_SERVER_LIMITS, participantsPerGroup: 2, expensesPerGroup: 200 };
 
 /** Expenses of an export, with descriptions at their widest JSON, beyond the default body limit. */
 const EXPENSES_BEYOND_DEFAULT_LIMIT = 200;
@@ -53,10 +49,7 @@ const EXPENSES_BEYOND_DEFAULT_LIMIT = 200;
 const WIDEST_DESCRIPTION = "\u0001".repeat(DESCRIPTION_LENGTH.max);
 
 /** Operation of the served OpenAPI document: its body, if it takes one, and its responses. */
-const operationSchema = z.object({
-  requestBody: z.unknown().optional(),
-  responses: z.record(z.string(), z.unknown()),
-});
+const operationSchema = z.object({ requestBody: z.unknown().optional(), responses: z.record(z.string(), z.unknown()) });
 
 const documentSchema = z.object({ paths: z.record(z.string(), z.record(z.string(), operationSchema)) });
 
@@ -76,11 +69,7 @@ const nextId = fixedIdSequence();
 
 /** Body of the creation of a group, padded with spaces, which JSON allows, to the given size. */
 function groupBodyOf(bytes: number): string {
-  const body = JSON.stringify({
-    id: nextId(),
-    title: "Padded",
-    currencyCode: "EUR",
-  });
+  const body = JSON.stringify({ id: nextId(), title: "Padded", currencyCode: "EUR" });
 
   return body.padEnd(bytes, " ");
 }
@@ -92,19 +81,8 @@ function importBeyondDefaultLimit(): string {
     format: "spendid.group",
     version: 1,
     exportedAt: "2026-07-14T09:30:00.000Z",
-    group: {
-      title: "Big",
-      description: null,
-      icon: null,
-      currencyCode: "EUR",
-    },
-    participants: [
-      {
-        id: participantId,
-        name: "Solo",
-        archived: false,
-      },
-    ],
+    group: { title: "Big", description: null, icon: null, currencyCode: "EUR" },
+    participants: [{ id: participantId, name: "Solo", archived: false }],
     categories: [],
     expenses: Array.from({ length: EXPENSES_BEYOND_DEFAULT_LIMIT }, () => ({
       id: nextId(),
@@ -115,25 +93,12 @@ function importBeyondDefaultLimit(): string {
       amountMinor: 1,
       splitMethod: "even" as const,
       categoryId: null,
-      payers: [
-        {
-          participantId,
-          amountMinor: 1,
-        },
-      ],
-      shares: [
-        {
-          participantId,
-          shareMinor: 1,
-        },
-      ],
+      payers: [{ participantId, amountMinor: 1 }],
+      shares: [{ participantId, shareMinor: 1 }],
     })),
   };
 
-  return JSON.stringify({
-    export: groupExport,
-    participantId,
-  });
+  return JSON.stringify({ export: groupExport, participantId });
 }
 
 /** Streams bytes in chunks, and counts how many of them the reader pulled. */
@@ -160,18 +125,10 @@ class ChunkedBody {
 
 /** Sends a JSON body over HTTP, with its length or in chunks, as the web client of the instance. */
 async function sendJson(url: URL, token: string, content: string, framing: Framing): Promise<Response> {
-  const headers = {
-    origin: WEB_ORIGIN,
-    "content-type": "application/json",
-    ...bearer(token),
-  };
+  const headers = { origin: WEB_ORIGIN, "content-type": "application/json", ...bearer(token) };
 
   if (framing === "declared") {
-    return await fetch(url, {
-      method: "POST",
-      headers,
-      body: content,
-    });
+    return await fetch(url, { method: "POST", headers, body: content });
   }
 
   return await fetch(url, {
@@ -184,14 +141,7 @@ async function sendJson(url: URL, token: string, content: string, framing: Frami
 
 /** Declares a body of the given length, which a body limit refuses or lets through without reading it. */
 function declaredBodyOf(method: string, bytes: number): RequestInit {
-  return {
-    method,
-    headers: {
-      origin: WEB_ORIGIN,
-      "content-length": String(bytes),
-    },
-    body: "{}",
-  };
+  return { method, headers: { origin: WEB_ORIGIN, "content-length": String(bytes) }, body: "{}" };
 }
 
 function limitOf(routes: readonly DeclaredRoutePolicy[], method: string, path: string): number {
@@ -311,10 +261,7 @@ describe.each(DATABASE_KINDS)("body limits on %s", (kind) => {
     const body = new ChunkedBody(new Uint8Array(UNREAD_BODY_BYTES));
     const response = await app.request(IMPORT_PATH, {
       method: "POST",
-      headers: {
-        origin: WEB_ORIGIN,
-        "content-type": "application/json",
-      },
+      headers: { origin: WEB_ORIGIN, "content-type": "application/json" },
       body: body.stream,
       duplex: "half",
     });

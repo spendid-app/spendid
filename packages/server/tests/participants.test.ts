@@ -36,12 +36,7 @@ describe("participant mutation inputs", () => {
   };
 
   test("trims the name and stores the identifier in lowercase", () => {
-    expect(
-      participantUpsertMutationSchema.parse({
-        ...upsert,
-        name: "  Alice  ",
-      }),
-    ).toEqual({
+    expect(participantUpsertMutationSchema.parse({ ...upsert, name: "  Alice  " })).toEqual({
       ...upsert,
       type: "participant.upsert",
       entityId: "0190a5c0-0000-7000-8000-000000000302",
@@ -53,12 +48,7 @@ describe("participant mutation inputs", () => {
     ["an empty name", " "],
     ["a name longer than the limit", "a".repeat(PARTICIPANT_NAME_LENGTH.max + 1)],
   ])("refuses %s", (_case, name) => {
-    expect(
-      participantUpsertMutationSchema.safeParse({
-        ...upsert,
-        name,
-      }).success,
-    ).toBe(false);
+    expect(participantUpsertMutationSchema.safeParse({ ...upsert, name }).success).toBe(false);
   });
 
   test("refuses a delete without a base revision", () => {
@@ -86,11 +76,7 @@ describe.each(DATABASE_KINDS)("participant mutations on %s", (kind) => {
   async function participant(groupId: string, name: string, archived = false): Promise<string> {
     const id = nextId();
 
-    await insertParticipantRow(database.db, groupId, {
-      id,
-      name,
-      archived,
-    });
+    await insertParticipantRow(database.db, groupId, { id, name, archived });
 
     return id;
   }
@@ -129,20 +115,8 @@ describe.each(DATABASE_KINDS)("participant mutations on %s", (kind) => {
       const groupId = await newGroup();
       const entityId = nextId();
 
-      expect(
-        await upsert(groupId, {
-          entityId,
-          name: "Alice",
-        }),
-      ).toEqual({
-        rev: 1,
-        seq: 1,
-      });
-      expect(await stored(groupId, entityId)).toEqual({
-        name: "Alice",
-        archived: false,
-        rev: 1,
-      });
+      expect(await upsert(groupId, { entityId, name: "Alice" })).toEqual({ rev: 1, seq: 1 });
+      expect(await stored(groupId, entityId)).toEqual({ name: "Alice", archived: false, rev: 1 });
       expect(await readLog(database.db, groupId)).toMatchObject([
         {
           seq: 1,
@@ -162,12 +136,7 @@ describe.each(DATABASE_KINDS)("participant mutations on %s", (kind) => {
 
       await participant(groupId, "Alice");
 
-      expect(
-        await upsertRejection(groupId, {
-          entityId,
-          name: "ALICE",
-        }),
-      ).toBe("name_taken");
+      expect(await upsertRejection(groupId, { entityId, name: "ALICE" })).toBe("name_taken");
       expect(await stored(groupId, entityId)).toBeUndefined();
       expect(await readLog(database.db, groupId)).toEqual([]);
     });
@@ -178,34 +147,15 @@ describe.each(DATABASE_KINDS)("participant mutations on %s", (kind) => {
 
       await participant(groupId, "Alice", true);
 
-      expect(
-        (
-          await upsert(groupId, {
-            entityId,
-            name: "alice",
-          })
-        ).rev,
-      ).toBe(1);
+      expect((await upsert(groupId, { entityId, name: "alice" })).rev).toBe(1);
     });
 
     test("renames a participant, raising its revision, with a log row naming the field", async () => {
       const groupId = await newGroup();
       const id = await participant(groupId, "Alice");
 
-      expect(
-        await upsert(groupId, {
-          entityId: id,
-          name: "Alicia",
-        }),
-      ).toEqual({
-        rev: 2,
-        seq: 1,
-      });
-      expect(await stored(groupId, id)).toMatchObject({
-        name: "Alicia",
-        archived: false,
-        rev: 2,
-      });
+      expect(await upsert(groupId, { entityId: id, name: "Alicia" })).toEqual({ rev: 2, seq: 1 });
+      expect(await stored(groupId, id)).toMatchObject({ name: "Alicia", archived: false, rev: 2 });
       expect((await readLog(database.db, groupId)).map((row) => row.summary)).toEqual([
         JSON.stringify({ fields: ["name"] }),
       ]);
@@ -215,10 +165,7 @@ describe.each(DATABASE_KINDS)("participant mutations on %s", (kind) => {
       const groupId = await newGroup();
       const id = await participant(groupId, "alice");
 
-      await upsert(groupId, {
-        entityId: id,
-        name: "Alice",
-      });
+      await upsert(groupId, { entityId: id, name: "Alice" });
 
       expect((await stored(groupId, id))?.name).toBe("Alice");
     });
@@ -229,37 +176,18 @@ describe.each(DATABASE_KINDS)("participant mutations on %s", (kind) => {
 
       await participant(groupId, "Bob");
 
-      expect(
-        await upsertRejection(groupId, {
-          entityId: id,
-          name: "bob",
-        }),
-      ).toBe("name_taken");
-      expect(await stored(groupId, id)).toMatchObject({
-        name: "Alice",
-        rev: 1,
-      });
+      expect(await upsertRejection(groupId, { entityId: id, name: "bob" })).toBe("name_taken");
+      expect(await stored(groupId, id)).toMatchObject({ name: "Alice", rev: 1 });
     });
 
     test("archives a participant, then keeps it archived when a change leaves the state out", async () => {
       const groupId = await newGroup();
       const id = await participant(groupId, "Alice");
 
-      await upsert(groupId, {
-        entityId: id,
-        name: "Alice",
-        archived: true,
-      });
-      await upsert(groupId, {
-        entityId: id,
-        name: "Alice B.",
-      });
+      await upsert(groupId, { entityId: id, name: "Alice", archived: true });
+      await upsert(groupId, { entityId: id, name: "Alice B." });
 
-      expect(await stored(groupId, id)).toMatchObject({
-        name: "Alice B.",
-        archived: true,
-        rev: 3,
-      });
+      expect(await stored(groupId, id)).toMatchObject({ name: "Alice B.", archived: true, rev: 3 });
       expect((await readLog(database.db, groupId)).map((row) => row.summary)).toEqual([
         JSON.stringify({ fields: ["archived"] }),
         JSON.stringify({ fields: ["name"] }),
@@ -270,11 +198,7 @@ describe.each(DATABASE_KINDS)("participant mutations on %s", (kind) => {
       const groupId = await newGroup();
       const id = await participant(groupId, "Alice", true);
 
-      await upsert(groupId, {
-        entityId: id,
-        name: "Alice",
-        archived: false,
-      });
+      await upsert(groupId, { entityId: id, name: "Alice", archived: false });
 
       expect((await stored(groupId, id))?.archived).toBe(false);
     });
@@ -285,13 +209,7 @@ describe.each(DATABASE_KINDS)("participant mutations on %s", (kind) => {
 
       await participant(groupId, "alice");
 
-      expect(
-        await upsertRejection(groupId, {
-          entityId: id,
-          name: "Alice",
-          archived: false,
-        }),
-      ).toBe("name_taken");
+      expect(await upsertRejection(groupId, { entityId: id, name: "Alice", archived: false })).toBe("name_taken");
       expect((await stored(groupId, id))?.archived).toBe(true);
     });
 
@@ -301,12 +219,7 @@ describe.each(DATABASE_KINDS)("participant mutations on %s", (kind) => {
       await Promise.all(["Ann", "Ben", "Cat", "Dan"].map((name) => participant(groupId, name)));
       await participant(groupId, "Eve", true);
 
-      expect(
-        await upsertRejection(groupId, {
-          entityId,
-          name: "Fay",
-        }),
-      ).toBe("limit_reached");
+      expect(await upsertRejection(groupId, { entityId, name: "Fay" })).toBe("limit_reached");
       expect(await stored(groupId, entityId)).toBeUndefined();
     });
 
@@ -319,14 +232,7 @@ describe.each(DATABASE_KINDS)("participant mutations on %s", (kind) => {
         throw new Error("The group has no participant.");
       }
 
-      expect(
-        (
-          await upsert(groupId, {
-            entityId: first,
-            name: "Anna",
-          })
-        ).rev,
-      ).toBe(2);
+      expect((await upsert(groupId, { entityId: first, name: "Anna" })).rev).toBe(2);
     });
   });
 
@@ -338,12 +244,7 @@ describe.each(DATABASE_KINDS)("participant mutations on %s", (kind) => {
       expect(await remove(groupId, id)).toEqual({ seq: 1 });
       expect(await stored(groupId, id)).toBeUndefined();
       expect(await readLog(database.db, groupId)).toMatchObject([
-        {
-          entity: "participant",
-          entity_id: id,
-          op: "delete",
-          summary: "{}",
-        },
+        { entity: "participant", entity_id: id, op: "delete", summary: "{}" },
       ]);
     });
 
@@ -365,11 +266,7 @@ describe.each(DATABASE_KINDS)("participant mutations on %s", (kind) => {
       const payerId = await participant(groupId, "Alice");
       const sharerId = await participant(groupId, "Bob");
 
-      await insertExpenseRow(database.db, groupId, {
-        id: nextId(),
-        payerId,
-        sharerIds: [payerId, sharerId],
-      });
+      await insertExpenseRow(database.db, groupId, { id: nextId(), payerId, sharerIds: [payerId, sharerId] });
 
       const target = use === "payer" ? payerId : sharerId;
 
@@ -382,11 +279,7 @@ describe.each(DATABASE_KINDS)("participant mutations on %s", (kind) => {
       const groupId = await newGroup();
       const id = await participant(groupId, "Alice");
 
-      await insertExpenseRow(database.db, groupId, {
-        id: nextId(),
-        payerId: id,
-        deletedAt: FIXTURE_NOW,
-      });
+      await insertExpenseRow(database.db, groupId, { id: nextId(), payerId: id, deletedAt: FIXTURE_NOW });
 
       expect(mutationRejectionCode(await rejectionOf(remove(groupId, id)))).toBe("participant_in_use");
     });
@@ -405,15 +298,8 @@ describe.each(DATABASE_KINDS)("participant mutations on %s", (kind) => {
       const groupId = await newGroup();
       const id = await participant(groupId, "Alice");
 
-      await insertExpenseRow(database.db, groupId, {
-        id: nextId(),
-        payerId: id,
-      });
-      await upsert(groupId, {
-        entityId: id,
-        name: "Alice",
-        archived: true,
-      });
+      await insertExpenseRow(database.db, groupId, { id: nextId(), payerId: id });
+      await upsert(groupId, { entityId: id, name: "Alice", archived: true });
 
       expect((await stored(groupId, id))?.archived).toBe(true);
     });

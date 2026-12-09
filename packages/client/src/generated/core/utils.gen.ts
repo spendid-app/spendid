@@ -51,13 +51,7 @@ export const defaultPathSerializer = ({ path, url: _url }: PathSerializer): stri
       if (typeof value === 'object') {
         url = url.replace(
           match,
-          serializeObjectParam({
-            explode,
-            name,
-            style,
-            value: value as Record<string, unknown>,
-            valueOnly: true,
-          }),
+          serializeObjectParam({ explode, name, style, value: value as Record<string, unknown>, valueOnly: true }),
         );
         continue;
       }
@@ -65,10 +59,7 @@ export const defaultPathSerializer = ({ path, url: _url }: PathSerializer): stri
       if (style === 'matrix') {
         url = url.replace(
           match,
-          `;${serializePrimitiveParam({
-            name,
-            value: value as string,
-          })}`,
+          `;${serializePrimitiveParam({ name, value: value as string })}`,
         );
         continue;
       }

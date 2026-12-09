@@ -50,10 +50,7 @@ export type EncodedPhoto = {
 };
 
 function decoder(content: Uint8Array): Sharp {
-  return sharp(content, {
-    limitInputPixels: MAX_INPUT_PIXELS,
-    animated: false,
-  });
+  return sharp(content, { limitInputPixels: MAX_INPUT_PIXELS, animated: false });
 }
 
 /**
@@ -86,12 +83,7 @@ async function encodeWithin(content: Uint8Array, maxSide: number): Promise<Uint8
   try {
     return await decoder(content)
       .rotate()
-      .resize({
-        width: maxSide,
-        height: maxSide,
-        fit: "inside",
-        withoutEnlargement: true,
-      })
+      .resize({ width: maxSide, height: maxSide, fit: "inside", withoutEnlargement: true })
       .webp({ quality: WEBP_QUALITY })
       .toBuffer();
   } catch (error) {

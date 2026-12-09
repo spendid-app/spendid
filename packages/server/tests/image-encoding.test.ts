@@ -44,27 +44,16 @@ describe("re-encoding of an image", () => {
 
     const { image, thumbnail } = await encodePhoto(original, detectImageType(original) ?? mime);
 
-    expect(await imageInfo(image)).toEqual({
-      format: "webp",
-      width: 64,
-      height: 48,
-    });
+    expect(await imageInfo(image)).toEqual({ format: "webp", width: 64, height: 48 });
     expect(await holdsTestExif(image)).toBe(false);
     expect(await holdsTestExif(thumbnail)).toBe(false);
   });
 
   test("downscales the image and its thumbnail to their longest side, keeping the proportions", async () => {
-    const original = await photoWithGps("png", 10, {
-      width: PHOTO_MAX_SIDE_PX * 2,
-      height: PHOTO_MAX_SIDE_PX,
-    });
+    const original = await photoWithGps("png", 10, { width: PHOTO_MAX_SIDE_PX * 2, height: PHOTO_MAX_SIDE_PX });
     const { image, thumbnail } = await encodePhoto(original, "image/png");
 
-    expect(await imageInfo(image)).toEqual({
-      format: "webp",
-      width: PHOTO_MAX_SIDE_PX,
-      height: PHOTO_MAX_SIDE_PX / 2,
-    });
+    expect(await imageInfo(image)).toEqual({ format: "webp", width: PHOTO_MAX_SIDE_PX, height: PHOTO_MAX_SIDE_PX / 2 });
     expect(await imageInfo(thumbnail)).toEqual({
       format: "webp",
       width: THUMBNAIL_MAX_SIDE_PX,
@@ -73,10 +62,7 @@ describe("re-encoding of an image", () => {
   });
 
   test("downscales a profile photo to its own longest side", async () => {
-    const original = await photoWithGps("jpeg", 10, {
-      width: AVATAR_MAX_SIDE_PX,
-      height: AVATAR_MAX_SIDE_PX * 2,
-    });
+    const original = await photoWithGps("jpeg", 10, { width: AVATAR_MAX_SIDE_PX, height: AVATAR_MAX_SIDE_PX * 2 });
     const avatar = await encodeAvatar(original, "image/jpeg");
 
     expect(await imageInfo(avatar)).toEqual({

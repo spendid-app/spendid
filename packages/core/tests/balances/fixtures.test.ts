@@ -87,15 +87,8 @@ function run(fixture: SettlementCase): SettlementExpectation {
     const balances = computeBalances(expenses, fixture.currency);
 
     return {
-      balances: balances.map(({ participantId, amount }) => ({
-        participantId,
-        amount: String(amount),
-      })),
-      transfers: computeSettlementPlan(balances).map(({ from, to, amount }) => ({
-        from,
-        to,
-        amount: String(amount),
-      })),
+      balances: balances.map(({ participantId, amount }) => ({ participantId, amount: String(amount) })),
+      transfers: computeSettlementPlan(balances).map(({ from, to, amount }) => ({ from, to, amount: String(amount) })),
     };
   } catch (error) {
     if (error instanceof BalanceError || error instanceof SplitError || error instanceof MoneyError) {

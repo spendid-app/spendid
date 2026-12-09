@@ -62,16 +62,8 @@ export type ProxyTarget = {
 
 /** Proxies the smoke test goes through. */
 export const PROXIES: readonly ProxyTarget[] = [
-  {
-    service: "caddy",
-    port: 8081,
-    strictTransportSecurity: HSTS,
-  },
-  {
-    service: "nginx",
-    port: 8082,
-    strictTransportSecurity: HSTS,
-  },
+  { service: "caddy", port: 8081, strictTransportSecurity: HSTS },
+  { service: "nginx", port: 8082, strictTransportSecurity: HSTS },
   {
     service: "traefik",
     port: 8083,

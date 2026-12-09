@@ -32,10 +32,7 @@ describe("an invalid file", () => {
   });
 
   afterAll(() => {
-    rmSync(directory, {
-      recursive: true,
-      force: true,
-    });
+    rmSync(directory, { recursive: true, force: true });
   });
 
   function invalidFile(name: string, content: string): string {

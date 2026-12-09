@@ -16,10 +16,7 @@ export type RecentActivityRouterDependencies = {
 };
 
 const readRecentActivityRoute = defineRoute(
-  {
-    access: "account",
-    versioned: true,
-  },
+  { access: "account", versioned: true },
   {
     method: "get",
     operationId: "readRecentActivity",

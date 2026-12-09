@@ -17,10 +17,7 @@ export const mediaSchema = z
 export type Media = z.infer<typeof mediaSchema>;
 
 /** Expense whose photos a route reads or changes. */
-export const expenseAttachmentsParamsSchema = z.object({
-  groupId: z.uuid(),
-  expenseId: z.uuid(),
-});
+export const expenseAttachmentsParamsSchema = z.object({ groupId: z.uuid(), expenseId: z.uuid() });
 
 /** One photo of an expense. */
 export const attachmentParamsSchema = expenseAttachmentsParamsSchema.extend({ mediaId: z.uuid() });
@@ -38,10 +35,7 @@ export const attachmentQuerySchema = z.object({
 
 /** Multipart body of an upload: one image file, jpeg, png or webp, recognized by its content. */
 export const imageUploadSchema = z.object({
-  file: z.file().openapi({
-    type: "string",
-    format: "binary",
-  }),
+  file: z.file().openapi({ type: "string", format: "binary" }),
 });
 
 /** Stored files of a photo: the re-encoded image and its thumbnail. */

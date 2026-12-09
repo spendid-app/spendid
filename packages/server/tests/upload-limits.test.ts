@@ -34,26 +34,14 @@ const nextId = fixedIdSequence();
 
 /** Rule whose limit per account is low enough to reach, its limit per address out of reach. */
 const TWO_PER_ACCOUNT: AccountRateRule = {
-  perAccount: {
-    max: 2,
-    windowMs: MS_PER_MINUTE,
-  },
-  perIp: {
-    max: 100,
-    windowMs: MS_PER_MINUTE,
-  },
+  perAccount: { max: 2, windowMs: MS_PER_MINUTE },
+  perIp: { max: 100, windowMs: MS_PER_MINUTE },
 };
 
 /** Rule whose limit per address is low enough to reach, its limit per account out of reach. */
 const ONE_PER_ADDRESS: AccountRateRule = {
-  perAccount: {
-    max: 100,
-    windowMs: MS_PER_MINUTE,
-  },
-  perIp: {
-    max: 1,
-    windowMs: MS_PER_MINUTE,
-  },
+  perAccount: { max: 100, windowMs: MS_PER_MINUTE },
+  perIp: { max: 1, windowMs: MS_PER_MINUTE },
 };
 
 /** Waits until a number of tasks wait for a place of a limit. */
@@ -88,11 +76,7 @@ describe.each(DATABASE_KINDS)("limits of the uploads of images on %s", (kind) =>
   }
 
   function limitedApp(overrides: Partial<AccountsConfig>): OpenAPIHono {
-    return createAccountsApp(database, {
-      rateLimits: {},
-      storageDir,
-      ...overrides,
-    });
+    return createAccountsApp(database, { rateLimits: {}, storageDir, ...overrides });
   }
 
   async function uploadPhoto(limited: OpenAPIHono, account: TestAccount = owner): Promise<Response> {
@@ -126,10 +110,7 @@ describe.each(DATABASE_KINDS)("limits of the uploads of images on %s", (kind) =>
 
   test("counts the receipt photos and the profile photo together, per account, refused ones included", async () => {
     const limited = limitedApp({
-      accountRateRules: {
-        ...TEST_ACCOUNT_RATE_RULES,
-        upload: TWO_PER_ACCOUNT,
-      },
+      accountRateRules: { ...TEST_ACCOUNT_RATE_RULES, upload: TWO_PER_ACCOUNT },
     });
     const responses = [await uploadPhoto(limited), await uploadAvatar(limited), await uploadPhoto(limited)];
     const [, , third] = responses;
@@ -142,10 +123,7 @@ describe.each(DATABASE_KINDS)("limits of the uploads of images on %s", (kind) =>
 
   test("refuses uploads beyond the limit of the address, whatever the account", async () => {
     const limited = limitedApp({
-      accountRateRules: {
-        ...TEST_ACCOUNT_RATE_RULES,
-        upload: ONE_PER_ADDRESS,
-      },
+      accountRateRules: { ...TEST_ACCOUNT_RATE_RULES, upload: ONE_PER_ADDRESS },
     });
     const first = await uploadAvatar(limited);
     const second = await uploadAvatar(limited, other);

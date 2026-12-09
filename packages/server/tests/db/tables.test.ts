@@ -96,14 +96,7 @@ const ROWS = {
     created_at: NOW,
     deleted_at: NOW,
   },
-  participants: {
-    id: PARTICIPANT_ID,
-    group_id: GROUP_ID,
-    name: "Alice",
-    name_key: "alice",
-    archived: true,
-    rev: 3,
-  },
+  participants: { id: PARTICIPANT_ID, group_id: GROUP_ID, name: "Alice", name_key: "alice", archived: true, rev: 3 },
   memberships: {
     group_id: GROUP_ID,
     participant_id: PARTICIPANT_ID,
@@ -112,15 +105,7 @@ const ROWS = {
     joined_at: NOW,
     archived: true,
   },
-  categories: {
-    id: CATEGORY_ID,
-    group_id: GROUP_ID,
-    name: "Food",
-    name_key: "food",
-    icon: "🍕",
-    position: 2,
-    rev: 1,
-  },
+  categories: { id: CATEGORY_ID, group_id: GROUP_ID, name: "Food", name_key: "food", icon: "🍕", position: 2, rev: 1 },
   expenses: {
     id: EXPENSE_ID,
     group_id: GROUP_ID,
@@ -195,11 +180,7 @@ const ROWS = {
     group_id: GROUP_ID,
     read_at: NOW,
   },
-  push_deliveries: {
-    device_id: DEVICE_ID,
-    group_id: GROUP_ID,
-    last_sent_seq: 1,
-  },
+  push_deliveries: { device_id: DEVICE_ID, group_id: GROUP_ID, last_sent_seq: 1 },
   jobs: {
     id: OTHER_ID,
     type: "push",
@@ -292,35 +273,19 @@ describe.each(DATABASE_KINDS)("tables on %s", (kind) => {
     beforeAll(async () => {
       await database.db
         .insertInto("groups")
-        .values({
-          id: groupId,
-          title: "Booleans",
-          currency: "EUR",
-          join_token: groupId,
-          created_at: NOW,
-        })
+        .values({ id: groupId, title: "Booleans", currency: "EUR", join_token: groupId, created_at: NOW })
         .execute();
     });
 
     test("read back their defaults as false, from a returning clause too", async () => {
       const inserted = await database.db
         .insertInto("participants")
-        .values({
-          id: participantId,
-          group_id: groupId,
-          name: "Bob",
-          name_key: "bob",
-        })
+        .values({ id: participantId, group_id: groupId, name: "Bob", name_key: "bob" })
         .returning("archived")
         .executeTakeFirstOrThrow();
       const membership = await database.db
         .insertInto("memberships")
-        .values({
-          group_id: groupId,
-          participant_id: participantId,
-          user_id: USER_ID,
-          joined_at: NOW,
-        })
+        .values({ group_id: groupId, participant_id: participantId, user_id: USER_ID, joined_at: NOW })
         .returning("archived")
         .executeTakeFirstOrThrow();
 

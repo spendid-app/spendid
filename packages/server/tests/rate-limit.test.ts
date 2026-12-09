@@ -22,16 +22,10 @@ const START = 1_767_225_600_000;
 
 const WINDOW_MS = 60_000;
 
-const LIMIT = {
-  max: 2,
-  windowMs: WINDOW_MS,
-};
+const LIMIT = { max: 2, windowMs: WINDOW_MS };
 
 /** Limit of the password changes of an address, above that of an account so that each can be reached alone. */
-const PASSWORD_CHANGE_IP_LIMIT = {
-  max: 3,
-  windowMs: WINDOW_MS,
-};
+const PASSWORD_CHANGE_IP_LIMIT = { max: 3, windowMs: WINDOW_MS };
 
 /** Clock that a test moves by hand. */
 type ManualClock = {
@@ -59,14 +53,7 @@ describe("RateLimiter", () => {
     clock.advance(WINDOW_MS / 2 + 1);
     decisions.push(limiter.consume("a", LIMIT));
 
-    expect(decisions).toEqual([
-      { allowed: true },
-      { allowed: true },
-      {
-        allowed: false,
-        retryAfterSeconds: 30,
-      },
-    ]);
+    expect(decisions).toEqual([{ allowed: true }, { allowed: true }, { allowed: false, retryAfterSeconds: 30 }]);
   });
 
   test("counts each key on its own", () => {
@@ -99,10 +86,7 @@ describe("RateLimiter", () => {
     limiter.consume("a", LIMIT);
     clock.advance(WINDOW_MS - 1);
 
-    expect(limiter.consume("a", LIMIT)).toEqual({
-      allowed: false,
-      retryAfterSeconds: 1,
-    });
+    expect(limiter.consume("a", LIMIT)).toEqual({ allowed: false, retryAfterSeconds: 1 });
   });
 });
 
@@ -123,26 +107,11 @@ describe("default limits", () => {
 });
 
 const RULES: AuthRateRules = {
-  "/sign-in/email": {
-    perIp: {
-      max: 3,
-      windowMs: WINDOW_MS,
-    },
-    perAccount: LIMIT,
-  },
-  "/sign-up/email": {
-    perIp: LIMIT,
-    perAccount: LIMIT,
-  },
-  "/request-password-reset": {
-    perIp: LIMIT,
-    perAccount: LIMIT,
-  },
+  "/sign-in/email": { perIp: { max: 3, windowMs: WINDOW_MS }, perAccount: LIMIT },
+  "/sign-up/email": { perIp: LIMIT, perAccount: LIMIT },
+  "/request-password-reset": { perIp: LIMIT, perAccount: LIMIT },
   "/reset-password": { perIp: LIMIT },
-  "/send-verification-email": {
-    perIp: LIMIT,
-    perAccount: LIMIT,
-  },
+  "/send-verification-email": { perIp: LIMIT, perAccount: LIMIT },
 };
 
 async function postFrom(app: OpenAPIHono, address: string, path: string, body: unknown): Promise<Response> {
@@ -161,11 +130,7 @@ async function expectRateLimited(response: Response, retryAfter: string): Promis
 }
 
 async function signedIn(app: OpenAPIHono, email: string): Promise<string> {
-  await signUp(app, {
-    email,
-    password: PASSWORD,
-    name: "Bob",
-  });
+  await signUp(app, { email, password: PASSWORD, name: "Bob" });
 
   return await signInForToken(app, email);
 }
@@ -174,11 +139,7 @@ describe.each(DATABASE_KINDS)("rate limits of authentication on %s", (kind) => {
   let database: TestDatabase;
 
   function appWithClock(clock: ManualClock): OpenAPIHono {
-    return createAccountsApp(database, {
-      rateLimits: RULES,
-      now: clock.now,
-      trustProxy: true,
-    });
+    return createAccountsApp(database, { rateLimits: RULES, now: clock.now, trustProxy: true });
   }
 
   function passwordChangeApp(): OpenAPIHono {
@@ -186,10 +147,7 @@ describe.each(DATABASE_KINDS)("rate limits of authentication on %s", (kind) => {
       rateLimits: {},
       accountRateRules: {
         ...TEST_ACCOUNT_RATE_RULES,
-        "change-password": {
-          perAccount: LIMIT,
-          perIp: PASSWORD_CHANGE_IP_LIMIT,
-        },
+        "change-password": { perAccount: LIMIT, perIp: PASSWORD_CHANGE_IP_LIMIT },
       },
       trustProxy: true,
     });
@@ -207,10 +165,7 @@ describe.each(DATABASE_KINDS)("rate limits of authentication on %s", (kind) => {
   test("sign-in beyond the limit of an account answers 429 rate_limited, from any address", async () => {
     const clock = manualClock();
     const app = appWithClock(clock);
-    const credentials = {
-      email: ALICE.email,
-      password: PASSWORD,
-    };
+    const credentials = { email: ALICE.email, password: PASSWORD };
 
     await postFrom(app, "192.0.2.1", "/sign-in/email", credentials);
     await postFrom(app, "192.0.2.2", "/sign-in/email", credentials);
@@ -222,20 +177,11 @@ describe.each(DATABASE_KINDS)("rate limits of authentication on %s", (kind) => {
   test("the account counts by its address whatever its case", async () => {
     const app = appWithClock(manualClock());
 
-    await postFrom(app, "192.0.2.1", "/sign-in/email", {
-      email: "Bob@Example.org",
-      password: PASSWORD,
-    });
-    await postFrom(app, "192.0.2.2", "/sign-in/email", {
-      email: "bob@example.org",
-      password: PASSWORD,
-    });
+    await postFrom(app, "192.0.2.1", "/sign-in/email", { email: "Bob@Example.org", password: PASSWORD });
+    await postFrom(app, "192.0.2.2", "/sign-in/email", { email: "bob@example.org", password: PASSWORD });
 
     await expectRateLimited(
-      await postFrom(app, "192.0.2.3", "/sign-in/email", {
-        email: " BOB@example.org ",
-        password: PASSWORD,
-      }),
+      await postFrom(app, "192.0.2.3", "/sign-in/email", { email: " BOB@example.org ", password: PASSWORD }),
       "60",
     );
   });
@@ -246,57 +192,35 @@ describe.each(DATABASE_KINDS)("rate limits of authentication on %s", (kind) => {
     await Promise.all(
       ["one", "two", "three"].map(
         async (name) =>
-          await postFrom(app, "198.51.100.7", "/sign-in/email", {
-            email: `${name}@example.org`,
-            password: PASSWORD,
-          }),
+          await postFrom(app, "198.51.100.7", "/sign-in/email", { email: `${name}@example.org`, password: PASSWORD }),
       ),
     );
 
     await expectRateLimited(
-      await postFrom(app, "198.51.100.7", "/sign-in/email", {
-        email: "four@example.org",
-        password: PASSWORD,
-      }),
+      await postFrom(app, "198.51.100.7", "/sign-in/email", { email: "four@example.org", password: PASSWORD }),
       "60",
     );
     expect(
-      (
-        await postFrom(app, "198.51.100.8", "/sign-in/email", {
-          email: "four@example.org",
-          password: PASSWORD,
-        })
-      ).status,
+      (await postFrom(app, "198.51.100.8", "/sign-in/email", { email: "four@example.org", password: PASSWORD })).status,
     ).not.toBe(429);
   });
 
   test("sign-up and password reset answer 429 rate_limited beyond their limit", async () => {
     const app = appWithClock(manualClock());
-    const signUpBody = {
-      email: "carol@example.org",
-      password: PASSWORD,
-      name: "Carol",
-    };
+    const signUpBody = { email: "carol@example.org", password: PASSWORD, name: "Carol" };
     const resetBody = { email: "carol@example.org" };
 
     await postTimes(LIMIT.max, async () => await postFrom(app, "203.0.113.1", "/sign-up/email", signUpBody));
     await postTimes(LIMIT.max, async () => await postFrom(app, "203.0.113.1", "/request-password-reset", resetBody));
     await postTimes(
       LIMIT.max,
-      async () =>
-        await postFrom(app, "203.0.113.1", "/reset-password", {
-          token: "unknown",
-          newPassword: PASSWORD,
-        }),
+      async () => await postFrom(app, "203.0.113.1", "/reset-password", { token: "unknown", newPassword: PASSWORD }),
     );
 
     await expectRateLimited(await postFrom(app, "203.0.113.1", "/sign-up/email", signUpBody), "60");
     await expectRateLimited(await postFrom(app, "203.0.113.1", "/request-password-reset", resetBody), "60");
     await expectRateLimited(
-      await postFrom(app, "203.0.113.1", "/reset-password", {
-        token: "unknown",
-        newPassword: PASSWORD,
-      }),
+      await postFrom(app, "203.0.113.1", "/reset-password", { token: "unknown", newPassword: PASSWORD }),
       "60",
     );
   });
@@ -314,10 +238,7 @@ describe.each(DATABASE_KINDS)("rate limits of authentication on %s", (kind) => {
   test("a new window lets the requests through again", async () => {
     const clock = manualClock();
     const app = appWithClock(clock);
-    const credentials = {
-      email: "dave@example.org",
-      password: PASSWORD,
-    };
+    const credentials = { email: "dave@example.org", password: PASSWORD };
 
     await postTimes(LIMIT.max + 1, async () => await postFrom(app, "192.0.2.9", "/sign-in/email", credentials));
 
@@ -336,10 +257,7 @@ describe.each(DATABASE_KINDS)("rate limits of authentication on %s", (kind) => {
   });
 
   describe("password changes", () => {
-    const wrongChange = {
-      currentPassword: "not the password",
-      newPassword: "battery staple",
-    };
+    const wrongChange = { currentPassword: "not the password", newPassword: "battery staple" };
 
     async function changeFrom(app: OpenAPIHono, address: string, token: string): Promise<Response> {
       return await postJson(app, "/auth/change-password", wrongChange, {

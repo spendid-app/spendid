@@ -48,10 +48,7 @@ describe.each(DATABASE_KINDS)("members of a group on %s", (kind) => {
       }),
     );
 
-    return {
-      group,
-      participants: new Map([[owner.userId, group.participantId], ...joined]),
-    };
+    return { group, participants: new Map([[owner.userId, group.participantId], ...joined]) };
   }
 
   async function participantState(groupId: string, participantId: string): Promise<[boolean, boolean]> {
@@ -94,10 +91,7 @@ describe.each(DATABASE_KINDS)("members of a group on %s", (kind) => {
   beforeAll(async () => {
     database = await openEmptyDatabase(kind);
     await migrateToLatest(database);
-    app = createAccountsApp(database, {
-      rateLimits: {},
-      now: () => NOW,
-    });
+    app = createAccountsApp(database, { rateLimits: {}, now: () => NOW });
     owner = await signUpAccount(app, database, "Owner");
     bruno = await signUpAccount(app, database, "Bruno");
     carol = await signUpAccount(app, database, "Carol");
@@ -137,10 +131,7 @@ describe.each(DATABASE_KINDS)("members of a group on %s", (kind) => {
 
       expect(response.status).toBe(409);
       expect(await errorCode(response)).toBe("ownership_transfer_required");
-      expect(await roles(database.db, group.id)).toEqual({
-        [owner.userId]: "owner",
-        [bruno.userId]: "member",
-      });
+      expect(await roles(database.db, group.id)).toEqual({ [owner.userId]: "owner", [bruno.userId]: "member" });
     });
 
     test("lets the owner leave as the last member: the group stays, without members", async () => {
@@ -166,28 +157,19 @@ describe.each(DATABASE_KINDS)("members of a group on %s", (kind) => {
       const log = (await readLog(database.db, group.id)).slice(before);
 
       expect(response.status).toBe(204);
-      expect(await roles(database.db, group.id)).toEqual({
-        [owner.userId]: "member",
-        [bruno.userId]: "owner",
-      });
+      expect(await roles(database.db, group.id)).toEqual({ [owner.userId]: "member", [bruno.userId]: "owner" });
       expect(log.map((row) => [row.entity, row.entity_id, row.op, row.summary])).toEqual([
         [
           "membership",
           owner.userId,
           "upsert",
-          JSON.stringify({
-            participantId: participants.get(owner.userId),
-            role: "member",
-          }),
+          JSON.stringify({ participantId: participants.get(owner.userId), role: "member" }),
         ],
         [
           "membership",
           bruno.userId,
           "upsert",
-          JSON.stringify({
-            participantId: participants.get(bruno.userId),
-            role: "owner",
-          }),
+          JSON.stringify({ participantId: participants.get(bruno.userId), role: "owner" }),
         ],
       ]);
       expect((await leave(group.id, owner)).status).toBe(204);
@@ -220,10 +202,7 @@ describe.each(DATABASE_KINDS)("members of a group on %s", (kind) => {
       const afterwards = await readGroup(group.id, bruno);
 
       expect(response.status).toBe(204);
-      expect(await roles(database.db, group.id)).toEqual({
-        [owner.userId]: "owner",
-        [carol.userId]: "member",
-      });
+      expect(await roles(database.db, group.id)).toEqual({ [owner.userId]: "owner", [carol.userId]: "member" });
       expect(await participantState(group.id, participantId)).toEqual([false, false]);
       expect(log).toMatchObject([
         {
@@ -262,18 +241,8 @@ describe.each(DATABASE_KINDS)("members of a group on %s", (kind) => {
 
       expect(response.status).toBe(204);
       expect(deletedAt).toBe(NOW);
-      expect(await roles(database.db, group.id)).toEqual({
-        [owner.userId]: "owner",
-        [bruno.userId]: "member",
-      });
-      expect(log).toMatchObject([
-        {
-          entity: "group",
-          entity_id: group.id,
-          op: "delete",
-          actor_user_id: owner.userId,
-        },
-      ]);
+      expect(await roles(database.db, group.id)).toEqual({ [owner.userId]: "owner", [bruno.userId]: "member" });
+      expect(log).toMatchObject([{ entity: "group", entity_id: group.id, op: "delete", actor_user_id: owner.userId }]);
     });
 
     test("answers 410 group_deleted to its former members, and 404 to a member removed before", async () => {
@@ -310,10 +279,7 @@ describe.each(DATABASE_KINDS)("members of a group on %s", (kind) => {
       const { group } = await sharedGroup([]);
       const failingApp = createAccountsApp(
         database,
-        {
-          rateLimits: {},
-          now: () => NOW,
-        },
+        { rateLimits: {}, now: () => NOW },
         {
           onGroupLogAdvanced: () => {
             throw new Error("The listener fails.");

@@ -37,19 +37,8 @@ const SCRIPT_VARIABLE_SAMPLES: Readonly<Record<string, unknown>> = {
     format: "spendid.group",
     version: 1,
     exportedAt: "2026-05-01T10:00:00.000Z",
-    group: {
-      title: "Trip to Lisbon",
-      description: null,
-      icon: null,
-      currencyCode: "EUR",
-    },
-    participants: [
-      {
-        id: VARIABLE_VALUE,
-        name: "Ada",
-        archived: false,
-      },
-    ],
+    group: { title: "Trip to Lisbon", description: null, icon: null, currencyCode: "EUR" },
+    participants: [{ id: VARIABLE_VALUE, name: "Ada", archived: false }],
     categories: [],
     expenses: [],
   },
@@ -129,10 +118,7 @@ function parseBrunoRequest(file: string, text: string): BrunoRequest | undefined
 
 /** Reads every request of the collection that calls the versioned API. */
 function readApiRequests(): readonly BrunoRequest[] {
-  return readdirSync(COLLECTION_DIR, {
-    recursive: true,
-    withFileTypes: true,
-  })
+  return readdirSync(COLLECTION_DIR, { recursive: true, withFileTypes: true })
     .filter((entry) => entry.isFile() && entry.name.endsWith(".bru"))
     .map((entry) => relative(COLLECTION_DIR, join(entry.parentPath, entry.name)).replaceAll("\\", "/"))
     .filter((file) => !file.startsWith(`${ENVIRONMENTS_DIR}/`))

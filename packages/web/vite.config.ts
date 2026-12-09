@@ -6,12 +6,7 @@ import { uiIcons } from "./src/config/icons.ts";
 export default defineConfig({
   plugins: [
     vue(),
-    ui({
-      ui: { icons: uiIcons },
-      autoImport: false,
-      components: false,
-      icon: { clientBundle: { scan: true } },
-    }),
+    ui({ ui: { icons: uiIcons }, autoImport: false, components: false, icon: { clientBundle: { scan: true } } }),
   ],
   test: {
     environment: "jsdom",

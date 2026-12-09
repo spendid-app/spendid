@@ -53,10 +53,7 @@ async function startServer(env: NodeJS.ProcessEnv): Promise<StartupResult> {
     child.exited,
   ]);
 
-  return {
-    exitCode,
-    output: stdout + stderr,
-  };
+  return { exitCode, output: stdout + stderr };
 }
 
 type MigrationRow = {
@@ -71,11 +68,7 @@ type ServerOutput = {
 
 /** A port that nothing listens on now, taken from the system and released at once. */
 function freePort(): number {
-  const listener = Bun.listen({
-    hostname: "127.0.0.1",
-    port: 0,
-    socket: { data(): void {} },
-  });
+  const listener = Bun.listen({ hostname: "127.0.0.1", port: 0, socket: { data(): void {} } });
   const { port } = listener;
 
   listener.stop(true);
@@ -91,17 +84,11 @@ async function readUntil(stream: ReadableStream<Uint8Array>, expected: string): 
     text += decoder.decode(chunk, { stream: true });
 
     if (text.includes(expected)) {
-      return {
-        text,
-        found: true,
-      };
+      return { text, found: true };
     }
   }
 
-  return {
-    text,
-    found: false,
-  };
+  return { text, found: false };
 }
 
 /** The `sqlite:` URL of a file, without the drive letter on Windows, as `.env.example` writes its own. */
@@ -130,10 +117,7 @@ async function startUntilListening(
   child.kill();
   await child.exited;
 
-  return {
-    text: output.text + (await new Response(child.stderr).text()),
-    found: output.found,
-  };
+  return { text: output.text + (await new Response(child.stderr).text()), found: output.found };
 }
 
 describe("server startup", () => {
@@ -202,11 +186,7 @@ describe.each(DATABASE_KINDS)("migrations at server startup on %s", (kind) => {
   let database: TestDatabase;
 
   function serverEnv(): NodeJS.ProcessEnv {
-    return withRequiredVars({
-      DATABASE_URL: database.url,
-      PORT: String(freePort()),
-      STORAGE_DIR: temporaryFolder(),
-    });
+    return withRequiredVars({ DATABASE_URL: database.url, PORT: String(freePort()), STORAGE_DIR: temporaryFolder() });
   }
 
   async function tableNames(): Promise<string[]> {

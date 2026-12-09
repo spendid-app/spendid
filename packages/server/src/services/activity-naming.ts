@@ -56,11 +56,7 @@ function toLink(row: MembershipLogRow): ParticipantLink | undefined {
   const summary = membershipSummarySchema.safeParse(JSON.parse(row.summary));
 
   return summary.success
-    ? {
-        seq: row.seq,
-        participantId: summary.data.participantId,
-        member: row.op === "upsert",
-      }
+    ? { seq: row.seq, participantId: summary.data.participantId, member: row.op === "upsert" }
     : undefined;
 }
 
@@ -158,13 +154,7 @@ function readEntry(entry: LoggedChange, actorParticipantOf: ActorParticipantOf):
   }
 
   return [
-    {
-      entry,
-      entityId,
-      summary,
-      actorId: actorParticipantOf(entry),
-      namedIds: namedParticipantIds(entry, summary),
-    },
+    { entry, entityId, summary, actorId: actorParticipantOf(entry), namedIds: namedParticipantIds(entry, summary) },
   ];
 }
 
@@ -186,12 +176,7 @@ function readGroupEntries<Row extends GroupLoggedChange>(
   );
   const noActor = actorParticipantFinder([]);
 
-  return rows.flatMap((row) =>
-    readEntry(row, actorFinders.get(row.groupId) ?? noActor).map((read) => ({
-      row,
-      read,
-    })),
-  );
+  return rows.flatMap((row) => readEntry(row, actorFinders.get(row.groupId) ?? noActor).map((read) => ({ row, read })));
 }
 
 /** Lists the participants that some entries name, their actors included, each once. */
@@ -207,18 +192,7 @@ function participantsByGroup(
   return new Map(
     Array.from(
       Map.groupBy(participants, (participant) => participant.groupId),
-      ([groupId, groupParticipants]) => [
-        groupId,
-        new Map(
-          groupParticipants.map(({ id, name }) => [
-            id,
-            {
-              id,
-              name,
-            },
-          ]),
-        ),
-      ],
+      ([groupId, groupParticipants]) => [groupId, new Map(groupParticipants.map(({ id, name }) => [id, { id, name }]))],
     ),
   );
 }

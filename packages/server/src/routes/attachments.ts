@@ -34,11 +34,7 @@ const mediaNotFoundResponse = errorResponse(
 );
 
 const uploadAttachmentRoute = defineRoute(
-  {
-    access: "member",
-    bodyLimit: "attachment-upload",
-    rate: "upload",
-  },
+  { access: "member", bodyLimit: "attachment-upload", rate: "upload" },
   {
     method: "post",
     operationId: "uploadAttachment",
@@ -52,10 +48,7 @@ const uploadAttachmentRoute = defineRoute(
     tags: [API_TAGS.receiptPhotos.name],
     request: {
       params: expenseAttachmentsParamsSchema,
-      body: {
-        required: true,
-        content: { "multipart/form-data": { schema: imageUploadSchema } },
-      },
+      body: { required: true, content: { "multipart/form-data": { schema: imageUploadSchema } } },
     },
     responses: {
       201: {
@@ -99,10 +92,7 @@ const downloadAttachmentRoute = defineRoute(
     summary: "Download a photo",
     description: "Download a photo or its thumbnail (authenticated route, never a public URL).",
     tags: [API_TAGS.receiptPhotos.name],
-    request: {
-      params: attachmentParamsSchema,
-      query: attachmentQuerySchema,
-    },
+    request: { params: attachmentParamsSchema, query: attachmentQuerySchema },
     responses: {
       200: {
         description: "The re-encoded image, served as an attachment that a browser never sniffs.",

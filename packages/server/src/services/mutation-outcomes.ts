@@ -3,11 +3,7 @@ import type { MutationOutcome } from "../models/mutation-results";
 import type { AppliedDelete, AppliedUpsert } from "../models/mutations";
 import type { MutationRejection } from "../utils/errors";
 
-const NOTHING_ELSE = {
-  code: null,
-  detail: null,
-  current: null,
-} as const;
+const NOTHING_ELSE = { code: null, detail: null, current: null } as const;
 
 /**
  * Builds the outcome of an applied creation or change.
@@ -16,12 +12,7 @@ const NOTHING_ELSE = {
  * @returns The `applied` outcome.
  */
 export function appliedUpsertOutcome(applied: AppliedUpsert | AppliedGroupUpdate): MutationOutcome {
-  return {
-    ...NOTHING_ELSE,
-    status: "applied",
-    rev: applied.rev,
-    seq: applied.seq,
-  };
+  return { ...NOTHING_ELSE, status: "applied", rev: applied.rev, seq: applied.seq };
 }
 
 /**
@@ -31,12 +22,7 @@ export function appliedUpsertOutcome(applied: AppliedUpsert | AppliedGroupUpdate
  * @returns The `applied` outcome.
  */
 export function appliedDeleteOutcome(applied: AppliedDelete): MutationOutcome {
-  return {
-    ...NOTHING_ELSE,
-    status: "applied",
-    rev: null,
-    seq: applied.seq,
-  };
+  return { ...NOTHING_ELSE, status: "applied", rev: null, seq: applied.seq };
 }
 
 /**
@@ -46,12 +32,5 @@ export function appliedDeleteOutcome(applied: AppliedDelete): MutationOutcome {
  * @returns The `rejected` outcome.
  */
 export function rejectedOutcome(rejection: MutationRejection): MutationOutcome {
-  return {
-    status: "rejected",
-    code: rejection.code,
-    detail: rejection.detail,
-    rev: null,
-    seq: null,
-    current: null,
-  };
+  return { status: "rejected", code: rejection.code, detail: rejection.detail, rev: null, seq: null, current: null };
 }

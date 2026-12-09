@@ -24,11 +24,7 @@ export function recordingListener(): RecordingListener {
   return {
     advances,
     listener: (groupId, lastSeq, formerMemberIds = []) => {
-      advances.push({
-        groupId,
-        lastSeq,
-        formerMemberIds,
-      });
+      advances.push({ groupId, lastSeq, formerMemberIds });
     },
   };
 }

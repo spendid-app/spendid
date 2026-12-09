@@ -38,26 +38,14 @@ const nextId = fixedIdSequence();
 
 /** Rule whose limit per account is low enough to reach, its limit per address out of reach. */
 const TWO_PER_ACCOUNT: AccountRateRule = {
-  perAccount: {
-    max: 2,
-    windowMs: MS_PER_MINUTE,
-  },
-  perIp: {
-    max: 100,
-    windowMs: MS_PER_MINUTE,
-  },
+  perAccount: { max: 2, windowMs: MS_PER_MINUTE },
+  perIp: { max: 100, windowMs: MS_PER_MINUTE },
 };
 
 /** Rule whose limit per address is low enough to reach, its limit per account out of reach. */
 const ONE_PER_ADDRESS: AccountRateRule = {
-  perAccount: {
-    max: 100,
-    windowMs: MS_PER_MINUTE,
-  },
-  perIp: {
-    max: 1,
-    windowMs: MS_PER_MINUTE,
-  },
+  perAccount: { max: 100, windowMs: MS_PER_MINUTE },
+  perIp: { max: 1, windowMs: MS_PER_MINUTE },
 };
 
 /** Export of a group of two participants, its expenses each paid by the first one and shared by both. */
@@ -68,17 +56,8 @@ function largeGroupExport(expenseCount: number): unknown {
     format: "spendid.group",
     version: 1,
     exportedAt: "2026-07-14T09:30:00.000Z",
-    group: {
-      title: "Large",
-      description: null,
-      icon: null,
-      currencyCode: "EUR",
-    },
-    participants: participantIds.map((id, index) => ({
-      id,
-      name: `Participant ${index + 1}`,
-      archived: false,
-    })),
+    group: { title: "Large", description: null, icon: null, currencyCode: "EUR" },
+    participants: participantIds.map((id, index) => ({ id, name: `Participant ${index + 1}`, archived: false })),
     categories: [],
     expenses: Array.from({ length: expenseCount }, (_, index) => ({
       id: nextId(),
@@ -89,16 +68,8 @@ function largeGroupExport(expenseCount: number): unknown {
       amountMinor: 200,
       splitMethod: "even",
       categoryId: null,
-      payers: [
-        {
-          participantId: participantIds[0],
-          amountMinor: 200,
-        },
-      ],
-      shares: participantIds.map((participantId) => ({
-        participantId,
-        shareMinor: 100,
-      })),
+      payers: [{ participantId: participantIds[0], amountMinor: 200 }],
+      shares: participantIds.map((participantId) => ({ participantId, shareMinor: 100 })),
     })),
   };
 }
@@ -113,10 +84,7 @@ describe.each(DATABASE_KINDS)("rate limit of the exports on %s", (kind) => {
   function limitedApp(rule: AccountRateRule): OpenAPIHono {
     return createAccountsApp(database, {
       rateLimits: {},
-      accountRateRules: {
-        ...TEST_ACCOUNT_RATE_RULES,
-        export: rule,
-      },
+      accountRateRules: { ...TEST_ACCOUNT_RATE_RULES, export: rule },
     });
   }
 

@@ -42,10 +42,7 @@ const previewRoute = defineRoute(
 );
 
 const joinRoute = defineRoute(
-  {
-    access: "invitation",
-    rate: "join",
-  },
+  { access: "invitation", rate: "join" },
   {
     method: "post",
     operationId: "joinGroup",
@@ -55,10 +52,7 @@ const joinRoute = defineRoute(
     tags: [API_TAGS.members.name],
     request: {
       params: invitationParamsSchema,
-      body: {
-        required: true,
-        content: { "application/json": { schema: invitationJoinSchema } },
-      },
+      body: { required: true, content: { "application/json": { schema: invitationJoinSchema } } },
     },
     responses: {
       200: {

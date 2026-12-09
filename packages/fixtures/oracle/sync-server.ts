@@ -28,10 +28,7 @@ type GroupState = {
 
 function emptyState(owner: string): GroupState {
   return {
-    entities: {
-      participants: new Map(),
-      expenses: new Map(),
-    },
+    entities: { participants: new Map(), expenses: new Map() },
     stored: new Map(),
     log: [],
     members: new Set([owner]),
@@ -51,12 +48,7 @@ function resultOf(mutationId: string, outcome: Outcome, replayed: boolean): Serv
 }
 
 /** Answer to the same `mutationId` sent again with another mutation: rejected, and never stored. */
-const OTHER_MUTATION_OUTCOME: Outcome = {
-  status: "rejected",
-  code: "invalid_mutation",
-  rev: null,
-  position: null,
-};
+const OTHER_MUTATION_OUTCOME: Outcome = { status: "rejected", code: "invalid_mutation", rev: null, position: null };
 
 /**
  * Model of the server of one group, for the oracle of the synchronization scenarios.
@@ -158,10 +150,7 @@ export class ServerModel {
       }
 
       if (outcome.status !== "conflict") {
-        this.#state.stored.set(mutation.mutationId, {
-          mutation,
-          outcome,
-        });
+        this.#state.stored.set(mutation.mutationId, { mutation, outcome });
       }
 
       return resultOf(mutation.mutationId, outcome, false);
@@ -185,10 +174,7 @@ export class ServerModel {
     }
 
     this.#state.members.add(account);
-    this.#state.entities.participants.set(participantId, {
-      ...participant,
-      linkedAccount: account,
-    });
+    this.#state.entities.participants.set(participantId, { ...participant, linkedAccount: account });
     this.#appendLogRow();
   }
 

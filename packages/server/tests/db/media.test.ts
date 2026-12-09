@@ -47,16 +47,10 @@ describe.each(DATABASE_KINDS)("media repositories on %s", (kind) => {
       [OTHER_GROUP_ID, OTHER_PAYER_ID, [OTHER_GROUP_EXPENSE_ID]],
     ] as const) {
       await insertBareGroup(database.db, groupId);
-      await insertParticipantRow(database.db, groupId, {
-        id: payerId,
-        name: "Payer",
-      });
+      await insertParticipantRow(database.db, groupId, { id: payerId, name: "Payer" });
 
       for (const id of expenseIds) {
-        await insertExpenseRow(database.db, groupId, {
-          id,
-          payerId,
-        });
+        await insertExpenseRow(database.db, groupId, { id, payerId });
       }
     }
 

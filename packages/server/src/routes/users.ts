@@ -35,10 +35,7 @@ const getProfileRoute = defineRoute(
     description: "Current user and preferences.",
     tags: [API_TAGS.account.name],
     responses: {
-      200: {
-        description: "The profile of the signed-in account.",
-        content: profileContent,
-      },
+      200: { description: "The profile of the signed-in account.", content: profileContent },
     },
   },
 );
@@ -53,16 +50,10 @@ const updateProfileRoute = defineRoute(
     description: "Update my display name or language (outside any group log).",
     tags: [API_TAGS.account.name],
     request: {
-      body: {
-        required: true,
-        content: { "application/json": { schema: userUpdateSchema } },
-      },
+      body: { required: true, content: { "application/json": { schema: userUpdateSchema } } },
     },
     responses: {
-      200: {
-        description: "The profile after the change.",
-        content: profileContent,
-      },
+      200: { description: "The profile after the change.", content: profileContent },
       400: {
         description: "The display name or the language is invalid (code invalid_request).",
         content: errorContent,
@@ -93,10 +84,7 @@ const deleteAccountRoute = defineRoute(
 );
 
 const exportAccountRoute = defineRoute(
-  {
-    access: "account",
-    rate: "export",
-  },
+  { access: "account", rate: "export" },
   {
     method: "get",
     operationId: "exportAccount",

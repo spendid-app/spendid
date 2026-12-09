@@ -72,13 +72,7 @@ describe.each(DATABASE_KINDS)("removal of orphan media files on %s", (kind) => {
   }
 
   async function removeOrphans(mediaFiles: OrphanMediaDependencies["files"] = files): Promise<number> {
-    return await removeOrphanMedia(
-      {
-        db: database.db,
-        files: mediaFiles,
-      },
-      Date.now(),
-    );
+    return await removeOrphanMedia({ db: database.db, files: mediaFiles }, Date.now());
   }
 
   async function photoOfNewExpense(red?: number): Promise<{ readonly groupId: string; readonly photo: Media }> {
@@ -89,10 +83,7 @@ describe.each(DATABASE_KINDS)("removal of orphan media files on %s", (kind) => {
       expenseUpsert(nextId, expenseId, evenExpense(group.participantId, [group.participantId])),
     ]);
 
-    return {
-      groupId: group.id,
-      photo: await uploadPhoto(app, owner, group.id, expenseId, red),
-    };
+    return { groupId: group.id, photo: await uploadPhoto(app, owner, group.id, expenseId, red) };
   }
 
   async function photoKeys(photo: Media): Promise<string[]> {
@@ -122,26 +113,17 @@ describe.each(DATABASE_KINDS)("removal of orphan media files on %s", (kind) => {
   beforeAll(async () => {
     database = await openEmptyDatabase(kind);
     await migrateToLatest(database);
-    app = createAccountsApp(database, {
-      rateLimits: {},
-      storageDir,
-    });
+    app = createAccountsApp(database, { rateLimits: {}, storageDir });
     owner = await signUpAccount(app, database, "Owner");
   }, SETUP_TIMEOUT_MS);
 
   beforeEach(() => {
-    rmSync(storageDir, {
-      recursive: true,
-      force: true,
-    });
+    rmSync(storageDir, { recursive: true, force: true });
   });
 
   afterAll(async () => {
     await database.destroy();
-    rmSync(root, {
-      recursive: true,
-      force: true,
-    });
+    rmSync(root, { recursive: true, force: true });
   });
 
   test("removes an orphan older than the grace period and keeps a younger one", async () => {
@@ -183,10 +165,7 @@ describe.each(DATABASE_KINDS)("removal of orphan media files on %s", (kind) => {
           await removeOrphans();
         }),
       },
-      {
-        rateLimits: {},
-        storageDir,
-      },
+      { rateLimits: {}, storageDir },
     );
     const [group] = await ownerGroup(app, database.db, owner, nextId());
     const expenseId = nextId();
@@ -278,16 +257,7 @@ describe.each(DATABASE_KINDS)("removal of orphan media files on %s", (kind) => {
   test("stops once its signal is aborted", async () => {
     const key = await orphanAged(ORPHAN_MEDIA_GRACE_MS + MARGIN_MS);
 
-    await rejectionOf(
-      removeOrphanMedia(
-        {
-          db: database.db,
-          files,
-        },
-        Date.now(),
-        AbortSignal.abort(),
-      ),
-    );
+    await rejectionOf(removeOrphanMedia({ db: database.db, files }, Date.now(), AbortSignal.abort()));
 
     expect(storedKeys()).toEqual([key]);
   });
@@ -298,11 +268,7 @@ describe.each(DATABASE_KINDS)("removal of orphan media files on %s", (kind) => {
     const now = Date.now();
     const runner = new JobRunner({
       database,
-      definitions: serverJobDefinitions({
-        db: database.db,
-        files,
-        now: () => now,
-      }),
+      definitions: serverJobDefinitions({ db: database.db, files, now: () => now }),
       now: () => now,
     });
 
@@ -317,14 +283,8 @@ describe.each(DATABASE_KINDS)("removal of orphan media files on %s", (kind) => {
         .orderBy("run_at")
         .execute(),
     ).toEqual([
-      {
-        state: "done",
-        run_at: now,
-      },
-      {
-        state: "queued",
-        run_at: now + MS_PER_DAY,
-      },
+      { state: "done", run_at: now },
+      { state: "queued", run_at: now + MS_PER_DAY },
     ]);
   });
 });

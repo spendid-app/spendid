@@ -100,17 +100,11 @@ async function expectConstraintViolation(write: Promise<unknown>): Promise<void>
 const LARGEST_MEDIA_SIZE = 2_147_483_647;
 
 function within(bounds: Bounds): BoundedValues {
-  return {
-    accepted: [bounds.min, bounds.max],
-    refused: [bounds.min - 1, bounds.max + 1],
-  };
+  return { accepted: [bounds.min, bounds.max], refused: [bounds.min - 1, bounds.max + 1] };
 }
 
 function atMost(max: number): BoundedValues {
-  return {
-    accepted: [max],
-    refused: [max + 1],
-  };
+  return { accepted: [max], refused: [max + 1] };
 }
 
 function textOfLength(length: number): string {
@@ -158,10 +152,7 @@ const BOUNDED_COLUMNS: readonly BoundedColumn[] = [
   },
   {
     name: "expenses.amount",
-    ...within({
-      min: 1,
-      max: MAX_AMOUNT_MINOR,
-    }),
+    ...within({ min: 1, max: MAX_AMOUNT_MINOR }),
     write: (rows, amount) => sql`update expenses set amount = ${amount} where id = ${rows.expenseId}`,
   },
   {
@@ -238,13 +229,7 @@ describe.each(DATABASE_KINDS)("constraints of the schema on %s", (kind) => {
 
     await database.db
       .insertInto("groups")
-      .values({
-        id,
-        title: "Trip",
-        currency: "EUR",
-        join_token: id,
-        created_at: NOW,
-      })
+      .values({ id, title: "Trip", currency: "EUR", join_token: id, created_at: NOW })
       .execute();
 
     return id;
@@ -258,13 +243,7 @@ describe.each(DATABASE_KINDS)("constraints of the schema on %s", (kind) => {
   ): Promise<unknown> {
     return database.db
       .insertInto("participants")
-      .values({
-        id,
-        group_id: groupId,
-        name,
-        name_key: nameKey(name),
-        ...flags,
-      })
+      .values({ id, group_id: groupId, name, name_key: nameKey(name), ...flags })
       .execute();
   }
 
@@ -279,12 +258,7 @@ describe.each(DATABASE_KINDS)("constraints of the schema on %s", (kind) => {
   function insertMembership(groupId: string, participantId: string, userId: string): Promise<unknown> {
     return database.db
       .insertInto("memberships")
-      .values({
-        group_id: groupId,
-        participant_id: participantId,
-        user_id: userId,
-        joined_at: NOW,
-      })
+      .values({ group_id: groupId, participant_id: participantId, user_id: userId, joined_at: NOW })
       .execute();
   }
 
@@ -294,10 +268,7 @@ describe.each(DATABASE_KINDS)("constraints of the schema on %s", (kind) => {
 
     await insertMembership(groupId, participantId, userId);
 
-    return {
-      userId,
-      participantId,
-    };
+    return { userId, participantId };
   }
 
   async function addCategory(groupId: string, name: string): Promise<string> {
@@ -305,13 +276,7 @@ describe.each(DATABASE_KINDS)("constraints of the schema on %s", (kind) => {
 
     await database.db
       .insertInto("categories")
-      .values({
-        id,
-        group_id: groupId,
-        name,
-        name_key: nameKey(name),
-        icon: "🍕",
-      })
+      .values({ id, group_id: groupId, name, name_key: nameKey(name), icon: "🍕" })
       .execute();
 
     return id;
@@ -342,24 +307,14 @@ describe.each(DATABASE_KINDS)("constraints of the schema on %s", (kind) => {
   function insertPayer(groupId: string, expenseId: string, participantId: string): Promise<unknown> {
     return database.db
       .insertInto("expense_payers")
-      .values({
-        expense_id: expenseId,
-        group_id: groupId,
-        participant_id: participantId,
-        amount: 3000,
-      })
+      .values({ expense_id: expenseId, group_id: groupId, participant_id: participantId, amount: 3000 })
       .execute();
   }
 
   function insertShare(groupId: string, expenseId: string, participantId: string): Promise<unknown> {
     return database.db
       .insertInto("expense_shares")
-      .values({
-        expense_id: expenseId,
-        group_id: groupId,
-        participant_id: participantId,
-        amount: 3000,
-      })
+      .values({ expense_id: expenseId, group_id: groupId, participant_id: participantId, amount: 3000 })
       .execute();
   }
 
@@ -487,12 +442,7 @@ describe.each(DATABASE_KINDS)("constraints of the schema on %s", (kind) => {
         .execute();
       await database.db
         .insertInto("applied_mutations")
-        .values({
-          group_id: groupId,
-          mutation_id: nextId(),
-          result: "{}",
-          applied_at: NOW,
-        })
+        .values({ group_id: groupId, mutation_id: nextId(), result: "{}", applied_at: NOW })
         .execute();
 
       expect(await Promise.all(GROUP_TABLES.map((table) => countInGroup(table, groupId)))).toEqual(
@@ -632,24 +582,8 @@ describe.each(DATABASE_KINDS)("constraints of the schema on %s", (kind) => {
           created_at: NOW,
         })
         .execute();
-      await database.db
-        .insertInto("jobs")
-        .values({
-          id: jobId,
-          type: "purge",
-          run_at: NOW,
-          created_at: NOW,
-        })
-        .execute();
-      rows = {
-        userId: member.userId,
-        groupId,
-        expenseId,
-        deviceId,
-        mediaId,
-        paymentMethodId,
-        jobId,
-      };
+      await database.db.insertInto("jobs").values({ id: jobId, type: "purge", run_at: NOW, created_at: NOW }).execute();
+      rows = { userId: member.userId, groupId, expenseId, deviceId, mediaId, paymentMethodId, jobId };
     });
 
     test.each(boundedWrites("accepted"))("accept %s %d", async (_column, value, write) => {

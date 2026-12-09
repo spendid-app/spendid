@@ -51,24 +51,12 @@ const WALK_QUERY = "since=0";
 
 /** Values that the rule of their kind refuses, close to valid ones: refused, they must leave no trace either. */
 const REFUSED_PAYMENT_METHODS: readonly PaymentMethodBody[] = [
-  {
-    kind: "iban",
-    label: "Typo",
-    value: "GB83WEST12345698765432",
-  },
-  {
-    kind: "link",
-    label: "Insecure",
-    value: "http://pay.example.net/refused-handle",
-  },
+  { kind: "iban", label: "Typo", value: "GB83WEST12345698765432" },
+  { kind: "link", label: "Insecure", value: "http://pay.example.net/refused-handle" },
 ];
 
 /** What the phone number holds between two edits, before it gets its value of every other test back. */
-const REPLACED_PAYMENT_METHOD: PaymentMethodBody = {
-  kind: "phone",
-  label: "Former mobile",
-  value: "+33611223344",
-};
+const REPLACED_PAYMENT_METHOD: PaymentMethodBody = { kind: "phone", label: "Former mobile", value: "+33611223344" };
 
 /** Every payment method the file sends, accepted or not. */
 const SENT_PAYMENT_METHODS: readonly PaymentMethodBody[] = [
@@ -83,11 +71,7 @@ const SECRET_VALUES: readonly string[] = SENT_PAYMENT_METHODS.map((paymentMethod
 const PURGED_AMOUNT_MINOR = 7_654_321;
 
 /** Display names of the accounts of the walk, from which their e-mail addresses are made too. */
-const DISPLAY_NAMES = {
-  creditor: "Creditor",
-  debtor: "Debtor",
-  outsider: "Outsider",
-} as const;
+const DISPLAY_NAMES = { creditor: "Creditor", debtor: "Debtor", outsider: "Outsider" } as const;
 
 /** Name of the file of the uploaded photos, as the client sent it. */
 const UPLOADED_FILE_NAME = "receipt.jpg";
@@ -194,11 +178,7 @@ async function purgeDeletedExpense(
   const runner = new JobRunner({
     database,
     definitions: onlyJobType(
-      serverJobDefinitions({
-        db: database.db,
-        files: new MediaFiles(TEST_STORAGE_DIR),
-        now: purgeClock,
-      }),
+      serverJobDefinitions({ db: database.db, files: new MediaFiles(TEST_STORAGE_DIR), now: purgeClock }),
       PURGE_JOB_TYPE,
     ),
     now: purgeClock,
@@ -265,12 +245,7 @@ describe.each(DATABASE_KINDS)("no payment method value leaks on %s", (kind) => {
       calls.map(async ([route = "", account = "", token = ""]) => {
         const response = await app.request(`${API_PREFIX}${fillPath(route)}?${WALK_QUERY}`, { headers: bearer(token) });
 
-        return {
-          route,
-          account,
-          status: response.status,
-          body: await readBody(response),
-        };
+        return { route, account, status: response.status, body: await readBody(response) };
       }),
     );
   }
@@ -279,10 +254,7 @@ describe.each(DATABASE_KINDS)("no payment method value leaks on %s", (kind) => {
     logs = captureLogs("trace");
     database = await openEmptyDatabase(kind);
     await migrateToLatest(database);
-    app = createAccountsApp(database, {
-      rateLimits: {},
-      now: () => NOW,
-    });
+    app = createAccountsApp(database, { rateLimits: {}, now: () => NOW });
     accounts = {
       creditor: await signUpAccount(app, database, DISPLAY_NAMES.creditor),
       debtor: await signUpAccount(app, database, DISPLAY_NAMES.debtor),
@@ -308,18 +280,7 @@ describe.each(DATABASE_KINDS)("no payment method value leaks on %s", (kind) => {
 
     const expenseId = nextId();
 
-    group = await debtGroup(
-      app,
-      database.db,
-      {
-        creditor,
-        debtor,
-      },
-      {
-        groupId: nextId(),
-        expenseId,
-      },
-    );
+    group = await debtGroup(app, database.db, { creditor, debtor }, { groupId: nextId(), expenseId });
     pathValues = {
       groupId: group.groupId,
       participantId: group.creditorParticipantId,

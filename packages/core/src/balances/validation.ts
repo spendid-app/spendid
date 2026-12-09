@@ -65,10 +65,7 @@ function readPayers(payers: readonly Payer[], index: number, currency: string): 
       throw invalidPayerAmountError(index, participantId, units);
     }
 
-    paid.push({
-      participantId,
-      units,
-    });
+    paid.push({ participantId, units });
   }
 
   return paid;
@@ -93,10 +90,7 @@ function readShares(shares: readonly ParticipantShare[], currency: string): Part
       throw negativeShareAmountError(participantId, units);
     }
 
-    owed.push({
-      participantId,
-      units,
-    });
+    owed.push({ participantId, units });
   }
 
   return owed;
@@ -144,8 +138,5 @@ export function readExpense(entry: ExpenseEntry, index: number, currency: string
     throw sharesSumMismatchError(index, owedSum, total);
   }
 
-  return {
-    paid,
-    owed,
-  };
+  return { paid, owed };
 }

@@ -70,25 +70,10 @@ const AUTH_LOG_LEVEL = "warn";
 export const AUTH_SCHEMA_OPTIONS = {
   user: {
     modelName: "users",
-    fields: {
-      name: "display_name",
-      emailVerified: "email_verified",
-      createdAt: "created_at",
-      updatedAt: "updated_at",
-    },
+    fields: { name: "display_name", emailVerified: "email_verified", createdAt: "created_at", updatedAt: "updated_at" },
     additionalFields: {
-      locale: {
-        type: "string",
-        required: true,
-        defaultValue: SOURCE_LOCALE,
-        fieldName: "locale",
-      },
-      avatarKey: {
-        type: "string",
-        required: false,
-        input: false,
-        fieldName: "avatar_key",
-      },
+      locale: { type: "string", required: true, defaultValue: SOURCE_LOCALE, fieldName: "locale" },
+      avatarKey: { type: "string", required: false, input: false, fieldName: "avatar_key" },
       deletionRequestedAt: {
         type: "number",
         bigint: true,
@@ -123,11 +108,7 @@ export const AUTH_SCHEMA_OPTIONS = {
     },
   },
   verification: {
-    fields: {
-      expiresAt: "expires_at",
-      createdAt: "created_at",
-      updatedAt: "updated_at",
-    },
+    fields: { expiresAt: "expires_at", createdAt: "created_at", updatedAt: "updated_at" },
   },
   advanced: { database: { generateId: (): string => Bun.randomUUIDv7() } },
   telemetry: { enabled: false },
@@ -225,10 +206,7 @@ async function prepareSignUp(
 
   await checkRegistration(db, registration, signUp.registrationCode);
 
-  return {
-    name: signUp.name,
-    ...(signUp.locale === undefined ? {} : { locale: signUp.locale }),
-  };
+  return { name: signUp.name, ...(signUp.locale === undefined ? {} : { locale: signUp.locale }) };
 }
 
 /** Checks a sign-up against the rules of spendid, and makes every password change revoke the other sessions. */
@@ -277,10 +255,7 @@ function emailOptions(mailer: Mailer | undefined): Pick<BetterAuthOptions, "emai
       requireEmailVerification: true,
       sendResetPassword: sendWith(mailer, sendPasswordResetEmail),
     },
-    emailVerification: {
-      sendOnSignUp: true,
-      sendVerificationEmail: sendWith(mailer, sendVerificationEmail),
-    },
+    emailVerification: { sendOnSignUp: true, sendVerificationEmail: sendWith(mailer, sendVerificationEmail) },
   };
 }
 
@@ -329,11 +304,7 @@ export function createAuth(
       },
     },
     trustedOrigins: [...settings.allowedOrigins],
-    database: {
-      db,
-      type: database.kind,
-      transaction: true,
-    },
+    database: { db, type: database.kind, transaction: true },
     disabledPaths: DISABLED_PATHS,
     rateLimit: { enabled: false },
     plugins: [bearer({ requireSignature: true })],
@@ -349,10 +320,7 @@ export function createAuth(
         writeAuthLog(log, level, message, args);
       },
     },
-    hooks: {
-      before: beforeAuthHook(db, settings.registration),
-      after: afterAuthHook(db),
-    },
+    hooks: { before: beforeAuthHook(db, settings.registration), after: afterAuthHook(db) },
   };
   const auth = betterAuth(options);
 

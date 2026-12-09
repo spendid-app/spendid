@@ -30,79 +30,32 @@ export type PaymentMethodBody = {
 
 /** One valid payment method of each kind, values already normalized, each found in no other test data. */
 export const PAYMENT_METHODS_OF_EACH_KIND: readonly PaymentMethodBody[] = [
-  {
-    kind: "iban",
-    label: "Main account",
-    value: "GB82WEST12345698765432",
-  },
-  {
-    kind: "phone",
-    label: "Mobile",
-    value: "+33698765432",
-  },
-  {
-    kind: "paypal",
-    label: "PayPal",
-    value: "creditor.paypal@example.net",
-  },
-  {
-    kind: "link",
-    label: "Pay me",
-    value: "https://pay.example.net/creditor-handle",
-  },
+  { kind: "iban", label: "Main account", value: "GB82WEST12345698765432" },
+  { kind: "phone", label: "Mobile", value: "+33698765432" },
+  { kind: "paypal", label: "PayPal", value: "creditor.paypal@example.net" },
+  { kind: "link", label: "Pay me", value: "https://pay.example.net/creditor-handle" },
 ];
 
 /** One value of each kind that the rule of its kind refuses. */
 export const INVALID_PAYMENT_METHODS: readonly PaymentMethodBody[] = [
-  {
-    kind: "iban",
-    label: "Bad key",
-    value: "FR1520041010050500013M02606",
-  },
-  {
-    kind: "phone",
-    label: "Local number",
-    value: "0612345678",
-  },
-  {
-    kind: "paypal",
-    label: "Not an account",
-    value: "jane doe",
-  },
-  {
-    kind: "link",
-    label: "Plain http",
-    value: "http://pay.example.org/jane",
-  },
+  { kind: "iban", label: "Bad key", value: "FR1520041010050500013M02606" },
+  { kind: "phone", label: "Local number", value: "0612345678" },
+  { kind: "paypal", label: "Not an account", value: "jane doe" },
+  { kind: "link", label: "Plain http", value: "http://pay.example.org/jane" },
 ];
 
 const NEW_SECRET = "n".repeat(SECRET_KEY.length);
 
 /** Keys of the application before any rotation. */
-export const OLD_KEYS = createPaymentMethodKeyRing({
-  version: 1,
-  secret: SECRET_KEY,
-});
+export const OLD_KEYS = createPaymentMethodKeyRing({ version: 1, secret: SECRET_KEY });
 
 /** Keys after a rotation: version 2 encrypts, version 1 is still read until the re-encryption. */
-export const ROTATED_KEYS = createPaymentMethodKeyRing(
-  {
-    version: 2,
-    secret: NEW_SECRET,
-  },
-  [
-    {
-      version: 1,
-      secret: SECRET_KEY,
-    },
-  ],
-);
+export const ROTATED_KEYS = createPaymentMethodKeyRing({ version: 2, secret: NEW_SECRET }, [
+  { version: 1, secret: SECRET_KEY },
+]);
 
 /** Keys once the old secret is dropped. */
-export const NEW_KEYS = createPaymentMethodKeyRing({
-  version: 2,
-  secret: NEW_SECRET,
-});
+export const NEW_KEYS = createPaymentMethodKeyRing({ version: 2, secret: NEW_SECRET });
 
 /** Accounts of a debt: the creditor creates the group, the debtor joins it and owes the creditor. */
 export type DebtParties = {
@@ -209,9 +162,5 @@ export async function debtGroup(
     expense: evenExpense(group.participantId, [group.participantId, debtorParticipantId]),
   });
 
-  return {
-    groupId: group.id,
-    creditorParticipantId: group.participantId,
-    debtorParticipantId,
-  };
+  return { groupId: group.id, creditorParticipantId: group.participantId, debtorParticipantId };
 }

@@ -3,17 +3,10 @@ import { aggregateMinorUnitsSchema, signedAggregateMinorUnitsSchema } from "./ag
 import { currencyCodeSchema } from "./fields";
 
 /** What one participant paid minus what they owe, over the live expenses of the group. */
-const participantBalanceSchema = z.object({
-  participantId: z.uuid(),
-  balanceMinor: signedAggregateMinorUnitsSchema,
-});
+const participantBalanceSchema = z.object({ participantId: z.uuid(), balanceMinor: signedAggregateMinorUnitsSchema });
 
 /** Transfer of the settlement plan: `from` pays `amountMinor` to `to`. */
-const transferSchema = z.object({
-  from: z.uuid(),
-  to: z.uuid(),
-  amountMinor: aggregateMinorUnitsSchema,
-});
+const transferSchema = z.object({ from: z.uuid(), to: z.uuid(), amountMinor: aggregateMinorUnitsSchema });
 
 /** Balances of a group computed by the server, and the transfers that settle them. */
 export const balancesSchema = z

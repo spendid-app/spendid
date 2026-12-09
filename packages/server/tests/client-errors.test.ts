@@ -29,11 +29,7 @@ const ENCODED_NUL = "%00";
 
 const nextId = fixedIdSequence();
 
-const PAYMENT_METHOD: PaymentMethodBody = {
-  kind: "paypal",
-  label: "PayPal",
-  value: "owner.paypal@example.net",
-};
+const PAYMENT_METHOD: PaymentMethodBody = { kind: "paypal", label: "PayPal", value: "owner.paypal@example.net" };
 
 /** A request whose body is not sent as JSON: the media type of its body, none when it has no content type. */
 type NonJsonBody = {
@@ -43,29 +39,13 @@ type NonJsonBody = {
 };
 
 const NON_JSON_BODIES: readonly NonJsonBody[] = [
-  {
-    name: "a text body",
-    contentType: "text/plain",
-    body: '{"title":"Trip"}',
-  },
-  {
-    name: "a body without a content type",
-    contentType: undefined,
-    body: '{"title":"Trip"}',
-  },
-  {
-    name: "a form body",
-    contentType: "application/x-www-form-urlencoded",
-    body: "title=Trip",
-  },
+  { name: "a text body", contentType: "text/plain", body: '{"title":"Trip"}' },
+  { name: "a body without a content type", contentType: undefined, body: '{"title":"Trip"}' },
+  { name: "a form body", contentType: "application/x-www-form-urlencoded", body: "title=Trip" },
 ];
 
 function participantUpsert(name: string): MutationEnvelope {
-  return mutationOf("participant.upsert", {
-    mutationId: nextId(),
-    entityId: nextId(),
-    name,
-  });
+  return mutationOf("participant.upsert", { mutationId: nextId(), entityId: nextId(), name });
 }
 
 describe.each(DATABASE_KINDS)("client errors on %s", (kind) => {

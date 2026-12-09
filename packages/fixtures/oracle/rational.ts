@@ -32,10 +32,7 @@ export function rational(numerator: bigint, denominator: bigint): Rational {
   const sign = denominator < 0n ? -1n : 1n;
   const divisor = greatestCommonDivisor(numerator, denominator);
 
-  return {
-    numerator: (sign * numerator) / divisor,
-    denominator: (sign * denominator) / divisor,
-  };
+  return { numerator: (sign * numerator) / divisor, denominator: (sign * denominator) / divisor };
 }
 
 /** Returns the fraction of an integer. */

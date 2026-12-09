@@ -44,8 +44,5 @@ export async function listSessionExpiries(executor: Executor, userId: string): P
     .where("user_id", "=", userId)
     .execute();
 
-  return rows.map((row) => ({
-    id: row.id,
-    expiresAt: new Date(row.expires_at).getTime(),
-  }));
+  return rows.map((row) => ({ id: row.id, expiresAt: new Date(row.expires_at).getTime() }));
 }

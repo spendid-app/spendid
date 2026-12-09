@@ -12,10 +12,7 @@ const limitSchema = z.number().int().positive();
 /** Response body of `GET /v1/server`. */
 export const serverInfoSchema = z
   .object({
-    version: z.string().openapi({
-      description: "Version of the server, as `major.minor.patch`.",
-      example: "0.1.0",
-    }),
+    version: z.string().openapi({ description: "Version of the server, as `major.minor.patch`.", example: "0.1.0" }),
     registration: z.enum(REGISTRATION_MODES).openapi({
       description:
         "open: anyone can sign up. invite: signing up needs the INVITE_CODE of the instance or a valid group " +

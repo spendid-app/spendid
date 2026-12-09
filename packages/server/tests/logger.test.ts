@@ -23,11 +23,7 @@ describe("log lines", () => {
     expect(logs.lines).toHaveLength(1);
     expect(logs.lines[0]).toEndWith("}\n");
     expect(logs.parsed()).toEqual([
-      {
-        level: "INFO",
-        message: "The group was created.",
-        properties: { participants: 3 },
-      },
+      { level: "INFO", message: "The group was created.", properties: { participants: 3 } },
     ]);
   });
 
@@ -57,10 +53,7 @@ describe("masked fields", () => {
     log.info("A request was received.", {
       password: PASSWORD,
       request: {
-        headers: {
-          authorization: `Bearer ${TOKEN}`,
-          cookie: `session=${TOKEN}`,
-        },
+        headers: { authorization: `Bearer ${TOKEN}`, cookie: `session=${TOKEN}` },
       },
       accounts: [{ paymentMethods: [{ iban: IBAN }] }, { profile: { refreshToken: TOKEN } }],
       config: { SECRET_KEY },
@@ -75,10 +68,7 @@ describe("masked fields", () => {
     expect(logs.parsed()[0]?.properties).toEqual({
       password: MASKED_VALUE,
       request: {
-        headers: {
-          authorization: MASKED_VALUE,
-          cookie: MASKED_VALUE,
-        },
+        headers: { authorization: MASKED_VALUE, cookie: MASKED_VALUE },
       },
       accounts: [{ paymentMethods: MASKED_VALUE }, { profile: { refreshToken: MASKED_VALUE } }],
       config: { SECRET_KEY: MASKED_VALUE },

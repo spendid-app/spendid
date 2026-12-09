@@ -24,10 +24,7 @@ import { errorResponse, invalidRequestResponse } from "./responses";
 const groupContent = { "application/json": { schema: groupSchema } };
 
 const listGroupsRoute = defineRoute(
-  {
-    access: "account",
-    versioned: true,
-  },
+  { access: "account", versioned: true },
   {
     method: "get",
     operationId: "listGroups",
@@ -49,10 +46,7 @@ const listGroupsRoute = defineRoute(
 );
 
 const createGroupRoute = defineRoute(
-  {
-    access: "account",
-    versioned: true,
-  },
+  { access: "account", versioned: true },
   {
     method: "post",
     operationId: "createGroup",
@@ -61,10 +55,7 @@ const createGroupRoute = defineRoute(
     description: "Create a group (the client generates the id).",
     tags: [API_TAGS.groups.name],
     request: {
-      body: {
-        required: true,
-        content: { "application/json": { schema: groupCreateSchema } },
-      },
+      body: { required: true, content: { "application/json": { schema: groupCreateSchema } } },
     },
     responses: {
       201: {
@@ -88,10 +79,7 @@ const getGroupRoute = defineRoute(
     tags: [API_TAGS.groups.name],
     request: { params: groupParamsSchema },
     responses: {
-      200: {
-        description: "The group as the member sees it.",
-        content: groupContent,
-      },
+      200: { description: "The group as the member sees it.", content: groupContent },
     },
   },
 );

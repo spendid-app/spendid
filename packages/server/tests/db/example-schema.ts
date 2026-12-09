@@ -95,14 +95,7 @@ async function writeLogEntry(trx: Transaction<ExampleSchema>, groupId: string): 
     .returning("change_seq")
     .executeTakeFirstOrThrow();
 
-  await trx
-    .insertInto("change_log")
-    .values({
-      group_id: groupId,
-      seq,
-      created_at: Date.now(),
-    })
-    .execute();
+  await trx.insertInto("change_log").values({ group_id: groupId, seq, created_at: Date.now() }).execute();
 
   return seq;
 }
@@ -137,29 +130,14 @@ async function applyMutation(
     .executeTakeFirst();
 
   if (stored !== undefined) {
-    return {
-      mutationId,
-      seq: stored.seq,
-      replayed: true,
-    };
+    return { mutationId, seq: stored.seq, replayed: true };
   }
 
   const seq = await writeLogEntry(trx, groupId);
 
-  await trx
-    .insertInto("applied_mutations")
-    .values({
-      group_id: groupId,
-      mutation_id: mutationId,
-      seq,
-    })
-    .execute();
+  await trx.insertInto("applied_mutations").values({ group_id: groupId, mutation_id: mutationId, seq }).execute();
 
-  return {
-    mutationId,
-    seq,
-    replayed: false,
-  };
+  return { mutationId, seq, replayed: false };
 }
 
 async function applyInOrder(

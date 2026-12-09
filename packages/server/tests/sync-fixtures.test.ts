@@ -117,14 +117,7 @@ describe.each(DATABASE_KINDS)("synchronization fixtures on %s", (kind) => {
       database = await openEmptyDatabase(kind);
       await migrateToLatest(database);
       app = createAccountsApp(database, { rateLimits: {} });
-      played = await playScenario(
-        {
-          app,
-          database,
-          groupId: nextGroupId(),
-        },
-        scenario,
-      );
+      played = await playScenario({ app, database, groupId: nextGroupId() }, scenario);
       outboxesAtEnd = Object.fromEntries(played.clients.map((client) => [client.name, client.outboxStates]));
 
       await mapInSequence(played.clients, async (client) => await client.pull());
@@ -143,10 +136,7 @@ describe.each(DATABASE_KINDS)("synchronization fixtures on %s", (kind) => {
       const states = await serverStates();
 
       for (const client of played.clients) {
-        expect({
-          client: client.name,
-          state: client.state(),
-        }).toEqual({
+        expect({ client: client.name, state: client.state() }).toEqual({
           client: client.name,
           state: states[client.account.userId] ?? {},
         });
@@ -173,43 +163,23 @@ describe.each(DATABASE_KINDS)("synchronization fixtures on %s", (kind) => {
       expect(
         participants
           .filter(({ id }) => created.has(id))
-          .map(({ id, name, archived, linked }) => ({
-            id,
-            name,
-            archived,
-            linked,
-          })),
+          .map(({ id, name, archived, linked }) => ({ id, name, archived, linked })),
       ).toEqual([...expected.participants]);
       expect(
         expenses.map(({ id, rev, title, shares }) => ({
           id,
           rev,
           title,
-          shares: shares.map(({ participantId, shareMinor }) => ({
-            participantId,
-            amount: String(shareMinor),
-          })),
+          shares: shares.map(({ participantId, shareMinor }) => ({ participantId, amount: String(shareMinor) })),
         })),
-      ).toEqual(
-        expected.expenses.map((expense) => ({
-          ...expense,
-          shares: [...expense.shares],
-        })),
-      );
+      ).toEqual(expected.expenses.map((expense) => ({ ...expense, shares: [...expense.shares] })));
       expect(balances.currencyCode).toBe(scenario.currency);
       expect(
-        balances.balances.map(({ participantId, balanceMinor }) => ({
-          participantId,
-          amount: balanceMinor,
-        })),
+        balances.balances.map(({ participantId, balanceMinor }) => ({ participantId, amount: balanceMinor })),
       ).toEqual([...expected.balances]);
-      expect(
-        balances.transfers.map(({ from, to, amountMinor }) => ({
-          from,
-          to,
-          amount: amountMinor,
-        })),
-      ).toEqual([...expected.transfers]);
+      expect(balances.transfers.map(({ from, to, amountMinor }) => ({ from, to, amount: amountMinor }))).toEqual([
+        ...expected.transfers,
+      ]);
     });
 
     test("no write is lost: each one has a fate its client knows, and the server keeps every result it answered", async () => {
@@ -218,11 +188,7 @@ describe.each(DATABASE_KINDS)("synchronization fixtures on %s", (kind) => {
           client: client.name,
           unanswered: client.unanswered(),
           outbox: outboxesAtEnd[client.name]?.filter((state) => state !== "acked"),
-        }).toEqual({
-          client: client.name,
-          unanswered: [],
-          outbox: [],
-        });
+        }).toEqual({ client: client.name, unanswered: [], outbox: [] });
       }
 
       expect(await storedResultIds()).toEqual([...played.storedSends.keys()].toSorted());

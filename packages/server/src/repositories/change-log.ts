@@ -138,10 +138,7 @@ export async function appendLogEntry(
     })
     .execute();
 
-  return {
-    seq,
-    entryId,
-  };
+  return { seq, entryId };
 }
 
 /** Rows of a group log that one insert writes at most, well below the parameters either engine may bind. */

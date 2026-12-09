@@ -36,10 +36,7 @@ export function captureLogs(level: LogLevel = "trace", format: LogFormat = "json
     format,
   );
 
-  return {
-    lines,
-    parsed: (): LogLine[] => lines.map((line) => logLineSchema.parse(JSON.parse(line))),
-  };
+  return { lines, parsed: (): LogLine[] => lines.map((line) => logLineSchema.parse(JSON.parse(line))) };
 }
 
 /** Drops the logs again, as before any configuration. */

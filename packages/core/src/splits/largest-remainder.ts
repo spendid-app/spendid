@@ -55,11 +55,7 @@ export function allocateLargestRemainder(total: bigint, weights: readonly Partic
     const product = total * entry.value;
     const quotient = product / weightSum;
 
-    partials.push({
-      participantId: entry.participantId,
-      quotient,
-      remainder: product % weightSum,
-    });
+    partials.push({ participantId: entry.participantId, quotient, remainder: product % weightSum });
     leftover -= quotient;
   }
 

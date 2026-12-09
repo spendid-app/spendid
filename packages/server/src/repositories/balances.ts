@@ -45,10 +45,7 @@ export async function readParticipantBalances(executor: Executor, groupId: strin
     .groupBy("participant_id")
     .execute();
 
-  return rows.map((row) => ({
-    participantId: row.participant_id,
-    amount: parseAggregate(row.balance),
-  }));
+  return rows.map((row) => ({ participantId: row.participant_id, amount: parseAggregate(row.balance) }));
 }
 
 /**
@@ -112,8 +109,5 @@ export async function readMemberBalances(
     .groupBy("group_id")
     .execute();
 
-  return rows.map((row) => ({
-    groupId: row.group_id,
-    amount: parseAggregate(row.balance),
-  }));
+  return rows.map((row) => ({ groupId: row.group_id, amount: parseAggregate(row.balance) }));
 }

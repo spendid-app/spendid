@@ -46,10 +46,7 @@ export async function insertGroup(
   members: readonly FixtureMember[],
 ): Promise<GroupFixture> {
   const now = Date.now();
-  const linkedMembers = members.map((member) => ({
-    ...member,
-    participantId: Bun.randomUUIDv7(),
-  }));
+  const linkedMembers = members.map((member) => ({ ...member, participantId: Bun.randomUUIDv7() }));
   const group: GroupFixture = {
     id: Bun.randomUUIDv7(),
     title,
@@ -60,13 +57,7 @@ export async function insertGroup(
 
   await db
     .insertInto("groups")
-    .values({
-      id: group.id,
-      title,
-      currency: group.currency,
-      join_token: group.joinToken,
-      created_at: now,
-    })
+    .values({ id: group.id, title, currency: group.currency, join_token: group.joinToken, created_at: now })
     .execute();
 
   await db

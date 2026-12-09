@@ -97,8 +97,5 @@ export function openDatabase<Schema>(
     postgresPoolSize: kind === "postgres" ? options.postgresPoolSize : null,
   });
 
-  return {
-    db,
-    kind,
-  };
+  return { db, kind };
 }

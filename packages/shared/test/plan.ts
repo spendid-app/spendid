@@ -54,10 +54,7 @@ export function profilePhotoRule(): ProfilePhotoRule {
     throw new Error("The Profile photo rule of functional.md has no size limit or no formats.");
   }
 
-  return {
-    maxMiB: Number(maxMiB),
-    formats: formats.split(/, | or /),
-  };
+  return { maxMiB: Number(maxMiB), formats: formats.split(/, | or /) };
 }
 
 /**

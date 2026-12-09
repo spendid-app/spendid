@@ -31,12 +31,7 @@ function dinner(amount = "6000"): ScenarioExpense {
     date: "2026-05-01",
     amount,
     splitMethod: "even",
-    payers: [
-      {
-        participantId: ANN,
-        amount,
-      },
-    ],
+    payers: [{ participantId: ANN, amount }],
     shares: [{ participantId: ANN }, { participantId: BEN }],
   };
 }
@@ -48,12 +43,7 @@ function repayment(): ScenarioExpense {
     date: "2026-05-01",
     amount: "3000",
     splitMethod: "even",
-    payers: [
-      {
-        participantId: BEN,
-        amount: "3000",
-      },
-    ],
+    payers: [{ participantId: BEN, amount: "3000" }],
     shares: [{ participantId: ANN }],
   };
 }
@@ -76,13 +66,7 @@ function participantUpsert(
 }
 
 function reimbursementCreation(n: number, entityId: string, baseSeq: number): SentMutation {
-  return {
-    type: "expense.upsert",
-    mutationId: mutationId(n),
-    entityId,
-    expense: repayment(),
-    baseSeq,
-  };
+  return { type: "expense.upsert", mutationId: mutationId(n), entityId, expense: repayment(), baseSeq };
 }
 
 function expenseUpsert(n: number, expense: ScenarioExpense, baseRev?: number): SentMutation {
@@ -96,12 +80,7 @@ function expenseUpsert(n: number, expense: ScenarioExpense, baseRev?: number): S
 }
 
 function expenseDelete(n: number, baseRev: number): SentMutation {
-  return {
-    type: "expense.delete",
-    mutationId: mutationId(n),
-    entityId: DINNER,
-    baseRev,
-  };
+  return { type: "expense.delete", mutationId: mutationId(n), entityId: DINNER, baseRev };
 }
 
 /** A server whose group holds Ann and Ben, and their dinner. */
@@ -128,51 +107,26 @@ function scenarioOf(steps: readonly ScenarioStep[]): SyncScenario {
     currency: "EUR",
     accounts: [{ name: OWNER }, { name: MEMBER }],
     clients: [
-      {
-        name: "phone",
-        account: OWNER,
-        pageSize: 1,
-      },
-      {
-        name: "laptop",
-        account: OWNER,
-      },
+      { name: "phone", account: OWNER, pageSize: 1 },
+      { name: "laptop", account: OWNER },
     ],
     steps,
-    expected: {
-      batches: [],
-      pulls: [],
-      participants: [],
-      expenses: [],
-      balances: [],
-      transfers: [],
-    },
+    expected: { batches: [], pulls: [], participants: [], expenses: [], balances: [], transfers: [] },
   };
 }
 
 function writeStep(client: string, n: number, mutation: SentMutation): ScenarioStep {
   const { mutationId: _mutationId, baseRev: _baseRev, baseSeq: _baseSeq, ...change } = mutation;
 
-  return {
-    action: "write",
-    client,
-    mutationId: mutationId(n),
-    mutation: change,
-  };
+  return { action: "write", client, mutationId: mutationId(n), mutation: change };
 }
 
 const SETUP_STEPS: readonly ScenarioStep[] = [
-  {
-    action: "pull",
-    client: "phone",
-  },
+  { action: "pull", client: "phone" },
   writeStep("phone", 1, participantUpsert(1, ANN, "Ann")),
   writeStep("phone", 2, participantUpsert(2, BEN, "Ben")),
   writeStep("phone", 3, expenseUpsert(3, dinner())),
-  {
-    action: "sync",
-    client: "phone",
-  },
+  { action: "sync", client: "phone" },
 ];
 
 describe("server model", () => {
@@ -225,13 +179,7 @@ describe("server model", () => {
     const results = server.applyBatch(OWNER, [
       participantUpsert(4, CARL, "Owner"),
       participantUpsert(5, CARL, "Carl", 1),
-      {
-        ...expenseUpsert(6, {
-          ...dinner(),
-          shares: [{ participantId: CARL }],
-        }),
-        entityId: REPAYMENT,
-      },
+      { ...expenseUpsert(6, { ...dinner(), shares: [{ participantId: CARL }] }), entityId: REPAYMENT },
     ]);
 
     expect(statusesOf(results)).toEqual([
@@ -248,10 +196,7 @@ describe("server model", () => {
 
     const results = server.applyBatch(OWNER, [
       expenseUpsert(5, dinner("6600"), 1),
-      {
-        ...expenseUpsert(6, dinner()),
-        entityId: REPAYMENT,
-      },
+      { ...expenseUpsert(6, dinner()), entityId: REPAYMENT },
     ]);
 
     expect(statusesOf(results)).toEqual(["applied", "rejected:invalid_reference"]);
@@ -260,10 +205,7 @@ describe("server model", () => {
   test("rejects an expense whose payers do not sum to its amount", () => {
     const server = serverWithDinner();
 
-    const unbalanced = {
-      ...dinner(),
-      amount: "5000",
-    };
+    const unbalanced = { ...dinner(), amount: "5000" };
 
     expect(statusesOf(server.applyBatch(OWNER, [expenseUpsert(4, unbalanced, 1)]))).toEqual([
       "rejected:invalid_mutation",
@@ -317,11 +259,7 @@ describe("client model", () => {
     const client = new ClientModel("phone", OWNER);
 
     for (let n = 1; n <= 52; n += 1) {
-      client.write(mutationId(n), {
-        type: "participant.upsert",
-        entityId: mutationId(100 + n),
-        name: `Guest ${n}`,
-      });
+      client.write(mutationId(n), { type: "participant.upsert", entityId: mutationId(100 + n), name: `Guest ${n}` });
     }
 
     const first = client.takeBatch();
@@ -338,25 +276,12 @@ describe("client model", () => {
   test("refuses a second mutation of an entity its outbox holds, and a deletion of an entity it does not hold", () => {
     const client = new ClientModel("phone", OWNER);
 
-    client.write(mutationId(1), {
-      type: "participant.upsert",
-      entityId: ANN,
-      name: "Ann",
-    });
+    client.write(mutationId(1), { type: "participant.upsert", entityId: ANN, name: "Ann" });
 
-    expect(() =>
-      client.write(mutationId(2), {
-        type: "participant.upsert",
-        entityId: ANN,
-        name: "Annie",
-      }),
-    ).toThrow(/already holds/u);
-    expect(() =>
-      client.write(mutationId(3), {
-        type: "expense.delete",
-        entityId: DINNER,
-      }),
-    ).toThrow(/does not hold/u);
+    expect(() => client.write(mutationId(2), { type: "participant.upsert", entityId: ANN, name: "Annie" })).toThrow(
+      /already holds/u,
+    );
+    expect(() => client.write(mutationId(3), { type: "expense.delete", entityId: DINNER })).toThrow(/does not hold/u);
   });
 });
 
@@ -365,34 +290,14 @@ describe("sync oracle", () => {
     const expected = syncOracle(
       scenarioOf([
         ...SETUP_STEPS,
-        {
-          action: "pull",
-          client: "laptop",
-        },
+        { action: "pull", client: "laptop" },
         writeStep("phone", 4, expenseUpsert(4, dinner("7000"))),
-        {
-          action: "sync",
-          client: "phone",
-        },
+        { action: "sync", client: "phone" },
         writeStep("laptop", 5, expenseUpsert(5, dinner("8000"))),
-        {
-          action: "sync",
-          client: "laptop",
-        },
-        {
-          action: "resolve",
-          client: "laptop",
-          mutationId: mutationId(5),
-          choice: "keep-mine",
-        },
-        {
-          action: "sync",
-          client: "laptop",
-        },
-        {
-          action: "pull",
-          client: "phone",
-        },
+        { action: "sync", client: "laptop" },
+        { action: "resolve", client: "laptop", mutationId: mutationId(5), choice: "keep-mine" },
+        { action: "sync", client: "laptop" },
+        { action: "pull", client: "phone" },
       ]),
     );
 
@@ -409,24 +314,12 @@ describe("sync oracle", () => {
         rev: 3,
         title: "Dinner",
         shares: [
-          {
-            participantId: ANN,
-            amount: "4000",
-          },
-          {
-            participantId: BEN,
-            amount: "4000",
-          },
+          { participantId: ANN, amount: "4000" },
+          { participantId: BEN, amount: "4000" },
         ],
       },
     ]);
-    expect(expected.transfers).toEqual([
-      {
-        from: BEN,
-        to: ANN,
-        amount: "4000",
-      },
-    ]);
+    expect(expected.transfers).toEqual([{ from: BEN, to: ANN, amount: "4000" }]);
   });
 
   test("refuses a scenario that ends with a mutation to send or decide", () => {
@@ -437,31 +330,14 @@ describe("sync oracle", () => {
 
   test("refuses a cut that the catch-up does not reach", () => {
     expect(() =>
-      syncOracle(
-        scenarioOf([
-          ...SETUP_STEPS,
-          {
-            action: "pull",
-            client: "phone",
-            cutAfterPages: 1,
-          },
-        ]),
-      ),
+      syncOracle(scenarioOf([...SETUP_STEPS, { action: "pull", client: "phone", cutAfterPages: 1 }])),
     ).toThrow(/cannot be cut/u);
   });
 
   test("refuses a pull of a client whose account is not a member", () => {
-    expect(() =>
-      syncOracle({
-        ...scenarioOf(SETUP_STEPS),
-        clients: [
-          {
-            name: "phone",
-            account: MEMBER,
-          },
-        ],
-      }),
-    ).toThrow(/not a member/u);
+    expect(() => syncOracle({ ...scenarioOf(SETUP_STEPS), clients: [{ name: "phone", account: MEMBER }] })).toThrow(
+      /not a member/u,
+    );
   });
 
   test.each(SCENARIOS.map((scenario) => [scenario.name, scenario] as const))(

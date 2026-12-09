@@ -29,12 +29,7 @@ export async function readMembership(db: Kysely<Database>, userId: string, group
     throw new ApiError("group_deleted", "The group was deleted.");
   }
 
-  return {
-    userId,
-    group: membership.group,
-    role: membership.role,
-    participantId: membership.participantId,
-  };
+  return { userId, group: membership.group, role: membership.role, participantId: membership.participantId };
 }
 
 /**
@@ -85,10 +80,7 @@ export async function rereadMembership(trx: Transaction<Database>, membership: G
 export async function rereadOwnership(trx: Transaction<Database>, membership: GroupMembership): Promise<MemberLink> {
   const link = await rereadMembership(trx, membership);
 
-  assertOwner({
-    ...membership,
-    role: link.role,
-  });
+  assertOwner({ ...membership, role: link.role });
 
   return link;
 }

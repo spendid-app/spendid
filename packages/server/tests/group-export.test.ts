@@ -45,10 +45,7 @@ describe.each(DATABASE_KINDS)("group exports on %s", (kind) => {
   beforeAll(async () => {
     database = await openEmptyDatabase(kind);
     await migrateToLatest(database);
-    app = createAccountsApp(database, {
-      rateLimits: {},
-      now: exportClock,
-    });
+    app = createAccountsApp(database, { rateLimits: {}, now: exportClock });
     owner = await signUpAccount(app, database, "Owner");
   }, SETUP_TIMEOUT_MS);
 
@@ -65,29 +62,12 @@ describe.each(DATABASE_KINDS)("group exports on %s", (kind) => {
       format: "spendid.group",
       version: 1,
       exportedAt: new Date(EXPORT_NOW).toISOString(),
-      group: {
-        title: "Flat",
-        description: null,
-        icon: null,
-        currencyCode: "EUR",
-      },
+      group: { title: "Flat", description: null, icon: null, currencyCode: "EUR" },
     });
     expect(exported.participants).toEqual([
-      {
-        id: filled.ownerId,
-        name: "Owner",
-        archived: false,
-      },
-      {
-        id: filled.yannId,
-        name: "Yann",
-        archived: true,
-      },
-      {
-        id: filled.zoeId,
-        name: "Zoe",
-        archived: false,
-      },
+      { id: filled.ownerId, name: "Owner", archived: false },
+      { id: filled.yannId, name: "Yann", archived: true },
+      { id: filled.zoeId, name: "Zoe", archived: false },
     ]);
     expect(exported.categories).toContainEqual({
       id: filled.categoryId,
@@ -137,12 +117,7 @@ describe.each(DATABASE_KINDS)("group exports on %s", (kind) => {
           currencyCode: "EUR",
           splitMethod: "even",
           categoryId,
-          payers: [
-            {
-              participantId: group.participantId,
-              amountMinor: 1050,
-            },
-          ],
+          payers: [{ participantId: group.participantId, amountMinor: 1050 }],
           shares: [{ participantId: group.participantId }, { participantId: zoeId }],
         },
       }),
@@ -158,12 +133,7 @@ describe.each(DATABASE_KINDS)("group exports on %s", (kind) => {
           currencyCode: "EUR",
           splitMethod: "even",
           categoryId: null,
-          payers: [
-            {
-              participantId: zoeId,
-              amountMinor: 1000,
-            },
-          ],
+          payers: [{ participantId: zoeId, amountMinor: 1000 }],
           shares: [{ participantId: zoeId }],
         },
       }),
@@ -180,12 +150,7 @@ describe.each(DATABASE_KINDS)("group exports on %s", (kind) => {
           currencyCode: "EUR",
           splitMethod: "even",
           categoryId: null,
-          payers: [
-            {
-              participantId: group.participantId,
-              amountMinor: 200,
-            },
-          ],
+          payers: [{ participantId: group.participantId, amountMinor: 200 }],
           shares: [{ participantId: zoeId }],
         },
       }),
@@ -229,12 +194,7 @@ describe.each(DATABASE_KINDS)("group exports on %s", (kind) => {
           currencyCode: "EUR",
           splitMethod: "even",
           categoryId,
-          payers: [
-            {
-              participantId: eveId,
-              amountMinor: 400,
-            },
-          ],
+          payers: [{ participantId: eveId, amountMinor: 400 }],
           shares: [{ participantId: eveId }],
         },
       }),

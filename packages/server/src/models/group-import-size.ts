@@ -78,28 +78,13 @@ const WIDEST_CATEGORY: ExportedCategory = {
   position: MAX_CATEGORY_POSITION,
 };
 
-const WIDEST_PAYER: ExportedPayer = {
-  participantId: WIDEST_ID,
-  amountMinor: MAX_AMOUNT_MINOR,
-};
+const WIDEST_PAYER: ExportedPayer = { participantId: WIDEST_ID, amountMinor: MAX_AMOUNT_MINOR };
 
 /** Shares with each input of a split; an export writes one of them at most for each share. */
 const WIDEST_SHARES: readonly ExportedShare[] = [
-  {
-    participantId: WIDEST_ID,
-    shareMinor: MAX_AMOUNT_MINOR,
-    weight: SHARE_WEIGHT_BOUNDS.max,
-  },
-  {
-    participantId: WIDEST_ID,
-    shareMinor: MAX_AMOUNT_MINOR,
-    basisPoints: BASIS_POINTS_BOUNDS.max,
-  },
-  {
-    participantId: WIDEST_ID,
-    shareMinor: MAX_AMOUNT_MINOR,
-    inputAmountMinor: MAX_AMOUNT_MINOR,
-  },
+  { participantId: WIDEST_ID, shareMinor: MAX_AMOUNT_MINOR, weight: SHARE_WEIGHT_BOUNDS.max },
+  { participantId: WIDEST_ID, shareMinor: MAX_AMOUNT_MINOR, basisPoints: BASIS_POINTS_BOUNDS.max },
+  { participantId: WIDEST_ID, shareMinor: MAX_AMOUNT_MINOR, inputAmountMinor: MAX_AMOUNT_MINOR },
 ];
 
 /** Expense without its payers and shares, which grow with the participants of the group. */

@@ -16,26 +16,14 @@ type ImageSize = {
   readonly height: number;
 };
 
-const DEFAULT_SIZE: ImageSize = {
-  width: 64,
-  height: 48,
-};
+const DEFAULT_SIZE: ImageSize = { width: 64, height: 48 };
 
 /** Accepted formats of a test photo, as sharp names them. */
 export type TestImageFormat = "jpeg" | "png" | "webp";
 
 function canvas(size: ImageSize, red: number): Sharp {
   return sharp({
-    create: {
-      width: size.width,
-      height: size.height,
-      channels: 3,
-      background: {
-        r: red,
-        g: 80,
-        b: 160,
-      },
-    },
+    create: { width: size.width, height: size.height, channels: 3, background: { r: red, g: 80, b: 160 } },
   });
 }
 
@@ -53,13 +41,7 @@ export async function photoWithGps(
   size: ImageSize = DEFAULT_SIZE,
 ): Promise<Uint8Array<ArrayBuffer>> {
   const image = await canvas(size, red)
-    .withExif({
-      IFD0: { Make: EXIF_MAKER },
-      IFD3: {
-        GPSLatitudeRef: "N",
-        GPSLatitude: GPS_LATITUDE,
-      },
-    })
+    .withExif({ IFD0: { Make: EXIF_MAKER }, IFD3: { GPSLatitudeRef: "N", GPSLatitude: GPS_LATITUDE } })
     .toFormat(format)
     .toBuffer();
 
@@ -80,11 +62,7 @@ export async function photoOfAtLeast(minBytes: number): Promise<Uint8Array<Array
       height: side,
       channels: 3,
       background: "#000000",
-      noise: {
-        type: "gaussian",
-        mean: 128,
-        sigma: 60,
-      },
+      noise: { type: "gaussian", mean: 128, sigma: 60 },
     },
   });
   const image = new Uint8Array(await noise.jpeg({ quality: 100 }).toBuffer());
@@ -115,11 +93,7 @@ export async function holdsTestExif(content: Uint8Array): Promise<boolean> {
 export async function imageInfo(content: Uint8Array): Promise<{ format: string | undefined } & Partial<ImageSize>> {
   const { format, width, height } = await sharp(content).metadata();
 
-  return {
-    format,
-    width,
-    height,
-  };
+  return { format, width, height };
 }
 
 /**
@@ -156,10 +130,7 @@ export async function sendForm(
 ): Promise<Response> {
   return await app.request(path, {
     method,
-    headers: {
-      origin: WEB_ORIGIN,
-      ...(token === undefined ? {} : bearer(token)),
-    },
+    headers: { origin: WEB_ORIGIN, ...(token === undefined ? {} : bearer(token)) },
     body: form,
   });
 }

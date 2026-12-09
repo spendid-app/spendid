@@ -61,10 +61,7 @@ export type SectionRead = {
 type SectionReader = (executor: Executor, groupId: string, range: IdRange) => Promise<SectionRead>;
 
 /** View of an entity that is gone without a tombstone: deleted for good, or purged. */
-const DELETED_FOR_GOOD: EntityView<never> = {
-  rev: null,
-  data: null,
-};
+const DELETED_FOR_GOOD: EntityView<never> = { rev: null, data: null };
 
 /** Reads the group as the member reads it: its role, archive and participant are the member's own. */
 async function readGroupViews(
@@ -73,17 +70,7 @@ async function readGroupViews(
 ): Promise<ReadonlyMap<string, EntityView<EntityData["group"]>>> {
   const group = await findMemberGroup(executor, membership.group.id, membership.userId);
 
-  return group === undefined
-    ? new Map()
-    : new Map([
-        [
-          group.id,
-          {
-            rev: group.rev,
-            data: group,
-          },
-        ],
-      ]);
+  return group === undefined ? new Map() : new Map([[group.id, { rev: group.rev, data: group }]]);
 }
 
 async function readParticipantViews(
@@ -93,15 +80,7 @@ async function readParticipantViews(
 ): Promise<ReadonlyMap<string, EntityView<EntityData["participant"]>>> {
   const participants = await findParticipants(executor, membership.group.id, participantIds);
 
-  return new Map(
-    participants.map((participant) => [
-      participant.id,
-      {
-        rev: participant.rev,
-        data: participant,
-      },
-    ]),
-  );
+  return new Map(participants.map((participant) => [participant.id, { rev: participant.rev, data: participant }]));
 }
 
 async function readCategoryViews(
@@ -111,15 +90,7 @@ async function readCategoryViews(
 ): Promise<ReadonlyMap<string, EntityView<EntityData["category"]>>> {
   const categories = await findCategories(executor, membership.group.id, categoryIds);
 
-  return new Map(
-    categories.map((category) => [
-      category.id,
-      {
-        rev: category.rev,
-        data: category,
-      },
-    ]),
-  );
+  return new Map(categories.map((category) => [category.id, { rev: category.rev, data: category }]));
 }
 
 /** Reads expenses, whose tombstone keeps its revision until the purge removes it. */
@@ -133,10 +104,7 @@ async function readExpenseViews(
   return new Map(
     Array.from(expenses, ([expenseId, expense]) => [
       expenseId,
-      {
-        rev: expense.rev,
-        data: expense.deletedAt === null ? toExpense(expenseId, expense) : null,
-      },
+      { rev: expense.rev, data: expense.deletedAt === null ? toExpense(expenseId, expense) : null },
     ]),
   );
 }
@@ -149,15 +117,7 @@ async function readMembershipViews(
 ): Promise<ReadonlyMap<string, EntityView<EntityData["membership"]>>> {
   const memberships = await findMemberships(executor, membership.group.id, userIds);
 
-  return new Map(
-    memberships.map((member) => [
-      member.userId,
-      {
-        rev: null,
-        data: member,
-      },
-    ]),
-  );
+  return new Map(memberships.map((member) => [member.userId, { rev: null, data: member }]));
 }
 
 /** Reads photos, which have no revision; one of a deleted expense reads as gone, as its routes answer. */
@@ -168,15 +128,7 @@ async function readMediaViews(
 ): Promise<ReadonlyMap<string, EntityView<EntityData["media"]>>> {
   const media = await findLiveMedia(executor, membership.group.id, mediaIds);
 
-  return new Map(
-    media.map((photo) => [
-      photo.id,
-      {
-        rev: null,
-        data: photo,
-      },
-    ]),
-  );
+  return new Map(media.map((photo) => [photo.id, { rev: null, data: photo }]));
 }
 
 const VIEW_READERS: { readonly [Entity in ChangeEntity]: ViewReader<Entity> } = {
@@ -191,28 +143,19 @@ const VIEW_READERS: { readonly [Entity in ChangeEntity]: ViewReader<Entity> } = 
 async function readParticipantRows(executor: Executor, groupId: string, range: IdRange): Promise<SectionRead> {
   const participants = await listParticipantsAfter(executor, groupId, range);
 
-  return {
-    rows: { participants },
-    ids: participants.map((participant) => participant.id),
-  };
+  return { rows: { participants }, ids: participants.map((participant) => participant.id) };
 }
 
 async function readCategoryRows(executor: Executor, groupId: string, range: IdRange): Promise<SectionRead> {
   const categories = await listCategoriesAfter(executor, groupId, range);
 
-  return {
-    rows: { categories },
-    ids: categories.map((category) => category.id),
-  };
+  return { rows: { categories }, ids: categories.map((category) => category.id) };
 }
 
 async function readMembershipRows(executor: Executor, groupId: string, range: IdRange): Promise<SectionRead> {
   const memberships = await listMembershipsAfter(executor, groupId, range);
 
-  return {
-    rows: { memberships },
-    ids: memberships.map((membership) => membership.userId),
-  };
+  return { rows: { memberships }, ids: memberships.map((membership) => membership.userId) };
 }
 
 async function readExpenseRows(executor: Executor, groupId: string, range: IdRange): Promise<SectionRead> {
@@ -227,10 +170,7 @@ async function readExpenseRows(executor: Executor, groupId: string, range: IdRan
 async function readMediaRows(executor: Executor, groupId: string, range: IdRange): Promise<SectionRead> {
   const media = await listLiveMediaAfter(executor, groupId, range);
 
-  return {
-    rows: { media },
-    ids: media.map((photo) => photo.id),
-  };
+  return { rows: { media }, ids: media.map((photo) => photo.id) };
 }
 
 const SECTION_READERS: Readonly<Record<SnapshotSection, SectionReader>> = {
@@ -267,13 +207,7 @@ export async function readViews(
     const readEntityViews: ViewReader = VIEW_READERS[entity];
     const views = await readEntityViews(executor, membership, entityIds);
 
-    return Array.from(views, ([entityId, view]): [string, EntityView] => [
-      viewKey({
-        entity,
-        entityId,
-      }),
-      view,
-    ]);
+    return Array.from(views, ([entityId, view]): [string, EntityView] => [viewKey({ entity, entityId }), view]);
   });
   const views = new Map(viewsByEntity.flat());
 

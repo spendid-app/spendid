@@ -32,13 +32,7 @@ export type JobClaim = {
 export async function insertJob(executor: Executor, job: NewJob): Promise<void> {
   await executor
     .insertInto("jobs")
-    .values({
-      id: job.id,
-      type: job.type,
-      payload: job.payload,
-      run_at: job.runAt,
-      created_at: job.createdAt,
-    })
+    .values({ id: job.id, type: job.type, payload: job.payload, run_at: job.runAt, created_at: job.createdAt })
     .execute();
 }
 
@@ -103,18 +97,11 @@ export async function claimDueJob(
 
   await trx
     .updateTable("jobs")
-    .set({
-      state: "running",
-      attempts,
-      locked_until: claim.lockedUntil,
-    })
+    .set({ state: "running", attempts, locked_until: claim.lockedUntil })
     .where("id", "=", job.id)
     .execute();
 
-  return {
-    ...job,
-    attempts,
-  };
+  return { ...job, attempts };
 }
 
 /**
@@ -123,14 +110,7 @@ export async function claimDueJob(
  * @param jobId - Job that ran to its end.
  */
 export async function markJobDone(executor: Executor, jobId: string): Promise<void> {
-  await executor
-    .updateTable("jobs")
-    .set({
-      state: "done",
-      locked_until: null,
-    })
-    .where("id", "=", jobId)
-    .execute();
+  await executor.updateTable("jobs").set({ state: "done", locked_until: null }).where("id", "=", jobId).execute();
 }
 
 /**
@@ -143,12 +123,7 @@ export async function markJobDone(executor: Executor, jobId: string): Promise<vo
 export async function requeueJob(executor: Executor, jobId: string, runAt: number, error: string): Promise<void> {
   await executor
     .updateTable("jobs")
-    .set({
-      state: "queued",
-      run_at: runAt,
-      locked_until: null,
-      last_error: error,
-    })
+    .set({ state: "queued", run_at: runAt, locked_until: null, last_error: error })
     .where("id", "=", jobId)
     .execute();
 }
@@ -162,11 +137,7 @@ export async function requeueJob(executor: Executor, jobId: string, runAt: numbe
 export async function releaseJob(executor: Executor, jobId: string, attempts: number): Promise<void> {
   await executor
     .updateTable("jobs")
-    .set({
-      state: "queued",
-      attempts,
-      locked_until: null,
-    })
+    .set({ state: "queued", attempts, locked_until: null })
     .where("id", "=", jobId)
     .execute();
 }
@@ -181,12 +152,7 @@ export async function releaseJob(executor: Executor, jobId: string, attempts: nu
 export async function markJobFailed(executor: Executor, jobId: string, error: string, attempts: number): Promise<void> {
   await executor
     .updateTable("jobs")
-    .set({
-      state: "failed",
-      attempts,
-      locked_until: null,
-      last_error: error,
-    })
+    .set({ state: "failed", attempts, locked_until: null, last_error: error })
     .where("id", "=", jobId)
     .execute();
 }

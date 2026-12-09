@@ -46,10 +46,7 @@ describe.each(DATABASE_KINDS)("composition of the server on %s", (kind) => {
 
   afterAll(async () => {
     await database.destroy();
-    rmSync(root, {
-      recursive: true,
-      force: true,
-    });
+    rmSync(root, { recursive: true, force: true });
   });
 
   test(
