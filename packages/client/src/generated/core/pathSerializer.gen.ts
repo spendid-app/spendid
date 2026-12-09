@@ -96,7 +96,11 @@ export const serializeArrayParam = ({
         return allowReserved ? v : encodeURIComponent(v as string);
       }
 
-      return serializePrimitiveParam({ allowReserved, name, value: v as string });
+      return serializePrimitiveParam({
+        allowReserved,
+        name,
+        value: v as string,
+      });
     })
     .join(separator);
   return style === 'label' || style === 'matrix' ? separator + joinedValues : joinedValues;

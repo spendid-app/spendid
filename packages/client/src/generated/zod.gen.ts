@@ -49,7 +49,10 @@ export const zCategoryDeleteMutation = z.object({
 
 export const zPositiveMinorUnits = z.int();
 
-export const zPayer = z.object({ participantId: z.uuid(), amountMinor: zPositiveMinorUnits });
+export const zPayer = z.object({
+    participantId: z.uuid(),
+    amountMinor: zPositiveMinorUnits
+});
 
 export const zMinorUnits = z.int();
 
@@ -130,7 +133,10 @@ export const zErrorCode = z.enum([
     'internal_error'
 ]).or(z.string());
 
-export const zErrorBody = z.object({ code: zErrorCode, message: z.string() });
+export const zErrorBody = z.object({
+    code: zErrorCode,
+    message: z.string()
+});
 
 export const zUser = z.object({
     id: z.uuid(),
@@ -158,9 +164,18 @@ export const zExportedGroup = z.object({
     currencyCode: zCurrencyCode
 });
 
-export const zExportedParticipant = z.object({ id: z.uuid(), name: z.string(), archived: z.boolean() });
+export const zExportedParticipant = z.object({
+    id: z.uuid(),
+    name: z.string(),
+    archived: z.boolean()
+});
 
-export const zExportedCategory = z.object({ id: z.uuid(), name: z.string(), icon: z.string(), position: z.int() });
+export const zExportedCategory = z.object({
+    id: z.uuid(),
+    name: z.string(),
+    icon: z.string(),
+    position: z.int()
+});
 
 export const zExportedShare = z.object({
     participantId: z.uuid(),
@@ -220,9 +235,15 @@ export const zSignedAggregateMinorUnits = z.string().regex(/^(0|-?[1-9][0-9]*)$/
 
 export const zTotalMinorUnits = z.string().regex(/^(0|[1-9][0-9]*)$/);
 
-export const zGroupSummaryParticipant = z.object({ id: z.uuid(), name: z.string() });
+export const zGroupSummaryParticipant = z.object({
+    id: z.uuid(),
+    name: z.string()
+});
 
-export const zActivityParticipant = z.object({ id: z.uuid(), name: z.string() }).nullable();
+export const zActivityParticipant = z.object({
+    id: z.uuid(),
+    name: z.string()
+}).nullable();
 
 export const zActivityEntry = z.object({
     seq: z.int(),
@@ -268,7 +289,10 @@ export const zGroupListItem = zGroup.and(z.object({
     summary: zGroupSummary
 }));
 
-export const zGroupPage = z.object({ items: z.array(zGroupListItem), nextCursor: z.string().nullable() });
+export const zGroupPage = z.object({
+    items: z.array(zGroupListItem),
+    nextCursor: z.string().nullable()
+});
 
 export const zGroupCreate = z.object({
     id: z.uuid(),
@@ -312,8 +336,15 @@ export const zAggregateMinorUnits = z.string().regex(/^[1-9][0-9]*$/);
 
 export const zBalances = z.object({
     currencyCode: zCurrencyCode,
-    balances: z.array(z.object({ participantId: z.uuid(), balanceMinor: zSignedAggregateMinorUnits })),
-    transfers: z.array(z.object({ from: z.uuid(), to: z.uuid(), amountMinor: zAggregateMinorUnits }))
+    balances: z.array(z.object({
+        participantId: z.uuid(),
+        balanceMinor: zSignedAggregateMinorUnits
+    })),
+    transfers: z.array(z.object({
+        from: z.uuid(),
+        to: z.uuid(),
+        amountMinor: zAggregateMinorUnits
+    }))
 });
 
 export const zShare = z.object({
@@ -397,9 +428,15 @@ export const zChangesPage = z.object({
     resetRequired: z.boolean()
 });
 
-export const zActivityPage = z.object({ entries: z.array(zActivityEntry), nextBefore: z.int().nullable() });
+export const zActivityPage = z.object({
+    entries: z.array(zActivityEntry),
+    nextBefore: z.int().nullable()
+});
 
-export const zRecentActivityGroup = z.object({ id: z.uuid(), title: z.string() });
+export const zRecentActivityGroup = z.object({
+    id: z.uuid(),
+    title: z.string()
+});
 
 export const zRecentActivityEntry = zActivityEntry.and(z.object({
     group: zRecentActivityGroup
@@ -502,7 +539,10 @@ export const zMutationResult = z.object({
     replayed: z.boolean()
 });
 
-export const zInvitationPreview = z.object({ title: z.string(), participants: z.array(zParticipant) });
+export const zInvitationPreview = z.object({
+    title: z.string(),
+    participants: z.array(zParticipant)
+});
 
 export const zInvitationJoin = z.object({
     participantId: z.uuid().optional(),
@@ -647,7 +687,10 @@ export const zTransferOwnershipPath = z.object({
  */
 export const zTransferOwnershipResponse = z.void();
 
-export const zRemoveMemberPath = z.object({ groupId: z.uuid(), userId: z.uuid() });
+export const zRemoveMemberPath = z.object({
+    groupId: z.uuid(),
+    userId: z.uuid()
+});
 
 /**
  * Removed; the account gets 404 on the group from then on.
@@ -812,7 +855,10 @@ export const zListPaymentMethodReadsQuery = z.object({
  */
 export const zListPaymentMethodReadsResponse = zPaymentMethodReadPage;
 
-export const zReadParticipantPaymentMethodsPath = z.object({ groupId: z.uuid(), participantId: z.uuid() });
+export const zReadParticipantPaymentMethodsPath = z.object({
+    groupId: z.uuid(),
+    participantId: z.uuid()
+});
 
 /**
  * Payment methods in clear, in the order their owner added them, one whose value cannot be read left out; never to be cached.
@@ -834,7 +880,10 @@ export const zApplyMutationsResponse = z.object({
     results: z.array(zMutationResult)
 });
 
-export const zListAttachmentsPath = z.object({ groupId: z.uuid(), expenseId: z.uuid() });
+export const zListAttachmentsPath = z.object({
+    groupId: z.uuid(),
+    expenseId: z.uuid()
+});
 
 /**
  * The photos of the expense, oldest first.
@@ -845,21 +894,32 @@ export const zUploadAttachmentBody = z.object({
     file: z.string()
 });
 
-export const zUploadAttachmentPath = z.object({ groupId: z.uuid(), expenseId: z.uuid() });
+export const zUploadAttachmentPath = z.object({
+    groupId: z.uuid(),
+    expenseId: z.uuid()
+});
 
 /**
  * The stored photo, or the one an earlier upload of the same bytes stored.
  */
 export const zUploadAttachmentResponse = zMedia;
 
-export const zDeleteAttachmentPath = z.object({ groupId: z.uuid(), expenseId: z.uuid(), mediaId: z.uuid() });
+export const zDeleteAttachmentPath = z.object({
+    groupId: z.uuid(),
+    expenseId: z.uuid(),
+    mediaId: z.uuid()
+});
 
 /**
  * The photo and its files are deleted.
  */
 export const zDeleteAttachmentResponse = z.void();
 
-export const zDownloadAttachmentPath = z.object({ groupId: z.uuid(), expenseId: z.uuid(), mediaId: z.uuid() });
+export const zDownloadAttachmentPath = z.object({
+    groupId: z.uuid(),
+    expenseId: z.uuid(),
+    mediaId: z.uuid()
+});
 
 export const zDownloadAttachmentQuery = z.object({
     variant: z.enum(['full', 'thumbnail']).optional().default('full')
