@@ -72,7 +72,6 @@ const expenseInputSchema = z
   })
   .openapi("ExpenseInput");
 
-/** Expense or reimbursement as a client enters it: the inputs of its split, never the shares. */
 export type ExpenseInput = z.infer<typeof expenseInputSchema>;
 
 /** Creation or change of an expense, sent through the mutations of the group. */
@@ -101,7 +100,6 @@ export const expenseUpsertMutationSchema = z
   })
   .openapi("ExpenseUpsertMutation");
 
-/** Creation or change of an expense, sent through the mutations of the group. */
 type ExpenseUpsertMutation = z.infer<typeof expenseUpsertMutationSchema>;
 
 /** What an `expense.upsert` writes: the expense and the inputs of its split. */
@@ -167,7 +165,6 @@ const shareSchema = z
   })
   .openapi("Share");
 
-/** Share of an expense as the clients read it: the share the server computed, and the input entered for it. */
 export type Share = z.infer<typeof shareSchema>;
 
 /** Live expense or reimbursement as the clients read it, with its payers and the shares the server computed. */
@@ -193,7 +190,6 @@ export const expenseSchema = z
   })
   .openapi("Expense");
 
-/** Live expense or reimbursement as the clients read it, with its payers and the shares the server computed. */
 export type Expense = z.infer<typeof expenseSchema>;
 
 /** Logical deletion of an expense, sent through the mutations of the group. */

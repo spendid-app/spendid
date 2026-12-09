@@ -12,6 +12,7 @@ import { announceAfterCommit } from "./announce-after-commit";
 import { notFoundError } from "./invitations";
 import type { LogContext } from "./log-entries";
 import { rereadMembership, rereadOwnership } from "./membership-access";
+import type { EpochMs } from "../utils/time";
 
 const log = createLogger("sync");
 
@@ -49,8 +50,7 @@ type MemberWrite<Result> = {
   readonly kind: "member" | "owner";
   /** Membership of the caller, as the middleware read it. */
   readonly membership: GroupMembership;
-  /** Time of the write, in milliseconds since the epoch. */
-  readonly now: number;
+  readonly now: EpochMs;
   readonly work: GroupWork<MemberLink, Result>;
 };
 
@@ -59,8 +59,7 @@ type InvitationWrite<Result> = {
   readonly kind: "invitation";
   readonly invitation: Invitation;
   readonly userId: string;
-  /** Time of the write, in milliseconds since the epoch. */
-  readonly now: number;
+  readonly now: EpochMs;
   readonly work: GroupWork<undefined, Result>;
 };
 
@@ -69,8 +68,7 @@ type NewGroupWrite<Result> = {
   readonly kind: "new";
   readonly groupId: string;
   readonly userId: string;
-  /** Time of the write, in milliseconds since the epoch. */
-  readonly now: number;
+  readonly now: EpochMs;
   readonly work: GroupWork<undefined, Result>;
 };
 
@@ -259,7 +257,6 @@ export async function runGroupWrite<Result>(
   }
 }
 
-/** Fails to compile while a kind of access has no case above, and at run time for a value outside the kinds. */
 function refuseUnknownAccess(_write: never): never {
   throw new Error("The write of a group has a kind of access that no case handles.");
 }

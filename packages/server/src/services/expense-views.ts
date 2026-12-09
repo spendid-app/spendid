@@ -4,7 +4,6 @@ import type { Expense, Share, StoredPayer, StoredShare } from "../models/expense
 import type { StoredExpense } from "../repositories/expense-reads";
 import { compareByParticipant } from "../utils/participant-ids";
 
-/** Field of a share that holds the input entered for it. */
 type ShareInputField = keyof Pick<Share, "weight" | "basisPoints" | "inputAmountMinor">;
 
 /** Field of a share that holds the input entered for it, by split method; an even split has none. */
@@ -34,7 +33,6 @@ function toShare(splitMethod: SplitMethod, share: StoredShare): Share {
  *
  * Payers and shares come in the order of their participants' identifiers, as `core` sorts the shares it computes.
  *
- * @param expenseId - Identifier of the expense.
  * @param stored - Stored version of the expense, live.
  * @returns The expense, with the input entered for each share under the field of its split method.
  */

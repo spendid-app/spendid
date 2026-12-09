@@ -29,7 +29,6 @@ export type GroupSettings = {
  *
  * A regenerated link no longer matches: the group holds only its current token.
  *
- * @param token - Token of the invitation link.
  * @returns The identifier of the group, or `undefined` when no group that is not deleted has this token.
  */
 export async function findJoinableGroupId(executor: Executor, token: string): Promise<string | undefined> {
@@ -46,7 +45,6 @@ export async function findJoinableGroupId(executor: Executor, token: string): Pr
 /**
  * Inserts a group unless a group already has its identifier.
  *
- * @param group - Group to insert.
  * @returns Whether the group was inserted; `false` when its identifier was already taken.
  */
 export async function insertGroupIfAbsent(executor: Executor, group: NewGroup): Promise<boolean> {
@@ -68,12 +66,7 @@ export async function insertGroupIfAbsent(executor: Executor, group: NewGroup): 
   return result.numInsertedOrUpdatedRows === 1n;
 }
 
-/**
- * Tells whether an account created a group that is not deleted.
- *
- * @param groupId - Group to check.
- * @param userId - Account that may have created it.
- */
+/** Tells whether an account created a group that is not deleted. */
 export async function isCreatorOf(executor: Executor, groupId: string, userId: string): Promise<boolean> {
   const row = await executor
     .selectFrom("groups")
@@ -89,7 +82,6 @@ export async function isCreatorOf(executor: Executor, groupId: string, userId: s
 /**
  * Reads the settings of a group, deleted or not.
  *
- * @param groupId - Group to read.
  * @returns The settings, or `undefined` when the group does not exist.
  */
 export async function readGroupSettings(executor: Executor, groupId: string): Promise<GroupSettings | undefined> {
@@ -103,7 +95,6 @@ export async function readGroupSettings(executor: Executor, groupId: string): Pr
 /**
  * Replaces the settings of a group and its revision.
  *
- * @param groupId - Group to change.
  * @param settings - New settings, with the new revision.
  */
 export async function writeGroupSettings(executor: Executor, groupId: string, settings: GroupSettings): Promise<void> {
@@ -136,9 +127,6 @@ export async function readGroupTitle(executor: Executor, groupId: string): Promi
  * Replaces the invitation link of a group, which revokes the previous one, and raises the revision of the group.
  *
  * The link is part of the group as its members read it: the new revision makes their copies take the new link.
- *
- * @param groupId - Group whose link changes.
- * @param token - Token of the new link.
  */
 export async function replaceJoinToken(executor: Executor, groupId: string, token: string): Promise<void> {
   await executor
@@ -151,7 +139,6 @@ export async function replaceJoinToken(executor: Executor, groupId: string, toke
 /**
  * Deletes a group logically: its rows and its memberships stay, so that its former members can be told.
  *
- * @param groupId - Group to delete.
  * @param deletedAt - Time of the deletion, in milliseconds since the epoch.
  */
 export async function markGroupDeleted(executor: Executor, groupId: string, deletedAt: number): Promise<void> {
@@ -173,12 +160,6 @@ export async function isGroupDeleted(executor: Executor, groupId: string): Promi
   return row.deleted_at !== null;
 }
 
-/**
- * Lists the groups deleted before a time.
- *
- * @param deletedBefore - Time before which a deletion counts, in milliseconds since the epoch.
- * @returns The identifiers of the groups.
- */
 export async function listGroupsDeletedBefore(executor: Executor, deletedBefore: number): Promise<string[]> {
   const rows = await executor
     .selectFrom("groups")
@@ -193,7 +174,6 @@ export async function listGroupsDeletedBefore(executor: Executor, deletedBefore:
 /**
  * Deletes for good a group deleted before a time, with everything it holds, its log and memberships included.
  *
- * @param groupId - Group to delete.
  * @param deletedBefore - Time before which its deletion must have happened, in milliseconds since the epoch.
  * @returns Whether the group was deleted; `false` when it is live, deleted since, or already gone.
  */

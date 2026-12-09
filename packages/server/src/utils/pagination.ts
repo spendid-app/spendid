@@ -10,7 +10,6 @@ export type CutPage<T> = {
  * Cuts a page from rows read with one more row than the page holds.
  *
  * @param rows - Up to `limit + 1` rows: the extra one only tells that the page is not the last.
- * @param limit - Size of the page.
  * @returns The first `limit` rows, and whether `rows` held more.
  */
 export function cutPage<T>(rows: readonly T[], limit: number): CutPage<T> {

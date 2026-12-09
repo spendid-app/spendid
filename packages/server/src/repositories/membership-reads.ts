@@ -2,6 +2,7 @@ import type { MemberRole } from "@spendid/shared";
 import type { Executor } from "../db/schema";
 import type { MemberAccount, MemberGroup, MemberLink, Membership } from "../models/memberships";
 import type { IdRange } from "../models/snapshot";
+import type { EpochMs } from "../utils/time";
 
 /** Membership of an account in a group, deleted or not. */
 export type MembershipRecord = {
@@ -19,7 +20,6 @@ export type MembershipRecord = {
  * A removed member, like an account that never joined, has no membership: removing a member deletes its row.
  *
  * @param groupId - Group to read, deleted or not.
- * @param userId - Account whose membership is read.
  * @returns The membership, or `undefined` when the group does not exist or the account is not a member of it.
  */
 export async function findMembership(
@@ -47,11 +47,7 @@ export async function findMembership(
   };
 }
 
-/**
- * Counts the member accounts of a group.
- *
- * @param groupId - Group whose members are counted.
- */
+/** Counts the member accounts of a group. */
 export async function countMembers(executor: Executor, groupId: string): Promise<number> {
   const row = await executor
     .selectFrom("memberships")
@@ -62,12 +58,7 @@ export async function countMembers(executor: Executor, groupId: string): Promise
   return row.count;
 }
 
-/**
- * Tells whether an account is a member of a group, deleted or not.
- *
- * @param groupId - Group to look in.
- * @param userId - Account to look for.
- */
+/** Tells whether an account is a member of a group, deleted or not. */
 export async function isMember(executor: Executor, groupId: string, userId: string): Promise<boolean> {
   const row = await executor
     .selectFrom("memberships")
@@ -83,9 +74,6 @@ export async function isMember(executor: Executor, groupId: string, userId: stri
  * Tells whether two accounts are both members of a group that is not deleted.
  *
  * A removed member has no membership row, so a former member shares nothing with the group it left.
- *
- * @param userId - One account.
- * @param otherUserId - The other account.
  */
 export async function shareLiveGroup(executor: Executor, userId: string, otherUserId: string): Promise<boolean> {
   const row = await executor
@@ -106,7 +94,6 @@ export async function shareLiveGroup(executor: Executor, userId: string, otherUs
  * Reads the role and the participant of a member of a group.
  *
  * @param groupId - Group to look in, deleted or not.
- * @param userId - Member to read.
  * @returns The link, or `undefined` when the account is not a member of the group.
  */
 export async function findMemberLink(
@@ -133,8 +120,6 @@ export async function findMemberLink(
  *
  * Members who joined at the same time are told apart by the smaller account identifier.
  *
- * @param groupId - Group to look in.
- * @param userId - Account left out of the search.
  * @returns The account and its participant, or `undefined` when the group has no other member.
  */
 export async function findOldestOtherMember(
@@ -162,7 +147,6 @@ export async function findOldestOtherMember(
 /**
  * Lists the member accounts of a group, deleted or not: a deleted group keeps its memberships.
  *
- * @param groupId - Group whose members are listed.
  * @returns The identifiers of the accounts, in no particular order.
  */
 export async function listMemberIds(executor: Executor, groupId: string): Promise<string[]> {
@@ -185,8 +169,6 @@ function toMembership(row: MembershipRow): Membership {
 /**
  * Reads member accounts of a group as the clients read them.
  *
- * @param groupId - Group of the memberships.
- * @param userIds - Accounts to read.
  * @returns The memberships of the accounts that are members of the group, in no order; another account is left out.
  */
 export async function findMemberships(
@@ -211,9 +193,7 @@ export async function findMemberships(
 /**
  * Reads the member accounts of a group in the order of their identifiers, after one of them.
  *
- * @param groupId - Group whose memberships are read.
  * @param range - Account after which they start, and how many to read at most.
- * @returns The memberships.
  */
 export async function listMembershipsAfter(executor: Executor, groupId: string, range: IdRange): Promise<Membership[]> {
   let query = executor
@@ -233,8 +213,6 @@ export async function listMembershipsAfter(executor: Executor, groupId: string, 
 /**
  * Finds the member account linked to a participant of a group.
  *
- * @param groupId - Group of the participant.
- * @param participantId - Participant whose account is looked for.
  * @returns The account, or `undefined` when no member account is linked to the participant.
  */
 export async function findLinkedAccount(
@@ -259,14 +237,12 @@ export type LiveMembership = {
   /** Whether the account archived the group for itself. */
   readonly archived: boolean;
   readonly participantId: string;
-  /** Milliseconds since the epoch. */
-  readonly joinedAt: number;
+  readonly joinedAt: EpochMs;
 };
 
 /**
  * Lists the memberships of an account in groups that are not deleted.
  *
- * @param userId - Account whose memberships are read.
  * @returns Its memberships, in the order of the identifiers of their groups.
  */
 export async function listLiveMemberships(executor: Executor, userId: string): Promise<LiveMembership[]> {
@@ -297,7 +273,6 @@ export async function listLiveMemberships(executor: Executor, userId: string): P
 /**
  * Lists the groups an account is a member of, deleted ones included.
  *
- * @param userId - Account whose groups are read.
  * @returns The identifiers of the groups, in order, the order in which a write that spans them locks them.
  */
 export async function listGroupIdsOfMember(executor: Executor, userId: string): Promise<string[]> {

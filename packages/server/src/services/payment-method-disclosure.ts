@@ -13,6 +13,7 @@ import { createLogger } from "../utils/logger";
 import { readMembership } from "./membership-access";
 import { revealReadablePaymentValue } from "./payment-method-vault";
 import { owesInSettlementPlan } from "./settlement-plan";
+import type { EpochMs } from "../utils/time";
 
 const log = createLogger("accounts");
 
@@ -20,8 +21,7 @@ const log = createLogger("accounts");
 export type DisclosureRequest = {
   readonly reader: GroupMembership;
   readonly participantId: string;
-  /** Time of the read, in milliseconds since the epoch. */
-  readonly now: number;
+  readonly now: EpochMs;
 };
 
 function notShared(): ApiError {

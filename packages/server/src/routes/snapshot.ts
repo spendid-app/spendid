@@ -34,12 +34,7 @@ const readSnapshotRoute = defineRoute(
   },
 );
 
-/**
- * Creates the route of the snapshot of a group, which a client loads first, or again when it must reset.
- *
- * @param dependencies - Database of the server.
- * @returns The router, to mount on the versioned API behind the session and membership checks.
- */
+/** Creates the route of the snapshot of a group, which a client loads first, or again when it must reset. */
 export function createSnapshotRouter(
   dependencies: Pick<GroupsRouterDependencies, "db">,
 ): OpenAPIHono<GroupEnv & ClientEnv> {

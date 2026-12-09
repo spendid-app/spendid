@@ -119,3 +119,6 @@ export const FVM_CONFIG_FILE = ".fvmrc";
 
 /** Pubspec of the Dart workspace, whose `environment.flutter` tells Dependabot which Flutter SDK to resolve with. */
 export const ROOT_PUBSPEC_FILE = "pubspec.yaml";
+
+/** Class of the OpenAPI routers, which only `createRouter` may instantiate. */
+export const ROUTER_CLASS_NAME = "OpenAPIHono";

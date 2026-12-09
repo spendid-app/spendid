@@ -61,7 +61,6 @@ async function exportMembership(
  * are left out, and the export never holds a payment method, a session, a device, a credential, an invitation link or
  * the path of a file.
  *
- * @param userId - Signed-in account.
  * @param now - Time of the export, in milliseconds since the epoch.
  * @param reads - How each group is read; {@link DEFAULT_EXPORT_READS} by default.
  * @returns The export, its groups in the order of their identifiers.

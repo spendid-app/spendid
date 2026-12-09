@@ -18,7 +18,6 @@ const USAGE = "Give the path of the backup file, and nothing else: bun src/backu
  * @param args - Arguments of the command: the path of the backup file alone, relative to the working folder or
  *   absolute.
  * @param env - Environment that holds `DATABASE_URL` or `DATABASE_URL_FILE`.
- * @returns Whether the backup was written.
  */
 export function runSqliteBackup(args: readonly string[], env: NodeJS.ProcessEnv): boolean {
   const [target, ...extra] = args;

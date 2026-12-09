@@ -1,5 +1,6 @@
 import type { ChangeEntity, ChangeOp, ExpenseType, ImageMimeType, MemberRole, SplitMethod } from "@spendid/shared";
 import type { ColumnType, Generated, Kysely, Selectable, Transaction } from "kysely";
+import type { JsonText } from "../models/json-text";
 
 /** Date of a better-auth table: a `Date` from PostgreSQL's `timestamptz`, ISO 8601 text from SQLite. */
 type AuthDate = ColumnType<Date | string, string, string>;
@@ -69,8 +70,7 @@ type DevicesTable = {
   platform: "web" | "android" | "ios";
   push_provider: "webpush" | "unifiedpush" | "fcm" | null;
   push_endpoint: string | null;
-  /** JSON text. */
-  push_keys: string | null;
+  push_keys: JsonText | null;
   last_seen_at: number | null;
   created_at: number;
 };

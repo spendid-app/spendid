@@ -10,7 +10,6 @@ const COPY_BUSY_TIMEOUT_MS = 5000;
  * holds every transaction committed before it starts and none after. The source is opened read-only: a missing file
  * is an error, never a new empty database.
  *
- * @param sourcePath - Path of the database file.
  * @param targetPath - Path of the copy: a missing or empty file, which SQLite fills.
  * @throws {Error} The source cannot be opened, or the copy cannot be written.
  */

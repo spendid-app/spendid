@@ -22,7 +22,6 @@ export const mutationSchema = z
   ])
   .openapi(MUTATION_SCHEMA_NAME);
 
-/** One write of the client outbox, discriminated by its type. */
 export type Mutation = z.infer<typeof mutationSchema>;
 
 /** Mutation of one type. */
@@ -39,7 +38,6 @@ const mutationEnvelopeSchema = z
   .pipe(z.looseObject({ mutationId: clientIdSchema, type: z.string() }))
   .openapi({ allOf: [{ $ref: `#/components/schemas/${MUTATION_SCHEMA_NAME}` }] });
 
-/** Envelope of one mutation of a batch: its identifier and its type, the other fields kept as sent. */
 export type MutationEnvelope = z.infer<typeof mutationEnvelopeSchema>;
 
 /** Body of `POST /groups/{groupId}/mutations`: the mutations of the outbox, in the order to apply them. */

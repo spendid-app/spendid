@@ -22,5 +22,4 @@ export const groupImportSchema = z
   })
   .openapi("GroupImport");
 
-/** Import of a JSON group export as a new group, of which the importing account becomes the owner. */
 export type GroupImport = z.infer<typeof groupImportSchema>;

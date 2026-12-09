@@ -94,9 +94,6 @@ const removeAvatarRoute = defineRoute(
  * Creates the routes of the profile photos.
  *
  * Any account in a shared group downloads a photo; only the signed-in account changes its own, outside any group log.
- *
- * @param dependencies - Database, media files and the bound of the images re-encoded at once.
- * @returns The router, to mount on the versioned API behind the session check.
  */
 export function createAvatarRouter(dependencies: AvatarDependencies): OpenAPIHono<AccountEnv> {
   return createRouter<AccountEnv>()

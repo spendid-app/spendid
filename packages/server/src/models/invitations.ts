@@ -14,7 +14,6 @@ export const invitationPreviewSchema = z
   })
   .openapi("InvitationPreview");
 
-/** What an invitation link shows before joining: the title and the participants that can still be claimed. */
 export type InvitationPreview = z.infer<typeof invitationPreviewSchema>;
 
 /** Choice of the account that joins: a participant to claim, or the name of a participant to create. */
@@ -25,7 +24,6 @@ export const invitationJoinSchema = z
   })
   .openapi("InvitationJoin");
 
-/** Choice of the account that joins: a participant to claim, or the name of a participant to create. */
 export type InvitationJoin = z.infer<typeof invitationJoinSchema>;
 
 /** Token of the current invitation link of a group. */
@@ -36,7 +34,6 @@ export const invitationTokenSchema = z
   })
   .openapi("InvitationToken");
 
-/** Token of the current invitation link of a group. */
 export type InvitationToken = z.infer<typeof invitationTokenSchema>;
 
 /** Group that an invitation link lets an account preview and join. */

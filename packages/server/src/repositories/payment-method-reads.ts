@@ -1,5 +1,6 @@
 import type { Executor } from "../db/schema";
 import type { IdRange } from "../models/snapshot";
+import type { EpochMs } from "../utils/time";
 
 /** Read of the payment methods of an account by another account, to write in the access log of the owner. */
 export type NewPaymentMethodRead = {
@@ -17,8 +18,7 @@ export type PaymentMethodReadRecord = {
   readonly readerDisplayName: string | null;
   readonly groupId: string | null;
   readonly groupTitle: string | null;
-  /** Milliseconds since the epoch. */
-  readonly readAt: number;
+  readonly readAt: EpochMs;
 };
 
 /**
@@ -66,9 +66,7 @@ async function findReadPosition(
  * Reads at the same time come by decreasing identifier. A page after a read that is not in the log of the account is
  * empty.
  *
- * @param ownerUserId - Owner of the payment methods.
  * @param range - Where the page starts and how many reads it holds at most.
- * @returns The reads of the page.
  */
 export async function listPaymentMethodReads(
   executor: Executor,

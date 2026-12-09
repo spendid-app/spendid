@@ -10,7 +10,6 @@ import { setMembershipArchived } from "../repositories/membership-writes";
  * The archive is outside the group log: it takes no lock, writes no log row and leaves the number of the group as it
  * is, so no member is told to synchronize.
  *
- * @param membership - Membership of the caller.
  * @param archived - Whether the group is archived for the caller.
  */
 export async function archiveGroup(

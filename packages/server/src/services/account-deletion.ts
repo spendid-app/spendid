@@ -81,8 +81,6 @@ async function passOwnership(
  * who joined at the same time. The membership of the account is then removed, and the log gets the rows of a job.
  *
  * @param trx - Write transaction of the caller, which holds the lock of the group.
- * @param groupId - Group of the account.
- * @param userId - Deleted account.
  * @param now - Time of the deletion, in milliseconds since the epoch.
  * @returns The last log number written, or `undefined` when the account is no longer a member of the group.
  */
@@ -121,10 +119,8 @@ async function unlinkMember(
  * the file of the profile photo goes, once the transaction is committed.
  *
  * @param dependencies - Database, media files and listener of the group logs.
- * @param userId - Account to delete.
  * @param requestedBefore - Latest time of a request that is due, in milliseconds since the epoch.
  * @param now - Time of the deletion, in milliseconds since the epoch.
- * @returns Whether the account was deleted.
  */
 export async function deleteAccountIfDue(
   dependencies: AccountDeletionDependencies,
@@ -184,7 +180,6 @@ export async function deleteAccountIfDue(
  * @param dependencies - Database, media files and listener of the group logs.
  * @param now - Current time, in milliseconds since the epoch, from which the delay counts back.
  * @param signal - Aborted to stop between two accounts; what is committed stays deleted.
- * @returns The number of accounts deleted.
  * @throws {AggregateError} Once the other accounts are deleted, when some could not be, with the error of each.
  * @throws The reason of the signal, once it is aborted.
  */

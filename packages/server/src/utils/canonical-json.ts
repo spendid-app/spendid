@@ -9,9 +9,6 @@ function compareKeys([left]: readonly [string, unknown], [right]: readonly [stri
  *
  * Arrays keep their order, which carries meaning; object keys are sorted by their UTF-16 code units, at every level.
  * Keys whose value is `undefined` are left out, as `JSON.stringify` does.
- *
- * @param value - Value read from JSON.
- * @returns Its canonical JSON text.
  */
 export function canonicalJson(value: unknown): string {
   if (Array.isArray(value)) {

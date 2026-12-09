@@ -19,11 +19,7 @@ export type ParticipantChange = {
   readonly archived: boolean;
 };
 
-/**
- * Inserts a participant, with the key that keeps its name unique among the active participants of the group.
- *
- * @param participant - Participant to insert.
- */
+/** Inserts a participant, with the key that keeps its name unique among the active participants of the group. */
 export async function insertParticipant(executor: Executor, participant: NewParticipant): Promise<void> {
   await executor
     .insertInto("participants")
@@ -40,9 +36,6 @@ export async function insertParticipant(executor: Executor, participant: NewPart
 /**
  * Renames, archives or reactivates a participant, raising its revision.
  *
- * @param groupId - Group of the participant.
- * @param participantId - Participant to change.
- * @param change - Name and archive state to write.
  * @throws {Error} The group has no such participant.
  */
 export async function updateParticipant(
@@ -63,12 +56,7 @@ export async function updateParticipant(
   }
 }
 
-/**
- * Deletes a participant for good; the caller checks first that no expense and no member uses it.
- *
- * @param groupId - Group of the participant.
- * @param participantId - Participant to delete.
- */
+/** Deletes a participant for good; the caller checks first that no expense and no member uses it. */
 export async function deleteParticipant(executor: Executor, groupId: string, participantId: string): Promise<void> {
   await executor.deleteFrom("participants").where("group_id", "=", groupId).where("id", "=", participantId).execute();
 }

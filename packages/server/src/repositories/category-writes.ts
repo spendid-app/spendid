@@ -16,7 +16,6 @@ export type NewCategory = {
 /**
  * Inserts categories into a group, with the keys that keep their names unique in it.
  *
- * @param groupId - Group that gets the categories.
  * @param categories - Categories to insert, in as many statements as they need; none writes nothing.
  */
 export async function insertCategories(
@@ -49,8 +48,6 @@ export type CategoryChange = {
 /**
  * Changes the name, the icon or the place of a category, raising its revision.
  *
- * @param groupId - Group of the category.
- * @param categoryId - Category to change.
  * @param change - Name, icon and place to write.
  * @throws {Error} The group has no such category.
  */
@@ -78,12 +75,7 @@ export async function updateCategory(
   }
 }
 
-/**
- * Deletes a category for good; the caller first leaves its expenses without a category.
- *
- * @param groupId - Group of the category.
- * @param categoryId - Category to delete.
- */
+/** Deletes a category for good; the caller first leaves its expenses without a category. */
 export async function deleteCategory(executor: Executor, groupId: string, categoryId: string): Promise<void> {
   await executor.deleteFrom("categories").where("group_id", "=", groupId).where("id", "=", categoryId).execute();
 }

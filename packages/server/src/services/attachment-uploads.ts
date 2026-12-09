@@ -125,9 +125,6 @@ async function storeUnderLock(
  *
  * @param dependencies - Database, clock, limits, files, bound of the re-encodings and listener of the log.
  * @param membership - Membership of the caller, as the membership check read it.
- * @param expenseId - Expense of the group.
- * @param file - File of the multipart body.
- * @returns The stored photo.
  * @throws {ApiError} `payload_too_large` above the photo limit, `invalid_request` for a file that is not a jpeg, png
  *   or webp image, `not_found` for an unknown or deleted expense, `limit_reached` beyond the photos of an expense.
  */

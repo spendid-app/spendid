@@ -1,11 +1,7 @@
 import type { Executor } from "../db/schema";
+import type { EpochMs } from "../utils/time";
 
-/**
- * Revokes every session of an account, on every device; the devices registered with them go with them.
- *
- * @param userId - Account whose sessions are revoked.
- * @returns The number of sessions revoked.
- */
+/** Revokes every session of an account, on every device; the devices registered with them go with them. */
 export async function deleteUserSessions(executor: Executor, userId: string): Promise<number> {
   const result = await executor.deleteFrom("session").where("user_id", "=", userId).executeTakeFirst();
 
@@ -15,7 +11,6 @@ export async function deleteUserSessions(executor: Executor, userId: string): Pr
 /**
  * Reads when a session expires.
  *
- * @param sessionId - Session to read.
  * @returns Its expiry in milliseconds since the epoch, or `undefined` once it was revoked.
  */
 export async function readSessionExpiry(executor: Executor, sessionId: string): Promise<number | undefined> {
@@ -27,16 +22,10 @@ export async function readSessionExpiry(executor: Executor, sessionId: string): 
 /** Session of an account and when it expires. */
 type SessionExpiry = {
   readonly id: string;
-  /** Milliseconds since the epoch. */
-  readonly expiresAt: number;
+  readonly expiresAt: EpochMs;
 };
 
-/**
- * Lists the sessions of an account with their expiry, expired ones included.
- *
- * @param userId - Account whose sessions are read.
- * @returns Every session row of the account.
- */
+/** Lists the sessions of an account with their expiry, expired ones included. */
 export async function listSessionExpiries(executor: Executor, userId: string): Promise<SessionExpiry[]> {
   const rows = await executor
     .selectFrom("session")

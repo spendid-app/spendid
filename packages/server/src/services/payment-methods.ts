@@ -66,7 +66,6 @@ function toStoredChange(
  * {@link UNREADABLE_MASKED_VALUE}, so that its owner can still give it a new value or delete it.
  *
  * @param store - Database and keys of the payment methods.
- * @param userId - Signed-in account.
  * @returns Its payment methods, in the order they were added.
  */
 export async function listOwnPaymentMethods(store: PaymentMethodStore, userId: string): Promise<PaymentMethodMasked[]> {
@@ -79,7 +78,6 @@ export async function listOwnPaymentMethods(store: PaymentMethodStore, userId: s
  * Adds a payment method to the signed-in account, its value encrypted with the current key.
  *
  * @param store - Database and keys of the payment methods.
- * @param userId - Signed-in account.
  * @param input - Validated payment method, its value as typed.
  * @param now - Time of the creation, in milliseconds since the epoch.
  * @returns The payment method, value masked.
@@ -130,8 +128,6 @@ export async function addPaymentMethod(
  * is: it records who read the payment methods, not what they held then.
  *
  * @param store - Database and keys of the payment methods.
- * @param userId - Signed-in account.
- * @param paymentMethodId - Payment method to change.
  * @param update - Validated change, its new value as typed.
  * @returns The payment method once changed, value masked.
  * @throws {ApiError} `invalid_request` when the new value does not follow the rule of its kind; `not_found` when the
@@ -166,9 +162,6 @@ export async function updateOwnPaymentMethod(
 /**
  * Deletes a payment method of the signed-in account.
  *
- * @param store - Database of the payment methods.
- * @param userId - Signed-in account.
- * @param paymentMethodId - Payment method to delete.
  * @throws {ApiError} `not_found` when the account has no payment method with that identifier.
  */
 export async function deleteOwnPaymentMethod(

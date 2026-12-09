@@ -52,8 +52,6 @@ function purgeFailureMessage(groupId: string): string {
  * Removes one deleted group, then the files of its photos, whose rows go with the group.
  *
  * The keys are read under the group lock, so they are those of the rows that the deletion takes.
- *
- * @returns Whether the group was removed.
  */
 async function purgeDeletedGroup(
   dependencies: PurgeDependencies,
@@ -162,7 +160,6 @@ async function purgeDeletedExpenses(
  * @param dependencies - Database to purge, and the files of its media.
  * @param now - Current time, in milliseconds since the epoch, from which the retention delays count back.
  * @param signal - Aborted to stop the purge between two groups; what is committed stays purged.
- * @returns What was removed.
  * @throws {AggregateError} Once everything else is purged, when some groups could not be, with the error of each.
  * @throws The reason of the signal, once it is aborted.
  */

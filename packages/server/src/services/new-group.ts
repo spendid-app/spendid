@@ -13,8 +13,6 @@ export type NewGroupSettings = Pick<NewGroup, "title" | "description" | "icon" |
  * Inserts the group that the write creates, under its identifier, and locks it once inserted.
  *
  * @param scope - Scope of the write of a new group, which holds its identifier.
- * @param settings - Settings of the group.
- * @param userId - Account that creates the group.
  * @param now - Time of the creation, in milliseconds since the epoch.
  * @returns Whether the group was inserted and locked; `false` when its identifier was already taken, which the caller
  *   answers as it needs to.

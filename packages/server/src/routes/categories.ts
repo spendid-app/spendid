@@ -27,12 +27,7 @@ const listCategoriesRoute = defineRoute(
   },
 );
 
-/**
- * Creates the read route of the categories of a group; they are written through the mutations of the group.
- *
- * @param dependencies - Database of the server.
- * @returns The router, to mount on the versioned API behind the session and membership checks.
- */
+/** Creates the read route of the categories of a group; they are written through the mutations of the group. */
 export function createCategoriesRouter(dependencies: Pick<GroupsRouterDependencies, "db">): OpenAPIHono<GroupEnv> {
   const { db } = dependencies;
 

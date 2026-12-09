@@ -29,7 +29,6 @@ export const categorySchema = z
   })
   .openapi("Category");
 
-/** Category of a group, as the clients read it. */
 export type Category = z.infer<typeof categorySchema>;
 
 /** Categories of a group, in the order of their positions. */
@@ -51,7 +50,6 @@ export const categoryUpsertMutationSchema = z
   })
   .openapi("CategoryUpsertMutation");
 
-/** Creation or change of a category, sent through the mutations of the group. */
 type CategoryUpsertMutation = z.infer<typeof categoryUpsertMutationSchema>;
 
 /** What a `category.upsert` writes: the category, its name, its icon and its place. */

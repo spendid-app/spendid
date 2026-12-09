@@ -85,7 +85,6 @@ async function applyNewMutation(batch: BatchContext, envelope: MutationEnvelope)
     return await inSavepoint(batch.trx, () => applyAndStore(batch, envelope));
   } catch (error) {
     if (error instanceof LostSavepointError) {
-      // The transaction is unusable: the batch fails with the error of the mutation, and stores nothing of it.
       throw error.cause;
     }
 
@@ -125,7 +124,6 @@ async function applyNewMutation(batch: BatchContext, envelope: MutationEnvelope)
  * batch on the entity it would have created is rejected with `invalid_reference`. An unexpected error rolls back the
  * savepoint and fails the batch.
  *
- * @param batch - Batch the mutation belongs to, whose transaction holds the group lock.
  * @param envelope - Mutation as the client sent it, whose identifier and type the route checked.
  * @returns The result of the mutation; `replayed` when the group already had it.
  */

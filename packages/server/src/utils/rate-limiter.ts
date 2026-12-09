@@ -103,7 +103,6 @@ export function longestWait(decisions: readonly RateDecision[]): number | undefi
  * Builds the refusal of a request beyond a rate limit, which the error handler answers with 429 `rate_limited`.
  *
  * @param retryAfterSeconds - Whole seconds until the request may be sent again, sent in `retry-after`.
- * @returns The exception to throw.
  */
 export function rateLimitedException(retryAfterSeconds: number): HTTPException {
   return new HTTPException(ERROR_CODES.rate_limited.httpStatus, {

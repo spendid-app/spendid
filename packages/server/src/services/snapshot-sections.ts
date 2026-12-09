@@ -45,8 +45,6 @@ async function readFrom(
 /**
  * Reads the rows of a page of the snapshot of a group, kind after kind, each in the order of its identifiers.
  *
- * @param executor - Read transaction of the page.
- * @param groupId - Group whose rows are read.
  * @param start - Last row of the previous page; the first page when undefined.
  * @param limit - Number of rows of the page at most, all kinds together.
  * @returns The rows, the last one and their number.

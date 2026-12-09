@@ -3,6 +3,7 @@ import type { ExpenseFields, ExpenseParts } from "../models/expenses";
 import { nameKey } from "../utils/names";
 import { insertInChunks } from "./chunked-insert";
 import { expenseColumns, payerRows, shareRows } from "./expense-writes";
+import type { EpochMs } from "../utils/time";
 
 /** Participant of an imported group, under its new identifier. */
 export type ImportedParticipant = {
@@ -21,14 +22,12 @@ export type ImportedExpense = ExpenseFields &
 /** Account and time of an import, written on each expense as its creation. */
 export type ImportOrigin = {
   readonly userId: string;
-  /** Milliseconds since the epoch. */
-  readonly now: number;
+  readonly now: EpochMs;
 };
 
 /**
  * Inserts the participants of an imported group, archived ones included.
  *
- * @param groupId - New group.
  * @param participants - Participants, the names of the active ones unique, case-insensitive.
  */
 export async function insertImportedParticipants(

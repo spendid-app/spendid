@@ -47,9 +47,7 @@ type PasswordSource = NodeJS.ReadStream;
  * Printable characters are added and erase keys remove the last one; an escape sequence (arrow keys) and the other
  * control characters are ignored. Keys after Enter, from a paste of several lines, are kept for the next line.
  *
- * @param text - Line typed before these keys.
  * @param keys - One chunk read from the terminal: one key, or several when text is pasted.
- * @returns The line after these keys.
  * @throws {PasswordInputError} Ctrl+C or Ctrl+D was pressed.
  */
 export function typeKeys(text: string, keys: string): TypedLine {
@@ -171,9 +169,7 @@ async function readFirstLine(source: PasswordSource): Promise<string> {
  * In a terminal, the password is typed twice without being shown, after a prompt written to `output`; otherwise it is
  * the first line of standard input, for a script.
  *
- * @param source - Standard input of the process.
  * @param output - Where the prompts are written; standard error by default, since standard output carries the logs.
- * @returns The password.
  * @throws {PasswordInputError} The input was cancelled, or the two passwords typed differ.
  */
 export async function readNewPassword(

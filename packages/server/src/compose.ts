@@ -39,7 +39,6 @@ export type ComposedServer = {
 /**
  * Assembles the application and its jobs on the same files, clock, listener of the group logs, streams and keys.
  *
- * @param settings - Validated environment variables.
  * @param environment - Database, and what a test replaces: mailer, clock and listener.
  * @returns The application, the job runner and the open streams.
  */

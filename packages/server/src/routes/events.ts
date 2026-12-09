@@ -44,9 +44,6 @@ const eventsRoute = defineRoute(
  * Creates the route of the event stream of the signed-in account.
  *
  * The `X-Accel-Buffering: no` header turns nginx buffering off for the stream even when the proxy keeps it on.
- *
- * @param dependencies - Registries of the open streams, interval of the heartbeats and check of the session.
- * @returns The router, to mount on the versioned API behind the session check.
  */
 export function createEventsRouter(dependencies: EventStreamDependencies): OpenAPIHono<AccountEnv> {
   return createRouter<AccountEnv>().openapi(eventsRoute, function handleEvents(c) {

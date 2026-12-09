@@ -1,4 +1,3 @@
-/** Prefix of the versioned API. */
 export const API_PREFIX = "/v1";
 
 /** Path of the OpenAPI document, relative to {@link API_PREFIX}. */

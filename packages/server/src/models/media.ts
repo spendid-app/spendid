@@ -14,7 +14,6 @@ export const mediaSchema = z
   })
   .openapi("Media");
 
-/** Receipt photo of an expense, as stored and served. */
 export type Media = z.infer<typeof mediaSchema>;
 
 /** Expense whose photos a route reads or changes. */

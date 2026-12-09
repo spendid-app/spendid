@@ -22,13 +22,11 @@ type AccountRateAction = RouteRateAction | "change-password";
 /** Limits of every action, which the configuration of the accounts replaces as a whole. */
 export type AccountRateRules = Readonly<Record<AccountRateAction, AccountRateRule>>;
 
-/** A few actions per account and more per address, the shape of the limits of the sign-in. */
 const SIGN_IN_SHAPED_RATE_RULE: AccountRateRule = {
   perAccount: { max: 5, windowMs: MS_PER_MINUTE },
   perIp: { max: 20, windowMs: MS_PER_MINUTE },
 };
 
-/** Limits of the joins through an invitation link. */
 const DEFAULT_JOIN_RATE_RULE: AccountRateRule = SIGN_IN_SHAPED_RATE_RULE;
 
 /**
@@ -73,7 +71,6 @@ const DEFAULT_UPLOAD_RATE_RULE: AccountRateRule = {
   perIp: { max: 150, windowMs: UPLOAD_WINDOW_MS },
 };
 
-/** Limits of the signed-in accounts by default. */
 export const DEFAULT_ACCOUNT_RATE_RULES: AccountRateRules = {
   join: DEFAULT_JOIN_RATE_RULE,
   import: DEFAULT_IMPORT_RATE_RULE,
@@ -82,14 +79,11 @@ export const DEFAULT_ACCOUNT_RATE_RULES: AccountRateRules = {
   "change-password": DEFAULT_PASSWORD_CHANGE_RATE_RULE,
 };
 
-/** Gives the action that a request counts under, `undefined` when it is not limited. */
 export type AccountRateActionReader = (c: Context) => AccountRateAction | undefined;
 
-/** Settings of the rate limit of a route of a signed-in account. */
 export type AccountRateLimitSettings = {
   readonly rules: AccountRateRules;
   readonly limiter: RateLimiter;
-  /** Whether `X-Forwarded-For` gives the address of the client. */
   readonly trustProxy: boolean;
 };
 

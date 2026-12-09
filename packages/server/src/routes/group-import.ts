@@ -59,9 +59,6 @@ export type GroupImportRouterDependencies = GroupImportDependencies & {
  *
  * The body may hold the largest export of a group within the limits of the instance: the application limits it to
  * that, and reads a body sent in chunks only behind the session check and the rate limit of the imports.
- *
- * @param dependencies - Database, limits, clock and listener of the group logs.
- * @returns The router, to mount on the versioned API behind the session check.
  */
 export function createGroupImportRouter(dependencies: GroupImportRouterDependencies): OpenAPIHono<AccountEnv> {
   return createRouter<AccountEnv>().openapi(importGroupRoute, async function handleImportGroup(c) {

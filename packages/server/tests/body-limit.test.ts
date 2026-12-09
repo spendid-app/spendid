@@ -270,6 +270,19 @@ describe.each(DATABASE_KINDS)("body limits on %s", (kind) => {
     expect(body.pulled).toBeLessThan(DEFAULT_BODY_LIMIT_BYTES);
   });
 
+  test("reads nothing of a body sent in chunks to the attachments of a group the account is not a member of", async () => {
+    const body = new ChunkedBody(new Uint8Array(UNREAD_BODY_BYTES));
+    const response = await app.request(`${GROUPS_PATH}/${ANY_PARAMETER}/expenses/${ANY_PARAMETER}/attachments`, {
+      method: "POST",
+      headers: { origin: WEB_ORIGIN, "content-type": "application/json", ...bearer(account.token) },
+      body: body.stream,
+      duplex: "half",
+    });
+
+    expect(response.status).toBe(404);
+    expect(body.pulled).toBeLessThan(DEFAULT_BODY_LIMIT_BYTES);
+  });
+
   test.each<Framing>(["declared", "chunked"])(
     "keeps the lower limit of the authentication, below 1 MiB, its length %s",
     async (framing) => {

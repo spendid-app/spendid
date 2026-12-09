@@ -14,47 +14,31 @@ import { purgeExpiredData } from "./purge";
 
 const log = createLogger("jobs");
 
-/** Type of the job that purges the data kept only for a while. */
 export const PURGE_JOB_TYPE = "purge";
 
-/** Time between the end of a purge and the start of the next one. */
 const PURGE_INTERVAL_MS = MS_PER_DAY;
 
-/** Type of the job that removes the stored files that no row references. */
 export const ORPHAN_MEDIA_JOB_TYPE = "orphan-media";
 
-/** Time between the end of a removal of orphan files and the start of the next one. */
 const ORPHAN_MEDIA_INTERVAL_MS = MS_PER_DAY;
 
-/** Type of the job that deletes the accounts whose deletion is due. */
 export const ACCOUNT_DELETION_JOB_TYPE = "account-deletion";
 
-/** Time between the end of a deletion of accounts and the start of the next one. */
 const ACCOUNT_DELETION_INTERVAL_MS = MS_PER_DAY;
 
-/** Type of the job that deletes the groups left without a member account for too long. */
 export const EMPTY_GROUPS_JOB_TYPE = "empty-groups";
 
-/** Time between the end of a deletion of empty groups and the start of the next one. */
 const EMPTY_GROUPS_INTERVAL_MS = MS_PER_DAY;
 
 /** What the jobs of the server work on. */
 export type JobDependencies = {
   readonly db: Kysely<Database>;
-  /** Files of the media under `STORAGE_DIR`. */
   readonly files: MediaFiles;
-  /** `Date.now` on the server. */
   readonly now: Clock;
   /** Told after the commit of each write of a job to the log of a group; nothing by default. */
   readonly onGroupLogAdvanced?: GroupLogListener | undefined;
 };
 
-/**
- * Lists the job types of the server, with how the runner handles each.
- *
- * @param dependencies - Database, media files, clock and listener of the group logs of the jobs.
- * @returns The definitions, by type.
- */
 export function serverJobDefinitions(dependencies: JobDependencies): JobDefinitions {
   const { now } = dependencies;
   const onGroupLogAdvanced = dependencies.onGroupLogAdvanced ?? ignoreLogAdvance;

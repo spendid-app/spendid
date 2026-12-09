@@ -27,7 +27,6 @@ export function mayReferenceParticipant(archived: boolean | undefined, inPreviou
  * Checks that an expense may reference each of its participants, under {@link mayReferenceParticipant}.
  *
  * @param trx - Transaction, or savepoint, of the expense mutation.
- * @param groupId - Group of the expense.
  * @param participantIds - Participants of the new version of the expense, payers and shares.
  * @param previousParticipantIds - Participants of the previous version, payers and shares; empty for a creation.
  * @throws {MutationRejection} `invalid_reference` for the first participant the expense may not reference.

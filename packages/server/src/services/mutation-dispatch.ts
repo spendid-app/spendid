@@ -85,9 +85,7 @@ async function applyExpenseDeleteMutation(
 /**
  * Applies one validated mutation with the service of its type, in the savepoint the batch opened for it.
  *
- * @param batch - Batch the mutation belongs to, whose transaction holds the group lock.
  * @param mutation - Mutation whose payload matches the schema of its type.
- * @returns The outcome of the mutation.
  * @throws {MutationConflict} The mutation was not made on the version the server holds; the batch answers it
  *   without storing it.
  * @throws {MutationRejection} The mutation breaks a rule; the batch rolls back its savepoint and rejects it alone.
@@ -113,7 +111,6 @@ export async function applyMutation(batch: BatchContext, mutation: Mutation): Pr
   }
 }
 
-/** Fails to compile while a type of mutation has no case above, and at run time for a value outside the types. */
 function refuseUnhandledType(_mutation: never): never {
   throw new Error("The mutation has a type that no service applies.");
 }

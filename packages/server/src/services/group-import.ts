@@ -18,6 +18,7 @@ import { readMemberGroup } from "./groups";
 import { logEntry } from "./log-entries";
 import type { LogContext } from "./log-entries";
 import { insertNewGroup, ownerMembershipEntry, upsertEntries } from "./new-group";
+import type { EpochMs } from "../utils/time";
 
 const log = createLogger("groups");
 
@@ -32,8 +33,7 @@ export type GroupImportDependencies = {
 /** Who imports the group, and when. */
 type Importer = {
   readonly userId: string;
-  /** Milliseconds since the epoch. */
-  readonly now: number;
+  readonly now: EpochMs;
 };
 
 /** Log rows of a new group: the group, each of its rows, then the membership of its owner, as a creation writes them. */

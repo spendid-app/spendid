@@ -69,7 +69,6 @@ export const paymentMethodInputSchema = z
   .object({ kind: kindSchema, label: labelInputSchema, value: valueInputSchema })
   .openapi("PaymentMethodInput");
 
-/** Payment method to add to the signed-in account, its value as typed. */
 export type PaymentMethodInput = z.infer<typeof paymentMethodInputSchema>;
 
 /**
@@ -83,7 +82,6 @@ export const paymentMethodUpdateSchema = z
   .superRefine(checkUpdate)
   .openapi("PaymentMethodUpdate");
 
-/** Change of a payment method, its new value as typed. */
 export type PaymentMethodUpdate = z.infer<typeof paymentMethodUpdateSchema>;
 
 /** Payment method of the signed-in account, as its owner lists it: the value masked. */
@@ -99,7 +97,6 @@ export const paymentMethodMaskedSchema = z
   })
   .openapi("PaymentMethodMasked");
 
-/** Payment method of the signed-in account, as its owner lists it: the value masked. */
 export type PaymentMethodMasked = z.infer<typeof paymentMethodMaskedSchema>;
 
 /** Payment methods of the signed-in account, in the order they were added. */
@@ -110,7 +107,6 @@ const paymentMethodClearSchema = z
   .object({ kind: kindSchema, label: labelSchema, value: valueSchema })
   .openapi("PaymentMethodClear");
 
-/** Payment method of another account, in clear, as the member who owes that account reads it. */
 export type PaymentMethodClear = z.infer<typeof paymentMethodClearSchema>;
 
 /** Payment methods of the account linked to a participant, in the order their owner added them. */
@@ -130,7 +126,6 @@ const paymentMethodReadSchema = z
   })
   .openapi("PaymentMethodRead");
 
-/** One read of the payment methods of the signed-in account by another account. */
 export type PaymentMethodRead = z.infer<typeof paymentMethodReadSchema>;
 
 /** One page of the reads of the payment methods of the signed-in account, newest first. */
@@ -142,5 +137,4 @@ export const paymentMethodReadPageSchema = z
   })
   .openapi("PaymentMethodReadPage");
 
-/** One page of the reads of the payment methods of the signed-in account, newest first. */
 export type PaymentMethodReadPage = z.infer<typeof paymentMethodReadPageSchema>;

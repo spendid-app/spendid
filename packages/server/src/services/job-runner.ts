@@ -197,8 +197,9 @@ export class JobRunner {
       throw new Error(`The job ${job.id} has the type ${job.type}, which the runner does not know.`);
     }
 
-    // The claim counted a run more than allowed: the last one ran out of its lease without being settled.
-    if (job.attempts > this.#settings.maxAttempts) {
+    const leaseRanOut = job.attempts > this.#settings.maxAttempts;
+
+    if (leaseRanOut) {
       await this.#giveUp(job, definition, new Error(LEASE_RAN_OUT));
 
       return;

@@ -98,7 +98,6 @@ async function replayCreation(trx: Transaction<Database>, groupId: string, userI
  * answers the group as it stands.
  *
  * @param userId - Signed-in account, which becomes the owner.
- * @param input - Validated group to create.
  * @param now - Time of the creation, in milliseconds since the epoch.
  * @param onGroupLogAdvanced - Told after the commit of a new group, so that the other devices of its creator hear of it.
  * @returns The group as its creator sees it.

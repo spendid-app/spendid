@@ -17,8 +17,6 @@ export type ImageUpload = {
 /**
  * Checks the size and the signature of an uploaded file, before any byte of it is decoded.
  *
- * @param file - File of the multipart body.
- * @param maxBytes - Largest size accepted.
  * @returns Its bytes and the type of its signature.
  * @throws {ApiError} `payload_too_large` above `maxBytes`, `invalid_request` for a file that is not a jpeg, png or
  *   webp image.
@@ -49,8 +47,6 @@ export async function readImageUpload(file: File, maxBytes: number): Promise<Ima
  * request.
  *
  * @param encodes - Bound of the images re-encoded at once, shared by every upload of the server.
- * @param encode - Re-encoding of the upload.
- * @returns What the re-encoding returns.
  * @throws {ApiError} `invalid_request` when the image cannot be decoded or declares too many pixels.
  */
 export async function reencodeUpload<Encoded>(

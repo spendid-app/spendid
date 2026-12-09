@@ -11,7 +11,6 @@ export type Settled<Result> = {
 /**
  * Runs a task on each item, one after the other: one that rejects is logged and does not keep the others from running.
  *
- * @param items - Items to run the task on.
  * @param task - Task run on one item, which commits on its own.
  * @param failureMessage - Full sentence logged with the reason when the task rejects for an item.
  * @param signal - Checked before each item: once aborted, no other item runs.

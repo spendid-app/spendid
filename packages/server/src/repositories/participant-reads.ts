@@ -14,7 +14,6 @@ export type ParticipantClaimState = {
 /**
  * Lists the participants of a group that an account joining it may claim: active and linked to no account.
  *
- * @param groupId - Group whose participants are read.
  * @returns The participants, in the order of their names.
  */
 export async function listClaimableParticipants(executor: Executor, groupId: string): Promise<Participant[]> {
@@ -43,8 +42,6 @@ export async function listClaimableParticipants(executor: Executor, groupId: str
 /**
  * Reads whether a participant of a group is archived or linked to an account.
  *
- * @param groupId - Group of the participant.
- * @param participantId - Participant to read.
  * @returns Its state, or `undefined` when the group has no such participant.
  */
 export async function readClaimState(
@@ -71,11 +68,7 @@ export async function readClaimState(
   return { archived: row.archived, linked: row.user_id !== null };
 }
 
-/**
- * Counts the participants of a group, archived ones included.
- *
- * @param groupId - Group whose participants are counted.
- */
+/** Counts the participants of a group, archived ones included. */
 export async function countParticipants(executor: Executor, groupId: string): Promise<number> {
   const row = await executor
     .selectFrom("participants")
@@ -89,7 +82,6 @@ export async function countParticipants(executor: Executor, groupId: string): Pr
 /**
  * Tells whether an active participant of a group already has a name, case-insensitive.
  *
- * @param groupId - Group to look in.
  * @param name - Name to look for, already trimmed.
  * @param exceptId - Participant left out of the search, the one being renamed or reactivated.
  */
@@ -146,7 +138,6 @@ function toParticipant(row: LinkedParticipantRow): Participant {
 /**
  * Lists the participants of a group, archived ones included, with whether an account is linked.
  *
- * @param groupId - Group whose participants are read.
  * @returns The participants, in the order of their names.
  */
 export async function listParticipants(executor: Executor, groupId: string): Promise<Participant[]> {
@@ -161,8 +152,6 @@ export async function listParticipants(executor: Executor, groupId: string): Pro
 /**
  * Reads participants of a group as the clients read them, with whether an account is linked to each.
  *
- * @param groupId - Group of the participants.
- * @param participantIds - Participants to read.
  * @returns The participants the group has, in no order; one it lacks is left out.
  */
 export async function findParticipants(
@@ -214,8 +203,6 @@ export type StoredParticipant = {
 /**
  * Reads the current state of a participant of a group.
  *
- * @param groupId - Group of the participant.
- * @param participantId - Participant to read.
  * @returns Its state, or `undefined` when the group has no such participant.
  */
 export async function readParticipant(
@@ -235,9 +222,6 @@ export async function readParticipant(
  * Tells whether an expense, deleted or not, or a member's account still references a participant.
  *
  * A payer, a share or a membership keeps a reference to the participant that its deletion would break.
- *
- * @param groupId - Group of the participant.
- * @param participantId - Participant to check.
  */
 export async function isParticipantInUse(executor: Executor, groupId: string, participantId: string): Promise<boolean> {
   const row = await executor
@@ -264,8 +248,6 @@ export async function isParticipantInUse(executor: Executor, groupId: string, pa
 /**
  * Reads whether each of some participants of a group is archived.
  *
- * @param groupId - Group of the participants.
- * @param participantIds - Participants to read.
  * @returns Whether each participant found is archived, by identifier; a participant the group lacks is left out.
  */
 export async function readArchivedStates(
@@ -295,7 +277,6 @@ export type GroupActivityParticipant = ActivityParticipant & {
 /**
  * Reads the name of some participants of some groups, through the primary key.
  *
- * @param groupIds - Groups of the participants.
  * @param participantIds - Participants to read, of any of these groups.
  * @returns Each participant of one of these groups whose identifier is listed, archived ones included, with its group,
  *   in no order.

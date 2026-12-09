@@ -61,7 +61,6 @@ function toGroup(row: MemberGroupRow): Group {
 /**
  * Reads a group that is not deleted as one of its members sees it.
  *
- * @param groupId - Group to read.
  * @param userId - Member whose role, archive and participant are read.
  * @returns The group, or `undefined` when the account is not a member of it or the group is deleted.
  */
@@ -74,7 +73,6 @@ export async function findMemberGroup(executor: Executor, groupId: string, userI
 /**
  * Reads one page of the groups that an account is a member of, deleted groups left out, by identifier.
  *
- * @param userId - Member whose groups are read.
  * @param range - Where the page starts and how many groups it holds at most.
  * @returns The groups of the page, in the order of their identifiers.
  */

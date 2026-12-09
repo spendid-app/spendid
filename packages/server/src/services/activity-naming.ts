@@ -68,7 +68,6 @@ function toLink(row: MembershipLogRow): ParticipantLink | undefined {
  * the creation of a group, or of the participant it joins with. Such an entry takes the next link of the account.
  *
  * @param links - Links of the account, in the order of their numbers.
- * @param seq - Number of the entry.
  */
 function linkAt(links: readonly ParticipantLink[], seq: number): string | undefined {
   const current = links.findLast((link) => link.seq <= seq);
@@ -161,7 +160,6 @@ function readEntry(entry: LoggedChange, actorParticipantOf: ActorParticipantOf):
 /**
  * Reads the summary of each row and finds the participant of its actor among the `membership` rows of its group.
  *
- * @param rows - Rows of several groups.
  * @param membershipRows - `membership` rows of the actors of these rows, in their groups.
  */
 function readGroupEntries<Row extends GroupLoggedChange>(

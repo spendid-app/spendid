@@ -72,9 +72,6 @@ const removeMemberRoute = defineRoute(
  * Creates the routes of the members of a group: leave, transfer and removal.
  *
  * They are online only, outside the mutations of the group. Each writes its rows of the group log.
- *
- * @param dependencies - Database and clock.
- * @returns The router, to mount on the versioned API behind the session and membership checks.
  */
 export function createMembersRouter(dependencies: GroupsRouterDependencies): OpenAPIHono<GroupEnv> {
   const { db, now, onGroupLogAdvanced } = dependencies;

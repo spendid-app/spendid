@@ -49,9 +49,6 @@ async function swapAvatar(dependencies: AvatarDependencies, userId: string, key:
  * The upload is re-encoded to webp and downscaled, without metadata; the original is never stored.
  *
  * @param dependencies - Database, media files and the bound of the images re-encoded at once.
- * @param userId - Signed-in account.
- * @param file - File of the multipart body.
- * @returns The profile after the change.
  * @throws {ApiError} `payload_too_large` above {@link AVATAR_MAX_BYTES}, `invalid_request` for a file that is not a
  *   jpeg, png or webp image, `unauthenticated` when the account no longer exists.
  */
@@ -71,8 +68,6 @@ export async function replaceAvatar(dependencies: AvatarDependencies, userId: st
 /**
  * Removes the profile photo of the signed-in account, outside any group log; clients show initials instead.
  *
- * @param dependencies - Database and media files.
- * @param userId - Signed-in account.
  * @throws {ApiError} `unauthenticated` when the account no longer exists.
  */
 export async function removeAvatar(dependencies: AvatarDependencies, userId: string): Promise<void> {
@@ -99,9 +94,6 @@ async function maySeeAvatar(db: Kysely<Database>, viewerId: string, userId: stri
  * Access is checked before the photo is looked for, so that an account outside the shared groups learns nothing,
  * not even whether the other account has a photo.
  *
- * @param dependencies - Database and media files.
- * @param viewerId - Signed-in account.
- * @param userId - Account whose photo is read.
  * @throws {ApiError} `not_found` when the viewer is neither the account nor a member of a group it belongs to, or the
  *   account has no photo.
  */

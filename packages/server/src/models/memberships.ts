@@ -7,7 +7,6 @@ export const membershipSchema = z
   .object({ userId: z.uuid(), participantId: z.uuid(), role: z.enum(MEMBER_ROLES) })
   .openapi("Membership");
 
-/** Member account of a group as the clients read it: the account, the participant linked to it and its role. */
 export type Membership = z.infer<typeof membershipSchema>;
 
 /** Group a membership belongs to, as the services of its routes read it. */

@@ -88,10 +88,7 @@ async function changeParticipant(
  * Names are unique among the active participants of a group, case-insensitive: an archived participant may share
  * its name, but its reactivation is then refused.
  *
- * @param trx - Transaction, or savepoint, of the mutation; the caller holds the group lock.
- * @param groupId - Group of the participant.
  * @param upsert - Validated participant, name and archive state.
- * @param limits - Limits of the instance.
  * @param context - Account behind the mutation, and time of the change.
  * @returns The new revision and the number of the log row.
  * @throws {MutationRejection} `limit_reached` when a creation exceeds the participants of the group, `name_taken`
@@ -119,9 +116,6 @@ export async function applyParticipantUpsert(
  * A participant used by an expense, even a deleted one until its purge, or linked to a member's account cannot be
  * deleted: the client archives it instead. Deleting a participant that is already gone does nothing.
  *
- * @param trx - Transaction, or savepoint, of the mutation; the caller holds the group lock.
- * @param groupId - Group of the participant.
- * @param participantId - Participant to delete.
  * @param context - Account behind the mutation, and time of the change.
  * @returns The number of the log row, `null` when the participant was already gone.
  * @throws {MutationRejection} `participant_in_use` when an expense or a member uses the participant.

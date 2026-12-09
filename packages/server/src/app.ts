@@ -136,13 +136,17 @@ type Accounts = ServerAuth & {
   readonly userStreams: UserStreams;
 };
 
+/** Current time as better-auth dates its sessions: by the system clock, not by the clock of the configuration. */
+function sessionClockNow(): number {
+  return Date.now();
+}
+
 function createAccounts(config: AccountsConfig, events: EventsConfig | undefined): Accounts {
   const userStreams = events?.userStreams ?? new UserStreams();
 
   return {
     ...createAuth(config.database, config, async function endRevokedStreams(userId): Promise<void> {
-      // better-auth dates its sessions by the system clock, not by the clock of the configuration.
-      const liveSessionIds = await liveSessionIdsOf(config.database.db, userId, Date.now());
+      const liveSessionIds = await liveSessionIdsOf(config.database.db, userId, sessionClockNow());
       const endedStreams = userStreams.endRevokedSessions(userId, liveSessionIds);
 
       log.debug("A session ended; the event streams of the sessions that ended are ending.", { userId, endedStreams });
@@ -174,15 +178,6 @@ function paymentMethodKeysOf(config: AccountsConfig): PaymentMethodKeyRing {
   );
 }
 
-/**
- * Serves the routes of the signed-in account, behind the session check.
- *
- * The routes of a group also need a member of it, and the routes of an invitation link its current token; both checks
- * run after the session check, so that a request without a session gets 401 before anything is read of the group.
- * The rate limit of the routes that declare one runs behind the membership check and before the check of the token of
- * an invitation link, so that an unknown token counts too. A body sent in chunks to a route whose limit
- * is above the default is only read behind all these checks.
- */
 function mountAccountRoutes(
   api: OpenAPIHono,
   accounts: Accounts,
@@ -243,8 +238,7 @@ function mountAccountRoutes(
       userStreams,
       openStreams: appConfig.events?.openStreams ?? new OpenStreams(),
       heartbeatMs: appConfig.events?.heartbeatMs ?? SSE_HEARTBEAT_MS,
-      // better-auth dates its sessions by the system clock, not by the clock of the configuration.
-      isSessionLive: async (sessionId) => await isSessionLive(db, sessionId, Date.now()),
+      isSessionLive: async (sessionId) => await isSessionLive(db, sessionId, sessionClockNow()),
       endTimeoutMs: SSE_END_TIMEOUT_MS,
     }),
   );

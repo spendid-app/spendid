@@ -188,10 +188,7 @@ async function changeExpense(
  * break rejects the mutation with `invalid_mutation` and the code of that rule. Last, the stored payers and shares
  * are checked against the amount. Any member edits any expense.
  *
- * @param trx - Transaction, or savepoint, of the mutation; the caller holds the group lock.
- * @param groupId - Group of the expense.
  * @param upsert - Validated expense, with the inputs of its split.
- * @param limits - Limits of the instance.
  * @param context - Account behind the mutation, and time of the change.
  * @returns The new revision and the number of the log row.
  * @throws {MutationRejection} `currency_mismatch` when the expense is not in the currency of the group,
@@ -235,9 +232,6 @@ export async function applyExpenseUpsert(
  * The expense leaves the screens and the balances but stays until the purge of the tombstones; its log row keeps its
  * title and amount. Deleting an expense that is already deleted, or that the group never had, does nothing.
  *
- * @param trx - Transaction, or savepoint, of the mutation; the caller holds the group lock.
- * @param groupId - Group of the expense.
- * @param expenseId - Expense to delete.
  * @param context - Account behind the mutation, and time of the deletion.
  * @returns The number of the log row, `null` when the expense was already gone.
  */

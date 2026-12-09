@@ -22,12 +22,7 @@ export class ExpenseSumMismatchError extends CoreRuleRejection {
   /** First part found whose sum differs from the amount. */
   readonly part: ExpensePartName;
 
-  /**
-   * Names the part whose sum differs but neither amount, so that the message can be logged.
-   *
-   * @param expenseId - Expense whose sums differ.
-   * @param part - Part whose sum differs.
-   */
+  /** Names the part whose sum differs but neither amount, so that the message can be logged. */
   constructor(expenseId: string, part: ExpensePartName) {
     super(SUM_RULES[part], `The ${part} of the expense ${expenseId} do not sum to its amount.`);
     this.name = "ExpenseSumMismatchError";
@@ -41,8 +36,6 @@ export class ExpenseSumMismatchError extends CoreRuleRejection {
  * A mutation calls it last, inside its savepoint: when it throws, rolling back to the savepoint undoes that mutation
  * alone and leaves the transaction usable for the next ones, and the batch rejects that mutation.
  *
- * @param trx - Transaction of the mutation.
- * @param expenseId - Expense the mutation wrote.
  * @throws {ExpenseSumMismatchError} The payers or the shares do not sum to the amount.
  * @throws {Error} The group has no such expense.
  */

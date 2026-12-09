@@ -15,9 +15,7 @@ const log = createLogger("groups");
 /**
  * Reads a group as one of its members sees it.
  *
- * @param groupId - Group to read.
  * @param userId - Member whose role, archive and participant are read.
- * @returns The group.
  * @throws {ApiError} `not_found` when the account is no longer a member of the group, or the group is deleted.
  */
 export async function readMemberGroup(executor: Executor, groupId: string, userId: string): Promise<Group> {
@@ -36,7 +34,6 @@ export async function readMemberGroup(executor: Executor, groupId: string, userI
  * The page and its summaries are read in one read transaction, in a fixed number of queries whatever the number of
  * groups.
  *
- * @param userId - Signed-in account.
  * @param query - Size of the page and cursor of the previous one.
  * @param known - Values that the app that reads knows; every value by default.
  * @returns The page, with the cursor of the next one or `null` on the last page.

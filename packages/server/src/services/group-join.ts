@@ -113,10 +113,7 @@ async function addMember(
  * and the second gets `participant_taken`. The first account to join a group without any member becomes its owner,
  * whether the group was emptied by departures or by deleted accounts.
  *
- * @param invitation - Invitation resolved from the token.
- * @param userId - Account that joins.
  * @param choice - Participant it claims, or name of the one it creates.
- * @param limits - Limits of the instance.
  * @param now - Time of the join, in milliseconds since the epoch.
  * @param onGroupLogAdvanced - Told after the commit, the new member included.
  * @returns The group as the new member sees it.

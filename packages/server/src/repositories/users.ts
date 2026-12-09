@@ -1,6 +1,7 @@
 import { sql } from "kysely";
 import type { Transaction } from "kysely";
 import type { Database, Executor } from "../db/schema";
+import type { EpochMs } from "../utils/time";
 
 /** Profile columns of an account, all portable between the databases. */
 export type ProfileRow = {
@@ -14,7 +15,6 @@ export type ProfileRow = {
 /**
  * Reads the profile of an account.
  *
- * @param userId - Account to read.
  * @returns The profile, or `undefined` when no account has this identifier.
  */
 export async function readProfile(executor: Executor, userId: string): Promise<ProfileRow | undefined> {
@@ -36,14 +36,12 @@ export type AccountDetails = {
   readonly displayName: string;
   readonly email: string;
   readonly locale: string;
-  /** Milliseconds since the epoch. */
-  readonly createdAt: number;
+  readonly createdAt: EpochMs;
 };
 
 /**
  * Reads what the export of an account holds of its profile.
  *
- * @param userId - Account to read.
  * @returns Its details, or `undefined` when no account has this identifier.
  */
 export async function readAccountDetails(executor: Executor, userId: string): Promise<AccountDetails | undefined> {
@@ -70,9 +68,6 @@ export async function readAccountDetails(executor: Executor, userId: string): Pr
  *
  * On PostgreSQL the account row stays locked until the transaction ends, so that two such writes run one after the
  * other; on SQLite the transaction already holds the only write lock, and the same statement runs there too.
- *
- * @param trx - Write transaction of the caller.
- * @param userId - Account to lock.
  */
 export async function lockAccount(trx: Transaction<Database>, userId: string): Promise<void> {
   await trx
@@ -85,7 +80,6 @@ export async function lockAccount(trx: Transaction<Database>, userId: string): P
 /**
  * Records that the account asked to be deleted.
  *
- * @param userId - Account to delete.
  * @param requestedAt - Time of the request, in milliseconds since the epoch.
  */
 export async function markDeletionRequested(executor: Executor, userId: string, requestedAt: number): Promise<void> {
@@ -95,7 +89,6 @@ export async function markDeletionRequested(executor: Executor, userId: string, 
 /**
  * Cancels the pending deletion of an account, if it has one.
  *
- * @param userId - Account whose deletion is cancelled.
  * @returns Whether the account had a pending deletion.
  */
 export async function clearDeletionRequest(executor: Executor, userId: string): Promise<boolean> {
@@ -122,7 +115,6 @@ export type PreviousAvatar = {
  * wrote, and no file is left without a row.
  *
  * @param trx - Write transaction of the caller, which deletes the previous file after the commit.
- * @param userId - Account to change.
  * @param key - Key of the new file, `null` to remove the photo.
  * @returns The previous photo, or `undefined` when no account has this identifier.
  */
@@ -168,7 +160,6 @@ export async function listAccountsDueForDeletion(executor: Executor, requestedBe
 /**
  * Tells whether the deletion of an account is still requested, at or before a time.
  *
- * @param userId - Account to check.
  * @param requestedBefore - Latest time of a request that is due, in milliseconds since the epoch.
  * @returns `false` for an account that signed in again since, or that no longer exists.
  */
@@ -183,11 +174,7 @@ export async function isDeletionDue(executor: Executor, userId: string, requeste
   return row !== undefined;
 }
 
-/**
- * Deletes an account, with its sessions, credentials, devices, memberships and payment methods, which cascade.
- *
- * @param userId - Account to delete.
- */
+/** Deletes an account, with its sessions, credentials, devices, memberships and payment methods, which cascade. */
 export async function deleteAccount(executor: Executor, userId: string): Promise<void> {
   await executor.deleteFrom("users").where("id", "=", userId).execute();
 }

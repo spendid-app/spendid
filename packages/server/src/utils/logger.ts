@@ -23,18 +23,14 @@ const MASKED_FIELDS: readonly RegExp[] = [
   /phone/i,
 ];
 
-/** Value written in place of a masked field. */
 export const MASKED_VALUE = "[masked]";
 
 const LOG_CATEGORY = "spendid";
 
-/** Category under which LogTape reports its own problems. */
 const LOGTAPE_META_CATEGORY = ["logtape", "meta"];
 
-/** Writes one formatted log line. */
 export type LineWriter = (line: string) => void;
 
-/** Layout of the log lines: one JSON object per line for machines, or colored text for a person reading a terminal. */
 export type LogFormat = "json" | "pretty";
 
 type LineFormatter = (record: LogRecord) => string;
@@ -110,7 +106,6 @@ export const LOG_SCOPES = [
   "accounts",
 ] as const;
 
-/** Part of the server a logger belongs to, one of {@link LOG_SCOPES}. */
 export type LogScope = (typeof LOG_SCOPES)[number];
 
 /**
@@ -118,7 +113,6 @@ export type LogScope = (typeof LOG_SCOPES)[number];
  *
  * Until it is called, logs are dropped. A new call replaces the previous configuration.
  *
- * @param level - Lowest level written.
  * @param write - Receives each line, ending with a line break; standard output by default.
  * @param format - Layout of the lines: JSON lines by default.
  */
@@ -141,7 +135,6 @@ export function configureLogging(level: LogLevel, write: LineWriter = writeToStd
   });
 }
 
-/** Fields logged with a message; the masked ones are replaced at any depth. */
 type LogData = Readonly<Record<string, unknown>>;
 
 /** Logger of one scope: every line it writes carries the category `spendid.<scope>`. */
@@ -151,29 +144,14 @@ export type ScopedLogger = {
    *
    * Fields never carry a request body, a credential or a URL with one; masking only covers the names of
    * {@link MASKED_FIELDS}.
-   *
-   * @param message - Full sentence describing the step.
-   * @param data - Fields that give its details.
    */
   readonly debug: (message: string, data?: LogData) => void;
-  /**
-   * Logs an event of the normal operation of the server.
-   *
-   * @param message - Full sentence describing the event.
-   * @param data - Fields that give its details.
-   */
   readonly info: (message: string, data?: LogData) => void;
-  /**
-   * Logs an unexpected situation that the server goes on from.
-   *
-   * @param message - Full sentence describing the situation.
-   */
   readonly warning: (message: string) => void;
   /**
    * Logs an unexpected error with its message, its stack, its cause and its own fields, the masked ones replaced.
    *
    * @param message - Full sentence describing where the error happened.
-   * @param error - The error that was caught.
    */
   readonly error: (message: string, error: unknown) => void;
 };
@@ -184,7 +162,6 @@ export type ScopedLogger = {
  * The category is the prefix of readable logs and the `logger` field of JSON lines. The level and the masking are
  * those of {@link configureLogging}.
  *
- * @param scope - Part of the server that logs.
  * @returns The logger, usable before logging is configured, when its lines are dropped.
  */
 export function createLogger(scope: LogScope): ScopedLogger {

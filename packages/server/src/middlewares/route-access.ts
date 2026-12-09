@@ -24,9 +24,6 @@ function firstSegmentOf(path: string): string | undefined {
  * do, and 404 with one. A path that starts like no such route is served as public.
  *
  * The policies are read at the first request, so that the routes mounted after the application is built count too.
- *
- * @param app - Application whose routers are all mounted.
- * @returns The reader.
  */
 export function readRouteAccess(app: OpenAPIHono): RouteAccessReader {
   let reader: RouteAccessReader | undefined;

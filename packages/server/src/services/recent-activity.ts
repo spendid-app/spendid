@@ -23,7 +23,6 @@ const log = createLogger("sync");
  * the rows of the page from the latest of these starts on, which no row of the page is older than. An entry of an
  * entity kind that the app does not know is left out.
  *
- * @param userId - Signed-in account.
  * @param query - Cursor the page stops before, and the size of the page.
  * @param known - Values that the app that reads knows; every value by default.
  * @returns The page, and the `before` of the next one while older entries remain.

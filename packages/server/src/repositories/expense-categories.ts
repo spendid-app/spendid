@@ -8,8 +8,6 @@ import type { Executor } from "../db/schema";
  * key. Live expenses get a new revision and update time, so that a client still editing the old version gets a
  * conflict; deleted expenses only lose the reference.
  *
- * @param groupId - Group of the category.
- * @param categoryId - Category about to be deleted.
  * @param now - Time of the change, in milliseconds since the epoch.
  * @returns The identifiers of the live expenses whose category was reset, in their order.
  */

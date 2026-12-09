@@ -124,12 +124,7 @@ export type PaymentMethodsRouterDependencies = {
   readonly now: Clock;
 };
 
-/**
- * Creates the routes of the payment methods of the signed-in account: list, addition, change and deletion.
- *
- * @param dependencies - Database, keys of the payment methods and clock.
- * @returns The router, to mount on the versioned API behind the session check.
- */
+/** Creates the routes of the payment methods of the signed-in account: list, addition, change and deletion. */
 export function createPaymentMethodsRouter(dependencies: PaymentMethodsRouterDependencies): OpenAPIHono<AccountEnv> {
   const { now } = dependencies;
 

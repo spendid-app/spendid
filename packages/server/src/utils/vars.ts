@@ -25,7 +25,6 @@ export const SECRET_KEY_MIN_BYTES = 32;
 /** Largest `SECRET_KEY_VERSION`: the largest `payment_methods.key_version`, a `smallint`. */
 export const SECRET_KEY_VERSION_MAX = 32_767;
 
-/** Highest value of `EVENT_STREAMS_PER_ACCOUNT`. */
 export const EVENT_STREAMS_PER_ACCOUNT_MAX = 100;
 
 /** Highest value of `IMAGE_ENCODES`. */
@@ -258,7 +257,6 @@ export function readVars(env: NodeJS.ProcessEnv = process.env): Vars {
  * It reads `DATABASE_URL_FILE` as {@link readVars} does, and ignores every other variable.
  *
  * @param env - Environment to read, `process.env` by default.
- * @returns The database URL.
  * @throws {InvalidVarsError} `DATABASE_URL` is missing or invalid, or its `_FILE` cannot be read.
  */
 export function readDatabaseUrl(env: NodeJS.ProcessEnv = process.env): string {
@@ -278,7 +276,6 @@ function parseVars<Schema extends z.ZodType>(schema: Schema, env: NodeJS.Process
 /**
  * Gathers the per-instance limits of the variables, in the shape served to clients.
  *
- * @param vars - Validated variables.
  * @returns The limits, the size of a photo in bytes.
  */
 export function serverLimits(vars: Vars): ServerLimits {
@@ -296,7 +293,6 @@ export function serverLimits(vars: Vars): ServerLimits {
  * `SECRET_KEY` encrypts with the version `SECRET_KEY_VERSION`; `SECRET_KEY_PREVIOUS`, during a rotation, still reads the
  * values of the version before until the re-encryption command moves them to the current one.
  *
- * @param vars - Validated variables.
  * @returns The key ring of the payment methods.
  */
 export function paymentMethodKeyRing(vars: Vars): PaymentMethodKeyRing {

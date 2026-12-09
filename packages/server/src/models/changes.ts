@@ -21,7 +21,6 @@ export const changesQuerySchema = z.object({
   limit: pageLimitSchema(CHANGES_PAGE_SIZE),
 });
 
-/** Query of `GET /groups/{groupId}/changes`. */
 export type ChangesQuery = z.infer<typeof changesQuerySchema>;
 
 /** Current state of the entity of a log entry, `null` for a tombstone or an entity deleted for good. */
@@ -35,7 +34,6 @@ const changeDataSchema = z.union([
   z.null(),
 ]);
 
-/** Current state of the entity of a log entry, `null` for a tombstone or an entity deleted for good. */
 export type ChangeData = z.infer<typeof changeDataSchema>;
 
 /** One entry of the log of a group, with the current state of its entity. */
@@ -66,7 +64,6 @@ const changeSchema = z
   })
   .openapi("Change");
 
-/** One entry of the log of a group, with the current state of its entity. */
 export type Change = z.infer<typeof changeSchema>;
 
 /** One page of the log of a group after a number, or the order to reload the snapshot. */
@@ -88,5 +85,4 @@ export const changesPageSchema = z
   })
   .openapi("ChangesPage");
 
-/** One page of the log of a group after a number, or the order to reload the snapshot. */
 export type ChangesPage = z.infer<typeof changesPageSchema>;

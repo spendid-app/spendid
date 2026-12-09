@@ -23,13 +23,7 @@ export async function readGroupSettlement(executor: Executor, groupId: string): 
   return { balances, transfers: computeSettlementPlan(balances) };
 }
 
-/**
- * Tells whether the current settlement plan of a group has a transfer from one participant to another.
- *
- * @param groupId - Group of both participants.
- * @param debtorId - Participant who would pay.
- * @param creditorId - Participant who would be paid.
- */
+/** Tells whether the current settlement plan of a group has a transfer from one participant to another. */
 export async function owesInSettlementPlan(
   executor: Executor,
   groupId: string,

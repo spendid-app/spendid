@@ -4,6 +4,7 @@ import type { Database, Executor } from "../db/schema";
 import type { ExpenseFields, ExpenseParts, StoredPayer, StoredShare } from "../models/expenses";
 import type { IdRange } from "../models/snapshot";
 import { chunksOf, mapInSequence } from "../utils/sequence";
+import type { EpochMs } from "../utils/time";
 
 /** Amount of an expense and the sums of the amounts of its payers and of its shares, exact, in minor units. */
 export type ExpenseTotals = {
@@ -20,12 +21,11 @@ export type StoredExpense = ExpenseFields &
     readonly rev: number;
     /** Account that created the expense; `null` once that account is deleted. */
     readonly createdBy: string | null;
-    /** Time of the creation, in milliseconds since the epoch. */
-    readonly createdAt: number;
-    /** Time of the last change, in milliseconds since the epoch; the creation until an edit. */
-    readonly updatedAt: number;
-    /** Time of the logical deletion, in milliseconds since the epoch; `null` while the expense is live. */
-    readonly deletedAt: number | null;
+    readonly createdAt: EpochMs;
+    /** Time of the last change; the creation until an edit. */
+    readonly updatedAt: EpochMs;
+    /** Time of the logical deletion; `null` while the expense is live. */
+    readonly deletedAt: EpochMs | null;
   };
 
 type ExpensePart = "expense_payers" | "expense_shares";
@@ -65,11 +65,7 @@ export async function readExpenseTotals(
   return { amount: BigInt(row.amount), paid: parseAggregate(row.paid), owed: parseAggregate(row.owed) };
 }
 
-/**
- * Tells whether a group has an expense, deleted expenses included.
- *
- * @param groupId - Group to check.
- */
+/** Tells whether a group has an expense, deleted expenses included. */
 export async function hasAnyExpense(executor: Executor, groupId: string): Promise<boolean> {
   const row = await executor
     .selectFrom("expenses")
@@ -81,11 +77,7 @@ export async function hasAnyExpense(executor: Executor, groupId: string): Promis
   return row !== undefined;
 }
 
-/**
- * Tells whether a group has a given expense that is not deleted, reimbursements included.
- *
- * @param expenseId - Expense to look for.
- */
+/** Tells whether a group has a given expense that is not deleted, reimbursements included. */
 export async function hasLiveExpense(executor: Executor, groupId: string, expenseId: string): Promise<boolean> {
   const row = await executor
     .selectFrom("expenses")
@@ -98,11 +90,7 @@ export async function hasLiveExpense(executor: Executor, groupId: string, expens
   return row !== undefined;
 }
 
-/**
- * Counts the live expenses of a group, reimbursements included and deleted expenses left out.
- *
- * @param groupId - Group whose expenses are counted.
- */
+/** Counts the live expenses of a group, reimbursements included and deleted expenses left out. */
 export async function countLiveExpenses(executor: Executor, groupId: string): Promise<number> {
   const row = await executor
     .selectFrom("expenses")

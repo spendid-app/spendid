@@ -14,7 +14,6 @@ type ParticipantChoice = {
 /**
  * Tells whether a choice names exactly one of an existing participant and a participant to create.
  *
- * @param choice - Choice sent by the account.
  * @returns `true` when exactly one of the two is given.
  */
 export function givesOneParticipant(choice: ParticipantChoice): boolean {
@@ -38,7 +37,6 @@ export const participantSchema = z
   })
   .openapi("Participant");
 
-/** Participant of a group, as the clients read it. */
 export type Participant = z.infer<typeof participantSchema>;
 
 /** Participants of a group, archived ones included, in the order of their names. */
@@ -59,7 +57,6 @@ export const participantUpsertMutationSchema = z
   })
   .openapi("ParticipantUpsertMutation");
 
-/** Creation or change of a participant, sent through the mutations of the group. */
 type ParticipantUpsertMutation = z.infer<typeof participantUpsertMutationSchema>;
 
 /** What a `participant.upsert` writes: the participant, its name and whether it is archived. */
