@@ -20,9 +20,6 @@ import {
   unauthenticatedResponse,
 } from "./responses";
 
-/** Path of the batch of writes of a group, in the syntax of Hono, for its body limit. */
-export const MUTATIONS_PATH = "/groups/:groupId/mutations";
-
 const applyMutationsRoute = defineRoute(
   {
     access: "member",

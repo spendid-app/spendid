@@ -1,18 +1,14 @@
 import { AVATAR_MAX_BYTES, MAX_MUTATION_BATCH_BYTES } from "@spendid/shared";
 import type { ServerLimits } from "@spendid/shared";
+import type { Context } from "hono";
 import { AUTH_PREFIX } from "./auth/auth";
 import { DEFAULT_BODY_LIMIT_BYTES } from "./middlewares/body-limit";
-import type { BodyLimitRule } from "./middlewares/body-limit";
-import { GROUP_IMPORT_PATH } from "./middlewares/membership";
+import type { BodyLimitResolver } from "./middlewares/body-limit";
 import { maxGroupImportBytes } from "./models/group-import-size";
-import { ATTACHMENT_UPLOAD_PATH } from "./routes/attachments";
-import { AVATAR_PATH } from "./routes/avatar";
-import { MUTATIONS_PATH } from "./routes/mutations";
-import type { RouteBodyLimit } from "./routes/route-policy";
-import { API_PREFIX } from "./utils/openapi";
+import type { RouteBodyLimit, RoutePolicyReader } from "./routes/route-policy";
 
 /** Largest body of an authentication request, far above any sign-up or sign-in. */
-const AUTH_BODY_LIMIT_BYTES = 64 * 1024;
+export const AUTH_BODY_LIMIT_BYTES = 64 * 1024;
 
 /**
  * Bytes a multipart body may hold beyond its file: the boundaries and the headers of its part.
@@ -45,50 +41,36 @@ export function routeBodyLimitBytes(bodyLimit: RouteBodyLimit, limits: ServerLim
 }
 
 /**
- * Lists the routes whose body limit is not the default one, for the limits of an instance.
+ * Resolves the body limit of the route that a request matched, for the limits of an instance.
  *
- * Authentication lowers it; a batch of the outbox, the import of a group and the uploads of photos set their own,
- * the import's and the uploads' above the default.
+ * The routes of the API declare theirs in their policy; authentication, which is not one of them, lowers it for every
+ * request that signs in or up.
  *
  * @param limits - Limits of the instance, on which the largest import of a group and the largest photo depend.
- * @returns The rules, with paths from the root of the application.
+ * @param policies - Gives the reader of the route policies, once the routes are mounted; `undefined` before.
+ * @returns The resolver, which gives `undefined` to a request under the default limit.
  */
-export function bodyLimitRules(limits: ServerLimits): readonly BodyLimitRule[] {
-  return [
-    {
-      method: "POST",
-      path: `${AUTH_PREFIX}/*`,
-      maxBytes: AUTH_BODY_LIMIT_BYTES,
-    },
-    {
-      method: "POST",
-      path: `${API_PREFIX}${MUTATIONS_PATH}`,
-      maxBytes: routeBodyLimitBytes("mutation-batch", limits),
-    },
-    {
-      method: "POST",
-      path: `${API_PREFIX}${GROUP_IMPORT_PATH}`,
-      maxBytes: routeBodyLimitBytes("group-import", limits),
-    },
-    {
-      method: "POST",
-      path: `${API_PREFIX}${ATTACHMENT_UPLOAD_PATH}`,
-      maxBytes: routeBodyLimitBytes("attachment-upload", limits),
-    },
-    {
-      method: "PUT",
-      path: `${API_PREFIX}${AVATAR_PATH}`,
-      maxBytes: routeBodyLimitBytes("avatar-upload", limits),
-    },
-  ];
+export function bodyLimitResolver(
+  limits: ServerLimits,
+  policies: () => RoutePolicyReader | undefined,
+): BodyLimitResolver {
+  return function bodyLimitOf(c: Context): number | undefined {
+    if (c.req.method === "POST" && (c.req.path === AUTH_PREFIX || c.req.path.startsWith(`${AUTH_PREFIX}/`))) {
+      return AUTH_BODY_LIMIT_BYTES;
+    }
+
+    const bodyLimit = policies()?.(c)?.bodyLimit;
+
+    return bodyLimit === undefined ? undefined : routeBodyLimitBytes(bodyLimit, limits);
+  };
 }
 
 /**
  * Gives the largest body that a route of the server accepts, for the limits of an instance.
  *
  * @param limits - Limits of the instance.
- * @returns The largest of the default limit and of the limits of {@link bodyLimitRules}, in bytes.
+ * @returns The largest of the default limit and of the limits that route policies name, in bytes.
  */
 export function largestBodyLimit(limits: ServerLimits): number {
-  return Math.max(DEFAULT_BODY_LIMIT_BYTES, ...bodyLimitRules(limits).map(({ maxBytes }) => maxBytes));
+  return Math.max(DEFAULT_BODY_LIMIT_BYTES, ...Object.values(ROUTE_BODY_LIMITS).map((bytesOf) => bytesOf(limits)));
 }

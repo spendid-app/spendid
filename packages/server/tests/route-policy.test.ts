@@ -1,10 +1,8 @@
 import { describe, expect, test } from "bun:test";
 import { createRoute } from "@hono/zod-openapi";
-import { DEFAULT_SERVER_LIMITS } from "@spendid/shared";
 import { METHOD_NAME_ALL } from "hono/router";
 import { TrieRouter } from "hono/router/trie-router";
 import { createApp } from "../src/app";
-import { bodyLimitRules, routeBodyLimitBytes } from "../src/body-limits";
 import { documentOnlyAccounts } from "../src/dev/openapi-document";
 import { VERSIONED_CLIENT_PATHS } from "../src/middlewares/client-version";
 import { JOIN_PATH } from "../src/middlewares/invitation";
@@ -114,28 +112,18 @@ function rateOfTables(route: DeclaredRoutePolicy): RouteRateAction | undefined {
   return RATE_LIMITED_PATHS.find(({ method, paths }) => matchesAnyPath(method, paths, route.method, path))?.action;
 }
 
-function bodyLimitOfTables(route: DeclaredRoutePolicy): number | undefined {
-  const path = sampleRequestPath(route.path);
-
-  return bodyLimitRules(DEFAULT_SERVER_LIMITS).find((rule) => matchesPath(rule.method, rule.path, route.method, path))
-    ?.maxBytes;
-}
-
 function isVersionedByTables(route: DeclaredRoutePolicy): boolean {
   return matchesAnyPath(METHOD_NAME_ALL, VERSIONED_CLIENT_PATHS, route.method, sampleRequestPath(route.path));
 }
 
 /** What a route requires besides its access (checked by the authorization matrix), as policy and tables give it. */
 type RouteRequirements = {
-  readonly bodyLimitBytes: number | undefined;
   readonly rate: RouteRateAction | undefined;
   readonly versioned: boolean;
 };
 
 function requirementsOfPolicy(policy: RoutePolicy): RouteRequirements {
   return {
-    bodyLimitBytes:
-      policy.bodyLimit === undefined ? undefined : routeBodyLimitBytes(policy.bodyLimit, DEFAULT_SERVER_LIMITS),
     rate: policy.rate,
     versioned: policy.versioned ?? false,
   };
@@ -143,7 +131,6 @@ function requirementsOfPolicy(policy: RoutePolicy): RouteRequirements {
 
 function requirementsOfTables(route: DeclaredRoutePolicy): RouteRequirements {
   return {
-    bodyLimitBytes: bodyLimitOfTables(route),
     rate: rateOfTables(route),
     versioned: isVersionedByTables(route),
   };
@@ -200,17 +187,13 @@ describe("the policies of the routes of the application", () => {
     },
   );
 
-  test("leave no rate limit or body limit of the tables without its route", () => {
+  test("leave no rate limit of the tables without its route", () => {
     for (const { method, paths, action } of RATE_LIMITED_PATHS) {
       for (const path of paths) {
         const route = routes.find((declared) => declared.method === method && declared.path === `${API_PREFIX}${path}`);
 
         expect(route?.policy.rate).toBe(action);
       }
-    }
-
-    for (const rule of bodyLimitRules(DEFAULT_SERVER_LIMITS).filter(({ path }) => path.startsWith(API_PREFIX))) {
-      expect(routes.some((route) => route.method === rule.method && route.path === rule.path)).toBe(true);
     }
   });
 });
