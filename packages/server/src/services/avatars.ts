@@ -1,4 +1,3 @@
-import { listIfPresent } from "../utils/sequence";
 import { AVATAR_MAX_BYTES } from "@spendid/shared";
 import type { Kysely } from "kysely";
 import type { Database } from "../db/schema";
@@ -7,11 +6,12 @@ import { encodeAvatar } from "../images/reencode";
 import type { User } from "../models/users";
 import { shareLiveGroup } from "../repositories/membership-reads";
 import { readProfile, swapAvatarKey } from "../repositories/users";
-import type { PreviousAvatar } from "../repositories/users";
 import type { MediaFiles } from "../storage/media-files";
 import type { ConcurrencyLimit } from "../utils/concurrency-limit";
 import { ApiError, accountGoneError } from "../utils/errors";
 import { createLogger } from "../utils/logger";
+import { listIfPresent } from "../utils/sequence";
+import { removeFilesOnFailure } from "./file-cleanup";
 import { readImageUpload, reencodeUpload } from "./image-uploads";
 import { getProfile } from "./users";
 
@@ -28,19 +28,15 @@ export type AvatarDependencies = {
 /** Sets or clears the key of the photo of an account, and deletes the file of the photo it replaces once committed. */
 async function swapAvatar(dependencies: AvatarDependencies, userId: string, key: string | null): Promise<void> {
   const { db, files } = dependencies;
-  let previous: PreviousAvatar | undefined;
+  const previous = await removeFilesOnFailure(files, listIfPresent(key), async () => {
+    const swapped = await writeTransaction(db, async (trx) => await swapAvatarKey(trx, userId, key));
 
-  try {
-    previous = await writeTransaction(db, async (trx) => await swapAvatarKey(trx, userId, key));
-  } catch (error) {
-    await files.remove(listIfPresent(key));
-    throw error;
-  }
+    if (swapped === undefined) {
+      throw accountGoneError();
+    }
 
-  if (previous === undefined) {
-    await files.remove(listIfPresent(key));
-    throw accountGoneError();
-  }
+    return swapped;
+  });
 
   if (previous.key !== null) {
     await files.remove([previous.key]);

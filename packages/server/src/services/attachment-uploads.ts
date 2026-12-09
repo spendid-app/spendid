@@ -5,9 +5,9 @@ import type { GroupMembership } from "../models/memberships";
 import { appendLogEntry } from "../repositories/change-log";
 import { findExpenseMediaByDigest, listExpenseMedia } from "../repositories/media-reads";
 import { insertMedia } from "../repositories/media-writes";
-import type { MediaFiles } from "../storage/media-files";
 import { ApiError } from "../utils/errors";
 import { createLogger } from "../utils/logger";
+import { removeFilesOnFailure } from "./file-cleanup";
 import { assertLiveExpense, toMedia } from "./attachments";
 import type { AttachmentDependencies } from "./attachments";
 import { runGroupWrite } from "./group-writes";
@@ -50,16 +50,6 @@ async function checkUpload(
   return undefined;
 }
 
-/** Writes a file after others, and deletes those others when it fails, so that no file is left behind. */
-async function writeAfter(files: MediaFiles, written: readonly string[], content: Uint8Array): Promise<string> {
-  try {
-    return await files.write(content);
-  } catch (error) {
-    await files.remove(written);
-    throw error;
-  }
-}
-
 /** Re-encodes the upload and writes the image and its thumbnail, before the transaction that references them. */
 async function writePhotoFiles(
   dependencies: AttachmentDependencies,
@@ -76,7 +66,7 @@ async function writePhotoFiles(
     mime: STORED_IMAGE_TYPE,
     size: encoded.image.byteLength,
     storageKey,
-    thumbnailKey: await writeAfter(files, [storageKey], encoded.thumbnail),
+    thumbnailKey: await removeFilesOnFailure(files, [storageKey], async () => await files.write(encoded.thumbnail)),
   };
 }
 
@@ -164,14 +154,11 @@ export async function uploadAttachment(
   }
 
   const photo = await writePhotoFiles(dependencies, upload, expenseId);
-  let stored: StoredMedia;
-
-  try {
-    stored = await storeUnderLock(dependencies, membership, photo, uploadDigest);
-  } catch (error) {
-    await files.remove([photo.storageKey, photo.thumbnailKey]);
-    throw error;
-  }
+  const stored = await removeFilesOnFailure(
+    files,
+    [photo.storageKey, photo.thumbnailKey],
+    async () => await storeUnderLock(dependencies, membership, photo, uploadDigest),
+  );
 
   log.debug("A receipt photo is stored.", { groupId, expenseId, mediaId: stored.id, replayed: stored.id !== photo.id });
 

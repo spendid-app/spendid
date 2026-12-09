@@ -1,5 +1,5 @@
-import { listIfPresent } from "../utils/sequence";
 import type { Executor } from "../db/schema";
+import { listIfPresent } from "../utils/sequence";
 
 /**
  * Finds which of some file keys a row references: the image or thumbnail of a photo, or the profile photo of an account.
