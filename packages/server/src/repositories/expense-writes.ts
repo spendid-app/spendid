@@ -31,7 +31,8 @@ type ExpenseColumns = Pick<
   "type" | "title" | "description" | "spent_at" | "amount" | "split_method" | "category_id"
 >;
 
-function expenseColumns(fields: ExpenseFields): ExpenseColumns {
+/** Maps the fields of an expense to its columns. */
+export function expenseColumns(fields: ExpenseFields): ExpenseColumns {
   return {
     type: fields.type,
     title: fields.title,
@@ -41,6 +42,35 @@ function expenseColumns(fields: ExpenseFields): ExpenseColumns {
     split_method: fields.splitMethod,
     category_id: fields.categoryId,
   };
+}
+
+/** Maps the payers of an expense to the rows of `expense_payers`. */
+export function payerRows(
+  groupId: string,
+  expenseId: string,
+  payers: ExpenseParts["payers"],
+): Insertable<Database["expense_payers"]>[] {
+  return payers.map((payer) => ({
+    expense_id: expenseId,
+    group_id: groupId,
+    participant_id: payer.participantId,
+    amount: payer.amount,
+  }));
+}
+
+/** Maps the shares of an expense to the rows of `expense_shares`. */
+export function shareRows(
+  groupId: string,
+  expenseId: string,
+  shares: ExpenseParts["shares"],
+): Insertable<Database["expense_shares"]>[] {
+  return shares.map((share) => ({
+    expense_id: expenseId,
+    group_id: groupId,
+    participant_id: share.participantId,
+    weight: share.input,
+    amount: share.amount,
+  }));
 }
 
 /**
@@ -108,26 +138,11 @@ export async function replaceExpenseParts(
     .execute();
   await executor
     .insertInto("expense_payers")
-    .values(
-      parts.payers.map((payer) => ({
-        expense_id: expenseId,
-        group_id: groupId,
-        participant_id: payer.participantId,
-        amount: payer.amount,
-      })),
-    )
+    .values(payerRows(groupId, expenseId, parts.payers))
     .execute();
   await executor
     .insertInto("expense_shares")
-    .values(
-      parts.shares.map((share) => ({
-        expense_id: expenseId,
-        group_id: groupId,
-        participant_id: share.participantId,
-        weight: share.input,
-        amount: share.amount,
-      })),
-    )
+    .values(shareRows(groupId, expenseId, parts.shares))
     .execute();
 }
 
