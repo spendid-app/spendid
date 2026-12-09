@@ -38,7 +38,6 @@ function partMatches(content: Uint8Array, part: SignaturePart): boolean {
 /**
  * Recognizes a jpeg, png or webp image by the first bytes of its content, never by its name or declared type.
  *
- * @param content - Bytes of the file as uploaded.
  * @returns The media type its signature reveals, or `undefined` for any other content.
  */
 export function detectImageType(content: Uint8Array): ImageMimeType | undefined {

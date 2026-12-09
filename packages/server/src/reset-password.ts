@@ -32,10 +32,7 @@ export function emailArgument(args: readonly string[]): string | undefined {
  *
  * Neither the password nor the address is logged: only the identifier of the account and the number of sessions.
  *
- * @param db - Migrated database.
- * @param email - Address of the account.
  * @param readPassword - Reads the new password, from the terminal or standard input by default.
- * @returns Whether the password is reset.
  */
 export async function resetPasswordOf(
   db: Kysely<Database>,

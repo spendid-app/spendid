@@ -38,7 +38,6 @@ export function csvCell(value: string): string {
  * Writes a CSV file in UTF-8, with a byte order mark and a line ending after every row.
  *
  * @param rows - Rows of the file, the header first, each a list of texts.
- * @returns The content of the file.
  */
 export function csvDocument(rows: readonly (readonly string[])[]): string {
   const lines = rows.map((cells) => `${cells.map(csvCell).join(",")}${CSV_LINE_END}`);

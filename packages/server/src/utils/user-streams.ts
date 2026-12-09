@@ -38,8 +38,6 @@ export class UserStreams {
   /**
    * Registers the stream of a device until it ends, and ends the oldest streams of the account beyond its limit.
    *
-   * @param userId - Account that opened the stream.
-   * @param stream - Stream that was just opened.
    * @returns Unregisters the stream, to call when it ends.
    */
   add(userId: string, stream: SignalStream): () => void {
@@ -62,7 +60,6 @@ export class UserStreams {
   /**
    * Lists the open streams of some accounts.
    *
-   * @param userIds - Accounts whose streams are wanted.
    * @returns Every stream of these accounts, none for an account without a stream.
    */
   streamsOf(userIds: Iterable<string>): SignalStream[] {
@@ -81,9 +78,7 @@ export class UserStreams {
    * The streams are unregistered at once, so that they get no more signal, and ended in the background: a client that
    * stops reading never holds up the revocation that ends its stream.
    *
-   * @param userId - Account whose sessions changed.
    * @param liveSessionIds - Sessions of the account that are still valid.
-   * @returns The number of streams ended.
    */
   endRevokedSessions(userId: string, liveSessionIds: ReadonlySet<string>): number {
     return this.#end(
@@ -96,9 +91,6 @@ export class UserStreams {
    * Ends every stream of an account whose sessions were all revoked.
    *
    * The streams end in the background, as {@link UserStreams.endRevokedSessions} ends them.
-   *
-   * @param userId - Account whose sessions were revoked.
-   * @returns The number of streams ended.
    */
   endAccount(userId: string): number {
     return this.#end(userId, this.streamsOf([userId]));

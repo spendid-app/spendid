@@ -14,7 +14,6 @@ export class OpenStreams {
   /**
    * Registers a stream until it ends.
    *
-   * @param stream - Stream that was just opened.
    * @returns Unregisters the stream, to call when it ends on its own.
    */
   add(stream: OpenStream): () => void {

@@ -53,7 +53,6 @@ function fillPlaceholders(text: string, parameters: MessageParameters): string {
  * as it is, and a value is never read for placeholders in its turn.
  *
  * @param locale - BCP 47 tag of the reader's language, such as `en-US`.
- * @param key - Text to translate.
  * @param parameters - Values of its `{name}` placeholders.
  */
 export function translate(locale: string, key: MessageKey, parameters: MessageParameters = {}): string {

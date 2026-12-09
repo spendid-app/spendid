@@ -10,9 +10,7 @@ const HEALTH_CHECK_HOST = "127.0.0.1";
 /** Sends a GET request to a URL, as `fetch` or `app.request` do. */
 export type Fetcher = (url: string) => Promise<Response>;
 
-/**
- * Builds the URL of the liveness route of the local server.
- */
+/** Builds the URL of the liveness route of the local server. */
 export function healthCheckUrl(port: number): string {
   return `http://${HEALTH_CHECK_HOST}:${port}${HEALTH_PATH}`;
 }
@@ -22,7 +20,6 @@ export function healthCheckUrl(port: number): string {
  *
  * A failed request or an error status is logged, and the container runtime keeps the output of the health check.
  *
- * @param url - URL of the liveness route.
  * @param fetcher - Function that sends the request, `fetch` by default.
  * @returns `true` when the route answers with a 2xx status.
  */

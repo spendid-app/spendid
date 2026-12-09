@@ -30,8 +30,6 @@ export type SmtpSettings = {
  * Creates the mailer that sends through an SMTP server.
  *
  * It opens a connection for each e-mail, so it holds nothing open between two of them.
- *
- * @param settings - SMTP server and sender.
  */
 export function createSmtpMailer(settings: SmtpSettings): Mailer {
   const transport = createTransport(settings.url, { from: settings.from });

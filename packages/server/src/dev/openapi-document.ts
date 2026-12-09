@@ -46,7 +46,6 @@ export function createDocumentOnlyApp(): OpenAPIHono {
 /**
  * Reads the OpenAPI document of the versioned API, as `/v1/doc` serves it, without a database.
  *
- * @returns The parsed document.
  * @throws {Error} If the application does not answer its document.
  */
 export async function readOpenApiDocument(): Promise<unknown> {
@@ -63,7 +62,6 @@ export async function readOpenApiDocument(): Promise<unknown> {
 /**
  * Writes the OpenAPI document as the text of the exported file.
  *
- * @param document - Parsed document.
  * @returns Indented JSON ending with a line break, so that a change reads line by line in a diff.
  */
 export function serializeOpenApiDocument(document: unknown): string {
