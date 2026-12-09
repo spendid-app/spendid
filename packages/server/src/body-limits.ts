@@ -1,7 +1,7 @@
 import { AVATAR_MAX_BYTES, MAX_MUTATION_BATCH_BYTES } from "@spendid/shared";
 import type { ServerLimits } from "@spendid/shared";
 import type { Context } from "hono";
-import { AUTH_PREFIX } from "./auth/auth";
+import { AUTH_PREFIX } from "./auth/paths";
 import { DEFAULT_BODY_LIMIT_BYTES } from "./middlewares/body-limit";
 import type { BodyLimitResolver } from "./middlewares/body-limit";
 import { maxGroupImportBytes } from "./models/group-import-size";

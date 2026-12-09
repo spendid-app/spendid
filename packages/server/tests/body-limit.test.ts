@@ -3,7 +3,7 @@ import { z } from "@hono/zod-openapi";
 import type { OpenAPIHono } from "@hono/zod-openapi";
 import { DEFAULT_SERVER_LIMITS, DESCRIPTION_LENGTH } from "@spendid/shared";
 import type { ServerLimits } from "@spendid/shared";
-import { AUTH_PREFIX } from "../src/auth/auth";
+import { AUTH_PREFIX } from "../src/auth/paths";
 import { AUTH_BODY_LIMIT_BYTES, routeBodyLimitBytes } from "../src/body-limits";
 import { migrateToLatest } from "../src/db/migrator";
 import { DEFAULT_BODY_LIMIT_BYTES } from "../src/middlewares/body-limit";

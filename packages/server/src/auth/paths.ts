@@ -1,3 +1,6 @@
+/** Path under which better-auth serves its routes. */
+export const AUTH_PREFIX = "/auth";
+
 /** Path of the e-mail sign-up route of better-auth, under the authentication prefix. */
 export const SIGN_UP_PATH = "/sign-up/email";
 

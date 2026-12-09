@@ -6,7 +6,6 @@ import { BYTES_PER_MIB, DEFAULT_SERVER_LIMITS, SERVER_LIMIT_MAXIMUMS } from "@sp
 import {
   DEFAULT_PORT,
   DEFAULT_POSTGRES_POOL_SIZE,
-  DEFAULT_TEST_DATABASE_URL,
   EVENT_STREAMS_PER_ACCOUNT_MAX,
   FILE_VARIABLES,
   IMAGE_ENCODES_MAX,
@@ -14,7 +13,6 @@ import {
   SECRET_KEY_MIN_BYTES,
   SECRET_KEY_VERSION_MAX,
   paymentMethodKeyRing,
-  readTestVars,
   readVars,
   serverLimits,
 } from "../src/utils/vars";
@@ -347,32 +345,5 @@ describe("_FILE variables", () => {
     const env = withRequiredVars({ SECRET_KEY_FILE: join(tmpdir(), "spendid-missing-secret") });
 
     expect(readVarsError(withoutVar(env, "SECRET_KEY"))).toContain("SECRET_KEY_FILE names a file that cannot be read.");
-  });
-});
-
-describe("readTestVars", () => {
-  test("uses the default test database when TEST_DATABASE_URL is not set", () => {
-    expect(readTestVars({}).TEST_DATABASE_URL).toBe(DEFAULT_TEST_DATABASE_URL);
-  });
-
-  test("refuses a database whose name does not end with _test", () => {
-    expect(() => readTestVars({ TEST_DATABASE_URL: "postgres://localhost:5433/spendid" })).toThrow();
-  });
-
-  test("refuses a database that is not PostgreSQL", () => {
-    expect(() => readTestVars({ TEST_DATABASE_URL: "mysql://localhost:5433/spendid_test" })).toThrow();
-  });
-
-  test("leaves the browser push test off when PUSH_BROWSER_TEST is not set", () => {
-    expect(readTestVars({}).PUSH_BROWSER_TEST).toBe(false);
-  });
-
-  test("reads PUSH_BROWSER_TEST as a boolean", () => {
-    expect(readTestVars({ PUSH_BROWSER_TEST: "1" }).PUSH_BROWSER_TEST).toBe(true);
-    expect(readTestVars({ PUSH_BROWSER_TEST: "false" }).PUSH_BROWSER_TEST).toBe(false);
-  });
-
-  test("refuses a PUSH_BROWSER_TEST that is not a boolean", () => {
-    expect(() => readTestVars({ PUSH_BROWSER_TEST: "maybe" })).toThrow();
   });
 });

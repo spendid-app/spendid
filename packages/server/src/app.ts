@@ -2,8 +2,9 @@ import type { OpenAPIHono } from "@hono/zod-openapi";
 import { DEFAULT_SERVER_LIMITS } from "@spendid/shared";
 import type { ServerLimits } from "@spendid/shared";
 import type { Context } from "hono";
-import { AUTH_PREFIX, createAuth } from "./auth/auth";
-import { CHANGE_PASSWORD_PATH } from "./auth/paths";
+import type { Kysely } from "kysely";
+import { createAuth } from "./auth/auth";
+import { AUTH_PREFIX, CHANGE_PASSWORD_PATH } from "./auth/paths";
 import type { AuthSettings, ServerAuth } from "./auth/auth";
 import { bodyLimitResolver } from "./body-limits";
 import type { OpenDatabase } from "./db/database";
@@ -123,8 +124,14 @@ export type AppConfig = {
   readonly events?: EventsConfig | undefined;
 };
 
+/** Accounts settings whose defaults are resolved, once, where the application is built. */
+type ResolvedAccountsConfig = AccountsConfig & { readonly accountRateRules: AccountRateRules };
+
+/** Settings of the application whose defaults are resolved, once, where the application is built. */
+type ResolvedAppConfig = AppConfig & { readonly limits: ServerLimits };
+
 type Accounts = ServerAuth & {
-  readonly config: AccountsConfig;
+  readonly config: ResolvedAccountsConfig;
   /** Open event streams, which every revocation of a session ends. */
   readonly userStreams: UserStreams;
 };
@@ -136,15 +143,29 @@ function createAccounts(config: AccountsConfig, events: EventsConfig | undefined
     ...createAuth(config.database, config, async function endRevokedStreams(userId): Promise<void> {
       // better-auth dates its sessions by the system clock, not by the clock of the configuration.
       const liveSessionIds = await liveSessionIdsOf(config.database.db, userId, Date.now());
+      const endedStreams = userStreams.endRevokedSessions(userId, liveSessionIds);
 
-      log.debug("A session ended; the event streams of the sessions that ended are ending.", {
-        userId,
-        endedStreams: userStreams.endRevokedSessions(userId, liveSessionIds),
-      });
+      log.debug("A session ended; the event streams of the sessions that ended are ending.", { userId, endedStreams });
     }),
-    config,
+    config: { ...config, accountRateRules: config.accountRateRules ?? DEFAULT_ACCOUNT_RATE_RULES },
     userStreams,
   };
+}
+
+/**
+ * Tells the event streams, then the listener of the settings, after the commit of a write to a group log.
+ *
+ * @param db - Database the streams read the memberships from.
+ * @param userStreams - Open event streams of the accounts.
+ * @param listener - Told after the streams; nothing by default.
+ * @returns The listener that the writes of a request and the jobs of the server share.
+ */
+export function groupLogListener(
+  db: Kysely<Database>,
+  userStreams: UserStreams,
+  listener: GroupLogListener | undefined,
+): GroupLogListener {
+  return bothListeners(signalGroupChanges(db, userStreams), listener ?? ignoreLogAdvance);
 }
 
 function paymentMethodKeysOf(config: AccountsConfig): PaymentMethodKeyRing {
@@ -165,18 +186,15 @@ function paymentMethodKeysOf(config: AccountsConfig): PaymentMethodKeyRing {
 function mountAccountRoutes(
   api: OpenAPIHono,
   accounts: Accounts,
-  appConfig: AppConfig,
+  appConfig: ResolvedAppConfig,
   accessOf: RouteAccessReader,
   rateOf: AccountRateActionReader,
 ): void {
   const { config, userStreams } = accounts;
-  const limits = appConfig.limits ?? DEFAULT_SERVER_LIMITS;
+  const { limits } = appConfig;
   const { db } = config.database;
   const now = config.now ?? Date.now;
-  const onGroupLogAdvanced = bothListeners(
-    signalGroupChanges(db, userStreams),
-    appConfig.onGroupLogAdvanced ?? ignoreLogAdvance,
-  );
+  const onGroupLogAdvanced = groupLogListener(db, userStreams, appConfig.onGroupLogAdvanced);
   const groupDependencies = { db, now, onGroupLogAdvanced };
   const files = config.files ?? new MediaFiles(config.storageDir);
   const imageEncodes = config.imageEncodes ?? new ConcurrencyLimit(DEFAULT_IMAGE_ENCODES);
@@ -189,7 +207,7 @@ function mountAccountRoutes(
   api.use(
     "*",
     limitAccountRequests(rateOf, {
-      rules: config.accountRateRules ?? DEFAULT_ACCOUNT_RATE_RULES,
+      rules: config.accountRateRules,
       limiter: accountLimiter,
       trustProxy: config.trustProxy,
     }),
@@ -254,7 +272,7 @@ function readLazily(app: OpenAPIHono): RoutePolicyReader {
 }
 
 function createApi(
-  config: AppConfig,
+  config: ResolvedAppConfig,
   accounts: Accounts,
   accessOf: RouteAccessReader,
   rateOf: AccountRateActionReader,
@@ -271,7 +289,7 @@ function createApi(
     "/",
     createServerInfoRouter({
       registration: accounts.config.registration.mode,
-      limits: config.limits ?? DEFAULT_SERVER_LIMITS,
+      limits: config.limits,
       minClientVersion: config.minClientVersion,
     }),
   );
@@ -305,7 +323,7 @@ function mountAuth(app: OpenAPIHono, accounts: Accounts): void {
     `${AUTH_PREFIX}${CHANGE_PASSWORD_PATH}`,
     identifyAccount(auth),
     limitAccountRequests(() => "change-password", {
-      rules: config.accountRateRules ?? DEFAULT_ACCOUNT_RATE_RULES,
+      rules: config.accountRateRules,
       limiter,
       trustProxy: config.trustProxy,
     }),
@@ -325,7 +343,8 @@ function mountAuth(app: OpenAPIHono, accounts: Accounts): void {
  * @param config - Settings of the application.
  * @returns The Hono application, ready to be served or called through `app.request`.
  */
-export function createApp(config: AppConfig): OpenAPIHono {
+export function createApp(appConfig: AppConfig): OpenAPIHono {
+  const config: ResolvedAppConfig = { ...appConfig, limits: appConfig.limits ?? DEFAULT_SERVER_LIMITS };
   const app = createRouter();
   let policyOf: RoutePolicyReader | undefined;
   const accounts = createAccounts(config.accounts, config.events);
@@ -339,7 +358,7 @@ export function createApp(config: AppConfig): OpenAPIHono {
   app.use("*", rejectNulCharacters);
   useBodyLimits(
     app,
-    bodyLimitResolver(config.limits ?? DEFAULT_SERVER_LIMITS, () => policyOf),
+    bodyLimitResolver(config.limits, () => policyOf),
   );
 
   app.use("*", rejectForeignOrigins(accounts.config.allowedOrigins));

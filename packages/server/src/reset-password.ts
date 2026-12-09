@@ -1,11 +1,9 @@
-import { openDatabase } from "./db/database";
 import type { Kysely } from "kysely";
 import type { Database } from "./db/schema";
 import { resetPassword } from "./services/password-reset";
-import { hasCurrentSchema, readCommandVars } from "./utils/command";
-import { configureLogging, createLogger } from "./utils/logger";
+import { configureCommandLogging, readCommandVars, runDatabaseCommand } from "./utils/command";
+import { createLogger } from "./utils/logger";
 import { readNewPassword } from "./utils/password-input";
-import { readLogFormat } from "./utils/vars";
 
 const log = createLogger("accounts");
 
@@ -60,7 +58,7 @@ export async function resetPasswordOf(
 if (import.meta.main) {
   const vars = readCommandVars(log, FAILURE);
 
-  configureLogging(vars.LOG_LEVEL, undefined, readLogFormat());
+  configureCommandLogging(vars);
 
   const email = emailArgument(process.argv.slice(2));
 
@@ -69,9 +67,5 @@ if (import.meta.main) {
     process.exit(1);
   }
 
-  const database = openDatabase<Database>(vars.DATABASE_URL, { postgresPoolSize: vars.POSTGRES_POOL_SIZE });
-  const done = (await hasCurrentSchema(database, log, FAILURE)) && (await resetPasswordOf(database.db, email));
-
-  await database.db.destroy();
-  process.exit(done ? 0 : 1);
+  await runDatabaseCommand(vars, log, FAILURE, async (db) => await resetPasswordOf(db, email));
 }

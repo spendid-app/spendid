@@ -1,5 +1,4 @@
 import { createLogger } from "./logger";
-import { mapInSequence } from "./sequence";
 
 const log = createLogger("jobs");
 
@@ -25,22 +24,21 @@ export async function settleEach<Item, Result>(
   failureMessage: (item: Item) => string,
   signal?: AbortSignal,
 ): Promise<Settled<Result>> {
-  const outcomes = await mapInSequence(items, async (item) => {
+  const results: Result[] = [];
+  const errors: unknown[] = [];
+
+  for (const item of items) {
     signal?.throwIfAborted();
 
-    const [outcome] = await Promise.allSettled([task(item)]);
-
-    if (outcome.status === "rejected") {
-      log.error(failureMessage(item), outcome.reason);
+    try {
+      results.push(await task(item));
+    } catch (reason) {
+      log.error(failureMessage(item), reason);
+      errors.push(reason);
     }
+  }
 
-    return outcome;
-  });
-
-  return {
-    results: outcomes.flatMap((outcome) => (outcome.status === "fulfilled" ? [outcome.value] : [])),
-    errors: outcomes.flatMap((outcome): unknown[] => (outcome.status === "rejected" ? [outcome.reason] : [])),
-  };
+  return { results, errors };
 }
 
 /**

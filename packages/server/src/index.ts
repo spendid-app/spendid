@@ -6,23 +6,13 @@ import type { Database } from "./db/schema";
 import { createSmtpMailer } from "./mail/mailer";
 import type { Mailer } from "./mail/mailer";
 import { serveOptions } from "./server";
-import { configureLogging, createLogger } from "./utils/logger";
+import { configureCommandLogging, readCommandVars } from "./utils/command";
+import { createLogger } from "./utils/logger";
 import { stopOnSigterm } from "./utils/shutdown";
-import { DEFAULT_LOG_LEVEL, readLogFormat, readVars, serverLimits } from "./utils/vars";
+import { readLogFormat, serverLimits } from "./utils/vars";
 import type { Vars } from "./utils/vars";
 
 const log = createLogger("init");
-
-function readVarsOrExit(): Vars {
-  try {
-    return readVars();
-  } catch (error) {
-    configureLogging(DEFAULT_LOG_LEVEL, undefined, readLogFormat());
-    log.error("The server cannot start.", error);
-
-    return process.exit(1);
-  }
-}
 
 /** Opens the database of `DATABASE_URL`, or stops the process: a SQLite file is opened at once. */
 function openDatabaseOrExit({ DATABASE_URL, POSTGRES_POOL_SIZE }: Vars): OpenDatabase<Database> {
@@ -65,13 +55,12 @@ function exitProcess(code: number): void {
   process.exit(code);
 }
 
-const vars = readVarsOrExit();
-const logFormat = readLogFormat();
+const vars = readCommandVars(log, "The server cannot start.");
 
-configureLogging(vars.LOG_LEVEL, undefined, logFormat);
+configureCommandLogging(vars);
 log.debug("The configuration is read.", {
   logLevel: vars.LOG_LEVEL,
-  logFormat,
+  logFormat: readLogFormat(),
   port: vars.PORT,
   postgresPoolSize: vars.POSTGRES_POOL_SIZE,
   minClientVersion: vars.MIN_CLIENT_VERSION ?? null,
