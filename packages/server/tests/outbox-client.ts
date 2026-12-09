@@ -9,7 +9,7 @@ import { postMutations } from "./sync-api";
 import { CatchUpCut, SimulatedClient } from "./sync-client";
 import { Outbox } from "./sync-outbox";
 import type { OutboxState } from "./sync-outbox";
-import type { ScenarioExpense, ScenarioMutation } from "./sync-scenario";
+import type { ScenarioExpense, ScenarioMutation } from "@spendid/fixtures";
 
 /** What the network does to a batch: lose the request, or lose the response once the server applied the batch. */
 export type NetworkFailure = "request-lost" | "response-lost";

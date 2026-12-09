@@ -13,7 +13,7 @@ import { OutboxClient } from "./outbox-client";
 import type { NetworkFailure, ReceivedBatch } from "./outbox-client";
 import { mapInSequence } from "../src/utils/sequence";
 import { uploadPhoto } from "./sync-api";
-import type { ExpectedBatch, ExpectedPull, ExpectedResult, ScenarioStep, SyncScenario } from "./sync-scenario";
+import type { ExpectedBatch, ExpectedPull, ExpectedResult, ScenarioStep, SyncScenario } from "@spendid/fixtures";
 
 /** What a scenario is played with: the application, its database, and the identifier of the group it creates. */
 export type PlayerContext = {

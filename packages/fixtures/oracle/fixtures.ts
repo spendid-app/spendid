@@ -48,7 +48,8 @@ export type Transfer = {
   readonly amount: string;
 };
 
-type Settlement = {
+/** A settlement plan: the balance of each participant and the transfers that settle them. */
+export type Settlement = {
   readonly balances: readonly ParticipantAmount[];
   readonly transfers: readonly Transfer[];
 };

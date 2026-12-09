@@ -18,8 +18,8 @@ import { postMutations } from "./sync-api";
 import { SimulatedClient } from "./sync-client";
 import { playScenario } from "./sync-player";
 import type { PlayedScenario, StoredSend } from "./sync-player";
-import { readSyncScenarios } from "./sync-scenario";
-import type { SyncScenario } from "./sync-scenario";
+import { syncScenarios } from "@spendid/fixtures";
+import type { SyncScenario } from "@spendid/fixtures";
 
 /** Playing a scenario signs up its accounts, which hashes their passwords, then sends a few dozen requests. */
 const PLAY_TIMEOUT_MS = 30_000;
@@ -34,7 +34,7 @@ const REQUIRED_SCENARIOS = [
   "replay-of-a-batch",
 ];
 
-const scenarioFiles = readSyncScenarios();
+const scenarioFiles = syncScenarios();
 
 /** Server state as each account reads it, by account identifier. */
 type StatesByAccount = Record<string, Record<string, object>>;
@@ -179,7 +179,7 @@ describe.each(DATABASE_KINDS)("synchronization fixtures on %s", (kind) => {
             archived,
             linked,
           })),
-      ).toEqual(expected.participants);
+      ).toEqual([...expected.participants]);
       expect(
         expenses.map(({ id, rev, title, shares }) => ({
           id,
@@ -190,21 +190,26 @@ describe.each(DATABASE_KINDS)("synchronization fixtures on %s", (kind) => {
             amount: String(shareMinor),
           })),
         })),
-      ).toEqual(expected.expenses);
+      ).toEqual(
+        expected.expenses.map((expense) => ({
+          ...expense,
+          shares: [...expense.shares],
+        })),
+      );
       expect(balances.currencyCode).toBe(scenario.currency);
       expect(
         balances.balances.map(({ participantId, balanceMinor }) => ({
           participantId,
           amount: balanceMinor,
         })),
-      ).toEqual(expected.balances);
+      ).toEqual([...expected.balances]);
       expect(
         balances.transfers.map(({ from, to, amountMinor }) => ({
           from,
           to,
           amount: amountMinor,
         })),
-      ).toEqual(expected.transfers);
+      ).toEqual([...expected.transfers]);
     });
 
     test("no write is lost: each one has a fate its client knows, and the server keeps every result it answered", async () => {

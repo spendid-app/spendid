@@ -69,6 +69,7 @@ spendid/
 
 - `shared` depends on nothing from the server, the web or `core`. `server` and `web` depend on `shared` and `client`; for `server` it is a development dependency, used by the contract tests, even though `client` is generated from the server's own `openapi.json`. `core` depends only on `shared`, for its limits and split methods (ADR 0011).
 - Any API change regenerates `client` and `client_dart`; CI fails if either is out of date.
+- `fixtures` is a development dependency of `core` and `server`: their tests read the shared cases through its typed readers rather than declaring the types again.
 - `core` and `core_dart` are two intentional implementations (the mobile app computes offline, for display); they only agree through `fixtures/`: a case added there is tested on both sides. The server remains the source of truth for stored values.
 - `push-relay` is deployed separately from the main image; the `spendid` image does not depend on it.
 

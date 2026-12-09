@@ -1,39 +1,10 @@
 import { describe, expect, test } from "bun:test";
 
 import { SPLIT_METHODS } from "@spendid/shared";
-import fixtureFile from "../../../fixtures/split.json" with { type: "json" };
+import { type SplitCase, type SplitExpectation, type SplitInput, splitDocuments } from "@spendid/fixtures";
 import { computeShares, fromBigIntMinorUnits, MoneyError, type ShareInput, SplitError } from "../../src/index";
 
-type FixtureInput = {
-  readonly participantId: string;
-  readonly weight?: number;
-  readonly basisPoints?: number;
-  readonly amount?: string;
-};
-
-type FixtureShare = {
-  readonly participantId: string;
-  readonly amount: string;
-};
-
-type FixtureExpectation = { readonly shares: readonly FixtureShare[] } | { readonly error: string };
-
-type FixtureCase = {
-  readonly name: string;
-  readonly description: string;
-  readonly currency: string;
-  readonly total: string;
-  readonly method: string;
-  readonly inputs: readonly FixtureInput[];
-  readonly expected: FixtureExpectation;
-};
-
-type FixtureFile = {
-  readonly description: string;
-  readonly cases: readonly FixtureCase[];
-};
-
-const file: FixtureFile = fixtureFile;
+const file = splitDocuments();
 
 const CASE_NAMES: readonly string[] = [
   "even-ten-euros-three-ways",
@@ -64,7 +35,7 @@ const CASE_NAMES: readonly string[] = [
   "negative-amount-before-sum",
 ];
 
-function toShareInput(input: FixtureInput, currency: string): ShareInput {
+function toShareInput(input: SplitInput, currency: string): ShareInput {
   return {
     participantId: input.participantId,
     ...(input.weight === undefined ? {} : { weight: input.weight }),
@@ -73,7 +44,7 @@ function toShareInput(input: FixtureInput, currency: string): ShareInput {
   };
 }
 
-function run(fixture: FixtureCase): FixtureExpectation {
+function run(fixture: SplitCase): SplitExpectation {
   const method = SPLIT_METHODS.find((candidate) => candidate === fixture.method);
 
   if (method === undefined) {

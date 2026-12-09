@@ -4,6 +4,9 @@
   "description": "JSON test cases shared by core and core_dart, with the JSON Schema of each file and the oracle that computes their expected values.",
   "license": "AGPL-3.0-or-later",
   "type": "module",
+  "exports": {
+    ".": "./index.ts"
+  },
   "scripts": {
     "typecheck": "tsc --noEmit",
     "test": "bun test",
