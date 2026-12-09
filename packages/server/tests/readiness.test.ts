@@ -1,6 +1,5 @@
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { sql } from "kysely";
-import { createApp } from "../src/app";
 import { openDatabase } from "../src/db/database";
 import type { OpenDatabase } from "../src/db/database";
 import { migrateToLatest } from "../src/db/migrator";
@@ -9,7 +8,7 @@ import { writeTransaction } from "../src/db/transaction";
 import { readinessSchema } from "../src/models/readiness";
 import { READY_PATH } from "../src/routes/readiness";
 import { isReady } from "../src/services/readiness";
-import { createAccountsApp } from "./accounts";
+import { createAccountsApp, createBareApp } from "./accounts";
 import { DATABASE_KINDS, openEmptyDatabase } from "./db/databases";
 import type { TestDatabase } from "./db/databases";
 import { openUnreachableDatabase } from "./db/unreachable-database";
@@ -35,7 +34,7 @@ async function readinessOf(base: TestDatabase, database: OpenDatabase<Database> 
 
 describe("GET /ready without a database", () => {
   test("answers 503 with no detail", async () => {
-    const response = await createApp().request(READY_PATH);
+    const response = await createBareApp().request(READY_PATH);
 
     expect(response.status).toBe(503);
     expect(await response.json()).toEqual(UNAVAILABLE_BODY);

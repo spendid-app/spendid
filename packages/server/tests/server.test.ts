@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { BYTES_PER_MIB, DEFAULT_SERVER_LIMITS } from "@spendid/shared";
-import { createApp } from "../src/app";
+import { createBareApp } from "./accounts";
 import { DEFAULT_BODY_LIMIT_BYTES } from "../src/middlewares/body-limit";
 import { maxGroupImportBytes } from "../src/models/group-import-size";
 import { serveOptions } from "../src/server";
@@ -22,18 +22,18 @@ describe("SSE_HEARTBEAT_MS", () => {
 
 describe("serveOptions", () => {
   test("gives Bun.serve an idle timeout longer than the SSE heartbeat interval", () => {
-    const options = serveOptions(3000, createApp().fetch, DEFAULT_SERVER_LIMITS);
+    const options = serveOptions(3000, createBareApp().fetch, DEFAULT_SERVER_LIMITS);
 
     expect(options.idleTimeout * MS_PER_SECOND).toBeGreaterThan(SSE_HEARTBEAT_MS);
   });
 
   test("listens on the given port", () => {
-    expect(serveOptions(8080, createApp().fetch, DEFAULT_SERVER_LIMITS).port).toBe(8080);
+    expect(serveOptions(8080, createBareApp().fetch, DEFAULT_SERVER_LIMITS).port).toBe(8080);
   });
 
   test("lets Bun read the largest body of a route, the import of a group with the default limits, and no more", () => {
     expect(maxGroupImportBytes(DEFAULT_SERVER_LIMITS)).toBeGreaterThan(BUN_DEFAULT_MAX_BODY_BYTES);
-    expect(serveOptions(3000, createApp().fetch, DEFAULT_SERVER_LIMITS).maxRequestBodySize).toBe(
+    expect(serveOptions(3000, createBareApp().fetch, DEFAULT_SERVER_LIMITS).maxRequestBodySize).toBe(
       maxGroupImportBytes(DEFAULT_SERVER_LIMITS),
     );
   });
@@ -44,7 +44,7 @@ describe("serveOptions", () => {
       participantsPerGroup: 2,
       expensesPerGroup: 2,
     };
-    const { maxRequestBodySize } = serveOptions(3000, createApp().fetch, small);
+    const { maxRequestBodySize } = serveOptions(3000, createBareApp().fetch, small);
 
     expect(maxRequestBodySize).toBeLessThan(BUN_DEFAULT_MAX_BODY_BYTES);
     expect(maxRequestBodySize).toBeGreaterThan(Math.max(DEFAULT_BODY_LIMIT_BYTES, small.photoBytes));

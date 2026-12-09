@@ -1,12 +1,12 @@
 import { describe, expect, test } from "bun:test";
-import { createApp } from "../src/app";
+import { createBareApp } from "./accounts";
 import { healthSchema } from "../src/models/health";
 import { HEALTH_PATH } from "../src/routes/health";
 import { SERVER_INFO_PATH } from "../src/routes/server-info";
 import { API_PREFIX, OPENAPI_DOC_PATH, OPENAPI_VERSION } from "../src/utils/openapi";
 import { documentSchema } from "./openapi-document";
 
-const app = createApp();
+const app = createBareApp();
 
 describe("GET /health", () => {
   test("answers 200 with the ok status", async () => {

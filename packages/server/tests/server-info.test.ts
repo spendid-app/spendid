@@ -2,7 +2,6 @@ import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { DEFAULT_SERVER_LIMITS, MAX_CATEGORIES_PER_GROUP } from "@spendid/shared";
 import type { ServerLimits } from "@spendid/shared";
 import rootManifest from "../../../package.json" with { type: "json" };
-import { createApp } from "../src/app";
 import type { AppConfig } from "../src/app";
 import { migrateToLatest } from "../src/db/migrator";
 import { CLIENT_HEADER } from "../src/middlewares/client-version";
@@ -12,7 +11,7 @@ import { defineRoute } from "../src/routes/route-policy";
 import { SERVER_INFO_PATH } from "../src/routes/server-info";
 import type { RegistrationPolicy } from "../src/services/registration";
 import { API_PREFIX, OPENAPI_DOC_PATH } from "../src/utils/openapi";
-import { createAccountsApp } from "./accounts";
+import { createAccountsApp, createBareApp } from "./accounts";
 import { DATABASE_KINDS, openEmptyDatabase } from "./db/databases";
 import type { TestDatabase } from "./db/databases";
 import { errorCode } from "./error-body";
@@ -70,7 +69,7 @@ async function readServerInfo(response: Response): Promise<ServerInfo> {
 }
 
 async function serverInfoOf(config: AppConfig = {}): Promise<ServerInfo> {
-  return await readServerInfo(await createApp(config).request(SERVER_INFO_URL));
+  return await readServerInfo(await createBareApp(config).request(SERVER_INFO_URL));
 }
 
 describe("GET /v1/server", () => {
@@ -88,7 +87,7 @@ describe("GET /v1/server", () => {
   });
 
   test("answers a client older than the minimum, which the synchronization routes refuse", async () => {
-    const app = createApp({ minClientVersion: MIN_CLIENT_VERSION });
+    const app = createBareApp({ minClientVersion: MIN_CLIENT_VERSION });
 
     app.openapi(
       defineRoute(
@@ -114,7 +113,7 @@ describe("GET /v1/server", () => {
   });
 
   test("answers a client whose version header is malformed", async () => {
-    const response = await createApp().request(SERVER_INFO_URL, { headers: { [CLIENT_HEADER]: "not a version" } });
+    const response = await createBareApp().request(SERVER_INFO_URL, { headers: { [CLIENT_HEADER]: "not a version" } });
 
     expect(response.status).toBe(200);
   });

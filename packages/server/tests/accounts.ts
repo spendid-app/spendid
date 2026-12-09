@@ -87,6 +87,18 @@ export function recordingMailer(): RecordingMailer {
 }
 
 /**
+ * Builds the application without accounts: no `/auth`, no account routes, and a closed registration.
+ *
+ * The only construction of the application without accounts, for the tests of what does not depend on them.
+ *
+ * @param config - Settings of the application, without accounts.
+ * @returns The application.
+ */
+export function createBareApp(config: Omit<AppConfig, "accounts"> = {}): OpenAPIHono {
+  return createApp(config);
+}
+
+/**
  * Builds the application with accounts on a migrated test database, with open registration by default.
  *
  * Joins through an invitation link, imports, password changes, exports and uploads are limited far above what a test
