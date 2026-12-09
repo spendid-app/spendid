@@ -8,6 +8,7 @@ import { lockGroup, lockGroupIfPresent, readChangeSeq } from "../repositories/ch
 import { findJoinableGroupId } from "../repositories/groups";
 import type { MediaFiles } from "../storage/media-files";
 import { createLogger } from "../utils/logger";
+import { announceAfterCommit } from "./announce-after-commit";
 import { notFoundError } from "./invitations";
 import type { LogContext } from "./log-entries";
 import { rereadMembership, rereadOwnership } from "./membership-access";
@@ -192,19 +193,6 @@ async function runLocked<Link extends MemberLink | undefined, Result>(
   return result;
 }
 
-/** Tells the listener, whose error is logged and goes no further: the write is committed, so it must not fail. */
-function announceCommittedWrite(listener: GroupLogListener, groupId: string, effects: CommitEffects): void {
-  if (effects.lastSeq === undefined) {
-    return;
-  }
-
-  try {
-    listener(groupId, effects.lastSeq, effects.formerMemberIds);
-  } catch (error) {
-    log.error(`The listener of the log of the group ${groupId} failed after the write was committed.`, error);
-  }
-}
-
 async function runCommitEffects(
   dependencies: GroupWriteDependencies,
   groupId: string,
@@ -214,7 +202,14 @@ async function runCommitEffects(
     await dependencies.files?.remove(effects.fileKeys);
   }
 
-  announceCommittedWrite(dependencies.onGroupLogAdvanced, groupId, effects);
+  announceAfterCommit(
+    log,
+    dependencies.onGroupLogAdvanced,
+    groupId,
+    effects.lastSeq,
+    effects.formerMemberIds,
+    "the write was committed",
+  );
 }
 
 /**
