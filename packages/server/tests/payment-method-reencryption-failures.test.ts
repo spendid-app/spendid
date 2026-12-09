@@ -2,7 +2,7 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test } fr
 import { migrateToLatest } from "../src/db/migrator";
 import { reencryptToCurrentKey } from "../src/reencrypt-payment-methods";
 import { insertPaymentMethod } from "../src/repositories/payment-methods";
-import { sealPaymentValue } from "../src/services/payment-method-vault";
+import { resealPaymentValue } from "../src/services/payment-method-vault";
 import { createPaymentMethodKeyRing } from "../src/utils/payment-method-cipher";
 import type { PaymentMethodKeyRing } from "../src/utils/payment-method-cipher";
 import { SECRET_KEY_MIN_BYTES } from "../src/utils/vars";
@@ -67,7 +67,7 @@ describe.each(DATABASE_KINDS)("re-encryption of values that cannot be read on %s
       id: nextId(),
       userId,
     };
-    const encryptedValue = sealPaymentValue(keys, holder, PHONE);
+    const encryptedValue = resealPaymentValue(keys, holder, PHONE);
 
     await insertPaymentMethod(database.db, {
       ...holder,

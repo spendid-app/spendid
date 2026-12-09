@@ -38,7 +38,7 @@ function noSuchPaymentMethod(): ApiError {
   return new ApiError("not_found", "The account has no such payment method.");
 }
 
-/** Writes an edit as it is stored: a new value encrypted with the current key, bound to its payment method. */
+/** Writes an edit as it is stored: a new value sealed with the current key, bound to its payment method. */
 function toStoredChange(
   store: PaymentMethodStore,
   holder: Pick<StoredPaymentMethod, "id" | "userId">,
@@ -51,7 +51,7 @@ function toStoredChange(
         ? undefined
         : {
             kind,
-            encryptedValue: sealPaymentValue(store.keys, holder, value),
+            encryptedValue: sealPaymentValue(store.keys, holder, kind, value).encryptedValue,
           },
   };
 }
@@ -77,10 +77,11 @@ export async function listOwnPaymentMethods(store: PaymentMethodStore, userId: s
  *
  * @param store - Database and keys of the payment methods.
  * @param userId - Signed-in account.
- * @param input - Validated payment method, its value normalized.
+ * @param input - Validated payment method, its value as typed.
  * @param now - Time of the creation, in milliseconds since the epoch.
  * @returns The payment method, value masked.
- * @throws {ApiError} `limit_reached` when the account already has {@link MAX_PAYMENT_METHODS_PER_ACCOUNT} of them.
+ * @throws {ApiError} `invalid_request` when the value does not follow the rule of its kind; `limit_reached` when the
+ *   account already has {@link MAX_PAYMENT_METHODS_PER_ACCOUNT} of them.
  */
 export async function addPaymentMethod(
   store: PaymentMethodStore,
@@ -92,11 +93,12 @@ export async function addPaymentMethod(
     id: Bun.randomUUIDv7(),
     userId,
   };
+  const sealed = sealPaymentValue(store.keys, holder, input.kind, input.value);
   const paymentMethod: StoredPaymentMethod = {
     ...holder,
     kind: input.kind,
     label: input.label,
-    encryptedValue: sealPaymentValue(store.keys, holder, input.value),
+    encryptedValue: sealed.encryptedValue,
   };
 
   await writeTransaction(store.db, async (trx) => {
@@ -125,7 +127,7 @@ export async function addPaymentMethod(
     id: paymentMethod.id,
     kind: paymentMethod.kind,
     label: paymentMethod.label,
-    maskedValue: maskPaymentValue(input.kind, input.value),
+    maskedValue: maskPaymentValue(input.kind, sealed.normalized),
     unreadable: false,
   };
 }
@@ -139,9 +141,10 @@ export async function addPaymentMethod(
  * @param store - Database and keys of the payment methods.
  * @param userId - Signed-in account.
  * @param paymentMethodId - Payment method to change.
- * @param update - Validated change, its new value normalized.
+ * @param update - Validated change, its new value as typed.
  * @returns The payment method once changed, value masked.
- * @throws {ApiError} `not_found` when the account has no payment method with that identifier.
+ * @throws {ApiError} `invalid_request` when the new value does not follow the rule of its kind; `not_found` when the
+ *   account has no payment method with that identifier.
  */
 export async function updateOwnPaymentMethod(
   store: PaymentMethodStore,

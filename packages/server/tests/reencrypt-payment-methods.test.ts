@@ -3,7 +3,7 @@ import { fileURLToPath } from "node:url";
 import { migrateToLatest } from "../src/db/migrator";
 import { reencryptToCurrentKey } from "../src/reencrypt-payment-methods";
 import { insertPaymentMethod, listPaymentMethods } from "../src/repositories/payment-methods";
-import { revealPaymentValue, sealPaymentValue } from "../src/services/payment-method-vault";
+import { revealPaymentValue, resealPaymentValue } from "../src/services/payment-method-vault";
 import { createPaymentMethodKeyRing } from "../src/utils/payment-method-cipher";
 import { SECRET_KEY_MIN_BYTES } from "../src/utils/vars";
 import { DATABASE_KINDS, openEmptyDatabase } from "./db/databases";
@@ -93,7 +93,7 @@ describe.each(DATABASE_KINDS)("re-encryption command on %s", (kind) => {
         ...holder,
         kind: "phone",
         label: "Phone",
-        encryptedValue: sealPaymentValue(OLD_KEYS, holder, value),
+        encryptedValue: resealPaymentValue(OLD_KEYS, holder, value),
         createdAt: CREATED_AT,
       });
     }

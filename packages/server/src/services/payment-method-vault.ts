@@ -1,4 +1,7 @@
+import type { PaymentMethodKind } from "@spendid/shared";
+import { normalizePaymentValue, paymentValueProblem } from "../models/payment-method-values";
 import type { StoredPaymentMethod } from "../repositories/payment-methods";
+import { ApiError } from "../utils/errors";
 import { createLogger } from "../utils/logger";
 import {
   UndecryptableValueError,
@@ -20,14 +23,51 @@ function ownerOf(holder: ValueHolder): ValueOwner {
   };
 }
 
+/** Value of a payment method as it is stored: encrypted, and in clear in its normalized form. */
+export type SealedValue = {
+  readonly encryptedValue: EncryptedValue;
+  /** Value as it was normalized, for the caller that masks it; it never goes into a log, an error or a response. */
+  readonly normalized: string;
+};
+
 /**
- * Encrypts the value of a payment method with the current key, bound to the payment method and its owner.
+ * Seals the value of a payment method as its account typed it, bound to the payment method and its owner.
+ *
+ * The value is normalized, checked against the rule of its kind, then encrypted with the current key.
  *
  * @param keys - Keys of the payment methods.
  * @param holder - Payment method that will hold the value.
- * @param value - Normalized value in clear.
+ * @param kind - Kind of the payment method.
+ * @param typed - Value as the account typed it.
+ * @throws {ApiError} `invalid_request` when the value does not follow the rule of its kind; its message never repeats it.
  */
-export function sealPaymentValue(keys: PaymentMethodKeyRing, holder: ValueHolder, value: string): EncryptedValue {
+export function sealPaymentValue(
+  keys: PaymentMethodKeyRing,
+  holder: ValueHolder,
+  kind: PaymentMethodKind,
+  typed: string,
+): SealedValue {
+  const normalized = normalizePaymentValue(kind, typed);
+  const problem = paymentValueProblem(kind, normalized);
+
+  if (problem !== undefined) {
+    throw new ApiError("invalid_request", `The request is invalid (body.value: ${problem}).`);
+  }
+
+  return {
+    encryptedValue: encryptPaymentValue(keys, normalized, ownerOf(holder)),
+    normalized,
+  };
+}
+
+/**
+ * Encrypts a value read from the vault with the current key, bound to its payment method and its owner.
+ *
+ * @param keys - Keys of the payment methods.
+ * @param holder - Payment method that holds the value.
+ * @param value - Value in clear, as {@link revealPaymentValue} gave it: already normalized and valid.
+ */
+export function resealPaymentValue(keys: PaymentMethodKeyRing, holder: ValueHolder, value: string): EncryptedValue {
   return encryptPaymentValue(keys, value, ownerOf(holder));
 }
 

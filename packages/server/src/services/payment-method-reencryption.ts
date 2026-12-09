@@ -2,7 +2,7 @@ import { writeTransaction } from "../db/transaction";
 import type { PaymentMethodStore } from "../models/payment-methods";
 import { listPaymentMethodsAfter, replaceEncryptedValue } from "../repositories/payment-methods";
 import type { ReencryptedValue, StoredPaymentMethod } from "../repositories/payment-methods";
-import { revealPaymentValue, sealPaymentValue } from "./payment-method-vault";
+import { revealPaymentValue, resealPaymentValue } from "./payment-method-vault";
 import type { UnreadableReason } from "./payment-method-vault";
 
 /** Payment methods re-encrypted in one transaction, so that no transaction holds the database for long. */
@@ -54,7 +54,7 @@ function reencryptValue(store: PaymentMethodStore, paymentMethod: StoredPaymentM
     replacement: {
       id,
       formerValue: paymentMethod.encryptedValue,
-      encryptedValue: sealPaymentValue(store.keys, paymentMethod, revealed.value),
+      encryptedValue: resealPaymentValue(store.keys, paymentMethod, revealed.value),
     },
   };
 }
