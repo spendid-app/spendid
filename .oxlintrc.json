@@ -15,7 +15,6 @@
     "eqeqeq": "error",
     "curly": "error",
     "spendid/comment-summary": "error",
-    "spendid/multiline-objects": "error",
     "spendid/no-plan-reference": "error",
     "typescript/no-explicit-any": "error",
     "typescript/consistent-type-imports": "error",

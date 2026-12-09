@@ -60,7 +60,7 @@ Dart packages (`packages/client_dart`, `packages/core_dart`, `packages/mobile`) 
 - Conventional Commits, one commit per topic, body ending with `Refs #N`. Branches and PRs are named `type/number_name` (e.g. `feat/42_expense-form`); one PR per issue with `Closes #N`.
 - Strict TypeScript. Named types rather than inline object types, never `any`, named functions with explicit return types.
 - Code quality (names, functions, comments, error handling, tests) follows the `clean-code` skill (`wondelai/skills@clean-code`).
-- Formatting width: 120 columns (oxfmt, `.editorconfig`, `dart format`). An object literal with two or more properties has one property per line, even when it would fit on one (`spendid/multiline-objects`; `bun run lint --fix` breaks the lines, `bun run format` indents them). Destructuring, imports and type literals are not concerned. In Dart, a trailing comma keeps a collection or an argument list expanded (`trailing_commas: preserve`).
+- Formatting width: 120 columns (oxfmt, `.editorconfig`, `dart format`). In Dart, a trailing comma keeps a collection or an argument list expanded (`trailing_commas: preserve`).
 - The repository's own lint rules live in `scripts/oxlint-plugin.ts`, their limits in `scripts/config.ts`.
 - Every promise is awaited, returned or explicitly handled; `bun run lint` runs oxlint with `--type-aware` (`oxlint-tsgolint`) and fails on `no-floating-promises`, `no-misused-promises`, `await-thenable` and `switch-exhaustiveness-check`. In tests, `expect(...).rejects` is not awaited (its type is `void`): use `rejectionOf` (`packages/server/tests/rejection.ts`).
 - Braces always; blank line before `return`, `if`, `for`, `switch`, `try`; log and error messages are full sentences ending with a period.
