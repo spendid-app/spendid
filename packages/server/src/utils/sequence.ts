@@ -13,13 +13,13 @@ export async function mapInSequence<Item, Result>(
   items: readonly Item[],
   operation: (item: Item) => Promise<Result>,
 ): Promise<Result[]> {
-  return await items.reduce<Promise<Result[]>>(async function runAfter(previous, item): Promise<Result[]> {
-    const results = await previous;
+  const results: Result[] = [];
 
+  for (const item of items) {
     results.push(await operation(item));
+  }
 
-    return results;
-  }, Promise.resolve([]));
+  return results;
 }
 
 /**
