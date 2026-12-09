@@ -31,25 +31,34 @@ export function sealPaymentValue(keys: PaymentMethodKeyRing, holder: ValueHolder
   return encryptPaymentValue(keys, value, ownerOf(holder));
 }
 
+/** Why a stored value cannot be read: no secret for its key version, or it does not authenticate with that secret. */
+export type UnreadableReason = "unknown-key" | "not-authentic";
+
+/** What revealing a stored value gives: the value in clear, or why it cannot be read. */
+export type Revealed = { readonly value: string } | { readonly unreadable: UnreadableReason };
+
 /**
  * Decrypts the stored value of a payment method with the key of its version.
  *
  * @param keys - Keys of the payment methods.
  * @param paymentMethod - Stored payment method.
- * @returns The value in clear, which never goes into a log, an error or a response other than the debtor's read.
+ * @returns The value in clear, which never goes into a log, an error or a response other than the debtor's read, or
+ *   why it cannot be read.
  */
-export function revealPaymentValue(keys: PaymentMethodKeyRing, paymentMethod: StoredPaymentMethod): string {
-  return decryptPaymentValue(keys, paymentMethod.encryptedValue, ownerOf(paymentMethod));
-}
+export function revealPaymentValue(keys: PaymentMethodKeyRing, paymentMethod: StoredPaymentMethod): Revealed {
+  try {
+    return { value: decryptPaymentValue(keys, paymentMethod.encryptedValue, ownerOf(paymentMethod)) };
+  } catch (error) {
+    if (error instanceof UnknownKeyVersionError) {
+      return { unreadable: "unknown-key" };
+    }
 
-/**
- * Tells whether a decryption failed because of the stored value or its key, and not because of anything else.
- *
- * @param error - What {@link revealPaymentValue} threw.
- * @returns Whether the value cannot be read: no secret for its key version, or it does not authenticate.
- */
-export function isUnreadableValueError(error: unknown): error is UndecryptableValueError | UnknownKeyVersionError {
-  return error instanceof UndecryptableValueError || error instanceof UnknownKeyVersionError;
+    if (error instanceof UndecryptableValueError) {
+      return { unreadable: "not-authentic" };
+    }
+
+    throw error;
+  }
 }
 
 /**
@@ -66,15 +75,13 @@ export function revealReadablePaymentValue(
   keys: PaymentMethodKeyRing,
   paymentMethod: StoredPaymentMethod,
 ): string | undefined {
-  try {
-    return revealPaymentValue(keys, paymentMethod);
-  } catch (error) {
-    if (!isUnreadableValueError(error)) {
-      throw error;
-    }
+  const revealed = revealPaymentValue(keys, paymentMethod);
 
-    log.error(`The value of the payment method ${paymentMethod.id} cannot be read.`, error);
-
-    return undefined;
+  if ("value" in revealed) {
+    return revealed.value;
   }
+
+  log.error(`The value of the payment method ${paymentMethod.id} cannot be read.`, revealed.unreadable);
+
+  return undefined;
 }

@@ -5,7 +5,6 @@ import { reencryptPaymentMethods } from "./services/payment-method-reencryption"
 import type { UnreadableStoredValue } from "./services/payment-method-reencryption";
 import { hasCurrentSchema, readCommandVars } from "./utils/command";
 import { configureLogging, createLogger } from "./utils/logger";
-import { UnknownKeyVersionError } from "./utils/payment-method-cipher";
 import { paymentMethodKeyRing, readLogFormat } from "./utils/vars";
 
 const log = createLogger("db");
@@ -14,8 +13,8 @@ const log = createLogger("db");
 const FAILURE = "The payment methods cannot be re-encrypted.";
 
 /** Says why a value cannot be read and what to check, without anything of the value. */
-function unreadableMessage({ id, keyVersion, error }: UnreadableStoredValue, currentVersion: number): string {
-  if (error instanceof UnknownKeyVersionError) {
+function unreadableMessage({ id, keyVersion, reason }: UnreadableStoredValue, currentVersion: number): string {
+  if (reason === "unknown-key") {
     return (
       `The payment method ${id} cannot be read: no secret is given for its key version ${keyVersion}. ` +
       "SECRET_KEY_PREVIOUS holds the secret of the version before SECRET_KEY_VERSION."
@@ -52,7 +51,7 @@ export async function reencryptToCurrentKey(store: PaymentMethodStore): Promise<
     };
 
     for (const value of unreadable) {
-      log.error(unreadableMessage(value, store.keys.currentVersion), value.error);
+      log.error(unreadableMessage(value, store.keys.currentVersion), value.reason);
     }
 
     if (unreadable.length > 0) {

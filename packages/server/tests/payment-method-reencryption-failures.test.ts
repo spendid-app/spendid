@@ -2,7 +2,7 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test } fr
 import { migrateToLatest } from "../src/db/migrator";
 import { reencryptToCurrentKey } from "../src/reencrypt-payment-methods";
 import { insertPaymentMethod } from "../src/repositories/payment-methods";
-import { sealPaymentValue } from "../src/services/payment-method-values";
+import { sealPaymentValue } from "../src/services/payment-method-vault";
 import { createPaymentMethodKeyRing } from "../src/utils/payment-method-cipher";
 import type { PaymentMethodKeyRing } from "../src/utils/payment-method-cipher";
 import { SECRET_KEY_MIN_BYTES } from "../src/utils/vars";
