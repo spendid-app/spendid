@@ -16,6 +16,7 @@
     "curly": "error",
     "spendid/comment-summary": "error",
     "spendid/no-plan-reference": "error",
+    "spendid/no-raw-router": "error",
     "typescript/no-explicit-any": "error",
     "typescript/consistent-type-imports": "error",
     "typescript/no-floating-promises": "error",
@@ -44,6 +45,12 @@
       "files": ["packages/server/**", "scripts/**"],
       "rules": {
         "no-await-in-loop": "off"
+      }
+    },
+    {
+      "files": ["packages/server/src/utils/router.ts"],
+      "rules": {
+        "spendid/no-raw-router": "off"
       }
     },
     {

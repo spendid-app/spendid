@@ -29,7 +29,11 @@ async function lint(filename: string, code: string): Promise<Diagnostic[]> {
       correctness: "off",
     },
     jsPlugins: [PLUGIN_PATH.replaceAll("\\", "/")],
-    rules: { "spendid/comment-summary": "error", "spendid/no-plan-reference": "error" },
+    rules: {
+      "spendid/comment-summary": "error",
+      "spendid/no-plan-reference": "error",
+      "spendid/no-raw-router": "error",
+    },
   };
 
   await writeFile(join(root, ".oxlintrc.json"), JSON.stringify(config));
@@ -117,6 +121,20 @@ describe("no-plan-reference", () => {
 
   test("accepts a comment that states its rule and a string that holds a path", async () => {
     const code = '/** The admin does not adjust it. */\nexport const a = "docs/dev/plan/schema.sql";\n';
+
+    expect(await lint("a.ts", code)).toEqual([]);
+  });
+});
+
+describe("no-raw-router", () => {
+  test("rejects a router built with the OpenAPIHono class", async () => {
+    const code = 'import { OpenAPIHono } from "@hono/zod-openapi";\n\nexport const router = new OpenAPIHono();\n';
+
+    expect(await lint("a.ts", code)).toEqual(expected("no-raw-router", "a.ts", [3]));
+  });
+
+  test("accepts another class and a call of createRouter", async () => {
+    const code = "export const a = new Map();\nexport const b = createRouter();\n";
 
     expect(await lint("a.ts", code)).toEqual([]);
   });

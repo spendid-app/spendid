@@ -8,6 +8,8 @@ import {
   MAX_AMOUNT_MINOR,
   MAX_CATEGORY_POSITION,
   MAX_CATEGORIES_PER_GROUP,
+  BYTES_PER_MIB,
+  DEFAULT_SERVER_LIMITS,
   PARTICIPANT_NAME_LENGTH,
 } from "@spendid/shared";
 import { groupImportSchema } from "../src/models/group-import";
@@ -69,6 +71,13 @@ function widestImport(limits: ImportSizeLimits): GroupImport {
 }
 
 describe("maxGroupImportBytes", () => {
+  test("fits the import of the default limits in the 262 MiB that the documentation quotes", () => {
+    const bound = maxGroupImportBytes(DEFAULT_SERVER_LIMITS);
+
+    expect(bound).toBeLessThanOrEqual(262 * BYTES_PER_MIB);
+    expect(bound).toBeGreaterThan(261 * BYTES_PER_MIB);
+  });
+
   test.each([
     [1, 1],
     [3, 4],

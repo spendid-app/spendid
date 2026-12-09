@@ -14,7 +14,7 @@ import {
   findPlanReference,
   readPlanReferenceDefinition,
 } from "./comments.ts";
-import { COMMENT_SUMMARY_MAX_LENGTH, REPO_ROOT } from "./config.ts";
+import { COMMENT_SUMMARY_MAX_LENGTH, REPO_ROOT, ROUTER_CLASS_NAME } from "./config.ts";
 
 /** Line (from 1) and column (from 0) of a position in the source. */
 type Position = {
@@ -52,8 +52,13 @@ type RuleContext = {
   report(report: Report): void;
 };
 
+type NewExpressionNode = Located & {
+  readonly callee: { readonly type: string; readonly name?: string };
+};
+
 type Visitor = {
   Program?(): void;
+  NewExpression?(node: NewExpressionNode): void;
 };
 
 type Rule = {
@@ -154,11 +159,33 @@ const noPlanReference: Rule = {
   },
 };
 
+const noRawRouter: Rule = {
+  meta: {
+    type: "suggestion",
+    docs: {
+      description:
+        "Forbid building an OpenAPI router directly: createRouter answers validation errors with the error body.",
+    },
+    messages: {
+      raw: "Create the router with `createRouter`, which answers validation errors with the shared error body.",
+    },
+  },
+  create(context: RuleContext): Visitor {
+    return {
+      NewExpression(node: NewExpressionNode): void {
+        if (node.callee.type === "Identifier" && node.callee.name === ROUTER_CLASS_NAME) {
+          context.report({ loc: node.loc, messageId: "raw" });
+        }
+      },
+    };
+  },
+};
+
 const plugin: Plugin = {
   meta: {
     name: "spendid",
   },
-  rules: { "comment-summary": commentSummary, "no-plan-reference": noPlanReference },
+  rules: { "comment-summary": commentSummary, "no-plan-reference": noPlanReference, "no-raw-router": noRawRouter },
 };
 
 export default plugin;
