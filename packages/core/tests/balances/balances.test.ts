@@ -6,12 +6,10 @@ import {
   BalanceError,
   computeBalances,
   computeShares,
-  CurrencyMismatchError,
   DuplicateParticipantError,
   DuplicatePayerError,
   type ExpenseEntry,
   fromMinorUnits,
-  InvalidAmountError,
   InvalidParticipantIdError,
   InvalidPayerAmountError,
   InvalidReimbursementError,
@@ -21,9 +19,10 @@ import {
   type ParticipantBalance,
   PayersSumMismatchError,
   SharesSumMismatchError,
-  UnknownCurrencyError,
   UnknownExpenseTypeError,
+  MONEY_ERROR_CODES,
 } from "../../src/index";
+import { moneyErrorCodeOf } from "../money/error-code";
 import { callUnchecked } from "../unchecked";
 
 const A = "0193a8c2-5e10-7cc1-9a3e-4f2b8d6e1a01";
@@ -237,7 +236,7 @@ describe("computeBalances: errors", () => {
   );
 
   test("rejects an unknown group currency", () => {
-    expect(() => computeBalances([], "XYZ")).toThrow(UnknownCurrencyError);
+    expect(moneyErrorCodeOf(() => computeBalances([], "XYZ"))).toBe(MONEY_ERROR_CODES.unknownCurrency);
   });
 
   test("rejects an unknown expense type", () => {
@@ -257,7 +256,7 @@ describe("computeBalances: errors", () => {
       total: fromMinorUnits(1000, "USD"),
     };
 
-    expect(() => computeBalances([usd], "EUR")).toThrow(new CurrencyMismatchError("EUR", "USD"));
+    expect(moneyErrorCodeOf(() => computeBalances([usd], "EUR"))).toBe(MONEY_ERROR_CODES.currencyMismatch);
   });
 
   test("rejects a total that is not strictly positive", () => {
@@ -274,7 +273,7 @@ describe("computeBalances: errors", () => {
       },
     };
 
-    expect(() => computeBalances([forged], "EUR")).toThrow(InvalidAmountError);
+    expect(moneyErrorCodeOf(() => computeBalances([forged], "EUR"))).toBe(MONEY_ERROR_CODES.invalidAmount);
   });
 
   test("rejects a reimbursement without exactly one payer and one other payee", () => {
@@ -339,7 +338,7 @@ describe("computeBalances: errors", () => {
       ],
     };
 
-    expect(() => computeBalances([usd], "EUR")).toThrow(new CurrencyMismatchError("EUR", "USD"));
+    expect(moneyErrorCodeOf(() => computeBalances([usd], "EUR"))).toBe(MONEY_ERROR_CODES.currencyMismatch);
   });
 
   test("rejects a payer amount that is not strictly positive", () => {
@@ -403,7 +402,7 @@ describe("computeBalances: errors", () => {
       ],
     };
 
-    expect(() => computeBalances([usd], "EUR")).toThrow(new CurrencyMismatchError("EUR", "USD"));
+    expect(moneyErrorCodeOf(() => computeBalances([usd], "EUR"))).toBe(MONEY_ERROR_CODES.currencyMismatch);
   });
 
   test("rejects a negative share", () => {

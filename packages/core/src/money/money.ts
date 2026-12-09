@@ -1,7 +1,7 @@
 import { MAX_AMOUNT_MINOR } from "@spendid/shared";
 
 import { getCurrencyExponent } from "./currencies";
-import { AmountOverflowError, InvalidAmountError } from "./errors";
+import { amountOverflowError, invalidAmountError } from "./errors";
 
 /**
  * An amount of money: an integer number of minor units (cents for EUR, yen for JPY) in one ISO 4217 currency.
@@ -24,8 +24,8 @@ export interface Money {
  * @param amount - Number of minor units.
  * @param currency - ISO 4217 code.
  * @returns The frozen value.
- * @throws {AmountOverflowError} If `|amount|` exceeds {@link MAX_AMOUNT_MINOR}.
- * @throws {UnknownCurrencyError} If the currency is not known.
+ * @throws {MoneyError} If `|amount|` exceeds {@link MAX_AMOUNT_MINOR}.
+ * @throws {MoneyError} If the currency is not known.
  */
 export function fromBigIntMinorUnits(amount: bigint, currency: string): Money {
   getCurrencyExponent(currency);
@@ -33,7 +33,7 @@ export function fromBigIntMinorUnits(amount: bigint, currency: string): Money {
   const cap = BigInt(MAX_AMOUNT_MINOR);
 
   if (amount > cap || amount < -cap) {
-    throw new AmountOverflowError(amount, MAX_AMOUNT_MINOR);
+    throw amountOverflowError(amount, MAX_AMOUNT_MINOR);
   }
 
   return Object.freeze({
@@ -48,13 +48,13 @@ export function fromBigIntMinorUnits(amount: bigint, currency: string): Money {
  * @param amount - Integer number of minor units; `-0` is stored as `0`.
  * @param currency - ISO 4217 code.
  * @returns The frozen value.
- * @throws {InvalidAmountError} If `amount` is not a safe integer.
- * @throws {AmountOverflowError} If `|amount|` exceeds {@link MAX_AMOUNT_MINOR}.
- * @throws {UnknownCurrencyError} If the currency is not known.
+ * @throws {MoneyError} If `amount` is not a safe integer.
+ * @throws {MoneyError} If `|amount|` exceeds {@link MAX_AMOUNT_MINOR}.
+ * @throws {MoneyError} If the currency is not known.
  */
 export function fromMinorUnits(amount: number, currency: string): Money {
   if (!Number.isSafeInteger(amount)) {
-    throw new InvalidAmountError(`The amount ${amount} is not a safe integer number of minor units.`);
+    throw invalidAmountError(`The amount ${amount} is not a safe integer number of minor units.`);
   }
 
   return fromBigIntMinorUnits(BigInt(amount), currency);
@@ -66,12 +66,12 @@ export function fromMinorUnits(amount: number, currency: string): Money {
  * For example `total × weight` before a division.
  *
  * @returns The number of minor units.
- * @throws {InvalidAmountError} If the value was not built by this module and its amount is not a
+ * @throws {MoneyError} If the value was not built by this module and its amount is not a
  * safe integer.
  */
 export function toBigIntMinorUnits(money: Money): bigint {
   if (!Number.isSafeInteger(money.amount)) {
-    throw new InvalidAmountError(`The amount ${money.amount} is not a safe integer number of minor units.`);
+    throw invalidAmountError(`The amount ${money.amount} is not a safe integer number of minor units.`);
   }
 
   return BigInt(money.amount);

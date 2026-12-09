@@ -1,12 +1,7 @@
 import { describe, expect, test } from "bun:test";
 
-import {
-  CURRENCY_CODES,
-  getCurrencyExponent,
-  isCurrencyCode,
-  MONEY_ERROR_CODES,
-  UnknownCurrencyError,
-} from "../../src/index";
+import { CURRENCY_CODES, getCurrencyExponent, isCurrencyCode, MONEY_ERROR_CODES } from "../../src/index";
+import { moneyErrorCodeOf, moneyErrorOf } from "./error-code";
 import currenciesFile from "../../../fixtures/currencies.json" with { type: "json" };
 
 describe("the currency table follows packages/fixtures/currencies.json", () => {
@@ -62,14 +57,13 @@ describe("currencies", () => {
 
   test.each(["XAU", "XXX", "XTS", "HRK", "eur", "EURO", "", "constructor", "__proto__"])("rejects %p", (code) => {
     expect(isCurrencyCode(code)).toBe(false);
-    expect(() => getCurrencyExponent(code)).toThrow(UnknownCurrencyError);
+    expect(moneyErrorCodeOf(() => getCurrencyExponent(code))).toBe(MONEY_ERROR_CODES.unknownCurrency);
   });
 
   test("gives the unknown currency error a stable code and a full sentence", () => {
-    const error = new UnknownCurrencyError("ABC");
+    const error = moneyErrorOf(() => getCurrencyExponent("ABC"));
 
     expect(error.code).toBe(MONEY_ERROR_CODES.unknownCurrency);
-    expect(error.name).toBe("UnknownCurrencyError");
     expect(error.message).toBe('The currency "ABC" is not a known ISO 4217 code.');
   });
 });

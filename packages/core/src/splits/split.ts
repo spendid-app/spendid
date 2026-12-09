@@ -50,9 +50,9 @@ import { assertKnownMethod, readParticipantValues, readTotal } from "./validatio
  * @returns One frozen share per participant, in the currency of the total, sorted by identifier
  * (smallest first, as in step 4), whatever the order of `inputs`.
  * @throws {SplitError} If the total or an input breaks a rule above; its `code` names the rule.
- * @throws {CurrencyMismatchError} If an amount is not in the currency of the total.
- * @throws {UnknownCurrencyError} If the currency of the total is not known.
- * @throws {InvalidAmountError} If an amount was not built by the money module and is not a safe
+ * @throws {MoneyError} If an amount is not in the currency of the total.
+ * @throws {MoneyError} If the currency of the total is not known.
+ * @throws {MoneyError} If an amount was not built by the money module and is not a safe
  * integer.
  */
 export function computeShares(

@@ -1,5 +1,5 @@
 import { getCurrencyExponent } from "./currencies";
-import { InvalidAmountError } from "./errors";
+import { invalidAmountError } from "./errors";
 import { fromBigIntMinorUnits, type Money, toBigIntMinorUnits } from "./money";
 
 /**
@@ -37,9 +37,9 @@ export function formatMoney(money: Money): string {
  *
  * @example parseMoney("10.50", "EUR") is 1050 minor units of EUR
  * @param currency - ISO 4217 code that gives the expected number of decimal digits.
- * @throws {UnknownCurrencyError} If the currency is not known.
- * @throws {InvalidAmountError} If `text` is not in the canonical form.
- * @throws {AmountOverflowError} If the amount exceeds the cap.
+ * @throws {MoneyError} If the currency is not known.
+ * @throws {MoneyError} If `text` is not in the canonical form.
+ * @throws {MoneyError} If the amount exceeds the cap.
  */
 export function parseMoney(text: string, currency: string): Money {
   const exponent = getCurrencyExponent(currency);
@@ -48,16 +48,14 @@ export function parseMoney(text: string, currency: string): Money {
   const match = pattern.exec(text);
 
   if (match === null) {
-    throw new InvalidAmountError(
-      `The text "${text}" is not a canonical decimal amount with ${exponent} decimal digits.`,
-    );
+    throw invalidAmountError(`The text "${text}" is not a canonical decimal amount with ${exponent} decimal digits.`);
   }
 
   const [, sign = "", integer = "", decimals = ""] = match;
   const amount = BigInt(`${integer}${decimals.slice(1)}`);
 
   if (sign === "-" && amount === 0n) {
-    throw new InvalidAmountError(`The text "${text}" is a negative zero, write it without a sign.`);
+    throw invalidAmountError(`The text "${text}" is a negative zero, write it without a sign.`);
   }
 
   return fromBigIntMinorUnits(sign === "-" ? -amount : amount, currency);
