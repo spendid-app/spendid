@@ -174,25 +174,6 @@ export async function listParticipants(executor: Executor, groupId: string): Pro
 }
 
 /**
- * Reads a participant of a group as the clients read it, with whether an account is linked.
- *
- * @param groupId - Group of the participant.
- * @param participantId - Participant to read.
- * @returns The participant, or `undefined` when the group has no such participant.
- */
-export async function findParticipant(
-  executor: Executor,
-  groupId: string,
-  participantId: string,
-): Promise<Participant | undefined> {
-  const row = await selectLinkedParticipants(executor, groupId)
-    .where("participants.id", "=", participantId)
-    .executeTakeFirst();
-
-  return row === undefined ? undefined : toParticipant(row);
-}
-
-/**
  * Reads participants of a group as the clients read them, with whether an account is linked to each.
  *
  * @param groupId - Group of the participants.

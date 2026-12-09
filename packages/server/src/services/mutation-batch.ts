@@ -74,6 +74,7 @@ export async function applyMutationBatch(
       await applyInOrder(
         {
           trx: scope.trx,
+          membership,
           groupId,
           userId: membership.userId,
           limits: dependencies.limits,
