@@ -73,4 +73,6 @@ curl http://localhost:3000/health
 | `core_dart`, `client_dart` | in the package folder: `fvm dart test`, `fvm flutter analyze`, `fvm dart format --set-exit-if-changed .`                                        |
 | `mobile`                   | in `packages/mobile`: `fvm flutter test`, `fvm flutter analyze`, `fvm dart format --set-exit-if-changed .`                                      |
 
+The development server of `web` (port 5173) forwards `/v1` and `/auth` to the server on `http://localhost:3000`, or to the one named by `SPENDID_API_URL`, so the page and the API share one origin and the session cookie travels. The server accepts writes from that page only when `WEB_URLS` lists `http://localhost:5173`, as `packages/server/.env.example` does.
+
 Each package with rules of its own has an `AGENTS.md` next to its `package.json` or `pubspec.yaml`.

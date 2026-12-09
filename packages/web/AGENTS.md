@@ -8,3 +8,6 @@ Complements the root `AGENTS.md` without repeating it.
 - Nuxt UI components and composables are imported explicitly (`@nuxt/ui/components/<Name>.vue`, `@nuxt/ui/composables`): auto-imports are disabled, so no generated declaration file depends on the local `node_modules` layout.
 - Type check with `vue-tsc` on TypeScript 6, declared in this package only (ADR 0007).
 - Verify with `bun run --filter @spendid/web test`, `bun run --filter @spendid/web build` and `bun run check` at the root.
+- API: the generated client of `@spendid/client`, configured once by `src/api/client.ts` (cookie, base URL, every failure thrown as an `ApiError`). Reads go through Pinia Colada queries, shared state through Pinia stores. A failure of a query or a mutation reaches `src/plugins/data.ts`, which reports it in `ApiErrorAlert` and sends a lost session to the sign-in page; a screen does not handle these families itself.
+- A `switch` on a response enum keeps a `default` branch: a later server may send a value this version does not know.
+- Tests that call the API mock it with msw (`src/__tests__/support/api.ts`); a request without a handler fails the test.
