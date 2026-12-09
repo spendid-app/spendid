@@ -7,7 +7,7 @@ import { hasAnyExpense } from "../repositories/expense-reads";
 import { readGroupSettings, writeGroupSettings } from "../repositories/groups";
 import type { GroupSettings } from "../repositories/groups";
 import { MutationRejection } from "../utils/errors";
-import { logEntry } from "./log-entries";
+import { changedKeys, logEntry } from "./log-entries";
 import type { LogContext } from "./log-entries";
 
 type ChangedField = keyof GroupChanges;
@@ -23,14 +23,12 @@ function applyChanges(current: GroupSettings, changes: GroupChanges): GroupSetti
 }
 
 function changedFields(current: GroupSettings, next: GroupSettings): ChangedField[] {
-  const fields: readonly (readonly [ChangedField, boolean])[] = [
+  return changedKeys<ChangedField>([
     ["title", next.title !== current.title],
     ["description", next.description !== current.description],
     ["icon", next.icon !== current.icon],
     ["currencyCode", next.currency !== current.currency],
-  ];
-
-  return fields.filter(([, changed]) => changed).map(([field]) => field);
+  ]);
 }
 
 /**

@@ -6,6 +6,7 @@ import type { GroupLoggedChange, LoggedChange, MembershipLogRow } from "../repos
 import { readParticipantNamesOfGroups } from "../repositories/participant-reads";
 import type { GroupActivityParticipant } from "../repositories/participant-reads";
 import { createLogger } from "../utils/logger";
+import { listIfPresent } from "../utils/sequence";
 import { parseLogSummary } from "./log-entries";
 
 const log = createLogger("sync");
@@ -80,7 +81,7 @@ function linkAt(links: readonly ParticipantLink[], seq: number): string | undefi
 
 /** Lists the accounts behind some entries of a log, jobs left out, each once. */
 function actorIdsOf(entries: readonly LoggedChange[]): string[] {
-  return [...new Set(entries.flatMap((entry) => (entry.actorUserId === null ? [] : [entry.actorUserId])))];
+  return [...new Set(entries.flatMap((entry) => listIfPresent(entry.actorUserId)))];
 }
 
 /**

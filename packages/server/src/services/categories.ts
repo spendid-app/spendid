@@ -18,19 +18,17 @@ import { resetExpenseCategory } from "../repositories/expense-categories";
 import { readExpenses } from "../repositories/expense-reads";
 import { MutationRejection } from "../utils/errors";
 import { expenseLogEntry } from "./expense-log";
-import { appendLogEntries, logEntry } from "./log-entries";
+import { appendLogEntries, changedKeys, logEntry } from "./log-entries";
 import type { LogContext } from "./log-entries";
 
 type ChangedField = keyof CategoryChange;
 
 function changedFields(current: StoredCategory, next: CategoryChange): ChangedField[] {
-  const fields: readonly (readonly [ChangedField, boolean])[] = [
+  return changedKeys<ChangedField>([
     ["name", next.name !== current.name],
     ["icon", next.icon !== current.icon],
     ["position", next.position !== current.position],
-  ];
-
-  return fields.filter(([, changed]) => changed).map(([field]) => field);
+  ]);
 }
 
 async function createCategory(

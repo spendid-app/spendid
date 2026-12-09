@@ -11,7 +11,7 @@ import { listGroupMediaKeys } from "../repositories/media-reads";
 import { deleteMediaOfExpenses } from "../repositories/media-writes";
 import type { MediaFiles } from "../storage/media-files";
 import { createLogger } from "../utils/logger";
-import { chunksOf, mapInSequence } from "../utils/sequence";
+import { chunksOf, countTrue, mapInSequence, sum } from "../utils/sequence";
 import { type Settled, settleEach, throwIfAny } from "../utils/settle";
 import { MS_PER_DAY } from "../utils/time";
 
@@ -42,10 +42,6 @@ type PurgedExpenses = {
   readonly expenses: number;
   readonly fileKeys: readonly string[];
 };
-
-function sum(counts: readonly number[]): number {
-  return counts.reduce((total, count) => total + count, 0);
-}
 
 /** The sentence logged when the purge of a group fails. */
 function purgeFailureMessage(groupId: string): string {
@@ -190,5 +186,5 @@ export async function purgeExpiredData(
 
   throwIfAny(errors, (count) => `The purge failed ${count} time(s), each failure logged with its group.`);
 
-  return { groups: groups.results.filter(Boolean).length, expenses: sum(expenses.results), appliedMutations };
+  return { groups: countTrue(groups.results), expenses: sum(expenses.results), appliedMutations };
 }

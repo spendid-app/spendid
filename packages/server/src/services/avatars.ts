@@ -1,3 +1,4 @@
+import { listIfPresent } from "../utils/sequence";
 import { AVATAR_MAX_BYTES } from "@spendid/shared";
 import type { Kysely } from "kysely";
 import type { Database } from "../db/schema";
@@ -32,12 +33,12 @@ async function swapAvatar(dependencies: AvatarDependencies, userId: string, key:
   try {
     previous = await writeTransaction(db, async (trx) => await swapAvatarKey(trx, userId, key));
   } catch (error) {
-    await files.remove(key === null ? [] : [key]);
+    await files.remove(listIfPresent(key));
     throw error;
   }
 
   if (previous === undefined) {
-    await files.remove(key === null ? [] : [key]);
+    await files.remove(listIfPresent(key));
     throw accountGoneError();
   }
 

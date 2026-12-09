@@ -17,7 +17,7 @@ import {
 } from "../repositories/users";
 import type { MediaFiles } from "../storage/media-files";
 import { createLogger } from "../utils/logger";
-import { mapInSequence } from "../utils/sequence";
+import { countTrue, listIfPresent, mapInSequence } from "../utils/sequence";
 import { settleEach, throwIfAny } from "../utils/settle";
 import { MS_PER_DAY } from "../utils/time";
 import { appendLogEntries, logEntry } from "./log-entries";
@@ -181,7 +181,7 @@ export async function deleteAccountIfDue(
     announceLogAdvance(dependencies.onGroupLogAdvanced, groupId, lastSeq);
   }
 
-  await dependencies.files.remove(deleted.avatarKey === null ? [] : [deleted.avatarKey]);
+  await dependencies.files.remove(listIfPresent(deleted.avatarKey));
 
   return true;
 }
@@ -218,5 +218,5 @@ export async function deleteDueAccounts(
 
   throwIfAny(errors, (count) => `The deletion of ${count} account(s) failed, each failure logged.`);
 
-  return results.filter(Boolean).length;
+  return countTrue(results);
 }

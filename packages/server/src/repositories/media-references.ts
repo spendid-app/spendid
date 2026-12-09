@@ -1,3 +1,4 @@
+import { listIfPresent } from "../utils/sequence";
 import type { Executor } from "../db/schema";
 
 /**
@@ -20,6 +21,6 @@ export async function findReferencedFileKeys(executor: Executor, keys: readonly 
 
   return new Set([
     ...media.flatMap((row) => [row.storage_key, row.thumb_key]),
-    ...avatars.flatMap((row) => (row.avatar_key === null ? [] : [row.avatar_key])),
+    ...avatars.flatMap((row) => listIfPresent(row.avatar_key)),
   ]);
 }

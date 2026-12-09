@@ -78,6 +78,16 @@ export async function appendLogEntries(
   return await appendLogEntryBlock(trx, groupId, entries);
 }
 
+/**
+ * Names the fields of an entity that a write changes.
+ *
+ * @param checks - Each field with whether its new value differs from the stored one.
+ * @returns The names of the changed fields, in the order of the checks.
+ */
+export function changedKeys<Key extends string>(checks: readonly (readonly [Key, boolean])[]): Key[] {
+  return checks.filter(([, changed]) => changed).map(([key]) => key);
+}
+
 /** Listener of the group logs for a caller that has nobody to tell. */
 export function ignoreLogAdvance(): void {
   // Clients learn of a write at their next synchronization all the same.

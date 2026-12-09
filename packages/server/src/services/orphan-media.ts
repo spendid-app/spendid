@@ -3,7 +3,7 @@ import type { Database } from "../db/schema";
 import { findReferencedFileKeys } from "../repositories/media-references";
 import type { MediaFiles } from "../storage/media-files";
 import { createLogger } from "../utils/logger";
-import { chunksOf, mapInSequence } from "../utils/sequence";
+import { chunksOf, mapInSequence, sum } from "../utils/sequence";
 import { MS_PER_DAY } from "../utils/time";
 
 const log = createLogger("jobs");
@@ -68,5 +68,5 @@ export async function removeOrphanMedia(
     return orphans.length;
   });
 
-  return removed.reduce((total, count) => total + count, 0);
+  return sum(removed);
 }

@@ -15,7 +15,7 @@ import type { StoredParticipant } from "../repositories/participant-reads";
 import { deleteParticipant, insertParticipant, updateParticipant } from "../repositories/participant-writes";
 import type { ParticipantChange } from "../repositories/participant-writes";
 import { MutationRejection } from "../utils/errors";
-import { logEntry } from "./log-entries";
+import { changedKeys, logEntry } from "./log-entries";
 import type { LogContext } from "./log-entries";
 
 /** Limits that creating a participant respects. */
@@ -28,12 +28,10 @@ function nameTakenRejection(): MutationRejection {
 }
 
 function changedFields(current: StoredParticipant, next: ParticipantChange): ChangedField[] {
-  const fields: readonly (readonly [ChangedField, boolean])[] = [
+  return changedKeys<ChangedField>([
     ["name", next.name !== current.name],
     ["archived", next.archived !== current.archived],
-  ];
-
-  return fields.filter(([, changed]) => changed).map(([field]) => field);
+  ]);
 }
 
 async function createParticipant(

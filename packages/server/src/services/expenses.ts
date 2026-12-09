@@ -21,6 +21,7 @@ import { compareByParticipant } from "../utils/participant-ids";
 import { assertExpenseCurrency, checkExpenseSums } from "./expense-checks";
 import { expenseLogEntry } from "./expense-log";
 import { computeExpenseParts } from "./expense-parts";
+import { changedKeys } from "./log-entries";
 import type { LogContext } from "./log-entries";
 import { assertParticipantReferences } from "./participant-references";
 
@@ -89,13 +90,11 @@ function sharesKey(shares: readonly StoredShare[]): string {
 }
 
 function changedFields(current: StoredExpense, next: ExpenseVersion): ChangedField[] {
-  const fields: readonly (readonly [ChangedField, boolean])[] = [
+  return changedKeys<ChangedField>([
     ...FIELD_NAMES.map((field): readonly [ChangedField, boolean] => [field, next[field] !== current[field]]),
     ["payers", payersKey(next.payers) !== payersKey(current.payers)],
     ["shares", sharesKey(next.shares) !== sharesKey(current.shares)],
-  ];
-
-  return fields.filter(([, changed]) => changed).map(([field]) => field);
+  ]);
 }
 
 async function readGroupCurrency(trx: Transaction<Database>, groupId: string): Promise<string> {
