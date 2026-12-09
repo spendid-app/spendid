@@ -4,7 +4,6 @@ import * as fc from "fast-check";
 import { MAX_AMOUNT_MINOR } from "@spendid/shared";
 import {
   addMoney,
-  AmountOverflowError,
   compareMoney,
   type Comparison,
   CURRENCY_CODES,
@@ -15,6 +14,8 @@ import {
   parseMoney,
   subtractMoney,
   sumMoney,
+  MONEY_ERROR_CODES,
+  MoneyError,
 } from "../../src/index";
 
 const CAP = BigInt(MAX_AMOUNT_MINOR);
@@ -34,7 +35,7 @@ function orOverflow(operation: () => Money): Money | undefined {
   try {
     return operation();
   } catch (error) {
-    if (error instanceof AmountOverflowError) {
+    if (error instanceof MoneyError && error.code === MONEY_ERROR_CODES.amountOverflow) {
       return undefined;
     }
 

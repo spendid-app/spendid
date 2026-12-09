@@ -9,7 +9,7 @@ import {
 } from "@spendid/shared";
 
 import { getCurrencyExponent } from "../money/currencies";
-import { CurrencyMismatchError } from "../money/errors";
+import { currencyMismatchError } from "../money/errors";
 import { type Money, toBigIntMinorUnits } from "../money/money";
 import { sumBigInts } from "../sum";
 import {
@@ -32,8 +32,8 @@ import type { ShareInput } from "./types";
  * Reads the total of a split.
  *
  * @returns Its number of minor units, from 1 to the amount cap.
- * @throws {UnknownCurrencyError} If the currency is not known.
- * @throws {InvalidAmountError} If the amount is not a safe integer.
+ * @throws {MoneyError} If the currency is not known.
+ * @throws {MoneyError} If the amount is not a safe integer.
  * @throws {InvalidTotalError} If the amount is not strictly positive or exceeds the cap.
  */
 export function readTotal(total: Money): bigint {
@@ -100,7 +100,7 @@ const VALUE_READERS: Readonly<Record<SplitMethod, ValueReader>> = {
     const amount = requireValue(input.amount, input.participantId, "amount", "amounts");
 
     if (amount.currency !== currency) {
-      throw new CurrencyMismatchError(currency, amount.currency);
+      throw currencyMismatchError(currency, amount.currency);
     }
 
     const units = toBigIntMinorUnits(amount);
@@ -129,8 +129,8 @@ function readValue(method: SplitMethod, input: ShareInput, currency: string): bi
  * @param method - A known split method.
  * @returns One value per input, in input order.
  * @throws {SplitError} If an input breaks a rule of the method (see the error classes).
- * @throws {CurrencyMismatchError} If an amount is not in the currency of the total.
- * @throws {InvalidAmountError} If an amount is not a safe integer.
+ * @throws {MoneyError} If an amount is not in the currency of the total.
+ * @throws {MoneyError} If an amount is not a safe integer.
  */
 export function readParticipantValues(
   total: bigint,

@@ -1,14 +1,8 @@
 import { describe, expect, test } from "bun:test";
 
 import { MAX_AMOUNT_MINOR } from "@spendid/shared";
-import {
-  AmountOverflowError,
-  formatMoney,
-  fromMinorUnits,
-  InvalidAmountError,
-  parseMoney,
-  UnknownCurrencyError,
-} from "../../src/index";
+import { formatMoney, fromMinorUnits, parseMoney, MONEY_ERROR_CODES } from "../../src/index";
+import { moneyErrorCodeOf } from "./error-code";
 
 describe("formatMoney", () => {
   test.each([
@@ -63,16 +57,18 @@ describe("parseMoney", () => {
     ["١٠.٥٠", "EUR"],
     ["Infinity", "JPY"],
   ])("rejects %p in %s", (text, currency) => {
-    expect(() => parseMoney(text, currency)).toThrow(InvalidAmountError);
+    expect(moneyErrorCodeOf(() => parseMoney(text, currency))).toBe(MONEY_ERROR_CODES.invalidAmount);
   });
 
   test("rejects an amount beyond the cap without losing precision", () => {
-    expect(() => parseMoney("10000000000.01", "EUR")).toThrow(AmountOverflowError);
-    expect(() => parseMoney("99999999999999999999999.00", "EUR")).toThrow(AmountOverflowError);
+    expect(moneyErrorCodeOf(() => parseMoney("10000000000.01", "EUR"))).toBe(MONEY_ERROR_CODES.amountOverflow);
+    expect(moneyErrorCodeOf(() => parseMoney("99999999999999999999999.00", "EUR"))).toBe(
+      MONEY_ERROR_CODES.amountOverflow,
+    );
   });
 
   test("rejects an unknown currency", () => {
-    expect(() => parseMoney("1.00", "ABC")).toThrow(UnknownCurrencyError);
+    expect(moneyErrorCodeOf(() => parseMoney("1.00", "ABC"))).toBe(MONEY_ERROR_CODES.unknownCurrency);
   });
 
   test("explains a rejection with a full sentence", () => {

@@ -5,10 +5,8 @@ import {
   AmountsSumMismatchError,
   BasisPointsOutOfRangeError,
   computeShares,
-  CurrencyMismatchError,
   DuplicateParticipantError,
   fromMinorUnits,
-  InvalidAmountError,
   InvalidParticipantIdError,
   InvalidTotalError,
   MissingShareValueError,
@@ -19,10 +17,11 @@ import {
   PercentagesSumMismatchError,
   SPLIT_ERROR_CODES,
   SplitError,
-  UnknownCurrencyError,
   UnknownSplitMethodError,
   WeightOutOfRangeError,
+  MONEY_ERROR_CODES,
 } from "../../src/index";
+import { moneyErrorCodeOf } from "../money/error-code";
 import { callUnchecked } from "../unchecked";
 
 const A = "0193a8c2-5e10-7cc1-9a3e-4f2b8d6e1a01";
@@ -340,14 +339,16 @@ describe("computeShares: amounts", () => {
   });
 
   test("rejects an amount in another currency", () => {
-    expect(() =>
-      computeShares(eur(1000), "amounts", [
-        {
-          participantId: A,
-          amount: fromMinorUnits(1000, "USD"),
-        },
-      ]),
-    ).toThrow(CurrencyMismatchError);
+    expect(
+      moneyErrorCodeOf(() =>
+        computeShares(eur(1000), "amounts", [
+          {
+            participantId: A,
+            amount: fromMinorUnits(1000, "USD"),
+          },
+        ]),
+      ),
+    ).toBe(MONEY_ERROR_CODES.currencyMismatch);
   });
 
   test("rejects an amount that is not a safe integer", () => {
@@ -356,14 +357,16 @@ describe("computeShares: amounts", () => {
       currency: "EUR",
     };
 
-    expect(() =>
-      computeShares(eur(1000), "amounts", [
-        {
-          participantId: A,
-          amount,
-        },
-      ]),
-    ).toThrow(InvalidAmountError);
+    expect(
+      moneyErrorCodeOf(() =>
+        computeShares(eur(1000), "amounts", [
+          {
+            participantId: A,
+            amount,
+          },
+        ]),
+      ),
+    ).toBe(MONEY_ERROR_CODES.invalidAmount);
   });
 
   test("rejects a missing amount", () => {
@@ -398,7 +401,9 @@ describe("computeShares: common rules", () => {
       currency: "ABC",
     };
 
-    expect(() => computeShares(total, "even", [{ participantId: A }])).toThrow(UnknownCurrencyError);
+    expect(moneyErrorCodeOf(() => computeShares(total, "even", [{ participantId: A }]))).toBe(
+      MONEY_ERROR_CODES.unknownCurrency,
+    );
   });
 
   test("reports an unknown currency before an invalid total", () => {
@@ -407,7 +412,9 @@ describe("computeShares: common rules", () => {
       currency: "ABC",
     };
 
-    expect(() => computeShares(total, "even", [{ participantId: A }])).toThrow(UnknownCurrencyError);
+    expect(moneyErrorCodeOf(() => computeShares(total, "even", [{ participantId: A }]))).toBe(
+      MONEY_ERROR_CODES.unknownCurrency,
+    );
   });
 
   test("rejects an unknown method", () => {
