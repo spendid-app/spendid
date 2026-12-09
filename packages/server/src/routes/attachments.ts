@@ -141,9 +141,7 @@ function contentDisposition(mediaId: string, variant: string): string {
  * @returns The router, to mount on the versioned API behind the session and membership checks.
  */
 export function createAttachmentsRouter(dependencies: AttachmentDependencies): OpenAPIHono<GroupEnv> {
-  const router = createRouter<GroupEnv>();
-
-  return router
+  return createRouter<GroupEnv>()
     .openapi(uploadAttachmentRoute, async function handleUploadAttachment(c) {
       const { expenseId } = c.req.valid("param");
       const { file } = c.req.valid("form");

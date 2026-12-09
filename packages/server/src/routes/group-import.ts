@@ -64,9 +64,7 @@ export type GroupImportRouterDependencies = GroupImportDependencies & {
  * @returns The router, to mount on the versioned API behind the session check.
  */
 export function createGroupImportRouter(dependencies: GroupImportRouterDependencies): OpenAPIHono<AccountEnv> {
-  const router = createRouter<AccountEnv>();
-
-  return router.openapi(importGroupRoute, async function handleImportGroup(c) {
+  return createRouter<AccountEnv>().openapi(importGroupRoute, async function handleImportGroup(c) {
     return c.json(await importGroup(dependencies, c.var.account.userId, c.req.valid("json"), dependencies.now()), 201);
   });
 }
