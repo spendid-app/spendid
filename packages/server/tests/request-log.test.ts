@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, test } from "bun:test";
 import { Hono } from "hono";
-import { createApp } from "../src/app";
+import { createBareApp } from "./accounts";
 import { logRequests } from "../src/middlewares/request-log";
 import { captureLogs, stopCapturingLogs } from "./logs";
 
@@ -15,7 +15,7 @@ function requestLines(logs: ReturnType<typeof captureLogs>): ReturnType<ReturnTy
 describe("request log", () => {
   test("writes one debug line per request with its method, route, status and duration", async () => {
     const logs = captureLogs("debug");
-    const app = createApp();
+    const app = createBareApp();
 
     await app.request("/health");
     await app.request("/v1/nothing");
@@ -46,7 +46,7 @@ describe("request log", () => {
   test("is not written above the debug level", async () => {
     const logs = captureLogs("info");
 
-    await createApp().request("/health");
+    await createBareApp().request("/health");
 
     expect(logs.lines).toEqual([]);
   });
@@ -54,7 +54,7 @@ describe("request log", () => {
   test("logs the build of the application", () => {
     const logs = captureLogs("debug");
 
-    createApp({ minClientVersion: "1.2.0" });
+    createBareApp({ minClientVersion: "1.2.0" });
 
     expect(logs.parsed()).toEqual([
       {

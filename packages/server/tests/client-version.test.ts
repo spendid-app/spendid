@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import type { OpenAPIHono } from "@hono/zod-openapi";
 import type { Context } from "hono";
-import { createApp } from "../src/app";
+import { createBareApp } from "./accounts";
 import { CLIENT_HEADER } from "../src/middlewares/client-version";
 import type { ClientEnv } from "../src/middlewares/client-version";
 import { defineRoute } from "../src/routes/route-policy";
@@ -29,7 +29,7 @@ function declareRoute(app: OpenAPIHono, route: string, policy: RoutePolicy): voi
 }
 
 function createTestApp(minClientVersion: string | undefined): OpenAPIHono {
-  const app = createApp({ minClientVersion });
+  const app = createBareApp({ minClientVersion });
 
   for (const route of SYNC_ROUTES) {
     declareRoute(app, route, {
@@ -93,7 +93,7 @@ describe("x-spendid-client on other routes", () => {
 });
 
 describe("values known by the client", () => {
-  const probedApp = createApp({ minClientVersion: MIN_CLIENT_VERSION });
+  const probedApp = createBareApp({ minClientVersion: MIN_CLIENT_VERSION });
 
   const router = createRouter<ClientEnv>();
 

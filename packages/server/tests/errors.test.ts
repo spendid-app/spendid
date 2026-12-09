@@ -3,7 +3,7 @@ import { type OpenAPIHono, z } from "@hono/zod-openapi";
 import type { ContentfulStatusCode } from "hono/utils/http-status";
 import { bodyLimit } from "hono/body-limit";
 import { HTTPException } from "hono/http-exception";
-import { createApp } from "../src/app";
+import { createBareApp } from "./accounts";
 import { INTERNAL_ERROR_MESSAGE, NOT_FOUND_MESSAGE } from "../src/middlewares/errors";
 import { type ErrorBody, errorBodySchema } from "../src/models/error";
 import { ApiError } from "../src/utils/errors";
@@ -96,7 +96,7 @@ const notesRoute = defineRoute(PROBE_POLICY, {
 });
 
 function createTestApp(): OpenAPIHono {
-  const app = createApp();
+  const app = createBareApp();
   const router = createRouter();
 
   router

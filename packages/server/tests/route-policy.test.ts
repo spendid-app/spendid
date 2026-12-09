@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { createRoute } from "@hono/zod-openapi";
 import { createApp } from "../src/app";
+import { createBareApp } from "./accounts";
 import { documentOnlyAccounts } from "../src/dev/openapi-document";
 import { defineRoute, listRoutePolicies, readRoutePolicies } from "../src/routes/route-policy";
 import type { RoutePolicy, RoutePolicyReader } from "../src/routes/route-policy";
@@ -83,7 +84,7 @@ describe("the policies of the routes of the application", () => {
 
   test("cover every route, with and without accounts", () => {
     expect(routes.length).toBeGreaterThan(0);
-    expect(listRoutePolicies(createApp()).length).toBeGreaterThan(0);
+    expect(listRoutePolicies(createBareApp()).length).toBeGreaterThan(0);
   });
 });
 
