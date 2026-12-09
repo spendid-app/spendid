@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
-import { type OpenAPIHono, createRoute, z } from "@hono/zod-openapi";
+import { type OpenAPIHono, z } from "@hono/zod-openapi";
 import type { ContentfulStatusCode } from "hono/utils/http-status";
 import { bodyLimit } from "hono/body-limit";
 import { HTTPException } from "hono/http-exception";
@@ -8,7 +8,12 @@ import { INTERNAL_ERROR_MESSAGE, NOT_FOUND_MESSAGE } from "../src/middlewares/er
 import { type ErrorBody, errorBodySchema } from "../src/models/error";
 import { ApiError } from "../src/utils/errors";
 import { API_PREFIX } from "../src/utils/openapi";
+import { defineRoute } from "../src/routes/route-policy";
+import type { RoutePolicy } from "../src/routes/route-policy";
 import { createRouter } from "../src/utils/router";
+
+/** Policy of the routes that a test adds to the application. */
+const PROBE_POLICY: RoutePolicy = { access: "public" };
 import { type CapturedLogs, captureLogs, stopCapturingLogs } from "./logs";
 
 const TEST_PREFIX = "/test";
@@ -48,7 +53,7 @@ function throwHttpException(
   });
 }
 
-const echoRoute = createRoute({
+const echoRoute = defineRoute(PROBE_POLICY, {
   method: "post",
   path: "/echo/{id}",
   request: {
@@ -69,7 +74,7 @@ const echoRoute = createRoute({
   },
 });
 
-const notesRoute = createRoute({
+const notesRoute = defineRoute(PROBE_POLICY, {
   method: "post",
   path: "/notes",
   request: {
