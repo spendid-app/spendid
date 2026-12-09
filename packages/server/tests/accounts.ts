@@ -3,6 +3,7 @@ import { join } from "node:path";
 import type { OpenAPIHono } from "@hono/zod-openapi";
 import { createApp } from "../src/app";
 import type { AccountsConfig, AppConfig } from "../src/app";
+import { openOfflineDatabase } from "../src/dev/offline-database";
 import type { AccountRateRule, AccountRateRules } from "../src/middlewares/account-rate-limit";
 import type { MailMessage, Mailer } from "../src/mail/mailer";
 import { MS_PER_MINUTE } from "../src/utils/time";
@@ -87,15 +88,26 @@ export function recordingMailer(): RecordingMailer {
 }
 
 /**
- * Builds the application without accounts: no `/auth`, no account routes, and a closed registration.
+ * Builds the application over a database that never connects, with a closed registration.
  *
- * The only construction of the application without accounts, for the tests of what does not depend on them.
+ * For the tests of what does not depend on the accounts: the routes are declared, none reads a row.
  *
  * @param config - Settings of the application, without accounts.
  * @returns The application.
  */
-export function createBareApp(config: Omit<AppConfig, "accounts"> = {}): OpenAPIHono {
-  return createApp(config);
+export function createOfflineApp(config: Omit<AppConfig, "accounts"> = {}): OpenAPIHono {
+  return createApp({
+    ...config,
+    accounts: {
+      database: openOfflineDatabase(),
+      baseUrl: BASE_URL,
+      secret: SECRET_KEY,
+      allowedOrigins: [WEB_ORIGIN],
+      registration: { mode: "closed" },
+      trustProxy: false,
+      storageDir: TEST_STORAGE_DIR,
+    },
+  });
 }
 
 /**

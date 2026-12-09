@@ -1,9 +1,11 @@
 import { randomBytes } from "node:crypto";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { createApp } from "../app";
-import type { AccountsConfig } from "../app";
+import type { OpenAPIHono } from "@hono/zod-openapi";
+import { composeServer } from "../compose";
 import { API_PREFIX, OPENAPI_DOC_PATH } from "../utils/openapi";
+import { readVars } from "../utils/vars";
+import type { Vars } from "../utils/vars";
 import { openOfflineDatabase } from "./offline-database";
 
 /** File that the OpenAPI document is exported to, from which the TypeScript and Dart clients are generated. */
@@ -16,21 +18,29 @@ const EXPORT_INDENT = 2;
 const UNUSED_SECRET_BYTES = 32;
 
 /**
- * Accounts of an application that serves no request but its OpenAPI document.
+ * Settings of an application that serves no request but its OpenAPI document.
  *
- * Every route of an account is declared, so that the document lists it; none of these settings is ever read by a
- * request, and the secret is random so that no value of a real instance is needed.
+ * None of them is ever read by a request, and the secret is random so that no value of a real instance is needed.
  */
-export function documentOnlyAccounts(): AccountsConfig {
-  return {
-    database: openOfflineDatabase(),
-    storageDir: join(tmpdir(), "spendid-openapi-export"),
-    baseUrl: "http://localhost",
-    secret: randomBytes(UNUSED_SECRET_BYTES).toString("hex"),
-    allowedOrigins: [],
-    registration: { mode: "closed" },
-    trustProxy: false,
-  };
+function documentOnlyVars(): Vars {
+  return readVars({
+    DATABASE_URL: "sqlite:///spendid-openapi-export.db",
+    BASE_URL: "http://localhost",
+    SECRET_KEY: randomBytes(UNUSED_SECRET_BYTES).toString("hex"),
+    STORAGE_DIR: join(tmpdir(), "spendid-openapi-export"),
+    REGISTRATION: "closed",
+  });
+}
+
+/**
+ * Assembles the application as the server does, over a database that never connects.
+ *
+ * Every route is declared, so that the document lists it.
+ *
+ * @returns The application, which answers its OpenAPI document and nothing else.
+ */
+export function createDocumentOnlyApp(): OpenAPIHono {
+  return composeServer(documentOnlyVars(), { database: openOfflineDatabase() }).app;
 }
 
 /**
@@ -40,7 +50,7 @@ export function documentOnlyAccounts(): AccountsConfig {
  * @throws {Error} If the application does not answer its document.
  */
 export async function readOpenApiDocument(): Promise<unknown> {
-  const app = createApp({ accounts: documentOnlyAccounts() });
+  const app = createDocumentOnlyApp();
   const response = await app.request(`${API_PREFIX}${OPENAPI_DOC_PATH}`);
 
   if (!response.ok) {

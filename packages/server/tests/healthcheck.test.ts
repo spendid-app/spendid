@@ -1,10 +1,10 @@
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
-import { createBareApp } from "./accounts";
+import { createOfflineApp } from "./accounts";
 import { healthCheckUrl, isHealthy } from "../src/healthcheck";
 import { HEALTH_PATH } from "../src/routes/health";
 import { type CapturedLogs, captureLogs, stopCapturingLogs } from "./logs";
 
-const app = createBareApp();
+const app = createOfflineApp();
 
 async function requestApp(url: string): Promise<Response> {
   return app.request(url);

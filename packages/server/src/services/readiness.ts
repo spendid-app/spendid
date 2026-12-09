@@ -10,8 +10,8 @@ const READINESS_TIMEOUT_MS = 5000;
 
 /** What the readiness check reads. */
 export type ReadinessDependencies = {
-  /** Database of the server; without one, the server is never ready. */
-  readonly database: OpenDatabase<Database> | undefined;
+  /** Database of the server. */
+  readonly database: OpenDatabase<Database>;
   /** Longest wait for the database, in milliseconds; {@link READINESS_TIMEOUT_MS} by default. */
   readonly timeoutMs?: number | undefined;
   /** Folder of the migration files; the one of the server by default. */
@@ -57,12 +57,6 @@ async function checkWithin(dependencies: ReadinessDependencies, database: OpenDa
  */
 export async function isReady(dependencies: ReadinessDependencies): Promise<boolean> {
   const { database } = dependencies;
-
-  if (database === undefined) {
-    log.warning("The server is not ready: it has no database.");
-
-    return false;
-  }
 
   try {
     await checkWithin(dependencies, database);
