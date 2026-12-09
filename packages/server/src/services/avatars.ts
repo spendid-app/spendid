@@ -6,11 +6,12 @@ import { encodeAvatar } from "../images/reencode";
 import type { User } from "../models/users";
 import { shareLiveGroup } from "../repositories/membership-reads";
 import { readProfile, swapAvatarKey } from "../repositories/users";
-import type { PreviousAvatar } from "../repositories/users";
 import type { MediaFiles } from "../storage/media-files";
 import type { ConcurrencyLimit } from "../utils/concurrency-limit";
-import { ApiError } from "../utils/errors";
+import { ApiError, accountGoneError } from "../utils/errors";
 import { createLogger } from "../utils/logger";
+import { listIfPresent } from "../utils/sequence";
+import { removeFilesOnFailure } from "./file-cleanup";
 import { readImageUpload, reencodeUpload } from "./image-uploads";
 import { getProfile } from "./users";
 
@@ -24,26 +25,18 @@ export type AvatarDependencies = {
   readonly imageEncodes: ConcurrencyLimit;
 };
 
-function accountGone(): ApiError {
-  return new ApiError("unauthenticated", "The account of this session no longer exists.");
-}
-
 /** Sets or clears the key of the photo of an account, and deletes the file of the photo it replaces once committed. */
 async function swapAvatar(dependencies: AvatarDependencies, userId: string, key: string | null): Promise<void> {
   const { db, files } = dependencies;
-  let previous: PreviousAvatar | undefined;
+  const previous = await removeFilesOnFailure(files, listIfPresent(key), async () => {
+    const swapped = await writeTransaction(db, async (trx) => await swapAvatarKey(trx, userId, key));
 
-  try {
-    previous = await writeTransaction(db, async (trx) => await swapAvatarKey(trx, userId, key));
-  } catch (error) {
-    await files.remove(key === null ? [] : [key]);
-    throw error;
-  }
+    if (swapped === undefined) {
+      throw accountGoneError();
+    }
 
-  if (previous === undefined) {
-    await files.remove(key === null ? [] : [key]);
-    throw accountGone();
-  }
+    return swapped;
+  });
 
   if (previous.key !== null) {
     await files.remove([previous.key]);

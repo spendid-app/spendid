@@ -12,3 +12,8 @@ export const MS_PER_DAY = 24 * MS_PER_HOUR;
 
 /** Reads the current time, in milliseconds since the epoch. */
 export type Clock = () => number;
+
+/** Writes a time, in milliseconds since the epoch, as an ISO 8601 text in UTC. */
+export function isoTime(milliseconds: number): string {
+  return new Date(milliseconds).toISOString();
+}

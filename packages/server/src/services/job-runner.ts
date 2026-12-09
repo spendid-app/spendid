@@ -161,20 +161,21 @@ export class JobRunner {
   }
 
   async #runDueJobs(): Promise<number> {
-    if (this.#stop.signal.aborted) {
-      return 0;
+    let taken = 0;
+
+    while (!this.#stop.signal.aborted) {
+      const job = await this.#claim();
+
+      if (job === undefined) {
+        break;
+      }
+
+      log.debug("A due job is claimed.", { jobId: job.id, type: job.type, attempts: job.attempts });
+      await this.#run(job);
+      taken += 1;
     }
 
-    const job = await this.#claim();
-
-    if (job === undefined) {
-      return 0;
-    }
-
-    log.debug("A due job is claimed.", { jobId: job.id, type: job.type, attempts: job.attempts });
-    await this.#run(job);
-
-    return 1 + (await this.#runDueJobs());
+    return taken;
   }
 
   async #claim(): Promise<ClaimedJob | undefined> {

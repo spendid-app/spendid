@@ -70,3 +70,23 @@ export class CoreRuleRejection extends MutationRejection {
     this.detail = detail;
   }
 }
+
+/** Error of a signed-in session whose account was deleted since the session was opened. */
+export function accountGoneError(): ApiError {
+  return new ApiError("unauthenticated", "The account of this session no longer exists.");
+}
+
+/** Error of a group that does not exist, or that the account is not a member of: the two cases are not told apart. */
+export function groupNotFoundError(): ApiError {
+  return new ApiError("not_found", "The group does not exist or is not shared with this account.");
+}
+
+/** Tells whether an error of the file system has the given code, such as `ENOENT` for a file that does not exist. */
+export function isFileSystemError(error: unknown, code: string): boolean {
+  return error instanceof Error && "code" in error && error.code === code;
+}
+
+/** Tells whether an error of the file system says that a file or a folder does not exist. */
+export function isMissingFile(error: unknown): boolean {
+  return isFileSystemError(error, "ENOENT");
+}

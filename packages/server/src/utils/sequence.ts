@@ -22,6 +22,21 @@ export async function mapInSequence<Item, Result>(
   return results;
 }
 
+/** Adds up numbers; `0` for none. */
+export function sum(numbers: readonly number[]): number {
+  return numbers.reduce((total, number) => total + number, 0);
+}
+
+/** Counts the results that are `true`, such as those of a job that tells for each item whether it did something. */
+export function countTrue(results: readonly boolean[]): number {
+  return results.filter(Boolean).length;
+}
+
+/** Lists a value that may be absent, as a list of one value, or of none for `null`. */
+export function listIfPresent<Value>(value: Value | null): Value[] {
+  return value === null ? [] : [value];
+}
+
 /**
  * Cuts items into chunks, such as the identifiers of a query that may only bind so many parameters.
  *

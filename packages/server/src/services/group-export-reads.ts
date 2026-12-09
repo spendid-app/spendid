@@ -105,11 +105,14 @@ async function readExpensesAfter(
   limit: number,
   read: Expense[],
 ): Promise<Expense[]> {
-  const page = await readExpensePage(executor, groupId, read.at(-1)?.id, limit);
+  let page: Expense[];
 
-  read.push(...page);
+  do {
+    page = await readExpensePage(executor, groupId, read.at(-1)?.id, limit);
+    read.push(...page);
+  } while (page.length >= limit);
 
-  return page.length < limit ? read : await readExpensesAfter(executor, groupId, limit, read);
+  return read;
 }
 
 /** Reads the whole group in a single transaction, during which a SQLite server serves nothing else. */
@@ -167,21 +170,22 @@ async function readRemainingPages(
   read: PagedRead,
   reads: ExportReads,
 ): Promise<Expense[] | undefined> {
-  if (!read.pageFull) {
-    return read.expenses;
+  let pageFull = read.pageFull;
+
+  while (pageFull) {
+    await reads.pause();
+
+    const page = await readNextPage(db, groupId, read, reads.expensesPerRead);
+
+    if (page === undefined) {
+      return undefined;
+    }
+
+    read.expenses.push(...page);
+    pageFull = page.length === reads.expensesPerRead;
   }
 
-  await reads.pause();
-
-  const page = await readNextPage(db, groupId, read, reads.expensesPerRead);
-
-  if (page === undefined) {
-    return undefined;
-  }
-
-  read.expenses.push(...page);
-
-  return await readRemainingPages(db, groupId, { ...read, pageFull: page.length === reads.expensesPerRead }, reads);
+  return read.expenses;
 }
 
 /** Reads a group in pages, and gives up as soon as a write reaches it, which would mix two states in the export. */
@@ -196,31 +200,24 @@ async function readInPages(
   return expenses === undefined ? undefined : { ...head, expenses };
 }
 
-async function readFromAttempt(
-  db: Kysely<Database>,
-  groupId: string,
-  reads: ExportReads,
-  attempt: number,
-): Promise<GroupContent> {
-  if (attempt > reads.pagedAttempts) {
-    log.debug("Writes interrupted every read in pages of a group; its export reads it in one transaction.", {
-      groupId,
-      attempts: reads.pagedAttempts,
-    });
+async function readInAttempts(db: Kysely<Database>, groupId: string, reads: ExportReads): Promise<GroupContent> {
+  for (let attempt = 1; attempt <= reads.pagedAttempts; attempt += 1) {
+    const content = await readInPages(db, groupId, reads);
 
-    return await readAtOnce(db, groupId, reads);
+    if (content !== undefined) {
+      return content;
+    }
+
+    log.debug("A write reached a group during the read of its export; the read starts again.", { groupId, attempt });
+    await reads.pause();
   }
 
-  const content = await readInPages(db, groupId, reads);
+  log.debug("Writes interrupted every read in pages of a group; its export reads it in one transaction.", {
+    groupId,
+    attempts: reads.pagedAttempts,
+  });
 
-  if (content !== undefined) {
-    return content;
-  }
-
-  log.debug("A write reached a group during the read of its export; the read starts again.", { groupId, attempt });
-  await reads.pause();
-
-  return await readFromAttempt(db, groupId, reads, attempt + 1);
+  return await readAtOnce(db, groupId, reads);
 }
 
 /**
@@ -243,5 +240,5 @@ export async function readGroupContent(
   groupId: string,
   reads: ExportReads = DEFAULT_EXPORT_READS,
 ): Promise<GroupContent> {
-  return await readFromAttempt(db, groupId, reads, 1);
+  return await readInAttempts(db, groupId, reads);
 }

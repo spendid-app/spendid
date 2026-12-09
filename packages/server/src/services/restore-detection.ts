@@ -1,7 +1,7 @@
 import type { Executor } from "../db/schema";
 import type { ChangesQuery } from "../models/changes";
 import { findEntryId, readLogPosition } from "../repositories/change-log-reads";
-import { ApiError } from "../utils/errors";
+import { groupNotFoundError } from "../utils/errors";
 
 /** Last log entry a client applied: its number, and its identifier when the number is not 0. */
 export type CatchUpPoint = Pick<ChangesQuery, "since" | "sinceEntryId">;
@@ -28,7 +28,7 @@ export async function isResetRequired(executor: Executor, groupId: string, point
   const position = await readLogPosition(executor, groupId);
 
   if (position === undefined) {
-    throw new ApiError("not_found", "The group does not exist or is not shared with this account.");
+    throw groupNotFoundError();
   }
 
   if (point.since < position.minValidSeq) {

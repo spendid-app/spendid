@@ -2,13 +2,7 @@ import type { MemberRole } from "@spendid/shared";
 import type { SelectQueryBuilder } from "kysely";
 import type { Database, Executor } from "../db/schema";
 import type { Group } from "../models/groups";
-
-/** Where a page of the groups of an account starts and how long it is. */
-export type GroupPageRange = {
-  /** Identifier of the last group of the previous page; the first page when undefined. */
-  readonly after: string | undefined;
-  readonly limit: number;
-};
+import type { IdRange } from "../models/snapshot";
 
 /** Columns of a group and of the membership of one of its members. */
 type MemberGroupRow = {
@@ -84,7 +78,7 @@ export async function findMemberGroup(executor: Executor, groupId: string, userI
  * @param range - Where the page starts and how many groups it holds at most.
  * @returns The groups of the page, in the order of their identifiers.
  */
-export async function listMemberGroups(executor: Executor, userId: string, range: GroupPageRange): Promise<Group[]> {
+export async function listMemberGroups(executor: Executor, userId: string, range: IdRange): Promise<Group[]> {
   const query = selectMemberGroups(executor, userId);
   const rows = await (range.after === undefined ? query : query.where("groups.id", ">", range.after))
     .orderBy("groups.id")

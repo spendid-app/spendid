@@ -3,7 +3,7 @@ import type { Database } from "../db/schema";
 import type { GroupMembership, MemberLink } from "../models/memberships";
 import { isGroupDeleted } from "../repositories/groups";
 import { findMemberLink, findMembership } from "../repositories/membership-reads";
-import { ApiError } from "../utils/errors";
+import { ApiError, groupNotFoundError } from "../utils/errors";
 
 /**
  * Reads the membership of the signed-in account in a group, which every route of the group needs.
@@ -22,7 +22,7 @@ export async function readMembership(db: Kysely<Database>, userId: string, group
   const membership = await findMembership(db, groupId, userId);
 
   if (membership === undefined) {
-    throw new ApiError("not_found", "The group does not exist or is not shared with this account.");
+    throw groupNotFoundError();
   }
 
   if (membership.groupDeleted) {
@@ -63,7 +63,7 @@ export async function rereadMembership(trx: Transaction<Database>, membership: G
   const link = await findMemberLink(trx, group.id, userId);
 
   if (link === undefined) {
-    throw new ApiError("not_found", "The group does not exist or is not shared with this account.");
+    throw groupNotFoundError();
   }
 
   return link;

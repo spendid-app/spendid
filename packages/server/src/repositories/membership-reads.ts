@@ -149,6 +149,7 @@ export async function findOldestOtherMember(
     .where("user_id", "!=", userId)
     .orderBy("joined_at")
     .orderBy("user_id")
+    .limit(1)
     .executeTakeFirst();
 
   if (row === undefined) {

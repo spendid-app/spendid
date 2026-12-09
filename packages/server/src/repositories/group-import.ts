@@ -2,6 +2,7 @@ import type { Executor } from "../db/schema";
 import type { ExpenseFields, ExpenseParts } from "../models/expenses";
 import { nameKey } from "../utils/names";
 import { insertInChunks } from "./chunked-insert";
+import { expenseColumns, payerRows, shareRows } from "./expense-writes";
 
 /** Participant of an imported group, under its new identifier. */
 export type ImportedParticipant = {
@@ -67,13 +68,7 @@ export async function insertImportedExpenses(
     expenses.map((expense) => ({
       id: expense.id,
       group_id: groupId,
-      type: expense.type,
-      title: expense.title,
-      description: expense.description,
-      spent_at: expense.date,
-      amount: expense.amountMinor,
-      split_method: expense.splitMethod,
-      category_id: expense.categoryId,
+      ...expenseColumns(expense),
       created_by: origin.userId,
       created_at: origin.now,
       updated_at: origin.now,
@@ -82,26 +77,11 @@ export async function insertImportedExpenses(
   await insertInChunks(
     executor,
     "expense_payers",
-    expenses.flatMap((expense) =>
-      expense.payers.map((payer) => ({
-        expense_id: expense.id,
-        group_id: groupId,
-        participant_id: payer.participantId,
-        amount: payer.amount,
-      })),
-    ),
+    expenses.flatMap((expense) => payerRows(groupId, expense.id, expense.payers)),
   );
   await insertInChunks(
     executor,
     "expense_shares",
-    expenses.flatMap((expense) =>
-      expense.shares.map((share) => ({
-        expense_id: expense.id,
-        group_id: groupId,
-        participant_id: share.participantId,
-        weight: share.input,
-        amount: share.amount,
-      })),
-    ),
+    expenses.flatMap((expense) => shareRows(groupId, expense.id, expense.shares)),
   );
 }

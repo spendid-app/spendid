@@ -1,3 +1,5 @@
+import { compareText } from "../utils/compare";
+import { isoTime } from "../utils/time";
 import type { Kysely } from "kysely";
 import type { Database } from "../db/schema";
 import type { Expense } from "../models/expenses";
@@ -25,11 +27,7 @@ function toExportedExpense(expense: Expense): ExportedExpense {
 }
 
 function compareByDate(first: ExportedExpense, second: ExportedExpense): number {
-  if (first.date !== second.date) {
-    return first.date < second.date ? -1 : 1;
-  }
-
-  return first.id < second.id ? -1 : 1;
+  return compareText(first.date, second.date) || compareText(first.id, second.id);
 }
 
 function toGroupExport(content: GroupContent, now: number): GroupExport {
@@ -38,7 +36,7 @@ function toGroupExport(content: GroupContent, now: number): GroupExport {
   return {
     format: GROUP_EXPORT_FORMAT,
     version: GROUP_EXPORT_VERSION,
-    exportedAt: new Date(now).toISOString(),
+    exportedAt: isoTime(now),
     group: {
       title: settings.title,
       description: settings.description,

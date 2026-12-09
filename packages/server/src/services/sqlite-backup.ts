@@ -1,5 +1,6 @@
 import { closeSync, openSync, rmSync } from "node:fs";
 import { copySqliteDatabase } from "../db/dialect/sqlite-copy";
+import { isFileSystemError, isMissingFile } from "../utils/errors";
 import { SQLITE_SCHEME, sqliteFilePath } from "../utils/sqlite-url";
 
 /** Permissions of a backup file: read and written by its owner only, since it holds every account. */
@@ -11,13 +12,6 @@ class SqliteBackupError extends Error {
     super(message, options);
     this.name = "SqliteBackupError";
   }
-}
-
-/** Error of the file system, with the code that tells its cause. */
-type FileSystemError = Error & { readonly code?: string };
-
-function isFileSystemError(error: unknown, code: string): boolean {
-  return error instanceof Error && (error as FileSystemError).code === code;
 }
 
 function databaseFilePath(databaseUrl: string): string {
@@ -45,7 +39,7 @@ function reserveTargetFile(targetPath: string): void {
       throw new SqliteBackupError(`The file ${targetPath} already exists: a backup never replaces a file.`);
     }
 
-    if (isFileSystemError(error, "ENOENT")) {
+    if (isMissingFile(error)) {
       throw new SqliteBackupError(`The folder of ${targetPath} does not exist.`);
     }
 

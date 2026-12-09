@@ -7,6 +7,7 @@ import { eraseGroup, isGroupEmptyBefore, listGroupsEmptyBefore } from "../reposi
 import { listGroupMediaKeys } from "../repositories/media-reads";
 import type { MediaFiles } from "../storage/media-files";
 import { createLogger } from "../utils/logger";
+import { countTrue } from "../utils/sequence";
 import { settleEach, throwIfAny } from "../utils/settle";
 import { MS_PER_DAY } from "../utils/time";
 
@@ -92,5 +93,5 @@ export async function deleteEmptyGroups(
 
   throwIfAny(errors, (count) => `The deletion of ${count} empty group(s) failed, each failure logged.`);
 
-  return results.filter(Boolean).length;
+  return countTrue(results);
 }

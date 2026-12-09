@@ -1,3 +1,4 @@
+import { isoTime } from "../utils/time";
 import type { Kysely } from "kysely";
 import type { Database } from "../db/schema";
 import type { PageQuery } from "../models/fields";
@@ -7,7 +8,7 @@ import { cutPage } from "../utils/pagination";
 import type { PaymentMethodReadRecord } from "../repositories/payment-method-reads";
 
 function toPaymentMethodRead(record: PaymentMethodReadRecord): PaymentMethodRead {
-  return { ...record, readAt: new Date(record.readAt).toISOString() };
+  return { ...record, readAt: isoTime(record.readAt) };
 }
 
 /**

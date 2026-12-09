@@ -1,4 +1,4 @@
-import { z } from "@hono/zod-openapi";
+import { isoTime } from "../utils/time";
 import type { Kysely } from "kysely";
 import type { Database } from "../db/schema";
 import { readTransaction } from "../db/transaction";
@@ -10,15 +10,13 @@ import type { LoggedChange } from "../repositories/change-log-reads";
 import { createLogger } from "../utils/logger";
 import { cutPage } from "../utils/pagination";
 import { EVERY_VALUE, changesForClient } from "./client-compatibility";
+import { parseLogSummary } from "./log-entries";
 import { readViews } from "./entity-views";
 import type { EntityView } from "./entity-views";
 import { readMembership } from "./membership-access";
 import { isResetRequired } from "./restore-detection";
 
 const log = createLogger("sync");
-
-/** Summary of a log row, the JSON object its service wrote. */
-const summarySchema = z.record(z.string(), z.unknown());
 
 /** Page that sends the client back to the snapshot: no entry, and nothing to catch up from. */
 const RESET_PAGE: ChangesPage = { changes: [], nextSeq: 0, hasMore: false, resetRequired: true };
@@ -32,9 +30,9 @@ function toChange(entry: LoggedChange, view: EntityView): Change {
     op: entry.op,
     rev: view.rev,
     data: view.data,
-    summary: summarySchema.parse(JSON.parse(entry.summary)),
+    summary: parseLogSummary(entry.summary),
     actorUserId: entry.actorUserId,
-    at: new Date(entry.createdAt).toISOString(),
+    at: isoTime(entry.createdAt),
   };
 }
 

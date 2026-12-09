@@ -1,3 +1,4 @@
+import { isoTime } from "../utils/time";
 import { z } from "@hono/zod-openapi";
 import type { Executor } from "../db/schema";
 import type { ActivityEntry, ActivityParticipant } from "../models/activity";
@@ -6,11 +7,10 @@ import type { GroupLoggedChange, LoggedChange, MembershipLogRow } from "../repos
 import { readParticipantNamesOfGroups } from "../repositories/participant-reads";
 import type { GroupActivityParticipant } from "../repositories/participant-reads";
 import { createLogger } from "../utils/logger";
+import { listIfPresent } from "../utils/sequence";
+import { parseLogSummary } from "./log-entries";
 
 const log = createLogger("sync");
-
-/** Summary of a log row, the JSON object its service wrote. */
-const summarySchema = z.record(z.string(), z.unknown());
 
 /** Summary of a `membership` row: every one names the participant of its account. */
 const membershipSummarySchema = z.object({ participantId: z.string() }).loose();
@@ -82,7 +82,7 @@ function linkAt(links: readonly ParticipantLink[], seq: number): string | undefi
 
 /** Lists the accounts behind some entries of a log, jobs left out, each once. */
 function actorIdsOf(entries: readonly LoggedChange[]): string[] {
-  return [...new Set(entries.flatMap((entry) => (entry.actorUserId === null ? [] : [entry.actorUserId])))];
+  return [...new Set(entries.flatMap((entry) => listIfPresent(entry.actorUserId)))];
 }
 
 /**
@@ -144,7 +144,7 @@ function entityIdOf(entry: LoggedChange, summary: Record<string, unknown>): stri
  * @returns The entry, or none for a membership whose summary names no participant, which the activity leaves out.
  */
 function readEntry(entry: LoggedChange, actorParticipantOf: ActorParticipantOf): ReadEntry[] {
-  const summary = summarySchema.parse(JSON.parse(entry.summary));
+  const summary = parseLogSummary(entry.summary);
   const entityId = entityIdOf(entry, summary);
 
   if (entityId === undefined) {
@@ -211,7 +211,7 @@ function toActivityEntry(read: ReadEntry, participants: ReadonlyMap<string, Acti
     actor: (read.actorId === undefined ? undefined : participants.get(read.actorId)) ?? null,
     participants: read.namedIds.flatMap((id) => participants.get(id) ?? []),
     summary: read.summary,
-    at: new Date(read.entry.createdAt).toISOString(),
+    at: isoTime(read.entry.createdAt),
   };
 }
 
