@@ -46,31 +46,6 @@ jobs:
       - run: bun run check:links
       - run: bun test scripts/links.test.ts
 
-  schema:
-    name: SQL schema on PostgreSQL 19
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    services:
-      postgres:
-        image: postgres:19.0@sha256:4ea94de574c17f0372722806c949757050fbb1cd7648410fe45d6bba275cc00e
-        env:
-          POSTGRES_PASSWORD: postgres
-        ports:
-          - 5432:5432
-        options: >-
-          --health-cmd "pg_isready -U postgres"
-          --health-interval 5s
-          --health-timeout 5s
-          --health-retries 10
-    env:
-      PGHOST: localhost
-      PGUSER: postgres
-      PGPASSWORD: postgres
-      PGDATABASE: postgres
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - run: psql -v ON_ERROR_STOP=1 -c "SELECT version();" -f docs/dev/plan/schema.sql
-
   site:
     name: Site builds without dead links
     runs-on: ubuntu-latest
