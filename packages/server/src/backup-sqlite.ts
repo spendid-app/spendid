@@ -1,7 +1,8 @@
 import { resolve } from "node:path";
 import { backUpSqliteDatabase } from "./services/sqlite-backup";
-import { configureLogging, createLogger } from "./utils/logger";
-import { DEFAULT_LOG_LEVEL, readDatabaseUrl, readLogFormat } from "./utils/vars";
+import { configureDefaultLogging } from "./utils/command";
+import { createLogger } from "./utils/logger";
+import { readDatabaseUrl } from "./utils/vars";
 
 const log = createLogger("db");
 
@@ -48,6 +49,6 @@ export function runSqliteBackup(args: readonly string[], env: NodeJS.ProcessEnv)
 }
 
 if (import.meta.main) {
-  configureLogging(DEFAULT_LOG_LEVEL, undefined, readLogFormat());
+  configureDefaultLogging();
   process.exit(runSqliteBackup(process.argv.slice(2), process.env) ? 0 : 1);
 }

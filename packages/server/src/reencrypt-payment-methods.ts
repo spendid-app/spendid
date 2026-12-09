@@ -1,11 +1,9 @@
-import { openDatabase } from "./db/database";
-import type { Database } from "./db/schema";
 import type { PaymentMethodStore } from "./models/payment-methods";
 import { reencryptPaymentMethods } from "./services/payment-method-reencryption";
 import type { UnreadableStoredValue } from "./services/payment-method-reencryption";
-import { hasCurrentSchema, readCommandVars } from "./utils/command";
-import { configureLogging, createLogger } from "./utils/logger";
-import { paymentMethodKeyRing, readLogFormat } from "./utils/vars";
+import { configureCommandLogging, readCommandVars, runDatabaseCommand } from "./utils/command";
+import { createLogger } from "./utils/logger";
+import { paymentMethodKeyRing } from "./utils/vars";
 
 const log = createLogger("db");
 
@@ -72,13 +70,11 @@ export async function reencryptToCurrentKey(store: PaymentMethodStore): Promise<
 if (import.meta.main) {
   const vars = readCommandVars(log, FAILURE);
 
-  configureLogging(vars.LOG_LEVEL, undefined, readLogFormat());
-
-  const database = openDatabase<Database>(vars.DATABASE_URL, { postgresPoolSize: vars.POSTGRES_POOL_SIZE });
-  const done =
-    (await hasCurrentSchema(database, log, FAILURE)) &&
-    (await reencryptToCurrentKey({ db: database.db, keys: paymentMethodKeyRing(vars) }));
-
-  await database.db.destroy();
-  process.exit(done ? 0 : 1);
+  configureCommandLogging(vars);
+  await runDatabaseCommand(
+    vars,
+    log,
+    FAILURE,
+    async (db) => await reencryptToCurrentKey({ db, keys: paymentMethodKeyRing(vars) }),
+  );
 }
