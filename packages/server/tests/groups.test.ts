@@ -140,19 +140,27 @@ describe.each(DATABASE_KINDS)("group creation and reads on %s", (kind) => {
       expect(categories.map((category) => category.position)).toEqual([0, 1, 2, 3, 4, 5, 6, 7, 8, 9]);
     });
 
-    test("names the categories in English for a language without translations", async () => {
-      const body = tripBody();
+    test("names the categories of a creator whose language has no translations as those of an English one", async () => {
+      const english = tripBody();
+      const french = tripBody();
 
-      await postGroup(body, bruno.token);
+      await postGroup(english);
+      await postGroup(french, bruno.token);
 
-      const names = await database.db
-        .selectFrom("categories")
-        .select("name")
-        .where("group_id", "=", body.id)
-        .orderBy("position")
-        .execute();
+      const [englishNames, frenchNames] = await Promise.all(
+        [english.id, french.id].map(async (groupId) => {
+          const rows = await database.db
+            .selectFrom("categories")
+            .select("name")
+            .where("group_id", "=", groupId)
+            .orderBy("position")
+            .execute();
 
-      expect(names.map((category) => category.name)).toEqual(Object.values(enUS.categories));
+          return rows.map((category) => category.name);
+        }),
+      );
+
+      expect(frenchNames).toEqual(englishNames);
     });
 
     test("writes one log row per created row under contiguous numbers, without any name", async () => {

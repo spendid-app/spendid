@@ -293,19 +293,7 @@ describe.each(DATABASE_KINDS)("mutation batch on %s", (kind: DatabaseKind) => {
   });
 
   describe("listener of the group log", () => {
-    test("learns the last number once the batch is committed", async () => {
-      const group = await newGroup();
-      const dependencies = recordingDependencies(database.db);
-
-      await sendBatch(dependencies, group, [
-        mutationOf("participant.upsert", { mutationId: nextId(), entityId: nextId(), name: "Bob" }),
-        mutationOf("category.upsert", { mutationId: nextId(), entityId: nextId(), name: "Food", icon: "🍕" }),
-      ]);
-
-      expect(dependencies.advances).toEqual([{ groupId: group.groupId, lastSeq: 2 }]);
-    });
-
-    test("is told once the transaction of the batch is committed, so that another connection sees the number", async () => {
+    test("is told the last number once the transaction of the batch is committed, so that another connection sees it", async () => {
       const group = await newGroup();
       const observed: ObservedAdvance[] = [];
 
@@ -317,13 +305,16 @@ describe.each(DATABASE_KINDS)("mutation batch on %s", (kind: DatabaseKind) => {
           },
         },
         group,
-        [mutationOf("participant.upsert", { mutationId: nextId(), entityId: nextId(), name: "Bob" })],
+        [
+          mutationOf("participant.upsert", { mutationId: nextId(), entityId: nextId(), name: "Bob" }),
+          mutationOf("category.upsert", { mutationId: nextId(), entityId: nextId(), name: "Food", icon: "🍕" }),
+        ],
       );
 
-      expect(observed).toEqual([{ committedCounter: 1, lastSeq: 1 }]);
+      expect(observed).toEqual([{ committedCounter: 2, lastSeq: 2 }]);
     });
 
-    test("learns nothing of a batch that wrote no log row: replays, rejections and conflicts", async () => {
+    test("learns nothing of a batch made of a replay and a rejection, which write no log row", async () => {
       const group = await newGroup();
       const creation = mutationOf("participant.upsert", { mutationId: nextId(), entityId: nextId(), name: "Bob" });
 

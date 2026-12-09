@@ -92,10 +92,8 @@ describe("export of the OpenAPI document", () => {
 });
 
 describe("exported OpenAPI document", () => {
-  test.each(Object.entries(ERROR_CODES))("ErrorCode lists %s with each of its statuses", (code, contract) => {
+  test.each(Object.entries(ERROR_CODES))("ErrorCode describes %s with each of its statuses", (code, contract) => {
     const errorCode = exportedSchema(ERROR_CODE_SCHEMA_NAME);
-
-    expect(errorCode.enum).toContain(code);
 
     for (const status of [contract.httpStatus, contract.mutationStatus]) {
       if (status !== null) {

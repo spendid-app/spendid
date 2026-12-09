@@ -7,7 +7,9 @@ describe("readTestVars", () => {
   });
 
   test("refuses a database whose name does not end with _test", () => {
-    expect(() => readTestVars({ TEST_DATABASE_URL: "postgres://localhost:5433/spendid" })).toThrow();
+    expect(() => readTestVars({ TEST_DATABASE_URL: "postgres://localhost:5433/spendid" })).toThrow(
+      "The test database name must end with _test.",
+    );
   });
 
   test("refuses a database that is not PostgreSQL", () => {
