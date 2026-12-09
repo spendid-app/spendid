@@ -15,13 +15,7 @@ import { deleteAttachment, listAttachments, readAttachmentFile } from "../servic
 import type { AttachmentDependencies } from "../services/attachments";
 import { createRouter } from "../utils/router";
 import { defineRoute } from "./route-policy";
-import {
-  errorResponse,
-  foreignOriginResponse,
-  groupDeletedResponse,
-  rateLimitedResponse,
-  unauthenticatedResponse,
-} from "./responses";
+import { errorResponse } from "./responses";
 
 /**
  * Caching of a served photo, by the client only and never by a shared cache.
@@ -69,13 +63,9 @@ const uploadAttachmentRoute = defineRoute(
         content: { "application/json": { schema: mediaSchema } },
       },
       400: errorResponse("The file is missing, or is not a jpeg, png or webp image (code invalid_request)."),
-      401: unauthenticatedResponse,
-      403: foreignOriginResponse,
       404: expenseNotFoundResponse,
       409: errorResponse("The expense already has the maximum number of photos (code limit_reached)."),
-      410: groupDeletedResponse,
       413: errorResponse("Larger than the photo limit of the instance, LIMIT_PHOTO_MB (code payload_too_large)."),
-      429: rateLimitedResponse,
     },
   },
 );
@@ -95,9 +85,7 @@ const listAttachmentsRoute = defineRoute(
         content: { "application/json": { schema: z.array(mediaSchema) } },
       },
       400: errorResponse("An identifier of the path is not a UUID (code invalid_request)."),
-      401: unauthenticatedResponse,
       404: expenseNotFoundResponse,
-      410: groupDeletedResponse,
     },
   },
 );
@@ -121,9 +109,7 @@ const downloadAttachmentRoute = defineRoute(
         content: { [STORED_IMAGE_TYPE]: { schema: z.string().openapi({ format: "binary" }) } },
       },
       400: errorResponse("An identifier of the path or the variant is invalid (code invalid_request)."),
-      401: unauthenticatedResponse,
       404: mediaNotFoundResponse,
-      410: groupDeletedResponse,
     },
   },
 );
@@ -140,10 +126,7 @@ const deleteAttachmentRoute = defineRoute(
     responses: {
       204: { description: "The photo and its files are deleted." },
       400: errorResponse("An identifier of the path is not a UUID (code invalid_request)."),
-      401: unauthenticatedResponse,
-      403: foreignOriginResponse,
       404: mediaNotFoundResponse,
-      410: groupDeletedResponse,
     },
   },
 );

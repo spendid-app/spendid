@@ -6,7 +6,7 @@ import { discloseParticipantPaymentMethods } from "../services/payment-method-di
 import { createRouter } from "../utils/router";
 import { defineRoute } from "./route-policy";
 import type { PaymentMethodsRouterDependencies } from "./payment-methods";
-import { errorResponse, groupDeletedResponse, unauthenticatedResponse } from "./responses";
+import { errorResponse } from "./responses";
 
 /** Keeps the payment methods in clear out of every cache, of the browser and of any proxy. */
 const NO_STORE = "no-store";
@@ -32,12 +32,10 @@ const readParticipantPaymentMethodsRoute = defineRoute(
           "never to be cached.",
         content: { "application/json": { schema: paymentMethodClearListSchema } },
       },
-      401: unauthenticatedResponse,
       404: errorResponse(
         "Unknown group, the caller is not a member of it, no member account is linked to the participant, or the " +
           "caller does not owe it in the settlement plan (code not_found).",
       ),
-      410: groupDeletedResponse,
     },
   },
 );

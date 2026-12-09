@@ -8,13 +8,7 @@ import { readSnapshotPage } from "../services/snapshot";
 import { createRouter } from "../utils/router";
 import { defineRoute } from "./route-policy";
 import type { GroupsRouterDependencies } from "./groups";
-import {
-  clientTooOldResponse,
-  errorResponse,
-  groupDeletedResponse,
-  groupNotFoundResponse,
-  unauthenticatedResponse,
-} from "./responses";
+import { errorResponse } from "./responses";
 
 const readSnapshotRoute = defineRoute(
   {
@@ -42,10 +36,6 @@ const readSnapshotRoute = defineRoute(
         content: { "application/json": { schema: snapshotPageSchema } },
       },
       400: errorResponse("The query or the x-spendid-client header is malformed (code invalid_request)."),
-      401: unauthenticatedResponse,
-      404: groupNotFoundResponse,
-      410: groupDeletedResponse,
-      426: clientTooOldResponse,
     },
   },
 );

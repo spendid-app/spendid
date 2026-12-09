@@ -9,7 +9,6 @@ import { readGroupExport } from "../services/group-export";
 import { createRouter } from "../utils/router";
 import { defineRoute } from "./route-policy";
 import type { GroupsRouterDependencies } from "./groups";
-import { groupDeletedResponse, groupNotFoundResponse, rateLimitedResponse, unauthenticatedResponse } from "./responses";
 
 /** Media type of the CSV export, in UTF-8. */
 const CSV_CONTENT_TYPE = "text/csv; charset=utf-8";
@@ -38,10 +37,6 @@ const exportCsvRoute = defineRoute(
           "and currency, then what each participant paid and owes. Header in the language of the account.",
         content: { "text/csv": { schema: z.string() } },
       },
-      401: unauthenticatedResponse,
-      404: groupNotFoundResponse,
-      410: groupDeletedResponse,
-      429: rateLimitedResponse,
     },
   },
 );
@@ -66,10 +61,6 @@ const exportJsonRoute = defineRoute(
           "payment method, the invitation link or a photo; POST /groups/import turns it into a new group.",
         content: { "application/json": { schema: groupExportSchema } },
       },
-      401: unauthenticatedResponse,
-      404: groupNotFoundResponse,
-      410: groupDeletedResponse,
-      429: rateLimitedResponse,
     },
   },
 );

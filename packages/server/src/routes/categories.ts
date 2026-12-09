@@ -7,7 +7,6 @@ import { readGroupCategories } from "../services/categories";
 import { createRouter } from "../utils/router";
 import { defineRoute } from "./route-policy";
 import type { GroupsRouterDependencies } from "./groups";
-import { groupDeletedResponse, groupNotFoundResponse, unauthenticatedResponse } from "./responses";
 
 const listCategoriesRoute = defineRoute(
   { access: "member" },
@@ -24,9 +23,6 @@ const listCategoriesRoute = defineRoute(
         description: "Categories in the order of their positions.",
         content: { "application/json": { schema: categoryListSchema } },
       },
-      401: unauthenticatedResponse,
-      404: groupNotFoundResponse,
-      410: groupDeletedResponse,
     },
   },
 );

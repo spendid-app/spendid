@@ -13,12 +13,6 @@ import { createRouter } from "../utils/router";
 import { defineRoute } from "./route-policy";
 import type { Clock } from "../utils/time";
 import type { UserStreams } from "../utils/user-streams";
-import {
-  foreignOriginResponse,
-  payloadTooLargeResponse,
-  rateLimitedResponse,
-  unauthenticatedResponse,
-} from "./responses";
 
 const PROFILE_PATH = "/users/me";
 
@@ -45,7 +39,6 @@ const getProfileRoute = defineRoute(
         description: "The profile of the signed-in account.",
         content: profileContent,
       },
-      401: unauthenticatedResponse,
     },
   },
 );
@@ -74,12 +67,10 @@ const updateProfileRoute = defineRoute(
         description: "The display name or the language is invalid (code invalid_request).",
         content: errorContent,
       },
-      401: unauthenticatedResponse,
       403: {
         description: "The request comes from an origin that is not allowed (code forbidden).",
         content: errorContent,
       },
-      413: payloadTooLargeResponse,
     },
   },
 );
@@ -97,8 +88,6 @@ const deleteAccountRoute = defineRoute(
     tags: [API_TAGS.account.name],
     responses: {
       204: { description: "The deletion is requested and every session of the account is revoked." },
-      401: unauthenticatedResponse,
-      403: foreignOriginResponse,
     },
   },
 );
@@ -123,8 +112,6 @@ const exportAccountRoute = defineRoute(
           "invitation link or a photo.",
         content: { "application/json": { schema: accountExportSchema } },
       },
-      401: unauthenticatedResponse,
-      429: rateLimitedResponse,
     },
   },
 );

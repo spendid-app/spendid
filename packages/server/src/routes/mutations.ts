@@ -11,14 +11,7 @@ import { applyMutationBatch } from "../services/mutation-batch";
 import type { MutationBatchDependencies } from "../services/mutation-batch";
 import { createRouter } from "../utils/router";
 import { defineRoute } from "./route-policy";
-import {
-  clientTooOldResponse,
-  errorResponse,
-  foreignOriginResponse,
-  groupDeletedResponse,
-  groupNotFoundResponse,
-  unauthenticatedResponse,
-} from "./responses";
+import { errorResponse } from "./responses";
 
 const applyMutationsRoute = defineRoute(
   {
@@ -50,12 +43,7 @@ const applyMutationsRoute = defineRoute(
         `The body is not a list of at most ${MAX_MUTATIONS_PER_BATCH} mutations, each with a mutationId and a type, ` +
           "or the x-spendid-client header is malformed (code invalid_request); an invalid payload is rejected alone.",
       ),
-      401: unauthenticatedResponse,
-      403: foreignOriginResponse,
-      404: groupNotFoundResponse,
-      410: groupDeletedResponse,
       413: errorResponse(`The body is larger than ${MAX_MUTATION_BATCH_BYTES} bytes (code payload_too_large).`),
-      426: clientTooOldResponse,
     },
   },
 );

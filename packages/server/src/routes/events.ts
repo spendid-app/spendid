@@ -10,7 +10,6 @@ import { defineRoute } from "./route-policy";
 import { GROUP_CHANGED_EVENT, READY_EVENT, SSE_EVICTED_RETRY_MS } from "../utils/sse";
 import { MS_PER_SECOND } from "../utils/time";
 import { DEFAULT_EVENT_STREAMS_PER_ACCOUNT } from "../utils/user-streams";
-import { unauthenticatedResponse } from "./responses";
 
 /** Path of the event stream of the signed-in account, relative to the versioned API. */
 const EVENTS_PATH = "/events";
@@ -37,7 +36,6 @@ const eventsRoute = defineRoute(
           "{ groupId, seq } each time a group of the account moves on, and a heartbeat comment in between.",
         content: { "text/event-stream": { schema: z.string() } },
       },
-      401: unauthenticatedResponse,
     },
   },
 );

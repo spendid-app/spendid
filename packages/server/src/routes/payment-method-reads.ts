@@ -7,7 +7,7 @@ import { listOwnPaymentMethodReads } from "../services/payment-method-reads";
 import { createRouter } from "../utils/router";
 import { defineRoute } from "./route-policy";
 import type { PaymentMethodsRouterDependencies } from "./payment-methods";
-import { invalidRequestResponse, unauthenticatedResponse } from "./responses";
+import { invalidRequestResponse } from "./responses";
 
 const listPaymentMethodReadsRoute = defineRoute(
   { access: "account" },
@@ -25,7 +25,6 @@ const listPaymentMethodReadsRoute = defineRoute(
         content: { "application/json": { schema: paymentMethodReadPageSchema } },
       },
       400: invalidRequestResponse,
-      401: unauthenticatedResponse,
     },
   },
 );

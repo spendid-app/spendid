@@ -2,6 +2,17 @@ import { createRoute } from "@hono/zod-openapi";
 import type { OpenAPIHono, RouteConfig } from "@hono/zod-openapi";
 import type { Context } from "hono";
 import { matchedRoutePattern } from "../utils/route-pattern";
+import {
+  clientTooOldResponse,
+  foreignOriginResponse,
+  groupDeletedResponse,
+  groupNotFoundResponse,
+  ownerOnlyResponse,
+  payloadTooLargeResponse,
+  rateLimitedResponse,
+  unauthenticatedResponse,
+  unknownLinkResponse,
+} from "./responses";
 
 /**
  * Who may call a route.
@@ -58,8 +69,58 @@ type PolicyCarrier = {
 /** Method under which Hono matches a `HEAD` request: that of the `GET` route of its path. */
 const HEAD_MATCHED_AS = "GET";
 
+/** Responses of a route, by status. */
+type RouteResponses = RouteConfig["responses"];
+
+/** Methods that only read: a request with another method is a write, which the origin check may refuse. */
+const READ_METHODS: ReadonlySet<string> = new Set(["get", "head"]);
+
+/**
+ * Gives the error responses that the policy of a route implies.
+ *
+ * A route with its own body limit declares its 413 itself, since the size depends on the route.
+ */
+function policyResponses(policy: RoutePolicy, config: RouteConfig): RouteResponses {
+  const responses: RouteResponses = {};
+  const inGroup = policy.access === "member" || policy.access === "owner";
+
+  if (policy.access !== "public") {
+    responses[401] = unauthenticatedResponse;
+  }
+
+  if (policy.access === "owner") {
+    responses[403] = ownerOnlyResponse;
+  } else if (!READ_METHODS.has(config.method)) {
+    responses[403] = foreignOriginResponse;
+  }
+
+  if (inGroup) {
+    responses[404] = groupNotFoundResponse;
+    responses[410] = groupDeletedResponse;
+  } else if (policy.access === "invitation") {
+    responses[404] = unknownLinkResponse;
+  }
+
+  if (policy.bodyLimit === undefined && config.request?.body !== undefined) {
+    responses[413] = payloadTooLargeResponse;
+  }
+
+  if (policy.versioned === true) {
+    responses[426] = clientTooOldResponse;
+  }
+
+  if (policy.rate !== undefined) {
+    responses[429] = rateLimitedResponse;
+  }
+
+  return responses;
+}
+
 /**
  * Declares an API route with its policy.
+ *
+ * The 401, 403, 404, 410, 413, 426 and 429 responses that the policy implies are added to the route: it declares in
+ * `responses` only its success, its own errors and those that differ from the derived ones, which replace them.
  *
  * @param policy - What the route requires of a request.
  * @param config - Configuration of the route, as `createRoute` takes it.
@@ -69,7 +130,18 @@ export function defineRoute<P extends string, R extends Omit<RouteConfig, "path"
   policy: RoutePolicy,
   config: R,
 ): ReturnType<typeof createRoute<P, R>> {
-  return Object.assign(createRoute(config), { [ROUTE_POLICY]: policy });
+  const responses = {
+    ...policyResponses(policy, config),
+    ...config.responses,
+  };
+
+  return Object.assign(
+    createRoute({
+      ...config,
+      responses,
+    }),
+    { [ROUTE_POLICY]: policy },
+  );
 }
 
 function honoPath(openApiPath: string): string {

@@ -6,12 +6,6 @@ import { archiveGroup } from "../services/group-archive";
 import { createRouter } from "../utils/router";
 import { defineRoute } from "./route-policy";
 import type { GroupsRouterDependencies } from "./groups";
-import {
-  foreignOriginResponse,
-  groupDeletedResponse,
-  groupNotFoundResponse,
-  unauthenticatedResponse,
-} from "./responses";
 
 const archiveRoute = defineRoute(
   { access: "member" },
@@ -27,10 +21,6 @@ const archiveRoute = defineRoute(
     request: { params: groupParamsSchema },
     responses: {
       204: { description: "Archived for the caller." },
-      401: unauthenticatedResponse,
-      403: foreignOriginResponse,
-      404: groupNotFoundResponse,
-      410: groupDeletedResponse,
     },
   },
 );
@@ -47,10 +37,6 @@ const unarchiveRoute = defineRoute(
     request: { params: groupParamsSchema },
     responses: {
       204: { description: "Unarchived for the caller." },
-      401: unauthenticatedResponse,
-      403: foreignOriginResponse,
-      404: groupNotFoundResponse,
-      410: groupDeletedResponse,
     },
   },
 );
