@@ -1,7 +1,7 @@
 import type { OpenAPIHono } from "@hono/zod-openapi";
 import { DEFAULT_SERVER_LIMITS } from "@spendid/shared";
 import type { ServerLimits } from "@spendid/shared";
-import type { MiddlewareHandler } from "hono";
+import type { Context } from "hono";
 import { AUTH_PREFIX, createAuth } from "./auth/auth";
 import { CHANGE_PASSWORD_PATH } from "./auth/paths";
 import type { AuthSettings, ServerAuth } from "./auth/auth";
@@ -12,7 +12,7 @@ import type { GroupLogListener } from "./models/group-log";
 import { DEFAULT_AUTH_RATE_RULES, limitAuthRequests } from "./middlewares/auth-rate-limit";
 import type { AuthRateRules } from "./middlewares/auth-rate-limit";
 import { limitRaisedBodies, useBodyLimits } from "./middlewares/body-limit";
-import { VERSIONED_CLIENT_PATHS, requireClientVersion } from "./middlewares/client-version";
+import { requireClientVersion } from "./middlewares/client-version";
 import { allowWebOrigins } from "./middlewares/cors";
 import { handleError, handleNotFound } from "./middlewares/errors";
 import { DEFAULT_ACCOUNT_RATE_RULES, limitAccountRequests } from "./middlewares/account-rate-limit";
@@ -49,7 +49,7 @@ import { createPaymentMethodReadsRouter } from "./routes/payment-method-reads";
 import { createPaymentMethodsRouter } from "./routes/payment-methods";
 import { createReadinessRouter } from "./routes/readiness";
 import { readRoutePolicies } from "./routes/route-policy";
-import type { RoutePolicyReader } from "./routes/route-policy";
+import type { RoutePolicy, RoutePolicyReader } from "./routes/route-policy";
 import { createServerInfoRouter } from "./routes/server-info";
 import { createSnapshotRouter } from "./routes/snapshot";
 import { createUsersRouter } from "./routes/users";
@@ -166,12 +166,6 @@ function paymentMethodKeysOf(config: AccountsConfig): PaymentMethodKeyRing {
       secret: config.secret,
     })
   );
-}
-
-function useOnPaths(api: OpenAPIHono, paths: readonly string[], middleware: MiddlewareHandler): void {
-  for (const path of paths) {
-    api.use(path, middleware);
-  }
 }
 
 /**
@@ -314,15 +308,27 @@ function serveOpenApiDocument(api: OpenAPIHono): void {
   });
 }
 
+/** Reads the policies at the first request, so that the routes mounted after the application is built count too. */
+function readLazily(app: OpenAPIHono): RoutePolicyReader {
+  let reader: RoutePolicyReader | undefined;
+
+  return function policyOfRequest(c: Context): RoutePolicy | undefined {
+    reader ??= readRoutePolicies(app);
+
+    return reader(c);
+  };
+}
+
 function createApi(
   config: AppConfig,
   accounts: Accounts | undefined,
   accessOf: RouteAccessReader,
   rateOf: AccountRateActionReader,
+  policyOf: RoutePolicyReader,
 ): OpenAPIHono {
   const api = createRouter();
 
-  useOnPaths(api, VERSIONED_CLIENT_PATHS, requireClientVersion(config.minClientVersion));
+  api.use("*", requireClientVersion(config.minClientVersion, policyOf));
 
   if (accounts !== undefined) {
     mountAccountRoutes(api, accounts, config, accessOf, rateOf);
@@ -415,7 +421,7 @@ export function createApp(config: AppConfig = {}): OpenAPIHono {
   app.route("/", createReadinessRouter({ database: config.accounts?.database }));
   app.route(
     API_PREFIX,
-    createApi(config, accounts, readRouteAccess(app), (c) => policyOf?.(c)?.rate),
+    createApi(config, accounts, readRouteAccess(app), (c) => policyOf?.(c)?.rate, readLazily(app)),
   );
   // Throws at startup on a route declared without its policy; the body limits read the policies from then on.
   policyOf = readRoutePolicies(app);

@@ -1,17 +1,11 @@
 import { describe, expect, test } from "bun:test";
 import { createRoute } from "@hono/zod-openapi";
-import { METHOD_NAME_ALL } from "hono/router";
-import { TrieRouter } from "hono/router/trie-router";
 import { createApp } from "../src/app";
 import { documentOnlyAccounts } from "../src/dev/openapi-document";
-import { VERSIONED_CLIENT_PATHS } from "../src/middlewares/client-version";
 import { defineRoute, listRoutePolicies, readRoutePolicies } from "../src/routes/route-policy";
-import type { DeclaredRoutePolicy, RoutePolicy, RoutePolicyReader } from "../src/routes/route-policy";
+import type { RoutePolicy, RoutePolicyReader } from "../src/routes/route-policy";
 import { API_PREFIX } from "../src/utils/openapi";
 import { createRouter } from "../src/utils/router";
-
-/** Value given to every parameter of a path, to turn a route into a request that it matches. */
-const SAMPLE_PARAMETER = "sample";
 
 const ITEM_POLICY: RoutePolicy = {
   access: "member",
@@ -45,44 +39,6 @@ function createProbedApp(): (method: string, path: string) => Promise<RoutePolic
     await app.request(path, { method });
 
     return lastPolicy;
-  };
-}
-
-/** Says whether a request matches a path that a middleware was installed on, as the router of Hono matches it. */
-function matchesPath(installedMethod: string, installedPath: string, method: string, path: string): boolean {
-  const router = new TrieRouter<true>();
-
-  router.add(installedMethod, installedPath, true);
-
-  return router.match(method, path)[0].length > 0;
-}
-
-function matchesAnyPath(installedMethod: string, apiPaths: readonly string[], method: string, path: string): boolean {
-  return apiPaths.some((apiPath) => matchesPath(installedMethod, `${API_PREFIX}${apiPath}`, method, path));
-}
-
-function sampleRequestPath(routePath: string): string {
-  return routePath.replaceAll(/:[^/]+/g, SAMPLE_PARAMETER);
-}
-
-function isVersionedByTables(route: DeclaredRoutePolicy): boolean {
-  return matchesAnyPath(METHOD_NAME_ALL, VERSIONED_CLIENT_PATHS, route.method, sampleRequestPath(route.path));
-}
-
-/** What a route requires besides its access (checked by the authorization matrix), as policy and tables give it. */
-type RouteRequirements = {
-  readonly versioned: boolean;
-};
-
-function requirementsOfPolicy(policy: RoutePolicy): RouteRequirements {
-  return {
-    versioned: policy.versioned ?? false,
-  };
-}
-
-function requirementsOfTables(route: DeclaredRoutePolicy): RouteRequirements {
-  return {
-    versioned: isVersionedByTables(route),
   };
 }
 
@@ -129,11 +85,25 @@ describe("the policies of the routes of the application", () => {
     expect(routes.length).toBeGreaterThan(0);
     expect(listRoutePolicies(createApp()).length).toBeGreaterThan(0);
   });
+});
 
-  test.each(routes.map((route) => [`${route.method} ${route.path}`, route] as const))(
-    "%s declares the version check that the path tables give it",
-    (_name, route) => {
-      expect(requirementsOfPolicy(route.policy)).toEqual(requirementsOfTables(route));
-    },
-  );
+describe("the routes that check the client version", () => {
+  test("are the synchronization routes, the activities and the groups", () => {
+    const versioned = listRoutePolicies(createApp({ accounts: documentOnlyAccounts() }))
+      .filter(({ policy }) => policy.versioned === true)
+      .map(({ method, path }) => `${method} ${path}`)
+      .toSorted();
+
+    expect(versioned).toEqual(
+      [
+        "GET /v1/groups",
+        "POST /v1/groups",
+        "GET /v1/groups/:groupId/snapshot",
+        "GET /v1/groups/:groupId/changes",
+        "GET /v1/groups/:groupId/activity",
+        "POST /v1/groups/:groupId/mutations",
+        "GET /v1/users/me/activity",
+      ].toSorted(),
+    );
+  });
 });
