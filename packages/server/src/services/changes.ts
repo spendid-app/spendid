@@ -8,6 +8,7 @@ import type { GroupMembership } from "../models/memberships";
 import { readLogAfter } from "../repositories/change-log-reads";
 import type { LoggedChange } from "../repositories/change-log-reads";
 import { createLogger } from "../utils/logger";
+import { cutPage } from "../utils/pagination";
 import { EVERY_VALUE, changesForClient } from "./client-compatibility";
 import { readEntityStates } from "./entity-states";
 import type { EntityState } from "./entity-states";
@@ -81,9 +82,8 @@ export async function readChanges(
       afterSeq: query.since,
       limit: query.limit + 1,
     });
-    const page = entries.slice(0, query.limit);
+    const { items: page, hasMore } = cutPage(entries, query.limit);
     const stateOf = await readEntityStates(trx, current, page);
-    const hasMore = entries.length > query.limit;
 
     log.debug("A page of the changes of a group is read.", {
       groupId,

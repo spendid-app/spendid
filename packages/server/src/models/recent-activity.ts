@@ -18,24 +18,14 @@ export type LogPlace = {
 /** Cursor of the recent activity: the time, number and group of the last entry of the previous page. */
 const RECENT_ACTIVITY_CURSOR_PATTERN = /^(?<createdAt>\d{1,15}):(?<seq>\d{1,15}):(?<groupId>[0-9a-f-]{36})$/;
 
-/** Query of `GET /users/me/activity`: where the page ends, and its size. */
-export const recentActivityQuerySchema = z.object({
-  /** Opaque cursor, the `nextBefore` of the previous page; the newest entries without it. */
-  before: z.string().regex(RECENT_ACTIVITY_CURSOR_PATTERN, "The cursor must be the nextBefore of a page.").optional(),
-  limit: z.coerce.number().int().min(1).max(ACTIVITY_PAGE_SIZE).default(ACTIVITY_PAGE_SIZE),
-});
-
-/** Query of `GET /users/me/activity`. */
-export type RecentActivityQuery = z.infer<typeof recentActivityQuerySchema>;
-
 /**
- * Reads a cursor of the recent activity that the query schema accepted.
+ * Reads a cursor of the recent activity that matches {@link RECENT_ACTIVITY_CURSOR_PATTERN}.
  *
  * @param cursor - `nextBefore` of a page.
  * @returns The place of the last entry of that page.
- * @throws {Error} The cursor does not match the pattern of the query schema.
+ * @throws {Error} The cursor does not match the pattern.
  */
-export function parseRecentActivityCursor(cursor: string): LogPlace {
+function parseRecentActivityCursor(cursor: string): LogPlace {
   const groups = RECENT_ACTIVITY_CURSOR_PATTERN.exec(cursor)?.groups;
   const createdAt = groups?.["createdAt"];
   const seq = groups?.["seq"];
@@ -52,11 +42,25 @@ export function parseRecentActivityCursor(cursor: string): LogPlace {
   };
 }
 
+/** Query of `GET /users/me/activity`: where the page ends, and its size. */
+export const recentActivityQuerySchema = z.object({
+  /** Opaque cursor, the `nextBefore` of the previous page; the newest entries without it. */
+  before: z
+    .string()
+    .regex(RECENT_ACTIVITY_CURSOR_PATTERN, "The cursor must be the nextBefore of a page.")
+    .transform(parseRecentActivityCursor)
+    .optional(),
+  limit: z.coerce.number().int().min(1).max(ACTIVITY_PAGE_SIZE).default(ACTIVITY_PAGE_SIZE),
+});
+
+/** Query of `GET /users/me/activity`. */
+export type RecentActivityQuery = z.infer<typeof recentActivityQuerySchema>;
+
 /**
  * Writes the cursor of the page that follows an entry of the recent activity.
  *
  * @param place - Place of the last entry of the page.
- * @returns The opaque cursor, which {@link parseRecentActivityCursor} reads back.
+ * @returns The opaque cursor, which the query schema reads back.
  */
 export function formatRecentActivityCursor(place: LogPlace): string {
   return `${place.createdAt}:${place.seq}:${place.groupId}`;
