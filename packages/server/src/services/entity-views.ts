@@ -11,8 +11,8 @@ import { findParticipants } from "../repositories/participant-reads";
 import { mapInSequence } from "../utils/sequence";
 import { toExpense } from "./expense-views";
 
-/** Current state of an entity named by the log of a group, which a client applies for each row about it. */
-export type EntityState = {
+/** Current view of an entity named by the log of a group, which a client applies for each row about it. */
+export type EntityView = {
   /** Current revision; `null` for an entity without one, or one deleted for good. */
   readonly rev: number | null;
   /** The entity as the clients read it; `null` for a tombstone, or an entity deleted for good. */
@@ -25,27 +25,27 @@ export type EntityRef = {
   readonly entityId: string;
 };
 
-/** States of the entities read together, looked up by entity. */
-export type EntityStates = (ref: EntityRef) => EntityState;
+/** Views of the entities read together, looked up by entity. */
+export type EntityViews = (ref: EntityRef) => EntityView;
 
-/** Reads the current states of entities of one kind of the group of a member, by identifier. */
-type StateReader = (
+/** Reads the current views of entities of one kind of the group of a member, by identifier. */
+type ViewReader = (
   executor: Executor,
   membership: GroupMembership,
   entityIds: readonly string[],
-) => Promise<ReadonlyMap<string, EntityState>>;
+) => Promise<ReadonlyMap<string, EntityView>>;
 
-/** State of an entity that is gone without a tombstone: deleted for good, or purged. */
-const DELETED_FOR_GOOD: EntityState = {
+/** View of an entity that is gone without a tombstone: deleted for good, or purged. */
+const DELETED_FOR_GOOD: EntityView = {
   rev: null,
   data: null,
 };
 
 /** Reads the group as the member reads it: its role, archive and participant are the member's own. */
-async function readGroupStates(
+async function readGroupViews(
   executor: Executor,
   membership: GroupMembership,
-): Promise<ReadonlyMap<string, EntityState>> {
+): Promise<ReadonlyMap<string, EntityView>> {
   const group = await findMemberGroup(executor, membership.group.id, membership.userId);
 
   return group === undefined
@@ -61,11 +61,11 @@ async function readGroupStates(
       ]);
 }
 
-async function readParticipantStates(
+async function readParticipantViews(
   executor: Executor,
   membership: GroupMembership,
   participantIds: readonly string[],
-): Promise<ReadonlyMap<string, EntityState>> {
+): Promise<ReadonlyMap<string, EntityView>> {
   const participants = await findParticipants(executor, membership.group.id, participantIds);
 
   return new Map(
@@ -79,11 +79,11 @@ async function readParticipantStates(
   );
 }
 
-async function readCategoryStates(
+async function readCategoryViews(
   executor: Executor,
   membership: GroupMembership,
   categoryIds: readonly string[],
-): Promise<ReadonlyMap<string, EntityState>> {
+): Promise<ReadonlyMap<string, EntityView>> {
   const categories = await findCategories(executor, membership.group.id, categoryIds);
 
   return new Map(
@@ -98,11 +98,11 @@ async function readCategoryStates(
 }
 
 /** Reads expenses, whose tombstone keeps its revision until the purge removes it. */
-async function readExpenseStates(
+async function readExpenseViews(
   executor: Executor,
   membership: GroupMembership,
   expenseIds: readonly string[],
-): Promise<ReadonlyMap<string, EntityState>> {
+): Promise<ReadonlyMap<string, EntityView>> {
   const expenses = await readExpenses(executor, membership.group.id, expenseIds);
 
   return new Map(
@@ -117,11 +117,11 @@ async function readExpenseStates(
 }
 
 /** Reads the memberships of accounts, which have no revision: a member who left or was removed has none. */
-async function readMembershipStates(
+async function readMembershipViews(
   executor: Executor,
   membership: GroupMembership,
   userIds: readonly string[],
-): Promise<ReadonlyMap<string, EntityState>> {
+): Promise<ReadonlyMap<string, EntityView>> {
   const memberships = await findMemberships(executor, membership.group.id, userIds);
 
   return new Map(
@@ -136,11 +136,11 @@ async function readMembershipStates(
 }
 
 /** Reads photos, which have no revision; one of a deleted expense reads as gone, as its routes answer. */
-async function readMediaStates(
+async function readMediaViews(
   executor: Executor,
   membership: GroupMembership,
   mediaIds: readonly string[],
-): Promise<ReadonlyMap<string, EntityState>> {
+): Promise<ReadonlyMap<string, EntityView>> {
   const media = await findLiveMedia(executor, membership.group.id, mediaIds);
 
   return new Map(
@@ -154,49 +154,63 @@ async function readMediaStates(
   );
 }
 
-const STATE_READERS: Readonly<Record<ChangeEntity, StateReader>> = {
-  group: readGroupStates,
-  participant: readParticipantStates,
-  category: readCategoryStates,
-  expense: readExpenseStates,
-  membership: readMembershipStates,
-  media: readMediaStates,
+const VIEW_READERS: Readonly<Record<ChangeEntity, ViewReader>> = {
+  group: readGroupViews,
+  participant: readParticipantViews,
+  category: readCategoryViews,
+  expense: readExpenseViews,
+  membership: readMembershipViews,
+  media: readMediaViews,
 };
 
-function stateKey(ref: EntityRef): string {
+function viewKey(ref: EntityRef): string {
   return `${ref.entity}:${ref.entityId}`;
 }
 
 /**
- * Reads the current state of entities of the group of a member, a fixed number of queries per kind of entity.
+ * Reads the current view of entities of the group of a member, a fixed number of queries per kind of entity.
  *
  * Each entity reads as the clients read it now, whatever the row of the log that names it did: an expense deleted
  * since reads as its tombstone, an entity deleted for good or purged as `null` without a revision.
  *
- * @param executor - Database or read transaction, so that every state comes from the same snapshot.
+ * @param executor - Database or read transaction, so that every view comes from the same snapshot.
  * @param membership - Member who reads them: the group, as the member sees it, carries its role and participant.
  * @param refs - Entities to read, in any order, each any number of times.
- * @returns The lookup of the state of each entity read.
+ * @returns The lookup of the view of each entity read.
  */
-export async function readEntityStates(
+export async function readViews(
   executor: Executor,
   membership: GroupMembership,
   refs: readonly EntityRef[],
-): Promise<EntityStates> {
+): Promise<EntityViews> {
   const refsByEntity = Array.from(Map.groupBy(refs, (ref) => ref.entity));
-  const statesByEntity = await mapInSequence(refsByEntity, async ([entity, entityRefs]) => {
+  const viewsByEntity = await mapInSequence(refsByEntity, async ([entity, entityRefs]) => {
     const entityIds = [...new Set(entityRefs.map((ref) => ref.entityId))];
-    const states = await STATE_READERS[entity](executor, membership, entityIds);
+    const views = await VIEW_READERS[entity](executor, membership, entityIds);
 
-    return Array.from(states, ([entityId, state]): [string, EntityState] => [
-      stateKey({
+    return Array.from(views, ([entityId, view]): [string, EntityView] => [
+      viewKey({
         entity,
         entityId,
       }),
-      state,
+      view,
     ]);
   });
-  const states = new Map(statesByEntity.flat());
+  const views = new Map(viewsByEntity.flat());
 
-  return (ref) => states.get(stateKey(ref)) ?? DELETED_FOR_GOOD;
+  return (ref) => views.get(viewKey(ref)) ?? DELETED_FOR_GOOD;
+}
+
+/**
+ * Reads the current view of one entity of the group of a member, as `readViews` reads it.
+ *
+ * @param executor - Database or read transaction.
+ * @param membership - Member who reads it: the group, as the member sees it, carries its role and participant.
+ * @param ref - Entity to read.
+ * @returns Its view; `null` without a revision for an entity deleted for good or purged.
+ */
+export async function readView(executor: Executor, membership: GroupMembership, ref: EntityRef): Promise<EntityView> {
+  const viewOf = await readViews(executor, membership, [ref]);
+
+  return viewOf(ref);
 }
