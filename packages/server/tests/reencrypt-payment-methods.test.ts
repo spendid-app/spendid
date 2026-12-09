@@ -3,7 +3,7 @@ import { fileURLToPath } from "node:url";
 import { migrateToLatest } from "../src/db/migrator";
 import { reencryptToCurrentKey } from "../src/reencrypt-payment-methods";
 import { insertPaymentMethod, listPaymentMethods } from "../src/repositories/payment-methods";
-import { revealPaymentValue, sealPaymentValue } from "../src/services/payment-method-values";
+import { revealPaymentValue, sealPaymentValue } from "../src/services/payment-method-vault";
 import { createPaymentMethodKeyRing } from "../src/utils/payment-method-cipher";
 import { SECRET_KEY_MIN_BYTES } from "../src/utils/vars";
 import { DATABASE_KINDS, openEmptyDatabase } from "./db/databases";
@@ -200,8 +200,8 @@ describe.each(DATABASE_KINDS)("re-encryption command on %s", (kind) => {
       expect(done.output).not.toContain(NEW_SECRET);
       expect(await keyVersions()).toEqual(reencrypted.map(() => 2));
       expect(reencrypted.map((paymentMethod) => revealPaymentValue(NEW_KEYS, paymentMethod))).toEqual([
-        ...PHONE_VALUES,
-        ...PHONE_VALUES,
+        ...PHONE_VALUES.map((value) => ({ value })),
+        ...PHONE_VALUES.map((value) => ({ value })),
       ]);
     },
     COMMAND_TIMEOUT_MS * 2,

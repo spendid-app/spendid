@@ -11,7 +11,7 @@ import type { PaymentMethodMasked, PaymentMethodStore } from "../src/models/paym
 import { listPaymentMethods } from "../src/repositories/payment-methods";
 import type { StoredPaymentMethod } from "../src/repositories/payment-methods";
 import { reencryptPaymentMethods } from "../src/services/payment-method-reencryption";
-import { revealPaymentValue } from "../src/services/payment-method-values";
+import { revealPaymentValue } from "../src/services/payment-method-vault";
 import type { PaymentMethodKeyRing } from "../src/utils/payment-method-cipher";
 import { FOREIGN_ORIGIN, bearer, createAccountsApp, requestAs, signUpAccount } from "./accounts";
 import type { TestAccount } from "./accounts";
@@ -209,7 +209,7 @@ describe.each(DATABASE_KINDS)("edit of a payment method on %s", (kind) => {
       const row = await stored(created.id);
 
       expect(Buffer.from(row.encryptedValue.ciphertext).includes(newValue.stored)).toBe(false);
-      expect(revealPaymentValue(OLD_KEYS, row)).toBe(newValue.stored);
+      expect(revealPaymentValue(OLD_KEYS, row)).toEqual({ value: newValue.stored });
     },
   );
 
@@ -373,7 +373,7 @@ describe.each(DATABASE_KINDS)("edit of a payment method on %s", (kind) => {
       ...created,
       maskedValue: "••• 44",
     });
-    expect(revealPaymentValue(OLD_KEYS, await stored(created.id))).toBe(NEW_PHONE.value);
+    expect(revealPaymentValue(OLD_KEYS, await stored(created.id))).toEqual({ value: NEW_PHONE.value });
   });
 
   test("encrypts a new value with the current key, and leaves a renamed one to the re-encryption", async () => {
@@ -389,8 +389,8 @@ describe.each(DATABASE_KINDS)("edit of a payment method on %s", (kind) => {
 
     await reencryptPaymentMethods(storeWith(ROTATED_KEYS));
 
-    expect(revealPaymentValue(NEW_KEYS, await stored(replaced.id))).toBe(NEW_PHONE.value);
-    expect(revealPaymentValue(NEW_KEYS, await stored(renamed.id))).toBe(PHONE.value);
+    expect(revealPaymentValue(NEW_KEYS, await stored(replaced.id))).toEqual({ value: NEW_PHONE.value });
+    expect(revealPaymentValue(NEW_KEYS, await stored(renamed.id))).toEqual({ value: PHONE.value });
   });
 
   test("keeps a value edited while the re-encryption was about to write the former one", async () => {
@@ -404,6 +404,6 @@ describe.each(DATABASE_KINDS)("edit of a payment method on %s", (kind) => {
       keys: ROTATED_KEYS,
     });
 
-    expect(revealPaymentValue(NEW_KEYS, await stored(created.id))).toBe(NEW_PHONE.value);
+    expect(revealPaymentValue(NEW_KEYS, await stored(created.id))).toEqual({ value: NEW_PHONE.value });
   });
 });

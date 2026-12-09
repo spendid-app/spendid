@@ -5,8 +5,7 @@ import { paymentMethodClearListSchema, paymentMethodMaskedListSchema } from "../
 import type { PaymentMethodStore } from "../src/models/payment-methods";
 import { insertPaymentMethod, listPaymentMethods } from "../src/repositories/payment-methods";
 import { reencryptPaymentMethods } from "../src/services/payment-method-reencryption";
-import { revealPaymentValue, sealPaymentValue } from "../src/services/payment-method-values";
-import { UnknownKeyVersionError } from "../src/utils/payment-method-cipher";
+import { revealPaymentValue, sealPaymentValue } from "../src/services/payment-method-vault";
 import type { PaymentMethodKeyRing } from "../src/utils/payment-method-cipher";
 import { bearer, createAccountsApp, signUpAccount } from "./accounts";
 import type { TestAccount } from "./accounts";
@@ -164,7 +163,9 @@ describe.each(DATABASE_KINDS)("rotation of the payment method key on %s", (kind)
 
     expect(new Set(reencrypted.map((paymentMethod) => paymentMethod.encryptedValue.keyVersion))).toEqual(new Set([2]));
     expect(reencrypted.map((paymentMethod) => revealPaymentValue(NEW_KEYS, paymentMethod))).toEqual(
-      Array.from({ length: MANY_PAYMENT_METHODS }, (_unused, index) => `+3361000${String(index).padStart(4, "0")}`),
+      Array.from({ length: MANY_PAYMENT_METHODS }, (_unused, index) => ({
+        value: `+3361000${String(index).padStart(4, "0")}`,
+      })),
     );
   });
 
@@ -189,7 +190,7 @@ describe.each(DATABASE_KINDS)("rotation of the payment method key on %s", (kind)
         {
           id,
           keyVersion: 1,
-          error: expect.any(UnknownKeyVersionError),
+          reason: "unknown-key",
         },
       ],
     });

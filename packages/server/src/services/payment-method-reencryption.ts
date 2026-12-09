@@ -2,8 +2,8 @@ import { writeTransaction } from "../db/transaction";
 import type { PaymentMethodStore } from "../models/payment-methods";
 import { listPaymentMethodsAfter, replaceEncryptedValue } from "../repositories/payment-methods";
 import type { ReencryptedValue, StoredPaymentMethod } from "../repositories/payment-methods";
-import type { UndecryptableValueError, UnknownKeyVersionError } from "../utils/payment-method-cipher";
-import { isUnreadableValueError, revealPaymentValue, sealPaymentValue } from "./payment-method-values";
+import { revealPaymentValue, sealPaymentValue } from "./payment-method-vault";
+import type { UnreadableReason } from "./payment-method-vault";
 
 /** Payment methods re-encrypted in one transaction, so that no transaction holds the database for long. */
 const REENCRYPTION_BATCH_SIZE = 100;
@@ -12,8 +12,7 @@ const REENCRYPTION_BATCH_SIZE = 100;
 export type UnreadableStoredValue = {
   readonly id: string;
   readonly keyVersion: number;
-  /** No secret is given for its key version, or its value does not authenticate with that secret. */
-  readonly error: UndecryptableValueError | UnknownKeyVersionError;
+  readonly reason: UnreadableReason;
 };
 
 /** What a re-encryption did. */
@@ -35,34 +34,29 @@ type ReadOutcome =
 /** Reads a value with the key of its version, and encrypts it with the current key when that is another one. */
 function reencryptValue(store: PaymentMethodStore, paymentMethod: StoredPaymentMethod): ReadOutcome {
   const { id } = paymentMethod;
+  const revealed = revealPaymentValue(store.keys, paymentMethod);
 
-  try {
-    const value = revealPaymentValue(store.keys, paymentMethod);
-
-    if (paymentMethod.encryptedValue.keyVersion === store.keys.currentVersion) {
-      return { replacement: undefined };
-    }
-
-    return {
-      replacement: {
-        id,
-        formerValue: paymentMethod.encryptedValue,
-        encryptedValue: sealPaymentValue(store.keys, paymentMethod, value),
-      },
-    };
-  } catch (error) {
-    if (!isUnreadableValueError(error)) {
-      throw error;
-    }
-
+  if ("unreadable" in revealed) {
     return {
       unreadable: {
         id,
         keyVersion: paymentMethod.encryptedValue.keyVersion,
-        error,
+        reason: revealed.unreadable,
       },
     };
   }
+
+  if (paymentMethod.encryptedValue.keyVersion === store.keys.currentVersion) {
+    return { replacement: undefined };
+  }
+
+  return {
+    replacement: {
+      id,
+      formerValue: paymentMethod.encryptedValue,
+      encryptedValue: sealPaymentValue(store.keys, paymentMethod, revealed.value),
+    },
+  };
 }
 
 /** Re-encrypts in one transaction the values of a batch that can be read, and reports the others. */

@@ -18,7 +18,7 @@ import { lockAccount } from "../repositories/users";
 import { ApiError } from "../utils/errors";
 import { createLogger } from "../utils/logger";
 import { UNREADABLE_MASKED_VALUE, maskPaymentValue } from "./payment-method-masks";
-import { revealReadablePaymentValue, sealPaymentValue } from "./payment-method-values";
+import { revealReadablePaymentValue, sealPaymentValue } from "./payment-method-vault";
 
 const log = createLogger("accounts");
 

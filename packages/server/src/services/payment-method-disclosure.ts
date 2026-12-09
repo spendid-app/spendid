@@ -11,7 +11,7 @@ import type { StoredPaymentMethod } from "../repositories/payment-methods";
 import { ApiError } from "../utils/errors";
 import { createLogger } from "../utils/logger";
 import { readMembership } from "./membership-access";
-import { revealReadablePaymentValue } from "./payment-method-values";
+import { revealReadablePaymentValue } from "./payment-method-vault";
 import { owesInSettlementPlan } from "./settlement-plan";
 
 const log = createLogger("accounts");
