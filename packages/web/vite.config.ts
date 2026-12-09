@@ -4,7 +4,8 @@ import { loadEnv, type ProxyOptions } from "vite";
 import { defineConfig } from "vitest/config";
 import rootPackage from "../../package.json" with { type: "json" };
 import { API_BASE_PATH, AUTH_BASE_PATH, DEFAULT_DEV_API_URL } from "./src/config/api.ts";
-import { uiIcons } from "./src/config/icons.ts";
+import { appIcons, uiIcons } from "./src/config/icons.ts";
+import { uiColors } from "./src/config/theme.ts";
 
 /** Forwards the API and the authentication routes to a local server, so the page and the API share one origin. */
 function apiProxy(target: string): Record<string, ProxyOptions> {
@@ -20,7 +21,12 @@ export default defineConfig(({ mode }) => {
   return {
     plugins: [
       vue(),
-      ui({ ui: { icons: uiIcons }, autoImport: false, components: false, icon: { clientBundle: { scan: true } } }),
+      ui({
+        ui: { colors: uiColors, icons: uiIcons },
+        autoImport: false,
+        components: false,
+        icon: { clientBundle: { scan: true, icons: Object.values(appIcons) } },
+      }),
     ],
     define: {
       "import.meta.env.APP_VERSION": JSON.stringify(rootPackage.version),

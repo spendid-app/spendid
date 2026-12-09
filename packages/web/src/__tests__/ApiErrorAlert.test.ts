@@ -5,7 +5,7 @@ import { http, HttpResponse } from "msw";
 import { describe, expect, test, vi } from "vitest";
 import { defineComponent, h, type Component } from "vue";
 import enUS from "../locales/en-US.json";
-import { REDIRECT_QUERY, ROUTE_NAMES } from "../router";
+import { REDIRECT_QUERY, ROUTE_NAMES } from "../router/names";
 import {
   API_URL,
   PROBE_PATH,

@@ -1,0 +1,79 @@
+<script setup lang="ts">
+import UAvatar from "@nuxt/ui/components/Avatar.vue";
+import UButton from "@nuxt/ui/components/Button.vue";
+import type { Group } from "@spendid/client";
+import { computed } from "vue";
+import { useI18n } from "vue-i18n";
+import type { Layout } from "../../composables/layout";
+import { appIcons } from "../../config/icons";
+import { ROUTE_NAMES, type GroupSection } from "../../router/names";
+
+interface GroupHeaderProps {
+  group: Group;
+  /** Active participants of the group, unknown until the list of groups is read. */
+  participantCount: number | undefined;
+  section: GroupSection;
+  layout: Layout;
+}
+
+const { group, participantCount, section, layout } = defineProps<GroupHeaderProps>();
+const emit = defineEmits<{ openParticipants: [] }>();
+
+const { t } = useI18n();
+
+const phone = computed(() => layout === "phone");
+/** On a phone, the title names the section, except on the expenses, the home of the group. */
+const title = computed(() =>
+  phone.value && section !== "expenses" ? t(`group.sectionNames.${section}`) : group.title,
+);
+const showsActions = computed(() => !phone.value || section === "expenses");
+const participantsLabel = computed(() =>
+  participantCount === undefined ? t("group.participantsTitle") : t("group.participants", participantCount),
+);
+</script>
+
+<template>
+  <header
+    class="flex items-center gap-2 px-4 sm:gap-3 sm:px-6"
+    :class="phone ? 'border-b border-default pt-[calc(0.75rem+env(safe-area-inset-top))] pb-3' : 'pt-3'"
+  >
+    <UButton
+      v-if="phone"
+      :to="{ name: ROUTE_NAMES.home }"
+      :icon="appIcons.back"
+      :aria-label="t('group.back')"
+      color="neutral"
+      variant="ghost"
+    />
+    <UAvatar
+      v-if="layout === 'large'"
+      :text="group.icon ?? undefined"
+      :alt="group.title"
+      size="md"
+      class="rounded-md"
+      aria-hidden="true"
+    />
+    <h1 class="min-w-0 truncate text-xl font-bold sm:text-2xl">{{ title }}</h1>
+    <span v-if="layout === 'large'" class="text-sm text-muted">{{ group.currencyCode }}</span>
+    <span class="flex-1" />
+    <template v-if="showsActions">
+      <UButton
+        :icon="appIcons.participants"
+        :label="phone ? participantCount?.toString() : participantsLabel"
+        :aria-label="participantsLabel"
+        aria-haspopup="dialog"
+        color="neutral"
+        variant="outline"
+        @click="emit('openParticipants')"
+      />
+      <UButton
+        :icon="appIcons.invite"
+        :label="t('group.invite')"
+        aria-haspopup="dialog"
+        color="neutral"
+        variant="outline"
+        @click="emit('openParticipants')"
+      />
+    </template>
+  </header>
+</template>

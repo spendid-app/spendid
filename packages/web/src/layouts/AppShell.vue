@@ -1,0 +1,35 @@
+<script setup lang="ts">
+import { computed } from "vue";
+import { useI18n } from "vue-i18n";
+import { RouterView, useRoute } from "vue-router";
+import AppSidebar from "../components/shell/AppSidebar.vue";
+import PhoneTopBar from "../components/shell/PhoneTopBar.vue";
+import { useLayout } from "../composables/layout";
+import { useSidebarStore } from "../stores/sidebar";
+
+const { t } = useI18n();
+const route = useRoute();
+const layout = useLayout();
+const sidebar = useSidebarStore();
+
+/** A group draws its own header on a phone, with a back button and its bottom bar. */
+const inGroup = computed(() => route.params["groupId"] !== undefined);
+</script>
+
+<template>
+  <div class="flex min-h-dvh bg-default" :data-layout="layout">
+    <a
+      href="#main"
+      class="sr-only z-50 rounded-md bg-default px-3 py-2 focus:not-sr-only focus:fixed focus:start-2 focus:top-2 focus:outline-2 focus:outline-primary"
+    >
+      {{ t("app.skipToContent") }}
+    </a>
+    <AppSidebar v-if="layout !== 'phone'" :collapsed="sidebar.collapsedFor(layout)" />
+    <div class="flex min-w-0 flex-1 flex-col">
+      <PhoneTopBar v-if="layout === 'phone' && !inGroup" />
+      <main id="main" tabindex="-1" class="flex min-w-0 flex-1 flex-col outline-none">
+        <RouterView />
+      </main>
+    </div>
+  </div>
+</template>

@@ -1,18 +1,39 @@
 import { createRouter, createWebHistory, type Router, type RouteRecordRaw, type RouterHistory } from "vue-router";
+import AppShell from "../layouts/AppShell.vue";
+import GroupLayout from "../layouts/GroupLayout.vue";
+import AccountPage from "../pages/AccountPage.vue";
+import CreateOrJoinPage from "../pages/CreateOrJoinPage.vue";
+import GroupSectionPage from "../pages/GroupSectionPage.vue";
 import HomePage from "../pages/HomePage.vue";
 import SignInPage from "../pages/SignInPage.vue";
+import { GROUP_SECTION_ROUTES, GROUP_SECTIONS, ROUTE_NAMES } from "./names";
 
-export const ROUTE_NAMES = {
-  home: "home",
-  signIn: "signIn",
-} as const;
-
-/** Query parameter of the sign-in page that holds the path to return to once signed in. */
-export const REDIRECT_QUERY = "redirect";
+const groupSectionRoutes: RouteRecordRaw[] = GROUP_SECTIONS.map((section): RouteRecordRaw => ({
+  path: section,
+  name: GROUP_SECTION_ROUTES[section],
+  component: GroupSectionPage,
+  meta: { groupSection: section },
+}));
 
 const routes: RouteRecordRaw[] = [
-  { path: "/", name: ROUTE_NAMES.home, component: HomePage },
   { path: "/sign-in", name: ROUTE_NAMES.signIn, component: SignInPage },
+  {
+    path: "/",
+    component: AppShell,
+    children: [
+      { path: "", name: ROUTE_NAMES.home, component: HomePage },
+      { path: "account", name: ROUTE_NAMES.account, component: AccountPage },
+      { path: "groups/new", name: ROUTE_NAMES.createOrJoin, component: CreateOrJoinPage },
+      {
+        path: "groups/:groupId",
+        component: GroupLayout,
+        children: [
+          { path: "", name: ROUTE_NAMES.group, redirect: { name: ROUTE_NAMES.groupExpenses } },
+          ...groupSectionRoutes,
+        ],
+      },
+    ],
+  },
 ];
 
 /**

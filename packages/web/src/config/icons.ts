@@ -1,8 +1,8 @@
 /**
  * Tabler icons used by Nuxt UI components in place of its default Lucide set.
  *
- * Every icon listed here, and every `i-tabler-*` name found in the sources, is bundled at build
- * time from `@iconify-json/tabler`, so the app never fetches icons from the Iconify API.
+ * Every icon listed here or in {@link appIcons}, and every `i-tabler-*` name found in a `.vue` file, is bundled at
+ * build time from `@iconify-json/tabler`, so the app never fetches icons from the Iconify API.
  */
 export const uiIcons = {
   arrowDown: "i-tabler-arrow-down",
@@ -51,3 +51,28 @@ export const uiIcons = {
   upload: "i-tabler-upload",
   warning: "i-tabler-alert-circle",
 };
+
+/** Tabler icons of the application named outside a `.vue` file, which the icon scan of the bundler does not read. */
+export const appIcons = {
+  overview: "i-tabler-home",
+  createOrJoin: "i-tabler-plus",
+  account: "i-tabler-user-circle",
+  accountSettings: "i-tabler-settings",
+  theme: "i-tabler-sun-moon",
+  language: "i-tabler-language",
+  back: "i-tabler-arrow-left",
+  participants: "i-tabler-users",
+  invite: "i-tabler-user-plus",
+  more: "i-tabler-dots",
+  close: "i-tabler-x",
+  empty: "i-tabler-mood-empty",
+  error: "i-tabler-alert-circle",
+  retry: "i-tabler-refresh",
+  collapse: "i-tabler-layout-sidebar-left-collapse",
+  expand: "i-tabler-layout-sidebar-left-expand",
+  expenses: "i-tabler-receipt",
+  balance: "i-tabler-scale",
+  stats: "i-tabler-chart-bar",
+  activity: "i-tabler-activity",
+  settings: "i-tabler-settings",
+} as const;
