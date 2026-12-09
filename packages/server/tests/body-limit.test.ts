@@ -4,12 +4,13 @@ import type { OpenAPIHono } from "@hono/zod-openapi";
 import { DEFAULT_SERVER_LIMITS, DESCRIPTION_LENGTH } from "@spendid/shared";
 import type { ServerLimits } from "@spendid/shared";
 import { AUTH_PREFIX } from "../src/auth/auth";
-import { bodyLimitRules } from "../src/body-limits";
+import { AUTH_BODY_LIMIT_BYTES, routeBodyLimitBytes } from "../src/body-limits";
 import { migrateToLatest } from "../src/db/migrator";
 import { DEFAULT_BODY_LIMIT_BYTES } from "../src/middlewares/body-limit";
-import type { BodyLimitRule } from "../src/middlewares/body-limit";
 import type { GroupExport } from "../src/models/group-export";
 import { maxGroupImportBytes } from "../src/models/group-import-size";
+import { listRoutePolicies } from "../src/routes/route-policy";
+import type { DeclaredRoutePolicy } from "../src/routes/route-policy";
 import { serveOptions } from "../src/server";
 import { API_PREFIX, OPENAPI_DOC_PATH } from "../src/utils/openapi";
 import { WEB_ORIGIN, bearer, createAccountsApp, signUpAccount } from "./accounts";
@@ -193,14 +194,16 @@ function declaredBodyOf(method: string, bytes: number): RequestInit {
   };
 }
 
-function limitOf(rules: readonly BodyLimitRule[], method: string, path: string): number {
-  const rule = rules.find(
+function limitOf(routes: readonly DeclaredRoutePolicy[], method: string, path: string): number {
+  const route = routes.find(
     (candidate) =>
       candidate.method === method.toUpperCase() &&
       candidate.path === `${API_PREFIX}${path.replaceAll(/\{(\w+)\}/g, ":$1")}`,
   );
 
-  return rule?.maxBytes ?? DEFAULT_BODY_LIMIT_BYTES;
+  return route?.policy.bodyLimit === undefined
+    ? DEFAULT_BODY_LIMIT_BYTES
+    : routeBodyLimitBytes(route.policy.bodyLimit, IMPORT_LIMITS);
 }
 
 describe.each(DATABASE_KINDS)("body limits on %s", (kind) => {
@@ -210,7 +213,7 @@ describe.each(DATABASE_KINDS)("body limits on %s", (kind) => {
   let server: Bun.Server<undefined>;
 
   async function bodyRoutes(): Promise<BodyRoute[]> {
-    const rules = bodyLimitRules(IMPORT_LIMITS);
+    const declared = listRoutePolicies(app);
     const document = documentSchema.parse(await (await app.request(`${API_PREFIX}${OPENAPI_DOC_PATH}`)).json());
     const routes: BodyRoute[] = [];
 
@@ -221,7 +224,7 @@ describe.each(DATABASE_KINDS)("body limits on %s", (kind) => {
         }
 
         const url = `${API_PREFIX}${path.replaceAll(/\{\w+\}/g, ANY_PARAMETER)}`;
-        const limit = limitOf(rules, method, path);
+        const limit = limitOf(declared, method, path);
         // oxlint-disable-next-line no-await-in-loop -- each route is checked on its own
         const above = await app.request(url, declaredBodyOf(method.toUpperCase(), limit + 1));
         // oxlint-disable-next-line no-await-in-loop -- each route is checked on its own
@@ -325,8 +328,7 @@ describe.each(DATABASE_KINDS)("body limits on %s", (kind) => {
   test.each<Framing>(["declared", "chunked"])(
     "keeps the lower limit of the authentication, below 1 MiB, its length %s",
     async (framing) => {
-      const authRule = bodyLimitRules(IMPORT_LIMITS).find(({ path }) => path.startsWith(AUTH_PREFIX));
-      const limit = authRule?.maxBytes ?? DEFAULT_BODY_LIMIT_BYTES;
+      const limit = AUTH_BODY_LIMIT_BYTES;
       const response = await sendJson(
         new URL(SIGN_IN_PATH, server.url),
         account.token,
@@ -342,7 +344,9 @@ describe.each(DATABASE_KINDS)("body limits on %s", (kind) => {
   test("refuses a body declared above its limit on every route that takes one, before any check of the sender, and declares 413", async () => {
     const routes = await bodyRoutes();
 
-    expect(routes.length).toBeGreaterThan(bodyLimitRules(IMPORT_LIMITS).length);
+    expect(routes.length).toBeGreaterThan(
+      listRoutePolicies(app).filter(({ policy }) => policy.bodyLimit !== undefined).length,
+    );
     expect(routes.filter((route) => !route.declares413 || route.statusAbove !== 413 || route.refusedAtLimit)).toEqual(
       [],
     );

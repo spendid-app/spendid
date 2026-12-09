@@ -5,7 +5,7 @@ import type { MiddlewareHandler } from "hono";
 import { AUTH_PREFIX, createAuth } from "./auth/auth";
 import { CHANGE_PASSWORD_PATH } from "./auth/paths";
 import type { AuthSettings, ServerAuth } from "./auth/auth";
-import { bodyLimitRules } from "./body-limits";
+import { bodyLimitResolver } from "./body-limits";
 import type { OpenDatabase } from "./db/database";
 import type { Database } from "./db/schema";
 import type { GroupLogListener } from "./models/group-log";
@@ -56,6 +56,7 @@ import { createPaymentMethodReadsRouter } from "./routes/payment-method-reads";
 import { createPaymentMethodsRouter } from "./routes/payment-methods";
 import { createReadinessRouter } from "./routes/readiness";
 import { readRoutePolicies } from "./routes/route-policy";
+import type { RoutePolicyReader } from "./routes/route-policy";
 import { createServerInfoRouter } from "./routes/server-info";
 import { createSnapshotRouter } from "./routes/snapshot";
 import { ACCOUNT_EXPORT_PATH, createUsersRouter } from "./routes/users";
@@ -417,7 +418,7 @@ function mountAuth(app: OpenAPIHono, accounts: Accounts): void {
  * Builds the whole HTTP application: liveness and readiness routes, authentication, versioned API and error handlers.
  *
  * Unknown routes, validation errors and thrown errors are all answered with the error body. Every body is limited:
- * to 1 MiB, or to the limit of its route in {@link bodyLimitRules}. Every response carries the security headers.
+ * to 1 MiB, or to the limit that the policy of its route names. Every response carries the security headers.
  * With accounts, the allowed origins may call every route from a browser, and a write from any other is refused.
  *
  * @param config - Settings of the application; none by default.
@@ -425,6 +426,7 @@ function mountAuth(app: OpenAPIHono, accounts: Accounts): void {
  */
 export function createApp(config: AppConfig = {}): OpenAPIHono {
   const app = createRouter();
+  let policyOf: RoutePolicyReader | undefined;
   const accounts = config.accounts === undefined ? undefined : createAccounts(config.accounts, config.events);
 
   app.use("*", logRequests);
@@ -436,7 +438,10 @@ export function createApp(config: AppConfig = {}): OpenAPIHono {
   }
 
   app.use("*", rejectNulCharacters);
-  useBodyLimits(app, bodyLimitRules(config.limits ?? DEFAULT_SERVER_LIMITS));
+  useBodyLimits(
+    app,
+    bodyLimitResolver(config.limits ?? DEFAULT_SERVER_LIMITS, () => policyOf),
+  );
 
   if (accounts !== undefined) {
     app.use("*", rejectForeignOrigins(accounts.config.allowedOrigins));
@@ -446,8 +451,8 @@ export function createApp(config: AppConfig = {}): OpenAPIHono {
   app.route("/", healthRouter);
   app.route("/", createReadinessRouter({ database: config.accounts?.database }));
   app.route(API_PREFIX, createApi(config, accounts, readRouteAccess(app)));
-  // Throws at startup on a route declared without its policy.
-  readRoutePolicies(app);
+  // Throws at startup on a route declared without its policy; the body limits read the policies from then on.
+  policyOf = readRoutePolicies(app);
   app.notFound(handleNotFound);
   app.onError(handleError);
   log.debug("The application is built.", {
