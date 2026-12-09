@@ -2,7 +2,7 @@ import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import type { OpenAPIHono } from "@hono/zod-openapi";
 import { migrateToLatest } from "../src/db/migrator";
 import { API_PREFIX } from "../src/utils/openapi";
-import { WEB_ORIGIN, bearer, createAccountsApp, createBareApp, signInForToken, signUp } from "./accounts";
+import { WEB_ORIGIN, bearer, createAccountsApp, createOfflineApp, signInForToken, signUp } from "./accounts";
 import { DATABASE_KINDS, openEmptyDatabase } from "./db/databases";
 import type { TestDatabase } from "./db/databases";
 import { EVENTS_URL } from "./event-stream";
@@ -26,9 +26,9 @@ function expectSecurityHeaders(response: Response): void {
   expect(response.headers.get("strict-transport-security")).toBeNull();
 }
 
-describe("security headers without accounts", () => {
+describe("security headers over a database that never connects", () => {
   test("are sent by a route outside the API and by the public server information", async () => {
-    const app = createBareApp();
+    const app = createOfflineApp();
 
     expectSecurityHeaders(await app.request("/health"));
     expectSecurityHeaders(await app.request(`${API_PREFIX}/server`));

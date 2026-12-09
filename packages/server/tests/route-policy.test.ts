@@ -1,8 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { createRoute } from "@hono/zod-openapi";
-import { createApp } from "../src/app";
-import { createBareApp } from "./accounts";
-import { documentOnlyAccounts } from "../src/dev/openapi-document";
+import { createDocumentOnlyApp } from "../src/dev/openapi-document";
 import { defineRoute, listRoutePolicies, readRoutePolicies } from "../src/routes/route-policy";
 import type { RoutePolicy, RoutePolicyReader } from "../src/routes/route-policy";
 import { API_PREFIX } from "../src/utils/openapi";
@@ -79,18 +77,17 @@ describe("readRoutePolicies", () => {
 });
 
 describe("the policies of the routes of the application", () => {
-  const app = createApp({ accounts: documentOnlyAccounts() });
+  const app = createDocumentOnlyApp();
   const routes = listRoutePolicies(app);
 
-  test("cover every route, with and without accounts", () => {
+  test("cover every route", () => {
     expect(routes.length).toBeGreaterThan(0);
-    expect(listRoutePolicies(createBareApp()).length).toBeGreaterThan(0);
   });
 });
 
 describe("the routes that check the client version", () => {
   test("are the synchronization routes, the activities and the groups", () => {
-    const versioned = listRoutePolicies(createApp({ accounts: documentOnlyAccounts() }))
+    const versioned = listRoutePolicies(createDocumentOnlyApp())
       .filter(({ policy }) => policy.versioned === true)
       .map(({ method, path }) => `${method} ${path}`)
       .toSorted();

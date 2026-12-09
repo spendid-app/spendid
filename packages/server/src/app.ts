@@ -115,13 +115,8 @@ export type AppConfig = {
   readonly minClientVersion?: string | undefined;
   /** Per-instance limits, from the `LIMIT_*` variables; {@link DEFAULT_SERVER_LIMITS} by default. */
   readonly limits?: ServerLimits | undefined;
-  /**
-   * Accounts and authentication.
-   *
-   * Without them, the application serves neither `/auth` nor the account routes, and `/v1/server` says that
-   * registration is closed.
-   */
-  readonly accounts?: AccountsConfig | undefined;
+  /** Accounts and authentication. */
+  readonly accounts: AccountsConfig;
   /** Told after the commit of each write to the log of a group, besides the event streams; nothing by default. */
   readonly onGroupLogAdvanced?: GroupLogListener | undefined;
   /** Event streams; see {@link EventsConfig}. */
@@ -315,7 +310,7 @@ function readLazily(app: OpenAPIHono): RoutePolicyReader {
 
 function createApi(
   config: AppConfig,
-  accounts: Accounts | undefined,
+  accounts: Accounts,
   accessOf: RouteAccessReader,
   rateOf: AccountRateActionReader,
   policyOf: RoutePolicyReader,
@@ -324,15 +319,13 @@ function createApi(
 
   api.use("*", requireClientVersion(config.minClientVersion, policyOf));
 
-  if (accounts !== undefined) {
-    mountAccountRoutes(api, accounts, config, accessOf, rateOf);
-  }
+  mountAccountRoutes(api, accounts, config, accessOf, rateOf);
 
   // Mounted after the middlewares of the account routes, so that the request log names its own pattern.
   api.route(
     "/",
     createServerInfoRouter({
-      registration: accounts?.config.registration.mode ?? "closed",
+      registration: accounts.config.registration.mode,
       limits: config.limits ?? DEFAULT_SERVER_LIMITS,
       minClientVersion: config.minClientVersion,
     }),
@@ -382,23 +375,21 @@ function mountAuth(app: OpenAPIHono, accounts: Accounts): void {
  *
  * Unknown routes, validation errors and thrown errors are all answered with the error body. Every body is limited:
  * to 1 MiB, or to the limit that the policy of its route names. Every response carries the security headers.
- * With accounts, the allowed origins may call every route from a browser, and a write from any other is refused.
+ * The allowed origins may call every route from a browser, and a write from any other is refused.
  *
- * @param config - Settings of the application; none by default.
+ * @param config - Settings of the application.
  * @returns The Hono application, ready to be served or called through `app.request`.
  */
-export function createApp(config: AppConfig = {}): OpenAPIHono {
+export function createApp(config: AppConfig): OpenAPIHono {
   const app = createRouter();
   let policyOf: RoutePolicyReader | undefined;
-  const accounts = config.accounts === undefined ? undefined : createAccounts(config.accounts, config.events);
+  const accounts = createAccounts(config.accounts, config.events);
 
   app.use("*", logRequests);
   app.use("*", sendSecurityHeaders);
 
   // Installed before every check, so that a web client of an allowed origin can read their refusals too.
-  if (accounts !== undefined) {
-    app.use("*", allowWebOrigins(accounts.config.allowedOrigins));
-  }
+  app.use("*", allowWebOrigins(accounts.config.allowedOrigins));
 
   app.use("*", rejectNulCharacters);
   useBodyLimits(
@@ -406,13 +397,11 @@ export function createApp(config: AppConfig = {}): OpenAPIHono {
     bodyLimitResolver(config.limits ?? DEFAULT_SERVER_LIMITS, () => policyOf),
   );
 
-  if (accounts !== undefined) {
-    app.use("*", rejectForeignOrigins(accounts.config.allowedOrigins));
-    mountAuth(app, accounts);
-  }
+  app.use("*", rejectForeignOrigins(accounts.config.allowedOrigins));
+  mountAuth(app, accounts);
 
   app.route("/", healthRouter);
-  app.route("/", createReadinessRouter({ database: config.accounts?.database }));
+  app.route("/", createReadinessRouter({ database: config.accounts.database }));
   app.route(
     API_PREFIX,
     createApi(config, accounts, readRouteAccess(app), (c) => policyOf?.(c)?.rate, readLazily(app)),
@@ -424,7 +413,6 @@ export function createApp(config: AppConfig = {}): OpenAPIHono {
   log.debug("The application is built.", {
     apiPrefix: API_PREFIX,
     minClientVersion: config.minClientVersion ?? null,
-    accounts: accounts !== undefined,
   });
 
   return app;

@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import type { OpenAPIHono } from "@hono/zod-openapi";
 import type { Context } from "hono";
-import { createBareApp } from "./accounts";
+import { createOfflineApp } from "./accounts";
 import { CLIENT_HEADER } from "../src/middlewares/client-version";
 import type { ClientEnv } from "../src/middlewares/client-version";
 import { defineRoute } from "../src/routes/route-policy";
@@ -21,7 +21,7 @@ function declareRoute(app: OpenAPIHono, route: string, policy: RoutePolicy): voi
   app.openapi(
     defineRoute(policy, {
       method: "get",
-      path: `${API_PREFIX}/groups/{groupId}/${route}`,
+      path: `${API_PREFIX}/probes/{groupId}/${route}`,
       responses: { 204: { description: "Read." } },
     }),
     (c) => c.body(null, 204),
@@ -29,7 +29,7 @@ function declareRoute(app: OpenAPIHono, route: string, policy: RoutePolicy): voi
 }
 
 function createTestApp(minClientVersion: string | undefined): OpenAPIHono {
-  const app = createBareApp({ minClientVersion });
+  const app = createOfflineApp({ minClientVersion });
 
   for (const route of SYNC_ROUTES) {
     declareRoute(app, route, {
@@ -46,7 +46,7 @@ function createTestApp(minClientVersion: string | undefined): OpenAPIHono {
 const app = createTestApp(MIN_CLIENT_VERSION);
 
 async function requestSync(route: string, header?: string, testApp: OpenAPIHono = app): Promise<Response> {
-  return await testApp.request(`${API_PREFIX}/groups/${GROUP_ID}/${route}`, {
+  return await testApp.request(`${API_PREFIX}/probes/${GROUP_ID}/${route}`, {
     headers: header === undefined ? {} : { [CLIENT_HEADER]: header },
   });
 }
@@ -93,7 +93,7 @@ describe("x-spendid-client on other routes", () => {
 });
 
 describe("values known by the client", () => {
-  const probedApp = createBareApp({ minClientVersion: MIN_CLIENT_VERSION });
+  const probedApp = createOfflineApp({ minClientVersion: MIN_CLIENT_VERSION });
 
   const router = createRouter<ClientEnv>();
 
@@ -105,7 +105,7 @@ describe("values known by the client", () => {
       },
       {
         method: "get",
-        path: `${API_PREFIX}/groups/{groupId}/changes`,
+        path: `${API_PREFIX}/probes/{groupId}/changes`,
         responses: { 200: { description: "Read." } },
       },
     ),

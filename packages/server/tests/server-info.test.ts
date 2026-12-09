@@ -11,7 +11,7 @@ import { defineRoute } from "../src/routes/route-policy";
 import { SERVER_INFO_PATH } from "../src/routes/server-info";
 import type { RegistrationPolicy } from "../src/services/registration";
 import { API_PREFIX, OPENAPI_DOC_PATH } from "../src/utils/openapi";
-import { createAccountsApp, createBareApp } from "./accounts";
+import { createAccountsApp, createOfflineApp } from "./accounts";
 import { DATABASE_KINDS, openEmptyDatabase } from "./db/databases";
 import type { TestDatabase } from "./db/databases";
 import { errorCode } from "./error-body";
@@ -68,8 +68,8 @@ async function readServerInfo(response: Response): Promise<ServerInfo> {
   return serverInfoSchema.strict().parse(await response.json());
 }
 
-async function serverInfoOf(config: AppConfig = {}): Promise<ServerInfo> {
-  return await readServerInfo(await createBareApp(config).request(SERVER_INFO_URL));
+async function serverInfoOf(config: Omit<AppConfig, "accounts"> = {}): Promise<ServerInfo> {
+  return await readServerInfo(await createOfflineApp(config).request(SERVER_INFO_URL));
 }
 
 describe("GET /v1/server", () => {
@@ -87,7 +87,7 @@ describe("GET /v1/server", () => {
   });
 
   test("answers a client older than the minimum, which the synchronization routes refuse", async () => {
-    const app = createBareApp({ minClientVersion: MIN_CLIENT_VERSION });
+    const app = createOfflineApp({ minClientVersion: MIN_CLIENT_VERSION });
 
     app.openapi(
       defineRoute(
@@ -113,7 +113,9 @@ describe("GET /v1/server", () => {
   });
 
   test("answers a client whose version header is malformed", async () => {
-    const response = await createBareApp().request(SERVER_INFO_URL, { headers: { [CLIENT_HEADER]: "not a version" } });
+    const response = await createOfflineApp().request(SERVER_INFO_URL, {
+      headers: { [CLIENT_HEADER]: "not a version" },
+    });
 
     expect(response.status).toBe(200);
   });
