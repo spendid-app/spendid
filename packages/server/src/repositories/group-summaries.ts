@@ -1,10 +1,7 @@
 import { GROUP_SUMMARY_PARTICIPANT_NAMES } from "@spendid/shared";
-import type { ExpenseType } from "@spendid/shared";
 import { aggregateAsText, parseAggregate } from "../db/dialect/aggregate";
 import type { Executor } from "../db/schema";
-
-/** Kind of expense that moves money between participants without being spent. */
-const REIMBURSEMENT_TYPE = "reimbursement" satisfies ExpenseType;
+import { REIMBURSEMENT_TYPE } from "./reimbursement-reads";
 
 /** Total spent in one group. */
 export type GroupTotal = {

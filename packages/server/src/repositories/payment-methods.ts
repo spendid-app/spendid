@@ -88,13 +88,13 @@ export async function listPaymentMethods(executor: Executor, userId: string): Pr
  * @param userId - Owner of the payment methods.
  */
 export async function countPaymentMethods(executor: Executor, userId: string): Promise<number> {
-  const { count } = await executor
+  const row = await executor
     .selectFrom("payment_methods")
-    .select((eb) => eb.fn.countAll().as("count"))
+    .select(({ fn }) => fn.countAll<number>().as("count"))
     .where("user_id", "=", userId)
     .executeTakeFirstOrThrow();
 
-  return Number(count);
+  return row.count;
 }
 
 /**

@@ -1,5 +1,9 @@
+import type { ExpenseType } from "@spendid/shared";
 import type { ExpressionBuilder, SelectQueryBuilder } from "kysely";
 import type { Database, Executor } from "../db/schema";
+
+/** Kind of expense that moves money between participants without being spent. */
+export const REIMBURSEMENT_TYPE = "reimbursement" satisfies ExpenseType;
 
 /** Who pays whom back in a reimbursement. */
 export type ReimbursedPair = {
@@ -58,7 +62,7 @@ export async function findReimbursementCreatedAfter(
     )
     .select("expenses.id")
     .where("expenses.group_id", "=", groupId)
-    .where("expenses.type", "=", "reimbursement")
+    .where("expenses.type", "=", REIMBURSEMENT_TYPE)
     .where("expenses.deleted_at", "is", null)
     .where("expense_payers.participant_id", "=", pair.payerId)
     .where("expense_shares.participant_id", "=", pair.payeeId)

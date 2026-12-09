@@ -1,4 +1,5 @@
 import type { Executor } from "../db/schema";
+import type { IdRange } from "../models/snapshot";
 
 /** Read of the payment methods of an account by another account, to write in the access log of the owner. */
 export type NewPaymentMethodRead = {
@@ -18,13 +19,6 @@ export type PaymentMethodReadRecord = {
   readonly groupTitle: string | null;
   /** Milliseconds since the epoch. */
   readonly readAt: number;
-};
-
-/** Where a page of the access log starts and how long it is. */
-export type ReadPageRange = {
-  /** Identifier of the last read of the previous page; the first page when undefined. */
-  readonly after: string | undefined;
-  readonly limit: number;
 };
 
 /**
@@ -79,7 +73,7 @@ async function findReadPosition(
 export async function listPaymentMethodReads(
   executor: Executor,
   ownerUserId: string,
-  range: ReadPageRange,
+  range: IdRange,
 ): Promise<PaymentMethodReadRecord[]> {
   const after = range.after === undefined ? undefined : await findReadPosition(executor, ownerUserId, range.after);
 

@@ -3,12 +3,9 @@ import type { Database, Executor } from "../db/schema";
 import type { Media, StoredMedia } from "../models/media";
 import type { IdRange } from "../models/snapshot";
 
-type MediaRow = Pick<
-  Selectable<Database["media"]>,
-  "id" | "expense_id" | "mime" | "size" | "storage_key" | "thumb_key"
->;
-
 const MEDIA_COLUMNS = ["id", "expense_id", "mime", "size", "storage_key", "thumb_key"] as const;
+
+type MediaRow = Pick<Selectable<Database["media"]>, (typeof MEDIA_COLUMNS)[number]>;
 
 function toStoredMedia(row: MediaRow, expenseId: string): StoredMedia {
   return {
