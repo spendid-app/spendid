@@ -80,7 +80,11 @@ export const createClient = (config: Config = {}): Client => {
 
     try {
       const { opts, url } = await beforeRequest(options);
-      const requestInit: ReqInit = { redirect: 'follow', ...opts, body: getValidRequestBody(opts) };
+      const requestInit: ReqInit = {
+        redirect: 'follow',
+        ...opts,
+        body: getValidRequestBody(opts),
+      };
 
       request = new Request(url, requestInit);
 
@@ -102,7 +106,10 @@ export const createClient = (config: Config = {}): Client => {
         }
       }
 
-      const result = { request, response };
+      const result = {
+        request,
+        response,
+      };
 
       if (response.ok) {
         const parseAs =
@@ -131,7 +138,10 @@ export const createClient = (config: Config = {}): Client => {
           }
           return opts.responseStyle === 'data'
             ? emptyData
-            : { data: emptyData, ...result };
+            : {
+                data: emptyData,
+                ...result,
+              };
         }
 
         let data: any;
@@ -152,7 +162,10 @@ export const createClient = (config: Config = {}): Client => {
           case 'stream':
             return opts.responseStyle === 'data'
               ? response.body
-              : { data: response.body, ...result };
+              : {
+                  data: response.body,
+                  ...result,
+                };
         }
 
         if (parseAs === 'json') {
@@ -167,7 +180,10 @@ export const createClient = (config: Config = {}): Client => {
 
         return opts.responseStyle === 'data'
           ? data
-          : { data, ...result };
+          : {
+              data,
+              ...result,
+            };
       }
 
       const textError = await response.text();
@@ -198,7 +214,11 @@ export const createClient = (config: Config = {}): Client => {
       // TODO: we probably want to return error and improve types
       return responseStyle === 'data'
         ? undefined
-        : { error: finalError, request, response };
+        : {
+            error: finalError,
+            request,
+            response,
+          };
     }
   };
 

@@ -70,7 +70,10 @@ function buildKeyMap(fields: FieldsConfig, map?: KeyMap): KeyMap {
   for (const config of fields) {
     if ('in' in config) {
       if (config.key) {
-        map.set(config.key, { in: config.in, map: config.map });
+        map.set(config.key, {
+          in: config.in,
+          map: config.map,
+        });
       }
     } else if ('key' in config) {
       map.set(config.key, {
@@ -101,7 +104,11 @@ function stripEmptySlots(params: Params): void {
 }
 
 export function buildClientParams(args: ReadonlyArray<unknown>, fields: FieldsConfig): Params {
-  const params: Params = { headers: Object.create(null), path: Object.create(null), query: Object.create(null) };
+  const params: Params = {
+    headers: Object.create(null),
+    path: Object.create(null),
+    query: Object.create(null),
+  };
 
   const map = buildKeyMap(fields);
 
