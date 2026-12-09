@@ -2,12 +2,11 @@ import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { z } from "@hono/zod-openapi";
 import type { OpenAPIHono } from "@hono/zod-openapi";
 import { migrateToLatest } from "../src/db/migrator";
 import type { AccountRateRule } from "../src/middlewares/account-rate-limit";
 import { ConcurrencyLimit } from "../src/utils/concurrency-limit";
-import { API_PREFIX, OPENAPI_DOC_PATH } from "../src/utils/openapi";
+import { API_PREFIX } from "../src/utils/openapi";
 import { MS_PER_MINUTE } from "../src/utils/time";
 import { TEST_ACCOUNT_RATE_RULES, createAccountsApp, signUpAccount } from "./accounts";
 import type { AccountsConfig } from "../src/app";
@@ -19,7 +18,6 @@ import { evenExpense, upsertExpense } from "./expense-mutations";
 import { groupPath, ownerGroup } from "./group-api";
 import { fixedIdSequence } from "./ids";
 import { photoWithGps, sendForm, uploadForm } from "./images";
-import { documentSchema } from "./openapi-document";
 import { SETUP_TIMEOUT_MS } from "./timeouts";
 
 const AVATAR_PATH = `${API_PREFIX}/users/me/avatar`;
@@ -28,8 +26,6 @@ const AVATAR_PATH = `${API_PREFIX}/users/me/avatar`;
 const WAITING_CHECK_MS = 200;
 
 /** Operation of the served OpenAPI document, by its responses. */
-const operationSchema = z.object({ responses: z.record(z.string(), z.unknown()) });
-
 const nextId = fixedIdSequence();
 
 /** Rule whose limit per account is low enough to reach, its limit per address out of reach. */
@@ -129,16 +125,6 @@ describe.each(DATABASE_KINDS)("limits of the uploads of images on %s", (kind) =>
     const second = await uploadAvatar(limited, other);
 
     expect([first.status, second.status]).toEqual([200, 429]);
-  });
-
-  test.each([
-    ["/groups/{groupId}/expenses/{expenseId}/attachments", "post"],
-    ["/users/me/avatar", "put"],
-  ])("declares 429 on %s in /v1/doc", async (path, method) => {
-    const document = documentSchema.parse(await (await app.request(`${API_PREFIX}${OPENAPI_DOC_PATH}`)).json());
-    const operation = operationSchema.parse(document.paths[path]?.[method]);
-
-    expect(Object.keys(operation.responses)).toContain("429");
   });
 
   test.each([

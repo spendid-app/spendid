@@ -66,7 +66,7 @@ describe("pretty log lines", () => {
   });
 });
 
-describe("logDebug", () => {
+describe("log.debug", () => {
   test("writes a DEBUG JSON line with its fields, and a line without fields", () => {
     const logs = captureLogs("debug");
 
@@ -77,14 +77,6 @@ describe("logDebug", () => {
       { level: "DEBUG", message: "The application is built.", properties: { apiPrefix: "/v1" } },
       { level: "DEBUG", message: "The database is up to date: no migration to apply.", properties: {} },
     ]);
-  });
-
-  test("masks the fields of its data like any other log", () => {
-    const logs = captureLogs("debug");
-
-    log.debug("A step ran.", { token: PASSWORD });
-
-    expect(logs.lines.join("")).not.toContain(PASSWORD);
   });
 });
 

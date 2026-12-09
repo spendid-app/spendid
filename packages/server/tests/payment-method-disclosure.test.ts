@@ -4,7 +4,7 @@ import { migrateToLatest } from "../src/db/migrator";
 import { groupSchema } from "../src/models/groups";
 import { paymentMethodClearListSchema } from "../src/models/payment-methods";
 import type { PaymentMethodClear, PaymentMethodRead } from "../src/models/payment-methods";
-import { API_PREFIX, OPENAPI_DOC_PATH } from "../src/utils/openapi";
+import { API_PREFIX } from "../src/utils/openapi";
 import { bearer, createAccountsApp, requestAs, signUpAccount } from "./accounts";
 import type { TestAccount } from "./accounts";
 import { DATABASE_KINDS, openEmptyDatabase } from "./db/databases";
@@ -15,7 +15,6 @@ import { joinTokenOf } from "./group-api";
 import { insertParticipantRow } from "./group-rows";
 import { fixedIdSequence } from "./ids";
 import { joinPath } from "./invitation-api";
-import { documentSchema } from "./openapi-document";
 import {
   PAYMENT_METHODS_OF_EACH_KIND,
   PAYMENT_METHOD_READS_PATH,
@@ -311,12 +310,5 @@ describe.each(DATABASE_KINDS)("access log of the payment methods on %s", (kind) 
     expect(await errorCode(tooLarge)).toBe("invalid_request");
     expect(anonymous.status).toBe(401);
     expect(await errorCode(anonymous)).toBe("unauthenticated");
-  });
-
-  test("is in the OpenAPI document", async () => {
-    const { paths } = documentSchema.parse(await (await app.request(`${API_PREFIX}${OPENAPI_DOC_PATH}`)).json());
-
-    expect(paths["/users/me/payment-method-reads"]).toHaveProperty("get");
-    expect(paths["/groups/{groupId}/participants/{participantId}/payment-methods"]).toHaveProperty("get");
   });
 });

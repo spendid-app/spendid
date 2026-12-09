@@ -1,12 +1,11 @@
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
-import { z } from "@hono/zod-openapi";
 import type { OpenAPIHono } from "@hono/zod-openapi";
 import { migrateToLatest } from "../src/db/migrator";
 import type { AccountRateRule } from "../src/middlewares/account-rate-limit";
 import { groupSchema } from "../src/models/groups";
 import { listGroupIdsOfMember } from "../src/repositories/membership-reads";
 import { DEFAULT_EXPORT_READS } from "../src/services/group-export-reads";
-import { API_PREFIX, OPENAPI_DOC_PATH } from "../src/utils/openapi";
+import { API_PREFIX } from "../src/utils/openapi";
 import { MS_PER_MINUTE } from "../src/utils/time";
 import { TEST_ACCOUNT_RATE_RULES, bearer, createAccountsApp, requestAs, signUpAccount } from "./accounts";
 import type { TestAccount } from "./accounts";
@@ -18,7 +17,6 @@ import { fixedIdSequence } from "./ids";
 import { writeAfterFirstSelectFrom } from "./interleaved-write";
 import { queryCounter } from "./query-counter";
 import type { QueryCounter } from "./query-counter";
-import { documentSchema } from "./openapi-document";
 import { SETUP_TIMEOUT_MS } from "./timeouts";
 
 /** Importing a group of several pages of expenses writes a few hundred rows of each kind. */
@@ -32,8 +30,6 @@ const GROUPS_PATH = `${API_PREFIX}/groups`;
 const LARGE_GROUP_EXPENSES = 2 * DEFAULT_EXPORT_READS.expensesPerRead + 1;
 
 /** Operation of the served OpenAPI document, by its responses. */
-const operationSchema = z.object({ responses: z.record(z.string(), z.unknown()) });
-
 const nextId = fixedIdSequence();
 
 /** Rule whose limit per account is low enough to reach, its limit per address out of reach. */
@@ -137,17 +133,6 @@ describe.each(DATABASE_KINDS)("rate limit of the exports on %s", (kind) => {
     ];
 
     expect([refused.status, ...responses.map((response) => response.status)]).toEqual([404, 200, 200]);
-  });
-
-  test.each([
-    ["/users/me/export", "get"],
-    ["/groups/{groupId}/export.json", "get"],
-    ["/groups/{groupId}/export.csv", "get"],
-  ])("declares 429 on %s in /v1/doc", async (path, method) => {
-    const document = documentSchema.parse(await (await app.request(`${API_PREFIX}${OPENAPI_DOC_PATH}`)).json());
-    const operation = operationSchema.parse(document.paths[path]?.[method]);
-
-    expect(Object.keys(operation.responses)).toContain("429");
   });
 });
 

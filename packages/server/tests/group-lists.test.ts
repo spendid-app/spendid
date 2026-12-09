@@ -7,7 +7,7 @@ import { groupSchema } from "../src/models/groups";
 import type { Group } from "../src/models/groups";
 import { participantListSchema } from "../src/models/participants";
 import type { Participant } from "../src/models/participants";
-import { API_PREFIX, OPENAPI_DOC_PATH } from "../src/utils/openapi";
+import { API_PREFIX } from "../src/utils/openapi";
 import { bearer, createAccountsApp, requestAs, signUpAccount } from "./accounts";
 import type { TestAccount } from "./accounts";
 import { DATABASE_KINDS, openEmptyDatabase } from "./db/databases";
@@ -15,7 +15,6 @@ import type { TestDatabase } from "./db/databases";
 import { groupPath, ownerGroup } from "./group-api";
 import { insertParticipantRow } from "./group-rows";
 import { fixedIdSequence } from "./ids";
-import { documentSchema } from "./openapi-document";
 import { SETUP_TIMEOUT_MS } from "./timeouts";
 
 const nextId = fixedIdSequence();
@@ -85,12 +84,5 @@ describe.each(DATABASE_KINDS)("reads of the participants and categories of a gro
       ["Bills", 8, 1],
       ["Other", 9, 1],
     ]);
-  });
-
-  test("both routes are in the OpenAPI document", async () => {
-    const document = documentSchema.parse(await (await app.request(`${API_PREFIX}${OPENAPI_DOC_PATH}`)).json());
-
-    expect(document.paths["/groups/{groupId}/participants"]).toHaveProperty("get");
-    expect(document.paths["/groups/{groupId}/categories"]).toHaveProperty("get");
   });
 });

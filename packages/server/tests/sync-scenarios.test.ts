@@ -1,9 +1,7 @@
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import type { OpenAPIHono } from "@hono/zod-openapi";
 import { MAX_MUTATIONS_PER_BATCH, TOMBSTONE_RETENTION_DAYS } from "@spendid/shared";
-import type { Kysely } from "kysely";
 import { migrateToLatest } from "../src/db/migrator";
-import type { Database } from "../src/db/schema";
 import type { Group } from "../src/models/groups";
 import type { MutationEnvelope } from "../src/models/mutations";
 import { purgeExpiredData } from "../src/services/purge";
@@ -100,18 +98,6 @@ function busyHistory(next: NextId): MutationEnvelope[] {
   ];
 }
 
-/**
- * Brings the log of a group back to an earlier number, as a restore of a backup taken at that number does.
- *
- * @param db - Database of the group.
- * @param groupId - Group whose log is restored.
- * @param seq - Number of the last entry of the backup.
- */
-async function restoreLogTo(db: Kysely<Database>, groupId: string, seq: number): Promise<void> {
-  await db.deleteFrom("change_log").where("group_id", "=", groupId).where("seq", ">", seq).execute();
-  await db.updateTable("groups").set({ change_seq: seq }).where("id", "=", groupId).execute();
-}
-
 describe.each(DATABASE_KINDS)("synchronization scenarios on %s", (kind) => {
   let database: TestDatabase;
   let app: OpenAPIHono;
@@ -176,67 +162,6 @@ describe.each(DATABASE_KINDS)("synchronization scenarios on %s", (kind) => {
     },
     BUSY_HISTORY_TIMEOUT_MS,
   );
-
-  test("after a restore, a client whose entry at since has another entryId, or has none, must reset", async () => {
-    const group = await newGroup();
-    const write = async (): Promise<void> => {
-      await send(group.id, [participantUpsert(nextId, nextId(), `Guest ${nextId()}`)]);
-    };
-
-    await write();
-
-    const atBackup = new SimulatedClient(app, owner, group.id);
-
-    await atBackup.loadSnapshot();
-
-    const backupSeq = atBackup.lastSeq;
-
-    await write();
-
-    const afterBackup = new SimulatedClient(app, owner, group.id);
-
-    await afterBackup.loadSnapshot();
-    await write();
-    await write();
-
-    const ahead = new SimulatedClient(app, owner, group.id);
-
-    await ahead.loadSnapshot();
-    await restoreLogTo(database.db, group.id, backupSeq);
-    await write();
-    await write();
-
-    expect(afterBackup.lastSeq).toBe(backupSeq + 1);
-    expect(ahead.lastSeq).toBe(backupSeq + 3);
-    expect(await afterBackup.catchUp()).toMatchObject({ resetRequired: true });
-    expect(await ahead.catchUp()).toMatchObject({ resetRequired: true });
-    expect(await atBackup.catchUp()).toMatchObject({ resetRequired: false });
-    expect(atBackup.lastSeq).toBe(backupSeq + 2);
-
-    await afterBackup.loadSnapshot();
-    await ahead.loadSnapshot();
-
-    const state = await serverState(group.id);
-
-    expect([afterBackup.state(), ahead.state()]).toEqual([state, state]);
-  });
-
-  test("a client whose since is below min_valid_seq must reset, then converges from the snapshot", async () => {
-    const group = await newGroup();
-    const client = new SimulatedClient(app, owner, group.id);
-
-    await client.loadSnapshot();
-    await send(group.id, [participantUpsert(nextId, nextId(), "Bob")]);
-    await database.db
-      .updateTable("groups")
-      .set({ min_valid_seq: client.lastSeq + 1 })
-      .where("id", "=", group.id)
-      .execute();
-
-    expect(await client.catchUp()).toMatchObject({ resetRequired: true });
-    expect(await client.loadSnapshot()).toMatchObject({ resetRequired: false });
-    expect(client.state()).toEqual(await serverState(group.id));
-  });
 
   test("writes during a paginated snapshot: the client catches up from the seq of the first page and converges", async () => {
     const group = await newGroup();

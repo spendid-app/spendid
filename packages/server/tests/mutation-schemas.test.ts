@@ -79,18 +79,15 @@ describe("mutation batch schema", () => {
     expect(body.mutations).toEqual([{ type: "unknown.type", mutationId, title: 3 }]);
   });
 
-  test("refuses an item without an identifier, with an identifier that is not a UUID, or that is not an object", () => {
-    for (const item of [{ type: "group.update" }, { type: "group.update", mutationId: "42" }, "group.update"]) {
+  test("refuses an item without an identifier, with an identifier that is not a UUID, with a type that is not a string, or that is not an object", () => {
+    for (const item of [
+      { type: "group.update" },
+      { type: "group.update", mutationId: "42" },
+      { type: 7, mutationId: nextId() },
+      "group.update",
+    ]) {
       expect(mutationBatchSchema.safeParse({ mutations: [item] }).success).toBe(false);
     }
-  });
-
-  test("refuses an item whose type is not a string", () => {
-    expect(
-      mutationBatchSchema.safeParse({
-        mutations: [{ type: 7, mutationId: nextId() }],
-      }).success,
-    ).toBe(false);
   });
 
   test(`accepts ${MAX_MUTATIONS_PER_BATCH} mutations and refuses one more`, () => {

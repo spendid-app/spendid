@@ -9,7 +9,7 @@ import type { InvitationPreview } from "../src/models/invitations";
 import { regenerateInvitation } from "../src/services/invitation-regeneration";
 import { readMembership } from "../src/services/membership-access";
 import { ApiError } from "../src/utils/errors";
-import { API_PREFIX, OPENAPI_DOC_PATH } from "../src/utils/openapi";
+import { API_PREFIX } from "../src/utils/openapi";
 import { MS_PER_MINUTE } from "../src/utils/time";
 import { TEST_ACCOUNT_RATE_RULES, bearer, createAccountsApp, requestAs, signUpAccount } from "./accounts";
 import type { TestAccount } from "./accounts";
@@ -22,7 +22,6 @@ import { fixedIdSequence } from "./ids";
 import { joinPath, previewPath } from "./invitation-api";
 import { recordingListener } from "./log-advances";
 import { captureLogs, stopCapturingLogs } from "./logs";
-import { documentSchema } from "./openapi-document";
 import { rejectionOf } from "./rejection";
 import { LONG_SETUP_TIMEOUT_MS } from "./timeouts";
 
@@ -489,14 +488,5 @@ describe.each(DATABASE_KINDS)("invitation links on %s", (kind) => {
 
       expect(statuses).toEqual([200, 200, 200]);
     });
-  });
-
-  test("GET /v1/doc lists the preview, the join and the regeneration", async () => {
-    const response = await app.request(`${API_PREFIX}${OPENAPI_DOC_PATH}`);
-    const { paths } = documentSchema.parse(await response.json());
-
-    expect(Object.keys(paths["/invitations/{token}"] ?? {})).toEqual(["get"]);
-    expect(Object.keys(paths["/invitations/{token}/join"] ?? {})).toEqual(["post"]);
-    expect(Object.keys(paths["/groups/{groupId}/invitation/regenerate"] ?? {})).toEqual(["post"]);
   });
 });

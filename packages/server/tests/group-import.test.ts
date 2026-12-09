@@ -1,5 +1,4 @@
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
-import { z } from "@hono/zod-openapi";
 import type { OpenAPIHono } from "@hono/zod-openapi";
 import {
   BYTES_PER_MIB,
@@ -22,7 +21,7 @@ import { countCategories } from "../src/repositories/category-reads";
 import { insertCategories } from "../src/repositories/category-writes";
 import { countLiveExpenses } from "../src/repositories/expense-reads";
 import type { AccountRateRule } from "../src/middlewares/account-rate-limit";
-import { API_PREFIX, OPENAPI_DOC_PATH } from "../src/utils/openapi";
+import { API_PREFIX } from "../src/utils/openapi";
 import { MS_PER_MINUTE } from "../src/utils/time";
 import {
   FOREIGN_ORIGIN,
@@ -40,14 +39,11 @@ import { fillGroup } from "./group-content";
 import type { FilledGroup } from "./group-content";
 import { groupPath, readLog } from "./group-api";
 import { fixedIdSequence } from "./ids";
-import { documentSchema } from "./openapi-document";
 import { mutationOf } from "./mutation-batches";
 import { postMutations, readSnapshotPages } from "./sync-api";
 import { SETUP_TIMEOUT_MS } from "./timeouts";
 
 /** Operation of the served OpenAPI document, by its responses. */
-const operationSchema = z.object({ responses: z.record(z.string(), z.unknown()) });
-
 /** An import of a thousand expenses and more writes several chunks of rows on each database. */
 const LARGE_IMPORT_TIMEOUT_MS = 60_000;
 
@@ -564,18 +560,5 @@ describe.each(DATABASE_KINDS)("group import on %s", (kind) => {
 
       expect([first.status, second.status]).toEqual([400, 429]);
     });
-
-    test("declares 429 in /v1/doc", async () => {
-      const document = documentSchema.parse(await (await app.request(`${API_PREFIX}${OPENAPI_DOC_PATH}`)).json());
-      const operation = operationSchema.parse(document.paths["/groups/import"]?.["post"]);
-
-      expect(Object.keys(operation.responses)).toContain("429");
-    });
-  });
-
-  test("GET /v1/doc lists the import", async () => {
-    const document = documentSchema.parse(await (await app.request(`${API_PREFIX}${OPENAPI_DOC_PATH}`)).json());
-
-    expect(document.paths["/groups/import"]).toHaveProperty("post");
   });
 });

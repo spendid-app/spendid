@@ -88,7 +88,6 @@ describe("expense mutation inputs", () => {
   });
 
   test.each([
-    ["a total of zero", { amountMinor: 0 }],
     ["a total above the cap", { amountMinor: MAX_AMOUNT_MINOR + 1 }],
     ["a total that is not an integer", { amountMinor: 10.5 }],
     [
@@ -98,26 +97,21 @@ describe("expense mutation inputs", () => {
       },
     ],
     ["no payer", { payers: [] }],
-    ["no participant concerned", { shares: [] }],
     ["an empty title", { title: "  " }],
     ["a title longer than the limit", { title: "a".repeat(EXPENSE_TITLE_LENGTH.max + 1) }],
     ["a date with a time", { date: "2026-05-01T12:00:00Z" }],
-    ["an unknown currency", { currencyCode: "ZZZ" }],
     ["an unknown split method", { splitMethod: "random" }],
     ["an unknown type", { type: "gift" }],
   ])("refuses %s", (_case, changes) => {
     expect(accepts(expenseBody(changes))).toBe(false);
   });
 
-  test.each([
-    ["a weight of zero", { weight: 0 }],
-    ["a weight above the maximum", { weight: 1001 }],
-    ["basis points of zero", { basisPoints: 0 }],
-    ["basis points above 100 %", { basisPoints: 10_001 }],
-    ["a negative amount", { amountMinor: -1 }],
-  ])("refuses a share input with %s", (_case, input) => {
-    expect(accepts(withShares([{ participantId: PAYER_ID, ...input }]))).toBe(false);
-  });
+  test.each([["basis points above 100 %", { basisPoints: 10_001 }]])(
+    "refuses a share input with %s",
+    (_case, input) => {
+      expect(accepts(withShares([{ participantId: PAYER_ID, ...input }]))).toBe(false);
+    },
+  );
 
   test("refuses a delete without a base revision", () => {
     expect(

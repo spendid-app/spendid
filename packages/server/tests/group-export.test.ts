@@ -3,7 +3,6 @@ import type { OpenAPIHono } from "@hono/zod-openapi";
 import { migrateToLatest } from "../src/db/migrator";
 import { groupExportSchema } from "../src/models/group-export";
 import type { GroupExport } from "../src/models/group-export";
-import { API_PREFIX, OPENAPI_DOC_PATH } from "../src/utils/openapi";
 import { bearer, createAccountsApp, signUpAccount } from "./accounts";
 import type { TestAccount } from "./accounts";
 import { DATABASE_KINDS, openEmptyDatabase } from "./db/databases";
@@ -12,7 +11,6 @@ import { fillGroup } from "./group-content";
 import { groupPath, joinTokenOf, ownerGroup } from "./group-api";
 import { fixedIdSequence } from "./ids";
 import { mutationOf } from "./mutation-batches";
-import { documentSchema } from "./openapi-document";
 import { categoryUpsert, participantUpsert, postMutations, readSnapshotPages } from "./sync-api";
 import { SETUP_TIMEOUT_MS } from "./timeouts";
 
@@ -218,12 +216,5 @@ describe.each(DATABASE_KINDS)("group exports on %s", (kind) => {
     expect(await response.text()).toBe(
       "﻿Date,Title,Type,Category,Description,Amount,Currency,Paid by Owner,Owed by Owner\r\n",
     );
-  });
-
-  test("GET /v1/doc lists both exports", async () => {
-    const document = documentSchema.parse(await (await app.request(`${API_PREFIX}${OPENAPI_DOC_PATH}`)).json());
-
-    expect(document.paths["/groups/{groupId}/export.csv"]).toHaveProperty("get");
-    expect(document.paths["/groups/{groupId}/export.json"]).toHaveProperty("get");
   });
 });

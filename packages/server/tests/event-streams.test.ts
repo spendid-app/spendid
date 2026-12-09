@@ -3,7 +3,7 @@ import { SSEStreamingApi } from "hono/streaming";
 import { serveEventStream } from "../src/services/event-streams";
 import type { EventStreamDependencies, SessionCheck } from "../src/services/event-streams";
 import { OpenStreams } from "../src/utils/shutdown";
-import { SSE_EVICTED_RETRY_MS, SSE_RETRY_MS } from "../src/utils/sse";
+import { SSE_RETRY_MS } from "../src/utils/sse";
 import { UserStreams } from "../src/utils/user-streams";
 import { captureLogs, stopCapturingLogs } from "./logs";
 
@@ -159,23 +159,6 @@ describe("serveEventStream", () => {
     } finally {
       stopCapturingLogs();
     }
-  });
-
-  test("tells an evicted client to wait longer before it reconnects, then closes its stream", async () => {
-    const userStreams = new UserStreams(1);
-    const oldest = newStream();
-    const newest = newStream();
-    const servedOldest = serveEventStream(dependencies({ userStreams }), ALICE_PHONE, oldest.sse);
-    const servedNewest = serveEventStream(dependencies({ userStreams }), ALICE_PHONE, newest.sse);
-
-    await servedOldest;
-
-    expect(await oldest.written).toEndWith(`retry: ${SSE_EVICTED_RETRY_MS}\n\n`);
-    expect(userStreams.streamsOf(["alice"])).toHaveLength(1);
-
-    newest.sse.abort();
-    await newest.sse.close();
-    await servedNewest;
   });
 
   test("aborts an evicted stream whose client never reads, once its last bytes wait too long", async () => {

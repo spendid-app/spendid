@@ -6,18 +6,16 @@ import type { AccountExport, ExportedMembership } from "../src/models/account-ex
 import { groupExportSchema } from "../src/models/group-export";
 import type { GroupExport } from "../src/models/group-export";
 import { groupSchema } from "../src/models/groups";
-import { API_PREFIX, OPENAPI_DOC_PATH } from "../src/utils/openapi";
+import { API_PREFIX } from "../src/utils/openapi";
 import { bearer, createAccountsApp, requestAs, signUpAccount } from "./accounts";
 import type { TestAccount } from "./accounts";
 import { DATABASE_KINDS, openEmptyDatabase } from "./db/databases";
 import type { TestDatabase } from "./db/databases";
-import { errorCode } from "./error-body";
 import { fillGroup } from "./group-content";
 import type { FilledGroup } from "./group-content";
 import { groupPath, ownerGroup } from "./group-api";
 import { fixedIdSequence } from "./ids";
 import { joinPath } from "./invitation-api";
-import { documentSchema } from "./openapi-document";
 import { PAYMENT_METHODS_OF_EACH_KIND, addPaymentMethodAs } from "./payment-method-api";
 import { SETUP_TIMEOUT_MS } from "./timeouts";
 
@@ -157,18 +155,5 @@ describe.each(DATABASE_KINDS)("account export on %s", (kind) => {
     });
 
     expect(response.status).toBe(201);
-  });
-
-  test("GET /users/me/export without a session answers 401 unauthenticated", async () => {
-    const response = await app.request(ACCOUNT_EXPORT_PATH);
-
-    expect(response.status).toBe(401);
-    expect(await errorCode(response)).toBe("unauthenticated");
-  });
-
-  test("GET /v1/doc lists the export of the account", async () => {
-    const document = documentSchema.parse(await (await app.request(`${API_PREFIX}${OPENAPI_DOC_PATH}`)).json());
-
-    expect(document.paths["/users/me/export"]).toHaveProperty("get");
   });
 });

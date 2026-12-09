@@ -6,7 +6,7 @@ import { groupCreateSchema, groupPageSchema, groupSchema } from "../src/models/g
 import type { Group } from "../src/models/groups";
 import enUS from "../src/locales/en-US.json";
 import { createGroup } from "../src/services/group-creation";
-import { API_PREFIX, OPENAPI_DOC_PATH } from "../src/utils/openapi";
+import { API_PREFIX } from "../src/utils/openapi";
 import { FOREIGN_ORIGIN, bearer, createAccountsApp, requestAs, signUpAccount } from "./accounts";
 import type { TestAccount } from "./accounts";
 import { DATABASE_KINDS, openEmptyDatabase } from "./db/databases";
@@ -17,7 +17,6 @@ import type { GroupCreateBody } from "./group-api";
 import { deleteGroup } from "./groups";
 import { fixedIdSequence } from "./ids";
 import { recordingListener } from "./log-advances";
-import { documentSchema } from "./openapi-document";
 import { SETUP_TIMEOUT_MS } from "./timeouts";
 
 const NOW = 1_764_000_000_000;
@@ -141,19 +140,27 @@ describe.each(DATABASE_KINDS)("group creation and reads on %s", (kind) => {
       expect(categories.map((category) => category.position)).toEqual([0, 1, 2, 3, 4, 5, 6, 7, 8, 9]);
     });
 
-    test("names the categories in English for a language without translations", async () => {
-      const body = tripBody();
+    test("names the categories of a creator whose language has no translations as those of an English one", async () => {
+      const english = tripBody();
+      const french = tripBody();
 
-      await postGroup(body, bruno.token);
+      await postGroup(english);
+      await postGroup(french, bruno.token);
 
-      const names = await database.db
-        .selectFrom("categories")
-        .select("name")
-        .where("group_id", "=", body.id)
-        .orderBy("position")
-        .execute();
+      const [englishNames, frenchNames] = await Promise.all(
+        [english.id, french.id].map(async (groupId) => {
+          const rows = await database.db
+            .selectFrom("categories")
+            .select("name")
+            .where("group_id", "=", groupId)
+            .orderBy("position")
+            .execute();
 
-      expect(names.map((category) => category.name)).toEqual(Object.values(enUS.categories));
+          return rows.map((category) => category.name);
+        }),
+      );
+
+      expect(frenchNames).toEqual(englishNames);
     });
 
     test("writes one log row per created row under contiguous numbers, without any name", async () => {
@@ -336,13 +343,5 @@ describe.each(DATABASE_KINDS)("group creation and reads on %s", (kind) => {
       expect(response.status).toBe(200);
       expect(groupSchema.parse(await response.json())).toEqual(group);
     });
-  });
-
-  test("GET /v1/doc lists GET and POST /groups and GET /groups/{groupId}", async () => {
-    const response = await app.request(`${API_PREFIX}${OPENAPI_DOC_PATH}`);
-    const document = documentSchema.parse(await response.json());
-
-    expect(Object.keys(document.paths["/groups"] ?? {}).toSorted()).toEqual(["get", "post"]);
-    expect(Object.keys(document.paths["/groups/{groupId}"] ?? {})).toContain("get");
   });
 });

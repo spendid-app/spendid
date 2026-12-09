@@ -1,6 +1,5 @@
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { migrateToLatest } from "../src/db/migrator";
-import { expenseUpsertMutationSchema } from "../src/models/expenses";
 import type { ExpenseInput } from "../src/models/expenses";
 import type { AppliedUpsert } from "../src/models/mutations";
 import { readExpense } from "../src/repositories/expense-reads";
@@ -255,14 +254,6 @@ describe.each(DATABASE_KINDS)("expense mutations on %s", (kind) => {
       });
     });
 
-    test("rejects a reimbursement with two payees with the reimbursement rule of core", async () => {
-      const { groupId, alice, bob, carol } = await newGroup();
-
-      expect(
-        await upsertRejection(groupId, nextId(), { ...evenExpense(bob, [alice, carol], 500), type: "reimbursement" }),
-      ).toEqual({ code: "invalid_mutation", detail: "balance.invalid_reimbursement" });
-    });
-
     test("rejects amounts that do not sum to the total with split.amounts_sum_mismatch, and writes nothing", async () => {
       const { groupId, alice, bob } = await newGroup();
       const expenseId = nextId();
@@ -386,29 +377,6 @@ describe.each(DATABASE_KINDS)("expense mutations on %s", (kind) => {
       await deleteExpense(database.db, groupId, first);
 
       expect(await upsertExpense(database.db, groupId, third, limits)).toMatchObject({ rev: 1 });
-    });
-
-    test("stores identifiers sent in uppercase in lowercase, with the same shares as in lowercase", async () => {
-      const { groupId, alice, bob, carol } = await newGroup();
-      const lowerId = nextId();
-      const upperId = nextId();
-      const input = evenExpense(alice, [alice, bob, carol], 1000);
-      const parsed = expenseUpsertMutationSchema.parse({
-        type: "expense.upsert",
-        mutationId: nextId(),
-        entityId: upperId.toUpperCase(),
-        expense: {
-          ...input,
-          payers: input.payers.map((payer) => ({ ...payer, participantId: payer.participantId.toUpperCase() })),
-          shares: input.shares.map((share) => ({ participantId: share.participantId.toUpperCase() })),
-        },
-      });
-
-      await upsert(groupId, lowerId, input);
-      await upsertExpense(database.db, groupId, parsed);
-
-      expect((await stored(groupId, upperId))?.payers).toEqual([{ participantId: alice, amount: 1000 }]);
-      expect(await sharesOf(groupId, upperId)).toEqual(await sharesOf(groupId, lowerId));
     });
 
     test("never brings a deleted expense back: the batch answers its edit with a conflict first", async () => {

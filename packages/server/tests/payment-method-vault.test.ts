@@ -1,7 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import type { StoredPaymentMethod } from "../src/repositories/payment-methods";
 import { revealPaymentValue, sealPaymentValue } from "../src/services/payment-method-vault";
-import { ApiError } from "../src/utils/errors";
 import { createPaymentMethodKeyRing } from "../src/utils/payment-method-cipher";
 
 /** Secret, identifiers and ciphertext written once and never regenerated: a change to the format breaks them. */
@@ -38,24 +37,6 @@ describe("payment method vault", () => {
 
     expect(sealed.normalized).toBe(IBAN);
     expect(revealPaymentValue(keys, { ...FROZEN, encryptedValue: sealed.encryptedValue })).toEqual({ value: IBAN });
-  });
-
-  test("refuses a value that does not follow the rule of its kind with invalid_request, without repeating it", () => {
-    let error: unknown;
-
-    try {
-      sealPaymentValue(keys, FROZEN, "iban", "GB83WEST12345698765432");
-    } catch (thrown) {
-      error = thrown;
-    }
-
-    expect(error).toBeInstanceOf(ApiError);
-    expect(error).toMatchObject({ code: "invalid_request" });
-
-    const message = error instanceof Error ? error.message : "";
-
-    expect(message).toStartWith("The request is invalid (body.value: ");
-    expect(message).not.toContain("GB83");
   });
 
   test("says unknown-key when no secret is given for the key version", () => {

@@ -1,10 +1,13 @@
 import { describe, expect, test } from "bun:test";
-import { createRoute } from "@hono/zod-openapi";
+import { createRoute, z } from "@hono/zod-openapi";
 import { createDocumentOnlyApp } from "../src/dev/openapi-document";
 import { defineRoute, listRoutePolicies, readRoutePolicies } from "../src/routes/route-policy";
 import type { RoutePolicy, RoutePolicyReader } from "../src/routes/route-policy";
-import { API_PREFIX } from "../src/utils/openapi";
+import { API_PREFIX, OPENAPI_DOC_PATH } from "../src/utils/openapi";
 import { createRouter } from "../src/utils/router";
+import { documentSchema } from "./openapi-document";
+
+const operationSchema = z.object({ responses: z.record(z.string(), z.unknown()) });
 
 const ITEM_POLICY: RoutePolicy = { access: "member", rate: "export" };
 
@@ -71,10 +74,19 @@ describe("readRoutePolicies", () => {
 
 describe("the policies of the routes of the application", () => {
   const app = createDocumentOnlyApp();
-  const routes = listRoutePolicies(app);
 
-  test("cover every route", () => {
-    expect(routes.length).toBeGreaterThan(0);
+  test("give a 429 response in the OpenAPI document to every route that sets a rate limit", async () => {
+    const document = documentSchema.parse(await (await app.request(`${API_PREFIX}${OPENAPI_DOC_PATH}`)).json());
+    const limited = listRoutePolicies(app).filter(({ policy }) => policy.rate !== undefined);
+    const declared = limited.map(({ method, path }) => {
+      const documentedPath = path.slice(API_PREFIX.length).replaceAll(/:(\w+)/g, "{$1}");
+      const operation = operationSchema.parse(document.paths[documentedPath]?.[method.toLowerCase()]);
+
+      return [`${method} ${documentedPath}`, Object.keys(operation.responses).includes("429")] as const;
+    });
+
+    expect(limited.length).toBeGreaterThan(0);
+    expect(declared.filter(([, has429]) => !has429)).toEqual([]);
   });
 });
 
