@@ -5,14 +5,8 @@ import { TrieRouter } from "hono/router/trie-router";
 import { createApp } from "../src/app";
 import { documentOnlyAccounts } from "../src/dev/openapi-document";
 import { VERSIONED_CLIENT_PATHS } from "../src/middlewares/client-version";
-import { JOIN_PATH } from "../src/middlewares/invitation";
-import { GROUP_IMPORT_PATH } from "../src/middlewares/membership";
-import { ATTACHMENT_UPLOAD_PATH } from "../src/routes/attachments";
-import { AVATAR_PATH } from "../src/routes/avatar";
-import { GROUP_EXPORT_PATHS } from "../src/routes/group-export";
 import { defineRoute, listRoutePolicies, readRoutePolicies } from "../src/routes/route-policy";
-import type { DeclaredRoutePolicy, RoutePolicy, RoutePolicyReader, RouteRateAction } from "../src/routes/route-policy";
-import { ACCOUNT_EXPORT_PATH } from "../src/routes/users";
+import type { DeclaredRoutePolicy, RoutePolicy, RoutePolicyReader } from "../src/routes/route-policy";
 import { API_PREFIX } from "../src/utils/openapi";
 import { createRouter } from "../src/utils/router";
 
@@ -29,41 +23,6 @@ const itemRoute = defineRoute(ITEM_POLICY, {
   path: "/items/{itemId}",
   responses: { 204: { description: "Read." } },
 });
-
-/** Rate limits that `createApp` installs in front of the account routes: method, paths and counted action. */
-type RateLimitedPaths = {
-  readonly method: string;
-  readonly paths: readonly string[];
-  readonly action: RouteRateAction;
-};
-
-const RATE_LIMITED_PATHS: readonly RateLimitedPaths[] = [
-  {
-    method: "POST",
-    paths: [JOIN_PATH],
-    action: "join",
-  },
-  {
-    method: "POST",
-    paths: [GROUP_IMPORT_PATH],
-    action: "import",
-  },
-  {
-    method: "GET",
-    paths: [ACCOUNT_EXPORT_PATH, ...GROUP_EXPORT_PATHS],
-    action: "export",
-  },
-  {
-    method: "POST",
-    paths: [ATTACHMENT_UPLOAD_PATH],
-    action: "upload",
-  },
-  {
-    method: "PUT",
-    paths: [AVATAR_PATH],
-    action: "upload",
-  },
-];
 
 /** Reads, for each request sent to a small application, the policy of the route it matched. */
 function createProbedApp(): (method: string, path: string) => Promise<RoutePolicy | undefined> {
@@ -106,32 +65,23 @@ function sampleRequestPath(routePath: string): string {
   return routePath.replaceAll(/:[^/]+/g, SAMPLE_PARAMETER);
 }
 
-function rateOfTables(route: DeclaredRoutePolicy): RouteRateAction | undefined {
-  const path = sampleRequestPath(route.path);
-
-  return RATE_LIMITED_PATHS.find(({ method, paths }) => matchesAnyPath(method, paths, route.method, path))?.action;
-}
-
 function isVersionedByTables(route: DeclaredRoutePolicy): boolean {
   return matchesAnyPath(METHOD_NAME_ALL, VERSIONED_CLIENT_PATHS, route.method, sampleRequestPath(route.path));
 }
 
 /** What a route requires besides its access (checked by the authorization matrix), as policy and tables give it. */
 type RouteRequirements = {
-  readonly rate: RouteRateAction | undefined;
   readonly versioned: boolean;
 };
 
 function requirementsOfPolicy(policy: RoutePolicy): RouteRequirements {
   return {
-    rate: policy.rate,
     versioned: policy.versioned ?? false,
   };
 }
 
 function requirementsOfTables(route: DeclaredRoutePolicy): RouteRequirements {
   return {
-    rate: rateOfTables(route),
     versioned: isVersionedByTables(route),
   };
 }
@@ -181,19 +131,9 @@ describe("the policies of the routes of the application", () => {
   });
 
   test.each(routes.map((route) => [`${route.method} ${route.path}`, route] as const))(
-    "%s declares the limits and the version check that the path tables give it",
+    "%s declares the version check that the path tables give it",
     (_name, route) => {
       expect(requirementsOfPolicy(route.policy)).toEqual(requirementsOfTables(route));
     },
   );
-
-  test("leave no rate limit of the tables without its route", () => {
-    for (const { method, paths, action } of RATE_LIMITED_PATHS) {
-      for (const path of paths) {
-        const route = routes.find((declared) => declared.method === method && declared.path === `${API_PREFIX}${path}`);
-
-        expect(route?.policy.rate).toBe(action);
-      }
-    }
-  });
 });

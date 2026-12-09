@@ -14,9 +14,6 @@ import { groupDeletedResponse, groupNotFoundResponse, rateLimitedResponse, unaut
 /** Media type of the CSV export, in UTF-8. */
 const CSV_CONTENT_TYPE = "text/csv; charset=utf-8";
 
-/** Paths of the exports of a group, in the syntax of Hono, for their rate limit. */
-export const GROUP_EXPORT_PATHS: readonly string[] = ["/groups/:groupId/export.csv", "/groups/:groupId/export.json"];
-
 const exportCsvRoute = defineRoute(
   {
     access: "member",

@@ -11,7 +11,7 @@ import { readMembership } from "../src/services/membership-access";
 import { ApiError } from "../src/utils/errors";
 import { API_PREFIX, OPENAPI_DOC_PATH } from "../src/utils/openapi";
 import { MS_PER_MINUTE } from "../src/utils/time";
-import { bearer, createAccountsApp, requestAs, signUpAccount } from "./accounts";
+import { TEST_ACCOUNT_RATE_RULES, bearer, createAccountsApp, requestAs, signUpAccount } from "./accounts";
 import type { TestAccount } from "./accounts";
 import { DATABASE_KINDS, openEmptyDatabase } from "./db/databases";
 import type { TestDatabase } from "./db/databases";
@@ -478,14 +478,17 @@ describe.each(DATABASE_KINDS)("invitation links on %s", (kind) => {
     test("refuses joins beyond the limit of the account with 429 rate_limited, unknown tokens included", async () => {
       const limited = createAccountsApp(database, {
         rateLimits: {},
-        joinRateRule: {
-          perAccount: {
-            max: 2,
-            windowMs: MS_PER_MINUTE,
-          },
-          perIp: {
-            max: 100,
-            windowMs: MS_PER_MINUTE,
+        accountRateRules: {
+          ...TEST_ACCOUNT_RATE_RULES,
+          join: {
+            perAccount: {
+              max: 2,
+              windowMs: MS_PER_MINUTE,
+            },
+            perIp: {
+              max: 100,
+              windowMs: MS_PER_MINUTE,
+            },
           },
         },
       });
@@ -502,14 +505,17 @@ describe.each(DATABASE_KINDS)("invitation links on %s", (kind) => {
     test("refuses joins beyond the limit of the address with 429 rate_limited, whatever the account", async () => {
       const limited = createAccountsApp(database, {
         rateLimits: {},
-        joinRateRule: {
-          perAccount: {
-            max: 100,
-            windowMs: MS_PER_MINUTE,
-          },
-          perIp: {
-            max: 1,
-            windowMs: MS_PER_MINUTE,
+        accountRateRules: {
+          ...TEST_ACCOUNT_RATE_RULES,
+          join: {
+            perAccount: {
+              max: 100,
+              windowMs: MS_PER_MINUTE,
+            },
+            perIp: {
+              max: 1,
+              windowMs: MS_PER_MINUTE,
+            },
           },
         },
       });
@@ -523,14 +529,17 @@ describe.each(DATABASE_KINDS)("invitation links on %s", (kind) => {
     test("does not limit the preview", async () => {
       const limited = createAccountsApp(database, {
         rateLimits: {},
-        joinRateRule: {
-          perAccount: {
-            max: 1,
-            windowMs: MS_PER_MINUTE,
-          },
-          perIp: {
-            max: 1,
-            windowMs: MS_PER_MINUTE,
+        accountRateRules: {
+          ...TEST_ACCOUNT_RATE_RULES,
+          join: {
+            perAccount: {
+              max: 1,
+              windowMs: MS_PER_MINUTE,
+            },
+            perIp: {
+              max: 1,
+              windowMs: MS_PER_MINUTE,
+            },
           },
         },
       });

@@ -7,7 +7,16 @@ import { errorBodySchema } from "../src/models/error";
 import { RateLimiter } from "../src/utils/rate-limiter";
 import { DATABASE_KINDS, openEmptyDatabase } from "./db/databases";
 import type { TestDatabase } from "./db/databases";
-import { ALICE, PASSWORD, bearer, createAccountsApp, postJson, signInForToken, signUp } from "./accounts";
+import {
+  ALICE,
+  PASSWORD,
+  TEST_ACCOUNT_RATE_RULES,
+  bearer,
+  createAccountsApp,
+  postJson,
+  signInForToken,
+  signUp,
+} from "./accounts";
 
 const START = 1_767_225_600_000;
 
@@ -175,9 +184,12 @@ describe.each(DATABASE_KINDS)("rate limits of authentication on %s", (kind) => {
   function passwordChangeApp(): OpenAPIHono {
     return createAccountsApp(database, {
       rateLimits: {},
-      passwordChangeRateRule: {
-        perAccount: LIMIT,
-        perIp: PASSWORD_CHANGE_IP_LIMIT,
+      accountRateRules: {
+        ...TEST_ACCOUNT_RATE_RULES,
+        "change-password": {
+          perAccount: LIMIT,
+          perIp: PASSWORD_CHANGE_IP_LIMIT,
+        },
       },
       trustProxy: true,
     });

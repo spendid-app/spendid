@@ -15,17 +15,10 @@ import { limitRaisedBodies, useBodyLimits } from "./middlewares/body-limit";
 import { VERSIONED_CLIENT_PATHS, requireClientVersion } from "./middlewares/client-version";
 import { allowWebOrigins } from "./middlewares/cors";
 import { handleError, handleNotFound } from "./middlewares/errors";
-import {
-  DEFAULT_EXPORT_RATE_RULE,
-  DEFAULT_IMPORT_RATE_RULE,
-  DEFAULT_JOIN_RATE_RULE,
-  DEFAULT_PASSWORD_CHANGE_RATE_RULE,
-  DEFAULT_UPLOAD_RATE_RULE,
-  limitAccountRequests,
-} from "./middlewares/account-rate-limit";
-import type { AccountRateRule } from "./middlewares/account-rate-limit";
-import { INVITATION_PATH, JOIN_PATH, requireInvitation } from "./middlewares/invitation";
-import { GROUP_IMPORT_PATH, requireMembership, requireOwner } from "./middlewares/membership";
+import { DEFAULT_ACCOUNT_RATE_RULES, limitAccountRequests } from "./middlewares/account-rate-limit";
+import type { AccountRateActionReader, AccountRateRules } from "./middlewares/account-rate-limit";
+import { INVITATION_PATH, requireInvitation } from "./middlewares/invitation";
+import { requireMembership, requireOwner } from "./middlewares/membership";
 import { readRouteAccess } from "./middlewares/route-access";
 import type { RouteAccessReader } from "./middlewares/route-access";
 import { rejectNulCharacters } from "./middlewares/nul-characters";
@@ -35,15 +28,15 @@ import { sendSecurityHeaders } from "./middlewares/security-headers";
 import { identifyAccount, requireAccount } from "./middlewares/session";
 import { errorBodySchema } from "./models/error";
 import { createArchiveRouter } from "./routes/archive";
-import { ATTACHMENT_UPLOAD_PATH, createAttachmentsRouter } from "./routes/attachments";
-import { AVATAR_PATH, createAvatarRouter } from "./routes/avatar";
+import { createAttachmentsRouter } from "./routes/attachments";
+import { createAvatarRouter } from "./routes/avatar";
 import { createBalancesRouter } from "./routes/balances";
 import { createCategoriesRouter } from "./routes/categories";
 import { createActivityRouter } from "./routes/activity";
 import { createRecentActivityRouter } from "./routes/recent-activity";
 import { createChangesRouter } from "./routes/changes";
 import { createEventsRouter } from "./routes/events";
-import { GROUP_EXPORT_PATHS, createGroupExportRouter } from "./routes/group-export";
+import { createGroupExportRouter } from "./routes/group-export";
 import { createGroupImportRouter } from "./routes/group-import";
 import { createGroupRouter, createGroupsRouter } from "./routes/groups";
 import { healthRouter } from "./routes/health";
@@ -59,7 +52,7 @@ import { readRoutePolicies } from "./routes/route-policy";
 import type { RoutePolicyReader } from "./routes/route-policy";
 import { createServerInfoRouter } from "./routes/server-info";
 import { createSnapshotRouter } from "./routes/snapshot";
-import { ACCOUNT_EXPORT_PATH, createUsersRouter } from "./routes/users";
+import { createUsersRouter } from "./routes/users";
 import { signalGroupChanges } from "./services/group-signals";
 import { ignoreLogAdvance } from "./services/log-entries";
 import { isSessionLive, liveSessionIdsOf } from "./services/sessions";
@@ -86,16 +79,8 @@ export type AccountsConfig = AuthSettings & {
   readonly storageDir: string;
   /** Limits of the authentication routes; {@link DEFAULT_AUTH_RATE_RULES} by default. */
   readonly rateLimits?: AuthRateRules | undefined;
-  /** Limits of the joins through an invitation link; {@link DEFAULT_JOIN_RATE_RULE} by default. */
-  readonly joinRateRule?: AccountRateRule | undefined;
-  /** Limits of the imports of a group; {@link DEFAULT_IMPORT_RATE_RULE} by default. */
-  readonly importRateRule?: AccountRateRule | undefined;
-  /** Limits of the password changes; {@link DEFAULT_PASSWORD_CHANGE_RATE_RULE} by default. */
-  readonly passwordChangeRateRule?: AccountRateRule | undefined;
-  /** Limits of the exports of a group or an account; {@link DEFAULT_EXPORT_RATE_RULE} by default. */
-  readonly exportRateRule?: AccountRateRule | undefined;
-  /** Limits of the uploads of images; {@link DEFAULT_UPLOAD_RATE_RULE} by default. */
-  readonly uploadRateRule?: AccountRateRule | undefined;
+  /** Limits of the signed-in accounts, by action; {@link DEFAULT_ACCOUNT_RATE_RULES} by default. */
+  readonly accountRateRules?: AccountRateRules | undefined;
   /**
    * Bound of the images re-encoded at once, shared by every upload of the server.
    *
@@ -194,8 +179,8 @@ function useOnPaths(api: OpenAPIHono, paths: readonly string[], middleware: Midd
  *
  * The routes of a group also need a member of it, and the routes of an invitation link its current token; both checks
  * run after the session check, so that a request without a session gets 401 before anything is read of the group.
- * The rate limit of the joins runs before the check of the token, so that an unknown token counts too; those of the
- * exports and of the uploads of images run behind the membership check. A body sent in chunks to a route whose limit
+ * The rate limit of the routes that declare one runs behind the membership check and before the check of the token of
+ * an invitation link, so that an unknown token counts too. A body sent in chunks to a route whose limit
  * is above the default is only read behind all these checks.
  */
 function mountAccountRoutes(
@@ -203,6 +188,7 @@ function mountAccountRoutes(
   accounts: Accounts,
   appConfig: AppConfig,
   accessOf: RouteAccessReader,
+  rateOf: AccountRateActionReader,
 ): void {
   const { config, userStreams } = accounts;
   const limits = appConfig.limits ?? DEFAULT_SERVER_LIMITS;
@@ -228,42 +214,14 @@ function mountAccountRoutes(
 
   api.use("*", requireAccount(accounts.auth, accessOf));
   api.use("*", requireMembership(db, accessOf));
-  api.on(
-    "POST",
-    JOIN_PATH,
-    limitAccountRequests("join", {
-      rule: config.joinRateRule ?? DEFAULT_JOIN_RATE_RULE,
+  api.use(
+    "*",
+    limitAccountRequests(rateOf, {
+      rules: config.accountRateRules ?? DEFAULT_ACCOUNT_RATE_RULES,
       limiter: accountLimiter,
       trustProxy: config.trustProxy,
     }),
   );
-  api.on(
-    "POST",
-    GROUP_IMPORT_PATH,
-    limitAccountRequests("import", {
-      rule: config.importRateRule ?? DEFAULT_IMPORT_RATE_RULE,
-      limiter: accountLimiter,
-      trustProxy: config.trustProxy,
-    }),
-  );
-  api.on(
-    "GET",
-    [ACCOUNT_EXPORT_PATH, ...GROUP_EXPORT_PATHS],
-    limitAccountRequests("export", {
-      rule: config.exportRateRule ?? DEFAULT_EXPORT_RATE_RULE,
-      limiter: accountLimiter,
-      trustProxy: config.trustProxy,
-    }),
-  );
-
-  const limitUploads = limitAccountRequests("upload", {
-    rule: config.uploadRateRule ?? DEFAULT_UPLOAD_RATE_RULE,
-    limiter: accountLimiter,
-    trustProxy: config.trustProxy,
-  });
-
-  api.on("POST", ATTACHMENT_UPLOAD_PATH, limitUploads);
-  api.on("PUT", AVATAR_PATH, limitUploads);
   api.use(INVITATION_PATH, requireInvitation(db));
   api.use("*", limitRaisedBodies);
   api.use("*", requireOwner(accessOf));
@@ -356,13 +314,18 @@ function serveOpenApiDocument(api: OpenAPIHono): void {
   });
 }
 
-function createApi(config: AppConfig, accounts: Accounts | undefined, accessOf: RouteAccessReader): OpenAPIHono {
+function createApi(
+  config: AppConfig,
+  accounts: Accounts | undefined,
+  accessOf: RouteAccessReader,
+  rateOf: AccountRateActionReader,
+): OpenAPIHono {
   const api = createRouter();
 
   useOnPaths(api, VERSIONED_CLIENT_PATHS, requireClientVersion(config.minClientVersion));
 
   if (accounts !== undefined) {
-    mountAccountRoutes(api, accounts, config, accessOf);
+    mountAccountRoutes(api, accounts, config, accessOf, rateOf);
   }
 
   // Mounted after the middlewares of the account routes, so that the request log names its own pattern.
@@ -403,8 +366,8 @@ function mountAuth(app: OpenAPIHono, accounts: Accounts): void {
     "POST",
     `${AUTH_PREFIX}${CHANGE_PASSWORD_PATH}`,
     identifyAccount(auth),
-    limitAccountRequests("change-password", {
-      rule: config.passwordChangeRateRule ?? DEFAULT_PASSWORD_CHANGE_RATE_RULE,
+    limitAccountRequests(() => "change-password", {
+      rules: config.accountRateRules ?? DEFAULT_ACCOUNT_RATE_RULES,
       limiter,
       trustProxy: config.trustProxy,
     }),
@@ -450,7 +413,10 @@ export function createApp(config: AppConfig = {}): OpenAPIHono {
 
   app.route("/", healthRouter);
   app.route("/", createReadinessRouter({ database: config.accounts?.database }));
-  app.route(API_PREFIX, createApi(config, accounts, readRouteAccess(app)));
+  app.route(
+    API_PREFIX,
+    createApi(config, accounts, readRouteAccess(app), (c) => policyOf?.(c)?.rate),
+  );
   // Throws at startup on a route declared without its policy; the body limits read the policies from then on.
   policyOf = readRoutePolicies(app);
   app.notFound(handleNotFound);

@@ -14,8 +14,7 @@ import { createRouter } from "../utils/router";
 import { defineRoute } from "./route-policy";
 import { errorResponse, foreignOriginResponse, rateLimitedResponse, unauthenticatedResponse } from "./responses";
 
-/** Path of the profile photo of the signed-in account, also in the syntax of Hono for its body and rate limits. */
-export const AVATAR_PATH = "/users/me/avatar";
+const AVATAR_PATH = "/users/me/avatar";
 
 /**
  * Caching of a profile photo, by the client only and never by a shared cache.
