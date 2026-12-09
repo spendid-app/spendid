@@ -8,6 +8,29 @@ export type MemberBalance = {
   readonly amount: bigint;
 };
 
+/** Table of the movements of an expense: what its payers paid, what its shares owe. */
+type MovementTable = "expense_payers" | "expense_shares";
+
+/**
+ * Selects the amount of each payer, or of each share, of the live expenses of a group, with the participant it names.
+ *
+ * Shares are selected negated, so that the sum of the two kinds is the balance of a participant.
+ */
+function groupMovements(executor: Executor, table: MovementTable, groupId: string) {
+  const query = executor
+    .selectFrom(table)
+    .innerJoin("expenses", (join) =>
+      join.onRef("expenses.id", "=", `${table}.expense_id`).onRef("expenses.group_id", "=", `${table}.group_id`),
+    )
+    .where("expenses.group_id", "=", groupId)
+    .where("expenses.deleted_at", "is", null);
+
+  return query.select((eb) => [
+    `${table}.participant_id as participant_id`,
+    (table === "expense_shares" ? eb.neg(`${table}.amount`) : eb.ref(`${table}.amount`)).as("amount"),
+  ]);
+}
+
 /**
  * Reads the balance of each participant of the live expenses of a group, by one SQL aggregate.
  *
@@ -19,26 +42,8 @@ export type MemberBalance = {
  * @returns One balance per participant who pays or owes in a live expense, zeros included, in no order.
  */
 export async function readParticipantBalances(executor: Executor, groupId: string): Promise<ParticipantBalance[]> {
-  const paid = executor
-    .selectFrom("expense_payers")
-    .innerJoin("expenses", (join) =>
-      join
-        .onRef("expenses.id", "=", "expense_payers.expense_id")
-        .onRef("expenses.group_id", "=", "expense_payers.group_id"),
-    )
-    .select(["expense_payers.participant_id as participant_id", "expense_payers.amount as amount"])
-    .where("expenses.group_id", "=", groupId)
-    .where("expenses.deleted_at", "is", null);
-  const owed = executor
-    .selectFrom("expense_shares")
-    .innerJoin("expenses", (join) =>
-      join
-        .onRef("expenses.id", "=", "expense_shares.expense_id")
-        .onRef("expenses.group_id", "=", "expense_shares.group_id"),
-    )
-    .select((eb) => ["expense_shares.participant_id as participant_id", eb.neg("expense_shares.amount").as("amount")])
-    .where("expenses.group_id", "=", groupId)
-    .where("expenses.deleted_at", "is", null);
+  const paid = groupMovements(executor, "expense_payers", groupId);
+  const owed = groupMovements(executor, "expense_shares", groupId);
   const rows = await executor
     .selectFrom(paid.unionAll(owed).as("movements"))
     .select((eb) => ["participant_id", aggregateAsText(eb.fn.sum("amount")).as("balance")])
