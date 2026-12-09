@@ -1,21 +1,7 @@
 import type { Executor } from "../db/schema";
 import type { IdRange, SnapshotCursor, SnapshotRows, SnapshotSection } from "../models/snapshot";
 import { SNAPSHOT_SECTIONS } from "../models/snapshot";
-import { listCategoriesAfter } from "../repositories/category-reads";
-import { listLiveExpensesAfter } from "../repositories/expense-reads";
-import { listLiveMediaAfter } from "../repositories/media-reads";
-import { listMembershipsAfter } from "../repositories/membership-reads";
-import { listParticipantsAfter } from "../repositories/participant-reads";
-import { toExpense } from "./expense-views";
-
-/** Rows of one kind read for a page of the snapshot, with their identifiers in the order of the page. */
-type SectionRead = {
-  readonly rows: Partial<SnapshotRows>;
-  readonly ids: readonly string[];
-};
-
-/** Reads rows of one kind of a group, in the order of their identifiers. */
-type SectionReader = (executor: Executor, groupId: string, range: IdRange) => Promise<SectionRead>;
+import { readSection } from "./entity-views";
 
 /** Rows read for a page of the snapshot, with the last one and their number. */
 export type SectionsRead = {
@@ -23,59 +9,6 @@ export type SectionsRead = {
   /** Last row read, from which the next page starts; `undefined` when none was read. */
   readonly last: SnapshotCursor | undefined;
   readonly count: number;
-};
-
-async function readParticipantRows(executor: Executor, groupId: string, range: IdRange): Promise<SectionRead> {
-  const participants = await listParticipantsAfter(executor, groupId, range);
-
-  return {
-    rows: { participants },
-    ids: participants.map((participant) => participant.id),
-  };
-}
-
-async function readCategoryRows(executor: Executor, groupId: string, range: IdRange): Promise<SectionRead> {
-  const categories = await listCategoriesAfter(executor, groupId, range);
-
-  return {
-    rows: { categories },
-    ids: categories.map((category) => category.id),
-  };
-}
-
-async function readMembershipRows(executor: Executor, groupId: string, range: IdRange): Promise<SectionRead> {
-  const memberships = await listMembershipsAfter(executor, groupId, range);
-
-  return {
-    rows: { memberships },
-    ids: memberships.map((membership) => membership.userId),
-  };
-}
-
-async function readExpenseRows(executor: Executor, groupId: string, range: IdRange): Promise<SectionRead> {
-  const expenses = await listLiveExpensesAfter(executor, groupId, range);
-
-  return {
-    rows: { expenses: Array.from(expenses, ([expenseId, expense]) => toExpense(expenseId, expense)) },
-    ids: [...expenses.keys()],
-  };
-}
-
-async function readMediaRows(executor: Executor, groupId: string, range: IdRange): Promise<SectionRead> {
-  const media = await listLiveMediaAfter(executor, groupId, range);
-
-  return {
-    rows: { media },
-    ids: media.map((photo) => photo.id),
-  };
-}
-
-const SECTION_READERS: Readonly<Record<SnapshotSection, SectionReader>> = {
-  participants: readParticipantRows,
-  categories: readCategoryRows,
-  memberships: readMembershipRows,
-  expenses: readExpenseRows,
-  media: readMediaRows,
 };
 
 function noRows(): SnapshotRows {
@@ -105,7 +38,7 @@ async function readFrom(
     };
   }
 
-  const read = await SECTION_READERS[section](executor, groupId, range);
+  const read = await readSection(executor, groupId, section, range);
   const next = await readFrom(executor, groupId, nextSections, {
     after: undefined,
     limit: range.limit - read.ids.length,

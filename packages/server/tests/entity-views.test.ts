@@ -1,9 +1,12 @@
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import type { OpenAPIHono } from "@hono/zod-openapi";
+import type { ChangeEntity } from "@spendid/shared";
 import { migrateToLatest } from "../src/db/migrator";
 import { readTransaction } from "../src/db/transaction";
 import type { Group } from "../src/models/groups";
-import { readView, readViews } from "../src/services/entity-views";
+import { SNAPSHOT_SECTIONS } from "../src/models/snapshot";
+import type { SnapshotSection } from "../src/models/snapshot";
+import { readSection, readView, readViews } from "../src/services/entity-views";
 import type { EntityRef } from "../src/services/entity-views";
 import { mapInSequence } from "../src/utils/sequence";
 import { readMembership } from "../src/services/membership-access";
@@ -18,6 +21,14 @@ import { expenseDelete, expenseUpsert, participantUpsert, postMutations } from "
 import { SETUP_TIMEOUT_MS } from "./timeouts";
 
 const nextId = fixedIdSequence();
+
+const SECTION_ENTITIES = {
+  participants: "participant",
+  categories: "category",
+  memberships: "membership",
+  expenses: "expense",
+  media: "media",
+} as const satisfies Record<SnapshotSection, ChangeEntity>;
 
 describe.each(DATABASE_KINDS)("entity views on %s", (kind) => {
   let database: TestDatabase;
@@ -108,6 +119,39 @@ describe.each(DATABASE_KINDS)("entity views on %s", (kind) => {
     ).toMatchObject({
       rev: null,
       data: { userId: owner.userId },
+    });
+  });
+
+  test("reads each row of a snapshot section as the data of the view of the same entity", async () => {
+    const membership = await readMembership(database.db, owner.userId, group.id);
+
+    await readTransaction(database.db, async (trx) => {
+      await mapInSequence(SNAPSHOT_SECTIONS, async (section) => {
+        const { rows, ids } = await readSection(trx, group.id, section, {
+          after: undefined,
+          limit: 100,
+        });
+        const views = await readViews(
+          trx,
+          membership,
+          ids.map((entityId) => ({
+            entity: SECTION_ENTITIES[section],
+            entityId,
+          })),
+        );
+
+        expect(Object.keys(rows)).toEqual([section]);
+        expect(
+          ids.map(
+            (entityId) =>
+              views({
+                entity: SECTION_ENTITIES[section],
+                entityId,
+              }).data,
+          ),
+        ).toEqual(rows[section] ?? []);
+        expect(ids.length).toBe(rows[section]?.length ?? -1);
+      });
     });
   });
 
