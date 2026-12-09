@@ -47,9 +47,6 @@ async function hasEverHadExpense(trx: Transaction<Database>, groupId: string): P
  * entered in the old currency, or its summary in the activity feed, must never be read in the new one. Sending the
  * current currency again is not a change.
  *
- * @param trx - Transaction, or savepoint, of the mutation; the caller holds the group lock.
- * @param groupId - Group to change.
- * @param changes - Validated settings to change.
  * @param context - Account behind the mutation, and time of the change.
  * @returns The new revision and the number of the log row.
  * @throws {MutationRejection} `currency_locked` when the currency changes while the group has an expense.

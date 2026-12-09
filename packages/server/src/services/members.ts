@@ -21,7 +21,6 @@ function notMemberError(): ApiError {
  * The owner leaves only as the last member; otherwise ownership must first pass to another member. A group left
  * without members stays, and the first account that joins it becomes its owner.
  *
- * @param membership - Membership of the caller.
  * @param now - Time of the departure, in milliseconds since the epoch.
  * @param onGroupLogAdvanced - Told after the commit, the departing account included.
  * @throws {ApiError} `ownership_transfer_required` when the owner leaves while other members remain.
@@ -83,10 +82,7 @@ async function readOtherMember(
 /**
  * Passes the ownership of a group to another member; the former owner stays as a member.
  *
- * @param membership - Membership of the owner.
- * @param newOwnerId - Member that becomes the owner.
  * @param now - Time of the transfer, in milliseconds since the epoch.
- * @param onGroupLogAdvanced - Told after the commit.
  * @throws {ApiError} `invalid_request` when the owner names itself, `not_found` when the account is not a member.
  */
 export async function transferOwnership(
@@ -135,8 +131,6 @@ export async function transferOwnership(
  *
  * The removed account gets 404 on the group from then on, as if it had never joined.
  *
- * @param membership - Membership of the owner.
- * @param memberId - Account to remove.
  * @param now - Time of the removal, in milliseconds since the epoch.
  * @param onGroupLogAdvanced - Told after the commit, the removed account included.
  * @throws {ApiError} `invalid_request` when the owner names itself, `not_found` when the account is not a member.

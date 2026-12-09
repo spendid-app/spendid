@@ -35,7 +35,6 @@ function reimbursedPair(expense: ExpenseInput): ReimbursedPair | undefined {
  * reimbursements of the account that sends the batch never count, in the same batch or an earlier one: it knew about
  * them, so another one is a partial repayment recorded on purpose, not a duplicate.
  *
- * @param batch - Batch of the mutation, whose transaction holds the group lock.
  * @param mutation - `expense.upsert` that creates its expense.
  * @throws {MutationConflict} `possible_duplicate`, holding the newest such reimbursement.
  */

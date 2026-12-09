@@ -217,9 +217,7 @@ export async function readViews(
 /**
  * Reads the current view of one entity of the group of a member, as `readViews` reads it.
  *
- * @param executor - Database or read transaction.
  * @param membership - Member who reads it: the group, as the member sees it, carries its role and participant.
- * @param ref - Entity to read.
  * @returns Its view; `null` without a revision for an entity deleted for good or purged.
  */
 export async function readView<Entity extends ChangeEntity>(
@@ -235,9 +233,6 @@ export async function readView<Entity extends ChangeEntity>(
 /**
  * Reads the live rows of one section of the snapshot of a group, in the order of their identifiers.
  *
- * @param executor - Read transaction of the page.
- * @param groupId - Group whose rows are read.
- * @param section - Kind of rows to read.
  * @param range - Rows after an identifier, at most `limit` of them.
  * @returns The rows of the section and their identifiers.
  */

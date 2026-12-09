@@ -26,7 +26,6 @@ const FALLBACK_SPLIT_METHOD = "amounts" satisfies SplitMethod;
 /**
  * Tells whether an app knows a value of a response.
  *
- * @param client - Version of the app.
  * @param introducedIn - Version of the apps that first knows the value, `null` for a value of the first release.
  * @returns Whether the server may send the value to that app.
  */
@@ -65,8 +64,6 @@ function fallbackShare(share: Share): Share {
  * An app that does not know its split method reads it split by {@link FALLBACK_SPLIT_METHOD}, each share entered as its
  * amount, which keeps every amount the server computed.
  *
- * @param expense - Expense as the server holds it.
- * @param known - Values the app knows.
  * @returns The expense itself, or its split by amounts.
  */
 function expenseForClient(expense: Expense, known: KnownValues): Expense {
@@ -89,7 +86,6 @@ function changeForClient(change: Change, known: KnownValues): Change {
  * Writes the entries of a page of the log the way an app reads them.
  *
  * @param changes - Entries of the page, in the order of their numbers.
- * @param known - Values the app knows.
  * @returns The entries whose entity kind the app knows, each expense split by a method it knows.
  */
 export function changesForClient(changes: readonly Change[], known: KnownValues): Change[] {
@@ -99,8 +95,6 @@ export function changesForClient(changes: readonly Change[], known: KnownValues)
 /**
  * Writes a page of the snapshot the way an app reads it.
  *
- * @param page - Page as the server read it.
- * @param known - Values the app knows.
  * @returns The page, each expense split by a method the app knows.
  */
 export function snapshotForClient(page: SnapshotPage, known: KnownValues): SnapshotPage {
@@ -111,7 +105,6 @@ export function snapshotForClient(page: SnapshotPage, known: KnownValues): Snaps
  * Writes the results of a batch the way an app reads them.
  *
  * @param results - Results of the mutations, in the order of the batch.
- * @param known - Values the app knows.
  * @returns The results, the expense of a conflict split by a method the app knows.
  */
 export function mutationResultsForClient(results: readonly MutationResult[], known: KnownValues): MutationResult[] {

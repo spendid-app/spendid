@@ -10,7 +10,6 @@ import type { BatchContext } from "./batch-context";
  * way the entity is not created. The creation is read from the envelope, so that a creation rejected for an invalid
  * payload counts as well.
  *
- * @param batch - Batch of the mutation.
  * @param envelope - Refused mutation, as the client sent it.
  */
 export function noteRefusedCreation(batch: BatchContext, envelope: MutationEnvelope): void {
@@ -27,7 +26,6 @@ export function noteRefusedCreation(batch: BatchContext, envelope: MutationEnvel
  * Changing or deleting it would otherwise be answered as if another client had deleted it, and the client would ask
  * its user about an entity that never existed on the server.
  *
- * @param batch - Batch of the mutation, whose transaction holds the group lock.
  * @param entityId - Entity of the mutation, which the group does not have.
  * @throws {MutationRejection} `invalid_reference` when a mutation of the batch asked to create the entity and was
  *   rejected or answered with a conflict.

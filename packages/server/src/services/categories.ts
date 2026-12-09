@@ -81,8 +81,6 @@ async function changeCategory(
  * Names are unique within a group, case-insensitive. A creation without a place goes last. A group holds at most
  * {@link MAX_CATEGORIES_PER_GROUP} categories; a change of one is accepted at the limit.
  *
- * @param trx - Transaction, or savepoint, of the mutation; the caller holds the group lock.
- * @param groupId - Group of the category.
  * @param upsert - Validated category, name, icon and place.
  * @param context - Account behind the mutation, and time of the change.
  * @returns The new revision and the number of the log row.
@@ -115,9 +113,6 @@ export async function applyCategoryUpsert(
  * changed field `categoryId`, written before the row of the category; deleted expenses only lose the reference.
  * Deleting a category that is already gone does nothing.
  *
- * @param trx - Transaction, or savepoint, of the mutation; the caller holds the group lock.
- * @param groupId - Group of the category.
- * @param categoryId - Category to delete.
  * @param context - Account behind the mutation, and time of the change.
  * @returns The number of the log row of the category, `null` when it was already gone.
  */

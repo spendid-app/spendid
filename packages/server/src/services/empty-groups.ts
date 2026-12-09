@@ -26,10 +26,7 @@ export type EmptyGroupsDependencies = {
  * The group is locked first and checked again under the lock, which a join takes too: a group that someone joined in
  * the meantime stays. The files of its photos go once the transaction is committed.
  *
- * @param dependencies - Database and media files.
- * @param groupId - Group to delete.
  * @param emptyBefore - Latest time at which it lost its last member, in milliseconds since the epoch.
- * @returns Whether the group was deleted.
  */
 export async function deleteGroupIfEmpty(
   dependencies: EmptyGroupsDependencies,
@@ -68,10 +65,8 @@ export async function deleteGroupIfEmpty(
  * own (see {@link deleteGroupIfEmpty}); one that fails is logged and the others go on, then the job fails so that it
  * runs again later. Running it again finds nothing more to delete.
  *
- * @param dependencies - Database and media files.
  * @param now - Current time, in milliseconds since the epoch, from which the delay counts back.
  * @param signal - Aborted to stop between two groups; what is committed stays deleted.
- * @returns The number of groups deleted.
  * @throws {AggregateError} Once the other groups are deleted, when some could not be, with the error of each.
  * @throws The reason of the signal, once it is aborted.
  */

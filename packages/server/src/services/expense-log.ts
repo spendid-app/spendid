@@ -48,7 +48,6 @@ function editSummary(expense: LoggedExpense, edit: ExpenseEdit | undefined): Log
  *
  * @param expense - Expense as it stands after the write; the deleted version for a delete.
  * @param op - Whether the expense was written or deleted.
- * @param context - Actor and time of the write.
  * @param edit - What an edit changed; left out for a creation or a delete.
  * @returns The row, for the log helper to number and write.
  */

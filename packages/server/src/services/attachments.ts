@@ -37,11 +37,7 @@ export type MediaContent = {
   readonly content: Uint8Array<ArrayBuffer>;
 };
 
-/**
- * Keeps of a stored photo what the API serves, without the keys of its files.
- *
- * @param media - Photo as the repositories read it.
- */
+/** Keeps of a stored photo what the API serves, without the keys of its files. */
 export function toMedia(media: StoredMedia): Media {
   return { id: media.id, expenseId: media.expenseId, mime: media.mime, size: media.size };
 }
@@ -64,7 +60,6 @@ function mediaNotFound(): ApiError {
 /**
  * Lists the photos of a live expense, oldest first.
  *
- * @param expenseId - Expense of the group.
  * @throws {ApiError} `not_found` for an unknown or deleted expense.
  */
 export async function listAttachments(db: Kysely<Database>, groupId: string, expenseId: string): Promise<Media[]> {
@@ -76,7 +71,6 @@ export async function listAttachments(db: Kysely<Database>, groupId: string, exp
 /**
  * Reads the re-encoded file of a photo of a live expense, or its thumbnail.
  *
- * @param mediaId - Photo of the expense.
  * @param variant - The image, or its thumbnail.
  * @throws {ApiError} `not_found` for an unknown or deleted expense, or a photo it does not have.
  */
@@ -108,7 +102,6 @@ export async function readAttachmentFile(
  *
  * The files are deleted once the transaction is committed, so a rolled back deletion keeps them.
  *
- * @param mediaId - Photo of the expense.
  * @throws {ApiError} `not_found` for an unknown or deleted expense, or a photo it does not have.
  */
 export async function deleteAttachment(

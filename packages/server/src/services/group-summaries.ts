@@ -19,7 +19,6 @@ export type GroupSummaryOf = (groupId: string) => GroupSummary;
  * Three queries whatever the number of groups: the newest row of each log of a kind the app knows, then the actors
  * and names of these rows.
  *
- * @param groupIds - Groups whose activity is read.
  * @param known - Values that the app that reads knows.
  * @returns The entry of each group that has one, by group.
  */
@@ -52,7 +51,6 @@ function firstParticipantsByGroup(participants: readonly RankedParticipant[]): M
  * the same movements as the balances of a group, the totals spent, the first active participants, and the newest entry
  * of each activity. Amounts are aggregated in SQL and exact beyond 2^53; no expense is loaded.
  *
- * @param userId - Account whose groups are summarized.
  * @param groupIds - Groups of the page, of which the account is a member.
  * @param known - Values that the app that reads knows: the newest entry is the newest of a kind it knows.
  * @returns The finder of the summary of each of these groups.

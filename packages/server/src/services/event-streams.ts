@@ -106,8 +106,6 @@ async function isStillLive(isSessionLive: SessionCheck, sessionId: string): Prom
  * @param dependencies - Registries of the open streams, interval of the heartbeats, check of the session and timeout
  *   of the end.
  * @param session - Account and session that opened the stream.
- * @param sse - Stream of the response.
- * @returns Resolves once the stream ended.
  */
 export async function serveEventStream(
   dependencies: EventStreamDependencies,

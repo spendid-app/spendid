@@ -62,9 +62,7 @@ function expenseRow(locale: string, expense: ExportedExpense, context: CsvContex
  * units, so that every spreadsheet reads them the same. Each participant gets a column of what it paid and one of
  * what it owes, empty when it takes no part in the expense. Every cell that starts like a formula is escaped.
  *
- * @param groupExport - Export of the group.
  * @param locale - Language of the reader, such as `en-US`.
- * @returns The content of the file.
  */
 function writeGroupCsv(groupExport: GroupExport, locale: string): string {
   const context: CsvContext = {
@@ -83,9 +81,7 @@ function writeGroupCsv(groupExport: GroupExport, locale: string): string {
  * Reads the CSV export of a group, in the language of the account that asks for it.
  *
  * @param groupId - Group to export; the caller checked that the account is a member.
- * @param userId - Account that asks for the export.
  * @param now - Time of the export, in milliseconds since the epoch.
- * @returns The content of the file.
  * @throws {ApiError} `unauthenticated` when the account no longer exists.
  */
 export async function readGroupCsv(

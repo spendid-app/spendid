@@ -30,7 +30,6 @@ async function sendGroupSignal(
  * background: the listener returns at once and never throws, and a failure is only logged, since clients synchronize
  * without it.
  *
- * @param db - Database the members are read from.
  * @param streams - Open streams, by account.
  * @returns The listener, to call after the commit of each write of a group log.
  */

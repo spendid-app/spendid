@@ -75,7 +75,6 @@ async function readVersion(
 /**
  * Checks that a `group.update` was made on the current revision of the group.
  *
- * @param batch - Batch of the mutation, whose transaction holds the group lock.
  * @param baseRev - Revision of the group that the client edited.
  * @throws {MutationConflict} The group is at another revision; the conflict holds the group as the caller sees it.
  */
@@ -99,7 +98,6 @@ export async function assertGroupBase(batch: BatchContext, baseRev: number): Pro
  * revision on an entity that no longer exists conflicts too, with no version to show, and one on a tombstone with the
  * revision of the tombstone.
  *
- * @param batch - Batch of the mutation, whose transaction holds the group lock.
  * @param entity - Kind of the entity.
  * @param mutation - Entity of the upsert and its base revision.
  * @returns Whether the upsert creates the entity or changes it.
@@ -145,7 +143,6 @@ export async function assertUpsertBase(
  * Deleting an entity that no longer exists, or whose tombstone the server keeps, is applied without effect whatever
  * the base revision.
  *
- * @param batch - Batch of the mutation, whose transaction holds the group lock.
  * @param entity - Kind of the entity.
  * @param mutation - Entity of the deletion and its base revision.
  * @throws {MutationConflict} The entity is live at another revision.

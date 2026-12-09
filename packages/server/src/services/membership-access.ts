@@ -12,7 +12,6 @@ import { ApiError, groupNotFoundError } from "../utils/errors";
  * the existence of a group is never revealed. Only a member of a group when it was deleted learns that it was.
  *
  * @param db - Database, or the read transaction of a route that must see the membership with what it reads.
- * @param userId - Signed-in account.
  * @param groupId - Group of the route, as the path gives it.
  * @returns The membership of the account in the group.
  * @throws {ApiError} `not_found` when the account is not a member of the group, `group_deleted` when the group was
@@ -47,7 +46,6 @@ export function assertOwner(membership: GroupMembership): void {
 /**
  * Reads again, under the group lock that the caller already holds, the membership that the middleware read before it.
  *
- * @param trx - Write transaction of the service, which holds the group lock.
  * @param membership - Membership of the caller, as the middleware read it.
  * @returns The role and the participant of the caller, under the lock.
  * @throws {ApiError} `group_deleted` when the group was deleted in the meantime, `not_found` when the caller is no
@@ -72,7 +70,6 @@ export async function rereadMembership(trx: Transaction<Database>, membership: G
 /**
  * Checks, under the group lock that the caller already holds, that the caller is still the owner of the group.
  *
- * @param trx - Write transaction of the service, which holds the group lock.
  * @param membership - Membership of the caller, as the middleware read it.
  * @returns The role and the participant of the owner, under the lock.
  * @throws {ApiError} `forbidden` when the caller is no longer the owner, or an error of {@link rereadMembership}.

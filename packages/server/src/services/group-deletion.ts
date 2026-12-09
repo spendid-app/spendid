@@ -15,7 +15,6 @@ const log = createLogger("groups");
  * Its data and its memberships stay, so that its former members get 410 `group_deleted` on it from then on, while an
  * account removed before the deletion keeps getting 404. The deletion writes a `group` log row.
  *
- * @param membership - Membership of the owner.
  * @param now - Time of the deletion, in milliseconds since the epoch.
  * @param onGroupLogAdvanced - Told after the commit; the memberships stay, so every former member hears of it.
  */

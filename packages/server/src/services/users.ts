@@ -23,7 +23,6 @@ export type AccountWriter = (userId: string, fields: AccountFields) => Promise<v
 /**
  * Reads the profile of the signed-in account.
  *
- * @param userId - Signed-in account.
  * @throws {ApiError} `unauthenticated` when the account no longer exists.
  */
 export async function getProfile(db: Kysely<Database>, userId: string): Promise<User> {
@@ -45,10 +44,7 @@ export async function getProfile(db: Kysely<Database>, userId: string): Promise<
  * Changes the display name or the language of the signed-in account, outside any group log.
  *
  * @param db - Database to read the profile back from.
- * @param writeAccount - Writes the changed columns.
- * @param userId - Signed-in account.
  * @param update - Validated change, with at least one field.
- * @returns The profile after the change.
  * @throws {ApiError} `unauthenticated` when the account no longer exists.
  */
 export async function updateProfile(
@@ -74,7 +70,6 @@ export async function updateProfile(
  * sign-in before the end of the delay cancels the request.
  *
  * @param streams - Open event streams, where those of the account are ended.
- * @param userId - Account to delete.
  * @param requestedAt - Time of the request, in milliseconds since the epoch.
  */
 export async function requestAccountDeletion(
@@ -94,12 +89,7 @@ export async function requestAccountDeletion(
   });
 }
 
-/**
- * Cancels the pending deletion of an account after it signed in again.
- *
- * @param userId - Account that signed in.
- * @returns Whether a pending deletion was cancelled.
- */
+/** Cancels the pending deletion of an account after it signed in again. */
 export async function cancelAccountDeletion(db: Kysely<Database>, userId: string): Promise<boolean> {
   return await clearDeletionRequest(db, userId);
 }

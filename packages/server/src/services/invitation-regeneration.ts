@@ -18,10 +18,7 @@ const log = createLogger("groups");
  * in the meantime is refused. Every member reads the link in the group, so the revision of the group goes up and the
  * log gets a `group` row, whose summary names the field and never holds the token.
  *
- * @param membership - Membership of the owner.
  * @param now - Time of the regeneration, in milliseconds since the epoch.
- * @param onGroupLogAdvanced - Told after the commit.
- * @returns The token of the new link.
  * @throws {ApiError} `forbidden` when the caller is no longer the owner, `group_deleted` or `not_found` when the
  *   group was deleted or the caller removed in the meantime.
  */
