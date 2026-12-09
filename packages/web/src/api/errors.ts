@@ -1,0 +1,162 @@
+import { schemas, type ErrorCode } from "@spendid/client";
+import { GATEWAY_STATUSES } from "../config/api";
+
+/** The server could not be reached: no network, or a proxy without the server behind it. */
+interface UnreachableFailure {
+  kind: "unreachable";
+}
+
+/** The server no longer accepts this version of the client. */
+interface OutdatedFailure {
+  kind: "outdated";
+}
+
+/** The request had no valid session: the user must sign in again. */
+interface SessionLostFailure {
+  kind: "sessionLost";
+}
+
+/** The server refused the request with a code of its error catalogue. */
+interface RejectedFailure {
+  kind: "rejected";
+  code: ErrorCode;
+}
+
+/** Anything else: a response the client cannot read, or a request it could not build. */
+interface UnexpectedFailure {
+  kind: "unexpected";
+}
+
+/** Why a request to the API failed, as the application reports it. */
+export type ApiFailure =
+  | UnreachableFailure
+  | OutdatedFailure
+  | SessionLostFailure
+  | RejectedFailure
+  | UnexpectedFailure;
+
+/** Error thrown by every call of the API client, carrying the failure it reports. */
+export class ApiError extends Error {
+  readonly failure: ApiFailure;
+
+  constructor(failure: ApiFailure) {
+    super(`The API request failed: ${failure.kind}.`);
+    this.name = "ApiError";
+    this.failure = failure;
+  }
+}
+
+/**
+ * Classifies what the generated client threw.
+ *
+ * @param error - The parsed error body for a response that is not OK, or what ofetch or a validator threw.
+ * @param response - The response, when the server or a proxy answered.
+ */
+export function classifyFailure(error: unknown, response: Response | undefined): ApiFailure {
+  if (error instanceof ApiError) {
+    return error.failure;
+  }
+
+  if (response === undefined) {
+    return isNetworkFailure(error) ? { kind: "unreachable" } : { kind: "unexpected" };
+  }
+
+  if (response.ok) {
+    return { kind: "unexpected" };
+  }
+
+  const body = schemas.zErrorBody.safeParse(error);
+
+  if (!body.success) {
+    return GATEWAY_STATUSES.has(response.status) ? { kind: "unreachable" } : { kind: "unexpected" };
+  }
+
+  return failureOfCode(body.data.code);
+}
+
+/** Whether ofetch got no answer, other than for a request that the application cancelled. */
+function isNetworkFailure(error: unknown): boolean {
+  if (!(error instanceof Error) || error.name !== "FetchError") {
+    return false;
+  }
+
+  return !(error.cause instanceof Error && error.cause.name === "AbortError");
+}
+
+function failureOfCode(code: ErrorCode): ApiFailure {
+  if (code === "unauthenticated") {
+    return { kind: "sessionLost" };
+  }
+
+  if (code === "client_too_old") {
+    return { kind: "outdated" };
+  }
+
+  return { kind: "rejected", code };
+}
+
+type GeneralFailureKind = Exclude<ApiFailure["kind"], "rejected">;
+
+const GENERAL_FAILURE_KEYS: Record<GeneralFailureKind, string> = {
+  unreachable: "errors.unreachable",
+  outdated: "errors.outdated",
+  sessionLost: "errors.sessionLost",
+  unexpected: "errors.unexpected",
+};
+
+/** Message key of a failure, in the source locale. */
+export function failureMessageKey(failure: ApiFailure): string {
+  if (failure.kind === "rejected") {
+    return codeMessageKey(failure.code);
+  }
+
+  return GENERAL_FAILURE_KEYS[failure.kind];
+}
+
+/** Message key of an error code; a code that a later server added gets the generic message. */
+function codeMessageKey(code: ErrorCode): string {
+  switch (code) {
+    case "name_taken":
+      return "errors.codes.nameTaken";
+    case "invalid_reference":
+      return "errors.codes.invalidReference";
+    case "possible_duplicate":
+      return "errors.codes.possibleDuplicate";
+    case "limit_reached":
+      return "errors.codes.limitReached";
+    case "currency_mismatch":
+      return "errors.codes.currencyMismatch";
+    case "currency_locked":
+      return "errors.codes.currencyLocked";
+    case "participant_in_use":
+      return "errors.codes.participantInUse";
+    case "invalid_mutation":
+      return "errors.codes.invalidMutation";
+    case "participant_taken":
+      return "errors.codes.participantTaken";
+    case "already_member":
+      return "errors.codes.alreadyMember";
+    case "ownership_transfer_required":
+      return "errors.codes.ownershipTransferRequired";
+    case "group_deleted":
+      return "errors.codes.groupDeleted";
+    case "client_too_old":
+      return "errors.outdated";
+    case "invalid_request":
+      return "errors.codes.invalidRequest";
+    case "unauthenticated":
+      return "errors.sessionLost";
+    case "forbidden":
+      return "errors.codes.forbidden";
+    case "not_found":
+      return "errors.codes.notFound";
+    case "payload_too_large":
+      return "errors.codes.payloadTooLarge";
+    case "rate_limited":
+      return "errors.codes.rateLimited";
+    case "internal_error":
+      return "errors.codes.internalError";
+    default:
+      return "errors.unexpected";
+  }
+}

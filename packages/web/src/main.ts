@@ -1,9 +1,16 @@
 import ui from "@nuxt/ui/vue-plugin";
+import { client } from "@spendid/client";
 import { createApp } from "vue";
 import App from "./App.vue";
+import { configureApiClient } from "./api/client";
 import "./assets/css/main.css";
 import { createAppI18n } from "./i18n";
+import { dataLayer } from "./plugins/data";
 import { iconsWithoutApi } from "./plugins/icons";
 import { createAppRouter } from "./router";
 
-createApp(App).use(createAppRouter()).use(createAppI18n()).use(ui).use(iconsWithoutApi).mount("#app");
+configureApiClient(client, window.location.origin);
+
+const router = createAppRouter();
+
+createApp(App).use(router).use(dataLayer(router)).use(createAppI18n()).use(ui).use(iconsWithoutApi).mount("#app");
