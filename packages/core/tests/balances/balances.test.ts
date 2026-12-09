@@ -6,19 +6,14 @@ import {
   BalanceError,
   computeBalances,
   computeShares,
-  DuplicatePayerError,
   type ExpenseEntry,
   fromMinorUnits,
-  SPLIT_ERROR_CODES,
-  InvalidPayerAmountError,
-  InvalidReimbursementError,
   type Money,
   type ParticipantBalance,
-  PayersSumMismatchError,
-  SharesSumMismatchError,
-  UnknownExpenseTypeError,
   MONEY_ERROR_CODES,
+  SPLIT_ERROR_CODES,
 } from "../../src/index";
+import { balanceErrorOf } from "./error-code";
 import { moneyErrorCodeOf } from "../money/error-code";
 import { callUnchecked } from "../unchecked";
 import { splitErrorCodeOf } from "../splits/error-code";
@@ -223,6 +218,13 @@ describe("computeBalances", () => {
   });
 });
 
+function expectSumMismatch(operation: () => unknown, side: "payers" | "shares", index: number, sum: bigint): void {
+  expect(balanceErrorOf(operation)).toMatchObject({
+    code: side === "payers" ? BALANCE_ERROR_CODES.payersSumMismatch : BALANCE_ERROR_CODES.sharesSumMismatch,
+    message: `The ${side} of the expense at index ${index} sum to ${sum} minor units instead of the total of 1000.`,
+  });
+}
+
 describe("computeBalances: errors", () => {
   const valid = expense(
     1000,
@@ -243,9 +245,10 @@ describe("computeBalances: errors", () => {
       type: "gift",
     };
 
-    expect(() => callUnchecked(computeBalances, [valid, unknown], "EUR")).toThrow(
-      new UnknownExpenseTypeError(1, "gift", EXPENSE_TYPES),
-    );
+    expect(balanceErrorOf(() => callUnchecked(computeBalances, [valid, unknown], "EUR"))).toMatchObject({
+      code: BALANCE_ERROR_CODES.unknownExpenseType,
+      message: `The expense at index 1 has the type "gift", which is not one of ${EXPENSE_TYPES.join(", ")}.`,
+    });
   });
 
   test("rejects a total in another currency", () => {
@@ -302,7 +305,10 @@ describe("computeBalances: errors", () => {
     ];
 
     for (const shape of shapes) {
-      expect(() => computeBalances([shape], "EUR")).toThrow(new InvalidReimbursementError(0));
+      expect(balanceErrorOf(() => computeBalances([shape], "EUR"))).toMatchObject({
+        code: BALANCE_ERROR_CODES.invalidReimbursement,
+        message: "The reimbursement at index 0 does not have exactly one payer and one other participant as payee.",
+      });
     }
   });
 
@@ -324,7 +330,10 @@ describe("computeBalances: errors", () => {
       [[B, 1000]],
     );
 
-    expect(() => computeBalances([twice], "EUR")).toThrow(new DuplicatePayerError(0, A));
+    expect(balanceErrorOf(() => computeBalances([twice], "EUR"))).toMatchObject({
+      code: BALANCE_ERROR_CODES.duplicatePayer,
+      message: `The participant "${A}" appears more than once among the payers of the expense at index 0.`,
+    });
   });
 
   test("rejects a payer amount in another currency", () => {
@@ -359,17 +368,19 @@ describe("computeBalances: errors", () => {
       [[B, 1000]],
     );
 
-    expect(() => computeBalances([zero], "EUR")).toThrow(new InvalidPayerAmountError(0, B, 0n));
-    expect(() => computeBalances([negative], "EUR")).toThrow(new InvalidPayerAmountError(0, B, -100n));
+    expect(balanceErrorOf(() => computeBalances([zero], "EUR"))).toMatchObject({
+      code: BALANCE_ERROR_CODES.invalidPayerAmount,
+      message: `The payer "${B}" of the expense at index 0 pays 0 minor units instead of a positive amount.`,
+    });
+    expect(balanceErrorOf(() => computeBalances([negative], "EUR"))).toMatchObject({
+      code: BALANCE_ERROR_CODES.invalidPayerAmount,
+      message: `The payer "${B}" of the expense at index 0 pays -100 minor units instead of a positive amount.`,
+    });
   });
 
   test("rejects payers that do not sum to the total, or no payer at all", () => {
-    expect(() => computeBalances([expense(1000, [[A, 900]], [[B, 1000]])], "EUR")).toThrow(
-      new PayersSumMismatchError(0, 900n, 1000n),
-    );
-    expect(() => computeBalances([expense(1000, [], [[B, 1000]])], "EUR")).toThrow(
-      new PayersSumMismatchError(0, 0n, 1000n),
-    );
+    expectSumMismatch(() => computeBalances([expense(1000, [[A, 900]], [[B, 1000]])], "EUR"), "payers", 0, 900n);
+    expectSumMismatch(() => computeBalances([expense(1000, [], [[B, 1000]])], "EUR"), "payers", 0, 0n);
   });
 
   test("rejects a share identifier that is not in lowercase canonical form", () => {
@@ -419,30 +430,22 @@ describe("computeBalances: errors", () => {
   });
 
   test("rejects shares that do not sum to the total, or no share at all", () => {
-    expect(() => computeBalances([expense(1000, [[A, 1000]], [[B, 900]])], "EUR")).toThrow(
-      new SharesSumMismatchError(0, 900n, 1000n),
-    );
-    expect(() => computeBalances([expense(1000, [[A, 1000]], [])], "EUR")).toThrow(
-      new SharesSumMismatchError(0, 0n, 1000n),
-    );
+    expectSumMismatch(() => computeBalances([expense(1000, [[A, 1000]], [[B, 900]])], "EUR"), "shares", 0, 900n);
+    expectSumMismatch(() => computeBalances([expense(1000, [[A, 1000]], [])], "EUR"), "shares", 0, 0n);
   });
 
   test("reports the first broken rule, in input order", () => {
     const badPayers = expense(1000, [[A, 900]], [[B, 900]]);
     const badShares = expense(1000, [[A, 1000]], [[B, 900]]);
 
-    expect(() => computeBalances([valid, badShares, badPayers], "EUR")).toThrow(
-      new SharesSumMismatchError(1, 900n, 1000n),
-    );
-    expect(() => computeBalances([valid, badPayers, badShares], "EUR")).toThrow(
-      new PayersSumMismatchError(1, 900n, 1000n),
-    );
+    expectSumMismatch(() => computeBalances([valid, badShares, badPayers], "EUR"), "shares", 1, 900n);
+    expectSumMismatch(() => computeBalances([valid, badPayers, badShares], "EUR"), "payers", 1, 900n);
   });
 
   test("raises balance errors, with a stable code and a full sentence", () => {
-    const error = new PayersSumMismatchError(0, 900n, 1000n);
+    const error = balanceErrorOf(() => computeBalances([expense(1000, [[A, 900]], [[B, 1000]])], "EUR"));
 
-    expect(() => computeBalances([expense(1000, [[A, 900]], [[B, 1000]])], "EUR")).toThrow(BalanceError);
+    expect(error).toBeInstanceOf(BalanceError);
     expect(error.code).toBe(BALANCE_ERROR_CODES.payersSumMismatch);
     expect(error.message).toMatch(/^The payers .+\.$/u);
   });

@@ -1,6 +1,6 @@
 import { compareOrdered } from "../compare";
 import { compareParticipantIds, readParticipantId } from "../splits/participants";
-import { BalancesSumNotZeroError, DuplicateBalanceError } from "./errors";
+import { balancesSumNotZeroError, duplicateBalanceError } from "./errors";
 import type { ParticipantBalance, Transfer } from "./types";
 
 interface Party {
@@ -38,7 +38,7 @@ function assertValidBalances(balances: readonly ParticipantBalance[]): void {
     const participantId = readParticipantId(balance.participantId);
 
     if (seen.has(participantId)) {
-      throw new DuplicateBalanceError(participantId);
+      throw duplicateBalanceError(participantId);
     }
 
     seen.add(participantId);
@@ -46,7 +46,7 @@ function assertValidBalances(balances: readonly ParticipantBalance[]): void {
   }
 
   if (sum !== 0n) {
-    throw new BalancesSumNotZeroError(sum);
+    throw balancesSumNotZeroError(sum);
   }
 }
 
@@ -91,8 +91,8 @@ function assertValidBalances(balances: readonly ParticipantBalance[]): void {
  * @param balances - One balance per participant, as returned by `computeBalances` or aggregated by the server.
  * @returns The frozen transfers, in the order the steps above produce them.
  * @throws {SplitError} If an identifier is not in lowercase canonical form.
- * @throws {DuplicateBalanceError} If a participant has more than one balance.
- * @throws {BalancesSumNotZeroError} If the balances do not sum to zero.
+ * @throws {BalanceError} If a participant has more than one balance (`balance.duplicate_balance`).
+ * @throws {BalanceError} If the balances do not sum to zero (`balance.sum_not_zero`).
  */
 export function computeSettlementPlan(balances: readonly ParticipantBalance[]): readonly Transfer[] {
   assertValidBalances(balances);

@@ -8,12 +8,12 @@ import type { ParticipantShare } from "../splits/types";
 import { readTotal } from "../splits/validation";
 import { sumBigInts } from "../sum";
 import {
-  DuplicatePayerError,
-  InvalidPayerAmountError,
-  InvalidReimbursementError,
-  PayersSumMismatchError,
-  SharesSumMismatchError,
-  UnknownExpenseTypeError,
+  duplicatePayerError,
+  invalidPayerAmountError,
+  invalidReimbursementError,
+  payersSumMismatchError,
+  sharesSumMismatchError,
+  unknownExpenseTypeError,
 } from "./errors";
 import type { ExpenseEntry, Payer } from "./types";
 
@@ -37,12 +37,12 @@ function readUnits(amount: Money, currency: string): bigint {
 
 function assertReimbursementShape(entry: ExpenseEntry, index: number): void {
   if (entry.payers.length !== 1 || entry.shares.length !== 1) {
-    throw new InvalidReimbursementError(index);
+    throw invalidReimbursementError(index);
   }
 
   // Stryker disable next-line OptionalChaining: both lists hold exactly one entry here.
   if (entry.payers[0]?.participantId === entry.shares[0]?.participantId) {
-    throw new InvalidReimbursementError(index);
+    throw invalidReimbursementError(index);
   }
 }
 
@@ -54,7 +54,7 @@ function readPayers(payers: readonly Payer[], index: number, currency: string): 
     const participantId = readParticipantId(payer.participantId);
 
     if (seen.has(participantId)) {
-      throw new DuplicatePayerError(index, participantId);
+      throw duplicatePayerError(index, participantId);
     }
 
     seen.add(participantId);
@@ -62,7 +62,7 @@ function readPayers(payers: readonly Payer[], index: number, currency: string): 
     const units = readUnits(payer.amount, currency);
 
     if (units <= 0n) {
-      throw new InvalidPayerAmountError(index, participantId, units);
+      throw invalidPayerAmountError(index, participantId, units);
     }
 
     paid.push({
@@ -110,14 +110,14 @@ function readShares(shares: readonly ParticipantShare[], currency: string): Part
  * @param index - Its position in the list, from 0, for the error messages.
  * @param currency - The currency of the group, already known to be valid.
  * @returns What each payer paid and what each participant owes, in minor units.
- * @throws {BalanceError} If a balance rule is broken (see the error classes).
+ * @throws {BalanceError} If a balance rule is broken (its `code` names the rule).
  * @throws {SplitError} If the total, an identifier or a share breaks a split rule.
  * @throws {MoneyError} If an amount is not in the currency of the group.
  * @throws {MoneyError} If an amount was not built by the money module and is not a safe integer.
  */
 export function readExpense(entry: ExpenseEntry, index: number, currency: string): ExpenseUnits {
   if (!EXPENSE_TYPES.includes(entry.type)) {
-    throw new UnknownExpenseTypeError(index, entry.type, EXPENSE_TYPES);
+    throw unknownExpenseTypeError(index, entry.type, EXPENSE_TYPES);
   }
 
   if (entry.total.currency !== currency) {
@@ -134,14 +134,14 @@ export function readExpense(entry: ExpenseEntry, index: number, currency: string
   const paidSum = sumBigInts(paid.map((payer) => payer.units));
 
   if (paidSum !== total) {
-    throw new PayersSumMismatchError(index, paidSum, total);
+    throw payersSumMismatchError(index, paidSum, total);
   }
 
   const owed = readShares(entry.shares, currency);
   const owedSum = sumBigInts(owed.map((share) => share.units));
 
   if (owedSum !== total) {
-    throw new SharesSumMismatchError(index, owedSum, total);
+    throw sharesSumMismatchError(index, owedSum, total);
   }
 
   return {

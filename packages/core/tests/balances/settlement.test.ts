@@ -1,13 +1,13 @@
 import { describe, expect, test } from "bun:test";
 
 import {
-  BalancesSumNotZeroError,
+  BALANCE_ERROR_CODES,
   computeSettlementPlan,
-  DuplicateBalanceError,
   type ParticipantBalance,
   SPLIT_ERROR_CODES,
   type Transfer,
 } from "../../src/index";
+import { balanceErrorOf } from "./error-code";
 import { settle } from "./settle";
 import { splitErrorCodeOf } from "../splits/error-code";
 
@@ -136,11 +136,20 @@ describe("computeSettlementPlan: errors", () => {
   });
 
   test("rejects a participant with two balances", () => {
-    expect(() => computeSettlementPlan(balances([A, 100n], [B, -100n], [A, 0n]))).toThrow(new DuplicateBalanceError(A));
+    expect(balanceErrorOf(() => computeSettlementPlan(balances([A, 100n], [B, -100n], [A, 0n])))).toMatchObject({
+      code: BALANCE_ERROR_CODES.duplicateBalance,
+      message: `The participant "${A}" has more than one balance.`,
+    });
   });
 
   test("rejects balances that do not sum to zero", () => {
-    expect(() => computeSettlementPlan(balances([A, 100n], [B, -99n]))).toThrow(new BalancesSumNotZeroError(1n));
-    expect(() => computeSettlementPlan(balances([A, -1n]))).toThrow(new BalancesSumNotZeroError(-1n));
+    expect(balanceErrorOf(() => computeSettlementPlan(balances([A, 100n], [B, -99n])))).toMatchObject({
+      code: BALANCE_ERROR_CODES.sumNotZero,
+      message: "The balances sum to 1 minor units instead of zero.",
+    });
+    expect(balanceErrorOf(() => computeSettlementPlan(balances([A, -1n])))).toMatchObject({
+      code: BALANCE_ERROR_CODES.sumNotZero,
+      message: "The balances sum to -1 minor units instead of zero.",
+    });
   });
 });
