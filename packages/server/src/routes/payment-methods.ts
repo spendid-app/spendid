@@ -20,7 +20,7 @@ import type { PaymentMethodKeyRing } from "../utils/payment-method-cipher";
 import { createRouter } from "../utils/router";
 import { defineRoute } from "./route-policy";
 import type { Clock } from "../utils/time";
-import { errorResponse, foreignOriginResponse, payloadTooLargeResponse, unauthenticatedResponse } from "./responses";
+import { errorResponse } from "./responses";
 
 const PAYMENT_METHODS_PATH = "/users/me/payment-methods";
 
@@ -40,7 +40,6 @@ const listPaymentMethodsRoute = defineRoute(
           "read is flagged unreadable.",
         content: { "application/json": { schema: paymentMethodMaskedListSchema } },
       },
-      401: unauthenticatedResponse,
     },
   },
 );
@@ -69,10 +68,7 @@ const addPaymentMethodRoute = defineRoute(
         "The label is invalid, or the value does not follow the rule of its kind: IBAN with valid check digits, E.164 " +
           "phone number, PayPal e-mail address or name, https link (code invalid_request).",
       ),
-      401: unauthenticatedResponse,
-      403: foreignOriginResponse,
       409: errorResponse("The account already has the maximum number of payment methods (code limit_reached)."),
-      413: payloadTooLargeResponse,
     },
   },
 );
@@ -105,10 +101,7 @@ const updatePaymentMethodRoute = defineRoute(
         "Nothing to change, a kind or a value without the other, an invalid label, or a value that does not follow the " +
           "rule of its kind (code invalid_request).",
       ),
-      401: unauthenticatedResponse,
-      403: foreignOriginResponse,
       404: errorResponse("The account has no payment method with this identifier (code not_found)."),
-      413: payloadTooLargeResponse,
     },
   },
 );
@@ -124,8 +117,6 @@ const deletePaymentMethodRoute = defineRoute(
     request: { params: paymentMethodParamsSchema },
     responses: {
       204: { description: "Deleted." },
-      401: unauthenticatedResponse,
-      403: foreignOriginResponse,
       404: errorResponse("The account has no payment method with this identifier (code not_found)."),
     },
   },

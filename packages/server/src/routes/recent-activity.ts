@@ -8,7 +8,7 @@ import { readRecentActivity } from "../services/recent-activity";
 import { API_TAGS } from "../utils/openapi";
 import { createRouter } from "../utils/router";
 import { defineRoute } from "./route-policy";
-import { clientTooOldResponse, errorResponse, unauthenticatedResponse } from "./responses";
+import { errorResponse } from "./responses";
 
 /** Dependencies of the route of the recent activity. */
 export type RecentActivityRouterDependencies = {
@@ -38,8 +38,6 @@ const readRecentActivityRoute = defineRoute(
         content: { "application/json": { schema: recentActivityPageSchema } },
       },
       400: errorResponse("The query or the x-spendid-client header is malformed (code invalid_request)."),
-      401: unauthenticatedResponse,
-      426: clientTooOldResponse,
     },
   },
 );

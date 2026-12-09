@@ -7,7 +7,6 @@ import { readGroupBalances } from "../services/balances";
 import { createRouter } from "../utils/router";
 import { defineRoute } from "./route-policy";
 import type { GroupsRouterDependencies } from "./groups";
-import { groupDeletedResponse, groupNotFoundResponse, unauthenticatedResponse } from "./responses";
 
 const readBalancesRoute = defineRoute(
   { access: "member" },
@@ -24,9 +23,6 @@ const readBalancesRoute = defineRoute(
         description: "Balances of the participants of the live expenses, and the transfers that settle them.",
         content: { "application/json": { schema: balancesSchema } },
       },
-      401: unauthenticatedResponse,
-      404: groupNotFoundResponse,
-      410: groupDeletedResponse,
     },
   },
 );

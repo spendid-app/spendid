@@ -7,16 +7,7 @@ import { leaveGroup, removeMember, transferOwnership } from "../services/members
 import { createRouter } from "../utils/router";
 import { defineRoute } from "./route-policy";
 import type { GroupsRouterDependencies } from "./groups";
-import {
-  errorResponse,
-  foreignOriginResponse,
-  groupDeletedResponse,
-  groupNotFoundResponse,
-  memberNotFoundResponse,
-  ownerOnlyResponse,
-  payloadTooLargeResponse,
-  unauthenticatedResponse,
-} from "./responses";
+import { errorResponse, memberNotFoundResponse } from "./responses";
 
 const leaveRoute = defineRoute(
   { access: "member" },
@@ -30,14 +21,10 @@ const leaveRoute = defineRoute(
     request: { params: groupParamsSchema },
     responses: {
       204: { description: "Left; the participant stays in the group, linked to no account." },
-      401: unauthenticatedResponse,
-      403: foreignOriginResponse,
-      404: groupNotFoundResponse,
       409: errorResponse(
         "The owner cannot leave while other members remain; ownership must pass first (code " +
           "ownership_transfer_required).",
       ),
-      410: groupDeletedResponse,
     },
   },
 );
@@ -61,11 +48,7 @@ const transferOwnershipRoute = defineRoute(
     responses: {
       204: { description: "Transferred; the former owner stays as a member." },
       400: errorResponse("The body is invalid, or names the owner itself (code invalid_request)."),
-      401: unauthenticatedResponse,
-      403: ownerOnlyResponse,
       404: memberNotFoundResponse,
-      410: groupDeletedResponse,
-      413: payloadTooLargeResponse,
     },
   },
 );
@@ -83,10 +66,7 @@ const removeMemberRoute = defineRoute(
     responses: {
       204: { description: "Removed; the account gets 404 on the group from then on." },
       400: errorResponse("The account named is the owner itself, who leaves instead (code invalid_request)."),
-      401: unauthenticatedResponse,
-      403: ownerOnlyResponse,
       404: memberNotFoundResponse,
-      410: groupDeletedResponse,
     },
   },
 );

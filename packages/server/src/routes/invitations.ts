@@ -20,18 +20,7 @@ import { createRouter } from "../utils/router";
 import { defineRoute } from "./route-policy";
 import type { Clock } from "../utils/time";
 import type { GroupsRouterDependencies } from "./groups";
-import {
-  errorResponse,
-  foreignOriginResponse,
-  groupDeletedResponse,
-  groupNotFoundResponse,
-  invalidRequestResponse,
-  ownerOnlyResponse,
-  payloadTooLargeResponse,
-  rateLimitedResponse,
-  unauthenticatedResponse,
-  unknownLinkResponse,
-} from "./responses";
+import { errorResponse, invalidRequestResponse } from "./responses";
 
 const previewRoute = defineRoute(
   { access: "invitation" },
@@ -48,8 +37,6 @@ const previewRoute = defineRoute(
         description: "Title and participants that can be claimed.",
         content: { "application/json": { schema: invitationPreviewSchema } },
       },
-      401: unauthenticatedResponse,
-      404: unknownLinkResponse,
     },
   },
 );
@@ -79,16 +66,11 @@ const joinRoute = defineRoute(
         content: { "application/json": { schema: groupSchema } },
       },
       400: invalidRequestResponse,
-      401: unauthenticatedResponse,
-      403: foreignOriginResponse,
-      404: unknownLinkResponse,
       409: errorResponse(
         "The participant is already linked to another account (code participant_taken), the account is already a " +
           "member of the group (code already_member), the name of the new participant is already used in the group " +
           "(code name_taken), or the group already has the maximum number of participants (code limit_reached).",
       ),
-      413: payloadTooLargeResponse,
-      429: rateLimitedResponse,
     },
   },
 );
@@ -110,10 +92,6 @@ const regenerateInvitationRoute = defineRoute(
           "log gets a group row, so every member reads the new link.",
         content: { "application/json": { schema: invitationTokenSchema } },
       },
-      401: unauthenticatedResponse,
-      403: ownerOnlyResponse,
-      404: groupNotFoundResponse,
-      410: groupDeletedResponse,
     },
   },
 );

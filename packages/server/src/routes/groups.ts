@@ -19,17 +19,7 @@ import { listGroups, readMemberGroup } from "../services/groups";
 import { createRouter } from "../utils/router";
 import { defineRoute } from "./route-policy";
 import type { Clock } from "../utils/time";
-import {
-  clientTooOldResponse,
-  errorResponse,
-  foreignOriginResponse,
-  groupDeletedResponse,
-  groupNotFoundResponse,
-  invalidRequestResponse,
-  ownerOnlyResponse,
-  payloadTooLargeResponse,
-  unauthenticatedResponse,
-} from "./responses";
+import { errorResponse, invalidRequestResponse } from "./responses";
 
 const groupContent = { "application/json": { schema: groupSchema } };
 
@@ -54,8 +44,6 @@ const listGroupsRoute = defineRoute(
         content: { "application/json": { schema: groupPageSchema } },
       },
       400: invalidRequestResponse,
-      401: unauthenticatedResponse,
-      426: clientTooOldResponse,
     },
   },
 );
@@ -86,10 +74,6 @@ const createGroupRoute = defineRoute(
       400: errorResponse(
         "The group is invalid, or its identifier is already used by another group (code invalid_request).",
       ),
-      401: unauthenticatedResponse,
-      403: foreignOriginResponse,
-      413: payloadTooLargeResponse,
-      426: clientTooOldResponse,
     },
   },
 );
@@ -108,9 +92,6 @@ const getGroupRoute = defineRoute(
         description: "The group as the member sees it.",
         content: groupContent,
       },
-      401: unauthenticatedResponse,
-      404: groupNotFoundResponse,
-      410: groupDeletedResponse,
     },
   },
 );
@@ -127,10 +108,6 @@ const deleteGroupRoute = defineRoute(
     request: { params: groupParamsSchema },
     responses: {
       204: { description: "Deleted; its former members get 410 group_deleted on it from then on." },
-      401: unauthenticatedResponse,
-      403: ownerOnlyResponse,
-      404: groupNotFoundResponse,
-      410: groupDeletedResponse,
     },
   },
 );

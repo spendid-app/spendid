@@ -12,7 +12,7 @@ import { readAvatarFile, removeAvatar, replaceAvatar } from "../services/avatars
 import type { AvatarDependencies } from "../services/avatars";
 import { createRouter } from "../utils/router";
 import { defineRoute } from "./route-policy";
-import { errorResponse, foreignOriginResponse, rateLimitedResponse, unauthenticatedResponse } from "./responses";
+import { errorResponse } from "./responses";
 
 const AVATAR_PATH = "/users/me/avatar";
 
@@ -44,7 +44,6 @@ const downloadAvatarRoute = defineRoute(
       },
       304: { description: "The photo matches the entity tag of If-None-Match." },
       400: errorResponse("The identifier of the path is not a UUID (code invalid_request)."),
-      401: unauthenticatedResponse,
       404: errorResponse(
         "Unknown account, an account that shares no group with mine (a deleted group or one I left does not count), " +
           "or an account without a profile photo (code not_found).",
@@ -80,10 +79,7 @@ const replaceAvatarRoute = defineRoute(
         content: { "application/json": { schema: userSchema } },
       },
       400: errorResponse("The file is missing, or is not a jpeg, png or webp image (code invalid_request)."),
-      401: unauthenticatedResponse,
-      403: foreignOriginResponse,
       413: errorResponse(`Larger than ${AVATAR_MAX_BYTES} bytes (code payload_too_large).`),
-      429: rateLimitedResponse,
     },
   },
 );
@@ -99,8 +95,6 @@ const removeAvatarRoute = defineRoute(
     tags: [API_TAGS.account.name],
     responses: {
       204: { description: "The photo and its file are deleted, or the account had none." },
-      401: unauthenticatedResponse,
-      403: foreignOriginResponse,
     },
   },
 );

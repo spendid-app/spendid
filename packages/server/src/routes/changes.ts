@@ -8,13 +8,7 @@ import { readChanges } from "../services/changes";
 import { createRouter } from "../utils/router";
 import { defineRoute } from "./route-policy";
 import type { GroupsRouterDependencies } from "./groups";
-import {
-  clientTooOldResponse,
-  errorResponse,
-  groupDeletedResponse,
-  groupNotFoundResponse,
-  unauthenticatedResponse,
-} from "./responses";
+import { errorResponse } from "./responses";
 
 const readChangesRoute = defineRoute(
   {
@@ -41,10 +35,6 @@ const readChangesRoute = defineRoute(
         content: { "application/json": { schema: changesPageSchema } },
       },
       400: errorResponse("The query or the x-spendid-client header is malformed (code invalid_request)."),
-      401: unauthenticatedResponse,
-      404: groupNotFoundResponse,
-      410: groupDeletedResponse,
-      426: clientTooOldResponse,
     },
   },
 );

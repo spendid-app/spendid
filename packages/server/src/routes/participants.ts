@@ -7,7 +7,6 @@ import { readGroupParticipants } from "../services/participants";
 import { createRouter } from "../utils/router";
 import { defineRoute } from "./route-policy";
 import type { GroupsRouterDependencies } from "./groups";
-import { groupDeletedResponse, groupNotFoundResponse, unauthenticatedResponse } from "./responses";
 
 const listParticipantsRoute = defineRoute(
   { access: "member" },
@@ -24,9 +23,6 @@ const listParticipantsRoute = defineRoute(
         description: "Participants in the order of their names.",
         content: { "application/json": { schema: participantListSchema } },
       },
-      401: unauthenticatedResponse,
-      404: groupNotFoundResponse,
-      410: groupDeletedResponse,
     },
   },
 );
