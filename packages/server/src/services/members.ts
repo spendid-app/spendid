@@ -1,27 +1,18 @@
 import type { Kysely, Transaction } from "kysely";
 import type { Database } from "../db/schema";
-import { writeTransaction } from "../db/transaction";
 import type { GroupLogListener } from "../models/group-log";
 import type { GroupMembership, MemberLink } from "../models/memberships";
 import { countMembers, findMemberLink } from "../repositories/membership-reads";
 import { deleteMembership, setMemberRole } from "../repositories/membership-writes";
 import { ApiError } from "../utils/errors";
 import { createLogger } from "../utils/logger";
-import { announceLogAdvance, appendLogEntries, logEntry } from "./log-entries";
-import type { LogContext } from "./log-entries";
-import { lockAsOwner, lockMembership } from "./membership-access";
+import { runGroupWrite } from "./group-writes";
+import { appendLogEntries, logEntry } from "./log-entries";
 
 const log = createLogger("groups");
 
 function notMemberError(): ApiError {
   return new ApiError("not_found", "The account is not a member of the group.");
-}
-
-function logContext(membership: GroupMembership, now: number): LogContext {
-  return {
-    actorUserId: membership.userId,
-    now,
-  };
 }
 
 /**
@@ -42,28 +33,39 @@ export async function leaveGroup(
   onGroupLogAdvanced: GroupLogListener,
 ): Promise<void> {
   const { group, userId } = membership;
-  const lastSeq = await writeTransaction(db, async (trx) => {
-    const link = await lockMembership(trx, membership);
 
-    if (link.role === "owner" && (await countMembers(trx, group.id)) > 1) {
-      throw new ApiError(
-        "ownership_transfer_required",
-        "The owner must transfer ownership to another member before leaving the group.",
-      );
-    }
+  await runGroupWrite(
+    {
+      db,
+      onGroupLogAdvanced,
+    },
+    {
+      kind: "member",
+      membership,
+      now,
+      work: async (scope) => {
+        const { role, participantId } = scope.link;
 
-    await deleteMembership(trx, group.id, userId);
+        if (role === "owner" && (await countMembers(scope.trx, group.id)) > 1) {
+          throw new ApiError(
+            "ownership_transfer_required",
+            "The owner must transfer ownership to another member before leaving the group.",
+          );
+        }
 
-    return await appendLogEntries(trx, group.id, [
-      logEntry("membership", userId, "delete", logContext(membership, now), { participantId: link.participantId }),
-    ]);
-  });
+        await deleteMembership(scope.trx, group.id, userId);
+        await appendLogEntries(scope.trx, group.id, [
+          logEntry("membership", userId, "delete", scope.log, { participantId }),
+        ]);
+        scope.tellFormerMember(userId);
+      },
+    },
+  );
 
   log.debug("An account left a group.", {
     groupId: group.id,
     userId,
   });
-  announceLogAdvance(onGroupLogAdvanced, group.id, lastSeq, [userId]);
 }
 
 async function readOtherMember(
@@ -101,32 +103,40 @@ export async function transferOwnership(
   onGroupLogAdvanced: GroupLogListener,
 ): Promise<void> {
   const { group, userId } = membership;
-  const lastSeq = await writeTransaction(db, async (trx) => {
-    const formerOwner = await lockAsOwner(trx, membership);
-    const newOwner = await readOtherMember(trx, membership, newOwnerId);
-    const context = logContext(membership, now);
 
-    await setMemberRole(trx, group.id, userId, "member");
-    await setMemberRole(trx, group.id, newOwnerId, "owner");
+  await runGroupWrite(
+    {
+      db,
+      onGroupLogAdvanced,
+    },
+    {
+      kind: "owner",
+      membership,
+      now,
+      work: async (scope) => {
+        const newOwner = await readOtherMember(scope.trx, membership, newOwnerId);
 
-    return await appendLogEntries(trx, group.id, [
-      logEntry("membership", userId, "upsert", context, {
-        participantId: formerOwner.participantId,
-        role: "member",
-      }),
-      logEntry("membership", newOwnerId, "upsert", context, {
-        participantId: newOwner.participantId,
-        role: "owner",
-      }),
-    ]);
-  });
+        await setMemberRole(scope.trx, group.id, userId, "member");
+        await setMemberRole(scope.trx, group.id, newOwnerId, "owner");
+        await appendLogEntries(scope.trx, group.id, [
+          logEntry("membership", userId, "upsert", scope.log, {
+            participantId: scope.link.participantId,
+            role: "member",
+          }),
+          logEntry("membership", newOwnerId, "upsert", scope.log, {
+            participantId: newOwner.participantId,
+            role: "owner",
+          }),
+        ]);
+      },
+    },
+  );
 
   log.debug("The ownership of a group passed to another member.", {
     groupId: group.id,
     formerOwnerId: userId,
     newOwnerId,
   });
-  announceLogAdvance(onGroupLogAdvanced, group.id, lastSeq);
 }
 
 /**
@@ -148,24 +158,31 @@ export async function removeMember(
   onGroupLogAdvanced: GroupLogListener,
 ): Promise<void> {
   const { group } = membership;
-  const lastSeq = await writeTransaction(db, async (trx) => {
-    await lockAsOwner(trx, membership);
 
-    const removed = await readOtherMember(trx, membership, memberId);
+  await runGroupWrite(
+    {
+      db,
+      onGroupLogAdvanced,
+    },
+    {
+      kind: "owner",
+      membership,
+      now,
+      work: async (scope) => {
+        const removed = await readOtherMember(scope.trx, membership, memberId);
 
-    await deleteMembership(trx, group.id, memberId);
-
-    return await appendLogEntries(trx, group.id, [
-      logEntry("membership", memberId, "delete", logContext(membership, now), {
-        participantId: removed.participantId,
-      }),
-    ]);
-  });
+        await deleteMembership(scope.trx, group.id, memberId);
+        await appendLogEntries(scope.trx, group.id, [
+          logEntry("membership", memberId, "delete", scope.log, { participantId: removed.participantId }),
+        ]);
+        scope.tellFormerMember(memberId);
+      },
+    },
+  );
 
   log.debug("The owner removed a member from a group.", {
     groupId: group.id,
     ownerId: membership.userId,
     memberId,
   });
-  announceLogAdvance(onGroupLogAdvanced, group.id, lastSeq, [memberId]);
 }
