@@ -7,10 +7,12 @@ import type { GroupMembership, MemberLink } from "../models/memberships";
 import { lockGroup, lockGroupIfPresent, readChangeSeq } from "../repositories/change-log";
 import { findJoinableGroupId } from "../repositories/groups";
 import type { MediaFiles } from "../storage/media-files";
+import { createLogger } from "../utils/logger";
 import { notFoundError } from "./invitations";
-import { announceLogAdvance } from "./log-entries";
 import type { LogContext } from "./log-entries";
 import { rereadMembership, rereadOwnership } from "./membership-access";
+
+const log = createLogger("sync");
 
 /** What a write of a group log needs from the server. */
 export type GroupWriteDependencies = {
@@ -203,6 +205,19 @@ async function runLocked<Link extends MemberLink | undefined, Result>(
   return result;
 }
 
+/** Tells the listener, whose error is logged and goes no further: the write is committed, so it must not fail. */
+function announceCommittedWrite(listener: GroupLogListener, groupId: string, effects: CommitEffects): void {
+  if (effects.lastSeq === undefined) {
+    return;
+  }
+
+  try {
+    listener(groupId, effects.lastSeq, effects.formerMemberIds);
+  } catch (error) {
+    log.error(`The listener of the log of the group ${groupId} failed after the write was committed.`, error);
+  }
+}
+
 async function runCommitEffects(
   dependencies: GroupWriteDependencies,
   groupId: string,
@@ -212,7 +227,7 @@ async function runCommitEffects(
     await dependencies.files?.remove(effects.fileKeys);
   }
 
-  announceLogAdvance(dependencies.onGroupLogAdvanced, groupId, effects.lastSeq, effects.formerMemberIds);
+  announceCommittedWrite(dependencies.onGroupLogAdvanced, groupId, effects);
 }
 
 /**
