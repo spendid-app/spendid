@@ -1,3 +1,4 @@
+import { isoTime } from "../utils/time";
 import type { Kysely } from "kysely";
 import type { Database } from "../db/schema";
 import { readTransaction } from "../db/transaction";
@@ -31,7 +32,7 @@ function toChange(entry: LoggedChange, view: EntityView): Change {
     data: view.data,
     summary: parseLogSummary(entry.summary),
     actorUserId: entry.actorUserId,
-    at: new Date(entry.createdAt).toISOString(),
+    at: isoTime(entry.createdAt),
   };
 }
 

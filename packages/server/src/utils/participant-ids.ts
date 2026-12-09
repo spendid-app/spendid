@@ -1,3 +1,5 @@
+import { compareText } from "./compare";
+
 /** Payer, share or balance, which its participant sorts. */
 type ParticipantEntry = {
   readonly participantId: string;
@@ -13,9 +15,5 @@ type ParticipantEntry = {
  * @returns A negative number if `a` comes first, zero if both have the same participant, a positive number otherwise.
  */
 export function compareByParticipant(a: ParticipantEntry, b: ParticipantEntry): number {
-  if (a.participantId === b.participantId) {
-    return 0;
-  }
-
-  return a.participantId < b.participantId ? -1 : 1;
+  return compareText(a.participantId, b.participantId);
 }

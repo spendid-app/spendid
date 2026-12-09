@@ -1,3 +1,4 @@
+import { isoTime } from "../utils/time";
 import type { Kysely } from "kysely";
 import type { Database } from "../db/schema";
 import { readTransaction } from "../db/transaction";
@@ -21,10 +22,6 @@ type AccountHead = {
   readonly details: AccountDetails;
   readonly memberships: readonly LiveMembership[];
 };
-
-function isoTime(milliseconds: number): string {
-  return new Date(milliseconds).toISOString();
-}
 
 async function readAccountHead(db: Kysely<Database>, userId: string): Promise<AccountHead> {
   return await readTransaction(db, async (trx) => {

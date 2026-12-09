@@ -1,3 +1,4 @@
+import { compareText } from "../utils/compare";
 import { CHANGE_ENTITIES } from "@spendid/shared";
 import type { Executor } from "../db/schema";
 import type { ActivityEntry } from "../models/activity";
@@ -38,7 +39,7 @@ function firstParticipantsByGroup(participants: readonly RankedParticipant[]): M
       Map.groupBy(participants, (participant) => participant.groupId),
       ([groupId, groupParticipants]) => [
         groupId,
-        groupParticipants.toSorted((first, second) => (first.id < second.id ? -1 : 1)),
+        groupParticipants.toSorted((first, second) => compareText(first.id, second.id)),
       ],
     ),
   );

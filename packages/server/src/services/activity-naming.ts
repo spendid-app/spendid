@@ -1,3 +1,4 @@
+import { isoTime } from "../utils/time";
 import { z } from "@hono/zod-openapi";
 import type { Executor } from "../db/schema";
 import type { ActivityEntry, ActivityParticipant } from "../models/activity";
@@ -210,7 +211,7 @@ function toActivityEntry(read: ReadEntry, participants: ReadonlyMap<string, Acti
     actor: (read.actorId === undefined ? undefined : participants.get(read.actorId)) ?? null,
     participants: read.namedIds.flatMap((id) => participants.get(id) ?? []),
     summary: read.summary,
-    at: new Date(read.entry.createdAt).toISOString(),
+    at: isoTime(read.entry.createdAt),
   };
 }
 

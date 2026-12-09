@@ -1,6 +1,7 @@
 import type { Dirent } from "node:fs";
 import { lstat, mkdir, readdir, rm } from "node:fs/promises";
 import { join } from "node:path";
+import { isMissingFile } from "../utils/errors";
 import { createLogger } from "../utils/logger";
 import { chunksOf, mapInSequence } from "../utils/sequence";
 
@@ -14,13 +15,6 @@ const KEY_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{1
 
 /** Files whose status one step of a listing reads at the same time. */
 const STATUS_READS_AT_ONCE = 100;
-
-/** Code of a system error for a file or folder that does not exist. */
-const MISSING_FILE_CODE = "ENOENT";
-
-function isMissingFile(error: unknown): boolean {
-  return error instanceof Error && "code" in error && error.code === MISSING_FILE_CODE;
-}
 
 /**
  * Raised for a key that the store did not create, before any file is touched.

@@ -1,9 +1,7 @@
-function compareKeys([left]: readonly [string, unknown], [right]: readonly [string, unknown]): number {
-  if (left === right) {
-    return 0;
-  }
+import { compareText } from "./compare";
 
-  return left < right ? -1 : 1;
+function compareKeys([left]: readonly [string, unknown], [right]: readonly [string, unknown]): number {
+  return compareText(left, right);
 }
 
 /**

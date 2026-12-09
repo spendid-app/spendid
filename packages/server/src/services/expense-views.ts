@@ -1,3 +1,4 @@
+import { isoTime } from "../utils/time";
 import type { SplitMethod } from "@spendid/shared";
 import type { Expense, Share, StoredPayer, StoredShare } from "../models/expenses";
 import type { StoredExpense } from "../repositories/expense-reads";
@@ -51,7 +52,7 @@ export function toExpense(expenseId: string, stored: StoredExpense): Expense {
     shares: stored.shares.toSorted(compareByParticipant).map((share) => toShare(stored.splitMethod, share)),
     rev: stored.rev,
     createdBy: stored.createdBy,
-    createdAt: new Date(stored.createdAt).toISOString(),
-    updatedAt: new Date(stored.updatedAt).toISOString(),
+    createdAt: isoTime(stored.createdAt),
+    updatedAt: isoTime(stored.updatedAt),
   };
 }
