@@ -25,7 +25,9 @@ import {
 } from "./middlewares/account-rate-limit";
 import type { AccountRateRule } from "./middlewares/account-rate-limit";
 import { INVITATION_PATH, JOIN_PATH, requireInvitation } from "./middlewares/invitation";
-import { GROUP_IMPORT_PATH, GROUP_PATH, requireMembership } from "./middlewares/membership";
+import { GROUP_IMPORT_PATH, requireMembership, requireOwner } from "./middlewares/membership";
+import { readRouteAccess } from "./middlewares/route-access";
+import type { RouteAccessReader } from "./middlewares/route-access";
 import { rejectNulCharacters } from "./middlewares/nul-characters";
 import { rejectForeignOrigins } from "./middlewares/origin";
 import { logRequests } from "./middlewares/request-log";
@@ -40,7 +42,7 @@ import { createCategoriesRouter } from "./routes/categories";
 import { createActivityRouter } from "./routes/activity";
 import { createRecentActivityRouter } from "./routes/recent-activity";
 import { createChangesRouter } from "./routes/changes";
-import { EVENTS_PATH, createEventsRouter } from "./routes/events";
+import { createEventsRouter } from "./routes/events";
 import { GROUP_EXPORT_PATHS, createGroupExportRouter } from "./routes/group-export";
 import { createGroupImportRouter } from "./routes/group-import";
 import { createGroupRouter, createGroupsRouter } from "./routes/groups";
@@ -75,12 +77,6 @@ import type { Clock } from "./utils/time";
 import { UserStreams } from "./utils/user-streams";
 
 const log = createLogger("init");
-
-/** Path of the list and the creation of the groups of the signed-in account. */
-const GROUPS_PATH = "/groups";
-
-/** Paths of the versioned API, relative to it, that only a signed-in account may call. */
-export const ACCOUNT_PATHS: readonly string[] = ["/users/*", GROUPS_PATH, GROUP_PATH, INVITATION_PATH, EVENTS_PATH];
 
 /** Accounts of the server: the database they live in and the settings of authentication. */
 export type AccountsConfig = AuthSettings & {
@@ -201,7 +197,12 @@ function useOnPaths(api: OpenAPIHono, paths: readonly string[], middleware: Midd
  * exports and of the uploads of images run behind the membership check. A body sent in chunks to a route whose limit
  * is above the default is only read behind all these checks.
  */
-function mountAccountRoutes(api: OpenAPIHono, accounts: Accounts, appConfig: AppConfig): void {
+function mountAccountRoutes(
+  api: OpenAPIHono,
+  accounts: Accounts,
+  appConfig: AppConfig,
+  accessOf: RouteAccessReader,
+): void {
   const { config, userStreams } = accounts;
   const limits = appConfig.limits ?? DEFAULT_SERVER_LIMITS;
   const { db } = config.database;
@@ -224,8 +225,8 @@ function mountAccountRoutes(api: OpenAPIHono, accounts: Accounts, appConfig: App
 
   const accountLimiter = new RateLimiter(now);
 
-  useOnPaths(api, ACCOUNT_PATHS, requireAccount(accounts.auth));
-  api.use(GROUP_PATH, requireMembership(db));
+  api.use("*", requireAccount(accounts.auth, accessOf));
+  api.use("*", requireMembership(db, accessOf));
   api.on(
     "POST",
     JOIN_PATH,
@@ -264,6 +265,7 @@ function mountAccountRoutes(api: OpenAPIHono, accounts: Accounts, appConfig: App
   api.on("PUT", AVATAR_PATH, limitUploads);
   api.use(INVITATION_PATH, requireInvitation(db));
   api.use("*", limitRaisedBodies);
+  api.use("*", requireOwner(accessOf));
   api.route(
     "/",
     createUsersRouter({
@@ -353,13 +355,13 @@ function serveOpenApiDocument(api: OpenAPIHono): void {
   });
 }
 
-function createApi(config: AppConfig, accounts: Accounts | undefined): OpenAPIHono {
+function createApi(config: AppConfig, accounts: Accounts | undefined, accessOf: RouteAccessReader): OpenAPIHono {
   const api = createRouter();
 
   useOnPaths(api, VERSIONED_CLIENT_PATHS, requireClientVersion(config.minClientVersion));
 
   if (accounts !== undefined) {
-    mountAccountRoutes(api, accounts, config);
+    mountAccountRoutes(api, accounts, config, accessOf);
   }
 
   // Mounted after the middlewares of the account routes, so that the request log names its own pattern.
@@ -443,7 +445,7 @@ export function createApp(config: AppConfig = {}): OpenAPIHono {
 
   app.route("/", healthRouter);
   app.route("/", createReadinessRouter({ database: config.accounts?.database }));
-  app.route(API_PREFIX, createApi(config, accounts));
+  app.route(API_PREFIX, createApi(config, accounts, readRouteAccess(app)));
   // Throws at startup on a route declared without its policy.
   readRoutePolicies(app);
   app.notFound(handleNotFound);

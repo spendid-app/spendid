@@ -1,9 +1,9 @@
-import { createRoute, z } from "@hono/zod-openapi";
+import { z } from "@hono/zod-openapi";
 import type { OpenAPIHono } from "@hono/zod-openapi";
 import { MEMBER_ROLES } from "@spendid/shared";
 import type { Context, TypedResponse } from "hono";
-import { requireOwner } from "../src/middlewares/membership";
 import type { GroupEnv } from "../src/middlewares/membership";
+import { defineRoute } from "../src/routes/route-policy";
 import { createRouter } from "../src/utils/router";
 
 /** Path of the group itself, which the contract does not use with `PUT`. */
@@ -53,37 +53,45 @@ function answerMembership(c: Context<GroupEnv>): JsonResponse<z.infer<typeof mem
 export function createGroupProbeRouter(): OpenAPIHono<GroupEnv> {
   return createRouter<GroupEnv>()
     .openapi(
-      createRoute({
-        method: "put",
-        path: GROUP_PROBE_PATH,
-        request: { params: groupParams },
-        responses: membershipResponses,
-      }),
-      answerMembership,
-    )
-    .openapi(
-      createRoute({
-        method: "get",
-        path: MEMBER_PROBE_PATH,
-        request: { params: groupParams },
-        responses: membershipResponses,
-      }),
-      answerMembership,
-    )
-    .openapi(
-      createRoute({
-        method: "post",
-        path: OWNER_PROBE_PATH,
-        middleware: [requireOwner],
-        request: {
-          params: groupParams,
-          body: {
-            required: true,
-            content: { "application/json": { schema: z.object({ confirmed: z.literal(true) }) } },
-          },
+      defineRoute(
+        { access: "member" },
+        {
+          method: "put",
+          path: GROUP_PROBE_PATH,
+          request: { params: groupParams },
+          responses: membershipResponses,
         },
-        responses: membershipResponses,
-      }),
+      ),
+      answerMembership,
+    )
+    .openapi(
+      defineRoute(
+        { access: "member" },
+        {
+          method: "get",
+          path: MEMBER_PROBE_PATH,
+          request: { params: groupParams },
+          responses: membershipResponses,
+        },
+      ),
+      answerMembership,
+    )
+    .openapi(
+      defineRoute(
+        { access: "owner" },
+        {
+          method: "post",
+          path: OWNER_PROBE_PATH,
+          request: {
+            params: groupParams,
+            body: {
+              required: true,
+              content: { "application/json": { schema: z.object({ confirmed: z.literal(true) }) } },
+            },
+          },
+          responses: membershipResponses,
+        },
+      ),
       answerMembership,
     );
 }

@@ -488,4 +488,18 @@ describe.each(DATABASE_KINDS)("authorization of the routes outside the groups on
       ),
     );
   });
+
+  test.each(["/users/unknown", "/groups/unknown-id/unknown", "/invitations/unknown-token/unknown", "/events/unknown"])(
+    "without a session, the unknown path %s answers 401 unauthenticated",
+    async (path) => {
+      const response = await app.request(`${API_PREFIX}${path}`);
+
+      expect(response.status).toBe(401);
+      expect(await outcome(response)).toBe(UNAUTHENTICATED);
+    },
+  );
+
+  test("without a session, an unknown path outside the account routes answers 404", async () => {
+    expect((await app.request(`${API_PREFIX}/unknown`)).status).toBe(404);
+  });
 });

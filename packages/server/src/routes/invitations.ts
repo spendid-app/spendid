@@ -3,7 +3,6 @@ import type { OpenAPIHono } from "@hono/zod-openapi";
 import type { Kysely } from "kysely";
 import type { Database } from "../db/schema";
 import type { InvitationEnv } from "../middlewares/invitation";
-import { requireOwner } from "../middlewares/membership";
 import type { GroupEnv } from "../middlewares/membership";
 import type { GroupLogListener } from "../models/group-log";
 import { groupParamsSchema, groupSchema } from "../models/groups";
@@ -103,7 +102,6 @@ const regenerateInvitationRoute = defineRoute(
     summary: "Regenerate the invitation",
     description: "Revoke the invitation link and create another (owner only).",
     tags: [API_TAGS.members.name],
-    middleware: [requireOwner],
     request: { params: groupParamsSchema },
     responses: {
       200: {
