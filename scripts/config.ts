@@ -37,9 +37,6 @@ export const ISO_4217_FETCH_TIMEOUT_MS = 30_000;
 /** Maximum length, in characters, of the summary line of a JSDoc, DartDoc or block comment. */
 export const COMMENT_SUMMARY_MAX_LENGTH = 120;
 
-/** Number of properties from which an object literal is written one property per line. */
-export const OBJECT_EXPANSION_MIN_PROPERTIES = 2;
-
 /** Directories (relative to the repository root) scanned recursively for Dart files. */
 export const DART_DIRECTORIES: readonly string[] = ["packages/client_dart", "packages/core_dart", "packages/mobile"];
 

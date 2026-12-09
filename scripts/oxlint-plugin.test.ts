@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
-import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
@@ -9,8 +9,6 @@ import { parseOxlintOutput } from "./oxlint-output";
 const require = createRequire(import.meta.url);
 
 const OXLINT_BIN = join(dirname(require.resolve("oxlint/package.json")), "bin", "oxlint");
-
-const OXFMT_BIN = join(dirname(require.resolve("oxfmt/package.json")), "bin", "oxfmt");
 
 const PLUGIN_PATH = join(import.meta.dir, "oxlint-plugin.ts");
 
@@ -25,7 +23,7 @@ let root = "";
 /**
  * Lints with only the rules of the plugin enabled; the extension of `filename` selects the parser.
  */
-async function lint(filename: string, code: string, fix = false): Promise<Diagnostic[]> {
+async function lint(filename: string, code: string): Promise<Diagnostic[]> {
   const config = {
     categories: {
       correctness: "off",
@@ -33,7 +31,6 @@ async function lint(filename: string, code: string, fix = false): Promise<Diagno
     jsPlugins: [PLUGIN_PATH.replaceAll("\\", "/")],
     rules: {
       "spendid/comment-summary": "error",
-      "spendid/multiline-objects": "error",
       "spendid/no-plan-reference": "error",
     },
   };
@@ -41,7 +38,7 @@ async function lint(filename: string, code: string, fix = false): Promise<Diagno
   await writeFile(join(root, ".oxlintrc.json"), JSON.stringify(config));
   await writeFile(join(root, filename), code);
 
-  const args = [process.execPath, "--bun", OXLINT_BIN, "--format", "json", ...(fix ? ["--fix"] : []), filename];
+  const args = [process.execPath, "--bun", OXLINT_BIN, "--format", "json", filename];
   const result = Bun.spawnSync(args, {
     cwd: root,
   });
@@ -52,15 +49,6 @@ async function lint(filename: string, code: string, fix = false): Promise<Diagno
     filename: diagnostic.filename,
     line: diagnostic.labels[0]?.span.line ?? 0,
   }));
-}
-
-async function fixed(filename: string, code: string): Promise<string> {
-  await lint(filename, code, true);
-  Bun.spawnSync([process.execPath, "--bun", OXFMT_BIN, filename], {
-    cwd: root,
-  });
-
-  return readFile(join(root, filename), "utf8");
 }
 
 function expected(rule: string, filename: string, lines: readonly number[]): Diagnostic[] {
@@ -79,58 +67,6 @@ afterEach(async () => {
   await rm(root, {
     recursive: true,
     force: true,
-  });
-});
-
-describe("multiline-objects", () => {
-  test("rejects an object literal with two properties on one line", async () => {
-    expect(await lint("a.ts", "export const a = { b: 1, c: 2 };\n")).toEqual(
-      expected("multiline-objects", "a.ts", [1]),
-    );
-  });
-
-  test("rejects two properties that share a line in an expanded object", async () => {
-    const code = "export const a = {\n  b: 1, c: 2,\n};\n";
-
-    expect(await lint("a.ts", code)).toEqual(expected("multiline-objects", "a.ts", [1]));
-  });
-
-  test("counts spread elements as properties", async () => {
-    const code = "const b = {};\nexport const a = { ...b, c: 2 };\n";
-
-    expect(await lint("a.ts", code)).toEqual(expected("multiline-objects", "a.ts", [2]));
-  });
-
-  test("checks the script of a Vue component", async () => {
-    const code = '<template><p /></template>\n<script setup lang="ts">\nconst a = { b: 1, c: 2 };\n</script>\n';
-
-    expect(await lint("a.vue", code)).toEqual(expected("multiline-objects", "a.vue", [3]));
-  });
-
-  test("accepts an expanded object, a single property, an empty object and nested single properties", async () => {
-    const code = "export const a = {\n  b: { c: 1 },\n  d: {},\n};\nexport const e = { f: 1 };\n";
-
-    expect(await lint("a.ts", code)).toEqual([]);
-  });
-
-  test("leaves destructuring, imports and type literals alone", async () => {
-    const code = [
-      'import { readFile, writeFile } from "node:fs";',
-      "type Point = { x: number; y: number };",
-      "export function f({ x, y }: Point): void {",
-      "  const { length, at } = [x, y];",
-      "  void [readFile, writeFile, length, at];",
-      "}",
-      "",
-    ].join("\n");
-
-    expect(await lint("a.ts", code)).toEqual([]);
-  });
-
-  test("fixes an object so that oxfmt prints one property per line", async () => {
-    expect(await fixed("a.ts", "export const a = { b: 1, c: 2 };\n")).toBe(
-      "export const a = {\n  b: 1,\n  c: 2,\n};\n",
-    );
   });
 });
 
