@@ -3,21 +3,14 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { sql } from "kysely";
-import { Migrator } from "kysely/migration";
 import type { Kysely } from "kysely";
-import type { MigrationResult } from "kysely/migration";
 import { openDatabase } from "../../src/db/database";
 import type { DatabaseKind, OpenDatabase } from "../../src/db/database";
 import type { Database } from "../../src/db/schema";
 import { readTestVars } from "../test-vars";
-import { exampleMigration } from "./example-schema";
-import type { ExampleSchema } from "./example-schema";
 
 /** Engines every database test runs on. */
 export const DATABASE_KINDS: readonly DatabaseKind[] = ["sqlite", "postgres"];
-
-/** Name the example migration is recorded under. */
-export const EXAMPLE_MIGRATION_NAME = "0001_example";
 
 function temporarySqliteUrl(): string {
   const directory = mkdtempSync(join(tmpdir(), "spendid-test-"));
@@ -166,27 +159,4 @@ export async function openEmptyDatabase<Schema = Database>(
   env: NodeJS.ProcessEnv = process.env,
 ): Promise<TestDatabase<Schema>> {
   return kind === "sqlite" ? openEmptySqliteDatabase<Schema>() : await openEmptyPostgresDatabase<Schema>(env);
-}
-
-/**
- * Applies the example migration with the Kysely Migrator.
- *
- * @param db - Database to migrate.
- * @returns The migrations applied by this call.
- * @throws {Error} The error of the migration that failed.
- */
-export async function migrateExampleSchema(db: Kysely<ExampleSchema>): Promise<MigrationResult[]> {
-  const migrator = new Migrator({
-    db,
-    provider: {
-      getMigrations: async () => ({ [EXAMPLE_MIGRATION_NAME]: exampleMigration }),
-    },
-  });
-  const { error, results = [] } = await migrator.migrateToLatest();
-
-  if (error !== undefined) {
-    throw error;
-  }
-
-  return results;
 }

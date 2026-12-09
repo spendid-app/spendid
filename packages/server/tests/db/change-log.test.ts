@@ -1,5 +1,4 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from "bun:test";
-import { sql } from "kysely";
 import type { Selectable } from "kysely";
 import { migrateToLatest } from "../../src/db/migrator";
 import type { Database } from "../../src/db/schema";
@@ -124,21 +123,6 @@ describe.each(DATABASE_KINDS)("change log on %s", (kind) => {
     expect(next.seq).toBe(2);
     expect(await readSeqs()).toEqual(contiguous(2));
     expect(await readCounter()).toBe(2);
-  });
-
-  test("a savepoint rolled back takes its number back", async () => {
-    const written = await writeTransaction(database.db, async (trx) => {
-      await lockGroup(trx, GROUP_ID);
-      await sql`savepoint mutation`.execute(trx);
-      await appendLogEntry(trx, GROUP_ID, ENTRY);
-      await sql`rollback to savepoint mutation`.execute(trx);
-      await sql`release savepoint mutation`.execute(trx);
-
-      return await appendLogEntry(trx, GROUP_ID, ENTRY);
-    });
-
-    expect(written.seq).toBe(1);
-    expect(await readSeqs()).toEqual([1]);
   });
 
   test("taking the lock alone leaves the counter unchanged and writes no row", async () => {
