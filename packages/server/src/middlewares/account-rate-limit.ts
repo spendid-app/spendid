@@ -22,21 +22,21 @@ type AccountRateAction = RouteRateAction | "change-password";
 /** Limits of every action, which the configuration of the accounts replaces as a whole. */
 export type AccountRateRules = Readonly<Record<AccountRateAction, AccountRateRule>>;
 
-/** Limits of the joins through an invitation link, the shape of those of the sign-in: a few per account, more per address. */
-const DEFAULT_JOIN_RATE_RULE: AccountRateRule = {
+/** A few actions per account and more per address, the shape of the limits of the sign-in. */
+const SIGN_IN_SHAPED_RATE_RULE: AccountRateRule = {
   perAccount: { max: 5, windowMs: MS_PER_MINUTE },
   perIp: { max: 20, windowMs: MS_PER_MINUTE },
 };
 
+/** Limits of the joins through an invitation link. */
+const DEFAULT_JOIN_RATE_RULE: AccountRateRule = SIGN_IN_SHAPED_RATE_RULE;
+
 /**
- * Limits of the password changes, the shape of those of the sign-in.
+ * Limits of the password changes.
  *
  * Each change checks the current password, which a stolen session would otherwise guess at will.
  */
-const DEFAULT_PASSWORD_CHANGE_RATE_RULE: AccountRateRule = {
-  perAccount: { max: 5, windowMs: MS_PER_MINUTE },
-  perIp: { max: 20, windowMs: MS_PER_MINUTE },
-};
+const DEFAULT_PASSWORD_CHANGE_RATE_RULE: AccountRateRule = SIGN_IN_SHAPED_RATE_RULE;
 
 /**
  * Limits of the imports of a group, each of which writes a whole group in one transaction.
