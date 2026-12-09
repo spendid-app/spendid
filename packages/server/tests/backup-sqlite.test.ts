@@ -149,7 +149,6 @@ describe("SQLite backup command", () => {
 
     while (!progress.commandDone) {
       writePairs(database, PAIRS_PER_WRITE);
-      // oxlint-disable-next-line no-await-in-loop -- the writer yields so that the end of the command is seen
       await Bun.sleep(1);
     }
 

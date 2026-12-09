@@ -88,7 +88,6 @@ describe.each(DATABASE_KINDS)("re-encryption command on %s", (kind) => {
         userId,
       };
 
-      // oxlint-disable-next-line no-await-in-loop -- the rows are written one after the other
       await insertPaymentMethod(database.db, {
         ...holder,
         kind: "phone",

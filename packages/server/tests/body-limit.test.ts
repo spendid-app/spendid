@@ -225,9 +225,7 @@ describe.each(DATABASE_KINDS)("body limits on %s", (kind) => {
 
         const url = `${API_PREFIX}${path.replaceAll(/\{\w+\}/g, ANY_PARAMETER)}`;
         const limit = limitOf(declared, method, path);
-        // oxlint-disable-next-line no-await-in-loop -- each route is checked on its own
         const above = await app.request(url, declaredBodyOf(method.toUpperCase(), limit + 1));
-        // oxlint-disable-next-line no-await-in-loop -- each route is checked on its own
         const atLimit = await app.request(url, declaredBodyOf(method.toUpperCase(), limit));
 
         routes.push({

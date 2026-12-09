@@ -89,7 +89,6 @@ describe.each(DATABASE_KINDS)("account export on %s", (kind) => {
     expect((await requestAs(app, "DELETE", groupPath(deletedGroupId), owner.token)).status).toBe(204);
 
     for (const body of PAYMENT_METHODS_OF_EACH_KIND) {
-      // oxlint-disable-next-line no-await-in-loop -- the payment methods are added one after the other, in order
       await addPaymentMethodAs(app, owner, body);
     }
   }, SETUP_TIMEOUT_MS);

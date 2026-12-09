@@ -98,7 +98,6 @@ describe.each(DATABASE_KINDS)("rotation of the payment method key on %s", (kind)
     );
 
     for (const body of PAYMENT_METHODS_OF_EACH_KIND) {
-      // oxlint-disable-next-line no-await-in-loop -- the payment methods are added one after the other, in order
       await addPaymentMethodAs(app, creditor, body);
     }
   }, SETUP_TIMEOUT_MS);
@@ -139,7 +138,6 @@ describe.each(DATABASE_KINDS)("rotation of the payment method key on %s", (kind)
     for (let index = 0; index < MANY_PAYMENT_METHODS; index += 1) {
       const id = nextId();
 
-      // oxlint-disable-next-line no-await-in-loop -- the rows are written one after the other
       await insertPaymentMethod(database.db, {
         id,
         userId: owner.userId,

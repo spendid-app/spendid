@@ -29,7 +29,6 @@ async function applyInOrder(batch: BatchContext, envelopes: readonly MutationEnv
   const results: MutationResult[] = [];
 
   for (const envelope of envelopes) {
-    // oxlint-disable-next-line no-await-in-loop -- the savepoints of one transaction run one after the other
     results.push(await applyBatchMutation(batch, envelope));
   }
 

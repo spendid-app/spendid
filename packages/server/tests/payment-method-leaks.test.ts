@@ -222,11 +222,9 @@ async function editPhone(app: OpenAPIHono, owner: TestAccount, paymentMethodId: 
   const bodies = [];
 
   for (const [body, status] of edits) {
-    // oxlint-disable-next-line no-await-in-loop -- each edit follows the previous one
     const response = await requestAs(app, "PATCH", paymentMethodPath(paymentMethodId), owner.token, body);
 
     expect(response.status).toBe(status);
-    // oxlint-disable-next-line no-await-in-loop -- each answer is read before the next edit
     bodies.push(await response.text());
   }
 
@@ -295,12 +293,10 @@ describe.each(DATABASE_KINDS)("no payment method value leaks on %s", (kind) => {
     const created = [];
 
     for (const body of PAYMENT_METHODS_OF_EACH_KIND) {
-      // oxlint-disable-next-line no-await-in-loop -- the payment methods are added one after the other, in order
       created.push(await addPaymentMethodAs(app, creditor, body));
     }
 
     for (const body of REFUSED_PAYMENT_METHODS) {
-      // oxlint-disable-next-line no-await-in-loop -- each refusal is checked on its own
       expect((await requestAs(app, "POST", OWN_PAYMENT_METHODS_PATH, creditor.token, body)).status).toBe(400);
     }
 

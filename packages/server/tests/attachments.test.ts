@@ -254,11 +254,9 @@ describe.each(DATABASE_KINDS)("attachment routes on %s", (kind) => {
       const broken = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 0x00, 0x10, 0x4a, 0x46]);
 
       for (const content of [pngDeclaring(10_000), broken]) {
-        // oxlint-disable-next-line no-await-in-loop -- each upload is checked on its own
         const response = await upload(target, content);
 
         expect(response.status).toBe(400);
-        // oxlint-disable-next-line no-await-in-loop -- each upload is checked on its own
         expect(await errorCode(response)).toBe("invalid_request");
       }
 
@@ -278,11 +276,9 @@ describe.each(DATABASE_KINDS)("attachment routes on %s", (kind) => {
       const filesBefore = storedFiles().length;
 
       for (const size of [TEST_LIMITS.photoBytes + 1, TEST_LIMITS.photoBytes * 2]) {
-        // oxlint-disable-next-line no-await-in-loop -- each upload is checked on its own
         const response = await upload(target, await photoOfAtLeast(size));
 
         expect(response.status).toBe(413);
-        // oxlint-disable-next-line no-await-in-loop -- each upload is checked on its own
         expect(await errorCode(response)).toBe("payload_too_large");
       }
 
@@ -411,7 +407,6 @@ describe.each(DATABASE_KINDS)("attachment routes on %s", (kind) => {
       ];
 
       for (const expense of missing) {
-        /* oxlint-disable no-await-in-loop -- each expense is checked on its own */
         const responses = [
           await upload(expense, await photoWithGps("jpeg", 12)),
           await app.request(attachmentsPath(expense), { headers: bearer(owner.token) }),
@@ -426,7 +421,6 @@ describe.each(DATABASE_KINDS)("attachment routes on %s", (kind) => {
           "not_found",
           "not_found",
         ]);
-        /* oxlint-enable no-await-in-loop */
       }
 
       expect(await listed(target)).toEqual([media]);

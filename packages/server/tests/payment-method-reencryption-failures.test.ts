@@ -85,7 +85,6 @@ describe.each(DATABASE_KINDS)("re-encryption of values that cannot be read on %s
 
   async function insertPhones(keys: PaymentMethodKeyRing, count: number): Promise<void> {
     for (let index = 0; index < count; index += 1) {
-      // oxlint-disable-next-line no-await-in-loop -- the rows are written one after the other, in order
       await insertPhone(keys);
     }
   }

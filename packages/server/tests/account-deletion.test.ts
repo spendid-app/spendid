@@ -171,12 +171,10 @@ describe.each(DATABASE_KINDS)("account deletion on %s", (kind) => {
     const participants = new Map([[owner.userId, group.participantId]]);
 
     for (const [index, member] of members.entries()) {
-      // oxlint-disable-next-line no-await-in-loop -- the members join one after the other, in order
       const response = await requestAs(app, "POST", joinPath(token), member.token, {
         newParticipantName: `Member ${index + 1}`,
       });
 
-      // oxlint-disable-next-line no-await-in-loop -- the body of each join is read in turn
       participants.set(member.userId, groupSchema.parse(await response.json()).participantId);
     }
 

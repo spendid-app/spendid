@@ -31,7 +31,6 @@ async function waitUntil(condition: () => boolean): Promise<void> {
   const deadline = performance.now() + SIGNAL_DEADLINE_MS;
 
   while (!condition() && performance.now() < deadline) {
-    // oxlint-disable-next-line no-await-in-loop -- each look waits for the background signal to move on
     await Bun.sleep(POLL_MS);
   }
 }

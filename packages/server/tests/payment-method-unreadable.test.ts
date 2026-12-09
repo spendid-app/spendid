@@ -70,7 +70,6 @@ describe.each(DATABASE_KINDS)("payment method that no longer decrypts on %s", (k
     ids = [];
 
     for (const body of PAYMENT_METHODS_OF_EACH_KIND) {
-      // oxlint-disable-next-line no-await-in-loop -- the payment methods are added one after the other, in order
       ids.push((await addPaymentMethodAs(app, creditor, body)).id);
     }
 

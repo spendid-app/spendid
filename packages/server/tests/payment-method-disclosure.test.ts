@@ -111,7 +111,6 @@ describe.each(DATABASE_KINDS)("payment methods read by a debtor on %s", (kind) =
     outsider = await signUpAccount(app, database, "Outsider");
 
     for (const body of PAYMENT_METHODS_OF_EACH_KIND) {
-      // oxlint-disable-next-line no-await-in-loop -- the payment methods are added one after the other, in order
       await addPaymentMethodAs(app, creditor, body);
     }
   }, SETUP_TIMEOUT_MS);
@@ -332,7 +331,6 @@ describe.each(DATABASE_KINDS)("access log of the payment methods on %s", (kind) 
     const times = [FIRST_READ_AT, FIRST_READ_AT + ONE_SECOND_MS, FIRST_READ_AT + ONE_SECOND_MS, FIRST_READ_AT + 2000];
 
     for (const time of times) {
-      // oxlint-disable-next-line no-await-in-loop -- the reads happen one after the other, at the given times
       await readOnce(time);
     }
 

@@ -347,7 +347,6 @@ describe.each(DATABASE_KINDS)("event stream on %s", (kind) => {
     const opened: EventStreamReader[] = [];
 
     while (opened.length <= STREAM_LIMIT) {
-      // oxlint-disable-next-line no-await-in-loop -- the streams open in order, so that the first one is the oldest
       opened.push(await subscribe(cappedApp, member.token));
     }
 

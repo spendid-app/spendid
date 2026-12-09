@@ -41,6 +41,12 @@
   ],
   "overrides": [
     {
+      "files": ["packages/server/**", "scripts/**"],
+      "rules": {
+        "no-await-in-loop": "off"
+      }
+    },
+    {
       "files": ["scripts/check-adrs.ts", "scripts/check-adrs.test.ts", "packages/shared/test/**"],
       "rules": {
         "spendid/no-plan-reference": "off"

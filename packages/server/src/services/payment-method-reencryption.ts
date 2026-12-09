@@ -94,7 +94,6 @@ export async function reencryptPaymentMethods(store: PaymentMethodStore): Promis
   let after: string | undefined;
 
   for (;;) {
-    // oxlint-disable-next-line no-await-in-loop -- each batch starts after the last payment method of the previous one
     const batch = await listPaymentMethodsAfter(store.db, after, REENCRYPTION_BATCH_SIZE);
 
     if (batch.length === 0) {
@@ -104,7 +103,6 @@ export async function reencryptPaymentMethods(store: PaymentMethodStore): Promis
       };
     }
 
-    // oxlint-disable-next-line no-await-in-loop -- a batch is written before the next one is read
     const done = await reencryptBatch(store, batch);
 
     count += done.count;

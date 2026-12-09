@@ -41,7 +41,6 @@ describe.each(DATABASE_KINDS)("number of payment methods of an account on %s", (
     const ids: string[] = [];
 
     for (let added = 0; added < count; added += 1) {
-      // oxlint-disable-next-line no-await-in-loop -- each addition counts those before it
       ids.push((await addPaymentMethodAs(app, account, PHONE)).id);
     }
 
