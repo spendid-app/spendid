@@ -4,19 +4,19 @@ import type { GroupLogListener } from "../models/group-log";
 import type { Group, GroupCreate } from "../models/groups";
 import type { NewCategory } from "../repositories/category-writes";
 import { insertCategories } from "../repositories/category-writes";
-import { insertGroupIfAbsent, isCreatorOf } from "../repositories/groups";
+import { isCreatorOf } from "../repositories/groups";
 import { findMemberGroup } from "../repositories/member-groups";
 import { insertMembership } from "../repositories/membership-writes";
 import { insertParticipant } from "../repositories/participant-writes";
 import { readProfile } from "../repositories/users";
 import { ApiError, accountGoneError } from "../utils/errors";
 import { createLogger } from "../utils/logger";
-import { newJoinToken } from "../utils/tokens";
 import { defaultCategories } from "./default-categories";
 import { runGroupWrite } from "./group-writes";
 import { readMemberGroup } from "./groups";
 import { appendLogEntries, logEntry } from "./log-entries";
 import type { LogContext } from "./log-entries";
+import { insertNewGroup, ownerMembershipEntry, upsertEntries } from "./new-group";
 
 const log = createLogger("groups");
 
@@ -70,8 +70,12 @@ async function logGroupCreation(
   await appendLogEntries(trx, groupId, [
     logEntry("group", groupId, "upsert", context),
     logEntry("participant", content.participantId, "upsert", context),
-    ...content.categories.map((category) => logEntry("category", category.id, "upsert", context)),
-    logEntry("membership", creatorId, "upsert", context, { participantId: content.participantId, role: "owner" }),
+    ...upsertEntries(
+      "category",
+      content.categories.map((category) => category.id),
+      context,
+    ),
+    ownerMembershipEntry(creatorId, content.participantId, context),
   ]);
 }
 
@@ -123,22 +127,16 @@ export async function createGroup(
       now,
       work: async (scope): Promise<CreationOutcome> => {
         const { trx } = scope;
-        const inserted = await insertGroupIfAbsent(trx, {
-          id: input.id,
+        const settings = {
           title: input.title,
           description: input.description,
           icon: input.icon,
           currency: input.currencyCode,
-          joinToken: newJoinToken(),
-          createdBy: userId,
-          createdAt: now,
-        });
+        };
 
-        if (!inserted) {
+        if (!(await insertNewGroup(scope, settings, userId, now))) {
           return { group: await replayCreation(trx, input.id, userId), replayed: true };
         }
-
-        await scope.lockNewGroup();
 
         const content = await writeGroupContent(
           trx,

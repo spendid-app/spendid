@@ -7,10 +7,8 @@ import { insertCategories } from "../repositories/category-writes";
 import { appendLogEntryBlock } from "../repositories/change-log";
 import type { LogEntry } from "../repositories/change-log";
 import { insertImportedExpenses, insertImportedParticipants } from "../repositories/group-import";
-import { insertGroupIfAbsent } from "../repositories/groups";
 import { insertMembership } from "../repositories/membership-writes";
 import { createLogger } from "../utils/logger";
-import { newJoinToken } from "../utils/tokens";
 import { expenseLogEntry } from "./expense-log";
 import { planImport } from "./group-import-plan";
 import type { ImportLimits, ImportPlan } from "./group-import-plan";
@@ -19,6 +17,7 @@ import type { GroupWriteScope } from "./group-writes";
 import { readMemberGroup } from "./groups";
 import { logEntry } from "./log-entries";
 import type { LogContext } from "./log-entries";
+import { insertNewGroup, ownerMembershipEntry, upsertEntries } from "./new-group";
 
 const log = createLogger("groups");
 
@@ -41,10 +40,18 @@ type Importer = {
 function importLogEntries(groupId: string, plan: ImportPlan, context: LogContext, userId: string): LogEntry[] {
   return [
     logEntry("group", groupId, "upsert", context),
-    ...plan.participants.map((participant) => logEntry("participant", participant.id, "upsert", context)),
-    ...plan.categories.map((category) => logEntry("category", category.id, "upsert", context)),
+    ...upsertEntries(
+      "participant",
+      plan.participants.map((participant) => participant.id),
+      context,
+    ),
+    ...upsertEntries(
+      "category",
+      plan.categories.map((category) => category.id),
+      context,
+    ),
     ...plan.expenses.map((expense) => expenseLogEntry(expense, "upsert", context)),
-    logEntry("membership", userId, "upsert", context, { participantId: plan.importerParticipantId, role: "owner" }),
+    ownerMembershipEntry(userId, plan.importerParticipantId, context),
   ];
 }
 
@@ -55,22 +62,11 @@ async function writeImportedGroup(
 ): Promise<void> {
   const { trx, groupId } = scope;
   const { userId, now } = importer;
-  const inserted = await insertGroupIfAbsent(trx, {
-    id: groupId,
-    title: plan.settings.title,
-    description: plan.settings.description,
-    icon: plan.settings.icon,
-    currency: plan.settings.currency,
-    joinToken: newJoinToken(),
-    createdBy: userId,
-    createdAt: now,
-  });
 
-  if (!inserted) {
+  if (!(await insertNewGroup(scope, plan.settings, userId, now))) {
     throw new Error(`The new identifier ${groupId} of an imported group is already taken.`);
   }
 
-  await scope.lockNewGroup();
   await insertImportedParticipants(trx, groupId, plan.participants);
   await insertCategories(trx, groupId, plan.categories);
   await insertImportedExpenses(trx, groupId, plan.expenses, importer);
