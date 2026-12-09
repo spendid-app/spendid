@@ -39,7 +39,9 @@ const readChangesRoute = defineRoute(
  * @param dependencies - Database of the server.
  * @returns The router, to mount on the versioned API behind the session and membership checks.
  */
-export function createChangesRouter(dependencies: GroupsRouterDependencies): OpenAPIHono<GroupEnv & ClientEnv> {
+export function createChangesRouter(
+  dependencies: Pick<GroupsRouterDependencies, "db">,
+): OpenAPIHono<GroupEnv & ClientEnv> {
   const { db } = dependencies;
 
   return createRouter<GroupEnv & ClientEnv>().openapi(readChangesRoute, async function handleReadChanges(c) {

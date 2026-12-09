@@ -76,7 +76,9 @@ function attachment(groupId: string, extension: string): string {
  * @param dependencies - Database and clock of the server.
  * @returns The router, to mount on the versioned API behind the session and membership checks.
  */
-export function createGroupExportRouter(dependencies: GroupsRouterDependencies): OpenAPIHono<GroupEnv> {
+export function createGroupExportRouter(
+  dependencies: Pick<GroupsRouterDependencies, "db" | "now">,
+): OpenAPIHono<GroupEnv> {
   const { db, now } = dependencies;
 
   return createRouter<GroupEnv>()

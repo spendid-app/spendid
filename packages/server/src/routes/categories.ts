@@ -33,7 +33,7 @@ const listCategoriesRoute = defineRoute(
  * @param dependencies - Database of the server.
  * @returns The router, to mount on the versioned API behind the session and membership checks.
  */
-export function createCategoriesRouter(dependencies: GroupsRouterDependencies): OpenAPIHono<GroupEnv> {
+export function createCategoriesRouter(dependencies: Pick<GroupsRouterDependencies, "db">): OpenAPIHono<GroupEnv> {
   const { db } = dependencies;
 
   return createRouter<GroupEnv>().openapi(listCategoriesRoute, async function handleListCategories(c) {
