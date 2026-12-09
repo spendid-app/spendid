@@ -1,4 +1,5 @@
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
+import { sql } from "kysely";
 import type { OpenAPIHono } from "@hono/zod-openapi";
 import { GROUP_SUMMARY_PARTICIPANT_NAMES, MAX_AMOUNT_MINOR } from "@spendid/shared";
 import { migrateToLatest } from "../src/db/migrator";
@@ -102,6 +103,16 @@ describe.each(DATABASE_KINDS)("summaries of the list of the groups on %s", (kind
       ownerParticipantId: group.participantId,
       memberParticipantId: groupSchema.parse(await response.json()).participantId,
     };
+  }
+
+  /**
+   * Refreshes the statistics of the tables that a bulk insert filled.
+   *
+   * PostgreSQL gathers them in the background, late on a busy shared server: until then it plans the summary queries
+   * for tables it believes empty, and every list read after the insert, of any test, takes seconds.
+   */
+  async function analyzeInsertedTables(): Promise<void> {
+    await sql`ANALYZE expenses, expense_payers, expense_shares`.execute(database.db);
   }
 
   async function seqOf(groupId: string): Promise<number> {
@@ -288,6 +299,10 @@ describe.each(DATABASE_KINDS)("summaries of the list of the groups on %s", (kind
           amount: amounts[index] ?? 0,
         })),
       );
+
+      if (kind === "postgres") {
+        await analyzeInsertedTables();
+      }
 
       expect(total > 2n ** 53n).toBe(true);
       expect(amountsOf(await summaryOf(member, group.id))).toEqual({
