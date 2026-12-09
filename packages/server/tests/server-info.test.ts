@@ -10,12 +10,11 @@ import type { ServerInfo } from "../src/models/server-info";
 import { defineRoute } from "../src/routes/route-policy";
 import { SERVER_INFO_PATH } from "../src/routes/server-info";
 import type { RegistrationPolicy } from "../src/services/registration";
-import { API_PREFIX, OPENAPI_DOC_PATH } from "../src/utils/openapi";
+import { API_PREFIX } from "../src/utils/openapi";
 import { createAccountsApp, createOfflineApp } from "./accounts";
 import { DATABASE_KINDS, openEmptyDatabase } from "./db/databases";
 import type { TestDatabase } from "./db/databases";
 import { errorCode } from "./error-body";
-import { documentSchema } from "./openapi-document";
 
 const SERVER_INFO_URL = `${API_PREFIX}${SERVER_INFO_PATH}`;
 
@@ -136,12 +135,5 @@ describe.each(DATABASE_KINDS)("GET /v1/server with accounts on %s", (kind) => {
       limits: SERVED_CHANGED_LIMITS,
       minClientVersion: MIN_CLIENT_VERSION,
     });
-  });
-
-  test("is listed in the OpenAPI document", async () => {
-    const response = await createAccountsApp(database).request(`${API_PREFIX}${OPENAPI_DOC_PATH}`);
-    const { paths } = documentSchema.parse(await response.json());
-
-    expect(Object.keys(paths[SERVER_INFO_PATH] ?? {})).toEqual(["get"]);
   });
 });

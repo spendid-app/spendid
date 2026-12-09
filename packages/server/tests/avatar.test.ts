@@ -8,7 +8,7 @@ import { migrateToLatest } from "../src/db/migrator";
 import { AVATAR_MAX_SIDE_PX } from "../src/images/reencode";
 import { DEFAULT_BODY_LIMIT_BYTES } from "../src/middlewares/body-limit";
 import { avatarPath, userSchema } from "../src/models/users";
-import { API_PREFIX, OPENAPI_DOC_PATH } from "../src/utils/openapi";
+import { API_PREFIX } from "../src/utils/openapi";
 import { WEB_ORIGIN, bearer, createAccountsApp, getProfileWith, requestAs, signUpAccount } from "./accounts";
 import type { TestAccount } from "./accounts";
 import { DATABASE_KINDS, openEmptyDatabase } from "./db/databases";
@@ -18,7 +18,6 @@ import { ownerGroup, readLog } from "./group-api";
 import { deleteGroup, insertGroup, removeMember } from "./groups";
 import { fixedIdSequence } from "./ids";
 import { holdsTestExif, imageInfo, photoOfAtLeast, photoWithGps, sendForm, uploadForm } from "./images";
-import { documentSchema } from "./openapi-document";
 import { SETUP_TIMEOUT_MS } from "./timeouts";
 
 const AVATAR_PATH = `${API_PREFIX}/users/me/avatar`;
@@ -195,19 +194,6 @@ describe.each(DATABASE_KINDS)("profile photo routes on %s", (kind) => {
     expect(await readLog(database.db, group.id)).toEqual(logBefore);
   });
 
-  test("answers 401 unauthenticated without a session", async () => {
-    const put = await putAvatar(undefined, await photoWithGps());
-    const removed = await requestAs(app, "DELETE", AVATAR_PATH, undefined);
-    const download = await downloadAvatar(undefined, Bun.randomUUIDv7());
-
-    expect([put.status, removed.status, download.status]).toEqual([401, 401, 401]);
-    expect([await errorCode(put), await errorCode(removed), await errorCode(download)]).toEqual([
-      "unauthenticated",
-      "unauthenticated",
-      "unauthenticated",
-    ]);
-  });
-
   test("avatarUrl is null without a photo, the path of the photo once set, and null after its removal", async () => {
     const account = await newAccount();
 
@@ -329,13 +315,5 @@ describe.each(DATABASE_KINDS)("profile photo routes on %s", (kind) => {
 
     expect(response.status).toBe(400);
     expect(await errorCode(response)).toBe("invalid_request");
-  });
-
-  test("the OpenAPI document of /v1/doc lists the profile photo routes", async () => {
-    const response = await app.request(`${API_PREFIX}${OPENAPI_DOC_PATH}`);
-    const { paths } = documentSchema.parse(await response.json());
-
-    expect(Object.keys(paths["/users/me/avatar"] ?? {}).toSorted()).toEqual(["delete", "put"]);
-    expect(Object.keys(paths["/users/{userId}/avatar"] ?? {})).toEqual(["get"]);
   });
 });

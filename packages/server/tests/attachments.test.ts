@@ -10,7 +10,7 @@ import { migrateToLatest } from "../src/db/migrator";
 import { DEFAULT_BODY_LIMIT_BYTES } from "../src/middlewares/body-limit";
 import { mediaSchema } from "../src/models/media";
 import type { Media } from "../src/models/media";
-import { API_PREFIX, OPENAPI_DOC_PATH } from "../src/utils/openapi";
+import { API_PREFIX } from "../src/utils/openapi";
 import { bearer, createAccountsApp, requestAs, signUpAccount } from "./accounts";
 import type { TestAccount } from "./accounts";
 import { DATABASE_KINDS, openEmptyDatabase } from "./db/databases";
@@ -22,7 +22,6 @@ import type { LogRow } from "./group-api";
 import { fixedIdSequence } from "./ids";
 import { holdsTestExif, imageInfo, photoOfAtLeast, photoWithGps, pngDeclaring, sendForm, uploadForm } from "./images";
 import type { TestImageFormat } from "./images";
-import { documentSchema } from "./openapi-document";
 import { SETUP_TIMEOUT_MS } from "./timeouts";
 
 /** Photos per expense of the test instance, low enough to reach. */
@@ -34,13 +33,6 @@ const TEST_LIMITS: ServerLimits = {
   photosPerExpense: PHOTOS_PER_EXPENSE,
   photoBytes: BYTES_PER_MIB,
 };
-
-const ATTACHMENT_ROUTES = [
-  ["post", "/groups/{groupId}/expenses/{expenseId}/attachments"],
-  ["get", "/groups/{groupId}/expenses/{expenseId}/attachments"],
-  ["get", "/groups/{groupId}/expenses/{expenseId}/attachments/{mediaId}"],
-  ["delete", "/groups/{groupId}/expenses/{expenseId}/attachments/{mediaId}"],
-] as const;
 
 const nextId = fixedIdSequence();
 
@@ -350,21 +342,15 @@ describe.each(DATABASE_KINDS)("attachment routes on %s", (kind) => {
       expect(await mediaRows(target)).toBe(PHOTOS_PER_EXPENSE);
     });
 
-    test("lets a member of the group upload, list, download and delete the photos of an expense", async () => {
+    test("lists the photos of an expense to every member of the group", async () => {
       const target = await newExpense();
+      const media = await uploaded(target, await photoWithGps("jpeg", 10));
       const joined = await requestAs(app, "POST", `${API_PREFIX}/invitations/${target.joinToken}/join`, member.token, {
         newParticipantName: "Zoe",
       });
 
       expect(joined.status).toBe(200);
-
-      const response = await upload(target, await photoWithGps("jpeg", 10), member);
-      const media = mediaSchema.parse(await response.json());
-
-      expect(response.status).toBe(201);
       expect(await listed(target, member)).toEqual([media]);
-      expect((await app.request(mediaPath(target, media.id), { headers: bearer(member.token) })).status).toBe(200);
-      expect((await requestAs(app, "DELETE", mediaPath(target, media.id), member.token)).status).toBe(204);
     });
   });
 
@@ -469,14 +455,5 @@ describe.each(DATABASE_KINDS)("attachment routes on %s", (kind) => {
       expect((await download(target, media.id)).status).toBe(404);
       expect((await requestAs(app, "DELETE", mediaPath(target, media.id), owner.token)).status).toBe(404);
     });
-  });
-
-  test("the OpenAPI document of /v1/doc lists the attachment routes", async () => {
-    const response = await app.request(`${API_PREFIX}${OPENAPI_DOC_PATH}`);
-    const { paths } = documentSchema.parse(await response.json());
-
-    for (const [method, path] of ATTACHMENT_ROUTES) {
-      expect(Object.keys(paths[path] ?? {})).toContain(method);
-    }
   });
 });

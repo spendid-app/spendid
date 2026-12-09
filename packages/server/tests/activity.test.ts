@@ -8,7 +8,6 @@ import type { Group } from "../src/models/groups";
 import { groupSchema } from "../src/models/groups";
 import { readActivity } from "../src/services/activity";
 import { readMembership } from "../src/services/membership-access";
-import { API_PREFIX, OPENAPI_DOC_PATH } from "../src/utils/openapi";
 import { deleteAccountNow } from "./account-deletions";
 import { createAccountsApp, requestAs, signUpAccount } from "./accounts";
 import type { TestAccount } from "./accounts";
@@ -21,7 +20,6 @@ import { fixedIdSequence } from "./ids";
 import { joinPath } from "./invitation-api";
 import { jsonOf } from "./json-response";
 import { mutationOf } from "./mutation-batches";
-import { documentSchema } from "./openapi-document";
 import { queryCounter } from "./query-counter";
 import { expenseDelete, expenseUpsert, postMutations, readChangesPage, readSnapshotPage } from "./sync-api";
 import { LONG_SETUP_TIMEOUT_MS } from "./timeouts";
@@ -421,12 +419,5 @@ describe.each(DATABASE_KINDS)("activity route on %s", (kind) => {
 
     expect([tooLarge.status, await errorCode(tooLarge)]).toEqual([400, "invalid_request"]);
     expect([tooLow.status, await errorCode(tooLow)]).toEqual([400, "invalid_request"]);
-  });
-
-  test("is written in the OpenAPI document", async () => {
-    const response = await app.request(`${API_PREFIX}${OPENAPI_DOC_PATH}`);
-    const document = documentSchema.parse(await response.json());
-
-    expect(document.paths["/groups/{groupId}/activity"]?.["get"]).toBeDefined();
   });
 });

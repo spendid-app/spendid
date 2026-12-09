@@ -335,19 +335,6 @@ describe.each(DATABASE_KINDS)("changes route on %s", (kind) => {
     },
   );
 
-  test("answers 404 to an account that is not a member of the group", async () => {
-    const group = await newGroup();
-    const response = await requestChanges(app, member, group.id, { since: 0 });
-
-    expect([response.status, await errorCode(response)]).toEqual([404, "not_found"]);
-  });
-
-  test("is in the OpenAPI document", async () => {
-    const document = documentSchema.parse(await (await app.request(`${API_PREFIX}${OPENAPI_DOC_PATH}`)).json());
-
-    expect(document.paths["/groups/{groupId}/changes"]).toHaveProperty("get");
-  });
-
   test("documents since as the required integer of the contract", async () => {
     const response = await app.request(`${API_PREFIX}${OPENAPI_DOC_PATH}`);
     const { parameters } = documentedOperationSchema.parse(

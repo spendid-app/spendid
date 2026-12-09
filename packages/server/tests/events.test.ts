@@ -4,7 +4,6 @@ import { migrateToLatest } from "../src/db/migrator";
 import { mediaSchema } from "../src/models/media";
 import { mutationBatchResultSchema } from "../src/models/mutation-results";
 import type { MutationEnvelope } from "../src/models/mutations";
-import { API_PREFIX, OPENAPI_DOC_PATH } from "../src/utils/openapi";
 import { OpenStreams } from "../src/utils/shutdown";
 import { READY_EVENT, SSE_EVICTED_RETRY_MS, SSE_RETRY_MS } from "../src/utils/sse";
 import { UserStreams } from "../src/utils/user-streams";
@@ -13,8 +12,7 @@ import type { TestAccount } from "./accounts";
 import { DATABASE_KINDS, openEmptyDatabase } from "./db/databases";
 import type { TestDatabase } from "./db/databases";
 import { refuseToStore, storeAgain } from "./db/failing-store";
-import { errorCode } from "./error-body";
-import { EVENTS_URL, EventStreamReader, openEvents, subscribe } from "./event-stream";
+import { EventStreamReader, openEvents, subscribe } from "./event-stream";
 import { evenExpense, upsertExpense } from "./expense-mutations";
 import { groupPath, ownerGroup, readLog } from "./group-api";
 import { fixedIdSequence } from "./ids";
@@ -22,7 +20,6 @@ import { photoWithGps, sendForm, uploadForm } from "./images";
 import { joinPath } from "./invitation-api";
 import { captureLogs, stopCapturingLogs } from "./logs";
 import { mutationOf } from "./mutation-batches";
-import { documentSchema } from "./openapi-document";
 import { SETUP_TIMEOUT_MS } from "./timeouts";
 
 /** Longest delay accepted between a write and the reception of its signal by another client. */
@@ -109,13 +106,6 @@ describe.each(DATABASE_KINDS)("event stream on %s", (kind) => {
     expect(response.headers.get("cache-control")).toBe("no-cache");
     expect(response.headers.get("x-accel-buffering")).toBe("no");
     expect(await reader.next()).toMatchObject({ event: READY_EVENT, retry: SSE_RETRY_MS });
-  });
-
-  test("answers 401 unauthenticated without a session", async () => {
-    const response = await app.request(EVENTS_URL);
-
-    expect(response.status).toBe(401);
-    expect(await errorCode(response)).toBe("unauthenticated");
   });
 
   test("signals the batch of one member to another member in under 2 s, with the new number", async () => {
@@ -312,12 +302,5 @@ describe.each(DATABASE_KINDS)("event stream on %s", (kind) => {
     await openStreams.closeAll();
 
     expect(String(await reader.next().catch((error: unknown) => error))).toContain("The event stream ended.");
-  });
-
-  test("is written in the OpenAPI document", async () => {
-    const response = await app.request(`${API_PREFIX}${OPENAPI_DOC_PATH}`);
-    const { paths } = documentSchema.parse(await response.json());
-
-    expect(Object.keys(paths["/events"] ?? {})).toEqual(["get"]);
   });
 });

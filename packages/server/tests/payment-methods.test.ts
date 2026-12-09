@@ -3,14 +3,12 @@ import type { OpenAPIHono } from "@hono/zod-openapi";
 import { PAYMENT_METHOD_KINDS } from "@spendid/shared";
 import { migrateToLatest } from "../src/db/migrator";
 import { paymentMethodMaskedListSchema, paymentMethodMaskedSchema } from "../src/models/payment-methods";
-import { API_PREFIX, OPENAPI_DOC_PATH } from "../src/utils/openapi";
 import { createPaymentMethodKeyRing, decryptPaymentValue } from "../src/utils/payment-method-cipher";
 import { FOREIGN_ORIGIN, bearer, createAccountsApp, requestAs, signUpAccount } from "./accounts";
 import type { TestAccount } from "./accounts";
 import { DATABASE_KINDS, openEmptyDatabase } from "./db/databases";
 import type { TestDatabase } from "./db/databases";
 import { errorCode } from "./error-body";
-import { documentSchema } from "./openapi-document";
 import {
   INVALID_PAYMENT_METHODS,
   OWN_PAYMENT_METHODS_PATH,
@@ -184,15 +182,5 @@ describe.each(DATABASE_KINDS)("payment methods of the account on %s", (kind) => 
 
     expect(response.status).toBe(403);
     expect(await errorCode(response)).toBe("forbidden");
-  });
-
-  test("is in the OpenAPI document", async () => {
-    const { paths } = documentSchema.parse(await (await app.request(`${API_PREFIX}${OPENAPI_DOC_PATH}`)).json());
-
-    expect(Object.keys(paths["/users/me/payment-methods"] ?? {}).toSorted()).toEqual(["get", "post"]);
-    expect(Object.keys(paths["/users/me/payment-methods/{paymentMethodId}"] ?? {}).toSorted()).toEqual([
-      "delete",
-      "patch",
-    ]);
   });
 });

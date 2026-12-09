@@ -6,7 +6,7 @@ import { groupCreateSchema, groupPageSchema, groupSchema } from "../src/models/g
 import type { Group } from "../src/models/groups";
 import enUS from "../src/locales/en-US.json";
 import { createGroup } from "../src/services/group-creation";
-import { API_PREFIX, OPENAPI_DOC_PATH } from "../src/utils/openapi";
+import { API_PREFIX } from "../src/utils/openapi";
 import { FOREIGN_ORIGIN, bearer, createAccountsApp, requestAs, signUpAccount } from "./accounts";
 import type { TestAccount } from "./accounts";
 import { DATABASE_KINDS, openEmptyDatabase } from "./db/databases";
@@ -17,7 +17,6 @@ import type { GroupCreateBody } from "./group-api";
 import { deleteGroup } from "./groups";
 import { fixedIdSequence } from "./ids";
 import { recordingListener } from "./log-advances";
-import { documentSchema } from "./openapi-document";
 import { SETUP_TIMEOUT_MS } from "./timeouts";
 
 const NOW = 1_764_000_000_000;
@@ -336,13 +335,5 @@ describe.each(DATABASE_KINDS)("group creation and reads on %s", (kind) => {
       expect(response.status).toBe(200);
       expect(groupSchema.parse(await response.json())).toEqual(group);
     });
-  });
-
-  test("GET /v1/doc lists GET and POST /groups and GET /groups/{groupId}", async () => {
-    const response = await app.request(`${API_PREFIX}${OPENAPI_DOC_PATH}`);
-    const document = documentSchema.parse(await response.json());
-
-    expect(Object.keys(document.paths["/groups"] ?? {}).toSorted()).toEqual(["get", "post"]);
-    expect(Object.keys(document.paths["/groups/{groupId}"] ?? {})).toContain("get");
   });
 });

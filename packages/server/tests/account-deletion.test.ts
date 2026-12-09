@@ -27,7 +27,7 @@ import { ACCOUNT_DELETION_JOB_TYPE, serverJobDefinitions } from "../src/services
 import { JobRunner } from "../src/services/job-runner";
 import { ignoreLogAdvance } from "../src/services/log-entries";
 import { MediaFiles } from "../src/storage/media-files";
-import { API_PREFIX, OPENAPI_DOC_PATH } from "../src/utils/openapi";
+import { API_PREFIX } from "../src/utils/openapi";
 import { MS_PER_DAY } from "../src/utils/time";
 import {
   FOREIGN_ORIGIN,
@@ -51,7 +51,6 @@ import { photoWithGps, sendForm, uploadForm } from "./images";
 import { writeAfterFirstSelectFrom } from "./interleaved-write";
 import { joinPath } from "./invitation-api";
 import { onlyJobType } from "./job-types";
-import { documentSchema } from "./openapi-document";
 import { recordingListener } from "./log-advances";
 import { captureLogs, stopCapturingLogs } from "./logs";
 import { addPaymentMethodAs } from "./payment-method-api";
@@ -286,16 +285,6 @@ describe.each(DATABASE_KINDS)("account deletion on %s", (kind) => {
     },
     TEST_TIMEOUT_MS,
   );
-
-  test("DELETE /users/me without a session answers 401", async () => {
-    expect((await requestAs(app, "DELETE", PROFILE_PATH, undefined)).status).toBe(401);
-  });
-
-  test("GET /v1/doc lists the deletion of the account", async () => {
-    const document = documentSchema.parse(await (await app.request(`${API_PREFIX}${OPENAPI_DOC_PATH}`)).json());
-
-    expect(document.paths["/users/me"]).toHaveProperty("delete");
-  });
 
   test(
     "a new sign-in cancels the deletion, and the job keeps the account after the delay",

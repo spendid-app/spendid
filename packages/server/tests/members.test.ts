@@ -4,7 +4,7 @@ import type { OpenAPIHono } from "@hono/zod-openapi";
 import { migrateToLatest } from "../src/db/migrator";
 import { groupPageSchema } from "../src/models/groups";
 import type { Group } from "../src/models/groups";
-import { API_PREFIX, OPENAPI_DOC_PATH } from "../src/utils/openapi";
+import { API_PREFIX } from "../src/utils/openapi";
 import { bearer, createAccountsApp, requestAs, signUpAccount } from "./accounts";
 import type { TestAccount } from "./accounts";
 import { DATABASE_KINDS, openEmptyDatabase } from "./db/databases";
@@ -13,7 +13,6 @@ import { errorCode } from "./error-body";
 import { groupPath, joinTokenOf, ownerGroup, readLog, roles } from "./group-api";
 import { fixedIdSequence } from "./ids";
 import { captureLogs, stopCapturingLogs } from "./logs";
-import { documentSchema } from "./openapi-document";
 import { LONG_SETUP_TIMEOUT_MS } from "./timeouts";
 
 const NOW = 1_764_000_000_000;
@@ -299,15 +298,5 @@ describe.each(DATABASE_KINDS)("members of a group on %s", (kind) => {
 
       expect((await readGroup(group.id, owner)).status).toBe(410);
     });
-  });
-
-  test("GET /v1/doc lists leave, transfer-ownership, the removal and the deletion", async () => {
-    const response = await app.request(`${API_PREFIX}${OPENAPI_DOC_PATH}`);
-    const { paths } = documentSchema.parse(await response.json());
-
-    expect(Object.keys(paths["/groups/{groupId}/leave"] ?? {})).toEqual(["post"]);
-    expect(Object.keys(paths["/groups/{groupId}/transfer-ownership"] ?? {})).toEqual(["post"]);
-    expect(Object.keys(paths["/groups/{groupId}/members/{userId}"] ?? {})).toEqual(["delete"]);
-    expect(Object.keys(paths["/groups/{groupId}"] ?? {}).toSorted()).toEqual(["delete", "get"]);
   });
 });

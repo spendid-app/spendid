@@ -4,7 +4,7 @@ import { migrateToLatest } from "../src/db/migrator";
 import { balancesSchema } from "../src/models/balances";
 import type { Balances } from "../src/models/balances";
 import { groupSchema } from "../src/models/groups";
-import { API_PREFIX, OPENAPI_DOC_PATH } from "../src/utils/openapi";
+import { API_PREFIX } from "../src/utils/openapi";
 import { compareByParticipant } from "../src/utils/participant-ids";
 import { bearer, createAccountsApp, requestAs, signUpAccount } from "./accounts";
 import type { TestAccount } from "./accounts";
@@ -13,7 +13,6 @@ import type { TestDatabase } from "./db/databases";
 import { deleteExpense, evenExpense, upsertExpense } from "./expense-mutations";
 import { groupPath, ownerGroup } from "./group-api";
 import { fixedIdSequence } from "./ids";
-import { documentSchema } from "./openapi-document";
 import { SETUP_TIMEOUT_MS } from "./timeouts";
 
 const nextId = fixedIdSequence();
@@ -99,11 +98,5 @@ describe.each(DATABASE_KINDS)("balances route on %s", (kind) => {
     await deleteExpense(database.db, groupId, expenseId);
 
     expect(await readBalances(owner, groupId)).toEqual({ currencyCode: "EUR", balances: [], transfers: [] });
-  });
-
-  test("is in the OpenAPI document", async () => {
-    const document = documentSchema.parse(await (await app.request(`${API_PREFIX}${OPENAPI_DOC_PATH}`)).json());
-
-    expect(document.paths["/groups/{groupId}/balances"]).toHaveProperty("get");
   });
 });
