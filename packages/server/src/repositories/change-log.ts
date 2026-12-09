@@ -1,7 +1,7 @@
 import { sql } from "kysely";
-import type { Selectable, Transaction } from "kysely";
+import type { Insertable, Selectable, Transaction } from "kysely";
 import type { Database } from "../db/schema";
-import { chunksOf, mapInSequence } from "../utils/sequence";
+import { insertInChunks } from "./chunked-insert";
 
 type ChangeLogRow = Selectable<Database["change_log"]>;
 
@@ -25,6 +25,20 @@ export type WrittenLogEntry = {
   /** Random identifier of the row, which tells a restored log apart from the one a client saw. */
   readonly entryId: string;
 };
+
+function toLogRow(groupId: string, seq: number, entry: LogEntry): Insertable<Database["change_log"]> {
+  return {
+    group_id: groupId,
+    seq,
+    entry_id: crypto.randomUUID(),
+    entity: entry.entity,
+    entity_id: entry.entityId,
+    op: entry.op,
+    actor_user_id: entry.actorUserId,
+    summary: entry.summary,
+    created_at: entry.createdAt,
+  };
+}
 
 function unknownGroupError(groupId: string): Error {
   return new Error(`The group ${groupId} does not exist.`);
@@ -121,28 +135,12 @@ export async function appendLogEntry(
   entry: LogEntry,
 ): Promise<WrittenLogEntry> {
   const seq = await takeNextSeq(trx, groupId);
-  const entryId = crypto.randomUUID();
+  const row = toLogRow(groupId, seq, entry);
 
-  await trx
-    .insertInto("change_log")
-    .values({
-      group_id: groupId,
-      seq,
-      entry_id: entryId,
-      entity: entry.entity,
-      entity_id: entry.entityId,
-      op: entry.op,
-      actor_user_id: entry.actorUserId,
-      summary: entry.summary,
-      created_at: entry.createdAt,
-    })
-    .execute();
+  await trx.insertInto("change_log").values(row).execute();
 
-  return { seq, entryId };
+  return { seq, entryId: row.entry_id };
 }
-
-/** Rows of a group log that one insert writes at most, well below the parameters either engine may bind. */
-const LOG_ROWS_PER_INSERT = 1000;
 
 /**
  * Writes many rows of a group's log under consecutive numbers, taking them from the counter in one step.
@@ -173,21 +171,12 @@ export async function appendLogEntryBlock(
     .returning("change_seq")
     .executeTakeFirstOrThrow(() => unknownGroupError(groupId));
   const firstSeq = lastSeq - entries.length + 1;
-  const rows = entries.map((entry, index) => ({
-    group_id: groupId,
-    seq: firstSeq + index,
-    entry_id: crypto.randomUUID(),
-    entity: entry.entity,
-    entity_id: entry.entityId,
-    op: entry.op,
-    actor_user_id: entry.actorUserId,
-    summary: entry.summary,
-    created_at: entry.createdAt,
-  }));
 
-  await mapInSequence(chunksOf(rows, LOG_ROWS_PER_INSERT), async (chunk) => {
-    await trx.insertInto("change_log").values(chunk).execute();
-  });
+  await insertInChunks(
+    trx,
+    "change_log",
+    entries.map((entry, index) => toLogRow(groupId, firstSeq + index, entry)),
+  );
 
   return lastSeq;
 }

@@ -1,6 +1,7 @@
+import { z } from "@hono/zod-openapi";
 import type { Transaction } from "kysely";
 import type { Database } from "../db/schema";
-import { appendLogEntry } from "../repositories/change-log";
+import { appendLogEntryBlock } from "../repositories/change-log";
 import type { LogEntry } from "../repositories/change-log";
 
 /** Who makes a write of a group log, and when. */
@@ -48,8 +49,21 @@ export function logEntry(
   };
 }
 
+/** Summary of a log row, the JSON object its service wrote. */
+const logSummarySchema = z.record(z.string(), z.unknown());
+
 /**
- * Writes rows of a group log one after the other, so that their numbers follow their order.
+ * Reads the summary of a log row back.
+ *
+ * @param summary - JSON text of the row, as {@link logEntry} wrote it.
+ * @returns The summary object.
+ */
+export function parseLogSummary(summary: string): Record<string, unknown> {
+  return logSummarySchema.parse(JSON.parse(summary));
+}
+
+/**
+ * Writes rows of a group log under consecutive numbers that follow their order.
  *
  * @param trx - Write transaction of the caller, which already holds the group lock.
  * @param groupId - Group whose log gets the rows.
@@ -61,14 +75,7 @@ export async function appendLogEntries(
   groupId: string,
   entries: readonly LogEntry[],
 ): Promise<number | undefined> {
-  return await entries.reduce<Promise<number | undefined>>(async function appendAfter(
-    previous,
-    entry,
-  ): Promise<number | undefined> {
-    await previous;
-
-    return (await appendLogEntry(trx, groupId, entry)).seq;
-  }, Promise.resolve(undefined));
+  return await appendLogEntryBlock(trx, groupId, entries);
 }
 
 /** Listener of the group logs for a caller that has nobody to tell. */
