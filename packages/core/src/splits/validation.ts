@@ -13,16 +13,16 @@ import { currencyMismatchError } from "../money/errors";
 import { type Money, toBigIntMinorUnits } from "../money/money";
 import { sumBigInts } from "../sum";
 import {
-  AmountsSumMismatchError,
-  BasisPointsOutOfRangeError,
-  DuplicateParticipantError,
-  InvalidTotalError,
-  MissingShareValueError,
-  NegativeShareAmountError,
-  NoParticipantsError,
-  PercentagesSumMismatchError,
-  UnknownSplitMethodError,
-  WeightOutOfRangeError,
+  amountsSumMismatchError,
+  basisPointsOutOfRangeError,
+  duplicateParticipantError,
+  invalidTotalError,
+  missingShareValueError,
+  negativeShareAmountError,
+  noParticipantsError,
+  percentagesSumMismatchError,
+  unknownSplitMethodError,
+  weightOutOfRangeError,
 } from "./errors";
 import type { ParticipantValue } from "./largest-remainder";
 import { readParticipantId } from "./participants";
@@ -34,7 +34,7 @@ import type { ShareInput } from "./types";
  * @returns Its number of minor units, from 1 to the amount cap.
  * @throws {MoneyError} If the currency is not known.
  * @throws {MoneyError} If the amount is not a safe integer.
- * @throws {InvalidTotalError} If the amount is not strictly positive or exceeds the cap.
+ * @throws {SplitError} If the amount is not strictly positive or exceeds the cap.
  */
 export function readTotal(total: Money): bigint {
   getCurrencyExponent(total.currency);
@@ -42,7 +42,7 @@ export function readTotal(total: Money): bigint {
   const units = toBigIntMinorUnits(total);
 
   if (units <= 0n || units > BigInt(MAX_AMOUNT_MINOR)) {
-    throw new InvalidTotalError(units, MAX_AMOUNT_MINOR);
+    throw invalidTotalError(units, MAX_AMOUNT_MINOR);
   }
 
   return units;
@@ -51,17 +51,17 @@ export function readTotal(total: Money): bigint {
 /**
  * Checks that a split method is known, for callers that bypass the type system.
  *
- * @throws {UnknownSplitMethodError} If it is not one of {@link SPLIT_METHODS}.
+ * @throws {SplitError} If it is not one of {@link SPLIT_METHODS}.
  */
 export function assertKnownMethod(method: SplitMethod): void {
   if (!SPLIT_METHODS.includes(method)) {
-    throw new UnknownSplitMethodError(method, SPLIT_METHODS);
+    throw unknownSplitMethodError(method, SPLIT_METHODS);
   }
 }
 
 function requireValue<T>(value: T | undefined, participantId: string, field: string, method: SplitMethod): T {
   if (value === undefined) {
-    throw new MissingShareValueError(participantId, field, method);
+    throw missingShareValueError(participantId, field, method);
   }
 
   return value;
@@ -80,7 +80,7 @@ const VALUE_READERS: Readonly<Record<SplitMethod, ValueReader>> = {
     const weight = requireValue(input.weight, input.participantId, "weight", "shares");
 
     if (!isIntegerWithin(weight, SHARE_WEIGHT_BOUNDS)) {
-      throw new WeightOutOfRangeError(input.participantId, weight, SHARE_WEIGHT_BOUNDS);
+      throw weightOutOfRangeError(input.participantId, weight, SHARE_WEIGHT_BOUNDS);
     }
 
     return BigInt(weight);
@@ -90,7 +90,7 @@ const VALUE_READERS: Readonly<Record<SplitMethod, ValueReader>> = {
     const basisPoints = requireValue(input.basisPoints, input.participantId, "basisPoints", "percentages");
 
     if (!isIntegerWithin(basisPoints, BASIS_POINTS_BOUNDS)) {
-      throw new BasisPointsOutOfRangeError(input.participantId, basisPoints, BASIS_POINTS_BOUNDS);
+      throw basisPointsOutOfRangeError(input.participantId, basisPoints, BASIS_POINTS_BOUNDS);
     }
 
     return BigInt(basisPoints);
@@ -106,7 +106,7 @@ const VALUE_READERS: Readonly<Record<SplitMethod, ValueReader>> = {
     const units = toBigIntMinorUnits(amount);
 
     if (units < 0n) {
-      throw new NegativeShareAmountError(input.participantId, units);
+      throw negativeShareAmountError(input.participantId, units);
     }
 
     return units;
@@ -139,7 +139,7 @@ export function readParticipantValues(
   inputs: readonly ShareInput[],
 ): ParticipantValue[] {
   if (inputs.length === 0) {
-    throw new NoParticipantsError();
+    throw noParticipantsError();
   }
 
   const seen = new Set<string>();
@@ -149,7 +149,7 @@ export function readParticipantValues(
     const participantId = readParticipantId(input.participantId);
 
     if (seen.has(participantId)) {
-      throw new DuplicateParticipantError(participantId);
+      throw duplicateParticipantError(participantId);
     }
 
     seen.add(participantId);
@@ -162,11 +162,11 @@ export function readParticipantValues(
   const sum = sumBigInts(values.map((entry) => entry.value));
 
   if (method === "percentages" && sum !== BigInt(PERCENTAGES_TOTAL_BASIS_POINTS)) {
-    throw new PercentagesSumMismatchError(sum, PERCENTAGES_TOTAL_BASIS_POINTS);
+    throw percentagesSumMismatchError(sum, PERCENTAGES_TOTAL_BASIS_POINTS);
   }
 
   if (method === "amounts" && sum !== total) {
-    throw new AmountsSumMismatchError(sum, total);
+    throw amountsSumMismatchError(sum, total);
   }
 
   return values;

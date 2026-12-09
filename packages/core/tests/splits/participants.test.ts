@@ -1,7 +1,8 @@
 import { describe, expect, test } from "bun:test";
 
-import { InvalidParticipantIdError } from "../../src/index";
+import { SPLIT_ERROR_CODES } from "../../src/index";
 import { compareParticipantIds, readParticipantId } from "../../src/splits/participants";
+import { splitErrorCodeOf } from "./error-code";
 
 const A = "0193a8c2-5e10-7cc1-9a3e-4f2b8d6e1a01";
 const B = "0193a8c2-5e10-7cc1-9a3e-4f2b8d6e1a02";
@@ -20,7 +21,7 @@ describe("readParticipantId", () => {
     ["a missing hyphen", A.replace("-", "")],
     ["an empty string", ""],
   ])("rejects an identifier with %s", (_description, participantId) => {
-    expect(() => readParticipantId(participantId)).toThrow(InvalidParticipantIdError);
+    expect(splitErrorCodeOf(() => readParticipantId(participantId))).toBe(SPLIT_ERROR_CODES.invalidParticipantId);
   });
 });
 

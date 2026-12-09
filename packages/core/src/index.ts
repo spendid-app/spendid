@@ -36,21 +36,6 @@ export {
   subtractMoney,
   sumMoney,
 } from "./money/operations";
-export {
-  AmountsSumMismatchError,
-  BasisPointsOutOfRangeError,
-  DuplicateParticipantError,
-  InvalidParticipantIdError,
-  InvalidTotalError,
-  MissingShareValueError,
-  NegativeShareAmountError,
-  NoParticipantsError,
-  PercentagesSumMismatchError,
-  SPLIT_ERROR_CODES,
-  SplitError,
-  type SplitErrorCode,
-  UnknownSplitMethodError,
-  WeightOutOfRangeError,
-} from "./splits/errors";
+export { SPLIT_ERROR_CODES, SplitError, type SplitErrorCode } from "./splits/errors";
 export { computeShares } from "./splits/split";
 export type { ParticipantShare, ShareInput } from "./splits/types";

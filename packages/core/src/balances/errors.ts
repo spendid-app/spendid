@@ -17,8 +17,7 @@ export type BalanceErrorCode = (typeof BALANCE_ERROR_CODES)[keyof typeof BALANCE
  * Base class of the errors raised by the balance module because of its inputs, carrying a stable {@link code}.
  *
  * Rules shared with other modules raise their errors instead: a currency mismatch is a `MoneyError` with the code `money.currency_mismatch`, and a
- * total, an identifier or a share list is checked like a split (`InvalidTotalError`, `InvalidParticipantIdError`,
- * `DuplicateParticipantError`, `NegativeShareAmountError`).
+ * total, an identifier or a share list is checked like a split (`SplitError` with the code of the broken rule).
  */
 export abstract class BalanceError extends Error {
   /** Stable code of the error, independent of the message wording. */

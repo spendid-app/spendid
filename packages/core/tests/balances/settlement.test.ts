@@ -4,11 +4,12 @@ import {
   BalancesSumNotZeroError,
   computeSettlementPlan,
   DuplicateBalanceError,
-  InvalidParticipantIdError,
   type ParticipantBalance,
+  SPLIT_ERROR_CODES,
   type Transfer,
 } from "../../src/index";
 import { settle } from "./settle";
+import { splitErrorCodeOf } from "../splits/error-code";
 
 const A = "0193a8c2-5e10-7cc1-9a3e-4f2b8d6e1a01";
 const B = "0193a8c2-5e10-7cc1-9a3e-4f2b8d6e1a02";
@@ -129,8 +130,8 @@ describe("computeSettlementPlan: errors", () => {
   test("rejects an identifier that is not in lowercase canonical form", () => {
     const upper = A.toUpperCase();
 
-    expect(() => computeSettlementPlan(balances([upper, 100n], [B, -100n]))).toThrow(
-      new InvalidParticipantIdError(upper),
+    expect(splitErrorCodeOf(() => computeSettlementPlan(balances([upper, 100n], [B, -100n])))).toBe(
+      SPLIT_ERROR_CODES.invalidParticipantId,
     );
   });
 

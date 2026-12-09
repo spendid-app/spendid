@@ -90,7 +90,7 @@ function assertValidBalances(balances: readonly ParticipantBalance[]): void {
  *
  * @param balances - One balance per participant, as returned by `computeBalances` or aggregated by the server.
  * @returns The frozen transfers, in the order the steps above produce them.
- * @throws {InvalidParticipantIdError} If an identifier is not in lowercase canonical form.
+ * @throws {SplitError} If an identifier is not in lowercase canonical form.
  * @throws {DuplicateBalanceError} If a participant has more than one balance.
  * @throws {BalancesSumNotZeroError} If the balances do not sum to zero.
  */

@@ -2,26 +2,29 @@ import { describe, expect, test } from "bun:test";
 
 import { MAX_AMOUNT_MINOR } from "@spendid/shared";
 import {
-  AmountsSumMismatchError,
-  BasisPointsOutOfRangeError,
   computeShares,
-  DuplicateParticipantError,
   fromMinorUnits,
-  InvalidParticipantIdError,
-  InvalidTotalError,
-  MissingShareValueError,
   type Money,
-  NegativeShareAmountError,
-  NoParticipantsError,
   type ParticipantShare,
-  PercentagesSumMismatchError,
   SPLIT_ERROR_CODES,
   SplitError,
-  UnknownSplitMethodError,
-  WeightOutOfRangeError,
   MONEY_ERROR_CODES,
 } from "../../src/index";
 import { moneyErrorCodeOf } from "../money/error-code";
+import {
+  amountsSumMismatchError,
+  basisPointsOutOfRangeError,
+  duplicateParticipantError,
+  invalidParticipantIdError,
+  invalidTotalError,
+  missingShareValueError,
+  negativeShareAmountError,
+  noParticipantsError,
+  percentagesSumMismatchError,
+  unknownSplitMethodError,
+  weightOutOfRangeError,
+} from "../../src/splits/errors";
+import { splitErrorCodeOf } from "./error-code";
 import { callUnchecked } from "../unchecked";
 
 const A = "0193a8c2-5e10-7cc1-9a3e-4f2b8d6e1a01";
@@ -152,22 +155,26 @@ describe("computeShares: shares", () => {
   });
 
   test.each([0, -1, 1001, 1.5, Number.NaN, Number.POSITIVE_INFINITY])("rejects the weight %p", (weight) => {
-    expect(() =>
-      computeShares(eur(100), "shares", [
-        {
-          participantId: A,
-          weight: 1,
-        },
-        {
-          participantId: B,
-          weight,
-        },
-      ]),
-    ).toThrow(WeightOutOfRangeError);
+    expect(
+      splitErrorCodeOf(() =>
+        computeShares(eur(100), "shares", [
+          {
+            participantId: A,
+            weight: 1,
+          },
+          {
+            participantId: B,
+            weight,
+          },
+        ]),
+      ),
+    ).toBe(SPLIT_ERROR_CODES.weightOutOfRange);
   });
 
   test("rejects a missing weight", () => {
-    expect(() => computeShares(eur(100), "shares", [{ participantId: A }])).toThrow(MissingShareValueError);
+    expect(splitErrorCodeOf(() => computeShares(eur(100), "shares", [{ participantId: A }]))).toBe(
+      SPLIT_ERROR_CODES.missingValue,
+    );
   });
 });
 
@@ -233,51 +240,57 @@ describe("computeShares: percentages", () => {
   });
 
   test.each([0, 10_001, 33.5])("rejects the basis points %p", (basisPoints) => {
-    expect(() =>
-      computeShares(eur(100), "percentages", [
-        {
-          participantId: A,
-          basisPoints,
-        },
-        {
-          participantId: B,
-          basisPoints: 10_000 - basisPoints,
-        },
-      ]),
-    ).toThrow(BasisPointsOutOfRangeError);
+    expect(
+      splitErrorCodeOf(() =>
+        computeShares(eur(100), "percentages", [
+          {
+            participantId: A,
+            basisPoints,
+          },
+          {
+            participantId: B,
+            basisPoints: 10_000 - basisPoints,
+          },
+        ]),
+      ),
+    ).toBe(SPLIT_ERROR_CODES.basisPointsOutOfRange);
   });
 
   test.each([
     [3333, 3333, 3333],
     [5000, 5000, 1],
   ])("rejects basis points that do not sum to 10,000: %p, %p, %p", (first, second, third) => {
-    expect(() =>
-      computeShares(eur(100), "percentages", [
-        {
-          participantId: A,
-          basisPoints: first,
-        },
-        {
-          participantId: B,
-          basisPoints: second,
-        },
-        {
-          participantId: C,
-          basisPoints: third,
-        },
-      ]),
-    ).toThrow(PercentagesSumMismatchError);
+    expect(
+      splitErrorCodeOf(() =>
+        computeShares(eur(100), "percentages", [
+          {
+            participantId: A,
+            basisPoints: first,
+          },
+          {
+            participantId: B,
+            basisPoints: second,
+          },
+          {
+            participantId: C,
+            basisPoints: third,
+          },
+        ]),
+      ),
+    ).toBe(SPLIT_ERROR_CODES.percentagesSumMismatch);
   });
 
   test("rejects missing basis points", () => {
-    expect(() =>
-      computeShares(eur(100), "percentages", [
-        {
-          participantId: A,
-          weight: 10_000,
-        },
-      ]),
-    ).toThrow(MissingShareValueError);
+    expect(
+      splitErrorCodeOf(() =>
+        computeShares(eur(100), "percentages", [
+          {
+            participantId: A,
+            weight: 10_000,
+          },
+        ]),
+      ),
+    ).toBe(SPLIT_ERROR_CODES.missingValue);
   });
 });
 
@@ -309,33 +322,37 @@ describe("computeShares: amounts", () => {
     [600, 300],
     [600, 500],
   ])("rejects amounts that do not sum to the total: %p + %p", (first, second) => {
-    expect(() =>
-      computeShares(eur(1000), "amounts", [
-        {
-          participantId: A,
-          amount: eur(first),
-        },
-        {
-          participantId: B,
-          amount: eur(second),
-        },
-      ]),
-    ).toThrow(AmountsSumMismatchError);
+    expect(
+      splitErrorCodeOf(() =>
+        computeShares(eur(1000), "amounts", [
+          {
+            participantId: A,
+            amount: eur(first),
+          },
+          {
+            participantId: B,
+            amount: eur(second),
+          },
+        ]),
+      ),
+    ).toBe(SPLIT_ERROR_CODES.amountsSumMismatch);
   });
 
   test("rejects a negative amount even when the sum matches", () => {
-    expect(() =>
-      computeShares(eur(1000), "amounts", [
-        {
-          participantId: A,
-          amount: eur(1100),
-        },
-        {
-          participantId: B,
-          amount: eur(-100),
-        },
-      ]),
-    ).toThrow(NegativeShareAmountError);
+    expect(
+      splitErrorCodeOf(() =>
+        computeShares(eur(1000), "amounts", [
+          {
+            participantId: A,
+            amount: eur(1100),
+          },
+          {
+            participantId: B,
+            amount: eur(-100),
+          },
+        ]),
+      ),
+    ).toBe(SPLIT_ERROR_CODES.negativeAmount);
   });
 
   test("rejects an amount in another currency", () => {
@@ -370,20 +387,24 @@ describe("computeShares: amounts", () => {
   });
 
   test("rejects a missing amount", () => {
-    expect(() =>
-      computeShares(eur(1000), "amounts", [
-        {
-          participantId: A,
-          weight: 1,
-        },
-      ]),
-    ).toThrow(MissingShareValueError);
+    expect(
+      splitErrorCodeOf(() =>
+        computeShares(eur(1000), "amounts", [
+          {
+            participantId: A,
+            weight: 1,
+          },
+        ]),
+      ),
+    ).toBe(SPLIT_ERROR_CODES.missingValue);
   });
 });
 
 describe("computeShares: common rules", () => {
   test.each([0, -1])("rejects the total %p", (amount) => {
-    expect(() => computeShares(eur(amount), "even", [{ participantId: A }])).toThrow(InvalidTotalError);
+    expect(splitErrorCodeOf(() => computeShares(eur(amount), "even", [{ participantId: A }]))).toBe(
+      SPLIT_ERROR_CODES.invalidTotal,
+    );
   });
 
   test("rejects a total beyond the cap that was not built by the money module", () => {
@@ -392,7 +413,9 @@ describe("computeShares: common rules", () => {
       currency: "EUR",
     };
 
-    expect(() => computeShares(total, "even", [{ participantId: A }])).toThrow(InvalidTotalError);
+    expect(splitErrorCodeOf(() => computeShares(total, "even", [{ participantId: A }]))).toBe(
+      SPLIT_ERROR_CODES.invalidTotal,
+    );
   });
 
   test("rejects a total in an unknown currency", () => {
@@ -418,18 +441,18 @@ describe("computeShares: common rules", () => {
   });
 
   test("rejects an unknown method", () => {
-    expect(() => callUnchecked(computeShares, eur(100), UNKNOWN_METHOD, [{ participantId: A }])).toThrow(
-      UnknownSplitMethodError,
+    expect(splitErrorCodeOf(() => callUnchecked(computeShares, eur(100), UNKNOWN_METHOD, [{ participantId: A }]))).toBe(
+      SPLIT_ERROR_CODES.unknownMethod,
     );
   });
 
   test("rejects an empty list of participants", () => {
-    expect(() => computeShares(eur(100), "even", [])).toThrow(NoParticipantsError);
+    expect(splitErrorCodeOf(() => computeShares(eur(100), "even", []))).toBe(SPLIT_ERROR_CODES.noParticipants);
   });
 
   test("rejects a duplicate participant", () => {
-    expect(() => computeShares(eur(100), "even", [{ participantId: A }, { participantId: A }])).toThrow(
-      DuplicateParticipantError,
+    expect(splitErrorCodeOf(() => computeShares(eur(100), "even", [{ participantId: A }, { participantId: A }]))).toBe(
+      SPLIT_ERROR_CODES.duplicateParticipant,
     );
   });
 
@@ -441,69 +464,79 @@ describe("computeShares: common rules", () => {
     "0193a8c2-5e10-7cc1-9a3e-4f2b8d6e1a0g",
     "",
   ])("rejects the identifier %p", (participantId) => {
-    expect(() => computeShares(eur(100), "even", [{ participantId }])).toThrow(InvalidParticipantIdError);
+    expect(splitErrorCodeOf(() => computeShares(eur(100), "even", [{ participantId }]))).toBe(
+      SPLIT_ERROR_CODES.invalidParticipantId,
+    );
   });
 
   test("reports the first failure in the documented order", () => {
-    expect(() => callUnchecked(computeShares, eur(0), UNKNOWN_METHOD, [])).toThrow(InvalidTotalError);
-    expect(() => callUnchecked(computeShares, eur(100), UNKNOWN_METHOD, [])).toThrow(UnknownSplitMethodError);
-    expect(() =>
-      computeShares(eur(100), "shares", [
-        {
-          participantId: A,
-          weight: 0,
-        },
-        {
-          participantId: A,
-          weight: 1,
-        },
-      ]),
-    ).toThrow(WeightOutOfRangeError);
-    expect(() =>
-      computeShares(eur(100), "percentages", [
-        {
-          participantId: A,
-          basisPoints: 1,
-        },
-        {
-          participantId: A,
-          basisPoints: 0,
-        },
-      ]),
-    ).toThrow(DuplicateParticipantError);
+    expect(splitErrorCodeOf(() => callUnchecked(computeShares, eur(0), UNKNOWN_METHOD, []))).toBe(
+      SPLIT_ERROR_CODES.invalidTotal,
+    );
+    expect(splitErrorCodeOf(() => callUnchecked(computeShares, eur(100), UNKNOWN_METHOD, []))).toBe(
+      SPLIT_ERROR_CODES.unknownMethod,
+    );
+    expect(
+      splitErrorCodeOf(() =>
+        computeShares(eur(100), "shares", [
+          {
+            participantId: A,
+            weight: 0,
+          },
+          {
+            participantId: A,
+            weight: 1,
+          },
+        ]),
+      ),
+    ).toBe(SPLIT_ERROR_CODES.weightOutOfRange);
+    expect(
+      splitErrorCodeOf(() =>
+        computeShares(eur(100), "percentages", [
+          {
+            participantId: A,
+            basisPoints: 1,
+          },
+          {
+            participantId: A,
+            basisPoints: 0,
+          },
+        ]),
+      ),
+    ).toBe(SPLIT_ERROR_CODES.duplicateParticipant);
   });
 });
 
 describe("split errors", () => {
   test.each([
     [
-      new InvalidTotalError(0n, MAX_AMOUNT_MINOR),
+      invalidTotalError(0n, MAX_AMOUNT_MINOR),
       SPLIT_ERROR_CODES.invalidTotal,
       "The total 0 is not a positive amount of at most 1000000000000 minor units.",
     ],
     [
-      new UnknownSplitMethodError("random", ["even", "shares"]),
+      unknownSplitMethodError("random", ["even", "shares"]),
       SPLIT_ERROR_CODES.unknownMethod,
       'The split method "random" is not one of even, shares.',
     ],
-    [new NoParticipantsError(), SPLIT_ERROR_CODES.noParticipants, "A split needs at least one participant."],
+    [noParticipantsError(), SPLIT_ERROR_CODES.noParticipants, "A split needs at least one participant."],
     [
-      new InvalidParticipantIdError("x"),
+      invalidParticipantIdError("x"),
       SPLIT_ERROR_CODES.invalidParticipantId,
       'The participant identifier "x" is not a lowercase canonical UUID.',
     ],
     [
-      new DuplicateParticipantError(A),
+      duplicateParticipantError(A),
       SPLIT_ERROR_CODES.duplicateParticipant,
       `The participant "${A}" appears more than once in the split.`,
     ],
     [
-      new MissingShareValueError(A, "weight", "shares"),
+      missingShareValueError(A, "weight", "shares"),
       SPLIT_ERROR_CODES.missingValue,
       `The participant "${A}" has no weight, required by the shares split method.`,
     ],
     [
-      new WeightOutOfRangeError(A, 0, {
+      weightOutOfRangeError(A, 0, {
         min: 1,
         max: 1000,
       }),
@@ -511,7 +544,7 @@ describe("split errors", () => {
       `The weight 0 of the participant "${A}" is not an integer from 1 to 1000.`,
     ],
     [
-      new BasisPointsOutOfRangeError(A, 0, {
+      basisPointsOutOfRangeError(A, 0, {
         min: 1,
         max: 10_000,
       }),
@@ -519,17 +552,17 @@ describe("split errors", () => {
       `The basis points 0 of the participant "${A}" are not an integer from 1 to 10000.`,
     ],
     [
-      new NegativeShareAmountError(A, -5n),
+      negativeShareAmountError(A, -5n),
       SPLIT_ERROR_CODES.negativeAmount,
       `The amount -5 of the participant "${A}" is negative.`,
     ],
     [
-      new PercentagesSumMismatchError(9999n, 10_000),
+      percentagesSumMismatchError(9999n, 10_000),
       SPLIT_ERROR_CODES.percentagesSumMismatch,
       "The basis points sum to 9999 instead of 10000.",
     ],
     [
-      new AmountsSumMismatchError(900n, 1000n),
+      amountsSumMismatchError(900n, 1000n),
       SPLIT_ERROR_CODES.amountsSumMismatch,
       "The amounts sum to 900 minor units instead of the total of 1000.",
     ],
@@ -537,7 +570,7 @@ describe("split errors", () => {
     expect(error).toBeInstanceOf(SplitError);
     expect(error.code).toBe(code);
     expect(error.message).toBe(message);
-    expect(error.name).toBe(error.constructor.name);
+    expect(error.name).toBe("SplitError");
   });
 
   test("uses distinct codes", () => {

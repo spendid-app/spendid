@@ -19,140 +19,126 @@ export const SPLIT_ERROR_CODES = {
 export type SplitErrorCode = (typeof SPLIT_ERROR_CODES)[keyof typeof SPLIT_ERROR_CODES];
 
 /**
- * Base class of every error raised by the split module because of its inputs, carrying a stable {@link code}.
+ * Error raised by the split module because of its inputs, carrying a stable {@link code}.
  *
+ * Its message is a full sentence.
  * A currency mismatch is a `MoneyError` of the money module.
  */
-export abstract class SplitError extends Error {
-  /** Stable code of the error, independent of the message wording. */
-  abstract readonly code: SplitErrorCode;
-}
-
-/** Raised when the total to split is not strictly positive or exceeds the amount cap. */
-export class InvalidTotalError extends SplitError {
-  override readonly name = "InvalidTotalError";
-  readonly code = SPLIT_ERROR_CODES.invalidTotal;
+export class SplitError extends Error {
+  override readonly name = "SplitError";
 
   /**
-   * @param total - The rejected total, in minor units.
-   * @param cap - The amount cap, in minor units.
+   * @param code - Stable code of the error, independent of the message wording.
+   * @param message - Full sentence explaining the error.
    */
-  constructor(total: bigint, cap: number) {
-    super(`The total ${total} is not a positive amount of at most ${cap} minor units.`);
+  constructor(
+    readonly code: SplitErrorCode,
+    message: string,
+  ) {
+    super(message);
   }
 }
 
-/** Raised when the split method is not one of the known methods. */
-export class UnknownSplitMethodError extends SplitError {
-  override readonly name = "UnknownSplitMethodError";
-  readonly code = SPLIT_ERROR_CODES.unknownMethod;
-
-  constructor(method: string, known: readonly string[]) {
-    super(`The split method "${method}" is not one of ${known.join(", ")}.`);
-  }
+/**
+ * Builds the error raised when the total to split is not strictly positive or exceeds the amount cap.
+ *
+ * @param total - The rejected total, in minor units.
+ * @param cap - The amount cap, in minor units.
+ */
+export function invalidTotalError(total: bigint, cap: number): SplitError {
+  return new SplitError(
+    SPLIT_ERROR_CODES.invalidTotal,
+    `The total ${total} is not a positive amount of at most ${cap} minor units.`,
+  );
 }
 
-/** Raised when a split has no participant. */
-export class NoParticipantsError extends SplitError {
-  override readonly name = "NoParticipantsError";
-  readonly code = SPLIT_ERROR_CODES.noParticipants;
-
-  constructor() {
-    super("A split needs at least one participant.");
-  }
+/** Builds the error raised when the split method is not one of the known methods. */
+export function unknownSplitMethodError(method: string, known: readonly string[]): SplitError {
+  return new SplitError(
+    SPLIT_ERROR_CODES.unknownMethod,
+    `The split method "${method}" is not one of ${known.join(", ")}.`,
+  );
 }
 
-/** Raised when a participant identifier is not a UUID in lowercase canonical form. */
-export class InvalidParticipantIdError extends SplitError {
-  override readonly name = "InvalidParticipantIdError";
-  readonly code = SPLIT_ERROR_CODES.invalidParticipantId;
-
-  constructor(participantId: string) {
-    super(`The participant identifier "${participantId}" is not a lowercase canonical UUID.`);
-  }
+/** Builds the error raised when a split has no participant. */
+export function noParticipantsError(): SplitError {
+  return new SplitError(SPLIT_ERROR_CODES.noParticipants, "A split needs at least one participant.");
 }
 
-/** Raised when a participant appears more than once in a split. */
-export class DuplicateParticipantError extends SplitError {
-  override readonly name = "DuplicateParticipantError";
-  readonly code = SPLIT_ERROR_CODES.duplicateParticipant;
-
-  constructor(participantId: string) {
-    super(`The participant "${participantId}" appears more than once in the split.`);
-  }
+/** Builds the error raised when a participant identifier is not a UUID in lowercase canonical form. */
+export function invalidParticipantIdError(participantId: string): SplitError {
+  return new SplitError(
+    SPLIT_ERROR_CODES.invalidParticipantId,
+    `The participant identifier "${participantId}" is not a lowercase canonical UUID.`,
+  );
 }
 
-/** Raised when a participant lacks the field required by the split method. */
-export class MissingShareValueError extends SplitError {
-  override readonly name = "MissingShareValueError";
-  readonly code = SPLIT_ERROR_CODES.missingValue;
-
-  /**
-   * @param field - The missing field, for example `"weight"`.
-   * @param method - The split method that requires it.
-   */
-  constructor(participantId: string, field: string, method: string) {
-    super(`The participant "${participantId}" has no ${field}, required by the ${method} split method.`);
-  }
+/** Builds the error raised when a participant appears more than once in a split. */
+export function duplicateParticipantError(participantId: string): SplitError {
+  return new SplitError(
+    SPLIT_ERROR_CODES.duplicateParticipant,
+    `The participant "${participantId}" appears more than once in the split.`,
+  );
 }
 
-/** Raised when a weight of the `shares` method is not an integer within its bounds. */
-export class WeightOutOfRangeError extends SplitError {
-  override readonly name = "WeightOutOfRangeError";
-  readonly code = SPLIT_ERROR_CODES.weightOutOfRange;
-
-  constructor(participantId: string, weight: number, bounds: Bounds) {
-    super(
-      `The weight ${weight} of the participant "${participantId}" is not an integer from ${bounds.min} to ${bounds.max}.`,
-    );
-  }
+/**
+ * Builds the error raised when a participant lacks the field required by the split method.
+ *
+ * @param field - The missing field, for example `"weight"`.
+ * @param method - The split method that requires it.
+ */
+export function missingShareValueError(participantId: string, field: string, method: string): SplitError {
+  return new SplitError(
+    SPLIT_ERROR_CODES.missingValue,
+    `The participant "${participantId}" has no ${field}, required by the ${method} split method.`,
+  );
 }
 
-/** Raised when the basis points of the `percentages` method are not an integer within bounds. */
-export class BasisPointsOutOfRangeError extends SplitError {
-  override readonly name = "BasisPointsOutOfRangeError";
-  readonly code = SPLIT_ERROR_CODES.basisPointsOutOfRange;
-
-  constructor(participantId: string, basisPoints: number, bounds: Bounds) {
-    super(
-      `The basis points ${basisPoints} of the participant "${participantId}" are not an integer from ${bounds.min} to ${bounds.max}.`,
-    );
-  }
+/** Builds the error raised when a weight of the `shares` method is not an integer within its bounds. */
+export function weightOutOfRangeError(participantId: string, weight: number, bounds: Bounds): SplitError {
+  return new SplitError(
+    SPLIT_ERROR_CODES.weightOutOfRange,
+    `The weight ${weight} of the participant "${participantId}" is not an integer from ${bounds.min} to ${bounds.max}.`,
+  );
 }
 
-/** Raised when an amount of the `amounts` method is negative. */
-export class NegativeShareAmountError extends SplitError {
-  override readonly name = "NegativeShareAmountError";
-  readonly code = SPLIT_ERROR_CODES.negativeAmount;
-
-  /**
-   * @param amount - The rejected amount, in minor units.
-   */
-  constructor(participantId: string, amount: bigint) {
-    super(`The amount ${amount} of the participant "${participantId}" is negative.`);
-  }
+/** Builds the error raised when the basis points of the `percentages` method are not an integer within bounds. */
+export function basisPointsOutOfRangeError(participantId: string, basisPoints: number, bounds: Bounds): SplitError {
+  return new SplitError(
+    SPLIT_ERROR_CODES.basisPointsOutOfRange,
+    `The basis points ${basisPoints} of the participant "${participantId}" are not an integer from ${bounds.min} to ${bounds.max}.`,
+  );
 }
 
-/** Raised when the basis points of a `percentages` split do not sum to 10,000. */
-export class PercentagesSumMismatchError extends SplitError {
-  override readonly name = "PercentagesSumMismatchError";
-  readonly code = SPLIT_ERROR_CODES.percentagesSumMismatch;
-
-  constructor(sum: bigint, expected: number) {
-    super(`The basis points sum to ${sum} instead of ${expected}.`);
-  }
+/**
+ * Builds the error raised when an amount of the `amounts` method is negative.
+ *
+ * @param amount - The rejected amount, in minor units.
+ */
+export function negativeShareAmountError(participantId: string, amount: bigint): SplitError {
+  return new SplitError(
+    SPLIT_ERROR_CODES.negativeAmount,
+    `The amount ${amount} of the participant "${participantId}" is negative.`,
+  );
 }
 
-/** Raised when the amounts of an `amounts` split do not sum to the total. */
-export class AmountsSumMismatchError extends SplitError {
-  override readonly name = "AmountsSumMismatchError";
-  readonly code = SPLIT_ERROR_CODES.amountsSumMismatch;
+/** Builds the error raised when the basis points of a `percentages` split do not sum to 10,000. */
+export function percentagesSumMismatchError(sum: bigint, expected: number): SplitError {
+  return new SplitError(
+    SPLIT_ERROR_CODES.percentagesSumMismatch,
+    `The basis points sum to ${sum} instead of ${expected}.`,
+  );
+}
 
-  /**
-   * @param sum - The sum of the amounts, in minor units.
-   * @param total - The total of the split, in minor units.
-   */
-  constructor(sum: bigint, total: bigint) {
-    super(`The amounts sum to ${sum} minor units instead of the total of ${total}.`);
-  }
+/**
+ * Builds the error raised when the amounts of an `amounts` split do not sum to the total.
+ *
+ * @param sum - The sum of the amounts, in minor units.
+ * @param total - The total of the split, in minor units.
+ */
+export function amountsSumMismatchError(sum: bigint, total: bigint): SplitError {
+  return new SplitError(
+    SPLIT_ERROR_CODES.amountsSumMismatch,
+    `The amounts sum to ${sum} minor units instead of the total of ${total}.`,
+  );
 }
