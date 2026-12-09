@@ -51,7 +51,6 @@ function unknownGroupError(groupId: string): Error {
  * only write lock since `BEGIN IMMEDIATE`, and the same statement runs there too.
  *
  * @param trx - Write transaction, or savepoint, of the caller, which commits or rolls it back.
- * @param groupId - Group to lock.
  * @returns The number of the last row of the group log when the lock was taken, `0` for an empty log.
  * @throws An error when the group does not exist, so that nothing runs without the lock.
  */
@@ -68,8 +67,6 @@ export async function lockGroup(trx: Transaction<Database>, groupId: string): Pr
 /**
  * Takes the write lock of a group as {@link lockGroup} does, unless the group no longer exists.
  *
- * @param trx - Write transaction of the caller.
- * @param groupId - Group to lock.
  * @returns Whether the group exists, and is now locked.
  */
 export async function lockGroupIfPresent(trx: Transaction<Database>, groupId: string): Promise<boolean> {
@@ -91,8 +88,6 @@ async function lockAndReadSeq(trx: Transaction<Database>, groupId: string): Prom
 /**
  * Reads the number of the last row of a group log, as the transaction of the caller sees it.
  *
- * @param trx - Write transaction of the caller, which already holds the group lock.
- * @param groupId - Group whose log is read.
  * @returns The number of the last row, `0` for an empty log.
  * @throws An error when the group does not exist.
  */
@@ -123,9 +118,9 @@ async function takeNextSeq(trx: Transaction<Database>, groupId: string): Promise
  * The number is the one the counter returns as it moves on, never one read earlier, so a write that rolls back takes
  * it back with it. Whether to write a row, and with which content, is up to the caller.
  *
- * @param trx - Write transaction, or savepoint, of the caller, which already holds the group lock.
- * @param groupId - Group whose log gets the row.
- * @param entry - Content of the row.
+ * The caller's transaction already holds the group lock, as for every write of the group log: no type tells a locked
+ * transaction from another, so each service that writes one is reached through `runGroupWrite`.
+ *
  * @returns The number and the identifier of the row.
  * @throws An error when the group does not exist.
  */
@@ -149,8 +144,6 @@ export async function appendLogEntry(
  * in their order; a write that rolls back takes them all back. For a write that adds a whole group at once, such as
  * an import, where one counter update per row would cost a query each.
  *
- * @param trx - Write transaction of the caller, which already holds the group lock.
- * @param groupId - Group whose log gets the rows.
  * @param entries - Rows to write, in order.
  * @returns The number of the last row written, `undefined` when there was none.
  * @throws An error when the group does not exist.

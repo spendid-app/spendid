@@ -1,6 +1,7 @@
 import type { ChangeEntity, ChangeOp } from "@spendid/shared";
 import type { Selectable, SelectQueryBuilder } from "kysely";
 import type { Database, Executor } from "../db/schema";
+import type { EpochMs } from "../utils/time";
 
 /** Row of a group log, as the changes of the group read it. */
 export type LoggedChange = {
@@ -14,8 +15,7 @@ export type LoggedChange = {
   readonly actorUserId: string | null;
   /** JSON text for the activity feed. */
   readonly summary: string;
-  /** Milliseconds since the epoch. */
-  readonly createdAt: number;
+  readonly createdAt: EpochMs;
 };
 
 /** Where the log of a group stands: its last number, and the oldest number a client may catch up from. */
@@ -66,7 +66,6 @@ function selectLog(executor: Executor, groupId: string): SelectQueryBuilder<Data
     .where("group_id", "=", groupId);
 }
 
-/** Maps a row of the log to the shape the services read. */
 export function toLoggedChange(row: LogRow): LoggedChange {
   return {
     seq: row.seq,
@@ -99,8 +98,6 @@ export async function readLogPosition(executor: Executor, groupId: string): Prom
 /**
  * Reads the random identifier of one row of a group log.
  *
- * @param groupId - Group of the log.
- * @param seq - Number of the row.
  * @returns The identifier, or `undefined` when the log has no row with this number.
  */
 export async function findEntryId(executor: Executor, groupId: string, seq: number): Promise<string | undefined> {
@@ -117,7 +114,6 @@ export async function findEntryId(executor: Executor, groupId: string, seq: numb
 /**
  * Reads rows of a group log after a number.
  *
- * @param groupId - Group of the log.
  * @param range - Number after which the rows start, and how many to read at most.
  * @returns The rows, in the order of their numbers.
  */
@@ -134,7 +130,6 @@ export async function readLogAfter(executor: Executor, groupId: string, range: L
 /**
  * Reads rows of a group log backwards, through the primary key of the log.
  *
- * @param groupId - Group of the log.
  * @param range - Number before which the rows stop, none for the newest, and how many to read at most.
  * @returns The rows, newest first.
  */
@@ -158,8 +153,6 @@ export async function readLogBefore(
  * Every row of these accounts in these groups is read, each with its group. The rows are sorted here rather than by
  * the query, which SQLite would otherwise read through the primary key, over the whole log of each group.
  *
- * @param groupIds - Groups of the logs.
- * @param userIds - Accounts whose rows are read.
  * @returns The rows, in the order of their numbers within each group.
  */
 export async function readMembershipRowsOfGroups(
@@ -190,8 +183,6 @@ export async function readMembershipRowsOfGroups(
  * Each group reads its log backwards through the primary key `(group_id, seq)` and stops at the first row of one of
  * these kinds, so that the cost does not grow with the length of the logs.
  *
- * @param groupIds - Groups whose logs are read.
- * @param entities - Kinds of entity whose rows count.
  * @returns The newest row of each group whose log holds one of these kinds, in no order.
  */
 export async function readNewestLogRows(
@@ -243,9 +234,6 @@ export async function readNewestLogRows(
  * Tells whether the log of a group has a row about an entity kind, even one whose data the purge removed since.
  *
  * It reads the rows of the group through the primary key of the log and stops at the first one of that kind.
- *
- * @param groupId - Group of the log.
- * @param entity - Kind of entity to look for.
  */
 export async function hasLogRowAbout(executor: Executor, groupId: string, entity: ChangeEntity): Promise<boolean> {
   const row = await executor

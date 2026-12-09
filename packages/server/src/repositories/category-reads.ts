@@ -15,7 +15,6 @@ export type StoredCategory = {
 /**
  * Lists the categories of a group.
  *
- * @param groupId - Group whose categories are read.
  * @returns The categories, in the order of their positions, then of their names.
  */
 export async function listCategories(executor: Executor, groupId: string): Promise<Category[]> {
@@ -28,11 +27,6 @@ export async function listCategories(executor: Executor, groupId: string): Promi
     .execute();
 }
 
-/**
- * Counts the categories of a group.
- *
- * @param groupId - Group whose categories are counted.
- */
 export async function countCategories(executor: Executor, groupId: string): Promise<number> {
   const row = await executor
     .selectFrom("categories")
@@ -46,8 +40,6 @@ export async function countCategories(executor: Executor, groupId: string): Prom
 /**
  * Reads categories of a group as the clients read them.
  *
- * @param groupId - Group of the categories.
- * @param categoryIds - Categories to read.
  * @returns The categories the group has, in no order; one it lacks is left out.
  */
 export async function findCategories(
@@ -70,9 +62,7 @@ export async function findCategories(
 /**
  * Reads categories of a group in the order of their identifiers, after one of them.
  *
- * @param groupId - Group whose categories are read.
  * @param range - Identifier after which they start, and how many to read at most.
- * @returns The categories.
  */
 export async function listCategoriesAfter(executor: Executor, groupId: string, range: IdRange): Promise<Category[]> {
   let query = executor
@@ -90,8 +80,6 @@ export async function listCategoriesAfter(executor: Executor, groupId: string, r
 /**
  * Reads the current state of a category of a group.
  *
- * @param groupId - Group of the category.
- * @param categoryId - Category to read.
  * @returns Its state, or `undefined` when the group has no such category.
  */
 export async function readCategory(
@@ -110,7 +98,6 @@ export async function readCategory(
 /**
  * Tells whether another category of a group already has a name, case-insensitive.
  *
- * @param groupId - Group to look in.
  * @param name - Name to look for, already trimmed.
  * @param exceptId - Category left out of the search, the one being created or renamed.
  */
@@ -134,7 +121,6 @@ export async function isCategoryNameTaken(
 /**
  * Reads the place that a category added at the end of the list of a group gets.
  *
- * @param groupId - Group of the category.
  * @returns One more than the largest position of the group, 0 for a group without categories, and never more than
  *   {@link MAX_CATEGORY_POSITION}: a category already there shares its place with the new one.
  */

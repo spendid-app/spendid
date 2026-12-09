@@ -1,20 +1,16 @@
 import type { Executor } from "../db/schema";
 import type { StoredMedia } from "../models/media";
+import type { EpochMs } from "../utils/time";
 
 /** Photo to insert, with the digest of its upload and its time of creation. */
 export type MediaInsert = StoredMedia & {
   readonly groupId: string;
   /** SHA-256 of the bytes of the upload, before re-encoding. */
   readonly uploadDigest: Uint8Array;
-  /** Milliseconds since the epoch. */
-  readonly createdAt: number;
+  readonly createdAt: EpochMs;
 };
 
-/**
- * Inserts a photo of an expense.
- *
- * @param media - Photo whose files are already written.
- */
+/** Inserts a photo of an expense. */
 export async function insertMedia(executor: Executor, media: MediaInsert): Promise<void> {
   await executor
     .insertInto("media")
@@ -32,11 +28,6 @@ export async function insertMedia(executor: Executor, media: MediaInsert): Promi
     .execute();
 }
 
-/**
- * Deletes one photo of an expense.
- *
- * @param mediaId - Photo to delete.
- */
 export async function deleteMedia(
   executor: Executor,
   groupId: string,

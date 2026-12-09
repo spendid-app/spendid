@@ -67,7 +67,6 @@ export async function insertPaymentMethod(executor: Executor, paymentMethod: New
 /**
  * Reads the payment methods of an account.
  *
- * @param userId - Owner of the payment methods.
  * @returns Its payment methods, in the order they were added.
  */
 export async function listPaymentMethods(executor: Executor, userId: string): Promise<StoredPaymentMethod[]> {
@@ -82,11 +81,6 @@ export async function listPaymentMethods(executor: Executor, userId: string): Pr
   return rows.map(toStoredPaymentMethod);
 }
 
-/**
- * Counts the payment methods of an account.
- *
- * @param userId - Owner of the payment methods.
- */
 export async function countPaymentMethods(executor: Executor, userId: string): Promise<number> {
   const row = await executor
     .selectFrom("payment_methods")
@@ -100,8 +94,6 @@ export async function countPaymentMethods(executor: Executor, userId: string): P
 /**
  * Changes a payment method, keeping its identifier and the time it was added.
  *
- * @param userId - Owner of the payment method.
- * @param paymentMethodId - Payment method to change.
  * @param change - New label, new value or both; at least one of them.
  * @returns The payment method once changed, or `undefined` when the account has none with that identifier.
  */
@@ -130,8 +122,6 @@ export async function updatePaymentMethod(
 /**
  * Deletes a payment method of an account.
  *
- * @param userId - Owner of the payment method.
- * @param paymentMethodId - Payment method to delete.
  * @returns Whether the account had that payment method.
  */
 export async function deletePaymentMethod(
@@ -152,7 +142,6 @@ export async function deletePaymentMethod(
  * Reads the payment methods of every account, in the order of their identifiers, after one of them.
  *
  * @param after - Identifier of the last payment method of the previous batch; the first batch when undefined.
- * @param limit - Largest number of payment methods read.
  */
 export async function listPaymentMethodsAfter(
   executor: Executor,

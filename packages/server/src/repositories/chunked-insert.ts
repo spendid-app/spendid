@@ -13,7 +13,6 @@ const ROWS_PER_INSERT = 1000;
 /**
  * Inserts rows into a table, in as many statements as the parameters they bind need.
  *
- * @param table - Table that gets the rows.
  * @param rows - Rows to insert, in order; none writes nothing.
  */
 export async function insertInChunks<Table extends keyof Database>(

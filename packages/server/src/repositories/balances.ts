@@ -38,7 +38,6 @@ function groupMovements(executor: Executor, table: MovementTable, groupId: strin
  * participant is selected with {@link aggregateAsText} and read with {@link parseAggregate}, exact beyond 2^53 on both
  * databases. No expense is loaded.
  *
- * @param groupId - Group whose balances are read.
  * @returns One balance per participant who pays or owes in a live expense, zeros included, in no order.
  */
 export async function readParticipantBalances(executor: Executor, groupId: string): Promise<ParticipantBalance[]> {
@@ -62,7 +61,6 @@ export async function readParticipantBalances(executor: Executor, groupId: strin
  * its participants reach the expenses, whatever the number of the other participants. The sum per group is exact beyond
  * 2^53 on both databases. No expense is loaded.
  *
- * @param userId - Account whose participants are read.
  * @param groupIds - Groups the account is a member of.
  * @returns The balance of each group where the participant of the account pays or owes in a live expense, in no
  *   order.

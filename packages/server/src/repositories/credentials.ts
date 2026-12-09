@@ -6,9 +6,7 @@ const CREDENTIAL_PROVIDER_ID = "credential";
 /**
  * Replaces the password hash of an account, in the credential row that better-auth reads at sign-in.
  *
- * @param userId - Account whose password changes.
  * @param passwordHash - Hash of the new password, in better-auth's format.
- * @param updatedAt - Time of the change.
  * @returns Whether the account has a credential row, which was updated.
  */
 export async function replacePasswordHash(

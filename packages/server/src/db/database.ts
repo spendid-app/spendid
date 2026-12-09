@@ -10,7 +10,6 @@ import { DEFAULT_POSTGRES_POOL_SIZE } from "../utils/vars";
 
 const log = createLogger("db");
 
-/** Database engines the server supports, named as better-auth names them. */
 export type DatabaseKind = "postgres" | "sqlite";
 
 const URL_SCHEMES: Readonly<Record<string, DatabaseKind>> = {
@@ -19,14 +18,11 @@ const URL_SCHEMES: Readonly<Record<string, DatabaseKind>> = {
   "sqlite:": "sqlite",
 };
 
-/** Open database: the Kysely instance and the engine behind it. */
 export type OpenDatabase<Schema> = {
-  /** Query builder, holding the connection pool or the SQLite connection. */
   readonly db: Kysely<Schema>;
   readonly kind: DatabaseKind;
 };
 
-/** Settings of the connection, read from the environment variables. */
 export type DatabaseOptions = {
   /** Largest number of connections of the PostgreSQL pool; unused on SQLite. */
   readonly postgresPoolSize: number;

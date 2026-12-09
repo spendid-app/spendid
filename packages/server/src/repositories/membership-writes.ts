@@ -1,5 +1,6 @@
 import type { MemberRole } from "@spendid/shared";
 import type { Executor } from "../db/schema";
+import type { EpochMs } from "../utils/time";
 
 /** Membership to insert: an account linked to a participant of a group. */
 export type NewMembership = {
@@ -7,15 +8,10 @@ export type NewMembership = {
   readonly userId: string;
   readonly participantId: string;
   readonly role: MemberRole;
-  /** Milliseconds since the epoch. */
-  readonly joinedAt: number;
+  readonly joinedAt: EpochMs;
 };
 
-/**
- * Inserts a membership, not archived.
- *
- * @param membership - Membership to insert.
- */
+/** Inserts a membership, not archived. */
 export async function insertMembership(executor: Executor, membership: NewMembership): Promise<void> {
   await executor
     .insertInto("memberships")
@@ -29,13 +25,7 @@ export async function insertMembership(executor: Executor, membership: NewMember
     .execute();
 }
 
-/**
- * Changes the role of a member of a group.
- *
- * @param groupId - Group of the member.
- * @param userId - Member whose role changes.
- * @param role - New role.
- */
+/** Changes the role of a member of a group. */
 export async function setMemberRole(
   executor: Executor,
   groupId: string,
@@ -50,12 +40,7 @@ export async function setMemberRole(
     .execute();
 }
 
-/**
- * Removes the membership of an account: its participant stays in the group, linked to no account.
- *
- * @param groupId - Group the account leaves.
- * @param userId - Account that leaves.
- */
+/** Removes the membership of an account: its participant stays in the group, linked to no account. */
 export async function deleteMembership(executor: Executor, groupId: string, userId: string): Promise<void> {
   await executor.deleteFrom("memberships").where("group_id", "=", groupId).where("user_id", "=", userId).execute();
 }
@@ -63,8 +48,6 @@ export async function deleteMembership(executor: Executor, groupId: string, user
 /**
  * Archives or unarchives a group for one of its members only.
  *
- * @param groupId - Group to archive.
- * @param userId - Member whose archive changes.
  * @param archived - Whether the group is archived for the member.
  */
 export async function setMembershipArchived(

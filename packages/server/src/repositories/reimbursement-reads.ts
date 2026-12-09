@@ -2,16 +2,13 @@ import type { ExpenseType } from "@spendid/shared";
 import type { ExpressionBuilder, SelectQueryBuilder } from "kysely";
 import type { Database, Executor } from "../db/schema";
 
-/** Kind of expense that moves money between participants without being spent. */
 export const REIMBURSEMENT_TYPE = "reimbursement" satisfies ExpenseType;
 
-/** Who pays whom back in a reimbursement. */
 export type ReimbursedPair = {
   readonly payerId: string;
   readonly payeeId: string;
 };
 
-/** Reimbursements that a search for a possible duplicate looks at. */
 export type DuplicateSearch = {
   /** Number of the log after which a creation counts. */
   readonly afterSeq: number;
@@ -19,7 +16,6 @@ export type DuplicateSearch = {
   readonly excludedCreatorId: string;
 };
 
-/** Log rows of the expense of the outer query. */
 function logRowsOfExpense(
   eb: ExpressionBuilder<Database, "expenses">,
 ): SelectQueryBuilder<Database, "change_log" | "expenses", object> {
@@ -37,8 +33,6 @@ function logRowsOfExpense(
  * its creation, comes later. The newest is the one whose first row comes last, which orders the reimbursements of one
  * batch too, although they share their creation time. A reimbursement created without an account, by a job, counts.
  *
- * @param groupId - Group of the reimbursements.
- * @param pair - Payer and payee of the reimbursement.
  * @param search - Number of the log after which a creation counts, and the account whose own creations do not.
  * @returns The identifier of the reimbursement, or `undefined` when no other account created one since.
  */

@@ -21,7 +21,6 @@ function toStoredMedia(row: MediaRow, expenseId: string): StoredMedia {
 /**
  * Lists the photos of an expense, oldest first.
  *
- * @param expenseId - Expense of the group.
  * @returns The photos with the keys of their files; none for an unknown expense.
  */
 export async function listExpenseMedia(executor: Executor, groupId: string, expenseId: string): Promise<StoredMedia[]> {
@@ -40,7 +39,6 @@ export async function listExpenseMedia(executor: Executor, groupId: string, expe
 /**
  * Reads one photo of an expense.
  *
- * @param mediaId - Photo to read.
  * @returns The photo with the keys of its files, or `undefined` when the expense of the group has no such photo.
  */
 export async function readExpenseMedia(
@@ -113,8 +111,6 @@ function selectLiveMedia(
 /**
  * Reads photos of live expenses of a group by identifier, as the clients read them.
  *
- * @param groupId - Group of the photos.
- * @param mediaIds - Photos to read.
  * @returns The photos, in no order; one that is deleted, or whose expense is, is left out.
  */
 export async function findLiveMedia(
@@ -134,9 +130,7 @@ export async function findLiveMedia(
 /**
  * Reads the photos of the live expenses of a group in the order of their identifiers, after one of them.
  *
- * @param groupId - Group whose photos are read.
  * @param range - Photo after which they start, and how many to read at most.
- * @returns The photos.
  */
 export async function listLiveMediaAfter(executor: Executor, groupId: string, range: IdRange): Promise<Media[]> {
   let query = selectLiveMedia(executor, groupId);

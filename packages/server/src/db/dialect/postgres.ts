@@ -12,7 +12,6 @@ const log = createLogger("db");
  * one type for amounts, counters and timestamps on both databases.
  *
  * @param value - Text form of the integer, as sent by PostgreSQL.
- * @returns The integer as a number.
  * @throws {RangeError} When the integer is outside the safe range of numbers, rather than losing precision.
  */
 export function parseInt8(value: string): number {

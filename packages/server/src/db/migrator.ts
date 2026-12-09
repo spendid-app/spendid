@@ -12,7 +12,6 @@ import type { Database } from "./schema";
 
 const log = createLogger("db");
 
-/** Folder of the migration files of the server. */
 export const MIGRATIONS_DIRECTORY = join(import.meta.dir, "..", "..", "migrations");
 
 const MIGRATION_EXTENSION = ".ts";
@@ -34,14 +33,11 @@ type MigrationDefinition = {
 
 type MigrationFile = {
   readonly name: string;
-  /** Hash of the content of the file, kept when the migration is applied. */
   readonly fingerprint: string;
   readonly definition: MigrationDefinition;
 };
 
-/** Raised when a migration already applied no longer matches its file. */
 export class ModifiedMigrationError extends Error {
-  /** Name of the migration, its file name without the extension. */
   readonly migrationName: string;
 
   constructor(migrationName: string) {
@@ -53,9 +49,7 @@ export class ModifiedMigrationError extends Error {
   }
 }
 
-/** Raised when a command needs the schema of the code while the database still has migrations to apply. */
 export class PendingMigrationError extends Error {
-  /** Names of the migrations to apply, in order. */
   readonly migrationNames: readonly string[];
 
   constructor(migrationNames: readonly string[]) {
@@ -159,7 +153,6 @@ function logResults(results: readonly MigrationResult[]): void {
  * PostgreSQL the Migrator holds an advisory lock while it migrates, so a second instance waits, then finds nothing
  * left to apply.
  *
- * @param database - Open database to migrate.
  * @param directory - Folder of the migration files, {@link MIGRATIONS_DIRECTORY} by default.
  * @returns The migrations applied by this call, empty when the database is up to date.
  * @throws {ModifiedMigrationError} An applied migration no longer has the content it was applied with; nothing is
@@ -197,7 +190,6 @@ export async function migrateToLatest(
  * A command that runs next to the server, such as the re-encryption of the payment methods, calls it before it reads
  * the database, so that it never works on a schema that differs from the one of its code.
  *
- * @param database - Open database to check.
  * @param directory - Folder of the migration files, {@link MIGRATIONS_DIRECTORY} by default.
  * @throws {ModifiedMigrationError} An applied migration no longer has the content it was applied with.
  * @throws {PendingMigrationError} A migration of the folder is not applied yet.

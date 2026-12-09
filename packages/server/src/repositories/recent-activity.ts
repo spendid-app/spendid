@@ -48,7 +48,6 @@ function atOrBefore(before: LogPlace | undefined): RawBuilder<SqlBool> {
  * included, and stops at the row that comes `limit` rows later, so that the cost grows with the number of groups and
  * the size of the page, never with the length of the logs.
  *
- * @param userId - Member whose groups are read.
  * @param range - Place the page stops before, kinds of entity that count, and how many rows it holds at most.
  * @returns The groups, in no order.
  */
@@ -93,7 +92,6 @@ export async function readRecentWindows(
  * Only the rows from `since` on are read, through the index `change_log_time`. Every comparison and order is SQL, the
  * group identifiers included, so that one database always orders them the same way.
  *
- * @param groupIds - Groups whose logs are read.
  * @param since - Time the rows start at, in milliseconds: the latest `since` of the windows of these groups.
  * @param range - Place the rows stop before, kinds of entity that count, and how many rows to read at most.
  * @returns The rows, newest first.

@@ -24,7 +24,6 @@ export type RankedParticipant = {
  * The sum is selected with {@link aggregateAsText} and read with {@link parseAggregate}, exact beyond 2^53 on both
  * databases. No expense is loaded.
  *
- * @param groupIds - Groups whose expenses are summed.
  * @returns The total of each group that has a live expense, in no order.
  */
 export async function readTotalsSpent(executor: Executor, groupIds: readonly string[]): Promise<GroupTotal[]> {
@@ -50,7 +49,6 @@ export async function readTotalsSpent(executor: Executor, groupIds: readonly str
  * At most {@link GROUP_SUMMARY_PARTICIPANT_NAMES} participants per group, read in one query through the index of the
  * names of the active participants.
  *
- * @param groupIds - Groups whose participants are read.
  * @returns The participants, each with the number of the active participants of its group, in no order; a group
  *   without an active participant has none.
  */

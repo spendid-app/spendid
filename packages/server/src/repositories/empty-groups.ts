@@ -49,7 +49,6 @@ export async function listGroupsEmptyBefore(executor: Executor, emptyBefore: num
 /**
  * Tells whether a group is still without a member account since a time at the latest.
  *
- * @param groupId - Group to check.
  * @param emptyBefore - Latest time at which it lost its last member, in milliseconds since the epoch.
  */
 export async function isGroupEmptyBefore(executor: Executor, groupId: string, emptyBefore: number): Promise<boolean> {
