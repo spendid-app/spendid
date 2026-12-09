@@ -44,7 +44,7 @@ export function readCommandVars(log: ScopedLogger, failure: string): Vars {
  * @param log - Logger of the command.
  * @param failure - Sentence that says what the command could not do.
  */
-export async function hasCurrentSchema(
+async function hasCurrentSchema(
   database: OpenDatabase<Database>,
   log: ScopedLogger,
   failure: string,
