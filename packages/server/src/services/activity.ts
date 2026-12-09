@@ -5,11 +5,9 @@ import type { ActivityPage, ActivityQuery } from "../models/activity";
 import type { KnownValues } from "../models/client-version";
 import type { GroupMembership } from "../models/memberships";
 import { readLogBefore } from "../repositories/change-log-reads";
-import { readParticipantNames } from "../repositories/participant-reads";
 import { createLogger } from "../utils/logger";
 import { cutPage } from "../utils/pagination";
-import { readActorParticipants } from "./activity-actors";
-import { namedParticipantIdsOf, readEntry, toActivityEntry } from "./activity-entries";
+import { nameEntries } from "./activity-naming";
 import { EVERY_VALUE } from "./client-compatibility";
 import { readMembership } from "./membership-access";
 
@@ -50,14 +48,12 @@ export async function readActivity(
     });
     const { items: page, hasMore } = cutPage(rows, query.limit);
     const visible = page.filter((entry) => known.entity(entry.entity));
-    const actorParticipantOf = await readActorParticipants(trx, groupId, visible);
-    const entries = visible.flatMap((entry) => readEntry(entry, actorParticipantOf));
-    const participants = new Map(
-      (await readParticipantNames(trx, groupId, namedParticipantIdsOf(entries))).map((participant) => [
-        participant.id,
-        participant,
-      ]),
-    );
+    const entries = (
+      await nameEntries(
+        trx,
+        visible.map((entry) => Object.assign({}, entry, { groupId })),
+      )
+    ).map(({ entry }) => entry);
 
     log.debug("A page of the activity of a group is read.", {
       groupId,
@@ -67,7 +63,7 @@ export async function readActivity(
     });
 
     return {
-      entries: entries.map((read) => toActivityEntry(read, participants)),
+      entries,
       nextBefore: hasMore ? (page.at(-1)?.seq ?? null) : null,
     };
   });

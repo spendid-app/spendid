@@ -327,26 +327,6 @@ export type GroupActivityParticipant = ActivityParticipant & {
 };
 
 /**
- * Reads the name of some participants of a group.
- *
- * @param groupId - Group of the participants.
- * @param participantIds - Participants to read.
- * @returns The participants the group has, archived ones included, in no order; one it lacks is left out.
- */
-export async function readParticipantNames(
-  executor: Executor,
-  groupId: string,
-  participantIds: readonly string[],
-): Promise<ActivityParticipant[]> {
-  const participants = await readParticipantNamesOfGroups(executor, [groupId], participantIds);
-
-  return participants.map(({ id, name }) => ({
-    id,
-    name,
-  }));
-}
-
-/**
  * Reads the name of some participants of some groups, through the primary key.
  *
  * @param groupIds - Groups of the participants.

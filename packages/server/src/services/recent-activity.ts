@@ -9,7 +9,7 @@ import { readRecentLogRows, readRecentWindows } from "../repositories/recent-act
 import { createLogger } from "../utils/logger";
 import { cutPage } from "../utils/pagination";
 import { EVERY_VALUE } from "./client-compatibility";
-import { nameGroupEntries } from "./group-activity-entries";
+import { nameEntries } from "./activity-naming";
 
 const log = createLogger("sync");
 
@@ -59,7 +59,7 @@ export async function readRecentActivity(
     const { items: page, hasMore: moreRows } = cutPage(rows, query.limit);
     const last = page.at(-1);
     const hasMore = moreRows && last !== undefined;
-    const entries = await nameGroupEntries(trx, page);
+    const entries = await nameEntries(trx, page);
 
     log.debug("A page of the recent activity of an account is read.", {
       userId,

@@ -7,7 +7,7 @@ import { readMemberBalances } from "../repositories/balances";
 import { readNewestLogRows } from "../repositories/change-log-reads";
 import { readFirstActiveParticipants, readTotalsSpent } from "../repositories/group-summaries";
 import type { RankedParticipant } from "../repositories/group-summaries";
-import { nameGroupEntries } from "./group-activity-entries";
+import { nameEntries } from "./activity-naming";
 
 /** Finds the summary of a group of the page whose summaries were read. */
 export type GroupSummaryOf = (groupId: string) => GroupSummary;
@@ -29,7 +29,7 @@ async function readLatestActivities(
 ): Promise<Map<string, ActivityEntry>> {
   const rows = await readNewestLogRows(executor, groupIds, CHANGE_ENTITIES.filter(known.entity));
 
-  return new Map((await nameGroupEntries(executor, rows)).map(({ row, entry }) => [row.groupId, entry]));
+  return new Map((await nameEntries(executor, rows)).map(({ row, entry }) => [row.groupId, entry]));
 }
 
 function firstParticipantsByGroup(participants: readonly RankedParticipant[]): Map<string, RankedParticipant[]> {
