@@ -1,5 +1,4 @@
-import { createApp } from "./app";
-import { authSettings } from "./auth/settings";
+import { composeServer } from "./compose";
 import { openDatabase } from "./db/database";
 import type { OpenDatabase } from "./db/database";
 import { migrateToLatest } from "./db/migrator";
@@ -7,15 +6,9 @@ import type { Database } from "./db/schema";
 import { createSmtpMailer } from "./mail/mailer";
 import type { Mailer } from "./mail/mailer";
 import { serveOptions } from "./server";
-import { signalGroupChanges } from "./services/group-signals";
-import { serverJobDefinitions } from "./services/job-definitions";
-import { JobRunner } from "./services/job-runner";
-import { MediaFiles } from "./storage/media-files";
-import { ConcurrencyLimit } from "./utils/concurrency-limit";
 import { configureLogging, createLogger } from "./utils/logger";
-import { OpenStreams, stopOnSigterm } from "./utils/shutdown";
-import { UserStreams } from "./utils/user-streams";
-import { DEFAULT_LOG_LEVEL, paymentMethodKeyRing, readLogFormat, readVars, serverLimits } from "./utils/vars";
+import { stopOnSigterm } from "./utils/shutdown";
+import { DEFAULT_LOG_LEVEL, readLogFormat, readVars, serverLimits } from "./utils/vars";
 import type { Vars } from "./utils/vars";
 
 const log = createLogger("init");
@@ -98,34 +91,11 @@ const database = openDatabaseOrExit(vars);
 
 await migrateOrExit(database);
 
-const limits = serverLimits(vars);
-const streams = new OpenStreams();
-const userStreams = new UserStreams(vars.EVENT_STREAMS_PER_ACCOUNT);
-const app = createApp({
-  minClientVersion: vars.MIN_CLIENT_VERSION,
-  limits,
-  accounts: {
-    ...authSettings(vars, createMailer(vars)),
-    database,
-    storageDir: vars.STORAGE_DIR,
-    imageEncodes: new ConcurrencyLimit(vars.IMAGE_ENCODES),
-    paymentMethodKeys: paymentMethodKeyRing(vars),
-  },
-  events: {
-    openStreams: streams,
-    userStreams,
-  },
-});
-const server = Bun.serve(serveOptions(vars.PORT, app.fetch, limits));
-const jobs = new JobRunner({
+const { app, jobs, streams } = composeServer(vars, {
   database,
-  definitions: serverJobDefinitions({
-    db: database.db,
-    files: new MediaFiles(vars.STORAGE_DIR),
-    now: Date.now,
-    onGroupLogAdvanced: signalGroupChanges(database.db, userStreams),
-  }),
+  mailer: createMailer(vars),
 });
+const server = Bun.serve(serveOptions(vars.PORT, app.fetch, serverLimits(vars)));
 
 jobs.start();
 stopOnSigterm({

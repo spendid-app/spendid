@@ -53,7 +53,7 @@ import type { RoutePolicy, RoutePolicyReader } from "./routes/route-policy";
 import { createServerInfoRouter } from "./routes/server-info";
 import { createSnapshotRouter } from "./routes/snapshot";
 import { createUsersRouter } from "./routes/users";
-import { signalGroupChanges } from "./services/group-signals";
+import { bothListeners, signalGroupChanges } from "./services/group-signals";
 import { ignoreLogAdvance } from "./services/log-entries";
 import { isSessionLive, liveSessionIdsOf } from "./services/sessions";
 import { MediaFiles } from "./storage/media-files";
@@ -89,6 +89,8 @@ export type AccountsConfig = AuthSettings & {
   readonly imageEncodes?: ConcurrencyLimit | undefined;
   /** Clock of the rate limits and of the timestamps the server writes, `Date.now` by default. */
   readonly now?: Clock | undefined;
+  /** Media files shared with the jobs; the files of `storageDir` by default. */
+  readonly files?: MediaFiles | undefined;
   /** Keys of the payment methods; one key derived from `secret`, of the initial version, by default. */
   readonly paymentMethodKeys?: PaymentMethodKeyRing | undefined;
 };
@@ -150,14 +152,6 @@ function createAccounts(config: AccountsConfig, events: EventsConfig | undefined
   };
 }
 
-/** Tells the event streams, then the listener of the configuration, that the log of a group moved on. */
-function bothListeners(signal: GroupLogListener, configured: GroupLogListener): GroupLogListener {
-  return function announceToBoth(groupId: string, lastSeq: number, formerMemberIds?: readonly string[]): void {
-    signal(groupId, lastSeq, formerMemberIds);
-    configured(groupId, lastSeq, formerMemberIds);
-  };
-}
-
 function paymentMethodKeysOf(config: AccountsConfig): PaymentMethodKeyRing {
   return (
     config.paymentMethodKeys ??
@@ -197,7 +191,7 @@ function mountAccountRoutes(
     now,
     onGroupLogAdvanced,
   };
-  const files = new MediaFiles(config.storageDir);
+  const files = config.files ?? new MediaFiles(config.storageDir);
   const imageEncodes = config.imageEncodes ?? new ConcurrencyLimit(DEFAULT_IMAGE_ENCODES);
   const paymentMethodDependencies = {
     ...groupDependencies,

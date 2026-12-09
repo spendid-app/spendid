@@ -49,3 +49,11 @@ export function signalGroupChanges(db: Kysely<Database>, streams: UserStreams): 
     });
   };
 }
+
+/** Tells the listener `signal`, then the listener `configured`, that the log of a group moved on. */
+export function bothListeners(signal: GroupLogListener, configured: GroupLogListener): GroupLogListener {
+  return function announceToBoth(groupId: string, lastSeq: number, formerMemberIds?: readonly string[]): void {
+    signal(groupId, lastSeq, formerMemberIds);
+    configured(groupId, lastSeq, formerMemberIds);
+  };
+}
