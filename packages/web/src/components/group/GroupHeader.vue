@@ -36,8 +36,12 @@
 
 <template>
   <header
-    class="flex items-center gap-2 px-4 sm:gap-3 sm:px-6"
-    :class="phone ? 'border-b border-default pt-[calc(0.75rem+env(safe-area-inset-top))] pb-3' : 'pt-3'"
+    class="gap-2 px-4 sm:gap-3 sm:px-6"
+    :class="
+      phone
+        ? 'flex items-center border-b border-default pt-[calc(0.75rem+env(safe-area-inset-top))] pb-3'
+        : 'pane-header'
+    "
   >
     <UButton
       v-if="phone"
@@ -49,7 +53,6 @@
     />
     <UAvatar :text="group.icon ?? undefined" :alt="group.title" class="rounded-md" aria-hidden="true" />
     <h1 class="min-w-0 truncate text-xl font-bold sm:text-2xl">{{ title }}</h1>
-    <span v-if="layout === 'large'" class="text-sm text-muted">{{ group.currencyCode }}</span>
     <span class="flex-1" />
     <template v-if="showsActions">
       <UButton

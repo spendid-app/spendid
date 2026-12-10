@@ -35,7 +35,7 @@
 
 <template>
   <div class="flex flex-1 flex-col">
-    <div class="flex items-center gap-2 px-3 py-3">
+    <div class="pane-header gap-2 ps-3 pe-16">
       <UButton
         :icon="appIcons.back"
         :aria-label="t('expense.back')"

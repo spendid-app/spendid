@@ -122,15 +122,17 @@
         @click="setCollapsed(!collapsed)"
       />
 
-      <ExpenseView v-if="showsExpense && !collapsed" class="min-h-0 overflow-y-auto pe-12" />
+      <ExpenseView v-if="showsExpense && !collapsed" class="min-h-0 overflow-y-auto" />
       <template v-else>
-        <div v-if="!collapsed" class="flex h-16 shrink-0 items-center px-4">
-          <h2 ref="heading" tabindex="-1" class="truncate text-lg font-semibold outline-none">{{ tabLabel(tab) }}</h2>
+        <div class="pane-header ps-4 pe-16">
+          <h2 v-if="!collapsed" ref="heading" tabindex="-1" class="truncate text-lg font-semibold outline-none">
+            {{ tabLabel(tab) }}
+          </h2>
         </div>
         <nav
           :aria-label="t('group.sections')"
-          class="flex shrink-0 gap-1 px-3"
-          :class="collapsed ? 'flex-col pt-16' : 'border-b border-default pb-2'"
+          class="@container flex shrink-0 gap-1 px-3 py-2"
+          :class="collapsed ? 'flex-col' : 'border-b border-default'"
         >
           <RouterLink
             v-for="name in GROUP_PANEL_TABS"
@@ -144,15 +146,18 @@
                 :href="href"
                 :aria-current="name === tab ? 'page' : undefined"
                 :aria-label="tabLabel(name)"
-                class="flex min-w-0 flex-col items-center justify-center gap-1 rounded-md text-xs font-medium focus-visible:outline-3 focus-visible:outline-primary/50"
+                class="flex min-w-0 items-center justify-center gap-1.5 rounded-md text-sm font-medium focus-visible:outline-3 focus-visible:outline-primary/50"
                 :class="[
-                  collapsed ? 'size-10' : 'flex-1 py-2',
+                  collapsed ? 'size-10' : 'h-9 flex-auto px-1.5',
                   name === tab ? 'bg-primary/15 text-primary' : 'text-muted hover:bg-elevated hover:text-highlighted',
                 ]"
                 @click="onTabClick(navigate, $event)"
               >
-                <UIcon :name="appIcons[name]" class="size-6 shrink-0" />
-                <span v-if="!collapsed" class="max-w-full truncate">{{ tabLabel(name) }}</span>
+                <UIcon :name="appIcons[name]" class="shrink-0" :class="collapsed ? 'size-6' : 'size-5'" />
+                <!-- A narrow panel keeps the name of the current tab only. -->
+                <span v-if="!collapsed" class="truncate" :class="name !== tab && 'hidden @[30rem]:inline'">
+                  {{ tabLabel(name) }}
+                </span>
               </a>
             </UTooltip>
           </RouterLink>

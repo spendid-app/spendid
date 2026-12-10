@@ -77,10 +77,10 @@
     <div
       :id="sidebarId"
       :data-collapsed="collapsed"
-      class="flex h-full flex-col gap-2 overflow-hidden border-e border-default bg-default py-3"
+      class="flex h-full flex-col gap-2 overflow-hidden border-e border-default bg-default pb-3"
       :style="{ width }"
     >
-      <div class="flex items-center px-3">
+      <div class="pane-header px-3">
         <UButton
           :icon="collapsed ? appIcons.expand : appIcons.collapse"
           :aria-label="collapsed ? t('nav.expand') : t('nav.collapse')"

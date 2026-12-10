@@ -125,8 +125,7 @@
     :aria-valuenow="valueNow"
     :aria-valuemin="widths.rail"
     :aria-valuemax="widths.max"
-    :class="side === 'start' ? '-ms-1' : '-me-1'"
-    class="relative z-10 w-2 shrink-0 cursor-col-resize touch-none outline-none after:absolute after:inset-y-0 after:start-1/2 after:w-px after:bg-(--ui-border) hover:after:w-0.5 hover:after:bg-primary focus-visible:after:w-0.5 focus-visible:after:bg-primary"
+    class="relative z-10 -mx-1 w-2 shrink-0 cursor-col-resize touch-none outline-none after:absolute after:inset-y-0 after:start-1/2 after:w-px after:bg-(--ui-border) hover:after:w-0.5 hover:after:bg-primary focus-visible:after:w-0.5 focus-visible:after:bg-primary"
     @keydown="onKeydown"
     @pointerdown="onPointerDown"
   />
