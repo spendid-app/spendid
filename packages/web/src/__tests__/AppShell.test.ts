@@ -3,7 +3,13 @@ import { flushPromises } from "@vue/test-utils";
 import { delay, http, HttpResponse } from "msw";
 import { describe, expect, test, vi } from "vitest";
 import enUS from "../locales/en-US.json";
-import { SIDEBAR_STORAGE_KEY, SIDEBAR_WIDTH_REM } from "../config/layout";
+import {
+  GROUP_PANEL_STORAGE_KEY,
+  GROUP_PANEL_WIDTH_REM,
+  SIDEBAR_STORAGE_KEY,
+  SIDEBAR_WIDTH_REM,
+} from "../config/layout";
+import type { Router } from "vue-router";
 import { PANEL_QUERY } from "../router/names";
 import { API_URL, useMockedApi } from "./support/api";
 import {
@@ -166,30 +172,6 @@ describe("sidebar", () => {
 });
 
 describe("right panel", () => {
-  test("sits beside the content on a large window, takes the focus, and gives it back on Escape", async () => {
-    setWindowWidth(WIDTHS.large);
-    server.use(...shellHandlers());
-    const { wrapper, router } = await mountShellAt(ITALY_EXPENSES);
-    await untilGroupShown(wrapper);
-    const invite = wrapper.get<HTMLButtonElement>(`button[aria-haspopup="dialog"]:not([aria-label])`);
-    invite.element.focus();
-
-    await invite.trigger("click");
-    await flushPromises();
-
-    const panel = wrapper.get("section[aria-labelledby]");
-    expect(router.currentRoute.value.query[PANEL_QUERY]).toBe("participants");
-    expect(document.activeElement?.textContent).toBe(enUS.group.participantsTitle);
-    expect(wrapper.text()).toContain(enUS.group.sectionNames.expenses);
-
-    await panel.trigger("keydown", { key: "Escape" });
-    await flushPromises();
-
-    expect(router.currentRoute.value.query[PANEL_QUERY]).toBeUndefined();
-    expect(wrapper.find("section[aria-labelledby]").exists()).toBe(false);
-    expect(document.activeElement).toBe(invite.element);
-  });
-
   test.each([
     ["normal", WIDTHS.normal],
     ["phone", WIDTHS.phone],
@@ -340,5 +322,129 @@ describe("group header", () => {
     const tabs = wrapper.findAll(`nav[aria-label="${enUS.group.sections}"] a`);
 
     expect(tabs.map((tab) => tab.find('[data-slot="linkLeadingIcon"]').exists())).toEqual(tabs.map(() => true));
+  });
+});
+
+/** The group panel of a large window. */
+function groupPanel(wrapper: VueWrapper): Omit<DOMWrapper<Element>, "exists"> {
+  return wrapper.get(`aside[aria-label="${enUS.panel.label}"]`);
+}
+
+/** The tab of the group panel that is current. */
+function currentTab(wrapper: VueWrapper): string | undefined {
+  return groupPanel(wrapper).get('a[aria-current="page"]').attributes("aria-label");
+}
+
+interface MountedGroup {
+  wrapper: VueWrapper;
+  router: Router;
+}
+
+async function mountGroupAt(width: number, path: string): Promise<MountedGroup> {
+  setWindowWidth(width);
+  server.use(...shellHandlers());
+  const mounted = await mountShellAt(path);
+  await untilGroupShown(mounted.wrapper);
+
+  return mounted;
+}
+
+describe("group panel of a large window", () => {
+  test("shows the balance beside the expenses, with its own tabs in place of those of the header", async () => {
+    const { wrapper } = await mountGroupAt(WIDTHS.large, ITALY_EXPENSES);
+    const tabs = groupPanel(wrapper).findAll("nav a");
+
+    expect(wrapper.findAll(`nav[aria-label="${enUS.group.sections}"]`)).toHaveLength(1);
+    expect(tabs.map((tab) => tab.text())).toEqual([
+      enUS.group.sectionNames.balance,
+      enUS.group.sectionNames.stats,
+      enUS.group.sectionNames.activity,
+      enUS.group.participantsTitle,
+      enUS.group.sectionNames.settings,
+    ]);
+    expect(currentTab(wrapper)).toBe(enUS.group.sectionNames.balance);
+  });
+
+  test.each(["balance", "stats", "activity", "settings"] as const)(
+    "shows the route of the %s in the panel, beside the expenses",
+    async (section) => {
+      const { wrapper } = await mountGroupAt(WIDTHS.large, `/groups/${ITALY.id}/${section}`);
+
+      expect(currentTab(wrapper)).toBe(enUS.group.sectionNames[section]);
+      expect(wrapper.text()).toContain(enUS.group.sectionNames.expenses);
+    },
+  );
+
+  test("opens the participants tab from the header, and moves the focus to it", async () => {
+    const { wrapper, router } = await mountGroupAt(WIDTHS.large, ITALY_EXPENSES);
+
+    await wrapper.get(`button[aria-label="${enUS.group.invite}"]`).trigger("click");
+    await flushPromises();
+
+    expect(router.currentRoute.value.query[PANEL_QUERY]).toBe("participants");
+    expect(currentTab(wrapper)).toBe(enUS.group.participantsTitle);
+    expect(document.activeElement?.textContent).toBe(enUS.group.participantsTitle);
+    expect(openDialog()).toBeNull();
+  });
+
+  test("keeps the panel collapsed, and expands it for a linked section without forgetting the choice", async () => {
+    const first = await mountGroupAt(WIDTHS.large, ITALY_EXPENSES);
+    await groupPanel(first.wrapper).get(`button[aria-label="${enUS.panel.collapse}"]`).trigger("click");
+    first.wrapper.unmount();
+
+    const { wrapper, router } = await mountGroupAt(WIDTHS.large, ITALY_EXPENSES);
+    expect(groupPanel(wrapper).attributes("data-panel-collapsed")).toBe("true");
+
+    await router.push(`/groups/${ITALY.id}/stats`);
+    await flushPromises();
+    expect(groupPanel(wrapper).attributes("data-panel-collapsed")).toBe("false");
+
+    await router.push(ITALY_EXPENSES);
+    await flushPromises();
+    expect(groupPanel(wrapper).attributes("data-panel-collapsed")).toBe("true");
+  });
+
+  test("expands on the tab picked in the rail, and stays expanded", async () => {
+    localStorage.setItem(GROUP_PANEL_STORAGE_KEY, JSON.stringify({ collapsed: true, widthRem: null }));
+    const { wrapper, router } = await mountGroupAt(WIDTHS.large, ITALY_EXPENSES);
+
+    await groupPanel(wrapper).get(`a[aria-label="${enUS.group.sectionNames.activity}"]`).trigger("click");
+    await flushPromises();
+    await router.push(ITALY_EXPENSES);
+    await flushPromises();
+
+    expect(groupPanel(wrapper).attributes("data-panel-collapsed")).toBe("false");
+  });
+
+  test("resizes the panel with the arrow keys, towards the expenses to widen it, and keeps the width", async () => {
+    const first = await mountGroupAt(WIDTHS.large, ITALY_EXPENSES);
+    const splitter = `[role="separator"][aria-label="${enUS.panel.resize}"]`;
+    await first.wrapper.get(splitter).trigger("keydown", { key: "ArrowLeft" });
+    first.wrapper.unmount();
+
+    const { wrapper } = await mountGroupAt(WIDTHS.large, ITALY_EXPENSES);
+
+    expect(wrapper.get(splitter).attributes("aria-valuenow")).toBe(String(GROUP_PANEL_WIDTH_REM.default + 1));
+  });
+
+  test("shows an expense in place of the tabs, and goes back to the tab that was open", async () => {
+    const { wrapper, router } = await mountGroupAt(WIDTHS.large, `/groups/${ITALY.id}/stats`);
+    await router.push(`/groups/${ITALY.id}/expenses/new`);
+    await flushPromises();
+
+    expect(groupPanel(wrapper).get("h2").text()).toBe(enUS.expense.new);
+    expect(groupPanel(wrapper).find("nav").exists()).toBe(false);
+
+    await groupPanel(wrapper).get(`button[aria-label="${enUS.expense.back}"]`).trigger("click");
+    await flushPromises();
+
+    expect(router.currentRoute.value.path).toBe(ITALY_EXPENSES);
+  });
+
+  test.each([WIDTHS.normal, WIDTHS.phone])("shows an expense as a page at %i pixels", async (width) => {
+    const { wrapper } = await mountGroupAt(width, `/groups/${ITALY.id}/expenses/1`);
+
+    expect(wrapper.find("aside").exists()).toBe(false);
+    expect(wrapper.get("main h2").text()).toBe(enUS.expense.title);
   });
 });
