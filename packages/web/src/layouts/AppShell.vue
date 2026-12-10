@@ -1,19 +1,28 @@
 <script setup lang="ts">
+  import UModal from "@nuxt/ui/components/Modal.vue";
   import { computed } from "vue";
   import { useI18n } from "vue-i18n";
-  import { RouterView, useRoute } from "vue-router";
+  import { RouterView } from "vue-router";
+  import AccountSettings from "../components/account/AccountSettings.vue";
   import AppSidebar from "../components/shell/AppSidebar.vue";
   import PhoneTopBar from "../components/shell/PhoneTopBar.vue";
+  import { useAccountModal } from "../composables/accountModal";
   import { useLayout } from "../composables/layout";
   import { useSidebarStore } from "../stores/sidebar";
 
   const { t } = useI18n();
-  const route = useRoute();
   const layout = useLayout();
+  const { open: accountOpen, page, close: closeAccount } = useAccountModal(layout);
   const sidebar = useSidebarStore();
 
+  /* The item of the account menu that opens the modal is gone once it closes: its button takes the focus back. */
+  function focusAccountMenu(event: Event): void {
+    event.preventDefault();
+    document.querySelector<HTMLElement>("[data-account-menu]")?.focus();
+  }
+
   /** A group draws its own header on a phone, with a back button and its bottom bar. */
-  const inGroup = computed(() => route.params["groupId"] !== undefined);
+  const inGroup = computed(() => page.value.params["groupId"] !== undefined);
 </script>
 
 <template>
@@ -28,8 +37,18 @@
     <div class="flex min-w-0 flex-1 flex-col">
       <PhoneTopBar v-if="layout === 'phone' && !inGroup" />
       <main id="main" tabindex="-1" class="flex min-w-0 flex-1 flex-col outline-none">
-        <RouterView />
+        <RouterView :route="page" />
       </main>
     </div>
+    <UModal
+      :open="accountOpen"
+      :title="t('account.title')"
+      :content="{ onCloseAutoFocus: focusAccountMenu }"
+      @update:open="closeAccount"
+    >
+      <template #body>
+        <AccountSettings />
+      </template>
+    </UModal>
   </div>
 </template>
