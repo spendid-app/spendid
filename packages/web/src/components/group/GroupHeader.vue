@@ -14,10 +14,13 @@
     participantCount: number | undefined;
     section: GroupSection;
     layout: Layout;
+    /** The group panel of a large window, which its button here collapses and expands. */
+    panelId: string;
+    panelCollapsed: boolean;
   }
 
-  const { group, participantCount, section, layout } = defineProps<GroupHeaderProps>();
-  const emit = defineEmits<{ openParticipants: [] }>();
+  const { group, participantCount, section, layout, panelId, panelCollapsed } = defineProps<GroupHeaderProps>();
+  const emit = defineEmits<{ openParticipants: []; togglePanel: [] }>();
 
   const { t } = useI18n();
 
@@ -74,5 +77,16 @@
         @click="emit('openParticipants')"
       />
     </template>
+    <UButton
+      v-if="layout === 'large'"
+      :icon="panelCollapsed ? appIcons.expandPanel : appIcons.collapsePanel"
+      :aria-label="panelCollapsed ? t('panel.expand') : t('panel.collapse')"
+      :aria-expanded="!panelCollapsed"
+      :aria-controls="panelId"
+      color="neutral"
+      variant="ghost"
+      :ui="{ base: 'size-10 justify-center p-0', leadingIcon: 'size-6' }"
+      @click="emit('togglePanel')"
+    />
   </header>
 </template>

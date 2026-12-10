@@ -1,7 +1,7 @@
 <script setup lang="ts">
   import { useQuery } from "@pinia/colada";
   import { getGroupQuery, listGroupsQuery } from "@spendid/client";
-  import { computed, useTemplateRef } from "vue";
+  import { computed, useId, useTemplateRef } from "vue";
   import { useI18n } from "vue-i18n";
   import { RouterView, useRoute, useRouter } from "vue-router";
   import AppPanel from "../components/AppPanel.vue";
@@ -13,6 +13,7 @@
   import AppEmpty from "../components/states/AppEmpty.vue";
   import AppError from "../components/states/AppError.vue";
   import AppLoading from "../components/states/AppLoading.vue";
+  import { useGroupPanelVisibility } from "../composables/groupPanelVisibility";
   import { useLayout } from "../composables/layout";
   import { appIcons } from "../config/icons";
   import { groupPanelLocation, PANEL_QUERY, PARTICIPANTS_PANEL } from "../router/names";
@@ -40,6 +41,8 @@
   });
 
   const groupPanel = useTemplateRef("groupPanel");
+  const panelId = useId();
+  const { collapsed: panelCollapsed, setCollapsed: setPanelCollapsed } = useGroupPanelVisibility();
 
   /** A large window shows the participants in its panel, the others in a dialog over the page. */
   async function openParticipants(): Promise<void> {
@@ -50,7 +53,8 @@
     }
 
     await router.push(groupPanelLocation(groupId.value, "participants"));
-    await groupPanel.value?.reveal();
+    setPanelCollapsed(false);
+    await groupPanel.value?.focusTab();
   }
 
   async function retry(): Promise<void> {
@@ -68,7 +72,10 @@
         :participant-count="participantCount"
         :section="section"
         :layout="layout"
+        :panel-id="panelId"
+        :panel-collapsed="panelCollapsed"
         @open-participants="openParticipants"
+        @toggle-panel="setPanelCollapsed(!panelCollapsed)"
       />
       <GroupTabs v-if="layout === 'normal'" :group-id="groupId" />
       <div class="flex min-h-0 flex-1 flex-col">
@@ -77,7 +84,14 @@
       </div>
       <GroupBottomBar v-if="layout === 'phone'" :group-id="groupId" :section="section" />
     </div>
-    <GroupPanel v-if="layout === 'large'" ref="groupPanel" :group-id="groupId" />
+    <GroupPanel
+      v-if="layout === 'large'"
+      ref="groupPanel"
+      :group-id="groupId"
+      :panel-id="panelId"
+      :collapsed="panelCollapsed"
+      @collapse="setPanelCollapsed"
+    />
     <AppPanel v-else v-model:open="participantsOpen" :title="t('group.participantsTitle')" :layout="layout">
       <AppEmpty
         :icon="appIcons.participants"

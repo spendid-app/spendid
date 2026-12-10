@@ -381,13 +381,13 @@ describe("group panel of a large window", () => {
 
     expect(router.currentRoute.value.query[PANEL_QUERY]).toBe("participants");
     expect(currentTab(wrapper)).toBe(enUS.group.participantsTitle);
-    expect(document.activeElement?.textContent).toBe(enUS.group.participantsTitle);
+    expect(document.activeElement?.getAttribute("aria-label")).toBe(enUS.group.participantsTitle);
     expect(openDialog()).toBeNull();
   });
 
   test("keeps the panel collapsed, and expands it for a linked section without forgetting the choice", async () => {
     const first = await mountGroupAt(WIDTHS.large, ITALY_EXPENSES);
-    await groupPanel(first.wrapper).get(`button[aria-label="${enUS.panel.collapse}"]`).trigger("click");
+    await first.wrapper.get(`button[aria-label="${enUS.panel.collapse}"]`).trigger("click");
     first.wrapper.unmount();
 
     const { wrapper, router } = await mountGroupAt(WIDTHS.large, ITALY_EXPENSES);

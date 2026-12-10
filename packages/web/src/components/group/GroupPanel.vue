@@ -1,8 +1,7 @@
 <script setup lang="ts">
-  import UButton from "@nuxt/ui/components/Button.vue";
   import UIcon from "@nuxt/ui/components/Icon.vue";
   import UTooltip from "@nuxt/ui/components/Tooltip.vue";
-  import { computed, nextTick, ref, useId, useTemplateRef, watch } from "vue";
+  import { computed, nextTick, useTemplateRef } from "vue";
   import { useI18n } from "vue-i18n";
   import { RouterLink, useRoute } from "vue-router";
   import { appIcons } from "../../config/icons";
@@ -21,13 +20,20 @@
   import ExpenseView from "./ExpenseView.vue";
   import GroupSectionContent from "./GroupSectionContent.vue";
 
-  const { groupId } = defineProps<{ groupId: string }>();
+  interface GroupPanelProps {
+    groupId: string;
+    /** Identifier of the panel, which the button of the group header controls. */
+    panelId: string;
+    collapsed: boolean;
+  }
+
+  const { groupId, panelId, collapsed } = defineProps<GroupPanelProps>();
+  const emit = defineEmits<{ collapse: [collapsed: boolean] }>();
 
   const { t } = useI18n();
   const route = useRoute();
   const panel = useGroupPanelStore();
-  const panelId = useId();
-  const heading = useTemplateRef<HTMLHeadingElement>("heading");
+  const content = useTemplateRef<HTMLElement>("content");
 
   const showsExpense = computed(
     () => route.name === ROUTE_NAMES.groupExpense || route.name === ROUTE_NAMES.groupExpenseNew,
@@ -45,50 +51,27 @@
     return section === "expenses" ? "balance" : section;
   });
 
-  /*
-   * A link to something the panel shows expands it for the visit.
-   *
-   * The choice the user made stays as it was, and collapsing the panel wins until the next navigation.
-   */
-  const requested = computed(
-    () => showsExpense.value || showsParticipants.value || (route.meta.groupSection ?? "expenses") !== "expenses",
-  );
-  const dismissed = ref(false);
-  const collapsed = computed(() => panel.collapsed && (!requested.value || dismissed.value));
-
-  watch(
-    () => route.fullPath,
-    () => {
-      dismissed.value = false;
-    },
-  );
-
   function tabLabel(name: GroupPanelTab): string {
     return name === "participants" ? t("group.participantsTitle") : t(`group.sectionNames.${name}`);
   }
 
-  function setCollapsed(value: boolean): void {
-    dismissed.value = value;
-    panel.setCollapsed(value);
-  }
-
-  /** Expands the panel for the tab the user asked for, and moves the focus to its title. */
-  async function reveal(): Promise<void> {
-    setCollapsed(false);
+  /** Moves the focus to the current tab, once the user asks for the panel. */
+  async function focusTab(): Promise<void> {
     await nextTick();
-    heading.value?.focus();
+    content.value?.querySelector<HTMLElement>('a[aria-current="page"]')?.focus();
   }
 
   async function onTabClick(navigate: (event: MouseEvent) => unknown, event: MouseEvent): Promise<void> {
-    const wasCollapsed = collapsed.value;
+    const wasCollapsed = collapsed;
     await navigate(event);
 
     if (wasCollapsed) {
-      await reveal();
+      emit("collapse", false);
+      await focusTab();
     }
   }
 
-  defineExpose({ reveal });
+  defineExpose({ focusTab });
 </script>
 
 <template>
@@ -101,38 +84,24 @@
       :widths="GROUP_PANEL_WIDTH_REM"
       side="end"
       @resize="panel.setWidth"
-      @collapse="setCollapsed"
+      @collapse="emit('collapse', $event)"
     />
     <aside
       :id="panelId"
+      ref="content"
       :aria-label="t('panel.label')"
       :data-panel-collapsed="collapsed"
       class="relative flex h-full flex-col overflow-hidden border-s border-default bg-default"
       :style="{ width: `${collapsed ? GROUP_PANEL_WIDTH_REM.rail : panel.widthRem}rem` }"
     >
-      <UButton
-        :icon="collapsed ? appIcons.expandPanel : appIcons.collapsePanel"
-        :aria-label="collapsed ? t('panel.expand') : t('panel.collapse')"
-        :aria-expanded="!collapsed"
-        :aria-controls="panelId"
-        color="neutral"
-        variant="ghost"
-        class="absolute end-3 top-3 z-10"
-        :ui="{ base: 'size-10 justify-center p-0', leadingIcon: 'size-6' }"
-        @click="setCollapsed(!collapsed)"
-      />
-
       <ExpenseView v-if="showsExpense && !collapsed" class="min-h-0 overflow-y-auto" />
       <template v-else>
-        <div class="pane-header ps-4 pe-16">
-          <h2 v-if="!collapsed" ref="heading" tabindex="-1" class="truncate text-lg font-semibold outline-none">
-            {{ tabLabel(tab) }}
-          </h2>
-        </div>
+        <!-- The rail has no header row: its separator continues the one of the group under the first tab. -->
+        <div v-if="collapsed" class="pane-header pointer-events-none absolute inset-x-0 top-0" />
         <nav
           :aria-label="t('group.sections')"
-          class="@container flex shrink-0 gap-1 px-3 py-2"
-          :class="collapsed ? 'flex-col' : 'border-b border-default'"
+          class="@container gap-1 px-3"
+          :class="collapsed ? 'flex shrink-0 flex-col pt-3' : 'pane-header'"
         >
           <RouterLink
             v-for="name in GROUP_PANEL_TABS"
@@ -149,6 +118,7 @@
                 class="flex min-w-0 items-center justify-center gap-1.5 rounded-md text-sm font-medium focus-visible:outline-3 focus-visible:outline-primary/50"
                 :class="[
                   collapsed ? 'size-10' : 'h-9 flex-auto px-1.5',
+                  collapsed && name === GROUP_PANEL_TABS[0] && 'mb-5',
                   name === tab ? 'bg-primary/15 text-primary' : 'text-muted hover:bg-elevated hover:text-highlighted',
                 ]"
                 @click="onTabClick(navigate, $event)"
