@@ -9,8 +9,14 @@ export const LARGE_LAYOUT_MIN_WIDTH = breakpointsTailwind["2xl"];
 /** Widths of the sidebar, in rem: the rail, and the default, smallest and largest widths of the full sidebar. */
 export const SIDEBAR_WIDTH_REM = { rail: 4, default: 16, min: 12, max: 24 } as const;
 
-/** Change of the sidebar width, in rem, for one arrow key on its separator. */
-export const SIDEBAR_KEYBOARD_STEP_REM = 1;
+/** Widths of the group panel of a large window, in rem, as for the sidebar. */
+export const GROUP_PANEL_WIDTH_REM = { rail: 4, default: 32, min: 24, max: 48 } as const;
+
+/** Change of a pane width, in rem, for one arrow key on its separator. */
+export const PANE_KEYBOARD_STEP_REM = 1;
 
 /** Key of the browser storage that keeps the width and the collapsed state chosen for the sidebar. */
 export const SIDEBAR_STORAGE_KEY = "spendid-sidebar";
+
+/** Key of the browser storage that keeps the width and the collapsed state chosen for the group panel. */
+export const GROUP_PANEL_STORAGE_KEY = "spendid-group-panel";

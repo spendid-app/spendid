@@ -13,7 +13,7 @@
   import { groupSectionLocation, ROUTE_NAMES } from "../../router/names";
   import { useSidebarStore } from "../../stores/sidebar";
   import AccountMenu from "./AccountMenu.vue";
-  import SidebarResizer from "./SidebarResizer.vue";
+  import PaneSplitter from "../PaneSplitter.vue";
 
   interface AppSidebarProps {
     /** Shows the icon rail instead of the full sidebar. */
@@ -130,6 +130,15 @@
         <AccountMenu :compact="collapsed" side="right" />
       </div>
     </div>
-    <SidebarResizer :controls="sidebarId" :collapsed="collapsed" />
+    <PaneSplitter
+      :controls="sidebarId"
+      :label="t('nav.resize')"
+      :collapsed="collapsed"
+      :width-rem="sidebar.widthRem"
+      :widths="SIDEBAR_WIDTH_REM"
+      side="start"
+      @resize="sidebar.setWidth"
+      @collapse="sidebar.setCollapsed"
+    />
   </div>
 </template>
