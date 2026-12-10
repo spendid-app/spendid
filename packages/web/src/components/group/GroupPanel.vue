@@ -1,4 +1,5 @@
 <script setup lang="ts">
+  import UButton from "@nuxt/ui/components/Button.vue";
   import UIcon from "@nuxt/ui/components/Icon.vue";
   import UTooltip from "@nuxt/ui/components/Tooltip.vue";
   import { computed, nextTick, useTemplateRef } from "vue";
@@ -28,7 +29,7 @@
   }
 
   const { groupId, panelId, collapsed } = defineProps<GroupPanelProps>();
-  const emit = defineEmits<{ collapse: [collapsed: boolean] }>();
+  const emit = defineEmits<{ collapse: [collapsed: boolean]; expand: [] }>();
 
   const { t } = useI18n();
   const route = useRoute();
@@ -96,8 +97,20 @@
     >
       <ExpenseView v-if="showsExpense && !collapsed" class="min-h-0 overflow-y-auto" />
       <template v-else>
-        <!-- The rail has no header row: its separator continues the one of the group under the first tab. -->
-        <div v-if="collapsed" class="pane-header pointer-events-none absolute inset-x-0 top-0" />
+        <!-- The rail holds the button that expands it, where the group header holds the one that collapses it. -->
+        <div v-if="collapsed" class="pane-header justify-center">
+          <UButton
+            data-panel-toggle
+            :icon="appIcons.expandPanel"
+            :aria-label="t('panel.expand')"
+            :aria-expanded="false"
+            :aria-controls="panelId"
+            color="neutral"
+            variant="ghost"
+            :ui="{ base: 'size-10 justify-center p-0', leadingIcon: 'size-6' }"
+            @click="emit('expand')"
+          />
+        </div>
         <nav
           :aria-label="t('group.sections')"
           class="@container gap-1 px-3"
@@ -118,7 +131,6 @@
                 class="flex min-w-0 items-center justify-center gap-1.5 rounded-md text-sm font-medium focus-visible:outline-3 focus-visible:outline-primary/50"
                 :class="[
                   collapsed ? 'size-10' : 'h-9 flex-auto px-1.5',
-                  collapsed && name === GROUP_PANEL_TABS[0] && 'mb-5',
                   name === tab ? 'bg-primary/15 text-primary' : 'text-muted hover:bg-elevated hover:text-highlighted',
                 ]"
                 @click="onTabClick(navigate, $event)"

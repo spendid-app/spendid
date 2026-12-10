@@ -402,6 +402,18 @@ describe("group panel of a large window", () => {
     expect(groupPanel(wrapper).attributes("data-panel-collapsed")).toBe("true");
   });
 
+  test("hands the focus from the button that collapses the panel to the one that expands it", async () => {
+    const { wrapper } = await mountGroupAt(WIDTHS.large, ITALY_EXPENSES);
+
+    await wrapper.get(`button[aria-label="${enUS.panel.collapse}"]`).trigger("click");
+    await flushPromises();
+    expect(document.activeElement?.getAttribute("aria-label")).toBe(enUS.panel.expand);
+
+    await groupPanel(wrapper).get(`button[aria-label="${enUS.panel.expand}"]`).trigger("click");
+    await flushPromises();
+    expect(document.activeElement?.getAttribute("aria-label")).toBe(enUS.panel.collapse);
+  });
+
   test("expands on the tab picked in the rail, and stays expanded", async () => {
     localStorage.setItem(GROUP_PANEL_STORAGE_KEY, JSON.stringify({ collapsed: true, widthRem: null }));
     const { wrapper, router } = await mountGroupAt(WIDTHS.large, ITALY_EXPENSES);

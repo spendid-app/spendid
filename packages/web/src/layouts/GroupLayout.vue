@@ -1,7 +1,7 @@
 <script setup lang="ts">
   import { useQuery } from "@pinia/colada";
   import { getGroupQuery, listGroupsQuery } from "@spendid/client";
-  import { computed, useId, useTemplateRef } from "vue";
+  import { computed, nextTick, useId, useTemplateRef } from "vue";
   import { useI18n } from "vue-i18n";
   import { RouterView, useRoute, useRouter } from "vue-router";
   import AppPanel from "../components/AppPanel.vue";
@@ -57,6 +57,13 @@
     await groupPanel.value?.focusTab();
   }
 
+  /** Collapses or expands the panel from its button, and hands the focus to the button that does the reverse. */
+  async function togglePanel(collapsed: boolean): Promise<void> {
+    setPanelCollapsed(collapsed);
+    await nextTick();
+    document.querySelector<HTMLElement>("[data-panel-toggle]")?.focus();
+  }
+
   async function retry(): Promise<void> {
     await refetch();
   }
@@ -75,7 +82,7 @@
         :panel-id="panelId"
         :panel-collapsed="panelCollapsed"
         @open-participants="openParticipants"
-        @toggle-panel="setPanelCollapsed(!panelCollapsed)"
+        @collapse-panel="togglePanel(true)"
       />
       <GroupTabs v-if="layout === 'normal'" :group-id="groupId" />
       <div class="flex min-h-0 flex-1 flex-col">
@@ -91,6 +98,7 @@
       :panel-id="panelId"
       :collapsed="panelCollapsed"
       @collapse="setPanelCollapsed"
+      @expand="togglePanel(false)"
     />
     <AppPanel v-else v-model:open="participantsOpen" :title="t('group.participantsTitle')" :layout="layout">
       <AppEmpty
