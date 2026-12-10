@@ -52,7 +52,8 @@
       variant="ghost"
     />
     <UAvatar :text="group.icon ?? undefined" :alt="group.title" class="rounded-md" aria-hidden="true" />
-    <h1 class="min-w-0 truncate text-xl font-bold sm:text-2xl">{{ title }}</h1>
+    <!-- Raised so that its letters, which sit low in their line box, look centred on the icon of the group. -->
+    <h1 class="min-w-0 -translate-y-px truncate text-xl font-bold sm:-translate-y-0.5 sm:text-2xl">{{ title }}</h1>
     <span class="flex-1" />
     <template v-if="showsActions">
       <UButton
