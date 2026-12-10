@@ -45,14 +45,7 @@
       color="neutral"
       variant="ghost"
     />
-    <UAvatar
-      v-if="layout === 'large'"
-      :text="group.icon ?? undefined"
-      :alt="group.title"
-      size="md"
-      class="rounded-md"
-      aria-hidden="true"
-    />
+    <UAvatar :text="group.icon ?? undefined" :alt="group.title" class="rounded-md" aria-hidden="true" />
     <h1 class="min-w-0 truncate text-xl font-bold sm:text-2xl">{{ title }}</h1>
     <span v-if="layout === 'large'" class="text-sm text-muted">{{ group.currencyCode }}</span>
     <span class="flex-1" />

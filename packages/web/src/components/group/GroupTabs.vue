@@ -3,6 +3,7 @@
   import UNavigationMenu from "@nuxt/ui/components/NavigationMenu.vue";
   import { computed } from "vue";
   import { useI18n } from "vue-i18n";
+  import { appIcons } from "../../config/icons";
   import { GROUP_SECTIONS, groupSectionLocation } from "../../router/names";
 
   const { groupId } = defineProps<{ groupId: string }>();
@@ -12,6 +13,7 @@
   const items = computed<NavigationMenuItem[]>(() =>
     GROUP_SECTIONS.map((section) => ({
       label: t(`group.sectionNames.${section}`),
+      icon: appIcons[section],
       to: groupSectionLocation(groupId, section),
     })),
   );
