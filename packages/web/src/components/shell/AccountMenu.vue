@@ -4,7 +4,7 @@
   import UDropdownMenu from "@nuxt/ui/components/DropdownMenu.vue";
   import { useQuery } from "@pinia/colada";
   import { getProfileQuery } from "@spendid/client";
-  import { computed } from "vue";
+  import { computed, useTemplateRef } from "vue";
   import { useI18n } from "vue-i18n";
   import { APP_LOCALES } from "../../config/i18n";
   import { appIcons } from "../../config/icons";
@@ -26,6 +26,28 @@
   const { data: profile } = useQuery(() => getProfileQuery());
 
   const displayName = computed(() => profile.value?.displayName);
+  const trigger = useTemplateRef("trigger");
+
+  /*
+   * The menu returns the focus to its button when closed with the keyboard or one of its items.
+   *
+   * It does not after a click outside, which would leave the focus nowhere.
+   */
+  let closedFromOutside = false;
+
+  function onPointerDownOutside(): void {
+    closedFromOutside = true;
+  }
+
+  function onCloseAutoFocus(): void {
+    const button: unknown = trigger.value?.$el;
+
+    if (closedFromOutside && button instanceof HTMLElement) {
+      button.focus();
+    }
+
+    closedFromOutside = false;
+  }
 
   function themeItem(theme: (typeof THEME_PREFERENCES)[number]): DropdownMenuItem {
     return {
@@ -64,15 +86,17 @@
 </script>
 
 <template>
-  <UDropdownMenu :items="items" :content="{ side, align: 'start' }">
+  <UDropdownMenu :items="items" :content="{ side, align: 'start', onPointerDownOutside, onCloseAutoFocus }">
     <UButton
+      ref="trigger"
+      data-account-menu
       color="neutral"
       variant="ghost"
       :avatar="{ alt: displayName, icon: displayName === undefined ? appIcons.account : undefined }"
       :label="compact ? undefined : (displayName ?? t('nav.account'))"
       :aria-label="t('nav.account')"
       :block="!compact"
-      :class="compact ? undefined : 'justify-start'"
+      :ui="{ base: ['h-10 px-2 data-[state=open]:bg-elevated', !compact && 'justify-start'], leadingAvatarSize: 'xs' }"
     />
   </UDropdownMenu>
 </template>
