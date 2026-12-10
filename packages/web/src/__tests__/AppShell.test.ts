@@ -255,3 +255,90 @@ describe("shared states", () => {
     expect(wrapper.text()).toContain(enUS.states.notAvailable);
   });
 });
+
+/** The modal or panel dialog on screen, which is drawn outside of the mounted application. */
+function openDialog(): Element | null {
+  return document.querySelector('[role="dialog"]');
+}
+
+describe("account settings", () => {
+  test.each([WIDTHS.normal, WIDTHS.large])("opens over the current page at %i pixels", async (width) => {
+    setWindowWidth(width);
+    server.use(...shellHandlers());
+    const { wrapper, router } = await mountShellAt(ITALY_EXPENSES);
+    await untilGroupShown(wrapper);
+
+    await router.push("/account");
+    await flushPromises();
+
+    expect(openDialog()?.textContent).toContain(enUS.account.title);
+    expect(wrapper.get("h1").text()).toBe("Italy trip");
+  });
+
+  test("returns to the page under it when closed", async () => {
+    setWindowWidth(WIDTHS.large);
+    server.use(...shellHandlers());
+    const { wrapper, router } = await mountShellAt(ITALY_EXPENSES);
+    await untilGroupShown(wrapper);
+    await router.push("/account");
+    await flushPromises();
+
+    openDialog()?.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+
+    await vi.waitFor(() => {
+      expect(router.currentRoute.value.fullPath).toBe(ITALY_EXPENSES);
+      expect(openDialog()).toBeNull();
+      expect(document.activeElement?.getAttribute("aria-label")).toBe(enUS.nav.account);
+    });
+  });
+
+  test("opens over the overview from a link", async () => {
+    setWindowWidth(WIDTHS.large);
+    server.use(...shellHandlers());
+    const { wrapper } = await mountShellAt("/account");
+
+    expect(openDialog()?.textContent).toContain(enUS.account.title);
+    expect(wrapper.find("main").text()).not.toContain(enUS.account.title);
+  });
+
+  test("is a page of its own on a phone", async () => {
+    const wrapper = await mountAtWidth(WIDTHS.phone, "/account");
+
+    expect(openDialog()).toBeNull();
+    expect(wrapper.get("h1").text()).toBe(enUS.account.title);
+  });
+});
+
+describe("account menu", () => {
+  test("gives the focus back to its button after a click outside of it", async () => {
+    const wrapper = await mountAtWidth(WIDTHS.large, "/");
+    const button = wrapper.get(`button[aria-label="${enUS.nav.account}"]`);
+    await button.trigger("keydown", { key: "Enter" });
+    await vi.waitFor(() => {
+      expect(document.querySelector('[role="menu"]')).not.toBeNull();
+    });
+
+    await delay();
+    document.body.dispatchEvent(new MouseEvent("pointerdown", { bubbles: true }));
+
+    await vi.waitFor(() => {
+      expect(document.querySelector('[role="menu"]')).toBeNull();
+      expect(document.activeElement).toBe(button.element);
+    });
+  });
+});
+
+describe("group header", () => {
+  test.each(Object.values(WIDTHS))("shows the icon of the group at %i pixels", async (width) => {
+    const wrapper = await mountAtWidth(width, `/groups/${ITALY.id}/stats`);
+
+    expect(wrapper.get("main header").text()).toContain(ITALY.icon);
+  });
+
+  test("shows an icon on every tab", async () => {
+    const wrapper = await mountAtWidth(WIDTHS.normal, ITALY_EXPENSES);
+    const tabs = wrapper.findAll(`nav[aria-label="${enUS.group.sections}"] a`);
+
+    expect(tabs.map((tab) => tab.find('[data-slot="linkLeadingIcon"]').exists())).toEqual(tabs.map(() => true));
+  });
+});
