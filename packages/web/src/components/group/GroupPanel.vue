@@ -1,5 +1,4 @@
 <script setup lang="ts">
-  import UButton from "@nuxt/ui/components/Button.vue";
   import UIcon from "@nuxt/ui/components/Icon.vue";
   import UTooltip from "@nuxt/ui/components/Tooltip.vue";
   import { computed, nextTick, useTemplateRef } from "vue";
@@ -20,6 +19,7 @@
   import AppEmpty from "../states/AppEmpty.vue";
   import ExpenseView from "./ExpenseView.vue";
   import GroupSectionContent from "./GroupSectionContent.vue";
+  import PanelToggle from "./PanelToggle.vue";
 
   interface GroupPanelProps {
     groupId: string;
@@ -29,7 +29,7 @@
   }
 
   const { groupId, panelId, collapsed } = defineProps<GroupPanelProps>();
-  const emit = defineEmits<{ collapse: [collapsed: boolean]; expand: [] }>();
+  const emit = defineEmits<{ collapse: [collapsed: boolean] }>();
 
   const { t } = useI18n();
   const route = useRoute();
@@ -60,6 +60,13 @@
   async function focusTab(): Promise<void> {
     await nextTick();
     content.value?.querySelector<HTMLElement>('a[aria-current="page"]')?.focus();
+  }
+
+  /** Collapses or expands the panel from its button, which keeps the focus although it moves. */
+  async function toggle(): Promise<void> {
+    emit("collapse", !collapsed);
+    await nextTick();
+    content.value?.querySelector<HTMLElement>("[data-panel-toggle]")?.focus();
   }
 
   async function onTabClick(navigate: (event: MouseEvent) => unknown, event: MouseEvent): Promise<void> {
@@ -95,55 +102,51 @@
       class="relative flex h-full flex-col overflow-hidden border-s border-default bg-default"
       :style="{ width: `${collapsed ? GROUP_PANEL_WIDTH_REM.rail : panel.widthRem}rem` }"
     >
-      <ExpenseView v-if="showsExpense && !collapsed" class="min-h-0 overflow-y-auto" />
+      <ExpenseView v-if="showsExpense && !collapsed" class="min-h-0 overflow-y-auto">
+        <template #actions>
+          <PanelToggle :panel-id="panelId" :collapsed="collapsed" @click="toggle" />
+        </template>
+      </ExpenseView>
       <template v-else>
-        <!-- The rail holds the button that expands it, where the group header holds the one that collapses it. -->
-        <div v-if="collapsed" class="pane-header justify-center">
-          <UButton
-            data-panel-toggle
-            :icon="appIcons.expandPanel"
-            :aria-label="t('panel.expand')"
-            :aria-expanded="false"
-            :aria-controls="panelId"
-            color="neutral"
-            variant="ghost"
-            :ui="{ base: 'size-10 justify-center p-0', leadingIcon: 'size-6' }"
-            @click="emit('expand')"
-          />
-        </div>
-        <nav
-          :aria-label="t('group.sections')"
-          class="@container gap-1 px-3"
-          :class="collapsed ? 'flex shrink-0 flex-col pt-3' : 'pane-header'"
-        >
-          <RouterLink
-            v-for="name in GROUP_PANEL_TABS"
-            :key="name"
-            v-slot="{ href, navigate }"
-            :to="groupPanelLocation(groupId, name)"
-            custom
+        <!-- One row for the button and the tabs; in the rail, the button sits above them. -->
+        <div class="shrink-0" :class="collapsed ? 'flex flex-col' : 'pane-header gap-1 px-3'">
+          <div :class="collapsed && 'pane-header justify-center'">
+            <PanelToggle :panel-id="panelId" :collapsed="collapsed" @click="toggle" />
+          </div>
+          <nav
+            :aria-label="t('group.sections')"
+            class="@container flex gap-1"
+            :class="collapsed ? 'flex-col px-3 pt-3' : 'min-w-0 flex-1'"
           >
-            <UTooltip :text="tabLabel(name)" :content="{ side: 'left' }" :disabled="!collapsed">
-              <a
-                :href="href"
-                :aria-current="name === tab ? 'page' : undefined"
-                :aria-label="tabLabel(name)"
-                class="flex min-w-0 items-center justify-center gap-1.5 rounded-md text-sm font-medium focus-visible:outline-3 focus-visible:outline-primary/50"
-                :class="[
-                  collapsed ? 'size-10' : 'h-9 flex-auto px-1.5',
-                  name === tab ? 'bg-primary/15 text-primary' : 'text-muted hover:bg-elevated hover:text-highlighted',
-                ]"
-                @click="onTabClick(navigate, $event)"
-              >
-                <UIcon :name="appIcons[name]" class="shrink-0" :class="collapsed ? 'size-6' : 'size-5'" />
-                <!-- A narrow panel keeps the name of the current tab only. -->
-                <span v-if="!collapsed" class="truncate" :class="name !== tab && 'hidden @[30rem]:inline'">
-                  {{ tabLabel(name) }}
-                </span>
-              </a>
-            </UTooltip>
-          </RouterLink>
-        </nav>
+            <RouterLink
+              v-for="name in GROUP_PANEL_TABS"
+              :key="name"
+              v-slot="{ href, navigate }"
+              :to="groupPanelLocation(groupId, name)"
+              custom
+            >
+              <UTooltip :text="tabLabel(name)" :content="{ side: 'left' }" :disabled="!collapsed">
+                <a
+                  :href="href"
+                  :aria-current="name === tab ? 'page' : undefined"
+                  :aria-label="tabLabel(name)"
+                  class="flex min-w-0 items-center justify-center gap-1.5 rounded-md text-sm font-medium focus-visible:outline-3 focus-visible:outline-primary/50"
+                  :class="[
+                    collapsed ? 'size-10' : 'h-9 flex-auto px-1.5',
+                    name === tab ? 'bg-primary/15 text-primary' : 'text-muted hover:bg-elevated hover:text-highlighted',
+                  ]"
+                  @click="onTabClick(navigate, $event)"
+                >
+                  <UIcon :name="appIcons[name]" class="shrink-0" :class="collapsed ? 'size-6' : 'size-5'" />
+                  <!-- A narrow panel keeps the name of the current tab only. -->
+                  <span v-if="!collapsed" class="truncate" :class="name !== tab && 'hidden @[30rem]:inline'">
+                    {{ tabLabel(name) }}
+                  </span>
+                </a>
+              </UTooltip>
+            </RouterLink>
+          </nav>
+        </div>
         <div v-if="!collapsed" class="flex min-h-0 flex-1 flex-col overflow-y-auto">
           <AppEmpty
             v-if="tab === 'participants'"

@@ -80,7 +80,14 @@
       class="flex h-full flex-col gap-2 overflow-hidden border-e border-default bg-default pb-3"
       :style="{ width }"
     >
-      <div class="pane-header px-3">
+      <div class="pane-header px-3" :class="collapsed ? 'justify-center' : 'justify-between'">
+        <RouterLink
+          v-if="!collapsed"
+          :to="{ name: ROUTE_NAMES.home }"
+          class="truncate rounded-md px-2 text-xl font-bold focus-visible:outline-2 focus-visible:outline-primary"
+        >
+          {{ t("app.name") }}
+        </RouterLink>
         <UButton
           :icon="collapsed ? appIcons.expand : appIcons.collapse"
           :aria-label="collapsed ? t('nav.expand') : t('nav.collapse')"
@@ -91,13 +98,6 @@
           :ui="{ base: 'size-10 shrink-0 justify-center p-0', leadingIcon: 'size-6' }"
           @click="sidebar.setCollapsed(!collapsed)"
         />
-        <RouterLink
-          v-if="!collapsed"
-          :to="{ name: ROUTE_NAMES.home }"
-          class="truncate rounded-md px-1 text-xl font-bold focus-visible:outline-2 focus-visible:outline-primary"
-        >
-          {{ t("app.name") }}
-        </RouterLink>
       </div>
 
       <UNavigationMenu
