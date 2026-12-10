@@ -105,6 +105,7 @@
       <ExpenseView v-if="showsExpense && !collapsed" class="min-h-0 overflow-y-auto">
         <template #actions>
           <PanelToggle :panel-id="panelId" :collapsed="collapsed" @click="toggle" />
+          <span aria-hidden="true" class="mx-1 h-8 w-px shrink-0 bg-(--ui-border-accented)" />
         </template>
       </ExpenseView>
       <template v-else>
@@ -113,6 +114,8 @@
           <div :class="collapsed && 'pane-header justify-center'">
             <PanelToggle :panel-id="panelId" :collapsed="collapsed" @click="toggle" />
           </div>
+          <!-- Sets the button apart from the tabs, which change the content of the panel. -->
+          <span v-if="!collapsed" aria-hidden="true" class="mx-1 h-8 w-px shrink-0 bg-(--ui-border-accented)" />
           <nav
             :aria-label="t('group.sections')"
             class="@container flex gap-1"
