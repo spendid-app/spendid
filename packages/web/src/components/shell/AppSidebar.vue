@@ -32,7 +32,7 @@
    */
   const MENU_UI = {
     label: "px-2",
-    link: "h-10 gap-2 px-2",
+    link: "h-10 gap-2 px-2 data-active:before:bg-primary/15",
     linkLeadingIcon: "size-6",
     linkLeadingAvatarSize: "xs",
   } as const;
@@ -52,7 +52,12 @@
   function groupItem(group: GroupListItem): GroupNavigationItem {
     return {
       label: group.title,
-      avatar: { text: group.icon ?? undefined, alt: group.title, ui: { root: "rounded-md" } },
+      /* No tile behind the icon of a group, and a glyph as large as the icons of the other items. */
+      avatar: {
+        text: group.icon ?? undefined,
+        alt: group.title,
+        ui: { root: "bg-transparent", fallback: group.icon === null ? "text-sm font-semibold" : "text-lg" },
+      },
       to: groupSectionLocation(group.id, "expenses"),
       active: route.params["groupId"] === group.id,
       slot: "group",
