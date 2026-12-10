@@ -1,0 +1,137 @@
+import ui from "@nuxt/ui/vue-plugin";
+import type { Group, GroupListItem, GroupPage, User } from "@spendid/client";
+import { enableAutoUnmount, flushPromises, mount, type VueWrapper } from "@vue/test-utils";
+import { http, HttpResponse, type HttpHandler } from "msw";
+import { afterEach, expect, vi } from "vitest";
+import { createMemoryHistory, type Router } from "vue-router";
+import App from "../../App.vue";
+import { createAppI18n } from "../../i18n";
+import { dataLayer } from "../../plugins/data";
+import { createAppRouter } from "../../router";
+import { API_URL } from "./api";
+
+/** Widths of the three layouts, those of the wireframes. */
+export const WIDTHS = { large: 1920, normal: 1280, phone: 390 } as const;
+
+export const ITALY: Group = {
+  id: "01900000-0000-7000-8000-000000000001",
+  title: "Italy trip",
+  description: null,
+  icon: "🍕",
+  currencyCode: "EUR",
+  role: "owner",
+  archived: false,
+  participantId: "01900000-0000-7000-8000-000000000011",
+  invitationToken: "token",
+  changeSeq: 0,
+  rev: 1,
+};
+
+const FLATSHARE: Group = { ...ITALY, id: "01900000-0000-7000-8000-000000000002", title: "Flatshare", icon: null };
+
+const ARCHIVED: Group = { ...ITALY, id: "01900000-0000-7000-8000-000000000003", title: "Old trip", archived: true };
+
+function listItem(group: Group, balanceMinor: string): GroupListItem {
+  return {
+    ...group,
+    summary: {
+      balanceMinor,
+      totalSpentMinor: "0",
+      activeParticipantCount: 4,
+      activeParticipants: [],
+      latestActivity: null,
+    },
+  };
+}
+
+const GROUP_PAGE: GroupPage = {
+  items: [listItem(ITALY, "8640"), listItem(FLATSHARE, "-1250"), listItem(ARCHIVED, "0")],
+  nextCursor: null,
+};
+
+const PROFILE: User = {
+  id: "01900000-0000-7000-8000-000000000021",
+  displayName: "Ana",
+  locale: "en-US",
+  avatarUrl: null,
+};
+
+/** Answers the reads of the shell: the profile, the list of groups and each group. */
+export function shellHandlers(): HttpHandler[] {
+  return [
+    http.get(`${API_URL}/users/me`, () => HttpResponse.json(PROFILE)),
+    http.get(`${API_URL}/groups`, () => HttpResponse.json(GROUP_PAGE)),
+    http.get(`${API_URL}/groups/:groupId`, ({ params }) => {
+      const group = GROUP_PAGE.items.find((item) => item.id === params["groupId"]);
+
+      return group === undefined
+        ? HttpResponse.json({ code: "not_found", message: "" }, { status: 404 })
+        : HttpResponse.json(group);
+    }),
+  ];
+}
+
+/** Gives the window a width, as `matchMedia` reports it for the `min-width` queries of the layout. */
+export function setWindowWidth(width: number): void {
+  Object.defineProperty(window, "matchMedia", {
+    configurable: true,
+    writable: true,
+    value: (query: string): MediaQueryList => {
+      const minWidth = /min-width:\s*(\d+)px/u.exec(query)?.[1];
+      const listeners: EventTarget = new EventTarget();
+
+      return Object.assign(listeners, {
+        matches: minWidth !== undefined && width >= Number(minWidth),
+        media: query,
+        onchange: null,
+        addListener: (): void => {},
+        removeListener: (): void => {},
+      });
+    },
+  });
+}
+
+/** Gives the browser a list of preferred languages, as `navigator.languages` reports it. */
+export function setBrowserLanguages(languages: readonly string[]): void {
+  Object.defineProperty(navigator, "languages", { configurable: true, get: () => languages });
+}
+
+/** Clears what a test left in the browser: storage, the theme class and the stubbed browser state. */
+export function useCleanBrowser(): void {
+  enableAutoUnmount(afterEach);
+  afterEach(() => {
+    localStorage.clear();
+    document.documentElement.className = "";
+    setBrowserLanguages(["en-US"]);
+  });
+}
+
+/** Waits until the group is read and its header shown. */
+export async function untilGroupShown(wrapper: VueWrapper): Promise<void> {
+  await vi.waitFor(() => {
+    expect(wrapper.find("h1").exists()).toBe(true);
+  });
+}
+
+/** The application mounted on its router. */
+interface MountedShell {
+  wrapper: VueWrapper;
+  router: Router;
+}
+
+/**
+ * Mounts the whole application at a path, attached to the document so that focus moves as in a browser.
+ *
+ * @param path - The path to open.
+ */
+export async function mountShellAt(path: string): Promise<MountedShell> {
+  const router = createAppRouter(createMemoryHistory());
+  await router.push(path);
+  const wrapper = mount(App, {
+    attachTo: document.body,
+    global: { plugins: [router, dataLayer(router), createAppI18n(), ui] },
+  });
+  await flushPromises();
+
+  return { wrapper, router };
+}

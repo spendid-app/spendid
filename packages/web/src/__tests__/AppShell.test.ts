@@ -1,0 +1,460 @@
+import type { DOMWrapper, VueWrapper } from "@vue/test-utils";
+import { flushPromises } from "@vue/test-utils";
+import { delay, http, HttpResponse } from "msw";
+import { describe, expect, test, vi } from "vitest";
+import enUS from "../locales/en-US.json";
+import {
+  GROUP_PANEL_STORAGE_KEY,
+  GROUP_PANEL_WIDTH_REM,
+  SIDEBAR_STORAGE_KEY,
+  SIDEBAR_WIDTH_REM,
+} from "../config/layout";
+import type { Router } from "vue-router";
+import { PANEL_QUERY } from "../router/names";
+import { API_URL, useMockedApi } from "./support/api";
+import {
+  ITALY,
+  WIDTHS,
+  mountShellAt,
+  setWindowWidth,
+  shellHandlers,
+  untilGroupShown,
+  useCleanBrowser,
+} from "./support/shell";
+
+const server = useMockedApi();
+useCleanBrowser();
+
+const ITALY_EXPENSES = `/groups/${ITALY.id}/expenses`;
+
+function navigationNames(wrapper: VueWrapper): string[] {
+  return wrapper.findAll("nav").map((nav) => nav.attributes("aria-label") ?? "");
+}
+
+/** The sidebar of the shell, or null when the layout has none. */
+function sidebar(wrapper: VueWrapper): Element | null {
+  const found = wrapper.find("[data-collapsed]");
+
+  return found.exists() ? found.element : null;
+}
+
+/** The separator that resizes the sidebar. */
+function separator(wrapper: VueWrapper): Omit<DOMWrapper<Element>, "exists"> {
+  return wrapper.get(`[role="separator"][aria-label="${enUS.nav.resize}"]`);
+}
+
+async function mountAtWidth(width: number, path: string): Promise<VueWrapper> {
+  setWindowWidth(width);
+  server.use(...shellHandlers());
+  const { wrapper } = await mountShellAt(path);
+
+  if (path.startsWith("/groups/")) {
+    await untilGroupShown(wrapper);
+  }
+
+  return wrapper;
+}
+
+describe("navigation at each width", () => {
+  test("shows the full sidebar with the groups and my balance on a large window", async () => {
+    const wrapper = await mountAtWidth(WIDTHS.large, "/");
+
+    expect(sidebar(wrapper)?.getAttribute("data-collapsed")).toBe("false");
+    expect(navigationNames(wrapper)).toEqual([enUS.nav.label]);
+    expect(wrapper.text()).toContain("Italy trip");
+    expect(wrapper.text()).toContain("+€86.40");
+    expect(wrapper.text()).toContain("-€12.50");
+    expect(wrapper.text()).not.toContain("Old trip");
+  });
+
+  test("shows the icon rail on a normal window", async () => {
+    const wrapper = await mountAtWidth(WIDTHS.normal, "/");
+
+    expect(sidebar(wrapper)?.getAttribute("data-collapsed")).toBe("true");
+    expect(wrapper.find(`a[href="${ITALY_EXPENSES}"]`).exists()).toBe(true);
+  });
+
+  test("shows a top bar and no sidebar on a phone, outside a group", async () => {
+    const wrapper = await mountAtWidth(WIDTHS.phone, "/");
+
+    expect(sidebar(wrapper)).toBeNull();
+    expect(wrapper.find("header").text()).toContain(enUS.app.name);
+    expect(navigationNames(wrapper)).toEqual([]);
+  });
+
+  test("shows the group sections in a bottom bar on a phone, inside a group", async () => {
+    const wrapper = await mountAtWidth(WIDTHS.phone, ITALY_EXPENSES);
+    const bar = wrapper.get(`nav[aria-label="${enUS.group.sections}"]`);
+
+    expect(sidebar(wrapper)).toBeNull();
+    expect(bar.findAll("a, button").map((control) => control.text())).toEqual([
+      enUS.group.sectionNames.expenses,
+      enUS.group.sectionNames.balance,
+      enUS.group.sectionNames.stats,
+      enUS.group.more,
+    ]);
+    expect(wrapper.get(`a[aria-label="${enUS.group.back}"]`).attributes("href")).toBe("/");
+  });
+
+  test("shows the group header and its five tabs on a wider window", async () => {
+    const wrapper = await mountAtWidth(WIDTHS.normal, ITALY_EXPENSES);
+    const tabs = wrapper.get(`nav[aria-label="${enUS.group.sections}"]`);
+
+    expect(wrapper.get("h1").text()).toBe("Italy trip");
+    expect(tabs.findAll("a").map((tab) => tab.text())).toEqual(Object.values(enUS.group.sectionNames));
+    expect(tabs.get('[aria-current="page"]').text()).toBe(enUS.group.sectionNames.expenses);
+  });
+
+  test("names the section in the title on a phone, outside the expenses", async () => {
+    const wrapper = await mountAtWidth(WIDTHS.phone, `/groups/${ITALY.id}/stats`);
+
+    expect(wrapper.get("h1").text()).toBe(enUS.group.sectionNames.stats);
+  });
+});
+
+describe("sidebar", () => {
+  test("keeps the sidebar collapsed with the keyboard at every width", async () => {
+    const first = await mountAtWidth(WIDTHS.large, "/");
+    await separator(first).trigger("keydown", { key: "Enter" });
+    expect(sidebar(first)?.getAttribute("data-collapsed")).toBe("true");
+    first.unmount();
+
+    const again = await mountAtWidth(WIDTHS.large, "/");
+
+    expect(sidebar(again)?.getAttribute("data-collapsed")).toBe("true");
+  });
+
+  test("keeps the sidebar expanded on a normal window once the user expands it", async () => {
+    const first = await mountAtWidth(WIDTHS.normal, "/");
+    await first.get(`button[aria-label="${enUS.nav.expand}"]`).trigger("click");
+    first.unmount();
+
+    const again = await mountAtWidth(WIDTHS.normal, "/");
+
+    expect(sidebar(again)?.getAttribute("data-collapsed")).toBe("false");
+    expect(again.get(`button[aria-label="${enUS.nav.collapse}"]`).attributes("aria-expanded")).toBe("true");
+  });
+
+  test("resizes the sidebar with the arrow keys and keeps the width", async () => {
+    const first = await mountAtWidth(WIDTHS.large, "/");
+    await separator(first).trigger("keydown", { key: "ArrowRight" });
+    await separator(first).trigger("keydown", { key: "ArrowRight" });
+    first.unmount();
+
+    const again = await mountAtWidth(WIDTHS.large, "/");
+
+    expect(separator(again).attributes("aria-valuenow")).toBe(String(SIDEBAR_WIDTH_REM.default + 2));
+    expect(sidebar(again)?.getAttribute("style")).toContain(`width: ${SIDEBAR_WIDTH_REM.default + 2}rem`);
+  });
+
+  test("goes to the narrowest and widest sizes with Home and End, and collapses below the narrowest", async () => {
+    const wrapper = await mountAtWidth(WIDTHS.large, "/");
+
+    await separator(wrapper).trigger("keydown", { key: "End" });
+    expect(separator(wrapper).attributes("aria-valuenow")).toBe(String(SIDEBAR_WIDTH_REM.max));
+    await separator(wrapper).trigger("keydown", { key: "Home" });
+    expect(separator(wrapper).attributes("aria-valuenow")).toBe(String(SIDEBAR_WIDTH_REM.min));
+    await separator(wrapper).trigger("keydown", { key: "ArrowLeft" });
+    expect(sidebar(wrapper)?.getAttribute("data-collapsed")).toBe("true");
+    await separator(wrapper).trigger("keydown", { key: "ArrowRight" });
+    expect(separator(wrapper).attributes("aria-valuenow")).toBe(String(SIDEBAR_WIDTH_REM.min));
+  });
+
+  test("ignores a stored choice it cannot read", async () => {
+    localStorage.setItem(SIDEBAR_STORAGE_KEY, JSON.stringify({ collapsed: "yes", widthRem: "wide" }));
+    const wrapper = await mountAtWidth(WIDTHS.large, "/");
+
+    expect(sidebar(wrapper)?.getAttribute("data-collapsed")).toBe("false");
+    expect(separator(wrapper).attributes("aria-valuenow")).toBe(String(SIDEBAR_WIDTH_REM.default));
+  });
+});
+
+describe("right panel", () => {
+  test.each([
+    ["normal", WIDTHS.normal],
+    ["phone", WIDTHS.phone],
+  ])("opens as a dialog that holds the focus on a %s window", async (_layout, width) => {
+    setWindowWidth(width);
+    server.use(...shellHandlers());
+    await mountShellAt(`${ITALY_EXPENSES}?${PANEL_QUERY}=participants`);
+
+    await vi.waitFor(() => {
+      expect(document.querySelector('[role="dialog"]')).not.toBeNull();
+    });
+    const dialog = document.querySelector('[role="dialog"]');
+    expect(dialog?.textContent).toContain(enUS.group.participantsTitle);
+    await vi.waitFor(() => {
+      expect(dialog?.contains(document.activeElement)).toBe(true);
+    });
+  });
+});
+
+describe("shared states", () => {
+  test("shows the loading state while the group is read", async () => {
+    setWindowWidth(WIDTHS.large);
+    server.use(
+      http.get(`${API_URL}/groups/:groupId`, async () => {
+        await delay("infinite");
+
+        return HttpResponse.json(ITALY);
+      }),
+      ...shellHandlers(),
+    );
+    const { wrapper } = await mountShellAt(ITALY_EXPENSES);
+
+    expect(wrapper.get('[role="status"]').text()).toContain(enUS.states.loading);
+  });
+
+  test("shows the error state when the group cannot be read, and tries again on demand", async () => {
+    setWindowWidth(WIDTHS.large);
+    let calls = 0;
+    server.use(
+      http.get(`${API_URL}/groups/:groupId`, () => {
+        calls += 1;
+
+        return calls === 1 ? HttpResponse.error() : HttpResponse.json(ITALY);
+      }),
+      ...shellHandlers(),
+    );
+    const { wrapper } = await mountShellAt(ITALY_EXPENSES);
+    await vi.waitFor(() => {
+      expect(wrapper.text()).toContain(enUS.states.errorTitle);
+    });
+
+    const retry = wrapper.findAll("button").find((button) => button.text() === enUS.states.retry);
+    await retry?.trigger("click");
+
+    await vi.waitFor(() => {
+      expect(wrapper.find("h1").text()).toBe("Italy trip");
+    });
+  });
+
+  test("shows the empty state of a section that has no screen yet", async () => {
+    const wrapper = await mountAtWidth(WIDTHS.large, `/groups/${ITALY.id}/activity`);
+
+    expect(wrapper.text()).toContain(enUS.states.notAvailable);
+  });
+});
+
+/** The modal or panel dialog on screen, which is drawn outside of the mounted application. */
+function openDialog(): Element | null {
+  return document.querySelector('[role="dialog"]');
+}
+
+describe("account settings", () => {
+  test.each([WIDTHS.normal, WIDTHS.large])("opens over the current page at %i pixels", async (width) => {
+    setWindowWidth(width);
+    server.use(...shellHandlers());
+    const { wrapper, router } = await mountShellAt(ITALY_EXPENSES);
+    await untilGroupShown(wrapper);
+
+    await router.push("/account");
+    await flushPromises();
+
+    expect(openDialog()?.textContent).toContain(enUS.account.title);
+    expect(wrapper.get("h1").text()).toBe("Italy trip");
+  });
+
+  test("returns to the page under it when closed", async () => {
+    setWindowWidth(WIDTHS.large);
+    server.use(...shellHandlers());
+    const { wrapper, router } = await mountShellAt(ITALY_EXPENSES);
+    await untilGroupShown(wrapper);
+    await router.push("/account");
+    await flushPromises();
+
+    openDialog()?.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+
+    await vi.waitFor(() => {
+      expect(router.currentRoute.value.fullPath).toBe(ITALY_EXPENSES);
+      expect(openDialog()).toBeNull();
+      expect(document.activeElement?.getAttribute("aria-label")).toBe(enUS.nav.account);
+    });
+  });
+
+  test("opens over the overview from a link", async () => {
+    setWindowWidth(WIDTHS.large);
+    server.use(...shellHandlers());
+    const { wrapper } = await mountShellAt("/account");
+
+    expect(openDialog()?.textContent).toContain(enUS.account.title);
+    expect(wrapper.find("main").text()).not.toContain(enUS.account.title);
+  });
+
+  test("is a page of its own on a phone", async () => {
+    const wrapper = await mountAtWidth(WIDTHS.phone, "/account");
+
+    expect(openDialog()).toBeNull();
+    expect(wrapper.get("h1").text()).toBe(enUS.account.title);
+  });
+});
+
+describe("account menu", () => {
+  test("gives the focus back to its button after a click outside of it", async () => {
+    const wrapper = await mountAtWidth(WIDTHS.large, "/");
+    const button = wrapper.get(`button[aria-label="${enUS.nav.account}"]`);
+    await button.trigger("keydown", { key: "Enter" });
+    await vi.waitFor(() => {
+      expect(document.querySelector('[role="menu"]')).not.toBeNull();
+    });
+
+    await delay();
+    document.body.dispatchEvent(new MouseEvent("pointerdown", { bubbles: true }));
+
+    await vi.waitFor(() => {
+      expect(document.querySelector('[role="menu"]')).toBeNull();
+      expect(document.activeElement).toBe(button.element);
+    });
+  });
+});
+
+describe("group header", () => {
+  test.each(Object.values(WIDTHS))("shows the icon of the group at %i pixels", async (width) => {
+    const wrapper = await mountAtWidth(width, `/groups/${ITALY.id}/stats`);
+
+    expect(wrapper.get("main header").text()).toContain(ITALY.icon);
+  });
+
+  test("shows an icon on every tab", async () => {
+    const wrapper = await mountAtWidth(WIDTHS.normal, ITALY_EXPENSES);
+    const tabs = wrapper.findAll(`nav[aria-label="${enUS.group.sections}"] a`);
+
+    expect(tabs.map((tab) => tab.find('[data-slot="linkLeadingIcon"]').exists())).toEqual(tabs.map(() => true));
+  });
+});
+
+/** The group panel of a large window. */
+function groupPanel(wrapper: VueWrapper): Omit<DOMWrapper<Element>, "exists"> {
+  return wrapper.get(`aside[aria-label="${enUS.panel.label}"]`);
+}
+
+/** The tab of the group panel that is current. */
+function currentTab(wrapper: VueWrapper): string | undefined {
+  return groupPanel(wrapper).get('a[aria-current="page"]').attributes("aria-label");
+}
+
+interface MountedGroup {
+  wrapper: VueWrapper;
+  router: Router;
+}
+
+async function mountGroupAt(width: number, path: string): Promise<MountedGroup> {
+  setWindowWidth(width);
+  server.use(...shellHandlers());
+  const mounted = await mountShellAt(path);
+  await untilGroupShown(mounted.wrapper);
+
+  return mounted;
+}
+
+describe("group panel of a large window", () => {
+  test("shows the balance beside the expenses, with its own tabs in place of those of the header", async () => {
+    const { wrapper } = await mountGroupAt(WIDTHS.large, ITALY_EXPENSES);
+    const tabs = groupPanel(wrapper).findAll("nav a");
+
+    expect(wrapper.findAll(`nav[aria-label="${enUS.group.sections}"]`)).toHaveLength(1);
+    expect(tabs.map((tab) => tab.text())).toEqual([
+      enUS.group.sectionNames.balance,
+      enUS.group.sectionNames.stats,
+      enUS.group.sectionNames.activity,
+      enUS.group.participantsTitle,
+      enUS.group.sectionNames.settings,
+    ]);
+    expect(currentTab(wrapper)).toBe(enUS.group.sectionNames.balance);
+  });
+
+  test.each(["balance", "stats", "activity", "settings"] as const)(
+    "shows the route of the %s in the panel, beside the expenses",
+    async (section) => {
+      const { wrapper } = await mountGroupAt(WIDTHS.large, `/groups/${ITALY.id}/${section}`);
+
+      expect(currentTab(wrapper)).toBe(enUS.group.sectionNames[section]);
+      expect(wrapper.text()).toContain(enUS.group.sectionNames.expenses);
+    },
+  );
+
+  test("opens the participants tab from the header, and moves the focus to it", async () => {
+    const { wrapper, router } = await mountGroupAt(WIDTHS.large, ITALY_EXPENSES);
+
+    await wrapper.get(`button[aria-label="${enUS.group.invite}"]`).trigger("click");
+    await flushPromises();
+
+    expect(router.currentRoute.value.query[PANEL_QUERY]).toBe("participants");
+    expect(currentTab(wrapper)).toBe(enUS.group.participantsTitle);
+    expect(document.activeElement?.getAttribute("aria-label")).toBe(enUS.group.participantsTitle);
+    expect(openDialog()).toBeNull();
+  });
+
+  test("keeps the panel collapsed, and expands it for a linked section without forgetting the choice", async () => {
+    const first = await mountGroupAt(WIDTHS.large, ITALY_EXPENSES);
+    await first.wrapper.get(`button[aria-label="${enUS.panel.collapse}"]`).trigger("click");
+    first.wrapper.unmount();
+
+    const { wrapper, router } = await mountGroupAt(WIDTHS.large, ITALY_EXPENSES);
+    expect(groupPanel(wrapper).attributes("data-panel-collapsed")).toBe("true");
+
+    await router.push(`/groups/${ITALY.id}/stats`);
+    await flushPromises();
+    expect(groupPanel(wrapper).attributes("data-panel-collapsed")).toBe("false");
+
+    await router.push(ITALY_EXPENSES);
+    await flushPromises();
+    expect(groupPanel(wrapper).attributes("data-panel-collapsed")).toBe("true");
+  });
+
+  test("hands the focus from the button that collapses the panel to the one that expands it", async () => {
+    const { wrapper } = await mountGroupAt(WIDTHS.large, ITALY_EXPENSES);
+
+    await wrapper.get(`button[aria-label="${enUS.panel.collapse}"]`).trigger("click");
+    await flushPromises();
+    expect(document.activeElement?.getAttribute("aria-label")).toBe(enUS.panel.expand);
+
+    await groupPanel(wrapper).get(`button[aria-label="${enUS.panel.expand}"]`).trigger("click");
+    await flushPromises();
+    expect(document.activeElement?.getAttribute("aria-label")).toBe(enUS.panel.collapse);
+  });
+
+  test("expands on the tab picked in the rail, and stays expanded", async () => {
+    localStorage.setItem(GROUP_PANEL_STORAGE_KEY, JSON.stringify({ collapsed: true, widthRem: null }));
+    const { wrapper, router } = await mountGroupAt(WIDTHS.large, ITALY_EXPENSES);
+
+    await groupPanel(wrapper).get(`a[aria-label="${enUS.group.sectionNames.activity}"]`).trigger("click");
+    await flushPromises();
+    await router.push(ITALY_EXPENSES);
+    await flushPromises();
+
+    expect(groupPanel(wrapper).attributes("data-panel-collapsed")).toBe("false");
+  });
+
+  test("resizes the panel with the arrow keys, towards the expenses to widen it, and keeps the width", async () => {
+    const first = await mountGroupAt(WIDTHS.large, ITALY_EXPENSES);
+    const splitter = `[role="separator"][aria-label="${enUS.panel.resize}"]`;
+    await first.wrapper.get(splitter).trigger("keydown", { key: "ArrowLeft" });
+    first.wrapper.unmount();
+
+    const { wrapper } = await mountGroupAt(WIDTHS.large, ITALY_EXPENSES);
+
+    expect(wrapper.get(splitter).attributes("aria-valuenow")).toBe(String(GROUP_PANEL_WIDTH_REM.default + 1));
+  });
+
+  test("shows an expense in place of the tabs, and goes back to the tab that was open", async () => {
+    const { wrapper, router } = await mountGroupAt(WIDTHS.large, `/groups/${ITALY.id}/stats`);
+    await router.push(`/groups/${ITALY.id}/expenses/new`);
+    await flushPromises();
+
+    expect(groupPanel(wrapper).get("h2").text()).toBe(enUS.expense.new);
+    expect(groupPanel(wrapper).find("nav").exists()).toBe(false);
+
+    await groupPanel(wrapper).get(`button[aria-label="${enUS.expense.back}"]`).trigger("click");
+    await flushPromises();
+
+    expect(router.currentRoute.value.path).toBe(ITALY_EXPENSES);
+  });
+
+  test.each([WIDTHS.normal, WIDTHS.phone])("shows an expense as a page at %i pixels", async (width) => {
+    const { wrapper } = await mountGroupAt(width, `/groups/${ITALY.id}/expenses/1`);
+
+    expect(wrapper.find("aside").exists()).toBe(false);
+    expect(wrapper.get("main h2").text()).toBe(enUS.expense.title);
+  });
+});

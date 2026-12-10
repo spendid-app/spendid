@@ -2,7 +2,7 @@ import { PiniaColada, PiniaColadaQueryHooksPlugin } from "@pinia/colada";
 import { createPinia, type Pinia } from "pinia";
 import type { Plugin } from "vue";
 import type { Router } from "vue-router";
-import { REDIRECT_QUERY, ROUTE_NAMES } from "../router";
+import { REDIRECT_QUERY, ROUTE_NAMES } from "../router/names";
 import { useApiErrorStore } from "../stores/apiErrors";
 
 type ApiErrorHandler = (error: unknown) => Promise<void>;

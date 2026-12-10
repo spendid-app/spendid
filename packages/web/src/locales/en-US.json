@@ -1,7 +1,64 @@
 {
+  "app": {
+    "name": "spendid",
+    "skipToContent": "Skip to content"
+  },
+  "nav": {
+    "label": "Main navigation",
+    "overview": "Overview",
+    "createOrJoin": "Create or join",
+    "account": "Account",
+    "accountSettings": "Account settings",
+    "theme": "Theme",
+    "themes": {
+      "system": "System",
+      "light": "Light",
+      "dark": "Dark"
+    },
+    "language": "Language",
+    "browserLanguage": "Browser language",
+    "collapse": "Collapse the sidebar",
+    "expand": "Expand the sidebar",
+    "resize": "Resize the sidebar"
+  },
   "home": {
     "title": "spendid",
     "tagline": "Share expenses with your groups."
+  },
+  "group": {
+    "back": "Back to the groups",
+    "sections": "Group sections",
+    "sectionNames": {
+      "expenses": "Expenses",
+      "balance": "Balance",
+      "stats": "Stats",
+      "activity": "Activity",
+      "settings": "Settings"
+    },
+    "more": "More",
+    "participants": "No participants | {count} participant | {count} participants",
+    "invite": "Invite",
+    "participantsTitle": "Participants"
+  },
+  "account": {
+    "title": "Account"
+  },
+  "createOrJoin": {
+    "title": "Create or join a group"
+  },
+  "panel": {
+    "label": "Group details",
+    "close": "Close",
+    "collapse": "Collapse the panel",
+    "expand": "Expand the panel",
+    "resize": "Resize the panel"
+  },
+  "states": {
+    "loading": "Loading…",
+    "notAvailable": "This screen is not available yet.",
+    "errorTitle": "This could not be loaded.",
+    "errorDescription": "Check your connection, then try again.",
+    "retry": "Try again"
   },
   "signIn": {
     "title": "Sign in"
@@ -31,5 +88,10 @@
       "rateLimited": "Too many attempts. Wait a moment and try again.",
       "internalError": "The server ran into an error. Try again later."
     }
+  },
+  "expense": {
+    "new": "New expense",
+    "title": "Expense",
+    "back": "Back"
   }
 }

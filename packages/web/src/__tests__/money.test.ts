@@ -1,0 +1,23 @@
+import { describe, expect, test } from "vitest";
+import { formatSignedMinor } from "../money";
+
+describe("formatSignedMinor", () => {
+  test("formats minor units with the digits and the sign of the currency", () => {
+    expect(formatSignedMinor("8640", "EUR", "en-US")).toBe("+€86.40");
+    expect(formatSignedMinor("-1250", "EUR", "en-US")).toBe("-€12.50");
+    expect(formatSignedMinor("0", "EUR", "en-US")).toBe("€0.00");
+    expect(formatSignedMinor("1500", "JPY", "en-US")).toBe("+¥1,500");
+  });
+
+  test("follows the conventions of the locale", () => {
+    expect(formatSignedMinor("8640", "EUR", "fr-FR")).toBe("+86,40 €");
+  });
+
+  test("keeps every digit of an aggregate beyond the safe integers", () => {
+    expect(formatSignedMinor("123456789012345678", "EUR", "en-US")).toBe("+€1,234,567,890,123,456.78");
+  });
+
+  test("refuses an amount that is not an integer", () => {
+    expect(() => formatSignedMinor("12.5", "EUR", "en-US")).toThrow(RangeError);
+  });
+});

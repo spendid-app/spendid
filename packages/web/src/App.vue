@@ -1,11 +1,29 @@
 <script setup lang="ts">
-import UApp from "@nuxt/ui/components/App.vue";
-import { RouterView } from "vue-router";
-import ApiErrorAlert from "./components/ApiErrorAlert.vue";
+  import UApp from "@nuxt/ui/components/App.vue";
+  import { en, fr } from "@nuxt/ui/locale";
+  import { computed, watchEffect } from "vue";
+  import { useI18n } from "vue-i18n";
+  import { RouterView } from "vue-router";
+  import ApiErrorAlert from "./components/ApiErrorAlert.vue";
+  import type { AppLocale } from "./config/i18n";
+  import { usePreferencesStore } from "./stores/preferences";
+
+  /** Messages of the Nuxt UI components for each locale of the application. */
+  const UI_LOCALES = { "en-US": en, "fr-FR": fr } satisfies Record<AppLocale, unknown>;
+
+  const preferences = usePreferencesStore();
+  const { locale } = useI18n({ useScope: "global" });
+
+  watchEffect(() => {
+    locale.value = preferences.locale;
+    document.documentElement.lang = preferences.locale;
+  });
+
+  const uiLocale = computed(() => UI_LOCALES[preferences.locale]);
 </script>
 
 <template>
-  <UApp>
+  <UApp :locale="uiLocale">
     <ApiErrorAlert />
     <RouterView />
   </UApp>

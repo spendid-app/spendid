@@ -1,8 +1,10 @@
+import { icons as tabler } from "@iconify-json/tabler";
 import ui from "@nuxt/ui/vue-plugin";
 import UIcon from "@nuxt/ui/components/Icon.vue";
 import { mount } from "@vue/test-utils";
 import { afterAll, describe, expect, test, vi } from "vitest";
 import { nextTick } from "vue";
+import { appIcons, uiIcons } from "../config/icons";
 import { iconsWithoutApi } from "../plugins/icons";
 
 /** Signature of a `fetch` call, without the static properties of `typeof fetch`. */
@@ -30,5 +32,15 @@ describe("iconsWithoutApi", () => {
     vi.useRealTimers();
 
     expect(fetchSpy).not.toHaveBeenCalled();
+  });
+});
+
+describe("icon names", () => {
+  const TABLER_PREFIX = "i-tabler-";
+  const tablerNames = new Set([...Object.keys(tabler.icons), ...Object.keys(tabler.aliases ?? {})]);
+
+  test.each([...Object.values(uiIcons), ...Object.values(appIcons)])("%s is a Tabler icon", (icon) => {
+    expect(icon.startsWith(TABLER_PREFIX)).toBe(true);
+    expect(tablerNames.has(icon.slice(TABLER_PREFIX.length))).toBe(true);
   });
 });
