@@ -61,18 +61,16 @@ describe("navigation at each width", () => {
 
     expect(sidebar(wrapper)?.getAttribute("data-collapsed")).toBe("false");
     expect(navigationNames(wrapper)).toEqual([enUS.nav.label]);
-    expect(wrapper.text()).toContain(enUS.nav.groups);
     expect(wrapper.text()).toContain("Italy trip");
     expect(wrapper.text()).toContain("+€86.40");
     expect(wrapper.text()).toContain("-€12.50");
     expect(wrapper.text()).not.toContain("Old trip");
   });
 
-  test("shows the icon rail, without labels, on a normal window", async () => {
+  test("shows the icon rail on a normal window", async () => {
     const wrapper = await mountAtWidth(WIDTHS.normal, "/");
 
     expect(sidebar(wrapper)?.getAttribute("data-collapsed")).toBe("true");
-    expect(wrapper.text()).not.toContain(enUS.nav.groups);
     expect(wrapper.find(`a[href="${ITALY_EXPENSES}"]`).exists()).toBe(true);
   });
 

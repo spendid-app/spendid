@@ -31,13 +31,10 @@
    * Items are 2.5rem high, their icons and avatars 1.5rem wide and centred in the rail.
    */
   const MENU_UI = {
-    label: "px-2",
     link: "h-10 gap-2 px-2 data-active:before:bg-primary/15",
     linkLeadingIcon: "size-6",
     linkLeadingAvatarSize: "xs",
   } as const;
-  /** Takes the place of the heading of the groups in the rail, which has none. */
-  const HEADING_SPACE = "pt-8";
 
   const { collapsed } = defineProps<AppSidebarProps>();
 
@@ -67,18 +64,9 @@
 
   const items = computed<NavigationMenuItem[][]>(() => {
     const groups = (groupPage.value?.items ?? []).filter((group) => !group.archived).map(groupItem);
-    const [first] = groups;
-
-    if (collapsed && first !== undefined) {
-      first.ui = { item: HEADING_SPACE };
-    }
-
-    const heading: NavigationMenuItem[] =
-      collapsed || first === undefined ? [] : [{ label: t("nav.groups"), type: "label" }];
-
     return [
       [{ label: t("nav.overview"), icon: appIcons.overview, to: { name: ROUTE_NAMES.home }, exact: true }],
-      [...heading, ...groups],
+      groups,
       [{ label: t("nav.createOrJoin"), icon: appIcons.createOrJoin, to: { name: ROUTE_NAMES.createOrJoin } }],
     ];
   });
