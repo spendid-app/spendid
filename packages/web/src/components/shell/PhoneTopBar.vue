@@ -1,10 +1,10 @@
 <script setup lang="ts">
-import { useI18n } from "vue-i18n";
-import { RouterLink } from "vue-router";
-import { ROUTE_NAMES } from "../../router/names";
-import AccountMenu from "./AccountMenu.vue";
+  import { useI18n } from "vue-i18n";
+  import { RouterLink } from "vue-router";
+  import { ROUTE_NAMES } from "../../router/names";
+  import AccountMenu from "./AccountMenu.vue";
 
-const { t } = useI18n();
+  const { t } = useI18n();
 </script>
 
 <template>

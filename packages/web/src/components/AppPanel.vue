@@ -1,57 +1,57 @@
 <script setup lang="ts">
-import UButton from "@nuxt/ui/components/Button.vue";
-import USlideover from "@nuxt/ui/components/Slideover.vue";
-import { computed, nextTick, useId, useTemplateRef, watch } from "vue";
-import { useI18n } from "vue-i18n";
-import type { Layout } from "../composables/layout";
-import { appIcons } from "../config/icons";
+  import UButton from "@nuxt/ui/components/Button.vue";
+  import USlideover from "@nuxt/ui/components/Slideover.vue";
+  import { computed, nextTick, useId, useTemplateRef, watch } from "vue";
+  import { useI18n } from "vue-i18n";
+  import type { Layout } from "../composables/layout";
+  import { appIcons } from "../config/icons";
 
-interface AppPanelProps {
-  title: string;
-  layout: Layout;
-}
+  interface AppPanelProps {
+    title: string;
+    layout: Layout;
+  }
 
-const { title, layout } = defineProps<AppPanelProps>();
-const open = defineModel<boolean>("open", { required: true });
+  const { title, layout } = defineProps<AppPanelProps>();
+  const open = defineModel<boolean>("open", { required: true });
 
-const { t } = useI18n();
-const titleId = useId();
-const heading = useTemplateRef<HTMLHeadingElement>("heading");
+  const { t } = useI18n();
+  const titleId = useId();
+  const heading = useTemplateRef<HTMLHeadingElement>("heading");
 
-/** On a large window the panel sits beside the content, which stays usable; elsewhere it covers it. */
-const inline = computed(() => layout === "large");
-const overlayOpen = computed({
-  get: () => open.value && !inline.value,
-  set: (value: boolean) => {
-    open.value = value;
-  },
-});
+  /** On a large window the panel sits beside the content, which stays usable; elsewhere it covers it. */
+  const inline = computed(() => layout === "large");
+  const overlayOpen = computed({
+    get: () => open.value && !inline.value,
+    set: (value: boolean) => {
+      open.value = value;
+    },
+  });
 
-/** The dialog of an overlay moves focus by itself; the inline panel does it here. */
-let returnFocusTo: HTMLElement | null = null;
+  /** The dialog of an overlay moves focus by itself; the inline panel does it here. */
+  let returnFocusTo: HTMLElement | null = null;
 
-watch(
-  () => open.value && inline.value,
-  async (shown, wasShown) => {
-    if (shown) {
-      returnFocusTo = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-      await nextTick();
-      heading.value?.focus();
+  watch(
+    () => open.value && inline.value,
+    async (shown, wasShown) => {
+      if (shown) {
+        returnFocusTo = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+        await nextTick();
+        heading.value?.focus();
 
-      return;
-    }
+        return;
+      }
 
-    if (wasShown && !open.value) {
-      returnFocusTo?.focus();
-      returnFocusTo = null;
-    }
-  },
-  { immediate: true },
-);
+      if (wasShown && !open.value) {
+        returnFocusTo?.focus();
+        returnFocusTo = null;
+      }
+    },
+    { immediate: true },
+  );
 
-function close(): void {
-  open.value = false;
-}
+  function close(): void {
+    open.value = false;
+  }
 </script>
 
 <template>

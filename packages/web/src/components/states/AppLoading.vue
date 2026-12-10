@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import UEmpty from "@nuxt/ui/components/Empty.vue";
-import { useI18n } from "vue-i18n";
+  import UEmpty from "@nuxt/ui/components/Empty.vue";
+  import { useI18n } from "vue-i18n";
 
-const { t } = useI18n();
+  const { t } = useI18n();
 </script>
 
 <template>

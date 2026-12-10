@@ -1,11 +1,11 @@
 <script setup lang="ts">
-import UButton from "@nuxt/ui/components/Button.vue";
-import { useI18n } from "vue-i18n";
-import { appIcons } from "../../config/icons";
-import AppEmpty from "./AppEmpty.vue";
+  import UButton from "@nuxt/ui/components/Button.vue";
+  import { useI18n } from "vue-i18n";
+  import { appIcons } from "../../config/icons";
+  import AppEmpty from "./AppEmpty.vue";
 
-const emit = defineEmits<{ retry: [] }>();
-const { t } = useI18n();
+  const emit = defineEmits<{ retry: [] }>();
+  const { t } = useI18n();
 </script>
 
 <template>

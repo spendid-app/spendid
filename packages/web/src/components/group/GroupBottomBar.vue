@@ -1,35 +1,35 @@
 <script setup lang="ts">
-import type { DropdownMenuItem } from "@nuxt/ui";
-import UButton from "@nuxt/ui/components/Button.vue";
-import UDropdownMenu from "@nuxt/ui/components/DropdownMenu.vue";
-import { computed } from "vue";
-import { useI18n } from "vue-i18n";
-import { appIcons } from "../../config/icons";
-import { groupSectionLocation, type GroupSection } from "../../router/names";
+  import type { DropdownMenuItem } from "@nuxt/ui";
+  import UButton from "@nuxt/ui/components/Button.vue";
+  import UDropdownMenu from "@nuxt/ui/components/DropdownMenu.vue";
+  import { computed } from "vue";
+  import { useI18n } from "vue-i18n";
+  import { appIcons } from "../../config/icons";
+  import { groupSectionLocation, type GroupSection } from "../../router/names";
 
-interface GroupBottomBarProps {
-  groupId: string;
-  section: GroupSection;
-}
+  interface GroupBottomBarProps {
+    groupId: string;
+    section: GroupSection;
+  }
 
-const { groupId, section } = defineProps<GroupBottomBarProps>();
+  const { groupId, section } = defineProps<GroupBottomBarProps>();
 
-const { t } = useI18n();
+  const { t } = useI18n();
 
-/** Sections with their own button; the others are behind More. */
-const BAR_SECTIONS: readonly GroupSection[] = ["expenses", "balance", "stats"];
-const MORE_SECTIONS: readonly GroupSection[] = ["activity", "settings"];
+  /** Sections with their own button; the others are behind More. */
+  const BAR_SECTIONS: readonly GroupSection[] = ["expenses", "balance", "stats"];
+  const MORE_SECTIONS: readonly GroupSection[] = ["activity", "settings"];
 
-const BUTTON_CLASS = "flex-col gap-0.5 rounded-none py-2 text-xs";
+  const BUTTON_CLASS = "flex-col gap-0.5 rounded-none py-2 text-xs";
 
-const moreItems = computed<DropdownMenuItem[]>(() =>
-  MORE_SECTIONS.map((moreSection) => ({
-    label: t(`group.sectionNames.${moreSection}`),
-    icon: appIcons[moreSection],
-    to: groupSectionLocation(groupId, moreSection),
-  })),
-);
-const inMore = computed(() => MORE_SECTIONS.includes(section));
+  const moreItems = computed<DropdownMenuItem[]>(() =>
+    MORE_SECTIONS.map((moreSection) => ({
+      label: t(`group.sectionNames.${moreSection}`),
+      icon: appIcons[moreSection],
+      to: groupSectionLocation(groupId, moreSection),
+    })),
+  );
+  const inMore = computed(() => MORE_SECTIONS.includes(section));
 </script>
 
 <template>

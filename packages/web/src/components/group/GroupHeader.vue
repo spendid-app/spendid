@@ -1,35 +1,35 @@
 <script setup lang="ts">
-import UAvatar from "@nuxt/ui/components/Avatar.vue";
-import UButton from "@nuxt/ui/components/Button.vue";
-import type { Group } from "@spendid/client";
-import { computed } from "vue";
-import { useI18n } from "vue-i18n";
-import type { Layout } from "../../composables/layout";
-import { appIcons } from "../../config/icons";
-import { ROUTE_NAMES, type GroupSection } from "../../router/names";
+  import UAvatar from "@nuxt/ui/components/Avatar.vue";
+  import UButton from "@nuxt/ui/components/Button.vue";
+  import type { Group } from "@spendid/client";
+  import { computed } from "vue";
+  import { useI18n } from "vue-i18n";
+  import type { Layout } from "../../composables/layout";
+  import { appIcons } from "../../config/icons";
+  import { ROUTE_NAMES, type GroupSection } from "../../router/names";
 
-interface GroupHeaderProps {
-  group: Group;
-  /** Active participants of the group, unknown until the list of groups is read. */
-  participantCount: number | undefined;
-  section: GroupSection;
-  layout: Layout;
-}
+  interface GroupHeaderProps {
+    group: Group;
+    /** Active participants of the group, unknown until the list of groups is read. */
+    participantCount: number | undefined;
+    section: GroupSection;
+    layout: Layout;
+  }
 
-const { group, participantCount, section, layout } = defineProps<GroupHeaderProps>();
-const emit = defineEmits<{ openParticipants: [] }>();
+  const { group, participantCount, section, layout } = defineProps<GroupHeaderProps>();
+  const emit = defineEmits<{ openParticipants: [] }>();
 
-const { t } = useI18n();
+  const { t } = useI18n();
 
-const phone = computed(() => layout === "phone");
-/** On a phone, the title names the section, except on the expenses, the home of the group. */
-const title = computed(() =>
-  phone.value && section !== "expenses" ? t(`group.sectionNames.${section}`) : group.title,
-);
-const showsActions = computed(() => !phone.value || section === "expenses");
-const participantsLabel = computed(() =>
-  participantCount === undefined ? t("group.participantsTitle") : t("group.participants", participantCount),
-);
+  const phone = computed(() => layout === "phone");
+  /** On a phone, the title names the section, except on the expenses, the home of the group. */
+  const title = computed(() =>
+    phone.value && section !== "expenses" ? t(`group.sectionNames.${section}`) : group.title,
+  );
+  const showsActions = computed(() => !phone.value || section === "expenses");
+  const participantsLabel = computed(() =>
+    participantCount === undefined ? t("group.participantsTitle") : t("group.participants", participantCount),
+  );
 </script>
 
 <template>

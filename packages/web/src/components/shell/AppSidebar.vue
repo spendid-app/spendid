@@ -1,62 +1,62 @@
 <script setup lang="ts">
-import type { NavigationMenuItem } from "@nuxt/ui";
-import UButton from "@nuxt/ui/components/Button.vue";
-import UNavigationMenu from "@nuxt/ui/components/NavigationMenu.vue";
-import { useQuery } from "@pinia/colada";
-import { listGroupsQuery, type GroupListItem } from "@spendid/client";
-import { computed, useId } from "vue";
-import { useI18n } from "vue-i18n";
-import { RouterLink, useRoute } from "vue-router";
-import { appIcons } from "../../config/icons";
-import { SIDEBAR_WIDTH_REM } from "../../config/layout";
-import { formatSignedMinor } from "../../money";
-import { groupSectionLocation, ROUTE_NAMES } from "../../router/names";
-import { useSidebarStore } from "../../stores/sidebar";
-import AccountMenu from "./AccountMenu.vue";
-import SidebarResizer from "./SidebarResizer.vue";
+  import type { NavigationMenuItem } from "@nuxt/ui";
+  import UButton from "@nuxt/ui/components/Button.vue";
+  import UNavigationMenu from "@nuxt/ui/components/NavigationMenu.vue";
+  import { useQuery } from "@pinia/colada";
+  import { listGroupsQuery, type GroupListItem } from "@spendid/client";
+  import { computed, useId } from "vue";
+  import { useI18n } from "vue-i18n";
+  import { RouterLink, useRoute } from "vue-router";
+  import { appIcons } from "../../config/icons";
+  import { SIDEBAR_WIDTH_REM } from "../../config/layout";
+  import { formatSignedMinor } from "../../money";
+  import { groupSectionLocation, ROUTE_NAMES } from "../../router/names";
+  import { useSidebarStore } from "../../stores/sidebar";
+  import AccountMenu from "./AccountMenu.vue";
+  import SidebarResizer from "./SidebarResizer.vue";
 
-interface AppSidebarProps {
-  /** Shows the icon rail instead of the full sidebar. */
-  collapsed: boolean;
-}
+  interface AppSidebarProps {
+    /** Shows the icon rail instead of the full sidebar. */
+    collapsed: boolean;
+  }
 
-/** A group of the navigation, with my balance in it. */
-interface GroupNavigationItem extends NavigationMenuItem {
-  balance: string;
-}
+  /** A group of the navigation, with my balance in it. */
+  interface GroupNavigationItem extends NavigationMenuItem {
+    balance: string;
+  }
 
-const { collapsed } = defineProps<AppSidebarProps>();
+  const { collapsed } = defineProps<AppSidebarProps>();
 
-const { t, locale } = useI18n();
-const route = useRoute();
-const sidebar = useSidebarStore();
-const sidebarId = useId();
-const { data: groupPage } = useQuery(() => listGroupsQuery());
+  const { t, locale } = useI18n();
+  const route = useRoute();
+  const sidebar = useSidebarStore();
+  const sidebarId = useId();
+  const { data: groupPage } = useQuery(() => listGroupsQuery());
 
-const width = computed(() => `${collapsed ? SIDEBAR_WIDTH_REM.rail : sidebar.widthRem}rem`);
+  const width = computed(() => `${collapsed ? SIDEBAR_WIDTH_REM.rail : sidebar.widthRem}rem`);
 
-function groupItem(group: GroupListItem): GroupNavigationItem {
-  return {
-    label: group.title,
-    avatar: { text: group.icon ?? undefined, alt: group.title, ui: { root: "rounded-md" } },
-    to: groupSectionLocation(group.id, "expenses"),
-    active: route.params["groupId"] === group.id,
-    slot: "group",
-    balance: formatSignedMinor(group.summary.balanceMinor, group.currencyCode, locale.value),
-  };
-}
+  function groupItem(group: GroupListItem): GroupNavigationItem {
+    return {
+      label: group.title,
+      avatar: { text: group.icon ?? undefined, alt: group.title, ui: { root: "rounded-md" } },
+      to: groupSectionLocation(group.id, "expenses"),
+      active: route.params["groupId"] === group.id,
+      slot: "group",
+      balance: formatSignedMinor(group.summary.balanceMinor, group.currencyCode, locale.value),
+    };
+  }
 
-const items = computed<NavigationMenuItem[][]>(() => {
-  const groups = (groupPage.value?.items ?? []).filter((group) => !group.archived).map(groupItem);
-  const heading: NavigationMenuItem[] =
-    collapsed || groups.length === 0 ? [] : [{ label: t("nav.groups"), type: "label" }];
+  const items = computed<NavigationMenuItem[][]>(() => {
+    const groups = (groupPage.value?.items ?? []).filter((group) => !group.archived).map(groupItem);
+    const heading: NavigationMenuItem[] =
+      collapsed || groups.length === 0 ? [] : [{ label: t("nav.groups"), type: "label" }];
 
-  return [
-    [{ label: t("nav.overview"), icon: appIcons.overview, to: { name: ROUTE_NAMES.home }, exact: true }],
-    [...heading, ...groups],
-    [{ label: t("nav.createOrJoin"), icon: appIcons.createOrJoin, to: { name: ROUTE_NAMES.createOrJoin } }],
-  ];
-});
+    return [
+      [{ label: t("nav.overview"), icon: appIcons.overview, to: { name: ROUTE_NAMES.home }, exact: true }],
+      [...heading, ...groups],
+      [{ label: t("nav.createOrJoin"), icon: appIcons.createOrJoin, to: { name: ROUTE_NAMES.createOrJoin } }],
+    ];
+  });
 </script>
 
 <template>

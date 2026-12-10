@@ -1,14 +1,14 @@
 <script setup lang="ts">
-import UEmpty from "@nuxt/ui/components/Empty.vue";
-import { appIcons } from "../../config/icons";
+  import UEmpty from "@nuxt/ui/components/Empty.vue";
+  import { appIcons } from "../../config/icons";
 
-interface AppEmptyProps {
-  title: string;
-  description?: string;
-  icon?: string;
-}
+  interface AppEmptyProps {
+    title: string;
+    description?: string;
+    icon?: string;
+  }
 
-const { title, description, icon = appIcons.empty } = defineProps<AppEmptyProps>();
+  const { title, description, icon = appIcons.empty } = defineProps<AppEmptyProps>();
 </script>
 
 <template>

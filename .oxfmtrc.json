@@ -2,6 +2,7 @@
   "$schema": "./node_modules/oxfmt/configuration_schema.json",
   "printWidth": 120,
   "proseWrap": "preserve",
+  "vueIndentScriptAndStyle": true,
   "ignorePatterns": [
     "bun.lock",
     "pubspec.lock",

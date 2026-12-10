@@ -1,19 +1,19 @@
 <script setup lang="ts">
-import { computed } from "vue";
-import { useI18n } from "vue-i18n";
-import { RouterView, useRoute } from "vue-router";
-import AppSidebar from "../components/shell/AppSidebar.vue";
-import PhoneTopBar from "../components/shell/PhoneTopBar.vue";
-import { useLayout } from "../composables/layout";
-import { useSidebarStore } from "../stores/sidebar";
+  import { computed } from "vue";
+  import { useI18n } from "vue-i18n";
+  import { RouterView, useRoute } from "vue-router";
+  import AppSidebar from "../components/shell/AppSidebar.vue";
+  import PhoneTopBar from "../components/shell/PhoneTopBar.vue";
+  import { useLayout } from "../composables/layout";
+  import { useSidebarStore } from "../stores/sidebar";
 
-const { t } = useI18n();
-const route = useRoute();
-const layout = useLayout();
-const sidebar = useSidebarStore();
+  const { t } = useI18n();
+  const route = useRoute();
+  const layout = useLayout();
+  const sidebar = useSidebarStore();
 
-/** A group draws its own header on a phone, with a back button and its bottom bar. */
-const inGroup = computed(() => route.params["groupId"] !== undefined);
+  /** A group draws its own header on a phone, with a back button and its bottom bar. */
+  const inGroup = computed(() => route.params["groupId"] !== undefined);
 </script>
 
 <template>

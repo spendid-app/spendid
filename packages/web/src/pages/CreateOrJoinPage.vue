@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { useI18n } from "vue-i18n";
-import AppEmpty from "../components/states/AppEmpty.vue";
+  import { useI18n } from "vue-i18n";
+  import AppEmpty from "../components/states/AppEmpty.vue";
 
-const { t } = useI18n();
+  const { t } = useI18n();
 </script>
 
 <template>
