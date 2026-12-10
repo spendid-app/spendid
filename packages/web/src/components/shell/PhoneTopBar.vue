@@ -13,7 +13,7 @@
   >
     <RouterLink
       :to="{ name: ROUTE_NAMES.home }"
-      class="rounded-md text-lg font-bold focus-visible:outline-2 focus-visible:outline-primary"
+      class="rounded-md text-xl font-bold focus-visible:outline-2 focus-visible:outline-primary"
     >
       {{ t("app.name") }}
     </RouterLink>
