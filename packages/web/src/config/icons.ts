@@ -70,6 +70,8 @@ export const appIcons = {
   retry: "i-tabler-refresh",
   collapse: "i-tabler-layout-sidebar-left-collapse",
   expand: "i-tabler-layout-sidebar-left-expand",
+  collapsePanel: "i-tabler-layout-sidebar-right-collapse",
+  expandPanel: "i-tabler-layout-sidebar-right-expand",
   expenses: "i-tabler-receipt",
   balance: "i-tabler-scale",
   stats: "i-tabler-chart-bar",

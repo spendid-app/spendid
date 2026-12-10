@@ -1,22 +1,21 @@
 <script setup lang="ts">
   import { useQuery } from "@pinia/colada";
   import { getGroupQuery, listGroupsQuery } from "@spendid/client";
-  import { computed } from "vue";
+  import { computed, useTemplateRef } from "vue";
   import { useI18n } from "vue-i18n";
   import { RouterView, useRoute, useRouter } from "vue-router";
   import AppPanel from "../components/AppPanel.vue";
   import GroupBottomBar from "../components/group/GroupBottomBar.vue";
   import GroupHeader from "../components/group/GroupHeader.vue";
+  import GroupPanel from "../components/group/GroupPanel.vue";
+  import GroupSectionContent from "../components/group/GroupSectionContent.vue";
   import GroupTabs from "../components/group/GroupTabs.vue";
   import AppEmpty from "../components/states/AppEmpty.vue";
   import AppError from "../components/states/AppError.vue";
   import AppLoading from "../components/states/AppLoading.vue";
   import { useLayout } from "../composables/layout";
   import { appIcons } from "../config/icons";
-  import { PANEL_QUERY } from "../router/names";
-
-  /** Value of the panel query parameter that opens the participants and the invitation. */
-  const PARTICIPANTS_PANEL = "participants";
+  import { groupPanelLocation, PANEL_QUERY, PARTICIPANTS_PANEL } from "../router/names";
 
   const { t } = useI18n();
   const route = useRoute();
@@ -40,6 +39,20 @@
     },
   });
 
+  const groupPanel = useTemplateRef("groupPanel");
+
+  /** A large window shows the participants in its panel, the others in a dialog over the page. */
+  async function openParticipants(): Promise<void> {
+    if (layout.value !== "large") {
+      participantsOpen.value = true;
+
+      return;
+    }
+
+    await router.push(groupPanelLocation(groupId.value, "participants"));
+    await groupPanel.value?.reveal();
+  }
+
   async function retry(): Promise<void> {
     await refetch();
   }
@@ -55,16 +68,22 @@
         :participant-count="participantCount"
         :section="section"
         :layout="layout"
-        @open-participants="participantsOpen = true"
+        @open-participants="openParticipants"
       />
-      <GroupTabs v-if="layout !== 'phone'" :group-id="groupId" />
+      <GroupTabs v-if="layout === 'normal'" :group-id="groupId" />
       <div class="flex min-h-0 flex-1 flex-col">
-        <RouterView />
+        <GroupSectionContent v-if="layout === 'large'" section="expenses" />
+        <RouterView v-else />
       </div>
       <GroupBottomBar v-if="layout === 'phone'" :group-id="groupId" :section="section" />
     </div>
-    <AppPanel v-model:open="participantsOpen" :title="t('group.participantsTitle')" :layout="layout">
-      <AppEmpty :icon="appIcons.participants" :title="t('states.notAvailable')" />
+    <GroupPanel v-if="layout === 'large'" ref="groupPanel" :group-id="groupId" />
+    <AppPanel v-else v-model:open="participantsOpen" :title="t('group.participantsTitle')" :layout="layout">
+      <AppEmpty
+        :icon="appIcons.participants"
+        :title="t('group.participantsTitle')"
+        :description="t('states.notAvailable')"
+      />
     </AppPanel>
   </div>
 </template>

@@ -26,6 +26,8 @@
   const title = computed(() =>
     phone.value && section !== "expenses" ? t(`group.sectionNames.${section}`) : group.title,
   );
+  /** The participants open in a dialog, except on a large window, whose panel shows them. */
+  const popup = computed(() => (layout === "large" ? undefined : "dialog"));
   const showsActions = computed(() => !phone.value || section === "expenses");
   const participantsLabel = computed(() =>
     participantCount === undefined ? t("group.participantsTitle") : t("group.participants", participantCount),
@@ -54,15 +56,16 @@
         :icon="appIcons.participants"
         :label="phone ? participantCount?.toString() : participantsLabel"
         :aria-label="participantsLabel"
-        aria-haspopup="dialog"
+        :aria-haspopup="popup"
         color="neutral"
         variant="outline"
         @click="emit('openParticipants')"
       />
       <UButton
         :icon="appIcons.invite"
-        :label="t('group.invite')"
-        aria-haspopup="dialog"
+        :label="phone ? undefined : t('group.invite')"
+        :aria-label="t('group.invite')"
+        :aria-haspopup="popup"
         color="neutral"
         variant="outline"
         @click="emit('openParticipants')"

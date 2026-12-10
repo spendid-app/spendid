@@ -2,6 +2,7 @@ import { createRouter, createWebHistory, type Router, type RouteRecordRaw, type 
 import AppShell from "../layouts/AppShell.vue";
 import GroupLayout from "../layouts/GroupLayout.vue";
 import AccountPage from "../pages/AccountPage.vue";
+import ExpensePage from "../pages/ExpensePage.vue";
 import CreateOrJoinPage from "../pages/CreateOrJoinPage.vue";
 import GroupSectionPage from "../pages/GroupSectionPage.vue";
 import HomePage from "../pages/HomePage.vue";
@@ -30,6 +31,18 @@ const routes: RouteRecordRaw[] = [
         children: [
           { path: "", name: ROUTE_NAMES.group, redirect: { name: ROUTE_NAMES.groupExpenses } },
           ...groupSectionRoutes,
+          {
+            path: "expenses/new",
+            name: ROUTE_NAMES.groupExpenseNew,
+            component: ExpensePage,
+            meta: { groupSection: "expenses" },
+          },
+          {
+            path: "expenses/:expenseId",
+            name: ROUTE_NAMES.groupExpense,
+            component: ExpensePage,
+            meta: { groupSection: "expenses" },
+          },
         ],
       },
     ],

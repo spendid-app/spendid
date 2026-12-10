@@ -48,7 +48,11 @@
     "title": "Create or join a group"
   },
   "panel": {
-    "close": "Close"
+    "label": "Group details",
+    "close": "Close",
+    "collapse": "Collapse the panel",
+    "expand": "Expand the panel",
+    "resize": "Resize the panel"
   },
   "states": {
     "loading": "Loading…",
@@ -85,5 +89,10 @@
       "rateLimited": "Too many attempts. Wait a moment and try again.",
       "internalError": "The server ran into an error. Try again later."
     }
+  },
+  "expense": {
+    "new": "New expense",
+    "title": "Expense",
+    "back": "Back"
   }
 }
