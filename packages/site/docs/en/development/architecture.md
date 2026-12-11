@@ -30,6 +30,6 @@ Synchronization cycle between a client, the server and the other devices of the 
 
 ## Notifications
 
-A push only carries the group and the log number: the device synchronizes, then builds the notification in its user's language.
+Web Push and UnifiedPush carry a summary encrypted for the device, already written in its user's language, so the notification shows at once. FCM only carries the group and the log number: the device synchronizes, then builds the notification.
 
 <!--@include: ../../../../../docs/dev/plan/hard-problems.md#notifications-->

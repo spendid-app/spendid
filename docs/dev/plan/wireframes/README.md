@@ -154,16 +154,12 @@ Source: [conflict.html](conflict.html). My version and the server's, with the di
 
 ## Beyond the plan
 
-The wireframes show the following, which [the functional specification](../functional.md) does not describe. None of it is a decision: each item is to be confirmed, or dropped, when its screen is built.
+The wireframes show the following, which [the functional specification](../functional.md) did not describe. Apart from what is now in the plan, none of it is a decision: each item is to be confirmed, or dropped, when its screen is built.
 
-### Agreed, with the server work it needs
+### Now in the plan
 
-| Wireframe                                                                       | Server work                                                                                                                                          |
-| ------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Recent activity across all the groups, on the overview                          | [#207](https://github.com/spendid-app/spendid/issues/207)                                                                                            |
-| Per group on the overview: my balance, total spent, participants, last activity | [#209](https://github.com/spendid-app/spendid/issues/209). The specification only lists my balance and the last activity; the other two go beyond it |
-| Activity feed of a group; "added by" and "edited by" on the expense detail      | [#203](https://github.com/spendid-app/spendid/issues/203)                                                                                            |
-| Editing a payment method (the specification lists it)                           | [#210](https://github.com/spendid-app/spendid/issues/210)                                                                                            |
+- [Data model and API](../data-api.md#routes): the recent activity of all the groups on the overview; per group, my balance, the total spent, the participants and the last activity; the activity feed of a group, with "added by" and "edited by" on the expense detail; editing a payment method.
+- [Functional specification](../functional.md): one Balance tab for the balances and the settlement plan, and the [layout of a group on a large window](../functional.md#group-layout-on-a-large-window), where the expenses always show beside a panel. The large drawings of a group no longer describe it.
 
 ### Not decided yet
 
@@ -171,8 +167,8 @@ The wireframes show the following, which [the functional specification](../funct
 - Activity: the filters by type and by participant. The "Load older" button, where the plan describes infinite scrolling; the "created the group" entry, which the specification does not list.
 - Overview: the totals above the table (I am owed, I owe, one per currency, as amounts of different currencies are never added), the count of pending items, the search of groups.
 - Group header: the total spent, and the initials of the participants.
-- Expenses: the "My share" and "For" columns, the photo count, and the balances and settlement plan beside the list.
-- Balance: one tab for what the specification splits into a Balances tab and a Settlements tab; the list of past reimbursements; the payment methods of the payee shown in the tab, masked, before any request, where the plan reads them on demand only, from the debtor of a transfer. The drawing shows them while I am owed, to give the layout.
+- Expenses: the "My share" and "For" columns, and the photo count.
+- Balance: the list of past reimbursements; the payment methods of the payee shown in the tab, masked, before any request, where the plan reads them on demand only, from the debtor of a transfer. The drawing shows them while I am owed, to give the layout.
 - Account: the notification toggles by event (the data model has no preference), the management of signed-in devices (no route lists the sessions).
 - The two layout switch points (1600 px and 700 px) and the content of the "More" tab on a phone.
 
