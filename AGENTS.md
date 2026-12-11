@@ -91,9 +91,9 @@ Dart packages (`packages/client_dart`, `packages/core_dart`, `packages/mobile`) 
 ## Prohibited
 
 - Writing directly to the main branch, rewriting its history or force-pushing to it. Never `--force` without a lease.
-- Adding a dependency without an ADR and a license check (compatible with AGPL-3.0-or-later).
+- Adding a dependency without a license check (compatible with AGPL-3.0-or-later): the PR lists each package it brings into the lockfile with its license. A dependency is pinned to an exact version published at least 7 days earlier.
 - Adding tracking, analytics or a third-party service.
-- Editing an already published migration: add a new file.
+- Editing an already published migration (one that a release contains): add a new file. Until the first release, a schema change edits `0001_init`.
 - Changing shared fixtures without updating `core` in the same PR, and `core_dart` too from phase 5 (until then it only loads and validates them).
 - Disabling or weakening a test to get to green.
 - Hand-editing a generated file (client, OpenAPI export, Dart models): regenerate it.
@@ -106,7 +106,7 @@ Dart packages (`packages/client_dart`, `packages/core_dart`, `packages/mobile`) 
 | ---------------------------------- | -------------------------------------------------- |
 | `docs/dev/plan/README.md`          | principles, field vocabulary, vision and decisions |
 | `docs/dev/plan/governance.md`      | detailed working rules                             |
-| `docs/dev/plan/roadmap.md`         | phases, gates and tasks of phases 0 and 1          |
+| `docs/dev/plan/roadmap.md`         | phases and gates                                   |
 | `docs/dev/plan/monorepo.md`        | layout and dependency rules                        |
 | `docs/dev/plan/stack.md`           | technical choices per layer                        |
 | `docs/dev/plan/functional.md`      | screens and business rules                         |

@@ -24,6 +24,7 @@ Rebase and `git push --force-with-lease` are allowed on your branch, never on `m
 - i18n complete in English if visible text changes (the other languages optional: a missing key falls back to English).
 - Documentation up to date if visible behavior changes. Every page of the documentation site (`packages/site/docs`) is written in English and in French: change both.
 - ADR (`docs/dev/decisions/`) if a decision deviates from the plan.
+- A new dependency is pinned to an exact version published at least 7 days earlier, and the PR lists each package it brings into the lockfile with its license, compatible with AGPL-3.0-or-later.
 - PR linked to its issue with `Closes #N`.
 
 ## License

@@ -2,7 +2,7 @@
 
 Reference for all agents and contributors. Any deviation goes through an ADR (`docs/dev/decisions/`).
 
-The plan holds no copy of the API or of the database schema: the contract is the document that the server exports from its routes (`packages/client/openapi.json`), and the schema is the migrations (`packages/server/migrations/`) ([ADR 0049](../decisions/0049-exported-document-and-migrations-are-the-contract.md)).
+The plan holds no copy of the API or of the database schema: the contract is the document that the server exports from its routes (`packages/client/openapi.json`), and the schema is the migrations (`packages/server/migrations/`). A copy written first would drift from the code without a test noticing.
 
 ## Where to read what
 
@@ -20,7 +20,7 @@ The plan holds no copy of the API or of the database schema: the contract is the
 | [security.md](security.md)               | threat model, authentication, privacy               |
 | [operations.md](operations.md)           | environment variables, deployment, backup           |
 | [governance.md](governance.md)           | working rules for agents and humans                 |
-| [roadmap.md](roadmap.md)                 | phases, gates and tasks of phases 0 and 1           |
+| [roadmap.md](roadmap.md)                 | phases and gates                                    |
 
 ## Guiding principles
 
@@ -48,7 +48,7 @@ spendid is a free, open-source (AGPL-3.0-or-later), self-hostable alternative to
 
 | Topic            | Decision                                                                                                                                             |
 | ---------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Mobile           | Native Flutter, Android only. No iOS project for now (no Mac or Apple account, [ADR 0008](../decisions/0008-flutter-lints-and-no-ios-project.md))    |
+| Mobile           | Native Flutter, Android only. No iOS project for now (no Mac or Apple account); `flutter create --platforms ios` adds it back                        |
 | Web              | Vue 3 + Nuxt UI, installable as a PWA                                                                                                                |
 | Accounts         | Required. Group participants can exist without an account (added by name, linked later)                                                              |
 | Offline          | Offline writes with an outbox and a per-group change log (server is the master)                                                                      |

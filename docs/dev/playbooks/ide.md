@@ -29,7 +29,7 @@ Follow it once after cloning. The repository versions the shared settings of VS 
 
 2. **VS Code**: open the repository root.
    - Install the recommended extensions when prompted (`.vscode/extensions.json`). ESLint and Prettier are listed as unwanted: oxlint and oxfmt replace them.
-   - Accept the workspace TypeScript version when prompted (`js/ts.tsdk.path`). It is the TypeScript 6 of `packages/web`, the version `vue-tsc` uses for `.vue` files (ADR 0007).
+   - Accept the workspace TypeScript version when prompted (`js/ts.tsdk.path`). It is the TypeScript 6 of `packages/web`, the version `vue-tsc` uses for `.vue` files.
    - On save, the oxlint fixes run first, then oxfmt. Fixes come first, so that the formatter lays out what a fix changed. Both read the same configuration as the command line (`.oxlintrc.json`, `.oxfmtrc.json`), type-aware rules included (`options.typeAware`). Dart files are formatted by the Dart extension, with the page width of `analysis_options.yaml`.
    - Tasks (_Terminal > Run Task_): `Setup` runs the installs of step 1. There are also `Server (dev)`, `Web (dev)`, `Site (dev)`, `Test database (start)`, `Test database (stop)`, `Check`, `Format`, `Test (all)`, one test task per package, and `Analyze (Dart)`.
    - Run and debug (`.vscode/launch.json`): `Server (debug)` (Bun, restarts on change), `Web (dev + Chrome)` (Vite, then Chrome on the URL that Vite prints), `Server + Web`, `Mobile (foss)`, `Mobile (google)`, `Test (client_dart)`, `Test (core_dart)` and `Test (mobile)`.
