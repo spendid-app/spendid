@@ -11,9 +11,6 @@
     },
     "packages/server": {
       "entry": ["tests/db/sqlite-writer.ts", "tests/db/counter-reader.ts", "migrations/*.ts"]
-    },
-    "packages/web": {
-      "ignoreDependencies": ["@iconify-json/tabler"]
     }
   }
 }
