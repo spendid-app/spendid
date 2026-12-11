@@ -44,24 +44,24 @@ The API uses camelCase, the database uses snake_case; names are identical except
 
 ## Vision and decisions
 
-spendid is a free, open-source (AGPL-3.0-or-later), self-hostable alternative to Tricount: same workflow (group, expenses, balances, settlements), without the bunq integration.
+spendid is a free, open-source (AGPL-3.0-or-later), self-hostable alternative to Tricount: same workflow (group, expenses, balances, reimbursements), without the bunq integration.
 
-| Topic            | Decision                                                                                                                                             |
-| ---------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Mobile           | Native Flutter, Android only. No iOS project for now (no Mac or Apple account); `flutter create --platforms ios` adds it back                        |
-| Web              | Vue 3 + Nuxt UI, installable as a PWA                                                                                                                |
-| Accounts         | Required. Group participants can exist without an account (added by name, linked later)                                                              |
-| Offline          | Offline writes with an outbox and a per-group change log (server is the master)                                                                      |
-| Splitting        | Multiple payers; even, by shares, by amounts, by percentages                                                                                         |
-| Currencies       | A single currency per group, chosen at creation                                                                                                      |
-| Hosting          | Self-hosting first (Docker Compose, PostgreSQL or SQLite). Public instance not excluded, not targeted. A single server instance per deployment in v1 |
-| Notifications    | Activity feed, optional e-mail via SMTP, Web Push. Then UnifiedPush, then FCM through an optional relay operated by the project                      |
-| Real time        | SSE: one stream per user, which signals "group X changed" and triggers a synchronization                                                             |
-| Attachments      | Photos on a local volume of the server, limits set by the admin                                                                                      |
-| Export           | CSV of a group, JSON export of a group (re-importable), JSON export of the account data. No PDF in v1                                                |
-| Authentication   | E-mail and password. Registration open, invitation-only or closed (admin setting). No OIDC in v1                                                     |
-| Invitation link  | Single, non-expiring, revocable and regenerable                                                                                                      |
-| License and site | AGPL-3.0-or-later. Showcase site and documentation: a single VitePress site in the monorepo                                                          |
+| Topic            | Decision                                                                                                                                                                           |
+| ---------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Mobile           | Native Flutter, Android only, never an app that wraps the web client in a WebView. No iOS project for now (no Mac or Apple account); `flutter create --platforms ios` adds it back |
+| Web              | Vue 3 + Nuxt UI, installable as a PWA                                                                                                                                              |
+| Accounts         | Required. Group participants can exist without an account (added by name, linked later)                                                                                            |
+| Offline          | Offline writes with an outbox and a per-group change log (server is the master)                                                                                                    |
+| Splitting        | Multiple payers; even, by shares, by amounts, by percentages                                                                                                                       |
+| Currencies       | A single currency per group, chosen at creation                                                                                                                                    |
+| Hosting          | Self-hosting first (Docker Compose, PostgreSQL or SQLite). Public instance not excluded, not targeted. A single server instance per deployment in v1                               |
+| Notifications    | Activity feed, optional e-mail via SMTP, Web Push. Then UnifiedPush, then FCM through an optional relay operated by the project                                                    |
+| Real time        | SSE: one stream per user, which signals "group X changed" and triggers a synchronization                                                                                           |
+| Attachments      | Photos on a local volume of the server, limits set by the admin                                                                                                                    |
+| Export           | CSV of a group, JSON export of a group (re-importable), JSON export of the account data. No PDF in v1                                                                              |
+| Authentication   | E-mail and password. Registration open, invitation-only or closed (admin setting). No OIDC in v1                                                                                   |
+| Invitation link  | Single, non-expiring, revocable and regenerable                                                                                                                                    |
+| License and site | AGPL-3.0-or-later. Showcase site and documentation: a single VitePress site in the monorepo                                                                                        |
 
 **Non-goals**: advertising, analytics, tracking, mandatory dependency on a third-party service.
 

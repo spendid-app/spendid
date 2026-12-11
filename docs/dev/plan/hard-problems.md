@@ -2,19 +2,19 @@
 
 Relative sizes, without durations: S, M, L, XL. Risk says how likely we are to get it wrong when writing it.
 
-| Problem                                  | Size | Risk   | Approach in brief                                                               |
-| ---------------------------------------- | ---- | ------ | ------------------------------------------------------------------------------- |
-| Offline synchronization                  | XL   | high   | per-group log, outbox, `rev` per entity, same rules in Dart and TypeScript      |
-| Balances and settlement plan             | L    | medium | integers, deterministic rounding, two implementations, shared fixtures          |
-| Generated Dart client                    | M    | medium | swagger_parser: sealed union of mutations, presence records for partial updates |
-| Multi-provider notifications             | L    | medium | the push only carries "group X changed", the text is built on the device        |
-| Participants without account and linking | M    | medium | a participant can only be linked to one account, first come first served        |
-| Offline attachments                      | M    | low    | separate outbox, content addressed by sha256, compression on the device         |
-| Real-time SSE behind a proxy             | S    | medium | one stream per user, heartbeat, proxy guide                                     |
-| Web and mobile authentication            | M    | low    | cookie for the web, bearer for Flutter, listed `Origin` for mobile              |
-| Deletion and retention                   | S    | medium | deletion markers, purge after a delay, full resync beyond it                    |
-| Amount input                             | S    | low    | exponent per currency, separators according to the language                     |
-| Android publishing                       | M    | medium | `google` and `foss` variants, signing, F-Droid                                  |
+| Problem                                  | Size | Risk   | Approach in brief                                                                 |
+| ---------------------------------------- | ---- | ------ | --------------------------------------------------------------------------------- |
+| Offline synchronization                  | XL   | high   | per-group log, outbox, `rev` per entity, same rules in Dart and TypeScript        |
+| Balances and settlement plan             | L    | medium | integers, deterministic rounding, two implementations, shared fixtures            |
+| Generated Dart client                    | M    | medium | swagger_parser: sealed union of mutations, presence records for partial updates   |
+| Multi-provider notifications             | L    | medium | an encrypted summary for Web Push and UnifiedPush, only "group X changed" for FCM |
+| Participants without account and linking | M    | medium | a participant can only be linked to one account, first come first served          |
+| Offline attachments                      | M    | low    | separate outbox, content addressed by sha256, compression on the device           |
+| Real-time SSE behind a proxy             | S    | medium | one stream per user, heartbeat, proxy guide                                       |
+| Web and mobile authentication            | M    | low    | cookie for the web, bearer for Flutter, listed `Origin` for mobile                |
+| Deletion and retention                   | S    | medium | deletion markers, purge after a delay, full resync beyond it                      |
+| Amount input                             | S    | low    | exponent per currency, separators according to the language                       |
+| Android publishing                       | M    | medium | `google` and `foss` variants, signing, F-Droid                                    |
 
 ## Offline synchronization
 
@@ -37,7 +37,7 @@ hey-api only produces TypeScript. The hard cases are the union of mutations tagg
 
 ## Multi-provider notifications
 
-The payload sent by a provider only contains the group identifier and the log number. The device synchronizes, then builds the notification itself in the user's language. Consequences: the FCM relay and the UnifiedPush distributors see no content, and the same code serves the three providers. The optional FCM relay only carries this identifier, records nothing and its code is in the repository. On Android, notifications are sorted into type channels (new expense, edit, reimbursement), adjustable in the system settings.
+Web Push and UnifiedPush encrypt their payload for the device (RFC 8291): the push service, Google's for Chrome among them, sees only metadata (device, time, size, origin instance). Their payload therefore carries the group, the log number and a summary already written in the language of the account (author, title, amount), so that the notification shows without waiting for a synchronization, which a service worker has little time to run. FCM messages are readable by Google: through the FCM relay, the payload carries only the group identifier and the log number, and the device synchronizes then writes the notification itself. Either way the device synchronizes after a push. The optional FCM relay records nothing and its code is in the repository. On Android, notifications are sorted into type channels (new expense, edit, reimbursement), adjustable in the system settings.
 
 <!-- #region notifications -->
 
@@ -49,11 +49,11 @@ sequenceDiagram
   participant B as Other device
   A->>S: mutation (new expense)
   S->>S: log, notification job
-  S->>P: payload: group and seq only
+  S->>P: encrypted payload: group, seq, summary (FCM: group and seq only)
   P->>B: push (Web Push, UnifiedPush or FCM via relay)
+  B->>B: notification shown (FCM: after the synchronization)
   B->>S: GET /changes?since=lastSeq
   S-->>B: changes
-  B->>B: notification built in the user's language
 ```
 
 <!-- #endregion notifications -->

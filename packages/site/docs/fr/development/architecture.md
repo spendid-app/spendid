@@ -30,6 +30,6 @@ Cycle de synchronisation entre un client, le serveur et les autres appareils du 
 
 ## Notifications
 
-Une notification push ne transporte que le groupe et le numéro de journal : l'appareil se synchronise, puis construit la notification dans la langue de son utilisateur.
+Web Push et UnifiedPush transportent un résumé chiffré pour l'appareil, déjà rédigé dans la langue de son utilisateur : la notification s'affiche aussitôt. FCM ne transporte que le groupe et le numéro de journal : l'appareil se synchronise, puis construit la notification.
 
 <!--@include: ../../../../../docs/dev/plan/hard-problems.md#notifications-->
