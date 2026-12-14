@@ -6,6 +6,7 @@ import { OpenStreams } from "../src/utils/shutdown";
 import { SSE_RETRY_MS } from "../src/utils/sse";
 import { UserStreams } from "../src/utils/user-streams";
 import { captureLogs, stopCapturingLogs } from "./logs";
+import { waitUntil } from "./waiting";
 
 /** Interval long enough that no heartbeat is written during a test. */
 const SILENT_HEARTBEAT_MS = 60_000;
@@ -25,12 +26,6 @@ type TestStream = {
 /** Longest wait for the last bytes of an ended stream in these tests. */
 const TEST_END_TIMEOUT_MS = 20;
 
-/** Longest wait for a stream that the server must abort. */
-const ABORT_DEADLINE_MS = 1000;
-
-/** Pause between two looks at whether a stream was aborted. */
-const POLL_MS = 5;
-
 /**
  * Creates the stream of a client that never reads it: once its first bytes fill the queue, every write waits.
  *
@@ -40,14 +35,6 @@ function unreadStream(): SSEStreamingApi {
   const { readable, writable } = new TransformStream<Uint8Array, Uint8Array>();
 
   return new SSEStreamingApi(writable, readable);
-}
-
-async function waitUntilAborted(sse: SSEStreamingApi): Promise<void> {
-  const deadline = performance.now() + ABORT_DEADLINE_MS;
-
-  while (!sse.aborted && performance.now() < deadline) {
-    await Bun.sleep(POLL_MS);
-  }
 }
 
 function newStream(): TestStream {
@@ -174,7 +161,7 @@ describe("serveEventStream", () => {
     const servedNewest = serveEventStream(dependencies({ userStreams }), ALICE_PHONE, newest.sse);
 
     await servedUnread;
-    await waitUntilAborted(unread);
+    await waitUntil(() => unread.aborted);
 
     expect(unread.aborted).toBe(true);
 

@@ -1,6 +1,7 @@
 import { afterAll, describe, expect, test } from "bun:test";
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
+import { existsSync, readFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { sql } from "kysely";
 import { z } from "zod";
 import { openDatabase } from "../../src/db/database";
@@ -73,6 +74,18 @@ describe("test compose file", () => {
 
   test("pins PostgreSQL 19 by version and digest", () => {
     expect(service.image).toMatch(new RegExp(`^postgres:${POSTGRES_MAJOR}\\.\\d+@sha256:[0-9a-f]{64}$`));
+  });
+});
+
+describe("test SQLite", () => {
+  test("removes the folder of its database on destroy, even if no test queried it", async () => {
+    const database = await openEmptyDatabase("sqlite");
+    const folder = dirname(fileURLToPath(database.url.replace(/^sqlite:/, "file:")));
+
+    expect(existsSync(folder)).toBe(true);
+    await database.destroy();
+
+    expect(existsSync(folder)).toBe(false);
   });
 });
 

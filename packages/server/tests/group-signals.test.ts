@@ -7,12 +7,7 @@ import { DATABASE_KINDS, openEmptyDatabase } from "./db/databases";
 import type { TestDatabase } from "./db/databases";
 import { fixedIdSequence } from "./ids";
 import { captureLogs, stopCapturingLogs } from "./logs";
-
-/** Longest wait for the signal written in the background. */
-const SIGNAL_DEADLINE_MS = 2000;
-
-/** Pause between two looks at what the background signal did. */
-const POLL_MS = 5;
+import { waitUntil } from "./waiting";
 
 const nextId = fixedIdSequence();
 
@@ -24,14 +19,6 @@ class RefusingPlugin implements KyselyPlugin {
 
   transformResult(args: PluginTransformResultArgs): Promise<QueryResult<UnknownRow>> {
     return Promise.resolve(args.result);
-  }
-}
-
-async function waitUntil(condition: () => boolean): Promise<void> {
-  const deadline = performance.now() + SIGNAL_DEADLINE_MS;
-
-  while (!condition() && performance.now() < deadline) {
-    await Bun.sleep(POLL_MS);
   }
 }
 

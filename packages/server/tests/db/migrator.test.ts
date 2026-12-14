@@ -1,6 +1,5 @@
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test } from "bun:test";
-import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { sql } from "kysely";
 import { openDatabase } from "../../src/db/database";
@@ -13,6 +12,7 @@ import {
 } from "../../src/db/migrator";
 import type { Database } from "../../src/db/schema";
 import { rejectionOf } from "../rejection";
+import { temporaryFolder } from "../temporary-folders";
 import { DATABASE_KINDS, openEmptyDatabase, readTableNames } from "./databases";
 import type { TestDatabase } from "./databases";
 
@@ -50,7 +50,7 @@ function sha256(content: string | Buffer): string {
 }
 
 function migrationDirectory(files: Readonly<Record<string, string>>): string {
-  const directory = mkdtempSync(join(tmpdir(), "spendid-migrations-"));
+  const directory = temporaryFolder("migrations");
 
   for (const [name, content] of Object.entries(files)) {
     writeFileSync(join(directory, name), content);
