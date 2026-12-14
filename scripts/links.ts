@@ -1,10 +1,10 @@
-import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
+import { existsSync, globSync, readFileSync, statSync } from "node:fs";
 import { dirname, extname, join, relative, resolve } from "node:path";
 
 import GithubSlugger from "github-slugger";
 import { Lexer, type Token, type Tokens } from "marked";
 
-import { MARKDOWN_DIRECTORIES, MARKDOWN_EXTENSION, MARKDOWN_IGNORED_FILES, MARKDOWN_ROOT_FILES } from "./config";
+import { MARKDOWN_EXTENSION, MARKDOWN_IGNORED_FILES, MARKDOWN_PATTERNS } from "./config";
 
 /** A broken relative link found in a Markdown file. */
 export type LinkProblem = {
@@ -22,48 +22,18 @@ const EXTERNAL_HREF = /^(?:[a-z][a-z0-9+.-]*:|\/\/)/i;
 /** Matches explicit `id` and `name` attributes of inline or block HTML. */
 const HTML_ANCHOR = /\b(?:id|name)=["']([^"']+)["']/gi;
 
-function listMarkdownFiles(directory: string): string[] {
-  const files: string[] = [];
-
-  for (const entry of readdirSync(directory, { withFileTypes: true })) {
-    const path = join(directory, entry.name);
-
-    if (entry.isDirectory()) {
-      files.push(...listMarkdownFiles(path));
-    } else if (extname(entry.name) === MARKDOWN_EXTENSION) {
-      files.push(path);
-    }
-  }
-
-  return files.toSorted();
-}
-
 /**
- * Collects the Markdown files to check: configured directories and root files that exist.
+ * Collects the Markdown files to check: those that match the configured patterns.
  *
  * @param root - Absolute path of the repository root.
  * @returns Absolute paths of the files to check.
  */
 export function collectMarkdownFiles(root: string): string[] {
-  const files: string[] = [];
-
-  for (const directory of MARKDOWN_DIRECTORIES) {
-    const path = join(root, directory);
-
-    if (existsSync(path)) {
-      files.push(...listMarkdownFiles(path));
-    }
-  }
-
-  for (const file of MARKDOWN_ROOT_FILES) {
-    const path = join(root, file);
-
-    if (existsSync(path)) {
-      files.push(path);
-    }
-  }
-
-  return files.filter((file) => !MARKDOWN_IGNORED_FILES.includes(relative(root, file).replaceAll("\\", "/")));
+  return globSync([...MARKDOWN_PATTERNS], { cwd: root })
+    .map((file) => file.replaceAll("\\", "/"))
+    .filter((file) => !MARKDOWN_IGNORED_FILES.includes(file))
+    .toSorted()
+    .map((file) => join(root, file));
 }
 
 function isList(token: Token): token is Tokens.List {
