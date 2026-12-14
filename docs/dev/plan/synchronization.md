@@ -95,7 +95,7 @@ A backup restore can bring the log back to an earlier number: new writes then re
 The outbox may hold several mutations of one entity. The server does not link them: it compares each `baseRev` with the revision it holds, so a predicted one can match a revision that another member produced and overwrite it.
 
 1. A client never predicts a `baseRev`. It ends a batch before the second mutation of one entity, and the mutations queued after it wait too. The second one takes as `baseRev` the revision returned for the first.
-2. **Conflict** on the first: the following mutation of that entity is folded into it (fields combined, the later one wins, a delete replaces the change). "Keep my version" sends the result with the server's `baseRev`, "take the server's version" drops it. The rest of the queue is still sent.
+2. **Conflict** on the first: the following mutation of that entity is folded into it (fields combined, the later one wins, a delete replaces the change). "Keep my version" sends the result with the server's `baseRev`, "take the server's version" drops it. The rest of the queue is still sent. A creation answered `possible_duplicate` with its deletion queued behind it is not offered to the user: the client drops both mutations, since the entity never existed on the server.
 3. **Rejection** of an update: the following mutation is sent with the same `baseRev` and judged on its own. Rejection of a creation: the following ones are rejected with it.
 4. The server does nothing more: these rules are the client's.
 

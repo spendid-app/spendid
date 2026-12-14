@@ -62,7 +62,8 @@ function foldedEnvelope(earlier: MutationEnvelope, later: MutationEnvelope): Mut
  *
  * A base revision is never predicted: a batch ends before the second mutation of an entity, which takes the revision
  * the server returns for the first one. It is folded into a first one in conflict, rejected with a refused creation,
- * and sent on the same base revision after a rejected change.
+ * and sent on the same base revision after a rejected change. A creation in conflict as a possible duplicate that a
+ * deletion replaces leaves the queue: the server never held it.
  */
 export class Outbox {
   readonly #entries: OutboxEntry[] = [];
@@ -99,6 +100,7 @@ export class Outbox {
     if (earlier?.state === "conflict") {
       earlier.envelope = foldedEnvelope(earlier.envelope, envelope);
       this.#fates.set(envelope.mutationId, "folded");
+      this.#dropDeletedDuplicate(earlier);
 
       return;
     }
@@ -184,6 +186,7 @@ export class Outbox {
 
       if (result.status === "conflict") {
         this.#foldFollowers(entry);
+        this.#dropDeletedDuplicate(entry);
         continue;
       }
 
@@ -308,6 +311,12 @@ export class Outbox {
       head.envelope = foldedEnvelope(head.envelope, follower.envelope);
       this.#fates.set(follower.mutationId, "folded");
       this.#entries.splice(this.#entries.indexOf(follower), 1);
+    }
+  }
+
+  #dropDeletedDuplicate(entry: OutboxEntry): void {
+    if (entry.result?.code === "possible_duplicate" && entry.envelope.type === "expense.delete") {
+      this.drop(entry.mutationId);
     }
   }
 

@@ -1,6 +1,6 @@
 {
   "name": "possible-duplicate",
-  "description": "Two accounts record the same reimbursement offline: the second one conflicts as a possible duplicate and is dropped, two partial repayments of one account are both applied, and a reimbursement recorded on a stale log position is kept once the user confirms it.",
+  "description": "Two accounts record the same reimbursement offline: the second one conflicts as a possible duplicate and is dropped, two partial repayments of one account are both applied, and a reimbursement recorded on a stale log position is kept once the user confirms it. A duplicate whose deletion is queued behind it is dropped with it.",
   "currency": "EUR",
   "accounts": [
     {
@@ -264,6 +264,46 @@
       "client": "owner-laptop"
     },
     {
+      "action": "write",
+      "client": "member-phone",
+      "mutationId": "0193a8c2-0000-7000-8000-000000000009",
+      "mutation": {
+        "type": "expense.upsert",
+        "entityId": "0193a8c2-0000-7000-8000-0000000000e7",
+        "expense": {
+          "type": "reimbursement",
+          "title": "Ben pays Ann back",
+          "date": "2026-05-01",
+          "amount": "300",
+          "splitMethod": "even",
+          "payers": [
+            {
+              "participantId": "0193a8c2-0000-7000-8000-0000000000a2",
+              "amount": "300"
+            }
+          ],
+          "shares": [
+            {
+              "participantId": "0193a8c2-0000-7000-8000-0000000000a1"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "action": "write",
+      "client": "member-phone",
+      "mutationId": "0193a8c2-0000-7000-8000-000000000010",
+      "mutation": {
+        "type": "expense.delete",
+        "entityId": "0193a8c2-0000-7000-8000-0000000000e7"
+      }
+    },
+    {
+      "action": "sync",
+      "client": "member-phone"
+    },
+    {
       "action": "pull",
       "client": "owner-phone"
     },
@@ -366,6 +406,18 @@
             "replayed": false
           }
         ]
+      },
+      {
+        "client": "member-phone",
+        "results": [
+          {
+            "mutationId": "0193a8c2-0000-7000-8000-000000000009",
+            "status": "conflict",
+            "code": "possible_duplicate",
+            "rev": null,
+            "replayed": false
+          }
+        ]
       }
     ],
     "pulls": [
@@ -403,6 +455,10 @@
       },
       {
         "client": "owner-laptop",
+        "resetRequired": false
+      },
+      {
+        "client": "member-phone",
         "resetRequired": false
       },
       {

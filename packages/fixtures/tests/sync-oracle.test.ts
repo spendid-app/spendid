@@ -94,8 +94,8 @@ function annUpsert(name: string): ScenarioParticipantUpsert {
   return { type: "participant.upsert", entityId: ANN, name };
 }
 
-function resultFor(n: number, status: ResultStatus, rev: number | null): ServerResult {
-  return { mutationId: mutationId(n), status, code: null, rev, replayed: false, position: null };
+function resultFor(n: number, status: ResultStatus, rev: number | null, code: string | null = null): ServerResult {
+  return { mutationId: mutationId(n), status, code, rev, replayed: false, position: null };
 }
 
 /** A server whose group holds Ann and Ben, and their dinner. */
@@ -366,6 +366,29 @@ describe("client model", () => {
     expect(client.takeBatch()).toEqual([
       { type: "expense.delete", entityId: DINNER, mutationId: mutationId(1), baseRev: 2 },
     ]);
+  });
+
+  test.each([
+    ["before", true],
+    ["after", false],
+  ])("drops a duplicate creation and a deletion written %s its conflict", (_moment, writtenBefore) => {
+    const client = new ClientModel("phone", OWNER);
+    const deletion = { type: "expense.delete", entityId: REPAYMENT } as const;
+
+    client.write(mutationId(1), { type: "expense.upsert", entityId: REPAYMENT, expense: repayment() });
+
+    if (writtenBefore) {
+      client.write(mutationId(2), deletion);
+    }
+
+    client.takeBatch();
+    client.settle([resultFor(1, "conflict", null, "possible_duplicate")]);
+
+    if (!writtenBefore) {
+      client.write(mutationId(2), deletion);
+    }
+
+    expect(client.outboxStates()).toEqual([]);
   });
 
   test("sends the change that follows a rejected update on the same base revision", () => {

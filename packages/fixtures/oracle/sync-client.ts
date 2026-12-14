@@ -62,7 +62,8 @@ function entityKey(mutation: ScenarioMutation): string {
  *
  * A base revision is never predicted: a batch ends before the second mutation of an entity, which takes the revision
  * the server returns for the first one. It is folded into a first one in conflict, rejected with a refused creation,
- * and sent on the same base revision after a rejected change.
+ * and sent on the same base revision after a rejected change. A creation in conflict as a possible duplicate that a
+ * deletion replaces leaves the outbox: the server never held it.
  */
 export class ClientModel {
   /** Name of the device. */
@@ -119,6 +120,7 @@ export class ClientModel {
 
     if (earlier?.state === "conflict") {
       earlier.mutation = foldedMutation(earlier.mutation, { ...mutation, mutationId });
+      this.#dropDeletedDuplicate(earlier);
 
       return;
     }
@@ -199,6 +201,7 @@ export class ClientModel {
         entry.state = "conflict";
         entry.conflict = result;
         this.#foldFollowers(entry);
+        this.#dropDeletedDuplicate(entry);
       }
     }
   }
@@ -299,6 +302,12 @@ export class ClientModel {
     for (const follower of this.#followersOf(head.mutation)) {
       head.mutation = foldedMutation(head.mutation, follower.mutation);
       this.#outbox.splice(this.#outbox.indexOf(follower), 1);
+    }
+  }
+
+  #dropDeletedDuplicate(entry: OutboxEntry): void {
+    if (entry.conflict?.code === "possible_duplicate" && entry.mutation.type === "expense.delete") {
+      this.#outbox.splice(this.#outbox.indexOf(entry), 1);
     }
   }
 
