@@ -1,10 +1,11 @@
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { computeBalances, computeSettlementPlan, computeShares, fromMinorUnits } from "@spendid/core";
 import type { ExpenseEntry, ParticipantBalance, Transfer } from "@spendid/core";
+import { settlementDocuments } from "@spendid/fixtures";
+import type { SettlementCase } from "@spendid/fixtures";
 import { EXPENSE_TYPES, MAX_AMOUNT_MINOR } from "@spendid/shared";
 import type { ExpenseType } from "@spendid/shared";
 import type { Insertable, Kysely } from "kysely";
-import settlementFixtures from "../../../fixtures/settlement.json" with { type: "json" };
 import { migrateToLatest } from "../../src/db/migrator";
 import type { Database } from "../../src/db/schema";
 import { writeTransaction } from "../../src/db/transaction";
@@ -16,41 +17,6 @@ import { fixedIdSequence } from "../ids";
 import { DATABASE_KINDS, openEmptyDatabase } from "./databases";
 import type { TestDatabase } from "./databases";
 
-type SettlementFixturePart = {
-  readonly participantId: string;
-  readonly amount: string;
-};
-
-type SettlementFixtureExpense = {
-  readonly type: string;
-  readonly total: string;
-  readonly repeat?: number;
-  readonly payers: readonly SettlementFixturePart[];
-  readonly shares: readonly SettlementFixturePart[];
-};
-
-type SettlementFixtureTransfer = {
-  readonly from: string;
-  readonly to: string;
-  readonly amount: string;
-};
-
-type SettlementFixtureCase = {
-  readonly name: string;
-  readonly currency: string;
-  readonly expenses: readonly SettlementFixtureExpense[];
-  readonly expected:
-    | {
-        readonly balances: readonly SettlementFixturePart[];
-        readonly transfers: readonly SettlementFixtureTransfer[];
-      }
-    | { readonly error: string };
-};
-
-type SettlementFixtureFile = {
-  readonly cases: readonly SettlementFixtureCase[];
-};
-
 /** Rows of the expenses of a test, written in bulk. */
 type ExpenseRows = {
   readonly expenses: Insertable<Database["expenses"]>[];
@@ -58,7 +24,7 @@ type ExpenseRows = {
   readonly shares: Insertable<Database["expense_shares"]>[];
 };
 
-const file: SettlementFixtureFile = settlementFixtures;
+const file = settlementDocuments();
 
 /** Expenses whose balances exceed 2^53 once summed: 9,009 × 10^12 minor units. */
 const HEAVY_EXPENSE_COUNT = 9009;
@@ -166,7 +132,7 @@ function expenseType(type: string): ExpenseType {
   return known;
 }
 
-function fixtureEntries(fixture: SettlementFixtureCase): ExpenseEntry[] {
+function fixtureEntries(fixture: SettlementCase): ExpenseEntry[] {
   return fixture.expenses.flatMap((expense) =>
     Array.from<unknown, ExpenseEntry>({ length: expense.repeat ?? 1 }, () => ({
       type: expenseType(expense.type),
@@ -183,7 +149,7 @@ function fixtureEntries(fixture: SettlementFixtureCase): ExpenseEntry[] {
   );
 }
 
-function expectedBalances(fixture: SettlementFixtureCase): Balances | undefined {
+function expectedBalances(fixture: SettlementCase): Balances | undefined {
   const expected = fixture.expected;
 
   if ("error" in expected) {

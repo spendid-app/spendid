@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
-import splitFixtures from "../../fixtures/split.json" with { type: "json" };
+import { splitDocuments } from "@spendid/fixtures";
+import type { ParticipantAmount, SplitCase, SplitExpectation, SplitInput } from "@spendid/fixtures";
 import { migrateToLatest } from "../src/db/migrator";
 import { expenseUpsertMutationSchema } from "../src/models/expenses";
 import type { ExpenseUpsert } from "../src/models/expenses";
@@ -12,37 +13,10 @@ import { fixedIdSequence } from "./ids";
 import { mutationRejectionOutcome } from "./rejection";
 import type { RejectionOutcome } from "./rejection";
 
-type SplitFixtureInput = {
-  readonly participantId: string;
-  readonly weight?: number;
-  readonly basisPoints?: number;
-  readonly amount?: string;
-};
-
-type SplitFixtureShare = {
-  readonly participantId: string;
-  readonly amount: string;
-};
-
-type SplitFixtureExpectation = { readonly shares: readonly SplitFixtureShare[] } | { readonly error: string };
-
-type SplitFixtureCase = {
-  readonly name: string;
-  readonly currency: string;
-  readonly total: string;
-  readonly method: string;
-  readonly inputs: readonly SplitFixtureInput[];
-  readonly expected: SplitFixtureExpectation;
-};
-
-type SplitFixtureFile = {
-  readonly cases: readonly SplitFixtureCase[];
-};
-
 /** Outcome of a case replayed through the mutation: the stored shares, or the code and detail of the rejection. */
-type ReplayOutcome = { readonly shares: readonly SplitFixtureShare[] } | { readonly rejection: RejectionOutcome };
+type ReplayOutcome = { readonly shares: readonly ParticipantAmount[] } | { readonly rejection: RejectionOutcome };
 
-const file: SplitFixtureFile = splitFixtures;
+const file = splitDocuments();
 
 /**
  * Cases whose inputs the schema of the mutation already refuses, before `core` sees them.
@@ -78,7 +52,7 @@ function fixtureParticipantIds(): string[] {
   return [...new Set(file.cases.flatMap((fixture) => fixture.inputs.map((input) => input.participantId)))];
 }
 
-function shareBody(input: SplitFixtureInput): Readonly<Record<string, unknown>> {
+function shareBody(input: SplitInput): Readonly<Record<string, unknown>> {
   return {
     participantId: input.participantId,
     ...(input.weight === undefined ? {} : { weight: input.weight }),
@@ -87,7 +61,7 @@ function shareBody(input: SplitFixtureInput): Readonly<Record<string, unknown>> 
   };
 }
 
-function mutationBody(fixture: SplitFixtureCase, expenseId: string): Readonly<Record<string, unknown>> {
+function mutationBody(fixture: SplitCase, expenseId: string): Readonly<Record<string, unknown>> {
   const total = Number(fixture.total);
 
   return {
@@ -107,7 +81,7 @@ function mutationBody(fixture: SplitFixtureCase, expenseId: string): Readonly<Re
   };
 }
 
-function expectedOutcome(expected: SplitFixtureExpectation): ReplayOutcome {
+function expectedOutcome(expected: SplitExpectation): ReplayOutcome {
   if ("shares" in expected) {
     return { shares: expected.shares };
   }
@@ -166,7 +140,7 @@ describe.each(DATABASE_KINDS)("the cases of split.json replayed through expense.
     return undefined;
   }
 
-  async function replay(fixture: SplitFixtureCase): Promise<ReplayOutcome> {
+  async function replay(fixture: SplitCase): Promise<ReplayOutcome> {
     const groupId = groupIds.get(fixture.currency) ?? "";
     const expenseId = nextId();
     const rejection = await rejectionOfUpsert(
