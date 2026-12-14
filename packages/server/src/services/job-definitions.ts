@@ -55,7 +55,7 @@ export function serverJobDefinitions(dependencies: JobDependencies): JobDefiniti
     [ORPHAN_MEDIA_JOB_TYPE]: {
       run: async function runOrphanMediaRemoval(_job, signal): Promise<void> {
         log.info("The removal of orphan media files ended.", {
-          removedFiles: await removeOrphanMedia(dependencies, now(), signal),
+          ...(await removeOrphanMedia(dependencies, now(), signal)),
         });
       },
       everyMs: ORPHAN_MEDIA_INTERVAL_MS,
