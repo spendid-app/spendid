@@ -3,17 +3,17 @@ import type { Kysely, Transaction } from "kysely";
 import type { Database } from "../db/schema";
 import { writeTransaction } from "../db/transaction";
 import { deleteAppliedMutationsBefore } from "../repositories/applied-mutations";
-import { lockGroup, lockGroupIfPresent } from "../repositories/change-log";
+import { lockGroupIfPresent } from "../repositories/change-log";
 import { listGroupsWithExpensesDeletedBefore } from "../repositories/expense-reads";
 import { deleteExpensesDeletedBefore } from "../repositories/expense-writes";
 import { deleteGroupDeletedBefore, listGroupsDeletedBefore } from "../repositories/groups";
-import { listGroupMediaKeys } from "../repositories/media-reads";
 import { deleteMediaOfExpenses } from "../repositories/media-writes";
 import type { MediaFiles } from "../storage/media-files";
 import { createLogger } from "../utils/logger";
 import { chunksOf, countTrue, mapInSequence, sum } from "../utils/sequence";
 import { type Settled, settleEach, throwIfAny } from "../utils/settle";
 import { MS_PER_DAY } from "../utils/time";
+import { eraseGroupIfEligible } from "./group-erasure";
 
 const log = createLogger("jobs");
 
@@ -48,34 +48,17 @@ function purgeFailureMessage(groupId: string): string {
   return `The purge could not remove the data of the group ${groupId}.`;
 }
 
-/**
- * Removes one deleted group, then the files of its photos, whose rows go with the group.
- *
- * The keys are read under the group lock, so they are those of the rows that the deletion takes.
- */
+/** Removes one group deleted before the retention delay, then the files of its photos. */
 async function purgeDeletedGroup(
   dependencies: PurgeDependencies,
   groupId: string,
   deletedBefore: number,
 ): Promise<boolean> {
-  const fileKeys = await writeTransaction(dependencies.db, async (trx) => {
-    await lockGroup(trx, groupId);
-
-    const keys = await listGroupMediaKeys(trx, groupId);
-
-    return (await deleteGroupDeletedBefore(trx, groupId, deletedBefore)) ? keys : undefined;
+  return await eraseGroupIfEligible(dependencies, groupId, {
+    eraseIfEligible: (trx) => deleteGroupDeletedBefore(trx, groupId, deletedBefore),
+    keptMessage: "A deleted group is kept: it is gone or was deleted too recently.",
+    erasedMessage: "A deleted group is purged.",
   });
-
-  if (fileKeys === undefined) {
-    log.debug("A deleted group is kept: it is gone or was deleted too recently.", { groupId });
-
-    return false;
-  }
-
-  log.debug("A deleted group is purged.", { groupId, files: fileKeys.length });
-  await dependencies.files.remove(fileKeys);
-
-  return true;
 }
 
 async function purgeDeletedGroups(
