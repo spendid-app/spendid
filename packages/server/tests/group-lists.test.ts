@@ -3,16 +3,14 @@ import type { OpenAPIHono } from "@hono/zod-openapi";
 import { migrateToLatest } from "../src/db/migrator";
 import { categoryListSchema } from "../src/models/categories";
 import type { Category } from "../src/models/categories";
-import { groupSchema } from "../src/models/groups";
 import type { Group } from "../src/models/groups";
 import { participantListSchema } from "../src/models/participants";
 import type { Participant } from "../src/models/participants";
-import { API_PREFIX } from "../src/utils/openapi";
-import { bearer, createAccountsApp, requestAs, signUpAccount } from "./accounts";
+import { bearer, createAccountsApp, signUpAccount } from "./accounts";
 import type { TestAccount } from "./accounts";
 import { DATABASE_KINDS, openEmptyDatabase } from "./db/databases";
 import type { TestDatabase } from "./db/databases";
-import { groupPath, ownerGroup } from "./group-api";
+import { groupPath, joinAs, ownerGroup } from "./group-api";
 import { insertParticipantRow } from "./group-rows";
 import { fixedIdSequence } from "./ids";
 import { SETUP_TIMEOUT_MS } from "./timeouts";
@@ -43,14 +41,10 @@ describe.each(DATABASE_KINDS)("reads of the participants and categories of a gro
 
     const member = await signUpAccount(app, database, "Member");
     const [created, token] = await ownerGroup(app, database.db, owner, nextId());
-    const joined = await requestAs(app, "POST", `${API_PREFIX}/invitations/${token}/join`, member.token, {
-      newParticipantName: "Zoe",
-    });
-
-    expect(joined.status).toBe(200);
+    const joined = await joinAs(app, member, token, { newParticipantName: "Zoe" });
 
     group = created;
-    memberParticipantId = groupSchema.parse(await joined.json()).participantId;
+    memberParticipantId = joined.participantId;
     archivedId = nextId();
     await insertParticipantRow(database.db, group.id, { id: archivedId, name: "Ada", archived: true });
   }, SETUP_TIMEOUT_MS);

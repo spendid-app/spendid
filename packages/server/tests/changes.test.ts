@@ -10,10 +10,9 @@ import { DATABASE_KINDS, openEmptyDatabase } from "./db/databases";
 import type { TestDatabase } from "./db/databases";
 import { actingAfter, orderedSelectOf } from "./db/interleaved";
 import { errorCode } from "./error-body";
-import { groupPath, ownerGroup, readLog } from "./group-api";
+import { groupPath, joinAs, ownerGroup, readLog } from "./group-api";
 import type { LogRow } from "./group-api";
 import { fixedIdSequence } from "./ids";
-import { joinPath } from "./invitation-api";
 import { ACCESS_LOSSES, appLosingAccess } from "./lost-access";
 import { evenExpense } from "./expense-mutations";
 import { documentSchema } from "./openapi-document";
@@ -101,14 +100,13 @@ describe.each(DATABASE_KINDS)("changes route on %s", (kind) => {
 
   test("carries the group as the reader sees it, and each member account with its participant and role", async () => {
     const group = await newGroup();
-    const join = await requestAs(app, "POST", joinPath(group.invitationToken), member.token, {
-      newParticipantName: "Bob",
-    });
+
+    await joinAs(app, member, group.invitationToken, { newParticipantName: "Bob" });
+
     const page = await readChangesPage(app, member, group.id, { since: 0 });
     const memberGroup = page.changes.find((change) => change.entity === "group")?.data;
     const memberships = page.changes.filter((change) => change.entity === "membership");
 
-    expect(join.status).toBeLessThan(300);
     expect(memberGroup).toMatchObject({ id: group.id, role: "member", rev: group.rev });
     expect(memberships.map((change) => [change.entityId, change.rev, change.data])).toEqual([
       [owner.userId, null, { userId: owner.userId, participantId: group.participantId, role: "owner" }],
@@ -338,9 +336,7 @@ describe.each(DATABASE_KINDS)("changes route on %s", (kind) => {
     async ({ loss, status, code }) => {
       const [group, token] = await ownerGroup(app, database.db, owner, nextId());
 
-      expect((await requestAs(app, "POST", joinPath(token), member.token, { newParticipantName: "Zoe" })).status).toBe(
-        200,
-      );
+      await joinAs(app, member, token, { newParticipantName: "Zoe" });
 
       const interrupted = appLosingAccess(database, group.id, member.userId, loss);
       const response = await requestChanges(interrupted, member, group.id, { since: 0 });

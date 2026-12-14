@@ -5,7 +5,6 @@ import { migrateToLatest } from "../src/db/migrator";
 import { activityPageSchema } from "../src/models/activity";
 import type { ActivityEntry } from "../src/models/activity";
 import type { Group } from "../src/models/groups";
-import { groupSchema } from "../src/models/groups";
 import { recentActivityPageSchema } from "../src/models/recent-activity";
 import type { RecentActivityEntry, RecentActivityPage } from "../src/models/recent-activity";
 import { EVERY_VALUE } from "../src/services/client-compatibility";
@@ -18,9 +17,8 @@ import { DATABASE_KINDS, openEmptyDatabase } from "./db/databases";
 import type { TestDatabase } from "./db/databases";
 import { errorCode } from "./error-body";
 import { evenExpense } from "./expense-mutations";
-import { createGroupAs, groupPath, joinTokenOf } from "./group-api";
+import { createGroupAs, groupPath, joinAs, joinTokenOf } from "./group-api";
 import { fixedIdSequence } from "./ids";
-import { joinPath } from "./invitation-api";
 import { jsonOf } from "./json-response";
 import { documentSchema } from "./openapi-document";
 import { queryCounter } from "./query-counter";
@@ -106,11 +104,10 @@ describe.each(DATABASE_KINDS)("recent activity route on %s", (kind) => {
     participantName = "Member",
   ): Promise<SharedGroup> {
     const group = await createGroup(owner, title);
-    const response = await requestAs(app, "POST", joinPath(await joinTokenOf(database.db, group.id)), member.token, {
-      newParticipantName: participantName,
-    });
+    const token = await joinTokenOf(database.db, group.id);
+    const { participantId } = await joinAs(app, member, token, { newParticipantName: participantName });
 
-    return { group, memberParticipantId: groupSchema.parse(await response.json()).participantId };
+    return { group, memberParticipantId: participantId };
   }
 
   async function addExpense(account: TestAccount, groupId: string, participantId: string): Promise<void> {

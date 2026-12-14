@@ -3,7 +3,6 @@ import type { OpenAPIHono } from "@hono/zod-openapi";
 import type { PaymentMethodKind } from "@spendid/shared";
 import type { Kysely } from "kysely";
 import type { Database } from "../src/db/schema";
-import { groupSchema } from "../src/models/groups";
 import { paymentMethodMaskedSchema, paymentMethodReadPageSchema } from "../src/models/payment-methods";
 import type { PaymentMethodMasked, PaymentMethodReadPage } from "../src/models/payment-methods";
 import { API_PREFIX } from "../src/utils/openapi";
@@ -11,8 +10,7 @@ import { createPaymentMethodKeyRing } from "../src/utils/payment-method-cipher";
 import { bearer, requestAs } from "./accounts";
 import type { TestAccount } from "./accounts";
 import { evenExpense, upsertExpense } from "./expense-mutations";
-import { groupPath, ownerGroup } from "./group-api";
-import { joinPath } from "./invitation-api";
+import { groupPath, joinAs, ownerGroup } from "./group-api";
 import { jsonOf } from "./json-response";
 import { SECRET_KEY } from "./required-vars";
 
@@ -154,9 +152,9 @@ export async function debtGroup(
   ids: DebtIds,
 ): Promise<DebtGroup> {
   const [group, token] = await ownerGroup(app, db, members.creditor, ids.groupId);
-  const joined = await requestAs(app, "POST", joinPath(token), members.debtor.token, { newParticipantName: "Debtor" });
-
-  const debtorParticipantId = groupSchema.parse(await jsonOf(joined, 200)).participantId;
+  const { participantId: debtorParticipantId } = await joinAs(app, members.debtor, token, {
+    newParticipantName: "Debtor",
+  });
 
   await upsertExpense(db, group.id, {
     entityId: ids.expenseId,

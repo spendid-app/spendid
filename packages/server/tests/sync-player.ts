@@ -1,14 +1,12 @@
 import type { OpenAPIHono } from "@hono/zod-openapi";
 import type { MutationResult } from "../src/models/mutation-results";
 import type { MutationEnvelope } from "../src/models/mutations";
-import { requestAs, signUpAccount } from "./accounts";
+import { signUpAccount } from "./accounts";
 import type { TestAccount } from "./accounts";
 import type { TestDatabase } from "./db/databases";
 import { backupGroup, restoreGroup } from "./group-backup";
 import type { GroupBackup } from "./group-backup";
-import { createGroupAs } from "./group-api";
-import { joinPath } from "./invitation-api";
-import { jsonOf } from "./json-response";
+import { createGroupAs, joinAs } from "./group-api";
 import { OutboxClient } from "./outbox-client";
 import type { NetworkFailure, ReceivedBatch } from "./outbox-client";
 import { mapInSequence } from "../src/utils/sequence";
@@ -128,11 +126,8 @@ async function pull(play: Play, client: OutboxClient, cutAfterPages: number | un
 
 async function join(play: Play, accountName: string, participantId: string): Promise<void> {
   const account = accountNamed(play.accounts, play.scenario, accountName);
-  const response = await requestAs(play.context.app, "POST", joinPath(play.invitationToken), account.token, {
-    participantId,
-  });
 
-  await jsonOf(response, 200);
+  await joinAs(play.context.app, account, play.invitationToken, { participantId });
 }
 
 async function backup(play: Play): Promise<void> {

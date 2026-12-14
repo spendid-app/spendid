@@ -23,10 +23,9 @@ import type { TestAccount } from "./accounts";
 import { DATABASE_KINDS, openEmptyDatabase } from "./db/databases";
 import type { TestDatabase } from "./db/databases";
 import { evenExpense, upsertExpense } from "./expense-mutations";
-import { groupPath, ownerGroup } from "./group-api";
+import { groupPath, joinAs, ownerGroup } from "./group-api";
 import { fixedIdSequence } from "./ids";
 import { writeAfterFirstSelectFrom } from "./interleaved-write";
-import { joinPath } from "./invitation-api";
 import { onlyJobType } from "./job-types";
 import { rejectionOf } from "./rejection";
 import { uploadPhoto } from "./sync-api";
@@ -62,12 +61,6 @@ describe.each(DATABASE_KINDS)("deletion of empty groups on %s", (kind) => {
 
   async function leave(account: TestAccount, groupId: string): Promise<void> {
     expect((await requestAs(app, "POST", groupPath(groupId, "/leave"), account.token)).status).toBe(204);
-  }
-
-  async function joinAs(account: TestAccount, token: string): Promise<void> {
-    const response = await requestAs(app, "POST", joinPath(token), account.token, { newParticipantName: "Joiner" });
-
-    expect(response.status).toBe(200);
   }
 
   /** Creates a group of the owner, which it leaves at a time, the group then left without a member. */
@@ -147,7 +140,7 @@ describe.each(DATABASE_KINDS)("deletion of empty groups on %s", (kind) => {
     const leftAgainAt = leftAt + 20 * MS_PER_DAY;
 
     at(leftAt + 10 * MS_PER_DAY);
-    await joinAs(joiner, group.token);
+    await joinAs(app, joiner, group.token, { newParticipantName: "Joiner" });
 
     expect(await deleteEmptyGroups(dependencies(), leftAt + DELAY_MS)).toBe(0);
 
@@ -168,7 +161,7 @@ describe.each(DATABASE_KINDS)("deletion of empty groups on %s", (kind) => {
     expect(await listGroupsEmptyBefore(database.db, emptyBefore)).toContain(group.id);
 
     at(leftAt + 1);
-    await joinAs(joiner, group.token);
+    await joinAs(app, joiner, group.token, { newParticipantName: "Joiner" });
 
     expect(await deleteGroupIfEmpty(dependencies(), group.id, emptyBefore)).toBe(false);
     expect(await groupExists(group.id)).toBe(true);

@@ -3,7 +3,6 @@ import type { OpenAPIHono } from "@hono/zod-openapi";
 import { TOMBSTONE_RETENTION_DAYS } from "@spendid/shared";
 import { sql } from "kysely";
 import { migrateToLatest } from "../src/db/migrator";
-import { groupSchema } from "../src/models/groups";
 import { paymentMethodClearListSchema } from "../src/models/payment-methods";
 import type { PaymentMethodClear } from "../src/models/payment-methods";
 import { PURGE_JOB_TYPE, serverJobDefinitions } from "../src/services/job-definitions";
@@ -18,9 +17,8 @@ import type { TestDatabase } from "./db/databases";
 import { actingBeforeTransaction } from "./db/interleaved";
 import { errorCode } from "./error-body";
 import { evenExpense } from "./expense-mutations";
-import { joinTokenOf, ownerGroup } from "./group-api";
+import { joinAs, joinTokenOf, ownerGroup } from "./group-api";
 import { fixedIdSequence } from "./ids";
-import { joinPath } from "./invitation-api";
 import { onlyJobType } from "./job-types";
 import { captureLogs, stopCapturingLogs } from "./logs";
 import type { CapturedLogs } from "./logs";
@@ -115,10 +113,8 @@ describe.each(DATABASE_KINDS)("security review of the payment methods on %s", (k
     const victim = await newCreditor();
     const member = await newAccount("Member");
     const [group] = await ownerGroup(app, database.db, victim, nextId());
-    const joined = await requestAs(app, "POST", joinPath(await joinTokenOf(database.db, group.id)), member.token, {
-      newParticipantName: "Member",
-    });
-    const memberParticipantId = groupSchema.parse(await joined.json()).participantId;
+    const token = await joinTokenOf(database.db, group.id);
+    const { participantId: memberParticipantId } = await joinAs(app, member, token, { newParticipantName: "Member" });
     const expenseId = nextId();
 
     expect((await read(member, group.id, group.participantId)).status).toBe(404);

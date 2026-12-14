@@ -7,23 +7,22 @@ import { activityPageSchema } from "../src/models/activity";
 import type { ActivityEntry } from "../src/models/activity";
 import { balancesSchema } from "../src/models/balances";
 import type { KnownValues } from "../src/models/client-version";
-import { groupPageSchema, groupSchema } from "../src/models/groups";
+import { groupPageSchema } from "../src/models/groups";
 import type { Group, GroupListItem, GroupSummary } from "../src/models/groups";
 import { insertInChunks } from "../src/repositories/chunked-insert";
 import { CLIENT_HEADER } from "../src/middlewares/client-version";
 import { listGroups } from "../src/services/groups";
 import { API_PREFIX } from "../src/utils/openapi";
 import { deleteAccountNow } from "./account-deletions";
-import { bearer, createAccountsApp, requestAs, signUpAccount } from "./accounts";
+import { bearer, createAccountsApp, signUpAccount } from "./accounts";
 import type { TestAccount } from "./accounts";
 import { DATABASE_KINDS, openEmptyDatabase } from "./db/databases";
 import type { TestDatabase } from "./db/databases";
 import { errorCode } from "./error-body";
 import { evenExpense } from "./expense-mutations";
-import { groupPath, ownerGroup, readLog } from "./group-api";
+import { groupPath, joinAs, ownerGroup, readLog } from "./group-api";
 import { FIXTURE_NOW } from "./group-rows";
 import { fixedIdSequence } from "./ids";
-import { joinPath } from "./invitation-api";
 import { jsonOf } from "./json-response";
 import { mutationOf } from "./mutation-batches";
 import { queryCounter } from "./query-counter";
@@ -93,12 +92,12 @@ describe.each(DATABASE_KINDS)("summaries of the list of the groups on %s", (kind
 
   async function sharedGroup(): Promise<SharedGroup> {
     const [group, token] = await ownerGroup(app, database.db, owner, nextId());
-    const response = await requestAs(app, "POST", joinPath(token), member.token, { newParticipantName: "Member" });
+    const { participantId } = await joinAs(app, member, token, { newParticipantName: "Member" });
 
     return {
       group,
       ownerParticipantId: group.participantId,
-      memberParticipantId: groupSchema.parse(await response.json()).participantId,
+      memberParticipantId: participantId,
     };
   }
 
@@ -295,8 +294,9 @@ describe.each(DATABASE_KINDS)("summaries of the list of the groups on %s", (kind
   test("summarizes a group whose author of the newest entries deleted their account, without the account", async () => {
     const leaving = await signUpAccount(app, database, "Leaving");
     const [group, token] = await ownerGroup(app, database.db, owner, nextId());
-    const response = await requestAs(app, "POST", joinPath(token), leaving.token, { newParticipantName: "Leaving" });
-    const leavingParticipantId = groupSchema.parse(await response.json()).participantId;
+    const { participantId: leavingParticipantId } = await joinAs(app, leaving, token, {
+      newParticipantName: "Leaving",
+    });
 
     await postMutations(app, leaving, group.id, [
       expenseUpsert(nextId, nextId(), evenExpense(leavingParticipantId, [group.participantId], 600)),
@@ -339,8 +339,9 @@ describe.each(DATABASE_KINDS)("summaries of the list of the groups on %s", (kind
     await Promise.all(
       [nextId(), nextId(), nextId()].map(async (groupId) => {
         const [group, token] = await ownerGroup(app, database.db, owner, groupId);
-        const response = await requestAs(app, "POST", joinPath(token), reader.token, { newParticipantName: "Reader" });
-        const readerParticipantId = groupSchema.parse(await response.json()).participantId;
+        const { participantId: readerParticipantId } = await joinAs(app, reader, token, {
+          newParticipantName: "Reader",
+        });
 
         await postMutations(app, reader, group.id, [
           expenseUpsert(nextId, nextId(), evenExpense(readerParticipantId, [group.participantId], 900)),

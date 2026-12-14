@@ -2,7 +2,7 @@ import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import type { OpenAPIHono } from "@hono/zod-openapi";
 import { DEFAULT_SERVER_LIMITS, PARTICIPANT_NAME_LENGTH } from "@spendid/shared";
 import { migrateToLatest } from "../src/db/migrator";
-import { groupPageSchema, groupSchema } from "../src/models/groups";
+import { groupPageSchema } from "../src/models/groups";
 import type { Group } from "../src/models/groups";
 import { invitationPreviewSchema, invitationTokenSchema } from "../src/models/invitations";
 import type { InvitationPreview } from "../src/models/invitations";
@@ -16,11 +16,20 @@ import type { TestAccount } from "./accounts";
 import { DATABASE_KINDS, openEmptyDatabase } from "./db/databases";
 import type { TestDatabase } from "./db/databases";
 import { errorCode } from "./error-body";
-import { createGroupAs, groupPath, joinTokenOf, ownerGroup, readLog, readGroup } from "./group-api";
+import {
+  createGroupAs,
+  groupPath,
+  joinAs,
+  joinTokenOf,
+  ownerGroup,
+  readGroup,
+  readLog,
+  requestJoin,
+} from "./group-api";
 import { insertNewParticipant } from "./group-rows";
 import { removeMember } from "./groups";
 import { fixedIdSequence } from "./ids";
-import { joinPath, previewPath } from "./invitation-api";
+import { previewPath } from "./invitation-api";
 import { recordingListener } from "./log-advances";
 import { captureLogs, stopCapturingLogs } from "./logs";
 import { rejectionOf } from "./rejection";
@@ -51,15 +60,7 @@ describe.each(DATABASE_KINDS)("invitation links on %s", (kind) => {
   }
 
   async function join(token: string, account: TestAccount, body: unknown, on: OpenAPIHono = app): Promise<Response> {
-    return await requestAs(on, "POST", joinPath(token), account.token, body);
-  }
-
-  async function joined(token: string, account: TestAccount, body: unknown): Promise<Group> {
-    const response = await join(token, account, body);
-
-    expect(response.status).toBe(200);
-
-    return groupSchema.parse(await response.json());
+    return await requestJoin(on, account.token, token, body);
   }
 
   async function regenerate(groupId: string): Promise<string> {
@@ -117,7 +118,7 @@ describe.each(DATABASE_KINDS)("invitation links on %s", (kind) => {
     }, LONG_SETUP_TIMEOUT_MS);
 
     test("claims a participant: the account becomes a member linked to it, with one log row", async () => {
-      const member = await joined(token, bruno, { participantId: ben });
+      const member = await joinAs(app, bruno, token, { participantId: ben });
       const log = await readLog(database.db, group.id);
 
       expect(member).toMatchObject({
@@ -144,7 +145,7 @@ describe.each(DATABASE_KINDS)("invitation links on %s", (kind) => {
     test("creates a participant named by the account, with its log row before the membership's", async () => {
       const carol = await signUp("Carol");
       const before = (await readLog(database.db, group.id)).length;
-      const member = await joined(token, carol, { newParticipantName: "  Carol  " });
+      const member = await joinAs(app, carol, token, { newParticipantName: "  Carol  " });
       const participant = await database.db
         .selectFrom("participants")
         .select(["name", "name_key", "archived"])
@@ -275,7 +276,7 @@ describe.each(DATABASE_KINDS)("invitation links on %s", (kind) => {
     test("every member reads it, in the group, in the list of its groups and in the answer of its join", async () => {
       const [group, token] = await ownerGroup(app, database.db, owner, nextId());
       const reader = await signUp("Reader");
-      const member = await joined(token, reader, { newParticipantName: "Reader" });
+      const member = await joinAs(app, reader, token, { newParticipantName: "Reader" });
       const list = await app.request(`${API_PREFIX}/groups`, { headers: bearer(reader.token) });
       const listed = groupPageSchema.parse(await list.json()).items.find((item) => item.id === group.id);
 
@@ -305,7 +306,7 @@ describe.each(DATABASE_KINDS)("invitation links on %s", (kind) => {
 
       try {
         await preview(token, guest);
-        await joined(token, guest, { newParticipantName: "Guest" });
+        await joinAs(app, guest, token, { newParticipantName: "Guest" });
         await readGroup(app, guest, group.id);
         await join(token, guest, { newParticipantName: "Guest again" });
 
@@ -330,8 +331,8 @@ describe.each(DATABASE_KINDS)("invitation links on %s", (kind) => {
       const ivy = await signUp("Ivy");
       const jack = await signUp("Jack");
 
-      expect((await joined(token, ivy, { newParticipantName: "Ivy" })).role).toBe("owner");
-      expect((await joined(token, jack, { newParticipantName: "Jack" })).role).toBe("member");
+      expect((await joinAs(app, ivy, token, { newParticipantName: "Ivy" })).role).toBe("owner");
+      expect((await joinAs(app, jack, token, { newParticipantName: "Jack" })).role).toBe("member");
     });
 
     test("the first account that joins a group emptied by deleted accounts becomes its owner", async () => {
@@ -347,7 +348,7 @@ describe.each(DATABASE_KINDS)("invitation links on %s", (kind) => {
 
       const lou = await signUp("Lou");
 
-      expect((await joined(token, lou, { participantId: group.participantId })).role).toBe("owner");
+      expect((await joinAs(app, lou, token, { participantId: group.participantId })).role).toBe("owner");
     });
   });
 
@@ -363,14 +364,14 @@ describe.each(DATABASE_KINDS)("invitation links on %s", (kind) => {
       expect(newToken).toMatch(/^[\w-]{22}$/);
       expect([revoked.status, revokedPreview.status]).toEqual([404, 404]);
       expect(await errorCode(revoked)).toBe("not_found");
-      expect((await joined(newToken, max, { newParticipantName: "Max" })).id).toBe(group.id);
+      expect((await joinAs(app, max, newToken, { newParticipantName: "Max" })).id).toBe(group.id);
     });
 
     test("gives every member the new link, raises the rev and writes a group row naming the field only", async () => {
       const [group, oldToken] = await ownerGroup(app, database.db, owner, nextId());
       const member = await signUp("Nadia");
 
-      await joined(oldToken, member, { newParticipantName: "Nadia" });
+      await joinAs(app, member, oldToken, { newParticipantName: "Nadia" });
 
       const before = await readGroup(app, member, group.id);
       const newToken = await regenerate(group.id);
@@ -398,7 +399,7 @@ describe.each(DATABASE_KINDS)("invitation links on %s", (kind) => {
       const [group, token] = await ownerGroup(app, database.db, owner, nextId());
       const heir = await signUp("Heir");
 
-      await joined(token, heir, { newParticipantName: "Heir" });
+      await joinAs(app, heir, token, { newParticipantName: "Heir" });
 
       const readBeforeDemotion = await readMembership(database.db, owner.userId, group.id);
       const transfer = await requestAs(app, "POST", groupPath(group.id, "/transfer-ownership"), owner.token, {
