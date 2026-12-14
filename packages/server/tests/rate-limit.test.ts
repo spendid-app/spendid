@@ -11,6 +11,7 @@ import {
   ALICE,
   PASSWORD,
   TEST_ACCOUNT_RATE_RULES,
+  WEB_ORIGIN,
   bearer,
   createAccountsApp,
   postJson,
@@ -118,6 +119,19 @@ async function postFrom(app: OpenAPIHono, address: string, path: string, body: u
   return await postJson(app, `/auth${path}`, body, { "x-forwarded-for": address });
 }
 
+async function postFormFrom(
+  app: OpenAPIHono,
+  address: string,
+  path: string,
+  fields: Readonly<Record<string, string>>,
+): Promise<Response> {
+  return await app.request(`/auth${path}`, {
+    method: "POST",
+    headers: { "content-type": "application/x-www-form-urlencoded", origin: WEB_ORIGIN, "x-forwarded-for": address },
+    body: new URLSearchParams(fields).toString(),
+  });
+}
+
 /** Sends the same request several times at once; the limiter counts each of them. */
 async function postTimes(count: number, send: () => Promise<Response>): Promise<Response[]> {
   return await Promise.all(Array.from({ length: count }, send));
@@ -184,6 +198,36 @@ describe.each(DATABASE_KINDS)("rate limits of authentication on %s", (kind) => {
       await postFrom(app, "192.0.2.3", "/sign-in/email", { email: " BOB@example.org ", password: PASSWORD }),
       "60",
     );
+  });
+
+  test("form-encoded sign-ins count against the limit of their account, from any address", async () => {
+    const app = appWithClock(manualClock());
+    const credentials = { email: "judy@example.org", password: "not the password" };
+
+    expect((await postFormFrom(app, "192.0.2.51", "/sign-in/email", credentials)).status).toBe(401);
+    expect((await postFormFrom(app, "192.0.2.52", "/sign-in/email", credentials)).status).toBe(401);
+
+    await expectRateLimited(await postFormFrom(app, "192.0.2.53", "/sign-in/email", credentials), "60");
+  });
+
+  test("form-encoded and JSON requests share the limit of their account", async () => {
+    const app = appWithClock(manualClock());
+    const credentials = { email: "kim@example.org", password: PASSWORD };
+
+    await postFrom(app, "192.0.2.61", "/sign-in/email", credentials);
+    await postFormFrom(app, "192.0.2.62", "/sign-in/email", { ...credentials, email: " KIM@example.org " });
+
+    await expectRateLimited(await postFrom(app, "192.0.2.63", "/sign-in/email", credentials), "60");
+  });
+
+  test("form-encoded sign-ups count against the limit of their account", async () => {
+    const app = appWithClock(manualClock());
+    const fields = { email: "liam@example.org", password: PASSWORD, name: "Liam" };
+
+    await postFormFrom(app, "192.0.2.71", "/sign-up/email", fields);
+    await postFormFrom(app, "192.0.2.72", "/sign-up/email", fields);
+
+    await expectRateLimited(await postFormFrom(app, "192.0.2.73", "/sign-up/email", fields), "60");
   });
 
   test("sign-in beyond the limit of an address answers 429 rate_limited, for any account", async () => {

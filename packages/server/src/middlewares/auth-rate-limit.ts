@@ -1,5 +1,6 @@
 import type { Context, MiddlewareHandler } from "hono";
 import { createMiddleware } from "hono/factory";
+import type { AccountLimitCheck } from "../auth/auth";
 import {
   REQUEST_PASSWORD_RESET_PATH,
   RESET_PASSWORD_PATH,
@@ -9,7 +10,7 @@ import {
 } from "../auth/paths";
 import { clientIp } from "../utils/client-ip";
 import { createLogger } from "../utils/logger";
-import { longestWait, rateLimitedException } from "../utils/rate-limiter";
+import { rateLimitedException } from "../utils/rate-limiter";
 import type { RateDecision, RateLimit, RateLimiter } from "../utils/rate-limiter";
 import { MS_PER_MINUTE } from "../utils/time";
 
@@ -59,37 +60,25 @@ function ruleOf(c: Context, settings: AuthRateLimitSettings): readonly [string, 
   return rule === undefined ? undefined : [path, rule];
 }
 
-async function accountOf(request: Request): Promise<string | undefined> {
-  try {
-    const body: unknown = await request.clone().json();
-
-    return typeof body === "object" && body !== null && "email" in body && typeof body.email === "string"
-      ? body.email.trim().toLowerCase()
-      : undefined;
-  } catch {
-    return undefined;
-  }
+function accountOf(body: unknown): string | undefined {
+  return typeof body === "object" && body !== null && "email" in body && typeof body.email === "string"
+    ? body.email.trim().toLowerCase()
+    : undefined;
 }
 
-async function consumeLimits(
-  c: Context,
-  settings: AuthRateLimitSettings,
-  [path, rule]: readonly [string, AuthRateRule],
-): Promise<RateDecision[]> {
-  const account = rule.perAccount === undefined ? undefined : await accountOf(c.req.raw);
-  const decisions = [settings.limiter.consume(`${path} ip ${clientIp(c, settings.trustProxy)}`, rule.perIp)];
+function refuseOverLimit(route: string, decision: RateDecision): void {
+  if (!decision.allowed) {
+    const { retryAfterSeconds } = decision;
 
-  if (account !== undefined && rule.perAccount !== undefined) {
-    decisions.push(settings.limiter.consume(`${path} account ${account}`, rule.perAccount));
+    log.debug("An authentication request is over its rate limit.", { route, retryAfterSeconds });
+    throw rateLimitedException(retryAfterSeconds);
   }
-
-  return decisions;
 }
 
 /**
- * Limits the sign-ins, sign-ups, password resets and verification e-mails of each address and account, in memory.
+ * Limits the sign-ins, sign-ups, password resets and verification e-mails of each address, in memory.
  *
- * A request beyond a limit is refused with 429 and a `retry-after` header, before better-auth reads it.
+ * A request beyond the limit is refused with 429 and a `retry-after` header, before better-auth reads it.
  *
  * @param settings - Limits, the counter they are kept in, and how to read the client address.
  * @returns The middleware, to install on the authentication routes.
@@ -99,17 +88,31 @@ export function limitAuthRequests(settings: AuthRateLimitSettings): MiddlewareHa
     const matched = c.req.method === "POST" ? ruleOf(c, settings) : undefined;
 
     if (matched !== undefined) {
-      const retryAfter = longestWait(await consumeLimits(c, settings, matched));
+      const [path, rule] = matched;
 
-      if (retryAfter !== undefined) {
-        log.debug("An authentication request is over its rate limit.", {
-          route: matched[0],
-          retryAfterSeconds: retryAfter,
-        });
-        throw rateLimitedException(retryAfter);
-      }
+      refuseOverLimit(path, settings.limiter.consume(`${path} ip ${clientIp(c, settings.trustProxy)}`, rule.perIp));
     }
 
     await next();
   });
+}
+
+/**
+ * Limits the same requests for each account named by the `email` of their body, in memory.
+ *
+ * It reads the body that better-auth parsed, so that every encoding better-auth accepts counts.
+ *
+ * @param rules - Limits of the authentication routes.
+ * @param limiter - Counter the limits are kept in.
+ * @returns The check, to run on each request before better-auth handles it; it refuses with 429 as the address does.
+ */
+export function limitAuthAccounts(rules: AuthRateRules, limiter: RateLimiter): AccountLimitCheck {
+  return function checkAccountRateLimit(path, body): void {
+    const limit = Object.hasOwn(rules, path) ? rules[path]?.perAccount : undefined;
+    const account = limit === undefined ? undefined : accountOf(body);
+
+    if (limit !== undefined && account !== undefined) {
+      refuseOverLimit(path, limiter.consume(`${path} account ${account}`, limit));
+    }
+  };
 }

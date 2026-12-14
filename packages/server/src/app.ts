@@ -10,7 +10,7 @@ import { bodyLimitResolver } from "./body-limits";
 import type { OpenDatabase } from "./db/database";
 import type { Database } from "./db/schema";
 import type { GroupLogListener } from "./models/group-log";
-import { DEFAULT_AUTH_RATE_RULES, limitAuthRequests } from "./middlewares/auth-rate-limit";
+import { DEFAULT_AUTH_RATE_RULES, limitAuthAccounts, limitAuthRequests } from "./middlewares/auth-rate-limit";
 import type { AuthRateRules } from "./middlewares/auth-rate-limit";
 import { limitRaisedBodies, useBodyLimits } from "./middlewares/body-limit";
 import { requireClientVersion } from "./middlewares/client-version";
@@ -125,7 +125,10 @@ export type AppConfig = {
 };
 
 /** Accounts settings whose defaults are resolved, once, where the application is built. */
-type ResolvedAccountsConfig = AccountsConfig & { readonly accountRateRules: AccountRateRules };
+type ResolvedAccountsConfig = AccountsConfig & {
+  readonly rateLimits: AuthRateRules;
+  readonly accountRateRules: AccountRateRules;
+};
 
 /** Settings of the application whose defaults are resolved, once, where the application is built. */
 type ResolvedAppConfig = AppConfig & { readonly limits: ServerLimits };
@@ -134,6 +137,8 @@ type Accounts = ServerAuth & {
   readonly config: ResolvedAccountsConfig;
   /** Open event streams, which every revocation of a session ends. */
   readonly userStreams: UserStreams;
+  /** Counter of the limits of the authentication routes, per address and per account. */
+  readonly authLimiter: RateLimiter;
 };
 
 /** Current time as better-auth dates its sessions: by the system clock, not by the clock of the configuration. */
@@ -143,16 +148,21 @@ function sessionClockNow(): number {
 
 function createAccounts(config: AccountsConfig, events: EventsConfig | undefined): Accounts {
   const userStreams = events?.userStreams ?? new UserStreams();
+  const rateLimits = config.rateLimits ?? DEFAULT_AUTH_RATE_RULES;
+  const authLimiter = new RateLimiter(config.now);
+
+  async function endRevokedStreams(userId: string): Promise<void> {
+    const liveSessionIds = await liveSessionIdsOf(config.database.db, userId, sessionClockNow());
+    const endedStreams = userStreams.endRevokedSessions(userId, liveSessionIds);
+
+    log.debug("A session ended; the event streams of the sessions that ended are ending.", { userId, endedStreams });
+  }
 
   return {
-    ...createAuth(config.database, config, async function endRevokedStreams(userId): Promise<void> {
-      const liveSessionIds = await liveSessionIdsOf(config.database.db, userId, sessionClockNow());
-      const endedStreams = userStreams.endRevokedSessions(userId, liveSessionIds);
-
-      log.debug("A session ended; the event streams of the sessions that ended are ending.", { userId, endedStreams });
-    }),
-    config: { ...config, accountRateRules: config.accountRateRules ?? DEFAULT_ACCOUNT_RATE_RULES },
+    ...createAuth(config.database, config, endRevokedStreams, limitAuthAccounts(rateLimits, authLimiter)),
+    config: { ...config, rateLimits, accountRateRules: config.accountRateRules ?? DEFAULT_ACCOUNT_RATE_RULES },
     userStreams,
+    authLimiter,
   };
 }
 
@@ -300,14 +310,13 @@ function createApi(
  * so that a request without a session gets 401 and a stolen session cannot guess the password at will.
  */
 function mountAuth(app: OpenAPIHono, accounts: Accounts): void {
-  const { config, auth } = accounts;
-  const limiter = new RateLimiter(config.now);
+  const { config, auth, authLimiter: limiter } = accounts;
 
   app.use(
     `${AUTH_PREFIX}/*`,
     limitAuthRequests({
       prefix: AUTH_PREFIX,
-      rules: config.rateLimits ?? DEFAULT_AUTH_RATE_RULES,
+      rules: config.rateLimits,
       limiter,
       trustProxy: config.trustProxy,
     }),
