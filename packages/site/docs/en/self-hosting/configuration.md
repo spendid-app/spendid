@@ -68,7 +68,7 @@ The server creates its tables itself: at each start, before it accepts requests,
 | Variable       | Default | Allowed values             | Role                                                                                                                                   |
 | -------------- | ------- | -------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
 | `REGISTRATION` | `open`  | `open`, `invite`, `closed` | `open`: anyone can sign up. `invite`: `INVITE_CODE` or a valid group invitation link is needed. `closed`: no sign-up, even with a link |
-| `INVITE_CODE`  | none    | 12 characters or more      | Registration code. Required when `REGISTRATION` is `invite`                                                                            |
+| `INVITE_CODE`  | none    | 12 to 128 characters       | Registration code. Required when `REGISTRATION` is `invite`                                                                            |
 
 ## E-mail
 

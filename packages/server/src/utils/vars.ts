@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { z } from "@hono/zod-openapi";
 import type { LogLevel } from "@logtape/logtape";
-import { BYTES_PER_MIB, DEFAULT_SERVER_LIMITS, SERVER_LIMIT_MAXIMUMS } from "@spendid/shared";
+import { BYTES_PER_MIB, DEFAULT_SERVER_LIMITS, PASSWORD_LENGTH, SERVER_LIMIT_MAXIMUMS } from "@spendid/shared";
 import type { ServerLimits } from "@spendid/shared";
 import { DEFAULT_IMAGE_ENCODES } from "../images/image-encodes";
 import type { LogFormat } from "./logger";
@@ -123,6 +123,7 @@ const varsSchema = z
     INVITE_CODE: z
       .string()
       .min(MIN_INVITE_CODE_LENGTH, `INVITE_CODE must be at least ${MIN_INVITE_CODE_LENGTH} characters.`)
+      .max(PASSWORD_LENGTH.max, `INVITE_CODE must be at most ${PASSWORD_LENGTH.max} characters.`)
       .optional(),
     SMTP_URL: z.url({ protocol: /^smtps?$/, error: "SMTP_URL must be an smtp:// or smtps:// URL." }).optional(),
     SMTP_FROM: z.string().optional(),

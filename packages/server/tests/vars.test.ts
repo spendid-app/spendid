@@ -227,6 +227,18 @@ describe("readVars", () => {
     expect(vars.INVITE_CODE).toBe("a".repeat(12));
   });
 
+  test.each(["invite", "open"])("refuses an INVITE_CODE over 128 characters when registration is %s", (mode) => {
+    expect(readVarsError(withRequiredVars({ REGISTRATION: mode, INVITE_CODE: "a".repeat(129) }))).toContain(
+      "INVITE_CODE must be at most 128 characters.",
+    );
+  });
+
+  test("accepts an INVITE_CODE of 128 characters", () => {
+    const vars = readVars(withRequiredVars({ REGISTRATION: "invite", INVITE_CODE: "a".repeat(128) }));
+
+    expect(vars.INVITE_CODE).toBe("a".repeat(128));
+  });
+
   test("refuses SMTP_URL without SMTP_FROM, and the FCM relay URL without its token", () => {
     expect(readVarsError(withRequiredVars({ SMTP_URL: "smtp://smtp.example.com" }))).toContain("SMTP_FROM");
     expect(readVarsError(withRequiredVars({ PUSH_FCM_RELAY_URL: "https://relay.example.com" }))).toContain(

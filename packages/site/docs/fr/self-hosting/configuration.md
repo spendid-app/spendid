@@ -68,7 +68,7 @@ Le serveur crée lui-même ses tables : à chaque démarrage, avant d'accepter d
 | Variable       | Défaut | Valeurs autorisées         | Rôle                                                                                                                                                                |
 | -------------- | ------ | -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `REGISTRATION` | `open` | `open`, `invite`, `closed` | `open` : tout le monde peut s'inscrire. `invite` : il faut `INVITE_CODE` ou un lien d'invitation de groupe valide. `closed` : aucune inscription, même avec un lien |
-| `INVITE_CODE`  | aucune | 12 caractères ou plus      | Code d'inscription. Obligatoire quand `REGISTRATION` vaut `invite`                                                                                                  |
+| `INVITE_CODE`  | aucune | De 12 à 128 caractères     | Code d'inscription. Obligatoire quand `REGISTRATION` vaut `invite`                                                                                                  |
 
 ## E-mail
 
