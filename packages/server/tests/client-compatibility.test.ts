@@ -141,6 +141,26 @@ describe.each(DATABASE_KINDS)("values sent to an older app on %s", (kind) => {
     );
   });
 
+  test("a page that ends on a hidden entry answers its identifier, from which the app catches up", async () => {
+    const every = await readAllChanges(EVERY_VALUE);
+    const hiddenIndex = every.findIndex((change) => change.entity === "category");
+    const hidden = every[hiddenIndex];
+    const first = await readChanges(database.db, group.membership, { since: 0, limit: hiddenIndex + 1 }, OLDER_APP);
+
+    expect(first.changes).toHaveLength(hiddenIndex);
+    expect(first).toMatchObject({ nextSeq: hidden?.seq, nextEntryId: hidden?.entryId, hasMore: true });
+
+    const next = await readChanges(
+      database.db,
+      group.membership,
+      { since: first.nextSeq, sinceEntryId: first.nextEntryId ?? undefined, limit: MAX_CHANGES },
+      OLDER_APP,
+    );
+
+    expect(next.resetRequired).toBe(false);
+    expect(next.changes.map((change) => change.seq)).toEqual(every.slice(hiddenIndex + 1).map((change) => change.seq));
+  });
+
   test("the activity leaves out the entries of an entity kind the app does not know", async () => {
     const query = { limit: ACTIVITY_PAGE_SIZE };
     const every = await readActivity(database.db, group.membership, query);

@@ -123,9 +123,12 @@ export class SimulatedClient {
   async catchUp(pagesBeforeCut?: number): Promise<CatchUpOutcome> {
     const pages = await this.#readChangesFrom(this.#lastSeq, this.#lastEntryId, pagesBeforeCut);
     const resetRequired = pages.some((page) => page.resetRequired);
+    const last = pages.at(-1);
 
-    if (!resetRequired) {
+    if (!resetRequired && last !== undefined) {
       this.#applyChanges(pages.flatMap((page) => page.changes));
+      this.#lastSeq = last.nextSeq;
+      this.#lastEntryId = last.nextEntryId ?? undefined;
     }
 
     return { resetRequired, pages: pages.length };
@@ -206,7 +209,7 @@ export class SimulatedClient {
       throw new CatchUpCut();
     }
 
-    return [page, ...(await this.#readChangesFrom(page.nextSeq, page.changes.at(-1)?.entryId, pagesLeft))];
+    return [page, ...(await this.#readChangesFrom(page.nextSeq, page.nextEntryId ?? undefined, pagesLeft))];
   }
 
   async #readSnapshotFrom(
@@ -254,9 +257,6 @@ export class SimulatedClient {
       } else {
         this.#upsert(change.entity, change.entityId, change.data);
       }
-
-      this.#lastSeq = change.seq;
-      this.#lastEntryId = change.entryId;
     }
   }
 

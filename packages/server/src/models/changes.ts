@@ -71,8 +71,20 @@ export const changesPageSchema = z
   .object({
     /** Entries after `since`, in the order of their numbers; empty when `resetRequired` is true. */
     changes: z.array(changeSchema),
-    /** `since` of the next page: the number of the last entry of this one, `since` when it is empty, 0 on a reset. */
+    /**
+     * `since` of the next page.
+     *
+     * The number of the last log entry this page covers, one left out of `changes` for an older app included;
+     * `since` when it covers none, 0 on a reset.
+     */
     nextSeq: z.int().min(0),
+    /**
+     * `sinceEntryId` of the next page.
+     *
+     * The `entryId` of the entry at `nextSeq`, one left out of `changes` included; `sinceEntryId` as received when the
+     * page covers no entry, `null` when `nextSeq` is 0, as on a reset.
+     */
+    nextEntryId: z.uuid().nullable(),
     /** Whether entries follow this page; the client applies the pages it holds only once it is false. */
     hasMore: z.boolean(),
     /**
