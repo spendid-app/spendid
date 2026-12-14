@@ -10,17 +10,13 @@ import { readSeqs, readCounter } from "../mutation-batches";
 import { rejectionOf } from "../rejection";
 import { DATABASE_KINDS, openEmptyDatabase } from "./databases";
 import type { TestDatabase } from "./databases";
+import { commitUnlessHeld } from "./interleaved";
 import { FailingRollbackPlugin } from "./failing-rollback";
 
 const NOW = 1_764_000_000_000;
 
 const FIRST_GROUP_ID = "0190a5c0-0000-7000-8000-000000000001";
 const SECOND_GROUP_ID = "0190a5c0-0000-7000-8000-000000000002";
-
-/**
- * Longest wait for a write started during a read transaction: PostgreSQL commits it at once, SQLite runs it after.
- */
-const CONCURRENT_WRITE_WAIT_MS = 500;
 
 class WorkError extends Error {}
 
@@ -254,15 +250,15 @@ describe.each(DATABASE_KINDS)("readTransaction on %s", (kind) => {
     await writeTransaction(database.db, (trx) => insertGroup(trx, FIRST_GROUP_ID));
 
     let write: Promise<void> = Promise.resolve();
+    let committedMeanwhile = false;
     const seen = await readTransaction(database.db, async (trx) => {
       const before = await countGroups(trx);
 
-      write = writeTransaction(database.db, (writer) => insertGroup(writer, SECOND_GROUP_ID));
+      write = writeTransaction(database.db, (writer) => insertGroup(writer, SECOND_GROUP_ID)).then(() => {
+        committedMeanwhile = true;
+      });
 
-      const committedMeanwhile = await Promise.race([
-        write.then(() => true),
-        Bun.sleep(CONCURRENT_WRITE_WAIT_MS).then(() => false),
-      ]);
+      await commitUnlessHeld(database, write);
 
       return { before, after: await countGroups(trx), committedMeanwhile };
     });

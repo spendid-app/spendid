@@ -8,7 +8,7 @@ import { createAccountsApp, requestAs, signUpAccount } from "./accounts";
 import type { TestAccount } from "./accounts";
 import { DATABASE_KINDS, openEmptyDatabase } from "./db/databases";
 import type { TestDatabase } from "./db/databases";
-import { actingAfter, orderedSelectOf } from "./db/interleaved";
+import { actingAfter, commitUnlessHeld, orderedSelectOf } from "./db/interleaved";
 import { errorCode } from "./error-body";
 import { groupPath, joinAs, ownerGroup, readLog } from "./group-api";
 import type { LogRow } from "./group-api";
@@ -30,9 +30,6 @@ import {
 import { SETUP_TIMEOUT_MS } from "./timeouts";
 
 const nextId = fixedIdSequence();
-
-/** Time the batch sent in the middle of a page gets to commit, where the database lets it. */
-const CONCURRENT_BATCH_WAIT_MS = 200;
 
 /** Parameters of an operation, as the OpenAPI document describes them. */
 const documentedOperationSchema = z.object({ parameters: z.array(z.object({ name: z.string() }).loose()) });
@@ -204,8 +201,7 @@ describe.each(DATABASE_KINDS)("changes route on %s", (kind) => {
         ...database,
         db: actingAfter(database.db, orderedSelectOf("change_log"), async () => {
           batch = postMutations(app, owner, group.id, [participantUpsert(nextId, participantId, "Robert", 1)]);
-          // SQLite holds the batch back until the page is read: waiting for it alone would never end.
-          await Promise.race([batch, Bun.sleep(CONCURRENT_BATCH_WAIT_MS)]);
+          await commitUnlessHeld(database, batch);
         }),
       },
       { rateLimits: {} },

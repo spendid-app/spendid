@@ -1,4 +1,5 @@
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
+import { setImmediate } from "node:timers/promises";
 import type { OpenAPIHono } from "@hono/zod-openapi";
 import { migrateToLatest } from "../src/db/migrator";
 import type { AccountRateRule } from "../src/middlewares/account-rate-limit";
@@ -14,7 +15,7 @@ import type { TestDatabase } from "./db/databases";
 import { errorCode } from "./error-body";
 import { groupPath, ownerGroup } from "./group-api";
 import { fixedIdSequence } from "./ids";
-import { writeAfterFirstSelectFrom } from "./interleaved-write";
+import { actingAfter, selectOf } from "./db/interleaved";
 import { queryCounter } from "./query-counter";
 import type { QueryCounter } from "./query-counter";
 import { SETUP_TIMEOUT_MS } from "./timeouts";
@@ -181,18 +182,15 @@ describe("an export on sqlite", () => {
       const exportQueries = queryCounter();
       let otherRead: Promise<number> | undefined;
 
-      // A request of another account reads the database once the export has read its first expenses. Its own query,
+      // A request of another account reads the database after the export has read its first expenses. Its own query,
       // rather than a whole request, whose session check also waits for the crypto of the system at its own pace.
       const watched = createAccountsApp(
         {
           ...database,
-          db: database.db
-            .withPlugin(
-              writeAfterFirstSelectFrom("expenses", async () => {
-                otherRead = readGroupsOf(other, exportQueries);
-              }),
-            )
-            .withPlugin(exportQueries),
+          db: actingAfter(database.db, selectOf("expenses"), async () => {
+            // A request arrives from the network: only an export that gives the event loop back lets it in.
+            otherRead = setImmediate().then(() => readGroupsOf(other, exportQueries));
+          }).withPlugin(exportQueries),
         },
         { rateLimits: {} },
       );

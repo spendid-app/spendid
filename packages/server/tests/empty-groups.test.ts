@@ -25,7 +25,7 @@ import type { TestDatabase } from "./db/databases";
 import { evenExpense, upsertExpense } from "./expense-mutations";
 import { groupPath, joinAs, ownerGroup } from "./group-api";
 import { fixedIdSequence } from "./ids";
-import { writeAfterFirstSelectFrom } from "./interleaved-write";
+import { actingAfter, selectOf } from "./db/interleaved";
 import { onlyJobType } from "./job-types";
 import { rejectionOf } from "./rejection";
 import { uploadPhoto } from "./sync-api";
@@ -213,11 +213,11 @@ describe.each(DATABASE_KINDS)("deletion of empty groups on %s", (kind) => {
     at(leftAt);
     await leave(owner, group.id);
 
-    const eraseOnceListed = writeAfterFirstSelectFrom("expenses", async () => {
+    const eraseOnceListed = actingAfter(database.db, selectOf("expenses"), async () => {
       await deleteEmptyGroups(dependencies(), purgeAt);
     });
 
-    await purgeExpiredData({ db: database.db.withPlugin(eraseOnceListed), files }, purgeAt);
+    await purgeExpiredData({ db: eraseOnceListed, files }, purgeAt);
 
     expect(await groupExists(group.id)).toBe(false);
   });

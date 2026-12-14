@@ -1,4 +1,5 @@
-import { SelectQueryNode } from "kysely";
+import { setImmediate } from "node:timers/promises";
+import { SelectQueryNode, TableNode, sql } from "kysely";
 import type {
   Kysely,
   KyselyPlugin,
@@ -9,19 +10,35 @@ import type {
   Transaction,
   UnknownRow,
 } from "kysely";
+import type { Database } from "../../src/db/schema";
+import type { TestDatabase } from "./databases";
+
+/** Pause between two looks for a PostgreSQL backend that waits for a lock. */
+const LOCK_POLL_MS = 5;
 
 /** Tells which select an interleaved action follows. */
 export type SelectMatcher = (select: SelectQueryNode) => boolean;
 
 /** Runs an action once, after the first select that matches answers and before its caller reads the rows. */
-class AfterFirstSelect implements KyselyPlugin {
+export class AfterFirstSelect implements KyselyPlugin {
   readonly #matches: SelectMatcher;
   readonly #matched = new WeakSet<object>();
   #action: (() => Promise<void>) | undefined;
+  #hasRun = false;
 
   constructor(matches: SelectMatcher, action: () => Promise<void>) {
     this.#matches = matches;
     this.#action = action;
+  }
+
+  /**
+   * Whether the action ran to its end.
+   *
+   * For a test whose assertions also hold without the action. It stays false when the action threw, even if the code
+   * under test caught the error.
+   */
+  get hasRun(): boolean {
+    return this.#hasRun;
   }
 
   transformQuery({ node, queryId }: PluginTransformQueryArgs): RootOperationNode {
@@ -38,6 +55,7 @@ class AfterFirstSelect implements KyselyPlugin {
     if (action !== undefined && this.#matched.has(queryId)) {
       this.#action = undefined;
       await action();
+      this.#hasRun = true;
     }
 
     return result;
@@ -49,8 +67,9 @@ class AfterFirstSelect implements KyselyPlugin {
  *
  * @param table - Table the select reads from.
  */
-export function selectOf(table: string): SelectMatcher {
-  return (select) => JSON.stringify(select.from).includes(`"name":"${table}"`);
+export function selectOf(table: keyof Database): SelectMatcher {
+  return (select) =>
+    (select.from?.froms ?? []).some((from) => TableNode.is(from) && from.table.identifier.name === table);
 }
 
 /**
@@ -58,7 +77,7 @@ export function selectOf(table: string): SelectMatcher {
  *
  * @param table - Table the select reads from.
  */
-export function orderedSelectOf(table: string): SelectMatcher {
+export function orderedSelectOf(table: keyof Database): SelectMatcher {
   const ofTable = selectOf(table);
 
   return (select) => select.orderBy !== undefined && ofTable(select);
@@ -117,4 +136,48 @@ export function actingBeforeTransaction<Schema>(db: Kysely<Schema>, action: () =
   };
 
   return wrapped;
+}
+
+/** Tells whether the one connection of a SQLite database answers, which no transaction in progress lets it do. */
+async function isConnectionFree(database: TestDatabase): Promise<boolean> {
+  const answer = sql`select 1`.execute(database.db).then(() => true);
+
+  // SQLite answers at once: a query still pending by the next turn of the event loop waits for a transaction.
+  return await Promise.race([answer, setImmediate(false)]);
+}
+
+async function isBackendWaitingForLock(database: TestDatabase): Promise<boolean> {
+  const { rows } = await sql`
+    select pid from pg_stat_activity where datname = current_database() and wait_event_type = 'Lock'
+  `.execute(database.db);
+
+  return rows.length > 0;
+}
+
+/**
+ * Lets a concurrent write go as far as the code under test allows, for the action of an interleaving.
+ *
+ * It returns once the write has committed, or once the database is seen holding it back: by the transaction in progress
+ * on SQLite, by a lock on PostgreSQL. No fixed delay decides it, so a slow machine gives the same outcome.
+ *
+ * @param database - Database the write runs on, not wrapped by the interleaving.
+ * @param write - Write already started. When it is held back, the caller awaits it after the code under test.
+ */
+export async function commitUnlessHeld(database: TestDatabase, write: Promise<unknown>): Promise<void> {
+  if (database.kind === "sqlite") {
+    if (await isConnectionFree(database)) {
+      await write;
+    }
+
+    return;
+  }
+
+  const committed = write.then(() => true);
+
+  // Only the timeout of the test bounds the loop: a write neither committed nor held back is still on its way.
+  while (!(await Promise.race([committed, Bun.sleep(LOCK_POLL_MS).then(() => false)]))) {
+    if (await isBackendWaitingForLock(database)) {
+      return;
+    }
+  }
 }
