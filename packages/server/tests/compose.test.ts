@@ -12,9 +12,8 @@ import { API_PREFIX } from "../src/utils/openapi";
 import { signUpAccount, requestAs } from "./accounts";
 import { DATABASE_KINDS, openEmptyDatabase } from "./db/databases";
 import type { TestDatabase } from "./db/databases";
-import { ownerGroup } from "./group-api";
+import { joinAs, ownerGroup } from "./group-api";
 import { fixedIdSequence } from "./ids";
-import { joinPath } from "./invitation-api";
 import { recordingListener } from "./log-advances";
 import { withRequiredVars } from "./required-vars";
 
@@ -60,7 +59,7 @@ describe.each(DATABASE_KINDS)("composition of the server on %s", (kind) => {
 
       expect(listener.advances.map(({ groupId }) => groupId)).toContain(group.id);
 
-      await requestAs(server.app, "POST", joinPath(token), member.token, { newParticipantName: "Member" });
+      await joinAs(server.app, member, token, { newParticipantName: "Member" });
 
       const advancesBefore = listener.advances.length;
 

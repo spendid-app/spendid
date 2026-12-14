@@ -1,7 +1,6 @@
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import type { OpenAPIHono } from "@hono/zod-openapi";
 import { migrateToLatest } from "../src/db/migrator";
-import { groupSchema } from "../src/models/groups";
 import { paymentMethodClearListSchema } from "../src/models/payment-methods";
 import type { PaymentMethodClear, PaymentMethodRead } from "../src/models/payment-methods";
 import { API_PREFIX } from "../src/utils/openapi";
@@ -11,10 +10,9 @@ import { DATABASE_KINDS, openEmptyDatabase } from "./db/databases";
 import type { TestDatabase } from "./db/databases";
 import { errorCode } from "./error-body";
 import { deleteExpense, evenExpense, upsertExpense } from "./expense-mutations";
-import { joinTokenOf } from "./group-api";
+import { joinAs, joinTokenOf } from "./group-api";
 import { insertParticipantRow } from "./group-rows";
 import { fixedIdSequence } from "./ids";
-import { joinPath } from "./invitation-api";
 import {
   PAYMENT_METHODS_OF_EACH_KIND,
   PAYMENT_METHOD_READS_PATH,
@@ -69,13 +67,9 @@ describe.each(DATABASE_KINDS)("payment methods read by a debtor on %s", (kind) =
   }
 
   async function join(groupId: string, account: TestAccount, name: string): Promise<string> {
-    const response = await requestAs(app, "POST", joinPath(await joinTokenOf(database.db, groupId)), account.token, {
-      newParticipantName: name,
-    });
+    const token = await joinTokenOf(database.db, groupId);
 
-    expect(response.status).toBe(200);
-
-    return groupSchema.parse(await response.json()).participantId;
+    return (await joinAs(app, account, token, { newParticipantName: name })).participantId;
   }
 
   async function readsOf(account: TestAccount): Promise<PaymentMethodRead[]> {

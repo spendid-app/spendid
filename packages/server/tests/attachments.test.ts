@@ -10,14 +10,13 @@ import { migrateToLatest } from "../src/db/migrator";
 import { DEFAULT_BODY_LIMIT_BYTES } from "../src/middlewares/body-limit";
 import { mediaSchema } from "../src/models/media";
 import type { Media } from "../src/models/media";
-import { API_PREFIX } from "../src/utils/openapi";
 import { bearer, createAccountsApp, requestAs, signUpAccount } from "./accounts";
 import type { TestAccount } from "./accounts";
 import { DATABASE_KINDS, openEmptyDatabase } from "./db/databases";
 import type { TestDatabase } from "./db/databases";
 import { errorCode } from "./error-body";
 import { deleteExpense, evenExpense, upsertExpense } from "./expense-mutations";
-import { groupPath, ownerGroup, readLog } from "./group-api";
+import { groupPath, joinAs, ownerGroup, readLog } from "./group-api";
 import type { LogRow } from "./group-api";
 import { fixedIdSequence } from "./ids";
 import { holdsTestExif, imageInfo, photoOfAtLeast, photoWithGps, pngDeclaring, sendForm, uploadForm } from "./images";
@@ -338,11 +337,8 @@ describe.each(DATABASE_KINDS)("attachment routes on %s", (kind) => {
     test("lists the photos of an expense to every member of the group", async () => {
       const target = await newExpense();
       const media = await uploaded(target, await photoWithGps("jpeg", 10));
-      const joined = await requestAs(app, "POST", `${API_PREFIX}/invitations/${target.joinToken}/join`, member.token, {
-        newParticipantName: "Zoe",
-      });
 
-      expect(joined.status).toBe(200);
+      await joinAs(app, member, target.joinToken, { newParticipantName: "Zoe" });
       expect(await listed(target, member)).toEqual([media]);
     });
   });

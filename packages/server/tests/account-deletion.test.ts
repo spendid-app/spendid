@@ -14,7 +14,6 @@ import type {
   UnknownRow,
 } from "kysely";
 import { migrateToLatest } from "../src/db/migrator";
-import { groupSchema } from "../src/models/groups";
 import { participantListSchema } from "../src/models/participants";
 import type { Participant } from "../src/models/participants";
 import { deleteGroupDeletedBefore } from "../src/repositories/groups";
@@ -42,12 +41,11 @@ import type { TestAccount } from "./accounts";
 import { DATABASE_KINDS, openEmptyDatabase } from "./db/databases";
 import type { TestDatabase } from "./db/databases";
 import { evenExpense, upsertExpense } from "./expense-mutations";
-import { groupPath, ownerGroup, readLog, roles, readBalances } from "./group-api";
+import { groupPath, groupWithMembers, joinAs, ownerGroup, readBalances, readLog, roles } from "./group-api";
 import { FIXTURE_ACTOR_ID } from "./group-rows";
 import { fixedIdSequence } from "./ids";
 import { photoWithGps, sendForm, uploadForm } from "./images";
 import { writeAfterFirstSelectFrom } from "./interleaved-write";
-import { joinPath } from "./invitation-api";
 import { requireAvatarKey } from "./media-rows";
 import { onlyJobType } from "./job-types";
 import { recordingListener } from "./log-advances";
@@ -161,16 +159,13 @@ describe.each(DATABASE_KINDS)("account deletion on %s", (kind) => {
 
   /** Creates a group of the first account, which each other account joins in turn, with an expense shared by all. */
   async function sharedGroup(owner: TestAccount, members: readonly TestAccount[]): Promise<TestGroup> {
-    const [group, token] = await ownerGroup(app, database.db, owner, nextId());
-    const participants = new Map([[owner.userId, group.participantId]]);
-
-    for (const [index, member] of members.entries()) {
-      const response = await requestAs(app, "POST", joinPath(token), member.token, {
-        newParticipantName: `Member ${index + 1}`,
-      });
-
-      participants.set(member.userId, groupSchema.parse(await response.json()).participantId);
-    }
+    const { group, token, participants } = await groupWithMembers(
+      app,
+      database.db,
+      owner,
+      nextId(),
+      members.map((account, index) => ({ account, name: `Member ${index + 1}` })),
+    );
 
     await upsertExpense(database.db, group.id, {
       entityId: nextId(),
@@ -489,12 +484,9 @@ describe.each(DATABASE_KINDS)("account deletion on %s", (kind) => {
       expect(await deleteDue(DUE_AT)).toBe(1);
       expect(await roles(database.db, group.id)).toEqual({});
 
-      const joined = await requestAs(app, "POST", joinPath(group.token), newcomer.token, {
-        participantId: participantOf(group, account),
-      });
+      const joined = await joinAs(app, newcomer, group.token, { participantId: participantOf(group, account) });
 
-      expect(joined.status).toBe(200);
-      expect(groupSchema.parse(await joined.json())).toMatchObject({
+      expect(joined).toMatchObject({
         participantId: participantOf(group, account),
         role: "owner",
       });

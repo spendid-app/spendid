@@ -9,9 +9,8 @@ import type { TestAccount } from "./accounts";
 import { DATABASE_KINDS, openEmptyDatabase } from "./db/databases";
 import type { TestDatabase } from "./db/databases";
 import { evenExpense, upsertExpense } from "./expense-mutations";
-import { groupPath, joinTokenOf, ownerGroup } from "./group-api";
+import { groupPath, joinAs, joinTokenOf, ownerGroup } from "./group-api";
 import { fixedIdSequence } from "./ids";
-import { joinPath } from "./invitation-api";
 import { rejectionOf } from "./rejection";
 import { SETUP_TIMEOUT_MS } from "./timeouts";
 
@@ -92,10 +91,8 @@ describe.each(DATABASE_KINDS)("reads of an export on %s", (kind) => {
   /** Signs up an account and makes it join a group through its link. */
   async function memberOf(group: PagedGroup): Promise<TestAccount> {
     const member = await signUpAccount(app, database, `Member${nextId()}`);
-    const path = joinPath(await joinTokenOf(database.db, group.groupId));
-    const response = await requestAs(app, "POST", path, member.token, { newParticipantName: "Guest" });
 
-    expect(response.status).toBe(200);
+    await joinAs(app, member, await joinTokenOf(database.db, group.groupId), { newParticipantName: "Guest" });
 
     return member;
   }

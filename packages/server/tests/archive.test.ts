@@ -2,12 +2,11 @@ import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import type { OpenAPIHono } from "@hono/zod-openapi";
 import { migrateToLatest } from "../src/db/migrator";
 import type { Group } from "../src/models/groups";
-import { API_PREFIX } from "../src/utils/openapi";
 import { createAccountsApp, requestAs, signUpAccount } from "./accounts";
 import type { TestAccount } from "./accounts";
 import { DATABASE_KINDS, openEmptyDatabase } from "./db/databases";
 import type { TestDatabase } from "./db/databases";
-import { createGroupAs, groupPath, readLog, readGroup } from "./group-api";
+import { createGroupAs, groupPath, joinAs, joinTokenOf, readGroup, readLog } from "./group-api";
 import { SETUP_TIMEOUT_MS } from "./timeouts";
 
 const GROUP_ID = "0190a5c0-0000-7000-8000-000000000001";
@@ -33,15 +32,7 @@ describe.each(DATABASE_KINDS)("personal archive of a group on %s", (kind) => {
     member = await signUpAccount(app, database, "Member");
     created = await createGroupAs(app, owner.token, { id: GROUP_ID, title: "Flat", currencyCode: "EUR" });
 
-    const { join_token: token } = await database.db
-      .selectFrom("groups")
-      .select("join_token")
-      .where("id", "=", GROUP_ID)
-      .executeTakeFirstOrThrow();
-
-    await requestAs(app, "POST", `${API_PREFIX}/invitations/${token}/join`, member.token, {
-      newParticipantName: "Member",
-    });
+    await joinAs(app, member, await joinTokenOf(database.db, GROUP_ID), { newParticipantName: "Member" });
   }, SETUP_TIMEOUT_MS);
 
   afterAll(async () => {

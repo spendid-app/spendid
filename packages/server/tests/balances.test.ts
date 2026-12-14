@@ -1,15 +1,13 @@
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import type { OpenAPIHono } from "@hono/zod-openapi";
 import { migrateToLatest } from "../src/db/migrator";
-import { groupSchema } from "../src/models/groups";
-import { API_PREFIX } from "../src/utils/openapi";
 import { compareByParticipant } from "../src/utils/participant-ids";
-import { createAccountsApp, requestAs, signUpAccount } from "./accounts";
+import { createAccountsApp, signUpAccount } from "./accounts";
 import type { TestAccount } from "./accounts";
 import { DATABASE_KINDS, openEmptyDatabase } from "./db/databases";
 import type { TestDatabase } from "./db/databases";
 import { deleteExpense, evenExpense, upsertExpense } from "./expense-mutations";
-import { ownerGroup, readBalances } from "./group-api";
+import { joinAs, ownerGroup, readBalances } from "./group-api";
 import { fixedIdSequence } from "./ids";
 import { SETUP_TIMEOUT_MS } from "./timeouts";
 
@@ -30,16 +28,12 @@ describe.each(DATABASE_KINDS)("balances route on %s", (kind) => {
 
   async function newSharedGroup(): Promise<SharedGroup> {
     const [group, token] = await ownerGroup(app, database.db, owner, nextId());
-    const joined = await requestAs(app, "POST", `${API_PREFIX}/invitations/${token}/join`, member.token, {
-      newParticipantName: "Zoe",
-    });
-
-    expect(joined.status).toBe(200);
+    const joined = await joinAs(app, member, token, { newParticipantName: "Zoe" });
 
     return {
       groupId: group.id,
       ownerParticipantId: group.participantId,
-      memberParticipantId: groupSchema.parse(await joined.json()).participantId,
+      memberParticipantId: joined.participantId,
     };
   }
 

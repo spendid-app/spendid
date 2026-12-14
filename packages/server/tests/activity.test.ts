@@ -5,7 +5,6 @@ import { migrateToLatest } from "../src/db/migrator";
 import { activityPageSchema } from "../src/models/activity";
 import type { ActivityEntry, ActivityPage, ActivityParticipant } from "../src/models/activity";
 import type { Group } from "../src/models/groups";
-import { groupSchema } from "../src/models/groups";
 import { readActivity } from "../src/services/activity";
 import { readMembership } from "../src/services/membership-access";
 import { deleteAccountNow } from "./account-deletions";
@@ -15,9 +14,8 @@ import { DATABASE_KINDS, openEmptyDatabase } from "./db/databases";
 import type { TestDatabase } from "./db/databases";
 import { errorCode } from "./error-body";
 import { evenExpense } from "./expense-mutations";
-import { groupPath, ownerGroup, readLog } from "./group-api";
+import { groupPath, joinAs, ownerGroup, readLog } from "./group-api";
 import { fixedIdSequence } from "./ids";
-import { joinPath } from "./invitation-api";
 import { jsonOf } from "./json-response";
 import { mutationOf } from "./mutation-batches";
 import { queryCounter } from "./query-counter";
@@ -95,8 +93,7 @@ describe.each(DATABASE_KINDS)("activity route on %s", (kind) => {
 
   async function sharedGroup(joiner: TestAccount = member, name = "Member"): Promise<SharedGroup> {
     const [group, token] = await ownerGroup(app, database.db, owner, nextId());
-    const response = await requestAs(app, "POST", joinPath(token), joiner.token, { newParticipantName: name });
-    const joined = groupSchema.parse(await response.json());
+    const joined = await joinAs(app, joiner, token, { newParticipantName: name });
 
     return {
       group,
@@ -281,10 +278,8 @@ describe.each(DATABASE_KINDS)("activity route on %s", (kind) => {
     const { group, memberParticipant } = await sharedGroup();
 
     await requestAs(app, "POST", groupPath(group.id, "/leave"), member.token);
-    const rejoin = await requestAs(app, "POST", joinPath(group.invitationToken), member.token, {
-      newParticipantName: "Member again",
-    });
-    const rejoined = await participantOf(group.id, groupSchema.parse(await rejoin.json()).participantId);
+    const rejoin = await joinAs(app, member, group.invitationToken, { newParticipantName: "Member again" });
+    const rejoined = await participantOf(group.id, rejoin.participantId);
     const [join, created, left] = (await readPage(owner, group.id)).entries;
 
     expect(rejoined.id).not.toBe(memberParticipant.id);

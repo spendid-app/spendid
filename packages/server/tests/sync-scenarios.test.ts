@@ -13,9 +13,8 @@ import type { TestAccount } from "./accounts";
 import { DATABASE_KINDS, openEmptyDatabase } from "./db/databases";
 import type { TestDatabase } from "./db/databases";
 import { evenExpense } from "./expense-mutations";
-import { groupPath, ownerGroup } from "./group-api";
+import { groupPath, joinAs, ownerGroup } from "./group-api";
 import { fixedIdSequence } from "./ids";
-import { joinPath } from "./invitation-api";
 import { readCounter } from "./mutation-batches";
 import { SimulatedClient } from "./sync-client";
 import {
@@ -243,9 +242,7 @@ describe.each(DATABASE_KINDS)("synchronization scenarios on %s", (kind) => {
 
     await client.loadSnapshot();
 
-    const claim = await requestAs(app, "POST", joinPath(token), member.token, { participantId: bobId });
-
-    expect(claim.status).toBe(200);
+    await joinAs(app, member, token, { participantId: bobId });
     await client.catchUp();
 
     expect(client.state()[`participant:${bobId}`]).toMatchObject({ linked: true });

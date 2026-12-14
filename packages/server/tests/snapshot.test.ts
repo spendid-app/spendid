@@ -15,10 +15,9 @@ import { DATABASE_KINDS, openEmptyDatabase } from "./db/databases";
 import type { TestDatabase } from "./db/databases";
 import { errorCode } from "./error-body";
 import { evenExpense } from "./expense-mutations";
-import { groupPath, ownerGroup, readLog } from "./group-api";
+import { groupPath, joinAs, ownerGroup, readLog } from "./group-api";
 import { insertGroup } from "./groups";
 import { fixedIdSequence } from "./ids";
-import { joinPath } from "./invitation-api";
 import { ACCESS_LOSSES, appLosingAccess } from "./lost-access";
 import { documentSchema } from "./openapi-document";
 import {
@@ -66,9 +65,8 @@ describe.each(DATABASE_KINDS)("snapshot route on %s", (kind) => {
     const bobId = nextId();
     const liveId = nextId();
     const deletedId = nextId();
-    const joined = await requestAs(app, "POST", joinPath(token), member.token, { newParticipantName: "Zoe" });
 
-    expect(joined.status).toBe(200);
+    await joinAs(app, member, token, { newParticipantName: "Zoe" });
     await postMutations(app, owner, group.id, [
       participantUpsert(nextId, bobId, "Bob"),
       expenseUpsert(nextId, liveId, evenExpense(group.participantId, [group.participantId, bobId])),

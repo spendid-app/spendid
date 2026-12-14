@@ -1,5 +1,4 @@
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
-import { z } from "@hono/zod-openapi";
 import type { OpenAPIHono } from "@hono/zod-openapi";
 import { migrateToLatest } from "../src/db/migrator";
 import { groupPageSchema } from "../src/models/groups";
@@ -10,7 +9,7 @@ import type { TestAccount } from "./accounts";
 import { DATABASE_KINDS, openEmptyDatabase } from "./db/databases";
 import type { TestDatabase } from "./db/databases";
 import { errorCode } from "./error-body";
-import { groupPath, joinTokenOf, ownerGroup, readLog, roles } from "./group-api";
+import { groupPath, groupWithMembers, joinTokenOf, readLog, roles } from "./group-api";
 import { fixedIdSequence } from "./ids";
 import { captureLogs, stopCapturingLogs } from "./logs";
 import { LONG_SETUP_TIMEOUT_MS } from "./timeouts";
@@ -35,19 +34,13 @@ describe.each(DATABASE_KINDS)("members of a group on %s", (kind) => {
 
   /** Creates a group of the owner, which each account joins with a new participant. */
   async function sharedGroup(members: readonly TestAccount[]): Promise<SharedGroup> {
-    const [group, token] = await ownerGroup(app, database.db, owner, nextId());
-    const joined = await Promise.all(
-      members.map(async (member, index) => {
-        const response = await requestAs(app, "POST", `${API_PREFIX}/invitations/${token}/join`, member.token, {
-          newParticipantName: `Member ${index + 1}`,
-        });
-        const { participantId } = z.object({ participantId: z.uuid() }).parse(await response.json());
-
-        return [member.userId, participantId] as const;
-      }),
+    return await groupWithMembers(
+      app,
+      database.db,
+      owner,
+      nextId(),
+      members.map((account, index) => ({ account, name: `Member ${index + 1}` })),
     );
-
-    return { group, participants: new Map([[owner.userId, group.participantId], ...joined]) };
   }
 
   async function participantState(groupId: string, participantId: string): Promise<[boolean, boolean]> {

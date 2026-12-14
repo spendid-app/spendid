@@ -15,9 +15,8 @@ import { DATABASE_KINDS, openEmptyDatabase } from "./db/databases";
 import type { TestDatabase } from "./db/databases";
 import { fillGroup } from "./group-content";
 import type { FilledGroup } from "./group-content";
-import { groupPath, ownerGroup } from "./group-api";
+import { groupPath, joinAs, ownerGroup } from "./group-api";
 import { fixedIdSequence } from "./ids";
-import { joinPath } from "./invitation-api";
 import { PAYMENT_METHODS_OF_EACH_KIND, addPaymentMethodAs } from "./payment-method-api";
 import { SETUP_TIMEOUT_MS } from "./timeouts";
 
@@ -62,12 +61,6 @@ describe.each(DATABASE_KINDS)("account export on %s", (kind) => {
     return groupExportSchema.parse(await response.json());
   }
 
-  async function joinAs(account: TestAccount, token: string, name: string): Promise<void> {
-    const response = await requestAs(app, "POST", joinPath(token), account.token, { newParticipantName: name });
-
-    expect(response.status).toBe(200);
-  }
-
   beforeAll(async () => {
     database = await openEmptyDatabase(kind);
     await migrateToLatest(database);
@@ -81,7 +74,7 @@ describe.each(DATABASE_KINDS)("account export on %s", (kind) => {
 
     memberGroupId = memberGroup.id;
     deletedGroupId = deletedGroup.id;
-    await joinAs(owner, memberToken, "Guest");
+    await joinAs(app, owner, memberToken, { newParticipantName: "Guest" });
     expect((await requestAs(app, "PUT", groupPath(memberGroupId, "/archive"), owner.token)).status).toBe(204);
     expect((await requestAs(app, "DELETE", groupPath(deletedGroupId), owner.token)).status).toBe(204);
 
@@ -169,7 +162,7 @@ describe.each(DATABASE_KINDS)("account export on %s", (kind) => {
     const path = deleted ? groupPath(group.id) : groupPath(group.id, `/members/${account.userId}`);
     let pauses = 0;
 
-    await joinAs(account, token, "Guest");
+    await joinAs(app, account, token, { newParticipantName: "Guest" });
 
     const exported = await readAccountExportOf(database.db, account.userId, NOW, {
       ...DEFAULT_EXPORT_READS,

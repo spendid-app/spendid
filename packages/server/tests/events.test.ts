@@ -14,10 +14,9 @@ import type { TestDatabase } from "./db/databases";
 import { refuseToStore, storeAgain } from "./db/failing-store";
 import { EventStreamReader, openEvents, subscribe } from "./event-stream";
 import { evenExpense, upsertExpense } from "./expense-mutations";
-import { groupPath, ownerGroup, readLog } from "./group-api";
+import { groupPath, joinAs, ownerGroup, readLog } from "./group-api";
 import { fixedIdSequence } from "./ids";
 import { photoWithGps, sendForm, uploadForm } from "./images";
-import { joinPath } from "./invitation-api";
 import { captureLogs, stopCapturingLogs } from "./logs";
 import { mutationBuilders } from "./sync-api";
 import { SETUP_TIMEOUT_MS } from "./timeouts";
@@ -69,9 +68,8 @@ describe.each(DATABASE_KINDS)("event stream on %s", (kind) => {
   /** Creates a group of the owner that the member joined. */
   async function sharedGroup(): Promise<[string, string]> {
     const [group, token] = await ownerGroup(app, database.db, owner, nextId());
-    const join = await requestAs(app, "POST", joinPath(token), member.token, { newParticipantName: "Member" });
 
-    expect(join.status).toBe(200);
+    await joinAs(app, member, token, { newParticipantName: "Member" });
 
     return [group.id, token];
   }
@@ -178,7 +176,7 @@ describe.each(DATABASE_KINDS)("event stream on %s", (kind) => {
     const [group, token] = await ownerGroup(app, database.db, owner, nextId());
     const reader = await listen(owner);
 
-    await requestAs(app, "POST", joinPath(token), member.token, { newParticipantName: "Member" });
+    await joinAs(app, member, token, { newParticipantName: "Member" });
 
     expect(await reader.nextGroupChange()).toEqual({ groupId: group.id, seq: await lastSeq(group.id) });
   });
@@ -244,7 +242,7 @@ describe.each(DATABASE_KINDS)("event stream on %s", (kind) => {
     const expenseId = nextId();
     const attachments = groupPath(group.id, `/expenses/${expenseId}/attachments`);
 
-    await requestAs(app, "POST", joinPath(token), member.token, { newParticipantName: "Member" });
+    await joinAs(app, member, token, { newParticipantName: "Member" });
     await upsertExpense(database.db, group.id, {
       entityId: expenseId,
       expense: evenExpense(group.participantId, [group.participantId]),
