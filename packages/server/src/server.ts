@@ -9,7 +9,7 @@ import { MS_PER_SECOND } from "./utils/time";
  * Bun closes a connection after 10 s without a byte by default, which would cut every SSE stream between two
  * heartbeats.
  */
-const IDLE_TIMEOUT_SECONDS = 60;
+export const IDLE_TIMEOUT_SECONDS = 60;
 
 if (IDLE_TIMEOUT_SECONDS * MS_PER_SECOND <= SSE_HEARTBEAT_MS) {
   throw new Error("The idle timeout of the server must be longer than the SSE heartbeat interval.");
