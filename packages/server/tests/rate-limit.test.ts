@@ -3,7 +3,6 @@ import type { OpenAPIHono } from "@hono/zod-openapi";
 import { migrateToLatest } from "../src/db/migrator";
 import { DEFAULT_AUTH_RATE_RULES } from "../src/middlewares/auth-rate-limit";
 import type { AuthRateRules } from "../src/middlewares/auth-rate-limit";
-import { errorBodySchema } from "../src/models/error";
 import { defineRoute } from "../src/routes/route-policy";
 import { API_PREFIX } from "../src/utils/openapi";
 import { RateLimiter } from "../src/utils/rate-limiter";
@@ -20,6 +19,7 @@ import {
   signInForToken,
   signUp,
 } from "./accounts";
+import { expectRateLimited } from "./rate-limited";
 
 const START = 1_767_225_600_000;
 
@@ -151,12 +151,6 @@ async function postTimes(count: number, send: () => Promise<Response>): Promise<
   return await Promise.all(Array.from({ length: count }, send));
 }
 
-async function expectRateLimited(response: Response, retryAfter: string): Promise<void> {
-  expect(response.status).toBe(429);
-  expect(response.headers.get("retry-after")).toBe(retryAfter);
-  expect(errorBodySchema.parse(await response.json()).code).toBe("rate_limited");
-}
-
 async function signedIn(app: OpenAPIHono, email: string): Promise<string> {
   await signUp(app, { email, password: PASSWORD, name: "Bob" });
 
@@ -260,7 +254,7 @@ describe.each(DATABASE_KINDS)("rate limits of authentication on %s", (kind) => {
     );
     expect(
       (await postFrom(app, "198.51.100.8", "/sign-in/email", { email: "four@example.org", password: PASSWORD })).status,
-    ).not.toBe(429);
+    ).toBe(401);
   });
 
   test("a sign-in refused by the limit of its address does not count against its account", async () => {
@@ -282,7 +276,7 @@ describe.each(DATABASE_KINDS)("rate limits of authentication on %s", (kind) => {
     await postFrom(app, "2001:DB8:0001:0002:ffff::2", "/reset-password", body);
 
     await expectRateLimited(await postFrom(app, "2001:db8:1:2:a:b:c:d", "/reset-password", body), "60");
-    expect((await postFrom(app, "2001:db8:1:3::1", "/reset-password", body)).status).not.toBe(429);
+    expect((await postFrom(app, "2001:db8:1:3::1", "/reset-password", body)).status).toBe(400);
   });
 
   test("IPv4 addresses mapped into IPv6 are limited each on their own", async () => {
@@ -291,7 +285,7 @@ describe.each(DATABASE_KINDS)("rate limits of authentication on %s", (kind) => {
 
     await postTimes(LIMIT.max, async () => await postFrom(app, "::ffff:192.0.2.81", "/reset-password", body));
 
-    expect((await postFrom(app, "::ffff:192.0.2.82", "/reset-password", body)).status).not.toBe(429);
+    expect((await postFrom(app, "::ffff:192.0.2.82", "/reset-password", body)).status).toBe(400);
     await expectRateLimited(await postFrom(app, "192.0.2.81", "/reset-password", body), "60");
   });
 
@@ -334,7 +328,7 @@ describe.each(DATABASE_KINDS)("rate limits of authentication on %s", (kind) => {
 
     clock.advance(WINDOW_MS);
 
-    expect((await postFrom(app, "192.0.2.9", "/sign-in/email", credentials)).status).not.toBe(429);
+    expect((await postFrom(app, "192.0.2.9", "/sign-in/email", credentials)).status).toBe(401);
   });
 
   test("routes without a limit are never refused", async () => {
@@ -343,7 +337,7 @@ describe.each(DATABASE_KINDS)("rate limits of authentication on %s", (kind) => {
       Array.from({ length: LIMIT.max * 2 }, async () => await app.request("/auth/get-session")),
     );
 
-    expect(responses.map((response) => response.status)).not.toContain(429);
+    expect(responses.map((response) => response.status)).toEqual(Array.from({ length: LIMIT.max * 2 }, () => 200));
   });
 
   test("a route mounted after the application is built is limited as its policy says", async () => {

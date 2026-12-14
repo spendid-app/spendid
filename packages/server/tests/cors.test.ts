@@ -135,7 +135,7 @@ describe.each(DATABASE_KINDS)("CORS on %s", (kind) => {
     test("a preflight gets no CORS header", async () => {
       const response = await preflight(origin);
 
-      expect(response.status).not.toBe(204);
+      expect(response.status).toBe(401);
       expect(corsHeaderNames(response)).toEqual([]);
     });
 

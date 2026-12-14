@@ -34,6 +34,7 @@ import { recordingListener } from "./log-advances";
 import { captureLogs, stopCapturingLogs } from "./logs";
 import { rejectionOf } from "./rejection";
 import { LONG_SETUP_TIMEOUT_MS } from "./timeouts";
+import { expectRateLimited } from "./rate-limited";
 
 const NOW = 1_764_000_000_000;
 
@@ -433,8 +434,7 @@ describe.each(DATABASE_KINDS)("invitation links on %s", (kind) => {
       const third = await join("unknown-token-3", nina, { newParticipantName: "Nina" }, limited);
 
       expect([first.status, second.status, third.status]).toEqual([404, 404, 429]);
-      expect(await errorCode(third)).toBe("rate_limited");
-      expect(Number(third.headers.get("retry-after"))).toBeGreaterThan(0);
+      await expectRateLimited(third);
     });
 
     test("refuses joins beyond the limit of the address with 429 rate_limited, whatever the account", async () => {
