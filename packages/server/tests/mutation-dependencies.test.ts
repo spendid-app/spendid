@@ -74,7 +74,7 @@ describe.each(DATABASE_KINDS)("dependencies within a mutation batch on %s", (kin
         expense: { ...evenExpense(group.aliceId, [group.aliceId]), currencyCode: "USD" },
       }),
       builders.expenseUpsert(expenseId, evenExpense(group.aliceId, [group.aliceId]), 1),
-      mutationOf("expense.delete", { mutationId: nextId(), entityId: expenseId, baseRev: 1 }),
+      builders.expenseDelete(expenseId, 1),
     ]);
 
     expect(summaries(results)).toEqual([
@@ -103,7 +103,7 @@ describe.each(DATABASE_KINDS)("dependencies within a mutation batch on %s", (kin
         baseRev: 1,
         expense: { ...payback, title: "Payback, edited" },
       }),
-      mutationOf("expense.delete", { mutationId: nextId(), entityId: reimbursementId, baseRev: 1 }),
+      builders.expenseDelete(reimbursementId, 1),
     ]);
 
     expect(summaries(results)).toEqual([

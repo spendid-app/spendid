@@ -12,9 +12,11 @@ import type { TestDatabase } from "./databases";
 
 const NOW = 1_764_000_000_000;
 
-const GROUP_ID = "0190a5c0-0000-7000-8000-000000000001";
-const ALICE_ID = "0190a5c0-0000-7000-8000-000000000002";
-const BOB_ID = "0190a5c0-0000-7000-8000-000000000003";
+const nextId = fixedIdSequence();
+
+const GROUP_ID = nextId();
+const ALICE_ID = nextId();
+const BOB_ID = nextId();
 
 const AMOUNT = 3000;
 
@@ -35,8 +37,6 @@ const EVEN_SHARES: readonly Part[] = [
 ];
 
 const ALICE_PAYS: readonly Part[] = [{ participantId: ALICE_ID, amount: AMOUNT }];
-
-const nextExpenseId = fixedIdSequence();
 
 /** Runs a mutation in its own savepoint, as a batch does: a failure undoes the mutation alone, then is rethrown. */
 async function inSavepoint(trx: Transaction<Database>, mutation: () => Promise<void>): Promise<void> {
@@ -149,7 +149,7 @@ describe.each(DATABASE_KINDS)("checkExpenseSums on %s", (kind) => {
   });
 
   test("accepts an expense whose payers and shares each sum to its amount", async () => {
-    const id = nextExpenseId();
+    const id = nextId();
 
     await writeTransaction(database.db, (trx) =>
       writeExpense(trx, {
@@ -166,8 +166,8 @@ describe.each(DATABASE_KINDS)("checkExpenseSums on %s", (kind) => {
   });
 
   test("fails the savepoint of a mutation whose payers do not sum to the amount, and the batch goes on", async () => {
-    const broken = nextExpenseId();
-    const valid = nextExpenseId();
+    const broken = nextId();
+    const valid = nextId();
     const failure = await sendBatch(
       { id: broken, payers: [{ participantId: ALICE_ID, amount: AMOUNT - 1 }], shares: EVEN_SHARES },
       { id: valid, payers: ALICE_PAYS, shares: EVEN_SHARES },
@@ -189,8 +189,8 @@ describe.each(DATABASE_KINDS)("checkExpenseSums on %s", (kind) => {
   });
 
   test("fails the savepoint of a mutation whose shares do not sum to the amount, and the batch goes on", async () => {
-    const broken = nextExpenseId();
-    const valid = nextExpenseId();
+    const broken = nextId();
+    const valid = nextId();
     const failure = await sendBatch(
       {
         id: broken,
@@ -215,7 +215,7 @@ describe.each(DATABASE_KINDS)("checkExpenseSums on %s", (kind) => {
 
   test("refuses to check an expense the group does not have", async () => {
     const failure = await rejectionOf(
-      writeTransaction(database.db, (trx) => checkExpenseSums(trx, GROUP_ID, nextExpenseId())),
+      writeTransaction(database.db, (trx) => checkExpenseSums(trx, GROUP_ID, nextId())),
     );
 
     expect(String(failure)).toContain("does not exist.");

@@ -177,7 +177,7 @@ describe.each(DATABASE_KINDS)("conflicts of the mutation batch on %s", (kind) =>
       group,
       builders.participantUpsert(bobId, "Bob", null),
       builders.categoryUpsert(categoryId, "Food", null),
-      mutationOf("participant.delete", { mutationId: nextId(), entityId: bobId, baseRev: 1 }),
+      builders.participantDelete(bobId, 1),
       mutationOf("category.delete", { mutationId: nextId(), entityId: categoryId, baseRev: 1 }),
     );
 
@@ -205,11 +205,7 @@ describe.each(DATABASE_KINDS)("conflicts of the mutation batch on %s", (kind) =>
       builders.expenseDelete(expenseId, 1),
     );
 
-    const results = await send(
-      group,
-      mutationOf("participant.delete", { mutationId: nextId(), entityId: bobId, baseRev: 1 }),
-      builders.expenseDelete(expenseId, 1),
-    );
+    const results = await send(group, builders.participantDelete(bobId, 1), builders.expenseDelete(expenseId, 1));
 
     expect(summaries(results)).toEqual([conflict(2), applied(null, null)]);
     expect(participantSchema.parse(results[0]?.current)).toMatchObject({ name: "Robert" });

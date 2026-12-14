@@ -209,7 +209,7 @@ describe.each(DATABASE_KINDS)("participant mutations on %s", (kind) => {
       const groupId = await newGroup();
       const entityId = nextId();
       await Promise.all(
-        ["Ann", "Ben", "Cat", "Dan"].map((name) => insertNewParticipant(database.db, groupId, { name: name }, nextId)),
+        ["Ann", "Ben", "Cat", "Dan"].map((name) => insertNewParticipant(database.db, groupId, { name }, nextId)),
       );
       await insertNewParticipant(database.db, groupId, { name: "Eve", archived: true }, nextId);
 
@@ -220,9 +220,7 @@ describe.each(DATABASE_KINDS)("participant mutations on %s", (kind) => {
     test("still changes a participant once the group has reached the limit", async () => {
       const groupId = await newGroup();
       const ids = await Promise.all(
-        ["Ann", "Ben", "Cat", "Dan", "Eve"].map((name) =>
-          insertNewParticipant(database.db, groupId, { name: name }, nextId),
-        ),
+        ["Ann", "Ben", "Cat", "Dan", "Eve"].map((name) => insertNewParticipant(database.db, groupId, { name }, nextId)),
       );
       const [first] = ids;
 

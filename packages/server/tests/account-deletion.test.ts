@@ -48,6 +48,7 @@ import { fixedIdSequence } from "./ids";
 import { photoWithGps, sendForm, uploadForm } from "./images";
 import { writeAfterFirstSelectFrom } from "./interleaved-write";
 import { joinPath } from "./invitation-api";
+import { requireAvatarKey } from "./media-rows";
 import { onlyJobType } from "./job-types";
 import { recordingListener } from "./log-advances";
 import { captureLogs, stopCapturingLogs } from "./logs";
@@ -219,13 +220,7 @@ describe.each(DATABASE_KINDS)("account deletion on %s", (kind) => {
         .status,
     ).toBe(200);
 
-    const row = await database.db
-      .selectFrom("users")
-      .select("avatar_key")
-      .where("id", "=", account.userId)
-      .executeTakeFirstOrThrow();
-
-    return row.avatar_key ?? "";
+    return await requireAvatarKey(database.db, account.userId);
   }
 
   beforeAll(async () => {

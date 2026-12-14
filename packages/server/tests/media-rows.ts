@@ -1,6 +1,7 @@
 import { readdirSync } from "node:fs";
 import type { Kysely } from "kysely";
 import sharp from "sharp";
+import { isMissingFile } from "../src/utils/errors";
 import type { Database } from "../src/db/schema";
 import { STORED_IMAGE_TYPE } from "../src/images/reencode";
 import { insertMedia } from "../src/repositories/media-writes";
@@ -80,7 +81,11 @@ export async function insertStoredPhoto(
 export function storedFiles(directory: string): string[] {
   try {
     return readdirSync(directory);
-  } catch {
+  } catch (error) {
+    if (!isMissingFile(error)) {
+      throw error;
+    }
+
     return [];
   }
 }
