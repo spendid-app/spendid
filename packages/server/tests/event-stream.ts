@@ -4,6 +4,7 @@ import type { GroupChanged } from "../src/models/events";
 import { API_PREFIX } from "../src/utils/openapi";
 import { GROUP_CHANGED_EVENT } from "../src/utils/sse";
 import { bearer } from "./accounts";
+import { withinDeadline } from "./waiting";
 
 /** Path of the event stream, with the prefix of the versioned API. */
 export const EVENTS_URL = `${API_PREFIX}/events`;
@@ -66,16 +67,11 @@ export class EventStreamReader {
    * @throws {Error} When no message comes in time, or the stream ends.
    */
   async next(deadlineMs: number = MESSAGE_DEADLINE_MS): Promise<StreamMessage> {
-    const timer = Promise.withResolvers<never>();
-    const timeout = setTimeout(() => {
-      timer.reject(new Error(`No message came on the event stream within ${deadlineMs} ms.`));
-    }, deadlineMs);
-
-    try {
-      return await Promise.race([this.#nextMessage(), timer.promise]);
-    } finally {
-      clearTimeout(timeout);
-    }
+    return await withinDeadline(
+      this.#nextMessage(),
+      deadlineMs,
+      `No message came on the event stream within ${deadlineMs} ms.`,
+    );
   }
 
   /**

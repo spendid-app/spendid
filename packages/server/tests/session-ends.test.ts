@@ -22,6 +22,7 @@ import type { TestDatabase } from "./db/databases";
 import { openEvents, subscribe } from "./event-stream";
 import type { EventStreamReader, StreamMessage } from "./event-stream";
 import { userIdOf } from "./groups";
+import { withinDeadline } from "./waiting";
 
 /** Signing up the accounts of a test hashes a password on each database. */
 const TEST_TIMEOUT_MS = 30_000;
@@ -59,25 +60,6 @@ type Devices = {
 };
 
 let accountNumber = 0;
-
-/**
- * Waits for a request, or fails once the deadline is over.
- *
- * @param request - The request in progress.
- * @returns Its response, within the deadline.
- */
-async function withinDeadline(request: Promise<Response>): Promise<Response> {
-  const late = Promise.withResolvers<never>();
-  const timeout = setTimeout(() => {
-    late.reject(new Error(`The request did not answer within ${REVOCATION_DEADLINE_MS} ms.`));
-  }, REVOCATION_DEADLINE_MS);
-
-  try {
-    return await Promise.race([request, late.promise]);
-  } finally {
-    clearTimeout(timeout);
-  }
-}
 
 /** Reads the next message of a stream that is not a heartbeat comment. */
 async function nextBesidesHeartbeats(reader: EventStreamReader): Promise<StreamMessage> {
@@ -323,7 +305,13 @@ describe.each(DATABASE_KINDS)("end of the event streams of an ended session on %
       const unread = await openEvents(app, phone);
 
       try {
-        expect((await withinDeadline(postJson(app, "/auth/sign-out", {}, bearer(phone)))).status).toBe(200);
+        const signOut = await withinDeadline(
+          postJson(app, "/auth/sign-out", {}, bearer(phone)),
+          REVOCATION_DEADLINE_MS,
+          `The request did not answer within ${REVOCATION_DEADLINE_MS} ms.`,
+        );
+
+        expect(signOut.status).toBe(200);
       } finally {
         await unread.body?.cancel();
       }
