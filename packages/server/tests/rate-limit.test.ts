@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, describe, expect, test } from "bun:test";
+import { afterAll, beforeAll, describe, expect, spyOn, test } from "bun:test";
 import type { OpenAPIHono } from "@hono/zod-openapi";
 import { migrateToLatest } from "../src/db/migrator";
 import { DEFAULT_AUTH_RATE_RULES } from "../src/middlewares/auth-rate-limit";
@@ -88,6 +88,18 @@ describe("RateLimiter", () => {
     clock.advance(WINDOW_MS - 1);
 
     expect(limiter.consume("a", LIMIT)).toEqual({ allowed: false, retryAfterSeconds: 1 });
+  });
+
+  test("stores a key of any length under a bounded one", () => {
+    const limiter = new RateLimiter(manualClock().now);
+    const stored = spyOn(Map.prototype, "set");
+
+    limiter.consume("a".repeat(65_536), LIMIT);
+    const lengths = stored.mock.calls.map(([key]) => String(key).length);
+
+    stored.mockRestore();
+
+    expect(lengths).toEqual([44]);
   });
 });
 
@@ -249,6 +261,38 @@ describe.each(DATABASE_KINDS)("rate limits of authentication on %s", (kind) => {
     ).not.toBe(429);
   });
 
+  test("a sign-in refused by the limit of its address does not count against its account", async () => {
+    const app = appWithClock(manualClock());
+    const victim = { email: "mona@example.org", password: PASSWORD };
+    const filler = { email: "nobody@example.org", password: PASSWORD };
+
+    await postTimes(3, async () => await postFrom(app, "198.51.100.20", "/sign-in/email", filler));
+    await postTimes(LIMIT.max + 1, async () => await postFrom(app, "198.51.100.20", "/sign-in/email", victim));
+
+    expect((await postFrom(app, "198.51.100.21", "/sign-in/email", victim)).status).toBe(401);
+  });
+
+  test("the addresses of one IPv6 /64 share the limit of an address", async () => {
+    const app = appWithClock(manualClock());
+    const body = { token: "unknown", newPassword: PASSWORD };
+
+    await postFrom(app, "2001:db8:1:2::1", "/reset-password", body);
+    await postFrom(app, "2001:DB8:0001:0002:ffff::2", "/reset-password", body);
+
+    await expectRateLimited(await postFrom(app, "2001:db8:1:2:a:b:c:d", "/reset-password", body), "60");
+    expect((await postFrom(app, "2001:db8:1:3::1", "/reset-password", body)).status).not.toBe(429);
+  });
+
+  test("IPv4 addresses mapped into IPv6 are limited each on their own", async () => {
+    const app = appWithClock(manualClock());
+    const body = { token: "unknown", newPassword: PASSWORD };
+
+    await postTimes(LIMIT.max, async () => await postFrom(app, "::ffff:192.0.2.81", "/reset-password", body));
+
+    expect((await postFrom(app, "::ffff:192.0.2.82", "/reset-password", body)).status).not.toBe(429);
+    await expectRateLimited(await postFrom(app, "192.0.2.81", "/reset-password", body), "60");
+  });
+
   test("sign-up and password reset answer 429 rate_limited beyond their limit", async () => {
     const app = appWithClock(manualClock());
     const signUpBody = { email: "carol@example.org", password: PASSWORD, name: "Carol" };
@@ -330,6 +374,30 @@ describe.each(DATABASE_KINDS)("rate limits of authentication on %s", (kind) => {
       await Promise.all(tokens.map(async (token) => await changeFrom(app, "198.51.100.9", token)));
 
       await expectRateLimited(await changeFrom(app, "198.51.100.9", tokens[0] ?? ""), "60");
+    });
+
+    test("refused by the limit of their address do not count against their account", async () => {
+      const app = passwordChangeApp();
+      const others = await Promise.all(
+        ["jade", "karl", "lena"].map(async (name) => await signedIn(app, `${name}@example.org`)),
+      );
+      const victim = await signedIn(app, "milo@example.org");
+
+      await Promise.all(others.map(async (token) => await changeFrom(app, "198.51.100.30", token)));
+      await postTimes(LIMIT.max, async () => await changeFrom(app, "198.51.100.30", victim));
+
+      expect((await changeFrom(app, "198.51.100.31", victim)).status).toBe(400);
+    });
+
+    test("from one IPv6 /64 share the limit of an address", async () => {
+      const app = passwordChangeApp();
+      const tokens = await Promise.all(
+        ["nina", "omar", "paul"].map(async (name) => await signedIn(app, `${name}@example.org`)),
+      );
+
+      await Promise.all(tokens.map(async (token, index) => await changeFrom(app, `2001:db8:5:5::${index + 1}`, token)));
+
+      await expectRateLimited(await changeFrom(app, "2001:db8:5:5::ff", tokens[0] ?? ""), "60");
     });
 
     test("without a session answer 401 unauthenticated, and count for no account", async () => {

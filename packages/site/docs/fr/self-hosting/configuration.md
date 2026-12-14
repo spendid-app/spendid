@@ -27,7 +27,7 @@ Générez une clé avec `openssl rand -base64 48`. Conservez-la à part de vos s
 
 Le serveur répond au [CORS](https://fetch.spec.whatwg.org/#http-cors-protocol) pour l'origine de `BASE_URL` et celles de `WEB_URLS`, avec les identifiants : un client web servi depuis l'une d'elles peut appeler l'API depuis un navigateur, et toute autre origine ne reçoit aucun en-tête CORS. Le cookie de session ne circule qu'entre un client et une instance du même site (même schéma et même domaine enregistrable, comme `app.example.com` et `spendid.example.com`) ; un client d'un autre site se connecte avec le jeton porteur à la place.
 
-Une écriture (toute méthode sauf `GET`, `HEAD` et `OPTIONS`) dont l'`Origin` n'est ni celle de `BASE_URL` ni l'une de `WEB_URLS` est refusée avec un 403, de même qu'une écriture qui porte le cookie de session sans `Origin`. La connexion, l'inscription, le changement et la réinitialisation du mot de passe et le renvoi de l'e-mail de vérification sont limités par adresse IP et par compte, dans la mémoire du serveur ; au-delà de la limite, elles répondent 429 avec un en-tête `retry-after`. Derrière un reverse proxy, activez `TRUST_PROXY` pour que la limite compte chaque client et non le proxy.
+Une écriture (toute méthode sauf `GET`, `HEAD` et `OPTIONS`) dont l'`Origin` n'est ni celle de `BASE_URL` ni l'une de `WEB_URLS` est refusée avec un 403, de même qu'une écriture qui porte le cookie de session sans `Origin`. La connexion, l'inscription, le changement et la réinitialisation du mot de passe et le renvoi de l'e-mail de vérification sont limités par adresse IP (par réseau /64 en IPv6) et par compte, dans la mémoire du serveur ; au-delà de la limite, elles répondent 429 avec un en-tête `retry-after`. Derrière un reverse proxy, activez `TRUST_PROXY` pour que la limite compte chaque client et non le proxy.
 
 Les routes qui coûtent davantage au serveur sont limitées de la même façon, par compte et par adresse IP :
 
@@ -68,7 +68,7 @@ Le serveur crée lui-même ses tables : à chaque démarrage, avant d'accepter d
 | Variable       | Défaut | Valeurs autorisées         | Rôle                                                                                                                                                                |
 | -------------- | ------ | -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `REGISTRATION` | `open` | `open`, `invite`, `closed` | `open` : tout le monde peut s'inscrire. `invite` : il faut `INVITE_CODE` ou un lien d'invitation de groupe valide. `closed` : aucune inscription, même avec un lien |
-| `INVITE_CODE`  | aucune | texte libre                | Code d'inscription. Obligatoire quand `REGISTRATION` vaut `invite`                                                                                                  |
+| `INVITE_CODE`  | aucune | De 12 à 128 caractères     | Code d'inscription. Obligatoire quand `REGISTRATION` vaut `invite`                                                                                                  |
 
 ## E-mail
 
