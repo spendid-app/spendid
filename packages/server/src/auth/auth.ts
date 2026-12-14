@@ -165,7 +165,6 @@ type EmailSender = (mailer: Mailer, recipient: EmailRecipient, url: string) => P
 function recipientOf(user: User): EmailRecipient {
   return {
     email: user.email,
-    name: user.name,
     locale: "locale" in user && typeof user.locale === "string" ? user.locale : SOURCE_LOCALE,
   };
 }

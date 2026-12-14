@@ -20,13 +20,14 @@ describe("e-mail service", () => {
     expect(mailer.sent[0]?.text).toContain(URL);
   });
 
-  test("sends the password reset link in the language of the account, English when it has no translation", async () => {
+  test("sends the password reset link without the display name, in English when the language has no translation", async () => {
     const mailer = recordingMailer();
 
     await sendPasswordResetEmail(mailer, { ...RECIPIENT, locale: "de-DE" }, URL);
 
     expect(mailer.sent[0]).toMatchObject({ to: RECIPIENT.email, subject: enUS.emails.passwordReset.subject });
-    expect(mailer.sent[0]?.text).toStartWith("Hello Alice,");
+    expect(mailer.sent[0]?.text).toStartWith("Hello,");
+    expect(mailer.sent[0]?.text).not.toContain(RECIPIENT.name);
     expect(mailer.sent[0]?.text).toContain(URL);
   });
 });

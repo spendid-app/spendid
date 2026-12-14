@@ -6,7 +6,7 @@
     },
     "passwordReset": {
       "subject": "Reset your spendid password",
-      "body": "Hello {name},\n\nTo choose a new password for your spendid account, open this link:\n\n{url}\n\nChanging your password signs out every other device. If you did not ask to reset your password, you can ignore this e-mail: your password stays the same."
+      "body": "Hello,\n\nTo choose a new password for your spendid account, open this link:\n\n{url}\n\nChanging your password signs out every other device. If you did not ask to reset your password, you can ignore this e-mail: your password stays the same."
     }
   },
   "categories": {

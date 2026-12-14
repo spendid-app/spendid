@@ -10,11 +10,9 @@ describe("translate", () => {
   });
 
   test("fills the placeholders with their values", () => {
-    const text = translate(SOURCE_LOCALE, "emails.passwordReset.body", PARAMETERS);
-
-    expect(text).toContain("Hello Alice,");
-    expect(text).toContain(PARAMETERS.url);
-    expect(text).not.toMatch(/\{(name|url)\}/);
+    expect(translate(SOURCE_LOCALE, "exports.csv.paidBy", PARAMETERS)).toBe("Paid by Alice");
+    expect(translate(SOURCE_LOCALE, "emails.verification.body", PARAMETERS)).toContain(PARAMETERS.url);
+    expect(translate(SOURCE_LOCALE, "emails.verification.body", PARAMETERS)).not.toContain("{url}");
   });
 
   test("falls back to English for a locale without translations", () => {
@@ -24,9 +22,9 @@ describe("translate", () => {
   });
 
   test("leaves a placeholder without a value, and never reads a value for placeholders", () => {
-    const text = translate(SOURCE_LOCALE, "emails.passwordReset.body", { name: "{url}" });
-
-    expect(text).toContain("Hello {url},");
-    expect(text).toContain("{url}\n\nChanging your password");
+    expect(translate(SOURCE_LOCALE, "exports.csv.paidBy")).toBe("Paid by {name}");
+    expect(translate(SOURCE_LOCALE, "exports.csv.paidBy", { name: "{url}", url: PARAMETERS.url })).toBe(
+      "Paid by {url}",
+    );
   });
 });
