@@ -17,7 +17,8 @@ import type { GroupWriteScope } from "./group-writes";
 import { readMemberGroup } from "./groups";
 import { logEntry } from "./log-entries";
 import type { LogContext } from "./log-entries";
-import { insertNewGroup, ownerMembershipEntry, upsertEntries } from "./new-group";
+import { membershipLogEntry } from "./membership-log";
+import { insertNewGroup, upsertEntries } from "./new-group";
 import type { EpochMs } from "../utils/time";
 
 const log = createLogger("groups");
@@ -51,7 +52,7 @@ function importLogEntries(groupId: string, plan: ImportPlan, context: LogContext
       context,
     ),
     ...plan.expenses.map((expense) => expenseLogEntry(expense, "upsert", context)),
-    ownerMembershipEntry(userId, plan.importerParticipantId, context),
+    membershipLogEntry(userId, { op: "upsert", participantId: plan.importerParticipantId, role: "owner" }, context),
   ];
 }
 

@@ -16,7 +16,8 @@ import { runGroupWrite } from "./group-writes";
 import { readMemberGroup } from "./groups";
 import { appendLogEntries, logEntry } from "./log-entries";
 import type { LogContext } from "./log-entries";
-import { insertNewGroup, ownerMembershipEntry, upsertEntries } from "./new-group";
+import { membershipLogEntry } from "./membership-log";
+import { insertNewGroup, upsertEntries } from "./new-group";
 
 const log = createLogger("groups");
 
@@ -75,7 +76,7 @@ async function logGroupCreation(
       content.categories.map((category) => category.id),
       context,
     ),
-    ownerMembershipEntry(creatorId, content.participantId, context),
+    membershipLogEntry(creatorId, { op: "upsert", participantId: content.participantId, role: "owner" }, context),
   ]);
 }
 

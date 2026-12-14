@@ -7,7 +7,8 @@ import { deleteMembership, setMemberRole } from "../repositories/membership-writ
 import { ApiError } from "../utils/errors";
 import { createLogger } from "../utils/logger";
 import { runGroupWrite } from "./group-writes";
-import { appendLogEntries, logEntry } from "./log-entries";
+import { appendLogEntries } from "./log-entries";
+import { membershipLogEntry } from "./membership-log";
 
 const log = createLogger("groups");
 
@@ -51,7 +52,7 @@ export async function leaveGroup(
 
         await deleteMembership(scope.trx, group.id, userId);
         await appendLogEntries(scope.trx, group.id, [
-          logEntry("membership", userId, "delete", scope.log, { participantId }),
+          membershipLogEntry(userId, { op: "delete", participantId }, scope.log),
         ]);
         scope.tellFormerMember(userId);
       },
@@ -106,14 +107,16 @@ export async function transferOwnership(
         await setMemberRole(scope.trx, group.id, userId, "member");
         await setMemberRole(scope.trx, group.id, newOwnerId, "owner");
         await appendLogEntries(scope.trx, group.id, [
-          logEntry("membership", userId, "upsert", scope.log, {
-            participantId: scope.link.participantId,
-            role: "member",
-          }),
-          logEntry("membership", newOwnerId, "upsert", scope.log, {
-            participantId: newOwner.participantId,
-            role: "owner",
-          }),
+          membershipLogEntry(
+            userId,
+            { op: "upsert", participantId: scope.link.participantId, role: "member" },
+            scope.log,
+          ),
+          membershipLogEntry(
+            newOwnerId,
+            { op: "upsert", participantId: newOwner.participantId, role: "owner" },
+            scope.log,
+          ),
         ]);
       },
     },
@@ -155,7 +158,7 @@ export async function removeMember(
 
         await deleteMembership(scope.trx, group.id, memberId);
         await appendLogEntries(scope.trx, group.id, [
-          logEntry("membership", memberId, "delete", scope.log, { participantId: removed.participantId }),
+          membershipLogEntry(memberId, { op: "delete", participantId: removed.participantId }, scope.log),
         ]);
         scope.tellFormerMember(memberId);
       },

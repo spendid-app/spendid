@@ -13,6 +13,7 @@ import { createLogger } from "../utils/logger";
 import { runGroupWrite } from "./group-writes";
 import { readMemberGroup } from "./groups";
 import { appendLogEntries, logEntry } from "./log-entries";
+import { membershipLogEntry } from "./membership-log";
 
 const log = createLogger("groups");
 
@@ -148,7 +149,7 @@ export async function joinGroup(
 
         await appendLogEntries(trx, groupId, [
           ...(participant.created ? [logEntry("participant", participant.id, "upsert", scope.log)] : []),
-          logEntry("membership", userId, "upsert", scope.log, { participantId: participant.id, role }),
+          membershipLogEntry(userId, { op: "upsert", participantId: participant.id, role }, scope.log),
         ]);
 
         return await readMemberGroup(trx, groupId, userId);
