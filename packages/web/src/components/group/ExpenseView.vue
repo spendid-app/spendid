@@ -3,6 +3,7 @@
   import { computed, onMounted, useTemplateRef } from "vue";
   import { useI18n } from "vue-i18n";
   import { useRoute, useRouter } from "vue-router";
+  import { closeOverlay } from "../../composables/overlayHistory";
   import { appIcons } from "../../config/icons";
   import { groupSectionLocation, ROUTE_NAMES } from "../../router/names";
   import AppEmpty from "../states/AppEmpty.vue";
@@ -21,15 +22,10 @@
   /** Returns to what showed before the expense, or to the expenses when it was opened by its link. */
   function back(): void {
     const groupId = String(route.params["groupId"]);
-    const previous = router.options.history.state["back"];
 
-    if (typeof previous === "string" && previous.startsWith(`/groups/${groupId}/`)) {
-      router.back();
-
-      return;
-    }
-
-    void router.replace(groupSectionLocation(groupId, "expenses"));
+    closeOverlay(router, groupSectionLocation(groupId, "expenses"), (previous) =>
+      previous.startsWith(`/groups/${groupId}/`),
+    );
   }
 </script>
 

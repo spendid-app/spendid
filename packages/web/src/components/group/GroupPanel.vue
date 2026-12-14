@@ -71,9 +71,12 @@
 
   async function onTabClick(navigate: (event: MouseEvent) => unknown, event: MouseEvent): Promise<void> {
     const wasCollapsed = collapsed;
-    await navigate(event);
+    const navigation = navigate(event);
+    /* The router prevents the default of the clicks it takes; the others, such as with Ctrl, stay the browser's. */
+    const handledByRouter = event.defaultPrevented;
+    await navigation;
 
-    if (wasCollapsed) {
+    if (handledByRouter && wasCollapsed) {
       emit("collapse", false);
       await focusTab();
     }
