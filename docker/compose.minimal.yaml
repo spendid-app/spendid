@@ -15,7 +15,10 @@ services:
     profiles:
       - backup
     restart: unless-stopped
-    env_file: backup.env
+    # The file of the server too, for its STORAGE_DIR: the folder of the media to archive.
+    env_file:
+      - minimal.env
+      - backup.env
     environment:
       DATABASE_URL: sqlite:///data/spendid.db
     entrypoint: ["sh", "/opt/spendid/backup.sh"]

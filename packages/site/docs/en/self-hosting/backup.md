@@ -1,6 +1,6 @@
 # Backup and restore
 
-The commands below run from the `docker/` folder of the sources, as in the [installation](./installation).
+The commands below run from the `docker/` folder of the sources, as in the [installation](./installation). Those that archive or restore the media assume the default folder, `/data/media`: with another `STORAGE_DIR`, put its path in them.
 
 ## What to back up
 
@@ -69,6 +69,7 @@ With `compose.yaml`, use the same command with `--file compose.yaml`. The servic
 
 - **What it writes.** Each backup is a folder of the `backups` volume named after its date, `20261203-033000`, with `spendid.db` (SQLite) or `spendid.dump` (PostgreSQL) and `media.tar`: the layout of the commands above, so that the [restore](#restore) is the same. The files are readable by their owner only. **`SECRET_KEY` is not in them**: keep it apart, as said [above](#what-to-back-up).
 - **Which image.** With SQLite, the service runs the backup command in the default spendid image, the tag of the server; it needs a shell, which the distroless variant lacks: with `SPENDID_TAG` on a distroless tag, set `SPENDID_BACKUP_TAG` to the default tag of the same version. With PostgreSQL, it runs `pg_dump --format=custom` in the `postgres` image of the database, pinned by digest. It installs nothing and runs the script `docker/backup.sh`, mounted read-only. With SQLite, the `DATABASE_URL` of the service, in `compose.minimal.yaml`, must name the same file as `minimal.env`.
+- **Which media folder.** The service also reads `minimal.env` or `complete.env`, and archives the folder of its `STORAGE_DIR`, which must be under `/data`. The backup fails when that folder does not exist, unless it is the default one, which is only created by the first photo: with another folder, backups fail until then.
 - **When it fails.** The error is in its logs (`docker compose --file <file> logs backup`), the service turns `unhealthy` in `docker compose --file <file> ps` until a backup succeeds, and nothing is removed: a folder named after a date is always complete, and the older ones stay.
 
 Run a backup at once, to test the service or before an update; it exits with code 1 when it fails:

@@ -19,7 +19,8 @@ umask 077
 BACKUP_DIR="/backups"
 BACKUP_TIME="${BACKUP_TIME:-03:30}"
 BACKUP_RETENTION_DAYS="${BACKUP_RETENTION_DAYS:-14}"
-STORAGE_DIR="${STORAGE_DIR:-/data/media}"
+DEFAULT_STORAGE_DIR="/data/media"
+STORAGE_DIR="${STORAGE_DIR:-$DEFAULT_STORAGE_DIR}"
 SQLITE_BACKUP_COMMAND="/app/packages/server/src/backup-sqlite.ts"
 FAILURE_FILE="/tmp/spendid-backup-failed"
 PARTIAL_PREFIX=".partial-"
@@ -94,8 +95,8 @@ archive_folder() {
   fi
 }
 
-# Without a photo yet, the folder may not exist: the archive then holds an empty media folder, so that a restore
-# gives the same layout.
+# Without a photo yet, the default folder may not exist: the archive then holds an empty media folder, so that a
+# restore gives the same layout. Any other missing folder is a wrong setting or a volume the service does not see.
 back_up_media() {
   local archive="${1}/media.tar"
   local empty
@@ -103,6 +104,9 @@ back_up_media() {
 
   if [ -d "$STORAGE_DIR" ]; then
     archive_folder "$(dirname "$STORAGE_DIR")" "$(basename "$STORAGE_DIR")" "$archive"
+  elif [ "$STORAGE_DIR" != "$DEFAULT_STORAGE_DIR" ]; then
+    log_error "The media folder ${STORAGE_DIR} of STORAGE_DIR does not exist."
+    return 1
   else
     empty="$(mktemp -d)" || return 1
     mkdir "${empty}/$(basename "$STORAGE_DIR")"
