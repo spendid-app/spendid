@@ -8,6 +8,14 @@ export interface IsoCurrencyList {
   readonly exponents: ReadonlyMap<string, number>;
 }
 
+/** Currency table of `packages/fixtures/currencies.json`: exponents by currency code. */
+export interface CurrencyTable {
+  /** Codes in use, which must be those of the ISO list. */
+  readonly currencies: ReadonlyMap<string, number>;
+  /** Codes that ISO withdrew, kept so that stored amounts stay readable. */
+  readonly withdrawn: ReadonlyMap<string, number>;
+}
+
 /** Differences between the ISO 4217 list and a currency table. */
 export interface CurrencyDiff {
   /** Codes in the ISO list but not in the table. */
@@ -52,44 +60,53 @@ export function parseIsoList(xml: string): IsoCurrencyList {
   return { published: PUBLISHED_PATTERN.exec(xml)?.[1] ?? "", exponents };
 }
 
-/**
- * Reads the currency table of `packages/fixtures/currencies.json`.
- *
- * @returns The exponents by currency code.
- * @throws If the file has no `currencies` object, or if one of its exponents is not a non-negative integer.
- */
-export function parseCurrencyTable(json: string): ReadonlyMap<string, number> {
-  const file: unknown = JSON.parse(json);
-  const currencies = isJsonObject(file) ? file["currencies"] : undefined;
+function parseExponents(file: unknown, field: keyof CurrencyTable): ReadonlyMap<string, number> {
+  const currencies = isJsonObject(file) ? file[field] : undefined;
 
   if (!isJsonObject(currencies)) {
-    throw new Error("The currency table has no currencies object.");
+    throw new Error(`The currency table has no ${field} object.`);
   }
 
-  const table = new Map<string, number>();
+  const exponents = new Map<string, number>();
 
   for (const [code, exponent] of Object.entries(currencies)) {
     if (typeof exponent !== "number" || !Number.isInteger(exponent) || exponent < 0) {
       throw new Error(`The exponent of ${code} in the currency table is not a non-negative integer.`);
     }
 
-    table.set(code, exponent);
+    exponents.set(code, exponent);
   }
 
-  return table;
+  return exponents;
+}
+
+/**
+ * Reads the currency table of `packages/fixtures/currencies.json`.
+ *
+ * @returns The exponents of the codes in use and of the withdrawn ones.
+ * @throws If the file has no `currencies` or no `withdrawn` object, or if an exponent is not a non-negative integer.
+ */
+export function parseCurrencyTable(json: string): CurrencyTable {
+  const file: unknown = JSON.parse(json);
+
+  return { currencies: parseExponents(file, "currencies"), withdrawn: parseExponents(file, "withdrawn") };
 }
 
 /**
  * Compares the ISO 4217 exponents with a currency table.
  *
+ * The ISO list holds the codes in use only, so a withdrawn code is expected to be absent from it. One that the list
+ * has again is reported as missing.
+ *
  * @param iso - Exponents of the official list.
- * @param table - Exponents of the table under test.
+ * @param table - Table under test.
  * @returns The sorted differences, all empty when both sides agree.
  */
-export function diffCurrencies(iso: ReadonlyMap<string, number>, table: ReadonlyMap<string, number>): CurrencyDiff {
-  const missing = [...iso.keys()].filter((code) => !table.has(code));
-  const extra = [...table.keys()].filter((code) => !iso.has(code));
-  const changed = [...iso.keys()].filter((code) => table.has(code) && iso.get(code) !== table.get(code));
+export function diffCurrencies(iso: ReadonlyMap<string, number>, table: CurrencyTable): CurrencyDiff {
+  const { currencies } = table;
+  const missing = [...iso.keys()].filter((code) => !currencies.has(code));
+  const extra = [...currencies.keys()].filter((code) => !iso.has(code));
+  const changed = [...iso.keys()].filter((code) => currencies.has(code) && iso.get(code) !== currencies.get(code));
 
   return { missing: missing.toSorted(), extra: extra.toSorted(), changed: changed.toSorted() };
 }

@@ -1,5 +1,6 @@
 import { CURRENCY_CODES, getCurrencyExponent } from "@spendid/core";
 import { describe, expect, test } from "vitest";
+import { WITHDRAWN_CODE, withdrawMadeUpCode } from "../../../core/tests/money/withdrawn-code";
 import { formatSignedMinor } from "../money";
 
 describe("formatSignedMinor", () => {
@@ -18,6 +19,16 @@ describe("formatSignedMinor", () => {
     });
 
     expect(mismatches).toEqual([]);
+  });
+
+  test("still shows an amount in a withdrawn currency, with its decimals", () => {
+    const restore = withdrawMadeUpCode();
+
+    try {
+      expect(formatSignedMinor("1234", WITHDRAWN_CODE, "en-US")).toContain("1.234");
+    } finally {
+      restore();
+    }
   });
 
   test("follows the conventions of the locale", () => {

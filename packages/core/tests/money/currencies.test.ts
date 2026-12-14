@@ -1,7 +1,15 @@
-import { describe, expect, test } from "bun:test";
+import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 
-import { CURRENCY_CODES, getCurrencyExponent, isCurrencyCode, MONEY_ERROR_CODES } from "../../src/index";
+import {
+  CURRENCY_CODES,
+  getCurrencyExponent,
+  isCurrencyCode,
+  isWithdrawnCurrencyCode,
+  MONEY_ERROR_CODES,
+} from "../../src/index";
+import { WITHDRAWN_CURRENCY_EXPONENTS } from "../../src/money/currencies";
 import { moneyErrorCodeOf, moneyErrorOf } from "./error-code";
+import { WITHDRAWN_CODE, WITHDRAWN_CODE_EXPONENT, withdrawMadeUpCode } from "./withdrawn-code";
 import currenciesFile from "../../../fixtures/currencies.json" with { type: "json" };
 
 describe("the currency table follows packages/fixtures/currencies.json", () => {
@@ -13,6 +21,43 @@ describe("the currency table follows packages/fixtures/currencies.json", () => {
     for (const [code, exponent] of Object.entries(currenciesFile.currencies)) {
       expect(getCurrencyExponent(code)).toBe(exponent);
     }
+  });
+
+  test("lists the same withdrawn codes, with the same exponents", () => {
+    expect(Object.fromEntries(WITHDRAWN_CURRENCY_EXPONENTS)).toEqual(currenciesFile.withdrawn);
+  });
+
+  test("never holds a code both as current and as withdrawn", () => {
+    const withdrawn = Object.keys(currenciesFile.withdrawn);
+
+    expect(withdrawn.filter((code) => code in currenciesFile.currencies)).toEqual([]);
+  });
+});
+
+describe("a withdrawn currency", () => {
+  let restore: () => void;
+
+  beforeAll(() => {
+    restore = withdrawMadeUpCode();
+  });
+
+  afterAll(() => {
+    restore();
+  });
+
+  test("stays a known code, with its exponent", () => {
+    expect(isCurrencyCode(WITHDRAWN_CODE)).toBe(true);
+    expect(getCurrencyExponent(WITHDRAWN_CODE)).toBe(WITHDRAWN_CODE_EXPONENT);
+  });
+
+  test("is told apart from a current or unknown code", () => {
+    expect(isWithdrawnCurrencyCode(WITHDRAWN_CODE)).toBe(true);
+    expect(isWithdrawnCurrencyCode("EUR")).toBe(false);
+    expect(isWithdrawnCurrencyCode("ABC")).toBe(false);
+  });
+
+  test("is not offered", () => {
+    expect(CURRENCY_CODES).not.toContain(WITHDRAWN_CODE);
   });
 });
 

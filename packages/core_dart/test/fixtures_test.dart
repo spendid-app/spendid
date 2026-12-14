@@ -114,8 +114,14 @@ List<String> currenciesProblems(Object? document) {
   final file = asObject(document);
   final currencies = asObject(file?['currencies']);
 
+  final withdrawn = asObject(file?['withdrawn']);
+
   if (file == null || currencies == null || currencies.isEmpty) {
     return ['The file needs a non-empty table of currencies.'];
+  }
+
+  if (withdrawn == null) {
+    return ['The file needs a table of withdrawn currencies.'];
   }
 
   final problems = <String>[];
@@ -134,7 +140,11 @@ List<String> currenciesProblems(Object? document) {
     }
   }
 
-  for (final entry in currencies.entries) {
+  for (final code in withdrawn.keys.where(currencies.containsKey)) {
+    problems.add('The currency "$code" is both in use and withdrawn.');
+  }
+
+  for (final entry in [...currencies.entries, ...withdrawn.entries]) {
     if (!currencyCode.hasMatch(entry.key) || !currencyExponents.contains(entry.value)) {
       problems.add(
         'The currency "${entry.key}" needs three uppercase letters and an exponent among $currencyExponents.',

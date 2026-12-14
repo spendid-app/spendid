@@ -1,3 +1,4 @@
+import { isWithdrawnCurrencyCode } from "@spendid/core";
 import type { Kysely, Transaction } from "kysely";
 import type { Database } from "../db/schema";
 import type { GroupLogListener } from "../models/group-log";
@@ -135,6 +136,11 @@ export async function createGroup(
 
         if (!(await insertNewGroup(scope, settings, userId, now))) {
           return { group: await replayCreation(trx, input.id, userId), replayed: true };
+        }
+
+        // Checked once the creation is known not to be a replay, which still answers its group after a withdrawal.
+        if (isWithdrawnCurrencyCode(input.currencyCode)) {
+          throw new ApiError("invalid_request", "A new group cannot use a withdrawn currency.");
         }
 
         const content = await writeGroupContent(

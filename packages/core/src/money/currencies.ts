@@ -182,20 +182,40 @@ const CURRENCY_EXPONENTS: ReadonlyMap<string, number> = new Map([
 ]);
 
 /**
- * Known ISO 4217 currency codes, sorted; frozen, so a consumer cannot add or remove a currency.
+ * Codes that ISO 4217 withdrew, mapped to their exponent.
+ *
+ * Groups already in one of them keep working, no new group takes one. A withdrawn code moves here from the table of the
+ * codes in use and is never removed, since stored amounts can only be read with its exponent.
+ */
+export const WITHDRAWN_CURRENCY_EXPONENTS: ReadonlyMap<string, number> = new Map<string, number>([]);
+
+/**
+ * ISO 4217 currency codes in use, sorted: the ones to offer, without the withdrawn codes.
+ *
+ * Frozen, so a consumer cannot add or remove a currency.
  *
  * The exponents stay private: read them through {@link getCurrencyExponent}.
  */
 export const CURRENCY_CODES: readonly string[] = Object.freeze([...CURRENCY_EXPONENTS.keys()].toSorted());
 
 /**
- * Tells whether `code` is a known ISO 4217 currency code (uppercase, as listed in {@link CURRENCY_CODES}).
+ * Tells whether `code` is a known ISO 4217 currency code, in use or withdrawn (uppercase).
  *
  * @param code - The code to check, for example `"EUR"`.
  * @returns `true` if the code is known.
  */
 export function isCurrencyCode(code: string): boolean {
-  return CURRENCY_EXPONENTS.has(code);
+  return CURRENCY_EXPONENTS.has(code) || isWithdrawnCurrencyCode(code);
+}
+
+/**
+ * Tells whether ISO 4217 withdrew `code`: its amounts are still read, but no group may newly take it.
+ *
+ * @param code - The code to check.
+ * @returns `true` if the code is withdrawn.
+ */
+export function isWithdrawnCurrencyCode(code: string): boolean {
+  return WITHDRAWN_CURRENCY_EXPONENTS.has(code);
 }
 
 /**
@@ -203,10 +223,10 @@ export function isCurrencyCode(code: string): boolean {
  *
  * @param code - An ISO 4217 code, for example `"EUR"`.
  * @returns The exponent, for example `2` for EUR and `0` for JPY.
- * @throws {MoneyError} If the code is not in {@link CURRENCY_CODES}.
+ * @throws {MoneyError} If the code is unknown.
  */
 export function getCurrencyExponent(code: string): number {
-  const exponent = CURRENCY_EXPONENTS.get(code);
+  const exponent = CURRENCY_EXPONENTS.get(code) ?? WITHDRAWN_CURRENCY_EXPONENTS.get(code);
 
   if (exponent === undefined) {
     throw unknownCurrencyError(code);

@@ -3,7 +3,7 @@
   "title": "ISO 4217 currency table",
   "description": "Currency codes that have a minor unit, mapped to their exponent, with the edition of the official list they come from.",
   "type": "object",
-  "required": ["description", "source", "published", "retrieved", "currencies"],
+  "required": ["description", "source", "published", "retrieved", "currencies", "withdrawn"],
   "additionalProperties": false,
   "properties": {
     "description": { "$ref": "#/$defs/text" },
@@ -17,16 +17,25 @@
       "$ref": "#/$defs/date"
     },
     "currencies": {
+      "description": "Codes in use.",
       "type": "object",
-      "minProperties": 1,
+      "$ref": "#/$defs/exponents",
+      "minProperties": 1
+    },
+    "withdrawn": {
+      "description": "Codes that the official list withdrew, never removed.",
+      "$ref": "#/$defs/exponents"
+    }
+  },
+  "$defs": {
+    "exponents": {
+      "type": "object",
       "propertyNames": { "pattern": "^[A-Z]{3}$" },
       "additionalProperties": {
         "description": "Number of digits after the decimal point in the minor unit.",
         "enum": [0, 2, 3, 4]
       }
-    }
-  },
-  "$defs": {
+    },
     "text": {
       "type": "string",
       "minLength": 1
