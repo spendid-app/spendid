@@ -41,6 +41,7 @@ import { fixedIdSequence } from "./ids";
 import { mutationOf } from "./mutation-batches";
 import { postMutations, readSnapshotPages } from "./sync-api";
 import { SETUP_TIMEOUT_MS } from "./timeouts";
+import { expectRateLimited } from "./rate-limited";
 
 /** Operation of the served OpenAPI document, by its responses. */
 /** An import of a thousand expenses and more writes several chunks of rows on each database. */
@@ -537,8 +538,7 @@ describe.each(DATABASE_KINDS)("group import on %s", (kind) => {
       const [, , third] = responses;
 
       expect(responses.map((response) => response.status)).toEqual([400, 400, 429]);
-      expect(await errorCode(third ?? new Response())).toBe("rate_limited");
-      expect(Number(third?.headers.get("retry-after"))).toBeGreaterThan(0);
+      await expectRateLimited(third);
     });
 
     test("refuses imports beyond the limit of the address with 429 rate_limited, whatever the account", async () => {

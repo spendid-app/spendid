@@ -11,7 +11,6 @@ import type { AccountsConfig } from "../src/app";
 import type { TestAccount } from "./accounts";
 import { DATABASE_KINDS, openEmptyDatabase } from "./db/databases";
 import type { TestDatabase } from "./db/databases";
-import { errorCode } from "./error-body";
 import { evenExpense, upsertExpense } from "./expense-mutations";
 import { groupPath, ownerGroup } from "./group-api";
 import { fixedIdSequence } from "./ids";
@@ -19,6 +18,7 @@ import { photoWithGps, sendForm, uploadForm } from "./images";
 import { temporaryFolder } from "./temporary-folders";
 import { SETUP_TIMEOUT_MS } from "./timeouts";
 import { waitUntil } from "./waiting";
+import { expectRateLimited } from "./rate-limited";
 
 const AVATAR_PATH = `${API_PREFIX}/users/me/avatar`;
 
@@ -102,8 +102,7 @@ describe.each(DATABASE_KINDS)("limits of the uploads of images on %s", (kind) =>
     const [, , third] = responses;
 
     expect(responses.map((response) => response.status)).toEqual([201, 200, 429]);
-    expect(await errorCode(third ?? new Response())).toBe("rate_limited");
-    expect(Number(third?.headers.get("retry-after"))).toBeGreaterThan(0);
+    await expectRateLimited(third);
     expect((await uploadAvatar(limited, other)).status).toBe(200);
   });
 

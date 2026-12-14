@@ -12,13 +12,13 @@ import { TEST_ACCOUNT_RATE_RULES, bearer, createAccountsApp, requestAs, signUpAc
 import type { TestAccount } from "./accounts";
 import { DATABASE_KINDS, openEmptyDatabase } from "./db/databases";
 import type { TestDatabase } from "./db/databases";
-import { errorCode } from "./error-body";
 import { groupPath, ownerGroup } from "./group-api";
 import { fixedIdSequence } from "./ids";
 import { actingAfter, selectOf } from "./db/interleaved";
 import { queryCounter } from "./query-counter";
 import type { QueryCounter } from "./query-counter";
 import { SETUP_TIMEOUT_MS } from "./timeouts";
+import { expectRateLimited } from "./rate-limited";
 
 /** Importing a group of several pages of expenses writes a few hundred rows of each kind. */
 const LARGE_EXPORT_TIMEOUT_MS = 60_000;
@@ -112,8 +112,7 @@ describe.each(DATABASE_KINDS)("rate limit of the exports on %s", (kind) => {
     const [, , third] = responses;
 
     expect(responses.map((response) => response.status)).toEqual([200, 200, 429]);
-    expect(await errorCode(third ?? new Response())).toBe("rate_limited");
-    expect(Number(third?.headers.get("retry-after"))).toBeGreaterThan(0);
+    await expectRateLimited(third);
     expect((await requestExport(limited, ACCOUNT_EXPORT_PATH, other)).status).toBe(200);
   });
 
