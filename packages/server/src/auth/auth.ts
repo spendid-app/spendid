@@ -187,6 +187,13 @@ function parseSignUp(body: unknown): SignUp {
   return result.data;
 }
 
+/**
+ * Counts a request against the limit of the account its body names, and throws once that account is over it.
+ *
+ * Given the path of the endpoint and the body as better-auth parsed it, before any check of its own.
+ */
+export type AccountLimitCheck = (path: string, body: unknown) => void;
+
 type AuthHook = NonNullable<NonNullable<BetterAuthOptions["hooks"]>["before"]>;
 
 /** Body of a sign-up as better-auth reads it, once spendid has checked it. */
@@ -207,9 +214,19 @@ async function prepareSignUp(
   return { name: signUp.name, ...(signUp.locale === undefined ? {} : { locale: signUp.locale }) };
 }
 
-/** Checks a sign-up against the rules of spendid, and makes every password change revoke the other sessions. */
-function beforeAuthHook(db: Kysely<Database>, registration: RegistrationPolicy): AuthHook {
+/**
+ * Runs the checks of spendid on a request before better-auth handles it.
+ *
+ * Limits the requests of an account, checks a sign-up and makes every password change revoke the other sessions.
+ */
+function beforeAuthHook(
+  db: Kysely<Database>,
+  registration: RegistrationPolicy,
+  limitAccount: AccountLimitCheck,
+): AuthHook {
   return createAuthMiddleware(async (ctx) => {
+    limitAccount(ctx.path, ctx.body);
+
     if (ctx.path === SIGN_UP_PATH) {
       return { context: { body: await prepareSignUp(db, registration, ctx.body) } };
     }
@@ -271,12 +288,14 @@ function emailOptions(mailer: Mailer | undefined): Pick<BetterAuthOptions, "emai
  *
  * @param database - Open database, shared with the rest of the server.
  * @param onSessionEnd - Told of the account of each session deleted, once its deletion is committed.
+ * @param limitAccount - Run on every request before anything else; what it throws refuses the request.
  * @returns The instance and the writes of the account columns better-auth owns.
  */
 export function createAuth(
   database: OpenDatabase<Database>,
   settings: AuthSettings,
   onSessionEnd: SessionEndListener,
+  limitAccount: AccountLimitCheck,
 ): ServerAuth {
   const { db } = database;
   const options: BetterAuthOptions = {
@@ -318,7 +337,7 @@ export function createAuth(
         writeAuthLog(log, level, message, args);
       },
     },
-    hooks: { before: beforeAuthHook(db, settings.registration), after: afterAuthHook(db) },
+    hooks: { before: beforeAuthHook(db, settings.registration, limitAccount), after: afterAuthHook(db) },
   };
   const auth = betterAuth(options);
 
