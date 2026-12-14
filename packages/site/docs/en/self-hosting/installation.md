@@ -3,7 +3,7 @@
 spendid is in development and nothing is released yet:
 
 - **No image is published.** You build it from the sources, which takes a minute or two.
-- **There is no web app and no mobile app yet.** What you install is the server and its [API](../api/reference).
+- **The web app is incomplete, and there is no mobile app yet.** What you install is the server, its [API](../api/reference) and the web app, which the server serves at the root of the instance.
 - Until the first release, an update may require a new database. Do not rely on it for data you cannot lose.
 
 ## Prerequisites
@@ -24,7 +24,7 @@ git clone https://github.com/spendid-app/spendid.git
 cd spendid
 ```
 
-Build the image under the name the Compose files expect, so that nothing is downloaded from a registry, then move to the folder of those files. Every other command of this page runs from there.
+Build the image under the name the Compose files expect, so that nothing is downloaded from a registry, then move to the folder of those files. Every other command of this page runs from there. The build also compiles the web app, and the image holds it: no other container serves it.
 
 ```sh
 docker build --file docker/Dockerfile --tag ghcr.io/spendid-app/spendid:0.1.0 .
@@ -43,12 +43,15 @@ sed -i "s|^SECRET_KEY=.*|SECRET_KEY=$(openssl rand -base64 48)|" minimal.env
 
 Keep a copy of that key apart from your [backups](./backup#what-to-back-up). `BASE_URL` is `http://localhost:3000`, which suits a trial: set it to the public URL of your instance, such as `https://spendid.example.com`, before others use it.
 
-Start the server and check that it answers:
+Start the server and check that it answers, then that it serves the web app:
 
 ```sh
 docker compose --file compose.minimal.yaml up --detach --wait
 curl --fail http://localhost:3000/health
+curl --fail --silent --show-error http://localhost:3000/ | grep --quiet '<div id="app"'
 ```
+
+The web app opens at `http://localhost:3000` in a browser, or at your `BASE_URL`.
 
 Create the first account, keep the session token the server answers with, and read the profile back:
 

@@ -2,8 +2,15 @@
 *
 !package.json
 !bun.lock
+!tsconfig.base.json
 !packages/*/package.json
 !packages/core/src/
 !packages/shared/src/
 !packages/server/src/
 !packages/server/migrations/
+!packages/client/src/
+!packages/web/src/
+!packages/web/index.html
+!packages/web/tsconfig.json
+!packages/web/vite.config.ts
+packages/web/src/__tests__/

@@ -5,9 +5,12 @@ on:
     branches: [main]
     paths:
       - "docker/**"
+      - "packages/client/**"
       - "packages/core/**"
       - "packages/server/**"
       - "packages/shared/**"
+      - "packages/web/**"
+      - "tsconfig.base.json"
       - "package.json"
       - "bun.lock"
       - ".github/workflows/docker.yml"
@@ -18,9 +21,12 @@ on:
   pull_request:
     paths:
       - "docker/**"
+      - "packages/client/**"
       - "packages/core/**"
       - "packages/server/**"
       - "packages/shared/**"
+      - "packages/web/**"
+      - "tsconfig.base.json"
       - "package.json"
       - "bun.lock"
       - ".github/workflows/docker.yml"
@@ -88,6 +94,10 @@ jobs:
         run: docker compose up --detach --wait --wait-timeout 60
       - name: Request /health
         run: curl --fail --silent --show-error "$SERVER_URL/health"
+      - name: Request the web client at the root and at a client route
+        run: |
+          curl --fail --silent --show-error "$SERVER_URL/" | grep --quiet '<div id="app"'
+          curl --fail --silent --show-error "$SERVER_URL/groups" | grep --quiet '<div id="app"'
       - name: Sign up on the empty database, then read the profile back from its table
         run: |
           token="$(curl --fail --silent --show-error --dump-header - --output /dev/null \
