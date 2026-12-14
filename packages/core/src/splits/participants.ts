@@ -1,5 +1,4 @@
-import { compareOrdered } from "../compare";
-import type { Comparison } from "../money/operations";
+import { type Comparison, compareOrdered } from "../compare";
 import { invalidParticipantIdError } from "./errors";
 
 const CANONICAL_UUID = /^[\da-f]{8}-[\da-f]{4}-[\da-f]{4}-[\da-f]{4}-[\da-f]{12}$/u;

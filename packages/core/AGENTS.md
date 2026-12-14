@@ -2,7 +2,7 @@
 
 Complements the root `AGENTS.md` without repeating it.
 
-- Content: pure business algorithms imported by the server and the web client: `src/money/` (ISO 4217 currencies, `Money`, operations, neutral formatting, errors), `src/splits/` (shares of an expense by largest remainder, `computeShares`) and `src/balances/` (balances of a group from its expenses, `computeBalances`, and the greedy settlement plan, `computeSettlementPlan`).
+- Content: pure business algorithms imported by the server and the web client: `src/money/` (ISO 4217 currencies, `Money`, neutral formatting, errors), `src/splits/` (shares of an expense by largest remainder, `computeShares`) and `src/balances/` (balances of a group from its expenses, `computeBalances`, and the greedy settlement plan, `computeSettlementPlan`).
 - Pure TypeScript, no I/O, no `Intl`: localized formatting belongs to the clients. The only runtime dependency is `@spendid/shared`: limits (`MAX_AMOUNT_MINOR`, weight and basis point bounds) and `SPLIT_METHODS` are imported from there, never redeclared here.
 - Amounts are integers in minor units. Any product or running total that may exceed 2^53 is computed in `bigint` (`toBigIntMinorUnits`, `fromBigIntMinorUnits`). Balances and transfers are `bigint`, not `Money`: they can exceed the 10^12 cap and 2^53.
 - `core_dart` reimplements the same API: keep it plain functions over frozen objects, without type tricks, and update both sides with `fixtures/`. The JSDoc of `computeShares` is the specification of the split algorithm and of its validation order: change it together with the code and `packages/fixtures/split.json`. The same goes for `computeBalances`, `computeSettlementPlan` and `packages/fixtures/settlement.json`.

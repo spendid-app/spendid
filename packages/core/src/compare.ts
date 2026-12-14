@@ -1,4 +1,5 @@
-import type { Comparison } from "./money/operations";
+/** Result of a comparison: negative, zero or positive, like a sort comparator. */
+export type Comparison = -1 | 0 | 1;
 
 /**
  * Compares two values of the same ordered type, strings code unit by code unit and integers by value.
