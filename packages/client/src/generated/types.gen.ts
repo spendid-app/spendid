@@ -485,6 +485,10 @@ export type ServerInfo = {
      */
     registration: 'open' | 'invite' | 'closed' | (string & {});
     /**
+     * Whether the server sends e-mails. With them, a new account confirms its address before it signs in, and a forgotten password is reset from an e-mail; without them, neither is offered.
+     */
+    sendsEmails: boolean;
+    /**
      * Push services the server delivers through.
      */
     pushProviders: Array<'webpush' | 'unifiedpush' | 'fcm' | (string & {})>;

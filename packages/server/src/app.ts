@@ -295,6 +295,7 @@ function createApi(
     "/",
     createServerInfoRouter({
       registration: accounts.config.registration.mode,
+      sendsEmails: accounts.config.mailer !== undefined,
       limits: config.limits,
       minClientVersion: config.minClientVersion,
     }),

@@ -92,7 +92,7 @@ void main() {
     test('the description of the server decodes with a new push provider and registration mode', () {
       final info = ServerInfo.fromJson(
         decodeObject(
-          '{"version":"2.0.0","registration":"sso","pushProviders":["webpush","apns"],'
+          '{"version":"2.0.0","registration":"sso","sendsEmails":true,"pushProviders":["webpush","apns"],'
           '"limits":{"participantsPerGroup":1,"expensesPerGroup":1,"categoriesPerGroup":1,'
           '"photosPerExpense":1,"photoBytes":1},'
           '"minClientVersion":null}',

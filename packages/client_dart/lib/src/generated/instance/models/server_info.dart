@@ -12,6 +12,9 @@ class ServerInfo {
     /// open: anyone can sign up. invite: signing up needs the INVITE_CODE of the instance or a valid group invitation link. closed: nobody can sign up, not even with an invitation link.
     required this.registration,
 
+    /// Whether the server sends e-mails. With them, a new account confirms its address before it signs in, and a forgotten password is reset from an e-mail; without them, neither is offered.
+    required this.sendsEmails,
+
     /// Push services the server delivers through.
     required this.pushProviders,
 
@@ -30,6 +33,7 @@ class ServerInfo {
     return ServerInfo(
       version: json["version"] as String,
       registration: ServerInfoRegistration.fromJson(json["registration"]),
+      sendsEmails: json["sendsEmails"] as bool,
       pushProviders: (json["pushProviders"] as List<Object?>)
           .map((item) => ServerInfoPushProvidersItem.fromJson(item))
           .toList(),
@@ -48,6 +52,9 @@ class ServerInfo {
   /// open: anyone can sign up. invite: signing up needs the INVITE_CODE of the instance or a valid group invitation link. closed: nobody can sign up, not even with an invitation link.
   final ServerInfoRegistration registration;
 
+  /// Whether the server sends e-mails. With them, a new account confirms its address before it signs in, and a forgotten password is reset from an e-mail; without them, neither is offered.
+  final bool sendsEmails;
+
   /// Push services the server delivers through.
   final List<ServerInfoPushProvidersItem> pushProviders;
 
@@ -57,7 +64,14 @@ class ServerInfo {
   /// Oldest version of the mobile app that the synchronization routes accept, as `major.minor.patch`; null when every version is accepted.
   final String? minClientVersion;
 
-  static const _knownKeys = <String>{"version", "registration", "pushProviders", "limits", "minClientVersion"};
+  static const _knownKeys = <String>{
+    "version",
+    "registration",
+    "sendsEmails",
+    "pushProviders",
+    "limits",
+    "minClientVersion",
+  };
 
   final Map<String, Object?> additionalProperties;
 
@@ -66,6 +80,7 @@ class ServerInfo {
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     "version": this.version,
     "registration": this.registration.toJson(),
+    "sendsEmails": this.sendsEmails,
     "pushProviders": this.pushProviders.map((item) => item.toJson()).toList(),
     "limits": this.limits.toJson(),
     "minClientVersion": this.minClientVersion,
