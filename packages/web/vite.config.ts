@@ -5,6 +5,7 @@ import { defineConfig } from "vitest/config";
 import rootPackage from "../../package.json" with { type: "json" };
 import { API_BASE_PATH, AUTH_BASE_PATH, DEFAULT_DEV_API_URL } from "./src/config/api.ts";
 import { appIcons, uiIcons } from "./src/config/icons.ts";
+import { uiColorsPlugin } from "./src/build/uiColors.ts";
 import { uiColors, uiDefaultSize } from "./src/config/theme.ts";
 
 /** Forwards the API and the authentication routes to a local server, so the page and the API share one origin. */
@@ -20,9 +21,12 @@ export default defineConfig(({ mode }) => {
 
   return {
     plugins: [
+      uiColorsPlugin(uiColors),
       vue(),
       ui({
         ui: { colors: uiColors, icons: uiIcons },
+        // The application applies the color mode itself, without the inline style that VueUse adds by default.
+        colorMode: false,
         theme: { defaultVariants: { size: uiDefaultSize } },
         autoImport: false,
         components: false,

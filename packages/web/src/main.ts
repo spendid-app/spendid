@@ -4,6 +4,7 @@ import { createApp } from "vue";
 import App from "./App.vue";
 import { configureApiClient } from "./api/client";
 import "./assets/css/main.css";
+import "virtual:ui-colors.css";
 import { createAppI18n } from "./i18n";
 import { dataLayer } from "./plugins/data";
 import { iconsWithoutApi } from "./plugins/icons";
