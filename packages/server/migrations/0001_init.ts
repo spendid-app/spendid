@@ -340,7 +340,7 @@ async function createLog(db: Kysely<unknown>): Promise<void> {
     .addColumn("mutation_id", "text", (column) => column.notNull())
     .addColumn("result", "text", (column) => column.notNull())
     .addColumn("applied_at", "bigint", (column) => column.notNull())
-    .addColumn("request_digest", "text")
+    .addColumn("request_digest", "text", (column) => column.notNull())
     .addPrimaryKeyConstraint("applied_mutations_pkey", ["group_id", "mutation_id"])
     .execute();
   await db.schema.createIndex("applied_mutations_applied_at").on("applied_mutations").column("applied_at").execute();

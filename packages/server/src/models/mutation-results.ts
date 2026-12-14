@@ -64,8 +64,8 @@ export type StoredMutationResult = z.infer<typeof storedMutationResultSchema>;
 /** Result of a mutation as the batch stores it, with the digest of the mutation it answers. */
 export type StoredMutation = {
   readonly result: StoredMutationResult;
-  /** SHA-256 of the canonical JSON of the mutation, `null` for a result stored before the digests. */
-  readonly requestDigest: string | null;
+  /** SHA-256 of the canonical JSON of the mutation. */
+  readonly requestDigest: string;
 };
 
 /**

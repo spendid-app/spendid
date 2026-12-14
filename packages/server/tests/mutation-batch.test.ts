@@ -2,7 +2,6 @@ import { afterAll, afterEach, beforeAll, describe, expect, test } from "bun:test
 import { join } from "node:path";
 import type { DatabaseKind } from "../src/db/database";
 import { migrateToLatest } from "../src/db/migrator";
-import { insertStoredMutation } from "../src/repositories/applied-mutations";
 import { ApiError } from "../src/utils/errors";
 import { DATABASE_KINDS, openEmptyDatabase } from "./db/databases";
 import { FailingRollbackPlugin } from "./db/failing-rollback";
@@ -143,27 +142,6 @@ describe.each(DATABASE_KINDS)("mutation batch on %s", (kind: DatabaseKind) => {
       asReplayed(applied(1, 1)),
     ]);
     expect(await readSeqs(database.db, group.groupId)).toEqual([1]);
-  });
-
-  test("answers a result stored without a digest again, whatever the mutation sent under its mutationId", async () => {
-    const group = await newGroup();
-    const mutationId = nextId();
-
-    await insertStoredMutation(
-      database.db,
-      group.groupId,
-      {
-        result: { mutationId, status: "applied", code: null, detail: null, rev: 1, seq: 1, current: null },
-        requestDigest: null,
-      },
-      Date.now(),
-    );
-
-    const results = await sendBatch(recordingDependencies(database.db), group, [
-      mutationOf("category.upsert", { mutationId, entityId: nextId(), name: "Food", icon: "🍕" }),
-    ]);
-
-    expect(summaries(results)).toEqual([asReplayed(applied(1, 1))]);
   });
 
   test("replays a mutation sent again with its fields in another order", async () => {

@@ -442,7 +442,7 @@ describe.each(DATABASE_KINDS)("constraints of the schema on %s", (kind) => {
         .execute();
       await database.db
         .insertInto("applied_mutations")
-        .values({ group_id: groupId, mutation_id: nextId(), result: "{}", applied_at: NOW })
+        .values({ group_id: groupId, mutation_id: nextId(), result: "{}", request_digest: "digest", applied_at: NOW })
         .execute();
 
       expect(await Promise.all(GROUP_TABLES.map((table) => countInGroup(table, groupId)))).toEqual(
@@ -611,6 +611,16 @@ describe.each(DATABASE_KINDS)("constraints of the schema on %s", (kind) => {
 
       expect(result.numAffectedRows).toBe(1n);
     });
+  });
+
+  test("refuses a stored mutation result without the digest of its mutation", async () => {
+    const groupId = await insertGroup();
+    const insertion = sql`
+      insert into applied_mutations (group_id, mutation_id, result, applied_at)
+      values (${groupId}, ${nextId()}, '{}', ${NOW})
+    `.execute(database.db);
+
+    expect(String(await rejectionOf(insertion))).toContain("request_digest");
   });
 
   test("no timestamp of spendid's tables has a default: the application writes them", async () => {

@@ -9,6 +9,7 @@ import { mutationBatchResultSchema } from "../src/models/mutation-results";
 import type { MutationResult } from "../src/models/mutation-results";
 import type { MutationEnvelope } from "../src/models/mutations";
 import { insertStoredMutation } from "../src/repositories/applied-mutations";
+import { requestDigestOf } from "../src/services/batch-mutation";
 import { API_PREFIX, OPENAPI_DOC_PATH } from "../src/utils/openapi";
 import { WEB_ORIGIN, bearer, createAccountsApp, requestAs, signUpAccount } from "./accounts";
 import type { TestAccount } from "./accounts";
@@ -142,7 +143,7 @@ describe.each(DATABASE_KINDS)("mutations route on %s", (kind) => {
           seq: null,
           current: null,
         },
-        requestDigest: null,
+        requestDigest: requestDigestOf(mutation),
       },
       Date.now(),
     );
@@ -170,6 +171,7 @@ describe.each(DATABASE_KINDS)("mutations route on %s", (kind) => {
           seq: 5,
           current: { id: "not an identifier", name: "" },
         }),
+        request_digest: requestDigestOf(mutation),
         applied_at: Date.now(),
       })
       .execute();

@@ -19,7 +19,7 @@ const log = createLogger("sync");
 const REQUEST_DIGEST_ALGORITHM = "sha256";
 
 /** Digest of a mutation as the client sent it, the same whatever the order of its fields. */
-function requestDigestOf(envelope: MutationEnvelope): string {
+export function requestDigestOf(envelope: MutationEnvelope): string {
   return new Bun.CryptoHasher(REQUEST_DIGEST_ALGORITHM).update(canonicalJson(envelope)).digest("hex");
 }
 
@@ -142,10 +142,10 @@ export async function applyBatchMutation(batch: BatchContext, envelope: Mutation
  *
  * The same mutation sent again gets its stored result, replayed. Another mutation sent under that mutationId is a bug
  * of its client: it is rejected with `invalid_mutation`, without storing anything, and the stored result stays the one
- * of the first mutation. A result stored before the digests is answered again whatever the mutation.
+ * of the first mutation.
  */
 function answerStoredMutation(batch: BatchContext, envelope: MutationEnvelope, stored: StoredMutation): MutationResult {
-  if (stored.requestDigest !== null && stored.requestDigest !== requestDigestOf(envelope)) {
+  if (stored.requestDigest !== requestDigestOf(envelope)) {
     log.debug("A mutation reuses the mutationId of another mutation of the group.", {
       groupId: batch.groupId,
       mutationId: envelope.mutationId,
