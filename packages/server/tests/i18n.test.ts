@@ -10,7 +10,7 @@ describe("translate", () => {
   });
 
   test("fills the placeholders with their values", () => {
-    const text = translate(SOURCE_LOCALE, "emails.verification.body", PARAMETERS);
+    const text = translate(SOURCE_LOCALE, "emails.passwordReset.body", PARAMETERS);
 
     expect(text).toContain("Hello Alice,");
     expect(text).toContain(PARAMETERS.url);

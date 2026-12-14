@@ -2,7 +2,7 @@
   "emails": {
     "verification": {
       "subject": "Confirm your e-mail address for spendid",
-      "body": "Hello {name},\n\nTo finish creating your spendid account, confirm your e-mail address by opening this link:\n\n{url}\n\nIf you did not create a spendid account, you can ignore this e-mail."
+      "body": "Hello,\n\nTo finish creating your spendid account, confirm your e-mail address by opening this link:\n\n{url}\n\nIf you did not create a spendid account, you can ignore this e-mail."
     },
     "passwordReset": {
       "subject": "Reset your spendid password",
