@@ -54,6 +54,7 @@ import type { RoutePolicy, RoutePolicyReader } from "./routes/route-policy";
 import { createServerInfoRouter } from "./routes/server-info";
 import { createSnapshotRouter } from "./routes/snapshot";
 import { createUsersRouter } from "./routes/users";
+import { serveWebClient } from "./routes/web-client";
 import { bothListeners, signalGroupChanges } from "./services/group-signals";
 import { ignoreLogAdvance } from "./services/log-entries";
 import { isSessionLive, liveSessionIdsOf } from "./services/sessions";
@@ -122,6 +123,8 @@ export type AppConfig = {
   readonly onGroupLogAdvanced?: GroupLogListener | undefined;
   /** Event streams; see {@link EventsConfig}. */
   readonly events?: EventsConfig | undefined;
+  /** Folder of the build of the web client, served under the paths the server does not answer; none by default. */
+  readonly webClientDir?: string | undefined;
 };
 
 /** Accounts settings whose defaults are resolved, once, where the application is built. */
@@ -336,7 +339,7 @@ function mountAuth(app: OpenAPIHono, accounts: Accounts): void {
 }
 
 /**
- * Builds the whole HTTP application: liveness and readiness routes, authentication, versioned API and error handlers.
+ * Builds the whole HTTP application: health routes, authentication, versioned API, web client and error handlers.
  *
  * Unknown routes, validation errors and thrown errors are all answered with the error body. Every body is limited:
  * to 1 MiB, or to the limit that the policy of its route names. Every response carries the security headers.
@@ -366,6 +369,11 @@ export function createApp(appConfig: AppConfig): OpenAPIHono {
   app.route("/", healthRouter);
   app.route("/", createReadinessRouter({ database: config.accounts.database }));
   app.route(API_PREFIX, createApi(config, accounts, readRouteAccess(app, policyOf), policyOf));
+
+  if (config.webClientDir !== undefined) {
+    serveWebClient(app, config.webClientDir);
+  }
+
   // Throws at startup on a route declared without its policy, which the lazy reader would only do at a request.
   listRoutePolicies(app);
   app.notFound(handleNotFound);

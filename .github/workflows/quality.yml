@@ -28,3 +28,23 @@ jobs:
       - run: bun run check
       - run: bun run test:scripts
       - run: bun run test
+
+  web-client:
+    name: The built web client loads in Chromium without a content security policy violation
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version-file: package.json
+      - run: bun install --frozen-lockfile
+      - run: bun run --filter @spendid/web build
+      - name: Install Chromium
+        working-directory: packages/server
+        run: bunx playwright install --with-deps chromium
+      - name: Load the build in Chromium
+        working-directory: packages/server
+        env:
+          WEB_CLIENT_BROWSER_TEST: true
+        run: bun test tests/web-client-browser.test.ts
