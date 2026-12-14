@@ -24,7 +24,7 @@ export const iconSchema = z
 export const currencyCodeSchema = z
   .string()
   .regex(CURRENCY_CODE_PATTERN, "The currency code must be three uppercase letters.")
-  .refine(isCurrencyCode, "The currency code must be an ISO 4217 code in use.")
+  .refine(isCurrencyCode, "The currency code must be a known ISO 4217 code.")
   .openapi("CurrencyCode");
 
 /**

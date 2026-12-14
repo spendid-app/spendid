@@ -135,10 +135,13 @@ The ISO 4217 currencies that have a minor unit, mapped to their exponent (the nu
   "published": "2026-09-17", // publication date of the official list this table matches
   "retrieved": "2026-11-23", // date of the last comparison
   "currencies": { "EUR": 2, "JPY": 0 },
+  "withdrawn": {}, // codes ISO 4217 withdrew, with their exponents
 }
 ```
 
 `bun run check:currencies` compares this file with the list published by the SIX Group and runs weekly in CI. `core` keeps the same table as a TypeScript constant (`packages/core/src/money/currencies.ts`) and a test fails when the two differ; `core_dart` reads this file. When the list changes, update both, and the two dates here.
+
+A code that ISO 4217 withdraws moves from `currencies` to `withdrawn`, with its exponent, and is never removed: groups already in it keep working, no new group takes it. The list starts empty; codes withdrawn before the first release are not added.
 
 ## `bounds.json`
 

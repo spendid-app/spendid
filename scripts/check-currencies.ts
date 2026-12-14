@@ -28,7 +28,9 @@ function describeDifferences(
 ): string[] {
   return [
     ...diff.missing.map((code) => `${code}: in the ISO list, missing from the table.`),
-    ...diff.extra.map((code) => `${code}: in the table, absent from the ISO list.`),
+    ...diff.extra.map(
+      (code) => `${code}: in the table, absent from the ISO list. Move it to the withdrawn list, never remove it.`,
+    ),
     ...diff.changed.map(
       (code) => `${code}: exponent ${table.get(code)} in the table, ${iso.get(code)} in the ISO list.`,
     ),
@@ -38,7 +40,7 @@ function describeDifferences(
 async function main(): Promise<void> {
   const list = await downloadIsoList();
   const table = parseCurrencyTable(readFileSync(CURRENCIES_FIXTURE_FILE, "utf8"));
-  const problems = describeDifferences(diffCurrencies(list.exponents, table), table, list.exponents);
+  const problems = describeDifferences(diffCurrencies(list.exponents, table), table.currencies, list.exponents);
 
   if (problems.length > 0) {
     problems.push(

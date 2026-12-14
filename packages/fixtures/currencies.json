@@ -1,5 +1,5 @@
 {
-  "description": "ISO 4217 currency codes in use that have a minor unit, mapped to their exponent: the number of digits after the decimal point in the minor unit.",
+  "description": "ISO 4217 currency codes that have a minor unit, in use (currencies) or withdrawn since (withdrawn), mapped to their exponent: the number of digits after the decimal point in the minor unit.",
   "source": "ISO 4217 list one (current currency and funds), published by the SIX Group as maintenance agency. Codes without a minor unit in that list (N.A.: precious metals, XDR, XTS, XXX…) are left out because they cannot be expressed in integer minor units.",
   "published": "2026-09-17",
   "retrieved": "2026-11-23",
@@ -169,5 +169,6 @@
     "ZAR": 2,
     "ZMW": 2,
     "ZWG": 2
-  }
+  },
+  "withdrawn": {}
 }
