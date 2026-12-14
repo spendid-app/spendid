@@ -1,3 +1,5 @@
+// First, so that the settings of zod apply to every schema the next modules build.
+export { zodSettings } from "./zod-settings";
 export * from "./generated";
 export * from "./generated/@pinia/colada.gen";
 export { client } from "./generated/client.gen";
