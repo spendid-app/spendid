@@ -1,9 +1,9 @@
 import type { Context, MiddlewareHandler } from "hono";
 import { createMiddleware } from "hono/factory";
 import type { RouteRateAction } from "../routes/route-policy";
-import { clientIp } from "../utils/client-ip";
+import { clientRateAddress } from "../utils/client-ip";
 import { createLogger } from "../utils/logger";
-import { longestWait, rateLimitedException } from "../utils/rate-limiter";
+import { rateLimitedException } from "../utils/rate-limiter";
 import type { RateLimit, RateLimiter } from "../utils/rate-limiter";
 import { MS_PER_HOUR, MS_PER_MINUTE } from "../utils/time";
 import type { AccountEnv } from "./session";
@@ -91,7 +91,8 @@ export type AccountRateLimitSettings = {
  * Limits the requests of a route for each account and address, in memory.
  *
  * Installed behind the session check and in front of the route, so that a request that the route then refuses counts
- * too. A request beyond a limit is refused with 429 and a `retry-after` header.
+ * too. A request beyond a limit is refused with 429 and a `retry-after` header. The address is counted first, and a
+ * request it refuses does not count against the account.
  *
  * @param actionOf - Action the request counts under, which names it in the keys of the counters so that two actions
  *   count apart; a request without one is not limited.
@@ -112,18 +113,21 @@ export function limitAccountRequests(
     }
 
     const rule = settings.rules[action];
-    const retryAfter = longestWait([
-      settings.limiter.consume(`${action} account ${c.var.account.userId}`, rule.perAccount),
-      settings.limiter.consume(`${action} ip ${clientIp(c, settings.trustProxy)}`, rule.perIp),
-    ]);
+    const address = clientRateAddress(c, settings.trustProxy);
+    const byAddress = settings.limiter.consume(`${action} ip ${address}`, rule.perIp);
+    const decision = byAddress.allowed
+      ? settings.limiter.consume(`${action} account ${c.var.account.userId}`, rule.perAccount)
+      : byAddress;
 
-    if (retryAfter !== undefined) {
+    if (!decision.allowed) {
+      const { retryAfterSeconds } = decision;
+
       log.debug("A request of an account is over its rate limit.", {
         action,
         userId: c.var.account.userId,
-        retryAfterSeconds: retryAfter,
+        retryAfterSeconds,
       });
-      throw rateLimitedException(retryAfter);
+      throw rateLimitedException(retryAfterSeconds);
     }
 
     await next();

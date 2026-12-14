@@ -43,6 +43,9 @@ const FILE_SUFFIX = "_FILE";
 /** Final line break that editors and `echo` add to a secret file, and that is not part of the value. */
 const FINAL_LINE_BREAK = /\r?\n$/;
 
+/** A shorter registration code could be guessed within the limits of the sign-ups. */
+const MIN_INVITE_CODE_LENGTH = 12;
+
 /** Who may sign up: anyone, with a code or an invitation link, or nobody. */
 export const REGISTRATION_MODES = ["open", "invite", "closed"] as const;
 
@@ -117,7 +120,10 @@ const varsSchema = z
       .pipe(z.array(z.url({ protocol: /^https?$/, error: "WEB_URLS must list http:// or https:// URLs." })))
       .default([]),
     REGISTRATION: z.enum(REGISTRATION_MODES, { error: "REGISTRATION must be open, invite or closed." }).default("open"),
-    INVITE_CODE: z.string().optional(),
+    INVITE_CODE: z
+      .string()
+      .min(MIN_INVITE_CODE_LENGTH, `INVITE_CODE must be at least ${MIN_INVITE_CODE_LENGTH} characters.`)
+      .optional(),
     SMTP_URL: z.url({ protocol: /^smtps?$/, error: "SMTP_URL must be an smtp:// or smtps:// URL." }).optional(),
     SMTP_FROM: z.string().optional(),
     STORAGE_DIR: z.string().default(DEFAULT_STORAGE_DIR),

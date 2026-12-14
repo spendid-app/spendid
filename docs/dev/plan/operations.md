@@ -13,7 +13,7 @@ A variable is read in a single module (`utils/vars.ts`), validated by zod at sta
 | `SECRET_KEY_PREVIOUS`                        | no          | During a rotation, the secret of the version before, read only to decrypt (see [Rotating `SECRET_KEY`](#rotating-secret_key))    |
 | `WEB_URLS`                                   | no          | Additional allowed origins (default: `BASE_URL`)                                                                                 |
 | `REGISTRATION`                               | no          | `open` (default), `invite` (`INVITE_CODE` or a valid group invitation link), `closed` (no sign-up, even with a link)             |
-| `INVITE_CODE`                                | if `invite` | Registration code                                                                                                                |
+| `INVITE_CODE`                                | if `invite` | Registration code, at least 12 characters                                                                                        |
 | `SMTP_URL`, `SMTP_FROM`                      | no          | E-mails (verification, reset); without them, no e-mail verification and forgotten passwords go through an administration command |
 | `STORAGE_DIR`                                | no          | Media folder (default `/data/media`)                                                                                             |
 | `LIMIT_PARTICIPANTS`, `LIMIT_EXPENSES`       | no          | Per-group limits (defaults: 100 and 10,000; maximums: 1,000 and 1,000,000, so that a balance stays below 2^63)                   |
