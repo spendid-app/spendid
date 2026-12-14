@@ -21,6 +21,8 @@ import { errorCode } from "./error-body";
 import { evenExpense } from "./expense-mutations";
 import { groupPath, ownerGroup, readLog } from "./group-api";
 import { FIXTURE_NOW } from "./group-rows";
+import { GROUP_TABLES } from "./group-tables";
+import type { GroupTable } from "./group-tables";
 import { fixedIdSequence } from "./ids";
 import { onlyJobType } from "./job-types";
 import { captureLogs, stopCapturingLogs } from "./logs";
@@ -43,19 +45,6 @@ const TEST_SPACING_MS = 10 * TOMBSTONE_RETENTION_MS;
 
 /** Time between two writes of a test, so that each one has a time of its own. */
 const STEP_MS = MS_PER_MINUTE;
-
-/** Tables of the rows of a group, which a purged group takes with it. */
-const GROUP_TABLES = [
-  "participants",
-  "categories",
-  "memberships",
-  "expenses",
-  "expense_payers",
-  "expense_shares",
-  "media",
-  "change_log",
-  "applied_mutations",
-] as const;
 
 const nextId = fixedIdSequence();
 
@@ -176,7 +165,7 @@ describe.each(DATABASE_KINDS)("purge on %s", (kind) => {
     return rows.length;
   }
 
-  async function countRows(table: (typeof GROUP_TABLES)[number], groupId: string): Promise<number> {
+  async function countRows(table: GroupTable, groupId: string): Promise<number> {
     const rows = await database.db.selectFrom(table).select("group_id").where("group_id", "=", groupId).execute();
 
     return rows.length;

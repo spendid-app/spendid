@@ -1,23 +1,43 @@
 import type { Kysely, Selectable, Transaction } from "kysely";
 import type { Database } from "../src/db/schema";
 import { writeTransaction } from "../src/db/transaction";
+import { GROUP_TABLES } from "./group-tables";
+import type { GroupTable } from "./group-tables";
 
 /** Rows of a table, as a backup holds them. */
 type Rows<Table extends keyof Database> = Selectable<Database[Table]>[];
 
+/** Rows of every table of a group. */
+type GroupRows = {
+  readonly [Table in GroupTable]: Rows<Table>;
+};
+
 /** Every row of one group, as a backup of the database holds them. */
 export type GroupBackup = {
   readonly group: Selectable<Database["groups"]>;
-  readonly participants: Rows<"participants">;
-  readonly categories: Rows<"categories">;
-  readonly memberships: Rows<"memberships">;
-  readonly expenses: Rows<"expenses">;
-  readonly payers: Rows<"expense_payers">;
-  readonly shares: Rows<"expense_shares">;
-  readonly media: Rows<"media">;
-  readonly log: Rows<"change_log">;
-  readonly appliedMutations: Rows<"applied_mutations">;
+  readonly rows: GroupRows;
 };
+
+function hasEveryGroupTable(rows: object): rows is GroupRows {
+  return GROUP_TABLES.every((table) => table in rows);
+}
+
+async function selectRowsOf(trx: Transaction<Database>, groupId: string): Promise<GroupRows> {
+  const entries = await Promise.all(
+    GROUP_TABLES.map(async (table) => [
+      table,
+      await trx.selectFrom(table).selectAll().where("group_id", "=", groupId).execute(),
+    ]),
+  );
+
+  const rows: object = Object.fromEntries(entries);
+
+  if (!hasEveryGroupTable(rows)) {
+    throw new Error("The copy of a group misses a table.");
+  }
+
+  return rows;
+}
 
 /**
  * Copies every row of a group, as a backup of the database taken at that moment holds them.
@@ -30,53 +50,23 @@ export type GroupBackup = {
 export async function backupGroup(db: Kysely<Database>, groupId: string): Promise<GroupBackup> {
   return await writeTransaction(db, async (trx) => ({
     group: await trx.selectFrom("groups").selectAll().where("id", "=", groupId).executeTakeFirstOrThrow(),
-    participants: await trx.selectFrom("participants").selectAll().where("group_id", "=", groupId).execute(),
-    categories: await trx.selectFrom("categories").selectAll().where("group_id", "=", groupId).execute(),
-    memberships: await trx.selectFrom("memberships").selectAll().where("group_id", "=", groupId).execute(),
-    expenses: await trx.selectFrom("expenses").selectAll().where("group_id", "=", groupId).execute(),
-    payers: await trx.selectFrom("expense_payers").selectAll().where("group_id", "=", groupId).execute(),
-    shares: await trx.selectFrom("expense_shares").selectAll().where("group_id", "=", groupId).execute(),
-    media: await trx.selectFrom("media").selectAll().where("group_id", "=", groupId).execute(),
-    log: await trx.selectFrom("change_log").selectAll().where("group_id", "=", groupId).execute(),
-    appliedMutations: await trx.selectFrom("applied_mutations").selectAll().where("group_id", "=", groupId).execute(),
+    rows: await selectRowsOf(trx, groupId),
   }));
 }
 
 async function deleteRowsOf(trx: Transaction<Database>, groupId: string): Promise<void> {
-  await trx.deleteFrom("expense_payers").where("group_id", "=", groupId).execute();
-  await trx.deleteFrom("expense_shares").where("group_id", "=", groupId).execute();
-  await trx.deleteFrom("media").where("group_id", "=", groupId).execute();
-  await trx.deleteFrom("expenses").where("group_id", "=", groupId).execute();
-  await trx.deleteFrom("categories").where("group_id", "=", groupId).execute();
-  await trx.deleteFrom("memberships").where("group_id", "=", groupId).execute();
-  await trx.deleteFrom("participants").where("group_id", "=", groupId).execute();
-  await trx.deleteFrom("change_log").where("group_id", "=", groupId).execute();
-  await trx.deleteFrom("applied_mutations").where("group_id", "=", groupId).execute();
-}
-
-/** Inserts rows unless there are none: an insert needs one row at least. */
-async function insertIfAny<Row>(
-  rows: readonly Row[],
-  insert: (rows: readonly Row[]) => Promise<unknown>,
-): Promise<void> {
-  if (rows.length > 0) {
-    await insert(rows);
+  for (const table of GROUP_TABLES.toReversed()) {
+    await trx.deleteFrom(table).where("group_id", "=", groupId).execute();
   }
 }
 
-async function insertRowsOf(trx: Transaction<Database>, backup: GroupBackup): Promise<void> {
-  await insertIfAny(backup.participants, async (rows) => await trx.insertInto("participants").values(rows).execute());
-  await insertIfAny(backup.categories, async (rows) => await trx.insertInto("categories").values(rows).execute());
-  await insertIfAny(backup.memberships, async (rows) => await trx.insertInto("memberships").values(rows).execute());
-  await insertIfAny(backup.expenses, async (rows) => await trx.insertInto("expenses").values(rows).execute());
-  await insertIfAny(backup.payers, async (rows) => await trx.insertInto("expense_payers").values(rows).execute());
-  await insertIfAny(backup.shares, async (rows) => await trx.insertInto("expense_shares").values(rows).execute());
-  await insertIfAny(backup.media, async (rows) => await trx.insertInto("media").values(rows).execute());
-  await insertIfAny(backup.log, async (rows) => await trx.insertInto("change_log").values(rows).execute());
-  await insertIfAny(
-    backup.appliedMutations,
-    async (rows) => await trx.insertInto("applied_mutations").values(rows).execute(),
-  );
+async function insertRowsOf(trx: Transaction<Database>, rows: GroupRows): Promise<void> {
+  for (const table of GROUP_TABLES) {
+    // An insert needs one row at least.
+    if (rows[table].length > 0) {
+      await trx.insertInto(table).values(rows[table]).execute();
+    }
+  }
 }
 
 /**
@@ -94,6 +84,6 @@ export async function restoreGroup(db: Kysely<Database>, backup: GroupBackup): P
   await writeTransaction(db, async (trx) => {
     await deleteRowsOf(trx, id);
     await trx.updateTable("groups").set(group).where("id", "=", id).execute();
-    await insertRowsOf(trx, backup);
+    await insertRowsOf(trx, backup.rows);
   });
 }

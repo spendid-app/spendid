@@ -14,6 +14,8 @@ import { sql } from "kysely";
 import type { Insertable, RawBuilder } from "kysely";
 import { migrateToLatest } from "../../src/db/migrator";
 import type { Database } from "../../src/db/schema";
+import { GROUP_TABLES } from "../group-tables";
+import type { GroupTable } from "../group-tables";
 import { fixedIdSequence } from "../ids";
 import { rejectionOf } from "../rejection";
 import { DATABASE_KINDS, openEmptyDatabase } from "./databases";
@@ -25,19 +27,6 @@ const NOW_ISO = new Date(NOW).toISOString();
 
 /** Tables that belong to better-auth, whose dates are its own. */
 const AUTH_TABLES: ReadonlySet<string> = new Set(["users", "session", "account", "verification"]);
-
-const GROUP_TABLES = [
-  "memberships",
-  "participants",
-  "categories",
-  "expenses",
-  "expense_payers",
-  "expense_shares",
-  "change_log",
-  "applied_mutations",
-] as const;
-
-type GroupTable = (typeof GROUP_TABLES)[number];
 
 type ParticipantFlags = Pick<Insertable<Database["participants"]>, "archived">;
 
@@ -312,6 +301,66 @@ describe.each(DATABASE_KINDS)("constraints of the schema on %s", (kind) => {
       .execute();
   }
 
+  async function addMedia(groupId: string, expenseId: string): Promise<string> {
+    const id = nextId();
+
+    await database.db
+      .insertInto("media")
+      .values({
+        id,
+        group_id: groupId,
+        expense_id: expenseId,
+        mime: "image/jpeg",
+        size: 1,
+        sha256: new Uint8Array(32),
+        storage_key: id,
+        thumb_key: id,
+        created_at: NOW,
+      })
+      .execute();
+
+    return id;
+  }
+
+  /** A device of a user, with the session it needs. */
+  async function addDevice(userId: string): Promise<string> {
+    const sessionId = nextId();
+    const id = nextId();
+
+    await database.db
+      .insertInto("session")
+      .values({
+        id: sessionId,
+        user_id: userId,
+        token: sessionId,
+        expires_at: NOW_ISO,
+        created_at: NOW_ISO,
+        updated_at: NOW_ISO,
+      })
+      .execute();
+    await database.db
+      .insertInto("devices")
+      .values({
+        id,
+        user_id: userId,
+        session_id: sessionId,
+        label: "Phone",
+        platform: "web",
+        push_provider: "webpush",
+        created_at: NOW,
+      })
+      .execute();
+
+    return id;
+  }
+
+  function addPushDelivery(groupId: string, deviceId: string): Promise<unknown> {
+    return database.db
+      .insertInto("push_deliveries")
+      .values({ device_id: deviceId, group_id: groupId, last_sent_seq: 0 })
+      .execute();
+  }
+
   /** A group with an expense and a participant, and a participant of another group. */
   async function twoGroups(): Promise<TwoGroups> {
     const groupId = await insertGroup();
@@ -415,13 +464,15 @@ describe.each(DATABASE_KINDS)("constraints of the schema on %s", (kind) => {
   });
 
   describe("deletion", () => {
-    test("of a group deletes its memberships, participants, categories, expenses and log rows", async () => {
+    test("of a group deletes all its rows", async () => {
       const groupId = await insertGroup();
       const member = await addMember(groupId, "Alice");
       const expenseId = await addExpense(groupId, await addCategory(groupId, "Food"));
 
       await insertPayer(groupId, expenseId, member.participantId);
       await insertShare(groupId, expenseId, member.participantId);
+      await addMedia(groupId, expenseId);
+      await addPushDelivery(groupId, await addDevice(member.userId));
       await database.db
         .insertInto("change_log")
         .values({
@@ -508,51 +559,13 @@ describe.each(DATABASE_KINDS)("constraints of the schema on %s", (kind) => {
       const groupId = await insertGroup();
       const member = await addMember(groupId, "Alice");
       const expenseId = await addExpense(groupId, await addCategory(groupId, "Food"));
-      const sessionId = nextId();
-      const deviceId = nextId();
-      const mediaId = nextId();
       const paymentMethodId = nextId();
       const jobId = nextId();
 
       await insertPayer(groupId, expenseId, member.participantId);
       await insertShare(groupId, expenseId, member.participantId);
-      await database.db
-        .insertInto("session")
-        .values({
-          id: sessionId,
-          user_id: member.userId,
-          token: sessionId,
-          expires_at: NOW_ISO,
-          created_at: NOW_ISO,
-          updated_at: NOW_ISO,
-        })
-        .execute();
-      await database.db
-        .insertInto("devices")
-        .values({
-          id: deviceId,
-          user_id: member.userId,
-          session_id: sessionId,
-          label: "Phone",
-          platform: "web",
-          push_provider: "webpush",
-          created_at: NOW,
-        })
-        .execute();
-      await database.db
-        .insertInto("media")
-        .values({
-          id: mediaId,
-          group_id: groupId,
-          expense_id: expenseId,
-          mime: "image/jpeg",
-          size: 1,
-          sha256: new Uint8Array(32),
-          storage_key: mediaId,
-          thumb_key: mediaId,
-          created_at: NOW,
-        })
-        .execute();
+      const deviceId = await addDevice(member.userId);
+      const mediaId = await addMedia(groupId, expenseId);
       await database.db
         .insertInto("change_log")
         .values({
