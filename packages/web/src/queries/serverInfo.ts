@@ -4,7 +4,7 @@ import { computed, type ComputedRef } from "vue";
 import { SERVER_INFO_STALE_MS } from "../config/api";
 
 /** How an account can be created on the instance. */
-type SignUpMode = "open" | "invite" | "closed";
+export type SignUpMode = "open" | "invite" | "closed";
 
 type ServerLimits = ServerInfo["limits"];
 
@@ -12,6 +12,10 @@ type ServerLimits = ServerInfo["limits"];
 interface ServerInfoState {
   limits: ComputedRef<ServerLimits | undefined>;
   signUpMode: ComputedRef<SignUpMode | undefined>;
+  /** Whether the instance sends e-mails: then it resets forgotten passwords and confirms new addresses. */
+  sendsEmails: ComputedRef<boolean | undefined>;
+  /** Version of the server, as `major.minor.patch`. */
+  version: ComputedRef<string | undefined>;
   /** True when the server runs another version than the one this application was built with. */
   outdated: ComputedRef<boolean>;
 }
@@ -31,7 +35,7 @@ function signUpModeOf(registration: ServerInfo["registration"]): SignUpMode {
 }
 
 /**
- * Reads `GET /v1/server`: the limits, the registration mode and the version of the instance.
+ * Reads `GET /v1/server`: the limits, the registration mode, the e-mails and the version of the instance.
  *
  * The server serves this application itself, so any other version means the page was loaded before an update.
  */
@@ -41,6 +45,8 @@ export function useServerInfo(): ServerInfoState {
   return {
     limits: computed(() => data.value?.limits),
     signUpMode: computed(() => (data.value === undefined ? undefined : signUpModeOf(data.value.registration))),
+    sendsEmails: computed(() => data.value?.sendsEmails),
+    version: computed(() => data.value?.version),
     outdated: computed(() => data.value !== undefined && data.value.version !== import.meta.env.APP_VERSION),
   };
 }

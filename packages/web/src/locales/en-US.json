@@ -19,7 +19,8 @@
     "browserLanguage": "Browser language",
     "collapse": "Collapse the sidebar",
     "expand": "Expand the sidebar",
-    "resize": "Resize the sidebar"
+    "resize": "Resize the sidebar",
+    "signOut": "Sign out"
   },
   "home": {
     "title": "spendid",
@@ -60,8 +61,47 @@
     "errorDescription": "Check your connection, then try again.",
     "retry": "Try again"
   },
-  "signIn": {
-    "title": "Sign in"
+  "auth": {
+    "tabs": "Sign in or sign up",
+    "signIn": "Sign in",
+    "signUp": "Sign up",
+    "signInTitle": "Sign in to your account",
+    "signUpTitle": "Create an account",
+    "createAccount": "Create the account",
+    "forgotPassword": "Forgot password?",
+    "forgotPasswordTitle": "Forgot password",
+    "forgotPasswordHelp": "Enter the e-mail address of your account: we will send it a link to choose a new password.",
+    "sendResetLink": "Send the link",
+    "resetSent": "If an account uses this address, an e-mail with a link to choose a new password is on its way.",
+    "resetByAdministrator": "This server does not send e-mails. Ask its administrator to reset your password.",
+    "backToSignIn": "Back to sign in",
+    "resetPasswordTitle": "Choose a new password",
+    "setPassword": "Set the password",
+    "resetDone": "Your password has changed. Sign in with it; every other device was signed out.",
+    "requestNewLink": "Ask for a new link",
+    "confirmEmailTitle": "Confirm your e-mail address",
+    "confirmEmail": "We sent a link to {email}. Open it to confirm your address, then sign in.",
+    "registrationClosed": "Registration is closed on this server. Ask its administrator for an account.",
+    "instanceVersion": "{instance} · version {version}",
+    "fields": {
+      "email": "E-mail",
+      "password": "Password",
+      "newPassword": "New password",
+      "name": "Display name",
+      "registrationCode": "Invitation code",
+      "registrationCodeHelp": "This server needs a code from its administrator, or the link of a group invitation.",
+      "passwordHelp": "From {min} to {max} characters.",
+      "required": "Fill in this field."
+    },
+    "errors": {
+      "wrongCredentials": "The e-mail address or the password is wrong.",
+      "emailNotVerified": "Confirm your e-mail address first, with the link we sent you.",
+      "emailTaken": "An account already uses this e-mail address.",
+      "invalidCode": "This invitation code is not valid.",
+      "registrationRefused": "This server does not accept new accounts without a valid invitation code.",
+      "invalidInput": "Check the fields: one of them is not valid.",
+      "invalidToken": "This link is no longer valid. Ask for a new one."
+    }
   },
   "errors": {
     "unreachable": "The server cannot be reached. Check your connection and try again.",

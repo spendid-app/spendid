@@ -17,6 +17,7 @@
     "@pinia/colada": "2.0.0",
     "@spendid/client": "workspace:*",
     "@spendid/core": "workspace:*",
+    "@spendid/shared": "workspace:*",
     "@vueuse/core": "15.1.0",
     "pinia": "4.1.0",
     "tailwindcss": "4.3.5",

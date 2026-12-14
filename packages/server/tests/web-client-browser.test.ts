@@ -13,6 +13,9 @@ const BROWSER_TIMEOUT_MS = 60_000;
 /** A page of the client that a visitor without a session reaches. */
 const CLIENT_ROUTE = "/sign-in";
 
+/** The other screens of the client that need no session: sign-up and the forgotten password. */
+const OTHER_PUBLIC_ROUTES = ["/sign-up", "/forgot-password", "/reset-password?token=token"] as const;
+
 /** Children of the element the application mounts into: present once it has started. */
 const APP_ROOT = "#app > *";
 
@@ -54,7 +57,7 @@ function recordErrors(page: Page): readonly string[] {
 }
 
 /** Loads a client route of the build, served by the application with its headers, in a headless Chromium. */
-async function loadBuiltClient(colorScheme: ColorScheme): Promise<PageLoad> {
+async function loadBuiltClient(colorScheme: ColorScheme, route: string = CLIENT_ROUTE): Promise<PageLoad> {
   const app = createOfflineApp({ webClientDir: WEB_CLIENT_DIR });
   const server = Bun.serve({ port: 0, fetch: app.fetch });
   const browser = await chromium.launch();
@@ -64,7 +67,7 @@ async function loadBuiltClient(colorScheme: ColorScheme): Promise<PageLoad> {
     const errors = recordErrors(page);
 
     await page.addInitScript(RECORD_VIOLATIONS);
-    await page.goto(new URL(CLIENT_ROUTE, server.url).href, { waitUntil: "networkidle" });
+    await page.goto(new URL(route, server.url).href, { waitUntil: "networkidle" });
     await page.waitForSelector(APP_ROOT);
 
     return {
@@ -94,6 +97,17 @@ describe.skipIf(!readTestVars().WEB_CLIENT_BROWSER_TEST)("built web client in Ch
       }
 
       expect(dark.primaryColor).not.toBe(light.primaryColor);
+    },
+    BROWSER_TIMEOUT_MS,
+  );
+
+  test.each(OTHER_PUBLIC_ROUTES)(
+    "shows %s without a violation",
+    async (route) => {
+      const load = await loadBuiltClient("light", route);
+
+      expect(load.violations).toEqual([]);
+      expect(load.errors).toEqual([]);
     },
     BROWSER_TIMEOUT_MS,
   );

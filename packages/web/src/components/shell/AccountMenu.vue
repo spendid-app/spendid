@@ -8,6 +8,7 @@
   import { useI18n } from "vue-i18n";
   import { APP_LOCALES } from "../../config/i18n";
   import { appIcons } from "../../config/icons";
+  import { useSession } from "../../composables/session";
   import { localeAutonym } from "../../i18n";
   import { ROUTE_NAMES } from "../../router/names";
   import { THEME_PREFERENCES, usePreferencesStore, type LocalePreference } from "../../stores/preferences";
@@ -23,6 +24,7 @@
 
   const { t } = useI18n();
   const preferences = usePreferencesStore();
+  const session = useSession();
   const { data: profile } = useQuery(() => getProfileQuery());
 
   const displayName = computed(() => profile.value?.displayName);
@@ -82,6 +84,7 @@
         children: [languageItem("system"), ...APP_LOCALES.map(languageItem)],
       },
     ],
+    [{ label: t("nav.signOut"), icon: appIcons.signOut, onSelect: session.end }],
   ]);
 </script>
 

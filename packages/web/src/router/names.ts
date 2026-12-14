@@ -16,6 +16,9 @@ declare module "vue-router" {
 export const ROUTE_NAMES = {
   home: "home",
   signIn: "signIn",
+  signUp: "signUp",
+  forgotPassword: "forgotPassword",
+  resetPassword: "resetPassword",
   account: "account",
   createOrJoin: "createOrJoin",
   group: "group",
@@ -62,3 +65,9 @@ export function groupPanelLocation(groupId: string, tab: GroupPanelTab): RouteLo
 export function groupSectionLocation(groupId: string, section: GroupSection): RouteLocationRaw {
   return { name: GROUP_SECTION_ROUTES[section], params: { groupId } };
 }
+
+/** Query parameter of the reset page that holds the token of the link of the e-mail. */
+export const RESET_TOKEN_QUERY = "token";
+
+/** Query parameter of the reset page that the server sets instead of the token when the link is no longer valid. */
+export const RESET_ERROR_QUERY = "error";

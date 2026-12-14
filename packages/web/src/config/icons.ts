@@ -77,4 +77,5 @@ export const appIcons = {
   stats: "i-tabler-chart-bar",
   activity: "i-tabler-activity",
   settings: "i-tabler-settings",
+  signOut: "i-tabler-logout",
 } as const;
