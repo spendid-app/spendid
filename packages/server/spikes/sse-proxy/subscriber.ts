@@ -1,4 +1,4 @@
-import { RETRY_MS } from "./config";
+import { SSE_RETRY_MS } from "../../src/utils/sse";
 
 /** What a subscriber saw on its stream, in order. */
 export type StreamEntry =
@@ -214,7 +214,7 @@ export class Subscriber {
     }
 
     this.record({ kind: "closed", at: Date.now() });
-    await Bun.sleep(RETRY_MS);
+    await Bun.sleep(SSE_RETRY_MS);
 
     return this.run();
   }

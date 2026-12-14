@@ -2,16 +2,8 @@ import { Hono } from "hono";
 import type { Context } from "hono";
 import { streamSSE, type SSEStreamingApi } from "hono/streaming";
 import { sendSecurityHeaders } from "../../src/middlewares/security-headers";
-import {
-  EVENTS_PATH,
-  GROUP_CHANGED_EVENT,
-  HEALTH_PATH,
-  PRIVATE_PATHS,
-  HEARTBEAT_COMMENT,
-  READY_EVENT,
-  RETRY_MS,
-  SIGNAL_PATH,
-} from "./config";
+import { GROUP_CHANGED_EVENT, HEARTBEAT_COMMENT, READY_EVENT, SSE_RETRY_MS } from "../../src/utils/sse";
+import { EVENTS_PATH, HEALTH_PATH, PRIVATE_PATHS, SIGNAL_PATH } from "./config";
 
 /** Options of the spike application. */
 export type EventsAppOptions = {
@@ -59,7 +51,7 @@ function register(registry: Registry, userId: string, stream: SSEStreamingApi): 
 function keepAlive(stream: SSEStreamingApi, heartbeatMs: number): Promise<void> {
   const { promise, resolve } = Promise.withResolvers<void>();
   const timer = setInterval(() => {
-    void stream.write(`: ${HEARTBEAT_COMMENT}\n\n`);
+    void stream.write(HEARTBEAT_COMMENT);
   }, heartbeatMs);
 
   stream.onAbort(() => {
@@ -109,7 +101,7 @@ export function createEventsApp(options: EventsAppOptions): Hono {
       const unregister = register(registry, userId, sse);
 
       try {
-        await sse.writeSSE({ event: READY_EVENT, data: userId, retry: RETRY_MS });
+        await sse.writeSSE({ event: READY_EVENT, data: userId, retry: SSE_RETRY_MS });
         await keepAlive(sse, options.heartbeatMs);
       } finally {
         unregister();

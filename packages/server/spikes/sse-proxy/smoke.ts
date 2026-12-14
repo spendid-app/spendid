@@ -1,11 +1,9 @@
 import { join } from "node:path";
+import { GROUP_CHANGED_EVENT, HEARTBEAT_COMMENT, READY_EVENT, SSE_HEARTBEAT_MS } from "../../src/utils/sse";
 import {
   COMPOSE_FILE,
   EVENTS_PATH,
-  GROUP_CHANGED_EVENT,
   HEALTH_PATH,
-  HEARTBEAT_COMMENT,
-  HEARTBEAT_MS,
   HOLD_MS,
   PRIVATE_PATHS,
   PRIVATE_PATH_STATUS,
@@ -13,7 +11,6 @@ import {
   PUBLIC_HOST,
   type ProxyTarget,
   READY_DEADLINE_MS,
-  READY_EVENT,
   SERVER_PORT,
   SERVER_SECURITY_HEADERS,
   SIGNAL_DEADLINE_MS,
@@ -32,6 +29,9 @@ const HEADERS: Record<string, string> = { Host: PUBLIC_HOST };
 const PROXY_POLL_INTERVAL_MS = 500;
 
 const MS_PER_SECOND = 1000;
+
+/** Text of a heartbeat entry: the comment line without its colon and line breaks. */
+const HEARTBEAT_TEXT = HEARTBEAT_COMMENT.slice(1).trim();
 
 /** A proxy under test with the subscriber that listens through it. */
 type Lane = {
@@ -109,7 +109,7 @@ function isClosed(entry: StreamEntry): boolean {
  * Tells whether an entry is a heartbeat comment.
  */
 function isHeartbeat(entry: StreamEntry): boolean {
-  return entry.kind === "comment" && entry.text === HEARTBEAT_COMMENT;
+  return entry.kind === "comment" && entry.text === HEARTBEAT_TEXT;
 }
 
 /**
@@ -148,7 +148,7 @@ async function checkHold(lane: Lane): Promise<void> {
 
   const seen = lane.subscriber.entries.slice(from);
   const heartbeats = seen.filter(isHeartbeat).length;
-  const expected = Math.floor(HOLD_MS / HEARTBEAT_MS);
+  const expected = Math.floor(HOLD_MS / SSE_HEARTBEAT_MS);
 
   if (seen.some(isClosed)) {
     throw new Error(`${lane.proxy.service} cut the stream while it was silent.`);

@@ -1,14 +1,8 @@
 import { describe, expect, test } from "bun:test";
 import { createEventsApp } from "../../spikes/sse-proxy/app";
-import {
-  EVENTS_PATH,
-  GROUP_CHANGED_EVENT,
-  HEARTBEAT_COMMENT,
-  READY_EVENT,
-  RETRY_MS,
-  SIGNAL_PATH,
-} from "../../spikes/sse-proxy/config";
+import { EVENTS_PATH, SIGNAL_PATH } from "../../spikes/sse-proxy/config";
 import { parseBlock, splitBlocks } from "../../spikes/sse-proxy/subscriber";
+import { GROUP_CHANGED_EVENT, HEARTBEAT_COMMENT, READY_EVENT, SSE_RETRY_MS } from "../../src/utils/sse";
 
 /** Heartbeat interval short enough for a unit test. */
 const TEST_HEARTBEAT_MS = 20;
@@ -79,7 +73,7 @@ describe("spike SSE stream", () => {
     expect(response.headers.get("Content-Type")).toBe("text/event-stream");
     expect(response.headers.get("Cache-Control")).toBe("no-cache");
     expect(response.headers.get("X-Accel-Buffering")).toBe("no");
-    expect(await blocks.next()).toBe(`event: ${READY_EVENT}\ndata: alice\nretry: ${RETRY_MS}`);
+    expect(await blocks.next()).toBe(`event: ${READY_EVENT}\ndata: alice\nretry: ${SSE_RETRY_MS}`);
     await blocks.cancel();
   });
 
@@ -88,8 +82,8 @@ describe("spike SSE stream", () => {
     const blocks = readBlocks(await app.request(`${EVENTS_PATH}?user=alice`));
 
     await blocks.next();
-    expect(await blocks.next()).toBe(`: ${HEARTBEAT_COMMENT}`);
-    expect(await blocks.next()).toBe(`: ${HEARTBEAT_COMMENT}`);
+    expect(await blocks.next()).toBe(HEARTBEAT_COMMENT.trimEnd());
+    expect(await blocks.next()).toBe(HEARTBEAT_COMMENT.trimEnd());
     await blocks.cancel();
   });
 
