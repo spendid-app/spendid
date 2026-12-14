@@ -1,5 +1,3 @@
-import { mkdtempSync } from "node:fs";
-import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { sql } from "kysely";
@@ -7,13 +5,13 @@ import type { Kysely } from "kysely";
 import { openDatabase } from "../../src/db/database";
 import type { DatabaseKind, OpenDatabase } from "../../src/db/database";
 import type { Database } from "../../src/db/schema";
+import { removeFolder, temporaryFolder } from "../temporary-folders";
 import { readTestVars } from "../test-vars";
 
 /** Engines every database test runs on. */
 export const DATABASE_KINDS: readonly DatabaseKind[] = ["sqlite", "postgres"];
 
-function temporarySqliteUrl(): string {
-  const directory = mkdtempSync(join(tmpdir(), "spendid-test-"));
+function sqliteUrlIn(directory: string): string {
   return pathToFileURL(join(directory, "spendid.db")).href.replace(/^file:/, "sqlite:");
 }
 
@@ -30,7 +28,10 @@ const BACKEND_EXIT_POLL_MS = 10;
 export type TestDatabase<Schema = Database> = OpenDatabase<Schema> & {
   readonly url: string;
   /**
-   * Closes the pool, waits for its connections to end, then drops the PostgreSQL database.
+   * Closes the pool and removes what the database left.
+   *
+   * A SQLite database loses the folder of its file. A PostgreSQL database is dropped once the connections of the pool
+   * have ended.
    *
    * The drop never uses `with (force)`: `pool.end()` resolves before the server has closed the connections, and
    * forcing the drop at that moment makes PostgreSQL answer a connection that is still ending with a `57P01` error
@@ -136,11 +137,22 @@ async function openEmptyPostgresDatabase<Schema>(env: NodeJS.ProcessEnv): Promis
   };
 }
 
-function openEmptySqliteDatabase<Schema>(): TestDatabase<Schema> {
-  const url = temporarySqliteUrl();
+async function openEmptySqliteDatabase<Schema>(): Promise<TestDatabase<Schema>> {
+  const directory = temporaryFolder("database");
+  const url = sqliteUrlIn(directory);
   const database = openDatabase<Schema>(url);
 
-  return { ...database, url, destroy: () => database.db.destroy() };
+  // Kysely closes only a connection it has used: without a query, `destroy` would leave the file open.
+  await sql`select 1`.execute(database.db);
+
+  return {
+    ...database,
+    url,
+    destroy: async () => {
+      await database.db.destroy();
+      await removeFolder(directory);
+    },
+  };
 }
 
 /**
@@ -158,7 +170,7 @@ export async function openEmptyDatabase<Schema = Database>(
   kind: DatabaseKind,
   env: NodeJS.ProcessEnv = process.env,
 ): Promise<TestDatabase<Schema>> {
-  return kind === "sqlite" ? openEmptySqliteDatabase<Schema>() : await openEmptyPostgresDatabase<Schema>(env);
+  return kind === "sqlite" ? await openEmptySqliteDatabase<Schema>() : await openEmptyPostgresDatabase<Schema>(env);
 }
 
 /**

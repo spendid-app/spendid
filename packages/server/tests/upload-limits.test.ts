@@ -1,6 +1,4 @@
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
-import { mkdtempSync } from "node:fs";
-import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { OpenAPIHono } from "@hono/zod-openapi";
 import { migrateToLatest } from "../src/db/migrator";
@@ -18,7 +16,9 @@ import { evenExpense, upsertExpense } from "./expense-mutations";
 import { groupPath, ownerGroup } from "./group-api";
 import { fixedIdSequence } from "./ids";
 import { photoWithGps, sendForm, uploadForm } from "./images";
+import { temporaryFolder } from "./temporary-folders";
 import { SETUP_TIMEOUT_MS } from "./timeouts";
+import { waitUntil } from "./waiting";
 
 const AVATAR_PATH = `${API_PREFIX}/users/me/avatar`;
 
@@ -40,23 +40,13 @@ const ONE_PER_ADDRESS: AccountRateRule = {
   perIp: { max: 1, windowMs: MS_PER_MINUTE },
 };
 
-/** Waits until a number of tasks wait for a place of a limit. */
-async function untilWaiting(limit: ConcurrencyLimit, count: number): Promise<void> {
-  if (limit.waiting >= count) {
-    return;
-  }
-
-  await Bun.sleep(1);
-  await untilWaiting(limit, count);
-}
-
 /** Tells whether a promise settles within a delay. */
 async function settlesWithin(promise: Promise<unknown>, delayMs: number): Promise<boolean> {
   return await Promise.race([promise.then(() => true), Bun.sleep(delayMs).then(() => false)]);
 }
 
 describe.each(DATABASE_KINDS)("limits of the uploads of images on %s", (kind) => {
-  const storageDir = join(mkdtempSync(join(tmpdir(), "spendid-upload-limits-")), "media");
+  const storageDir = join(temporaryFolder("upload-limits"), "media");
   let database: TestDatabase;
   let app: OpenAPIHono;
   let owner: TestAccount;
@@ -137,7 +127,7 @@ describe.each(DATABASE_KINDS)("limits of the uploads of images on %s", (kind) =>
     const busy = imageEncodes.run(async () => await released);
     const uploading = upload(limited);
 
-    await untilWaiting(imageEncodes, 1);
+    await waitUntil(() => imageEncodes.waiting >= 1);
 
     expect(await settlesWithin(uploading, WAITING_CHECK_MS)).toBe(false);
 

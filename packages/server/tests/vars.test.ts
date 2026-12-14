@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { mkdtempSync, writeFileSync } from "node:fs";
+import { writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { BYTES_PER_MIB, DEFAULT_SERVER_LIMITS, SERVER_LIMIT_MAXIMUMS } from "@spendid/shared";
@@ -21,6 +21,7 @@ import { DEFAULT_IMAGE_ENCODES } from "../src/images/image-encodes";
 import { decryptPaymentValue, encryptPaymentValue } from "../src/utils/payment-method-cipher";
 import type { ValueOwner } from "../src/utils/payment-method-cipher";
 import { REQUIRED_VARS, SECRET_KEY, withRequiredVars } from "./required-vars";
+import { temporaryFolder } from "./temporary-folders";
 
 /** Values that a file can hold instead of its variable. */
 const FILE_VALUES: Readonly<Record<(typeof FILE_VARIABLES)[number], string>> = {
@@ -54,7 +55,7 @@ const LIMITS: readonly LimitCase[] = [
 ];
 
 function writeTemporaryFile(content: string): string {
-  const path = join(mkdtempSync(join(tmpdir(), "spendid-vars-")), "secret");
+  const path = join(temporaryFolder("vars"), "secret");
 
   writeFileSync(path, content);
 

@@ -1,6 +1,5 @@
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
-import { existsSync, mkdtempSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { existsSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { sql } from "kysely";
@@ -10,6 +9,7 @@ import { createAccountsApp, signUpAccount } from "./accounts";
 import { DATABASE_KINDS, openEmptyDatabase, readTableNames } from "./db/databases";
 import type { TestDatabase } from "./db/databases";
 import { REQUIRED_VARS, withRequiredVars } from "./required-vars";
+import { temporaryFolder } from "./temporary-folders";
 
 const ENTRY_POINT = fileURLToPath(new URL("../src/index.ts", import.meta.url));
 
@@ -96,10 +96,6 @@ function driveLessSqliteUrl(path: string): string {
   return pathToFileURL(path).href.replace(/^file:\/\/\/(?:[A-Za-z]:\/)?/, "sqlite:///");
 }
 
-function temporaryFolder(): string {
-  return mkdtempSync(join(tmpdir(), "spendid-startup-"));
-}
-
 /** Runs the server until it listens, then stops it: the test never sends it a request. */
 async function startUntilListening(
   env: NodeJS.ProcessEnv,
@@ -144,7 +140,7 @@ describe("SQLite database file at server startup", () => {
   test(
     "starts on a URL without a drive letter, creating the missing folders of the file",
     async () => {
-      const folder = temporaryFolder();
+      const folder = temporaryFolder("startup");
       const path = join(folder, "missing", "nested", "spendid.db");
       const env = withRequiredVars({
         DATABASE_URL: driveLessSqliteUrl(path),
@@ -170,7 +166,7 @@ describe("SQLite database file at server startup", () => {
   });
 
   test("refuses a file that cannot be opened, with a log line naming DATABASE_URL", async () => {
-    const plainFile = join(temporaryFolder(), "plain-file");
+    const plainFile = join(temporaryFolder("startup"), "plain-file");
 
     writeFileSync(plainFile, "");
 
@@ -186,7 +182,11 @@ describe.each(DATABASE_KINDS)("migrations at server startup on %s", (kind) => {
   let database: TestDatabase;
 
   function serverEnv(): NodeJS.ProcessEnv {
-    return withRequiredVars({ DATABASE_URL: database.url, PORT: String(freePort()), STORAGE_DIR: temporaryFolder() });
+    return withRequiredVars({
+      DATABASE_URL: database.url,
+      PORT: String(freePort()),
+      STORAGE_DIR: temporaryFolder("startup"),
+    });
   }
 
   beforeEach(async () => {
