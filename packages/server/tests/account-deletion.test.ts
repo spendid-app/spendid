@@ -45,7 +45,7 @@ import { groupPath, groupWithMembers, joinAs, ownerGroup, readBalances, readLog,
 import { FIXTURE_ACTOR_ID } from "./group-rows";
 import { fixedIdSequence } from "./ids";
 import { photoWithGps, sendForm, uploadForm } from "./images";
-import { writeAfterFirstSelectFrom } from "./interleaved-write";
+import { AfterFirstSelect, selectOf } from "./db/interleaved";
 import { requireAvatarKey } from "./media-rows";
 import { onlyJobType } from "./job-types";
 import { recordingListener } from "./log-advances";
@@ -578,7 +578,7 @@ describe.each(DATABASE_KINDS)("account deletion on %s", (kind) => {
       expect((await requestAs(app, "DELETE", groupPath(erased.id), account.token)).status).toBe(204);
       await requestDeletion(account);
 
-      const eraseOnceListed = writeAfterFirstSelectFrom("memberships", async () => {
+      const eraseOnceListed = new AfterFirstSelect(selectOf("memberships"), async () => {
         expect(await deleteGroupDeletedBefore(database.db, erased.id, DUE_AT)).toBe(true);
       });
       const dependencies: AccountDeletionDependencies = {
@@ -587,6 +587,7 @@ describe.each(DATABASE_KINDS)("account deletion on %s", (kind) => {
       };
 
       expect(await deleteAccountIfDue(dependencies, account.userId, DUE_AT, DUE_AT)).toBe(true);
+      expect(eraseOnceListed.hasRun).toBe(true);
       expect(await accountExists(account)).toBe(false);
       expect(await roles(database.db, kept.id)).toEqual({});
     },
