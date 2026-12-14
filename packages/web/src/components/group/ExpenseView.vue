@@ -5,7 +5,8 @@
   import { useRoute, useRouter } from "vue-router";
   import { closeOverlay } from "../../composables/overlayHistory";
   import { appIcons } from "../../config/icons";
-  import { groupSectionLocation, ROUTE_NAMES } from "../../router/names";
+  import { groupScreenOf } from "../../router/groupScreen";
+  import { groupSectionLocation } from "../../router/names";
   import AppEmpty from "../states/AppEmpty.vue";
 
   const { t } = useI18n();
@@ -13,7 +14,11 @@
   const router = useRouter();
   const heading = useTemplateRef<HTMLHeadingElement>("heading");
 
-  const title = computed(() => (route.name === ROUTE_NAMES.groupExpenseNew ? t("expense.new") : t("expense.title")));
+  const title = computed(() => {
+    const screen = groupScreenOf(route);
+
+    return screen.kind === "expense" && screen.isNew ? t("expense.new") : t("expense.title");
+  });
 
   onMounted(() => {
     heading.value?.focus();
