@@ -1,6 +1,9 @@
 import { afterEach, describe, expect, test } from "bun:test";
+import { migrateToLatest } from "../src/db/migrator";
 import { MASKED_VALUE, createLogger } from "../src/utils/logger";
+import { DATABASE_KINDS, openEmptyDatabase } from "./db/databases";
 import { captureLogs, stopCapturingLogs } from "./logs";
+import { rejectionOf } from "./rejection";
 
 const log = createLogger("init");
 
@@ -11,6 +14,8 @@ const TOKEN = "bearer-token-9d1c";
 const IBAN = "DE89370400440532013000";
 
 const SECRET_KEY = "a-secret-key-of-at-least-thirty-two-bytes";
+
+const EMAIL = "alice@example.org";
 
 afterEach(stopCapturingLogs);
 
@@ -96,5 +101,60 @@ describe("masked fields", () => {
     log.error("A library threw an object.", { secret: SECRET_KEY });
 
     expect(logs.lines[0]).not.toContain(SECRET_KEY);
+  });
+
+  test("never write the row values that a database error quotes", () => {
+    const logs = captureLogs();
+    const cause = Object.assign(new Error("The statement failed."), {
+      detail: `Key (email)=(${EMAIL}) already exists.`,
+      where: `COPY users, line 1: ${EMAIL}`,
+      internalQuery: `select '${EMAIL}'`,
+      hint: `Remove ${EMAIL}.`,
+      constraint: "users_email_unique",
+    });
+
+    log.error("The account could not be written.", new Error("The request failed.", { cause }));
+
+    expect(logs.lines[0]).not.toContain(EMAIL);
+    expect(logs.lines[0]).toContain("users_email_unique");
+  });
+});
+
+describe.each(DATABASE_KINDS)("a unique violation on an e-mail address on %s", (kind) => {
+  test("logs no address", async () => {
+    const database = await openEmptyDatabase(kind);
+
+    try {
+      await migrateToLatest(database);
+
+      const now = new Date().toISOString();
+      const account = {
+        display_name: "Alice",
+        email: EMAIL,
+        email_verified: false,
+        created_at: now,
+        updated_at: now,
+      };
+
+      await database.db
+        .insertInto("users")
+        .values({ ...account, id: "first" })
+        .execute();
+
+      const error = await rejectionOf(
+        database.db
+          .insertInto("users")
+          .values({ ...account, id: "second" })
+          .execute(),
+      );
+      const logs = captureLogs();
+
+      log.error("The account could not be written.", error);
+
+      expect(logs.lines[0]).toMatch(/unique/i);
+      expect(logs.lines[0]).not.toContain(EMAIL);
+    } finally {
+      await database.destroy();
+    }
   });
 });

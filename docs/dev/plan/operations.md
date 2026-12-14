@@ -64,6 +64,6 @@ Payment methods are encrypted with a key derived from `SECRET_KEY`, and each val
 
 ### Observability
 
-- JSON logs on stdout (LogLayer over LogTape, one JSON object per line), without personal data or amounts. The fields of one list (payment methods, passwords, tokens, cookies, secrets, e-mails, phone numbers, URLs carrying a password) are masked at any depth of a logged object or error. Routes `/health` (alive) and `/ready` (database reachable, migrations up to date). No metrics route: the server is observed through its logs, `/health` and `/ready`, which spares the host a secret and a route to keep private.
+- JSON logs on stdout (LogLayer over LogTape, one JSON object per line), without personal data or amounts. The fields of one list (payment methods, passwords, tokens, cookies, secrets, e-mails, phone numbers, URLs carrying a password) are masked at any depth of a logged object or error. So are the `detail`, `where`, `internalQuery` and `hint` of an error, which quote row values. Routes `/health` (alive) and `/ready` (database reachable, migrations up to date). No metrics route: the server is observed through its logs, `/health` and `/ready`, which spares the host a secret and a route to keep private.
 - `SIGTERM` (`docker stop`) stops the server cleanly: it refuses new requests, closes the open SSE streams, waits for the requests in progress, closes the database, then exits with code 0.
 - Indicative sizing: a small instance (1 vCPU, 512 MiB) is enough for a few hundred users; each SSE connection costs a few tens of KiB.

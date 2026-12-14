@@ -25,6 +25,13 @@ const MASKED_FIELDS: readonly RegExp[] = [
 
 export const MASKED_VALUE = "[masked]";
 
+/**
+ * Fields in which a database error quotes row values, masked on errors only.
+ *
+ * `pg` sets them; their names are too common to be masked in every logged object.
+ */
+const MASKED_ERROR_FIELDS: ReadonlySet<string> = new Set(["detail", "where", "internalQuery", "hint"]);
+
 const LOG_CATEGORY = "spendid";
 
 const LOGTAPE_META_CATEGORY = ["logtape", "meta"];
@@ -56,7 +63,7 @@ function serializeError(error: Error): SerializedError {
   const fields: SerializedError = {};
 
   for (const [field, value] of Object.entries(error)) {
-    fields[field] = serializeField(value);
+    fields[field] = MASKED_ERROR_FIELDS.has(field) && value !== undefined ? MASKED_VALUE : serializeField(value);
   }
 
   return {
