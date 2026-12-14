@@ -226,12 +226,11 @@ describe("history of the participants dialog", () => {
 
   test("takes the place of its own entry when it was opened by its link", async () => {
     const { router } = await mountInBrowserAt(`${ITALY_EXPENSES}?${PANEL_QUERY}=participants`);
-    const entries = window.history.length;
 
     await closeDialog(router);
 
     expect(router.currentRoute.value.fullPath).toBe(ITALY_EXPENSES);
-    expect(window.history.length).toBe(entries);
+    expect(JSON.stringify(router.options.history.state["back"])).not.toContain(PANEL_QUERY);
   });
 });
 
