@@ -1,8 +1,7 @@
 import type { Kysely, Transaction } from "kysely";
 import type { Database } from "../db/schema";
 import type { GroupMembership, MemberLink } from "../models/memberships";
-import { isGroupDeleted } from "../repositories/groups";
-import { findMemberLink, findMembership } from "../repositories/membership-reads";
+import { findMembership } from "../repositories/membership-reads";
 import { ApiError, groupNotFoundError } from "../utils/errors";
 
 /**
@@ -48,23 +47,12 @@ export function assertOwner(membership: GroupMembership): void {
  *
  * @param membership - Membership of the caller, as the middleware read it.
  * @returns The role and the participant of the caller, under the lock.
- * @throws {ApiError} `group_deleted` when the group was deleted in the meantime, `not_found` when the caller is no
- *   longer a member.
+ * @throws {ApiError} An error of {@link readMembership}.
  */
 export async function rereadMembership(trx: Transaction<Database>, membership: GroupMembership): Promise<MemberLink> {
-  const { group, userId } = membership;
+  const { role, participantId } = await readMembership(trx, membership.userId, membership.group.id);
 
-  if (await isGroupDeleted(trx, group.id)) {
-    throw new ApiError("group_deleted", "The group was deleted.");
-  }
-
-  const link = await findMemberLink(trx, group.id, userId);
-
-  if (link === undefined) {
-    throw groupNotFoundError();
-  }
-
-  return link;
+  return { role, participantId };
 }
 
 /**
