@@ -13,8 +13,14 @@ Les commandes ci-dessous se lancent depuis le dossier `docker/` des sources, com
 
 - **La clé secrète** chiffre les moyens de paiement. Une sauvegarde restaurée sans elle conserve tout le reste, mais plus aucun moyen de paiement ne peut être lu et tous les appareils se reconnectent. Gardez-la dans un gestionnaire de mots de passe, pas à côté des sauvegardes : qui détient les deux peut lire les moyens de paiement. Gardez `SECRET_KEY_VERSION` avec elle si vous avez déjà [fait une rotation de la clé](./configuration#rotation-de-la-cle-secrete).
 - **Ne copiez jamais le fichier SQLite** d'un serveur en marche : une partie des dernières écritures est encore dans `spendid.db-wal`, et une copie faite pendant une écriture peut être corrompue.
-- **Prenez d'abord la base, puis les médias.** Une photo envoyée entre les deux est alors un fichier en trop, que le serveur supprime lui-même un jour plus tard. Dans l'autre ordre, la base désignerait une photo absente de l'archive.
+- **Prenez d'abord la base, puis les médias.** Une photo envoyée entre les deux est alors un fichier en trop, que le serveur [met de côté](#photos-mises-de-cote) lui-même au bout d'un jour. Dans l'autre ordre, la base désignerait une photo absente de l'archive.
 - L'export JSON d'un groupe est une fonctionnalité destinée à ses membres, pas une sauvegarde : il ne contient ni compte ni moyen de paiement.
+
+## Photos mises de côté
+
+Une fois par jour, le serveur déplace chaque fichier du dossier des médias âgé de plus d'un jour et que la base ne désigne pas vers `quarantine/`, un sous-dossier du dossier des médias, et journalise un avertissement avec leur nombre. Un fichier que la base désigne de nouveau est remis à sa place, avec un autre avertissement. Un fichier est effacé 30 jours après y avoir été déplacé. La quarantaine est dans les archives des médias, comme le reste du dossier.
+
+Ainsi, un serveur démarré sur une base vide ou erronée, ou sur une base plus ancienne que le dossier des médias, n'efface pas les photos tout de suite. **Ces avertissements après une restauration ou un changement de configuration, ou des photos qui ne s'affichent plus, demandent une vérification sous 30 jours :** redémarrez le serveur sur la bonne base, et son prochain passage quotidien au plus tard remet les photos à leur place. Les photos dont personne ne remarque l'absence pendant 30 jours sont perdues.
 
 ## Sauvegarder SQLite
 

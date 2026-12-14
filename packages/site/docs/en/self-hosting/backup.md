@@ -13,8 +13,14 @@ The commands below run from the `docker/` folder of the sources, as in the [inst
 
 - **The secret key** encrypts the payment methods. A backup restored without it keeps everything else, but no payment method can be read again and every device signs in again. Keep it in a password manager, not next to the backups: whoever holds both can read the payment methods. Keep `SECRET_KEY_VERSION` with it if you ever [rotated the key](./configuration#rotating-the-secret-key).
 - **Never copy the SQLite file** of a running server: part of the last writes is still in `spendid.db-wal`, and a copy taken during a write can be corrupted.
-- **Take the database first, then the media.** A photo uploaded between the two is then an extra file, which the server removes by itself a day later. In the other order, the database would name a photo that the archive lacks.
+- **Take the database first, then the media.** A photo uploaded between the two is then an extra file, which the server [sets aside](#photos-set-aside) by itself after a day. In the other order, the database would name a photo that the archive lacks.
 - The JSON export of a group is a feature for its members, not a backup: it holds no account and no payment method.
+
+## Photos set aside
+
+Once a day, the server moves each file of the media folder that is older than a day and that the database does not name to `quarantine/`, a subfolder of the media folder, and logs a warning with their number. A file the database names again is put back, with another warning. A file is erased 30 days after it was moved there. The quarantine is in the archives of the media, as the rest of the folder.
+
+So a server started on an empty or wrong database, or on one older than the media folder, does not erase the photos at once. **Those warnings after a restore or a configuration change, or photos that no longer show, call for a check within 30 days:** start the server again on the right database, and its next daily run at the latest puts the photos back. Photos whose absence nobody notices for 30 days are lost.
 
 ## Back up SQLite
 
