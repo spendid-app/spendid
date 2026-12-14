@@ -14,8 +14,6 @@ import type {
   UnknownRow,
 } from "kysely";
 import { migrateToLatest } from "../src/db/migrator";
-import { balancesSchema } from "../src/models/balances";
-import type { Balances } from "../src/models/balances";
 import { groupSchema } from "../src/models/groups";
 import { participantListSchema } from "../src/models/participants";
 import type { Participant } from "../src/models/participants";
@@ -44,12 +42,13 @@ import type { TestAccount } from "./accounts";
 import { DATABASE_KINDS, openEmptyDatabase } from "./db/databases";
 import type { TestDatabase } from "./db/databases";
 import { evenExpense, upsertExpense } from "./expense-mutations";
-import { groupPath, ownerGroup, readLog, roles } from "./group-api";
+import { groupPath, ownerGroup, readLog, roles, readBalances } from "./group-api";
 import { FIXTURE_ACTOR_ID } from "./group-rows";
 import { fixedIdSequence } from "./ids";
 import { photoWithGps, sendForm, uploadForm } from "./images";
 import { writeAfterFirstSelectFrom } from "./interleaved-write";
 import { joinPath } from "./invitation-api";
+import { requireAvatarKey } from "./media-rows";
 import { onlyJobType } from "./job-types";
 import { recordingListener } from "./log-advances";
 import { captureLogs, stopCapturingLogs } from "./logs";
@@ -198,14 +197,6 @@ describe.each(DATABASE_KINDS)("account deletion on %s", (kind) => {
     return participantListSchema.parse(await response.json());
   }
 
-  async function readBalances(viewer: TestAccount, groupId: string): Promise<Balances> {
-    const response = await app.request(groupPath(groupId, "/balances"), { headers: bearer(viewer.token) });
-
-    expect(response.status).toBe(200);
-
-    return balancesSchema.parse(await response.json());
-  }
-
   async function setJoinedAt(groupId: string, account: TestAccount, joinedAt: number): Promise<void> {
     await database.db
       .updateTable("memberships")
@@ -229,13 +220,7 @@ describe.each(DATABASE_KINDS)("account deletion on %s", (kind) => {
         .status,
     ).toBe(200);
 
-    const row = await database.db
-      .selectFrom("users")
-      .select("avatar_key")
-      .where("id", "=", account.userId)
-      .executeTakeFirstOrThrow();
-
-    return row.avatar_key ?? "";
+    return await requireAvatarKey(database.db, account.userId);
   }
 
   beforeAll(async () => {
@@ -347,7 +332,7 @@ describe.each(DATABASE_KINDS)("account deletion on %s", (kind) => {
         })
         .execute();
 
-      const balancesBefore = await readBalances(oldest, group.id);
+      const balancesBefore = await readBalances(app, oldest, group.id);
       const participantBefore = await readParticipant(group.id, participantOf(group, account));
 
       await requestDeletion(account);
@@ -360,7 +345,7 @@ describe.each(DATABASE_KINDS)("account deletion on %s", (kind) => {
       expect(
         (await listParticipantsAs(oldest, group.id)).find(({ id }) => id === participantOf(group, account)),
       ).toMatchObject({ archived: false, linked: false });
-      expect(await readBalances(oldest, group.id)).toEqual(balancesBefore);
+      expect(await readBalances(app, oldest, group.id)).toEqual(balancesBefore);
       expect(await roles(database.db, group.id)).toEqual({ [oldest.userId]: "owner", [newest.userId]: "member" });
       expect([
         await countRowsOf("session", account.userId),
@@ -447,7 +432,7 @@ describe.each(DATABASE_KINDS)("account deletion on %s", (kind) => {
       const [owner, account] = [await newAccount(), await newAccount()];
       const group = await sharedGroup(owner, [account]);
       const participantBefore = await readParticipant(group.id, participantOf(group, account));
-      const balancesBefore = await readBalances(owner, group.id);
+      const balancesBefore = await readBalances(app, owner, group.id);
       const before = (await readLog(database.db, group.id)).length;
       const listener = recordingListener();
 
@@ -457,7 +442,7 @@ describe.each(DATABASE_KINDS)("account deletion on %s", (kind) => {
         await deleteDueAccounts({ ...deletionDependencies(), onGroupLogAdvanced: listener.listener }, DUE_AT),
       ).toBe(1);
       expect(await readParticipant(group.id, participantOf(group, account))).toEqual(participantBefore);
-      expect(await readBalances(owner, group.id)).toEqual(balancesBefore);
+      expect(await readBalances(app, owner, group.id)).toEqual(balancesBefore);
       expect(await roles(database.db, group.id)).toEqual({ [owner.userId]: "owner" });
       expect(
         (await readLog(database.db, group.id)).slice(before).map((row) => [row.entity, row.entity_id, row.op]),

@@ -1,8 +1,7 @@
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import type { OpenAPIHono } from "@hono/zod-openapi";
 import { migrateToLatest } from "../src/db/migrator";
-import { paymentMethodClearListSchema, paymentMethodMaskedListSchema } from "../src/models/payment-methods";
-import type { PaymentMethodMasked } from "../src/models/payment-methods";
+import { paymentMethodClearListSchema } from "../src/models/payment-methods";
 import { bearer, createAccountsApp, requestAs, signUpAccount } from "./accounts";
 import type { TestAccount } from "./accounts";
 import { DATABASE_KINDS, openEmptyDatabase } from "./db/databases";
@@ -16,6 +15,7 @@ import {
   addPaymentMethodAs,
   debtGroup,
   participantPaymentMethodsPath,
+  listOwnPaymentMethods,
 } from "./payment-method-api";
 import type { DebtGroup } from "./payment-method-api";
 import { SETUP_TIMEOUT_MS } from "./timeouts";
@@ -34,14 +34,6 @@ describe.each(DATABASE_KINDS)("payment method that no longer decrypts on %s", (k
   let group: DebtGroup;
   /** Identifiers of the payment methods of the creditor, one of each kind, in the order they were added. */
   let ids: string[];
-
-  async function listOwn(): Promise<PaymentMethodMasked[]> {
-    const response = await app.request(OWN_PAYMENT_METHODS_PATH, { headers: bearer(creditor.token) });
-
-    expect(response.status).toBe(200);
-
-    return paymentMethodMaskedListSchema.parse(await response.json());
-  }
 
   /** Alters the stored value of a payment method, so that its authentication tag no longer matches. */
   async function alterValue(paymentMethodId: string): Promise<void> {
@@ -95,9 +87,13 @@ describe.each(DATABASE_KINDS)("payment method that no longer decrypts on %s", (k
       [false, "pay.example.net/•••"],
     ] as const;
 
-    expect((await listOwn()).map(({ id, unreadable, maskedValue }) => [id, unreadable, maskedValue])).toEqual(
-      entries.map(([unreadable, maskedValue], index) => [ids[index] ?? "", unreadable, maskedValue]),
-    );
+    expect(
+      (await listOwnPaymentMethods(app, creditor)).map(({ id, unreadable, maskedValue }) => [
+        id,
+        unreadable,
+        maskedValue,
+      ]),
+    ).toEqual(entries.map(([unreadable, maskedValue], index) => [ids[index] ?? "", unreadable, maskedValue]));
   });
 
   test("leaves a value that cannot be read out of the read of the debtor", async () => {
@@ -112,7 +108,7 @@ describe.each(DATABASE_KINDS)("payment method that no longer decrypts on %s", (k
   });
 
   test("logs each value that cannot be read with its payment method, and no value", async () => {
-    await listOwn();
+    await listOwnPaymentMethods(app, creditor);
 
     const errors = logs
       .parsed()
@@ -133,6 +129,6 @@ describe.each(DATABASE_KINDS)("payment method that no longer decrypts on %s", (k
     const response = await requestAs(app, "DELETE", `${OWN_PAYMENT_METHODS_PATH}/${ids[0] ?? ""}`, creditor.token);
 
     expect(response.status).toBe(204);
-    expect((await listOwn()).map(({ id }) => id)).toEqual(ids.slice(1));
+    expect((await listOwnPaymentMethods(app, creditor)).map(({ id }) => id)).toEqual(ids.slice(1));
   });
 });

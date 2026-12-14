@@ -31,6 +31,7 @@ import { ownerGroup } from "./group-api";
 import { fixedIdSequence } from "./ids";
 import { photoWithGps, sendForm, uploadForm } from "./images";
 import { captureLogs, stopCapturingLogs } from "./logs";
+import { requireAvatarKey } from "./media-rows";
 import { rejectionOf } from "./rejection";
 import { expenseUpsert, postMutations, uploadPhoto } from "./sync-api";
 import { SETUP_TIMEOUT_MS } from "./timeouts";
@@ -133,20 +134,6 @@ describe.each(DATABASE_KINDS)("removal of orphan media files on %s", (kind) => {
       .executeTakeFirstOrThrow();
 
     return [row.storage_key, row.thumb_key];
-  }
-
-  async function avatarKey(account: TestAccount): Promise<string> {
-    const row = await database.db
-      .selectFrom("users")
-      .select("avatar_key")
-      .where("id", "=", account.userId)
-      .executeTakeFirstOrThrow();
-
-    if (row.avatar_key === null) {
-      throw new Error("The account has no profile photo.");
-    }
-
-    return row.avatar_key;
   }
 
   async function referenceAsAvatar(key: string): Promise<void> {
@@ -263,7 +250,7 @@ describe.each(DATABASE_KINDS)("removal of orphan media files on %s", (kind) => {
 
     expect(avatarResponse.status).toBe(200);
 
-    const referenced = [...(await photoKeys(photo)), await avatarKey(owner)].toSorted();
+    const referenced = [...(await photoKeys(photo)), await requireAvatarKey(database.db, owner.userId)].toSorted();
     const orphan = await orphanAged(0);
 
     ageAllPastGrace();

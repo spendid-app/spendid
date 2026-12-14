@@ -7,7 +7,6 @@ import { parseStoredMutationResult } from "../src/models/mutation-results";
 import { participantSchema } from "../src/models/participants";
 import { mapInSequence } from "../src/utils/sequence";
 import { createAccountsApp, requestAs } from "./accounts";
-import type { TestAccount } from "./accounts";
 import { DATABASE_KINDS, openEmptyDatabase } from "./db/databases";
 import type { TestDatabase } from "./db/databases";
 import { groupPath } from "./group-api";
@@ -16,7 +15,7 @@ import { asReplayed, readCounter } from "./mutation-batches";
 import type { OutboxState } from "./sync-outbox";
 import { postMutations } from "./sync-api";
 import { SimulatedClient } from "./sync-client";
-import { playScenario } from "./sync-player";
+import { playScenario, accountNamed } from "./sync-player";
 import type { PlayedScenario, StoredSend } from "./sync-player";
 import { syncScenarios } from "@spendid/fixtures";
 import type { SyncScenario } from "@spendid/fixtures";
@@ -104,16 +103,6 @@ describe.each(DATABASE_KINDS)("synchronization fixtures on %s", (kind) => {
       return rows.map(({ result }) => parseStoredMutationResult(result).mutationId).toSorted();
     }
 
-    function accountNamed(name: string): TestAccount {
-      const account = played.accounts.get(name);
-
-      if (account === undefined) {
-        throw new Error(`The scenario "${scenario.name}" has no account "${name}".`);
-      }
-
-      return account;
-    }
-
     beforeAll(async () => {
       database = await openEmptyDatabase(kind);
       await migrateToLatest(database);
@@ -152,7 +141,7 @@ describe.each(DATABASE_KINDS)("synchronization fixtures on %s", (kind) => {
 
     test("the server holds the participants, expenses and balances the oracle expects", async () => {
       const creatorName = scenario.accounts[0]?.name ?? "";
-      const creator = accountNamed(creatorName);
+      const creator = accountNamed(played.accounts, scenario, creatorName);
       const state = (await serverStates())[creator.userId] ?? {};
       const created = createdParticipantIds(scenario);
       const participants = entitiesOf(state, "participant").map((data) => participantSchema.parse(data));

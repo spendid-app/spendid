@@ -6,17 +6,16 @@ import { insertPaymentMethod, listPaymentMethods } from "../src/repositories/pay
 import { revealPaymentValue, resealPaymentValue } from "../src/services/payment-method-vault";
 import { createPaymentMethodKeyRing } from "../src/utils/payment-method-cipher";
 import { SECRET_KEY_MIN_BYTES } from "../src/utils/vars";
+import { COMMAND_TIMEOUT_MS, runCommand } from "./commands";
 import { DATABASE_KINDS, openEmptyDatabase } from "./db/databases";
 import type { TestDatabase } from "./db/databases";
 import { insertBareGroup, insertParticipantRow, linkMember } from "./group-rows";
 import { fixedIdSequence } from "./ids";
 import { captureLogs, stopCapturingLogs } from "./logs";
+import { readKeyVersions } from "./payment-method-api";
 import { REQUIRED_VARS } from "./required-vars";
 
 const COMMAND = fileURLToPath(new URL("../src/reencrypt-payment-methods.ts", import.meta.url));
-
-/** Longest wait for the command, which opens the database, re-encrypts a few rows and exits. */
-const COMMAND_TIMEOUT_MS = 20_000;
 
 const OLD_SECRET = "o".repeat(SECRET_KEY_MIN_BYTES);
 
@@ -36,29 +35,6 @@ const NEW_KEYS = createPaymentMethodKeyRing({ version: 2, secret: NEW_SECRET });
 
 const nextId = fixedIdSequence();
 
-/** Exit code and output of one run of the command. */
-type CommandResult = {
-  readonly exitCode: number | null;
-  readonly output: string;
-};
-
-/** Runs the command with exactly the given variables: `--no-env-file` keeps a local `.env` out of the test. */
-async function runCommand(env: NodeJS.ProcessEnv): Promise<CommandResult> {
-  const child = Bun.spawn([process.execPath, "--no-env-file", COMMAND], {
-    env,
-    stdout: "pipe",
-    stderr: "pipe",
-    timeout: COMMAND_TIMEOUT_MS,
-  });
-  const [stdout, stderr, exitCode] = await Promise.all([
-    new Response(child.stdout).text(),
-    new Response(child.stderr).text(),
-    child.exited,
-  ]);
-
-  return { exitCode, output: stdout + stderr };
-}
-
 describe.each(DATABASE_KINDS)("re-encryption command on %s", (kind) => {
   let database: TestDatabase;
   let userId: string;
@@ -75,12 +51,6 @@ describe.each(DATABASE_KINDS)("re-encryption command on %s", (kind) => {
         createdAt: CREATED_AT,
       });
     }
-  }
-
-  async function keyVersions(): Promise<number[]> {
-    const rows = await database.db.selectFrom("payment_methods").select("key_version").orderBy("id").execute();
-
-    return rows.map((row) => row.key_version);
   }
 
   function commandEnv(env: NodeJS.ProcessEnv): NodeJS.ProcessEnv {
@@ -119,7 +89,7 @@ describe.each(DATABASE_KINDS)("re-encryption command on %s", (kind) => {
         { count: PHONE_VALUES.length, keyVersion: 2 },
       ],
     ]);
-    expect(await keyVersions()).toEqual([2, 2]);
+    expect(await readKeyVersions(database.db)).toEqual([2, 2]);
   });
 
   test("logs an error, never a value, when the secret of a version is missing", async () => {
@@ -138,19 +108,21 @@ describe.each(DATABASE_KINDS)("re-encryption command on %s", (kind) => {
   test(
     "runs from the variables of the server: SECRET_KEY_VERSION, SECRET_KEY_PREVIOUS and the database",
     async () => {
-      const refused = await runCommand(commandEnv({ SECRET_KEY_VERSION: "2" }));
+      const refused = await runCommand(COMMAND, { env: commandEnv({ SECRET_KEY_VERSION: "2" }) });
 
       expect(refused.exitCode).toBe(1);
       expect(refused.output).toContain("no secret is given for its key version 1.");
 
-      const done = await runCommand(commandEnv({ SECRET_KEY_VERSION: "2", SECRET_KEY_PREVIOUS: OLD_SECRET }));
+      const done = await runCommand(COMMAND, {
+        env: commandEnv({ SECRET_KEY_VERSION: "2", SECRET_KEY_PREVIOUS: OLD_SECRET }),
+      });
       const reencrypted = await listPaymentMethods(database.db, userId);
 
       expect(done.exitCode).toBe(0);
       expect(done.output).toContain("The payment methods of older key versions are re-encrypted with the current key.");
       expect(done.output).not.toContain(OLD_SECRET);
       expect(done.output).not.toContain(NEW_SECRET);
-      expect(await keyVersions()).toEqual(reencrypted.map(() => 2));
+      expect(await readKeyVersions(database.db)).toEqual(reencrypted.map(() => 2));
       expect(reencrypted.map((paymentMethod) => revealPaymentValue(NEW_KEYS, paymentMethod))).toEqual([
         ...PHONE_VALUES.map((value) => ({ value })),
         ...PHONE_VALUES.map((value) => ({ value })),
@@ -160,7 +132,7 @@ describe.each(DATABASE_KINDS)("re-encryption command on %s", (kind) => {
   );
 
   test("refuses to run with invalid variables, naming them", async () => {
-    const { exitCode, output } = await runCommand(commandEnv({ SECRET_KEY_PREVIOUS: OLD_SECRET }));
+    const { exitCode, output } = await runCommand(COMMAND, { env: commandEnv({ SECRET_KEY_PREVIOUS: OLD_SECRET }) });
 
     expect(exitCode).toBe(1);
     expect(output).toContain("SECRET_KEY_PREVIOUS needs a SECRET_KEY_VERSION of at least 2");
@@ -182,7 +154,7 @@ describe.each(DATABASE_KINDS)("re-encryption command on an unmigrated %s databas
   test(
     "refuses to run and leaves the migrations to the server",
     async () => {
-      const { exitCode, output } = await runCommand({ ...REQUIRED_VARS, DATABASE_URL: database.url });
+      const { exitCode, output } = await runCommand(COMMAND, { env: { ...REQUIRED_VARS, DATABASE_URL: database.url } });
       const tables = await database.db.introspection.getTables();
 
       expect(exitCode).toBe(1);

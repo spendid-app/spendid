@@ -7,7 +7,7 @@ import { sql } from "kysely";
 import { migrateToLatest } from "../src/db/migrator";
 import { SECRET_KEY_MIN_BYTES } from "../src/utils/vars";
 import { createAccountsApp, signUpAccount } from "./accounts";
-import { DATABASE_KINDS, openEmptyDatabase } from "./db/databases";
+import { DATABASE_KINDS, openEmptyDatabase, readTableNames } from "./db/databases";
 import type { TestDatabase } from "./db/databases";
 import { REQUIRED_VARS, withRequiredVars } from "./required-vars";
 
@@ -189,12 +189,6 @@ describe.each(DATABASE_KINDS)("migrations at server startup on %s", (kind) => {
     return withRequiredVars({ DATABASE_URL: database.url, PORT: String(freePort()), STORAGE_DIR: temporaryFolder() });
   }
 
-  async function tableNames(): Promise<string[]> {
-    const tables = await database.db.introspection.getTables();
-
-    return tables.map((table) => table.name);
-  }
-
   beforeEach(async () => {
     database = await openEmptyDatabase(kind);
   });
@@ -255,7 +249,7 @@ describe.each(DATABASE_KINDS)("migrations at server startup on %s", (kind) => {
       expect(exitCode).toBe(1);
       expect(output).toContain(MIGRATION_REFUSED);
       expect(output).not.toContain(LISTENING);
-      expect(await tableNames()).not.toContain("groups");
+      expect(await readTableNames(database.db)).not.toContain("groups");
     },
     LISTEN_TIMEOUT_MS,
   );

@@ -1,3 +1,4 @@
+import { paymentMethodMaskedListSchema } from "../src/models/payment-methods";
 import type { OpenAPIHono } from "@hono/zod-openapi";
 import type { PaymentMethodKind } from "@spendid/shared";
 import type { Kysely } from "kysely";
@@ -163,4 +164,42 @@ export async function debtGroup(
   });
 
   return { groupId: group.id, creditorParticipantId: group.participantId, debtorParticipantId };
+}
+
+/**
+ * Reads the payment methods of an account as it lists them, which must answer 200.
+ *
+ * @param app - Application to call.
+ * @param account - Account that lists its own payment methods.
+ * @returns The body of the response, unparsed.
+ * @throws {Error} The route did not answer 200.
+ */
+export async function readOwnPaymentMethods(app: OpenAPIHono, account: TestAccount): Promise<unknown> {
+  const response = await app.request(OWN_PAYMENT_METHODS_PATH, { headers: bearer(account.token) });
+
+  return await jsonOf(response, 200);
+}
+
+/**
+ * Lists the payment methods of an account, parsed by the response schema of the route.
+ *
+ * @param app - Application to call.
+ * @param account - Account that lists its own payment methods.
+ * @returns The masked payment methods.
+ * @throws {Error} The route did not answer 200.
+ */
+export async function listOwnPaymentMethods(app: OpenAPIHono, account: TestAccount): Promise<PaymentMethodMasked[]> {
+  return paymentMethodMaskedListSchema.parse(await readOwnPaymentMethods(app, account));
+}
+
+/**
+ * Reads the version of the key of every stored payment method, in the order of their identifiers.
+ *
+ * @param db - Database of the payment methods.
+ * @returns The versions.
+ */
+export async function readKeyVersions(db: Kysely<Database>): Promise<number[]> {
+  const rows = await db.selectFrom("payment_methods").select("key_version").orderBy("id").execute();
+
+  return rows.map((row) => row.key_version);
 }

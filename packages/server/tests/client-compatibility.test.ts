@@ -11,6 +11,7 @@ import { applyMutationBatch } from "../src/services/mutation-batch";
 import { readSnapshotPage } from "../src/services/snapshot";
 import { DATABASE_KINDS, openEmptyDatabase } from "./db/databases";
 import type { TestDatabase } from "./db/databases";
+import { expenseInput } from "./expense-mutations";
 import { insertParticipantRow } from "./group-rows";
 import { fixedIdSequence } from "./ids";
 import { insertBatchGroup, recordingDependencies, sendBatch } from "./mutation-batches";
@@ -92,21 +93,16 @@ describe.each(DATABASE_KINDS)("values sent to an older app on %s", (kind) => {
   const expenseId = nextId();
 
   function weightedExpense(title: string): ExpenseInput {
-    return {
-      type: "expense",
+    return expenseInput({
       title,
-      description: null,
-      date: "2026-05-01",
       amountMinor: 3000,
-      currencyCode: "EUR",
       splitMethod: "shares",
-      categoryId: null,
       payers: [{ participantId: group.aliceId, amountMinor: 3000 }],
       shares: [
         { participantId: group.aliceId, weight: 1 },
         { participantId: bobId, weight: 2 },
       ],
-    };
+    });
   }
 
   beforeAll(async () => {

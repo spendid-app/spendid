@@ -7,13 +7,21 @@ import { groupSchema } from "../src/models/groups";
 import { invitationPreviewSchema } from "../src/models/invitations";
 import type { HttpErrorCode } from "../src/utils/errors";
 import { API_PREFIX, API_TITLE, API_VERSION, OPENAPI_DOC_PATH, OPENAPI_VERSION } from "../src/utils/openapi";
-import { PASSWORD, bearer, createAccountsApp, signInForToken, signUp } from "./accounts";
+import { bearer, createAccountsApp, signUpAccount } from "./accounts";
 import type { TestAccount } from "./accounts";
-import { GROUP_ROUTE_ROWS, PROBE_ROWS, PUBLIC_ROUTES } from "./authorization-rows";
+import { GROUP_ROUTE_ROWS, PROBE_ROWS, PUBLIC_ROUTES, routeKey } from "./authorization-rows";
 import type { AuthorizationRow, DocumentedRoute, RowRequest } from "./authorization-rows";
 import { DATABASE_KINDS, openEmptyDatabase } from "./db/databases";
 import type { TestDatabase } from "./db/databases";
-import { deleteGroup, insertGroup, participantIdOf, regenerateJoinToken, removeMember, userIdOf } from "./groups";
+import {
+  deleteGroup,
+  insertGroup,
+  participantIdOf,
+  regenerateJoinToken,
+  removeMember,
+  asMember,
+  asOwner,
+} from "./groups";
 import type { FixtureMember, GroupFixture } from "./groups";
 import { joinPath, previewPath } from "./invitation-api";
 import { documentSchema } from "./openapi-document";
@@ -54,10 +62,6 @@ const UNKNOWN_ID = "0190a5c0-0000-7000-8000-0000000000fe";
 
 /** Body of a join that an allowed account sends: it creates its own participant. */
 const JOIN_BODY = { newParticipantName: "Newcomer" };
-
-function routeKey(route: DocumentedRoute): string {
-  return `${route.method.toUpperCase()} ${route.path}`;
-}
 
 function isGroupPath(path: string): boolean {
   return path === GROUP_PATH_PREFIX || path.startsWith(`${GROUP_PATH_PREFIX}/`);
@@ -122,14 +126,6 @@ function sameOutcomeForPreviewAndJoin(expected: string): InvitationOutcomes {
 
 type AccountName = "owner" | "member" | "outsider" | "otherGroupMember" | "removedMember" | "formerMember";
 
-function asOwner(account: TestAccount): FixtureMember {
-  return { userId: account.userId, role: "owner" };
-}
-
-function asMember(account: TestAccount): FixtureMember {
-  return { userId: account.userId, role: "member" };
-}
-
 describe.each(DATABASE_KINDS)("authorization of the group routes on %s", (kind) => {
   const rows: readonly AuthorizationRow[] = [...GROUP_ROUTE_ROWS, ...PROBE_ROWS];
   let database: TestDatabase;
@@ -143,22 +139,14 @@ describe.each(DATABASE_KINDS)("authorization of the group routes on %s", (kind) 
   let revokedToken: string;
   let currentToken: string;
 
-  async function signUpAccount(name: AccountName): Promise<TestAccount> {
-    const email = `${name.toLowerCase()}@example.org`;
-
-    await signUp(app, { email, password: PASSWORD, name });
-
-    return { userId: await userIdOf(database.db, email), token: await signInForToken(app, email) };
-  }
-
   async function signUpAccounts(): Promise<Record<AccountName, TestAccount>> {
     return {
-      owner: await signUpAccount("owner"),
-      member: await signUpAccount("member"),
-      outsider: await signUpAccount("outsider"),
-      otherGroupMember: await signUpAccount("otherGroupMember"),
-      removedMember: await signUpAccount("removedMember"),
-      formerMember: await signUpAccount("formerMember"),
+      owner: await signUpAccount(app, database, "owner"),
+      member: await signUpAccount(app, database, "member"),
+      outsider: await signUpAccount(app, database, "outsider"),
+      otherGroupMember: await signUpAccount(app, database, "otherGroupMember"),
+      removedMember: await signUpAccount(app, database, "removedMember"),
+      formerMember: await signUpAccount(app, database, "formerMember"),
     };
   }
 

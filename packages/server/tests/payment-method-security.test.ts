@@ -4,8 +4,8 @@ import { TOMBSTONE_RETENTION_DAYS } from "@spendid/shared";
 import { sql } from "kysely";
 import { migrateToLatest } from "../src/db/migrator";
 import { groupSchema } from "../src/models/groups";
-import { paymentMethodClearListSchema, paymentMethodMaskedListSchema } from "../src/models/payment-methods";
-import type { PaymentMethodClear, PaymentMethodMasked } from "../src/models/payment-methods";
+import { paymentMethodClearListSchema } from "../src/models/payment-methods";
+import type { PaymentMethodClear } from "../src/models/payment-methods";
 import { PURGE_JOB_TYPE, serverJobDefinitions } from "../src/services/job-definitions";
 import { JobRunner } from "../src/services/job-runner";
 import { MediaFiles } from "../src/storage/media-files";
@@ -32,6 +32,7 @@ import {
   debtGroup,
   participantPaymentMethodsPath,
   readAccessLog,
+  listOwnPaymentMethods,
 } from "./payment-method-api";
 import type { DebtGroup } from "./payment-method-api";
 import { expenseDelete, expenseUpsert, postMutations, readChangesPage } from "./sync-api";
@@ -87,14 +88,6 @@ describe.each(DATABASE_KINDS)("security review of the payment methods on %s", (k
     return await application.request(participantPaymentMethodsPath(groupId, participantId), {
       headers: bearer(account.token),
     });
-  }
-
-  async function listOwn(account: TestAccount): Promise<PaymentMethodMasked[]> {
-    const response = await app.request(OWN_PAYMENT_METHODS_PATH, { headers: bearer(account.token) });
-
-    expect(response.status).toBe(200);
-
-    return paymentMethodMaskedListSchema.parse(await response.json());
   }
 
   /** Posts a body as it is written, which may not be JSON. */
@@ -221,7 +214,7 @@ describe.each(DATABASE_KINDS)("security review of the payment methods on %s", (k
       .where("user_id", "=", victim.userId)
       .orderBy("id")
       .execute();
-    const [target, ownRow] = await listOwn(other);
+    const [target, ownRow] = await listOwnPaymentMethods(app, other);
     const [own] = await database.db
       .selectFrom("payment_methods")
       .select("value_encrypted")
@@ -234,7 +227,7 @@ describe.each(DATABASE_KINDS)("security review of the payment methods on %s", (k
       .where("id", "=", target?.id ?? "")
       .execute();
 
-    expect((await listOwn(other))[0]).toMatchObject({ unreadable: true, maskedValue: "•••" });
+    expect((await listOwnPaymentMethods(app, other))[0]).toMatchObject({ unreadable: true, maskedValue: "•••" });
 
     // A value of the same account, moved to another of its payment methods.
     await database.db
@@ -243,8 +236,8 @@ describe.each(DATABASE_KINDS)("security review of the payment methods on %s", (k
       .where("id", "=", target?.id ?? "")
       .execute();
 
-    expect((await listOwn(other))[0]).toMatchObject({ unreadable: true });
-    expect((await listOwn(victim)).every(({ unreadable }) => !unreadable)).toBe(true);
+    expect((await listOwnPaymentMethods(app, other))[0]).toMatchObject({ unreadable: true });
+    expect((await listOwnPaymentMethods(app, victim)).every(({ unreadable }) => !unreadable)).toBe(true);
   });
 
   test("refuses a body that is not JSON or not sent as JSON, repeating it neither back nor in the logs", async () => {
@@ -267,7 +260,7 @@ describe.each(DATABASE_KINDS)("security review of the payment methods on %s", (k
     expect(notSentAsJson.ok).toBe(false);
     expect(answers.filter((answer) => answer.includes(SENT_VALUE))).toEqual([]);
     expect(logs.lines.filter((line) => line.includes(SENT_VALUE))).toEqual([]);
-    expect(await listOwn(account)).toEqual([]);
+    expect(await listOwnPaymentMethods(app, account)).toEqual([]);
   });
 
   test("logs a failure of the database on an addition without the value", async () => {
@@ -319,7 +312,7 @@ describe.each(DATABASE_KINDS)("security review of the payment methods on %s", (k
       headers: bearer(creditor.token),
     });
 
-    expect((await listOwn(creditor)).map((paymentMethod) => paymentMethod.label)).toEqual([label]);
+    expect((await listOwnPaymentMethods(app, creditor)).map((paymentMethod) => paymentMethod.label)).toEqual([label]);
     expect((await readAccessLog(app, creditor)).items).toHaveLength(2);
     expect(await page.json()).toEqual({ items: [], nextCursor: null });
   });

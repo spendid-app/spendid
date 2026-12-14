@@ -72,6 +72,28 @@ export async function insertParticipantRow(
 }
 
 /**
+ * Writes a participant under the next identifier of a sequence.
+ *
+ * @param db - Migrated test database.
+ * @param groupId - Group of the participant.
+ * @param participant - Participant to write, but its identifier.
+ * @param nextId - Sequence of identifiers of the test file.
+ * @returns The identifier of the participant.
+ */
+export async function insertNewParticipant(
+  db: Kysely<Database>,
+  groupId: string,
+  participant: Omit<ParticipantRow, "id">,
+  nextId: () => string,
+): Promise<string> {
+  const id = nextId();
+
+  await insertParticipantRow(db, groupId, { ...participant, id });
+
+  return id;
+}
+
+/**
  * Writes a category straight into the database.
  *
  * @param db - Migrated test database.

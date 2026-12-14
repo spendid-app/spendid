@@ -4,7 +4,6 @@ import { migrateToLatest } from "../src/db/migrator";
 import type { Group } from "../src/models/groups";
 import { mutationBatchResultSchema } from "../src/models/mutation-results";
 import type { MutationResult } from "../src/models/mutation-results";
-import type { MutationEnvelope } from "../src/models/mutations";
 import { API_PREFIX } from "../src/utils/openapi";
 import { WEB_ORIGIN, bearer, createAccountsApp, requestAs, signUpAccount } from "./accounts";
 import type { TestAccount } from "./accounts";
@@ -15,9 +14,10 @@ import { groupPath, ownerGroup } from "./group-api";
 import { fixedIdSequence } from "./ids";
 import { previewPath } from "./invitation-api";
 import { type CapturedLogs, captureLogs, stopCapturingLogs } from "./logs";
-import { applied, mutationOf, readSeqs, rejected, summaries } from "./mutation-batches";
+import { applied, readSeqs, rejected, summaries } from "./mutation-batches";
 import { OWN_PAYMENT_METHODS_PATH, PAYMENT_METHOD_READS_PATH } from "./payment-method-api";
 import type { PaymentMethodBody } from "./payment-method-api";
+import { mutationBuilders } from "./sync-api";
 import { SETUP_TIMEOUT_MS } from "./timeouts";
 
 const GROUPS_PATH = `${API_PREFIX}/groups`;
@@ -28,6 +28,8 @@ const NUL = "\u0000";
 const ENCODED_NUL = "%00";
 
 const nextId = fixedIdSequence();
+
+const builders = mutationBuilders(nextId);
 
 const PAYMENT_METHOD: PaymentMethodBody = { kind: "paypal", label: "PayPal", value: "owner.paypal@example.net" };
 
@@ -43,10 +45,6 @@ const NON_JSON_BODIES: readonly NonJsonBody[] = [
   { name: "a body without a content type", contentType: undefined, body: '{"title":"Trip"}' },
   { name: "a form body", contentType: "application/x-www-form-urlencoded", body: "title=Trip" },
 ];
-
-function participantUpsert(name: string): MutationEnvelope {
-  return mutationOf("participant.upsert", { mutationId: nextId(), entityId: nextId(), name });
-}
 
 describe.each(DATABASE_KINDS)("client errors on %s", (kind) => {
   let database: TestDatabase;
@@ -184,7 +182,11 @@ describe.each(DATABASE_KINDS)("client errors on %s", (kind) => {
       const group = await newGroup();
       const created = (await readSeqs(database.db, group.id)).length;
       const response = await requestAs(app, "POST", groupPath(group.id, "/mutations"), owner.token, {
-        mutations: [participantUpsert("Bob"), participantUpsert(`Zoe${NUL}`), participantUpsert("Eve")],
+        mutations: [
+          builders.newParticipant("Bob"),
+          builders.newParticipant(`Zoe${NUL}`),
+          builders.newParticipant("Eve"),
+        ],
       });
 
       expect(response.status).toBe(200);

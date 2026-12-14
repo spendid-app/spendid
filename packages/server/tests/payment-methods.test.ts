@@ -15,6 +15,7 @@ import {
   PAYMENT_METHODS_OF_EACH_KIND,
   addPaymentMethodAs,
   paymentMethodPath,
+  readOwnPaymentMethods,
 } from "./payment-method-api";
 import type { PaymentMethodBody } from "./payment-method-api";
 import { SECRET_KEY } from "./required-vars";
@@ -31,14 +32,6 @@ describe.each(DATABASE_KINDS)("payment methods of the account on %s", (kind) => 
   let app: OpenAPIHono;
   let owner: TestAccount;
   let other: TestAccount;
-
-  async function listAs(account: TestAccount): Promise<unknown> {
-    const response = await app.request(OWN_PAYMENT_METHODS_PATH, { headers: bearer(account.token) });
-
-    expect(response.status).toBe(200);
-
-    return await response.json();
-  }
 
   beforeAll(async () => {
     database = await openEmptyDatabase(kind);
@@ -99,7 +92,7 @@ describe.each(DATABASE_KINDS)("payment methods of the account on %s", (kind) => 
 
     await addPaymentMethodAs(app, other, PHONE);
 
-    const listed = paymentMethodMaskedListSchema.parse(await listAs(account));
+    const listed = paymentMethodMaskedListSchema.parse(await readOwnPaymentMethods(app, account));
 
     expect(listed).toEqual(added);
     expect(listed.map((paymentMethod) => paymentMethod.kind)).toEqual([...PAYMENT_METHOD_KINDS]);
@@ -111,7 +104,7 @@ describe.each(DATABASE_KINDS)("payment methods of the account on %s", (kind) => 
     const created = await addPaymentMethodAs(app, account, PHONE);
 
     expect((await requestAs(app, "DELETE", paymentMethodPath(created.id), account.token)).status).toBe(204);
-    expect(await listAs(account)).toEqual([]);
+    expect(await readOwnPaymentMethods(app, account)).toEqual([]);
 
     const again = await requestAs(app, "DELETE", paymentMethodPath(created.id), account.token);
 
@@ -125,9 +118,11 @@ describe.each(DATABASE_KINDS)("payment methods of the account on %s", (kind) => 
 
     expect(response.status).toBe(404);
     expect(await errorCode(response)).toBe("not_found");
-    expect(paymentMethodMaskedListSchema.parse(await listAs(owner)).map((paymentMethod) => paymentMethod.id)).toContain(
-      created.id,
-    );
+    expect(
+      paymentMethodMaskedListSchema
+        .parse(await readOwnPaymentMethods(app, owner))
+        .map((paymentMethod) => paymentMethod.id),
+    ).toContain(created.id);
   });
 
   test.each(INVALID_PAYMENT_METHODS)(

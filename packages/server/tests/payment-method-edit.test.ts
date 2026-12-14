@@ -2,11 +2,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, test } from "bun:tes
 import type { OpenAPIHono } from "@hono/zod-openapi";
 import type { PaymentMethodKind } from "@spendid/shared";
 import { migrateToLatest } from "../src/db/migrator";
-import {
-  paymentMethodClearListSchema,
-  paymentMethodMaskedListSchema,
-  paymentMethodMaskedSchema,
-} from "../src/models/payment-methods";
+import { paymentMethodClearListSchema, paymentMethodMaskedSchema } from "../src/models/payment-methods";
 import type { PaymentMethodMasked, PaymentMethodStore } from "../src/models/payment-methods";
 import { listPaymentMethods } from "../src/repositories/payment-methods";
 import type { StoredPaymentMethod } from "../src/repositories/payment-methods";
@@ -24,7 +20,6 @@ import {
   INVALID_PAYMENT_METHODS,
   NEW_KEYS,
   OLD_KEYS,
-  OWN_PAYMENT_METHODS_PATH,
   PAYMENT_METHODS_OF_EACH_KIND,
   ROTATED_KEYS,
   addPaymentMethodAs,
@@ -32,6 +27,7 @@ import {
   participantPaymentMethodsPath,
   paymentMethodPath,
   readAccessLog,
+  listOwnPaymentMethods,
 } from "./payment-method-api";
 import type { PaymentMethodBody } from "./payment-method-api";
 import { SETUP_TIMEOUT_MS } from "./timeouts";
@@ -106,12 +102,6 @@ describe.each(DATABASE_KINDS)("edit of a payment method on %s", (kind) => {
     return paymentMethodMaskedSchema.parse(await response.json());
   }
 
-  async function listAs(account: TestAccount): Promise<PaymentMethodMasked[]> {
-    const response = await app.request(OWN_PAYMENT_METHODS_PATH, { headers: bearer(account.token) });
-
-    return paymentMethodMaskedListSchema.parse(await response.json());
-  }
-
   async function stored(paymentMethodId: string): Promise<StoredPaymentMethod> {
     const found = (await listPaymentMethods(database.db, owner.userId)).find(({ id }) => id === paymentMethodId);
 
@@ -181,7 +171,7 @@ describe.each(DATABASE_KINDS)("edit of a payment method on %s", (kind) => {
     const response = await edit(account, first.id, { kind: "paypal", label: NEW_LABEL, value: "switcher" });
 
     expect(response.status).toBe(200);
-    expect(await listAs(account)).toEqual([
+    expect(await listOwnPaymentMethods(app, account)).toEqual([
       { id: first.id, kind: "paypal", label: NEW_LABEL, maskedValue: "s•••", unreadable: false },
       second,
     ]);

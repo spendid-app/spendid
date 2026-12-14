@@ -24,6 +24,16 @@ export type GroupFixture = {
   readonly participantIds: ReadonlyMap<string, string>;
 };
 
+/** The account as the owner of a fixture group. */
+export function asOwner(account: Pick<FixtureMember, "userId">): FixtureMember {
+  return { userId: account.userId, role: "owner" };
+}
+
+/** The account as a member of a fixture group. */
+export function asMember(account: Pick<FixtureMember, "userId">): FixtureMember {
+  return { userId: account.userId, role: "member" };
+}
+
 function newJoinToken(): string {
   return randomBytes(JOIN_TOKEN_BYTES).toString("base64url");
 }

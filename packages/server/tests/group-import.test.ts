@@ -9,7 +9,6 @@ import {
 } from "@spendid/shared";
 import type { ServerLimits } from "@spendid/shared";
 import { migrateToLatest } from "../src/db/migrator";
-import { balancesSchema } from "../src/models/balances";
 import type { Balances } from "../src/models/balances";
 import { groupExportSchema } from "../src/models/group-export";
 import type { GroupExport } from "../src/models/group-export";
@@ -37,7 +36,7 @@ import type { TestDatabase } from "./db/databases";
 import { errorCode } from "./error-body";
 import { fillGroup } from "./group-content";
 import type { FilledGroup } from "./group-content";
-import { groupPath, readLog } from "./group-api";
+import { groupPath, readLog, readBalances } from "./group-api";
 import { fixedIdSequence } from "./ids";
 import { mutationOf } from "./mutation-batches";
 import { postMutations, readSnapshotPages } from "./sync-api";
@@ -148,14 +147,6 @@ describe.each(DATABASE_KINDS)("group import on %s", (kind) => {
     return groupSchema.parse(await response.json());
   }
 
-  async function readBalances(account: TestAccount, groupId: string): Promise<Balances> {
-    const response = await app.request(groupPath(groupId, "/balances"), { headers: bearer(account.token) });
-
-    expect(response.status).toBe(200);
-
-    return balancesSchema.parse(await response.json());
-  }
-
   async function participantNames(account: TestAccount, groupId: string): Promise<Map<string, string>> {
     const pages = await readSnapshotPages(app, account, groupId);
 
@@ -212,8 +203,8 @@ describe.each(DATABASE_KINDS)("group import on %s", (kind) => {
 
   test("an export then an import give identical balances, and no identifier of the new group is an original one", async () => {
     const imported = await importAs({ export: exported, participantId: filled.zoeId });
-    const original = await readBalances(owner, filled.groupId);
-    const copy = await readBalances(importer, imported.id);
+    const original = await readBalances(app, owner, filled.groupId);
+    const copy = await readBalances(app, importer, imported.id);
     const originalNames = await participantNames(owner, filled.groupId);
     const copyNames = await participantNames(importer, imported.id);
     const originalIds = identifiersOf(filled.groupId, await readSnapshotPages(app, owner, filled.groupId));
@@ -403,8 +394,8 @@ describe.each(DATABASE_KINDS)("group import on %s", (kind) => {
     const names = await participantNames(importer, imported.id);
     const originalNames = await participantNames(owner, filled.groupId);
 
-    expect(namedBalances(await readBalances(importer, imported.id), names)).toEqual(
-      namedBalances(await readBalances(owner, filled.groupId), originalNames),
+    expect(namedBalances(await readBalances(app, importer, imported.id), names)).toEqual(
+      namedBalances(await readBalances(app, owner, filled.groupId), originalNames),
     );
   });
 
@@ -491,7 +482,7 @@ describe.each(DATABASE_KINDS)("group import on %s", (kind) => {
       const imported = await importAs({ export: large, participantId: participant?.id ?? "" });
       expect(await countLiveExpenses(database.db, imported.id)).toBe(1001);
       expect(imported.changeSeq).toBe(1 + 1 + 1001 + 1);
-      expect((await readBalances(importer, imported.id)).balances).toEqual([
+      expect((await readBalances(app, importer, imported.id)).balances).toEqual([
         { participantId: imported.participantId, balanceMinor: "0" },
       ]);
     },

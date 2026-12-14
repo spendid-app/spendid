@@ -7,15 +7,14 @@ import type { Database } from "../src/db/schema";
 import { API_PREFIX } from "../src/utils/openapi";
 import { createAccountsApp, requestAs, signUpAccount } from "./accounts";
 import type { TestAccount } from "./accounts";
-import { GROUP_ROUTE_ROWS } from "./authorization-rows";
-import type { AuthorizationRow, DocumentedRoute, RowRequest } from "./authorization-rows";
+import { GROUP_ROUTE_ROWS, routeKey } from "./authorization-rows";
+import type { AuthorizationRow, RowRequest } from "./authorization-rows";
 import { DATABASE_KINDS, openEmptyDatabase } from "./db/databases";
 import type { TestDatabase } from "./db/databases";
 import { generatedOperationSchema, readExportedOperations } from "./exported-document";
 import type { ExportedOperation } from "./exported-document";
 import { createGroupAs } from "./group-api";
-import { insertGroup } from "./groups";
-import type { FixtureMember } from "./groups";
+import { insertGroup, asMember, asOwner } from "./groups";
 import { photoWithGps, sendForm, uploadForm } from "./images";
 import { jsonOf } from "./json-response";
 import {
@@ -55,18 +54,6 @@ type ContractCase = {
 };
 
 const exportedOperations = readExportedOperations();
-
-function routeKey(route: DocumentedRoute): string {
-  return `${route.method.toUpperCase()} ${route.path}`;
-}
-
-function asOwner(account: TestAccount): FixtureMember {
-  return { userId: account.userId, role: "owner" };
-}
-
-function asMember(account: TestAccount): FixtureMember {
-  return { userId: account.userId, role: "member" };
-}
 
 /** Runs a route of a group the way its authorization row does for an allowed account, on a group made for it. */
 function groupRouteCase(row: AuthorizationRow): ContractCase {

@@ -10,7 +10,7 @@ import type { TestDatabase } from "./db/databases";
 import { readLog } from "./group-api";
 import type { LogRow } from "./group-api";
 import { byParticipant, deleteExpense, evenExpense, upsertExpense } from "./expense-mutations";
-import { FIXTURE_ACTOR_ID, FIXTURE_NOW, insertBareGroup, insertCategoryRow, insertParticipantRow } from "./group-rows";
+import { FIXTURE_ACTOR_ID, FIXTURE_NOW, insertBareGroup, insertCategoryRow, insertNewParticipant } from "./group-rows";
 import { fixedIdSequence } from "./ids";
 import { mutationRejectionOutcome, rejectionOf } from "./rejection";
 import type { RejectionOutcome } from "./rejection";
@@ -43,14 +43,6 @@ function logged(rows: readonly LogRow[]): LoggedRow[] {
 describe.each(DATABASE_KINDS)("expense mutations on %s", (kind) => {
   let database: TestDatabase;
 
-  async function participant(groupId: string, name: string, archived = false): Promise<string> {
-    const id = nextId();
-
-    await insertParticipantRow(database.db, groupId, { id, name, archived });
-
-    return id;
-  }
-
   async function newGroup(): Promise<GroupSetup> {
     const groupId = nextId();
 
@@ -58,9 +50,9 @@ describe.each(DATABASE_KINDS)("expense mutations on %s", (kind) => {
 
     return {
       groupId,
-      alice: await participant(groupId, "Alice"),
-      bob: await participant(groupId, "Bob"),
-      carol: await participant(groupId, "Carol"),
+      alice: await insertNewParticipant(database.db, groupId, { name: "Alice" }, nextId),
+      bob: await insertNewParticipant(database.db, groupId, { name: "Bob" }, nextId),
+      carol: await insertNewParticipant(database.db, groupId, { name: "Carol" }, nextId),
     };
   }
 
@@ -294,8 +286,8 @@ describe.each(DATABASE_KINDS)("expense mutations on %s", (kind) => {
 
     test("keeps an archived participant that the previous version holds, and refuses a new reference to one", async () => {
       const { groupId, alice, bob } = await newGroup();
-      const dan = await participant(groupId, "Dan");
-      const erin = await participant(groupId, "Erin", true);
+      const dan = await insertNewParticipant(database.db, groupId, { name: "Dan" }, nextId);
+      const erin = await insertNewParticipant(database.db, groupId, { name: "Erin", archived: true }, nextId);
       const expenseId = nextId();
 
       await upsert(groupId, expenseId, evenExpense(alice, [alice, dan]));

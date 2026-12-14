@@ -18,6 +18,7 @@ import { deleteGroup, removeMember } from "./groups";
 import { fixedIdSequence } from "./ids";
 import { recordingListener } from "./log-advances";
 import type { RecordingListener } from "./log-advances";
+import { readCounter } from "./mutation-batches";
 import { rejectionOf } from "./rejection";
 
 const nextId = fixedIdSequence();
@@ -68,16 +69,6 @@ describe.each(DATABASE_KINDS)("group writes on %s", (kind) => {
       .execute();
   }
 
-  async function readChangeSeq(groupId: string): Promise<number> {
-    const group = await database.db
-      .selectFrom("groups")
-      .select("change_seq")
-      .where("id", "=", groupId)
-      .executeTakeFirstOrThrow();
-
-    return group.change_seq;
-  }
-
   async function isStored(key: string): Promise<boolean> {
     try {
       await files.read(key);
@@ -108,7 +99,7 @@ describe.each(DATABASE_KINDS)("group writes on %s", (kind) => {
       {
         ...deps,
         onGroupLogAdvanced: (groupId, lastSeq, formerMemberIds): void => {
-          seqsSeenByListener.push(readChangeSeq(groupId));
+          seqsSeenByListener.push(readCounter(database.db, groupId));
           listener(groupId, lastSeq, formerMemberIds);
         },
       },
@@ -145,7 +136,7 @@ describe.each(DATABASE_KINDS)("group writes on %s", (kind) => {
 
     expect(reason).toBeInstanceOf(WorkFailure);
     expect(recording.advances).toEqual([]);
-    expect(await readChangeSeq(membership.group.id)).toBe(0);
+    expect(await readCounter(database.db, membership.group.id)).toBe(0);
   });
 
   test("announces nothing for a write without a log row", async () => {

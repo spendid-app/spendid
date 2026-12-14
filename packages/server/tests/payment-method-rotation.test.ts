@@ -15,12 +15,13 @@ import { fixedIdSequence } from "./ids";
 import {
   NEW_KEYS,
   OLD_KEYS,
-  OWN_PAYMENT_METHODS_PATH,
   PAYMENT_METHODS_OF_EACH_KIND,
   ROTATED_KEYS,
   addPaymentMethodAs,
   debtGroup,
   participantPaymentMethodsPath,
+  readOwnPaymentMethods,
+  readKeyVersions,
 } from "./payment-method-api";
 import type { DebtGroup } from "./payment-method-api";
 import { SETUP_TIMEOUT_MS } from "./timeouts";
@@ -46,24 +47,10 @@ describe.each(DATABASE_KINDS)("rotation of the payment method key on %s", (kind)
     return { db: database.db, keys };
   }
 
-  async function keyVersions(): Promise<number[]> {
-    const rows = await database.db.selectFrom("payment_methods").select("key_version").orderBy("id").execute();
-
-    return rows.map((row) => row.key_version);
-  }
-
   async function readAsDebtor(app: OpenAPIHono): Promise<unknown> {
     const response = await app.request(participantPaymentMethodsPath(group.groupId, group.creditorParticipantId), {
       headers: bearer(debtor.token),
     });
-
-    expect(response.status).toBe(200);
-
-    return await response.json();
-  }
-
-  async function listAsCreditor(app: OpenAPIHono): Promise<unknown> {
-    const response = await app.request(OWN_PAYMENT_METHODS_PATH, { headers: bearer(creditor.token) });
 
     expect(response.status).toBe(200);
 
@@ -91,14 +78,14 @@ describe.each(DATABASE_KINDS)("rotation of the payment method key on %s", (kind)
 
   test("still reads the values of the old key version after the rotation, and writes new ones with the new", async () => {
     const before = await readAsDebtor(appWith(OLD_KEYS));
-    const maskedBefore = await listAsCreditor(appWith(OLD_KEYS));
+    const maskedBefore = await readOwnPaymentMethods(appWith(OLD_KEYS), creditor);
     const rotated = appWith(ROTATED_KEYS);
 
-    expect(await keyVersions()).toEqual([1, 1, 1, 1]);
+    expect(await readKeyVersions(database.db)).toEqual([1, 1, 1, 1]);
     expect(paymentMethodClearListSchema.parse(await readAsDebtor(rotated))).toEqual(
       paymentMethodClearListSchema.parse(before),
     );
-    expect(paymentMethodMaskedListSchema.parse(await listAsCreditor(rotated))).toEqual(
+    expect(paymentMethodMaskedListSchema.parse(await readOwnPaymentMethods(rotated, creditor))).toEqual(
       paymentMethodMaskedListSchema.parse(maskedBefore),
     );
   });
@@ -107,7 +94,7 @@ describe.each(DATABASE_KINDS)("rotation of the payment method key on %s", (kind)
     const before = await readAsDebtor(appWith(ROTATED_KEYS));
 
     expect((await reencryptPaymentMethods(storeWith(ROTATED_KEYS))).count).toBe(PAYMENT_METHODS_OF_EACH_KIND.length);
-    expect(await keyVersions()).toEqual([2, 2, 2, 2]);
+    expect(await readKeyVersions(database.db)).toEqual([2, 2, 2, 2]);
     expect(await readAsDebtor(appWith(NEW_KEYS))).toEqual(before);
     expect((await reencryptPaymentMethods(storeWith(ROTATED_KEYS))).count).toBe(0);
   });

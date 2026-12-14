@@ -13,6 +13,11 @@ export type DocumentedRoute = {
   readonly path: string;
 };
 
+/** Names a route as `METHOD path`. */
+export function routeKey(route: DocumentedRoute): string {
+  return `${route.method.toUpperCase()} ${route.path}`;
+}
+
 /** Path parameters other than `groupId`, query and body of the request that an allowed account sends to a route. */
 export type RowRequest = {
   readonly params?: Readonly<Record<string, string>>;

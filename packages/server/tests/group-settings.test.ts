@@ -11,6 +11,7 @@ import { applyGroupUpdate } from "../src/services/group-settings";
 import { DATABASE_KINDS, openEmptyDatabase } from "./db/databases";
 import type { TestDatabase } from "./db/databases";
 import { readLog } from "./group-api";
+import { insertBareGroup } from "./group-rows";
 import { fixedIdSequence } from "./ids";
 import { mutationRejectionCode, rejectionOf } from "./rejection";
 
@@ -70,10 +71,7 @@ describe.each(DATABASE_KINDS)("group.update on %s", (kind) => {
   async function insertGroup(currency: string): Promise<string> {
     const id = nextId();
 
-    await database.db
-      .insertInto("groups")
-      .values({ id, title: "Trip", currency, join_token: id, created_at: NOW })
-      .execute();
+    await insertBareGroup(database.db, id, currency);
 
     return id;
   }
