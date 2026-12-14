@@ -1,7 +1,7 @@
 import { useMutation, useQuery } from "@pinia/colada";
 import { deleteAccountMutation, listGroupsQuery } from "@spendid/client";
-import type { VueWrapper } from "@vue/test-utils";
-import { http, HttpResponse } from "msw";
+import { flushPromises, type VueWrapper } from "@vue/test-utils";
+import { delay, http, HttpResponse } from "msw";
 import { describe, expect, test, vi } from "vitest";
 import { defineComponent, h, type Component } from "vue";
 import enUS from "../locales/en-US.json";
@@ -85,6 +85,27 @@ describe("ApiErrorAlert", () => {
 
     expect(await alertText(wrapper)).toContain(enUS.errors.outdated);
     expect(wrapper.find('[role="alert"] button').exists()).toBe(false);
+  });
+
+  test("shows nothing when a loading page is left", async () => {
+    let requested = false;
+    server.use(
+      http.get(GROUPS_URL, async () => {
+        requested = true;
+        await delay("infinite");
+      }),
+    );
+    const { wrapper, router } = await mountAppAt(QueryProbe);
+    await vi.waitFor(() => {
+      expect(requested).toBe(true);
+    });
+    router.addRoute({ path: "/elsewhere", component: defineComponent(() => () => h("p", "elsewhere")) });
+
+    await router.push("/elsewhere");
+    await flushPromises();
+
+    expect(wrapper.text()).toContain("elsewhere");
+    expect(wrapper.find('[role="alert"]').exists()).toBe(false);
   });
 
   test("sends a user whose session was lost to the sign-in page, then back", async () => {
