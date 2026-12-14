@@ -1,17 +1,15 @@
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import type { OpenAPIHono } from "@hono/zod-openapi";
 import { migrateToLatest } from "../src/db/migrator";
-import { balancesSchema } from "../src/models/balances";
-import type { Balances } from "../src/models/balances";
 import { groupSchema } from "../src/models/groups";
 import { API_PREFIX } from "../src/utils/openapi";
 import { compareByParticipant } from "../src/utils/participant-ids";
-import { bearer, createAccountsApp, requestAs, signUpAccount } from "./accounts";
+import { createAccountsApp, requestAs, signUpAccount } from "./accounts";
 import type { TestAccount } from "./accounts";
 import { DATABASE_KINDS, openEmptyDatabase } from "./db/databases";
 import type { TestDatabase } from "./db/databases";
 import { deleteExpense, evenExpense, upsertExpense } from "./expense-mutations";
-import { groupPath, ownerGroup } from "./group-api";
+import { ownerGroup, readBalances } from "./group-api";
 import { fixedIdSequence } from "./ids";
 import { SETUP_TIMEOUT_MS } from "./timeouts";
 
@@ -45,14 +43,6 @@ describe.each(DATABASE_KINDS)("balances route on %s", (kind) => {
     };
   }
 
-  async function readBalances(account: TestAccount, groupId: string): Promise<Balances> {
-    const response = await app.request(groupPath(groupId, "/balances"), { headers: bearer(account.token) });
-
-    expect(response.status).toBe(200);
-
-    return balancesSchema.parse(await response.json());
-  }
-
   beforeAll(async () => {
     database = await openEmptyDatabase(kind);
     await migrateToLatest(database);
@@ -78,7 +68,7 @@ describe.each(DATABASE_KINDS)("balances route on %s", (kind) => {
       { participantId: memberParticipantId, balanceMinor: "-1500" },
     ];
 
-    expect(await readBalances(member, groupId)).toEqual({
+    expect(await readBalances(app, member, groupId)).toEqual({
       currencyCode: "EUR",
       balances: expectedBalances.toSorted(compareByParticipant),
       transfers: [{ from: memberParticipantId, to: ownerParticipantId, amountMinor: "1500" }],
@@ -89,7 +79,7 @@ describe.each(DATABASE_KINDS)("balances route on %s", (kind) => {
     const { groupId, ownerParticipantId, memberParticipantId } = await newSharedGroup();
     const expenseId = nextId();
 
-    expect(await readBalances(owner, groupId)).toEqual({ currencyCode: "EUR", balances: [], transfers: [] });
+    expect(await readBalances(app, owner, groupId)).toEqual({ currencyCode: "EUR", balances: [], transfers: [] });
 
     await upsertExpense(database.db, groupId, {
       entityId: expenseId,
@@ -97,6 +87,6 @@ describe.each(DATABASE_KINDS)("balances route on %s", (kind) => {
     });
     await deleteExpense(database.db, groupId, expenseId);
 
-    expect(await readBalances(owner, groupId)).toEqual({ currencyCode: "EUR", balances: [], transfers: [] });
+    expect(await readBalances(app, owner, groupId)).toEqual({ currencyCode: "EUR", balances: [], transfers: [] });
   });
 });

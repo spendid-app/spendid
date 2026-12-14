@@ -13,7 +13,7 @@ import {
 } from "../../src/db/migrator";
 import type { Database } from "../../src/db/schema";
 import { rejectionOf } from "../rejection";
-import { DATABASE_KINDS, openEmptyDatabase } from "./databases";
+import { DATABASE_KINDS, openEmptyDatabase, readTableNames } from "./databases";
 import type { TestDatabase } from "./databases";
 
 const INIT_MIGRATION = "0001_init";
@@ -135,12 +135,6 @@ describe.each(DATABASE_KINDS)("migrateToLatest on %s", (kind) => {
   describe("with a folder of its own", () => {
     let database: TestDatabase;
 
-    async function tableNames(): Promise<string[]> {
-      const tables = await database.db.introspection.getTables();
-
-      return tables.map((table) => table.name).toSorted();
-    }
-
     beforeEach(async () => {
       database = await openEmptyDatabase(kind);
     });
@@ -160,7 +154,7 @@ describe.each(DATABASE_KINDS)("migrateToLatest on %s", (kind) => {
 
       expect(refusal).toBeInstanceOf(ModifiedMigrationError);
       expect(refusal).toMatchObject({ migrationName: "0001_first" });
-      expect(await tableNames()).toEqual(["first", "migration_fingerprints"]);
+      expect(await readTableNames(database.db)).toEqual(["first", "migration_fingerprints"]);
     });
 
     test("finds a modified migration when it only checks the database", async () => {
@@ -187,7 +181,7 @@ describe.each(DATABASE_KINDS)("migrateToLatest on %s", (kind) => {
       const results = await migrateToLatest(database, directory);
 
       expect(results.map((result) => result.migrationName)).toEqual(["0002_second"]);
-      expect(await tableNames()).toEqual(["first", "migration_fingerprints", "second"]);
+      expect(await readTableNames(database.db)).toEqual(["first", "migration_fingerprints", "second"]);
     });
 
     test("leaves nothing behind when a migration fails halfway", async () => {
@@ -197,7 +191,7 @@ describe.each(DATABASE_KINDS)("migrateToLatest on %s", (kind) => {
       const { rows } = await sql<MigrationRow>`select name from kysely_migration`.execute(database.db);
 
       expect(String(failure)).toContain("The migration fails on purpose.");
-      expect(await tableNames()).toEqual([]);
+      expect(await readTableNames(database.db)).toEqual([]);
       expect(rows).toEqual([]);
     });
 
@@ -207,7 +201,7 @@ describe.each(DATABASE_KINDS)("migrateToLatest on %s", (kind) => {
       const refusal = await rejectionOf(migrateToLatest(database, directory));
 
       expect(refusal).toBeInstanceOf(TypeError);
-      expect(await tableNames()).toEqual([]);
+      expect(await readTableNames(database.db)).toEqual([]);
     });
   });
 });

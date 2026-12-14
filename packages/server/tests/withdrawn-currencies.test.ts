@@ -12,6 +12,7 @@ import type { TestAccount } from "./accounts";
 import { DATABASE_KINDS, openEmptyDatabase } from "./db/databases";
 import type { TestDatabase } from "./db/databases";
 import { errorCode } from "./error-body";
+import { expenseInput } from "./expense-mutations";
 import { createGroupAs, groupPath, ownerGroup } from "./group-api";
 import { fixedIdSequence } from "./ids";
 import { jsonOf } from "./json-response";
@@ -25,18 +26,12 @@ function expenseUpsert(group: Group): ReturnType<typeof mutationOf> {
   return mutationOf("expense.upsert", {
     mutationId: nextId(),
     entityId: nextId(),
-    expense: {
-      type: "expense",
-      title: "Dinner",
-      description: null,
-      date: "2026-05-01",
+    expense: expenseInput({
       amountMinor: 1234,
       currencyCode: WITHDRAWN_CODE,
-      splitMethod: "even",
-      categoryId: null,
       payers: [{ participantId: group.participantId, amountMinor: 1234 }],
       shares: [{ participantId: group.participantId }],
-    },
+    }),
   });
 }
 

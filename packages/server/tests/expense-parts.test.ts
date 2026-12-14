@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import type { ExpenseInput } from "../src/models/expenses";
 import { computeExpenseParts } from "../src/services/expense-parts";
+import { expenseInput } from "./expense-mutations";
 import { mutationRejectionOutcome } from "./rejection";
 import type { RejectionOutcome } from "./rejection";
 
@@ -11,19 +12,12 @@ const CAROL = "0190a5c0-0000-7000-8000-000000000503";
 type ExpenseChanges = Partial<ExpenseInput>;
 
 function expense(changes: ExpenseChanges = {}): ExpenseInput {
-  return {
-    type: "expense",
-    title: "Dinner",
-    description: null,
-    date: "2026-05-01",
+  return expenseInput({
     amountMinor: 1000,
-    currencyCode: "EUR",
-    splitMethod: "even",
-    categoryId: null,
     payers: [{ participantId: ALICE, amountMinor: 1000 }],
     shares: [{ participantId: CAROL }, { participantId: ALICE }, { participantId: BOB }],
     ...changes,
-  };
+  });
 }
 
 function reimbursement(changes: ExpenseChanges = {}): ExpenseInput {

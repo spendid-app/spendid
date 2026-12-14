@@ -71,7 +71,12 @@ function clientOf(play: Play, name: string): OutboxClient {
   return client;
 }
 
-function accountNamed(accounts: ReadonlyMap<string, TestAccount>, scenario: SyncScenario, name: string): TestAccount {
+/** Finds the account a scenario names, which it must have played. */
+export function accountNamed(
+  accounts: ReadonlyMap<string, TestAccount>,
+  scenario: SyncScenario,
+  name: string,
+): TestAccount {
   const account = accounts.get(name);
 
   if (account === undefined) {

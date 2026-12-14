@@ -6,6 +6,7 @@ import { inSavepoint, LostSavepointError, readTransaction, writeTransaction } fr
 import { appendLogEntry } from "../../src/repositories/change-log";
 import type { LogEntry } from "../../src/repositories/change-log";
 import { captureLogs, stopCapturingLogs } from "../logs";
+import { readSeqs, readCounter } from "../mutation-batches";
 import { rejectionOf } from "../rejection";
 import { DATABASE_KINDS, openEmptyDatabase } from "./databases";
 import type { TestDatabase } from "./databases";
@@ -116,27 +117,6 @@ describe.each(DATABASE_KINDS)("inSavepoint on %s", (kind) => {
     return rows.map((row) => row.id);
   }
 
-  async function readSeqs(): Promise<number[]> {
-    const rows = await database.db
-      .selectFrom("change_log")
-      .select("seq")
-      .where("group_id", "=", FIRST_GROUP_ID)
-      .orderBy("seq")
-      .execute();
-
-    return rows.map((row) => row.seq);
-  }
-
-  async function readCounter(): Promise<number> {
-    const group = await database.db
-      .selectFrom("groups")
-      .select("change_seq")
-      .where("id", "=", FIRST_GROUP_ID)
-      .executeTakeFirstOrThrow();
-
-    return group.change_seq;
-  }
-
   beforeAll(async () => {
     database = await openEmptyDatabase(kind);
     await migrateToLatest(database);
@@ -214,8 +194,8 @@ describe.each(DATABASE_KINDS)("inSavepoint on %s", (kind) => {
     });
 
     expect(seqs).toEqual([1, 2]);
-    expect(await readSeqs()).toEqual([1, 2]);
-    expect(await readCounter()).toBe(2);
+    expect(await readSeqs(database.db, FIRST_GROUP_ID)).toEqual([1, 2]);
+    expect(await readCounter(database.db, FIRST_GROUP_ID)).toBe(2);
   });
 
   test("fails as lost, with the error of the part as the cause, when its savepoint cannot be rolled back", async () => {

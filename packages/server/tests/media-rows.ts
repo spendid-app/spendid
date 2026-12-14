@@ -1,3 +1,4 @@
+import { readdirSync } from "node:fs";
 import type { Kysely } from "kysely";
 import sharp from "sharp";
 import type { Database } from "../src/db/schema";
@@ -68,4 +69,49 @@ export async function insertStoredPhoto(
   });
 
   return id;
+}
+
+/**
+ * Lists the files of a storage folder.
+ *
+ * @param directory - Storage folder, which the first upload creates.
+ * @returns The names of its files, none before the first upload.
+ */
+export function storedFiles(directory: string): string[] {
+  try {
+    return readdirSync(directory);
+  } catch {
+    return [];
+  }
+}
+
+/**
+ * Reads the key of the profile photo of an account.
+ *
+ * @param db - Database of the account.
+ * @param userId - Account.
+ * @returns The key of the file, `null` without a photo.
+ */
+export async function readAvatarKey(db: Kysely<Database>, userId: string): Promise<string | null> {
+  const row = await db.selectFrom("users").select("avatar_key").where("id", "=", userId).executeTakeFirstOrThrow();
+
+  return row.avatar_key;
+}
+
+/**
+ * Reads the key of the profile photo of an account, which must have one.
+ *
+ * @param db - Database of the account.
+ * @param userId - Account.
+ * @returns The key of the file.
+ * @throws {Error} The account has no profile photo.
+ */
+export async function requireAvatarKey(db: Kysely<Database>, userId: string): Promise<string> {
+  const key = await readAvatarKey(db, userId);
+
+  if (key === null) {
+    throw new Error("The account has no profile photo.");
+  }
+
+  return key;
 }

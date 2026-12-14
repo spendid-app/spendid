@@ -4,6 +4,7 @@ import type { ExpenseInput } from "../src/models/expenses";
 import type { MutationEnvelope } from "../src/models/mutations";
 import type { TestAccount } from "./accounts";
 import type { TestDatabase } from "./db/databases";
+import { expenseInput } from "./expense-mutations";
 import { ownerGroup } from "./group-api";
 import { mutationOf } from "./mutation-batches";
 import { categoryUpsert, expenseDelete, expenseUpsert, participantUpsert, postMutations } from "./sync-api";
@@ -27,31 +28,16 @@ export type FilledGroup = {
 /** Participants of the expenses of a filled group. */
 type ExpenseParties = Pick<FilledGroup, "ownerId" | "zoeId" | "yannId" | "categoryId">;
 
-function expenseOf(
-  fields: Partial<ExpenseInput> & Pick<ExpenseInput, "amountMinor" | "payers" | "shares">,
-): ExpenseInput {
-  return {
-    type: "expense",
-    title: "Dinner",
-    description: null,
-    date: "2026-05-01",
-    currencyCode: "EUR",
-    splitMethod: "even",
-    categoryId: null,
-    ...fields,
-  };
-}
-
 /** One expense per split method, the remainders of the even and percentage splits left to the largest remainder. */
 function splitExpenses({ ownerId, zoeId, yannId, categoryId }: ExpenseParties): ExpenseInput[] {
   return [
-    expenseOf({
+    expenseInput({
       title: "Groceries",
       amountMinor: 3001,
       payers: [{ participantId: ownerId, amountMinor: 3001 }],
       shares: [{ participantId: ownerId }, { participantId: zoeId }, { participantId: yannId }],
     }),
-    expenseOf({
+    expenseInput({
       title: "Cinema",
       date: "2026-04-12",
       description: "Two tickets",
@@ -63,7 +49,7 @@ function splitExpenses({ ownerId, zoeId, yannId, categoryId }: ExpenseParties): 
         { participantId: zoeId, weight: 2 },
       ],
     }),
-    expenseOf({
+    expenseInput({
       title: "Train",
       splitMethod: "percentages",
       amountMinor: 999,
@@ -76,7 +62,7 @@ function splitExpenses({ ownerId, zoeId, yannId, categoryId }: ExpenseParties): 
         { participantId: zoeId, basisPoints: 6667 },
       ],
     }),
-    expenseOf({
+    expenseInput({
       title: "Hotel",
       date: "2026-06-30",
       splitMethod: "amounts",
@@ -96,7 +82,7 @@ function reimbursementOf(nextId: NextId, entityId: string, { ownerId, zoeId }: E
     mutationId: nextId(),
     entityId,
     baseSeq: 0,
-    expense: expenseOf({
+    expense: expenseInput({
       type: "reimbursement",
       title: "Payback",
       amountMinor: 700,
@@ -143,7 +129,7 @@ export async function fillGroup(
     expenseUpsert(
       nextId,
       deletedExpenseId,
-      expenseOf({
+      expenseInput({
         title: "Mistake",
         amountMinor: 100,
         payers: [{ participantId: parties.ownerId, amountMinor: 100 }],

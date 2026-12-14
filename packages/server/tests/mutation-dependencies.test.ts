@@ -19,25 +19,11 @@ import {
   summaries,
 } from "./mutation-batches";
 import type { BatchGroup } from "./mutation-batches";
+import { mutationBuilders } from "./sync-api";
 
 const nextId = fixedIdSequence();
 
-function participantUpsert(entityId: string, name: string, baseRev: number | null = null): MutationEnvelope {
-  return mutationOf("participant.upsert", { mutationId: nextId(), entityId, name, baseRev });
-}
-
-function participantDelete(entityId: string): MutationEnvelope {
-  return mutationOf("participant.delete", { mutationId: nextId(), entityId, baseRev: 1 });
-}
-
-function expenseUpsert(entityId: string, payerId: string, baseRev: number | null = null): MutationEnvelope {
-  return mutationOf("expense.upsert", {
-    mutationId: nextId(),
-    entityId,
-    baseRev,
-    expense: evenExpense(payerId, [payerId]),
-  });
-}
+const builders = mutationBuilders(nextId);
 
 describe.each(DATABASE_KINDS)("dependencies within a mutation batch on %s", (kind) => {
   let database: TestDatabase;
@@ -59,12 +45,12 @@ describe.each(DATABASE_KINDS)("dependencies within a mutation batch on %s", (kin
     const group = await insertBatchGroup(database.db, nextId);
     const duplicateId = nextId();
     const results = await send(group, [
-      participantUpsert(duplicateId, "ALICE"),
-      expenseUpsert(nextId(), duplicateId),
+      builders.participantUpsert(duplicateId, "ALICE"),
+      builders.expenseUpsert(nextId(), evenExpense(duplicateId, [duplicateId])),
       mutationOf("category.upsert", { mutationId: nextId(), entityId: nextId(), name: "Food", icon: "🍕" }),
-      participantUpsert(duplicateId, "Alicia", 1),
-      participantDelete(duplicateId),
-      expenseUpsert(nextId(), group.aliceId),
+      builders.participantUpsert(duplicateId, "Alicia", 1),
+      builders.participantDelete(duplicateId, 1),
+      builders.expenseUpsert(nextId(), evenExpense(group.aliceId, [group.aliceId])),
     ]);
 
     expect(summaries(results)).toEqual([
@@ -87,7 +73,7 @@ describe.each(DATABASE_KINDS)("dependencies within a mutation batch on %s", (kin
         entityId: expenseId,
         expense: { ...evenExpense(group.aliceId, [group.aliceId]), currencyCode: "USD" },
       }),
-      expenseUpsert(expenseId, group.aliceId, 1),
+      builders.expenseUpsert(expenseId, evenExpense(group.aliceId, [group.aliceId]), 1),
       mutationOf("expense.delete", { mutationId: nextId(), entityId: expenseId, baseRev: 1 }),
     ]);
 
@@ -132,7 +118,7 @@ describe.each(DATABASE_KINDS)("dependencies within a mutation batch on %s", (kin
     const participantId = nextId();
     const results = await send(group, [
       { type: "participant.upsert", mutationId: nextId(), entityId: participantId, name: "" },
-      participantUpsert(participantId, "Bob", 1),
+      builders.participantUpsert(participantId, "Bob", 1),
     ]);
 
     expect(summaries(results)).toEqual([rejected("invalid_mutation"), rejected("invalid_reference")]);
@@ -141,11 +127,11 @@ describe.each(DATABASE_KINDS)("dependencies within a mutation batch on %s", (kin
   test("counts a rejected creation replayed in a later batch", async () => {
     const group = await insertBatchGroup(database.db, nextId);
     const participantId = nextId();
-    const creation = participantUpsert(participantId, "Alice");
+    const creation = builders.participantUpsert(participantId, "Alice");
 
     await send(group, [creation]);
 
-    const results = await send(group, [creation, participantUpsert(participantId, "Bob", 1)]);
+    const results = await send(group, [creation, builders.participantUpsert(participantId, "Bob", 1)]);
 
     expect(results.map((result) => [result.status, result.code, result.replayed])).toEqual([
       ["rejected", "name_taken", true],
@@ -157,19 +143,21 @@ describe.each(DATABASE_KINDS)("dependencies within a mutation batch on %s", (kin
     const group = await insertBatchGroup(database.db, nextId);
     const participantId = nextId();
 
-    await send(group, [participantUpsert(participantId, "Alice")]);
+    await send(group, [builders.participantUpsert(participantId, "Alice")]);
 
-    expect(summaries(await send(group, [participantUpsert(participantId, "Bob", 1)]))).toEqual([conflict(null)]);
-    expect(summaries(await send(group, [participantDelete(participantId)]))).toEqual([applied(null, null)]);
+    expect(summaries(await send(group, [builders.participantUpsert(participantId, "Bob", 1)]))).toEqual([
+      conflict(null),
+    ]);
+    expect(summaries(await send(group, [builders.participantDelete(participantId, 1)]))).toEqual([applied(null, null)]);
   });
 
   test("never blocks the entity of a rejected change, which exists", async () => {
     const group = await insertBatchGroup(database.db, nextId);
     const bobId = nextId();
     const results = await send(group, [
-      participantUpsert(bobId, "Bob"),
-      participantUpsert(bobId, "Alice", 1),
-      participantUpsert(bobId, "Robert", 1),
+      builders.participantUpsert(bobId, "Bob"),
+      builders.participantUpsert(bobId, "Alice", 1),
+      builders.participantUpsert(bobId, "Robert", 1),
     ]);
 
     expect(summaries(results)).toEqual([applied(1, 1), rejected("name_taken"), applied(2, 2)]);

@@ -5,6 +5,7 @@ import { migrateToLatest } from "../../src/db/migrator";
 import type { Database } from "../../src/db/schema";
 import { writeTransaction } from "../../src/db/transaction";
 import { checkExpenseSums, ExpenseSumMismatchError } from "../../src/services/expense-checks";
+import { fixedIdSequence } from "../ids";
 import { mutationRejectionOutcome, rejectionOf } from "../rejection";
 import { DATABASE_KINDS, openEmptyDatabase } from "./databases";
 import type { TestDatabase } from "./databases";
@@ -35,13 +36,7 @@ const EVEN_SHARES: readonly Part[] = [
 
 const ALICE_PAYS: readonly Part[] = [{ participantId: ALICE_ID, amount: AMOUNT }];
 
-let lastExpense = 0;
-
-function nextExpenseId(): string {
-  lastExpense += 1;
-
-  return `0190a5c0-0000-7000-8000-${(0x100 + lastExpense).toString(16).padStart(12, "0")}`;
-}
+const nextExpenseId = fixedIdSequence();
 
 /** Runs a mutation in its own savepoint, as a batch does: a failure undoes the mutation alone, then is rethrown. */
 async function inSavepoint(trx: Transaction<Database>, mutation: () => Promise<void>): Promise<void> {

@@ -32,6 +32,19 @@ export type SnapshotRequest = {
 /** Source of the identifiers of the mutations and entities a test creates. */
 export type NextId = () => string;
 
+/** The mutations of a test file, their identifiers taken from its sequence. */
+export type MutationBuilders = {
+  /** Creation of a new participant; a given identifier of the mutation replaces the next one of the sequence. */
+  readonly newParticipant: (name: string, mutationId?: string) => MutationEnvelope;
+  /** Creation of a new category. */
+  readonly newCategory: (name: string) => MutationEnvelope;
+  readonly participantUpsert: (entityId: string, name: string, baseRev?: number | null) => MutationEnvelope;
+  readonly participantDelete: (entityId: string, baseRev: number) => MutationEnvelope;
+  readonly categoryUpsert: (entityId: string, name: string, baseRev?: number | null) => MutationEnvelope;
+  readonly expenseUpsert: (entityId: string, expense: ExpenseInput, baseRev?: number | null) => MutationEnvelope;
+  readonly expenseDelete: (entityId: string, baseRev: number) => MutationEnvelope;
+};
+
 /**
  * Builds the query string of a request, leaving out the parameters that are undefined.
  *
@@ -179,7 +192,12 @@ export async function readSnapshotPages(
  * @param name - Name of the participant.
  * @param baseRev - Revision the change starts from; none for a creation.
  */
-export function participantUpsert(nextId: NextId, entityId: string, name: string, baseRev?: number): MutationEnvelope {
+export function participantUpsert(
+  nextId: NextId,
+  entityId: string,
+  name: string,
+  baseRev?: number | null,
+): MutationEnvelope {
   return mutationOf("participant.upsert", {
     mutationId: nextId(),
     entityId,
@@ -207,7 +225,12 @@ export function participantDelete(nextId: NextId, entityId: string, baseRev: num
  * @param name - Name of the category.
  * @param baseRev - Revision the change starts from; none for a creation.
  */
-export function categoryUpsert(nextId: NextId, entityId: string, name: string, baseRev?: number): MutationEnvelope {
+export function categoryUpsert(
+  nextId: NextId,
+  entityId: string,
+  name: string,
+  baseRev?: number | null,
+): MutationEnvelope {
   return mutationOf("category.upsert", {
     mutationId: nextId(),
     entityId,
@@ -229,7 +252,7 @@ export function expenseUpsert(
   nextId: NextId,
   entityId: string,
   expense: ExpenseInput,
-  baseRev?: number,
+  baseRev?: number | null,
 ): MutationEnvelope {
   return mutationOf("expense.upsert", {
     mutationId: nextId(),
@@ -248,6 +271,20 @@ export function expenseUpsert(
  */
 export function expenseDelete(nextId: NextId, entityId: string, baseRev: number): MutationEnvelope {
   return mutationOf("expense.delete", { mutationId: nextId(), entityId, baseRev });
+}
+
+/** Mutation builders that take their identifiers from one sequence, that of the test file. */
+export function mutationBuilders(nextId: NextId): MutationBuilders {
+  return {
+    newParticipant: (name, mutationId = nextId()) =>
+      mutationOf("participant.upsert", { mutationId, entityId: nextId(), name }),
+    newCategory: (name) => categoryUpsert(nextId, nextId(), name),
+    participantUpsert: (entityId, name, baseRev) => participantUpsert(nextId, entityId, name, baseRev),
+    participantDelete: (entityId, baseRev) => participantDelete(nextId, entityId, baseRev),
+    categoryUpsert: (entityId, name, baseRev) => categoryUpsert(nextId, entityId, name, baseRev),
+    expenseUpsert: (entityId, expense, baseRev) => expenseUpsert(nextId, entityId, expense, baseRev),
+    expenseDelete: (entityId, baseRev) => expenseDelete(nextId, entityId, baseRev),
+  };
 }
 
 /**

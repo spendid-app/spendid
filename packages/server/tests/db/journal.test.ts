@@ -4,6 +4,7 @@ import { migrateToLatest } from "../../src/db/migrator";
 import { writeTransaction } from "../../src/db/transaction";
 import { appendLogEntry, lockGroup } from "../../src/repositories/change-log";
 import type { LogEntry } from "../../src/repositories/change-log";
+import { contiguous, readSeqs } from "../mutation-batches";
 import { rejectionOf } from "../rejection";
 import { DATABASE_KINDS, openEmptyDatabase } from "./databases";
 import type { TestDatabase } from "./databases";
@@ -31,23 +32,8 @@ const ENTRY: LogEntry = {
   createdAt: NOW,
 };
 
-function contiguous(count: number): number[] {
-  return Array.from({ length: count }, (_, index) => index + 1);
-}
-
 describe.each(DATABASE_KINDS)("change log journal on %s", (kind) => {
   let database: TestDatabase;
-
-  async function readSeqs(): Promise<number[]> {
-    const rows = await database.db
-      .selectFrom("change_log")
-      .select("seq")
-      .where("group_id", "=", GROUP_ID)
-      .orderBy("seq")
-      .execute();
-
-    return rows.map((row) => row.seq);
-  }
 
   /** Writes one log row in a write transaction of its own, holding it open so that the other writers queue. */
   async function write(): Promise<void> {
@@ -64,7 +50,7 @@ describe.each(DATABASE_KINDS)("change log journal on %s", (kind) => {
       return;
     }
 
-    observed.push(await readSeqs());
+    observed.push(await readSeqs(database.db, GROUP_ID));
     await Bun.sleep(1);
 
     return pollLog(done, observed);
@@ -105,7 +91,7 @@ describe.each(DATABASE_KINDS)("change log journal on %s", (kind) => {
       expect(seqs).toEqual(contiguous(seqs.length));
     }
 
-    expect(await readSeqs()).toEqual(contiguous(WRITER_COUNT));
+    expect(await readSeqs(database.db, GROUP_ID)).toEqual(contiguous(WRITER_COUNT));
   });
 
   test("a duplicate number is refused by the primary key", async () => {
@@ -153,7 +139,7 @@ describe.each(DATABASE_KINDS)("change log journal on %s", (kind) => {
 
       expect(errors.join("")).toBe("");
       expect(exitCodes).toEqual(Array.from({ length: PROCESS_COUNT }, () => 0));
-      expect(await readSeqs()).toEqual(contiguous(WRITER_COUNT));
+      expect(await readSeqs(database.db, GROUP_ID)).toEqual(contiguous(WRITER_COUNT));
     });
   }
 });

@@ -16,6 +16,28 @@ type ParticipantPart = {
   readonly participantId: string;
 };
 
+/** Fields of an expense that each test chooses, and those it changes. */
+export type ExpenseInputFields = Partial<ExpenseInput> & Pick<ExpenseInput, "amountMinor" | "payers" | "shares">;
+
+/**
+ * Builds the input of an expense in euros split evenly, without description or category.
+ *
+ * @param fields - Amount, payers and shares, and the fields that differ.
+ * @returns The input of the expense.
+ */
+export function expenseInput(fields: ExpenseInputFields): ExpenseInput {
+  return {
+    type: "expense",
+    title: "Dinner",
+    description: null,
+    date: "2026-05-01",
+    currencyCode: "EUR",
+    splitMethod: "even",
+    categoryId: null,
+    ...fields,
+  };
+}
+
 /**
  * Builds an expense in euros paid by one participant and split evenly between others.
  *
@@ -25,18 +47,11 @@ type ParticipantPart = {
  * @returns The validated input of the expense.
  */
 export function evenExpense(payerId: string, sharerIds: readonly string[], amountMinor = 3000): ExpenseInput {
-  return {
-    type: "expense",
-    title: "Dinner",
-    description: null,
-    date: "2026-05-01",
+  return expenseInput({
     amountMinor,
-    currencyCode: "EUR",
-    splitMethod: "even",
-    categoryId: null,
     payers: [{ participantId: payerId, amountMinor }],
     shares: sharerIds.map((participantId) => ({ participantId })),
-  };
+  });
 }
 
 /**

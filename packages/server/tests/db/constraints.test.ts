@@ -14,6 +14,7 @@ import { sql } from "kysely";
 import type { Insertable, RawBuilder } from "kysely";
 import { migrateToLatest } from "../../src/db/migrator";
 import type { Database } from "../../src/db/schema";
+import { fixedIdSequence } from "../ids";
 import { rejectionOf } from "../rejection";
 import { DATABASE_KINDS, openEmptyDatabase } from "./databases";
 import type { TestDatabase } from "./databases";
@@ -78,14 +79,7 @@ type TwoGroups = {
   readonly otherParticipantId: string;
 };
 
-let lastId = 0;
-
-/** Returns a new fixed UUIDv7, the same on every run. */
-function nextId(): string {
-  lastId += 1;
-
-  return `0190a5c0-0000-7000-8000-${lastId.toString(16).padStart(12, "0")}`;
-}
+const nextId = fixedIdSequence();
 
 /** Stands for the normalization of the application, which lowercases a name into its key. */
 function nameKey(name: string): string {

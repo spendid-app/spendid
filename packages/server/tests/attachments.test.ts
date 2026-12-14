@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
-import { mkdtempSync, readdirSync, rmSync } from "node:fs";
+import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { OpenAPIHono } from "@hono/zod-openapi";
@@ -22,6 +22,7 @@ import type { LogRow } from "./group-api";
 import { fixedIdSequence } from "./ids";
 import { holdsTestExif, imageInfo, photoOfAtLeast, photoWithGps, pngDeclaring, sendForm, uploadForm } from "./images";
 import type { TestImageFormat } from "./images";
+import { storedFiles } from "./media-rows";
 import { SETUP_TIMEOUT_MS } from "./timeouts";
 
 /** Photos per expense of the test instance, low enough to reach. */
@@ -138,14 +139,6 @@ describe.each(DATABASE_KINDS)("attachment routes on %s", (kind) => {
     return row;
   }
 
-  function storedFiles(): string[] {
-    try {
-      return readdirSync(storageDir);
-    } catch {
-      return [];
-    }
-  }
-
   beforeAll(async () => {
     database = await openEmptyDatabase(kind);
     await migrateToLatest(database);
@@ -198,12 +191,12 @@ describe.each(DATABASE_KINDS)("attachment routes on %s", (kind) => {
 
     test("never stores the original: only the re-encoded image and its thumbnail reach the disk", async () => {
       const target = await newExpense();
-      const before = new Set(storedFiles());
+      const before = new Set(storedFiles(storageDir));
       const original = await photoWithGps();
 
       await uploaded(target, original);
 
-      const added = storedFiles().filter((key) => !before.has(key));
+      const added = storedFiles(storageDir).filter((key) => !before.has(key));
       const contents = await Promise.all(added.map(async (key) => await Bun.file(join(storageDir, key)).bytes()));
 
       expect(added).toHaveLength(2);
@@ -251,7 +244,7 @@ describe.each(DATABASE_KINDS)("attachment routes on %s", (kind) => {
 
     test("answers 413 payload_too_large for a file above the photo limit, just above or far above, storing nothing", async () => {
       const target = await newExpense();
-      const filesBefore = storedFiles().length;
+      const filesBefore = storedFiles(storageDir).length;
 
       for (const size of [TEST_LIMITS.photoBytes + 1, TEST_LIMITS.photoBytes * 2]) {
         const response = await upload(target, await photoOfAtLeast(size));
@@ -261,7 +254,7 @@ describe.each(DATABASE_KINDS)("attachment routes on %s", (kind) => {
       }
 
       expect(await mediaRows(target)).toBe(0);
-      expect(storedFiles()).toHaveLength(filesBefore);
+      expect(storedFiles(storageDir)).toHaveLength(filesBefore);
     });
 
     test("accepts a photo larger than the 1 MiB that a route without a body limit of its own takes", async () => {
@@ -286,13 +279,13 @@ describe.each(DATABASE_KINDS)("attachment routes on %s", (kind) => {
         await uploaded(target, await photoWithGps("jpeg", 1)),
         await uploaded(target, await photoWithGps("jpeg", 2)),
       ];
-      const filesBefore = storedFiles().length;
+      const filesBefore = storedFiles(storageDir).length;
       const response = await upload(target, await photoWithGps("jpeg", 3));
 
       expect(response.status).toBe(409);
       expect(await errorCode(response)).toBe("limit_reached");
       expect(await listed(target)).toEqual(stored);
-      expect(storedFiles()).toHaveLength(filesBefore);
+      expect(storedFiles(storageDir)).toHaveLength(filesBefore);
     });
 
     test("answers the stored photo again for the same bytes, without a second photo, log row or file", async () => {
@@ -300,12 +293,12 @@ describe.each(DATABASE_KINDS)("attachment routes on %s", (kind) => {
       const photo = await photoWithGps("png", 4);
       const first = await uploaded(target, photo);
       const logLength = (await readLog(database.db, target.groupId)).length;
-      const filesBefore = storedFiles().length;
+      const filesBefore = storedFiles(storageDir).length;
 
       expect(await uploaded(target, photo)).toEqual(first);
       expect(await listed(target)).toEqual([first]);
       expect(await readLog(database.db, target.groupId)).toHaveLength(logLength);
-      expect(storedFiles()).toHaveLength(filesBefore);
+      expect(storedFiles(storageDir)).toHaveLength(filesBefore);
     });
 
     test("stores the same bytes as a new photo of another expense", async () => {
@@ -319,14 +312,14 @@ describe.each(DATABASE_KINDS)("attachment routes on %s", (kind) => {
     test("stores one photo for two uploads of the same bytes at the same time", async () => {
       const target = await newExpense();
       const photo = await photoWithGps("jpeg", 6);
-      const filesBefore = storedFiles().length;
+      const filesBefore = storedFiles(storageDir).length;
       const responses = await Promise.all([upload(target, photo), upload(target, photo)]);
       const bodies = await Promise.all(responses.map(async (response) => mediaSchema.parse(await response.json())));
 
       expect(responses.map((response) => response.status)).toEqual([201, 201]);
       expect(bodies[0]).toEqual(bodies[1]);
       expect(await mediaRows(target)).toBe(1);
-      expect(storedFiles()).toHaveLength(filesBefore + 2);
+      expect(storedFiles(storageDir)).toHaveLength(filesBefore + 2);
     });
 
     test("lets only one of two uploads at the same time take the last place of the expense", async () => {
@@ -443,13 +436,13 @@ describe.each(DATABASE_KINDS)("attachment routes on %s", (kind) => {
       const target = await newExpense();
       const kept = await uploaded(target, await photoWithGps("jpeg", 17));
       const media = await uploaded(target, await photoWithGps("jpeg", 18));
-      const filesBefore = storedFiles().length;
+      const filesBefore = storedFiles(storageDir).length;
       const deleted = await requestAs(app, "DELETE", mediaPath(target, media.id), owner.token);
       const last = await lastLogRow(target.groupId);
 
       expect(deleted.status).toBe(204);
       expect(await listed(target)).toEqual([kept]);
-      expect(storedFiles()).toHaveLength(filesBefore - 2);
+      expect(storedFiles(storageDir)).toHaveLength(filesBefore - 2);
       expect(last).toMatchObject({ entity: "media", entity_id: media.id, op: "delete", actor_user_id: owner.userId });
       expect(advances).toContainEqual([target.groupId, last.seq]);
       expect((await download(target, media.id)).status).toBe(404);

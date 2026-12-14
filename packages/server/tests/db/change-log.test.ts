@@ -5,6 +5,7 @@ import type { Database } from "../../src/db/schema";
 import { writeTransaction } from "../../src/db/transaction";
 import { appendLogEntry, lockGroup } from "../../src/repositories/change-log";
 import type { LogEntry, WrittenLogEntry } from "../../src/repositories/change-log";
+import { contiguous, readSeqs, readCounter } from "../mutation-batches";
 import { rejectionOf } from "../rejection";
 import { DATABASE_KINDS, openEmptyDatabase } from "./databases";
 import type { TestDatabase } from "./databases";
@@ -32,10 +33,6 @@ const ENTRY: LogEntry = {
 
 class RollbackError extends Error {}
 
-function contiguous(count: number): number[] {
-  return Array.from({ length: count }, (_, index) => index + 1);
-}
-
 describe.each(DATABASE_KINDS)("change log on %s", (kind) => {
   let database: TestDatabase;
 
@@ -46,22 +43,6 @@ describe.each(DATABASE_KINDS)("change log on %s", (kind) => {
       .where("group_id", "=", GROUP_ID)
       .orderBy("seq")
       .execute();
-  }
-
-  async function readSeqs(): Promise<number[]> {
-    const rows = await readRows();
-
-    return rows.map((row) => row.seq);
-  }
-
-  async function readCounter(): Promise<number> {
-    const group = await database.db
-      .selectFrom("groups")
-      .select("change_seq")
-      .where("id", "=", GROUP_ID)
-      .executeTakeFirstOrThrow();
-
-    return group.change_seq;
   }
 
   /** Writes one log row in a write transaction of its own, holding it open so that the other writers queue. */
@@ -110,8 +91,8 @@ describe.each(DATABASE_KINDS)("change log on %s", (kind) => {
     const written = await Promise.all(Array.from({ length: WRITER_COUNT }, () => write()));
 
     expect(written.map((entry) => entry.seq).toSorted((left, right) => left - right)).toEqual(contiguous(WRITER_COUNT));
-    expect(await readSeqs()).toEqual(contiguous(WRITER_COUNT));
-    expect(await readCounter()).toBe(WRITER_COUNT);
+    expect(await readSeqs(database.db, GROUP_ID)).toEqual(contiguous(WRITER_COUNT));
+    expect(await readCounter(database.db, GROUP_ID)).toBe(WRITER_COUNT);
   });
 
   test("a writer that rolls back leaves no gap and the next writer gets its number", async () => {
@@ -121,16 +102,16 @@ describe.each(DATABASE_KINDS)("change log on %s", (kind) => {
     const next = await write();
 
     expect(next.seq).toBe(2);
-    expect(await readSeqs()).toEqual(contiguous(2));
-    expect(await readCounter()).toBe(2);
+    expect(await readSeqs(database.db, GROUP_ID)).toEqual(contiguous(2));
+    expect(await readCounter(database.db, GROUP_ID)).toBe(2);
   });
 
   test("taking the lock alone leaves the counter unchanged and writes no row", async () => {
     await write();
     await writeTransaction(database.db, (trx) => lockGroup(trx, GROUP_ID));
 
-    expect(await readCounter()).toBe(1);
-    expect(await readSeqs()).toEqual([1]);
+    expect(await readCounter(database.db, GROUP_ID)).toBe(1);
+    expect(await readSeqs(database.db, GROUP_ID)).toEqual([1]);
   });
 
   test("two rows written by one transaction get consecutive numbers", async () => {
@@ -143,7 +124,7 @@ describe.each(DATABASE_KINDS)("change log on %s", (kind) => {
     });
 
     expect(written.map((entry) => entry.seq)).toEqual([1, 2]);
-    expect(await readCounter()).toBe(2);
+    expect(await readCounter(database.db, GROUP_ID)).toBe(2);
   });
 
   test("each row gets a distinct entry id, and the returned number and id are those of the stored row", async () => {

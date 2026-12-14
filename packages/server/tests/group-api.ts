@@ -1,3 +1,5 @@
+import { balancesSchema } from "../src/models/balances";
+import type { Balances } from "../src/models/balances";
 import type { OpenAPIHono } from "@hono/zod-openapi";
 import type { MemberRole } from "@spendid/shared";
 import type { Kysely, Selectable } from "kysely";
@@ -5,7 +7,7 @@ import type { Database } from "../src/db/schema";
 import { groupSchema } from "../src/models/groups";
 import type { Group } from "../src/models/groups";
 import { API_PREFIX } from "../src/utils/openapi";
-import { requestAs } from "./accounts";
+import { bearer, requestAs } from "./accounts";
 import type { TestAccount } from "./accounts";
 import { jsonOf } from "./json-response";
 
@@ -106,4 +108,34 @@ export async function roles(db: Kysely<Database>, groupId: string): Promise<Reco
   const rows = await db.selectFrom("memberships").select(["user_id", "role"]).where("group_id", "=", groupId).execute();
 
   return Object.fromEntries(rows.map((row) => [row.user_id, row.role]));
+}
+
+/**
+ * Reads a group as an account, which must be allowed to.
+ *
+ * @param app - Application to call.
+ * @param account - Member who reads the group.
+ * @param groupId - Group to read.
+ * @returns The group.
+ * @throws {Error} The route did not answer 200.
+ */
+export async function readGroup(app: OpenAPIHono, account: TestAccount, groupId: string): Promise<Group> {
+  const response = await app.request(groupPath(groupId), { headers: bearer(account.token) });
+
+  return groupSchema.parse(await jsonOf(response, 200));
+}
+
+/**
+ * Reads the balances of a group as an account, which must be allowed to.
+ *
+ * @param app - Application to call.
+ * @param account - Member who reads the balances.
+ * @param groupId - Group to read.
+ * @returns The balances.
+ * @throws {Error} The route did not answer 200.
+ */
+export async function readBalances(app: OpenAPIHono, account: TestAccount, groupId: string): Promise<Balances> {
+  const response = await app.request(groupPath(groupId, "/balances"), { headers: bearer(account.token) });
+
+  return balancesSchema.parse(await jsonOf(response, 200));
 }

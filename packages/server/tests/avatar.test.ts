@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
-import { mkdtempSync, readdirSync, rmSync } from "node:fs";
+import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { OpenAPIHono } from "@hono/zod-openapi";
@@ -18,6 +18,7 @@ import { ownerGroup, readLog } from "./group-api";
 import { deleteGroup, insertGroup, removeMember } from "./groups";
 import { fixedIdSequence } from "./ids";
 import { holdsTestExif, imageInfo, photoOfAtLeast, photoWithGps, sendForm, uploadForm } from "./images";
+import { requireAvatarKey, readAvatarKey, storedFiles } from "./media-rows";
 import { SETUP_TIMEOUT_MS } from "./timeouts";
 
 const AVATAR_PATH = `${API_PREFIX}/users/me/avatar`;
@@ -63,36 +64,8 @@ describe.each(DATABASE_KINDS)("profile photo routes on %s", (kind) => {
     return [account, member, group.id];
   }
 
-  async function avatarKey(account: TestAccount): Promise<string | null> {
-    const row = await database.db
-      .selectFrom("users")
-      .select("avatar_key")
-      .where("id", "=", account.userId)
-      .executeTakeFirstOrThrow();
-
-    return row.avatar_key;
-  }
-
-  async function storedKey(account: TestAccount): Promise<string> {
-    const key = await avatarKey(account);
-
-    if (key === null) {
-      throw new Error("The account has no profile photo.");
-    }
-
-    return key;
-  }
-
   async function storedAvatar(account: TestAccount): Promise<Uint8Array<ArrayBuffer>> {
-    return await Bun.file(join(storageDir, await storedKey(account))).bytes();
-  }
-
-  function storedFiles(): string[] {
-    try {
-      return readdirSync(storageDir);
-    } catch {
-      return [];
-    }
+    return await Bun.file(join(storageDir, await requireAvatarKey(database.db, account.userId))).bytes();
   }
 
   beforeAll(async () => {
@@ -126,15 +99,15 @@ describe.each(DATABASE_KINDS)("profile photo routes on %s", (kind) => {
 
     expect((await putAvatar(account, await photoWithGps("png", 21))).status).toBe(200);
 
-    const first = await storedKey(account);
+    const first = await requireAvatarKey(database.db, account.userId);
 
     expect((await putAvatar(account, await photoWithGps("png", 22))).status).toBe(200);
 
-    const second = await storedKey(account);
+    const second = await requireAvatarKey(database.db, account.userId);
 
     expect(second).not.toBe(first);
-    expect(storedFiles()).toContain(second);
-    expect(storedFiles()).not.toContain(first);
+    expect(storedFiles(storageDir)).toContain(second);
+    expect(storedFiles(storageDir)).not.toContain(first);
   });
 
   test("answers 413 payload_too_large above 5 MiB and keeps the previous photo", async () => {
@@ -142,14 +115,14 @@ describe.each(DATABASE_KINDS)("profile photo routes on %s", (kind) => {
 
     await putAvatar(account, await photoWithGps("jpeg", 23));
 
-    const before = await avatarKey(account);
-    const filesBefore = storedFiles().length;
+    const before = await readAvatarKey(database.db, account.userId);
+    const filesBefore = storedFiles(storageDir).length;
     const response = await putAvatar(account, await photoOfAtLeast(AVATAR_MAX_BYTES + 1));
 
     expect(response.status).toBe(413);
     expect(await errorCode(response)).toBe("payload_too_large");
-    expect(await avatarKey(account)).toBe(before);
-    expect(storedFiles()).toHaveLength(filesBefore);
+    expect(await readAvatarKey(database.db, account.userId)).toBe(before);
+    expect(storedFiles(storageDir)).toHaveLength(filesBefore);
   });
 
   test("accepts a photo larger than the 1 MiB that a route without a body limit of its own takes", async () => {
@@ -166,7 +139,7 @@ describe.each(DATABASE_KINDS)("profile photo routes on %s", (kind) => {
 
     expect(response.status).toBe(400);
     expect(await errorCode(response)).toBe("invalid_request");
-    expect(await avatarKey(account)).toBeNull();
+    expect(await readAvatarKey(database.db, account.userId)).toBeNull();
   });
 
   test("removes the photo and its file, and answers 204 again when there is none", async () => {
@@ -174,12 +147,12 @@ describe.each(DATABASE_KINDS)("profile photo routes on %s", (kind) => {
 
     await putAvatar(account, await photoWithGps("webp", 24));
 
-    const key = await storedKey(account);
+    const key = await requireAvatarKey(database.db, account.userId);
     const removed = await requestAs(app, "DELETE", AVATAR_PATH, account.token);
 
     expect(removed.status).toBe(204);
-    expect(await avatarKey(account)).toBeNull();
-    expect(storedFiles()).not.toContain(key);
+    expect(await readAvatarKey(database.db, account.userId)).toBeNull();
+    expect(storedFiles(storageDir)).not.toContain(key);
     expect((await requestAs(app, "DELETE", AVATAR_PATH, account.token)).status).toBe(204);
   });
 

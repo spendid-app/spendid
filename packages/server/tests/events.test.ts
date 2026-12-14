@@ -19,7 +19,7 @@ import { fixedIdSequence } from "./ids";
 import { photoWithGps, sendForm, uploadForm } from "./images";
 import { joinPath } from "./invitation-api";
 import { captureLogs, stopCapturingLogs } from "./logs";
-import { mutationOf } from "./mutation-batches";
+import { mutationBuilders } from "./sync-api";
 import { SETUP_TIMEOUT_MS } from "./timeouts";
 
 /** Longest delay accepted between a write and the reception of its signal by another client. */
@@ -36,9 +36,7 @@ const GROUP_COUNT = 10;
 
 const nextId = fixedIdSequence();
 
-function participantUpsert(name: string, mutationId: string = nextId()): MutationEnvelope {
-  return mutationOf("participant.upsert", { mutationId, entityId: nextId(), name });
-}
+const builders = mutationBuilders(nextId);
 
 describe.each(DATABASE_KINDS)("event stream on %s", (kind) => {
   let database: TestDatabase;
@@ -112,7 +110,7 @@ describe.each(DATABASE_KINDS)("event stream on %s", (kind) => {
     const [groupId] = await sharedGroup();
     const reader = await listen(member);
     const started = performance.now();
-    const response = await postMutations(groupId, owner, [participantUpsert("Bob")]);
+    const response = await postMutations(groupId, owner, [builders.newParticipant("Bob")]);
     const [result] = mutationBatchResultSchema.parse(await response.json()).results;
     const change = await reader.nextGroupChange();
 
@@ -124,7 +122,7 @@ describe.each(DATABASE_KINDS)("event stream on %s", (kind) => {
     const [groupId] = await sharedGroup();
     const reader = await listen(outsider);
 
-    await postMutations(groupId, owner, [participantUpsert("Bob")]);
+    await postMutations(groupId, owner, [builders.newParticipant("Bob")]);
 
     const [own] = await ownerGroup(app, database.db, outsider, nextId());
 
@@ -138,7 +136,9 @@ describe.each(DATABASE_KINDS)("event stream on %s", (kind) => {
     );
     const reader = await listen(many);
 
-    await Promise.all(groups.map(async (groupId) => await postMutations(groupId, many, [participantUpsert("Bob")])));
+    await Promise.all(
+      groups.map(async (groupId) => await postMutations(groupId, many, [builders.newParticipant("Bob")])),
+    );
 
     const changes = await Promise.all(groups.map(async () => await reader.nextGroupChange()));
     const expected = await Promise.all(groups.map(async (groupId) => ({ groupId, seq: await lastSeq(groupId) })));
@@ -159,8 +159,8 @@ describe.each(DATABASE_KINDS)("event stream on %s", (kind) => {
 
     try {
       const failed = await postMutations(failedId, owner, [
-        participantUpsert("Bob"),
-        participantUpsert("Zoe", failing),
+        builders.newParticipant("Bob"),
+        builders.newParticipant("Zoe", failing),
       ]);
 
       expect(failed.status).toBe(500);
@@ -169,7 +169,7 @@ describe.each(DATABASE_KINDS)("event stream on %s", (kind) => {
       await storeAgain(database.db, kind);
     }
 
-    await postMutations(committedId, owner, [participantUpsert("Bob")]);
+    await postMutations(committedId, owner, [builders.newParticipant("Bob")]);
 
     expect(await reader.nextGroupChange()).toEqual({ groupId: committedId, seq: await lastSeq(committedId) });
   });

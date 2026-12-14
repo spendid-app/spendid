@@ -5,12 +5,10 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { runSqliteBackup } from "../src/backup-sqlite";
+import { runCommand } from "./commands";
 import { captureLogs, stopCapturingLogs } from "./logs";
 
 const COMMAND = fileURLToPath(new URL("../src/backup-sqlite.ts", import.meta.url));
-
-/** Longest wait for the command, which opens the database, copies it and exits. */
-const COMMAND_TIMEOUT_MS = 20_000;
 
 /** Rows written before the copy, so that copying them takes a while during which the writer goes on. */
 const INITIAL_PAIRS = 20_000;
@@ -26,12 +24,6 @@ const OWNER_ONLY_MODE = 0o600;
 /** Bits of a file mode that hold its permissions. */
 const PERMISSION_BITS = 0o777;
 
-/** Exit code and output of one run of the command. */
-type CommandResult = {
-  readonly exitCode: number | null;
-  readonly output: string;
-};
-
 /** What a copy of the ledger holds: each transaction adds two rows whose amounts cancel out. */
 type LedgerState = {
   readonly rows: number;
@@ -42,23 +34,6 @@ type LedgerState = {
 type IntegrityCheckRow = {
   readonly integrity_check: string;
 };
-
-/** Runs the command with exactly the given variables: `--no-env-file` keeps a local `.env` out of the test. */
-async function runCommand(args: readonly string[], env: NodeJS.ProcessEnv): Promise<CommandResult> {
-  const child = Bun.spawn([process.execPath, "--no-env-file", COMMAND, ...args], {
-    env,
-    stdout: "pipe",
-    stderr: "pipe",
-    timeout: COMMAND_TIMEOUT_MS,
-  });
-  const [stdout, stderr, exitCode] = await Promise.all([
-    new Response(child.stdout).text(),
-    new Response(child.stderr).text(),
-    child.exited,
-  ]);
-
-  return { exitCode, output: stdout + stderr };
-}
 
 function sqliteUrl(path: string): string {
   return pathToFileURL(path).href.replace(/^file:/, "sqlite:");
@@ -132,9 +107,11 @@ describe("SQLite backup command", () => {
     const targetPath = join(folder, "backup.db");
     const before = readLedger(databasePath);
     const progress = { commandDone: false };
-    const command = runCommand([targetPath], { DATABASE_URL: sqliteUrl(databasePath) }).finally(() => {
-      progress.commandDone = true;
-    });
+    const command = runCommand(COMMAND, { args: [targetPath], env: { DATABASE_URL: sqliteUrl(databasePath) } }).finally(
+      () => {
+        progress.commandDone = true;
+      },
+    );
 
     while (!progress.commandDone) {
       writePairs(database, PAIRS_PER_WRITE);
@@ -219,7 +196,7 @@ describe("SQLite backup command", () => {
   });
 
   test("exits with code 1 when it fails", async () => {
-    const result = await runCommand([], { DATABASE_URL: sqliteUrl(databasePath) });
+    const result = await runCommand(COMMAND, { env: { DATABASE_URL: sqliteUrl(databasePath) } });
 
     expect(result.exitCode).toBe(1);
     expect(result.output).toContain("Give the path of the backup file");

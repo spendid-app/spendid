@@ -160,3 +160,15 @@ export async function openEmptyDatabase<Schema = Database>(
 ): Promise<TestDatabase<Schema>> {
   return kind === "sqlite" ? openEmptySqliteDatabase<Schema>() : await openEmptyPostgresDatabase<Schema>(env);
 }
+
+/**
+ * Lists the tables of a test database.
+ *
+ * @param db - Database to introspect.
+ * @returns The names of its tables, sorted.
+ */
+export async function readTableNames<Schema>(db: Kysely<Schema>): Promise<string[]> {
+  const tables = await db.introspection.getTables();
+
+  return tables.map((table) => table.name).toSorted();
+}

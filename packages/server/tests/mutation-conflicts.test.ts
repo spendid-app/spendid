@@ -22,8 +22,11 @@ import {
   summaries,
 } from "./mutation-batches";
 import type { BatchGroup } from "./mutation-batches";
+import { mutationBuilders } from "./sync-api";
 
 const nextId = fixedIdSequence();
+
+const builders = mutationBuilders(nextId);
 
 /** Result of a mutation alone in its batch. */
 function only(results: readonly MutationResult[]): MutationResult {
@@ -36,29 +39,16 @@ function only(results: readonly MutationResult[]): MutationResult {
   return result;
 }
 
-function participantUpsert(entityId: string, name: string, baseRev: number | null): MutationEnvelope {
-  return mutationOf("participant.upsert", { mutationId: nextId(), entityId, name, baseRev });
-}
-
-function categoryUpsert(entityId: string, name: string, baseRev: number | null): MutationEnvelope {
-  return mutationOf("category.upsert", { mutationId: nextId(), entityId, name, icon: "🍕", baseRev });
-}
-
 function weightedExpense(group: BatchGroup, entityId: string, baseRev: number | null): MutationEnvelope {
-  return mutationOf("expense.upsert", {
-    mutationId: nextId(),
+  return builders.expenseUpsert(
     entityId,
-    baseRev,
-    expense: {
+    {
       ...evenExpense(group.aliceId, [group.aliceId]),
       splitMethod: "shares",
       shares: [{ participantId: group.aliceId, weight: 3 }],
     },
-  });
-}
-
-function expenseDelete(entityId: string, baseRev: number): MutationEnvelope {
-  return mutationOf("expense.delete", { mutationId: nextId(), entityId, baseRev });
+    baseRev,
+  );
 }
 
 describe.each(DATABASE_KINDS)("conflicts of the mutation batch on %s", (kind) => {
@@ -117,18 +107,18 @@ describe.each(DATABASE_KINDS)("conflicts of the mutation batch on %s", (kind) =>
 
     await send(
       group,
-      participantUpsert(bobId, "Bob", null),
-      categoryUpsert(categoryId, "Food", null),
+      builders.participantUpsert(bobId, "Bob", null),
+      builders.categoryUpsert(categoryId, "Food", null),
       weightedExpense(group, expenseId, null),
-      participantUpsert(bobId, "Robert", 1),
-      categoryUpsert(categoryId, "Meals", 1),
+      builders.participantUpsert(bobId, "Robert", 1),
+      builders.categoryUpsert(categoryId, "Meals", 1),
       weightedExpense(group, expenseId, 1),
     );
 
     const results = await send(
       group,
-      participantUpsert(bobId, "Bobby", 1),
-      categoryUpsert(categoryId, "Dinners", 1),
+      builders.participantUpsert(bobId, "Bobby", 1),
+      builders.categoryUpsert(categoryId, "Dinners", 1),
       weightedExpense(group, expenseId, 1),
     );
 
@@ -153,7 +143,7 @@ describe.each(DATABASE_KINDS)("conflicts of the mutation batch on %s", (kind) =>
 
   test("answers an upsert without a base revision on an entity that exists with a conflict, never a change", async () => {
     const group = await insertBatchGroup(database.db, nextId);
-    const result = only(await send(group, participantUpsert(group.aliceId, "Alicia", null)));
+    const result = only(await send(group, builders.participantUpsert(group.aliceId, "Alicia", null)));
 
     expect(summaries([result])).toEqual([conflict(1)]);
     expect(participantSchema.parse(result.current)).toMatchObject({ name: "Alice", linked: true });
@@ -164,7 +154,7 @@ describe.each(DATABASE_KINDS)("conflicts of the mutation batch on %s", (kind) =>
     const group = await insertBatchGroup(database.db, nextId);
     const expenseId = nextId();
 
-    await send(group, weightedExpense(group, expenseId, null), expenseDelete(expenseId, 1));
+    await send(group, weightedExpense(group, expenseId, null), builders.expenseDelete(expenseId, 1));
 
     const results = await send(
       group,
@@ -185,13 +175,17 @@ describe.each(DATABASE_KINDS)("conflicts of the mutation batch on %s", (kind) =>
 
     await send(
       group,
-      participantUpsert(bobId, "Bob", null),
-      categoryUpsert(categoryId, "Food", null),
+      builders.participantUpsert(bobId, "Bob", null),
+      builders.categoryUpsert(categoryId, "Food", null),
       mutationOf("participant.delete", { mutationId: nextId(), entityId: bobId, baseRev: 1 }),
       mutationOf("category.delete", { mutationId: nextId(), entityId: categoryId, baseRev: 1 }),
     );
 
-    const results = await send(group, participantUpsert(bobId, "Robert", 1), categoryUpsert(categoryId, "Meals", 1));
+    const results = await send(
+      group,
+      builders.participantUpsert(bobId, "Robert", 1),
+      builders.categoryUpsert(categoryId, "Meals", 1),
+    );
 
     expect(summaries(results)).toEqual([conflict(null), conflict(null)]);
     expect(results.map((result) => result.current)).toEqual([null, null]);
@@ -205,16 +199,16 @@ describe.each(DATABASE_KINDS)("conflicts of the mutation batch on %s", (kind) =>
 
     await send(
       group,
-      participantUpsert(bobId, "Bob", null),
-      participantUpsert(bobId, "Robert", 1),
+      builders.participantUpsert(bobId, "Bob", null),
+      builders.participantUpsert(bobId, "Robert", 1),
       weightedExpense(group, expenseId, null),
-      expenseDelete(expenseId, 1),
+      builders.expenseDelete(expenseId, 1),
     );
 
     const results = await send(
       group,
       mutationOf("participant.delete", { mutationId: nextId(), entityId: bobId, baseRev: 1 }),
-      expenseDelete(expenseId, 1),
+      builders.expenseDelete(expenseId, 1),
     );
 
     expect(summaries(results)).toEqual([conflict(2), applied(null, null)]);
@@ -226,13 +220,13 @@ describe.each(DATABASE_KINDS)("conflicts of the mutation batch on %s", (kind) =>
     const group = await insertBatchGroup(database.db, nextId);
     const results = await send(
       group,
-      participantUpsert(nextId(), "Bob", null),
-      participantUpsert(group.aliceId, "Alicia", 4),
-      categoryUpsert(nextId(), "Food", null),
+      builders.participantUpsert(nextId(), "Bob", null),
+      builders.participantUpsert(group.aliceId, "Alicia", 4),
+      builders.categoryUpsert(nextId(), "Food", null),
     );
     const dependencies = recordingDependencies(database.db);
 
-    await sendBatch(dependencies, group, [participantUpsert(group.aliceId, "Alicia", 4)]);
+    await sendBatch(dependencies, group, [builders.participantUpsert(group.aliceId, "Alicia", 4)]);
 
     expect(summaries(results)).toEqual([applied(1, 1), conflict(1), applied(1, 2)]);
     expect(await readSeqs(database.db, group.groupId)).toEqual([1, 2]);

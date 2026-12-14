@@ -2,19 +2,19 @@ import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import type { OpenAPIHono } from "@hono/zod-openapi";
 import { MAX_CATEGORIES_PER_GROUP } from "@spendid/shared";
 import { migrateToLatest } from "../src/db/migrator";
-import { mutationBatchResultSchema } from "../src/models/mutation-results";
 import type { MutationResult } from "../src/models/mutation-results";
 import type { MutationEnvelope } from "../src/models/mutations";
 import { countCategories } from "../src/repositories/category-reads";
 import { insertCategories } from "../src/repositories/category-writes";
-import { createAccountsApp, requestAs, signUpAccount } from "./accounts";
+import { createAccountsApp, signUpAccount } from "./accounts";
 import type { TestAccount } from "./accounts";
 import { DATABASE_KINDS, openEmptyDatabase } from "./db/databases";
 import type { TestDatabase } from "./db/databases";
-import { groupPath, ownerGroup } from "./group-api";
+import { ownerGroup } from "./group-api";
 import { fixedIdSequence } from "./ids";
-import { asReplayed, contiguous, mutationOf, readCounter, readSeqs } from "./mutation-batches";
+import { asReplayed, contiguous, readCounter, readSeqs } from "./mutation-batches";
 import type { LogAdvance } from "./mutation-batches";
+import { postMutations, mutationBuilders } from "./sync-api";
 import { SETUP_TIMEOUT_MS } from "./timeouts";
 
 /** Clients that send their batches to one group at the same time. */
@@ -28,17 +28,15 @@ const CATEGORIES_LEFT = 2;
 
 const nextId = fixedIdSequence();
 
-function participantUpsert(name: string): MutationEnvelope {
-  return mutationOf("participant.upsert", { mutationId: nextId(), entityId: nextId(), name });
-}
-
-function categoryUpsert(name: string): MutationEnvelope {
-  return mutationOf("category.upsert", { mutationId: nextId(), entityId: nextId(), name, icon: "🎁" });
-}
+const builders = mutationBuilders(nextId);
 
 /** Batch of one client: a participant of its own, one whose name is taken, and a category of its own. */
 function clientBatch(client: number): MutationEnvelope[] {
-  return [participantUpsert(`Client ${client}`), participantUpsert("Owner"), categoryUpsert(`Category ${client}`)];
+  return [
+    builders.newParticipant(`Client ${client}`),
+    builders.newParticipant("Owner"),
+    builders.newCategory(`Category ${client}`),
+  ];
 }
 
 function writtenSeqs(results: readonly MutationResult[]): number[] {
@@ -56,14 +54,6 @@ describe.each(DATABASE_KINDS)("concurrent mutation batches on %s", (kind) => {
     const [group] = await ownerGroup(app, database.db, owner, nextId());
 
     return [group.id, (await readSeqs(database.db, group.id)).length];
-  }
-
-  async function post(groupId: string, mutations: readonly MutationEnvelope[]): Promise<MutationResult[]> {
-    const response = await requestAs(app, "POST", groupPath(groupId, "/mutations"), owner.token, { mutations });
-
-    expect(response.status).toBe(200);
-
-    return mutationBatchResultSchema.parse(await response.json()).results;
   }
 
   beforeAll(async () => {
@@ -91,7 +81,7 @@ describe.each(DATABASE_KINDS)("concurrent mutation batches on %s", (kind) => {
     advances.length = 0;
 
     const outcomes = await Promise.all(
-      Array.from({ length: CLIENT_COUNT }, (_, client) => post(groupId, clientBatch(client))),
+      Array.from({ length: CLIENT_COUNT }, (_, client) => postMutations(app, owner, groupId, clientBatch(client))),
     );
     const total = created + CLIENT_COUNT * ROWS_PER_CLIENT;
 
@@ -121,7 +111,10 @@ describe.each(DATABASE_KINDS)("concurrent mutation batches on %s", (kind) => {
   test("the same batch sent twice in parallel applies once, then replays the stored results", async () => {
     const [groupId, created] = await newGroup();
     const batch = clientBatch(0);
-    const outcomes = await Promise.all([post(groupId, batch), post(groupId, batch)]);
+    const outcomes = await Promise.all([
+      postMutations(app, owner, groupId, batch),
+      postMutations(app, owner, groupId, batch),
+    ]);
     const fresh = outcomes.filter((results) => results.every((result) => !result.replayed));
     const replayed = outcomes.filter((results) => results.every((result) => result.replayed));
 
@@ -145,7 +138,9 @@ describe.each(DATABASE_KINDS)("concurrent mutation batches on %s", (kind) => {
     await insertCategories(database.db, groupId, filler);
 
     const outcomes = await Promise.all(
-      Array.from({ length: CLIENT_COUNT }, (_, client) => post(groupId, [categoryUpsert(`Racer ${client}`)])),
+      Array.from({ length: CLIENT_COUNT }, (_, client) =>
+        postMutations(app, owner, groupId, [builders.newCategory(`Racer ${client}`)]),
+      ),
     );
     const results = outcomes.flat();
 

@@ -16,7 +16,8 @@ import type { TestAccount } from "./accounts";
 import { DATABASE_KINDS, openEmptyDatabase } from "./db/databases";
 import type { TestDatabase } from "./db/databases";
 import { errorCode } from "./error-body";
-import { createGroupAs, groupPath, joinTokenOf, ownerGroup, readLog } from "./group-api";
+import { createGroupAs, groupPath, joinTokenOf, ownerGroup, readLog, readGroup } from "./group-api";
+import { insertNewParticipant } from "./group-rows";
 import { removeMember } from "./groups";
 import { fixedIdSequence } from "./ids";
 import { joinPath, previewPath } from "./invitation-api";
@@ -41,17 +42,6 @@ describe.each(DATABASE_KINDS)("invitation links on %s", (kind) => {
     return await signUpAccount(app, database, name);
   }
 
-  async function insertParticipant(groupId: string, name: string, archived = false): Promise<string> {
-    const id = nextId();
-
-    await database.db
-      .insertInto("participants")
-      .values({ id, group_id: groupId, name, name_key: name.toLowerCase(), archived })
-      .execute();
-
-    return id;
-  }
-
   async function preview(token: string, account: TestAccount): Promise<InvitationPreview> {
     const response = await app.request(previewPath(token), { headers: bearer(account.token) });
 
@@ -66,14 +56,6 @@ describe.each(DATABASE_KINDS)("invitation links on %s", (kind) => {
 
   async function joined(token: string, account: TestAccount, body: unknown): Promise<Group> {
     const response = await join(token, account, body);
-
-    expect(response.status).toBe(200);
-
-    return groupSchema.parse(await response.json());
-  }
-
-  async function readGroup(groupId: string, account: TestAccount): Promise<Group> {
-    const response = await app.request(groupPath(groupId), { headers: bearer(account.token) });
 
     expect(response.status).toBe(200);
 
@@ -102,10 +84,10 @@ describe.each(DATABASE_KINDS)("invitation links on %s", (kind) => {
   describe("GET /v1/invitations/{token}", () => {
     test("previews the title and the active participants linked to no account, by name", async () => {
       const [group, token] = await ownerGroup(app, database.db, owner, nextId());
-      const zoe = await insertParticipant(group.id, "Zoe");
-      const ben = await insertParticipant(group.id, "Ben");
+      const zoe = await insertNewParticipant(database.db, group.id, { name: "Zoe" }, nextId);
+      const ben = await insertNewParticipant(database.db, group.id, { name: "Ben" }, nextId);
 
-      await insertParticipant(group.id, "Former", true);
+      await insertNewParticipant(database.db, group.id, { name: "Former", archived: true }, nextId);
 
       const visitor = await signUp("Visitor");
 
@@ -128,9 +110,9 @@ describe.each(DATABASE_KINDS)("invitation links on %s", (kind) => {
 
     beforeAll(async () => {
       [group, token] = await ownerGroup(app, database.db, owner, nextId());
-      ben = await insertParticipant(group.id, "Ben");
-      await insertParticipant(group.id, "Zoe");
-      former = await insertParticipant(group.id, "Former", true);
+      ben = await insertNewParticipant(database.db, group.id, { name: "Ben" }, nextId);
+      await insertNewParticipant(database.db, group.id, { name: "Zoe" }, nextId);
+      former = await insertNewParticipant(database.db, group.id, { name: "Former", archived: true }, nextId);
       bruno = await signUp("Bruno");
     }, LONG_SETUP_TIMEOUT_MS);
 
@@ -192,7 +174,7 @@ describe.each(DATABASE_KINDS)("invitation links on %s", (kind) => {
       "serves two accounts claiming the same participant at once one after the other",
       async () => {
         const [other, otherToken] = await ownerGroup(app, database.db, owner, nextId());
-        const shared = await insertParticipant(other.id, "Shared");
+        const shared = await insertNewParticipant(database.db, other.id, { name: "Shared" }, nextId);
         const [first, second] = [await signUp("First"), await signUp("Second")];
         const responses = await Promise.all([
           join(otherToken, first, { participantId: shared }),
@@ -223,7 +205,7 @@ describe.each(DATABASE_KINDS)("invitation links on %s", (kind) => {
 
     test("refuses a participant of another group with 400 invalid_request", async () => {
       const [other] = await ownerGroup(app, database.db, owner, nextId());
-      const stranger = await insertParticipant(other.id, "Stranger");
+      const stranger = await insertNewParticipant(database.db, other.id, { name: "Stranger" }, nextId);
       const fay = await signUp("Fay");
       const response = await join(token, fay, { participantId: stranger });
 
@@ -260,7 +242,7 @@ describe.each(DATABASE_KINDS)("invitation links on %s", (kind) => {
       );
       const hana = await signUp("Hana");
 
-      await insertParticipant(full.id, "Second");
+      await insertNewParticipant(database.db, full.id, { name: "Second" }, nextId);
 
       const beyond = await join(fullToken, hana, { newParticipantName: "Third" }, limited);
       const claim = await join(fullToken, hana, {
@@ -299,8 +281,8 @@ describe.each(DATABASE_KINDS)("invitation links on %s", (kind) => {
 
       expect(group.invitationToken).toBe(token);
       expect(member.invitationToken).toBe(token);
-      expect((await readGroup(group.id, reader)).invitationToken).toBe(token);
-      expect((await readGroup(group.id, owner)).invitationToken).toBe(token);
+      expect((await readGroup(app, reader, group.id)).invitationToken).toBe(token);
+      expect((await readGroup(app, owner, group.id)).invitationToken).toBe(token);
       expect(listed?.invitationToken).toBe(token);
     });
 
@@ -324,7 +306,7 @@ describe.each(DATABASE_KINDS)("invitation links on %s", (kind) => {
       try {
         await preview(token, guest);
         await joined(token, guest, { newParticipantName: "Guest" });
-        await readGroup(group.id, guest);
+        await readGroup(app, guest, group.id);
         await join(token, guest, { newParticipantName: "Guest again" });
 
         const newToken = await regenerate(group.id);
@@ -390,9 +372,9 @@ describe.each(DATABASE_KINDS)("invitation links on %s", (kind) => {
 
       await joined(oldToken, member, { newParticipantName: "Nadia" });
 
-      const before = await readGroup(group.id, member);
+      const before = await readGroup(app, member, group.id);
       const newToken = await regenerate(group.id);
-      const after = await readGroup(group.id, member);
+      const after = await readGroup(app, member, group.id);
       const log = await readLog(database.db, group.id);
 
       expect(after).toEqual({
