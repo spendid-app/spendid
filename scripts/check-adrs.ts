@@ -85,6 +85,13 @@ function formatAdrNumber(value: number): string {
   return String(value).padStart(ADR_NUMBER_DIGITS, "0");
 }
 
+/** Tells whether the value is a YYYY-MM-DD day that exists: parsing rolls 30 February over to March. */
+function isCalendarDate(value: string): boolean {
+  const time = DATE.test(value) ? Date.parse(value) : Number.NaN;
+
+  return !Number.isNaN(time) && new Date(time).toISOString().startsWith(value);
+}
+
 function checkField(name: string, value: string, numbers: ReadonlySet<string>): string | undefined {
   switch (name) {
     case "Status": {
@@ -104,9 +111,7 @@ function checkField(name: string, value: string, numbers: ReadonlySet<string>): 
     }
 
     case "Date": {
-      return DATE.test(value) && !Number.isNaN(Date.parse(value))
-        ? undefined
-        : `The date "${value}" is not a valid YYYY-MM-DD date.`;
+      return isCalendarDate(value) ? undefined : `The date "${value}" is not a valid YYYY-MM-DD date.`;
     }
 
     case "Issue": {

@@ -78,6 +78,13 @@ describe("checkAdr", () => {
     expect(messages(adr().replace("#60", "60"))).toHaveLength(1);
   });
 
+  test("rejects a day that its month does not have", () => {
+    expect(messages(adr().replace("2026-11-23", "2026-02-30"))).toEqual([
+      'The date "2026-02-30" is not a valid YYYY-MM-DD date.',
+    ]);
+    expect(messages(adr().replace("2026-11-23", "2028-02-29"))).toEqual([]);
+  });
+
   test("rejects a file name that is not a number and a title in kebab-case", () => {
     const file: AdrFile = { file: "2-A_Decision.md", source: adr() };
 

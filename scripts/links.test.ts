@@ -1,9 +1,14 @@
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 
+import { REPO_ROOT } from "./config";
 import { checkLinks, collectMarkdownFiles, type LinkProblem } from "./links";
+
+type Manifest = {
+  readonly scripts: Readonly<Record<"check", string>>;
+};
 
 let root = "";
 
@@ -62,9 +67,38 @@ describe("checkLinks", () => {
     expect(run().map((problem) => problem.file)).toEqual(["README.md"]);
   });
 
+  test("checks the hand-written Markdown files outside docs", () => {
+    const files = [
+      ".claude/skills/check/SKILL.md",
+      ".github/PULL_REQUEST_TEMPLATE.md",
+      "CONTRIBUTING.md",
+      "SECURITY.md",
+      "packages/fixtures/README.md",
+      "packages/web/AGENTS.md",
+    ];
+
+    for (const file of files) {
+      write(file, "[broken](missing.md)\n");
+    }
+
+    expect(
+      run()
+        .map((problem) => problem.file.replaceAll("\\", "/"))
+        .toSorted(),
+    ).toEqual(files.toSorted());
+  });
+
   test("skips the ignored ADR template", () => {
     write("docs/dev/decisions/0000-template.md", "[placeholder](NNNN-title.md)\n");
 
     expect(run()).toEqual([]);
+  });
+});
+
+describe("the check script", () => {
+  test("runs the link check, so that a broken link fails it", () => {
+    const manifest: Manifest = JSON.parse(readFileSync(join(REPO_ROOT, "package.json"), "utf8"));
+
+    expect(manifest.scripts.check.split(" && ")).toContain("bun run check:links");
   });
 });

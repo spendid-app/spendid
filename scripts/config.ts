@@ -8,11 +8,14 @@ import { fileURLToPath } from "node:url";
  */
 export const REPO_ROOT: string = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 
-/** Directories (relative to the repository root) scanned recursively for Markdown files. */
-export const MARKDOWN_DIRECTORIES: readonly string[] = ["docs"];
-
-/** Markdown files (relative to the repository root) scanned individually when they exist. */
-export const MARKDOWN_ROOT_FILES: readonly string[] = ["README.md", "AGENTS.md"];
+/** Glob patterns (relative to the repository root) of the hand-written Markdown files whose links are checked. */
+export const MARKDOWN_PATTERNS: readonly string[] = [
+  "*.md",
+  "docs/**/*.md",
+  "packages/*/*.md",
+  ".github/*.md",
+  ".claude/skills/*/SKILL.md",
+];
 
 /** Extension of the files parsed for links and anchors. */
 export const MARKDOWN_EXTENSION = ".md";
