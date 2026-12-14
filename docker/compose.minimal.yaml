@@ -6,7 +6,7 @@ services:
     restart: unless-stopped
     env_file: minimal.env
     environment:
-      STORAGE_DIR_RECORD: /data/storage-dir
+      STORAGE_DIR: /data/media
     ports:
       - "3000:3000"
     volumes:
@@ -20,6 +20,7 @@ services:
     env_file: backup.env
     environment:
       DATABASE_URL: sqlite:///data/spendid.db
+      STORAGE_DIR: /data/media
     entrypoint: ["sh", "/opt/spendid/backup.sh"]
     command: ["schedule"]
     volumes:

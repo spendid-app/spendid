@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
-import { existsSync, mkdtempSync, writeFileSync, readFileSync, realpathSync } from "node:fs";
+import { existsSync, mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
@@ -180,27 +180,6 @@ describe("SQLite database file at server startup", () => {
     expect(exitCode).toBe(1);
     expect(output).toContain(DATABASE_REFUSED);
   });
-});
-
-describe("record of the media folder at server startup", () => {
-  test(
-    "writes the absolute path of STORAGE_DIR into STORAGE_DIR_RECORD before it listens",
-    async () => {
-      const folder = temporaryFolder();
-      const recordPath = join(folder, "storage-dir");
-      const env = withRequiredVars({
-        DATABASE_URL: driveLessSqliteUrl(join(folder, "spendid.db")),
-        PORT: String(freePort()),
-        STORAGE_DIR: "photos",
-        STORAGE_DIR_RECORD: recordPath,
-      });
-      const { text, found } = await startUntilListening(env, folder);
-
-      expect(found ? LISTENING : text).toBe(LISTENING);
-      expect(readFileSync(recordPath, "utf8")).toBe(join(realpathSync(folder), "photos"));
-    },
-    LISTEN_TIMEOUT_MS,
-  );
 });
 
 describe.each(DATABASE_KINDS)("migrations at server startup on %s", (kind) => {

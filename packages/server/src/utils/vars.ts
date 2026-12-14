@@ -121,7 +121,6 @@ const varsSchema = z
     SMTP_URL: z.url({ protocol: /^smtps?$/, error: "SMTP_URL must be an smtp:// or smtps:// URL." }).optional(),
     SMTP_FROM: z.string().optional(),
     STORAGE_DIR: z.string().default(DEFAULT_STORAGE_DIR),
-    STORAGE_DIR_RECORD: z.string().optional(),
     LIMIT_PARTICIPANTS: limitSchema(
       "LIMIT_PARTICIPANTS",
       DEFAULT_SERVER_LIMITS.participantsPerGroup,

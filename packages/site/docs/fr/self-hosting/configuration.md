@@ -81,22 +81,21 @@ Le serveur crée lui-même ses tables : à chaque démarrage, avant d'accepter d
 
 ## Stockage et limites
 
-| Variable                    | Défaut        | Min | Max       | Rôle                                                         |
-| --------------------------- | ------------- | --- | --------- | ------------------------------------------------------------ |
-| `STORAGE_DIR`               | `/data/media` |     |           | Dossier des pièces jointes et photos                         |
-| `STORAGE_DIR_RECORD`        |               |     |           | Fichier où le serveur écrit `STORAGE_DIR` pour la sauvegarde |
-| `LIMIT_PARTICIPANTS`        | `100`         | `1` | `1000`    | Participants par groupe                                      |
-| `LIMIT_EXPENSES`            | `10000`       | `1` | `1000000` | Dépenses par groupe                                          |
-| `LIMIT_PHOTOS_PER_EXPENSE`  | `5`           | `1` | `20`      | Photos par dépense                                           |
-| `LIMIT_PHOTO_MB`            | `5`           | `1` | `20`      | Taille d'une photo, en Mio                                   |
-| `EVENT_STREAMS_PER_ACCOUNT` | `10`          | `1` | `100`     | Flux d'événements qu'un compte garde ouverts à la fois       |
-| `IMAGE_ENCODES`             | `2`           | `1` | `16`      | Images réencodées à la fois                                  |
+| Variable                    | Défaut        | Min | Max       | Rôle                                                   |
+| --------------------------- | ------------- | --- | --------- | ------------------------------------------------------ |
+| `STORAGE_DIR`               | `/data/media` |     |           | Dossier des pièces jointes et photos                   |
+| `LIMIT_PARTICIPANTS`        | `100`         | `1` | `1000`    | Participants par groupe                                |
+| `LIMIT_EXPENSES`            | `10000`       | `1` | `1000000` | Dépenses par groupe                                    |
+| `LIMIT_PHOTOS_PER_EXPENSE`  | `5`           | `1` | `20`      | Photos par dépense                                     |
+| `LIMIT_PHOTO_MB`            | `5`           | `1` | `20`      | Taille d'une photo, en Mio                             |
+| `EVENT_STREAMS_PER_ACCOUNT` | `10`          | `1` | `100`     | Flux d'événements qu'un compte garde ouverts à la fois |
+| `IMAGE_ENCODES`             | `2`           | `1` | `16`      | Images réencodées à la fois                            |
 
 Chaque appareil d'un compte garde un flux d'événements, qui le prévient quand un groupe change. Ouvrir un flux de plus que `EVENT_STREAMS_PER_ACCOUNT` ferme le plus ancien, dont l'appareil attend une minute avant de se reconnecter.
 
 Le serveur réencode chaque image envoyée, photo de justificatif ou photo de profil, avant de la stocker, et décoder la plus grande image acceptée prend plus d'une centaine de Mio. Il réencode au plus `IMAGE_ENCODES` images à la fois, et les autres envois attendent leur tour : abaissez-la à 1 sur un serveur qui a peu de mémoire, augmentez-la sur un serveur qui a de la mémoire et des cœurs en réserve.
 
-Avec l'image, gardez `STORAGE_DIR` sous `/data`, le volume : un dossier ailleurs est perdu quand le conteneur est recréé.
+Les fichiers Compose fixent `STORAGE_DIR` à `/data/media` pour le serveur et le service de sauvegarde : une valeur dans `minimal.env` ou `complete.env` n'y a donc aucun effet. Pour garder les photos ailleurs, montez un volume sur `/data/media` dans les deux services `spendid` et `backup`, accessible en écriture à l'utilisateur `65532`. Avec l'image et votre propre configuration, gardez `STORAGE_DIR` sous `/data`, le volume : un dossier ailleurs est perdu quand le conteneur est recréé.
 
 Une valeur au-dessus de son maximum interrompt le démarrage, avec un message qui nomme la variable et son maximum (`LIMIT_EXPENSES must be at most 1000000.`). Les maximums gardent le solde d'un groupe sous 2^63.
 
