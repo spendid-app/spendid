@@ -52,6 +52,7 @@
     "packages/server": {
       "name": "@spendid/server",
       "dependencies": {
+        "@better-auth/core": "1.7.29",
         "@hono/zod-openapi": "1.6.4",
         "@loglayer/transport-logtape": "2.3.0",
         "@logtape/logtape": "2.4.3",

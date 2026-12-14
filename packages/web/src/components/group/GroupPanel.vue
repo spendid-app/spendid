@@ -1,19 +1,13 @@
 <script setup lang="ts">
   import UIcon from "@nuxt/ui/components/Icon.vue";
   import UTooltip from "@nuxt/ui/components/Tooltip.vue";
-  import { computed, nextTick, useTemplateRef } from "vue";
+  import { computed, nextTick, useId, useTemplateRef } from "vue";
   import { useI18n } from "vue-i18n";
   import { RouterLink, useRoute } from "vue-router";
   import { appIcons } from "../../config/icons";
   import { GROUP_PANEL_WIDTH_REM } from "../../config/layout";
-  import {
-    GROUP_PANEL_TABS,
-    groupPanelLocation,
-    PANEL_QUERY,
-    PARTICIPANTS_PANEL,
-    ROUTE_NAMES,
-    type GroupPanelTab,
-  } from "../../router/names";
+  import { groupScreenOf } from "../../router/groupScreen";
+  import { GROUP_PANEL_TABS, groupPanelLocation, type GroupPanelTab } from "../../router/names";
   import { useGroupPanelStore } from "../../stores/groupPanel";
   import PaneSplitter from "../PaneSplitter.vue";
   import AppEmpty from "../states/AppEmpty.vue";
@@ -23,31 +17,27 @@
 
   interface GroupPanelProps {
     groupId: string;
-    /** Identifier of the panel, which the button of the group header controls. */
-    panelId: string;
     collapsed: boolean;
   }
 
-  const { groupId, panelId, collapsed } = defineProps<GroupPanelProps>();
+  const { groupId, collapsed } = defineProps<GroupPanelProps>();
   const emit = defineEmits<{ collapse: [collapsed: boolean] }>();
 
   const { t } = useI18n();
   const route = useRoute();
   const panel = useGroupPanelStore();
   const content = useTemplateRef<HTMLElement>("content");
+  const panelId = useId();
 
-  const showsExpense = computed(
-    () => route.name === ROUTE_NAMES.groupExpense || route.name === ROUTE_NAMES.groupExpenseNew,
-  );
-  const showsParticipants = computed(() => route.query[PANEL_QUERY] === PARTICIPANTS_PANEL);
+  const screen = computed(() => groupScreenOf(route));
 
   /** The expenses show beside the panel, so their own route leaves it on the balance. */
   const tab = computed<GroupPanelTab>(() => {
-    if (showsParticipants.value) {
+    const { section, participantsAsked } = screen.value;
+
+    if (participantsAsked) {
       return "participants";
     }
-
-    const section = route.meta.groupSection ?? "expenses";
 
     return section === "expenses" ? "balance" : section;
   });
@@ -105,7 +95,7 @@
       class="relative flex h-full flex-col overflow-hidden border-s border-default bg-default"
       :style="{ width: `${collapsed ? GROUP_PANEL_WIDTH_REM.rail : panel.widthRem}rem` }"
     >
-      <ExpenseView v-if="showsExpense && !collapsed" class="min-h-0 overflow-y-auto">
+      <ExpenseView v-if="screen.kind === 'expense' && !collapsed" class="min-h-0 overflow-y-auto">
         <template #actions>
           <PanelToggle :panel-id="panelId" :collapsed="collapsed" @click="toggle" />
           <span aria-hidden="true" class="mx-1 h-8 w-px shrink-0 bg-(--ui-border-accented)" />

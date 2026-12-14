@@ -39,7 +39,29 @@ describe("diffCurrencies", () => {
   ]);
 
   test("reports nothing when both sides agree", () => {
-    expect(diffCurrencies(iso, new Map(iso))).toEqual({ missing: [], extra: [], changed: [] });
+    expect(diffCurrencies(iso, { currencies: new Map(iso), withdrawn: new Map() })).toEqual({
+      missing: [],
+      extra: [],
+      changed: [],
+    });
+  });
+
+  test("accepts a withdrawn code that the ISO list no longer has", () => {
+    const table = { currencies: new Map(iso), withdrawn: new Map([["ZZW", 2]]) };
+
+    expect(diffCurrencies(iso, table)).toEqual({ missing: [], extra: [], changed: [] });
+  });
+
+  test("reports a withdrawn code that the ISO list has again", () => {
+    const table = {
+      currencies: new Map([
+        ["EUR", 2],
+        ["JPY", 0],
+      ]),
+      withdrawn: new Map([["CLF", 4]]),
+    };
+
+    expect(diffCurrencies(iso, table)).toEqual({ missing: ["CLF"], extra: [], changed: [] });
   });
 
   test("reports missing, extra and changed currencies, sorted", () => {
@@ -50,28 +72,36 @@ describe("diffCurrencies", () => {
       ["ABC", 2],
     ]);
 
-    expect(diffCurrencies(iso, table)).toEqual({ missing: ["CLF"], extra: ["ABC", "XYZ"], changed: ["EUR"] });
+    expect(diffCurrencies(iso, { currencies: table, withdrawn: new Map() })).toEqual({
+      missing: ["CLF"],
+      extra: ["ABC", "XYZ"],
+      changed: ["EUR"],
+    });
   });
 });
 
 describe("parseCurrencyTable", () => {
-  test("reads the exponents of the currencies object", () => {
-    const table = parseCurrencyTable(JSON.stringify({ description: "Test table.", currencies: { EUR: 2, JPY: 0 } }));
+  test("reads the exponents of the current and withdrawn currencies", () => {
+    const table = parseCurrencyTable(
+      JSON.stringify({ description: "Test table.", currencies: { EUR: 2, JPY: 0 }, withdrawn: { ZZW: 3 } }),
+    );
 
-    expect(Object.fromEntries(table)).toEqual({ EUR: 2, JPY: 0 });
+    expect(Object.fromEntries(table.currencies)).toEqual({ EUR: 2, JPY: 0 });
+    expect(Object.fromEntries(table.withdrawn)).toEqual({ ZZW: 3 });
   });
 
   test("reads the table of the fixtures", () => {
     const table = parseCurrencyTable(readFileSync(CURRENCIES_FIXTURE_FILE, "utf8"));
 
-    expect(table.get("EUR")).toBe(2);
+    expect(table.currencies.get("EUR")).toBe(2);
   });
 
   test.each([
-    ["a file that is not an object", "[]"],
-    ["a file without a currencies object", JSON.stringify({ currencies: [] })],
-  ])("rejects %s", (_title, json) => {
-    expect(() => parseCurrencyTable(json)).toThrow("The currency table has no currencies object.");
+    ["a file that is not an object", "[]", "currencies"],
+    ["a file without a currencies object", JSON.stringify({ currencies: [], withdrawn: {} }), "currencies"],
+    ["a file without a withdrawn object", JSON.stringify({ currencies: {} }), "withdrawn"],
+  ])("rejects %s", (_title, json, field) => {
+    expect(() => parseCurrencyTable(json)).toThrow(`The currency table has no ${field} object.`);
   });
 
   test.each([
@@ -79,8 +109,13 @@ describe("parseCurrencyTable", () => {
     ["a fraction", 1.5],
     ["a negative number", -1],
   ])("rejects an exponent written as %s", (_title, exponent) => {
-    expect(() => parseCurrencyTable(JSON.stringify({ currencies: { EUR: exponent } }))).toThrow(
-      "The exponent of EUR in the currency table is not a non-negative integer.",
-    );
+    for (const file of [
+      { currencies: { EUR: exponent }, withdrawn: {} },
+      { currencies: {}, withdrawn: { EUR: exponent } },
+    ]) {
+      expect(() => parseCurrencyTable(JSON.stringify(file))).toThrow(
+        "The exponent of EUR in the currency table is not a non-negative integer.",
+      );
+    }
   });
 });

@@ -23,6 +23,7 @@ docs {
   Entries of the group log after since, each with its entryId and the current state of its entity, or null for a
   tombstone. A photo of a deleted expense is null too: drop the photos of an expense you remove. Derive the linked
   field of a participant from the memberships: joining and leaving change no participant. Request the next page with
-  since set to nextSeq and sinceEntryId set to the entryId of the last entry while hasMore is true. Add sinceEntryId
-  whenever since is not 0: resetRequired asks the client to reload the snapshot.
+  since set to nextSeq and sinceEntryId set to nextEntryId while hasMore is true, and keep the two together: the entry
+  at nextSeq may be one the app is not sent. Add sinceEntryId whenever since is not 0: resetRequired asks the client to
+  reload the snapshot.
 }

@@ -24,12 +24,12 @@ describe("authSettings", () => {
   test("reads the registration policy, with the invitation code in invite mode", () => {
     const open = readVars(withRequiredVars({}));
     const closed = readVars(withRequiredVars({ REGISTRATION: "closed" }));
-    const invite = readVars(withRequiredVars({ REGISTRATION: "invite", INVITE_CODE: "welcome" }));
+    const invite = readVars(withRequiredVars({ REGISTRATION: "invite", INVITE_CODE: "welcome-aboard" }));
 
     expect([open, closed, invite].map((vars) => authSettings(vars, undefined).registration)).toEqual([
       { mode: "open" },
       { mode: "closed" },
-      { mode: "invite", inviteCode: "welcome" },
+      { mode: "invite", inviteCode: "welcome-aboard" },
     ]);
   });
 

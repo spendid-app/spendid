@@ -8,7 +8,7 @@ import {
   SIGN_IN_PATH,
   SIGN_UP_PATH,
 } from "../auth/paths";
-import { clientIp } from "../utils/client-ip";
+import { clientRateAddress } from "../utils/client-ip";
 import { createLogger } from "../utils/logger";
 import { rateLimitedException } from "../utils/rate-limiter";
 import type { RateDecision, RateLimit, RateLimiter } from "../utils/rate-limiter";
@@ -90,7 +90,10 @@ export function limitAuthRequests(settings: AuthRateLimitSettings): MiddlewareHa
     if (matched !== undefined) {
       const [path, rule] = matched;
 
-      refuseOverLimit(path, settings.limiter.consume(`${path} ip ${clientIp(c, settings.trustProxy)}`, rule.perIp));
+      refuseOverLimit(
+        path,
+        settings.limiter.consume(`${path} ip ${clientRateAddress(c, settings.trustProxy)}`, rule.perIp),
+      );
     }
 
     await next();

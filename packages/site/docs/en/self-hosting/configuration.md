@@ -27,7 +27,7 @@ Generate a key with `openssl rand -base64 48`. Keep it apart from your backups: 
 
 The server answers [CORS](https://fetch.spec.whatwg.org/#http-cors-protocol) to the origin of `BASE_URL` and those of `WEB_URLS`, with credentials: a web client served from one of them can call the API from a browser, and any other origin gets no CORS header. The session cookie only travels between a client and an instance of the same site (the same scheme and registrable domain, such as `app.example.com` and `spendid.example.com`); a client on another site signs in with the bearer token instead.
 
-A write (any method but `GET`, `HEAD` and `OPTIONS`) whose `Origin` is neither that of `BASE_URL` nor one of `WEB_URLS` is refused with 403, as is a write that carries the session cookie without an `Origin`. Sign-in, sign-up, password change and reset, and the resend of the verification e-mail are limited per IP address and per account, in the memory of the server; beyond the limit they answer 429 with a `retry-after` header. Behind a reverse proxy, set `TRUST_PROXY` so that the limit counts each client rather than the proxy.
+A write (any method but `GET`, `HEAD` and `OPTIONS`) whose `Origin` is neither that of `BASE_URL` nor one of `WEB_URLS` is refused with 403, as is a write that carries the session cookie without an `Origin`. Sign-in, sign-up, password change and reset, and the resend of the verification e-mail are limited per IP address (per /64 network for IPv6) and per account, in the memory of the server; beyond the limit they answer 429 with a `retry-after` header. Behind a reverse proxy, set `TRUST_PROXY` so that the limit counts each client rather than the proxy.
 
 Routes that cost the server more are limited the same way, per account and per IP address:
 
@@ -68,7 +68,7 @@ The server creates its tables itself: at each start, before it accepts requests,
 | Variable       | Default | Allowed values             | Role                                                                                                                                   |
 | -------------- | ------- | -------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
 | `REGISTRATION` | `open`  | `open`, `invite`, `closed` | `open`: anyone can sign up. `invite`: `INVITE_CODE` or a valid group invitation link is needed. `closed`: no sign-up, even with a link |
-| `INVITE_CODE`  | none    | any text                   | Registration code. Required when `REGISTRATION` is `invite`                                                                            |
+| `INVITE_CODE`  | none    | 12 to 128 characters       | Registration code. Required when `REGISTRATION` is `invite`                                                                            |
 
 ## E-mail
 
@@ -95,7 +95,7 @@ Each device of an account holds one event stream, which tells it when a group ch
 
 The server re-encodes every uploaded image, receipt photo or profile photo, before it stores it, and decoding the largest accepted image takes over a hundred MiB. It re-encodes at most `IMAGE_ENCODES` images at once, and the other uploads wait their turn: lower it to 1 on a server with little memory, raise it on one with memory and cores to spare.
 
-With the image, keep `STORAGE_DIR` under `/data`, the volume: a folder elsewhere is lost when the container is recreated.
+The Compose files set `STORAGE_DIR` to `/data/media` for the server and the backup service, so a value in `minimal.env` or `complete.env` has no effect there. To keep the photos elsewhere, mount a volume on `/data/media` in both the `spendid` and `backup` services, writable by the user `65532`. With the image and your own setup, keep `STORAGE_DIR` under `/data`, the volume: a folder elsewhere is lost when the container is recreated.
 
 A value above its maximum stops the startup, with a message that names the variable and its maximum (`LIMIT_EXPENSES must be at most 1000000.`). The maximums keep the balance of a group below 2^63.
 

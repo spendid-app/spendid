@@ -6,31 +6,40 @@ class ChangesPage {
   const ChangesPage({
     required this.changes,
     required this.nextSeq,
+    required this.nextEntryId,
     required this.hasMore,
     required this.resetRequired,
     this.additionalProperties = const {},
   });
 
-  factory ChangesPage.fromJson(Map<String, Object?> json) => ChangesPage(
-    changes: (json["changes"] as List<Object?>).map((item) => Change.fromJson(item as Map<String, Object?>)).toList(),
-    nextSeq: _readJsonInteger(json["nextSeq"]),
-    hasMore: json["hasMore"] as bool,
-    resetRequired: json["resetRequired"] as bool,
-    additionalProperties: {
-      for (final entry in json.entries)
-        if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    },
-  );
+  factory ChangesPage.fromJson(Map<String, Object?> json) {
+    if (!json.containsKey("nextEntryId")) {
+      throw ArgumentError("Missing required property: nextEntryId");
+    }
+    return ChangesPage(
+      changes: (json["changes"] as List<Object?>).map((item) => Change.fromJson(item as Map<String, Object?>)).toList(),
+      nextSeq: _readJsonInteger(json["nextSeq"]),
+      nextEntryId: json["nextEntryId"] as String?,
+      hasMore: json["hasMore"] as bool,
+      resetRequired: json["resetRequired"] as bool,
+      additionalProperties: {
+        for (final entry in json.entries)
+          if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
+      },
+    );
+  }
 
   final List<Change> changes;
 
   final int nextSeq;
 
+  final String? nextEntryId;
+
   final bool hasMore;
 
   final bool resetRequired;
 
-  static const _knownKeys = <String>{"changes", "nextSeq", "hasMore", "resetRequired"};
+  static const _knownKeys = <String>{"changes", "nextSeq", "nextEntryId", "hasMore", "resetRequired"};
 
   final Map<String, Object?> additionalProperties;
 
@@ -39,6 +48,7 @@ class ChangesPage {
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     "changes": this.changes.map((item) => item.toJson()).toList(),
     "nextSeq": this.nextSeq,
+    "nextEntryId": this.nextEntryId,
     "hasMore": this.hasMore,
     "resetRequired": this.resetRequired,
   };

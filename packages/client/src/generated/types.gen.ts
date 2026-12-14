@@ -322,6 +322,7 @@ export type AggregateMinorUnits = string;
 export type ChangesPage = {
     changes: Array<Change>;
     nextSeq: number;
+    nextEntryId: string | null;
     hasMore: boolean;
     resetRequired: boolean;
 };

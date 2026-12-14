@@ -228,13 +228,16 @@ describe.each(DATABASE_KINDS)("changes route on %s", (kind) => {
     const first = await readChangesPage(app, owner, group.id, { since: 0, limit: pageSize });
     const second = await readChangesPage(app, owner, group.id, {
       since: first.nextSeq,
-      sinceEntryId: first.changes.at(-1)?.entryId,
+      sinceEntryId: first.nextEntryId ?? undefined,
       limit: log.length,
     });
 
     expect(first).toMatchObject({ nextSeq: pageSize, hasMore: true, resetRequired: false });
     expect(first.changes.map((change) => change.seq)).toEqual([1, 2]);
     expect(second).toMatchObject({ nextSeq: log.length, hasMore: false });
+    expect([first.nextEntryId, second.nextEntryId]).toEqual(
+      [log[pageSize - 1], log.at(-1)].map((row) => row?.entry_id ?? null),
+    );
     expect([...first.changes, ...second.changes].map((change) => change.entryId)).toEqual(
       log.map((row) => row.entry_id),
     );
@@ -247,6 +250,7 @@ describe.each(DATABASE_KINDS)("changes route on %s", (kind) => {
     expect(await readChangesPage(app, owner, group.id, { since: last.seq, sinceEntryId: last.entry_id })).toEqual({
       changes: [],
       nextSeq: last.seq,
+      nextEntryId: last.entry_id,
       hasMore: false,
       resetRequired: false,
     });
@@ -261,13 +265,23 @@ describe.each(DATABASE_KINDS)("changes route on %s", (kind) => {
     });
 
     expect(last.entry_id.toUpperCase()).not.toBe(last.entry_id);
-    expect(page.resetRequired).toBe(false);
+    expect(page).toMatchObject({ resetRequired: false, nextEntryId: last.entry_id });
+  });
+
+  test("answers no nextEntryId while nextSeq is 0, whatever sinceEntryId the client sends", async () => {
+    const group = await newGroup();
+
+    await database.db.deleteFrom("change_log").where("group_id", "=", group.id).execute();
+
+    const page = await readChangesPage(app, owner, group.id, { since: 0, sinceEntryId: nextId() });
+
+    expect(page).toMatchObject({ changes: [], nextSeq: 0, nextEntryId: null, resetRequired: false });
   });
 
   test("requires a reset when the log has no entry at since, or one with another entryId", async () => {
     const group = await newGroup();
     const last = await lastEntry(group.id);
-    const reset = { changes: [], nextSeq: 0, hasMore: false, resetRequired: true };
+    const reset = { changes: [], nextSeq: 0, nextEntryId: null, hasMore: false, resetRequired: true };
 
     expect(await readChangesPage(app, owner, group.id, { since: last.seq + 1, sinceEntryId: last.entry_id })).toEqual(
       reset,

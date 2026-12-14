@@ -1,7 +1,7 @@
 <script setup lang="ts">
   import { useQuery } from "@pinia/colada";
   import { getGroupQuery, listGroupsQuery } from "@spendid/client";
-  import { computed, useId, useTemplateRef } from "vue";
+  import { computed, useTemplateRef } from "vue";
   import { useI18n } from "vue-i18n";
   import { RouterView, useRoute, useRouter } from "vue-router";
   import AppPanel from "../components/AppPanel.vue";
@@ -17,6 +17,7 @@
   import { useLayout } from "../composables/layout";
   import { closeOverlay } from "../composables/overlayHistory";
   import { appIcons } from "../config/icons";
+  import { groupScreenOf } from "../router/groupScreen";
   import { groupPanelLocation, PANEL_QUERY, PARTICIPANTS_PANEL } from "../router/names";
 
   const { t } = useI18n();
@@ -25,7 +26,7 @@
   const layout = useLayout();
 
   const groupId = computed(() => String(route.params["groupId"]));
-  const section = computed(() => route.meta.groupSection ?? "expenses");
+  const screen = computed(() => groupScreenOf(route));
 
   const { data: group, status, refetch } = useQuery(() => getGroupQuery({ path: { groupId: groupId.value } }));
   const { data: groupPage } = useQuery(() => listGroupsQuery());
@@ -35,7 +36,7 @@
   );
 
   const participantsOpen = computed({
-    get: () => route.query[PANEL_QUERY] === PARTICIPANTS_PANEL,
+    get: () => screen.value.participantsAsked,
     set: (open: boolean) => {
       if (open) {
         void router.push({ query: { ...route.query, [PANEL_QUERY]: PARTICIPANTS_PANEL } });
@@ -48,7 +49,6 @@
   });
 
   const groupPanel = useTemplateRef("groupPanel");
-  const panelId = useId();
   const { collapsed: panelCollapsed, setCollapsed: setPanelCollapsed } = useGroupPanelVisibility();
 
   /** A large window shows the participants in its panel, the others in a dialog over the page. */
@@ -77,7 +77,7 @@
       <GroupHeader
         :group="group"
         :participant-count="participantCount"
-        :section="section"
+        :section="screen.section"
         :layout="layout"
         @open-participants="openParticipants"
       />
@@ -86,13 +86,12 @@
         <GroupSectionContent v-if="layout === 'large'" section="expenses" />
         <RouterView v-else />
       </div>
-      <GroupBottomBar v-if="layout === 'phone'" :group-id="groupId" :section="section" />
+      <GroupBottomBar v-if="layout === 'phone'" :group-id="groupId" :section="screen.section" />
     </div>
     <GroupPanel
       v-if="layout === 'large'"
       ref="groupPanel"
       :group-id="groupId"
-      :panel-id="panelId"
       :collapsed="panelCollapsed"
       @collapse="setPanelCollapsed"
     />

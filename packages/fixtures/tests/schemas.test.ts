@@ -227,6 +227,16 @@ const MALFORMED_TABLES: readonly MalformedTable[] = [
     file: "currencies.json",
     build: (valid) => ({ ...valid, published: undefined }),
   },
+  {
+    title: "a missing list of withdrawn codes",
+    file: "currencies.json",
+    build: (valid) => ({ ...valid, withdrawn: undefined }),
+  },
+  {
+    title: "a withdrawn code without a known exponent",
+    file: "currencies.json",
+    build: (valid) => ({ ...valid, withdrawn: { ZZW: 1 } }),
+  },
   { title: "a missing bound", file: "bounds.json", build: (valid) => ({ ...valid, shareWeight: { min: 1 } }) },
   {
     title: "a bound written as a string",

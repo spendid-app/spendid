@@ -107,7 +107,7 @@ describe("readVars", () => {
       withRequiredVars({
         WEB_URLS: "https://app.example.com, https://other.example.com",
         REGISTRATION: "invite",
-        INVITE_CODE: "welcome",
+        INVITE_CODE: "welcome-aboard",
         SMTP_URL: "smtp://mailer:password@smtp.example.com:587",
         SMTP_FROM: "spendid <noreply@example.com>",
         STORAGE_DIR: "/srv/media",
@@ -128,7 +128,7 @@ describe("readVars", () => {
     expect(vars).toMatchObject({
       WEB_URLS: ["https://app.example.com", "https://other.example.com"],
       REGISTRATION: "invite",
-      INVITE_CODE: "welcome",
+      INVITE_CODE: "welcome-aboard",
       SMTP_URL: "smtp://mailer:password@smtp.example.com:587",
       SMTP_FROM: "spendid <noreply@example.com>",
       STORAGE_DIR: "/srv/media",
@@ -213,6 +213,30 @@ describe("readVars", () => {
     expect(readVarsError(withRequiredVars({ REGISTRATION: "invite" }))).toContain(
       "INVITE_CODE is required when REGISTRATION is invite.",
     );
+  });
+
+  test.each(["invite", "open"])("refuses an INVITE_CODE under 12 characters when registration is %s", (mode) => {
+    expect(readVarsError(withRequiredVars({ REGISTRATION: mode, INVITE_CODE: "a".repeat(11) }))).toContain(
+      "INVITE_CODE must be at least 12 characters.",
+    );
+  });
+
+  test("accepts an INVITE_CODE of 12 characters", () => {
+    const vars = readVars(withRequiredVars({ REGISTRATION: "invite", INVITE_CODE: "a".repeat(12) }));
+
+    expect(vars.INVITE_CODE).toBe("a".repeat(12));
+  });
+
+  test.each(["invite", "open"])("refuses an INVITE_CODE over 128 characters when registration is %s", (mode) => {
+    expect(readVarsError(withRequiredVars({ REGISTRATION: mode, INVITE_CODE: "a".repeat(129) }))).toContain(
+      "INVITE_CODE must be at most 128 characters.",
+    );
+  });
+
+  test("accepts an INVITE_CODE of 128 characters", () => {
+    const vars = readVars(withRequiredVars({ REGISTRATION: "invite", INVITE_CODE: "a".repeat(128) }));
+
+    expect(vars.INVITE_CODE).toBe("a".repeat(128));
   });
 
   test("refuses SMTP_URL without SMTP_FROM, and the FCM relay URL without its token", () => {

@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { ERROR_CODES } from "@spendid/shared";
 import { HTTPException } from "hono/http-exception";
 import { MS_PER_SECOND } from "./time";
@@ -22,6 +23,11 @@ type Window = {
   count: number;
   readonly endsAt: number;
 };
+
+/** Digest a key is stored under, so that what a client sends does not set how much memory its window holds. */
+function storedKeyOf(key: string): string {
+  return createHash("sha256").update(key).digest("base64");
+}
 
 /**
  * Counts requests per key in fixed windows, in the memory of the process.
@@ -52,8 +58,9 @@ export class RateLimiter {
 
     this.#sweep(now, limit.windowMs);
 
-    const current = this.#windows.get(key);
-    const window = current === undefined || current.endsAt <= now ? this.#open(key, now, limit) : current;
+    const storedKey = storedKeyOf(key);
+    const current = this.#windows.get(storedKey);
+    const window = current === undefined || current.endsAt <= now ? this.#open(storedKey, now, limit) : current;
 
     window.count += 1;
 
@@ -85,18 +92,6 @@ export class RateLimiter {
 
     this.#nextSweepAt = now + windowMs;
   }
-}
-
-/**
- * Reads the longest wait among the decisions of the limits a request falls under.
- *
- * @param decisions - Decisions of each limit, for one request.
- * @returns Whole seconds to wait, or `undefined` when every limit allows the request.
- */
-export function longestWait(decisions: readonly RateDecision[]): number | undefined {
-  const waits = decisions.flatMap((decision) => (decision.allowed ? [] : [decision.retryAfterSeconds]));
-
-  return waits.length === 0 ? undefined : Math.max(...waits);
 }
 
 /**

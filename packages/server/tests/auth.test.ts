@@ -166,6 +166,14 @@ describe.each(DATABASE_KINDS)("authentication on %s", (kind) => {
       expect([await errorCode(withoutCode), await errorCode(wrongCode)]).toEqual(["forbidden", "forbidden"]);
     });
 
+    test("invite: a code longer than any INVITE_CODE answers 403 forbidden", async () => {
+      const inviteCode = "a".repeat(PASSWORD_LENGTH.max);
+      const response = await signUpWith(appWith({ mode: "invite", inviteCode }), `${inviteCode}a`);
+
+      expect(response.status).toBe(403);
+      expect(await errorCode(response)).toBe("forbidden");
+    });
+
     test("invite: a revoked link answers 403 forbidden, the regenerated one lets in", async () => {
       const app = appWith({ mode: "invite", inviteCode: INVITE_CODE });
 

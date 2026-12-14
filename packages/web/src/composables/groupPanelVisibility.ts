@@ -1,6 +1,6 @@
 import { computed, ref, watch, type ComputedRef } from "vue";
 import { useRoute } from "vue-router";
-import { PANEL_QUERY, PARTICIPANTS_PANEL, ROUTE_NAMES } from "../router/names";
+import { groupScreenOf } from "../router/groupScreen";
 import { useGroupPanelStore } from "../stores/groupPanel";
 
 /** Whether the group panel shows as its rail, and how to change it. */
@@ -19,13 +19,12 @@ export function useGroupPanelVisibility(): GroupPanelVisibility {
   const route = useRoute();
   const panel = useGroupPanelStore();
 
-  const requested = computed(
-    () =>
-      route.name === ROUTE_NAMES.groupExpense ||
-      route.name === ROUTE_NAMES.groupExpenseNew ||
-      route.query[PANEL_QUERY] === PARTICIPANTS_PANEL ||
-      (route.meta.groupSection ?? "expenses") !== "expenses",
-  );
+  /* The expenses show beside the panel: anything else is something it shows. */
+  const requested = computed(() => {
+    const screen = groupScreenOf(route);
+
+    return screen.kind !== "section" || screen.section !== "expenses";
+  });
   const dismissed = ref(false);
   const collapsed = computed(() => panel.collapsed && (!requested.value || dismissed.value));
 
