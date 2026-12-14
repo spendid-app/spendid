@@ -22,7 +22,7 @@ import {
   sessionTokenOf,
   signUp,
 } from "./accounts";
-import type { RecordingMailer } from "./accounts";
+import type { RecordingMailer, SignUpBody } from "./accounts";
 import { errorCode } from "./error-body";
 
 const INVITE_CODE = "let-me-in-2026";
@@ -110,6 +110,21 @@ describe.each(DATABASE_KINDS)("authentication on %s", (kind) => {
       .executeTakeFirstOrThrow();
 
     return Boolean(row.email_verified);
+  }
+
+  async function expectRefusedSignUp(app: OpenAPIHono, fields: Partial<SignUpBody>): Promise<void> {
+    const email = newEmail();
+    const response = await postJson(app, "/auth/sign-up/email", {
+      email,
+      password: PASSWORD,
+      name: "Bob",
+      ...fields,
+    });
+    const accounts = await database.db.selectFrom("users").select("id").where("email", "=", email).execute();
+
+    expect(response.status).toBe(400);
+    expect(await errorCode(response)).toBe("invalid_request");
+    expect(accounts).toEqual([]);
   }
 
   beforeAll(async () => {
@@ -238,6 +253,24 @@ describe.each(DATABASE_KINDS)("authentication on %s", (kind) => {
 
       expect(responses.map((response) => response.status)).toEqual([400, 400]);
       expect(await Promise.all(responses.map(errorCode))).toEqual(["invalid_request", "invalid_request"]);
+    });
+
+    test("a NUL character in the display name answers 400 invalid_request and creates no account", async () => {
+      await expectRefusedSignUp(appWith({ mode: "open" }), { name: "Bo\u0000b" });
+    });
+
+    test("a NUL character in the registration code answers 400 invalid_request and creates no account", async () => {
+      const app = appWith({ mode: "invite", inviteCode: INVITE_CODE });
+
+      await expectRefusedSignUp(app, { registrationCode: `${INVITE_CODE}\u0000` });
+    });
+
+    test("a control character in the display name answers 400 invalid_request and creates no account", async () => {
+      await expectRefusedSignUp(appWith({ mode: "open" }), { name: "Bob\nhttps://example.net" });
+    });
+
+    test("an image answers 400 invalid_request and creates no account", async () => {
+      await expectRefusedSignUp(appWith({ mode: "open" }), { image: "https://example.net/a.png" });
     });
 
     test("the display name is trimmed and the locale stored in its canonical case", async () => {

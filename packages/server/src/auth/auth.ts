@@ -20,6 +20,7 @@ import { ApiError } from "../utils/errors";
 import { SOURCE_LOCALE } from "../utils/i18n";
 import { createLogger } from "../utils/logger";
 import type { ScopedLogger } from "../utils/logger";
+import { findNulCharacter } from "../utils/nul-characters";
 import { MS_PER_DAY, MS_PER_SECOND } from "../utils/time";
 import { AUTH_PREFIX, CHANGE_PASSWORD_PATH, SIGN_IN_PATH, SIGN_UP_PATH, VERIFY_PASSWORD_PATH } from "./paths";
 
@@ -176,6 +177,11 @@ function sendWith(mailer: Mailer, send: EmailSender): (data: AuthEmailData) => P
 }
 
 function parseSignUp(body: unknown): SignUp {
+  // The whole body, since better-auth also stores or reads fields that the schema leaves out.
+  if (findNulCharacter(body) !== undefined) {
+    throw new ApiError("invalid_request", "The sign-up must not hold a NUL character.");
+  }
+
   const result = signUpSchema.safeParse(body);
 
   if (!result.success) {

@@ -6,6 +6,9 @@ import { trimmedTextSchema } from "./fields";
 /** Longest BCP 47 tag accepted as a language, well above any tag a client ships. */
 const LOCALE_MAX_LENGTH = 35;
 
+/** Control characters and the Unicode line and paragraph separators, which would break a text into several lines. */
+const CONTROL_OR_LINE_BREAK = /[\p{Cc}\p{Zl}\p{Zp}]/u;
+
 function isLocaleTag(tag: string): boolean {
   try {
     return Intl.getCanonicalLocales(tag).length === 1;
@@ -14,7 +17,10 @@ function isLocaleTag(tag: string): boolean {
   }
 }
 
-const displayNameSchema = trimmedTextSchema("display name", DISPLAY_NAME_LENGTH);
+const displayNameSchema = trimmedTextSchema("display name", DISPLAY_NAME_LENGTH).refine(
+  (name) => !CONTROL_OR_LINE_BREAK.test(name),
+  "The display name must not hold a control character or a line break.",
+);
 
 const localeSchema = z
   .string()
@@ -63,6 +69,8 @@ export const signUpSchema = z.object({
   name: displayNameSchema,
   locale: localeSchema.optional(),
   registrationCode: z.string().optional(),
+  /** Refused: better-auth would store it, and spendid never reads it. */
+  image: z.undefined({ error: "A sign-up must not give an image." }).optional(),
 });
 
 export type SignUp = z.infer<typeof signUpSchema>;
