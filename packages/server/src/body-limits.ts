@@ -47,19 +47,16 @@ export function routeBodyLimitBytes(bodyLimit: RouteBodyLimit, limits: ServerLim
  * request that signs in or up.
  *
  * @param limits - Limits of the instance, on which the largest import of a group and the largest photo depend.
- * @param policies - Gives the reader of the route policies, once the routes are mounted; `undefined` before.
+ * @param policyOf - Reads the policy of the route that a request matched.
  * @returns The resolver, which gives `undefined` to a request under the default limit.
  */
-export function bodyLimitResolver(
-  limits: ServerLimits,
-  policies: () => RoutePolicyReader | undefined,
-): BodyLimitResolver {
+export function bodyLimitResolver(limits: ServerLimits, policyOf: RoutePolicyReader): BodyLimitResolver {
   return function bodyLimitOf(c: Context): number | undefined {
     if (c.req.method === "POST" && (c.req.path === AUTH_PREFIX || c.req.path.startsWith(`${AUTH_PREFIX}/`))) {
       return AUTH_BODY_LIMIT_BYTES;
     }
 
-    const bodyLimit = policies()?.(c)?.bodyLimit;
+    const bodyLimit = policyOf(c)?.bodyLimit;
 
     return bodyLimit === undefined ? undefined : routeBodyLimitBytes(bodyLimit, limits);
   };

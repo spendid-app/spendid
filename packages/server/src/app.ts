@@ -49,7 +49,7 @@ import { createParticipantsRouter } from "./routes/participants";
 import { createPaymentMethodReadsRouter } from "./routes/payment-method-reads";
 import { createPaymentMethodsRouter } from "./routes/payment-methods";
 import { createReadinessRouter } from "./routes/readiness";
-import { readRoutePolicies } from "./routes/route-policy";
+import { listRoutePolicies, readRoutePolicies } from "./routes/route-policy";
 import type { RoutePolicy, RoutePolicyReader } from "./routes/route-policy";
 import { createServerInfoRouter } from "./routes/server-info";
 import { createSnapshotRouter } from "./routes/snapshot";
@@ -279,14 +279,13 @@ function createApi(
   config: ResolvedAppConfig,
   accounts: Accounts,
   accessOf: RouteAccessReader,
-  rateOf: AccountRateActionReader,
   policyOf: RoutePolicyReader,
 ): OpenAPIHono {
   const api = createRouter();
 
   api.use("*", requireClientVersion(config.minClientVersion, policyOf));
 
-  mountAccountRoutes(api, accounts, config, accessOf, rateOf);
+  mountAccountRoutes(api, accounts, config, accessOf, (c) => policyOf(c)?.rate);
 
   // Mounted after the middlewares of the account routes, so that the request log names its own pattern.
   api.route(
@@ -349,7 +348,7 @@ function mountAuth(app: OpenAPIHono, accounts: Accounts): void {
 export function createApp(appConfig: AppConfig): OpenAPIHono {
   const config: ResolvedAppConfig = { ...appConfig, limits: appConfig.limits ?? DEFAULT_SERVER_LIMITS };
   const app = createRouter();
-  let policyOf: RoutePolicyReader | undefined;
+  const policyOf = readLazily(app);
   const accounts = createAccounts(config.accounts, config.events);
 
   app.use("*", logRequests);
@@ -359,22 +358,16 @@ export function createApp(appConfig: AppConfig): OpenAPIHono {
   app.use("*", allowWebOrigins(accounts.config.allowedOrigins));
 
   app.use("*", rejectNulCharacters);
-  useBodyLimits(
-    app,
-    bodyLimitResolver(config.limits, () => policyOf),
-  );
+  useBodyLimits(app, bodyLimitResolver(config.limits, policyOf));
 
   app.use("*", rejectForeignOrigins(accounts.config.allowedOrigins));
   mountAuth(app, accounts);
 
   app.route("/", healthRouter);
   app.route("/", createReadinessRouter({ database: config.accounts.database }));
-  app.route(
-    API_PREFIX,
-    createApi(config, accounts, readRouteAccess(app), (c) => policyOf?.(c)?.rate, readLazily(app)),
-  );
-  // Throws at startup on a route declared without its policy; the body limits read the policies from then on.
-  policyOf = readRoutePolicies(app);
+  app.route(API_PREFIX, createApi(config, accounts, readRouteAccess(app, policyOf), policyOf));
+  // Throws at startup on a route declared without its policy, which the lazy reader would only do at a request.
+  listRoutePolicies(app);
   app.notFound(handleNotFound);
   app.onError(handleError);
   log.debug("The application is built.", { apiPrefix: API_PREFIX, minClientVersion: config.minClientVersion ?? null });
