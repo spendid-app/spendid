@@ -11,7 +11,7 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@hono/zod-openapi": "1.6.3",
+    "@hono/zod-openapi": "1.6.4",
     "@loglayer/transport-logtape": "2.3.0",
     "@logtape/logtape": "2.4.3",
     "@logtape/redaction": "2.4.3",
@@ -21,7 +21,7 @@
     "hono": "4.13.23",
     "kysely": "0.29.9",
     "loglayer": "9.4.0",
-    "nodemailer": "10.6.2",
+    "nodemailer": "10.6.4",
     "pg": "8.23.1",
     "sharp": "0.35.6",
     "web-push": "4.0.0",
@@ -31,6 +31,6 @@
     "@spendid/client": "workspace:*",
     "@spendid/fixtures": "workspace:*",
     "@types/pg": "8.23.1",
-    "playwright": "1.65.1"
+    "playwright": "1.65.2"
   }
 }
