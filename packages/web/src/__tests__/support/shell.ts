@@ -3,7 +3,7 @@ import type { Group, GroupListItem, GroupPage, User } from "@spendid/client";
 import { enableAutoUnmount, flushPromises, mount, type VueWrapper } from "@vue/test-utils";
 import { http, HttpResponse, type HttpHandler } from "msw";
 import { afterEach, expect, vi } from "vitest";
-import { createMemoryHistory, type Router } from "vue-router";
+import { createMemoryHistory, type Router, type RouterHistory } from "vue-router";
 import App from "../../App.vue";
 import { createAppI18n } from "../../i18n";
 import { dataLayer } from "../../plugins/data";
@@ -123,9 +123,13 @@ interface MountedShell {
  * Mounts the whole application at a path, attached to the document so that focus moves as in a browser.
  *
  * @param path - The path to open.
+ * @param history - A memory history by default, which does not record the previous entry as a browser does.
  */
-export async function mountShellAt(path: string): Promise<MountedShell> {
-  const router = createAppRouter(createMemoryHistory());
+export async function mountShellAt(
+  path: string,
+  history: RouterHistory = createMemoryHistory(),
+): Promise<MountedShell> {
+  const router = createAppRouter(history);
   await router.push(path);
   const wrapper = mount(App, {
     attachTo: document.body,

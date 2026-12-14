@@ -9,7 +9,7 @@ import {
   SIDEBAR_STORAGE_KEY,
   SIDEBAR_WIDTH_REM,
 } from "../config/layout";
-import type { Router } from "vue-router";
+import { createWebHistory, type Router } from "vue-router";
 import { PANEL_QUERY } from "../router/names";
 import { API_URL, useMockedApi } from "./support/api";
 import {
@@ -186,6 +186,51 @@ describe("right panel", () => {
     await vi.waitFor(() => {
       expect(dialog?.contains(document.activeElement)).toBe(true);
     });
+  });
+});
+
+async function mountInBrowserAt(path: string): Promise<MountedGroup> {
+  setWindowWidth(WIDTHS.normal);
+  server.use(...shellHandlers());
+
+  return mountShellAt(path, createWebHistory());
+}
+
+describe("history of the participants dialog", () => {
+  const CLOSE_BUTTON = '[role="dialog"] button[aria-label="Close"]';
+
+  async function closeDialog(router: Router): Promise<void> {
+    await vi.waitFor(() => {
+      expect(document.querySelector(CLOSE_BUTTON)).not.toBeNull();
+    });
+    document.querySelector<HTMLButtonElement>(CLOSE_BUTTON)?.click();
+    await vi.waitFor(() => {
+      expect(router.currentRoute.value.query[PANEL_QUERY]).toBeUndefined();
+    });
+  }
+
+  test("goes back to the page under it, so Back does not open it again", async () => {
+    const { wrapper, router } = await mountInBrowserAt("/");
+    await router.push(ITALY_EXPENSES);
+    await untilGroupShown(wrapper);
+    await wrapper.get(`button[aria-label="${enUS.group.invite}"]`).trigger("click");
+    await flushPromises();
+
+    await closeDialog(router);
+    router.back();
+
+    await vi.waitFor(() => {
+      expect(router.currentRoute.value.fullPath).toBe("/");
+    });
+  });
+
+  test("takes the place of its own entry when it was opened by its link", async () => {
+    const { router } = await mountInBrowserAt(`${ITALY_EXPENSES}?${PANEL_QUERY}=participants`);
+
+    await closeDialog(router);
+
+    expect(router.currentRoute.value.fullPath).toBe(ITALY_EXPENSES);
+    expect(JSON.stringify(router.options.history.state["back"])).not.toContain(PANEL_QUERY);
   });
 });
 
@@ -425,6 +470,25 @@ describe("group panel of a large window", () => {
 
     expect(groupPanel(wrapper).attributes("data-panel-collapsed")).toBe("false");
   });
+
+  test.each(["ctrlKey", "metaKey", "shiftKey"])(
+    "leaves a click on a tab with %s to the browser, and keeps the panel collapsed",
+    async (modifier) => {
+      const choice = JSON.stringify({ collapsed: true, widthRem: null });
+      localStorage.setItem(GROUP_PANEL_STORAGE_KEY, choice);
+      const { wrapper, router } = await mountGroupAt(WIDTHS.large, ITALY_EXPENSES);
+      const tab = groupPanel(wrapper).get(`a[aria-label="${enUS.group.sectionNames.activity}"]`);
+
+      /* The test browser cannot follow the link as a real one would in another tab. */
+      window.addEventListener("click", (event) => event.preventDefault(), { once: true });
+      await tab.trigger("click", { [modifier]: true });
+      await flushPromises();
+
+      expect(router.currentRoute.value.path).toBe(ITALY_EXPENSES);
+      expect(groupPanel(wrapper).attributes("data-panel-collapsed")).toBe("true");
+      expect(localStorage.getItem(GROUP_PANEL_STORAGE_KEY)).toBe(choice);
+    },
+  );
 
   test("resizes the panel with the arrow keys, towards the expenses to widen it, and keeps the width", async () => {
     const first = await mountGroupAt(WIDTHS.large, ITALY_EXPENSES);

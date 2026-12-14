@@ -2,6 +2,7 @@ import { computed, provide, reactive, shallowRef, watch, type ComputedRef, type 
 import { routeLocationKey, useRouter, type RouteLocationNormalizedLoaded } from "vue-router";
 import { ROUTE_NAMES } from "../router/names";
 import type { Layout } from "./layout";
+import { closeOverlay } from "./overlayHistory";
 
 /** The account settings shown over another page. */
 export interface AccountModal {
@@ -56,14 +57,7 @@ export function useAccountModal(layout: Readonly<Ref<Layout>>): AccountModal {
   );
 
   function close(): void {
-    /* Going back keeps the history as it was before the modal opened. */
-    if (router.options.history.state["back"] === page.value.fullPath) {
-      router.back();
-
-      return;
-    }
-
-    void router.replace(page.value.fullPath);
+    closeOverlay(router, page.value.fullPath);
   }
 
   return { open, page, close };

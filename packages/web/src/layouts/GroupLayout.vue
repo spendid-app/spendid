@@ -15,6 +15,7 @@
   import AppLoading from "../components/states/AppLoading.vue";
   import { useGroupPanelVisibility } from "../composables/groupPanelVisibility";
   import { useLayout } from "../composables/layout";
+  import { closeOverlay } from "../composables/overlayHistory";
   import { appIcons } from "../config/icons";
   import { groupPanelLocation, PANEL_QUERY, PARTICIPANTS_PANEL } from "../router/names";
 
@@ -36,7 +37,13 @@
   const participantsOpen = computed({
     get: () => route.query[PANEL_QUERY] === PARTICIPANTS_PANEL,
     set: (open: boolean) => {
-      void router.push({ query: { ...route.query, [PANEL_QUERY]: open ? PARTICIPANTS_PANEL : undefined } });
+      if (open) {
+        void router.push({ query: { ...route.query, [PANEL_QUERY]: PARTICIPANTS_PANEL } });
+
+        return;
+      }
+
+      closeOverlay(router, { path: route.path, query: { ...route.query, [PANEL_QUERY]: undefined }, hash: route.hash });
     },
   });
 
