@@ -1,15 +1,13 @@
 import { EMPTY_GROUP_RETENTION_DAYS } from "@spendid/shared";
-import type { Kysely } from "kysely";
+import type { Kysely, Transaction } from "kysely";
 import type { Database } from "../db/schema";
-import { writeTransaction } from "../db/transaction";
-import { lockGroupIfPresent } from "../repositories/change-log";
 import { eraseGroup, isGroupEmptyBefore, listGroupsEmptyBefore } from "../repositories/empty-groups";
-import { listGroupMediaKeys } from "../repositories/media-reads";
 import type { MediaFiles } from "../storage/media-files";
 import { createLogger } from "../utils/logger";
 import { countTrue } from "../utils/sequence";
 import { settleEach, throwIfAny } from "../utils/settle";
 import { MS_PER_DAY } from "../utils/time";
+import { eraseGroupIfEligible } from "./group-erasure";
 
 const log = createLogger("jobs");
 
@@ -23,8 +21,7 @@ export type EmptyGroupsDependencies = {
 /**
  * Deletes one group for good if it is still without a member account since a time at the latest.
  *
- * The group is locked first and checked again under the lock, which a join takes too: a group that someone joined in
- * the meantime stays. The files of its photos go once the transaction is committed.
+ * It is checked again under its lock, which a join takes too: a group that someone joined in the meantime stays.
  *
  * @param emptyBefore - Latest time at which it lost its last member, in milliseconds since the epoch.
  */
@@ -33,28 +30,21 @@ export async function deleteGroupIfEmpty(
   groupId: string,
   emptyBefore: number,
 ): Promise<boolean> {
-  const fileKeys = await writeTransaction(dependencies.db, async (trx): Promise<string[] | undefined> => {
-    if (!(await lockGroupIfPresent(trx, groupId)) || !(await isGroupEmptyBefore(trx, groupId, emptyBefore))) {
-      return undefined;
+  async function eraseIfStillEmpty(trx: Transaction<Database>): Promise<boolean> {
+    if (!(await isGroupEmptyBefore(trx, groupId, emptyBefore))) {
+      return false;
     }
-
-    const keys = await listGroupMediaKeys(trx, groupId);
 
     await eraseGroup(trx, groupId);
 
-    return keys;
-  });
-
-  if (fileKeys === undefined) {
-    log.debug("A group is kept: it is gone, or no longer empty for long enough.", { groupId });
-
-    return false;
+    return true;
   }
 
-  log.debug("A group left empty is deleted.", { groupId, files: fileKeys.length });
-  await dependencies.files.remove(fileKeys);
-
-  return true;
+  return await eraseGroupIfEligible(dependencies, groupId, {
+    eraseIfEligible: eraseIfStillEmpty,
+    keptMessage: "A group is kept: it is gone, or no longer empty for long enough.",
+    erasedMessage: "A group left empty is deleted.",
+  });
 }
 
 /**
