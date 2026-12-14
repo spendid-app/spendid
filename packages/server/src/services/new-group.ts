@@ -47,8 +47,3 @@ export function upsertEntries(
 ): LogEntry[] {
   return entityIds.map((entityId) => logEntry(entity, entityId, "upsert", context));
 }
-
-/** Log row of the membership of the owner of a new group, linked to its participant. */
-export function ownerMembershipEntry(userId: string, participantId: string, context: LogContext): LogEntry {
-  return logEntry("membership", userId, "upsert", context, { participantId, role: "owner" });
-}

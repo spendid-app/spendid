@@ -21,8 +21,9 @@ import { countTrue, listIfPresent, mapInSequence } from "../utils/sequence";
 import { settleEach, throwIfAny } from "../utils/settle";
 import { MS_PER_DAY } from "../utils/time";
 import { announceAfterCommit } from "./announce-after-commit";
-import { appendLogEntries, logEntry } from "./log-entries";
+import { appendLogEntries } from "./log-entries";
 import type { LogContext } from "./log-entries";
+import { membershipLogEntry } from "./membership-log";
 
 const log = createLogger("jobs");
 
@@ -70,7 +71,7 @@ async function passOwnership(
 
   await setMemberRole(trx, groupId, heir.userId, "owner");
 
-  return [logEntry("membership", heir.userId, "upsert", context, { participantId: heir.participantId, role: "owner" })];
+  return [membershipLogEntry(heir.userId, { op: "upsert", participantId: heir.participantId, role: "owner" }, context)];
 }
 
 /**
@@ -103,7 +104,7 @@ async function unlinkMember(
 
   return await appendLogEntries(trx, groupId, [
     ...ownership,
-    logEntry("membership", userId, "delete", context, { participantId: link.participantId }),
+    membershipLogEntry(userId, { op: "delete", participantId: link.participantId }, context),
   ]);
 }
 
