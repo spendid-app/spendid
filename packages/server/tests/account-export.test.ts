@@ -6,6 +6,8 @@ import type { AccountExport, ExportedMembership } from "../src/models/account-ex
 import { groupExportSchema } from "../src/models/group-export";
 import type { GroupExport } from "../src/models/group-export";
 import { groupSchema } from "../src/models/groups";
+import { readAccountExport as readAccountExportOf } from "../src/services/account-export";
+import { DEFAULT_EXPORT_READS } from "../src/services/group-export-reads";
 import { API_PREFIX } from "../src/utils/openapi";
 import { bearer, createAccountsApp, requestAs, signUpAccount } from "./accounts";
 import type { TestAccount } from "./accounts";
@@ -155,5 +157,32 @@ describe.each(DATABASE_KINDS)("account export on %s", (kind) => {
     });
 
     expect(response.status).toBe(201);
+  });
+
+  test.each([
+    { loss: "the member is removed from", deleted: false },
+    { loss: "its owner deletes", deleted: true },
+  ])("an account export leaves out a group that $loss while it is read", async ({ deleted }) => {
+    const account = await signUpAccount(app, database, `Leaver${nextId()}`);
+    const [group, token] = await ownerGroup(app, database.db, owner, nextId());
+    const [ownGroup] = await ownerGroup(app, database.db, account, nextId());
+    const path = deleted ? groupPath(group.id) : groupPath(group.id, `/members/${account.userId}`);
+    let pauses = 0;
+
+    await joinAs(account, token, "Guest");
+
+    const exported = await readAccountExportOf(database.db, account.userId, NOW, {
+      ...DEFAULT_EXPORT_READS,
+      // The first pause comes after the memberships are listed and before the first group is read.
+      pause: async () => {
+        pauses += 1;
+
+        if (pauses === 1) {
+          expect((await requestAs(app, "DELETE", path, owner.token)).status).toBe(204);
+        }
+      },
+    });
+
+    expect(exported.groups.map((entry) => entry.participantId)).toEqual([ownGroup.participantId]);
   });
 });

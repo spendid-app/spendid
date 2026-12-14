@@ -13,6 +13,7 @@ import type { GroupSettings } from "../repositories/groups";
 import { listParticipants } from "../repositories/participant-reads";
 import { createLogger } from "../utils/logger";
 import { toExpense } from "./expense-views";
+import { readMembership } from "./membership-access";
 
 const log = createLogger("groups");
 
@@ -116,16 +117,27 @@ async function readExpensesAfter(
 }
 
 /** Reads the whole group in a single transaction, during which a SQLite server serves nothing else. */
-async function readAtOnce(db: Kysely<Database>, groupId: string, reads: ExportReads): Promise<GroupContent> {
-  return await readTransaction(db, async (trx) => ({
-    ...(await readHead(trx, groupId)),
-    expenses: await readExpensesAfter(trx, groupId, reads.expensesPerRead, []),
-  }));
+async function readAtOnce(
+  db: Kysely<Database>,
+  groupId: string,
+  userId: string,
+  reads: ExportReads,
+): Promise<GroupContent> {
+  return await readTransaction(db, async (trx) => {
+    await readMembership(trx, userId, groupId);
+
+    return {
+      ...(await readHead(trx, groupId)),
+      expenses: await readExpensesAfter(trx, groupId, reads.expensesPerRead, []),
+    };
+  });
 }
 
-/** Reads the head of a group, the first page of its expenses, and where its log stands, in one transaction. */
-async function readFirstPage(db: Kysely<Database>, groupId: string, limit: number): Promise<FirstPage> {
+/** Checks the reader, then reads the head of a group, its first expenses and its log position, in one transaction. */
+async function readFirstPage(db: Kysely<Database>, groupId: string, userId: string, limit: number): Promise<FirstPage> {
   return await readTransaction(db, async (trx) => {
+    await readMembership(trx, userId, groupId);
+
     const position = await readLogPosition(trx, groupId);
 
     if (position === undefined) {
@@ -192,17 +204,23 @@ async function readRemainingPages(
 async function readInPages(
   db: Kysely<Database>,
   groupId: string,
+  userId: string,
   reads: ExportReads,
 ): Promise<GroupContent | undefined> {
-  const { head, read } = await readFirstPage(db, groupId, reads.expensesPerRead);
+  const { head, read } = await readFirstPage(db, groupId, userId, reads.expensesPerRead);
   const expenses = await readRemainingPages(db, groupId, read, reads);
 
   return expenses === undefined ? undefined : { ...head, expenses };
 }
 
-async function readInAttempts(db: Kysely<Database>, groupId: string, reads: ExportReads): Promise<GroupContent> {
+async function readInAttempts(
+  db: Kysely<Database>,
+  groupId: string,
+  userId: string,
+  reads: ExportReads,
+): Promise<GroupContent> {
   for (let attempt = 1; attempt <= reads.pagedAttempts; attempt += 1) {
-    const content = await readInPages(db, groupId, reads);
+    const content = await readInPages(db, groupId, userId, reads);
 
     if (content !== undefined) {
       return content;
@@ -217,7 +235,7 @@ async function readInAttempts(db: Kysely<Database>, groupId: string, reads: Expo
     attempts: reads.pagedAttempts,
   });
 
-  return await readAtOnce(db, groupId, reads);
+  return await readAtOnce(db, groupId, userId, reads);
 }
 
 /**
@@ -230,15 +248,21 @@ async function readInAttempts(db: Kysely<Database>, groupId: string, reads: Expo
  * throws the read away, and the read starts again. After {@link ExportReads.pagedAttempts} interrupted reads, the
  * group is read in a single transaction, as consistent and as long as all of them.
  *
- * @param groupId - Group to read, deleted or not.
+ * The first transaction of each attempt, the single one included, checks that the reader is still a member. A removal
+ * adds a row to the log, so the read starts again and stops there: nothing written after it is read.
+ *
+ * @param groupId - Group to read.
+ * @param userId - Account that reads it, which must be a member.
  * @param reads - Size of a page, attempts and pause; {@link DEFAULT_EXPORT_READS} by default.
  * @returns The group, its expenses in the order of their identifiers.
- * @throws {Error} The group does not exist.
+ * @throws {ApiError} `not_found` when the account is not a member of the group or the group does not exist,
+ *   `group_deleted` when the group was deleted.
  */
 export async function readGroupContent(
   db: Kysely<Database>,
   groupId: string,
+  userId: string,
   reads: ExportReads = DEFAULT_EXPORT_READS,
 ): Promise<GroupContent> {
-  return await readInAttempts(db, groupId, reads);
+  return await readInAttempts(db, groupId, userId, reads);
 }
