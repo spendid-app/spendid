@@ -9,11 +9,11 @@ import { migrateToLatest } from "../src/db/migrator";
 import { DEFAULT_BODY_LIMIT_BYTES } from "../src/middlewares/body-limit";
 import type { GroupExport } from "../src/models/group-export";
 import { maxGroupImportBytes } from "../src/models/group-import-size";
-import { listRoutePolicies } from "../src/routes/route-policy";
+import { defineRoute, listRoutePolicies } from "../src/routes/route-policy";
 import type { DeclaredRoutePolicy } from "../src/routes/route-policy";
 import { serveOptions } from "../src/server";
 import { API_PREFIX, OPENAPI_DOC_PATH } from "../src/utils/openapi";
-import { WEB_ORIGIN, bearer, createAccountsApp, signUpAccount } from "./accounts";
+import { WEB_ORIGIN, bearer, createAccountsApp, createOfflineApp, signUpAccount } from "./accounts";
 import type { TestAccount } from "./accounts";
 import { DATABASE_KINDS, openEmptyDatabase } from "./db/databases";
 import type { TestDatabase } from "./db/databases";
@@ -155,6 +155,25 @@ function limitOf(routes: readonly DeclaredRoutePolicy[], method: string, path: s
     ? DEFAULT_BODY_LIMIT_BYTES
     : routeBodyLimitBytes(route.policy.bodyLimit, IMPORT_LIMITS);
 }
+
+describe("the body limit of a route mounted after the application is built", () => {
+  test("is that of its policy", async () => {
+    const app = createOfflineApp();
+    const path = `${API_PREFIX}/probes/late`;
+
+    app.openapi(
+      defineRoute(
+        { access: "public", bodyLimit: "attachment-upload" },
+        { method: "post", path, responses: { 204: { description: "Received." } } },
+      ),
+      (c) => c.body(null, 204),
+    );
+
+    const response = await app.request(path, declaredBodyOf("POST", DEFAULT_BODY_LIMIT_BYTES + 1));
+
+    expect(response.status).toBe(204);
+  });
+});
 
 describe.each(DATABASE_KINDS)("body limits on %s", (kind) => {
   let database: TestDatabase;

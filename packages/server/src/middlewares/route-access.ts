@@ -1,8 +1,8 @@
 import type { OpenAPIHono } from "@hono/zod-openapi";
 import type { Context } from "hono";
 import { tryDecodeURIComponent } from "hono/utils/url";
-import { listRoutePolicies, readRoutePolicies } from "../routes/route-policy";
-import type { RouteAccess } from "../routes/route-policy";
+import { listRoutePolicies } from "../routes/route-policy";
+import type { RouteAccess, RoutePolicyReader } from "../routes/route-policy";
 import { matchedRoutePattern } from "../utils/route-pattern";
 import { API_PREFIX } from "../utils/openapi";
 
@@ -23,13 +23,15 @@ function firstSegmentOf(path: string): string | undefined {
  * every path that starts like a route of the signed-in accounts: it gets 401 without a session, as the existing routes
  * do, and 404 with one. A path that starts like no such route is served as public.
  *
- * The policies are read at the first request, so that the routes mounted after the application is built count too.
+ * The routes are listed at the first request, so that those mounted after the application is built count too.
+ *
+ * @param app - Application whose routes are listed.
+ * @param policyOf - Reads the policy of the route that a request matched.
  */
-export function readRouteAccess(app: OpenAPIHono): RouteAccessReader {
+export function readRouteAccess(app: OpenAPIHono, policyOf: RoutePolicyReader): RouteAccessReader {
   let reader: RouteAccessReader | undefined;
 
   function build(): RouteAccessReader {
-    const policyOf = readRoutePolicies(app);
     const accountSegments = new Set(
       listRoutePolicies(app)
         .filter(({ policy }) => policy.access !== "public")

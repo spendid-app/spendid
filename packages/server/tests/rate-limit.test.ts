@@ -4,6 +4,8 @@ import { migrateToLatest } from "../src/db/migrator";
 import { DEFAULT_AUTH_RATE_RULES } from "../src/middlewares/auth-rate-limit";
 import type { AuthRateRules } from "../src/middlewares/auth-rate-limit";
 import { errorBodySchema } from "../src/models/error";
+import { defineRoute } from "../src/routes/route-policy";
+import { API_PREFIX } from "../src/utils/openapi";
 import { RateLimiter } from "../src/utils/rate-limiter";
 import { DATABASE_KINDS, openEmptyDatabase } from "./db/databases";
 import type { TestDatabase } from "./db/databases";
@@ -342,6 +344,28 @@ describe.each(DATABASE_KINDS)("rate limits of authentication on %s", (kind) => {
     );
 
     expect(responses.map((response) => response.status)).not.toContain(429);
+  });
+
+  test("a route mounted after the application is built is limited as its policy says", async () => {
+    const app = createAccountsApp(database, {
+      rateLimits: {},
+      accountRateRules: { ...TEST_ACCOUNT_RATE_RULES, export: { perAccount: LIMIT, perIp: LIMIT } },
+    });
+    const path = `${API_PREFIX}/probes/late`;
+
+    app.openapi(
+      defineRoute(
+        { access: "account", rate: "export" },
+        { method: "get", path, responses: { 204: { description: "Read." } } },
+      ),
+      (c) => c.body(null, 204),
+    );
+
+    const headers = bearer(await signedIn(app, "quinn@example.org"));
+
+    await postTimes(LIMIT.max, async () => await app.request(path, { headers }));
+
+    await expectRateLimited(await app.request(path, { headers }), "60");
   });
 
   describe("password changes", () => {
