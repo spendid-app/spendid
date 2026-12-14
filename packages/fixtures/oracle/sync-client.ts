@@ -1,5 +1,6 @@
 import { MAX_MUTATIONS_PER_BATCH } from "@spendid/shared";
 
+import { isCreationRequest } from "./sync-rules";
 import type { SentMutation } from "./sync-rules";
 import type { ServerResult } from "./sync-server";
 import type { ConflictChoice, ScenarioMutation } from "./sync-scenario";
@@ -13,9 +14,32 @@ type OutboxEntry = {
   state: OutboxState;
   /** Log position of the row of an acknowledged mutation, `null` when it wrote none. */
   ackedPosition: number | null;
+  /** Revision returned for an acknowledged mutation, `null` when it has none. */
+  ackedRev: number | null;
   /** Result of the last conflict, which the user decides on. */
   conflict: ServerResult | undefined;
 };
+
+/**
+ * Folds a change into the earlier mutation of its entity.
+ *
+ * The fields are combined, the later one wins, and a deletion replaces the change. The result keeps the identifier and
+ * the base of the earlier mutation.
+ */
+function foldedMutation(earlier: SentMutation, later: SentMutation): SentMutation {
+  const { mutationId, baseRev, baseSeq } = earlier;
+  const sent = {
+    mutationId,
+    ...(baseRev === undefined ? {} : { baseRev }),
+    ...(baseSeq === undefined ? {} : { baseSeq }),
+  };
+
+  if (later.type === "expense.delete") {
+    return { type: later.type, entityId: later.entityId, ...sent };
+  }
+
+  return { ...(earlier.type === later.type ? earlier : {}), ...later, ...sent };
+}
 
 /** What a client knows of the group after its last complete pull. */
 type Knowledge = {
@@ -35,6 +59,10 @@ function entityKey(mutation: ScenarioMutation): string {
  * does not hold, and the creation of a reimbursement gets the last position the client applied. The outbox sends its
  * pending mutations in creation order, 50 at most per batch, keeps an acknowledged one until a pull reaches its row,
  * holds a conflict until the user decides, and drops a rejected one.
+ *
+ * A base revision is never predicted: a batch ends before the second mutation of an entity, which takes the revision
+ * the server returns for the first one. It is folded into a first one in conflict, rejected with a refused creation,
+ * and sent on the same base revision after a rejected change.
  */
 export class ClientModel {
   /** Name of the device. */
@@ -72,24 +100,34 @@ export class ClientModel {
   /**
    * Puts a change of the user at the end of the outbox, with the base revision and position the client knows.
    *
-   * @throws {Error} The outbox already holds a mutation of the entity, or this `mutationId`, or a deletion targets an
-   *   entity the client does not hold.
+   * @throws {Error} The outbox already holds this `mutationId`, or a deletion targets an entity that the client neither
+   *   holds nor has a mutation of.
    */
   write(mutationId: string, mutation: ScenarioMutation): void {
     const key = entityKey(mutation);
 
-    if (this.#outbox.some((entry) => entityKey(entry.mutation) === key || entry.mutation.mutationId === mutationId)) {
-      throw new Error(`The outbox of ${this.name} already holds a mutation of ${key} or the mutation ${mutationId}.`);
+    if (this.#outbox.some((entry) => entry.mutation.mutationId === mutationId)) {
+      throw new Error(`The outbox of ${this.name} already holds the mutation ${mutationId}.`);
     }
 
-    const baseRev = this.#knowledge?.revisions.get(key);
+    const earlier = this.#outbox.findLast((entry) => entityKey(entry.mutation) === key);
+    const baseRev = earlier === undefined ? this.#knowledge?.revisions.get(key) : (earlier.ackedRev ?? undefined);
 
-    if (mutation.type === "expense.delete" && baseRev === undefined) {
+    if (mutation.type === "expense.delete" && earlier === undefined && baseRev === undefined) {
       throw new Error(`The client ${this.name} deletes the expense ${mutation.entityId}, which it does not hold.`);
     }
 
+    if (earlier?.state === "conflict") {
+      earlier.mutation = foldedMutation(earlier.mutation, { ...mutation, mutationId });
+
+      return;
+    }
+
     const createsReimbursement =
-      mutation.type === "expense.upsert" && mutation.expense.type === "reimbursement" && baseRev === undefined;
+      mutation.type === "expense.upsert" &&
+      mutation.expense.type === "reimbursement" &&
+      earlier === undefined &&
+      baseRev === undefined;
 
     this.#outbox.push({
       mutation: {
@@ -100,6 +138,7 @@ export class ClientModel {
       },
       state: "pending",
       ackedPosition: null,
+      ackedRev: null,
       conflict: undefined,
     });
   }
@@ -107,10 +146,12 @@ export class ClientModel {
   /**
    * Takes the next batch: the first pending mutations in creation order, which become inflight.
    *
+   * It ends before the second mutation of an entity.
+   *
    * @throws {Error} Nothing is pending.
    */
   takeBatch(): SentMutation[] {
-    const batch = this.#outbox.filter((entry) => entry.state === "pending").slice(0, MAX_MUTATIONS_PER_BATCH);
+    const batch = this.#nextBatch();
 
     if (batch.length === 0) {
       throw new Error(`The client ${this.name} pushes an outbox with nothing pending.`);
@@ -132,7 +173,11 @@ export class ClientModel {
     }
   }
 
-  /** Reads the results of the batch: acknowledged, in conflict, or dropped when rejected. */
+  /**
+   * Reads the results of the batch: acknowledged, in conflict, or dropped when rejected.
+   *
+   * Each result settles what the outbox queued behind its mutation.
+   */
   settle(results: readonly ServerResult[]): void {
     for (const result of results) {
       const index = this.#outbox.findIndex((entry) => entry.mutation.mutationId === result.mutationId);
@@ -144,10 +189,16 @@ export class ClientModel {
 
       if (result.status === "rejected") {
         this.#outbox.splice(index, 1);
-      } else {
-        entry.state = result.status === "applied" ? "acked" : "conflict";
+        this.#settleFollowersOfRejected(entry.mutation);
+      } else if (result.status === "applied") {
+        entry.state = "acked";
         entry.ackedPosition = result.position;
-        entry.conflict = result.status === "conflict" ? result : undefined;
+        entry.ackedRev = result.rev;
+        this.#rebaseFollower(entry.mutation, result.rev ?? undefined);
+      } else {
+        entry.state = "conflict";
+        entry.conflict = result;
+        this.#foldFollowers(entry);
       }
     }
   }
@@ -197,6 +248,58 @@ export class ClientModel {
   /** States of the mutations of the outbox, in order. */
   outboxStates(): OutboxState[] {
     return this.#outbox.map((entry) => entry.state);
+  }
+
+  #nextBatch(): OutboxEntry[] {
+    const batch: OutboxEntry[] = [];
+    const keys = new Set<string>();
+
+    for (const entry of this.#outbox.filter(({ state }) => state === "pending")) {
+      const key = entityKey(entry.mutation);
+
+      if (keys.has(key) || batch.length === MAX_MUTATIONS_PER_BATCH) {
+        break;
+      }
+
+      keys.add(key);
+      batch.push(entry);
+    }
+
+    return batch;
+  }
+
+  /** The mutations of the entity of a settled one that still wait, in creation order. */
+  #followersOf(settled: SentMutation): OutboxEntry[] {
+    const key = entityKey(settled);
+
+    return this.#outbox.filter((entry) => entry.state === "pending" && entityKey(entry.mutation) === key);
+  }
+
+  #rebaseFollower(settled: SentMutation, baseRev: number | undefined): void {
+    const [next] = this.#followersOf(settled);
+
+    if (next !== undefined && baseRev !== undefined) {
+      next.mutation = { ...next.mutation, baseRev };
+    }
+  }
+
+  #settleFollowersOfRejected(rejected: SentMutation): void {
+    if (!isCreationRequest(rejected)) {
+      this.#rebaseFollower(rejected, rejected.baseRev);
+
+      return;
+    }
+
+    for (const follower of this.#followersOf(rejected)) {
+      this.#outbox.splice(this.#outbox.indexOf(follower), 1);
+    }
+  }
+
+  #foldFollowers(head: OutboxEntry): void {
+    for (const follower of this.#followersOf(head.mutation)) {
+      head.mutation = foldedMutation(head.mutation, follower.mutation);
+      this.#outbox.splice(this.#outbox.indexOf(follower), 1);
+    }
   }
 
   #keptMutation(mutation: SentMutation, conflict: ServerResult): SentMutation {

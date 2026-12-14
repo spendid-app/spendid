@@ -126,25 +126,28 @@ export class OutboxClient {
   /**
    * Puts a change of the user at the end of the outbox, with what the local copy knows.
    *
-   * @throws {Error} The outbox already holds a mutation of the entity, or a deletion targets an entity the local copy
-   *   does not hold.
+   * @throws {Error} The outbox already took this identifier, or a deletion targets an entity that the local copy does
+   *   not hold and the outbox has no mutation of.
    */
   write(mutationId: string, mutation: ScenarioMutation): void {
     const entity = entityOf(mutation);
-    const baseRev = this.#copy.revisionOf(entity, mutation.entityId) ?? undefined;
+    const key = `${entity}:${mutation.entityId}`;
+    const queued = this.#outbox.holds(key);
+    const baseRev = queued
+      ? this.#outbox.returnedRevision(key)
+      : (this.#copy.revisionOf(entity, mutation.entityId) ?? undefined);
     const base = baseRev === undefined ? {} : { baseRev };
 
     switch (mutation.type) {
       case "participant.upsert": {
-        this.#enqueue(entity, mutationOf("participant.upsert", { ...mutation, mutationId, ...base }));
+        this.#outbox.enqueue(mutationOf("participant.upsert", { ...mutation, mutationId, ...base }), key);
         break;
       }
 
       case "expense.upsert": {
-        const createsReimbursement = baseRev === undefined && mutation.expense.type === "reimbursement";
+        const createsReimbursement = !queued && baseRev === undefined && mutation.expense.type === "reimbursement";
 
-        this.#enqueue(
-          entity,
+        this.#outbox.enqueue(
           mutationOf("expense.upsert", {
             mutationId,
             entityId: mutation.entityId,
@@ -152,16 +155,17 @@ export class OutboxClient {
             ...base,
             ...(createsReimbursement ? { baseSeq: this.#copy.lastSeq } : {}),
           }),
+          key,
         );
         break;
       }
 
       case "expense.delete": {
-        if (baseRev === undefined) {
+        if (!queued && baseRev === undefined) {
           throw new Error(`The client ${this.name} deletes the expense ${mutation.entityId}, which it does not hold.`);
         }
 
-        this.#enqueue(entity, mutationOf("expense.delete", { mutationId, entityId: mutation.entityId, baseRev }));
+        this.#outbox.enqueue({ type: "expense.delete", mutationId, entityId: mutation.entityId, ...base }, key);
         break;
       }
 
@@ -269,12 +273,6 @@ export class OutboxClient {
     }
 
     this.#outbox.keep(mutationId, { ...envelope, baseRev: result.rev });
-  }
-
-  #enqueue(entity: ChangeEntity, envelope: MutationEnvelope): void {
-    const entityId: unknown = envelope["entityId"];
-
-    this.#outbox.enqueue(envelope, `${entity}:${String(entityId)}`);
   }
 }
 

@@ -5,8 +5,15 @@ import { FIXTURES_DIRECTORY, syncScenarioPaths } from "../oracle/main";
 import { syncOracle } from "../oracle/sync";
 import { ClientModel } from "../oracle/sync-client";
 import type { SentMutation } from "../oracle/sync-rules";
-import type { ScenarioExpense, ScenarioStep, SyncScenario } from "../oracle/sync-scenario";
+import type {
+  ResultStatus,
+  ScenarioExpense,
+  ScenarioParticipantUpsert,
+  ScenarioStep,
+  SyncScenario,
+} from "../oracle/sync-scenario";
 import { ServerModel } from "../oracle/sync-server";
+import type { ServerResult } from "../oracle/sync-server";
 
 const ANN = "0193a8c2-0000-7000-8000-0000000000a1";
 const BEN = "0193a8c2-0000-7000-8000-0000000000a2";
@@ -81,6 +88,14 @@ function expenseUpsert(n: number, expense: ScenarioExpense, baseRev?: number): S
 
 function expenseDelete(n: number, baseRev: number): SentMutation {
   return { type: "expense.delete", mutationId: mutationId(n), entityId: DINNER, baseRev };
+}
+
+function annUpsert(name: string): ScenarioParticipantUpsert {
+  return { type: "participant.upsert", entityId: ANN, name };
+}
+
+function resultFor(n: number, status: ResultStatus, rev: number | null): ServerResult {
+  return { mutationId: mutationId(n), status, code: null, rev, replayed: false, position: null };
 }
 
 /** A server whose group holds Ann and Ben, and their dinner. */
@@ -273,15 +288,109 @@ describe("client model", () => {
     expect(client.outboxStates().filter((state) => state === "pending")).toHaveLength(2);
   });
 
-  test("refuses a second mutation of an entity its outbox holds, and a deletion of an entity it does not hold", () => {
+  test("refuses a mutationId its outbox holds, and a deletion of an entity it neither holds nor queued", () => {
     const client = new ClientModel("phone", OWNER);
 
-    client.write(mutationId(1), { type: "participant.upsert", entityId: ANN, name: "Ann" });
+    client.write(mutationId(1), annUpsert("Ann"));
 
-    expect(() => client.write(mutationId(2), { type: "participant.upsert", entityId: ANN, name: "Annie" })).toThrow(
-      /already holds/u,
-    );
+    expect(() => client.write(mutationId(1), annUpsert("Annie"))).toThrow(/already holds/u);
     expect(() => client.write(mutationId(3), { type: "expense.delete", entityId: DINNER })).toThrow(/does not hold/u);
+  });
+
+  test("ends a batch before the second mutation of an entity, then sends it on the returned revision", () => {
+    const client = new ClientModel("phone", OWNER);
+
+    client.write(mutationId(1), annUpsert("Ann"));
+    client.write(mutationId(2), annUpsert("Annie"));
+    client.write(mutationId(3), { type: "participant.upsert", entityId: BEN, name: "Ben" });
+
+    const first = client.takeBatch();
+
+    client.settle([resultFor(1, "applied", 1)]);
+
+    expect(first.map((mutation) => mutation.mutationId)).toEqual([mutationId(1)]);
+    expect(client.takeBatch().map(({ mutationId: id, baseRev }) => [id, baseRev])).toEqual([
+      [mutationId(2), 1],
+      [mutationId(3), undefined],
+    ]);
+  });
+
+  test("gives a change written after an acknowledged one the revision returned for it", () => {
+    const client = new ClientModel("phone", OWNER);
+
+    client.write(mutationId(1), annUpsert("Ann"));
+    client.takeBatch();
+    client.settle([resultFor(1, "applied", 1)]);
+    client.write(mutationId(2), annUpsert("Annie"));
+
+    expect(client.takeBatch().map(({ baseRev }) => baseRev)).toEqual([1]);
+  });
+
+  test.each([
+    ["before", true],
+    ["after", false],
+  ])("folds a change written %s the conflict into the mutation in conflict", (_moment, writtenBefore) => {
+    const client = new ClientModel("phone", OWNER);
+
+    client.write(mutationId(1), { ...annUpsert("Ann"), archived: true });
+
+    if (writtenBefore) {
+      client.write(mutationId(2), annUpsert("Annie"));
+    }
+
+    client.takeBatch();
+    client.settle([resultFor(1, "conflict", 4)]);
+
+    if (!writtenBefore) {
+      client.write(mutationId(2), annUpsert("Annie"));
+    }
+
+    expect(client.outboxStates()).toEqual(["conflict"]);
+
+    client.resolve(mutationId(1), "keep-mine");
+
+    expect(client.takeBatch()).toEqual([
+      { ...annUpsert("Annie"), archived: true, mutationId: mutationId(1), baseRev: 4 },
+    ]);
+  });
+
+  test("replaces a change in conflict with a deletion queued behind it", () => {
+    const client = new ClientModel("phone", OWNER);
+
+    client.write(mutationId(1), { type: "expense.upsert", entityId: DINNER, expense: dinner() });
+    client.write(mutationId(2), { type: "expense.delete", entityId: DINNER });
+    client.takeBatch();
+    client.settle([resultFor(1, "conflict", 2)]);
+    client.resolve(mutationId(1), "keep-mine");
+
+    expect(client.takeBatch()).toEqual([
+      { type: "expense.delete", entityId: DINNER, mutationId: mutationId(1), baseRev: 2 },
+    ]);
+  });
+
+  test("sends the change that follows a rejected update on the same base revision", () => {
+    const client = new ClientModel("phone", OWNER);
+
+    client.write(mutationId(1), annUpsert("Ann"));
+    client.takeBatch();
+    client.settle([resultFor(1, "applied", 1)]);
+    client.write(mutationId(2), annUpsert("Owner"));
+    client.write(mutationId(3), annUpsert("Annie"));
+    client.takeBatch();
+    client.settle([resultFor(2, "rejected", null)]);
+
+    expect(client.takeBatch().map(({ mutationId: id, baseRev }) => [id, baseRev])).toEqual([[mutationId(3), 1]]);
+  });
+
+  test("rejects the changes that follow a rejected creation with it", () => {
+    const client = new ClientModel("phone", OWNER);
+
+    client.write(mutationId(1), annUpsert("Owner"));
+    client.write(mutationId(2), annUpsert("Annie"));
+    client.takeBatch();
+    client.settle([resultFor(1, "rejected", null)]);
+
+    expect(client.outboxStates()).toEqual([]);
   });
 });
 
