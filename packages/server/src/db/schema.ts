@@ -191,8 +191,8 @@ type AppliedMutationsTable = {
   mutation_id: string;
   /** JSON text of the result, replayed as is when the client sends the mutation again. */
   result: string;
-  /** SHA-256 of the canonical JSON of the mutation the result answers; `null` for a result stored before it. */
-  request_digest: string | null;
+  /** SHA-256 of the canonical JSON of the mutation the result answers. */
+  request_digest: string;
   applied_at: number;
 };
 
