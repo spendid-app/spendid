@@ -14,6 +14,7 @@ import { ApiError } from "../src/utils/errors";
 import { DATABASE_KINDS, openEmptyDatabase } from "./db/databases";
 import type { TestDatabase } from "./db/databases";
 import { FIXTURE_NOW, insertBareGroup, insertParticipantRow, linkMember } from "./group-rows";
+import { deleteGroup, removeMember } from "./groups";
 import { fixedIdSequence } from "./ids";
 import { recordingListener } from "./log-advances";
 import type { RecordingListener } from "./log-advances";
@@ -276,6 +277,28 @@ describe.each(DATABASE_KINDS)("group writes on %s", (kind) => {
     });
 
     expect(link).toEqual({ role: "owner", participantId: membership.participantId });
+  });
+
+  test("answers 404, never that the group was deleted, to a member removed before the lock", async () => {
+    const membership = await memberOfNewGroup("member");
+    let ran = false;
+
+    await removeMember(database.db, membership.group.id, membership.userId);
+    await deleteGroup(database.db, membership.group.id);
+
+    const reason = await rejectionOf(
+      runGroupWrite(dependencies(), {
+        kind: "member",
+        membership,
+        now: FIXTURE_NOW,
+        work: async () => {
+          ran = await Promise.resolve(true);
+        },
+      }),
+    );
+
+    expect(apiErrorCode(reason)).toBe("not_found");
+    expect(ran).toBe(false);
   });
 
   test("answers 404 for an invitation to a group that is gone", async () => {

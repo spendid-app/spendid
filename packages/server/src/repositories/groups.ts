@@ -145,21 +145,6 @@ export async function markGroupDeleted(executor: Executor, groupId: string, dele
   await executor.updateTable("groups").set({ deleted_at: deletedAt }).where("id", "=", groupId).execute();
 }
 
-/**
- * Tells whether a group is deleted.
- *
- * @param groupId - Group to check, which exists.
- */
-export async function isGroupDeleted(executor: Executor, groupId: string): Promise<boolean> {
-  const row = await executor
-    .selectFrom("groups")
-    .select("deleted_at")
-    .where("id", "=", groupId)
-    .executeTakeFirstOrThrow();
-
-  return row.deleted_at !== null;
-}
-
 export async function listGroupsDeletedBefore(executor: Executor, deletedBefore: number): Promise<string[]> {
   const rows = await executor
     .selectFrom("groups")

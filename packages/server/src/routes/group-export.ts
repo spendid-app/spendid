@@ -86,9 +86,9 @@ export function createGroupExportRouter(
       });
     })
     .openapi(exportJsonRoute, async function handleExportJson(c) {
-      const { group } = c.var.membership;
+      const { group, userId } = c.var.membership;
 
-      return c.json(await readGroupExport(db, group.id, now()), 200, {
+      return c.json(await readGroupExport(db, group.id, userId, now()), 200, {
         "content-disposition": attachment(group.id, "json"),
       });
     });

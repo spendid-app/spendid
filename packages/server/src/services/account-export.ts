@@ -8,7 +8,7 @@ import { listLiveMemberships } from "../repositories/membership-reads";
 import type { LiveMembership } from "../repositories/membership-reads";
 import { readAccountDetails } from "../repositories/users";
 import type { AccountDetails } from "../repositories/users";
-import { accountGoneError } from "../utils/errors";
+import { ApiError, accountGoneError } from "../utils/errors";
 import { createLogger } from "../utils/logger";
 import { mapInSequence } from "../utils/sequence";
 import { readGroupExport } from "./group-export";
@@ -35,21 +35,36 @@ async function readAccountHead(db: Kysely<Database>, userId: string): Promise<Ac
   });
 }
 
+/** Tells whether a read of a group failed because the account lost its access to it. */
+function isAccessLost(error: unknown): boolean {
+  return error instanceof ApiError && (error.code === "not_found" || error.code === "group_deleted");
+}
+
+/** Reads the entry of a group, or `undefined` when the account lost its access since its memberships were listed. */
 async function exportMembership(
   db: Kysely<Database>,
+  userId: string,
   membership: LiveMembership,
   now: number,
   reads: ExportReads,
-): Promise<ExportedMembership> {
+): Promise<ExportedMembership | undefined> {
   await reads.pause();
 
-  return {
-    role: membership.role,
-    archived: membership.archived,
-    participantId: membership.participantId,
-    joinedAt: isoTime(membership.joinedAt),
-    export: await readGroupExport(db, membership.groupId, now, reads),
-  };
+  try {
+    return {
+      role: membership.role,
+      archived: membership.archived,
+      participantId: membership.participantId,
+      joinedAt: isoTime(membership.joinedAt),
+      export: await readGroupExport(db, membership.groupId, userId, now, reads),
+    };
+  } catch (error) {
+    if (isAccessLost(error)) {
+      return undefined;
+    }
+
+    throw error;
+  }
 }
 
 /**
@@ -57,9 +72,9 @@ async function exportMembership(
  *
  * The profile and the memberships are read in one transaction, then each group as it stood at one moment, in short
  * transactions of its own ({@link readGroupExport}), so that a server on SQLite serves other requests in between. Each
- * group is a JSON group export, which an import accepts, with the participant linked to the account. Deleted groups
- * are left out, and the export never holds a payment method, a session, a device, a credential, an invitation link or
- * the path of a file.
+ * group is a JSON group export, which an import accepts, with the participant linked to the account. Deleted groups are
+ * left out, as are groups that the account loses access to while the export is read. The export never holds a payment
+ * method, a session, a device, a credential, an invitation link or the path of a file.
  *
  * @param now - Time of the export, in milliseconds since the epoch.
  * @param reads - How each group is read; {@link DEFAULT_EXPORT_READS} by default.
@@ -76,6 +91,11 @@ export async function readAccountExport(
 
   log.debug("The export of an account is read.", { userId, groups: memberships.length });
 
+  const groups = await mapInSequence(
+    memberships,
+    async (membership) => await exportMembership(db, userId, membership, now, reads),
+  );
+
   return {
     format: ACCOUNT_EXPORT_FORMAT,
     version: ACCOUNT_EXPORT_VERSION,
@@ -86,6 +106,6 @@ export async function readAccountExport(
       locale: details.locale,
       createdAt: isoTime(details.createdAt),
     },
-    groups: await mapInSequence(memberships, async (membership) => await exportMembership(db, membership, now, reads)),
+    groups: groups.filter((entry) => entry !== undefined),
   };
 }

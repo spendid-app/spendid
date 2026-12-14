@@ -2,15 +2,14 @@ import type { Kysely } from "kysely";
 import type { Database, Executor } from "../db/schema";
 import { readTransaction } from "../db/transaction";
 import type { KnownValues } from "../models/client-version";
-import type { Group } from "../models/groups";
 import type { GroupMembership } from "../models/memberships";
 import { formatSnapshotCursor } from "../models/snapshot";
 import type { SnapshotCursor, SnapshotPage, SnapshotQuery } from "../models/snapshot";
 import { findEntryId, readLogPosition } from "../repositories/change-log-reads";
-import { findMemberGroup } from "../repositories/member-groups";
 import { groupNotFoundError } from "../utils/errors";
 import { createLogger } from "../utils/logger";
 import { EVERY_VALUE, snapshotForClient } from "./client-compatibility";
+import { readMemberGroup } from "./groups";
 import { readMembership } from "./membership-access";
 import { readSnapshotRows } from "./snapshot-sections";
 
@@ -33,16 +32,6 @@ async function readLogHead(executor: Executor, groupId: string): Promise<LogHead
     seq: position.lastSeq,
     entryId: position.lastSeq === 0 ? null : ((await findEntryId(executor, groupId, position.lastSeq)) ?? null),
   };
-}
-
-async function readFirstPageGroup(executor: Executor, membership: GroupMembership): Promise<Group> {
-  const group = await findMemberGroup(executor, membership.group.id, membership.userId);
-
-  if (group === undefined) {
-    throw groupNotFoundError();
-  }
-
-  return group;
 }
 
 /** Tells whether a row of the snapshot follows the last row of a page. */
@@ -79,7 +68,7 @@ export async function readSnapshotPage(
   return await readTransaction(db, async (trx) => {
     const current = await readMembership(trx, membership.userId, groupId);
     const head = await readLogHead(trx, groupId);
-    const group = start === undefined ? await readFirstPageGroup(trx, current) : undefined;
+    const group = start === undefined ? await readMemberGroup(trx, groupId, current.userId) : undefined;
     const { rows, last, count } = await readSnapshotRows(trx, groupId, start, query.limit);
     const full = count === query.limit && last !== undefined;
     const nextCursor = full && (await hasRowAfter(trx, groupId, last)) ? formatSnapshotCursor(last) : null;

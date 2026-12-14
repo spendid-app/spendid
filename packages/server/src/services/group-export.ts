@@ -57,18 +57,21 @@ function toGroupExport(content: GroupContent, now: number): GroupExport {
  * holds the settings, the participants, archived ones included, the categories and the live expenses with their
  * payers and shares; never an account, a membership, a payment method, the invitation link or a photo.
  *
- * @param groupId - Group to export; the caller checked that the account is a member.
+ * @param groupId - Group to export.
+ * @param userId - Account that exports it; its membership is checked again while the group is read.
  * @param now - Time of the export, in milliseconds since the epoch.
  * @param reads - How the group is read; {@link DEFAULT_EXPORT_READS} by default.
  * @returns The export, its expenses in the order of their dates, then of their identifiers.
+ * @throws {ApiError} An error of {@link readGroupContent}.
  */
 export async function readGroupExport(
   db: Kysely<Database>,
   groupId: string,
+  userId: string,
   now: number,
   reads: ExportReads = DEFAULT_EXPORT_READS,
 ): Promise<GroupExport> {
-  const content = await readGroupContent(db, groupId, reads);
+  const content = await readGroupContent(db, groupId, userId, reads);
 
   log.debug("The export of a group is read.", {
     groupId,

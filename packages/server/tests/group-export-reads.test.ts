@@ -3,13 +3,15 @@ import type { OpenAPIHono } from "@hono/zod-openapi";
 import { migrateToLatest } from "../src/db/migrator";
 import { DEFAULT_EXPORT_READS, readGroupContent } from "../src/services/group-export-reads";
 import type { ExportReads, GroupContent } from "../src/services/group-export-reads";
-import { createAccountsApp, signUpAccount } from "./accounts";
+import { groupNotFoundError } from "../src/utils/errors";
+import { createAccountsApp, requestAs, signUpAccount } from "./accounts";
 import type { TestAccount } from "./accounts";
 import { DATABASE_KINDS, openEmptyDatabase } from "./db/databases";
 import type { TestDatabase } from "./db/databases";
 import { evenExpense, upsertExpense } from "./expense-mutations";
-import { ownerGroup } from "./group-api";
+import { groupPath, joinTokenOf, ownerGroup } from "./group-api";
 import { fixedIdSequence } from "./ids";
+import { joinPath } from "./invitation-api";
 import { rejectionOf } from "./rejection";
 import { SETUP_TIMEOUT_MS } from "./timeouts";
 
@@ -87,6 +89,23 @@ describe.each(DATABASE_KINDS)("reads of an export on %s", (kind) => {
     return created;
   }
 
+  /** Signs up an account and makes it join a group through its link. */
+  async function memberOf(group: PagedGroup): Promise<TestAccount> {
+    const member = await signUpAccount(app, database, `Member${nextId()}`);
+    const path = joinPath(await joinTokenOf(database.db, group.groupId));
+    const response = await requestAs(app, "POST", path, member.token, { newParticipantName: "Guest" });
+
+    expect(response.status).toBe(200);
+
+    return member;
+  }
+
+  async function removeAsOwner(group: PagedGroup, member: TestAccount): Promise<void> {
+    const path = groupPath(group.groupId, `/members/${member.userId}`);
+
+    expect((await requestAs(app, "DELETE", path, owner.token)).status).toBe(204);
+  }
+
   beforeAll(async () => {
     database = await openEmptyDatabase(kind);
     await migrateToLatest(database);
@@ -104,7 +123,7 @@ describe.each(DATABASE_KINDS)("reads of an export on %s", (kind) => {
       async () => {},
       () => false,
     );
-    const content = await readGroupContent(database.db, group.groupId, readsWith(reads.pause));
+    const content = await readGroupContent(database.db, group.groupId, owner.userId, readsWith(reads.pause));
 
     expect(content.expenses.map((expense) => expense.id)).toEqual([...group.expenseIds]);
     expect(content.participants.map((participant) => participant.id)).toEqual([group.participantId]);
@@ -123,7 +142,7 @@ describe.each(DATABASE_KINDS)("reads of an export on %s", (kind) => {
       },
       (call) => call === 1,
     );
-    const content = await readGroupContent(database.db, group.groupId, readsWith(reads.pause));
+    const content = await readGroupContent(database.db, group.groupId, owner.userId, readsWith(reads.pause));
 
     expect(amountsOf(content)).toEqual([2000, FIRST_AMOUNT, FIRST_AMOUNT, FIRST_AMOUNT, 2000]);
   });
@@ -138,7 +157,12 @@ describe.each(DATABASE_KINDS)("reads of an export on %s", (kind) => {
       },
       () => true,
     );
-    const content = await readGroupContent(database.db, group.groupId, readsWith(reads.pause, pagedAttempts));
+    const content = await readGroupContent(
+      database.db,
+      group.groupId,
+      owner.userId,
+      readsWith(reads.pause, pagedAttempts),
+    );
 
     // Each read in pages pauses once before its second page, then once before the next attempt.
     expect(reads.calls()).toBe(2 * pagedAttempts);
@@ -151,11 +175,33 @@ describe.each(DATABASE_KINDS)("reads of an export on %s", (kind) => {
     ]);
   });
 
-  test("refuses a group that does not exist", async () => {
+  test.each([DEFAULT_EXPORT_READS.pagedAttempts, 1])(
+    "refuses a member removed between two pages, with %i reads in pages at most",
+    async (pagedAttempts) => {
+      const group = await pagedGroup();
+      const member = await memberOf(group);
+      const [, , , , lastId] = group.expenseIds;
+      const reads = pauseWriting(
+        async () => {
+          await removeAsOwner(group, member);
+          await setAmount(group, lastId ?? "", 2000);
+        },
+        (call) => call === 1,
+      );
+      const content = readGroupContent(
+        database.db,
+        group.groupId,
+        member.userId,
+        readsWith(reads.pause, pagedAttempts),
+      );
+
+      expect(await rejectionOf(content)).toEqual(groupNotFoundError());
+    },
+  );
+
+  test("refuses a group that does not exist as one the account is not a member of", async () => {
     const missingId = nextId();
 
-    expect(await rejectionOf(readGroupContent(database.db, missingId))).toEqual(
-      new Error(`The group ${missingId} does not exist.`),
-    );
+    expect(await rejectionOf(readGroupContent(database.db, missingId, owner.userId))).toEqual(groupNotFoundError());
   });
 });

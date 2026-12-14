@@ -80,9 +80,10 @@ function writeGroupCsv(groupExport: GroupExport, locale: string): string {
 /**
  * Reads the CSV export of a group, in the language of the account that asks for it.
  *
- * @param groupId - Group to export; the caller checked that the account is a member.
+ * @param groupId - Group to export.
+ * @param userId - Account that exports it, which must be a member.
  * @param now - Time of the export, in milliseconds since the epoch.
- * @throws {ApiError} `unauthenticated` when the account no longer exists.
+ * @throws {ApiError} `unauthenticated` when the account no longer exists, or an error of {@link readGroupExport}.
  */
 export async function readGroupCsv(
   db: Kysely<Database>,
@@ -96,5 +97,5 @@ export async function readGroupCsv(
     throw accountGoneError();
   }
 
-  return writeGroupCsv(await readGroupExport(db, groupId, now), profile.locale);
+  return writeGroupCsv(await readGroupExport(db, groupId, userId, now), profile.locale);
 }
