@@ -95,7 +95,7 @@ Chaque appareil d'un compte garde un flux d'événements, qui le prévient quand
 
 Le serveur réencode chaque image envoyée, photo de justificatif ou photo de profil, avant de la stocker, et décoder la plus grande image acceptée prend plus d'une centaine de Mio. Il réencode au plus `IMAGE_ENCODES` images à la fois, et les autres envois attendent leur tour : abaissez-la à 1 sur un serveur qui a peu de mémoire, augmentez-la sur un serveur qui a de la mémoire et des cœurs en réserve.
 
-Avec l'image, gardez `STORAGE_DIR` sous `/data`, le volume : un dossier ailleurs est perdu quand le conteneur est recréé.
+Les fichiers Compose fixent `STORAGE_DIR` à `/data/media` pour le serveur et le service de sauvegarde : une valeur dans `minimal.env` ou `complete.env` n'y a donc aucun effet. Pour garder les photos ailleurs, montez un volume sur `/data/media` dans les deux services `spendid` et `backup`, accessible en écriture à l'utilisateur `65532`. Avec l'image et votre propre configuration, gardez `STORAGE_DIR` sous `/data`, le volume : un dossier ailleurs est perdu quand le conteneur est recréé.
 
 Une valeur au-dessus de son maximum interrompt le démarrage, avec un message qui nomme la variable et son maximum (`LIMIT_EXPENSES must be at most 1000000.`). Les maximums gardent le solde d'un groupe sous 2^63.
 

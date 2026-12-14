@@ -10,6 +10,7 @@ services:
     environment:
       DATABASE_URL_FILE: /run/secrets/database_url
       SECRET_KEY_FILE: /run/secrets/secret_key
+      STORAGE_DIR: /data/media
     secrets:
       - database_url
       - secret_key
@@ -49,6 +50,7 @@ services:
     env_file: backup.env
     environment:
       DATABASE_URL_FILE: /run/secrets/database_url
+      STORAGE_DIR: /data/media
     secrets:
       - database_url
     entrypoint: ["sh", "/opt/spendid/backup.sh"]

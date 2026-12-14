@@ -95,7 +95,7 @@ Each device of an account holds one event stream, which tells it when a group ch
 
 The server re-encodes every uploaded image, receipt photo or profile photo, before it stores it, and decoding the largest accepted image takes over a hundred MiB. It re-encodes at most `IMAGE_ENCODES` images at once, and the other uploads wait their turn: lower it to 1 on a server with little memory, raise it on one with memory and cores to spare.
 
-With the image, keep `STORAGE_DIR` under `/data`, the volume: a folder elsewhere is lost when the container is recreated.
+The Compose files set `STORAGE_DIR` to `/data/media` for the server and the backup service, so a value in `minimal.env` or `complete.env` has no effect there. To keep the photos elsewhere, mount a volume on `/data/media` in both the `spendid` and `backup` services, writable by the user `65532`. With the image and your own setup, keep `STORAGE_DIR` under `/data`, the volume: a folder elsewhere is lost when the container is recreated.
 
 A value above its maximum stops the startup, with a message that names the variable and its maximum (`LIMIT_EXPENSES must be at most 1000000.`). The maximums keep the balance of a group below 2^63.
 
