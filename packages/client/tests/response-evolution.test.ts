@@ -54,6 +54,7 @@ describe("responses of a later server", () => {
         },
       ],
       nextSeq: 1,
+      nextEntryId: ID,
       hasMore: false,
       resetRequired: false,
     };

@@ -424,6 +424,7 @@ export const zChange = z.object({
 export const zChangesPage = z.object({
     changes: z.array(zChange),
     nextSeq: z.int(),
+    nextEntryId: z.uuid().nullable(),
     hasMore: z.boolean(),
     resetRequired: z.boolean()
 });

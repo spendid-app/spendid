@@ -22,7 +22,7 @@ void main() {
         decodeObject(
           '{"changes":[{"seq":1,"entryId":"$id","entity":"comment","entityId":"$id","op":"upsert","rev":1,'
           '"data":$laterExpense,"summary":{},"actorUserId":null,"at":"2026-05-01T10:00:00.000Z"}],'
-          '"nextSeq":1,"hasMore":false,"resetRequired":false}',
+          '"nextSeq":1,"nextEntryId":"$id","hasMore":false,"resetRequired":false}',
         ),
       );
       final change = page.changes.single;

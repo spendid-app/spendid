@@ -19,7 +19,27 @@ import { isResetRequired } from "./restore-detection";
 const log = createLogger("sync");
 
 /** Page that sends the client back to the snapshot: no entry, and nothing to catch up from. */
-const RESET_PAGE: ChangesPage = { changes: [], nextSeq: 0, hasMore: false, resetRequired: true };
+const RESET_PAGE: ChangesPage = { changes: [], nextSeq: 0, nextEntryId: null, hasMore: false, resetRequired: true };
+
+/** Last log entry a page covers: what the client sends to request the next one. */
+type NextPoint = Pick<ChangesPage, "nextSeq" | "nextEntryId">;
+
+/**
+ * Tells where the next page starts.
+ *
+ * @param covered - Entries of the log the page covers, those the app is not sent included.
+ * @param query - Query of the page, its last entry already checked against the log.
+ * @returns The last covered entry, or the one of the query when the page covers none.
+ */
+function nextPointOf(covered: readonly LoggedChange[], query: ChangesQuery): NextPoint {
+  const last = covered.at(-1);
+
+  if (last !== undefined) {
+    return { nextSeq: last.seq, nextEntryId: last.entryId };
+  }
+
+  return { nextSeq: query.since, nextEntryId: query.since === 0 ? null : (query.sinceEntryId ?? null) };
+}
 
 function toChange(entry: LoggedChange, view: EntityView): Change {
   return {
@@ -87,7 +107,7 @@ export async function readChanges(
         page.map((entry) => toChange(entry, viewOf(entry))),
         known,
       ),
-      nextSeq: page.at(-1)?.seq ?? query.since,
+      ...nextPointOf(page, query),
       hasMore,
       resetRequired: false,
     };
