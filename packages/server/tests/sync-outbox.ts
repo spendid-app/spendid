@@ -23,7 +23,7 @@ type OutboxEntry = {
 };
 
 /** What became of a mutation the user wrote, once the client knows it for good. */
-type MutationFate = "applied" | "rejected" | "dropped";
+type MutationFate = "applied" | "rejected" | "dropped" | "folded";
 
 /** A mutation in conflict, as the user decides on it. */
 export type PendingConflict = {
@@ -33,12 +33,37 @@ export type PendingConflict = {
   readonly result: MutationResult;
 };
 
+/** Tells whether a mutation asks to create its entity: an upsert sent without a base revision. */
+function isCreationRequest(envelope: MutationEnvelope): boolean {
+  return envelope.type.endsWith(".upsert") && envelope["baseRev"] === undefined;
+}
+
+/**
+ * Folds a change into the earlier mutation of its entity.
+ *
+ * The fields are combined, the later one wins, and a deletion replaces the change. The result keeps the identifier and
+ * the base of the earlier mutation.
+ */
+function foldedEnvelope(earlier: MutationEnvelope, later: MutationEnvelope): MutationEnvelope {
+  const base = Object.fromEntries(
+    ["baseRev", "baseSeq"].flatMap((name) => (earlier[name] === undefined ? [] : [[name, earlier[name]]])),
+  );
+  const fields = later.type.endsWith(".delete") || later.type !== earlier.type ? later : { ...earlier, ...later };
+
+  return { ...fields, ...base, mutationId: earlier.mutationId };
+}
+
 /**
  * Outbox of one group, with the states of the protocol.
  *
  * Mutations are sent in creation order, 50 at most per batch. A batch makes them inflight; a network error makes them
  * pending again. An applied mutation stays acknowledged until the log reaches its row; a conflict waits for the user;
  * a rejected one leaves the queue and is reported.
+ *
+ * A base revision is never predicted: a batch ends before the second mutation of an entity, which takes the revision
+ * the server returns for the first one. It is folded into a first one in conflict, rejected with a refused creation,
+ * and sent on the same base revision after a rejected change. A creation in conflict as a possible duplicate that a
+ * deletion replaces leaves the queue: the server never held it.
  */
 export class Outbox {
   readonly #entries: OutboxEntry[] = [];
@@ -57,19 +82,30 @@ export class Outbox {
   }
 
   /**
-   * Puts a mutation at the end of the queue, pending.
+   * Puts a mutation at the end of the queue, pending, or folds it into the mutation in conflict of its entity.
    *
    * @param envelope - The mutation as the client sends it.
    * @param entityKey - Entity of the mutation.
-   * @throws {Error} The queue already holds a mutation of the entity, or one with this identifier.
+   * @throws {Error} The outbox already took a mutation with this identifier.
    */
   enqueue(envelope: MutationEnvelope, entityKey: string): void {
-    if (this.holds(entityKey) || this.#written.includes(envelope.mutationId)) {
-      throw new Error(`The outbox already holds a mutation of ${entityKey} or the mutation ${envelope.mutationId}.`);
+    if (this.#written.includes(envelope.mutationId)) {
+      throw new Error(`The outbox already holds the mutation ${envelope.mutationId}.`);
+    }
+
+    this.#written.push(envelope.mutationId);
+
+    const earlier = this.#latestOf(entityKey);
+
+    if (earlier?.state === "conflict") {
+      earlier.envelope = foldedEnvelope(earlier.envelope, envelope);
+      this.#fates.set(envelope.mutationId, "folded");
+      this.#dropDeletedDuplicate(earlier);
+
+      return;
     }
 
     this.#lastCreatedAt += 1;
-    this.#written.push(envelope.mutationId);
     this.#entries.push({
       mutationId: envelope.mutationId,
       entityKey,
@@ -84,20 +120,26 @@ export class Outbox {
 
   /** Tells whether the queue holds a mutation of an entity. */
   holds(entityKey: string): boolean {
-    return this.#entries.some((entry) => entry.entityKey === entityKey);
+    return this.#latestOf(entityKey) !== undefined;
+  }
+
+  /** Revision returned for the last mutation of an entity, `undefined` while the server has not applied it. */
+  returnedRevision(entityKey: string): number | undefined {
+    const latest = this.#latestOf(entityKey);
+
+    return latest?.state === "acked" ? (latest.result?.rev ?? undefined) : undefined;
   }
 
   /**
    * Takes the next batch: the first pending mutations in creation order, which become inflight.
    *
+   * It ends before the second mutation of an entity.
+   *
    * @returns The mutations of the batch.
    * @throws {Error} Nothing is pending.
    */
   takeBatch(): MutationEnvelope[] {
-    const batch = this.#entries
-      .filter((entry) => entry.state === "pending")
-      .toSorted((a, b) => a.createdAt - b.createdAt)
-      .slice(0, MAX_MUTATIONS_PER_BATCH);
+    const batch = this.#nextBatch();
 
     if (batch.length === 0) {
       throw new Error("The outbox has nothing pending to send.");
@@ -124,6 +166,8 @@ export class Outbox {
   /**
    * Reads the results of a batch: applied ones are acknowledged, conflicts wait, rejected ones leave the queue.
    *
+   * Each result settles what the queue holds behind its mutation.
+   *
    * @throws {Error} A result names a mutation that is not inflight.
    */
   settle(results: readonly MutationResult[]): void {
@@ -140,8 +184,18 @@ export class Outbox {
       entry.lastError = undefined;
       entry.state = result.status === "applied" ? "acked" : result.status;
 
-      if (result.status !== "conflict") {
-        this.#fates.set(entry.mutationId, result.status);
+      if (result.status === "conflict") {
+        this.#foldFollowers(entry);
+        this.#dropDeletedDuplicate(entry);
+        continue;
+      }
+
+      this.#fates.set(entry.mutationId, result.status);
+
+      if (result.status === "applied") {
+        this.#rebaseFollower(entry, result.rev ?? undefined);
+      } else {
+        this.#settleFollowersOfRejected(entry);
       }
     }
 
@@ -201,6 +255,69 @@ export class Outbox {
   /** The mutations the user wrote whose fate the client does not know for good. */
   unanswered(): string[] {
     return this.#written.filter((mutationId) => !this.#fates.has(mutationId));
+  }
+
+  #latestOf(entityKey: string): OutboxEntry | undefined {
+    return this.#entries.findLast((entry) => entry.entityKey === entityKey && entry.state !== "rejected");
+  }
+
+  #nextBatch(): OutboxEntry[] {
+    const batch: OutboxEntry[] = [];
+    const keys = new Set<string>();
+    const pending = this.#entries
+      .filter((entry) => entry.state === "pending")
+      .toSorted((a, b) => a.createdAt - b.createdAt);
+
+    for (const entry of pending) {
+      if (keys.has(entry.entityKey) || batch.length === MAX_MUTATIONS_PER_BATCH) {
+        break;
+      }
+
+      keys.add(entry.entityKey);
+      batch.push(entry);
+    }
+
+    return batch;
+  }
+
+  /** The mutations of the entity of a settled one that still wait, in creation order. */
+  #followersOf(settled: OutboxEntry): OutboxEntry[] {
+    return this.#entries.filter((entry) => entry.state === "pending" && entry.entityKey === settled.entityKey);
+  }
+
+  #rebaseFollower(settled: OutboxEntry, baseRev: unknown): void {
+    const [next] = this.#followersOf(settled);
+
+    if (next !== undefined && baseRev !== undefined) {
+      next.envelope = { ...next.envelope, baseRev };
+    }
+  }
+
+  #settleFollowersOfRejected(rejected: OutboxEntry): void {
+    if (!isCreationRequest(rejected.envelope)) {
+      this.#rebaseFollower(rejected, rejected.envelope["baseRev"]);
+
+      return;
+    }
+
+    for (const follower of this.#followersOf(rejected)) {
+      follower.state = "rejected";
+      this.#fates.set(follower.mutationId, "rejected");
+    }
+  }
+
+  #foldFollowers(head: OutboxEntry): void {
+    for (const follower of this.#followersOf(head)) {
+      head.envelope = foldedEnvelope(head.envelope, follower.envelope);
+      this.#fates.set(follower.mutationId, "folded");
+      this.#entries.splice(this.#entries.indexOf(follower), 1);
+    }
+  }
+
+  #dropDeletedDuplicate(entry: OutboxEntry): void {
+    if (entry.result?.code === "possible_duplicate" && entry.envelope.type === "expense.delete") {
+      this.drop(entry.mutationId);
+    }
   }
 
   #removeIn(state: OutboxState): void {

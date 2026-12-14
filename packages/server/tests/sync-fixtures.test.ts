@@ -31,6 +31,7 @@ const REQUIRED_SCENARIOS = [
   "cursor-below-min-valid-seq",
   "cut-in-the-middle-of-a-batch",
   "multi-client-session",
+  "queued-changes",
   "replay-of-a-batch",
 ];
 
