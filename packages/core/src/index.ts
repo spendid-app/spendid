@@ -1,7 +1,7 @@
 /**
  * Entry point of `@spendid/core`: pure business algorithms shared by the server and the web client.
  *
- * The money module (currencies, the `Money` type, operations, neutral formatting and typed errors), the split module
+ * The money module (currencies, the `Money` type, neutral formatting and typed errors), the split module
  * (shares of an expense by largest remainder) and the balance module (balances of a group and its settlement plan).
  *
  * @module
@@ -15,15 +15,6 @@ export { CURRENCY_CODES, getCurrencyExponent, isCurrencyCode, isWithdrawnCurrenc
 export { MONEY_ERROR_CODES, MoneyError, type MoneyErrorCode } from "./money/errors";
 export { formatMoney, parseMoney } from "./money/format";
 export { fromBigIntMinorUnits, fromMinorUnits, type Money, toBigIntMinorUnits } from "./money/money";
-export {
-  addMoney,
-  type Comparison,
-  compareMoney,
-  equalsMoney,
-  negateMoney,
-  subtractMoney,
-  sumMoney,
-} from "./money/operations";
 export { SPLIT_ERROR_CODES, SplitError, type SplitErrorCode } from "./splits/errors";
 export { computeShares } from "./splits/split";
 export type { ParticipantShare, ShareInput } from "./splits/types";

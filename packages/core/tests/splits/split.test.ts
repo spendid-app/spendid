@@ -10,7 +10,7 @@ import {
   SplitError,
   MONEY_ERROR_CODES,
 } from "../../src/index";
-import { moneyErrorCodeOf } from "../money/error-code";
+import { moneyErrorCodeOf, moneyErrorOf } from "../money/error-code";
 import {
   amountsSumMismatchError,
   basisPointsOutOfRangeError,
@@ -255,6 +255,14 @@ describe("computeShares: amounts", () => {
         computeShares(eur(1000), "amounts", [{ participantId: A, amount: fromMinorUnits(1000, "USD") }]),
       ),
     ).toBe(MONEY_ERROR_CODES.currencyMismatch);
+  });
+
+  test("gives the currency mismatch a full sentence", () => {
+    const error = moneyErrorOf(() =>
+      computeShares(eur(1000), "amounts", [{ participantId: A, amount: fromMinorUnits(1000, "USD") }]),
+    );
+
+    expect(error.message).toBe('The currencies "EUR" and "USD" cannot be combined.');
   });
 
   test("rejects an amount that is not a safe integer", () => {

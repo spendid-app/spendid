@@ -1,7 +1,6 @@
 import { describe, expect, test } from "bun:test";
 
-import { compareOrdered } from "../src/compare";
-import type { Comparison } from "../src/index";
+import { type Comparison, compareOrdered } from "../src/compare";
 
 type ComparisonCase<T> = readonly [a: T, b: T, expected: Comparison];
 

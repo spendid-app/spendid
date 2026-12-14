@@ -50,10 +50,9 @@ export {
 } from "./constants/sync";
 export { BYTES_PER_MIB } from "./constants/units";
 export { ERROR_CODES, type ErrorCode, type ErrorCodeContract } from "./errors/codes";
-export { CURRENCY_CODE_PATTERN, type CurrencyCode } from "./types/currency";
+export { CURRENCY_CODE_PATTERN } from "./types/currency";
 export { EXPENSE_TYPES, type ExpenseType, SPLIT_METHODS, type SplitMethod } from "./types/expenses";
 export { MEMBER_ROLES, type MemberRole } from "./types/groups";
-export type { Uuid } from "./types/identifiers";
 export { IMAGE_MIME_TYPES, type ImageMimeType } from "./types/media";
 export { PAYMENT_METHOD_KINDS, type PaymentMethodKind } from "./types/payment-methods";
 export {
