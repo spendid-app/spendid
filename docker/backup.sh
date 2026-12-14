@@ -20,7 +20,7 @@ BACKUP_DIR="/backups"
 BACKUP_TIME="${BACKUP_TIME:-03:30}"
 BACKUP_RETENTION_DAYS="${BACKUP_RETENTION_DAYS:-14}"
 DEFAULT_STORAGE_DIR="/data/media"
-STORAGE_DIR="${STORAGE_DIR:-$DEFAULT_STORAGE_DIR}"
+STORAGE_DIR_RECORD="/data/storage-dir"
 SQLITE_BACKUP_COMMAND="/app/packages/server/src/backup-sqlite.ts"
 FAILURE_FILE="/tmp/spendid-backup-failed"
 PARTIAL_PREFIX=".partial-"
@@ -95,23 +95,42 @@ archive_folder() {
   fi
 }
 
-# Without a photo yet, the default folder may not exist: the archive then holds an empty media folder, so that a
-# restore gives the same layout. Any other missing folder is a wrong setting or a volume the service does not see.
+# The server records its media folder at each start, so that this service needs none of its settings. Without a photo
+# yet, the default folder may not exist: the archive then holds an empty media folder, so that a restore gives the same
+# layout. Any other missing folder, or one outside the volume of the record, is not the media of the server.
 back_up_media() {
   local archive="${1}/media.tar"
+  local data_dir
+  local storage_dir
   local empty
   local status
 
-  if [ -d "$STORAGE_DIR" ]; then
-    archive_folder "$(dirname "$STORAGE_DIR")" "$(basename "$STORAGE_DIR")" "$archive"
-  elif [ "$STORAGE_DIR" != "$DEFAULT_STORAGE_DIR" ]; then
-    log_error "The media folder ${STORAGE_DIR} of STORAGE_DIR does not exist."
+  if [ ! -r "$STORAGE_DIR_RECORD" ]; then
+    log_error "The server has not recorded its media folder in ${STORAGE_DIR_RECORD}: start it first."
+    return 1
+  fi
+
+  storage_dir="$(cat "$STORAGE_DIR_RECORD")" || return 1
+  data_dir="$(dirname "$STORAGE_DIR_RECORD")"
+
+  case "$storage_dir" in
+    "$data_dir"/*) ;;
+    *)
+      log_error "The media folder ${storage_dir} is outside of ${data_dir}, so this service cannot archive it."
+      return 1
+      ;;
+  esac
+
+  if [ -d "$storage_dir" ]; then
+    archive_folder "$(dirname "$storage_dir")" "$(basename "$storage_dir")" "$archive"
+  elif [ "$storage_dir" != "$DEFAULT_STORAGE_DIR" ]; then
+    log_error "The media folder ${storage_dir} does not exist."
     return 1
   else
     empty="$(mktemp -d)" || return 1
-    mkdir "${empty}/$(basename "$STORAGE_DIR")"
+    mkdir "${empty}/$(basename "$storage_dir")"
     status=0
-    archive_folder "$empty" "$(basename "$STORAGE_DIR")" "$archive" || status=$?
+    archive_folder "$empty" "$(basename "$storage_dir")" "$archive" || status=$?
     rm -rf "$empty"
     return "$status"
   fi

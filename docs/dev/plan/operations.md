@@ -16,6 +16,7 @@ A variable is read in a single module (`utils/vars.ts`), validated by zod at sta
 | `INVITE_CODE`                                | if `invite` | Registration code                                                                                                                |
 | `SMTP_URL`, `SMTP_FROM`                      | no          | E-mails (verification, reset); without them, no e-mail verification and forgotten passwords go through an administration command |
 | `STORAGE_DIR`                                | no          | Media folder (default `/data/media`)                                                                                             |
+| `STORAGE_DIR_RECORD`                         | no          | File where the server writes `STORAGE_DIR` at each start, read by the backup service                                             |
 | `LIMIT_PARTICIPANTS`, `LIMIT_EXPENSES`       | no          | Per-group limits (defaults: 100 and 10,000; maximums: 1,000 and 1,000,000, so that a balance stays below 2^63)                   |
 | `LIMIT_PHOTOS_PER_EXPENSE`, `LIMIT_PHOTO_MB` | no          | Attachment limits (defaults: 5 and 5; maximums: 20 and 20)                                                                       |
 | `EVENT_STREAMS_PER_ACCOUNT`                  | no          | Event streams an account holds open at once (default 10, maximum 100); one more ends the oldest                                  |

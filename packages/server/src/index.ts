@@ -6,6 +6,7 @@ import type { Database } from "./db/schema";
 import { createSmtpMailer } from "./mail/mailer";
 import type { Mailer } from "./mail/mailer";
 import { serveOptions } from "./server";
+import { recordStorageDir } from "./storage/storage-dir-record";
 import { configureCommandLogging, readCommandVars } from "./utils/command";
 import { createLogger } from "./utils/logger";
 import { stopOnSigterm } from "./utils/shutdown";
@@ -76,6 +77,10 @@ log.debug("The configuration is read.", {
 const database = openDatabaseOrExit(vars);
 
 await migrateOrExit(database);
+
+if (vars.STORAGE_DIR_RECORD !== undefined) {
+  await recordStorageDir(vars.STORAGE_DIR, vars.STORAGE_DIR_RECORD);
+}
 
 const { app, jobs, streams } = composeServer(vars, { database, mailer: createMailer(vars) });
 const server = Bun.serve(serveOptions(vars.PORT, app.fetch, serverLimits(vars)));

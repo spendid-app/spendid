@@ -5,6 +5,8 @@ services:
     image: ghcr.io/spendid-app/spendid:${SPENDID_TAG:-0.1.0}
     restart: unless-stopped
     env_file: minimal.env
+    environment:
+      STORAGE_DIR_RECORD: /data/storage-dir
     ports:
       - "3000:3000"
     volumes:
@@ -15,10 +17,7 @@ services:
     profiles:
       - backup
     restart: unless-stopped
-    # The file of the server too, for its STORAGE_DIR: the folder of the media to archive.
-    env_file:
-      - minimal.env
-      - backup.env
+    env_file: backup.env
     environment:
       DATABASE_URL: sqlite:///data/spendid.db
     entrypoint: ["sh", "/opt/spendid/backup.sh"]

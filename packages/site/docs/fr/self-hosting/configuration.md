@@ -81,15 +81,16 @@ Le serveur crée lui-même ses tables : à chaque démarrage, avant d'accepter d
 
 ## Stockage et limites
 
-| Variable                    | Défaut        | Min | Max       | Rôle                                                   |
-| --------------------------- | ------------- | --- | --------- | ------------------------------------------------------ |
-| `STORAGE_DIR`               | `/data/media` |     |           | Dossier des pièces jointes et photos                   |
-| `LIMIT_PARTICIPANTS`        | `100`         | `1` | `1000`    | Participants par groupe                                |
-| `LIMIT_EXPENSES`            | `10000`       | `1` | `1000000` | Dépenses par groupe                                    |
-| `LIMIT_PHOTOS_PER_EXPENSE`  | `5`           | `1` | `20`      | Photos par dépense                                     |
-| `LIMIT_PHOTO_MB`            | `5`           | `1` | `20`      | Taille d'une photo, en Mio                             |
-| `EVENT_STREAMS_PER_ACCOUNT` | `10`          | `1` | `100`     | Flux d'événements qu'un compte garde ouverts à la fois |
-| `IMAGE_ENCODES`             | `2`           | `1` | `16`      | Images réencodées à la fois                            |
+| Variable                    | Défaut        | Min | Max       | Rôle                                                         |
+| --------------------------- | ------------- | --- | --------- | ------------------------------------------------------------ |
+| `STORAGE_DIR`               | `/data/media` |     |           | Dossier des pièces jointes et photos                         |
+| `STORAGE_DIR_RECORD`        |               |     |           | Fichier où le serveur écrit `STORAGE_DIR` pour la sauvegarde |
+| `LIMIT_PARTICIPANTS`        | `100`         | `1` | `1000`    | Participants par groupe                                      |
+| `LIMIT_EXPENSES`            | `10000`       | `1` | `1000000` | Dépenses par groupe                                          |
+| `LIMIT_PHOTOS_PER_EXPENSE`  | `5`           | `1` | `20`      | Photos par dépense                                           |
+| `LIMIT_PHOTO_MB`            | `5`           | `1` | `20`      | Taille d'une photo, en Mio                                   |
+| `EVENT_STREAMS_PER_ACCOUNT` | `10`          | `1` | `100`     | Flux d'événements qu'un compte garde ouverts à la fois       |
+| `IMAGE_ENCODES`             | `2`           | `1` | `16`      | Images réencodées à la fois                                  |
 
 Chaque appareil d'un compte garde un flux d'événements, qui le prévient quand un groupe change. Ouvrir un flux de plus que `EVENT_STREAMS_PER_ACCOUNT` ferme le plus ancien, dont l'appareil attend une minute avant de se reconnecter.
 

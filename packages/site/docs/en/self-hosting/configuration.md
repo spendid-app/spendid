@@ -81,15 +81,16 @@ Set both or neither. Without them, no e-mail is sent: addresses are not verified
 
 ## Storage and limits
 
-| Variable                    | Default       | Min | Max       | Role                                        |
-| --------------------------- | ------------- | --- | --------- | ------------------------------------------- |
-| `STORAGE_DIR`               | `/data/media` |     |           | Folder of the attachments and photos        |
-| `LIMIT_PARTICIPANTS`        | `100`         | `1` | `1000`    | Participants per group                      |
-| `LIMIT_EXPENSES`            | `10000`       | `1` | `1000000` | Expenses per group                          |
-| `LIMIT_PHOTOS_PER_EXPENSE`  | `5`           | `1` | `20`      | Photos per expense                          |
-| `LIMIT_PHOTO_MB`            | `5`           | `1` | `20`      | Size of a photo, in MiB                     |
-| `EVENT_STREAMS_PER_ACCOUNT` | `10`          | `1` | `100`     | Event streams an account holds open at once |
-| `IMAGE_ENCODES`             | `2`           | `1` | `16`      | Images re-encoded at once                   |
+| Variable                    | Default       | Min | Max       | Role                                                      |
+| --------------------------- | ------------- | --- | --------- | --------------------------------------------------------- |
+| `STORAGE_DIR`               | `/data/media` |     |           | Folder of the attachments and photos                      |
+| `STORAGE_DIR_RECORD`        |               |     |           | File where the server writes `STORAGE_DIR` for the backup |
+| `LIMIT_PARTICIPANTS`        | `100`         | `1` | `1000`    | Participants per group                                    |
+| `LIMIT_EXPENSES`            | `10000`       | `1` | `1000000` | Expenses per group                                        |
+| `LIMIT_PHOTOS_PER_EXPENSE`  | `5`           | `1` | `20`      | Photos per expense                                        |
+| `LIMIT_PHOTO_MB`            | `5`           | `1` | `20`      | Size of a photo, in MiB                                   |
+| `EVENT_STREAMS_PER_ACCOUNT` | `10`          | `1` | `100`     | Event streams an account holds open at once               |
+| `IMAGE_ENCODES`             | `2`           | `1` | `16`      | Images re-encoded at once                                 |
 
 Each device of an account holds one event stream, which tells it when a group changes. Opening one stream more than `EVENT_STREAMS_PER_ACCOUNT` ends the oldest one, whose device waits a minute before it reconnects.
 

@@ -10,6 +10,7 @@ services:
     environment:
       DATABASE_URL_FILE: /run/secrets/database_url
       SECRET_KEY_FILE: /run/secrets/secret_key
+      STORAGE_DIR_RECORD: /data/storage-dir
     secrets:
       - database_url
       - secret_key
@@ -46,10 +47,7 @@ services:
     profiles:
       - backup
     restart: unless-stopped
-    # The file of the server too, for its STORAGE_DIR: the folder of the media to archive.
-    env_file:
-      - complete.env
-      - backup.env
+    env_file: backup.env
     environment:
       DATABASE_URL_FILE: /run/secrets/database_url
     secrets:
