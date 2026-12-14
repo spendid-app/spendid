@@ -6,14 +6,13 @@ const log = createLogger("mail");
 
 export type EmailRecipient = {
   readonly email: string;
-  readonly name: string;
   readonly locale: string;
 };
 
 type EmailKind = "verification" | "passwordReset";
 
 async function sendEmail(mailer: Mailer, kind: EmailKind, recipient: EmailRecipient, url: string): Promise<void> {
-  const parameters = { name: recipient.name, url };
+  const parameters = { url };
 
   await mailer.send({
     to: recipient.email,

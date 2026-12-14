@@ -54,6 +54,7 @@ export type SignUpBody = {
   readonly name: string;
   readonly locale?: string;
   readonly registrationCode?: string;
+  readonly image?: string;
 };
 
 /** Mailer that keeps the e-mails it is given, for a test to read the links they carry. */

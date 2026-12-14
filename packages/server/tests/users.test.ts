@@ -83,6 +83,8 @@ describe.each(DATABASE_KINDS)("profile routes on %s", (kind) => {
   test.each([
     ["an empty display name", { displayName: "" }],
     ["a blank display name", { displayName: "   " }],
+    ["a display name with a line break", { displayName: "Alice\nhttps://example.net" }],
+    ["a display name with a Unicode line separator", { displayName: "Alice\u2028Bob" }],
     ["a display name over 60 characters", { displayName: "n".repeat(DISPLAY_NAME_LENGTH.max + 1) }],
     ["a locale that is not a language tag", { locale: "not a locale" }],
     ["no field", {}],
