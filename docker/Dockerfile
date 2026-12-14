@@ -1,15 +1,26 @@
-# spendid server image: Bun runs the TypeScript sources, without a build step.
-# Build from the repository root: docker build --file docker/Dockerfile .
+# spendid server image: Bun runs the TypeScript sources of the server, without a build step, and serves the build of
+# the web client. Build from the repository root: docker build --file docker/Dockerfile .
 
-# Installs the production dependencies of the server and copies its sources.
+# Builds the web client. Its files are the same on every platform, so it is built once, on the platform of the build.
+FROM --platform=$BUILDPLATFORM oven/bun:1.4.5-slim@sha256:b780593f3e10918cbdaec3d5a08d52224b9198069a65eb47812085c2ec007643 AS web
+
+WORKDIR /app
+
+COPY . .
+RUN bun install --frozen-lockfile --ignore-scripts --filter @spendid/web
+RUN bun run --filter @spendid/web build
+
+# Installs the production dependencies of the server, copies its sources and the build of the web client.
 FROM oven/bun:1.4.5-slim@sha256:b780593f3e10918cbdaec3d5a08d52224b9198069a65eb47812085c2ec007643 AS build
 
 WORKDIR /app
 
 # The allow-list of Dockerfile.dockerignore is the only list of what the image contains: every workspace manifest, which
-# the frozen lockfile needs to match, and the sources and migrations the server runs.
+# the frozen lockfile needs to match, the sources and migrations the server runs, and the sources the web client is
+# built from.
 COPY . .
 RUN bun install --frozen-lockfile --production --ignore-scripts --filter @spendid/server
+COPY --from=web /app/packages/web/dist packages/web/dist
 RUN mkdir /data /backups
 # The C++ runtime that the native binding of sharp links to, which the distroless base lacks, staged under the
 # multiarch folder of the platform (x86_64 or aarch64) for the distroless stage to copy as is.

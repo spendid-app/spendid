@@ -7,6 +7,7 @@ import type { Mailer } from "./mail/mailer";
 import type { GroupLogListener } from "./models/group-log";
 import { serverJobDefinitions } from "./services/job-definitions";
 import { JobRunner } from "./services/job-runner";
+import { WEB_CLIENT_DIR } from "./routes/web-client";
 import { MediaFiles } from "./storage/media-files";
 import { ConcurrencyLimit } from "./utils/concurrency-limit";
 import { OpenStreams } from "./utils/shutdown";
@@ -61,6 +62,7 @@ export function composeServer(settings: Vars, environment: ServerEnvironment): C
     },
     onGroupLogAdvanced: environment.onGroupLogAdvanced,
     events: { openStreams: streams, userStreams },
+    webClientDir: WEB_CLIENT_DIR,
   });
   const jobs = new JobRunner({
     database,

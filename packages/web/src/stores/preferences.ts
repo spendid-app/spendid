@@ -23,11 +23,11 @@ interface PreferencesStore {
 /**
  * Holds the theme and the language of this device, both kept in the browser storage.
  *
- * The theme shares the color mode that Nuxt UI applies to the page (the `dark` class of `<html>`), so the two never
- * disagree.
+ * The theme is the color mode of the page, the `dark` class of `<html>` that Nuxt UI styles. A change of theme lets
+ * transitions run: pausing them takes an inline style, which the content security policy of the server blocks.
  */
 export const usePreferencesStore = defineStore("preferences", function preferencesStore(): PreferencesStore {
-  const colorMode = useColorMode({ modes: { dark: "dark", light: "" } });
+  const colorMode = useColorMode({ modes: { dark: "dark", light: "" }, disableTransition: false });
   const storedLocale = useLocalStorage<string>(LOCALE_STORAGE_KEY, "system");
   const browserLanguages = usePreferredLanguages();
 
