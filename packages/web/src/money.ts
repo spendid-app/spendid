@@ -19,11 +19,19 @@ function isScaledInteger(text: string): text is Intl.StringNumericLiteral {
  * @throws {RangeError} If `minor` is not an integer.
  */
 export function formatSignedMinor(minor: string, currency: string, locale: string): string {
-  const scaled = `${minor}E-${getCurrencyExponent(currency)}`;
+  const exponent = getCurrencyExponent(currency);
+  const scaled = `${minor}E-${exponent}`;
 
   if (!isScaledInteger(scaled)) {
     throw new RangeError(`The amount "${minor}" is not an integer number of minor units.`);
   }
 
-  return new Intl.NumberFormat(locale, { style: "currency", currency, signDisplay: "exceptZero" }).format(scaled);
+  // `Intl` takes its default digits from CLDR, which differs from ISO 4217 for some currencies.
+  return new Intl.NumberFormat(locale, {
+    style: "currency",
+    currency,
+    signDisplay: "exceptZero",
+    minimumFractionDigits: exponent,
+    maximumFractionDigits: exponent,
+  }).format(scaled);
 }

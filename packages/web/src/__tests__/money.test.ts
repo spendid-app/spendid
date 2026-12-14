@@ -1,3 +1,4 @@
+import { CURRENCY_CODES, getCurrencyExponent } from "@spendid/core";
 import { describe, expect, test } from "vitest";
 import { formatSignedMinor } from "../money";
 
@@ -7,6 +8,16 @@ describe("formatSignedMinor", () => {
     expect(formatSignedMinor("-1250", "EUR", "en-US")).toBe("-€12.50");
     expect(formatSignedMinor("0", "EUR", "en-US")).toBe("€0.00");
     expect(formatSignedMinor("1500", "JPY", "en-US")).toBe("+¥1,500");
+  });
+
+  test("shows the decimals of the currency table for every currency", () => {
+    const mismatches = CURRENCY_CODES.filter((currency) => {
+      const fraction = /\d\.(\d+)/u.exec(formatSignedMinor("1", currency, "en-US"))?.[1] ?? "";
+
+      return fraction.length !== getCurrencyExponent(currency);
+    });
+
+    expect(mismatches).toEqual([]);
   });
 
   test("follows the conventions of the locale", () => {
