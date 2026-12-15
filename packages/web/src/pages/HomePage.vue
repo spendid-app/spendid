@@ -62,7 +62,7 @@
   <div v-else class="flex flex-1 flex-col gap-4 px-4 py-4 sm:gap-6 sm:px-6 sm:py-6">
     <h1 class="text-2xl font-bold" :class="{ 'sr-only': layout === 'phone' }">{{ t("home.title") }}</h1>
 
-    <BalanceTotals :groups="groups" />
+    <BalanceTotals v-model:filters="filters" :groups="groups" />
 
     <div class="flex items-start gap-6">
       <aside

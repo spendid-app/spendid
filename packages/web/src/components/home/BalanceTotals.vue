@@ -1,8 +1,9 @@
 <script setup lang="ts">
+  import UButton from "@nuxt/ui/components/Button.vue";
   import type { GroupListItem } from "@spendid/client";
   import { computed, useId } from "vue";
   import { useI18n } from "vue-i18n";
-  import { totalsByCurrency } from "../../groupList";
+  import { NO_FILTERS, totalsByCurrency, type CurrencyTotals, type GroupFilters } from "../../groupList";
   import { formatSignedMinor } from "../../money";
   import BalanceDot from "./BalanceDot.vue";
 
@@ -10,14 +11,18 @@
     groups: readonly GroupListItem[];
   }
 
+  /** One side of a card: what I am owed, or what I owe. */
+  interface CardSide {
+    side: "owed" | "owe";
+    label: string;
+    amount: string;
+    groupCount: number;
+  }
+
   /** The card of a currency: what I am owed and owe in it, and how the two compare. */
   interface CurrencyCard {
     currency: string;
-    owed: string;
-    owe: string;
-    /** Whether each side is nil, which the card greys out. */
-    owedNil: boolean;
-    oweNil: boolean;
+    sides: CardSide[];
     net: string;
     /** Share of the bar, in percent, that what I am owed takes; `undefined` when both sides are zero. */
     owedShare: number | undefined;
@@ -26,7 +31,12 @@
   /** Whole percent in a hundredth of a percent, so that the share of huge amounts keeps its precision. */
   const SHARE_SCALE = 10_000n;
 
+  /** A side that no group makes up cannot be chosen, and does not fade: its amount is already greyed. */
+  const SIDE_UI = { base: "flex-col gap-0 disabled:cursor-default disabled:opacity-100" };
+
   const { groups } = defineProps<BalanceTotalsProps>();
+  /** The filters of the group list, which choosing a side of a card sets. */
+  const filters = defineModel<GroupFilters>("filters", { required: true });
 
   const { t, locale } = useI18n();
   const headingId = useId();
@@ -37,22 +47,55 @@
     return total === 0n ? undefined : Number((owed * SHARE_SCALE) / total) / 100;
   }
 
+  function sidesOf({ currency, owedMinor, oweMinor, owedCount, oweCount }: CurrencyTotals): CardSide[] {
+    return [
+      {
+        side: "owed",
+        label: t("home.owed"),
+        amount: formatSignedMinor(owedMinor, currency, locale.value),
+        groupCount: owedCount,
+      },
+      {
+        side: "owe",
+        label: t("home.owe"),
+        amount: formatSignedMinor(oweMinor, currency, locale.value),
+        groupCount: oweCount,
+      },
+    ];
+  }
+
   const cards = computed<CurrencyCard[]>(() =>
-    totalsByCurrency(groups).map(({ currency, owedMinor, oweMinor }) => {
-      const owed = BigInt(owedMinor);
-      const owe = BigInt(oweMinor);
+    totalsByCurrency(groups).map((totals) => {
+      const owed = BigInt(totals.owedMinor);
+      const owe = BigInt(totals.oweMinor);
 
       return {
-        currency,
-        owed: formatSignedMinor(owedMinor, currency, locale.value),
-        owe: formatSignedMinor(oweMinor, currency, locale.value),
-        owedNil: owed === 0n,
-        oweNil: owe === 0n,
-        net: formatSignedMinor((owed + owe).toString(), currency, locale.value),
+        currency: totals.currency,
+        sides: sidesOf(totals),
+        net: formatSignedMinor((owed + owe).toString(), totals.currency, locale.value),
         owedShare: owedShareOf(owed, owe),
       };
     }),
   );
+
+  /** Whether the list shows exactly the groups that make up a side. */
+  function isChosen(currency: string, side: CardSide["side"]): boolean {
+    const { search, currencies, balance, role } = filters.value;
+
+    return (
+      search.trim() === "" &&
+      role === NO_FILTERS.role &&
+      balance === side &&
+      currencies.length === 1 &&
+      currencies[0] === currency
+    );
+  }
+
+  function choose(currency: string, side: CardSide["side"]): void {
+    filters.value = isChosen(currency, side)
+      ? { ...NO_FILTERS }
+      : { ...NO_FILTERS, currencies: [currency], balance: side };
+  }
 </script>
 
 <template>
@@ -85,32 +128,34 @@
           class="text-owed-fill"
         />
       </svg>
-      <dl class="flex justify-between gap-3">
-        <div>
-          <dt class="flex items-center gap-1.5 text-sm text-muted">
-            <BalanceDot side="owed" />
-            {{ t("home.owed") }}
-          </dt>
-          <dd
-            class="text-xl font-bold tabular-nums sm:text-2xl"
-            :class="card.owedNil ? 'text-dimmed' : 'text-highlighted'"
+      <div class="-mx-2 flex justify-between gap-1">
+        <UButton
+          v-for="side in card.sides"
+          :key="side.side"
+          color="neutral"
+          variant="ghost"
+          :disabled="side.groupCount === 0"
+          :active="isChosen(card.currency, side.side)"
+          active-variant="soft"
+          :aria-pressed="isChosen(card.currency, side.side)"
+          :class="side.side === 'owed' ? 'items-start text-start' : 'items-end text-end'"
+          :ui="SIDE_UI"
+          @click="choose(card.currency, side.side)"
+        >
+          <span class="flex items-center gap-1.5 text-sm font-normal text-muted">
+            <BalanceDot :side="side.side" />
+            {{ side.label }}
+            <template v-if="side.groupCount > 0">· {{ t("home.groupCount", side.groupCount) }}</template>
+          </span>
+          <span
+            data-amount
+            class="text-xl font-bold whitespace-nowrap tabular-nums sm:text-2xl"
+            :class="side.groupCount === 0 ? 'text-dimmed' : 'text-highlighted'"
           >
-            {{ card.owed }}
-          </dd>
-        </div>
-        <div class="text-end">
-          <dt class="flex items-center justify-end gap-1.5 text-sm text-muted">
-            <BalanceDot side="owe" />
-            {{ t("home.owe") }}
-          </dt>
-          <dd
-            class="text-xl font-bold tabular-nums sm:text-2xl"
-            :class="card.oweNil ? 'text-dimmed' : 'text-highlighted'"
-          >
-            {{ card.owe }}
-          </dd>
-        </div>
-      </dl>
+            {{ side.amount }}
+          </span>
+        </UButton>
+      </div>
     </section>
   </div>
 </template>

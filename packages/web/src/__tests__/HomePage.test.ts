@@ -75,7 +75,7 @@ async function mountOverview(width: number = WIDTHS.normal): Promise<VueWrapper>
 function totalsOf(wrapper: VueWrapper, currency: string): string[] {
   const card = wrapper.findAll("main section").find((section) => section.get("h2").text() === currency);
 
-  return [...(card?.findAll("dd").map((item) => item.text()) ?? []), card?.get("p").text() ?? ""];
+  return [...(card?.findAll("[data-amount]").map((item) => item.text()) ?? []), card?.get("p").text() ?? ""];
 }
 
 /** Titles of the groups of the table of the main area. */
@@ -565,6 +565,63 @@ describe("address of the overview", () => {
       expect(tableTitles(wrapper)).toHaveLength(3);
     });
     expect(wrapper.get<HTMLInputElement>(`main input[aria-label="${enUS.home.search}"]`).element.value).toBe("");
+  });
+});
+
+/** The button of one side of the totals of a currency. */
+function totalsButton(wrapper: VueWrapper, currency: string, label: string): ReturnType<VueWrapper["findAll"]>[number] {
+  const card = wrapper.findAll("main section").find((section) => section.get("h2").text() === currency);
+  const button = card?.findAll("button").find((candidate) => candidate.text().includes(label));
+
+  if (button === undefined) {
+    throw new Error(`The totals of ${currency} have no button "${label}".`);
+  }
+
+  return button;
+}
+
+describe("totals of a currency", () => {
+  test("say how many groups make up each side", async () => {
+    const { wrapper } = await mountAddress("/");
+
+    expect(totalsButton(wrapper, "EUR", enUS.home.owed).text()).toContain("1 group");
+  });
+
+  test("filter the table to the groups that make up a side, and give every group back when chosen again", async () => {
+    const { wrapper, router } = await mountAddress("/");
+
+    await totalsButton(wrapper, "EUR", enUS.home.owe).trigger("click");
+
+    await vi.waitFor(() => {
+      expect(tableTitles(wrapper)).toEqual(["FFlatshare"]);
+      expect(router.currentRoute.value.query).toEqual({ currency: "EUR", balance: "owe" });
+    });
+    expect(totalsButton(wrapper, "EUR", enUS.home.owe).attributes("aria-pressed")).toBe("true");
+    expect(totalsButton(wrapper, "EUR", enUS.home.owed).attributes("aria-pressed")).toBe("false");
+
+    await totalsButton(wrapper, "EUR", enUS.home.owe).trigger("click");
+
+    await vi.waitFor(() => {
+      expect(tableTitles(wrapper)).toHaveLength(3);
+      expect(router.currentRoute.value.query).toEqual({});
+    });
+  });
+
+  test("drop the search and the role, which would hide groups of the total", async () => {
+    const { wrapper, router } = await mountAddress("/?q=italy&role=member");
+
+    await totalsButton(wrapper, "EUR", enUS.home.owed).trigger("click");
+
+    await vi.waitFor(() => {
+      expect(router.currentRoute.value.query).toEqual({ currency: "EUR", balance: "owed" });
+    });
+    expect(tableTitles(wrapper)).toEqual(["🍕Italy trip"]);
+  });
+
+  test("do not filter by a side that no group makes up", async () => {
+    const { wrapper } = await mountAddress("/");
+
+    expect(totalsButton(wrapper, "USD", enUS.home.owed).attributes("disabled")).toBeDefined();
   });
 });
 

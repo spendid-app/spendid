@@ -25,9 +25,9 @@ describe("totalsByCurrency", () => {
     ];
 
     expect(totalsByCurrency(groups)).toEqual([
-      { currency: "EUR", owedMinor: "11640", oweMinor: "-1250" },
-      { currency: "CHF", owedMinor: "0", oweMinor: "0" },
-      { currency: "USD", owedMinor: "0", oweMinor: "-4500" },
+      { currency: "EUR", owedMinor: "11640", oweMinor: "-1250", owedCount: 2, oweCount: 1 },
+      { currency: "CHF", owedMinor: "0", oweMinor: "0", owedCount: 0, oweCount: 0 },
+      { currency: "USD", owedMinor: "0", oweMinor: "-4500", owedCount: 0, oweCount: 1 },
     ]);
   });
 

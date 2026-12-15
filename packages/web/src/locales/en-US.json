@@ -62,6 +62,7 @@
     "owed": "I am owed",
     "owe": "I owe",
     "net": "Net {amount}",
+    "groupCount": "{count} group | {count} groups",
     "archive": "Archive",
     "restore": "Restore",
     "open": "Open",

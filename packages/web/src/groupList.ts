@@ -5,12 +5,18 @@ export interface CurrencyTotals {
   currency: string;
   owedMinor: string;
   oweMinor: string;
+  /** Number of groups whose balance makes up what the account is owed. */
+  owedCount: number;
+  /** Number of groups whose balance makes up what the account owes. */
+  oweCount: number;
 }
 
 /** Sums of one currency while they are added. */
 interface RunningTotals {
   owed: bigint;
   owe: bigint;
+  owedCount: number;
+  oweCount: number;
 }
 
 /**
@@ -29,21 +35,25 @@ export function totalsByCurrency(groups: readonly GroupListItem[]): CurrencyTota
 
   for (const group of groups) {
     const balance = BigInt(group.summary.balanceMinor);
-    const total = totals.get(group.currencyCode) ?? { owed: 0n, owe: 0n };
+    const total = totals.get(group.currencyCode) ?? { owed: 0n, owe: 0n, owedCount: 0, oweCount: 0 };
 
     if (balance > 0n) {
       total.owed += balance;
-    } else {
+      total.owedCount += 1;
+    } else if (balance < 0n) {
       total.owe += balance;
+      total.oweCount += 1;
     }
 
     totals.set(group.currencyCode, total);
   }
 
-  return [...totals].map(([currency, { owed, owe }]) => ({
+  return [...totals].map(([currency, { owed, owe, owedCount, oweCount }]) => ({
     currency,
     owedMinor: owed.toString(),
     oweMinor: owe.toString(),
+    owedCount,
+    oweCount,
   }));
 }
 
