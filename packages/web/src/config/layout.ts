@@ -9,6 +9,9 @@ export const LARGE_LAYOUT_MIN_WIDTH = breakpointsTailwind["2xl"];
 /** Widths of the sidebar, in rem: the rail, and the default, smallest and largest widths of the full sidebar. */
 export const SIDEBAR_WIDTH_REM = { rail: 4, default: 16, min: 12, max: 24 } as const;
 
+/** Narrowest full sidebar, in rem, whose link to create or join a group has room to end with "a group". */
+export const SIDEBAR_LONG_LABEL_MIN_WIDTH_REM = 16;
+
 /** Widths of the group panel of a large window, in rem, as for the sidebar. */
 export const GROUP_PANEL_WIDTH_REM = { rail: 4, default: 32, min: 24, max: 48 } as const;
 

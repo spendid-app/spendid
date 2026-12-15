@@ -67,6 +67,18 @@ async function groupLinksAt(width: number): Promise<string[]> {
   return links;
 }
 
+describe("link to create or join a group", () => {
+  test("says what is created or joined only while the sidebar is wide enough", async () => {
+    const wrapper = await mountAtWidth(WIDTHS.large, "/");
+    const link = (): string => wrapper.get(`nav a[href="/groups/new"]`).text();
+    expect(link()).toBe(enUS.nav.createOrJoinGroup);
+
+    await separator(wrapper).trigger("keydown", { key: "ArrowLeft" });
+
+    expect(link()).toBe(enUS.nav.createOrJoin);
+  });
+});
+
 describe("navigation at each width", () => {
   test("shows the full sidebar with the groups and my balance on a large window", async () => {
     const wrapper = await mountAtWidth(WIDTHS.large, "/");
@@ -83,7 +95,9 @@ describe("navigation at each width", () => {
     const wrapper = await mountAtWidth(WIDTHS.normal, "/");
 
     expect(sidebar(wrapper)?.getAttribute("data-collapsed")).toBe("true");
-    expect(wrapper.find(`a[href="${ITALY_EXPENSES}"]`).exists()).toBe(true);
+    await vi.waitFor(() => {
+      expect(wrapper.find(`a[href="${ITALY_EXPENSES}"]`).exists()).toBe(true);
+    });
   });
 
   test("lists the same groups in the sidebar and in the icon rail", async () => {

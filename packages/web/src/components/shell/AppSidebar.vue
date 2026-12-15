@@ -7,7 +7,7 @@
   import { useI18n } from "vue-i18n";
   import { RouterLink, useRoute } from "vue-router";
   import { appIcons } from "../../config/icons";
-  import { SIDEBAR_WIDTH_REM } from "../../config/layout";
+  import { SIDEBAR_LONG_LABEL_MIN_WIDTH_REM, SIDEBAR_WIDTH_REM } from "../../config/layout";
   import { formatSignedMinor } from "../../money";
   import { useGroupList } from "../../queries/groups";
   import { groupSectionLocation, ROUTE_NAMES } from "../../router/names";
@@ -62,12 +62,19 @@
     };
   }
 
+  /** The rail shows the label in a tooltip, which has room for the long one whatever the width. */
+  const createOrJoinLabel = computed(() =>
+    collapsed || sidebar.widthRem >= SIDEBAR_LONG_LABEL_MIN_WIDTH_REM
+      ? t("nav.createOrJoinGroup")
+      : t("nav.createOrJoin"),
+  );
+
   const items = computed<NavigationMenuItem[][]>(() => {
     const groups = (allGroups.value ?? []).filter((group) => !group.archived).map(groupItem);
     return [
       [{ label: t("nav.overview"), icon: appIcons.overview, to: { name: ROUTE_NAMES.home }, exact: true }],
       groups,
-      [{ label: t("nav.createOrJoin"), icon: appIcons.createOrJoin, to: { name: ROUTE_NAMES.createOrJoin } }],
+      [{ label: createOrJoinLabel.value, icon: appIcons.createOrJoin, to: { name: ROUTE_NAMES.createOrJoin } }],
     ];
   });
 </script>
