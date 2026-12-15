@@ -65,7 +65,7 @@
 <template>
   <div data-test="no-match" class="mx-auto flex w-full max-w-sm flex-col items-center gap-6 py-12 text-center">
     <div class="flex flex-col items-center gap-4">
-      <UIcon :name="appIcons.search" class="size-12 text-muted" aria-hidden="true" />
+      <UIcon :name="appIcons.noMatch" class="size-12 text-muted" aria-hidden="true" />
       <p role="status" class="font-semibold text-highlighted">{{ t("home.noMatch") }}</p>
     </div>
     <div v-if="suggestions.length > 0" class="flex w-full flex-col gap-3">
