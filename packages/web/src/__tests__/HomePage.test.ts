@@ -66,7 +66,11 @@ async function mountOverview(width: number = WIDTHS.normal): Promise<VueWrapper>
 function totalsOf(wrapper: VueWrapper, currency: string): string[] {
   const card = wrapper.findAll("main section").find((section) => section.get("h2").text() === currency);
 
-  return [...(card?.findAll("dd").map((item) => item.text()) ?? []), card?.get("p").text() ?? ""];
+  const amounts = card
+    ?.findAll("dd")
+    .map((item) => (item.find("[aria-hidden]").exists() ? item.get("[aria-hidden]").text() : item.text()));
+
+  return [...(amounts ?? []), card?.get("p").text() ?? ""];
 }
 
 /** Titles of the groups of the table of the main area. */
@@ -93,15 +97,15 @@ describe("overview", () => {
     const wrapper = await mountOverview();
 
     expect(totalsOf(wrapper, "EUR")).toEqual(["+€116.40", "-€12.50", "Net +€103.90"]);
-    expect(totalsOf(wrapper, "USD")).toEqual(["$0.00", "-$45.00", "Net -$45.00"]);
+    expect(totalsOf(wrapper, "USD")).toEqual(["—", "-$45.00", "Net -$45.00"]);
   });
 
   test("shows a zero for the side of a currency that has nothing", async () => {
     useGroups([FLATSHARE_ITEM, NEW_YORK_ITEM]);
     const wrapper = await mountOverview();
 
-    expect(totalsOf(wrapper, "EUR")).toEqual(["€0.00", "-€12.50", "Net -€12.50"]);
-    expect(totalsOf(wrapper, "USD")).toEqual(["$0.00", "-$45.00", "Net -$45.00"]);
+    expect(totalsOf(wrapper, "EUR")).toEqual(["—", "-€12.50", "Net -€12.50"]);
+    expect(totalsOf(wrapper, "USD")).toEqual(["—", "-$45.00", "Net -$45.00"]);
   });
 
   test("shows the groups as a list on a phone", async () => {
