@@ -1,5 +1,4 @@
 <script setup lang="ts">
-  import type { FormError } from "@nuxt/ui";
   import UAlert from "@nuxt/ui/components/Alert.vue";
   import UButton from "@nuxt/ui/components/Button.vue";
   import UForm from "@nuxt/ui/components/Form.vue";
@@ -11,17 +10,10 @@
   import { useRoute } from "vue-router";
   import { resetPassword } from "../api/auth";
   import AuthFailureAlert from "../components/auth/AuthFailureAlert.vue";
-  import { confirmationErrors, passwordLengthErrors } from "../components/auth/validation";
+  import { resetPasswordSchema, type ResetPasswordForm, type ResetPasswordValues } from "../components/auth/schemas";
   import { useAuthSubmit } from "../composables/authSubmit";
   import AuthLayout from "../layouts/AuthLayout.vue";
   import { RESET_ERROR_QUERY, RESET_TOKEN_QUERY, ROUTE_NAMES } from "../router/names";
-
-  /** Field of the form that sets the new password. */
-  interface ResetPasswordFields {
-    newPassword: string;
-    /** Checked against the new password, never sent. */
-    newPasswordConfirmation: string;
-  }
 
   const { t } = useI18n();
   const passwordHelp = computed(() =>
@@ -36,24 +28,17 @@
     return typeof value === "string" && route.query[RESET_ERROR_QUERY] === undefined ? value : null;
   });
 
-  const state = reactive<ResetPasswordFields>({ newPassword: "", newPasswordConfirmation: "" });
+  const state = reactive<ResetPasswordForm>({ newPassword: "", newPasswordConfirmation: "" });
   const done = shallowRef(false);
 
-  function validate(fields: Partial<ResetPasswordFields>): FormError[] {
-    const filled: ResetPasswordFields = { ...state, ...fields };
+  const schema = resetPasswordSchema(t);
 
-    return [
-      ...passwordLengthErrors("newPassword", filled.newPassword, t),
-      ...confirmationErrors("newPasswordConfirmation", filled.newPassword, filled.newPasswordConfirmation, t),
-    ];
-  }
-
-  const { pending, failure, submit } = useAuthSubmit(async () => {
+  const { pending, failure, submit } = useAuthSubmit(async (values: ResetPasswordValues) => {
     if (token.value === null) {
       return;
     }
 
-    await resetPassword({ token: token.value, newPassword: state.newPassword });
+    await resetPassword({ token: token.value, newPassword: values.newPassword });
     done.value = true;
   });
 </script>
@@ -69,7 +54,7 @@
       <AuthFailureAlert failure="invalidToken" />
       <UButton block :to="{ name: ROUTE_NAMES.forgotPassword }" :label="t('auth.requestNewLink')" />
     </template>
-    <UForm v-else :state="state" :validate="validate" class="flex flex-col gap-4" @submit="submit">
+    <UForm v-else :schema="schema" :state="state" class="flex flex-col gap-4" @submit="submit">
       <UFormField name="newPassword" :label="t('auth.fields.newPassword')" :help="passwordHelp">
         <UInput v-model="state.newPassword" type="password" autocomplete="new-password" class="w-full" />
       </UFormField>

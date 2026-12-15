@@ -1,5 +1,4 @@
 <script setup lang="ts">
-  import type { FormError } from "@nuxt/ui";
   import UAlert from "@nuxt/ui/components/Alert.vue";
   import UButton from "@nuxt/ui/components/Button.vue";
   import UForm from "@nuxt/ui/components/Form.vue";
@@ -11,23 +10,13 @@
   import { signUp } from "../api/auth";
   import AuthFailureAlert from "../components/auth/AuthFailureAlert.vue";
   import AuthTabs from "../components/auth/AuthTabs.vue";
-  import { confirmationErrors, missingFields, passwordLengthErrors } from "../components/auth/validation";
+  import { signUpSchema, type SignUpForm, type SignUpValues } from "../components/auth/schemas";
   import { useAuthSubmit } from "../composables/authSubmit";
   import { useSession } from "../composables/session";
   import AuthLayout from "../layouts/AuthLayout.vue";
   import { useServerInfo } from "../queries/serverInfo";
   import { ROUTE_NAMES } from "../router/names";
   import { usePreferencesStore } from "../stores/preferences";
-
-  /** Fields of the sign-up form, the code read only on an instance that asks for one. */
-  interface SignUpFields {
-    name: string;
-    email: string;
-    password: string;
-    /** Checked against the password, never sent. */
-    passwordConfirmation: string;
-    registrationCode: string;
-  }
 
   const { t } = useI18n();
   const passwordHelp = computed(() =>
@@ -37,7 +26,7 @@
   const preferences = usePreferencesStore();
   const session = useSession();
 
-  const state = reactive<SignUpFields>({
+  const state = reactive<SignUpForm>({
     name: "",
     email: "",
     password: "",
@@ -45,28 +34,18 @@
     registrationCode: "",
   });
   const needsCode = computed(() => signUpMode.value === "invite");
+  const schema = computed(() => signUpSchema(t, needsCode.value));
   /** The address that the server sent a confirmation link to, once the account is created. */
   const confirmationSentTo = shallowRef<string | null>(null);
 
-  function validate(fields: Partial<SignUpFields>): FormError[] {
-    const filled: SignUpFields = { ...state, ...fields };
-    const required = needsCode.value ? ["name", "email", "registrationCode"] : ["name", "email"];
-
-    return [
-      ...missingFields({ ...filled }, required, t),
-      ...passwordLengthErrors("password", filled.password, t),
-      ...confirmationErrors("passwordConfirmation", filled.password, filled.passwordConfirmation, t),
-    ];
-  }
-
-  const { pending, failure, submit } = useAuthSubmit(async () => {
-    const email = state.email.trim();
+  const { pending, failure, submit } = useAuthSubmit(async (values: SignUpValues) => {
+    const { name, email, password, registrationCode } = values;
     const outcome = await signUp({
-      name: state.name.trim(),
+      name,
       email,
-      password: state.password,
+      password,
       locale: preferences.locale,
-      ...(needsCode.value ? { registrationCode: state.registrationCode.trim() } : {}),
+      ...(needsCode.value ? { registrationCode } : {}),
     });
 
     if (outcome === "confirmEmail") {
@@ -96,7 +75,7 @@
       :title="t('auth.confirmEmailTitle')"
       :description="t('auth.confirmEmail', { email: confirmationSentTo })"
     />
-    <UForm v-else :state="state" :validate="validate" class="flex flex-col gap-4" @submit="submit">
+    <UForm v-else :schema="schema" :state="state" class="flex flex-col gap-4" @submit="submit">
       <UFormField name="name" :label="t('auth.fields.name')">
         <UInput v-model="state.name" autocomplete="nickname" class="w-full" />
       </UFormField>

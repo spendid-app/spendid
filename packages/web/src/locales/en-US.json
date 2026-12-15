@@ -92,7 +92,9 @@
       "required": "Fill in this field.",
       "passwordConfirmation": "Confirm the password",
       "passwordMismatch": "The two passwords differ.",
-      "passwordHelp": "From {min} to {max} characters."
+      "passwordHelp": "From {min} to {max} characters.",
+      "invalidEmail": "Enter a valid e-mail address.",
+      "nameTooLong": "Use at most {max} characters."
     },
     "errors": {
       "wrongCredentials": "The e-mail address or the password is wrong.",

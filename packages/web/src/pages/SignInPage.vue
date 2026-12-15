@@ -1,15 +1,14 @@
 <script setup lang="ts">
-  import type { FormError } from "@nuxt/ui";
   import UButton from "@nuxt/ui/components/Button.vue";
   import UForm from "@nuxt/ui/components/Form.vue";
   import UFormField from "@nuxt/ui/components/FormField.vue";
   import UInput from "@nuxt/ui/components/Input.vue";
   import { reactive } from "vue";
   import { useI18n } from "vue-i18n";
-  import { signIn, type SignInRequest } from "../api/auth";
+  import { signIn } from "../api/auth";
   import AuthFailureAlert from "../components/auth/AuthFailureAlert.vue";
   import AuthTabs from "../components/auth/AuthTabs.vue";
-  import { missingFields } from "../components/auth/validation";
+  import { signInSchema, type SignInForm, type SignInValues } from "../components/auth/schemas";
   import { useAuthSubmit } from "../composables/authSubmit";
   import { useSession } from "../composables/session";
   import AuthLayout from "../layouts/AuthLayout.vue";
@@ -20,14 +19,11 @@
   const { signUpMode } = useServerInfo();
   const session = useSession();
 
-  const state = reactive<SignInRequest>({ email: "", password: "" });
+  const schema = signInSchema(t);
+  const state = reactive<SignInForm>({ email: "", password: "" });
 
-  function validate(fields: Partial<SignInRequest>): FormError[] {
-    return missingFields({ email: fields.email ?? "", password: fields.password ?? "" }, ["email", "password"], t);
-  }
-
-  const { pending, failure, submit } = useAuthSubmit(async () => {
-    await signIn({ email: state.email.trim(), password: state.password });
+  const { pending, failure, submit } = useAuthSubmit(async (values: SignInValues) => {
+    await signIn(values);
     await session.start();
   });
 </script>
@@ -36,7 +32,7 @@
   <AuthLayout>
     <AuthTabs />
     <h1 class="text-center text-xl font-bold">{{ t("auth.signInTitle") }}</h1>
-    <UForm :state="state" :validate="validate" class="flex flex-col gap-4" @submit="submit">
+    <UForm :schema="schema" :state="state" class="flex flex-col gap-4" @submit="submit">
       <UFormField name="email" :label="t('auth.fields.email')">
         <UInput v-model="state.email" type="email" autocomplete="username" class="w-full" />
       </UFormField>
