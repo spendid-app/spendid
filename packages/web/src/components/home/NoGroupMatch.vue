@@ -1,5 +1,6 @@
 <script setup lang="ts">
   import UButton from "@nuxt/ui/components/Button.vue";
+  import UIcon from "@nuxt/ui/components/Icon.vue";
   import type { GroupListItem } from "@spendid/client";
   import { computed } from "vue";
   import { useI18n } from "vue-i18n";
@@ -63,7 +64,7 @@
 
 <template>
   <div data-test="no-match" class="mx-auto flex w-full max-w-sm flex-col items-center gap-3 py-12 text-center">
-    <span class="text-5xl" aria-hidden="true">🔍</span>
+    <UIcon :name="appIcons.search" class="size-12 text-muted" aria-hidden="true" />
     <p role="status" class="font-semibold text-highlighted">{{ t("home.noMatch") }}</p>
     <UButton
       v-for="suggestion in suggestions"
