@@ -55,6 +55,18 @@ async function mountAtWidth(width: number, path: string): Promise<VueWrapper> {
   return wrapper;
 }
 
+/** The links of the navigation that open a group or the page to create one, at a width. */
+async function groupLinksAt(width: number): Promise<string[]> {
+  const wrapper = await mountAtWidth(width, "/");
+  await vi.waitFor(() => {
+    expect(wrapper.find(`nav a[href$="/expenses"]`).exists()).toBe(true);
+  });
+  const links = wrapper.findAll(`nav a[href^="/groups/"]`).map((link) => link.attributes("href") ?? "");
+  wrapper.unmount();
+
+  return links;
+}
+
 describe("navigation at each width", () => {
   test("shows the full sidebar with the groups and my balance on a large window", async () => {
     const wrapper = await mountAtWidth(WIDTHS.large, "/");
@@ -72,6 +84,14 @@ describe("navigation at each width", () => {
 
     expect(sidebar(wrapper)?.getAttribute("data-collapsed")).toBe("true");
     expect(wrapper.find(`a[href="${ITALY_EXPENSES}"]`).exists()).toBe(true);
+  });
+
+  test("lists the same groups in the sidebar and in the icon rail", async () => {
+    const inSidebar = await groupLinksAt(WIDTHS.large);
+    const inRail = await groupLinksAt(WIDTHS.normal);
+
+    expect(inSidebar).toEqual([ITALY_EXPENSES, "/groups/01900000-0000-7000-8000-000000000002/expenses", "/groups/new"]);
+    expect(inRail).toEqual(inSidebar);
   });
 
   test("shows a top bar and no sidebar on a phone, outside a group", async () => {

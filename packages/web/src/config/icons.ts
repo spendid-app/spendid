@@ -84,4 +84,11 @@ export const appIcons = {
   signOut: "i-tabler-logout",
   repository: "i-tabler-brand-github",
   documentation: "i-tabler-book",
+  groups: "i-tabler-users-group",
+  join: "i-tabler-login-2",
+  search: "i-tabler-search",
+  archive: "i-tabler-archive",
+  restore: "i-tabler-archive-off",
+  expandSection: "i-tabler-chevron-down",
+  collapseSection: "i-tabler-chevron-up",
 } as const;

@@ -23,8 +23,30 @@
     "signOut": "Sign out"
   },
   "home": {
-    "title": "spendid",
-    "tagline": "Share expenses with your groups."
+    "title": "Overview",
+    "search": "Search the groups",
+    "searchPlaceholder": "Search a group",
+    "join": "Join",
+    "create": "Create a group",
+    "emptyTitle": "No groups yet",
+    "emptyDescription": "Create a group to share expenses, or join one with the link of an invitation.",
+    "groups": "Groups",
+    "archived": "Archived groups ({count})",
+    "archivedGroups": "Archived groups",
+    "noMatch": "No group matches this search.",
+    "owed": "I am owed",
+    "owe": "I owe",
+    "archive": "Archive",
+    "restore": "Restore",
+    "actions": "Actions of {group}",
+    "activity": "{title} · {date}",
+    "columns": {
+      "group": "Group",
+      "participants": "Participants",
+      "totalSpent": "Total spent",
+      "balance": "My balance",
+      "lastActivity": "Last activity"
+    }
   },
   "group": {
     "back": "Back to the groups",

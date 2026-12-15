@@ -5,8 +5,11 @@ import frFR from "./locales/fr-FR.json";
 
 type MessageSchema = typeof enUS;
 
+/** A tree of messages in which any key, at any depth, may be missing. */
+type PartialMessages<T> = { [K in keyof T]?: T[K] extends string ? string : PartialMessages<T[K]> };
+
 /** Messages of every locale; a translation may miss keys, which fall back to the source locale. */
-type AppMessages = Record<AppLocale, Partial<MessageSchema>>;
+type AppMessages = Record<AppLocale, PartialMessages<MessageSchema>>;
 
 /** Empty format map: the application declares no date-time or number format yet. */
 type NoFormats = Record<string, never>;

@@ -1,15 +1,234 @@
-import ui from "@nuxt/ui/vue-plugin";
-import { mount } from "@vue/test-utils";
-import { describe, expect, test } from "vitest";
-import { createAppI18n } from "../i18n";
+import type { GroupListItem, GroupPage } from "@spendid/client";
+import type { VueWrapper } from "@vue/test-utils";
+import { http, HttpResponse } from "msw";
+import { describe, expect, test, vi } from "vitest";
 import enUS from "../locales/en-US.json";
-import HomePage from "../pages/HomePage.vue";
+import { API_URL, useMockedApi } from "./support/api";
+import { ITALY, WIDTHS, listItem, mountShellAt, setWindowWidth, shellHandlers, useCleanBrowser } from "./support/shell";
 
-describe("HomePage", () => {
-  test("shows the application name and tagline from the source locale", () => {
-    const wrapper = mount(HomePage, { global: { plugins: [createAppI18n(), ui] } });
+const server = useMockedApi();
+useCleanBrowser();
 
-    expect(wrapper.get("h1").text()).toBe(enUS.home.title);
-    expect(wrapper.text()).toContain(enUS.home.tagline);
+const ITALY_BASE = listItem(ITALY, "8640");
+
+const ITALY_ITEM: GroupListItem = {
+  ...ITALY_BASE,
+  summary: {
+    ...ITALY_BASE.summary,
+    totalSpentMinor: "184260",
+    latestActivity: {
+      seq: 12,
+      entity: "expense",
+      entityId: "01900000-0000-7000-8000-000000000101",
+      op: "upsert",
+      actor: null,
+      participants: [],
+      summary: { type: "expense", title: "Groceries", amountMinor: "4200" },
+      at: "2026-12-02T10:00:00.000Z",
+    },
+  },
+};
+
+const FLATSHARE_ITEM = listItem(
+  { ...ITALY, id: "01900000-0000-7000-8000-000000000002", title: "Flatshare", icon: null },
+  "-1250",
+);
+
+const NEW_YORK_ITEM = listItem(
+  { ...ITALY, id: "01900000-0000-7000-8000-000000000004", title: "New York", icon: "🗽", currencyCode: "USD" },
+  "-4500",
+);
+
+const OLD_TRIP_ITEM = listItem(
+  { ...ITALY, id: "01900000-0000-7000-8000-000000000003", title: "Old trip", archived: true },
+  "3000",
+);
+
+/** Answers the list of groups with these groups, on one page. */
+function useGroups(items: GroupListItem[]): void {
+  server.use(
+    http.get(`${API_URL}/groups`, () => HttpResponse.json({ items, nextCursor: null })),
+    ...shellHandlers(),
+  );
+}
+
+async function mountOverview(width: number = WIDTHS.normal): Promise<VueWrapper> {
+  setWindowWidth(width);
+  const { wrapper } = await mountShellAt("/");
+  await vi.waitFor(() => {
+    expect(wrapper.find("main").text()).not.toContain(enUS.states.loading);
+  });
+
+  return wrapper;
+}
+
+/** The text of the totals card that a heading names. */
+function totalsOf(wrapper: VueWrapper, title: string): string[] {
+  const card = wrapper.findAll("main section").find((section) => section.get("h2").text() === title);
+
+  return card?.findAll("li").map((item) => item.text()) ?? [];
+}
+
+/** Titles of the groups of the table of the main area. */
+function tableTitles(wrapper: VueWrapper): string[] {
+  return wrapper.findAll("main tbody tr a").map((link) => link.text());
+}
+
+describe("overview", () => {
+  test("shows each group with its icon, title, balance and last activity", async () => {
+    useGroups([ITALY_ITEM, FLATSHARE_ITEM]);
+    const wrapper = await mountOverview();
+
+    const firstRow = wrapper.get("main tbody tr");
+    expect(firstRow.text()).toContain("🍕");
+    expect(firstRow.text()).toContain("Italy trip");
+    expect(firstRow.text()).toContain("€1,842.60");
+    expect(firstRow.text()).toContain("+€86.40");
+    expect(firstRow.text()).toContain("Groceries · Dec 2, 2026");
+    expect(tableTitles(wrapper)).toEqual(["🍕Italy trip", "FFlatshare"]);
+  });
+
+  test("totals what I am owed and what I owe once per currency", async () => {
+    useGroups([ITALY_ITEM, FLATSHARE_ITEM, NEW_YORK_ITEM, OLD_TRIP_ITEM]);
+    const wrapper = await mountOverview();
+
+    expect(totalsOf(wrapper, enUS.home.owed)).toEqual(["+€116.40"]);
+    expect(totalsOf(wrapper, enUS.home.owe)).toEqual(["-€12.50", "-$45.00"]);
+  });
+
+  test("shows a zero in each currency when nothing is owed", async () => {
+    useGroups([FLATSHARE_ITEM, NEW_YORK_ITEM]);
+    const wrapper = await mountOverview();
+
+    expect(totalsOf(wrapper, enUS.home.owed)).toEqual(["€0.00", "$0.00"]);
+  });
+
+  test("shows the groups as a list on a phone", async () => {
+    useGroups([ITALY_ITEM, FLATSHARE_ITEM]);
+    const wrapper = await mountOverview(WIDTHS.phone);
+
+    const items = wrapper.findAll(`main ul[aria-label="${enUS.home.groups}"] > li`);
+    expect(items.map((item) => item.text())).toEqual([
+      expect.stringContaining("Italy tripGroceries · Dec 2, 2026+€86.40"),
+      expect.stringContaining("Flatshare-€12.50"),
+    ]);
+  });
+
+  test("filters the groups by title", async () => {
+    useGroups([ITALY_ITEM, FLATSHARE_ITEM]);
+    const wrapper = await mountOverview();
+
+    await wrapper.get(`main input[aria-label="${enUS.home.search}"]`).setValue("flat");
+    expect(tableTitles(wrapper)).toEqual(["FFlatshare"]);
+
+    await wrapper.get(`main input[aria-label="${enUS.home.search}"]`).setValue("ski");
+    expect(wrapper.find("main tbody tr a").exists()).toBe(false);
+    expect(wrapper.text()).toContain(enUS.home.noMatch);
   });
 });
+
+describe("archived groups", () => {
+  test("are collapsed at the bottom until opened", async () => {
+    useGroups([OLD_TRIP_ITEM, ITALY_ITEM]);
+    const wrapper = await mountOverview();
+
+    expect(tableTitles(wrapper)).toEqual(["🍕Italy trip"]);
+    const toggle = wrapper.findAll("main button").find((button) => button.text() === "Archived groups (1)");
+    expect(toggle?.attributes("aria-expanded")).toBe("false");
+
+    await toggle?.trigger("click");
+
+    await vi.waitFor(() => {
+      expect(tableTitles(wrapper)).toEqual(["🍕Italy trip", "🍕Old trip"]);
+    });
+  });
+
+  test("archive and restore a group, then read the list again", async () => {
+    const page: GroupPage = { items: [{ ...ITALY_ITEM }, OLD_TRIP_ITEM], nextCursor: null };
+    const requests: string[] = [];
+    server.use(
+      http.get(`${API_URL}/groups`, () => HttpResponse.json(page)),
+      http.put(`${API_URL}/groups/:groupId/archive`, ({ params }) => {
+        requests.push(`archive ${String(params["groupId"])}`);
+        const archived = page.items.find((item) => item.id === params["groupId"]);
+
+        if (archived !== undefined) {
+          archived.archived = true;
+        }
+
+        return new HttpResponse(null, { status: 204 });
+      }),
+      http.delete(`${API_URL}/groups/:groupId/archive`, ({ params }) => {
+        requests.push(`restore ${String(params["groupId"])}`);
+
+        return new HttpResponse(null, { status: 204 });
+      }),
+      ...shellHandlers(),
+    );
+    const wrapper = await mountOverview();
+
+    await chooseAction(wrapper, "Italy trip", enUS.home.archive);
+
+    await vi.waitFor(() => {
+      expect(wrapper.text()).toContain("Archived groups (2)");
+    });
+    expect(wrapper.find("main tbody").exists()).toBe(false);
+
+    const toggle = wrapper.findAll("main button").find((button) => button.text() === "Archived groups (2)");
+    await toggle?.trigger("click");
+    await vi.waitFor(() => {
+      expect(tableTitles(wrapper)).toContain("🍕Old trip");
+    });
+    await chooseAction(wrapper, "Old trip", enUS.home.restore);
+
+    await vi.waitFor(() => {
+      expect(requests).toEqual([`archive ${ITALY.id}`, `restore ${OLD_TRIP_ITEM.id}`]);
+    });
+  });
+});
+
+describe("empty state", () => {
+  test("offers to create or join a group", async () => {
+    useGroups([]);
+    const wrapper = await mountOverview();
+
+    expect(wrapper.text()).toContain(enUS.home.emptyTitle);
+    const links = wrapper.findAll("main a").map((link) => [link.text(), link.attributes("href")]);
+    expect(links).toEqual([
+      [enUS.home.create, "/groups/new"],
+      [enUS.home.join, "/groups/new"],
+    ]);
+    expect(wrapper.find("main section").exists()).toBe(false);
+  });
+});
+
+describe("group list", () => {
+  test("reads every page of the groups", async () => {
+    const second = { ...FLATSHARE_ITEM, title: "Group 51" };
+    server.use(
+      http.get(`${API_URL}/groups`, ({ request }) => {
+        const cursor = new URL(request.url).searchParams.get("cursor");
+
+        return HttpResponse.json(
+          cursor === "next" ? { items: [second], nextCursor: null } : { items: [ITALY_ITEM], nextCursor: "next" },
+        );
+      }),
+      ...shellHandlers(),
+    );
+    const wrapper = await mountOverview(WIDTHS.large);
+
+    expect(tableTitles(wrapper)).toEqual(["🍕Italy trip", "G5Group 51"]);
+    expect(wrapper.get("nav").text()).toContain("Group 51");
+  });
+});
+
+/** Opens the menu of the actions of a group and chooses one of them. */
+async function chooseAction(wrapper: VueWrapper, group: string, action: string): Promise<void> {
+  await wrapper.get(`main button[aria-label="Actions of ${group}"]`).trigger("keydown", { key: "Enter" });
+  const item = await vi.waitUntil(() =>
+    [...document.querySelectorAll<HTMLElement>('[role="menuitem"]')].find((element) =>
+      element.textContent.includes(action),
+    ),
+  );
+  item.click();
+}

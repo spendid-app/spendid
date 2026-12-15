@@ -31,7 +31,8 @@ const FLATSHARE: Group = { ...ITALY, id: "01900000-0000-7000-8000-000000000002",
 
 const ARCHIVED: Group = { ...ITALY, id: "01900000-0000-7000-8000-000000000003", title: "Old trip", archived: true };
 
-function listItem(group: Group, balanceMinor: string): GroupListItem {
+/** A group of the list, with my balance in it and no activity yet. */
+export function listItem(group: Group, balanceMinor: string): GroupListItem {
   return {
     ...group,
     summary: {
