@@ -781,6 +781,33 @@ describe("chips of the filters in force", () => {
   });
 });
 
+describe("totals on a phone", () => {
+  const CAROUSEL = 'main [data-test="totals-carousel"]';
+
+  test("puts the cards of several currencies in a carousel", async () => {
+    useGroups([ITALY_ITEM, NEW_YORK_ITEM]);
+    const wrapper = await mountOverview(WIDTHS.phone);
+
+    expect(wrapper.findAll(`${CAROUSEL} section h2`).map((heading) => heading.text())).toEqual(["EUR", "USD"]);
+  });
+
+  test("shows the card of a single currency without a carousel", async () => {
+    useGroups([ITALY_ITEM, FLATSHARE_ITEM]);
+    const wrapper = await mountOverview(WIDTHS.phone);
+
+    expect(wrapper.find(CAROUSEL).exists()).toBe(false);
+    expect(wrapper.findAll("main section h2").map((heading) => heading.text())).toEqual(["EUR"]);
+  });
+
+  test("keeps the cards side by side on a wider window", async () => {
+    useGroups([ITALY_ITEM, NEW_YORK_ITEM]);
+    const wrapper = await mountOverview(WIDTHS.normal);
+
+    expect(wrapper.find(CAROUSEL).exists()).toBe(false);
+    expect(wrapper.findAll("main section h2")).toHaveLength(2);
+  });
+});
+
 describe("search of the overview", () => {
   test("takes the focus when the slash key is pressed", async () => {
     useGroups([ITALY_ITEM]);

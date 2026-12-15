@@ -1,9 +1,12 @@
 <script setup lang="ts">
   import UButton from "@nuxt/ui/components/Button.vue";
+  import UCarousel from "@nuxt/ui/components/Carousel.vue";
   import UTooltip from "@nuxt/ui/components/Tooltip.vue";
   import type { GroupListItem } from "@spendid/client";
+  import { createReusableTemplate } from "@vueuse/core";
   import { computed, useId } from "vue";
   import { useI18n } from "vue-i18n";
+  import { useLayout } from "../../composables/layout";
   import { NO_FILTERS, totalsByCurrency, type CurrencyTotals, type GroupFilters } from "../../groupList";
   import { formatMinor, formatSignedMinor } from "../../money";
   import BalanceDot from "./BalanceDot.vue";
@@ -31,6 +34,16 @@
     owedShare: number | undefined;
   }
 
+  /** What the template of a card is given, wherever it is drawn. */
+  interface CardTemplateProps {
+    card: CurrencyCard;
+  }
+
+  const [DefineCard, ReuseCard] = createReusableTemplate<CardTemplateProps>();
+
+  /** A card leaves the edge of the next one in view, which shows that the row scrolls. */
+  const CAROUSEL_UI = { item: "basis-[82%] ps-3", container: "-ms-3", dots: "-bottom-5 gap-2" };
+
   /** Whole percent in a hundredth of a percent, so that the share of huge amounts keeps its precision. */
   const SHARE_SCALE = 10_000n;
 
@@ -43,6 +56,7 @@
 
   const { t, locale } = useI18n();
   const headingId = useId();
+  const layout = useLayout();
 
   function owedShareOf(owed: bigint, owe: bigint): number | undefined {
     const total = owed - owe;
@@ -113,13 +127,8 @@
 </script>
 
 <template>
-  <div class="grid grid-cols-[repeat(auto-fill,minmax(min(100%,19rem),1fr))] gap-3">
-    <section
-      v-for="card in cards"
-      :key="card.currency"
-      :aria-labelledby="`${headingId}-${card.currency}`"
-      class="rounded-lg border border-default p-3 sm:p-4"
-    >
+  <DefineCard v-slot="{ card }">
+    <section :aria-labelledby="`${headingId}-${card.currency}`" class="rounded-lg border border-default p-3 sm:p-4">
       <div class="flex items-baseline justify-between gap-3 text-sm text-muted">
         <h2 :id="`${headingId}-${card.currency}`" class="font-medium">{{ card.currency }}</h2>
         <p class="tabular-nums">{{ t("home.net", { amount: card.net }) }}</p>
@@ -180,5 +189,20 @@
         </UTooltip>
       </div>
     </section>
+  </DefineCard>
+
+  <UCarousel
+    v-if="layout === 'phone' && cards.length > 1"
+    v-slot="{ item }"
+    :items="cards"
+    :ui="CAROUSEL_UI"
+    dots
+    class="mb-6"
+    data-test="totals-carousel"
+  >
+    <ReuseCard :card="item" />
+  </UCarousel>
+  <div v-else class="grid grid-cols-[repeat(auto-fill,minmax(min(100%,19rem),1fr))] gap-3">
+    <ReuseCard v-for="card in cards" :key="card.currency" :card="card" />
   </div>
 </template>
