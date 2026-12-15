@@ -17,7 +17,7 @@
   import { ROUTE_NAMES } from "../router/names";
 
   const { t } = useI18n();
-  const { signUpMode, sendsEmails } = useServerInfo();
+  const { signUpMode } = useServerInfo();
   const session = useSession();
 
   const state = reactive<SignInRequest>({ email: "", password: "" });
@@ -47,7 +47,6 @@
       <UButton type="submit" block :loading="pending" :label="t('auth.signIn')" />
     </UForm>
     <UButton
-      v-if="sendsEmails"
       variant="link"
       color="neutral"
       class="self-center"

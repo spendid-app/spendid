@@ -347,15 +347,11 @@ describe("registration modes", () => {
 });
 
 describe("forgotten password", () => {
-  test("is not offered when the server sends no e-mails", async () => {
+  test("is offered even when the server sends no e-mails, and then tells to ask the administrator", async () => {
     const wrapper = await mountAt("/sign-in");
-    await flushPromises();
 
-    expect(wrapper.text()).not.toContain(enUS.auth.forgotPassword);
-  });
-
-  test("tells to ask the administrator when the server sends no e-mails", async () => {
-    const wrapper = await mountAt("/forgot-password");
+    await wrapper.get(`a[href="/forgot-password"]`).trigger("click");
+    await untilRouteIs(wrapper, "/forgot-password");
 
     await vi.waitFor(() => {
       expect(wrapper.get('[data-test="no-emails"]').text()).toBe(enUS.auth.resetByAdministrator);
