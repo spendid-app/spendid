@@ -38,7 +38,7 @@
 
 <template>
   <AuthLayout>
-    <h1 class="text-xl font-bold">{{ t("auth.forgotPasswordTitle") }}</h1>
+    <h1 class="text-center text-xl font-bold">{{ t("auth.forgotPasswordTitle") }}</h1>
     <p v-if="sendsEmails === false" class="text-sm text-muted" data-test="no-emails">
       {{ t("auth.resetByAdministrator") }}
     </p>
@@ -52,7 +52,7 @@
     />
     <UForm v-else :schema="schema" :state="state" class="flex flex-col gap-4" @submit="submit">
       <p class="text-sm text-muted">{{ t("auth.forgotPasswordHelp") }}</p>
-      <UFormField name="email" :label="t('auth.fields.email')">
+      <UFormField name="email" :label="t('auth.fields.email')" :hint="t('auth.hints.signInEmail')">
         <UInput v-model="state.email" type="email" autocomplete="username" class="w-full" />
       </UFormField>
       <AuthFailureAlert v-if="failure !== null" :failure="failure" />

@@ -49,7 +49,7 @@
 
 <template>
   <AuthLayout>
-    <h1 class="text-xl font-bold">{{ t("auth.resetPasswordTitle") }}</h1>
+    <h1 class="text-center text-xl font-bold">{{ t("auth.resetPasswordTitle") }}</h1>
     <template v-if="done">
       <UAlert role="status" color="success" variant="subtle" data-test="reset-done" :title="t('auth.resetDone')" />
       <UButton block :to="{ name: ROUTE_NAMES.signIn }" :label="t('auth.signIn')" />
@@ -59,10 +59,14 @@
       <UButton block :to="{ name: ROUTE_NAMES.forgotPassword }" :label="t('auth.requestNewLink')" />
     </template>
     <UForm v-else :schema="schema" :state="state" class="flex flex-col gap-4" @submit="submit">
-      <UFormField name="newPassword" :label="t('auth.fields.newPassword')" :help="passwordHelp">
+      <UFormField name="newPassword" :label="t('auth.fields.newPassword')" :hint="passwordHelp">
         <UInput v-model="state.newPassword" type="password" autocomplete="new-password" class="w-full" />
       </UFormField>
-      <UFormField name="newPasswordConfirmation" :label="t('auth.fields.passwordConfirmation')">
+      <UFormField
+        name="newPasswordConfirmation"
+        :label="t('auth.fields.passwordConfirmation')"
+        :hint="t('auth.hints.confirmation')"
+      >
         <UInput v-model="state.newPasswordConfirmation" type="password" autocomplete="new-password" class="w-full" />
       </UFormField>
       <AuthFailureAlert v-if="failure !== null" :failure="failure" />
