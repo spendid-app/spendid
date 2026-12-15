@@ -72,6 +72,11 @@
       "totalSpent": "Total spent",
       "balance": "My balance",
       "lastActivity": "Last activity"
+    },
+    "sort": {
+      "by": "Sort by {column}",
+      "ascending": "sorted ascending",
+      "descending": "sorted descending"
     }
   },
   "group": {

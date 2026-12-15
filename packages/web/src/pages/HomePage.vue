@@ -16,7 +16,15 @@
   import { FILTER_COLUMN_MIN_WIDTH } from "../config/layout";
   import { useLayout } from "../composables/layout";
   import { appIcons } from "../config/icons";
-  import { filterGroups, NO_FILTERS, panelFilterCount, type GroupFilters } from "../groupList";
+  import {
+    filterGroups,
+    NO_FILTERS,
+    panelFilterCount,
+    sortableColumns,
+    sortGroups,
+    type GroupFilters,
+    type GroupSort,
+  } from "../groupList";
   import { useGroupList } from "../queries/groups";
 
   const { t, locale } = useI18n();
@@ -34,9 +42,18 @@
     return count > 0 ? t("home.filters.openActive", { count }) : t("home.filters.open");
   });
 
+  const sort = ref<GroupSort>();
+
   const found = computed(() => filterGroups(groups.value ?? [], filters.value, locale.value));
-  const active = computed(() => found.value.filter((group) => !group.archived));
-  const archived = computed(() => found.value.filter((group) => group.archived));
+  const sortable = computed(() => sortableColumns(found.value));
+
+  /** The chosen order, unless a filter has made its column unfit, as an amount column over several currencies. */
+  const order = computed(() =>
+    sort.value !== undefined && sortable.value.includes(sort.value.column) ? sort.value : undefined,
+  );
+  const ordered = computed(() => sortGroups(found.value, order.value, locale.value));
+  const active = computed(() => ordered.value.filter((group) => !group.archived));
+  const archived = computed(() => ordered.value.filter((group) => group.archived));
 
   async function retry(): Promise<void> {
     await refetch();
@@ -91,7 +108,14 @@
           <GroupActions v-if="layout !== 'phone'" placement="header" />
         </div>
 
-        <GroupRows v-if="active.length > 0" :groups="active" :layout="layout" :label="t('home.groups')" />
+        <GroupRows
+          v-if="active.length > 0"
+          v-model:sort="sort"
+          :sortable="sortable"
+          :groups="active"
+          :layout="layout"
+          :label="t('home.groups')"
+        />
         <p v-else-if="found.length === 0" role="status" class="text-muted">{{ t("home.noMatch") }}</p>
 
         <UCollapsible v-if="archived.length > 0">
@@ -104,7 +128,13 @@
             />
           </template>
           <template #content>
-            <GroupRows :groups="archived" :layout="layout" :label="t('home.archivedGroups')" />
+            <GroupRows
+              v-model:sort="sort"
+              :sortable="sortable"
+              :groups="archived"
+              :layout="layout"
+              :label="t('home.archivedGroups')"
+            />
           </template>
         </UCollapsible>
       </div>

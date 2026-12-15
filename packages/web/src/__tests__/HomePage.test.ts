@@ -204,6 +204,40 @@ describe("filters", () => {
   });
 });
 
+/** The header button that sorts by a column. */
+function sortButton(wrapper: VueWrapper, column: string): ReturnType<VueWrapper["find"]> {
+  return wrapper.find(`main thead button[aria-label="${enUS.home.sort.by.replace("{column}", column)}"]`);
+}
+
+describe("sorting", () => {
+  test("orders the rows by a column, ascending, then descending, then as the server gives them", async () => {
+    useGroups([ITALY_ITEM, FLATSHARE_ITEM]);
+    const wrapper = await mountOverview();
+
+    await sortButton(wrapper, enUS.home.columns.balance).trigger("click");
+    expect(tableTitles(wrapper)).toEqual(["FFlatshare", "🍕Italy trip"]);
+
+    await sortButton(wrapper, enUS.home.columns.balance).trigger("click");
+    expect(tableTitles(wrapper)).toEqual(["🍕Italy trip", "FFlatshare"]);
+
+    await sortButton(wrapper, enUS.home.columns.group).trigger("click");
+    expect(tableTitles(wrapper)).toEqual(["FFlatshare", "🍕Italy trip"]);
+
+    await sortButton(wrapper, enUS.home.columns.group).trigger("click");
+    await sortButton(wrapper, enUS.home.columns.group).trigger("click");
+    expect(tableTitles(wrapper)).toEqual(["🍕Italy trip", "FFlatshare"]);
+  });
+
+  test("leaves the amount columns unsorted when the groups are in several currencies", async () => {
+    useGroups([ITALY_ITEM, FLATSHARE_ITEM, NEW_YORK_ITEM]);
+    const wrapper = await mountOverview();
+
+    expect(sortButton(wrapper, enUS.home.columns.group).exists()).toBe(true);
+    expect(sortButton(wrapper, enUS.home.columns.balance).exists()).toBe(false);
+    expect(sortButton(wrapper, enUS.home.columns.totalSpent).exists()).toBe(false);
+  });
+});
+
 describe("archived groups", () => {
   test("are collapsed at the bottom until opened", async () => {
     useGroups([OLD_TRIP_ITEM, ITALY_ITEM]);

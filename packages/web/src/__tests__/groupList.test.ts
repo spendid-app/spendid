@@ -2,8 +2,11 @@ import { describe, expect, test } from "vitest";
 import {
   countGroupsBy,
   filterGroups,
+  nextSort,
   NO_FILTERS,
   panelFilterCount,
+  sortableColumns,
+  sortGroups,
   totalsByCurrency,
   type GroupFilters,
 } from "../groupList";
@@ -11,6 +14,20 @@ import { ITALY, listItem } from "./support/shell";
 
 function group(title: string, currencyCode: string, balanceMinor: string): ReturnType<typeof listItem> {
   return listItem({ ...ITALY, id: title, title, currencyCode }, balanceMinor);
+}
+
+/** A latest activity of a group, with the one field the order reads. */
+function activityAt(at: string): NonNullable<ReturnType<typeof group>["summary"]["latestActivity"]> {
+  return {
+    seq: 1,
+    entity: "expense",
+    entityId: "01900000-0000-7000-8000-000000000101",
+    op: "upsert",
+    actor: null,
+    participants: [],
+    summary: { type: "expense" },
+    at,
+  };
 }
 
 describe("totalsByCurrency", () => {
@@ -111,5 +128,63 @@ describe("panelFilterCount", () => {
   test("counts the filters of the panel and leaves the search out", () => {
     expect(panelFilterCount({ ...NO_FILTERS, search: "ski" })).toBe(0);
     expect(panelFilterCount({ search: "", currencies: ["EUR"], balance: "owe", role: "all" })).toBe(2);
+  });
+});
+
+function sortedTitles(sorted: readonly ReturnType<typeof group>[]): string[] {
+  return sorted.map((item) => item.title);
+}
+
+describe("sorting", () => {
+  const groups = [group("Italy trip", "EUR", "8640"), group("flatshare", "EUR", "-1250"), group("Ski", "EUR", "0")];
+
+  test("orders by title without regard to the case, and by balance as numbers", () => {
+    expect(sortedTitles(sortGroups(groups, { column: "title", direction: "asc" }, "en-US"))).toEqual([
+      "flatshare",
+      "Italy trip",
+      "Ski",
+    ]);
+    expect(sortedTitles(sortGroups(groups, { column: "balance", direction: "desc" }, "en-US"))).toEqual([
+      "Italy trip",
+      "Ski",
+      "flatshare",
+    ]);
+  });
+
+  test("puts the groups without activity last in both directions", () => {
+    const base = group("Italy trip", "EUR", "8640");
+    const active = { ...base, summary: { ...base.summary, latestActivity: activityAt("2026-12-02T10:00:00.000Z") } };
+    const mixed = [group("flatshare", "EUR", "-1250"), active];
+
+    expect(sortedTitles(sortGroups(mixed, { column: "lastActivity", direction: "asc" }, "en-US"))).toEqual([
+      "Italy trip",
+      "flatshare",
+    ]);
+    expect(sortedTitles(sortGroups(mixed, { column: "lastActivity", direction: "desc" }, "en-US"))).toEqual([
+      "Italy trip",
+      "flatshare",
+    ]);
+  });
+
+  test("keeps the order given without a sort", () => {
+    expect(sortedTitles(sortGroups(groups, undefined, "en-US"))).toEqual(["Italy trip", "flatshare", "Ski"]);
+  });
+
+  test("sorts the amounts only within one currency", () => {
+    expect(sortableColumns(groups)).toContain("balance");
+    expect(sortableColumns([...groups, group("New York", "USD", "-4500")])).toEqual([
+      "title",
+      "participants",
+      "lastActivity",
+    ]);
+  });
+
+  test("goes from ascending to descending and then to no sort", () => {
+    const ascending = nextSort(undefined, "title");
+
+    expect(ascending).toEqual({ column: "title", direction: "asc" });
+    expect(nextSort(ascending, "title")).toEqual({ column: "title", direction: "desc" });
+    expect(nextSort({ column: "title", direction: "desc" }, "title")).toBeUndefined();
+    expect(nextSort(ascending, "balance")).toEqual({ column: "balance", direction: "asc" });
   });
 });

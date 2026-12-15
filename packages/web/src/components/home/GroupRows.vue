@@ -2,6 +2,7 @@
   import type { DropdownMenuItem, TableColumn } from "@nuxt/ui";
   import UAvatar from "@nuxt/ui/components/Avatar.vue";
   import UButton from "@nuxt/ui/components/Button.vue";
+  import UIcon from "@nuxt/ui/components/Icon.vue";
   import UDropdownMenu from "@nuxt/ui/components/DropdownMenu.vue";
   import UTable from "@nuxt/ui/components/Table.vue";
   import type { ActivityEntry, GroupListItem } from "@spendid/client";
@@ -10,6 +11,7 @@
   import { RouterLink, type RouteLocationRaw } from "vue-router";
   import type { Layout } from "../../composables/layout";
   import { appIcons } from "../../config/icons";
+  import { nextSort, type GroupSort, type SortColumn } from "../../groupList";
   import { formatMinor, formatSignedMinor } from "../../money";
   import { useGroupArchiving } from "../../queries/groups";
   import { groupSectionLocation } from "../../router/names";
@@ -21,6 +23,8 @@
     layout: Layout;
     /** Names the table or the list for assistive technologies. */
     label: string;
+    /** Columns whose header orders the rows. */
+    sortable: readonly SortColumn[];
   }
 
   /** A group as its row shows it, every amount formatted in the currency of the group. */
@@ -43,7 +47,8 @@
   /** Between the parts of the last activity of a group. */
   const ACTIVITY_SEPARATOR = " · ";
 
-  const { groups, layout, label } = defineProps<GroupRowsProps>();
+  const { groups, layout, label, sortable } = defineProps<GroupRowsProps>();
+  const sort = defineModel<GroupSort | undefined>("sort", { required: true });
 
   const { t, locale } = useI18n();
   const { setArchived } = useGroupArchiving();
@@ -124,6 +129,23 @@
   const TITLE_CELL = "max-w-56 truncate";
   const LAST_ACTIVITY_CELL = "w-full max-w-0 truncate";
 
+  /** Icon of the sort state of a column in its header. */
+  function sortIcon(column: SortColumn): string {
+    if (sort.value?.column !== column) {
+      return appIcons.sortable;
+    }
+
+    return sort.value.direction === "asc" ? appIcons.sortAscending : appIcons.sortDescending;
+  }
+
+  function sortState(column: SortColumn): string {
+    if (sort.value?.column !== column) {
+      return "";
+    }
+
+    return t(`home.sort.${sort.value.direction === "asc" ? "ascending" : "descending"}`);
+  }
+
   const columns = computed<TableColumn<GroupRow>[]>(() => [
     { id: "title", header: t("home.columns.group"), meta: { class: { th: TITLE_CELL, td: TITLE_CELL } } },
     { id: "participants", header: t("home.columns.participants"), meta: { class: { th: CELL, td: CELL } } },
@@ -155,6 +177,116 @@
     :meta="{ class: { tr: 'relative hover:bg-elevated/50' } }"
     :ui="{ base: 'w-full' }"
   >
+    <template #title-header>
+      <button
+        v-if="sortable.includes('title')"
+        type="button"
+        class="group inline-flex items-center gap-1 whitespace-nowrap font-semibold"
+        :aria-label="t('home.sort.by', { column: t('home.columns.group') })"
+        @click="sort = nextSort(sort, 'title')"
+      >
+        {{ t("home.columns.group") }}
+        <UIcon
+          :name="sortIcon('title')"
+          class="size-4"
+          :class="
+            sort?.column === 'title'
+              ? 'text-highlighted'
+              : 'text-dimmed opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100'
+          "
+        />
+        <span class="sr-only">{{ sortState("title") }}</span>
+      </button>
+      <template v-else>{{ t("home.columns.group") }}</template>
+    </template>
+    <template #participants-header>
+      <button
+        v-if="sortable.includes('participants')"
+        type="button"
+        class="group inline-flex items-center gap-1 whitespace-nowrap font-semibold"
+        :aria-label="t('home.sort.by', { column: t('home.columns.participants') })"
+        @click="sort = nextSort(sort, 'participants')"
+      >
+        {{ t("home.columns.participants") }}
+        <UIcon
+          :name="sortIcon('participants')"
+          class="size-4"
+          :class="
+            sort?.column === 'participants'
+              ? 'text-highlighted'
+              : 'text-dimmed opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100'
+          "
+        />
+        <span class="sr-only">{{ sortState("participants") }}</span>
+      </button>
+      <template v-else>{{ t("home.columns.participants") }}</template>
+    </template>
+    <template #totalSpent-header>
+      <button
+        v-if="sortable.includes('totalSpent')"
+        type="button"
+        class="group inline-flex items-center gap-1 whitespace-nowrap font-semibold flex-row-reverse"
+        :aria-label="t('home.sort.by', { column: t('home.columns.totalSpent') })"
+        @click="sort = nextSort(sort, 'totalSpent')"
+      >
+        {{ t("home.columns.totalSpent") }}
+        <UIcon
+          :name="sortIcon('totalSpent')"
+          class="size-4"
+          :class="
+            sort?.column === 'totalSpent'
+              ? 'text-highlighted'
+              : 'text-dimmed opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100'
+          "
+        />
+        <span class="sr-only">{{ sortState("totalSpent") }}</span>
+      </button>
+      <template v-else>{{ t("home.columns.totalSpent") }}</template>
+    </template>
+    <template #balance-header>
+      <button
+        v-if="sortable.includes('balance')"
+        type="button"
+        class="group inline-flex items-center gap-1 whitespace-nowrap font-semibold flex-row-reverse"
+        :aria-label="t('home.sort.by', { column: t('home.columns.balance') })"
+        @click="sort = nextSort(sort, 'balance')"
+      >
+        {{ t("home.columns.balance") }}
+        <UIcon
+          :name="sortIcon('balance')"
+          class="size-4"
+          :class="
+            sort?.column === 'balance'
+              ? 'text-highlighted'
+              : 'text-dimmed opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100'
+          "
+        />
+        <span class="sr-only">{{ sortState("balance") }}</span>
+      </button>
+      <template v-else>{{ t("home.columns.balance") }}</template>
+    </template>
+    <template #lastActivity-header>
+      <button
+        v-if="sortable.includes('lastActivity')"
+        type="button"
+        class="group inline-flex items-center gap-1 whitespace-nowrap font-semibold"
+        :aria-label="t('home.sort.by', { column: t('home.columns.lastActivity') })"
+        @click="sort = nextSort(sort, 'lastActivity')"
+      >
+        {{ t("home.columns.lastActivity") }}
+        <UIcon
+          :name="sortIcon('lastActivity')"
+          class="size-4"
+          :class="
+            sort?.column === 'lastActivity'
+              ? 'text-highlighted'
+              : 'text-dimmed opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100'
+          "
+        />
+        <span class="sr-only">{{ sortState("lastActivity") }}</span>
+      </button>
+      <template v-else>{{ t("home.columns.lastActivity") }}</template>
+    </template>
     <template #title-cell="{ row }">
       <RouterLink
         :to="row.original.to"
