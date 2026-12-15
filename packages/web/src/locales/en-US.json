@@ -101,7 +101,9 @@
       "registrationRefused": "This server does not accept new accounts without a valid invitation code.",
       "invalidInput": "Check the fields: one of them is not valid.",
       "invalidToken": "This link is no longer valid. Ask for a new one."
-    }
+    },
+    "repository": "Source code on GitHub",
+    "documentation": "Documentation"
   },
   "errors": {
     "unreachable": "The server cannot be reached. Check your connection and try again.",

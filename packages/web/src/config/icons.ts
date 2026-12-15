@@ -78,4 +78,6 @@ export const appIcons = {
   activity: "i-tabler-activity",
   settings: "i-tabler-settings",
   signOut: "i-tabler-logout",
+  repository: "i-tabler-brand-github",
+  documentation: "i-tabler-book",
 } as const;

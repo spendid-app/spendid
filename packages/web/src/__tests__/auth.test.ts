@@ -2,6 +2,8 @@ import { flushPromises, type VueWrapper } from "@vue/test-utils";
 import { http, HttpResponse, type HttpHandler, type JsonBodyType } from "msw";
 import { describe, expect, test, vi } from "vitest";
 import { AUTH_BASE_PATH, AUTH_ROUTES } from "../config/api";
+import { DOCUMENTATION_URL, REPOSITORY_URL } from "../config/links";
+import { localeAutonym } from "../i18n";
 import enUS from "../locales/en-US.json";
 import { REDIRECT_QUERY, ROUTE_NAMES } from "../router/names";
 import { redirectTarget } from "../router/redirect";
@@ -12,6 +14,9 @@ const server = useMockedApi();
 useCleanBrowser();
 
 const AUTH_URL = new URL(AUTH_BASE_PATH, window.location.origin).href;
+
+/** Every screen without navigation. */
+const AUTH_PATHS = ["/sign-in", "/sign-up", "/forgot-password", "/reset-password?token=token"] as const;
 
 const EMAIL = "ana@example.org";
 const PASSWORD = "a long enough password";
@@ -187,12 +192,55 @@ describe("sign-in", () => {
       expect(wrapper.get('[role="alert"]').text()).toBe(enUS.errors.outdated);
     });
   });
+});
 
-  test("names the instance and the version of its server", async () => {
-    const wrapper = await mountAt("/sign-in");
+describe("footer", () => {
+  test.each(AUTH_PATHS)("names the instance and the version of its server on %s", async (path) => {
+    const wrapper = await mountAt(path);
 
     await vi.waitFor(() => {
-      expect(wrapper.text()).toContain(`${window.location.host} · version ${import.meta.env.APP_VERSION}`);
+      expect(wrapper.get('footer [data-test="instance"]').text()).toBe(
+        `${window.location.host} · version ${import.meta.env.APP_VERSION}`,
+      );
+    });
+  });
+
+  test("links the repository and the documentation, each with an accessible name", async () => {
+    const wrapper = await mountAt("/sign-in");
+
+    expect(wrapper.get(`footer a[aria-label="${enUS.auth.repository}"]`).attributes("href")).toBe(REPOSITORY_URL);
+    expect(wrapper.get(`footer a[aria-label="${enUS.auth.documentation}"]`).attributes("href")).toBe(DOCUMENTATION_URL);
+  });
+
+  test("switches the language of the screen", async () => {
+    const wrapper = await mountAt("/sign-in");
+
+    await wrapper.get(`footer button[aria-label="${enUS.nav.language}"]`).trigger("keydown", { key: "Enter" });
+    const french = await vi.waitUntil(() =>
+      [...document.querySelectorAll<HTMLElement>('[role="menuitemcheckbox"]')].find((element) =>
+        element.textContent.includes(localeAutonym("fr-FR")),
+      ),
+    );
+    french.click();
+
+    await vi.waitFor(() => {
+      expect(document.documentElement.lang).toBe("fr-FR");
+    });
+  });
+
+  test("switches the theme of the screen", async () => {
+    const wrapper = await mountAt("/sign-in");
+
+    await wrapper.get(`footer button[aria-label="${enUS.nav.theme}"]`).trigger("keydown", { key: "Enter" });
+    const dark = await vi.waitUntil(() =>
+      [...document.querySelectorAll<HTMLElement>('[role="menuitemcheckbox"]')].find((element) =>
+        element.textContent.includes(enUS.nav.themes.dark),
+      ),
+    );
+    dark.click();
+
+    await vi.waitFor(() => {
+      expect(document.documentElement.classList.contains("dark")).toBe(true);
     });
   });
 });
