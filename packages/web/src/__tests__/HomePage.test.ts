@@ -700,18 +700,42 @@ describe("totals of a currency", () => {
   });
 });
 
+/** A button of the message shown when no group matches, by a part of its text. */
+function noMatchButton(wrapper: VueWrapper, text: string): ReturnType<VueWrapper["findAll"]>[number] | undefined {
+  return wrapper.findAll('main [data-test="no-match"] button').find((button) => button.text().includes(text));
+}
+
 describe("list that no group matches", () => {
   test("offers to reset the filters where it says so", async () => {
     const { wrapper, router } = await mountAddress("/?q=tokyo&balance=owe");
 
-    const reset = wrapper.get('main [data-test="no-match"] button');
-    expect(reset.text()).toBe(enUS.home.filters.reset);
-    await reset.trigger("click");
+    await noMatchButton(wrapper, enUS.home.filters.reset)?.trigger("click");
 
     await vi.waitFor(() => {
       expect(tableTitles(wrapper)).toHaveLength(3);
       expect(router.currentRoute.value.query).toEqual({});
     });
+  });
+
+  test("offers to drop a filter that hides groups, with the number of groups it hides", async () => {
+    const { wrapper } = await mountAddress("/?q=flat&balance=owed");
+
+    expect(noMatchButton(wrapper, "Without I am owed")?.text()).toContain("1 group");
+    expect(noMatchButton(wrapper, "Without “flat”")?.text()).toContain("1 group");
+
+    await noMatchButton(wrapper, "Without I am owed")?.trigger("click");
+
+    await vi.waitFor(() => {
+      expect(tableTitles(wrapper)).toEqual(["FFlatshare"]);
+    });
+    expect(wrapper.get<HTMLInputElement>(`main input[aria-label="${enUS.home.search}"]`).element.value).toBe("flat");
+  });
+
+  test("does not offer to drop a filter without which no group matches either", async () => {
+    const { wrapper } = await mountAddress("/?q=tokyo&balance=owe");
+
+    expect(noMatchButton(wrapper, "Without “tokyo”")).toBeDefined();
+    expect(noMatchButton(wrapper, "Without I owe")).toBeUndefined();
   });
 });
 

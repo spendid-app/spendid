@@ -37,6 +37,8 @@
     "archived": "Archived groups ({count})",
     "archivedGroups": "Archived groups",
     "noMatch": "No group matches these filters.",
+    "without": "Without {filter}",
+    "quoted": "“{text}”",
     "filters": {
       "open": "Filters",
       "openActive": "Filters ({count})",

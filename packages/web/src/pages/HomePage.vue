@@ -11,6 +11,7 @@
   import GroupActions from "../components/home/GroupActions.vue";
   import GroupFilterPanel from "../components/home/GroupFilterPanel.vue";
   import GroupRows from "../components/home/GroupRows.vue";
+  import NoGroupMatch from "../components/home/NoGroupMatch.vue";
   import AppPanel from "../components/AppPanel.vue";
   import AppEmpty from "../components/states/AppEmpty.vue";
   import AppError from "../components/states/AppError.vue";
@@ -19,7 +20,7 @@
   import { useLayout } from "../composables/layout";
   import { useOverviewState } from "../composables/overviewState";
   import { appIcons } from "../config/icons";
-  import { filterGroups, isFiltering, NO_FILTERS, panelFilterCount, sortableColumns } from "../groupList";
+  import { filterGroups, isFiltering, panelFilterCount, sortableColumns } from "../groupList";
   import { useGroupList } from "../queries/groups";
 
   const { t, locale } = useI18n();
@@ -64,10 +65,6 @@
   const SEARCH_SHORTCUT = "/";
   const search = useTemplateRef("search");
   defineShortcuts({ [SEARCH_SHORTCUT]: () => search.value?.inputRef?.focus() });
-
-  function resetFilters(): void {
-    filters.value = { ...NO_FILTERS };
-  }
 
   async function retry(): Promise<void> {
     await refetch();
@@ -136,20 +133,7 @@
           :layout="layout"
           :label="t('home.groups')"
         />
-        <div
-          v-else-if="found.length === 0"
-          data-test="no-match"
-          class="flex flex-col items-center gap-3 py-12 text-center"
-        >
-          <p role="status" class="text-muted">{{ t("home.noMatch") }}</p>
-          <UButton
-            :icon="appIcons.resetFilters"
-            :label="t('home.filters.reset')"
-            color="neutral"
-            variant="outline"
-            @click="resetFilters"
-          />
-        </div>
+        <NoGroupMatch v-else-if="found.length === 0" v-model="filters" :groups="groups" />
 
         <UCollapsible v-if="archived.length > 0" v-model:open="archivedOpen">
           <template #default="{ open }">
