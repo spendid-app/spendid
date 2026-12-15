@@ -74,11 +74,17 @@
   const { setArchived, isArchiving } = useGroupArchiving();
   const toast = useToast();
 
-  async function toggleArchived(group: GroupListItem): Promise<void> {
-    const archived = !group.archived;
-
+  async function changeArchived(group: GroupListItem, archived: boolean): Promise<void> {
     try {
       await setArchived(group.id, archived);
+
+      if (archived) {
+        toast.add({
+          title: t("home.archivedNotice", { group: group.title }),
+          icon: appIcons.archive,
+          actions: [{ label: t("home.undo"), onClick: () => void changeArchived(group, false) }],
+        });
+      }
     } catch {
       // The data layer reports the failure at the top of the page, which may be scrolled away, and without the group.
       toast.add({
@@ -143,7 +149,7 @@
         icon: group.archived ? appIcons.restore : appIcons.archive,
         color: group.archived ? "neutral" : "warning",
         class: group.archived ? undefined : WARNING_TONE,
-        onSelect: () => void toggleArchived(group),
+        onSelect: () => void changeArchived(group, !group.archived),
       },
     ];
   }
@@ -173,7 +179,7 @@
       balanceSide: balanceSideOf(group.summary.balanceMinor),
       lastActivity: lastActivityOf(group.summary.latestActivity, group.currencyCode),
       archived: group.archived,
-      toggleArchived: () => void toggleArchived(group),
+      toggleArchived: () => void changeArchived(group, !group.archived),
       actions: actionsOf(group),
     };
   }

@@ -330,6 +330,36 @@ describe("archived groups", () => {
     });
   });
 
+  test("offer to undo archiving a group", async () => {
+    const requests: string[] = [];
+    server.use(
+      http.put(`${API_URL}/groups/:groupId/archive`, ({ params }) => {
+        requests.push(`archive ${String(params["groupId"])}`);
+
+        return new HttpResponse(null, { status: 204 });
+      }),
+      http.delete(`${API_URL}/groups/:groupId/archive`, ({ params }) => {
+        requests.push(`restore ${String(params["groupId"])}`);
+
+        return new HttpResponse(null, { status: 204 });
+      }),
+    );
+    useGroups([ITALY_ITEM]);
+    const wrapper = await mountOverview();
+
+    await wrapper.get(`main button[aria-label="Archive Italy trip"]`).trigger("click");
+
+    const undo = await vi.waitUntil(() =>
+      [...document.querySelectorAll("button")].find((button) => button.textContent.trim() === enUS.home.undo),
+    );
+    expect(document.body.textContent).toContain("“Italy trip” was archived.");
+    undo.click();
+
+    await vi.waitFor(() => {
+      expect(requests).toEqual([`archive ${ITALY.id}`, `restore ${ITALY.id}`]);
+    });
+  });
+
   test("archive and restore a group, then read the list again", async () => {
     const page: GroupPage = { items: [{ ...ITALY_ITEM }, OLD_TRIP_ITEM], nextCursor: null };
     const requests: string[] = [];
