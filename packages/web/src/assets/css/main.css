@@ -15,6 +15,13 @@ html {
   scrollbar-gutter: stable;
 }
 
+/* A dialog or a menu locks the scroll of the page and pads the page to make up for the scrollbar: the gutter already
+   keeps that room, so the padding would shift the page. */
+body {
+  padding-right: 0 !important;
+  margin-right: 0 !important;
+}
+
 /* The top row of the sidebar, of a group and of its panel: one height, so their separators form a single line. */
 @utility pane-header {
   @apply flex h-16 shrink-0 items-center border-b border-default;

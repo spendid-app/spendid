@@ -59,6 +59,7 @@
       :items="currencyOptions"
       :icon="appIcons.filterCurrency"
       :placeholder="t('home.filters.allCurrencies')"
+      :ui="{ placeholder: 'text-default' }"
       :aria-label="t('home.filters.currency')"
       color="neutral"
       variant="outline"
