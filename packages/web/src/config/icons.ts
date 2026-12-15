@@ -89,6 +89,7 @@ export const appIcons = {
   search: "i-tabler-search",
   archive: "i-tabler-archive",
   restore: "i-tabler-archive-off",
+  resetFilters: "i-tabler-filter-off",
   expandSection: "i-tabler-chevron-down",
   collapseSection: "i-tabler-chevron-up",
 } as const;

@@ -6,22 +6,23 @@
   import { useI18n } from "vue-i18n";
   import BalanceTotals from "../components/home/BalanceTotals.vue";
   import GroupActions from "../components/home/GroupActions.vue";
+  import GroupFilterBar from "../components/home/GroupFilterBar.vue";
   import GroupRows from "../components/home/GroupRows.vue";
   import AppEmpty from "../components/states/AppEmpty.vue";
   import AppError from "../components/states/AppError.vue";
   import AppLoading from "../components/states/AppLoading.vue";
   import { useLayout } from "../composables/layout";
   import { appIcons } from "../config/icons";
-  import { filterByTitle } from "../groupList";
+  import { filterGroups, NO_FILTERS, type GroupFilters } from "../groupList";
   import { useGroupList } from "../queries/groups";
 
   const { t, locale } = useI18n();
   const layout = useLayout();
   const { groups, status, refetch } = useGroupList();
 
-  const search = ref("");
+  const filters = ref<GroupFilters>({ ...NO_FILTERS });
 
-  const found = computed(() => filterByTitle(groups.value ?? [], search.value, locale.value));
+  const found = computed(() => filterGroups(groups.value ?? [], filters.value, locale.value));
   const active = computed(() => found.value.filter((group) => !group.archived));
   const archived = computed(() => found.value.filter((group) => group.archived));
 
@@ -48,7 +49,7 @@
       <h1 class="text-2xl font-bold" :class="{ 'sr-only': layout === 'phone' }">{{ t("home.title") }}</h1>
       <span class="flex-1" />
       <UInput
-        v-model="search"
+        v-model="filters.search"
         type="search"
         :icon="appIcons.search"
         :placeholder="t('home.searchPlaceholder')"
@@ -59,6 +60,8 @@
     </div>
 
     <BalanceTotals :groups="groups" />
+
+    <GroupFilterBar v-model="filters" :groups="groups" />
 
     <GroupRows v-if="active.length > 0" :groups="active" :layout="layout" :label="t('home.groups')" />
     <p v-else-if="found.length === 0" role="status" class="text-muted">{{ t("home.noMatch") }}</p>

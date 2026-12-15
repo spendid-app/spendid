@@ -128,6 +128,48 @@ describe("overview", () => {
   });
 });
 
+/** Opens a select of the filters and chooses one of its options. */
+async function choose(wrapper: VueWrapper, select: string, option: string): Promise<void> {
+  Object.assign(Element.prototype, {
+    hasPointerCapture: () => false,
+    setPointerCapture: () => {},
+    releasePointerCapture: () => {},
+    scrollIntoView: () => {},
+  });
+  await wrapper.get(`main button[aria-label="${select}"]`).trigger("keydown", { key: "Enter" });
+  const item = await vi.waitUntil(() =>
+    [...document.querySelectorAll<HTMLElement>('[role="option"]')].find((element) =>
+      element.textContent.includes(option),
+    ),
+  );
+  item.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
+}
+
+describe("filters", () => {
+  test("narrow the table by currency and by the sign of my balance, and reset", async () => {
+    useGroups([ITALY_ITEM, FLATSHARE_ITEM, NEW_YORK_ITEM]);
+    const wrapper = await mountOverview();
+
+    await choose(wrapper, enUS.home.filters.currency, "USD");
+    await vi.waitFor(() => {
+      expect(tableTitles(wrapper)).toEqual(["🗽New York"]);
+    });
+
+    await choose(wrapper, enUS.home.filters.balance, enUS.home.filters.balances.owed);
+    await vi.waitFor(() => {
+      expect(wrapper.text()).toContain(enUS.home.noMatch);
+    });
+
+    const reset = wrapper.findAll("main button").find((button) => button.text() === enUS.home.filters.reset);
+    await reset?.trigger("click");
+
+    await vi.waitFor(() => {
+      expect(tableTitles(wrapper)).toHaveLength(3);
+    });
+    expect(wrapper.text()).not.toContain(enUS.home.filters.reset);
+  });
+});
+
 describe("archived groups", () => {
   test("are collapsed at the bottom until opened", async () => {
     useGroups([OLD_TRIP_ITEM, ITALY_ITEM]);

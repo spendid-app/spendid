@@ -54,19 +54,64 @@ function searchForm(text: string, locale: string): string {
     .toLocaleLowerCase(locale);
 }
 
+/** Which balances a filter keeps: any, what I am owed, what I owe, or the settled ones. */
+export type BalanceFilter = "all" | "owed" | "owe" | "settled";
+
+/** What the filters of the group list keep; `all` lets everything through. */
+export interface GroupFilters {
+  search: string;
+  /** ISO 4217 code of the currency to keep, or `all`. */
+  currency: string;
+  balance: BalanceFilter;
+  /** My role in the group to keep, or `all`. */
+  role: string;
+}
+
+/** The filters that keep every group. */
+export const NO_FILTERS: GroupFilters = { search: "", currency: "all", balance: "all", role: "all" };
+
+/** Whether any filter narrows the list. */
+export function isFiltering(filters: GroupFilters): boolean {
+  return (
+    filters.search.trim() !== "" || filters.currency !== "all" || filters.balance !== "all" || filters.role !== "all"
+  );
+}
+
+function matchesBalance(group: GroupListItem, balance: BalanceFilter): boolean {
+  const minor = BigInt(group.summary.balanceMinor);
+
+  switch (balance) {
+    case "owed":
+      return minor > 0n;
+    case "owe":
+      return minor < 0n;
+    case "settled":
+      return minor === 0n;
+    case "all":
+      return true;
+    default:
+      return true;
+  }
+}
+
 /**
- * Keeps the groups whose title contains the search, whatever its case and accents.
+ * Keeps the groups that match every filter.
+ *
+ * The filters are the search in the title, whatever its case and accents, the currency, the sign of my balance and my
+ * role.
  *
  * @param groups - Groups to filter.
- * @param search - Text typed by the user; a blank search keeps every group.
- * @param locale - Locale of the display, for the case of its letters.
+ * @param filters - What to keep; a blank search keeps every title.
+ * @param locale - Locale of the display, for the case of the letters of the search.
  */
-export function filterByTitle<T extends Pick<GroupListItem, "title">>(
-  groups: readonly T[],
-  search: string,
-  locale: string,
-): T[] {
-  const needle = searchForm(search.trim(), locale);
+export function filterGroups(groups: readonly GroupListItem[], filters: GroupFilters, locale: string): GroupListItem[] {
+  const needle = searchForm(filters.search.trim(), locale);
 
-  return groups.filter((group) => searchForm(group.title, locale).includes(needle));
+  return groups.filter(
+    (group) =>
+      searchForm(group.title, locale).includes(needle) &&
+      (filters.currency === "all" || group.currencyCode === filters.currency) &&
+      (filters.role === "all" || group.role === filters.role) &&
+      matchesBalance(group, filters.balance),
+  );
 }

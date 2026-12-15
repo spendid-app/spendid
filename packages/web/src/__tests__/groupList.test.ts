@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { filterByTitle, totalsByCurrency } from "../groupList";
+import { filterGroups, NO_FILTERS, totalsByCurrency, type GroupFilters } from "../groupList";
 import { ITALY, listItem } from "./support/shell";
 
 function group(title: string, currencyCode: string, balanceMinor: string): ReturnType<typeof listItem> {
@@ -34,16 +34,44 @@ describe("totalsByCurrency", () => {
   });
 });
 
-describe("filterByTitle", () => {
-  const groups = [group("Léa’s birthday", "EUR", "0"), group("Italy trip", "EUR", "0")];
+describe("filterGroups", () => {
+  const groups = [
+    group("Léa’s birthday", "EUR", "0"),
+    group("Italy trip", "EUR", "8640"),
+    { ...group("New York", "USD", "-4500"), role: "member" },
+    group("Ski", "CHF", "-1250"),
+  ];
+
+  function titles(filters: Partial<GroupFilters>): string[] {
+    return filterGroups(groups, { ...NO_FILTERS, ...filters }, "en-US").map(({ title }) => title);
+  }
 
   test("finds a title whatever its case and accents", () => {
-    expect(filterByTitle(groups, "LEA", "en-US").map(({ title }) => title)).toEqual(["Léa’s birthday"]);
-    expect(filterByTitle(groups, " trip ", "en-US").map(({ title }) => title)).toEqual(["Italy trip"]);
+    expect(titles({ search: "LEA" })).toEqual(["Léa’s birthday"]);
+    expect(titles({ search: " trip " })).toEqual(["Italy trip"]);
   });
 
-  test("keeps every group for a blank search and none for an unknown title", () => {
-    expect(filterByTitle(groups, "  ", "en-US")).toHaveLength(2);
-    expect(filterByTitle(groups, "ski", "en-US")).toEqual([]);
+  test("keeps every group without a filter, and none for an unknown title", () => {
+    expect(titles({ search: "  " })).toHaveLength(4);
+    expect(titles({ search: "tokyo" })).toEqual([]);
+  });
+
+  test("keeps the groups of a currency", () => {
+    expect(titles({ currency: "EUR" })).toEqual(["Léa’s birthday", "Italy trip"]);
+  });
+
+  test("keeps the groups where I am owed, where I owe or that are settled", () => {
+    expect(titles({ balance: "owed" })).toEqual(["Italy trip"]);
+    expect(titles({ balance: "owe" })).toEqual(["New York", "Ski"]);
+    expect(titles({ balance: "settled" })).toEqual(["Léa’s birthday"]);
+  });
+
+  test("keeps the groups where I have a role", () => {
+    expect(titles({ role: "member" })).toEqual(["New York"]);
+  });
+
+  test("combines the filters", () => {
+    expect(titles({ balance: "owe", currency: "CHF" })).toEqual(["Ski"]);
+    expect(titles({ balance: "owe", currency: "EUR" })).toEqual([]);
   });
 });

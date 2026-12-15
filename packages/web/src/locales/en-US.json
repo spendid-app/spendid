@@ -35,7 +35,25 @@
     "groups": "Groups",
     "archived": "Archived groups ({count})",
     "archivedGroups": "Archived groups",
-    "noMatch": "No group matches this search.",
+    "noMatch": "No group matches these filters.",
+    "filters": {
+      "currency": "Currency",
+      "allCurrencies": "All currencies",
+      "balance": "Balance",
+      "balances": {
+        "all": "Any balance",
+        "owed": "I am owed",
+        "owe": "I owe",
+        "settled": "Settled"
+      },
+      "role": "Role",
+      "allRoles": "Any role",
+      "roles": {
+        "owner": "Owner",
+        "member": "Member"
+      },
+      "reset": "Reset the filters"
+    },
     "owed": "I am owed",
     "owe": "I owe",
     "net": "Net {amount}",
