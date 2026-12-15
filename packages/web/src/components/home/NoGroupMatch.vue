@@ -63,22 +63,26 @@
 </script>
 
 <template>
-  <div data-test="no-match" class="mx-auto flex w-full max-w-sm flex-col items-center gap-3 py-12 text-center">
-    <UIcon :name="appIcons.search" class="size-12 text-muted" aria-hidden="true" />
-    <p role="status" class="font-semibold text-highlighted">{{ t("home.noMatch") }}</p>
-    <UButton
-      v-for="suggestion in suggestions"
-      :key="suggestion.label"
-      color="neutral"
-      variant="outline"
-      block
-      :trailing-icon="appIcons.openGroup"
-      :ui="{ base: 'justify-between text-start' }"
-      @click="filters = suggestion.without"
-    >
-      <span class="min-w-0 flex-1 truncate">{{ t("home.without", { filter: suggestion.label }) }}</span>
-      <span class="font-normal text-muted">{{ t("home.groupCount", suggestion.groupCount) }}</span>
-    </UButton>
+  <div data-test="no-match" class="mx-auto flex w-full max-w-sm flex-col items-center gap-6 py-12 text-center">
+    <div class="flex flex-col items-center gap-4">
+      <UIcon :name="appIcons.search" class="size-12 text-muted" aria-hidden="true" />
+      <p role="status" class="font-semibold text-highlighted">{{ t("home.noMatch") }}</p>
+    </div>
+    <div v-if="suggestions.length > 0" class="flex w-full flex-col gap-3">
+      <UButton
+        v-for="suggestion in suggestions"
+        :key="suggestion.label"
+        color="neutral"
+        variant="outline"
+        block
+        :trailing-icon="appIcons.openGroup"
+        :ui="{ base: 'justify-between px-3 py-2 text-start' }"
+        @click="filters = suggestion.without"
+      >
+        <span class="min-w-0 flex-1 truncate">{{ t("home.without", { filter: suggestion.label }) }}</span>
+        <span class="font-normal text-muted">{{ t("home.groupCount", suggestion.groupCount) }}</span>
+      </UButton>
+    </div>
     <UButton
       :icon="appIcons.resetFilters"
       :label="t('home.filters.reset')"
