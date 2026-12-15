@@ -1,0 +1,575 @@
+import type { Expense, ExpenseInput, Group, Mutation, MutationResult, Participant } from "@spendid/client";
+import { SplitError } from "@spendid/core";
+import { http, HttpResponse } from "msw";
+import { describe, expect, test } from "vitest";
+import { ApiError } from "../api/errors";
+import type { LocalDatabase } from "../sync/database";
+import type { LocalChange } from "../sync/mutations";
+import type { SyncNotice } from "../sync/notices";
+import { readGroupView, type LocalGroupView } from "../sync/projection";
+import { synchronizeGroup, type SyncOutcome } from "../sync/synchronize";
+import { writeChange } from "../sync/write";
+import { API_URL, errorResponse, useMockedApi } from "./support/api";
+import { emptyLocalDatabase } from "./support/localDatabase";
+import {
+  applied,
+  batchOf,
+  changesPage,
+  changesQueryOf,
+  conflict,
+  entryIdOf,
+  participantChange,
+  rejected,
+  snapshotPage,
+  type ChangesQuery,
+} from "./support/sync";
+
+const server = useMockedApi();
+
+const GROUP: Group = {
+  id: "01900000-0000-7000-8000-0000000000a1",
+  title: "Lisbon",
+  description: null,
+  icon: null,
+  currencyCode: "EUR",
+  role: "member",
+  archived: false,
+  participantId: "01900000-0000-7000-8000-0000000000b1",
+  invitationToken: "token",
+  changeSeq: 3,
+  rev: 1,
+};
+
+const ANN: Participant = {
+  id: "01900000-0000-7000-8000-0000000000c1",
+  name: "Ann",
+  archived: false,
+  linked: false,
+  rev: 1,
+};
+const BEN: Participant = {
+  id: "01900000-0000-7000-8000-0000000000c2",
+  name: "Ben",
+  archived: false,
+  linked: false,
+  rev: 1,
+};
+const CHLOE_ID = "01900000-0000-7000-8000-0000000000c3";
+const EXPENSE_ID = "01900000-0000-7000-8000-0000000000d1";
+const OTHER_EXPENSE_ID = "01900000-0000-7000-8000-0000000000d2";
+const PHOTO_ID = "01900000-0000-7000-8000-0000000000f1";
+
+const GROUP_URL = `${API_URL}/groups/${GROUP.id}`;
+
+/** What a test synchronization reported, and how it ended. */
+interface Synchronized {
+  outcome: SyncOutcome;
+  notices: SyncNotice[];
+}
+
+async function synchronize(database: LocalDatabase): Promise<Synchronized> {
+  const notices: SyncNotice[] = [];
+  const outcome = await synchronizeGroup({ database, groupId: GROUP.id, report: (notice) => notices.push(notice) });
+
+  return { outcome, notices };
+}
+
+async function viewOf(database: LocalDatabase): Promise<LocalGroupView | null> {
+  return await readGroupView(database, GROUP.id);
+}
+
+async function participantNames(database: LocalDatabase): Promise<string[]> {
+  return (await viewOf(database))?.participants.map(({ name }) => name) ?? [];
+}
+
+/** Answers the snapshot with Ann and Ben at log entry 3, and records each catch-up asked for. */
+function serveGroup(catchUps: ChangesQuery[] = [], changes = changesPage(3)): void {
+  server.use(
+    http.get(`${GROUP_URL}/snapshot`, () => HttpResponse.json(snapshotPage(GROUP, 3, { participants: [ANN, BEN] }))),
+    http.get(`${GROUP_URL}/changes`, ({ request }) => {
+      catchUps.push(changesQueryOf(request));
+
+      return HttpResponse.json(changes);
+    }),
+  );
+}
+
+/** Answers each batch with the results that a function gives, and records the batches. */
+function serveMutations(answer: (batch: Mutation[], index: number) => MutationResult[]): Mutation[][] {
+  const batches: Mutation[][] = [];
+  server.use(
+    http.post(`${GROUP_URL}/mutations`, async ({ request }) => {
+      const batch = await batchOf(request);
+      batches.push(batch);
+
+      return HttpResponse.json({ results: answer(batch, batches.length - 1) });
+    }),
+  );
+
+  return batches;
+}
+
+/** A local database that holds the group, loaded from its snapshot. */
+async function loadedDatabase(): Promise<LocalDatabase> {
+  const database = emptyLocalDatabase();
+  serveGroup();
+  await synchronize(database);
+
+  return database;
+}
+
+function rename(participant: Participant, name: string): LocalChange {
+  return { type: "participant.upsert", entityId: participant.id, name };
+}
+
+const TAXI: ExpenseInput = {
+  type: "expense",
+  title: "Taxi",
+  date: "2026-12-01",
+  amountMinor: 1000,
+  currencyCode: "EUR",
+  splitMethod: "even",
+  payers: [{ participantId: ANN.id, amountMinor: 1000 }],
+  shares: [{ participantId: ANN.id }, { participantId: BEN.id }],
+};
+
+describe("loading a group", () => {
+  test("loads the snapshot, then catches up from its first page", async () => {
+    const database = emptyLocalDatabase();
+    const catchUps: ChangesQuery[] = [];
+    serveGroup(catchUps, changesPage(5, [participantChange(4, { ...ANN, name: "Anna", rev: 2 })]));
+
+    const { outcome } = await synchronize(database);
+
+    expect(outcome).toBe("current");
+    expect(catchUps).toEqual([{ since: 3, sinceEntryId: entryIdOf(3) }]);
+    expect(await participantNames(database)).toEqual(["Anna", "Ben"]);
+    expect(await database.groups.get(GROUP.id)).toMatchObject({ lastSeq: 5, lastEntryId: entryIdOf(5) });
+  });
+
+  test("then catches up from the last entry it applied, without the snapshot", async () => {
+    const database = await loadedDatabase();
+    const catchUps: ChangesQuery[] = [];
+    let snapshots = 0;
+    server.use(
+      http.get(`${GROUP_URL}/snapshot`, () => {
+        snapshots += 1;
+
+        return HttpResponse.json(snapshotPage(GROUP, 3));
+      }),
+      http.get(`${GROUP_URL}/changes`, ({ request }) => {
+        catchUps.push(changesQueryOf(request));
+
+        return HttpResponse.json(changesPage(4, [participantChange(4, { ...BEN, name: "Benjamin", rev: 2 })]));
+      }),
+    );
+
+    await synchronize(database);
+
+    expect(snapshots).toBe(0);
+    expect(catchUps).toEqual([{ since: 3, sinceEntryId: entryIdOf(3) }]);
+    expect(await participantNames(database)).toEqual(["Ann", "Benjamin"]);
+  });
+
+  test("removes the photos of an expense that a change deletes", async () => {
+    const database = emptyLocalDatabase();
+    const expense: Expense = {
+      id: EXPENSE_ID,
+      type: "expense",
+      title: "Taxi",
+      description: null,
+      date: "2026-12-01",
+      amountMinor: 1000,
+      splitMethod: "even",
+      categoryId: null,
+      payers: [{ participantId: ANN.id, amountMinor: 1000 }],
+      shares: [
+        { participantId: ANN.id, shareMinor: 500 },
+        { participantId: BEN.id, shareMinor: 500 },
+      ],
+      rev: 1,
+      createdBy: null,
+      createdAt: "2026-12-01T10:00:00.000Z",
+      updatedAt: "2026-12-01T10:00:00.000Z",
+    };
+    server.use(
+      http.get(`${GROUP_URL}/snapshot`, () =>
+        HttpResponse.json(
+          snapshotPage(GROUP, 3, {
+            participants: [ANN, BEN],
+            expenses: [expense],
+            media: [{ id: PHOTO_ID, expenseId: EXPENSE_ID, mime: "image/jpeg", size: 10 }],
+          }),
+        ),
+      ),
+      http.get(`${GROUP_URL}/changes`, () =>
+        HttpResponse.json(
+          changesPage(4, [
+            { ...participantChange(4, ANN), entity: "expense", entityId: EXPENSE_ID, op: "delete", rev: 2, data: null },
+          ]),
+        ),
+      ),
+    );
+
+    await synchronize(database);
+
+    expect(await viewOf(database)).toMatchObject({ expenses: [], media: [] });
+  });
+
+  test("keeps a state newer than the one a change carries", async () => {
+    const database = emptyLocalDatabase();
+    serveGroup([], changesPage(4, [participantChange(2, { ...ANN, name: "Old Ann", rev: 0 })]));
+
+    await synchronize(database);
+
+    expect(await participantNames(database)).toEqual(["Ann", "Ben"]);
+  });
+
+  test("applies every page of a catch-up together, and none when the last one fails", async () => {
+    const database = await loadedDatabase();
+    server.use(
+      http.get(`${GROUP_URL}/changes`, ({ request }) =>
+        changesQueryOf(request).since === 3
+          ? HttpResponse.json(
+              changesPage(4, [participantChange(4, { ...ANN, name: "Anna", rev: 2 })], { hasMore: true }),
+            )
+          : HttpResponse.error(),
+      ),
+    );
+
+    await expect(synchronize(database)).rejects.toBeInstanceOf(ApiError);
+    expect(await participantNames(database)).toEqual(["Ann", "Ben"]);
+    expect(await database.groups.get(GROUP.id)).toMatchObject({ lastSeq: 3 });
+  });
+
+  test("loads the snapshot again when the server requires a reset", async () => {
+    const database = await loadedDatabase();
+    server.use(
+      http.get(`${GROUP_URL}/snapshot`, () => HttpResponse.json(snapshotPage(GROUP, 7, { participants: [BEN] }))),
+      http.get(`${GROUP_URL}/changes`, ({ request }) =>
+        HttpResponse.json(
+          changesQueryOf(request).since === 3 ? changesPage(0, [], { resetRequired: true }) : changesPage(7),
+        ),
+      ),
+    );
+
+    await synchronize(database);
+
+    expect(await participantNames(database)).toEqual(["Ben"]);
+    expect(await database.groups.get(GROUP.id)).toMatchObject({ lastSeq: 7, lastEntryId: entryIdOf(7) });
+  });
+});
+
+describe("sending the outbox", () => {
+  test("shows a write at once, then sends it and drops it once the log reaches it", async () => {
+    const database = await loadedDatabase();
+    const mutationId = await writeChange(database, GROUP.id, {
+      type: "participant.upsert",
+      entityId: CHLOE_ID,
+      name: "Chloe",
+    });
+
+    expect(await participantNames(database)).toEqual(["Ann", "Ben", "Chloe"]);
+
+    const batches = serveMutations((batch) => batch.map((mutation) => applied(mutation.mutationId, 1, 4)));
+    serveGroup(
+      [],
+      changesPage(4, [participantChange(4, { id: CHLOE_ID, name: "Chloe", archived: false, linked: false, rev: 1 })]),
+    );
+    await synchronize(database);
+
+    expect(batches).toEqual([[{ type: "participant.upsert", entityId: CHLOE_ID, name: "Chloe", mutationId }]]);
+    expect(await database.outbox.count()).toBe(0);
+    expect(await participantNames(database)).toEqual(["Ann", "Ben", "Chloe"]);
+  });
+
+  test("keeps an acknowledged mutation until the log reaches its entry", async () => {
+    const database = await loadedDatabase();
+    await writeChange(database, GROUP.id, rename(ANN, "Anna"));
+    serveMutations((batch) => batch.map((mutation) => applied(mutation.mutationId, 2, 9)));
+    serveGroup([], changesPage(3));
+
+    await synchronize(database);
+
+    expect(await database.outbox.toArray()).toMatchObject([{ state: "acked", ackedSeq: 9, ackedRev: 2 }]);
+    expect(await participantNames(database)).toEqual(["Anna", "Ben"]);
+  });
+
+  test("sends in the order of the writes, and ends a batch before the second change of an entity", async () => {
+    const database = await loadedDatabase();
+    await writeChange(database, GROUP.id, rename(ANN, "Anna"));
+    await writeChange(database, GROUP.id, rename(BEN, "Benjamin"));
+    await writeChange(database, GROUP.id, rename(ANN, "Annie"));
+    const batches = serveMutations((batch, index) =>
+      batch.map((mutation, position) => applied(mutation.mutationId, 2 + index, 4 + index * 2 + position)),
+    );
+
+    await synchronize(database);
+
+    expect(
+      batches.map((batch) =>
+        batch.map((mutation) => [mutation.type === "participant.upsert" && mutation.name, mutation.baseRev]),
+      ),
+    ).toEqual([
+      [
+        ["Anna", 1],
+        ["Benjamin", 1],
+      ],
+      [["Annie", 2]],
+    ]);
+  });
+
+  test("sends a batch again under the same identifiers after a network failure", async () => {
+    const database = await loadedDatabase();
+    const mutationId = await writeChange(database, GROUP.id, rename(ANN, "Anna"));
+    server.use(http.post(`${GROUP_URL}/mutations`, () => HttpResponse.error()));
+
+    await expect(synchronize(database)).rejects.toBeInstanceOf(ApiError);
+    expect(await database.outbox.toArray()).toMatchObject([{ mutationId, state: "pending", attempts: 1 }]);
+    expect(await participantNames(database)).toEqual(["Anna", "Ben"]);
+
+    const batches = serveMutations((batch) =>
+      batch.map((mutation) => ({ ...applied(mutation.mutationId, 2, 4), replayed: true })),
+    );
+    await synchronize(database);
+
+    expect(batches.flat().map((mutation) => mutation.mutationId)).toEqual([mutationId]);
+    expect(await database.outbox.toArray()).toMatchObject([{ mutationId, state: "acked", attempts: 2 }]);
+  });
+
+  test("keeps every mutation when the server fails the whole batch", async () => {
+    const database = await loadedDatabase();
+    const mutationId = await writeChange(database, GROUP.id, rename(ANN, "Anna"));
+    server.use(http.post(`${GROUP_URL}/mutations`, () => errorResponse(500, "internal_error")));
+
+    await expect(synchronize(database)).rejects.toBeInstanceOf(ApiError);
+    expect(await database.outbox.toArray()).toMatchObject([{ mutationId, state: "pending" }]);
+  });
+
+  test("sends again a mutation left inflight by an interrupted synchronization", async () => {
+    const database = await loadedDatabase();
+    const mutationId = await writeChange(database, GROUP.id, rename(ANN, "Anna"));
+    await database.outbox.toCollection().modify({ state: "inflight" });
+    const batches = serveMutations((batch) => batch.map((mutation) => applied(mutation.mutationId, 2, 4)));
+
+    await synchronize(database);
+
+    expect(batches.flat().map((mutation) => mutation.mutationId)).toEqual([mutationId]);
+  });
+
+  test("gives the creation of a reimbursement the last log number it applied", async () => {
+    const database = await loadedDatabase();
+    await writeChange(database, GROUP.id, {
+      type: "expense.upsert",
+      entityId: EXPENSE_ID,
+      expense: {
+        ...TAXI,
+        type: "reimbursement",
+        title: "Back",
+        payers: [{ participantId: BEN.id, amountMinor: 1000 }],
+        shares: [{ participantId: ANN.id }],
+      },
+    });
+    const batches = serveMutations((batch) => batch.map((mutation) => applied(mutation.mutationId, 1, 4)));
+
+    await synchronize(database);
+
+    expect(batches[0]?.[0]).toMatchObject({ type: "expense.upsert", baseSeq: 3 });
+    expect(batches[0]?.[0]).not.toHaveProperty("baseRev");
+  });
+
+  test("shows an expense with the shares that core computes, in minor units", async () => {
+    const database = await loadedDatabase();
+    await writeChange(database, GROUP.id, {
+      type: "expense.upsert",
+      entityId: EXPENSE_ID,
+      expense: { ...TAXI, amountMinor: 1001, payers: [{ participantId: ANN.id, amountMinor: 1001 }] },
+    });
+
+    const [expense] = (await viewOf(database))?.expenses ?? [];
+
+    expect(expense?.shares.map(({ participantId, shareMinor }) => [participantId, shareMinor])).toEqual([
+      [ANN.id, 501],
+      [BEN.id, 500],
+    ]);
+  });
+
+  test("refuses an expense that breaks a rule of core, and queues nothing", async () => {
+    const database = await loadedDatabase();
+
+    await expect(
+      writeChange(database, GROUP.id, {
+        type: "expense.upsert",
+        entityId: EXPENSE_ID,
+        expense: { ...TAXI, splitMethod: "amounts", shares: [{ participantId: ANN.id, amountMinor: 1 }] },
+      }),
+    ).rejects.toBeInstanceOf(SplitError);
+    expect(await database.outbox.count()).toBe(0);
+  });
+
+  test("refuses to delete what the copy does not show", async () => {
+    const database = await loadedDatabase();
+
+    await expect(
+      writeChange(database, GROUP.id, { type: "expense.delete", entityId: EXPENSE_ID }),
+    ).rejects.toBeInstanceOf(Error);
+    expect(await database.outbox.count()).toBe(0);
+  });
+
+  test("runs one synchronization of a group at a time", async () => {
+    const database = await loadedDatabase();
+    await writeChange(database, GROUP.id, rename(ANN, "Anna"));
+    const batches = serveMutations((batch) => batch.map((mutation) => applied(mutation.mutationId, 2, 4)));
+
+    await Promise.all([synchronize(database), synchronize(database)]);
+
+    expect(batches).toHaveLength(1);
+  });
+});
+
+describe("refusals", () => {
+  test("replaces the local version with the server's on a conflict, and drops the later changes", async () => {
+    const database = await loadedDatabase();
+    await writeChange(database, GROUP.id, rename(ANN, "Anna"));
+    await writeChange(database, GROUP.id, rename(ANN, "Annie"));
+    const batches = serveMutations((batch) =>
+      batch.map((mutation) => conflict(mutation.mutationId, { ...ANN, name: "Hannah", rev: 2 })),
+    );
+
+    const { notices } = await synchronize(database);
+
+    expect(batches).toHaveLength(1);
+    expect(await database.outbox.count()).toBe(0);
+    expect(await participantNames(database)).toEqual(["Hannah", "Ben"]);
+    expect(notices).toEqual([{ kind: "conflict", groupId: GROUP.id, entity: "participant", name: "Anna", code: null }]);
+  });
+
+  test("removes an expense that the server deleted when a change of it conflicts", async () => {
+    const database = await loadedDatabase();
+    await writeChange(database, GROUP.id, { type: "expense.upsert", entityId: EXPENSE_ID, expense: TAXI });
+    serveMutations((batch) => batch.map((mutation) => applied(mutation.mutationId, 1, 4)));
+    serveGroup([], changesPage(4));
+    await synchronize(database);
+    await writeChange(database, GROUP.id, {
+      type: "expense.upsert",
+      entityId: EXPENSE_ID,
+      expense: { ...TAXI, title: "Cab" },
+    });
+    serveMutations((batch) => batch.map((mutation) => conflict(mutation.mutationId, null)));
+
+    await synchronize(database);
+
+    expect((await viewOf(database))?.expenses).toEqual([]);
+  });
+
+  test("drops a reimbursement that another member recorded first, and shows theirs", async () => {
+    const database = await loadedDatabase();
+    const back: ExpenseInput = {
+      ...TAXI,
+      type: "reimbursement",
+      title: "Back",
+      payers: [{ participantId: BEN.id, amountMinor: 1000 }],
+      shares: [{ participantId: ANN.id }],
+    };
+    await writeChange(database, GROUP.id, { type: "expense.upsert", entityId: EXPENSE_ID, expense: back });
+    const theirs: Expense = {
+      id: OTHER_EXPENSE_ID,
+      type: "reimbursement",
+      title: "Paid back",
+      description: null,
+      date: "2026-12-01",
+      amountMinor: 1000,
+      splitMethod: "even",
+      categoryId: null,
+      payers: [{ participantId: BEN.id, amountMinor: 1000 }],
+      shares: [{ participantId: ANN.id, shareMinor: 1000 }],
+      rev: 1,
+      createdBy: null,
+      createdAt: "2026-12-01T10:00:00.000Z",
+      updatedAt: "2026-12-01T10:00:00.000Z",
+    };
+    serveMutations((batch) => batch.map((mutation) => conflict(mutation.mutationId, theirs, "possible_duplicate")));
+
+    const { notices } = await synchronize(database);
+
+    expect((await viewOf(database))?.expenses.map(({ id }) => id)).toEqual([OTHER_EXPENSE_ID]);
+    expect(notices).toMatchObject([{ kind: "conflict", code: "possible_duplicate" }]);
+    expect(await database.outbox.count()).toBe(0);
+  });
+
+  test("drops a rejected change, tells the user, and sends the next change of its entity on the same base", async () => {
+    const database = await loadedDatabase();
+    await writeChange(database, GROUP.id, rename(ANN, "Ben"));
+    await writeChange(database, GROUP.id, rename(ANN, "Anna"));
+    const batches = serveMutations((batch, index) =>
+      batch.map((mutation) =>
+        index === 0 ? rejected(mutation.mutationId, "name_taken") : applied(mutation.mutationId, 2, 4),
+      ),
+    );
+
+    const { notices } = await synchronize(database);
+
+    expect(batches.map((batch) => batch.map((mutation) => mutation.baseRev))).toEqual([[1], [1]]);
+    expect(notices).toEqual([
+      { kind: "rejected", groupId: GROUP.id, entity: "participant", name: "Ben", code: "name_taken" },
+    ]);
+    expect(await participantNames(database)).toEqual(["Anna", "Ben"]);
+  });
+
+  test("drops the later changes of an entity whose creation was rejected", async () => {
+    const database = await loadedDatabase();
+    await writeChange(database, GROUP.id, { type: "participant.upsert", entityId: CHLOE_ID, name: "Ann" });
+    await writeChange(database, GROUP.id, { type: "participant.upsert", entityId: CHLOE_ID, name: "Chloe" });
+    const batches = serveMutations((batch) => batch.map((mutation) => rejected(mutation.mutationId, "name_taken")));
+
+    await synchronize(database);
+
+    expect(batches).toHaveLength(1);
+    expect(await database.outbox.count()).toBe(0);
+    expect(await participantNames(database)).toEqual(["Ann", "Ben"]);
+  });
+
+  test("refuses a result of a status that this version does not know, so it is never sent again", async () => {
+    const database = await loadedDatabase();
+    await writeChange(database, GROUP.id, rename(ANN, "Anna"));
+    const batches = serveMutations((batch) =>
+      batch.map((mutation) => ({ ...applied(mutation.mutationId, 2, 4), status: "status_of_a_later_server" })),
+    );
+
+    const { notices } = await synchronize(database);
+
+    expect(batches).toHaveLength(1);
+    expect(notices).toMatchObject([{ kind: "rejected" }]);
+    expect(await database.outbox.count()).toBe(0);
+  });
+});
+
+describe("a group gone for the account", () => {
+  test.each([
+    [410, "group_deleted"],
+    [404, "not_found"],
+  ])("removes the copy and its outbox on %i, and reports the changes never sent", async (status, code) => {
+    const database = await loadedDatabase();
+    await writeChange(database, GROUP.id, rename(ANN, "Anna"));
+    server.use(http.post(`${GROUP_URL}/mutations`, () => errorResponse(status, code)));
+
+    const { outcome, notices } = await synchronize(database);
+
+    expect(outcome).toBe("gone");
+    expect(notices).toEqual([{ kind: "unsent", groupId: GROUP.id, count: 1 }]);
+    expect(await viewOf(database)).toBeNull();
+    expect(await database.outbox.count()).toBe(0);
+    expect(await database.participants.count()).toBe(0);
+  });
+
+  test("reports nothing when no change was waiting", async () => {
+    const database = await loadedDatabase();
+    server.use(http.get(`${GROUP_URL}/changes`, () => errorResponse(410, "group_deleted")));
+
+    const { outcome, notices } = await synchronize(database);
+
+    expect(outcome).toBe("gone");
+    expect(notices).toEqual([]);
+    expect(await viewOf(database)).toBeNull();
+  });
+});

@@ -7,8 +7,12 @@ import { createMemoryHistory, type Router, type RouterHistory } from "vue-router
 import App from "../../App.vue";
 import { createAppI18n } from "../../i18n";
 import { dataLayer } from "../../plugins/data";
+import { localDatabase } from "../../plugins/localDatabase";
 import { createAppRouter } from "../../router";
+import type { LocalDatabase } from "../../sync/database";
 import { API_URL } from "./api";
+import { emptyLocalDatabase } from "./localDatabase";
+import { changesPage, snapshotPage } from "./sync";
 
 /** Widths of the three layouts, those of the wireframes, and one between the phone and the filter column. */
 export const WIDTHS = { large: 1920, normal: 1280, drawer: 900, phone: 390 } as const;
@@ -57,18 +61,23 @@ const PROFILE: User = {
   avatarUrl: null,
 };
 
-/** Answers the reads of the shell: the profile, the list of groups and each group. */
+/** Answers the reads of the shell: the profile, the list of groups, and the snapshot and changes of each group. */
 export function shellHandlers(): HttpHandler[] {
   return [
     http.get(`${API_URL}/users/me`, () => HttpResponse.json(PROFILE)),
     http.get(`${API_URL}/groups`, () => HttpResponse.json(GROUP_PAGE)),
-    http.get(`${API_URL}/groups/:groupId`, ({ params }) => {
-      const group = GROUP_PAGE.items.find((item) => item.id === params["groupId"]);
+    http.get(`${API_URL}/groups/:groupId/snapshot`, ({ params }) => {
+      const item = GROUP_PAGE.items.find(({ id }) => id === params["groupId"]);
 
-      return group === undefined
-        ? HttpResponse.json({ code: "not_found", message: "" }, { status: 404 })
-        : HttpResponse.json(group);
+      if (item === undefined) {
+        return HttpResponse.json({ code: "not_found", message: "" }, { status: 404 });
+      }
+
+      const { summary: _summary, ...group } = item;
+
+      return HttpResponse.json(snapshotPage(group, 0));
     }),
+    http.get(`${API_URL}/groups/:groupId/changes`, () => HttpResponse.json(changesPage(0))),
   ];
 }
 
@@ -125,16 +134,18 @@ export interface MountedShell {
  *
  * @param path - The path to open.
  * @param history - A memory history by default, which does not record the previous entry as a browser does.
+ * @param database - The local database of the application, an empty one by default.
  */
 export async function mountShellAt(
   path: string,
   history: RouterHistory = createMemoryHistory(),
+  database: LocalDatabase = emptyLocalDatabase(),
 ): Promise<MountedShell> {
   const router = createAppRouter(history);
   await router.push(path);
   const wrapper = mount(App, {
     attachTo: document.body,
-    global: { plugins: [router, dataLayer(router), createAppI18n(), ui] },
+    global: { plugins: [router, dataLayer(router), localDatabase(database), createAppI18n(), ui] },
   });
   await flushPromises();
 

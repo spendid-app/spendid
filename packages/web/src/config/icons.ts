@@ -75,6 +75,8 @@ export const appIcons = {
   empty: "i-tabler-mood-empty",
   error: "i-tabler-alert-circle",
   retry: "i-tabler-refresh",
+  groupGone: "i-tabler-users-minus",
+  syncRefused: "i-tabler-alert-triangle",
   collapse: "i-tabler-layout-sidebar-left-collapse",
   expand: "i-tabler-layout-sidebar-left-expand",
   collapsePanel: "i-tabler-layout-sidebar-right-collapse",

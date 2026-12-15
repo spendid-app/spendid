@@ -8,10 +8,19 @@ import "virtual:ui-colors.css";
 import { createAppI18n } from "./i18n";
 import { dataLayer } from "./plugins/data";
 import { iconsWithoutApi } from "./plugins/icons";
+import { localDatabase } from "./plugins/localDatabase";
 import { createAppRouter } from "./router";
+import { LocalDatabase } from "./sync/database";
 
 configureApiClient(client, window.location.origin);
 
 const router = createAppRouter();
 
-createApp(App).use(router).use(dataLayer(router)).use(createAppI18n()).use(ui).use(iconsWithoutApi).mount("#app");
+createApp(App)
+  .use(router)
+  .use(dataLayer(router))
+  .use(localDatabase(new LocalDatabase()))
+  .use(createAppI18n())
+  .use(ui)
+  .use(iconsWithoutApi)
+  .mount("#app");

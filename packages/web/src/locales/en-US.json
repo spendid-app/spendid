@@ -111,6 +111,23 @@
     "invite": "Invite",
     "participantsTitle": "Participants"
   },
+  "sync": {
+    "rejected": "Your change to {entity} was refused.",
+    "conflict": "Someone else changed {entity} at the same time: their version is shown.",
+    "duplicate": "Someone else recorded the same reimbursement at the same time: yours was not added.",
+    "unsent": "{count} change to this group was never sent. | {count} changes to this group were never sent.",
+    "gone": "This group is no longer available.",
+    "goneDescription": "It was deleted, or you are no longer a member of it.",
+    "entities": {
+      "group": "the group",
+      "participant": "the participant “{name}”",
+      "category": "the category “{name}”",
+      "expense": "the expense “{name}”",
+      "participantUnnamed": "a participant",
+      "categoryUnnamed": "a category",
+      "expenseUnnamed": "an expense"
+    }
+  },
   "account": {
     "title": "Account"
   },

@@ -28,6 +28,8 @@ Cycle de synchronisation entre un client, le serveur et les autres appareils du 
 
 <!--@include: ../../../../../docs/dev/plan/synchronization.md#synchronization-cycle-->
 
+Le client web garde dans le navigateur une copie de chaque groupe qu'il ouvre (IndexedDB, avec Dexie). Les écrans d'un groupe ne lisent que cette copie, avec la file d'envoi rejouée par-dessus : une modification s'affiche aussitôt. Un groupe est synchronisé à son ouverture, quand la fenêtre reprend le focus et après chaque modification ; une modification que le serveur refuse, ou qui entre en conflit avec celle d'un autre membre, est signalée et la version du serveur s'affiche. La déconnexion supprime la copie.
+
 ## Notifications
 
 Web Push et UnifiedPush transportent un résumé chiffré pour l'appareil, déjà rédigé dans la langue de son utilisateur : la notification s'affiche aussitôt. FCM ne transporte que le groupe et le numéro de journal : l'appareil se synchronise, puis construit la notification.

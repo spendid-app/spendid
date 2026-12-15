@@ -21,6 +21,7 @@ import {
   untilGroupShown,
   useCleanBrowser,
 } from "./support/shell";
+import { snapshotPage } from "./support/sync";
 
 const server = useMockedApi();
 useCleanBrowser();
@@ -271,27 +272,32 @@ describe("history of the participants dialog", () => {
 describe("shared states", () => {
   test("shows the loading state while the group is read", async () => {
     setWindowWidth(WIDTHS.large);
+    const answered = Promise.withResolvers<void>();
     server.use(
-      http.get(`${API_URL}/groups/:groupId`, async () => {
-        await delay("infinite");
+      http.get(`${API_URL}/groups/:groupId/snapshot`, async () => {
+        await answered.promise;
 
-        return HttpResponse.json(ITALY);
+        return HttpResponse.json(snapshotPage(ITALY, 0));
       }),
       ...shellHandlers(),
     );
     const { wrapper } = await mountShellAt(ITALY_EXPENSES);
 
     expect(wrapper.get('[role="status"]').text()).toContain(enUS.states.loading);
+
+    // The synchronization of the group ends, so that the next test can synchronize it.
+    answered.resolve();
+    await untilGroupShown(wrapper);
   });
 
   test("shows the error state when the group cannot be read, and tries again on demand", async () => {
     setWindowWidth(WIDTHS.large);
     let calls = 0;
     server.use(
-      http.get(`${API_URL}/groups/:groupId`, () => {
+      http.get(`${API_URL}/groups/:groupId/snapshot`, () => {
         calls += 1;
 
-        return calls === 1 ? HttpResponse.error() : HttpResponse.json(ITALY);
+        return calls === 1 ? HttpResponse.error() : HttpResponse.json(snapshotPage(ITALY, 0));
       }),
       ...shellHandlers(),
     );
