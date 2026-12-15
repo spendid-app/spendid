@@ -37,21 +37,37 @@
     actions: DropdownMenuItem[];
   }
 
+  /** Between the parts of the last activity of a group. */
+  const ACTIVITY_SEPARATOR = " · ";
+
   const { groups, layout, label } = defineProps<GroupRowsProps>();
 
   const { t, locale } = useI18n();
   const { setArchived } = useGroupArchiving();
 
-  /** The newest change of a group: the title of the expense when it names one, and its date. */
-  function lastActivityOf(entry: ActivityEntry | null): string | undefined {
+  /** Whole amount of minor units that a summary keeps as a decimal string. */
+  const MINOR_UNITS = /^-?\d+$/u;
+
+  /**
+   * Describes the newest change of a group.
+   *
+   * It names who made the change, then the title and the amount of the expense when the entry has them, then its
+   * date. The amount is in the currency of the group.
+   */
+  function lastActivityOf(entry: ActivityEntry | null, currency: string): string | undefined {
     if (entry === null) {
       return undefined;
     }
 
+    const { title, amountMinor } = entry.summary;
     const date = new Intl.DateTimeFormat(locale.value, { dateStyle: "medium" }).format(new Date(entry.at));
-    const title = entry.summary["title"];
+    const amount =
+      typeof amountMinor === "string" && MINOR_UNITS.test(amountMinor)
+        ? formatMinor(amountMinor, currency, locale.value)
+        : undefined;
+    const parts = [entry.actor?.name, typeof title === "string" ? title : undefined, amount, date];
 
-    return typeof title === "string" ? t("home.activity", { title, date }) : date;
+    return parts.filter((part) => part !== undefined).join(ACTIVITY_SEPARATOR);
   }
 
   function actionsOf(group: GroupListItem): DropdownMenuItem[] {
@@ -73,7 +89,7 @@
       participantCount: group.summary.activeParticipantCount,
       totalSpent: formatMinor(group.summary.totalSpentMinor, group.currencyCode, locale.value),
       balance: formatSignedMinor(group.summary.balanceMinor, group.currencyCode, locale.value),
-      lastActivity: lastActivityOf(group.summary.latestActivity),
+      lastActivity: lastActivityOf(group.summary.latestActivity, group.currencyCode),
       archived: group.archived,
       toggleArchived: () => setArchived(group.id, !group.archived),
       actions: actionsOf(group),
