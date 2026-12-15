@@ -421,6 +421,15 @@ describe("password confirmation", () => {
 });
 
 describe("forgotten password", () => {
+  test("leads back to sign in with a full-width primary button", async () => {
+    const wrapper = await mountAt("/forgot-password");
+    const back = wrapper.get('[data-test="back-to-sign-in"]');
+
+    expect(back.text()).toBe(enUS.auth.backToSignIn);
+    expect(back.attributes("href")).toBe("/sign-in");
+    expect(back.classes()).toEqual(expect.arrayContaining(["w-full", "bg-primary"]));
+  });
+
   test("is offered even when the server sends no e-mails, and then tells to ask the administrator", async () => {
     const wrapper = await mountAt("/sign-in");
 

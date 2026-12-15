@@ -63,9 +63,9 @@
       <UButton type="submit" block :loading="pending" :label="t('auth.sendResetLink')" />
     </UForm>
     <UButton
-      variant="link"
-      color="neutral"
-      class="self-center"
+      block
+      color="primary"
+      data-test="back-to-sign-in"
       :to="{ name: ROUTE_NAMES.signIn }"
       :label="t('auth.backToSignIn')"
     />
