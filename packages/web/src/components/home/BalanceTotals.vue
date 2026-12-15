@@ -96,11 +96,7 @@
             class="text-xl font-bold tabular-nums sm:text-2xl"
             :class="card.owedNil ? 'text-dimmed' : 'text-highlighted'"
           >
-            <template v-if="card.owedNil">
-              <span aria-hidden="true">—</span>
-              <span class="sr-only">{{ card.owed }}</span>
-            </template>
-            <template v-else>{{ card.owed }}</template>
+            {{ card.owed }}
           </dd>
         </div>
         <div class="text-end">
@@ -112,11 +108,7 @@
             class="text-xl font-bold tabular-nums sm:text-2xl"
             :class="card.oweNil ? 'text-dimmed' : 'text-highlighted'"
           >
-            <template v-if="card.oweNil">
-              <span aria-hidden="true">—</span>
-              <span class="sr-only">{{ card.owe }}</span>
-            </template>
-            <template v-else>{{ card.owe }}</template>
+            {{ card.owe }}
           </dd>
         </div>
       </dl>
