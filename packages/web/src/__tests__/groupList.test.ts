@@ -57,7 +57,8 @@ describe("filterGroups", () => {
   });
 
   test("keeps the groups of a currency", () => {
-    expect(titles({ currency: "EUR" })).toEqual(["Léa’s birthday", "Italy trip"]);
+    expect(titles({ currencies: ["EUR"] })).toEqual(["Léa’s birthday", "Italy trip"]);
+    expect(titles({ currencies: ["USD", "CHF"] })).toEqual(["New York", "Ski"]);
   });
 
   test("keeps the groups where I am owed, where I owe or that are settled", () => {
@@ -71,7 +72,7 @@ describe("filterGroups", () => {
   });
 
   test("combines the filters", () => {
-    expect(titles({ balance: "owe", currency: "CHF" })).toEqual(["Ski"]);
-    expect(titles({ balance: "owe", currency: "EUR" })).toEqual([]);
+    expect(titles({ balance: "owe", currencies: ["CHF"] })).toEqual(["Ski"]);
+    expect(titles({ balance: "owe", currencies: ["EUR"] })).toEqual([]);
   });
 });

@@ -143,6 +143,7 @@ async function choose(wrapper: VueWrapper, select: string, option: string): Prom
     ),
   );
   item.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
+  document.activeElement?.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
 }
 
 describe("filters", () => {

@@ -90,6 +90,9 @@ export const appIcons = {
   archive: "i-tabler-archive",
   restore: "i-tabler-archive-off",
   resetFilters: "i-tabler-filter-off",
+  filterCurrency: "i-tabler-coin",
+  filterBalance: "i-tabler-scale",
+  filterRole: "i-tabler-user-shield",
   expandSection: "i-tabler-chevron-down",
   collapseSection: "i-tabler-chevron-up",
 } as const;

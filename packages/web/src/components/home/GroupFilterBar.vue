@@ -28,10 +28,9 @@
 
   const BALANCES: readonly BalanceFilter[] = ["all", "owed", "owe", "settled"];
 
-  const currencyOptions = computed<FilterOption[]>(() => [
-    { value: "all", label: t("home.filters.allCurrencies") },
-    ...[...new Set(groups.map((group) => group.currencyCode))].toSorted().map((code) => ({ value: code, label: code })),
-  ]);
+  const currencyOptions = computed<FilterOption[]>(() =>
+    [...new Set(groups.map((group) => group.currencyCode))].toSorted().map((code) => ({ value: code, label: code })),
+  );
 
   const balanceOptions = computed<FilterOption[]>(() =>
     BALANCES.map((balance) => ({ value: balance, label: t(`home.filters.balances.${balance}`) })),
@@ -43,7 +42,7 @@
   ]);
 
   /** A filter that has nothing to tell apart is not offered. */
-  const showsCurrency = computed(() => currencyOptions.value.length > 2);
+  const showsCurrency = computed(() => currencyOptions.value.length > 1);
   const showsRole = computed(() => new Set(groups.map((group) => group.role)).size > 1);
 
   function update(change: Partial<GroupFilters>): void {
@@ -52,20 +51,24 @@
 </script>
 
 <template>
-  <div class="flex flex-wrap items-center gap-2">
+  <div class="flex flex-wrap items-center justify-end gap-2">
     <USelect
       v-if="showsCurrency"
-      :model-value="filters.currency"
+      multiple
+      :model-value="filters.currencies"
       :items="currencyOptions"
+      :icon="appIcons.filterCurrency"
+      :placeholder="t('home.filters.allCurrencies')"
       :aria-label="t('home.filters.currency')"
       color="neutral"
       variant="outline"
       class="min-w-36"
-      @update:model-value="update({ currency: $event })"
+      @update:model-value="update({ currencies: $event })"
     />
     <USelect
       :model-value="filters.balance"
       :items="balanceOptions"
+      :icon="appIcons.filterBalance"
       :aria-label="t('home.filters.balance')"
       color="neutral"
       variant="outline"
@@ -76,6 +79,7 @@
       v-if="showsRole"
       :model-value="filters.role"
       :items="roleOptions"
+      :icon="appIcons.filterRole"
       :aria-label="t('home.filters.role')"
       color="neutral"
       variant="outline"

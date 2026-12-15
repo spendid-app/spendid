@@ -16,7 +16,8 @@ interface RunningTotals {
 /**
  * Adds the balances of the account over its groups, one total per currency.
  *
- * Amounts of different currencies are never added together. *
+ *
+ * Amounts of different currencies are never added together.
  * A positive balance counts in what the account is owed, a negative one in what it owes. The sums are exact whatever
  * their size, as the balances are decimal strings.
  *
@@ -60,20 +61,20 @@ export type BalanceFilter = "all" | "owed" | "owe" | "settled";
 /** What the filters of the group list keep; `all` lets everything through. */
 export interface GroupFilters {
   search: string;
-  /** ISO 4217 code of the currency to keep, or `all`. */
-  currency: string;
+  /** ISO 4217 codes of the currencies to keep; none keeps every currency. */
+  currencies: string[];
   balance: BalanceFilter;
   /** My role in the group to keep, or `all`. */
   role: string;
 }
 
 /** The filters that keep every group. */
-export const NO_FILTERS: GroupFilters = { search: "", currency: "all", balance: "all", role: "all" };
+export const NO_FILTERS: GroupFilters = { search: "", currencies: [], balance: "all", role: "all" };
 
 /** Whether any filter narrows the list. */
 export function isFiltering(filters: GroupFilters): boolean {
   return (
-    filters.search.trim() !== "" || filters.currency !== "all" || filters.balance !== "all" || filters.role !== "all"
+    filters.search.trim() !== "" || filters.currencies.length > 0 || filters.balance !== "all" || filters.role !== "all"
   );
 }
 
@@ -110,7 +111,7 @@ export function filterGroups(groups: readonly GroupListItem[], filters: GroupFil
   return groups.filter(
     (group) =>
       searchForm(group.title, locale).includes(needle) &&
-      (filters.currency === "all" || group.currencyCode === filters.currency) &&
+      (filters.currencies.length === 0 || filters.currencies.includes(group.currencyCode)) &&
       (filters.role === "all" || group.role === filters.role) &&
       matchesBalance(group, filters.balance),
   );
