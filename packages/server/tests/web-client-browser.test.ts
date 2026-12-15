@@ -10,9 +10,6 @@ import { readTestVars } from "./test-vars";
 
 const BROWSER_TIMEOUT_MS = 60_000;
 
-/** Time left to the browser to be idle, after which the spotlight of a card follows the pointer. */
-const SPOTLIGHT_IDLE_MS = 500;
-
 /** A page of the client that a visitor without a session reaches. */
 const CLIENT_ROUTE = "/sign-in";
 
@@ -58,6 +55,9 @@ const RECORD_VIOLATIONS = `
 
 const READ_PRIMARY_COLOR = `getComputedStyle(document.documentElement).getPropertyValue("${PRIMARY_COLOR_VARIABLE}").trim()`;
 
+/** Resolves once the browser has been idle, after the idle callbacks queued before it. */
+const WAIT_FOR_IDLE = "new Promise((resolve) => requestIdleCallback(() => resolve()))";
+
 function recordErrors(page: Page): readonly string[] {
   const errors: string[] = [];
 
@@ -71,12 +71,12 @@ function recordErrors(page: Page): readonly string[] {
   return errors;
 }
 
-/** Loads a client route of the build, served by the application with its headers, in a headless Chromium. */
 /** Moves the pointer across the card of the page, then reads where its spotlight is. */
 async function moveSpotlight(page: Page): Promise<string> {
   const card = page.locator(SPOTLIGHT_CARD);
-  // The card starts following the pointer once the browser is idle.
-  await page.waitForTimeout(SPOTLIGHT_IDLE_MS);
+  // The card starts following the pointer in an idle callback queued at mount: idle callbacks run in the order they
+  // were queued, so the card follows the pointer once one queued now has run.
+  await page.evaluate(WAIT_FOR_IDLE);
   const box = await card.boundingBox();
 
   if (box === null) {
@@ -91,6 +91,7 @@ async function moveSpotlight(page: Page): Promise<string> {
     .parse(await card.evaluate((element, name) => element.style.getPropertyValue(name), SPOTLIGHT_VARIABLE));
 }
 
+/** Loads a client route of the build, served by the application with its headers, in a headless Chromium. */
 async function loadBuiltClient(colorScheme: ColorScheme, route: string = CLIENT_ROUTE): Promise<PageLoad> {
   const app = createOfflineApp({ webClientDir: WEB_CLIENT_DIR });
   const server = Bun.serve({ port: 0, fetch: app.fetch });
