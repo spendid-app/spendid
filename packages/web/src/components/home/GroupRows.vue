@@ -246,6 +246,8 @@
     <UTable
       v-model:sorting="applied"
       :sorting-options="{ sortDescFirst: false }"
+      sticky="header"
+      class="max-h-[calc(100dvh-2rem)]"
       :data="rows"
       :loading="loading || isArchiving"
       @contextmenu="onRowContextmenu"
