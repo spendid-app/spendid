@@ -136,7 +136,11 @@
           :layout="layout"
           :label="t('home.groups')"
         />
-        <div v-else-if="found.length === 0" data-test="no-match" class="flex flex-col items-start gap-3">
+        <div
+          v-else-if="found.length === 0"
+          data-test="no-match"
+          class="flex flex-col items-center gap-3 py-12 text-center"
+        >
           <p role="status" class="text-muted">{{ t("home.noMatch") }}</p>
           <UButton
             :icon="appIcons.resetFilters"
