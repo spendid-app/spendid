@@ -75,16 +75,14 @@
           :width="`${100 - card.owedShare}%`"
           height="100%"
           fill="currentColor"
-          fill-opacity="0.7"
-          class="text-error"
+          class="text-owe-fill"
         />
         <rect
           v-if="card.owedShare !== undefined"
           :width="`${card.owedShare}%`"
           height="100%"
           fill="currentColor"
-          fill-opacity="0.75"
-          class="text-success"
+          class="text-owed-fill"
         />
       </svg>
       <dl class="flex justify-between gap-3">

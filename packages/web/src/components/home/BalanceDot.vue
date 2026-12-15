@@ -10,7 +10,7 @@
 <template>
   <span
     class="size-2 shrink-0 rounded-full"
-    :class="side === 'owed' ? 'bg-success opacity-75' : 'bg-error opacity-70'"
+    :class="side === 'owed' ? 'bg-owed-fill' : 'bg-owe-fill'"
     aria-hidden="true"
   />
 </template>
