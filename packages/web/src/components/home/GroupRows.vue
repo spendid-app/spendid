@@ -70,14 +70,16 @@
   const { setArchived, isArchiving } = useGroupArchiving();
 
   /** Items of the menu that a right click on a row opens, for the row that was clicked last. */
-  const contextItems = shallowRef<ContextMenuItem[]>([]);
+  const contextItems = shallowRef<ContextMenuItem[][]>([]);
 
   function onRowContextmenu(_event: Event, row: TableRow<GroupRow>): void {
     const { to, actions } = row.original;
     contextItems.value = [
-      { label: t("home.open"), icon: appIcons.openGroup, to },
-      { label: t("home.openInNewTab"), icon: appIcons.openInNewTab, to, target: "_blank" },
-      ...actions,
+      [
+        { label: t("home.open"), icon: appIcons.openGroup, to },
+        { label: t("home.openInNewTab"), icon: appIcons.openInNewTab, to, target: "_blank" },
+      ],
+      actions,
     ];
   }
 
@@ -106,11 +108,16 @@
     return parts.filter((part) => part !== undefined).join(ACTIVITY_SEPARATOR);
   }
 
+  /** The warning color of a menu item, darkened on a light background where the default yellow cannot be read. */
+  const WARNING_ITEM = "[--ui-warning:var(--ui-color-warning-700)] dark:[--ui-warning:var(--ui-color-warning-400)]";
+
   function actionsOf(group: GroupListItem): DropdownMenuItem[] {
     return [
       {
         label: group.archived ? t("home.restore") : t("home.archive"),
         icon: group.archived ? appIcons.restore : appIcons.archive,
+        color: group.archived ? "neutral" : "warning",
+        class: group.archived ? undefined : WARNING_ITEM,
         onSelect: () => setArchived(group.id, !group.archived),
       },
     ];

@@ -384,6 +384,14 @@ describe("context menu of a row", () => {
     expect(items[1]?.getAttribute("target")).toBe("_blank");
     expect(items[1]?.getAttribute("href")).toContain(ITALY.id);
 
+    const menu = document.querySelector('[role="menu"]');
+    // Each group of items is drawn apart from the previous one by a separating line.
+    const groups = [...(menu?.querySelectorAll('[role="group"]') ?? [])].map((group) =>
+      [...group.querySelectorAll('[role="menuitem"]')].map((item) => item.textContent.trim()),
+    );
+    expect(groups).toEqual([[enUS.home.open, enUS.home.openInNewTab], [enUS.home.archive]]);
+    expect(items[2]?.className).toContain("text-warning");
+
     items[2]?.click();
 
     await vi.waitFor(() => {
