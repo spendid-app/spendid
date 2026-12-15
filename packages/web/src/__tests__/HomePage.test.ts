@@ -180,6 +180,14 @@ describe("filters", () => {
     });
   });
 
+  test("end with their last options while nothing is filtered, without an empty row of buttons", async () => {
+    useGroups([ITALY_ITEM, FLATSHARE_ITEM, NEW_YORK_ITEM]);
+    const wrapper = await mountOverview();
+
+    const panel = wrapper.get("main aside > div").element;
+    expect(panel.lastElementChild?.querySelector('[role="radio"]')).not.toBeNull();
+  });
+
   test("open in a drawer on a narrow window", async () => {
     useGroups([ITALY_ITEM, FLATSHARE_ITEM, NEW_YORK_ITEM]);
     const wrapper = await mountOverview(WIDTHS.drawer);

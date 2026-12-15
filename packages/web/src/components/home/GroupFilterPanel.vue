@@ -144,7 +144,7 @@
         </span>
       </template>
     </URadioGroup>
-    <div class="flex gap-2">
+    <div v-if="isFiltering(filters) || $slots['actions']" class="flex gap-2">
       <UButton
         v-if="isFiltering(filters)"
         :icon="appIcons.resetFilters"
