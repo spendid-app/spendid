@@ -1,4 +1,5 @@
 import type { GroupListItem, GroupPage } from "@spendid/client";
+import { flushPromises } from "@vue/test-utils";
 import type { VueWrapper } from "@vue/test-utils";
 import { http, HttpResponse } from "msw";
 import { describe, expect, test, vi } from "vitest";
@@ -439,6 +440,47 @@ function closedGate(): Gate {
 }
 
 describe("context menu of a row", () => {
+  test("does not open the group when the finger of a long press is lifted", async () => {
+    const { wrapper, router } = await mountAddress("/", WIDTHS.phone);
+    const link = wrapper.get("main li a");
+
+    await link.trigger("pointerdown", { pointerType: "touch" });
+    await link.trigger("contextmenu");
+    await vi.waitFor(() => {
+      expect(document.querySelector('[role="menu"]')).not.toBeNull();
+    });
+    await link.trigger("click", { button: 0 });
+    await flushPromises();
+
+    expect(router.currentRoute.value.path).toBe("/");
+  });
+
+  test("opens the group on a tap", async () => {
+    const { wrapper, router } = await mountAddress("/", WIDTHS.phone);
+    const link = wrapper.get("main li a");
+
+    await link.trigger("pointerdown", { pointerType: "touch" });
+    await link.trigger("click", { button: 0 });
+
+    await vi.waitFor(() => {
+      expect(router.currentRoute.value.path).toContain(ITALY.id);
+    });
+  });
+
+  test("offers the same actions on a row of the phone list", async () => {
+    useGroups([ITALY_ITEM]);
+    const wrapper = await mountOverview(WIDTHS.phone);
+
+    await wrapper.get("main li a").trigger("contextmenu");
+
+    const labels = await vi.waitUntil(() => {
+      const found = [...document.querySelectorAll('[role="menuitem"]')].map((item) => item.textContent.trim());
+
+      return found.length > 0 ? found : undefined;
+    });
+    expect(labels).toEqual([enUS.home.open, enUS.home.openInNewTab, enUS.home.archive]);
+  });
+
   test("offers to open the group, in this tab or a new one, and to archive it", async () => {
     const requests: string[] = [];
     server.use(

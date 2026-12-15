@@ -98,15 +98,45 @@
   /** Items of the menu that a right click on a row opens, for the row that was clicked last. */
   const contextItems = shallowRef<ContextMenuItem[][]>([]);
 
-  function onRowContextmenu(_event: Event, row: TableRow<GroupRow>): void {
-    const { to, actions } = row.original;
-    contextItems.value = [
+  function contextItemsOf({ to, actions }: GroupRow): ContextMenuItem[][] {
+    return [
       [
         { label: t("home.open"), icon: appIcons.openGroup, to },
         { label: t("home.openInNewTab"), icon: appIcons.openInNewTab, to, target: "_blank" },
       ],
       actions,
     ];
+  }
+
+  function onRowContextmenu(_event: Event, row: TableRow<GroupRow>): void {
+    contextItems.value = contextItemsOf(row.original);
+  }
+
+  /** Whether the last press on the phone list was a finger or a pen, which opens the menu by holding. */
+  let pressedByTouch = false;
+  /** Whether a long press opened the menu: lifting the finger then clicks the row, which must not open the group. */
+  let openedByLongPress = false;
+
+  function onPress(event: PointerEvent): void {
+    pressedByTouch = event.pointerType !== "mouse";
+    openedByLongPress = false;
+  }
+
+  function onKey(): void {
+    pressedByTouch = false;
+    openedByLongPress = false;
+  }
+
+  function onMenuToggle(open: boolean): void {
+    if (open) {
+      openedByLongPress = pressedByTouch;
+    }
+  }
+
+  function onRowClick(event: MouseEvent): void {
+    if (openedByLongPress) {
+      event.preventDefault();
+    }
   }
 
   /** Whole amount of minor units that a summary keeps as a decimal string. */
@@ -458,26 +488,42 @@
   </UContextMenu>
 
   <ul v-else :aria-label="label" class="divide-y divide-default">
-    <li v-for="row in rows" :key="row.id" class="flex items-center gap-2 py-3">
-      <RouterLink
-        :to="row.to"
-        class="flex min-w-0 flex-1 items-center gap-3 rounded-md focus-visible:outline-2 focus-visible:outline-primary"
+    <!-- A long press opens the menu on a touch screen, so it must not select text or open the preview of the link. -->
+    <UContextMenu
+      v-for="row in rows"
+      :key="row.id"
+      :items="contextItemsOf(row)"
+      :external-icon="false"
+      @update:open="onMenuToggle"
+    >
+      <li
+        class="flex items-center gap-2 py-3"
+        @pointerdown.capture="onPress"
+        @keydown.capture="onKey"
+        @click.capture="onRowClick"
       >
-        <UAvatar :text="row.icon" :alt="row.title" :ui="avatarUi(row.icon)" aria-hidden="true" />
-        <span class="flex min-w-0 flex-1 flex-col">
-          <span class="truncate font-semibold text-highlighted">{{ row.title }}</span>
-          <span v-if="row.lastActivity !== undefined" class="truncate text-sm text-muted">{{ row.lastActivity }}</span>
-        </span>
-        <BalanceAmount :amount="row.balance" :side="row.balanceSide" />
-      </RouterLink>
-      <UDropdownMenu :items="row.actions" :content="{ align: 'end' }">
-        <TooltipButton
-          :icon="appIcons.more"
-          :tooltip="t('home.actions', { group: row.title })"
-          color="neutral"
-          variant="ghost"
-        />
-      </UDropdownMenu>
-    </li>
+        <RouterLink
+          :to="row.to"
+          class="flex min-w-0 flex-1 items-center gap-3 rounded-md select-none [-webkit-touch-callout:none] focus-visible:outline-2 focus-visible:outline-primary"
+        >
+          <UAvatar :text="row.icon" :alt="row.title" :ui="avatarUi(row.icon)" aria-hidden="true" />
+          <span class="flex min-w-0 flex-1 flex-col">
+            <span class="truncate font-semibold text-highlighted">{{ row.title }}</span>
+            <span v-if="row.lastActivity !== undefined" class="truncate text-sm text-muted">{{
+              row.lastActivity
+            }}</span>
+          </span>
+          <BalanceAmount :amount="row.balance" :side="row.balanceSide" />
+        </RouterLink>
+        <UDropdownMenu :items="row.actions" :content="{ align: 'end' }">
+          <TooltipButton
+            :icon="appIcons.more"
+            :tooltip="t('home.actions', { group: row.title })"
+            color="neutral"
+            variant="ghost"
+          />
+        </UDropdownMenu>
+      </li>
+    </UContextMenu>
   </ul>
 </template>
