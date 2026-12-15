@@ -11,7 +11,7 @@
   const route = useRoute();
   const { signUpMode } = useServerInfo();
 
-  /** Both tabs keep the query, so that the page to return to survives a switch. */
+  /** Both tabs keep the query, so that the page to return to survives a switch; they share the width equally. */
   const items = computed<NavigationMenuItem[]>(() => [
     { label: t("auth.signIn"), to: { name: ROUTE_NAMES.signIn, query: route.query } },
     { label: t("auth.signUp"), to: { name: ROUTE_NAMES.signUp, query: route.query } },
@@ -27,7 +27,7 @@
     highlight
     color="primary"
     :aria-label="t('auth.tabs')"
-    :ui="{ list: 'w-full', item: 'flex-1', link: 'justify-center' }"
-    class="border-b border-default"
+    :ui="{ root: '[&>div]:w-full', list: 'grid w-full grid-cols-2', link: 'justify-center' }"
+    class="w-full border-b border-default"
   />
 </template>
