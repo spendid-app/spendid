@@ -61,31 +61,40 @@
         <h2 :id="`${headingId}-${card.currency}`" class="font-medium">{{ card.currency }}</h2>
         <p class="tabular-nums">{{ t("home.net", { amount: card.net }) }}</p>
       </div>
-      <svg class="my-2 h-2 w-full" preserveAspectRatio="none" aria-hidden="true" data-test="totals-bar">
-        <rect width="100%" height="100%" rx="4" class="fill-accented" />
-        <rect v-if="card.owedShare !== undefined" width="100%" height="100%" rx="4" class="fill-error" />
+      <svg class="my-2 h-2 w-full overflow-hidden rounded-full" aria-hidden="true" data-test="totals-bar">
+        <rect width="100%" height="100%" fill="currentColor" fill-opacity="0.12" class="text-muted" />
         <rect
-          v-if="card.owedShare !== undefined && card.owedShare > 0"
+          v-if="card.owedShare !== undefined"
+          :x="`${card.owedShare}%`"
+          :width="`${100 - card.owedShare}%`"
+          height="100%"
+          fill="currentColor"
+          fill-opacity="0.45"
+          class="text-error"
+        />
+        <rect
+          v-if="card.owedShare !== undefined"
           :width="`${card.owedShare}%`"
           height="100%"
-          rx="4"
-          class="fill-success"
+          fill="currentColor"
+          fill-opacity="0.55"
+          class="text-success"
         />
       </svg>
       <dl class="flex justify-between gap-3">
         <div>
           <dt class="flex items-center gap-1.5 text-sm text-muted">
-            <span class="size-2 rounded-full bg-success" aria-hidden="true" />
+            <span class="size-2 rounded-full bg-success opacity-55" aria-hidden="true" />
             {{ t("home.owed") }}
           </dt>
-          <dd class="text-xl font-bold text-success tabular-nums sm:text-2xl">{{ card.owed }}</dd>
+          <dd class="text-xl font-bold text-highlighted tabular-nums sm:text-2xl">{{ card.owed }}</dd>
         </div>
         <div class="text-end">
           <dt class="flex items-center justify-end gap-1.5 text-sm text-muted">
-            <span class="size-2 rounded-full bg-error" aria-hidden="true" />
+            <span class="size-2 rounded-full bg-error opacity-45" aria-hidden="true" />
             {{ t("home.owe") }}
           </dt>
-          <dd class="text-xl font-bold text-error tabular-nums sm:text-2xl">{{ card.owe }}</dd>
+          <dd class="text-xl font-bold text-highlighted tabular-nums sm:text-2xl">{{ card.owe }}</dd>
         </div>
       </dl>
     </section>
