@@ -112,25 +112,34 @@
 
   const rows = computed(() => groups.map(rowOf));
 
-  /** Every cell cuts its text with an ellipsis rather than growing, and a fixed layout shares the width of the table. */
+  /**
+   * The columns take the width of their content, except two that give way: the title stops growing at a limit, and the
+   * last activity takes what is left and no more. Both cut their text with an ellipsis.
+   */
   const CELL = "truncate";
-  const NUMBER_CELL = "truncate text-end";
+  const NUMBER_CELL = "text-end";
+  const TITLE_CELL = "max-w-56 truncate";
+  const LAST_ACTIVITY_CELL = "w-full max-w-0 truncate";
 
   const columns = computed<TableColumn<GroupRow>[]>(() => [
-    { id: "title", header: t("home.columns.group"), meta: { class: { th: `${CELL} w-1/4`, td: CELL } } },
-    { id: "participants", header: t("home.columns.participants"), meta: { class: { th: `${CELL} w-32`, td: CELL } } },
+    { id: "title", header: t("home.columns.group"), meta: { class: { th: TITLE_CELL, td: TITLE_CELL } } },
+    { id: "participants", header: t("home.columns.participants"), meta: { class: { th: CELL, td: CELL } } },
     {
       id: "totalSpent",
       header: t("home.columns.totalSpent"),
-      meta: { class: { th: `${NUMBER_CELL} w-36`, td: NUMBER_CELL } },
+      meta: { class: { th: NUMBER_CELL, td: NUMBER_CELL } },
     },
     {
       id: "balance",
       header: t("home.columns.balance"),
-      meta: { class: { th: `${NUMBER_CELL} w-36`, td: NUMBER_CELL } },
+      meta: { class: { th: NUMBER_CELL, td: NUMBER_CELL } },
     },
-    { id: "lastActivity", header: t("home.columns.lastActivity"), meta: { class: { th: CELL, td: CELL } } },
-    { id: "actions", header: () => "", meta: { class: { th: "w-14 xl:w-36", td: "text-end" } } },
+    {
+      id: "lastActivity",
+      header: t("home.columns.lastActivity"),
+      meta: { class: { th: LAST_ACTIVITY_CELL, td: LAST_ACTIVITY_CELL } },
+    },
+    { id: "actions", header: () => "", meta: { class: { td: "text-end" } } },
   ]);
 </script>
 
@@ -141,7 +150,7 @@
     :columns="columns"
     :aria-label="label"
     :meta="{ class: { tr: 'relative hover:bg-elevated/50' } }"
-    :ui="{ base: 'w-full table-fixed' }"
+    :ui="{ base: 'w-full' }"
   >
     <template #title-cell="{ row }">
       <RouterLink
