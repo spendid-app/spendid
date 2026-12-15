@@ -8,7 +8,15 @@
   import { useI18n } from "vue-i18n";
   import { currencySymbol } from "../../money";
   import { appIcons } from "../../config/icons";
-  import { countGroupsBy, isFiltering, NO_FILTERS, type BalanceFilter, type GroupFilters } from "../../groupList";
+  import {
+    BALANCE_FILTERS,
+    countGroupsBy,
+    GROUP_ROLES,
+    isFiltering,
+    NO_FILTERS,
+    type BalanceFilter,
+    type GroupFilters,
+  } from "../../groupList";
 
   interface GroupFilterPanelProps {
     /** Every group of the account: the options to offer and the number of groups of each come from them. */
@@ -27,16 +35,11 @@
 
   const { t, locale } = useI18n();
 
-  /** Roles a member can have in a group, in the order the filter offers them. */
-  const ROLES = ["owner", "member"] as const;
-
   /** Classes of the title of a group of options. */
   const LEGEND = "flex items-center gap-2 pb-1 text-base font-bold text-highlighted";
 
   /** Classes of an option: its label is lighter than the title of its group. */
   const OPTION_LABEL = "font-normal text-default";
-
-  const BALANCES: readonly BalanceFilter[] = ["all", "owed", "owe", "settled"];
 
   /** A currency by its symbol and its code (`€ EUR`), or by its code alone when it has no other symbol. */
   function currencyLabel(code: string): string {
@@ -60,7 +63,7 @@
   );
 
   const balanceOptions = computed<FilterOption[]>(() =>
-    BALANCES.map((balance) => ({
+    BALANCE_FILTERS.map((balance) => ({
       value: balance,
       label: t(`home.filters.balances.${balance}`),
       count: counts.value.balances[balance],
@@ -73,7 +76,7 @@
       label: t("home.filters.allRoles"),
       count: [...counts.value.roles.values()].reduce((sum, count) => sum + count, 0),
     },
-    ...ROLES.map((role) => ({
+    ...GROUP_ROLES.map((role) => ({
       value: role,
       label: t(`home.filters.roles.${role}`),
       count: counts.value.roles.get(role) ?? 0,

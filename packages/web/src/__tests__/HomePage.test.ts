@@ -4,7 +4,16 @@ import { http, HttpResponse } from "msw";
 import { describe, expect, test, vi } from "vitest";
 import enUS from "../locales/en-US.json";
 import { API_URL, useMockedApi } from "./support/api";
-import { ITALY, WIDTHS, listItem, mountShellAt, setWindowWidth, shellHandlers, useCleanBrowser } from "./support/shell";
+import {
+  ITALY,
+  WIDTHS,
+  listItem,
+  mountShellAt,
+  setWindowWidth,
+  shellHandlers,
+  useCleanBrowser,
+  type MountedShell,
+} from "./support/shell";
 
 const server = useMockedApi();
 useCleanBrowser();
@@ -477,6 +486,85 @@ describe("archive button of a row", () => {
       return found.exists() ? found : undefined;
     });
     expect(restore.classes()).not.toContain("text-warning");
+  });
+});
+
+/** Opens the overview at an address, with groups in two currencies. */
+async function mountAddress(path: string): Promise<MountedShell> {
+  useGroups([ITALY_ITEM, FLATSHARE_ITEM, NEW_YORK_ITEM]);
+  setWindowWidth(WIDTHS.normal);
+  const mounted = await mountShellAt(path);
+  await vi.waitFor(() => {
+    expect(mounted.wrapper.find("main input").exists()).toBe(true);
+  });
+
+  return mounted;
+}
+
+describe("address of the overview", () => {
+  test("applies the search and the filters it holds", async () => {
+    const { wrapper } = await mountAddress("/?q=flat&currency=EUR&balance=owe");
+
+    expect(tableTitles(wrapper)).toEqual(["FFlatshare"]);
+    expect(wrapper.get<HTMLInputElement>(`main input[aria-label="${enUS.home.search}"]`).element.value).toBe("flat");
+  });
+
+  test("applies the sorting it holds", async () => {
+    const { wrapper } = await mountAddress("/?currency=EUR&sort=balance:desc");
+
+    expect(tableTitles(wrapper)).toEqual(["🍕Italy trip", "FFlatshare"]);
+  });
+
+  test("takes a filter as soon as it is chosen, without a new entry in the history", async () => {
+    const { router } = await mountAddress("/");
+    const replace = vi.spyOn(router, "replace");
+    const push = vi.spyOn(router, "push");
+
+    await pick("checkbox", "USD");
+
+    await vi.waitFor(() => {
+      expect(router.currentRoute.value.query).toEqual({ currency: "USD" });
+    });
+    expect(replace).toHaveBeenCalledOnce();
+    expect(push).not.toHaveBeenCalled();
+  });
+
+  test("takes the sorting of the table", async () => {
+    const { wrapper, router } = await mountAddress("/");
+
+    await sortButton(wrapper, enUS.home.columns.group).trigger("click");
+
+    await vi.waitFor(() => {
+      expect(router.currentRoute.value.query).toEqual({ sort: "title:asc" });
+    });
+  });
+
+  test("takes the search once the typing stops", async () => {
+    const { wrapper, router } = await mountAddress("/");
+    const replace = vi.spyOn(router, "replace");
+    const input = wrapper.get(`main input[aria-label="${enUS.home.search}"]`);
+
+    await input.setValue("f");
+    await input.setValue("fl");
+    await input.setValue("flat");
+
+    expect(tableTitles(wrapper)).toEqual(["FFlatshare"]);
+    expect(router.currentRoute.value.query).toEqual({});
+    await vi.waitFor(() => {
+      expect(router.currentRoute.value.query).toEqual({ q: "flat" });
+    });
+    expect(replace).toHaveBeenCalledOnce();
+  });
+
+  test("clears the search and the filters when the overview is opened again without them", async () => {
+    const { wrapper, router } = await mountAddress("/?q=flat&balance=owe");
+
+    await router.push("/");
+
+    await vi.waitFor(() => {
+      expect(tableTitles(wrapper)).toHaveLength(3);
+    });
+    expect(wrapper.get<HTMLInputElement>(`main input[aria-label="${enUS.home.search}"]`).element.value).toBe("");
   });
 });
 

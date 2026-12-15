@@ -14,17 +14,17 @@
   import AppError from "../components/states/AppError.vue";
   import AppLoading from "../components/states/AppLoading.vue";
   import { FILTER_COLUMN_MIN_WIDTH } from "../config/layout";
-  import type { ColumnSort } from "../components/home/sorting";
   import { useLayout } from "../composables/layout";
+  import { useOverviewState } from "../composables/overviewState";
   import { appIcons } from "../config/icons";
-  import { filterGroups, NO_FILTERS, panelFilterCount, sortableColumns, type GroupFilters } from "../groupList";
+  import { filterGroups, panelFilterCount, sortableColumns } from "../groupList";
   import { useGroupList } from "../queries/groups";
 
   const { t, locale } = useI18n();
   const layout = useLayout();
   const { groups, status, loading, refetch } = useGroupList();
 
-  const filters = ref<GroupFilters>({ ...NO_FILTERS });
+  const { filters, sorting } = useOverviewState();
   const filtersOpen = ref(false);
 
   /** Whether the window is wide enough for the filters to stand beside the table rather than in a drawer. */
@@ -34,8 +34,6 @@
 
     return count > 0 ? t("home.filters.openActive", { count }) : t("home.filters.open");
   });
-
-  const sorting = ref<ColumnSort[]>([]);
 
   const found = computed(() => filterGroups(groups.value ?? [], filters.value, locale.value));
   const sortable = computed(() => sortableColumns(found.value));

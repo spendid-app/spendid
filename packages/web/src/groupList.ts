@@ -55,8 +55,14 @@ function searchForm(text: string, locale: string): string {
     .toLocaleLowerCase(locale);
 }
 
+/** Values of the balance filter, in the order it offers them. */
+export const BALANCE_FILTERS = ["all", "owed", "owe", "settled"] as const;
+
 /** Which balances a filter keeps: any, what I am owed, what I owe, or the settled ones. */
-export type BalanceFilter = "all" | "owed" | "owe" | "settled";
+export type BalanceFilter = (typeof BALANCE_FILTERS)[number];
+
+/** Roles a member can have in a group, in the order the role filter offers them. */
+export const GROUP_ROLES = ["owner", "member"] as const;
 
 /** What the filters of the group list keep; `all` lets everything through. */
 export interface GroupFilters {
@@ -173,7 +179,10 @@ export function panelFilterCount(filters: GroupFilters): number {
 }
 
 /** Columns of the group table that can order the rows. */
-export type SortColumn = "title" | "participants" | "totalSpent" | "balance" | "lastActivity";
+export const SORT_COLUMNS = ["title", "participants", "totalSpent", "balance", "lastActivity"] as const;
+
+/** A column of the group table that can order the rows. */
+export type SortColumn = (typeof SORT_COLUMNS)[number];
 
 /** Columns that hold an amount, which only compare within one currency. */
 const AMOUNT_COLUMNS: ReadonlySet<SortColumn> = new Set(["totalSpent", "balance"]);
@@ -186,7 +195,5 @@ const AMOUNT_COLUMNS: ReadonlySet<SortColumn> = new Set(["totalSpent", "balance"
 export function sortableColumns(groups: readonly GroupListItem[]): SortColumn[] {
   const single = new Set(groups.map((group) => group.currencyCode)).size <= 1;
 
-  return (["title", "participants", "totalSpent", "balance", "lastActivity"] as const).filter(
-    (column) => single || !AMOUNT_COLUMNS.has(column),
-  );
+  return SORT_COLUMNS.filter((column) => single || !AMOUNT_COLUMNS.has(column));
 }

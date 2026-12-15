@@ -115,7 +115,7 @@ export async function untilGroupShown(wrapper: VueWrapper): Promise<void> {
 }
 
 /** The application mounted on its router. */
-interface MountedShell {
+export interface MountedShell {
   wrapper: VueWrapper;
   router: Router;
 }
