@@ -219,6 +219,38 @@ describe("footer", () => {
     expect(controls).toEqual(["control", "control", "footer-separator", "control", "control"]);
   });
 
+  test("shows an icon on each theme and the code of each language", async () => {
+    const wrapper = await mountAt("/sign-in");
+
+    await wrapper.get(`footer button[aria-label="${enUS.nav.theme}"]`).trigger("keydown", { key: "Enter" });
+    const themes = await vi.waitUntil(() => {
+      const items = [...document.querySelectorAll('[role="menuitemcheckbox"]')];
+
+      return items.length > 0 ? items : undefined;
+    });
+    expect(themes.map((item) => item.querySelector('[data-slot="itemLeadingIcon"]') !== null)).toEqual([
+      true,
+      true,
+      true,
+    ]);
+    document.body.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+    await vi.waitFor(() => {
+      expect(document.querySelector('[role="menu"]')).toBeNull();
+    });
+
+    await wrapper.get(`footer button[aria-label="${enUS.nav.language}"]`).trigger("keydown", { key: "Enter" });
+    const languages = await vi.waitUntil(() => {
+      const items = [...document.querySelectorAll('[role="menuitemcheckbox"]')];
+
+      return items.length > 0 ? items : undefined;
+    });
+    expect(languages.map((item) => item.textContent.trim())).toEqual([
+      enUS.nav.browserLanguage,
+      `EN${localeAutonym("en-US")}`,
+      `FR${localeAutonym("fr-FR")}`,
+    ]);
+  });
+
   test("switches the language of the screen", async () => {
     const wrapper = await mountAt("/sign-in");
 

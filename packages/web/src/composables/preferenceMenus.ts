@@ -2,6 +2,7 @@ import type { DropdownMenuItem } from "@nuxt/ui";
 import { computed, type ComputedRef } from "vue";
 import { useI18n } from "vue-i18n";
 import { APP_LOCALES } from "../config/i18n";
+import { appIcons } from "../config/icons";
 import { localeAutonym } from "../i18n";
 import {
   THEME_PREFERENCES,
@@ -9,6 +10,13 @@ import {
   type LocalePreference,
   type ThemePreference,
 } from "../stores/preferences";
+
+/** Icon of each theme in its menu. */
+const THEME_ICONS: Record<ThemePreference, string> = {
+  system: appIcons.themeSystem,
+  light: appIcons.themeLight,
+  dark: appIcons.themeDark,
+};
 
 /** Items of the menus that choose the theme and the language of this device. */
 interface PreferenceMenus {
@@ -25,6 +33,7 @@ export function usePreferenceMenus(): PreferenceMenus {
     return {
       type: "checkbox",
       label: t(`nav.themes.${theme}`),
+      icon: THEME_ICONS[theme],
       checked: preferences.theme === theme,
       onUpdateChecked: (): void => {
         preferences.theme = theme;
@@ -36,6 +45,10 @@ export function usePreferenceMenus(): PreferenceMenus {
     return {
       type: "checkbox",
       label: choice === "system" ? t("nav.browserLanguage") : localeAutonym(choice),
+      // A language is not a country: its code stands for it, never a flag.
+      ...(choice === "system"
+        ? { icon: appIcons.browserLanguage }
+        : { avatar: { text: new Intl.Locale(choice).language.toUpperCase(), alt: localeAutonym(choice) } }),
       lang: choice === "system" ? undefined : choice,
       checked: preferences.localePreference === choice,
       onUpdateChecked: (): void => {
