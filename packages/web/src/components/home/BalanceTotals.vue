@@ -14,6 +14,9 @@
     currency: string;
     owed: string;
     owe: string;
+    /** Whether each side is nil, which the card greys out. */
+    owedNil: boolean;
+    oweNil: boolean;
     net: string;
     /** Share of the bar, in percent, that what I am owed takes; `undefined` when both sides are zero. */
     owedShare: number | undefined;
@@ -42,6 +45,8 @@
         currency,
         owed: formatSignedMinor(owedMinor, currency, locale.value),
         owe: formatSignedMinor(oweMinor, currency, locale.value),
+        owedNil: owed === 0n,
+        oweNil: owe === 0n,
         net: formatSignedMinor((owed + owe).toString(), currency, locale.value),
         owedShare: owedShareOf(owed, owe),
       };
@@ -87,14 +92,24 @@
             <span class="size-2 rounded-full bg-success opacity-75" aria-hidden="true" />
             {{ t("home.owed") }}
           </dt>
-          <dd class="text-xl font-bold text-highlighted tabular-nums sm:text-2xl">{{ card.owed }}</dd>
+          <dd
+            class="text-xl font-bold tabular-nums sm:text-2xl"
+            :class="card.owedNil ? 'text-dimmed' : 'text-highlighted'"
+          >
+            {{ card.owed }}
+          </dd>
         </div>
         <div class="text-end">
           <dt class="flex items-center justify-end gap-1.5 text-sm text-muted">
             <span class="size-2 rounded-full bg-error opacity-70" aria-hidden="true" />
             {{ t("home.owe") }}
           </dt>
-          <dd class="text-xl font-bold text-highlighted tabular-nums sm:text-2xl">{{ card.owe }}</dd>
+          <dd
+            class="text-xl font-bold tabular-nums sm:text-2xl"
+            :class="card.oweNil ? 'text-dimmed' : 'text-highlighted'"
+          >
+            {{ card.owe }}
+          </dd>
         </div>
       </dl>
     </section>
