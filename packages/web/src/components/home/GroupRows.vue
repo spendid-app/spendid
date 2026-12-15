@@ -11,12 +11,13 @@
   import { RouterLink, type RouteLocationRaw } from "vue-router";
   import type { Layout } from "../../composables/layout";
   import { appIcons } from "../../config/icons";
-  import { nextSort, type GroupSort, type SortColumn } from "../../groupList";
+  import type { SortColumn } from "../../groupList";
   import { formatMinor, formatSignedMinor } from "../../money";
   import { useGroupArchiving } from "../../queries/groups";
   import { groupSectionLocation } from "../../router/names";
   import TooltipButton from "../TooltipButton.vue";
   import BalanceAmount from "./BalanceAmount.vue";
+  import type { ColumnSort } from "./sorting";
 
   interface GroupRowsProps {
     groups: readonly GroupListItem[];
@@ -34,6 +35,10 @@
     icon: string | undefined;
     to: RouteLocationRaw;
     participantCount: number;
+    totalSpentMinor: bigint;
+    balanceMinor: bigint;
+    /** Time of the newest change, in milliseconds; `undefined` for a group without activity. */
+    lastActivityAt: number | undefined;
     totalSpent: string;
     balance: string;
     /** Whether I am owed the balance, or owe it; `undefined` when it is nil. */
@@ -48,7 +53,15 @@
   const ACTIVITY_SEPARATOR = " · ";
 
   const { groups, layout, label, sortable } = defineProps<GroupRowsProps>();
-  const sort = defineModel<GroupSort | undefined>("sort", { required: true });
+  const sorting = defineModel<ColumnSort[]>("sorting", { required: true });
+
+  /** The chosen order, without a column that cannot sort these groups, as an amount column over several currencies. */
+  const applied = computed({
+    get: () => sorting.value.filter(({ id }) => sortable.some((column) => column === id)),
+    set: (value) => {
+      sorting.value = value;
+    },
+  });
 
   const { t, locale } = useI18n();
   const { setArchived } = useGroupArchiving();
@@ -105,6 +118,9 @@
       icon: group.icon ?? undefined,
       to: groupSectionLocation(group.id, "expenses"),
       participantCount: group.summary.activeParticipantCount,
+      totalSpentMinor: BigInt(group.summary.totalSpentMinor),
+      balanceMinor: BigInt(group.summary.balanceMinor),
+      lastActivityAt: group.summary.latestActivity === null ? undefined : Date.parse(group.summary.latestActivity.at),
       totalSpent: formatMinor(group.summary.totalSpentMinor, group.currencyCode, locale.value),
       balance: formatSignedMinor(group.summary.balanceMinor, group.currencyCode, locale.value),
       balanceSide: balanceSideOf(group.summary.balanceMinor),
@@ -130,160 +146,189 @@
   const LAST_ACTIVITY_CELL = "w-full max-w-0 truncate";
 
   /** Icon of the sort state of a column in its header. */
-  function sortIcon(column: SortColumn): string {
-    if (sort.value?.column !== column) {
+  function sortIcon(direction: false | "asc" | "desc"): string {
+    if (direction === false) {
       return appIcons.sortable;
     }
 
-    return sort.value.direction === "asc" ? appIcons.sortAscending : appIcons.sortDescending;
+    return direction === "asc" ? appIcons.sortAscending : appIcons.sortDescending;
   }
 
-  function sortState(column: SortColumn): string {
-    if (sort.value?.column !== column) {
+  function sortState(direction: false | "asc" | "desc"): string {
+    if (direction === false) {
       return "";
     }
 
-    return t(`home.sort.${sort.value.direction === "asc" ? "ascending" : "descending"}`);
+    return t(`home.sort.${direction === "asc" ? "ascending" : "descending"}`);
+  }
+
+  function compareAmounts(a: bigint, b: bigint): number {
+    if (a === b) {
+      return 0;
+    }
+
+    return a < b ? -1 : 1;
   }
 
   const columns = computed<TableColumn<GroupRow>[]>(() => [
-    { id: "title", header: t("home.columns.group"), meta: { class: { th: TITLE_CELL, td: TITLE_CELL } } },
-    { id: "participants", header: t("home.columns.participants"), meta: { class: { th: CELL, td: CELL } } },
+    {
+      id: "title",
+      accessorFn: (row) => row.title,
+      sortingFn: (a, b) => a.original.title.localeCompare(b.original.title, locale.value, { sensitivity: "base" }),
+      header: t("home.columns.group"),
+      meta: { class: { th: TITLE_CELL, td: TITLE_CELL } },
+    },
+    {
+      id: "participants",
+      accessorFn: (row) => row.participantCount,
+      header: t("home.columns.participants"),
+      meta: { class: { th: CELL, td: CELL } },
+    },
     {
       id: "totalSpent",
+      accessorFn: (row) => row.totalSpentMinor,
+      sortingFn: (a, b) => compareAmounts(a.original.totalSpentMinor, b.original.totalSpentMinor),
+      enableSorting: sortable.includes("totalSpent"),
       header: t("home.columns.totalSpent"),
       meta: { class: { th: NUMBER_HEADER, td: NUMBER_CELL } },
     },
     {
       id: "balance",
+      accessorFn: (row) => row.balanceMinor,
+      sortingFn: (a, b) => compareAmounts(a.original.balanceMinor, b.original.balanceMinor),
+      enableSorting: sortable.includes("balance"),
       header: t("home.columns.balance"),
       meta: { class: { th: NUMBER_HEADER, td: NUMBER_CELL } },
     },
     {
       id: "lastActivity",
+      accessorFn: (row) => row.lastActivityAt,
+      sortUndefined: "last",
       header: t("home.columns.lastActivity"),
       meta: { class: { th: LAST_ACTIVITY_CELL, td: LAST_ACTIVITY_CELL } },
     },
-    { id: "actions", header: () => "", meta: { class: { td: "text-end" } } },
+    { id: "actions", enableSorting: false, header: () => "", meta: { class: { td: "text-end" } } },
   ]);
 </script>
 
 <template>
   <UTable
     v-if="layout !== 'phone'"
+    v-model:sorting="applied"
+    :sorting-options="{ sortDescFirst: false }"
     :data="rows"
     :columns="columns"
     :aria-label="label"
     :meta="{ class: { tr: 'relative hover:bg-elevated/50' } }"
     :ui="{ base: 'w-full' }"
   >
-    <template #title-header>
+    <template #title-header="{ column }">
       <button
-        v-if="sortable.includes('title')"
+        v-if="column.getCanSort()"
         type="button"
         class="group inline-flex items-center gap-1 whitespace-nowrap font-semibold"
         :aria-label="t('home.sort.by', { column: t('home.columns.group') })"
-        @click="sort = nextSort(sort, 'title')"
+        @click="column.getToggleSortingHandler()?.($event)"
       >
         {{ t("home.columns.group") }}
         <UIcon
-          :name="sortIcon('title')"
+          :name="sortIcon(column.getIsSorted())"
           class="size-4"
           :class="
-            sort?.column === 'title'
+            column.getIsSorted()
               ? 'text-highlighted'
               : 'text-dimmed opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100'
           "
         />
-        <span class="sr-only">{{ sortState("title") }}</span>
+        <span class="sr-only">{{ sortState(column.getIsSorted()) }}</span>
       </button>
       <template v-else>{{ t("home.columns.group") }}</template>
     </template>
-    <template #participants-header>
+    <template #participants-header="{ column }">
       <button
-        v-if="sortable.includes('participants')"
+        v-if="column.getCanSort()"
         type="button"
         class="group inline-flex items-center gap-1 whitespace-nowrap font-semibold"
         :aria-label="t('home.sort.by', { column: t('home.columns.participants') })"
-        @click="sort = nextSort(sort, 'participants')"
+        @click="column.getToggleSortingHandler()?.($event)"
       >
         {{ t("home.columns.participants") }}
         <UIcon
-          :name="sortIcon('participants')"
+          :name="sortIcon(column.getIsSorted())"
           class="size-4"
           :class="
-            sort?.column === 'participants'
+            column.getIsSorted()
               ? 'text-highlighted'
               : 'text-dimmed opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100'
           "
         />
-        <span class="sr-only">{{ sortState("participants") }}</span>
+        <span class="sr-only">{{ sortState(column.getIsSorted()) }}</span>
       </button>
       <template v-else>{{ t("home.columns.participants") }}</template>
     </template>
-    <template #totalSpent-header>
+    <template #totalSpent-header="{ column }">
       <button
-        v-if="sortable.includes('totalSpent')"
+        v-if="column.getCanSort()"
         type="button"
         class="group inline-flex items-center gap-1 whitespace-nowrap font-semibold flex-row-reverse"
         :aria-label="t('home.sort.by', { column: t('home.columns.totalSpent') })"
-        @click="sort = nextSort(sort, 'totalSpent')"
+        @click="column.getToggleSortingHandler()?.($event)"
       >
         {{ t("home.columns.totalSpent") }}
         <UIcon
-          :name="sortIcon('totalSpent')"
+          :name="sortIcon(column.getIsSorted())"
           class="size-4"
           :class="
-            sort?.column === 'totalSpent'
+            column.getIsSorted()
               ? 'text-highlighted'
               : 'text-dimmed opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100'
           "
         />
-        <span class="sr-only">{{ sortState("totalSpent") }}</span>
+        <span class="sr-only">{{ sortState(column.getIsSorted()) }}</span>
       </button>
       <template v-else>{{ t("home.columns.totalSpent") }}</template>
     </template>
-    <template #balance-header>
+    <template #balance-header="{ column }">
       <button
-        v-if="sortable.includes('balance')"
+        v-if="column.getCanSort()"
         type="button"
         class="group inline-flex items-center gap-1 whitespace-nowrap font-semibold flex-row-reverse"
         :aria-label="t('home.sort.by', { column: t('home.columns.balance') })"
-        @click="sort = nextSort(sort, 'balance')"
+        @click="column.getToggleSortingHandler()?.($event)"
       >
         {{ t("home.columns.balance") }}
         <UIcon
-          :name="sortIcon('balance')"
+          :name="sortIcon(column.getIsSorted())"
           class="size-4"
           :class="
-            sort?.column === 'balance'
+            column.getIsSorted()
               ? 'text-highlighted'
               : 'text-dimmed opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100'
           "
         />
-        <span class="sr-only">{{ sortState("balance") }}</span>
+        <span class="sr-only">{{ sortState(column.getIsSorted()) }}</span>
       </button>
       <template v-else>{{ t("home.columns.balance") }}</template>
     </template>
-    <template #lastActivity-header>
+    <template #lastActivity-header="{ column }">
       <button
-        v-if="sortable.includes('lastActivity')"
+        v-if="column.getCanSort()"
         type="button"
         class="group inline-flex items-center gap-1 whitespace-nowrap font-semibold"
         :aria-label="t('home.sort.by', { column: t('home.columns.lastActivity') })"
-        @click="sort = nextSort(sort, 'lastActivity')"
+        @click="column.getToggleSortingHandler()?.($event)"
       >
         {{ t("home.columns.lastActivity") }}
         <UIcon
-          :name="sortIcon('lastActivity')"
+          :name="sortIcon(column.getIsSorted())"
           class="size-4"
           :class="
-            sort?.column === 'lastActivity'
+            column.getIsSorted()
               ? 'text-highlighted'
               : 'text-dimmed opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100'
           "
         />
-        <span class="sr-only">{{ sortState("lastActivity") }}</span>
+        <span class="sr-only">{{ sortState(column.getIsSorted()) }}</span>
       </button>
       <template v-else>{{ t("home.columns.lastActivity") }}</template>
     </template>

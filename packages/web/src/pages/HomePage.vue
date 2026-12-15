@@ -14,17 +14,10 @@
   import AppError from "../components/states/AppError.vue";
   import AppLoading from "../components/states/AppLoading.vue";
   import { FILTER_COLUMN_MIN_WIDTH } from "../config/layout";
+  import type { ColumnSort } from "../components/home/sorting";
   import { useLayout } from "../composables/layout";
   import { appIcons } from "../config/icons";
-  import {
-    filterGroups,
-    NO_FILTERS,
-    panelFilterCount,
-    sortableColumns,
-    sortGroups,
-    type GroupFilters,
-    type GroupSort,
-  } from "../groupList";
+  import { filterGroups, NO_FILTERS, panelFilterCount, sortableColumns, type GroupFilters } from "../groupList";
   import { useGroupList } from "../queries/groups";
 
   const { t, locale } = useI18n();
@@ -42,18 +35,13 @@
     return count > 0 ? t("home.filters.openActive", { count }) : t("home.filters.open");
   });
 
-  const sort = ref<GroupSort>();
+  const sorting = ref<ColumnSort[]>([]);
 
   const found = computed(() => filterGroups(groups.value ?? [], filters.value, locale.value));
   const sortable = computed(() => sortableColumns(found.value));
 
-  /** The chosen order, unless a filter has made its column unfit, as an amount column over several currencies. */
-  const order = computed(() =>
-    sort.value !== undefined && sortable.value.includes(sort.value.column) ? sort.value : undefined,
-  );
-  const ordered = computed(() => sortGroups(found.value, order.value, locale.value));
-  const active = computed(() => ordered.value.filter((group) => !group.archived));
-  const archived = computed(() => ordered.value.filter((group) => group.archived));
+  const active = computed(() => found.value.filter((group) => !group.archived));
+  const archived = computed(() => found.value.filter((group) => group.archived));
 
   async function retry(): Promise<void> {
     await refetch();
@@ -110,7 +98,7 @@
 
         <GroupRows
           v-if="active.length > 0"
-          v-model:sort="sort"
+          v-model:sorting="sorting"
           :sortable="sortable"
           :groups="active"
           :layout="layout"
@@ -129,7 +117,7 @@
           </template>
           <template #content>
             <GroupRows
-              v-model:sort="sort"
+              v-model:sorting="sorting"
               :sortable="sortable"
               :groups="archived"
               :layout="layout"

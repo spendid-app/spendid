@@ -175,15 +175,6 @@ export function panelFilterCount(filters: GroupFilters): number {
 /** Columns of the group table that can order the rows. */
 export type SortColumn = "title" | "participants" | "totalSpent" | "balance" | "lastActivity";
 
-/** Which way a column orders the rows. */
-type SortDirection = "asc" | "desc";
-
-/** The order of the rows: by which column and which way. */
-export interface GroupSort {
-  column: SortColumn;
-  direction: SortDirection;
-}
-
 /** Columns that hold an amount, which only compare within one currency. */
 const AMOUNT_COLUMNS: ReadonlySet<SortColumn> = new Set(["totalSpent", "balance"]);
 
@@ -198,77 +189,4 @@ export function sortableColumns(groups: readonly GroupListItem[]): SortColumn[] 
   return (["title", "participants", "totalSpent", "balance", "lastActivity"] as const).filter(
     (column) => single || !AMOUNT_COLUMNS.has(column),
   );
-}
-
-/** Next order of a column when its header is activated: ascending, then descending, then the order of the server. */
-export function nextSort(current: GroupSort | undefined, column: SortColumn): GroupSort | undefined {
-  if (current?.column !== column) {
-    return { column, direction: "asc" };
-  }
-
-  return current.direction === "asc" ? { column, direction: "desc" } : undefined;
-}
-
-function compareBigInt(a: bigint, b: bigint): number {
-  if (a === b) {
-    return 0;
-  }
-
-  return a < b ? -1 : 1;
-}
-
-function activityTime(group: GroupListItem): number | undefined {
-  const entry = group.summary.latestActivity;
-
-  return entry === null ? undefined : new Date(entry.at).getTime();
-}
-
-function compareBy(a: GroupListItem, b: GroupListItem, column: SortColumn, locale: string): number {
-  switch (column) {
-    case "title":
-      return a.title.localeCompare(b.title, locale, { sensitivity: "base" });
-    case "participants":
-      return a.summary.activeParticipantCount - b.summary.activeParticipantCount;
-    case "totalSpent":
-      return compareBigInt(BigInt(a.summary.totalSpentMinor), BigInt(b.summary.totalSpentMinor));
-    case "balance":
-      return compareBigInt(BigInt(a.summary.balanceMinor), BigInt(b.summary.balanceMinor));
-    case "lastActivity":
-      return (activityTime(a) ?? 0) - (activityTime(b) ?? 0);
-    default:
-      return 0;
-  }
-}
-
-/**
- * Orders the groups by a column.
- *
- * A group without activity comes last in either direction. The order of equal groups is kept.
- *
- * @param groups - Groups to order.
- * @param sort - Column and direction; `undefined` keeps the order given.
- * @param locale - Locale of the display, for the order of the titles.
- */
-export function sortGroups(
-  groups: readonly GroupListItem[],
-  sort: GroupSort | undefined,
-  locale: string,
-): GroupListItem[] {
-  if (sort === undefined) {
-    return [...groups];
-  }
-
-  const sign = sort.direction === "asc" ? 1 : -1;
-
-  return groups.toSorted((a, b) => {
-    if (sort.column === "lastActivity") {
-      const [timeA, timeB] = [activityTime(a), activityTime(b)];
-
-      if (timeA === undefined || timeB === undefined) {
-        return Number(timeA === undefined) - Number(timeB === undefined);
-      }
-    }
-
-    return sign * compareBy(a, b, sort.column, locale);
-  });
 }

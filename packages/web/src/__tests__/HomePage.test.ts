@@ -228,6 +228,22 @@ describe("sorting", () => {
     expect(tableTitles(wrapper)).toEqual(["🍕Italy trip", "FFlatshare"]);
   });
 
+  test.each([
+    ["ascending", 1],
+    ["descending", 2],
+  ])("puts the groups without activity last when %s", async (_direction, clicks) => {
+    useGroups([FLATSHARE_ITEM, ITALY_ITEM]);
+    const wrapper = await mountOverview();
+
+    for (let click = 0; click < clicks; click += 1) {
+      sortButton(wrapper, enUS.home.columns.lastActivity).element.dispatchEvent(new MouseEvent("click"));
+    }
+
+    await vi.waitFor(() => {
+      expect(tableTitles(wrapper)).toEqual(["🍕Italy trip", "FFlatshare"]);
+    });
+  });
+
   test("leaves the amount columns unsorted when the groups are in several currencies", async () => {
     useGroups([ITALY_ITEM, FLATSHARE_ITEM, NEW_YORK_ITEM]);
     const wrapper = await mountOverview();
