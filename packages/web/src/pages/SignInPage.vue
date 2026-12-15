@@ -35,7 +35,7 @@
 <template>
   <AuthLayout>
     <AuthTabs />
-    <h1 class="text-xl font-bold">{{ t("auth.signInTitle") }}</h1>
+    <h1 class="text-center text-xl font-bold">{{ t("auth.signInTitle") }}</h1>
     <UForm :state="state" :validate="validate" class="flex flex-col gap-4" @submit="submit">
       <UFormField name="email" :label="t('auth.fields.email')">
         <UInput v-model="state.email" type="email" autocomplete="username" class="w-full" />

@@ -70,7 +70,7 @@
 <template>
   <AuthLayout>
     <AuthTabs />
-    <h1 class="text-xl font-bold">{{ t("auth.signUpTitle") }}</h1>
+    <h1 class="text-center text-xl font-bold">{{ t("auth.signUpTitle") }}</h1>
     <template v-if="signUpMode === 'closed'">
       <p class="text-sm text-muted" data-test="registration-closed">{{ t("auth.registrationClosed") }}</p>
       <UButton block :to="{ name: ROUTE_NAMES.signIn }" :label="t('auth.signIn')" />
