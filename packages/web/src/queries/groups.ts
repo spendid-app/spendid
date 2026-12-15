@@ -7,7 +7,7 @@ import {
   type EntryKey,
 } from "@pinia/colada";
 import { archiveGroupMutation, listGroups, schemas, unarchiveGroupMutation, type GroupListItem } from "@spendid/client";
-import type { Ref } from "vue";
+import { computed, type ComputedRef, type Ref } from "vue";
 
 /** Key of the list of every group of the account, all its pages read. */
 const GROUP_LIST_KEY: EntryKey = ["groupList"];
@@ -42,19 +42,23 @@ const groupListQuery = defineQueryOptions({
 interface GroupListState {
   groups: Ref<GroupListItem[] | undefined>;
   status: Ref<DataStateStatus>;
+  /** Whether a read is under way, the first one or a later one. */
+  loading: Ref<boolean>;
   refetch: () => Promise<unknown>;
 }
 
 /** Reads every group of the account, each with its summary. */
 export function useGroupList(): GroupListState {
-  const { data, status, refetch } = useQuery(groupListQuery);
+  const { data, status, isLoading, refetch } = useQuery(groupListQuery);
 
-  return { groups: data, status, refetch };
+  return { groups: data, status, loading: isLoading, refetch };
 }
 
 /** Archives and restores groups for the signed-in account only. */
 interface GroupArchiving {
   setArchived: (groupId: string, archived: boolean) => void;
+  /** Whether a request to archive or restore a group is under way. */
+  isArchiving: ComputedRef<boolean>;
 }
 
 /** Archives and restores groups, then reads the list again. */
@@ -69,6 +73,7 @@ export function useGroupArchiving(): GroupArchiving {
   const restore = useMutation({ ...unarchiveGroupMutation(), onSettled: refresh });
 
   return {
+    isArchiving: computed(() => archive.isLoading.value || restore.isLoading.value),
     setArchived(groupId: string, archived: boolean): void {
       (archived ? archive : restore).mutate({ path: { groupId } });
     },

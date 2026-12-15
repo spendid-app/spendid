@@ -22,7 +22,7 @@
 
   const { t, locale } = useI18n();
   const layout = useLayout();
-  const { groups, status, refetch } = useGroupList();
+  const { groups, status, loading, refetch } = useGroupList();
 
   const filters = ref<GroupFilters>({ ...NO_FILTERS });
   const filtersOpen = ref(false);
@@ -100,6 +100,7 @@
           v-if="active.length > 0"
           v-model:sorting="sorting"
           :sortable="sortable"
+          :loading="loading"
           :groups="active"
           :layout="layout"
           :label="t('home.groups')"
@@ -119,6 +120,7 @@
             <GroupRows
               v-model:sorting="sorting"
               :sortable="sortable"
+              :loading="loading"
               :groups="archived"
               :layout="layout"
               :label="t('home.archivedGroups')"

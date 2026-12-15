@@ -336,6 +336,98 @@ describe("row", () => {
   });
 });
 
+/** A response held back until the test releases it. */
+interface Gate {
+  opened: Promise<void>;
+  open: () => void;
+}
+
+function closedGate(): Gate {
+  const { promise, resolve } = Promise.withResolvers<void>();
+
+  return { opened: promise, open: resolve };
+}
+
+describe("context menu of a row", () => {
+  test("offers to open the group, in this tab or a new one, and to archive it", async () => {
+    const requests: string[] = [];
+    server.use(
+      http.put(`${API_URL}/groups/:groupId/archive`, ({ params }) => {
+        requests.push(String(params["groupId"]));
+
+        return new HttpResponse(null, { status: 204 });
+      }),
+    );
+    useGroups([ITALY_ITEM]);
+    const wrapper = await mountOverview();
+
+    await wrapper.get("main tbody tr").trigger("contextmenu");
+
+    const items = await vi.waitUntil(() => {
+      const found = [...document.querySelectorAll<HTMLElement>('[role="menuitem"]')];
+
+      return found.length > 0 ? found : undefined;
+    });
+    expect(items.map((item) => item.textContent.trim())).toEqual([
+      enUS.home.open,
+      enUS.home.openInNewTab,
+      enUS.home.archive,
+    ]);
+    expect(items[1]?.getAttribute("target")).toBe("_blank");
+    expect(items[1]?.getAttribute("href")).toContain(ITALY.id);
+
+    items[2]?.click();
+
+    await vi.waitFor(() => {
+      expect(requests).toEqual([ITALY.id]);
+    });
+  });
+});
+
+describe("loading of the table", () => {
+  test("is shown while a group is archived and while the list is read again", async () => {
+    const archiving = closedGate();
+    const reading = closedGate();
+    let reads = 0;
+    server.use(
+      http.get(`${API_URL}/groups`, async () => {
+        reads += 1;
+
+        if (reads > 1) {
+          await reading.opened;
+        }
+
+        return HttpResponse.json({ items: [ITALY_ITEM], nextCursor: null });
+      }),
+      http.put(`${API_URL}/groups/:groupId/archive`, async () => {
+        await archiving.opened;
+
+        return new HttpResponse(null, { status: 204 });
+      }),
+      ...shellHandlers(),
+    );
+    const wrapper = await mountOverview();
+    expect(wrapper.get("main table").attributes("aria-busy")).toBeUndefined();
+
+    await wrapper.get(`main button[aria-label="Archive Italy trip"]`).trigger("click");
+    await vi.waitFor(() => {
+      expect(wrapper.get("main table").attributes("aria-busy")).toBe("true");
+    });
+    expect(reads).toBe(1);
+
+    archiving.open();
+    await vi.waitFor(() => {
+      expect(reads).toBe(2);
+    });
+    expect(wrapper.get("main table").attributes("aria-busy")).toBe("true");
+
+    reading.open();
+    await vi.waitFor(() => {
+      expect(wrapper.get("main table").attributes("aria-busy")).toBeUndefined();
+    });
+  });
+});
+
 describe("empty state", () => {
   test("offers to create or join a group", async () => {
     useGroups([]);

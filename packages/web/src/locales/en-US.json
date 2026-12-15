@@ -63,6 +63,8 @@
     "net": "Net {amount}",
     "archive": "Archive",
     "restore": "Restore",
+    "open": "Open",
+    "openInNewTab": "Open in a new tab",
     "actions": "Actions of {group}",
     "archiveGroup": "Archive {group}",
     "restoreGroup": "Restore {group}",
