@@ -85,10 +85,10 @@ describe("filterGroups", () => {
 });
 
 describe("countGroupsBy", () => {
-  test("counts the groups of each currency, balance and role", () => {
-    const groups = [group("Italy trip", "EUR", "8640"), group("Flatshare", "EUR", "-1250"), group("Ski", "CHF", "0")];
+  const groups = [group("Italy trip", "EUR", "8640"), group("Flatshare", "EUR", "-1250"), group("Ski", "CHF", "0")];
 
-    const counts = countGroupsBy(groups);
+  test("counts the groups of each currency, balance and role", () => {
+    const counts = countGroupsBy(groups, NO_FILTERS, "en-US");
 
     expect([...counts.currencies]).toEqual([
       ["EUR", 2],
@@ -96,6 +96,14 @@ describe("countGroupsBy", () => {
     ]);
     expect(counts.balances).toEqual({ all: 3, owed: 1, owe: 1, settled: 1 });
     expect([...counts.roles]).toEqual([[ITALY.role, 3]]);
+  });
+
+  test("counts what the other filters keep, and leaves the filter of the same kind out", () => {
+    const counts = countGroupsBy(groups, { ...NO_FILTERS, currencies: ["EUR"], balance: "settled" }, "en-US");
+
+    expect([...counts.currencies]).toEqual([["CHF", 1]]);
+    expect(counts.balances).toEqual({ all: 2, owed: 1, owe: 1, settled: 0 });
+    expect([...counts.roles]).toEqual([]);
   });
 });
 

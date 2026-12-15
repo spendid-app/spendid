@@ -45,16 +45,18 @@
     return symbol === code ? code : `${symbol} ${code}`;
   }
 
-  const counts = computed(() => countGroupsBy(groups));
+  const counts = computed(() => countGroupsBy(groups, filters.value, locale.value));
+
+  /** The currencies and the roles of the account, whatever the filters: an option stays when no group is left for it. */
+  const currencies = computed(() => [...new Set(groups.map((group) => group.currencyCode))].toSorted());
+  const roles = computed(() => new Set(groups.map((group) => group.role)));
 
   const currencyOptions = computed<FilterOption[]>(() =>
-    [...counts.value.currencies]
-      .toSorted(([a], [b]) => a.localeCompare(b))
-      .map(([code, count]) => ({
-        value: code,
-        label: currencyLabel(code),
-        count,
-      })),
+    currencies.value.map((code) => ({
+      value: code,
+      label: currencyLabel(code),
+      count: counts.value.currencies.get(code) ?? 0,
+    })),
   );
 
   const balanceOptions = computed<FilterOption[]>(() =>
@@ -66,7 +68,11 @@
   );
 
   const roleOptions = computed<FilterOption[]>(() => [
-    { value: "all", label: t("home.filters.allRoles"), count: groups.length },
+    {
+      value: "all",
+      label: t("home.filters.allRoles"),
+      count: [...counts.value.roles.values()].reduce((sum, count) => sum + count, 0),
+    },
     ...ROLES.map((role) => ({
       value: role,
       label: t(`home.filters.roles.${role}`),
@@ -76,7 +82,7 @@
 
   /** A filter that has nothing to tell apart is not offered. */
   const showsCurrency = computed(() => currencyOptions.value.length > 1);
-  const showsRole = computed(() => counts.value.roles.size > 1);
+  const showsRole = computed(() => roles.value.size > 1);
 
   function update(change: Partial<GroupFilters>): void {
     filters.value = { ...filters.value, ...change };

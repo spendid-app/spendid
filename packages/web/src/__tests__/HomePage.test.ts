@@ -172,6 +172,12 @@ describe("filters", () => {
     expect(column.text()).toContain("EUR 2");
     expect(column.text()).toContain("USD 1");
     expect(wrapper.text()).not.toContain(enUS.home.filters.open);
+
+    await pick("radio", enUS.home.filters.balances.owe);
+    await vi.waitFor(() => {
+      expect(column.text()).toContain("USD 1");
+      expect(column.text()).toContain("EUR 1");
+    });
   });
 
   test("open in a drawer on a narrow window", async () => {

@@ -117,7 +117,7 @@ export function filterGroups(groups: readonly GroupListItem[], filters: GroupFil
   );
 }
 
-/** Number of groups each option of the filters keeps, over all the groups of the account. */
+/** Number of groups each option of the filters would keep, the other filters being applied. */
 export interface GroupCounts {
   currencies: Map<string, number>;
   balances: Record<BalanceFilter, number>;
@@ -128,23 +128,40 @@ function increment(counts: Map<string, number>, key: string): void {
   counts.set(key, (counts.get(key) ?? 0) + 1);
 }
 
-/** Counts the groups of every option of the filters: each currency, each balance and each role. */
-export function countGroupsBy(groups: readonly GroupListItem[]): GroupCounts {
+/**
+ * Counts the groups of every option of the filters: each currency, each balance and each role.
+ *
+ * The count of an option holds the groups that the other filters keep, so it is the number of groups the list would
+ * show when the option is chosen. The filter of the option's own kind does not count, or choosing another option of
+ * it would always show zero.
+ *
+ * @param groups - Every group of the account.
+ * @param filters - The filters in force.
+ * @param locale - Locale of the display, for the search.
+ */
+export function countGroupsBy(groups: readonly GroupListItem[], filters: GroupFilters, locale: string): GroupCounts {
   const counts: GroupCounts = {
     currencies: new Map(),
-    balances: { all: groups.length, owed: 0, owe: 0, settled: 0 },
+    balances: { all: 0, owed: 0, owe: 0, settled: 0 },
     roles: new Map(),
   };
 
-  for (const group of groups) {
+  for (const group of filterGroups(groups, { ...filters, currencies: [] }, locale)) {
     increment(counts.currencies, group.currencyCode);
-    increment(counts.roles, group.role);
+  }
+
+  for (const group of filterGroups(groups, { ...filters, balance: "all" }, locale)) {
+    counts.balances.all += 1;
 
     for (const balance of ["owed", "owe", "settled"] as const) {
       if (matchesBalance(group, balance)) {
         counts.balances[balance] += 1;
       }
     }
+  }
+
+  for (const group of filterGroups(groups, { ...filters, role: "all" }, locale)) {
+    increment(counts.roles, group.role);
   }
 
   return counts;
