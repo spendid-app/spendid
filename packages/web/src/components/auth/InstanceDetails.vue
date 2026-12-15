@@ -54,7 +54,7 @@
         <template v-for="capability in capabilities" :key="capability.label">
           <dt class="text-muted">{{ capability.label }}</dt>
           <dd>
-            <UBadge :color="capability.color" variant="subtle" size="md" :label="capability.status" />
+            <UBadge :color="capability.color" variant="subtle" :label="capability.status" />
           </dd>
         </template>
       </dl>
