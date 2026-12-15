@@ -38,7 +38,7 @@
       {
         label: t("auth.instance.emails"),
         status: t(`auth.instance.status.${sendsEmails.value ? "enabled" : "disabled"}`),
-        color: sendsEmails.value ? "success" : "neutral",
+        color: sendsEmails.value ? "success" : "warning",
       },
     ];
   });
