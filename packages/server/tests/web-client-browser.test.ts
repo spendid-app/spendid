@@ -10,6 +10,9 @@ import { readTestVars } from "./test-vars";
 
 const BROWSER_TIMEOUT_MS = 60_000;
 
+/** Time left to the browser to be idle, after which the spotlight of a card follows the pointer. */
+const SPOTLIGHT_IDLE_MS = 500;
+
 /** A page of the client that a visitor without a session reaches. */
 const CLIENT_ROUTE = "/sign-in";
 
@@ -24,11 +27,23 @@ const PRIMARY_COLOR_VARIABLE = "--ui-primary";
 
 type ColorScheme = "light" | "dark";
 
-/** What the page saw: the directives it refused, the errors of its console, and the primary color it resolved. */
+/** Card of the screens without navigation, whose spotlight follows the pointer through an inline style property. */
+const SPOTLIGHT_CARD = '[data-slot="root"]:has(> [data-slot="spotlight"])';
+
+/** Custom property that the spotlight writes on its card, empty until the pointer moved over it. */
+const SPOTLIGHT_VARIABLE = "--spotlight-x";
+
+/**
+ * What the page saw, once the pointer moved over its card.
+ *
+ * The directives it refused, the errors of its console, the primary color it resolved, and the position the
+ * spotlight of its card took.
+ */
 type PageLoad = {
   readonly violations: readonly string[];
   readonly errors: readonly string[];
   readonly primaryColor: string;
+  readonly spotlightX: string;
 };
 
 const violationsParser = z.array(z.string());
@@ -57,6 +72,25 @@ function recordErrors(page: Page): readonly string[] {
 }
 
 /** Loads a client route of the build, served by the application with its headers, in a headless Chromium. */
+/** Moves the pointer across the card of the page, then reads where its spotlight is. */
+async function moveSpotlight(page: Page): Promise<string> {
+  const card = page.locator(SPOTLIGHT_CARD);
+  // The card starts following the pointer once the browser is idle.
+  await page.waitForTimeout(SPOTLIGHT_IDLE_MS);
+  const box = await card.boundingBox();
+
+  if (box === null) {
+    return "";
+  }
+
+  await page.mouse.move(box.x + box.width / 3, box.y + box.height / 3);
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2, { steps: 5 });
+
+  return z
+    .string()
+    .parse(await card.evaluate((element, name) => element.style.getPropertyValue(name), SPOTLIGHT_VARIABLE));
+}
+
 async function loadBuiltClient(colorScheme: ColorScheme, route: string = CLIENT_ROUTE): Promise<PageLoad> {
   const app = createOfflineApp({ webClientDir: WEB_CLIENT_DIR });
   const server = Bun.serve({ port: 0, fetch: app.fetch });
@@ -69,8 +103,10 @@ async function loadBuiltClient(colorScheme: ColorScheme, route: string = CLIENT_
     await page.addInitScript(RECORD_VIOLATIONS);
     await page.goto(new URL(route, server.url).href, { waitUntil: "networkidle" });
     await page.waitForSelector(APP_ROOT);
+    const spotlightX = await moveSpotlight(page);
 
     return {
+      spotlightX,
       violations: violationsParser.parse(await page.evaluate("violations")),
       errors,
       primaryColor: z.string().parse(await page.evaluate(READ_PRIMARY_COLOR)),
@@ -94,6 +130,7 @@ describe.skipIf(!readTestVars().WEB_CLIENT_BROWSER_TEST)("built web client in Ch
         expect(load.violations).toEqual([]);
         expect(load.errors).toEqual([]);
         expect(load.primaryColor).not.toBe("");
+        expect(load.spotlightX).not.toBe("");
       }
 
       expect(dark.primaryColor).not.toBe(light.primaryColor);
@@ -108,6 +145,7 @@ describe.skipIf(!readTestVars().WEB_CLIENT_BROWSER_TEST)("built web client in Ch
 
       expect(load.violations).toEqual([]);
       expect(load.errors).toEqual([]);
+      expect(load.spotlightX).not.toBe("");
     },
     BROWSER_TIMEOUT_MS,
   );
