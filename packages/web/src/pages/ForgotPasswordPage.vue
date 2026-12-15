@@ -52,8 +52,14 @@
     />
     <UForm v-else :schema="schema" :state="state" class="flex flex-col gap-4" @submit="submit">
       <p class="text-sm text-muted">{{ t("auth.forgotPasswordHelp") }}</p>
-      <UFormField name="email" :label="t('auth.fields.email')" :hint="t('auth.hints.signInEmail')">
-        <UInput v-model="state.email" type="email" autocomplete="username" class="w-full" />
+      <UFormField name="email" :label="t('auth.fields.email')" required>
+        <UInput
+          v-model="state.email"
+          type="email"
+          autocomplete="username"
+          :placeholder="t('auth.placeholders.email')"
+          class="w-full"
+        />
       </UFormField>
       <AuthFailureAlert v-if="failure !== null" :failure="failure" />
       <UButton type="submit" block :loading="pending" :label="t('auth.sendResetLink')" />

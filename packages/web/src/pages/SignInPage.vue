@@ -32,11 +32,23 @@
     <AuthTabs />
     <h1 class="text-center text-xl font-bold">{{ t("auth.signInTitle") }}</h1>
     <UForm :schema="schema" :state="state" class="flex flex-col gap-4" @submit="submit">
-      <UFormField name="email" :label="t('auth.fields.email')" :hint="t('auth.hints.signInEmail')">
-        <UInput v-model="state.email" type="email" autocomplete="username" class="w-full" />
+      <UFormField name="email" :label="t('auth.fields.email')" required>
+        <UInput
+          v-model="state.email"
+          type="email"
+          autocomplete="username"
+          :placeholder="t('auth.placeholders.email')"
+          class="w-full"
+        />
       </UFormField>
-      <UFormField name="password" :label="t('auth.fields.password')" :hint="t('auth.hints.signInPassword')">
-        <UInput v-model="state.password" type="password" autocomplete="current-password" class="w-full" />
+      <UFormField name="password" :label="t('auth.fields.password')" required>
+        <UInput
+          v-model="state.password"
+          type="password"
+          autocomplete="current-password"
+          :placeholder="t('auth.placeholders.password')"
+          class="w-full"
+        />
       </UFormField>
       <AuthFailureAlert v-if="failure !== null" :failure="failure" />
       <UButton type="submit" block :loading="pending" :label="t('auth.signIn')" />

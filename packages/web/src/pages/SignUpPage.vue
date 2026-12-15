@@ -82,27 +82,46 @@
       :description="t('auth.confirmEmail', { email: confirmationSentTo })"
     />
     <UForm v-else :schema="schema" :state="state" class="flex flex-col gap-4" @submit="submit">
-      <UFormField name="name" :label="t('auth.fields.name')" :hint="t('auth.hints.name')">
-        <UInput v-model="state.name" autocomplete="nickname" class="w-full" />
+      <UFormField name="name" :label="t('auth.fields.name')" required>
+        <UInput
+          v-model="state.name"
+          autocomplete="nickname"
+          :placeholder="t('auth.placeholders.name')"
+          class="w-full"
+        />
       </UFormField>
-      <UFormField name="email" :label="t('auth.fields.email')" :hint="t('auth.hints.signUpEmail')">
-        <UInput v-model="state.email" type="email" autocomplete="email" class="w-full" />
+      <UFormField name="email" :label="t('auth.fields.email')" required>
+        <UInput
+          v-model="state.email"
+          type="email"
+          autocomplete="email"
+          :placeholder="t('auth.placeholders.email')"
+          class="w-full"
+        />
       </UFormField>
-      <UFormField name="password" :label="t('auth.fields.password')" :hint="passwordHelp">
-        <UInput v-model="state.password" type="password" autocomplete="new-password" class="w-full" />
+      <UFormField name="password" :label="t('auth.fields.password')" :help="passwordHelp" required>
+        <UInput
+          v-model="state.password"
+          type="password"
+          autocomplete="new-password"
+          :placeholder="t('auth.placeholders.password')"
+          class="w-full"
+        />
       </UFormField>
-      <UFormField
-        name="passwordConfirmation"
-        :label="t('auth.fields.passwordConfirmation')"
-        :hint="t('auth.hints.confirmation')"
-      >
-        <UInput v-model="state.passwordConfirmation" type="password" autocomplete="new-password" class="w-full" />
+      <UFormField name="passwordConfirmation" :label="t('auth.fields.passwordConfirmation')" required>
+        <UInput
+          v-model="state.passwordConfirmation"
+          type="password"
+          autocomplete="new-password"
+          :placeholder="t('auth.placeholders.password')"
+          class="w-full"
+        />
       </UFormField>
       <UFormField
         v-if="offersCode"
         name="registrationCode"
         :label="t('auth.fields.registrationCode')"
-        :hint="needsCode ? t('auth.hints.required') : t('auth.hints.optional')"
+        :required="needsCode"
         :help="t('auth.fields.registrationCodeHelp')"
       >
         <UInput v-model="state.registrationCode" autocomplete="off" class="w-full" />

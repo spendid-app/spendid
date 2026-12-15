@@ -83,23 +83,15 @@
     "registrationClosed": "Registration is closed on this server. Ask its administrator for an account.",
     "instanceVersion": "{instance} · version {version}",
     "instance": {
-      "details": "About this server",
-      "registration": {
-        "open": "Anyone can create an account.",
-        "invite": "An account needs an invitation code.",
-        "closed": "Account creation is closed."
-      },
-      "emailsSent": "It sends e-mails: it confirms new addresses and resets forgotten passwords.",
-      "emailsNotSent": "It sends no e-mail: its administrator resets forgotten passwords."
-    },
-    "hints": {
-      "signInEmail": "The address of your account.",
-      "signInPassword": "The one you chose when signing up.",
-      "signUpEmail": "Used to sign in.",
-      "name": "Shown to the members of your groups.",
-      "confirmation": "Type it again.",
-      "required": "Required",
-      "optional": "Optional"
+      "registration": "Registration",
+      "emails": "E-mails",
+      "status": {
+        "open": "Open",
+        "invite": "By invitation",
+        "closed": "Closed",
+        "enabled": "Enabled",
+        "disabled": "Disabled"
+      }
     },
     "fields": {
       "email": "E-mail",
@@ -125,7 +117,12 @@
       "invalidToken": "This link is no longer valid. Ask for a new one."
     },
     "repository": "Source code on GitHub",
-    "documentation": "Documentation"
+    "documentation": "Documentation",
+    "placeholders": {
+      "email": "email{'@'}example.com",
+      "password": "************",
+      "name": "Alex"
+    }
   },
   "errors": {
     "unreachable": "The server cannot be reached. Check your connection and try again.",
