@@ -53,22 +53,22 @@
       <AuthFailureAlert v-if="failure !== null" :failure="failure" />
       <UButton type="submit" block :loading="pending" :label="t('auth.signIn')" />
     </UForm>
-    <UButton
-      variant="link"
-      color="neutral"
-      class="self-center"
-      :to="{ name: ROUTE_NAMES.forgotPassword }"
-      :label="t('auth.forgotPassword')"
-    />
-    <UButton
-      v-if="signUpMode !== 'closed'"
-      variant="link"
-      color="neutral"
-      class="self-center"
-      data-test="to-sign-up"
-      :to="{ name: ROUTE_NAMES.signUp, query: route.query }"
-      :label="t('auth.noAccount')"
-    />
+    <div class="flex flex-col items-center">
+      <UButton
+        variant="link"
+        color="neutral"
+        :to="{ name: ROUTE_NAMES.forgotPassword }"
+        :label="t('auth.forgotPassword')"
+      />
+      <UButton
+        v-if="signUpMode !== 'closed'"
+        variant="link"
+        color="neutral"
+        data-test="to-sign-up"
+        :to="{ name: ROUTE_NAMES.signUp, query: route.query }"
+        :label="t('auth.noAccount')"
+      />
+    </div>
     <p v-if="signUpMode === 'closed'" class="text-sm text-muted" data-test="registration-closed">
       {{ t("auth.registrationClosed") }}
     </p>
