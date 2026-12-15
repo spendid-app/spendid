@@ -715,6 +715,21 @@ describe("list that no group matches", () => {
   });
 });
 
+describe("search of the overview", () => {
+  test("takes the focus when the slash key is pressed", async () => {
+    useGroups([ITALY_ITEM]);
+    const wrapper = await mountOverview();
+    const input = wrapper.get(`main input[aria-label="${enUS.home.search}"]`).element;
+    expect(document.activeElement).not.toBe(input);
+
+    document.dispatchEvent(new KeyboardEvent("keydown", { key: "/", bubbles: true }));
+
+    await vi.waitFor(() => {
+      expect(document.activeElement).toBe(input);
+    });
+  });
+});
+
 describe("empty state", () => {
   test("offers to create or join a group", async () => {
     useGroups([]);

@@ -2,8 +2,10 @@
   import UButton from "@nuxt/ui/components/Button.vue";
   import UCollapsible from "@nuxt/ui/components/Collapsible.vue";
   import UInput from "@nuxt/ui/components/Input.vue";
+  import UKbd from "@nuxt/ui/components/Kbd.vue";
+  import { defineShortcuts } from "@nuxt/ui/composables/defineShortcuts";
   import { useMediaQuery } from "@vueuse/core";
-  import { computed, ref, watch } from "vue";
+  import { computed, ref, useTemplateRef, watch } from "vue";
   import { useI18n } from "vue-i18n";
   import BalanceTotals from "../components/home/BalanceTotals.vue";
   import GroupActions from "../components/home/GroupActions.vue";
@@ -58,6 +60,11 @@
     { deep: true },
   );
 
+  /** Key that moves the focus to the search, and the hint the search shows for it. */
+  const SEARCH_SHORTCUT = "/";
+  const search = useTemplateRef("search");
+  defineShortcuts({ [SEARCH_SHORTCUT]: () => search.value?.inputRef?.focus() });
+
   function resetFilters(): void {
     filters.value = { ...NO_FILTERS };
   }
@@ -97,13 +104,18 @@
       <div class="flex min-w-0 flex-1 flex-col gap-4">
         <div class="flex flex-wrap items-center gap-2">
           <UInput
+            ref="search"
             v-model="filters.search"
             type="search"
             :icon="appIcons.search"
             :placeholder="t('home.searchPlaceholder')"
             :aria-label="t('home.search')"
             class="min-w-48 flex-1"
-          />
+          >
+            <template v-if="layout !== 'phone' && filters.search === ''" #trailing>
+              <UKbd :value="SEARCH_SHORTCUT" aria-hidden="true" />
+            </template>
+          </UInput>
           <UButton
             v-if="!filterColumn"
             :icon="appIcons.filters"
