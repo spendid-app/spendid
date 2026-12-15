@@ -1,5 +1,6 @@
 <script setup lang="ts">
   import UButton from "@nuxt/ui/components/Button.vue";
+  import UTooltip from "@nuxt/ui/components/Tooltip.vue";
   import type { GroupListItem } from "@spendid/client";
   import { computed, useId } from "vue";
   import { useI18n } from "vue-i18n";
@@ -91,6 +92,15 @@
     );
   }
 
+  /** What choosing a side does, for its tooltip. */
+  function tooltipOf(currency: string, { side, groupCount }: CardSide): string {
+    if (isChosen(currency, side)) {
+      return t("home.totals.clear");
+    }
+
+    return t(`home.totals.${side}`, { currency, count: groupCount }, groupCount);
+  }
+
   function choose(currency: string, side: CardSide["side"]): void {
     filters.value = isChosen(currency, side)
       ? { ...NO_FILTERS }
@@ -129,36 +139,41 @@
         />
       </svg>
       <div class="@container -mx-2 flex justify-between gap-1">
-        <UButton
+        <UTooltip
           v-for="side in card.sides"
           :key="side.side"
-          color="neutral"
-          variant="ghost"
+          :text="tooltipOf(card.currency, side)"
           :disabled="side.groupCount === 0"
-          :active="isChosen(card.currency, side.side)"
-          active-variant="soft"
-          :aria-pressed="isChosen(card.currency, side.side)"
-          :class="side.side === 'owed' ? 'items-start text-start' : 'items-end text-end'"
-          :ui="SIDE_UI"
-          @click="choose(card.currency, side.side)"
         >
-          <span data-label class="flex items-center gap-1.5 text-sm font-normal whitespace-nowrap text-muted">
-            <BalanceDot :side="side.side" />
-            {{ side.label }}
-            <!-- A narrow card has room for the number alone; assistive technologies always get the words. -->
-            <template v-if="side.groupCount > 0">
-              <span class="sr-only @min-[20rem]:not-sr-only">· {{ t("home.groupCount", side.groupCount) }}</span>
-              <span class="@min-[20rem]:hidden" aria-hidden="true">· {{ side.groupCount }}</span>
-            </template>
-          </span>
-          <span
-            data-amount
-            class="text-xl font-bold whitespace-nowrap tabular-nums sm:text-2xl"
-            :class="side.groupCount === 0 ? 'text-dimmed' : 'text-highlighted'"
+          <UButton
+            color="neutral"
+            variant="ghost"
+            :disabled="side.groupCount === 0"
+            :active="isChosen(card.currency, side.side)"
+            active-variant="soft"
+            :aria-pressed="isChosen(card.currency, side.side)"
+            :class="side.side === 'owed' ? 'items-start text-start' : 'items-end text-end'"
+            :ui="SIDE_UI"
+            @click="choose(card.currency, side.side)"
           >
-            {{ side.amount }}
-          </span>
-        </UButton>
+            <span data-label class="flex items-center gap-1.5 text-sm font-normal whitespace-nowrap text-muted">
+              <BalanceDot :side="side.side" />
+              {{ side.label }}
+              <!-- A narrow card has room for the number alone; assistive technologies always get the words. -->
+              <template v-if="side.groupCount > 0">
+                <span class="sr-only @min-[20rem]:not-sr-only">· {{ t("home.groupCount", side.groupCount) }}</span>
+                <span class="@min-[20rem]:hidden" aria-hidden="true">· {{ side.groupCount }}</span>
+              </template>
+            </span>
+            <span
+              data-amount
+              class="text-xl font-bold whitespace-nowrap tabular-nums sm:text-2xl"
+              :class="side.groupCount === 0 ? 'text-dimmed' : 'text-highlighted'"
+            >
+              {{ side.amount }}
+            </span>
+          </UButton>
+        </UTooltip>
       </div>
     </section>
   </div>

@@ -594,6 +594,19 @@ describe("totals of a currency", () => {
     expect(label.classes()).toContain("whitespace-nowrap");
   });
 
+  test.each([
+    ["what choosing a side will show", "/", "Show the group where I owe EUR"],
+    ["that choosing the chosen side again shows every group", "/?currency=EUR&balance=owe", "Show all groups"],
+  ])("say in a tooltip %s", async (_case, path, tooltip) => {
+    const { wrapper } = await mountAddress(path);
+
+    await totalsButton(wrapper, "EUR", enUS.home.owe).trigger("focus");
+
+    await vi.waitFor(() => {
+      expect(document.querySelector('[role="tooltip"]')?.textContent).toContain(tooltip);
+    });
+  });
+
   test("filter the table to the groups that make up a side, and give every group back when chosen again", async () => {
     const { wrapper, router } = await mountAddress("/");
 
