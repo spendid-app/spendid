@@ -59,3 +59,20 @@ export function formatSignedMinor(minor: string, currency: string, locale: strin
 export function formatMinor(minor: string, currency: string, locale: string): string {
   return formatMinorUnits(minor, currency, locale, "auto");
 }
+
+/**
+ * Gives the symbol a currency is written with in a locale (`€`, `$`, `¥`).
+ *
+ * @param currency - ISO 4217 code of the currency.
+ * @param locale - Locale of the display.
+ * @returns The narrow symbol, or the code itself for a currency that has none (`CHF`).
+ */
+export function currencySymbol(currency: string, locale: string): string {
+  const parts = new Intl.NumberFormat(locale, {
+    style: "currency",
+    currency,
+    currencyDisplay: "narrowSymbol",
+  }).formatToParts(0);
+
+  return parts.find((part) => part.type === "currency")?.value ?? currency;
+}

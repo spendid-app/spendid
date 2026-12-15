@@ -1,7 +1,7 @@
 import { CURRENCY_CODES, getCurrencyExponent } from "@spendid/core";
 import { describe, expect, test } from "vitest";
 import { WITHDRAWN_CODE, withdrawMadeUpCode } from "../../../core/tests/money/withdrawn-code";
-import { formatMinor, formatSignedMinor } from "../money";
+import { currencySymbol, formatMinor, formatSignedMinor } from "../money";
 
 describe("formatMinor", () => {
   test("formats minor units with a sign on a negative amount only", () => {
@@ -53,5 +53,14 @@ describe("formatSignedMinor", () => {
 
   test("refuses an amount that is not an integer", () => {
     expect(() => formatSignedMinor("12.5", "EUR", "en-US")).toThrow(RangeError);
+  });
+});
+
+describe("currencySymbol", () => {
+  test("gives the narrow symbol of a currency, or its code when it has none", () => {
+    expect(currencySymbol("EUR", "en-US")).toBe("€");
+    expect(currencySymbol("USD", "en-US")).toBe("$");
+    expect(currencySymbol("JPY", "en-US")).toBe("¥");
+    expect(currencySymbol("CHF", "en-US")).toBe("CHF");
   });
 });

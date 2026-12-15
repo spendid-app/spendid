@@ -1,10 +1,12 @@
 <script setup lang="ts">
   import UButton from "@nuxt/ui/components/Button.vue";
+  import UIcon from "@nuxt/ui/components/Icon.vue";
   import UCheckboxGroup from "@nuxt/ui/components/CheckboxGroup.vue";
   import URadioGroup from "@nuxt/ui/components/RadioGroup.vue";
   import type { GroupListItem } from "@spendid/client";
   import { computed } from "vue";
   import { useI18n } from "vue-i18n";
+  import { currencySymbol } from "../../money";
   import { appIcons } from "../../config/icons";
   import { countGroupsBy, isFiltering, NO_FILTERS, type BalanceFilter, type GroupFilters } from "../../groupList";
 
@@ -23,15 +25,22 @@
   const { groups } = defineProps<GroupFilterPanelProps>();
   const filters = defineModel<GroupFilters>({ required: true });
 
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
 
   /** Roles a member can have in a group, in the order the filter offers them. */
   const ROLES = ["owner", "member"] as const;
 
   /** Classes of the title of a group of options. */
-  const LEGEND = "text-xs font-semibold uppercase tracking-wide text-muted";
+  const LEGEND = "flex items-center gap-1.5 text-sm font-semibold text-highlighted";
 
   const BALANCES: readonly BalanceFilter[] = ["all", "owed", "owe", "settled"];
+
+  /** A currency by its symbol and its code (`€ EUR`), or by its code alone when it has no other symbol. */
+  function currencyLabel(code: string): string {
+    const symbol = currencySymbol(code, locale.value);
+
+    return symbol === code ? code : `${symbol} ${code}`;
+  }
 
   const counts = computed(() => countGroupsBy(groups));
 
@@ -40,7 +49,7 @@
       .toSorted(([a], [b]) => a.localeCompare(b))
       .map(([code, count]) => ({
         value: code,
-        label: code,
+        label: currencyLabel(code),
         count,
       })),
   );
@@ -77,10 +86,13 @@
       v-if="showsCurrency"
       :model-value="filters.currencies"
       :items="currencyOptions"
-      :legend="t('home.filters.currency')"
       :ui="{ legend: LEGEND }"
       @update:model-value="update({ currencies: $event })"
     >
+      <template #legend>
+        <UIcon :name="appIcons.filterCurrency" class="size-4 text-muted" />
+        {{ t("home.filters.currency") }}
+      </template>
       <template #label="{ item }">
         <span class="flex w-full justify-between gap-2">
           {{ item.label }}
@@ -91,10 +103,13 @@
     <URadioGroup
       :model-value="filters.balance"
       :items="balanceOptions"
-      :legend="t('home.filters.balance')"
       :ui="{ legend: LEGEND }"
       @update:model-value="update({ balance: $event as BalanceFilter })"
     >
+      <template #legend>
+        <UIcon :name="appIcons.filterBalance" class="size-4 text-muted" />
+        {{ t("home.filters.balance") }}
+      </template>
       <template #label="{ item }">
         <span class="flex w-full justify-between gap-2">
           {{ item.label }}
@@ -106,10 +121,13 @@
       v-if="showsRole"
       :model-value="filters.role"
       :items="roleOptions"
-      :legend="t('home.filters.role')"
       :ui="{ legend: LEGEND }"
       @update:model-value="update({ role: $event })"
     >
+      <template #legend>
+        <UIcon :name="appIcons.filterRole" class="size-4 text-muted" />
+        {{ t("home.filters.role") }}
+      </template>
       <template #label="{ item }">
         <span class="flex w-full justify-between gap-2">
           {{ item.label }}
