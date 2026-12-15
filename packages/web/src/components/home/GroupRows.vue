@@ -14,6 +14,7 @@
   import { useGroupArchiving } from "../../queries/groups";
   import { groupSectionLocation } from "../../router/names";
   import TooltipButton from "../TooltipButton.vue";
+  import BalanceAmount from "./BalanceAmount.vue";
 
   interface GroupRowsProps {
     groups: readonly GroupListItem[];
@@ -31,6 +32,8 @@
     participantCount: number;
     totalSpent: string;
     balance: string;
+    /** Whether I am owed the balance, or owe it; `undefined` when it is nil. */
+    balanceSide: "owed" | "owe" | undefined;
     lastActivity: string | undefined;
     archived: boolean;
     toggleArchived: () => void;
@@ -80,6 +83,16 @@
     ];
   }
 
+  function balanceSideOf(balanceMinor: string): GroupRow["balanceSide"] {
+    const balance = BigInt(balanceMinor);
+
+    if (balance === 0n) {
+      return undefined;
+    }
+
+    return balance > 0n ? "owed" : "owe";
+  }
+
   function rowOf(group: GroupListItem): GroupRow {
     return {
       id: group.id,
@@ -89,6 +102,7 @@
       participantCount: group.summary.activeParticipantCount,
       totalSpent: formatMinor(group.summary.totalSpentMinor, group.currencyCode, locale.value),
       balance: formatSignedMinor(group.summary.balanceMinor, group.currencyCode, locale.value),
+      balanceSide: balanceSideOf(group.summary.balanceMinor),
       lastActivity: lastActivityOf(group.summary.latestActivity, group.currencyCode),
       archived: group.archived,
       toggleArchived: () => setArchived(group.id, !group.archived),
@@ -132,7 +146,7 @@
       <span class="tabular-nums">{{ row.original.totalSpent }}</span>
     </template>
     <template #balance-cell="{ row }">
-      <span class="font-semibold text-highlighted tabular-nums">{{ row.original.balance }}</span>
+      <BalanceAmount :amount="row.original.balance" :side="row.original.balanceSide" />
     </template>
     <template #lastActivity-cell="{ row }">
       <span class="text-muted">{{ row.original.lastActivity }}</span>
@@ -182,7 +196,7 @@
           <span class="truncate font-semibold text-highlighted">{{ row.title }}</span>
           <span v-if="row.lastActivity !== undefined" class="truncate text-sm text-muted">{{ row.lastActivity }}</span>
         </span>
-        <span class="font-semibold text-highlighted tabular-nums">{{ row.balance }}</span>
+        <BalanceAmount :amount="row.balance" :side="row.balanceSide" />
       </RouterLink>
       <UDropdownMenu :items="row.actions" :content="{ align: 'end' }">
         <TooltipButton

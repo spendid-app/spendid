@@ -4,6 +4,7 @@
   import { useI18n } from "vue-i18n";
   import { totalsByCurrency } from "../../groupList";
   import { formatSignedMinor } from "../../money";
+  import BalanceDot from "./BalanceDot.vue";
 
   interface BalanceTotalsProps {
     groups: readonly GroupListItem[];
@@ -89,7 +90,7 @@
       <dl class="flex justify-between gap-3">
         <div>
           <dt class="flex items-center gap-1.5 text-sm text-muted">
-            <span class="size-2 rounded-full bg-success opacity-75" aria-hidden="true" />
+            <BalanceDot side="owed" />
             {{ t("home.owed") }}
           </dt>
           <dd
@@ -101,7 +102,7 @@
         </div>
         <div class="text-end">
           <dt class="flex items-center justify-end gap-1.5 text-sm text-muted">
-            <span class="size-2 rounded-full bg-error opacity-70" aria-hidden="true" />
+            <BalanceDot side="owe" />
             {{ t("home.owe") }}
           </dt>
           <dd
