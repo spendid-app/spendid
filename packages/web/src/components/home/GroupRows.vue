@@ -112,13 +112,25 @@
 
   const rows = computed(() => groups.map(rowOf));
 
+  /** Every cell cuts its text with an ellipsis rather than growing, and a fixed layout shares the width of the table. */
+  const CELL = "truncate";
+  const NUMBER_CELL = "truncate text-end";
+
   const columns = computed<TableColumn<GroupRow>[]>(() => [
-    { id: "title", header: t("home.columns.group") },
-    { id: "participants", header: t("home.columns.participants") },
-    { id: "totalSpent", header: t("home.columns.totalSpent"), meta: { class: { th: "text-end", td: "text-end" } } },
-    { id: "balance", header: t("home.columns.balance"), meta: { class: { th: "text-end", td: "text-end" } } },
-    { id: "lastActivity", header: t("home.columns.lastActivity") },
-    { id: "actions", header: () => "", meta: { class: { td: "w-0 text-end" } } },
+    { id: "title", header: t("home.columns.group"), meta: { class: { th: `${CELL} w-1/4`, td: CELL } } },
+    { id: "participants", header: t("home.columns.participants"), meta: { class: { th: `${CELL} w-32`, td: CELL } } },
+    {
+      id: "totalSpent",
+      header: t("home.columns.totalSpent"),
+      meta: { class: { th: `${NUMBER_CELL} w-36`, td: NUMBER_CELL } },
+    },
+    {
+      id: "balance",
+      header: t("home.columns.balance"),
+      meta: { class: { th: `${NUMBER_CELL} w-36`, td: NUMBER_CELL } },
+    },
+    { id: "lastActivity", header: t("home.columns.lastActivity"), meta: { class: { th: CELL, td: CELL } } },
+    { id: "actions", header: () => "", meta: { class: { th: "w-14 xl:w-36", td: "text-end" } } },
   ]);
 </script>
 
@@ -129,14 +141,15 @@
     :columns="columns"
     :aria-label="label"
     :meta="{ class: { tr: 'relative hover:bg-elevated/50' } }"
+    :ui="{ base: 'w-full table-fixed' }"
   >
     <template #title-cell="{ row }">
       <RouterLink
         :to="row.original.to"
-        class="flex items-center gap-2 rounded-md font-semibold text-highlighted after:absolute after:inset-0 focus-visible:outline-2 focus-visible:outline-primary"
+        class="flex min-w-0 items-center gap-2 rounded-md font-semibold text-highlighted after:absolute after:inset-0 focus-visible:outline-2 focus-visible:outline-primary"
       >
         <UAvatar :text="row.original.icon" :alt="row.original.title" size="sm" class="rounded-md" aria-hidden="true" />
-        <span class="truncate">{{ row.original.title }}</span>
+        <span class="truncate" :title="row.original.title">{{ row.original.title }}</span>
       </RouterLink>
     </template>
     <template #participants-cell="{ row }">
@@ -149,7 +162,7 @@
       <BalanceAmount :amount="row.original.balance" :side="row.original.balanceSide" />
     </template>
     <template #lastActivity-cell="{ row }">
-      <span class="text-muted">{{ row.original.lastActivity }}</span>
+      <span class="text-muted" :title="row.original.lastActivity">{{ row.original.lastActivity }}</span>
     </template>
     <template #actions-cell="{ row }">
       <div class="relative flex justify-end">
