@@ -72,6 +72,8 @@
     "restore": "Restore",
     "open": "Open",
     "openInNewTab": "Open in a new tab",
+    "archiveFailed": "“{group}” could not be archived.",
+    "restoreFailed": "“{group}” could not be restored.",
     "actions": "Actions of {group}",
     "archiveGroup": "Archive {group}",
     "restoreGroup": "Restore {group}",

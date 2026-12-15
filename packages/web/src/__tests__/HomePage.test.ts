@@ -318,6 +318,18 @@ describe("archived groups", () => {
     });
   });
 
+  test("name the group that could not be archived", async () => {
+    server.use(http.put(`${API_URL}/groups/:groupId/archive`, () => new HttpResponse(null, { status: 500 })));
+    useGroups([ITALY_ITEM]);
+    const wrapper = await mountOverview();
+
+    await wrapper.get(`main button[aria-label="Archive Italy trip"]`).trigger("click");
+
+    await vi.waitFor(() => {
+      expect(document.body.textContent).toContain("“Italy trip” could not be archived.");
+    });
+  });
+
   test("archive and restore a group, then read the list again", async () => {
     const page: GroupPage = { items: [{ ...ITALY_ITEM }, OLD_TRIP_ITEM], nextCursor: null };
     const requests: string[] = [];

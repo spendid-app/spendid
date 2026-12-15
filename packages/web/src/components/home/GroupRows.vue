@@ -6,6 +6,7 @@
   import UIcon from "@nuxt/ui/components/Icon.vue";
   import UDropdownMenu from "@nuxt/ui/components/DropdownMenu.vue";
   import UTable from "@nuxt/ui/components/Table.vue";
+  import { useToast } from "@nuxt/ui/composables/useToast";
   import type { ActivityEntry, GroupListItem } from "@spendid/client";
   import { computed, shallowRef } from "vue";
   import { useI18n } from "vue-i18n";
@@ -71,6 +72,22 @@
 
   const { t, locale } = useI18n();
   const { setArchived, isArchiving } = useGroupArchiving();
+  const toast = useToast();
+
+  async function toggleArchived(group: GroupListItem): Promise<void> {
+    const archived = !group.archived;
+
+    try {
+      await setArchived(group.id, archived);
+    } catch {
+      // The data layer reports the failure at the top of the page, which may be scrolled away, and without the group.
+      toast.add({
+        title: t(archived ? "home.archiveFailed" : "home.restoreFailed", { group: group.title }),
+        color: "error",
+        icon: appIcons.failure,
+      });
+    }
+  }
 
   /** Items of the menu that a right click on a row opens, for the row that was clicked last. */
   const contextItems = shallowRef<ContextMenuItem[][]>([]);
@@ -126,7 +143,7 @@
         icon: group.archived ? appIcons.restore : appIcons.archive,
         color: group.archived ? "neutral" : "warning",
         class: group.archived ? undefined : WARNING_TONE,
-        onSelect: () => setArchived(group.id, !group.archived),
+        onSelect: () => void toggleArchived(group),
       },
     ];
   }
@@ -156,7 +173,7 @@
       balanceSide: balanceSideOf(group.summary.balanceMinor),
       lastActivity: lastActivityOf(group.summary.latestActivity, group.currencyCode),
       archived: group.archived,
-      toggleArchived: () => setArchived(group.id, !group.archived),
+      toggleArchived: () => void toggleArchived(group),
       actions: actionsOf(group),
     };
   }

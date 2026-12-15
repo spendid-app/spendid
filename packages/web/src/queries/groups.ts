@@ -56,7 +56,8 @@ export function useGroupList(): GroupListState {
 
 /** Archives and restores groups for the signed-in account only. */
 interface GroupArchiving {
-  setArchived: (groupId: string, archived: boolean) => void;
+  /** Archives or restores a group; rejects when the server did not take it. */
+  setArchived: (groupId: string, archived: boolean) => Promise<void>;
   /** Whether a request to archive or restore a group is under way. */
   isArchiving: ComputedRef<boolean>;
 }
@@ -74,8 +75,8 @@ export function useGroupArchiving(): GroupArchiving {
 
   return {
     isArchiving: computed(() => archive.isLoading.value || restore.isLoading.value),
-    setArchived(groupId: string, archived: boolean): void {
-      (archived ? archive : restore).mutate({ path: { groupId } });
+    async setArchived(groupId: string, archived: boolean): Promise<void> {
+      await (archived ? archive : restore).mutateAsync({ path: { groupId } });
     },
   };
 }
