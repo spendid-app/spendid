@@ -5,7 +5,7 @@
   import { computed, useId } from "vue";
   import { useI18n } from "vue-i18n";
   import { NO_FILTERS, totalsByCurrency, type CurrencyTotals, type GroupFilters } from "../../groupList";
-  import { formatSignedMinor } from "../../money";
+  import { formatMinor, formatSignedMinor } from "../../money";
   import BalanceDot from "./BalanceDot.vue";
 
   interface BalanceTotalsProps {
@@ -17,6 +17,8 @@
     side: "owed" | "owe";
     label: string;
     amount: string;
+    /** The amount without its sign, for a sentence that already says which way the money goes. */
+    unsignedAmount: string;
     groupCount: number;
   }
 
@@ -54,12 +56,14 @@
         side: "owed",
         label: t("home.owed"),
         amount: formatSignedMinor(owedMinor, currency, locale.value),
+        unsignedAmount: formatMinor(owedMinor, currency, locale.value),
         groupCount: owedCount,
       },
       {
         side: "owe",
         label: t("home.owe"),
         amount: formatSignedMinor(oweMinor, currency, locale.value),
+        unsignedAmount: formatMinor((-BigInt(oweMinor)).toString(), currency, locale.value),
         groupCount: oweCount,
       },
     ];
@@ -93,12 +97,12 @@
   }
 
   /** What choosing a side does, for its tooltip. */
-  function tooltipOf(currency: string, { side, groupCount }: CardSide): string {
+  function tooltipOf(currency: string, { side, groupCount, unsignedAmount }: CardSide): string {
     if (isChosen(currency, side)) {
       return t("home.totals.clear");
     }
 
-    return t(`home.totals.${side}`, { currency, count: groupCount }, groupCount);
+    return t(`home.totals.${side}`, { amount: unsignedAmount, count: groupCount }, groupCount);
   }
 
   function choose(currency: string, side: CardSide["side"]): void {

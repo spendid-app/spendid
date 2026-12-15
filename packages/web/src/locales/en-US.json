@@ -64,8 +64,8 @@
     "net": "Net {amount}",
     "groupCount": "{count} group | {count} groups",
     "totals": {
-      "owed": "Show the group where I am owed {currency} | Show the {count} groups where I am owed {currency}",
-      "owe": "Show the group where I owe {currency} | Show the {count} groups where I owe {currency}",
+      "owed": "Show the group where I am owed {amount} | Show the {count} groups where I am owed {amount}",
+      "owe": "Show the group where I owe {amount} | Show the {count} groups where I owe {amount}",
       "clear": "Show all groups"
     },
     "archive": "Archive",

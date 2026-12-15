@@ -595,7 +595,7 @@ describe("totals of a currency", () => {
   });
 
   test.each([
-    ["what choosing a side will show", "/", "Show the group where I owe EUR"],
+    ["what choosing a side will show", "/", "Show the group where I owe €12.50"],
     ["that choosing the chosen side again shows every group", "/?currency=EUR&balance=owe", "Show all groups"],
   ])("say in a tooltip %s", async (_case, path, tooltip) => {
     const { wrapper } = await mountAddress(path);
