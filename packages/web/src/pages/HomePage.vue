@@ -17,7 +17,7 @@
   import { useLayout } from "../composables/layout";
   import { useOverviewState } from "../composables/overviewState";
   import { appIcons } from "../config/icons";
-  import { filterGroups, isFiltering, panelFilterCount, sortableColumns } from "../groupList";
+  import { filterGroups, isFiltering, NO_FILTERS, panelFilterCount, sortableColumns } from "../groupList";
   import { useGroupList } from "../queries/groups";
 
   const { t, locale } = useI18n();
@@ -57,6 +57,10 @@
     },
     { deep: true },
   );
+
+  function resetFilters(): void {
+    filters.value = { ...NO_FILTERS };
+  }
 
   async function retry(): Promise<void> {
     await refetch();
@@ -120,7 +124,16 @@
           :layout="layout"
           :label="t('home.groups')"
         />
-        <p v-else-if="found.length === 0" role="status" class="text-muted">{{ t("home.noMatch") }}</p>
+        <div v-else-if="found.length === 0" data-test="no-match" class="flex flex-col items-start gap-3">
+          <p role="status" class="text-muted">{{ t("home.noMatch") }}</p>
+          <UButton
+            :icon="appIcons.resetFilters"
+            :label="t('home.filters.reset')"
+            color="neutral"
+            variant="outline"
+            @click="resetFilters"
+          />
+        </div>
 
         <UCollapsible v-if="archived.length > 0" v-model:open="archivedOpen">
           <template #default="{ open }">

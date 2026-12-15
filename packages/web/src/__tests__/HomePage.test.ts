@@ -700,6 +700,21 @@ describe("totals of a currency", () => {
   });
 });
 
+describe("list that no group matches", () => {
+  test("offers to reset the filters where it says so", async () => {
+    const { wrapper, router } = await mountAddress("/?q=tokyo&balance=owe");
+
+    const reset = wrapper.get('main [data-test="no-match"] button');
+    expect(reset.text()).toBe(enUS.home.filters.reset);
+    await reset.trigger("click");
+
+    await vi.waitFor(() => {
+      expect(tableTitles(wrapper)).toHaveLength(3);
+      expect(router.currentRoute.value.query).toEqual({});
+    });
+  });
+});
+
 describe("empty state", () => {
   test("offers to create or join a group", async () => {
     useGroups([]);
