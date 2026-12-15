@@ -12,10 +12,8 @@
   const router = useRouter();
   const { signUpMode } = useServerInfo();
 
-  /** The tab of the current screen, so that a switch from the other one is a navigation. */
   const current = computed(() => String(route.name));
 
-  /** Both tabs share the width equally. */
   const items = computed<TabsItem[]>(() => [
     { label: t("auth.signIn"), value: ROUTE_NAMES.signIn },
     { label: t("auth.signUp"), value: ROUTE_NAMES.signUp },
