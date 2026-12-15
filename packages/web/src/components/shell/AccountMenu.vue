@@ -2,6 +2,7 @@
   import type { DropdownMenuItem } from "@nuxt/ui";
   import UButton from "@nuxt/ui/components/Button.vue";
   import UDropdownMenu from "@nuxt/ui/components/DropdownMenu.vue";
+  import UTooltip from "@nuxt/ui/components/Tooltip.vue";
   import { useQuery } from "@pinia/colada";
   import { getProfileQuery } from "@spendid/client";
   import { computed, useTemplateRef } from "vue";
@@ -65,16 +66,21 @@
 
 <template>
   <UDropdownMenu :items="items" :content="{ side, align: 'start', onPointerDownOutside, onCloseAutoFocus }">
-    <UButton
-      ref="trigger"
-      data-account-menu
-      color="neutral"
-      variant="ghost"
-      :avatar="{ alt: displayName, icon: displayName === undefined ? appIcons.account : undefined }"
-      :label="compact ? undefined : (displayName ?? t('nav.account'))"
-      :aria-label="t('nav.account')"
-      :block="!compact"
-      :ui="{ base: ['h-10 px-2 data-[state=open]:bg-elevated', !compact && 'justify-start'], leadingAvatarSize: 'xs' }"
-    />
+    <UTooltip :text="t('nav.account')" :disabled="!compact">
+      <UButton
+        ref="trigger"
+        data-account-menu
+        color="neutral"
+        variant="ghost"
+        :avatar="{ alt: displayName, icon: displayName === undefined ? appIcons.account : undefined }"
+        :label="compact ? undefined : (displayName ?? t('nav.account'))"
+        :aria-label="t('nav.account')"
+        :block="!compact"
+        :ui="{
+          base: ['h-10 px-2 data-[state=open]:bg-elevated', !compact && 'justify-start'],
+          leadingAvatarSize: 'xs',
+        }"
+      />
+    </UTooltip>
   </UDropdownMenu>
 </template>

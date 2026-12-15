@@ -205,6 +205,32 @@ describe("footer", () => {
     });
   });
 
+  test("links the version to its release on GitHub", async () => {
+    const wrapper = await mountAt("/sign-in");
+
+    await vi.waitFor(() => {
+      expect(wrapper.get('footer [data-test="instance"] a').attributes("href")).toBe(
+        `${REPOSITORY_URL}/releases/tag/v${import.meta.env.APP_VERSION}`,
+      );
+    });
+  });
+
+  test("tells how the server registers accounts and whether it sends e-mails, in a popover that a tap opens", async () => {
+    server.use(serverInfoHandler(serverInfo({ registration: "invite", sendsEmails: false })));
+    const wrapper = await mountAt("/sign-in");
+
+    const button = await vi.waitUntil(() => {
+      const found = wrapper.find(`footer button[aria-label="${enUS.auth.instance.details}"]`);
+
+      return found.exists() ? found : undefined;
+    });
+    await button.trigger("click");
+    const details = await vi.waitUntil(() => document.querySelector('[data-test="instance-details"]'));
+
+    expect(details.textContent).toContain(enUS.auth.instance.registration.invite);
+    expect(details.textContent).toContain(enUS.auth.instance.emailsNotSent);
+  });
+
   test("links the repository and the documentation, each with an accessible name", async () => {
     const wrapper = await mountAt("/sign-in");
 
@@ -214,7 +240,9 @@ describe("footer", () => {
 
   test("separates the preferences from the links", async () => {
     const wrapper = await mountAt("/sign-in");
-    const controls = wrapper.findAll("footer > div > *").map((element) => element.attributes("data-test") ?? "control");
+    const controls = wrapper
+      .findAll("footer > div:first-child > *")
+      .map((element) => element.attributes("data-test") ?? "control");
 
     expect(controls).toEqual(["control", "control", "footer-separator", "control", "control"]);
   });
