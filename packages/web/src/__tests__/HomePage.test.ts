@@ -123,6 +123,16 @@ describe("overview", () => {
     expect(balance?.classes()).toContain("whitespace-nowrap");
   });
 
+  test.each([
+    ["table", WIDTHS.normal, "main tbody tr a"],
+    ["phone list", WIDTHS.phone, "main li a"],
+  ])("shows the icon of a group without a tile behind it in the %s", async (_name, width, link) => {
+    useGroups([ITALY_ITEM]);
+    const wrapper = await mountOverview(width);
+
+    expect(wrapper.get(link).get('[data-slot="root"]').classes()).toContain("bg-transparent");
+  });
+
   test("filters the groups by title", async () => {
     useGroups([ITALY_ITEM, FLATSHARE_ITEM]);
     const wrapper = await mountOverview();

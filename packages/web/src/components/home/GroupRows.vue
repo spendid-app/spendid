@@ -1,5 +1,5 @@
 <script setup lang="ts">
-  import type { ContextMenuItem, DropdownMenuItem, TableColumn, TableRow } from "@nuxt/ui";
+  import type { AvatarProps, ContextMenuItem, DropdownMenuItem, TableColumn, TableRow } from "@nuxt/ui";
   import UAvatar from "@nuxt/ui/components/Avatar.vue";
   import UButton from "@nuxt/ui/components/Button.vue";
   import UContextMenu from "@nuxt/ui/components/ContextMenu.vue";
@@ -51,6 +51,9 @@
     toggleArchived: () => void;
     actions: DropdownMenuItem[];
   }
+
+  /** Classes of the parts of the avatar of a group. */
+  type AvatarUi = NonNullable<AvatarProps["ui"]>;
 
   /** Between the parts of the last activity of a group. */
   const ACTIVITY_SEPARATOR = " · ";
@@ -110,6 +113,11 @@
 
   /** The warning color of a menu item, darkened on a light background where the default yellow cannot be read. */
   const WARNING_ITEM = "[--ui-warning:var(--ui-color-warning-700)] dark:[--ui-warning:var(--ui-color-warning-400)]";
+
+  /** Classes of the avatar of a group: no tile behind the icon, an emoji larger than initials. */
+  function avatarUi(icon: string | undefined): AvatarUi {
+    return { root: "bg-transparent", fallback: icon === undefined ? "text-sm font-semibold" : "text-2xl" };
+  }
 
   function actionsOf(group: GroupListItem): DropdownMenuItem[] {
     return [
@@ -369,8 +377,7 @@
           <UAvatar
             :text="row.original.icon"
             :alt="row.original.title"
-            size="sm"
-            class="rounded-md"
+            :ui="avatarUi(row.original.icon)"
             aria-hidden="true"
           />
           <span class="truncate" :title="row.original.title">{{ row.original.title }}</span>
@@ -431,7 +438,7 @@
         :to="row.to"
         class="flex min-w-0 flex-1 items-center gap-3 rounded-md focus-visible:outline-2 focus-visible:outline-primary"
       >
-        <UAvatar :text="row.icon" :alt="row.title" class="rounded-md" aria-hidden="true" />
+        <UAvatar :text="row.icon" :alt="row.title" :ui="avatarUi(row.icon)" aria-hidden="true" />
         <span class="flex min-w-0 flex-1 flex-col">
           <span class="truncate font-semibold text-highlighted">{{ row.title }}</span>
           <span v-if="row.lastActivity !== undefined" class="truncate text-sm text-muted">{{ row.lastActivity }}</span>
