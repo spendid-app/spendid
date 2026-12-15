@@ -62,7 +62,11 @@
     <BalanceTotals :groups="groups" />
 
     <div class="flex items-start gap-6">
-      <aside v-if="filterColumn" class="sticky top-6 w-52 shrink-0" :aria-label="t('home.filters.title')">
+      <aside
+        v-if="filterColumn"
+        class="sticky top-6 w-60 shrink-0 rounded-lg border border-default p-4"
+        :aria-label="t('home.filters.title')"
+      >
         <GroupFilterPanel v-model="filters" :groups="groups" />
       </aside>
 

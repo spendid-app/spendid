@@ -28,6 +28,9 @@
   /** Roles a member can have in a group, in the order the filter offers them. */
   const ROLES = ["owner", "member"] as const;
 
+  /** Classes of the title of a group of options. */
+  const LEGEND = "text-xs font-semibold uppercase tracking-wide text-muted";
+
   const BALANCES: readonly BalanceFilter[] = ["all", "owed", "owe", "settled"];
 
   const counts = computed(() => countGroupsBy(groups));
@@ -69,13 +72,13 @@
 </script>
 
 <template>
-  <div class="grid gap-5">
+  <div class="grid gap-6">
     <UCheckboxGroup
       v-if="showsCurrency"
       :model-value="filters.currencies"
       :items="currencyOptions"
       :legend="t('home.filters.currency')"
-      size="sm"
+      :ui="{ legend: LEGEND }"
       @update:model-value="update({ currencies: $event })"
     >
       <template #label="{ item }">
@@ -89,7 +92,7 @@
       :model-value="filters.balance"
       :items="balanceOptions"
       :legend="t('home.filters.balance')"
-      size="sm"
+      :ui="{ legend: LEGEND }"
       @update:model-value="update({ balance: $event as BalanceFilter })"
     >
       <template #label="{ item }">
@@ -104,7 +107,7 @@
       :model-value="filters.role"
       :items="roleOptions"
       :legend="t('home.filters.role')"
-      size="sm"
+      :ui="{ legend: LEGEND }"
       @update:model-value="update({ role: $event })"
     >
       <template #label="{ item }">
