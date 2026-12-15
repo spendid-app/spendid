@@ -2,64 +2,90 @@
   import type { GroupListItem } from "@spendid/client";
   import { computed, useId } from "vue";
   import { useI18n } from "vue-i18n";
-  import { totalsByCurrency, type CurrencyTotals } from "../../groupList";
+  import { totalsByCurrency } from "../../groupList";
   import { formatSignedMinor } from "../../money";
 
   interface BalanceTotalsProps {
     groups: readonly GroupListItem[];
   }
 
-  /** One card of the totals: its title and one amount per currency. */
-  interface TotalCard {
-    id: string;
-    title: string;
-    amounts: string[];
+  /** The card of a currency: what I am owed and owe in it, and how the two compare. */
+  interface CurrencyCard {
+    currency: string;
+    owed: string;
+    owe: string;
+    net: string;
+    /** Share of the bar, in percent, that what I am owed takes; `undefined` when both sides are zero. */
+    owedShare: number | undefined;
   }
 
-  /** A side of the totals: what the account is owed, or what it owes. */
-  type TotalSide = Exclude<keyof CurrencyTotals, "currency">;
+  /** Whole percent in a hundredth of a percent, so that the share of huge amounts keeps its precision. */
+  const SHARE_SCALE = 10_000n;
 
   const { groups } = defineProps<BalanceTotalsProps>();
 
   const { t, locale } = useI18n();
   const headingId = useId();
 
-  /**
-   * Formats one side of the totals, one amount per currency that has one.
-   *
-   * When no currency has an amount on this side, each currency shows its zero, so that the card is never empty.
-   */
-  function amountsOf(totals: CurrencyTotals[], side: TotalSide): string[] {
-    const nonZero = totals.filter((total) => total[side] !== "0");
-    const shown = nonZero.length === 0 ? totals : nonZero;
+  function owedShareOf(owed: bigint, owe: bigint): number | undefined {
+    const total = owed - owe;
 
-    return shown.map((total) => formatSignedMinor(total[side], total.currency, locale.value));
+    return total === 0n ? undefined : Number((owed * SHARE_SCALE) / total) / 100;
   }
 
-  const cards = computed<TotalCard[]>(() => {
-    const totals = totalsByCurrency(groups);
+  const cards = computed<CurrencyCard[]>(() =>
+    totalsByCurrency(groups).map(({ currency, owedMinor, oweMinor }) => {
+      const owed = BigInt(owedMinor);
+      const owe = BigInt(oweMinor);
 
-    return [
-      { id: "owed", title: t("home.owed"), amounts: amountsOf(totals, "owedMinor") },
-      { id: "owe", title: t("home.owe"), amounts: amountsOf(totals, "oweMinor") },
-    ];
-  });
+      return {
+        currency,
+        owed: formatSignedMinor(owedMinor, currency, locale.value),
+        owe: formatSignedMinor(oweMinor, currency, locale.value),
+        net: formatSignedMinor((owed + owe).toString(), currency, locale.value),
+        owedShare: owedShareOf(owed, owe),
+      };
+    }),
+  );
 </script>
 
 <template>
-  <div class="grid grid-cols-2 gap-3">
+  <div class="grid grid-cols-[repeat(auto-fill,minmax(min(100%,19rem),1fr))] gap-3">
     <section
       v-for="card in cards"
-      :key="card.id"
-      :aria-labelledby="`${headingId}-${card.id}`"
+      :key="card.currency"
+      :aria-labelledby="`${headingId}-${card.currency}`"
       class="rounded-lg border border-default p-3 sm:p-4"
     >
-      <h2 :id="`${headingId}-${card.id}`" class="text-sm text-muted">{{ card.title }}</h2>
-      <ul>
-        <li v-for="amount in card.amounts" :key="amount" class="text-xl font-bold tabular-nums sm:text-2xl">
-          {{ amount }}
-        </li>
-      </ul>
+      <h2 :id="`${headingId}-${card.currency}`" class="text-sm font-medium text-muted">{{ card.currency }}</h2>
+      <svg class="my-2 h-2 w-full" preserveAspectRatio="none" aria-hidden="true" data-test="totals-bar">
+        <rect width="100%" height="100%" rx="4" class="fill-accented" />
+        <rect v-if="card.owedShare !== undefined" width="100%" height="100%" rx="4" class="fill-error" />
+        <rect
+          v-if="card.owedShare !== undefined && card.owedShare > 0"
+          :width="`${card.owedShare}%`"
+          height="100%"
+          rx="4"
+          class="fill-success"
+        />
+      </svg>
+      <dl class="flex justify-between gap-3">
+        <div>
+          <dt class="flex items-center gap-1.5 text-sm text-muted">
+            <span class="size-2 rounded-full bg-success" aria-hidden="true" />
+            {{ t("home.owed") }}
+          </dt>
+          <dd class="text-xl font-bold text-success tabular-nums sm:text-2xl">{{ card.owed }}</dd>
+        </div>
+        <div class="text-end">
+          <dt class="flex items-center justify-end gap-1.5 text-sm text-muted">
+            <span class="size-2 rounded-full bg-error" aria-hidden="true" />
+            {{ t("home.owe") }}
+          </dt>
+          <dd class="text-xl font-bold text-error tabular-nums sm:text-2xl">{{ card.owe }}</dd>
+        </div>
+      </dl>
+      <p class="mt-2 text-sm text-muted">{{ t("home.net", { amount: card.net }) }}</p>
     </section>
   </div>
 </template>

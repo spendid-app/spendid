@@ -38,6 +38,7 @@
     "noMatch": "No group matches this search.",
     "owed": "I am owed",
     "owe": "I owe",
+    "net": "Net {amount}",
     "archive": "Archive",
     "restore": "Restore",
     "actions": "Actions of {group}",
