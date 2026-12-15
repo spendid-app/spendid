@@ -5,13 +5,13 @@
   import UForm from "@nuxt/ui/components/Form.vue";
   import UFormField from "@nuxt/ui/components/FormField.vue";
   import UInput from "@nuxt/ui/components/Input.vue";
-  import { PASSWORD_LENGTH } from "@spendid/shared";
   import { computed, reactive, shallowRef } from "vue";
   import { useI18n } from "vue-i18n";
   import { signUp } from "../api/auth";
   import AuthFailureAlert from "../components/auth/AuthFailureAlert.vue";
   import AuthTabs from "../components/auth/AuthTabs.vue";
-  import { missingFields, passwordLengthErrors } from "../components/auth/validation";
+  import PasswordRules from "../components/auth/PasswordRules.vue";
+  import { missingFields, passwordRuleErrors } from "../components/auth/validation";
   import { useAuthSubmit } from "../composables/authSubmit";
   import { useSession } from "../composables/session";
   import AuthLayout from "../layouts/AuthLayout.vue";
@@ -34,9 +34,6 @@
 
   const state = reactive<SignUpFields>({ name: "", email: "", password: "", registrationCode: "" });
   const needsCode = computed(() => signUpMode.value === "invite");
-  const passwordHelp = computed(() =>
-    t("auth.fields.passwordHelp", { min: PASSWORD_LENGTH.min, max: PASSWORD_LENGTH.max }),
-  );
   /** The address that the server sent a confirmation link to, once the account is created. */
   const confirmationSentTo = shallowRef<string | null>(null);
 
@@ -44,7 +41,7 @@
     const filled: SignUpFields = { ...state, ...fields };
     const required = needsCode.value ? ["name", "email", "registrationCode"] : ["name", "email"];
 
-    return [...missingFields({ ...filled }, required, t), ...passwordLengthErrors("password", filled.password, t)];
+    return [...missingFields({ ...filled }, required, t), ...passwordRuleErrors("password", filled.password, t)];
   }
 
   const { pending, failure, submit } = useAuthSubmit(async () => {
@@ -91,8 +88,11 @@
       <UFormField name="email" :label="t('auth.fields.email')">
         <UInput v-model="state.email" type="email" autocomplete="email" class="w-full" />
       </UFormField>
-      <UFormField name="password" :label="t('auth.fields.password')" :help="passwordHelp">
+      <UFormField name="password" :label="t('auth.fields.password')" :error="false">
         <UInput v-model="state.password" type="password" autocomplete="new-password" class="w-full" />
+        <template #help>
+          <PasswordRules :password="state.password" />
+        </template>
       </UFormField>
       <UFormField
         v-if="needsCode"

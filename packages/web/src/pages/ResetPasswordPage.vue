@@ -5,13 +5,13 @@
   import UForm from "@nuxt/ui/components/Form.vue";
   import UFormField from "@nuxt/ui/components/FormField.vue";
   import UInput from "@nuxt/ui/components/Input.vue";
-  import { PASSWORD_LENGTH } from "@spendid/shared";
   import { computed, reactive, shallowRef } from "vue";
   import { useI18n } from "vue-i18n";
   import { useRoute } from "vue-router";
   import { resetPassword } from "../api/auth";
   import AuthFailureAlert from "../components/auth/AuthFailureAlert.vue";
-  import { passwordLengthErrors } from "../components/auth/validation";
+  import PasswordRules from "../components/auth/PasswordRules.vue";
+  import { passwordRuleErrors } from "../components/auth/validation";
   import { useAuthSubmit } from "../composables/authSubmit";
   import AuthLayout from "../layouts/AuthLayout.vue";
   import { RESET_ERROR_QUERY, RESET_TOKEN_QUERY, ROUTE_NAMES } from "../router/names";
@@ -30,15 +30,12 @@
 
     return typeof value === "string" && route.query[RESET_ERROR_QUERY] === undefined ? value : null;
   });
-  const passwordHelp = computed(() =>
-    t("auth.fields.passwordHelp", { min: PASSWORD_LENGTH.min, max: PASSWORD_LENGTH.max }),
-  );
 
   const state = reactive<ResetPasswordFields>({ newPassword: "" });
   const done = shallowRef(false);
 
   function validate(fields: Partial<ResetPasswordFields>): FormError[] {
-    return passwordLengthErrors("newPassword", fields.newPassword ?? "", t);
+    return passwordRuleErrors("newPassword", fields.newPassword ?? "", t);
   }
 
   const { pending, failure, submit } = useAuthSubmit(async () => {
@@ -63,8 +60,11 @@
       <UButton block :to="{ name: ROUTE_NAMES.forgotPassword }" :label="t('auth.requestNewLink')" />
     </template>
     <UForm v-else :state="state" :validate="validate" class="flex flex-col gap-4" @submit="submit">
-      <UFormField name="newPassword" :label="t('auth.fields.newPassword')" :help="passwordHelp">
+      <UFormField name="newPassword" :label="t('auth.fields.newPassword')" :error="false">
         <UInput v-model="state.newPassword" type="password" autocomplete="new-password" class="w-full" />
+        <template #help>
+          <PasswordRules :password="state.newPassword" />
+        </template>
       </UFormField>
       <AuthFailureAlert v-if="failure !== null" :failure="failure" />
       <UButton type="submit" block :loading="pending" :label="t('auth.setPassword')" />

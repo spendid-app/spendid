@@ -90,8 +90,8 @@
       "name": "Display name",
       "registrationCode": "Invitation code",
       "registrationCodeHelp": "This server needs a code from its administrator, or the link of a group invitation.",
-      "passwordHelp": "From {min} to {max} characters.",
-      "required": "Fill in this field."
+      "required": "Fill in this field.",
+      "passwordRules": "Choose a password that meets every rule."
     },
     "errors": {
       "wrongCredentials": "The e-mail address or the password is wrong.",
@@ -103,7 +103,13 @@
       "invalidToken": "This link is no longer valid. Ask for a new one."
     },
     "repository": "Source code on GitHub",
-    "documentation": "Documentation"
+    "documentation": "Documentation",
+    "passwordRules": {
+      "minLength": "At least {count} characters",
+      "maxLength": "At most {count} characters",
+      "met": "(met)",
+      "unmet": "(not met)"
+    }
   },
   "errors": {
     "unreachable": "The server cannot be reached. Check your connection and try again.",
