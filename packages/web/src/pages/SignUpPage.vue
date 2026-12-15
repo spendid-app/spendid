@@ -103,7 +103,7 @@
         <UInput v-model="state.registrationCode" autocomplete="off" class="w-full" />
       </UFormField>
       <AuthFailureAlert v-if="failure !== null" :failure="failure" />
-      <UButton type="submit" block :loading="pending" :label="t('auth.createAccount')" />
+      <UButton type="submit" block :loading="pending" :label="t('auth.signUp')" />
     </UForm>
   </AuthLayout>
 </template>

@@ -253,6 +253,7 @@ describe("registration modes", () => {
     await flushPromises();
 
     expect(wrapper.find('[name="registrationCode"]').exists()).toBe(false);
+    expect(wrapper.get('button[type="submit"]').text()).toBe(enUS.auth.signUp);
     await fill(wrapper, { name: "Ana", email: EMAIL, password: PASSWORD });
     await submit(wrapper);
 
