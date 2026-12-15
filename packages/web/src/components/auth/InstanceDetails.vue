@@ -49,7 +49,7 @@
 <template>
   <!-- A hover on a computer, a tap on a touch screen: the details are information, which a tooltip never shows there. -->
   <UPopover v-if="capabilities.length > 0" mode="hover" enable-touch :content="{ side: 'top' }">
-    <button type="button" class="cursor-help underline decoration-dotted underline-offset-4" data-test="instance-host">
+    <button type="button" class="cursor-help underline decoration-dotted underline-offset-2" data-test="instance-host">
       {{ instance }}
     </button>
     <template #content>
@@ -57,7 +57,7 @@
         <template v-for="capability in capabilities" :key="capability.label">
           <dt class="text-muted">{{ capability.label }}</dt>
           <dd>
-            <UBadge :color="capability.color" variant="subtle" :label="capability.status" />
+            <UBadge :color="capability.color" variant="subtle" size="sm" :label="capability.status" />
           </dd>
         </template>
       </dl>

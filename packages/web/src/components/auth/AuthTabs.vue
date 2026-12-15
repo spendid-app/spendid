@@ -38,7 +38,7 @@
     variant="pill"
     color="primary"
     :aria-label="t('auth.tabs')"
-    class="w-full"
+    size="md"
     @update:model-value="select"
   />
 </template>
