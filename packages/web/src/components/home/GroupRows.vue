@@ -113,8 +113,10 @@
   const rows = computed(() => groups.map(rowOf));
 
   /**
-   * The columns take the width of their content, except two that give way: the title stops growing at a limit, and the
-   * last activity takes what is left and no more. Both cut their text with an ellipsis.
+   * Sizes the columns to their content.
+   *
+   * Two columns give way: the title stops growing at a limit, and the last activity takes what is left and no more.
+   * Both cut their text with an ellipsis.
    */
   const CELL = "truncate";
   const NUMBER_CELL = "text-end";
