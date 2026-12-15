@@ -405,6 +405,15 @@ describe.each(DATABASE_KINDS)("authentication on %s", (kind) => {
       expect((await getProfileWith(app, token)).status).toBe(401);
     });
 
+    test("signing out with a session that already ended still succeeds", async () => {
+      const email = await signUpNew();
+      const token = await signInForToken(app, email);
+      await postJson(app, "/auth/sign-out", {}, bearer(token));
+
+      expect((await postJson(app, "/auth/sign-out", {}, bearer(token))).status).toBe(200);
+      expect((await postJson(app, "/auth/sign-out", {})).status).toBe(200);
+    });
+
     test("changing the password revokes every other session, even when the client does not ask to", async () => {
       const email = await signUpNew();
       const phone = await signInForToken(app, email);
