@@ -462,6 +462,24 @@ describe("loading of the table", () => {
   });
 });
 
+describe("archive button of a row", () => {
+  test("is in the warning color, and the button that restores is not", async () => {
+    useGroups([ITALY_ITEM, OLD_TRIP_ITEM]);
+    const wrapper = await mountOverview();
+
+    expect(wrapper.get(`main button[aria-label="Archive Italy trip"]`).classes()).toContain("text-warning");
+
+    const toggle = wrapper.findAll("main button").find((button) => button.text() === "Archived groups (1)");
+    await toggle?.trigger("click");
+    const restore = await vi.waitUntil(() => {
+      const found = wrapper.find(`main button[aria-label="Restore Old trip"]`);
+
+      return found.exists() ? found : undefined;
+    });
+    expect(restore.classes()).not.toContain("text-warning");
+  });
+});
+
 describe("empty state", () => {
   test("offers to create or join a group", async () => {
     useGroups([]);

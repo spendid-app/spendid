@@ -111,8 +111,8 @@
     return parts.filter((part) => part !== undefined).join(ACTIVITY_SEPARATOR);
   }
 
-  /** The warning color of a menu item, darkened on a light background where the default yellow cannot be read. */
-  const WARNING_ITEM = "[--ui-warning:var(--ui-color-warning-700)] dark:[--ui-warning:var(--ui-color-warning-400)]";
+  /** The warning color of the archive action, darkened on a light background where the default yellow cannot be read. */
+  const WARNING_TONE = "[--ui-warning:var(--ui-color-warning-700)] dark:[--ui-warning:var(--ui-color-warning-400)]";
 
   /** Classes of the avatar of a group: no tile behind the icon, an emoji larger than initials. */
   function avatarUi(icon: string | undefined): AvatarUi {
@@ -125,7 +125,7 @@
         label: group.archived ? t("home.restore") : t("home.archive"),
         icon: group.archived ? appIcons.restore : appIcons.archive,
         color: group.archived ? "neutral" : "warning",
-        class: group.archived ? undefined : WARNING_ITEM,
+        class: group.archived ? undefined : WARNING_TONE,
         onSelect: () => setArchived(group.id, !group.archived),
       },
     ];
@@ -403,9 +403,10 @@
             :aria-label="
               t(row.original.archived ? 'home.restoreGroup' : 'home.archiveGroup', { group: row.original.title })
             "
-            color="neutral"
+            :color="row.original.archived ? 'neutral' : 'warning'"
             variant="ghost"
             class="hidden xl:inline-flex"
+            :class="row.original.archived ? undefined : WARNING_TONE"
             @click="row.original.toggleArchived()"
           />
           <TooltipButton
@@ -413,9 +414,10 @@
             :tooltip="
               t(row.original.archived ? 'home.restoreGroup' : 'home.archiveGroup', { group: row.original.title })
             "
-            color="neutral"
+            :color="row.original.archived ? 'neutral' : 'warning'"
             variant="ghost"
             class="hidden lg:inline-flex xl:hidden"
+            :class="row.original.archived ? undefined : WARNING_TONE"
             @click="row.original.toggleArchived()"
           />
           <UDropdownMenu :items="row.original.actions" :content="{ align: 'end' }">
