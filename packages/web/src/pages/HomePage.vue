@@ -3,7 +3,7 @@
   import UCollapsible from "@nuxt/ui/components/Collapsible.vue";
   import UInput from "@nuxt/ui/components/Input.vue";
   import { useMediaQuery } from "@vueuse/core";
-  import { computed, ref } from "vue";
+  import { computed, ref, watch } from "vue";
   import { useI18n } from "vue-i18n";
   import BalanceTotals from "../components/home/BalanceTotals.vue";
   import GroupActions from "../components/home/GroupActions.vue";
@@ -17,7 +17,7 @@
   import { useLayout } from "../composables/layout";
   import { useOverviewState } from "../composables/overviewState";
   import { appIcons } from "../config/icons";
-  import { filterGroups, panelFilterCount, sortableColumns } from "../groupList";
+  import { filterGroups, isFiltering, panelFilterCount, sortableColumns } from "../groupList";
   import { useGroupList } from "../queries/groups";
 
   const { t, locale } = useI18n();
@@ -40,6 +40,23 @@
 
   const active = computed(() => found.value.filter((group) => !group.archived));
   const archived = computed(() => found.value.filter((group) => group.archived));
+
+  /** Whether the user opened or closed the archived groups since the filters last changed. */
+  const archivedChoice = ref<boolean>();
+  /** Open on its own when a filter finds archived groups, which would otherwise be counted without being seen. */
+  const archivedOpen = computed({
+    get: () => archivedChoice.value ?? (isFiltering(filters.value) && archived.value.length > 0),
+    set: (open) => {
+      archivedChoice.value = open;
+    },
+  });
+  watch(
+    filters,
+    () => {
+      archivedChoice.value = undefined;
+    },
+    { deep: true },
+  );
 
   async function retry(): Promise<void> {
     await refetch();
@@ -105,7 +122,7 @@
         />
         <p v-else-if="found.length === 0" role="status" class="text-muted">{{ t("home.noMatch") }}</p>
 
-        <UCollapsible v-if="archived.length > 0">
+        <UCollapsible v-if="archived.length > 0" v-model:open="archivedOpen">
           <template #default="{ open }">
             <UButton
               :label="t('home.archived', { count: archived.length })"

@@ -305,6 +305,19 @@ describe("archived groups", () => {
     });
   });
 
+  test.each([
+    ["are opened when a filter finds some of them", "/?q=old", ["🍕Old trip"]],
+    ["stay collapsed when a filter finds none of them", "/?q=italy", ["🍕Italy trip"]],
+  ])("%s", async (_case, path, titles) => {
+    useGroups([OLD_TRIP_ITEM, ITALY_ITEM]);
+    setWindowWidth(WIDTHS.normal);
+    const { wrapper } = await mountShellAt(path);
+
+    await vi.waitFor(() => {
+      expect(tableTitles(wrapper)).toEqual(titles);
+    });
+  });
+
   test("archive and restore a group, then read the list again", async () => {
     const page: GroupPage = { items: [{ ...ITALY_ITEM }, OLD_TRIP_ITEM], nextCursor: null };
     const requests: string[] = [];
