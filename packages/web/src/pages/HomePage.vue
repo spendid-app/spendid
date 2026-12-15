@@ -111,7 +111,16 @@
     </div>
 
     <AppPanel v-if="!filterColumn" v-model:open="filtersOpen" :title="t('home.filters.title')" :layout="layout">
-      <GroupFilterPanel v-model="filters" :groups="groups" />
+      <GroupFilterPanel v-model="filters" :groups="groups">
+        <template #actions>
+          <UButton
+            :icon="appIcons.groups"
+            :label="t('home.filters.show', found.length)"
+            class="flex-1 justify-center"
+            @click="filtersOpen = false"
+          />
+        </template>
+      </GroupFilterPanel>
     </AppPanel>
 
     <div

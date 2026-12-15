@@ -144,14 +144,17 @@
         </span>
       </template>
     </URadioGroup>
-    <UButton
-      v-if="isFiltering(filters)"
-      :icon="appIcons.resetFilters"
-      :label="t('home.filters.reset')"
-      color="neutral"
-      variant="outline"
-      block
-      @click="filters = { ...NO_FILTERS }"
-    />
+    <div class="flex gap-2">
+      <UButton
+        v-if="isFiltering(filters)"
+        :icon="appIcons.resetFilters"
+        :label="t('home.filters.reset')"
+        color="neutral"
+        variant="outline"
+        class="flex-1 justify-center"
+        @click="filters = { ...NO_FILTERS }"
+      />
+      <slot name="actions" />
+    </div>
   </div>
 </template>

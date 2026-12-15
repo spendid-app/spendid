@@ -193,6 +193,14 @@ describe("filters", () => {
       expect(tableTitles(wrapper)).toEqual(["🗽New York"]);
     });
     expect(wrapper.text()).toContain(enUS.home.filters.openActive.replace("{count}", "1"));
+
+    const show = [...document.querySelectorAll("button")].find(
+      (button) => button.textContent.trim() === "Show 1 group",
+    );
+    show?.click();
+    await vi.waitFor(() => {
+      expect(option("checkbox", "USD")).toBeUndefined();
+    });
   });
 });
 

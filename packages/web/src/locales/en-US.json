@@ -40,6 +40,7 @@
       "open": "Filters",
       "openActive": "Filters ({count})",
       "title": "Filters",
+      "show": "No group to show | Show {count} group | Show {count} groups",
       "currency": "Currency",
       "allCurrencies": "All currencies",
       "balance": "Balance",
