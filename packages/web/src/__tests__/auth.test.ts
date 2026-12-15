@@ -8,7 +8,8 @@ import enUS from "../locales/en-US.json";
 import { REDIRECT_QUERY, ROUTE_NAMES } from "../router/names";
 import { redirectTarget } from "../router/redirect";
 import { API_URL, errorResponse, serverInfo, serverInfoHandler, useMockedApi } from "./support/api";
-import { mountShellAt, setWindowWidth, shellHandlers, useCleanBrowser, WIDTHS } from "./support/shell";
+import { emptyLocalDatabase } from "./support/localDatabase";
+import { ITALY, mountShellAt, setWindowWidth, shellHandlers, useCleanBrowser, WIDTHS } from "./support/shell";
 
 const server = useMockedApi();
 useCleanBrowser();
@@ -578,6 +579,28 @@ describe("sign-out", () => {
 
     await untilRouteIs(wrapper, "/sign-in");
     expect(received).toEqual([{}]);
+  });
+
+  test("forgets the local copy of the groups", async () => {
+    server.use(
+      ...shellHandlers(),
+      authRoute(AUTH_ROUTES.signOut, () => HttpResponse.json({ success: true })),
+    );
+    const database = emptyLocalDatabase();
+    await database.groups.put({ id: ITALY.id, group: ITALY, lastSeq: 0, lastEntryId: null });
+    const { wrapper } = await mountShellAt("/", undefined, database);
+
+    await wrapper.get(`button[aria-label="${enUS.nav.account}"]`).trigger("keydown", { key: "Enter" });
+    const item = await vi.waitUntil(() =>
+      [...document.querySelectorAll<HTMLElement>('[role="menuitem"]')].find((element) =>
+        element.textContent.includes(enUS.nav.signOut),
+      ),
+    );
+    item.click();
+
+    await vi.waitFor(async () => {
+      expect(await database.groups.count()).toBe(0);
+    });
   });
 
   test("stays signed in and reports a server that cannot be reached", async () => {

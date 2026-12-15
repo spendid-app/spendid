@@ -2,6 +2,7 @@ import { useQueryCache, type QueryCache } from "@pinia/colada";
 import { useRoute, useRouter } from "vue-router";
 import { apiFailureOf, AuthError, signOut } from "../api/auth";
 import { ApiError } from "../api/errors";
+import { useLocalDatabase } from "../plugins/localDatabase";
 import { REDIRECT_QUERY, ROUTE_NAMES } from "../router/names";
 import { redirectTarget } from "../router/redirect";
 import { useApiErrorStore } from "../stores/apiErrors";
@@ -10,7 +11,11 @@ import { useApiErrorStore } from "../stores/apiErrors";
 interface Session {
   /** Opens the page that sent the user to sign in, once the server opened a session. */
   start: () => Promise<void>;
-  /** Signs out, forgets what the account read and opens the sign-in page; a failure is reported in the alert. */
+  /**
+   * Signs out, forgets what the account read and opens the sign-in page; a failure is reported in the alert.
+   *
+   * The local copy of the groups goes too, with any change it had not sent yet.
+   */
   end: () => Promise<void>;
 }
 
@@ -33,6 +38,7 @@ export function useSession(): Session {
   const route = useRoute();
   const cache = useQueryCache();
   const errors = useApiErrorStore();
+  const database = useLocalDatabase();
 
   async function start(): Promise<void> {
     errors.dismiss();
@@ -51,6 +57,7 @@ export function useSession(): Session {
 
     await router.push({ name: ROUTE_NAMES.signIn });
     await forgetAccountData(cache);
+    await database.clearAll();
   }
 
   return { start, end };
