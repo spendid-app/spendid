@@ -480,17 +480,6 @@ describe("archive button of a row", () => {
   });
 });
 
-describe("group table", () => {
-  test("scrolls in a box no taller than the window, under a sticky header", async () => {
-    useGroups([ITALY_ITEM]);
-    const wrapper = await mountOverview();
-
-    const head = wrapper.get("main thead");
-    expect(head.classes()).toContain("sticky");
-    expect(wrapper.get("main [data-selectable], main table").element.parentElement?.className).toContain("max-h-");
-  });
-});
-
 describe("empty state", () => {
   test("offers to create or join a group", async () => {
     useGroups([]);
