@@ -8,7 +8,8 @@
 
   const { amount, side } = defineProps<BalanceAmountProps>();
 
-  const TONES = { owed: "text-success", owe: "text-error" } as const;
+  /** Same tones as the dots and the bars of the totals. */
+  const TONES = { owed: "text-success opacity-75", owe: "text-error opacity-70" } as const;
 </script>
 
 <template>
