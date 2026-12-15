@@ -57,7 +57,10 @@
       :aria-labelledby="`${headingId}-${card.currency}`"
       class="rounded-lg border border-default p-3 sm:p-4"
     >
-      <h2 :id="`${headingId}-${card.currency}`" class="text-sm font-medium text-muted">{{ card.currency }}</h2>
+      <div class="flex items-baseline justify-between gap-3 text-sm text-muted">
+        <h2 :id="`${headingId}-${card.currency}`" class="font-medium">{{ card.currency }}</h2>
+        <p class="tabular-nums">{{ t("home.net", { amount: card.net }) }}</p>
+      </div>
       <svg class="my-2 h-2 w-full" preserveAspectRatio="none" aria-hidden="true" data-test="totals-bar">
         <rect width="100%" height="100%" rx="4" class="fill-accented" />
         <rect v-if="card.owedShare !== undefined" width="100%" height="100%" rx="4" class="fill-error" />
@@ -85,7 +88,6 @@
           <dd class="text-xl font-bold text-error tabular-nums sm:text-2xl">{{ card.owe }}</dd>
         </div>
       </dl>
-      <p class="mt-2 text-sm text-muted">{{ t("home.net", { amount: card.net }) }}</p>
     </section>
   </div>
 </template>
