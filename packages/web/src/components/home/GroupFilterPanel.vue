@@ -31,7 +31,10 @@
   const ROLES = ["owner", "member"] as const;
 
   /** Classes of the title of a group of options. */
-  const LEGEND = "flex items-center gap-1.5 text-sm font-semibold text-highlighted";
+  const LEGEND = "flex items-center gap-2 pb-1 text-base font-bold text-highlighted";
+
+  /** Classes of an option: its label is lighter than the title of its group. */
+  const OPTION_LABEL = "font-normal text-default";
 
   const BALANCES: readonly BalanceFilter[] = ["all", "owed", "owe", "settled"];
 
@@ -86,11 +89,11 @@
       v-if="showsCurrency"
       :model-value="filters.currencies"
       :items="currencyOptions"
-      :ui="{ legend: LEGEND }"
+      :ui="{ legend: LEGEND, label: OPTION_LABEL }"
       @update:model-value="update({ currencies: $event })"
     >
       <template #legend>
-        <UIcon :name="appIcons.filterCurrency" class="size-4 text-muted" />
+        <UIcon :name="appIcons.filterCurrency" class="size-5 text-muted" />
         {{ t("home.filters.currency") }}
       </template>
       <template #label="{ item }">
@@ -103,11 +106,11 @@
     <URadioGroup
       :model-value="filters.balance"
       :items="balanceOptions"
-      :ui="{ legend: LEGEND }"
+      :ui="{ legend: LEGEND, label: OPTION_LABEL }"
       @update:model-value="update({ balance: $event as BalanceFilter })"
     >
       <template #legend>
-        <UIcon :name="appIcons.filterBalance" class="size-4 text-muted" />
+        <UIcon :name="appIcons.filterBalance" class="size-5 text-muted" />
         {{ t("home.filters.balance") }}
       </template>
       <template #label="{ item }">
@@ -121,11 +124,11 @@
       v-if="showsRole"
       :model-value="filters.role"
       :items="roleOptions"
-      :ui="{ legend: LEGEND }"
+      :ui="{ legend: LEGEND, label: OPTION_LABEL }"
       @update:model-value="update({ role: $event })"
     >
       <template #legend>
-        <UIcon :name="appIcons.filterRole" class="size-4 text-muted" />
+        <UIcon :name="appIcons.filterRole" class="size-5 text-muted" />
         {{ t("home.filters.role") }}
       </template>
       <template #label="{ item }">
