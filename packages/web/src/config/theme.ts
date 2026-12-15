@@ -17,5 +17,5 @@ export const uiColors = {
   info: "blue",
   warning: "yellow",
   error: "red",
-  neutral: "slate",
+  neutral: "mist",
 } as const satisfies Record<UiColorName, string>;
