@@ -1,4 +1,5 @@
 <script setup lang="ts">
+  import type { BadgeProps } from "@nuxt/ui";
   import UBadge from "@nuxt/ui/components/Badge.vue";
   import UPopover from "@nuxt/ui/components/Popover.vue";
   import { computed } from "vue";
@@ -9,15 +10,17 @@
     instance: string;
   }
 
-  type BadgeColor = "success" | "warning" | "error" | "neutral";
-
   interface Capability {
     label: string;
     status: string;
-    color: BadgeColor;
+    color: BadgeProps["color"];
   }
 
-  const SIGN_UP_COLORS: Record<SignUpMode, BadgeColor> = { open: "success", invite: "warning", closed: "error" };
+  const SIGN_UP_COLORS: Record<SignUpMode, BadgeProps["color"]> = {
+    open: "success",
+    invite: "warning",
+    closed: "error",
+  };
 
   const { instance } = defineProps<InstanceDetailsProps>();
 
