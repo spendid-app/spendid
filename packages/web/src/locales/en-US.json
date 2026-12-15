@@ -82,6 +82,25 @@
     "confirmEmail": "We sent a link to {email}. Open it to confirm your address, then sign in.",
     "registrationClosed": "Registration is closed on this server. Ask its administrator for an account.",
     "instanceVersion": "{instance} · version {version}",
+    "instance": {
+      "details": "About this server",
+      "registration": {
+        "open": "Anyone can create an account.",
+        "invite": "An account needs an invitation code.",
+        "closed": "Account creation is closed."
+      },
+      "emailsSent": "It sends e-mails: it confirms new addresses and resets forgotten passwords.",
+      "emailsNotSent": "It sends no e-mail: its administrator resets forgotten passwords."
+    },
+    "hints": {
+      "signInEmail": "The address of your account.",
+      "signInPassword": "The one you chose when signing up.",
+      "signUpEmail": "Used to sign in.",
+      "name": "Shown to the members of your groups.",
+      "confirmation": "Type it again.",
+      "required": "Required",
+      "optional": "Optional"
+    },
     "fields": {
       "email": "E-mail",
       "password": "Password",
