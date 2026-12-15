@@ -587,6 +587,13 @@ describe("totals of a currency", () => {
     expect(totalsButton(wrapper, "EUR", enUS.home.owed).text()).toContain("1 group");
   });
 
+  test("keep the label of a side and its number of groups on one line", async () => {
+    const { wrapper } = await mountAddress("/");
+
+    const label = totalsButton(wrapper, "EUR", enUS.home.owed).get("[data-label]");
+    expect(label.classes()).toContain("whitespace-nowrap");
+  });
+
   test("filter the table to the groups that make up a side, and give every group back when chosen again", async () => {
     const { wrapper, router } = await mountAddress("/");
 

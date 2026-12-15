@@ -128,7 +128,7 @@
           class="text-owed-fill"
         />
       </svg>
-      <div class="-mx-2 flex justify-between gap-1">
+      <div class="@container -mx-2 flex justify-between gap-1">
         <UButton
           v-for="side in card.sides"
           :key="side.side"
@@ -142,10 +142,14 @@
           :ui="SIDE_UI"
           @click="choose(card.currency, side.side)"
         >
-          <span class="flex items-center gap-1.5 text-sm font-normal text-muted">
+          <span data-label class="flex items-center gap-1.5 text-sm font-normal whitespace-nowrap text-muted">
             <BalanceDot :side="side.side" />
             {{ side.label }}
-            <template v-if="side.groupCount > 0">· {{ t("home.groupCount", side.groupCount) }}</template>
+            <!-- A narrow card has room for the number alone; assistive technologies always get the words. -->
+            <template v-if="side.groupCount > 0">
+              <span class="sr-only @min-[20rem]:not-sr-only">· {{ t("home.groupCount", side.groupCount) }}</span>
+              <span class="@min-[20rem]:hidden" aria-hidden="true">· {{ side.groupCount }}</span>
+            </template>
           </span>
           <span
             data-amount
