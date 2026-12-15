@@ -15,9 +15,17 @@ interface AuthSubmit<T> {
 /**
  * Runs the request of a form once at a time and keeps its failure for the form to show.
  *
- * @param action - The request with the parsed values, followed by what the page does once it succeeded.
+ * Only a failure of the request is shown in the form. What the page does once it succeeded runs after, outside: a
+ * failure there, once the server has opened a session for instance, is not an authentication failure, and the
+ * application reports it as any other error.
+ *
+ * @param request - The request, with the values that the schema of the form parsed.
+ * @param onSuccess - What the page does with the answer, once the request succeeded.
  */
-export function useAuthSubmit<T>(action: (values: T) => Promise<void>): AuthSubmit<T> {
+export function useAuthSubmit<T, R>(
+  request: (values: T) => Promise<R>,
+  onSuccess: (answer: R, values: T) => Promise<void> | void,
+): AuthSubmit<T> {
   const pending = shallowRef(false);
   const failure = shallowRef<AuthFailure | null>(null);
 
@@ -28,14 +36,19 @@ export function useAuthSubmit<T>(action: (values: T) => Promise<void>): AuthSubm
 
     pending.value = true;
     failure.value = null;
+    let answer: R;
 
     try {
-      await action(event.data);
+      answer = await request(event.data);
     } catch (error) {
       failure.value = error instanceof AuthError ? error.failure : "unexpected";
+
+      return;
     } finally {
       pending.value = false;
     }
+
+    await onSuccess(answer, event.data);
   }
 
   return { pending, failure, submit };

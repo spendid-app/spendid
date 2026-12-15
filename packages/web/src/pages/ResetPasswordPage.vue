@@ -8,7 +8,7 @@
   import { computed, reactive, shallowRef } from "vue";
   import { useI18n } from "vue-i18n";
   import { useRoute } from "vue-router";
-  import { resetPassword } from "../api/auth";
+  import { AuthError, resetPassword } from "../api/auth";
   import AuthFailureAlert from "../components/auth/AuthFailureAlert.vue";
   import { resetPasswordSchema, type ResetPasswordForm, type ResetPasswordValues } from "../components/auth/schemas";
   import { useAuthSubmit } from "../composables/authSubmit";
@@ -33,14 +33,18 @@
 
   const schema = resetPasswordSchema(t);
 
-  const { pending, failure, submit } = useAuthSubmit(async (values: ResetPasswordValues) => {
-    if (token.value === null) {
-      return;
-    }
+  const { pending, failure, submit } = useAuthSubmit(
+    async (values: ResetPasswordValues) => {
+      if (token.value === null) {
+        throw new AuthError("invalidToken");
+      }
 
-    await resetPassword({ token: token.value, newPassword: values.newPassword });
-    done.value = true;
-  });
+      await resetPassword({ token: token.value, newPassword: values.newPassword });
+    },
+    () => {
+      done.value = true;
+    },
+  );
 </script>
 
 <template>

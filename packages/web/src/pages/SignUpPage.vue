@@ -7,7 +7,7 @@
   import { PASSWORD_LENGTH } from "@spendid/shared";
   import { computed, reactive, shallowRef } from "vue";
   import { useI18n } from "vue-i18n";
-  import { signUp } from "../api/auth";
+  import { signUp, type SignUpOutcome } from "../api/auth";
   import AuthFailureAlert from "../components/auth/AuthFailureAlert.vue";
   import AuthTabs from "../components/auth/AuthTabs.vue";
   import { signUpSchema, type SignUpForm, type SignUpValues } from "../components/auth/schemas";
@@ -40,24 +40,28 @@
   /** The address that the server sent a confirmation link to, once the account is created. */
   const confirmationSentTo = shallowRef<string | null>(null);
 
-  const { pending, failure, submit } = useAuthSubmit(async (values: SignUpValues) => {
-    const { name, email, password, registrationCode } = values;
-    const outcome = await signUp({
-      name,
-      email,
-      password,
-      locale: preferences.locale,
-      ...(registrationCode === "" ? {} : { registrationCode }),
-    });
+  const { pending, failure, submit } = useAuthSubmit(
+    async (values: SignUpValues) => {
+      const { name, email, password, registrationCode } = values;
 
-    if (outcome === "confirmEmail") {
-      confirmationSentTo.value = email;
+      return await signUp({
+        name,
+        email,
+        password,
+        locale: preferences.locale,
+        ...(registrationCode === "" ? {} : { registrationCode }),
+      });
+    },
+    async (outcome: SignUpOutcome, values: SignUpValues) => {
+      if (outcome === "confirmEmail") {
+        confirmationSentTo.value = values.email;
 
-      return;
-    }
+        return;
+      }
 
-    await session.start();
-  });
+      await session.start();
+    },
+  );
 </script>
 
 <template>

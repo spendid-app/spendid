@@ -24,12 +24,16 @@
 
   const schema = forgotPasswordSchema(t);
 
-  const { pending, failure, submit } = useAuthSubmit(async (values: ForgotPasswordValues) => {
-    const resetPage = new URL(router.resolve({ name: ROUTE_NAMES.resetPassword }).href, window.location.origin);
+  const { pending, failure, submit } = useAuthSubmit(
+    async (values: ForgotPasswordValues) => {
+      const resetPage = new URL(router.resolve({ name: ROUTE_NAMES.resetPassword }).href, window.location.origin);
 
-    await requestPasswordReset(values.email, resetPage.href);
-    sent.value = true;
-  });
+      await requestPasswordReset(values.email, resetPage.href);
+    },
+    () => {
+      sent.value = true;
+    },
+  );
 </script>
 
 <template>

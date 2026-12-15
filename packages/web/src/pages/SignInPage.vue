@@ -24,8 +24,7 @@
 
   const { pending, failure, submit } = useAuthSubmit(async (values: SignInValues) => {
     await signIn(values);
-    await session.start();
-  });
+  }, session.start);
 </script>
 
 <template>
