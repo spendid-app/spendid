@@ -12,5 +12,9 @@
 </script>
 
 <template>
-  <span class="font-semibold tabular-nums" :class="side === undefined ? 'text-dimmed' : TONES[side]">{{ amount }}</span>
+  <span
+    class="font-semibold whitespace-nowrap tabular-nums"
+    :class="side === undefined ? 'text-dimmed' : TONES[side]"
+    >{{ amount }}</span
+  >
 </template>

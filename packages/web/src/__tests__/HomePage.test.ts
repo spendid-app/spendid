@@ -115,6 +115,14 @@ describe("overview", () => {
     ]);
   });
 
+  test("keeps the sign of my balance on the line of its amount", async () => {
+    useGroups([ITALY_ITEM]);
+    const wrapper = await mountOverview(WIDTHS.phone);
+
+    const balance = wrapper.findAll("main li span").find((span) => span.text() === "+€86.40");
+    expect(balance?.classes()).toContain("whitespace-nowrap");
+  });
+
   test("filters the groups by title", async () => {
     useGroups([ITALY_ITEM, FLATSHARE_ITEM]);
     const wrapper = await mountOverview();

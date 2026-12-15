@@ -556,3 +556,14 @@ describe("group panel of a large window", () => {
     expect(wrapper.get("main h2").text()).toBe(enUS.expense.title);
   });
 });
+
+describe("balance of a group in the sidebar", () => {
+  test("keeps its sign on the line of its amount", async () => {
+    const wrapper = await mountAtWidth(WIDTHS.large, "/");
+
+    const balance = await vi.waitUntil(() =>
+      wrapper.findAll("nav span").find((span) => span.element.children.length === 0 && span.text() === "+€86.40"),
+    );
+    expect(balance.classes()).toContain("whitespace-nowrap");
+  });
+});

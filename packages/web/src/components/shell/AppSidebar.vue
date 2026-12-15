@@ -117,7 +117,9 @@
         class="min-h-0 flex-1 overflow-y-auto px-3"
       >
         <template #group-trailing="{ item }">
-          <span class="text-xs text-muted tabular-nums">{{ (item as GroupNavigationItem).balance }}</span>
+          <span class="text-xs whitespace-nowrap text-muted tabular-nums">{{
+            (item as GroupNavigationItem).balance
+          }}</span>
         </template>
       </UNavigationMenu>
 
