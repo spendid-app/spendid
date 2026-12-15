@@ -545,9 +545,9 @@ describe("archive button of a row", () => {
 });
 
 /** Opens the overview at an address, with groups in two currencies. */
-async function mountAddress(path: string): Promise<MountedShell> {
+async function mountAddress(path: string, width: number = WIDTHS.normal): Promise<MountedShell> {
   useGroups([ITALY_ITEM, FLATSHARE_ITEM, NEW_YORK_ITEM]);
-  setWindowWidth(WIDTHS.normal);
+  setWindowWidth(width);
   const mounted = await mountShellAt(path);
   await vi.waitFor(() => {
     expect(mounted.wrapper.find("main input").exists()).toBe(true);
@@ -736,6 +736,48 @@ describe("list that no group matches", () => {
 
     expect(noMatchButton(wrapper, "Without “tokyo”")).toBeDefined();
     expect(noMatchButton(wrapper, "Without I owe")).toBeUndefined();
+  });
+});
+
+/** The chips of the filters in force, by their text. */
+function chipLabels(wrapper: VueWrapper): string[] {
+  return wrapper.findAll('main [data-test="filter-chips"] button').map((button) => button.text());
+}
+
+describe("chips of the filters in force", () => {
+  test("show each filter of the drawer, a currency at a time", async () => {
+    const { wrapper } = await mountAddress("/?currency=EUR,USD&balance=owe", WIDTHS.drawer);
+
+    expect(chipLabels(wrapper)).toEqual(["€ EUR", "$ USD", enUS.home.filters.balances.owe, enUS.home.filters.clear]);
+  });
+
+  test("remove their own filter only", async () => {
+    const { wrapper, router } = await mountAddress("/?currency=EUR,USD&balance=owe", WIDTHS.drawer);
+
+    await wrapper.get('main button[aria-label="Remove the filter $ USD"]').trigger("click");
+
+    await vi.waitFor(() => {
+      expect(router.currentRoute.value.query).toEqual({ currency: "EUR", balance: "owe" });
+    });
+  });
+
+  test("clear the filters of the drawer without clearing the search", async () => {
+    const { wrapper, router } = await mountAddress("/?q=flat&balance=owe", WIDTHS.drawer);
+
+    await wrapper
+      .findAll('main [data-test="filter-chips"] button')
+      .find((button) => button.text() === enUS.home.filters.clear)
+      ?.trigger("click");
+
+    await vi.waitFor(() => {
+      expect(router.currentRoute.value.query).toEqual({ q: "flat" });
+    });
+  });
+
+  test("are not shown beside the filter column, which shows the same choices", async () => {
+    const { wrapper } = await mountAddress("/?balance=owe");
+
+    expect(wrapper.find('main [data-test="filter-chips"]').exists()).toBe(false);
   });
 });
 

@@ -8,6 +8,7 @@
   import { computed, ref, useTemplateRef, watch } from "vue";
   import { useI18n } from "vue-i18n";
   import BalanceTotals from "../components/home/BalanceTotals.vue";
+  import FilterChips from "../components/home/FilterChips.vue";
   import GroupActions from "../components/home/GroupActions.vue";
   import GroupFilterPanel from "../components/home/GroupFilterPanel.vue";
   import GroupRows from "../components/home/GroupRows.vue";
@@ -123,6 +124,8 @@
           />
           <GroupActions v-if="layout !== 'phone'" placement="header" />
         </div>
+
+        <FilterChips v-if="!filterColumn" v-model="filters" />
 
         <GroupRows
           v-if="active.length > 0"

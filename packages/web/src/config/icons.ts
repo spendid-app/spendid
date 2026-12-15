@@ -92,6 +92,7 @@ export const appIcons = {
   archive: "i-tabler-archive",
   restore: "i-tabler-archive-off",
   resetFilters: "i-tabler-filter-off",
+  removeFilter: "i-tabler-x",
   failure: "i-tabler-alert-circle",
   sortable: "i-tabler-arrows-sort",
   sortAscending: "i-tabler-arrow-up",

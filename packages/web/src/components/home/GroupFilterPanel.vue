@@ -6,7 +6,7 @@
   import type { GroupListItem } from "@spendid/client";
   import { computed } from "vue";
   import { useI18n } from "vue-i18n";
-  import { currencySymbol } from "../../money";
+  import { currencyLabel } from "../../money";
   import { appIcons } from "../../config/icons";
   import {
     BALANCE_FILTERS,
@@ -41,13 +41,6 @@
   /** Classes of an option: its label is lighter than the title of its group. */
   const OPTION_LABEL = "font-normal text-default";
 
-  /** A currency by its symbol and its code (`€ EUR`), or by its code alone when it has no other symbol. */
-  function currencyLabel(code: string): string {
-    const symbol = currencySymbol(code, locale.value);
-
-    return symbol === code ? code : `${symbol} ${code}`;
-  }
-
   const counts = computed(() => countGroupsBy(groups, filters.value, locale.value));
 
   /** The currencies and the roles of the account, whatever the filters: an option stays when no group is left for it. */
@@ -57,7 +50,7 @@
   const currencyOptions = computed<FilterOption[]>(() =>
     currencies.value.map((code) => ({
       value: code,
-      label: currencyLabel(code),
+      label: currencyLabel(code, locale.value),
       count: counts.value.currencies.get(code) ?? 0,
     })),
   );

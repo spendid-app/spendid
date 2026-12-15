@@ -59,7 +59,9 @@
         "owner": "Owner",
         "member": "Member"
       },
-      "reset": "Reset the filters"
+      "reset": "Reset the filters",
+      "clear": "Clear",
+      "remove": "Remove the filter {filter}"
     },
     "owed": "I am owed",
     "owe": "I owe",

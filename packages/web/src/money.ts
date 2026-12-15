@@ -76,3 +76,10 @@ export function currencySymbol(currency: string, locale: string): string {
 
   return parts.find((part) => part.type === "currency")?.value ?? currency;
 }
+
+/** How a currency is named where it is chosen: its symbol and its code, or the code alone when they are the same. */
+export function currencyLabel(currency: string, locale: string): string {
+  const symbol = currencySymbol(currency, locale);
+
+  return symbol === currency ? currency : `${symbol} ${currency}`;
+}
