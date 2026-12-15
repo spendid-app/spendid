@@ -215,20 +215,20 @@ describe("footer", () => {
     });
   });
 
-  test("tells how the server registers accounts and whether it sends e-mails, in a popover that a tap opens", async () => {
+  test("lists what the server offers when the pointer or a tap reaches its address", async () => {
     server.use(serverInfoHandler(serverInfo({ registration: "invite", sendsEmails: false })));
     const wrapper = await mountAt("/sign-in");
 
-    const button = await vi.waitUntil(() => {
-      const found = wrapper.find(`footer button[aria-label="${enUS.auth.instance.details}"]`);
+    const host = await vi.waitUntil(() => {
+      const found = wrapper.find('footer [data-test="instance-host"]');
 
       return found.exists() ? found : undefined;
     });
-    await button.trigger("click");
+    await host.trigger("pointerenter", { pointerType: "mouse" });
     const details = await vi.waitUntil(() => document.querySelector('[data-test="instance-details"]'));
 
-    expect(details.textContent).toContain(enUS.auth.instance.registration.invite);
-    expect(details.textContent).toContain(enUS.auth.instance.emailsNotSent);
+    expect(details.textContent).toContain(`${enUS.auth.instance.registration}${enUS.auth.instance.status.invite}`);
+    expect(details.textContent).toContain(`${enUS.auth.instance.emails}${enUS.auth.instance.status.disabled}`);
   });
 
   test("links the repository and the documentation, each with an accessible name", async () => {
@@ -385,7 +385,7 @@ describe("registration modes", () => {
     await vi.waitFor(() => {
       expect(signIn.get('[data-test="registration-closed"]').text()).toBe(enUS.auth.registrationClosed);
     });
-    expect(signIn.find(`nav[aria-label="${enUS.auth.tabs}"]`).exists()).toBe(false);
+    expect(signIn.find(`[aria-label="${enUS.auth.tabs}"]`).exists()).toBe(false);
     signIn.unmount();
 
     const signUp = await mountAt("/sign-up");
@@ -400,7 +400,7 @@ describe("registration modes", () => {
     const wrapper = await mountAt("/sign-in");
     await flushPromises();
 
-    const tabs = wrapper.findAll(`nav[aria-label="${enUS.auth.tabs}"] a`).map((tab) => tab.text());
+    const tabs = wrapper.findAll(`[aria-label="${enUS.auth.tabs}"] [role="tab"]`).map((tab) => tab.text());
 
     expect(tabs).toEqual([enUS.auth.signIn, enUS.auth.signUp]);
   });

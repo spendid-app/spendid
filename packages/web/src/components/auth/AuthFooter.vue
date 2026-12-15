@@ -1,7 +1,6 @@
 <script setup lang="ts">
   import UDropdownMenu from "@nuxt/ui/components/DropdownMenu.vue";
   import ULink from "@nuxt/ui/components/Link.vue";
-  import UPopover from "@nuxt/ui/components/Popover.vue";
   import USeparator from "@nuxt/ui/components/Separator.vue";
   import { I18nT, useI18n } from "vue-i18n";
   import { appIcons } from "../../config/icons";
@@ -9,9 +8,10 @@
   import { usePreferenceMenus } from "../../composables/preferenceMenus";
   import { useServerInfo } from "../../queries/serverInfo";
   import TooltipButton from "../TooltipButton.vue";
+  import InstanceDetails from "./InstanceDetails.vue";
 
   const { t } = useI18n();
-  const { version, signUpMode, sendsEmails } = useServerInfo();
+  const { version } = useServerInfo();
   const { themeItems, languageItems } = usePreferenceMenus();
 
   /** Names the instance, so that a user of several servers knows which one they sign in to. */
@@ -45,29 +45,14 @@
         :tooltip="t('auth.documentation')"
       />
     </div>
-    <div class="flex items-center gap-1 text-sm text-muted" data-test="instance">
-      <I18nT v-if="version !== undefined" keypath="auth.instanceVersion" tag="p" scope="global">
-        <template #instance>{{ instance }}</template>
+    <p class="text-sm text-muted" data-test="instance">
+      <I18nT v-if="version !== undefined" keypath="auth.instanceVersion" scope="global">
+        <template #instance><InstanceDetails :instance="instance" /></template>
         <template #version>
           <ULink :to="releaseUrl(version)" target="_blank" class="underline hover:text-default">{{ version }}</ULink>
         </template>
       </I18nT>
-      <p v-else>{{ instance }}</p>
-      <UPopover v-if="signUpMode !== undefined && sendsEmails !== undefined">
-        <TooltipButton
-          color="neutral"
-          variant="link"
-          size="xs"
-          :icon="appIcons.info"
-          :tooltip="t('auth.instance.details')"
-        />
-        <template #content>
-          <ul class="flex max-w-64 flex-col gap-1 p-3 text-sm" data-test="instance-details">
-            <li>{{ t(`auth.instance.registration.${signUpMode}`) }}</li>
-            <li>{{ sendsEmails ? t("auth.instance.emailsSent") : t("auth.instance.emailsNotSent") }}</li>
-          </ul>
-        </template>
-      </UPopover>
-    </div>
+      <InstanceDetails v-else :instance="instance" />
+    </p>
   </footer>
 </template>

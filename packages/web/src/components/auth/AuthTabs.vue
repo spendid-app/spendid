@@ -1,32 +1,44 @@
 <script setup lang="ts">
-  import type { NavigationMenuItem } from "@nuxt/ui";
-  import UNavigationMenu from "@nuxt/ui/components/NavigationMenu.vue";
+  import type { TabsItem } from "@nuxt/ui";
+  import UTabs from "@nuxt/ui/components/Tabs.vue";
   import { computed } from "vue";
   import { useI18n } from "vue-i18n";
-  import { useRoute } from "vue-router";
+  import { useRoute, useRouter } from "vue-router";
   import { useServerInfo } from "../../queries/serverInfo";
   import { ROUTE_NAMES } from "../../router/names";
 
   const { t } = useI18n();
   const route = useRoute();
+  const router = useRouter();
   const { signUpMode } = useServerInfo();
 
-  /** Both tabs keep the query, so that the page to return to survives a switch; they share the width equally. */
-  const items = computed<NavigationMenuItem[]>(() => [
-    { label: t("auth.signIn"), to: { name: ROUTE_NAMES.signIn, query: route.query } },
-    { label: t("auth.signUp"), to: { name: ROUTE_NAMES.signUp, query: route.query } },
+  /** The tab of the current screen, so that a switch from the other one is a navigation. */
+  const current = computed(() => String(route.name));
+
+  /** Both tabs share the width equally. */
+  const items = computed<TabsItem[]>(() => [
+    { label: t("auth.signIn"), value: ROUTE_NAMES.signIn },
+    { label: t("auth.signUp"), value: ROUTE_NAMES.signUp },
   ]);
+
+  /** A switch keeps the query, so that the page to return to survives it. */
+  async function select(name: string | number): Promise<void> {
+    if (name !== current.value) {
+      await router.push({ name: String(name), query: route.query });
+    }
+  }
 </script>
 
 <template>
-  <UNavigationMenu
+  <UTabs
     v-if="signUpMode !== 'closed'"
+    :model-value="current"
     :items="items"
-    orientation="horizontal"
+    :content="false"
     variant="pill"
     color="primary"
     :aria-label="t('auth.tabs')"
-    :ui="{ root: '[&>div]:w-full', list: 'grid w-full grid-cols-2', link: 'justify-center' }"
     class="w-full"
+    @update:model-value="select"
   />
 </template>
