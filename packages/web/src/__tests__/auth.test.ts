@@ -353,49 +353,11 @@ describe("registration modes", () => {
     await fill(wrapper, { name: "Ana", email: EMAIL, password: "short" });
     await submit(wrapper);
 
-    expect(wrapper.get('[data-test="password-rules"] li').attributes("data-met")).toBe("false");
+    await vi.waitFor(() => {
+      expect(wrapper.text()).toContain(enUS.auth.fields.passwordHelp.replace("{min}", "10").replace("{max}", "128"));
+    });
     expect(wrapper.get('input[name="password"]').attributes("aria-invalid")).toBe("true");
     expect(received).toEqual([]);
-  });
-});
-
-/** State of each rule as the list of password rules shows it: whether it is met, and its color. */
-function ruleStates(wrapper: VueWrapper): [string | undefined, string][] {
-  return wrapper
-    .findAll('[data-test="password-rules"] li')
-    .map((rule) => [
-      rule.attributes("data-met"),
-      rule.classes().find((name) => name === "text-success" || name === "text-error") ?? "",
-    ]);
-}
-
-describe("password rules", () => {
-  test.each([
-    ["/sign-up", "password"],
-    ["/reset-password?token=token", "newPassword"],
-  ])("on %s, lists every rule and tells live which one the password meets", async (path, field) => {
-    const wrapper = await mountAt(path);
-    await flushPromises();
-
-    const rules = wrapper.findAll('[data-test="password-rules"] li').map((rule) => rule.text());
-    expect(rules).toEqual([
-      `${enUS.auth.passwordRules.minLength.replace("{count}", "10")}${enUS.auth.passwordRules.unmet}`,
-      `${enUS.auth.passwordRules.maxLength.replace("{count}", "128")}${enUS.auth.passwordRules.met}`,
-    ]);
-    expect(wrapper.get('[data-test="password-rules"]').attributes("aria-live")).toBe("polite");
-    expect(ruleStates(wrapper)).toEqual([
-      ["false", "text-error"],
-      ["true", "text-success"],
-    ]);
-
-    await fill(wrapper, { [field]: "x".repeat(129) });
-    expect(ruleStates(wrapper)).toEqual([
-      ["true", "text-success"],
-      ["false", "text-error"],
-    ]);
-
-    await fill(wrapper, { [field]: PASSWORD });
-    expect(ruleStates(wrapper).map(([met]) => met)).toEqual(["true", "true"]);
   });
 });
 

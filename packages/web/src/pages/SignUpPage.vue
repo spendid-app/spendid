@@ -5,13 +5,13 @@
   import UForm from "@nuxt/ui/components/Form.vue";
   import UFormField from "@nuxt/ui/components/FormField.vue";
   import UInput from "@nuxt/ui/components/Input.vue";
+  import { PASSWORD_LENGTH } from "@spendid/shared";
   import { computed, reactive, shallowRef } from "vue";
   import { useI18n } from "vue-i18n";
   import { signUp } from "../api/auth";
   import AuthFailureAlert from "../components/auth/AuthFailureAlert.vue";
   import AuthTabs from "../components/auth/AuthTabs.vue";
-  import PasswordRules from "../components/auth/PasswordRules.vue";
-  import { confirmationErrors, missingFields, passwordRuleErrors } from "../components/auth/validation";
+  import { confirmationErrors, missingFields, passwordLengthErrors } from "../components/auth/validation";
   import { useAuthSubmit } from "../composables/authSubmit";
   import { useSession } from "../composables/session";
   import AuthLayout from "../layouts/AuthLayout.vue";
@@ -30,6 +30,9 @@
   }
 
   const { t } = useI18n();
+  const passwordHelp = computed(() =>
+    t("auth.fields.passwordHelp", { min: PASSWORD_LENGTH.min, max: PASSWORD_LENGTH.max }),
+  );
   const { signUpMode } = useServerInfo();
   const preferences = usePreferencesStore();
   const session = useSession();
@@ -51,7 +54,7 @@
 
     return [
       ...missingFields({ ...filled }, required, t),
-      ...passwordRuleErrors("password", filled.password, t),
+      ...passwordLengthErrors("password", filled.password, t),
       ...confirmationErrors("passwordConfirmation", filled.password, filled.passwordConfirmation, t),
     ];
   }
@@ -100,11 +103,8 @@
       <UFormField name="email" :label="t('auth.fields.email')">
         <UInput v-model="state.email" type="email" autocomplete="email" class="w-full" />
       </UFormField>
-      <UFormField name="password" :label="t('auth.fields.password')" :error="false">
+      <UFormField name="password" :label="t('auth.fields.password')" :help="passwordHelp">
         <UInput v-model="state.password" type="password" autocomplete="new-password" class="w-full" />
-        <template #help>
-          <PasswordRules :password="state.password" />
-        </template>
       </UFormField>
       <UFormField name="passwordConfirmation" :label="t('auth.fields.passwordConfirmation')">
         <UInput v-model="state.passwordConfirmation" type="password" autocomplete="new-password" class="w-full" />

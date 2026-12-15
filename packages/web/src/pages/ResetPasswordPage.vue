@@ -5,13 +5,13 @@
   import UForm from "@nuxt/ui/components/Form.vue";
   import UFormField from "@nuxt/ui/components/FormField.vue";
   import UInput from "@nuxt/ui/components/Input.vue";
+  import { PASSWORD_LENGTH } from "@spendid/shared";
   import { computed, reactive, shallowRef } from "vue";
   import { useI18n } from "vue-i18n";
   import { useRoute } from "vue-router";
   import { resetPassword } from "../api/auth";
   import AuthFailureAlert from "../components/auth/AuthFailureAlert.vue";
-  import PasswordRules from "../components/auth/PasswordRules.vue";
-  import { confirmationErrors, passwordRuleErrors } from "../components/auth/validation";
+  import { confirmationErrors, passwordLengthErrors } from "../components/auth/validation";
   import { useAuthSubmit } from "../composables/authSubmit";
   import AuthLayout from "../layouts/AuthLayout.vue";
   import { RESET_ERROR_QUERY, RESET_TOKEN_QUERY, ROUTE_NAMES } from "../router/names";
@@ -24,6 +24,9 @@
   }
 
   const { t } = useI18n();
+  const passwordHelp = computed(() =>
+    t("auth.fields.passwordHelp", { min: PASSWORD_LENGTH.min, max: PASSWORD_LENGTH.max }),
+  );
   const route = useRoute();
 
   /** Token of the link of the e-mail; the server sends an error instead when the link is no longer valid. */
@@ -40,7 +43,7 @@
     const filled: ResetPasswordFields = { ...state, ...fields };
 
     return [
-      ...passwordRuleErrors("newPassword", filled.newPassword, t),
+      ...passwordLengthErrors("newPassword", filled.newPassword, t),
       ...confirmationErrors("newPasswordConfirmation", filled.newPassword, filled.newPasswordConfirmation, t),
     ];
   }
@@ -67,11 +70,8 @@
       <UButton block :to="{ name: ROUTE_NAMES.forgotPassword }" :label="t('auth.requestNewLink')" />
     </template>
     <UForm v-else :state="state" :validate="validate" class="flex flex-col gap-4" @submit="submit">
-      <UFormField name="newPassword" :label="t('auth.fields.newPassword')" :error="false">
+      <UFormField name="newPassword" :label="t('auth.fields.newPassword')" :help="passwordHelp">
         <UInput v-model="state.newPassword" type="password" autocomplete="new-password" class="w-full" />
-        <template #help>
-          <PasswordRules :password="state.newPassword" />
-        </template>
       </UFormField>
       <UFormField name="newPasswordConfirmation" :label="t('auth.fields.passwordConfirmation')">
         <UInput v-model="state.newPasswordConfirmation" type="password" autocomplete="new-password" class="w-full" />
