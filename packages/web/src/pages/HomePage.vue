@@ -5,6 +5,7 @@
   import { computed, ref } from "vue";
   import { useI18n } from "vue-i18n";
   import BalanceTotals from "../components/home/BalanceTotals.vue";
+  import GroupActions from "../components/home/GroupActions.vue";
   import GroupRows from "../components/home/GroupRows.vue";
   import AppEmpty from "../components/states/AppEmpty.vue";
   import AppError from "../components/states/AppError.vue";
@@ -13,7 +14,6 @@
   import { appIcons } from "../config/icons";
   import { filterByTitle } from "../groupList";
   import { useGroupList } from "../queries/groups";
-  import { ROUTE_NAMES } from "../router/names";
 
   const { t, locale } = useI18n();
   const layout = useLayout();
@@ -24,8 +24,6 @@
   const found = computed(() => filterByTitle(groups.value ?? [], search.value, locale.value));
   const active = computed(() => found.value.filter((group) => !group.archived));
   const archived = computed(() => found.value.filter((group) => group.archived));
-
-  const createOrJoin = { name: ROUTE_NAMES.createOrJoin } as const;
 
   async function retry(): Promise<void> {
     await refetch();
@@ -42,8 +40,7 @@
     :description="t('home.emptyDescription')"
   >
     <template #actions>
-      <UButton :to="createOrJoin" :icon="appIcons.createOrJoin" :label="t('home.create')" />
-      <UButton :to="createOrJoin" :icon="appIcons.join" :label="t('home.join')" color="neutral" variant="outline" />
+      <GroupActions placement="empty" />
     </template>
   </AppEmpty>
   <div v-else class="flex flex-1 flex-col gap-4 px-4 py-4 sm:gap-6 sm:px-6 sm:py-6">
@@ -58,10 +55,7 @@
         :aria-label="t('home.search')"
         class="w-full sm:w-64"
       />
-      <template v-if="layout !== 'phone'">
-        <UButton :to="createOrJoin" :label="t('home.join')" color="neutral" variant="outline" />
-        <UButton :to="createOrJoin" :icon="appIcons.createOrJoin" :label="t('home.create')" />
-      </template>
+      <GroupActions v-if="layout !== 'phone'" placement="header" />
     </div>
 
     <BalanceTotals :groups="groups" />
@@ -87,8 +81,7 @@
       v-if="layout === 'phone'"
       class="sticky bottom-0 mt-auto -mx-4 grid grid-cols-2 gap-2 border-t border-default bg-default px-4 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))]"
     >
-      <UButton :to="createOrJoin" :label="t('home.join')" color="neutral" variant="outline" block />
-      <UButton :to="createOrJoin" :icon="appIcons.createOrJoin" :label="t('home.create')" block />
+      <GroupActions placement="bar" />
     </div>
   </div>
 </template>

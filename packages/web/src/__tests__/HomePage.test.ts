@@ -193,10 +193,10 @@ describe("empty state", () => {
     const wrapper = await mountOverview();
 
     expect(wrapper.text()).toContain(enUS.home.emptyTitle);
-    const links = wrapper.findAll("main a").map((link) => [link.text(), link.attributes("href")]);
+    const links = wrapper.findAll("main a").map((link) => [link.attributes("aria-label"), link.attributes("href")]);
     expect(links).toEqual([
-      [enUS.home.create, "/groups/new"],
       [enUS.home.join, "/groups/new"],
+      [enUS.home.create, "/groups/new"],
     ]);
     expect(wrapper.find("main section").exists()).toBe(false);
   });
