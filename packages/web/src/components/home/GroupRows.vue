@@ -134,13 +134,21 @@
           class="hidden xl:inline-flex"
           @click="row.original.toggleArchived()"
         />
+        <TooltipButton
+          :icon="row.original.archived ? appIcons.restore : appIcons.archive"
+          :tooltip="t(row.original.archived ? 'home.restoreGroup' : 'home.archiveGroup', { group: row.original.title })"
+          color="neutral"
+          variant="ghost"
+          class="hidden lg:inline-flex xl:hidden"
+          @click="row.original.toggleArchived()"
+        />
         <UDropdownMenu :items="row.original.actions" :content="{ align: 'end' }">
           <TooltipButton
             :icon="appIcons.more"
             :tooltip="t('home.actions', { group: row.original.title })"
             color="neutral"
             variant="ghost"
-            class="xl:hidden"
+            class="lg:hidden"
           />
         </UDropdownMenu>
       </div>
