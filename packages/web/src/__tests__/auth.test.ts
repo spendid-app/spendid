@@ -212,6 +212,13 @@ describe("footer", () => {
     expect(wrapper.get(`footer a[aria-label="${enUS.auth.documentation}"]`).attributes("href")).toBe(DOCUMENTATION_URL);
   });
 
+  test("separates the preferences from the links", async () => {
+    const wrapper = await mountAt("/sign-in");
+    const controls = wrapper.findAll("footer > div > *").map((element) => element.attributes("data-test") ?? "control");
+
+    expect(controls).toEqual(["control", "control", "footer-separator", "control", "control"]);
+  });
+
   test("switches the language of the screen", async () => {
     const wrapper = await mountAt("/sign-in");
 

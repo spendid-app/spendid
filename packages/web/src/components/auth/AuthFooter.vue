@@ -1,6 +1,7 @@
 <script setup lang="ts">
   import UButton from "@nuxt/ui/components/Button.vue";
   import UDropdownMenu from "@nuxt/ui/components/DropdownMenu.vue";
+  import USeparator from "@nuxt/ui/components/Separator.vue";
   import { computed } from "vue";
   import { useI18n } from "vue-i18n";
   import { appIcons } from "../../config/icons";
@@ -28,6 +29,7 @@
       <UDropdownMenu :items="languageItems" :content="{ side: 'top' }">
         <UButton color="neutral" variant="ghost" :icon="appIcons.language" :aria-label="t('nav.language')" />
       </UDropdownMenu>
+      <USeparator orientation="vertical" class="mx-1 h-5" data-test="footer-separator" />
       <UButton
         color="neutral"
         variant="ghost"
