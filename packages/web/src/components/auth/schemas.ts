@@ -103,7 +103,7 @@ export function signInSchema(t: Translate): SignInSchema {
 /**
  * The sign-up form, with the registration code only on an instance that asks for one.
  *
- * @param needsCode - Whether the instance registers by invitation.
+ * @param needsCode - Whether the instance registers by invitation; otherwise the code is optional, kept when given.
  */
 export function signUpSchema(t: Translate, needsCode: boolean): SignUpSchema {
   const { email, newPassword, confirmation, name, registrationCode } = fields(t);
@@ -112,7 +112,7 @@ export function signUpSchema(t: Translate, needsCode: boolean): SignUpSchema {
     email,
     password: newPassword,
     passwordConfirmation: confirmation,
-    registrationCode: needsCode ? registrationCode : z.string(),
+    registrationCode: needsCode ? registrationCode : z.string().trim(),
   });
 
   return withConfirmation(form, "password", "passwordConfirmation", t);

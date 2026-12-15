@@ -324,6 +324,32 @@ describe("registration modes", () => {
     expect(received[0]).toMatchObject({ registrationCode: "the-code" });
   });
 
+  test("unknown mode: offers the code and sends it, so that an invitation instance gets it", async () => {
+    const received: Received = [];
+    server.use(
+      http.get(`${API_URL}/server`, () => new HttpResponse(null, { status: 503 })),
+      authRoute(AUTH_ROUTES.signUp, () => HttpResponse.json({ token: "token" }), received),
+    );
+    const wrapper = await mountAt("/sign-up");
+    await flushPromises();
+
+    expect(wrapper.find('[name="registrationCode"]').exists()).toBe(true);
+    await fill(wrapper, {
+      name: "Ana",
+      email: EMAIL,
+      password: PASSWORD,
+      passwordConfirmation: PASSWORD,
+      registrationCode: "the-code",
+    });
+    await submit(wrapper);
+
+    await vi.waitFor(() => {
+      expect(received).toEqual([
+        { name: "Ana", email: EMAIL, password: PASSWORD, locale: "en-US", registrationCode: "the-code" },
+      ]);
+    });
+  });
+
   test("closed: offers no sign-up and says so", async () => {
     server.use(serverInfoHandler(serverInfo({ registration: "closed" })));
     const signIn = await mountAt("/sign-in");

@@ -34,6 +34,8 @@
     registrationCode: "",
   });
   const needsCode = computed(() => signUpMode.value === "invite");
+  /** The code field shows until the server tells that registration is open, so that it is never missing. */
+  const offersCode = computed(() => signUpMode.value !== "open");
   const schema = computed(() => signUpSchema(t, needsCode.value));
   /** The address that the server sent a confirmation link to, once the account is created. */
   const confirmationSentTo = shallowRef<string | null>(null);
@@ -45,7 +47,7 @@
       email,
       password,
       locale: preferences.locale,
-      ...(needsCode.value ? { registrationCode } : {}),
+      ...(registrationCode === "" ? {} : { registrationCode }),
     });
 
     if (outcome === "confirmEmail") {
@@ -89,7 +91,7 @@
         <UInput v-model="state.passwordConfirmation" type="password" autocomplete="new-password" class="w-full" />
       </UFormField>
       <UFormField
-        v-if="needsCode"
+        v-if="offersCode"
         name="registrationCode"
         :label="t('auth.fields.registrationCode')"
         :help="t('auth.fields.registrationCodeHelp')"
