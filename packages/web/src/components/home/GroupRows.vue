@@ -1,6 +1,7 @@
 <script setup lang="ts">
   import type { DropdownMenuItem, TableColumn } from "@nuxt/ui";
   import UAvatar from "@nuxt/ui/components/Avatar.vue";
+  import UButton from "@nuxt/ui/components/Button.vue";
   import UDropdownMenu from "@nuxt/ui/components/DropdownMenu.vue";
   import UTable from "@nuxt/ui/components/Table.vue";
   import type { ActivityEntry, GroupListItem } from "@spendid/client";
@@ -31,6 +32,8 @@
     totalSpent: string;
     balance: string;
     lastActivity: string | undefined;
+    archived: boolean;
+    toggleArchived: () => void;
     actions: DropdownMenuItem[];
   }
 
@@ -53,9 +56,11 @@
 
   function actionsOf(group: GroupListItem): DropdownMenuItem[] {
     return [
-      group.archived
-        ? { label: t("home.restore"), icon: appIcons.restore, onSelect: () => setArchived(group.id, false) }
-        : { label: t("home.archive"), icon: appIcons.archive, onSelect: () => setArchived(group.id, true) },
+      {
+        label: group.archived ? t("home.restore") : t("home.archive"),
+        icon: group.archived ? appIcons.restore : appIcons.archive,
+        onSelect: () => setArchived(group.id, !group.archived),
+      },
     ];
   }
 
@@ -69,6 +74,8 @@
       totalSpent: formatMinor(group.summary.totalSpentMinor, group.currencyCode, locale.value),
       balance: formatSignedMinor(group.summary.balanceMinor, group.currencyCode, locale.value),
       lastActivity: lastActivityOf(group.summary.latestActivity),
+      archived: group.archived,
+      toggleArchived: () => setArchived(group.id, !group.archived),
       actions: actionsOf(group),
     };
   }
@@ -86,11 +93,17 @@
 </script>
 
 <template>
-  <UTable v-if="layout !== 'phone'" :data="rows" :columns="columns" :aria-label="label">
+  <UTable
+    v-if="layout !== 'phone'"
+    :data="rows"
+    :columns="columns"
+    :aria-label="label"
+    :meta="{ class: { tr: 'relative hover:bg-elevated/50' } }"
+  >
     <template #title-cell="{ row }">
       <RouterLink
         :to="row.original.to"
-        class="flex items-center gap-2 rounded-md font-semibold text-highlighted focus-visible:outline-2 focus-visible:outline-primary"
+        class="flex items-center gap-2 rounded-md font-semibold text-highlighted after:absolute after:inset-0 focus-visible:outline-2 focus-visible:outline-primary"
       >
         <UAvatar :text="row.original.icon" :alt="row.original.title" size="sm" class="rounded-md" aria-hidden="true" />
         <span class="truncate">{{ row.original.title }}</span>
@@ -109,14 +122,28 @@
       <span class="text-muted">{{ row.original.lastActivity }}</span>
     </template>
     <template #actions-cell="{ row }">
-      <UDropdownMenu :items="row.original.actions" :content="{ align: 'end' }">
-        <TooltipButton
-          :icon="appIcons.more"
-          :tooltip="t('home.actions', { group: row.original.title })"
+      <div class="relative flex justify-end">
+        <UButton
+          :icon="row.original.archived ? appIcons.restore : appIcons.archive"
+          :label="row.original.archived ? t('home.restore') : t('home.archive')"
+          :aria-label="
+            t(row.original.archived ? 'home.restoreGroup' : 'home.archiveGroup', { group: row.original.title })
+          "
           color="neutral"
           variant="ghost"
+          class="hidden xl:inline-flex"
+          @click="row.original.toggleArchived()"
         />
-      </UDropdownMenu>
+        <UDropdownMenu :items="row.original.actions" :content="{ align: 'end' }">
+          <TooltipButton
+            :icon="appIcons.more"
+            :tooltip="t('home.actions', { group: row.original.title })"
+            color="neutral"
+            variant="ghost"
+            class="xl:hidden"
+          />
+        </UDropdownMenu>
+      </div>
     </template>
   </UTable>
 

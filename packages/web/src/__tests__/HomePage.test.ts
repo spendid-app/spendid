@@ -188,6 +188,28 @@ describe("archived groups", () => {
   });
 });
 
+describe("row", () => {
+  test("archives from the button of its row, without opening the group", async () => {
+    const requests: string[] = [];
+    server.use(
+      http.put(`${API_URL}/groups/:groupId/archive`, ({ params }) => {
+        requests.push(String(params["groupId"]));
+
+        return new HttpResponse(null, { status: 204 });
+      }),
+    );
+    useGroups([ITALY_ITEM]);
+    const wrapper = await mountOverview();
+
+    await wrapper.get(`main button[aria-label="Archive Italy trip"]`).trigger("click");
+
+    await vi.waitFor(() => {
+      expect(requests).toEqual([ITALY.id]);
+    });
+    expect(wrapper.text()).not.toContain(enUS.home.emptyTitle);
+  });
+});
+
 describe("empty state", () => {
   test("offers to create or join a group", async () => {
     useGroups([]);

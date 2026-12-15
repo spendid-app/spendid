@@ -42,6 +42,8 @@
     "archive": "Archive",
     "restore": "Restore",
     "actions": "Actions of {group}",
+    "archiveGroup": "Archive {group}",
+    "restoreGroup": "Restore {group}",
     "activity": "{title} · {date}",
     "columns": {
       "group": "Group",
