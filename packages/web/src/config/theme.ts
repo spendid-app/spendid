@@ -1,6 +1,3 @@
-/** Size of the Nuxt UI components that have one, a step above their default for readability. */
-export const uiDefaultSize = "lg";
-
 /** Semantic color of Nuxt UI, which its components name, mapped to a Tailwind palette. */
 export type UiColorName = "primary" | "secondary" | "success" | "info" | "warning" | "error" | "neutral";
 
@@ -17,5 +14,5 @@ export const uiColors = {
   info: "blue",
   warning: "yellow",
   error: "red",
-  neutral: "slate",
+  neutral: "mist",
 } as const satisfies Record<UiColorName, string>;

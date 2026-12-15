@@ -117,7 +117,7 @@ describe("ApiErrorAlert", () => {
       expect(router.currentRoute.value.name).toBe(ROUTE_NAMES.signIn);
     });
     expect(router.currentRoute.value.query[REDIRECT_QUERY]).toBe(PROBE_PATH);
-    expect(wrapper.get("h1").text()).toBe(enUS.signIn.title);
+    expect(wrapper.get("h1").text()).toBe(enUS.auth.signInTitle);
   });
 
   test("reports the failure of a mutation", async () => {

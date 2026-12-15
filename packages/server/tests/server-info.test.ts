@@ -11,7 +11,7 @@ import { defineRoute } from "../src/routes/route-policy";
 import { SERVER_INFO_PATH } from "../src/routes/server-info";
 import type { RegistrationPolicy } from "../src/services/registration";
 import { API_PREFIX } from "../src/utils/openapi";
-import { createAccountsApp, createOfflineApp } from "./accounts";
+import { createAccountsApp, createOfflineApp, recordingMailer } from "./accounts";
 import { DATABASE_KINDS, openEmptyDatabase } from "./db/databases";
 import type { TestDatabase } from "./db/databases";
 import { errorCode } from "./error-body";
@@ -47,6 +47,7 @@ const REGISTRATION_POLICIES: readonly RegistrationPolicy[] = [
 const DEFAULT_SERVER_INFO: ServerInfo = {
   version: rootManifest.version,
   registration: "closed",
+  sendsEmails: false,
   pushProviders: [],
   limits: { ...DEFAULT_SERVER_LIMITS, categoriesPerGroup: MAX_CATEGORIES_PER_GROUP },
   minClientVersion: null,
@@ -124,6 +125,14 @@ describe.each(DATABASE_KINDS)("GET /v1/server with accounts on %s", (kind) => {
     const app = createAccountsApp(database, { registration });
 
     expect((await readServerInfo(await app.request(SERVER_INFO_URL))).registration).toBe(registration.mode);
+  });
+
+  test("answers that it sends e-mails only with a mailer", async () => {
+    const withMailer = createAccountsApp(database, { mailer: recordingMailer() });
+    const withoutMailer = createAccountsApp(database);
+
+    expect((await readServerInfo(await withMailer.request(SERVER_INFO_URL))).sendsEmails).toBe(true);
+    expect((await readServerInfo(await withoutMailer.request(SERVER_INFO_URL))).sendsEmails).toBe(false);
   });
 
   test("answers every setting to an old client without a session, and nothing else", async () => {

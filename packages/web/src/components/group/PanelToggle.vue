@@ -1,7 +1,7 @@
 <script setup lang="ts">
-  import UButton from "@nuxt/ui/components/Button.vue";
   import { useI18n } from "vue-i18n";
   import { appIcons } from "../../config/icons";
+  import TooltipButton from "../TooltipButton.vue";
 
   interface PanelToggleProps {
     /** Identifier of the panel it collapses and expands. */
@@ -15,10 +15,10 @@
 </script>
 
 <template>
-  <UButton
+  <TooltipButton
     data-panel-toggle
     :icon="collapsed ? appIcons.expandPanel : appIcons.collapsePanel"
-    :aria-label="collapsed ? t('panel.expand') : t('panel.collapse')"
+    :tooltip="collapsed ? t('panel.expand') : t('panel.collapse')"
     :aria-expanded="!collapsed"
     :aria-controls="panelId"
     color="neutral"

@@ -13,6 +13,9 @@ const BROWSER_TIMEOUT_MS = 60_000;
 /** A page of the client that a visitor without a session reaches. */
 const CLIENT_ROUTE = "/sign-in";
 
+/** The other screens of the client that need no session: sign-up and the forgotten password. */
+const OTHER_PUBLIC_ROUTES = ["/sign-up", "/forgot-password", "/reset-password?token=token"] as const;
+
 /** Children of the element the application mounts into: present once it has started. */
 const APP_ROOT = "#app > *";
 
@@ -21,11 +24,23 @@ const PRIMARY_COLOR_VARIABLE = "--ui-primary";
 
 type ColorScheme = "light" | "dark";
 
-/** What the page saw: the directives it refused, the errors of its console, and the primary color it resolved. */
+/** Card of the screens without navigation, whose spotlight follows the pointer through an inline style property. */
+const SPOTLIGHT_CARD = '[data-slot="root"]:has(> [data-slot="spotlight"])';
+
+/** Custom property that the spotlight writes on its card, empty until the pointer moved over it. */
+const SPOTLIGHT_VARIABLE = "--spotlight-x";
+
+/**
+ * What the page saw, once the pointer moved over its card.
+ *
+ * The directives it refused, the errors of its console, the primary color it resolved, and the position the
+ * spotlight of its card took.
+ */
 type PageLoad = {
   readonly violations: readonly string[];
   readonly errors: readonly string[];
   readonly primaryColor: string;
+  readonly spotlightX: string;
 };
 
 const violationsParser = z.array(z.string());
@@ -40,6 +55,9 @@ const RECORD_VIOLATIONS = `
 
 const READ_PRIMARY_COLOR = `getComputedStyle(document.documentElement).getPropertyValue("${PRIMARY_COLOR_VARIABLE}").trim()`;
 
+/** Resolves once the browser has been idle, after the idle callbacks queued before it. */
+const WAIT_FOR_IDLE = "new Promise((resolve) => requestIdleCallback(() => resolve()))";
+
 function recordErrors(page: Page): readonly string[] {
   const errors: string[] = [];
 
@@ -53,8 +71,28 @@ function recordErrors(page: Page): readonly string[] {
   return errors;
 }
 
+/** Moves the pointer across the card of the page, then reads where its spotlight is. */
+async function moveSpotlight(page: Page): Promise<string> {
+  const card = page.locator(SPOTLIGHT_CARD);
+  // The card starts following the pointer in an idle callback queued at mount: idle callbacks run in the order they
+  // were queued, so the card follows the pointer once one queued now has run.
+  await page.evaluate(WAIT_FOR_IDLE);
+  const box = await card.boundingBox();
+
+  if (box === null) {
+    return "";
+  }
+
+  await page.mouse.move(box.x + box.width / 3, box.y + box.height / 3);
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2, { steps: 5 });
+
+  return z
+    .string()
+    .parse(await card.evaluate((element, name) => element.style.getPropertyValue(name), SPOTLIGHT_VARIABLE));
+}
+
 /** Loads a client route of the build, served by the application with its headers, in a headless Chromium. */
-async function loadBuiltClient(colorScheme: ColorScheme): Promise<PageLoad> {
+async function loadBuiltClient(colorScheme: ColorScheme, route: string = CLIENT_ROUTE): Promise<PageLoad> {
   const app = createOfflineApp({ webClientDir: WEB_CLIENT_DIR });
   const server = Bun.serve({ port: 0, fetch: app.fetch });
   const browser = await chromium.launch();
@@ -64,10 +102,12 @@ async function loadBuiltClient(colorScheme: ColorScheme): Promise<PageLoad> {
     const errors = recordErrors(page);
 
     await page.addInitScript(RECORD_VIOLATIONS);
-    await page.goto(new URL(CLIENT_ROUTE, server.url).href, { waitUntil: "networkidle" });
+    await page.goto(new URL(route, server.url).href, { waitUntil: "networkidle" });
     await page.waitForSelector(APP_ROOT);
+    const spotlightX = await moveSpotlight(page);
 
     return {
+      spotlightX,
       violations: violationsParser.parse(await page.evaluate("violations")),
       errors,
       primaryColor: z.string().parse(await page.evaluate(READ_PRIMARY_COLOR)),
@@ -91,9 +131,22 @@ describe.skipIf(!readTestVars().WEB_CLIENT_BROWSER_TEST)("built web client in Ch
         expect(load.violations).toEqual([]);
         expect(load.errors).toEqual([]);
         expect(load.primaryColor).not.toBe("");
+        expect(load.spotlightX).not.toBe("");
       }
 
       expect(dark.primaryColor).not.toBe(light.primaryColor);
+    },
+    BROWSER_TIMEOUT_MS,
+  );
+
+  test.each(OTHER_PUBLIC_ROUTES)(
+    "shows %s without a violation",
+    async (route) => {
+      const load = await loadBuiltClient("light", route);
+
+      expect(load.violations).toEqual([]);
+      expect(load.errors).toEqual([]);
+      expect(load.spotlightX).not.toBe("");
     },
     BROWSER_TIMEOUT_MS,
   );

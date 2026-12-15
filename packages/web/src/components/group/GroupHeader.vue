@@ -7,6 +7,7 @@
   import type { Layout } from "../../composables/layout";
   import { appIcons } from "../../config/icons";
   import { ROUTE_NAMES, type GroupSection } from "../../router/names";
+  import TooltipButton from "../TooltipButton.vue";
 
   interface GroupHeaderProps {
     group: Group;
@@ -43,11 +44,11 @@
         : 'pane-header'
     "
   >
-    <UButton
+    <TooltipButton
       v-if="phone"
       :to="{ name: ROUTE_NAMES.home }"
       :icon="appIcons.back"
-      :aria-label="t('group.back')"
+      :tooltip="t('group.back')"
       color="neutral"
       variant="ghost"
     />
@@ -65,10 +66,11 @@
         variant="outline"
         @click="emit('openParticipants')"
       />
-      <UButton
+      <TooltipButton
         :icon="appIcons.invite"
         :label="phone ? undefined : t('group.invite')"
-        :aria-label="t('group.invite')"
+        :tooltip="t('group.invite')"
+        :tooltip-disabled="!phone"
         :aria-haspopup="popup"
         color="neutral"
         variant="outline"

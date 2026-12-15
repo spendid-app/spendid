@@ -557,6 +557,7 @@ export const zServerInfo = z.object({
         'invite',
         'closed'
     ]).or(z.string()),
+    sendsEmails: z.boolean(),
     pushProviders: z.array(z.enum([
         'webpush',
         'unifiedpush',

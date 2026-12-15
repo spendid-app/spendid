@@ -59,6 +59,10 @@ export const appIcons = {
   account: "i-tabler-user-circle",
   accountSettings: "i-tabler-settings",
   theme: "i-tabler-sun-moon",
+  themeSystem: "i-tabler-device-desktop",
+  themeLight: "i-tabler-sun",
+  themeDark: "i-tabler-moon",
+  browserLanguage: "i-tabler-world",
   language: "i-tabler-language",
   back: "i-tabler-arrow-left",
   participants: "i-tabler-users",
@@ -77,4 +81,7 @@ export const appIcons = {
   stats: "i-tabler-chart-bar",
   activity: "i-tabler-activity",
   settings: "i-tabler-settings",
+  signOut: "i-tabler-logout",
+  repository: "i-tabler-brand-github",
+  documentation: "i-tabler-book",
 } as const;

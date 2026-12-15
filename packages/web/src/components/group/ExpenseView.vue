@@ -1,5 +1,5 @@
 <script setup lang="ts">
-  import UButton from "@nuxt/ui/components/Button.vue";
+  import TooltipButton from "../TooltipButton.vue";
   import { computed, onMounted, useTemplateRef } from "vue";
   import { useI18n } from "vue-i18n";
   import { useRoute, useRouter } from "vue-router";
@@ -38,9 +38,9 @@
   <div class="flex flex-1 flex-col">
     <div class="pane-header gap-2 px-3">
       <slot name="actions" />
-      <UButton
+      <TooltipButton
         :icon="appIcons.back"
-        :aria-label="t('expense.back')"
+        :tooltip="t('expense.back')"
         color="neutral"
         variant="ghost"
         :ui="{ base: 'size-10 justify-center p-0' }"

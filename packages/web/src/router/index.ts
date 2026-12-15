@@ -4,9 +4,12 @@ import GroupLayout from "../layouts/GroupLayout.vue";
 import AccountPage from "../pages/AccountPage.vue";
 import ExpensePage from "../pages/ExpensePage.vue";
 import CreateOrJoinPage from "../pages/CreateOrJoinPage.vue";
+import ForgotPasswordPage from "../pages/ForgotPasswordPage.vue";
 import GroupSectionPage from "../pages/GroupSectionPage.vue";
 import HomePage from "../pages/HomePage.vue";
+import ResetPasswordPage from "../pages/ResetPasswordPage.vue";
 import SignInPage from "../pages/SignInPage.vue";
+import SignUpPage from "../pages/SignUpPage.vue";
 import { GROUP_SECTION_ROUTES, GROUP_SECTIONS, ROUTE_NAMES } from "./names";
 
 const groupSectionRoutes: RouteRecordRaw[] = GROUP_SECTIONS.map((section): RouteRecordRaw => ({
@@ -18,6 +21,9 @@ const groupSectionRoutes: RouteRecordRaw[] = GROUP_SECTIONS.map((section): Route
 
 const routes: RouteRecordRaw[] = [
   { path: "/sign-in", name: ROUTE_NAMES.signIn, component: SignInPage },
+  { path: "/sign-up", name: ROUTE_NAMES.signUp, component: SignUpPage },
+  { path: "/forgot-password", name: ROUTE_NAMES.forgotPassword, component: ForgotPasswordPage },
+  { path: "/reset-password", name: ROUTE_NAMES.resetPassword, component: ResetPasswordPage },
   {
     path: "/",
     component: AppShell,

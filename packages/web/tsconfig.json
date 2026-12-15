@@ -5,6 +5,7 @@
     "types": ["vite/client"],
     "jsx": "preserve",
     "allowImportingTsExtensions": true,
+    "allowArbitraryExtensions": true,
     "exactOptionalPropertyTypes": false
   },
   "include": ["src/**/*.ts", "src/**/*.vue", "vite.config.ts", "*.d.ts"]

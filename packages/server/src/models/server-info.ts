@@ -15,6 +15,11 @@ export const serverInfoSchema = z
         "open: anyone can sign up. invite: signing up needs the INVITE_CODE of the instance or a valid group " +
         "invitation link. closed: nobody can sign up, not even with an invitation link.",
     }),
+    sendsEmails: z.boolean().openapi({
+      description:
+        "Whether the server sends e-mails. With them, a new account confirms its address before it signs in, and " +
+        "a forgotten password is reset from an e-mail; without them, neither is offered.",
+    }),
     pushProviders: z
       .array(z.enum(PUSH_PROVIDERS))
       .openapi({ description: "Push services the server delivers through." }),

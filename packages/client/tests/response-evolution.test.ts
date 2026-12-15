@@ -138,6 +138,7 @@ describe("responses of a later server", () => {
     const info = {
       version: "2.0.0",
       registration: "sso",
+      sendsEmails: true,
       pushProviders: ["webpush", "apns"],
       limits: {
         participantsPerGroup: 1,

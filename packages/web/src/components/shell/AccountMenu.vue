@@ -2,15 +2,15 @@
   import type { DropdownMenuItem } from "@nuxt/ui";
   import UButton from "@nuxt/ui/components/Button.vue";
   import UDropdownMenu from "@nuxt/ui/components/DropdownMenu.vue";
+  import UTooltip from "@nuxt/ui/components/Tooltip.vue";
   import { useQuery } from "@pinia/colada";
   import { getProfileQuery } from "@spendid/client";
   import { computed, useTemplateRef } from "vue";
   import { useI18n } from "vue-i18n";
-  import { APP_LOCALES } from "../../config/i18n";
   import { appIcons } from "../../config/icons";
-  import { localeAutonym } from "../../i18n";
+  import { usePreferenceMenus } from "../../composables/preferenceMenus";
+  import { useSession } from "../../composables/session";
   import { ROUTE_NAMES } from "../../router/names";
-  import { THEME_PREFERENCES, usePreferencesStore, type LocalePreference } from "../../stores/preferences";
 
   interface AccountMenuProps {
     /** Shows the avatar alone, as in the icon rail. */
@@ -22,7 +22,8 @@
   const { compact = false, side = "bottom" } = defineProps<AccountMenuProps>();
 
   const { t } = useI18n();
-  const preferences = usePreferencesStore();
+  const { themeItems, languageItems } = usePreferenceMenus();
+  const session = useSession();
   const { data: profile } = useQuery(() => getProfileQuery());
 
   const displayName = computed(() => profile.value?.displayName);
@@ -49,54 +50,37 @@
     closedFromOutside = false;
   }
 
-  function themeItem(theme: (typeof THEME_PREFERENCES)[number]): DropdownMenuItem {
-    return {
-      type: "checkbox",
-      label: t(`nav.themes.${theme}`),
-      checked: preferences.theme === theme,
-      onUpdateChecked: (): void => {
-        preferences.theme = theme;
-      },
-    };
-  }
-
-  function languageItem(choice: LocalePreference): DropdownMenuItem {
-    return {
-      type: "checkbox",
-      label: choice === "system" ? t("nav.browserLanguage") : localeAutonym(choice),
-      lang: choice === "system" ? undefined : choice,
-      checked: preferences.localePreference === choice,
-      onUpdateChecked: (): void => {
-        preferences.localePreference = choice;
-      },
-    };
-  }
-
   const items = computed<DropdownMenuItem[][]>(() => [
     [{ label: t("nav.accountSettings"), icon: appIcons.accountSettings, to: { name: ROUTE_NAMES.account } }],
     [
-      { label: t("nav.theme"), icon: appIcons.theme, children: THEME_PREFERENCES.map(themeItem) },
+      { label: t("nav.theme"), icon: appIcons.theme, children: themeItems.value },
       {
         label: t("nav.language"),
         icon: appIcons.language,
-        children: [languageItem("system"), ...APP_LOCALES.map(languageItem)],
+        children: languageItems.value,
       },
     ],
+    [{ label: t("nav.signOut"), icon: appIcons.signOut, onSelect: session.end }],
   ]);
 </script>
 
 <template>
   <UDropdownMenu :items="items" :content="{ side, align: 'start', onPointerDownOutside, onCloseAutoFocus }">
-    <UButton
-      ref="trigger"
-      data-account-menu
-      color="neutral"
-      variant="ghost"
-      :avatar="{ alt: displayName, icon: displayName === undefined ? appIcons.account : undefined }"
-      :label="compact ? undefined : (displayName ?? t('nav.account'))"
-      :aria-label="t('nav.account')"
-      :block="!compact"
-      :ui="{ base: ['h-10 px-2 data-[state=open]:bg-elevated', !compact && 'justify-start'], leadingAvatarSize: 'xs' }"
-    />
+    <UTooltip :text="t('nav.account')" :disabled="!compact">
+      <UButton
+        ref="trigger"
+        data-account-menu
+        color="neutral"
+        variant="ghost"
+        :avatar="{ alt: displayName, icon: displayName === undefined ? appIcons.account : undefined }"
+        :label="compact ? undefined : (displayName ?? t('nav.account'))"
+        :aria-label="t('nav.account')"
+        :block="!compact"
+        :ui="{
+          base: ['h-10 px-2 data-[state=open]:bg-elevated', !compact && 'justify-start'],
+          leadingAvatarSize: 'xs',
+        }"
+      />
+    </UTooltip>
   </UDropdownMenu>
 </template>

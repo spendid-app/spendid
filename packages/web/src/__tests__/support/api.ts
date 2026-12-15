@@ -26,6 +26,7 @@ export function serverInfo(overrides: Partial<ServerInfo> = {}): ServerInfo {
   return {
     version: import.meta.env.APP_VERSION,
     registration: "open",
+    sendsEmails: false,
     pushProviders: ["webpush"],
     limits: {
       participantsPerGroup: 50,

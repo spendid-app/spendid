@@ -1,6 +1,6 @@
 <script setup lang="ts">
   import type { NavigationMenuItem } from "@nuxt/ui";
-  import UButton from "@nuxt/ui/components/Button.vue";
+  import TooltipButton from "../TooltipButton.vue";
   import UNavigationMenu from "@nuxt/ui/components/NavigationMenu.vue";
   import { useQuery } from "@pinia/colada";
   import { listGroupsQuery, type GroupListItem } from "@spendid/client";
@@ -88,9 +88,9 @@
         >
           {{ t("app.name") }}
         </RouterLink>
-        <UButton
+        <TooltipButton
           :icon="collapsed ? appIcons.expand : appIcons.collapse"
-          :aria-label="collapsed ? t('nav.expand') : t('nav.collapse')"
+          :tooltip="collapsed ? t('nav.expand') : t('nav.collapse')"
           :aria-expanded="!collapsed"
           :aria-controls="sidebarId"
           color="neutral"
