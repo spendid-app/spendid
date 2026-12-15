@@ -1,5 +1,12 @@
 import { describe, expect, test } from "vitest";
-import { filterGroups, NO_FILTERS, totalsByCurrency, type GroupFilters } from "../groupList";
+import {
+  countGroupsBy,
+  filterGroups,
+  NO_FILTERS,
+  panelFilterCount,
+  totalsByCurrency,
+  type GroupFilters,
+} from "../groupList";
 import { ITALY, listItem } from "./support/shell";
 
 function group(title: string, currencyCode: string, balanceMinor: string): ReturnType<typeof listItem> {
@@ -74,5 +81,27 @@ describe("filterGroups", () => {
   test("combines the filters", () => {
     expect(titles({ balance: "owe", currencies: ["CHF"] })).toEqual(["Ski"]);
     expect(titles({ balance: "owe", currencies: ["EUR"] })).toEqual([]);
+  });
+});
+
+describe("countGroupsBy", () => {
+  test("counts the groups of each currency, balance and role", () => {
+    const groups = [group("Italy trip", "EUR", "8640"), group("Flatshare", "EUR", "-1250"), group("Ski", "CHF", "0")];
+
+    const counts = countGroupsBy(groups);
+
+    expect([...counts.currencies]).toEqual([
+      ["EUR", 2],
+      ["CHF", 1],
+    ]);
+    expect(counts.balances).toEqual({ all: 3, owed: 1, owe: 1, settled: 1 });
+    expect([...counts.roles]).toEqual([[ITALY.role, 3]]);
+  });
+});
+
+describe("panelFilterCount", () => {
+  test("counts the filters of the panel and leaves the search out", () => {
+    expect(panelFilterCount({ ...NO_FILTERS, search: "ski" })).toBe(0);
+    expect(panelFilterCount({ search: "", currencies: ["EUR"], balance: "owe", role: "all" })).toBe(2);
   });
 });

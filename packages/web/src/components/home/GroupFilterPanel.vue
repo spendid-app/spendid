@@ -1,0 +1,127 @@
+<script setup lang="ts">
+  import UButton from "@nuxt/ui/components/Button.vue";
+  import UCheckboxGroup from "@nuxt/ui/components/CheckboxGroup.vue";
+  import URadioGroup from "@nuxt/ui/components/RadioGroup.vue";
+  import type { GroupListItem } from "@spendid/client";
+  import { computed } from "vue";
+  import { useI18n } from "vue-i18n";
+  import { appIcons } from "../../config/icons";
+  import { countGroupsBy, isFiltering, NO_FILTERS, type BalanceFilter, type GroupFilters } from "../../groupList";
+
+  interface GroupFilterPanelProps {
+    /** Every group of the account: the options to offer and the number of groups of each come from them. */
+    groups: readonly GroupListItem[];
+  }
+
+  /** An option of a filter: the value it keeps, its label and the number of groups it keeps. */
+  interface FilterOption {
+    value: string;
+    label: string;
+    count: number;
+  }
+
+  const { groups } = defineProps<GroupFilterPanelProps>();
+  const filters = defineModel<GroupFilters>({ required: true });
+
+  const { t } = useI18n();
+
+  /** Roles a member can have in a group, in the order the filter offers them. */
+  const ROLES = ["owner", "member"] as const;
+
+  const BALANCES: readonly BalanceFilter[] = ["all", "owed", "owe", "settled"];
+
+  const counts = computed(() => countGroupsBy(groups));
+
+  const currencyOptions = computed<FilterOption[]>(() =>
+    [...counts.value.currencies]
+      .toSorted(([a], [b]) => a.localeCompare(b))
+      .map(([code, count]) => ({
+        value: code,
+        label: code,
+        count,
+      })),
+  );
+
+  const balanceOptions = computed<FilterOption[]>(() =>
+    BALANCES.map((balance) => ({
+      value: balance,
+      label: t(`home.filters.balances.${balance}`),
+      count: counts.value.balances[balance],
+    })),
+  );
+
+  const roleOptions = computed<FilterOption[]>(() => [
+    { value: "all", label: t("home.filters.allRoles"), count: groups.length },
+    ...ROLES.map((role) => ({
+      value: role,
+      label: t(`home.filters.roles.${role}`),
+      count: counts.value.roles.get(role) ?? 0,
+    })),
+  ]);
+
+  /** A filter that has nothing to tell apart is not offered. */
+  const showsCurrency = computed(() => currencyOptions.value.length > 1);
+  const showsRole = computed(() => counts.value.roles.size > 1);
+
+  function update(change: Partial<GroupFilters>): void {
+    filters.value = { ...filters.value, ...change };
+  }
+</script>
+
+<template>
+  <div class="grid gap-5">
+    <UCheckboxGroup
+      v-if="showsCurrency"
+      :model-value="filters.currencies"
+      :items="currencyOptions"
+      :legend="t('home.filters.currency')"
+      size="sm"
+      @update:model-value="update({ currencies: $event })"
+    >
+      <template #label="{ item }">
+        <span class="flex gap-2">
+          {{ item.label }}
+          <span class="text-muted">{{ item.count }}</span>
+        </span>
+      </template>
+    </UCheckboxGroup>
+    <URadioGroup
+      :model-value="filters.balance"
+      :items="balanceOptions"
+      :legend="t('home.filters.balance')"
+      size="sm"
+      @update:model-value="update({ balance: $event as BalanceFilter })"
+    >
+      <template #label="{ item }">
+        <span class="flex gap-2">
+          {{ item.label }}
+          <span class="text-muted">{{ item.count }}</span>
+        </span>
+      </template>
+    </URadioGroup>
+    <URadioGroup
+      v-if="showsRole"
+      :model-value="filters.role"
+      :items="roleOptions"
+      :legend="t('home.filters.role')"
+      size="sm"
+      @update:model-value="update({ role: $event })"
+    >
+      <template #label="{ item }">
+        <span class="flex gap-2">
+          {{ item.label }}
+          <span class="text-muted">{{ item.count }}</span>
+        </span>
+      </template>
+    </URadioGroup>
+    <UButton
+      v-if="isFiltering(filters)"
+      :icon="appIcons.resetFilters"
+      :label="t('home.filters.reset')"
+      color="neutral"
+      variant="outline"
+      block
+      @click="filters = { ...NO_FILTERS }"
+    />
+  </div>
+</template>

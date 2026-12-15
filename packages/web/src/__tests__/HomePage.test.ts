@@ -128,22 +128,16 @@ describe("overview", () => {
   });
 });
 
-/** Opens a select of the filters and chooses one of its options. */
-async function choose(wrapper: VueWrapper, select: string, option: string): Promise<void> {
-  Object.assign(Element.prototype, {
-    hasPointerCapture: () => false,
-    setPointerCapture: () => {},
-    releasePointerCapture: () => {},
-    scrollIntoView: () => {},
-  });
-  await wrapper.get(`main button[aria-label="${select}"]`).trigger("keydown", { key: "Enter" });
-  const item = await vi.waitUntil(() =>
-    [...document.querySelectorAll<HTMLElement>('[role="option"]')].find((element) =>
-      element.textContent.includes(option),
-    ),
+/** Finds the checkbox or the radio button of a filter by its label, in the page or in an open drawer. */
+function option(role: "checkbox" | "radio", label: string): HTMLElement | undefined {
+  return [...document.querySelectorAll<HTMLElement>(`[role="${role}"]`)].find((element) =>
+    element.closest("div")?.parentElement?.textContent.includes(label),
   );
-  item.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
-  document.activeElement?.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+}
+
+async function pick(role: "checkbox" | "radio", label: string): Promise<void> {
+  const element = await vi.waitUntil(() => option(role, label));
+  element.click();
 }
 
 describe("filters", () => {
@@ -151,12 +145,12 @@ describe("filters", () => {
     useGroups([ITALY_ITEM, FLATSHARE_ITEM, NEW_YORK_ITEM]);
     const wrapper = await mountOverview();
 
-    await choose(wrapper, enUS.home.filters.currency, "USD");
+    await pick("checkbox", "USD");
     await vi.waitFor(() => {
       expect(tableTitles(wrapper)).toEqual(["🗽New York"]);
     });
 
-    await choose(wrapper, enUS.home.filters.balance, enUS.home.filters.balances.owed);
+    await pick("radio", enUS.home.filters.balances.owed);
     await vi.waitFor(() => {
       expect(wrapper.text()).toContain(enUS.home.noMatch);
     });
@@ -168,6 +162,31 @@ describe("filters", () => {
       expect(tableTitles(wrapper)).toHaveLength(3);
     });
     expect(wrapper.text()).not.toContain(enUS.home.filters.reset);
+  });
+
+  test("stand beside the table on a wide window and offer the number of groups of each option", async () => {
+    useGroups([ITALY_ITEM, FLATSHARE_ITEM, NEW_YORK_ITEM]);
+    const wrapper = await mountOverview();
+
+    const column = wrapper.get(`main aside[aria-label="${enUS.home.filters.title}"]`);
+    expect(column.text()).toContain("EUR 2");
+    expect(column.text()).toContain("USD 1");
+    expect(wrapper.text()).not.toContain(enUS.home.filters.open);
+  });
+
+  test("open in a drawer on a narrow window", async () => {
+    useGroups([ITALY_ITEM, FLATSHARE_ITEM, NEW_YORK_ITEM]);
+    const wrapper = await mountOverview(WIDTHS.drawer);
+
+    expect(wrapper.find("main aside").exists()).toBe(false);
+    const open = wrapper.findAll("main button").find((button) => button.text() === enUS.home.filters.open);
+    await open?.trigger("click");
+
+    await pick("checkbox", "USD");
+    await vi.waitFor(() => {
+      expect(tableTitles(wrapper)).toEqual(["🗽New York"]);
+    });
+    expect(wrapper.text()).toContain(enUS.home.filters.openActive.replace("{count}", "1"));
   });
 });
 

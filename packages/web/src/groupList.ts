@@ -116,3 +116,41 @@ export function filterGroups(groups: readonly GroupListItem[], filters: GroupFil
       matchesBalance(group, filters.balance),
   );
 }
+
+/** Number of groups each option of the filters keeps, over all the groups of the account. */
+export interface GroupCounts {
+  currencies: Map<string, number>;
+  balances: Record<BalanceFilter, number>;
+  roles: Map<string, number>;
+}
+
+function increment(counts: Map<string, number>, key: string): void {
+  counts.set(key, (counts.get(key) ?? 0) + 1);
+}
+
+/** Counts the groups of every option of the filters: each currency, each balance and each role. */
+export function countGroupsBy(groups: readonly GroupListItem[]): GroupCounts {
+  const counts: GroupCounts = {
+    currencies: new Map(),
+    balances: { all: groups.length, owed: 0, owe: 0, settled: 0 },
+    roles: new Map(),
+  };
+
+  for (const group of groups) {
+    increment(counts.currencies, group.currencyCode);
+    increment(counts.roles, group.role);
+
+    for (const balance of ["owed", "owe", "settled"] as const) {
+      if (matchesBalance(group, balance)) {
+        counts.balances[balance] += 1;
+      }
+    }
+  }
+
+  return counts;
+}
+
+/** Number of filters of the panel that narrow the list: the currencies, the balance and the role. */
+export function panelFilterCount(filters: GroupFilters): number {
+  return [filters.currencies.length > 0, filters.balance !== "all", filters.role !== "all"].filter(Boolean).length;
+}

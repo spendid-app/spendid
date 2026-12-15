@@ -2,18 +2,21 @@
   import UButton from "@nuxt/ui/components/Button.vue";
   import UCollapsible from "@nuxt/ui/components/Collapsible.vue";
   import UInput from "@nuxt/ui/components/Input.vue";
+  import { useMediaQuery } from "@vueuse/core";
   import { computed, ref } from "vue";
   import { useI18n } from "vue-i18n";
   import BalanceTotals from "../components/home/BalanceTotals.vue";
   import GroupActions from "../components/home/GroupActions.vue";
-  import GroupFilterBar from "../components/home/GroupFilterBar.vue";
+  import GroupFilterPanel from "../components/home/GroupFilterPanel.vue";
   import GroupRows from "../components/home/GroupRows.vue";
+  import AppPanel from "../components/AppPanel.vue";
   import AppEmpty from "../components/states/AppEmpty.vue";
   import AppError from "../components/states/AppError.vue";
   import AppLoading from "../components/states/AppLoading.vue";
+  import { FILTER_COLUMN_MIN_WIDTH } from "../config/layout";
   import { useLayout } from "../composables/layout";
   import { appIcons } from "../config/icons";
-  import { filterGroups, NO_FILTERS, type GroupFilters } from "../groupList";
+  import { filterGroups, NO_FILTERS, panelFilterCount, type GroupFilters } from "../groupList";
   import { useGroupList } from "../queries/groups";
 
   const { t, locale } = useI18n();
@@ -21,6 +24,15 @@
   const { groups, status, refetch } = useGroupList();
 
   const filters = ref<GroupFilters>({ ...NO_FILTERS });
+  const filtersOpen = ref(false);
+
+  /** Whether the window is wide enough for the filters to stand beside the table rather than in a drawer. */
+  const filterColumn = useMediaQuery(`(min-width: ${FILTER_COLUMN_MIN_WIDTH}px)`);
+  const filtersLabel = computed(() => {
+    const count = panelFilterCount(filters.value);
+
+    return count > 0 ? t("home.filters.openActive", { count }) : t("home.filters.open");
+  });
 
   const found = computed(() => filterGroups(groups.value ?? [], filters.value, locale.value));
   const active = computed(() => found.value.filter((group) => !group.archived));
@@ -45,40 +57,58 @@
     </template>
   </AppEmpty>
   <div v-else class="flex flex-1 flex-col gap-4 px-4 py-4 sm:gap-6 sm:px-6 sm:py-6">
-    <div class="flex flex-wrap items-center gap-2">
-      <h1 class="text-2xl font-bold" :class="{ 'sr-only': layout === 'phone' }">{{ t("home.title") }}</h1>
-      <span class="flex-1" />
-      <UInput
-        v-model="filters.search"
-        type="search"
-        :icon="appIcons.search"
-        :placeholder="t('home.searchPlaceholder')"
-        :aria-label="t('home.search')"
-        class="w-full sm:w-64"
-      />
-      <GroupActions v-if="layout !== 'phone'" placement="header" />
-    </div>
+    <h1 class="text-2xl font-bold" :class="{ 'sr-only': layout === 'phone' }">{{ t("home.title") }}</h1>
 
     <BalanceTotals :groups="groups" />
 
-    <GroupFilterBar v-model="filters" :groups="groups" />
+    <div class="flex items-start gap-6">
+      <aside v-if="filterColumn" class="sticky top-6 w-52 shrink-0" :aria-label="t('home.filters.title')">
+        <GroupFilterPanel v-model="filters" :groups="groups" />
+      </aside>
 
-    <GroupRows v-if="active.length > 0" :groups="active" :layout="layout" :label="t('home.groups')" />
-    <p v-else-if="found.length === 0" role="status" class="text-muted">{{ t("home.noMatch") }}</p>
+      <div class="flex min-w-0 flex-1 flex-col gap-4">
+        <div class="flex flex-wrap items-center gap-2">
+          <UInput
+            v-model="filters.search"
+            type="search"
+            :icon="appIcons.search"
+            :placeholder="t('home.searchPlaceholder')"
+            :aria-label="t('home.search')"
+            class="min-w-48 flex-1"
+          />
+          <UButton
+            v-if="!filterColumn"
+            :icon="appIcons.filters"
+            :label="filtersLabel"
+            color="neutral"
+            variant="outline"
+            @click="filtersOpen = true"
+          />
+          <GroupActions v-if="layout !== 'phone'" placement="header" />
+        </div>
 
-    <UCollapsible v-if="archived.length > 0">
-      <template #default="{ open }">
-        <UButton
-          :label="t('home.archived', { count: archived.length })"
-          :trailing-icon="open ? appIcons.collapseSection : appIcons.expandSection"
-          color="neutral"
-          variant="ghost"
-        />
-      </template>
-      <template #content>
-        <GroupRows :groups="archived" :layout="layout" :label="t('home.archivedGroups')" />
-      </template>
-    </UCollapsible>
+        <GroupRows v-if="active.length > 0" :groups="active" :layout="layout" :label="t('home.groups')" />
+        <p v-else-if="found.length === 0" role="status" class="text-muted">{{ t("home.noMatch") }}</p>
+
+        <UCollapsible v-if="archived.length > 0">
+          <template #default="{ open }">
+            <UButton
+              :label="t('home.archived', { count: archived.length })"
+              :trailing-icon="open ? appIcons.collapseSection : appIcons.expandSection"
+              color="neutral"
+              variant="ghost"
+            />
+          </template>
+          <template #content>
+            <GroupRows :groups="archived" :layout="layout" :label="t('home.archivedGroups')" />
+          </template>
+        </UCollapsible>
+      </div>
+    </div>
+
+    <AppPanel v-if="!filterColumn" v-model:open="filtersOpen" :title="t('home.filters.title')" :layout="layout">
+      <GroupFilterPanel v-model="filters" :groups="groups" />
+    </AppPanel>
 
     <div
       v-if="layout === 'phone'"

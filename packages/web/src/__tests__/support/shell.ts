@@ -10,8 +10,8 @@ import { dataLayer } from "../../plugins/data";
 import { createAppRouter } from "../../router";
 import { API_URL } from "./api";
 
-/** Widths of the three layouts, those of the wireframes. */
-export const WIDTHS = { large: 1920, normal: 1280, phone: 390 } as const;
+/** Widths of the three layouts, those of the wireframes, and one between the phone and the filter column. */
+export const WIDTHS = { large: 1920, normal: 1280, drawer: 900, phone: 390 } as const;
 
 export const ITALY: Group = {
   id: "01900000-0000-7000-8000-000000000001",

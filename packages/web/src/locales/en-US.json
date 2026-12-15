@@ -37,6 +37,9 @@
     "archivedGroups": "Archived groups",
     "noMatch": "No group matches these filters.",
     "filters": {
+      "open": "Filters",
+      "openActive": "Filters ({count})",
+      "title": "Filters",
       "currency": "Currency",
       "allCurrencies": "All currencies",
       "balance": "Balance",
