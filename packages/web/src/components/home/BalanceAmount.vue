@@ -1,6 +1,4 @@
 <script setup lang="ts">
-  import BalanceDot from "./BalanceDot.vue";
-
   interface BalanceAmountProps {
     /** The amount, formatted with its sign. */
     amount: string;
@@ -9,11 +7,10 @@
   }
 
   const { amount, side } = defineProps<BalanceAmountProps>();
+
+  const TONES = { owed: "text-success", owe: "text-error" } as const;
 </script>
 
 <template>
-  <span class="inline-flex items-center justify-end gap-2 font-semibold tabular-nums">
-    <BalanceDot v-if="side !== undefined" :side="side" />
-    <span :class="side === undefined ? 'text-dimmed' : 'text-highlighted'">{{ amount }}</span>
-  </span>
+  <span class="font-semibold tabular-nums" :class="side === undefined ? 'text-dimmed' : TONES[side]">{{ amount }}</span>
 </template>
