@@ -23,11 +23,10 @@
     v-if="signUpMode !== 'closed'"
     :items="items"
     orientation="horizontal"
-    variant="link"
-    highlight
+    variant="pill"
     color="primary"
     :aria-label="t('auth.tabs')"
     :ui="{ root: '[&>div]:w-full', list: 'grid w-full grid-cols-2', link: 'justify-center' }"
-    class="w-full border-b border-default"
+    class="w-full"
   />
 </template>
