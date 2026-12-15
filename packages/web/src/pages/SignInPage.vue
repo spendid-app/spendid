@@ -5,9 +5,9 @@
   import UInput from "@nuxt/ui/components/Input.vue";
   import { reactive } from "vue";
   import { useI18n } from "vue-i18n";
+  import { useRoute } from "vue-router";
   import { signIn } from "../api/auth";
   import AuthFailureAlert from "../components/auth/AuthFailureAlert.vue";
-  import AuthTabs from "../components/auth/AuthTabs.vue";
   import { signInSchema, type SignInForm, type SignInValues } from "../components/auth/schemas";
   import { useAuthSubmit } from "../composables/authSubmit";
   import { useSession } from "../composables/session";
@@ -17,6 +17,7 @@
 
   const { t } = useI18n();
   const { signUpMode } = useServerInfo();
+  const route = useRoute();
   const session = useSession();
 
   const schema = signInSchema(t);
@@ -29,7 +30,6 @@
 
 <template>
   <AuthLayout>
-    <AuthTabs />
     <h1 class="text-center text-xl font-bold">{{ t("auth.signInTitle") }}</h1>
     <UForm :schema="schema" :state="state" class="flex flex-col gap-4" @submit="submit">
       <UFormField name="email" :label="t('auth.fields.email')" required>
@@ -59,6 +59,15 @@
       class="self-center"
       :to="{ name: ROUTE_NAMES.forgotPassword }"
       :label="t('auth.forgotPassword')"
+    />
+    <UButton
+      v-if="signUpMode !== 'closed'"
+      variant="link"
+      color="neutral"
+      class="self-center"
+      data-test="to-sign-up"
+      :to="{ name: ROUTE_NAMES.signUp, query: route.query }"
+      :label="t('auth.noAccount')"
     />
     <p v-if="signUpMode === 'closed'" class="text-sm text-muted" data-test="registration-closed">
       {{ t("auth.registrationClosed") }}

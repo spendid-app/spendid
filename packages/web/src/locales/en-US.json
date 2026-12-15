@@ -62,7 +62,8 @@
     "retry": "Try again"
   },
   "auth": {
-    "tabs": "Sign in or sign up",
+    "noAccount": "No account yet? Sign up",
+    "haveAccount": "Already have an account? Sign in",
     "signIn": "Sign in",
     "signUp": "Sign up",
     "signInTitle": "Sign in to your account",

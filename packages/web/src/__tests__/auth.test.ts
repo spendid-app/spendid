@@ -385,7 +385,7 @@ describe("registration modes", () => {
     await vi.waitFor(() => {
       expect(signIn.get('[data-test="registration-closed"]').text()).toBe(enUS.auth.registrationClosed);
     });
-    expect(signIn.find(`[aria-label="${enUS.auth.tabs}"]`).exists()).toBe(false);
+    expect(signIn.find('[data-test="to-sign-up"]').exists()).toBe(false);
     signIn.unmount();
 
     const signUp = await mountAt("/sign-up");
@@ -396,13 +396,23 @@ describe("registration modes", () => {
     expect(signUp.find("form").exists()).toBe(false);
   });
 
-  test("open: offers both tabs", async () => {
-    const wrapper = await mountAt("/sign-in");
+  test("open: each screen links to the other and keeps the page to return to", async () => {
+    const signIn = await mountAt("/sign-in?redirect=%2Fgroups%2F1");
     await flushPromises();
 
-    const tabs = wrapper.findAll(`[aria-label="${enUS.auth.tabs}"] [role="tab"]`).map((tab) => tab.text());
+    const toSignUp = signIn.get('[data-test="to-sign-up"]');
 
-    expect(tabs).toEqual([enUS.auth.signIn, enUS.auth.signUp]);
+    expect(toSignUp.text()).toBe(enUS.auth.noAccount);
+    expect(toSignUp.attributes("href")).toBe("/sign-up?redirect=/groups/1");
+    signIn.unmount();
+
+    const signUp = await mountAt("/sign-up?redirect=%2Fgroups%2F1");
+    await flushPromises();
+
+    const toSignIn = signUp.get('[data-test="to-sign-in"]');
+
+    expect(toSignIn.text()).toBe(enUS.auth.haveAccount);
+    expect(toSignIn.attributes("href")).toBe("/sign-in?redirect=/groups/1");
   });
 
   test("tells a new account to confirm its address when the server sends e-mails", async () => {

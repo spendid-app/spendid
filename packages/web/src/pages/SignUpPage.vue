@@ -7,9 +7,9 @@
   import { PASSWORD_LENGTH } from "@spendid/shared";
   import { computed, reactive, shallowRef } from "vue";
   import { useI18n } from "vue-i18n";
+  import { useRoute } from "vue-router";
   import { signUp, type SignUpOutcome } from "../api/auth";
   import AuthFailureAlert from "../components/auth/AuthFailureAlert.vue";
-  import AuthTabs from "../components/auth/AuthTabs.vue";
   import { signUpSchema, type SignUpForm, type SignUpValues } from "../components/auth/schemas";
   import { useAuthSubmit } from "../composables/authSubmit";
   import { useSession } from "../composables/session";
@@ -22,6 +22,7 @@
   const passwordHelp = computed(() =>
     t("auth.fields.passwordHelp", { min: PASSWORD_LENGTH.min, max: PASSWORD_LENGTH.max }),
   );
+  const route = useRoute();
   const { signUpMode } = useServerInfo();
   const preferences = usePreferencesStore();
   const session = useSession();
@@ -66,7 +67,6 @@
 
 <template>
   <AuthLayout>
-    <AuthTabs />
     <h1 class="text-center text-xl font-bold">{{ t("auth.signUpTitle") }}</h1>
     <template v-if="signUpMode === 'closed'">
       <p class="text-sm text-muted" data-test="registration-closed">{{ t("auth.registrationClosed") }}</p>
@@ -129,5 +129,14 @@
       <AuthFailureAlert v-if="failure !== null" :failure="failure" />
       <UButton type="submit" block :loading="pending" :label="t('auth.signUp')" />
     </UForm>
+    <UButton
+      v-if="signUpMode !== 'closed'"
+      variant="link"
+      color="neutral"
+      class="self-center"
+      data-test="to-sign-in"
+      :to="{ name: ROUTE_NAMES.signIn, query: route.query }"
+      :label="t('auth.haveAccount')"
+    />
   </AuthLayout>
 </template>
