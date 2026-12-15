@@ -120,6 +120,7 @@
    */
   const CELL = "truncate";
   const NUMBER_CELL = "text-end";
+  const NUMBER_HEADER = "text-end whitespace-nowrap";
   const TITLE_CELL = "max-w-56 truncate";
   const LAST_ACTIVITY_CELL = "w-full max-w-0 truncate";
 
@@ -129,12 +130,12 @@
     {
       id: "totalSpent",
       header: t("home.columns.totalSpent"),
-      meta: { class: { th: NUMBER_CELL, td: NUMBER_CELL } },
+      meta: { class: { th: NUMBER_HEADER, td: NUMBER_CELL } },
     },
     {
       id: "balance",
       header: t("home.columns.balance"),
-      meta: { class: { th: NUMBER_CELL, td: NUMBER_CELL } },
+      meta: { class: { th: NUMBER_HEADER, td: NUMBER_CELL } },
     },
     {
       id: "lastActivity",

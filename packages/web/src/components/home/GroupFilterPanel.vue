@@ -82,7 +82,7 @@
       @update:model-value="update({ currencies: $event })"
     >
       <template #label="{ item }">
-        <span class="flex gap-2">
+        <span class="flex w-full justify-between gap-2">
           {{ item.label }}
           <span class="text-muted">{{ item.count }}</span>
         </span>
@@ -96,7 +96,7 @@
       @update:model-value="update({ balance: $event as BalanceFilter })"
     >
       <template #label="{ item }">
-        <span class="flex gap-2">
+        <span class="flex w-full justify-between gap-2">
           {{ item.label }}
           <span class="text-muted">{{ item.count }}</span>
         </span>
@@ -111,7 +111,7 @@
       @update:model-value="update({ role: $event })"
     >
       <template #label="{ item }">
-        <span class="flex gap-2">
+        <span class="flex w-full justify-between gap-2">
           {{ item.label }}
           <span class="text-muted">{{ item.count }}</span>
         </span>
