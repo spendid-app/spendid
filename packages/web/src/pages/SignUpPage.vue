@@ -11,7 +11,7 @@
   import AuthFailureAlert from "../components/auth/AuthFailureAlert.vue";
   import AuthTabs from "../components/auth/AuthTabs.vue";
   import PasswordRules from "../components/auth/PasswordRules.vue";
-  import { missingFields, passwordRuleErrors } from "../components/auth/validation";
+  import { confirmationErrors, missingFields, passwordRuleErrors } from "../components/auth/validation";
   import { useAuthSubmit } from "../composables/authSubmit";
   import { useSession } from "../composables/session";
   import AuthLayout from "../layouts/AuthLayout.vue";
@@ -24,6 +24,8 @@
     name: string;
     email: string;
     password: string;
+    /** Checked against the password, never sent. */
+    passwordConfirmation: string;
     registrationCode: string;
   }
 
@@ -32,7 +34,13 @@
   const preferences = usePreferencesStore();
   const session = useSession();
 
-  const state = reactive<SignUpFields>({ name: "", email: "", password: "", registrationCode: "" });
+  const state = reactive<SignUpFields>({
+    name: "",
+    email: "",
+    password: "",
+    passwordConfirmation: "",
+    registrationCode: "",
+  });
   const needsCode = computed(() => signUpMode.value === "invite");
   /** The address that the server sent a confirmation link to, once the account is created. */
   const confirmationSentTo = shallowRef<string | null>(null);
@@ -41,7 +49,11 @@
     const filled: SignUpFields = { ...state, ...fields };
     const required = needsCode.value ? ["name", "email", "registrationCode"] : ["name", "email"];
 
-    return [...missingFields({ ...filled }, required, t), ...passwordRuleErrors("password", filled.password, t)];
+    return [
+      ...missingFields({ ...filled }, required, t),
+      ...passwordRuleErrors("password", filled.password, t),
+      ...confirmationErrors("passwordConfirmation", filled.password, filled.passwordConfirmation, t),
+    ];
   }
 
   const { pending, failure, submit } = useAuthSubmit(async () => {
@@ -93,6 +105,9 @@
         <template #help>
           <PasswordRules :password="state.password" />
         </template>
+      </UFormField>
+      <UFormField name="passwordConfirmation" :label="t('auth.fields.passwordConfirmation')">
+        <UInput v-model="state.passwordConfirmation" type="password" autocomplete="new-password" class="w-full" />
       </UFormField>
       <UFormField
         v-if="needsCode"

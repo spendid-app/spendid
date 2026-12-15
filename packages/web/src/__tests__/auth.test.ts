@@ -254,7 +254,7 @@ describe("registration modes", () => {
 
     expect(wrapper.find('[name="registrationCode"]').exists()).toBe(false);
     expect(wrapper.get('button[type="submit"]').text()).toBe(enUS.auth.signUp);
-    await fill(wrapper, { name: "Ana", email: EMAIL, password: PASSWORD });
+    await fill(wrapper, { name: "Ana", email: EMAIL, password: PASSWORD, passwordConfirmation: PASSWORD });
     await submit(wrapper);
 
     await untilRouteIs(wrapper, "/account");
@@ -272,7 +272,13 @@ describe("registration modes", () => {
       expect(wrapper.find('[name="registrationCode"]').exists()).toBe(true);
     });
 
-    await fill(wrapper, { name: "Ana", email: EMAIL, password: PASSWORD, registrationCode: "the-code" });
+    await fill(wrapper, {
+      name: "Ana",
+      email: EMAIL,
+      password: PASSWORD,
+      passwordConfirmation: PASSWORD,
+      registrationCode: "the-code",
+    });
     await submit(wrapper);
 
     expect(await failureText(wrapper)).toBe(enUS.auth.errors.invalidCode);
@@ -313,7 +319,7 @@ describe("registration modes", () => {
     );
     const wrapper = await mountAt("/sign-up");
 
-    await fill(wrapper, { name: "Ana", email: EMAIL, password: PASSWORD });
+    await fill(wrapper, { name: "Ana", email: EMAIL, password: PASSWORD, passwordConfirmation: PASSWORD });
     await submit(wrapper);
 
     await vi.waitFor(() => {
@@ -326,7 +332,7 @@ describe("registration modes", () => {
     server.use(authRoute(AUTH_ROUTES.signUp, () => authError(422, "USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL")));
     const wrapper = await mountAt("/sign-up");
 
-    await fill(wrapper, { name: "Ana", email: EMAIL, password: PASSWORD });
+    await fill(wrapper, { name: "Ana", email: EMAIL, password: PASSWORD, passwordConfirmation: PASSWORD });
     await submit(wrapper);
 
     expect(await failureText(wrapper)).toBe(enUS.auth.errors.emailTaken);
@@ -386,6 +392,34 @@ describe("password rules", () => {
   });
 });
 
+describe("password confirmation", () => {
+  test.each([
+    ["/sign-up", AUTH_ROUTES.signUp, { name: "Ana", email: EMAIL, password: PASSWORD }, "passwordConfirmation"],
+    ["/reset-password?token=token", AUTH_ROUTES.resetPassword, { newPassword: PASSWORD }, "newPasswordConfirmation"],
+  ])("on %s, blocks a confirmation that differs, and is never sent", async (path, route, fields, confirmation) => {
+    const received: Received = [];
+    server.use(authRoute(route, () => HttpResponse.json({ token: "token", status: true }), received));
+    const wrapper = await mountAt(path);
+
+    await fill(wrapper, { ...fields, [confirmation]: `${PASSWORD} typo` });
+    await submit(wrapper);
+
+    await vi.waitFor(() => {
+      expect(wrapper.text()).toContain(enUS.auth.fields.passwordMismatch);
+    });
+    expect(wrapper.get(`input[name="${confirmation}"]`).attributes("aria-invalid")).toBe("true");
+    expect(received).toEqual([]);
+
+    await fill(wrapper, { [confirmation]: PASSWORD });
+    await submit(wrapper);
+
+    await vi.waitFor(() => {
+      expect(received).toHaveLength(1);
+    });
+    expect(received[0]).not.toHaveProperty(confirmation);
+  });
+});
+
 describe("forgotten password", () => {
   test("is offered even when the server sends no e-mails, and then tells to ask the administrator", async () => {
     const wrapper = await mountAt("/sign-in");
@@ -426,7 +460,7 @@ describe("forgotten password", () => {
     server.use(authRoute(AUTH_ROUTES.resetPassword, () => HttpResponse.json({ status: true }), received));
     const wrapper = await mountAt("/reset-password?token=the-token");
 
-    await fill(wrapper, { newPassword: PASSWORD });
+    await fill(wrapper, { newPassword: PASSWORD, newPasswordConfirmation: PASSWORD });
     await submit(wrapper);
 
     await vi.waitFor(() => {
@@ -439,7 +473,7 @@ describe("forgotten password", () => {
     server.use(authRoute(AUTH_ROUTES.resetPassword, () => authError(400, "INVALID_TOKEN")));
     const wrapper = await mountAt("/reset-password?token=the-token");
 
-    await fill(wrapper, { newPassword: PASSWORD });
+    await fill(wrapper, { newPassword: PASSWORD, newPasswordConfirmation: PASSWORD });
     await submit(wrapper);
 
     expect(await failureText(wrapper)).toBe(enUS.auth.errors.invalidToken);

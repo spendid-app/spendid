@@ -5,6 +5,7 @@ import { PASSWORD_LENGTH } from "@spendid/shared";
 const FIELD_ERROR_KEYS = {
   required: "auth.fields.required",
   passwordRules: "auth.fields.passwordRules",
+  passwordMismatch: "auth.fields.passwordMismatch",
 } as const;
 
 /** Translates a message key, with its parameters. */
@@ -46,4 +47,9 @@ export function passwordRuleErrors(name: string, password: string, t: Translate)
   return passwordRules(password).every((rule) => rule.met)
     ? []
     : [{ name, message: t(FIELD_ERROR_KEYS.passwordRules) }];
+}
+
+/** The error of a confirmation that differs from the new password; it is checked here only and never sent. */
+export function confirmationErrors(name: string, password: string, confirmation: string, t: Translate): FormError[] {
+  return confirmation === password ? [] : [{ name, message: t(FIELD_ERROR_KEYS.passwordMismatch) }];
 }

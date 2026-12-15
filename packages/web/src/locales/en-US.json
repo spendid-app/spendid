@@ -90,7 +90,9 @@
       "registrationCode": "Invitation code",
       "registrationCodeHelp": "This server needs a code from its administrator, or the link of a group invitation.",
       "required": "Fill in this field.",
-      "passwordRules": "Choose a password that meets every rule."
+      "passwordRules": "Choose a password that meets every rule.",
+      "passwordConfirmation": "Confirm the password",
+      "passwordMismatch": "The two passwords differ."
     },
     "errors": {
       "wrongCredentials": "The e-mail address or the password is wrong.",

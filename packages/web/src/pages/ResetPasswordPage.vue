@@ -11,7 +11,7 @@
   import { resetPassword } from "../api/auth";
   import AuthFailureAlert from "../components/auth/AuthFailureAlert.vue";
   import PasswordRules from "../components/auth/PasswordRules.vue";
-  import { passwordRuleErrors } from "../components/auth/validation";
+  import { confirmationErrors, passwordRuleErrors } from "../components/auth/validation";
   import { useAuthSubmit } from "../composables/authSubmit";
   import AuthLayout from "../layouts/AuthLayout.vue";
   import { RESET_ERROR_QUERY, RESET_TOKEN_QUERY, ROUTE_NAMES } from "../router/names";
@@ -19,6 +19,8 @@
   /** Field of the form that sets the new password. */
   interface ResetPasswordFields {
     newPassword: string;
+    /** Checked against the new password, never sent. */
+    newPasswordConfirmation: string;
   }
 
   const { t } = useI18n();
@@ -31,11 +33,16 @@
     return typeof value === "string" && route.query[RESET_ERROR_QUERY] === undefined ? value : null;
   });
 
-  const state = reactive<ResetPasswordFields>({ newPassword: "" });
+  const state = reactive<ResetPasswordFields>({ newPassword: "", newPasswordConfirmation: "" });
   const done = shallowRef(false);
 
   function validate(fields: Partial<ResetPasswordFields>): FormError[] {
-    return passwordRuleErrors("newPassword", fields.newPassword ?? "", t);
+    const filled: ResetPasswordFields = { ...state, ...fields };
+
+    return [
+      ...passwordRuleErrors("newPassword", filled.newPassword, t),
+      ...confirmationErrors("newPasswordConfirmation", filled.newPassword, filled.newPasswordConfirmation, t),
+    ];
   }
 
   const { pending, failure, submit } = useAuthSubmit(async () => {
@@ -65,6 +72,9 @@
         <template #help>
           <PasswordRules :password="state.newPassword" />
         </template>
+      </UFormField>
+      <UFormField name="newPasswordConfirmation" :label="t('auth.fields.passwordConfirmation')">
+        <UInput v-model="state.newPasswordConfirmation" type="password" autocomplete="new-password" class="w-full" />
       </UFormField>
       <AuthFailureAlert v-if="failure !== null" :failure="failure" />
       <UButton type="submit" block :loading="pending" :label="t('auth.setPassword')" />
