@@ -223,10 +223,11 @@
     :ui="{ base: 'w-full' }"
   >
     <template #title-header="{ column }">
-      <button
+      <UButton
         v-if="column.getCanSort()"
-        type="button"
-        class="group inline-flex items-center gap-1 whitespace-nowrap font-semibold"
+        color="neutral"
+        variant="ghost"
+        class="group -mx-2.5 gap-1 font-semibold"
         :aria-label="t('home.sort.by', { column: t('home.columns.group') })"
         @click="column.getToggleSortingHandler()?.($event)"
       >
@@ -241,14 +242,15 @@
           "
         />
         <span class="sr-only">{{ sortState(column.getIsSorted()) }}</span>
-      </button>
+      </UButton>
       <template v-else>{{ t("home.columns.group") }}</template>
     </template>
     <template #participants-header="{ column }">
-      <button
+      <UButton
         v-if="column.getCanSort()"
-        type="button"
-        class="group inline-flex items-center gap-1 whitespace-nowrap font-semibold"
+        color="neutral"
+        variant="ghost"
+        class="group -mx-2.5 gap-1 font-semibold"
         :aria-label="t('home.sort.by', { column: t('home.columns.participants') })"
         @click="column.getToggleSortingHandler()?.($event)"
       >
@@ -263,14 +265,15 @@
           "
         />
         <span class="sr-only">{{ sortState(column.getIsSorted()) }}</span>
-      </button>
+      </UButton>
       <template v-else>{{ t("home.columns.participants") }}</template>
     </template>
     <template #totalSpent-header="{ column }">
-      <button
+      <UButton
         v-if="column.getCanSort()"
-        type="button"
-        class="group inline-flex items-center gap-1 whitespace-nowrap font-semibold flex-row-reverse"
+        color="neutral"
+        variant="ghost"
+        class="group -mx-2.5 gap-1 font-semibold flex-row-reverse"
         :aria-label="t('home.sort.by', { column: t('home.columns.totalSpent') })"
         @click="column.getToggleSortingHandler()?.($event)"
       >
@@ -285,14 +288,15 @@
           "
         />
         <span class="sr-only">{{ sortState(column.getIsSorted()) }}</span>
-      </button>
+      </UButton>
       <template v-else>{{ t("home.columns.totalSpent") }}</template>
     </template>
     <template #balance-header="{ column }">
-      <button
+      <UButton
         v-if="column.getCanSort()"
-        type="button"
-        class="group inline-flex items-center gap-1 whitespace-nowrap font-semibold flex-row-reverse"
+        color="neutral"
+        variant="ghost"
+        class="group -mx-2.5 gap-1 font-semibold flex-row-reverse"
         :aria-label="t('home.sort.by', { column: t('home.columns.balance') })"
         @click="column.getToggleSortingHandler()?.($event)"
       >
@@ -307,14 +311,15 @@
           "
         />
         <span class="sr-only">{{ sortState(column.getIsSorted()) }}</span>
-      </button>
+      </UButton>
       <template v-else>{{ t("home.columns.balance") }}</template>
     </template>
     <template #lastActivity-header="{ column }">
-      <button
+      <UButton
         v-if="column.getCanSort()"
-        type="button"
-        class="group inline-flex items-center gap-1 whitespace-nowrap font-semibold"
+        color="neutral"
+        variant="ghost"
+        class="group -mx-2.5 gap-1 font-semibold"
         :aria-label="t('home.sort.by', { column: t('home.columns.lastActivity') })"
         @click="column.getToggleSortingHandler()?.($event)"
       >
@@ -329,7 +334,7 @@
           "
         />
         <span class="sr-only">{{ sortState(column.getIsSorted()) }}</span>
-      </button>
+      </UButton>
       <template v-else>{{ t("home.columns.lastActivity") }}</template>
     </template>
     <template #title-cell="{ row }">
