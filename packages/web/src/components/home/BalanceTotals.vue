@@ -69,7 +69,7 @@
           :width="`${100 - card.owedShare}%`"
           height="100%"
           fill="currentColor"
-          fill-opacity="0.45"
+          fill-opacity="0.7"
           class="text-error"
         />
         <rect
@@ -77,21 +77,21 @@
           :width="`${card.owedShare}%`"
           height="100%"
           fill="currentColor"
-          fill-opacity="0.55"
+          fill-opacity="0.75"
           class="text-success"
         />
       </svg>
       <dl class="flex justify-between gap-3">
         <div>
           <dt class="flex items-center gap-1.5 text-sm text-muted">
-            <span class="size-2 rounded-full bg-success opacity-55" aria-hidden="true" />
+            <span class="size-2 rounded-full bg-success opacity-75" aria-hidden="true" />
             {{ t("home.owed") }}
           </dt>
           <dd class="text-xl font-bold text-highlighted tabular-nums sm:text-2xl">{{ card.owed }}</dd>
         </div>
         <div class="text-end">
           <dt class="flex items-center justify-end gap-1.5 text-sm text-muted">
-            <span class="size-2 rounded-full bg-error opacity-45" aria-hidden="true" />
+            <span class="size-2 rounded-full bg-error opacity-70" aria-hidden="true" />
             {{ t("home.owe") }}
           </dt>
           <dd class="text-xl font-bold text-highlighted tabular-nums sm:text-2xl">{{ card.owe }}</dd>
