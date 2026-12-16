@@ -112,7 +112,7 @@ async function mountForm(handlers: HttpHandler[]): Promise<VueWrapper> {
   server.use(...handlers, ...shellHandlers());
   const { wrapper } = await mountShellAt("/groups/new");
   await vi.waitFor(() => {
-    expect(screen().get('[data-test="creator"]').text()).toBe("Ana (me)");
+    expect(screen().get<HTMLInputElement>('input[name="ownName"]').element.value).toBe("Ana");
   });
 
   return wrapper;
@@ -249,6 +249,35 @@ describe("creating a group", () => {
     await vi.waitFor(() => {
       expect(router.currentRoute.value.name).toBe(ROUTE_NAMES.home);
     });
+  });
+
+  test("lets the creator's participant be renamed only once it is not alone", async () => {
+    await mountForm(groupServer({ creations: [], batches: [] }));
+    const own = screen().get('input[name="ownName"]');
+
+    expect(own.attributes("readonly")).toBeDefined();
+    await addParticipants(["Ben"]);
+    expect(own.attributes("readonly")).toBeUndefined();
+  });
+
+  test("renames the creator's participant before it creates another one under the name it leaves", async () => {
+    const received: Received = { creations: [], batches: [] };
+    const wrapper = await mountForm(groupServer(received));
+
+    await screen().get('input[name="title"]').setValue("Lisbon");
+    await addParticipants(["Ana"]);
+    await screen().get('input[name="ownName"]').setValue("Bob");
+    await submit();
+
+    await vi.waitFor(() => {
+      expect(received.creations).toHaveLength(1);
+    });
+    await untilGroupOpens(wrapper, received.creations[0]?.id ?? "");
+    await untilParticipantsSent(received, 2);
+    expect(sentParticipants(received)).toEqual([
+      { id: ANA.id, name: "Bob" },
+      { id: expect.stringMatching(UUID_V7), name: "Ana" },
+    ]);
   });
 
   test("removes a participant from the form", async () => {

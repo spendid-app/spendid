@@ -1,5 +1,6 @@
 <script setup lang="ts">
   import type { FormSubmitEvent } from "@nuxt/ui";
+  import UBadge from "@nuxt/ui/components/Badge.vue";
   import UButton from "@nuxt/ui/components/Button.vue";
   import UForm from "@nuxt/ui/components/Form.vue";
   import UFormField from "@nuxt/ui/components/FormField.vue";
@@ -47,12 +48,20 @@
     icon: "",
     description: "",
     currencyCode: DEFAULT_GROUP_CURRENCY,
+    ownName: null,
     participants: [],
   });
   /** The participant added last, whose field takes the focus. */
   const addedId = shallowRef<string | null>(null);
 
-  const creatorName = computed(() => profile.value?.displayName);
+  /** The participant of the creator bears the name of the account until another one is typed. */
+  const creatorName = computed(() => state.ownName ?? profile.value?.displayName);
+  const ownName = computed({
+    get: () => creatorName.value ?? "",
+    set: (name: string) => {
+      state.ownName = name;
+    },
+  });
   const maxParticipants = computed(
     () => limits.value?.participantsPerGroup ?? DEFAULT_SERVER_LIMITS.participantsPerGroup,
   );
@@ -156,8 +165,31 @@
       <section class="flex flex-col gap-4 rounded-lg border border-default p-4" aria-labelledby="participants-title">
         <h2 id="participants-title" class="text-lg font-semibold">{{ t("groupForm.participants") }}</h2>
         <ul class="flex flex-col gap-2">
-          <li class="flex min-h-8 items-center px-2.5 text-sm" data-test="creator">
-            {{ creatorName === undefined ? t("groupForm.meUnnamed") : t("groupForm.me", { name: creatorName }) }}
+          <li>
+            <UFormField name="ownName" required>
+              <div class="flex items-center gap-2">
+                <UInput
+                  v-model="ownName"
+                  :maxlength="PARTICIPANT_NAME_LENGTH.max"
+                  :readonly="state.participants.length === 0"
+                  :aria-label="t('groupForm.ownName')"
+                  class="min-w-0 flex-1"
+                  data-test="creator"
+                >
+                  <template #trailing>
+                    <UBadge color="neutral" variant="subtle" size="sm" :label="t('groupForm.me')" />
+                  </template>
+                </UInput>
+                <TooltipButton
+                  :tooltip="removeLabel(ownName)"
+                  :icon="appIcons.removeParticipant"
+                  color="neutral"
+                  variant="ghost"
+                  disabled
+                  data-test="remove-creator"
+                />
+              </div>
+            </UFormField>
           </li>
           <li v-for="(participant, index) in state.participants" :key="participant.id" data-test="participant">
             <UFormField :name="`participants.${index}.name`" required>

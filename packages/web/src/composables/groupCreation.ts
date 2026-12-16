@@ -9,7 +9,7 @@ import { ROUTE_NAMES } from "../router/names";
 import { useSyncNoticeStore } from "../stores/syncNotices";
 import type { LocalChange } from "../sync/mutations";
 import { synchronizeGroup } from "../sync/synchronize";
-import { writeCreations } from "../sync/write";
+import { writeCreations, writeParticipantName } from "../sync/write";
 
 /** Creates a group from the values of its form. */
 interface GroupCreation {
@@ -30,6 +30,8 @@ function participantCreations(values: GroupCreationValues): LocalChange[] {
 /**
  * Creates groups: the server creates the group and the participant of its creator, the outbox the other participants.
  *
+ * The participant of the creator is named after their account. Another name for it goes through the outbox too.
+ *
  * The group is created online, under the identifier of the form, which the server answers again when a creation is
  * sent twice. Its local copy is then loaded, and the other participants are written there, through its outbox, as any
  * later change of the group: the synchronization of the group sends them once it opens. A participant that the copy or
@@ -45,8 +47,18 @@ export function useGroupCreation(): GroupCreation {
     mutation: async (values: GroupCreationValues): Promise<string> => {
       const { id, title, icon, description, currencyCode } = values;
 
-      await createGroup({ body: { id, title, icon, description, currencyCode }, throwOnError: true });
+      const { data: group } = await createGroup({
+        body: { id, title, icon, description, currencyCode },
+        throwOnError: true,
+      });
       await synchronizeGroup({ database, groupId: id, report: notices.report });
+
+      /* Before the other participants, one of whom may take the name that this one leaves. */
+      if (values.ownName !== null) {
+        const naming = { type: "participant.upsert", entityId: group.participantId, name: values.ownName } as const;
+        await writeParticipantName(database, id, naming);
+      }
+
       await writeCreations(database, id, participantCreations(values));
 
       return id;

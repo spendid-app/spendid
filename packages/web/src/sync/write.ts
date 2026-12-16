@@ -168,3 +168,42 @@ export async function writeCreations(
     async () => await queueCreations(database, groupId, creations),
   );
 }
+
+/** A change that gives a participant its name. */
+type ParticipantNaming = Extract<LocalChange, { type: "participant.upsert" }>;
+
+async function shownName(
+  database: LocalDatabase,
+  groupId: string,
+  naming: ParticipantNaming,
+): Promise<string | undefined> {
+  const earlier = (await readOutbox(database, groupId)).lastMutationOf(naming);
+
+  if (earlier === undefined) {
+    return (await database.participants.get([groupId, naming.entityId]))?.entity.name;
+  }
+
+  return earlier.type === "participant.upsert" ? earlier.name : undefined;
+}
+
+/**
+ * Writes the name of a participant in a group, unless the group already shows it under that name.
+ *
+ * Writing the same name again, after a failure that came after the first write, queues nothing.
+ *
+ * @param database - The local database.
+ * @param groupId - The group, whose copy is loaded.
+ * @param naming - The upsert that carries the name.
+ * @throws {Error} The copy of the group is not loaded.
+ */
+export async function writeParticipantName(
+  database: LocalDatabase,
+  groupId: string,
+  naming: ParticipantNaming,
+): Promise<void> {
+  await database.transaction("rw", writeTables(database), async () => {
+    if ((await shownName(database, groupId, naming)) !== naming.name) {
+      await queueChange(database, groupId, naming, uuidv7());
+    }
+  });
+}

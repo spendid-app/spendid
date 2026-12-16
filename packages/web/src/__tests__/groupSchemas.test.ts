@@ -27,6 +27,7 @@ function form(overrides: Partial<GroupCreationForm> = {}): GroupCreationForm {
     icon: "",
     description: "",
     currencyCode: "EUR",
+    ownName: null,
     participants: [],
     ...overrides,
   };
@@ -57,6 +58,7 @@ describe("groupCreationSchema", () => {
       icon: null,
       description: null,
       currencyCode: "EUR",
+      ownName: null,
       participants: [participant(1, "Ben")],
     });
   });
@@ -66,6 +68,10 @@ describe("groupCreationSchema", () => {
       title: "groupForm.errors.required",
       "participants.0.name": "groupForm.errors.required",
     });
+  });
+
+  test("asks for the name of the creator once it is edited", () => {
+    expect(errors(form({ ownName: "  " }))).toEqual({ ownName: "groupForm.errors.required" });
   });
 
   test("keeps the title, the description and the names within the lengths of the server", () => {

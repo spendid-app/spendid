@@ -20,7 +20,7 @@ const SINGLE_EMOJI = /^\p{RGI_Emoji}$/v;
 
 /** What the form compares its participants with. */
 export interface ParticipantRules {
-  /** Name of the participant of the creator, which the server creates with the group; unknown while it is read. */
+  /** Name of the participant of the creator, as the form shows it; unknown while the name of the account is read. */
   readonly creatorName: string | undefined;
   /** Most participants of a group on the instance, the creator included. */
   readonly maxParticipants: number;
@@ -39,6 +39,7 @@ type GroupCreationSchema = z.ZodObject<{
   icon: OptionalText;
   description: OptionalText;
   currencyCode: z.ZodString;
+  ownName: z.ZodNullable<z.ZodString>;
   participants: z.ZodArray<ParticipantRowSchema>;
 }>;
 
@@ -98,15 +99,14 @@ function checkUniqueNames(rules: ParticipantRules, t: Translate): z.core.CheckFn
 export function groupCreationSchema(t: Translate, rules: ParticipantRules): GroupCreationSchema {
   const required = (): string => t(ERROR_KEYS.required);
   const maxAdded = Math.max(rules.maxParticipants - 1, 0);
-  const participant: ParticipantRowSchema = PARTICIPANT_ROW.extend({
-    name: z
-      .string()
-      .trim()
-      .min(PARTICIPANT_NAME_LENGTH.min, { error: required })
-      .max(PARTICIPANT_NAME_LENGTH.max, {
-        error: () => t(ERROR_KEYS.nameTooLong, { max: PARTICIPANT_NAME_LENGTH.max }),
-      }),
-  });
+  const name = z
+    .string()
+    .trim()
+    .min(PARTICIPANT_NAME_LENGTH.min, { error: required })
+    .max(PARTICIPANT_NAME_LENGTH.max, {
+      error: () => t(ERROR_KEYS.nameTooLong, { max: PARTICIPANT_NAME_LENGTH.max }),
+    });
+  const participant: ParticipantRowSchema = PARTICIPANT_ROW.extend({ name });
 
   return z.object({
     id: z.uuid(),
@@ -127,6 +127,7 @@ export function groupCreationSchema(t: Translate, rules: ParticipantRules): Grou
     currencyCode: z.string().refine((code) => isCurrencyCode(code) && !isWithdrawnCurrencyCode(code), {
       error: () => t(ERROR_KEYS.currency),
     }),
+    ownName: name.nullable(),
     participants: z
       .array(participant)
       .max(maxAdded, { error: () => t(ERROR_KEYS.tooManyParticipants, { max: rules.maxParticipants }) })
