@@ -157,7 +157,7 @@
       "icon": "🍕",
       "participant": "Name"
     },
-    "currencyOption": "{code} — {name}",
+    "currencyOption": "{name} ({symbol})",
     "currencySearch": "Search a currency",
     "participants": "Participants",
     "me": "{name} (me)",

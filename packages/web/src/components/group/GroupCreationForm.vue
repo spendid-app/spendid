@@ -61,12 +61,31 @@
   );
   const canAdd = computed(() => state.participants.length + 1 < maxParticipants.value);
 
+  function currencySymbol(code: string): string | undefined {
+    const format = new Intl.NumberFormat(locale.value, {
+      style: "currency",
+      currency: code,
+      currencyDisplay: "narrowSymbol",
+    });
+
+    return format.formatToParts(0).find((part) => part.type === "currency")?.value;
+  }
+
+  /** The name of a currency as it starts a line, with its symbol when it has one of its own. */
+  function currencyLabel(code: string, names: Intl.DisplayNames): string {
+    const raw = names.of(code) ?? code;
+    const name = raw.charAt(0).toLocaleUpperCase(locale.value) + raw.slice(1);
+    const symbol = currencySymbol(code);
+
+    return symbol === undefined || symbol === code ? name : t("groupForm.currencyOption", { name, symbol });
+  }
+
   const currencies = computed((): CurrencyOption[] => {
     const names = new Intl.DisplayNames(locale.value, { type: "currency" });
 
     return CURRENCY_CODES.filter((code) => !isWithdrawnCurrencyCode(code)).map((code) => ({
       value: code,
-      label: t("groupForm.currencyOption", { code, name: names.of(code) ?? code }),
+      label: currencyLabel(code, names),
     }));
   });
 
@@ -127,6 +146,7 @@
             v-model="state.currencyCode"
             :items="currencies"
             value-key="value"
+            :filter-fields="['label', 'value']"
             :search-input="{ placeholder: t('groupForm.currencySearch') }"
             class="w-full"
           />
