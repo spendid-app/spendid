@@ -8,8 +8,8 @@ Choisissez **Créer ou rejoindre** dans la barre latérale, ou **Créer un group
 
 - **Titre** : jusqu'à 80 caractères.
 - **Icône** : un emoji, facultatif.
-- **Description** : jusqu'à 1024 caractères, facultative.
 - **Devise** : tous les montants du groupe sont dans cette devise. Elle peut changer tant que le groupe n'a aucune dépense.
+- **Description** : jusqu'à 1024 caractères, facultative.
 - **Participants** : vous êtes le premier, sous le nom de votre compte. Ajoutez les autres par leur nom ; vous pouvez alors changer votre nom, ou choisir **This is me** sur un autre participant ; deux participants ne peuvent pas porter le même nom, majuscules comprises.
 
 **Créer le groupe** l'ouvre. Si la connexion échoue, envoyez à nouveau le formulaire : il ne crée le groupe qu'une fois.

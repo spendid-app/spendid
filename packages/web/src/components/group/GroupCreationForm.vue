@@ -152,9 +152,6 @@
             />
           </div>
         </UFormField>
-        <UFormField name="description" :label="t('groupForm.fields.description')">
-          <UTextarea v-model="state.description" :rows="3" :maxlength="DESCRIPTION_LENGTH.max" class="w-full" />
-        </UFormField>
         <UFormField name="currencyCode" :label="t('groupForm.fields.currency')" required>
           <USelectMenu
             v-model="state.currencyCode"
@@ -164,6 +161,9 @@
             :search-input="{ placeholder: t('groupForm.currencySearch') }"
             class="w-full"
           />
+        </UFormField>
+        <UFormField name="description" :label="t('groupForm.fields.description')">
+          <UTextarea v-model="state.description" :rows="3" :maxlength="DESCRIPTION_LENGTH.max" class="w-full" />
         </UFormField>
       </section>
 
