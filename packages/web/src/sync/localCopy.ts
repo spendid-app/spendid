@@ -130,16 +130,18 @@ function writeTables(database: LocalDatabase): Table[] {
  *
  * Each state is written unless the copy holds the same revision or a newer one; `null` removes the entity, and the
  * photos of a removed expense go with it. The copy then records `nextSeq` and `nextEntryId` of the last page, together.
+ * Nothing is written when the copy was cleared while the pages were read.
  *
  * @param database - The local database.
- * @param groupId - The group, whose copy is loaded.
+ * @param groupId - The group, whose copy was loaded when the pages were asked for.
  * @param pages - Every page of the catch-up, in order, the last one without `hasMore`.
- * @throws {Error} The copy of the group is not loaded.
+ * @param generation - Generation of the database when the pages were asked for.
  */
 export async function applyChangePages(
   database: LocalDatabase,
   groupId: string,
   pages: readonly ChangesPage[],
+  generation: number,
 ): Promise<void> {
   const last = pages.at(-1);
 
@@ -150,8 +152,8 @@ export async function applyChangePages(
   await database.transaction("rw", writeTables(database), async () => {
     const local = await database.groups.get(groupId);
 
-    if (local === undefined) {
-      throw new Error(`The group ${groupId} has no local copy to catch up.`);
+    if (local === undefined || database.generation !== generation) {
+      return;
     }
 
     await applyChangeList(
@@ -183,22 +185,41 @@ async function returnAcknowledged(database: LocalDatabase, groupId: string): Pro
   await database.outbox.bulkPut([...outbox.entries]);
 }
 
+/** What a snapshot may be written over. */
+export interface SnapshotTarget {
+  /** Generation of the database when the snapshot was asked for. */
+  readonly generation: number;
+  /** Whether the snapshot reloads a copy, which must still be there; otherwise it is the first load of the group. */
+  readonly reload: boolean;
+}
+
+async function mayWriteSnapshot(database: LocalDatabase, groupId: string, target: SnapshotTarget): Promise<boolean> {
+  if (database.generation !== target.generation) {
+    return false;
+  }
+
+  return !target.reload || (await database.groups.get(groupId)) !== undefined;
+}
+
 /**
  * Replaces the local copy of a group with its snapshot, then applies the catch-up that follows it, in one transaction.
  *
  * A snapshot that replaces a copy does not tell whether it holds the acknowledged mutations of the outbox: they are
- * pending again.
+ * pending again. Nothing is written when the copy was cleared while the snapshot was read.
  *
  * @param database - The local database.
  * @param pages - Every page of the snapshot, in order; the first one carries the group, its `seq` and its `entryId`.
  * @param changes - The catch-up from the `seq` of the first page, every page of it.
+ * @param target - What the snapshot may be written over.
+ * @returns Whether the snapshot was written.
  * @throws {Error} The first page of the snapshot does not carry the group.
  */
 export async function replaceWithSnapshot(
   database: LocalDatabase,
   pages: readonly SnapshotPage[],
   changes: readonly ChangesPage[],
-): Promise<void> {
+  target: SnapshotTarget,
+): Promise<boolean> {
   const [first] = pages;
   const group = first?.group;
 
@@ -206,12 +227,18 @@ export async function replaceWithSnapshot(
     throw new Error("The first page of the snapshot carries no group.");
   }
 
-  await database.transaction("rw", writeTables(database), async () => {
+  return await database.transaction("rw", writeTables(database), async () => {
+    if (!(await mayWriteSnapshot(database, group.id, target))) {
+      return false;
+    }
+
     await returnAcknowledged(database, group.id);
     await deleteEntities(database, group.id);
     await database.groups.put({ id: group.id, group, lastSeq: first.seq, lastEntryId: first.entryId });
     await Promise.all(pages.map((page) => putSnapshotPage(database, group.id, page)));
-    await applyChangePages(database, group.id, changes);
+    await applyChangePages(database, group.id, changes, target.generation);
+
+    return true;
   });
 }
 

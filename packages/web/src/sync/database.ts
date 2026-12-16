@@ -57,6 +57,7 @@ export class LocalDatabase extends Dexie {
   expenses!: Table<GroupRow<Expense>, [string, string]>;
   media!: Table<GroupRow<Media>, [string, string]>;
   outbox!: Table<OutboxEntry, number>;
+  #generation = 0;
 
   /**
    * @param name - Name of the IndexedDB database.
@@ -75,6 +76,11 @@ export class LocalDatabase extends Dexie {
     });
   }
 
+  /** Changes each time this page clears the database, so that an answer asked for before is not written after. */
+  get generation(): number {
+    return this.#generation;
+  }
+
   /** The tables that hold the entities of the groups. */
   entityTables(): Table[] {
     return [this.participants, this.categories, this.memberships, this.expenses, this.media];
@@ -82,6 +88,7 @@ export class LocalDatabase extends Dexie {
 
   /** Removes every group and every outbox, in one transaction. */
   async clearAll(): Promise<void> {
+    this.#generation += 1;
     const tables = [this.groups, this.outbox, ...this.entityTables()];
 
     await this.transaction("rw", tables, async () => {

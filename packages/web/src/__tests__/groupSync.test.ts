@@ -536,6 +536,79 @@ describe("after a restore of the server", () => {
   });
 });
 
+/** What another tab that signs out does to the database: it clears the tables without this instance knowing. */
+async function clearFromAnotherTab(database: LocalDatabase): Promise<void> {
+  await Promise.all(database.tables.map(async (table) => await table.clear()));
+}
+
+async function storedRows(database: LocalDatabase): Promise<number> {
+  const counts = await Promise.all(database.tables.map(async (table) => await table.count()));
+
+  return counts.reduce((total, count) => total + count, 0);
+}
+
+describe("a copy cleared during a synchronization", () => {
+  test("is not written back by the first load that was on its way", async () => {
+    const database = emptyLocalDatabase();
+    serveGroup();
+    server.use(
+      http.get(`${GROUP_URL}/snapshot`, async () => {
+        await database.clearAll();
+
+        return HttpResponse.json(snapshotPage(GROUP, 3, { participants: [ANN, BEN] }));
+      }),
+    );
+
+    await synchronize(database);
+
+    expect(await storedRows(database)).toBe(0);
+  });
+
+  test.each([
+    ["this tab", (database: LocalDatabase) => database.clearAll()],
+    ["another tab", clearFromAnotherTab],
+  ])("is not written back by a catch-up that was on its way, cleared by %s", async (_tab, clear) => {
+    const database = await loadedDatabase();
+    server.use(
+      http.get(`${GROUP_URL}/changes`, async () => {
+        await clear(database);
+
+        return HttpResponse.json(changesPage(4, [participantChange(4, { ...ANN, name: "Anna", rev: 2 })]));
+      }),
+    );
+
+    await synchronize(database);
+
+    expect(await storedRows(database)).toBe(0);
+  });
+
+  test.each([
+    ["this tab", (database: LocalDatabase) => database.clearAll()],
+    ["another tab", clearFromAnotherTab],
+  ])("is not written back by the reload after a reset, cleared by %s", async (_tab, clear) => {
+    const database = await loadedDatabase();
+    let snapshots = 0;
+    server.use(
+      http.get(`${GROUP_URL}/snapshot`, async () => {
+        snapshots += 1;
+        await clear(database);
+
+        return HttpResponse.json(snapshotPage(GROUP, 7, { participants: [BEN] }));
+      }),
+      http.get(`${GROUP_URL}/changes`, ({ request }) =>
+        HttpResponse.json(
+          changesQueryOf(request).since === 3 ? changesPage(0, [], { resetRequired: true }) : changesPage(7),
+        ),
+      ),
+    );
+
+    await synchronize(database);
+
+    expect(snapshots).toBe(1);
+    expect(await storedRows(database)).toBe(0);
+  });
+});
+
 describe("refusals", () => {
   test("replaces the local version with the server's on a conflict, names it as the server does, and drops the later changes", async () => {
     const database = await loadedDatabase();

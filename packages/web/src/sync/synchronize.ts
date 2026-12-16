@@ -19,6 +19,11 @@ export interface SyncContext {
   readonly report: NoticeReporter;
 }
 
+/** A synchronization that started, with the generation of the database it started on. */
+interface RunningSync extends SyncContext {
+  readonly generation: number;
+}
+
 function allTables(database: LocalDatabase): Table[] {
   return [database.groups, database.outbox, ...database.entityTables()];
 }
@@ -160,8 +165,13 @@ async function sendOutbox(context: SyncContext): Promise<void> {
   await sendOutbox(context);
 }
 
-/** Loads the snapshot of the group and the catch-up that follows it, then replaces the local copy with them. */
-async function loadSnapshot({ database, groupId }: SyncContext): Promise<void> {
+/**
+ * Loads the snapshot of the group and the catch-up that follows it, then replaces the local copy with them.
+ *
+ * @param reload - Whether the group has a copy to replace.
+ * @returns Whether the copy was written: it is not when it was cleared in the meantime.
+ */
+async function loadSnapshot({ database, groupId, generation }: RunningSync, reload: boolean): Promise<boolean> {
   const pages = await readSnapshotFrom(groupId);
   const [first] = pages;
   const changes = await readChangesFrom(groupId, first?.seq ?? 0, first?.entryId ?? null);
@@ -170,7 +180,7 @@ async function loadSnapshot({ database, groupId }: SyncContext): Promise<void> {
     throw new Error(`The log of the group ${groupId} was reset while its snapshot was read.`);
   }
 
-  await replaceWithSnapshot(database, pages, changes);
+  return await replaceWithSnapshot(database, pages, changes, { generation, reload });
 }
 
 /**
@@ -179,14 +189,14 @@ async function loadSnapshot({ database, groupId }: SyncContext): Promise<void> {
  * The server may answer `resetRequired` (the log was restored from a backup, or the copy is too old): the snapshot is
  * loaded again. Pages are applied once all of them are read, so an interrupted catch-up changes nothing.
  *
- * @returns Whether the server required a reset.
+ * @returns Whether a reset replaced the copy.
  */
-async function pull(context: SyncContext): Promise<boolean> {
-  const { database, groupId } = context;
+async function pull(context: RunningSync): Promise<boolean> {
+  const { database, groupId, generation } = context;
   const local = await database.groups.get(groupId);
 
   if (local === undefined) {
-    await loadSnapshot(context);
+    await loadSnapshot(context, false);
 
     return false;
   }
@@ -194,17 +204,15 @@ async function pull(context: SyncContext): Promise<boolean> {
   const pages = await readChangesFrom(groupId, local.lastSeq, local.lastEntryId);
 
   if (pages.some((page) => page.resetRequired)) {
-    await loadSnapshot(context);
-
-    return true;
+    return await loadSnapshot(context, true);
   }
 
-  await applyChangePages(database, groupId, pages);
+  await applyChangePages(database, groupId, pages, generation);
 
   return false;
 }
 
-async function synchronizeLocked(context: SyncContext): Promise<SyncOutcome> {
+async function synchronizeLocked(context: RunningSync): Promise<SyncOutcome> {
   const { database, groupId } = context;
 
   try {
@@ -251,5 +259,8 @@ async function synchronizeLocked(context: SyncContext): Promise<SyncOutcome> {
  * @throws {ApiError} Another failure of a request; the outbox keeps every mutation the server did not answer.
  */
 export async function synchronizeGroup(context: SyncContext): Promise<SyncOutcome> {
-  return await withGroupLock(context.groupId, async () => await synchronizeLocked(context));
+  // Read before waiting for the lock: a synchronization that waited through a sign-out writes nothing either.
+  const running: RunningSync = { ...context, generation: context.database.generation };
+
+  return await withGroupLock(context.groupId, async () => await synchronizeLocked(running));
 }
