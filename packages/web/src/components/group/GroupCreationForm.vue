@@ -257,7 +257,7 @@
         type="submit"
         :loading="pending"
         :label="t('groupForm.submit')"
-        :block="layout === 'phone'"
+        :class="{ 'flex-1 justify-center': layout === 'phone' }"
         data-test="create-group"
       />
     </div>
