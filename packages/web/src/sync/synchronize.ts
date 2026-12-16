@@ -116,14 +116,21 @@ async function handleRefusal(context: SyncContext, refused: RefusedMutation): Pr
   return { kind, groupId, entity: target.entity, name, code: result.code, dropped };
 }
 
-async function handleRefusals(context: SyncContext, refusals: readonly RefusedMutation[]): Promise<SyncNotice[]> {
-  const [refused, ...rest] = refusals;
+/** Handles the refusals in their order, each after the previous one, and collects their notices. */
+async function handleRefusals(
+  context: SyncContext,
+  refusals: readonly RefusedMutation[],
+  notices: SyncNotice[] = [],
+): Promise<SyncNotice[]> {
+  const refused = refusals[notices.length];
 
   if (refused === undefined) {
-    return [];
+    return notices;
   }
 
-  return [await handleRefusal(context, refused), ...(await handleRefusals(context, rest))];
+  notices.push(await handleRefusal(context, refused));
+
+  return await handleRefusals(context, refusals, notices);
 }
 
 /**

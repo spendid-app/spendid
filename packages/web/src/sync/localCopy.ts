@@ -101,15 +101,21 @@ async function applyState(database: LocalDatabase, groupId: string, state: Entit
   }
 }
 
-async function applyChangeList(database: LocalDatabase, groupId: string, changes: readonly Change[]): Promise<void> {
-  const [change, ...rest] = changes;
+/** Applies the changes in their order, from an index, without copying the list: a catch-up may hold thousands. */
+async function applyChangeList(
+  database: LocalDatabase,
+  groupId: string,
+  changes: readonly Change[],
+  index = 0,
+): Promise<void> {
+  const change = changes[index];
 
   if (change === undefined) {
     return;
   }
 
   await applyState(database, groupId, change);
-  await applyChangeList(database, groupId, rest);
+  await applyChangeList(database, groupId, changes, index + 1);
 }
 
 /** Records the log entry the copy reached, and lets the acknowledged mutations that the log reached leave the outbox. */
