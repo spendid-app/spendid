@@ -14,6 +14,8 @@ export interface RefusalNotice {
    */
   readonly name: string | null;
   readonly code: ErrorCode | null;
+  /** Later changes of the entity that left the outbox with the refused one, never sent. */
+  readonly dropped: number;
 }
 
 /** The group is gone for the account, with changes that were never sent. */

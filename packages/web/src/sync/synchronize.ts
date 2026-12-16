@@ -99,7 +99,7 @@ async function refusedNameOf(
 /** Tells the user about a refused mutation; a conflict also writes the server version in the local copy. */
 async function handleRefusal(context: SyncContext, refused: RefusedMutation): Promise<SyncNotice> {
   const { database, groupId } = context;
-  const { mutation, result } = refused;
+  const { mutation, result, dropped } = refused;
   const target = targetOf(mutation, groupId);
   const name = await refusedNameOf(database, groupId, refused);
   const kind = result.status === "conflict" ? "conflict" : "rejected";
@@ -108,7 +108,7 @@ async function handleRefusal(context: SyncContext, refused: RefusedMutation): Pr
     await applyConflictVersion(database, groupId, target, result);
   }
 
-  return { kind, groupId, entity: target.entity, name, code: result.code };
+  return { kind, groupId, entity: target.entity, name, code: result.code, dropped };
 }
 
 async function handleRefusals(context: SyncContext, refusals: readonly RefusedMutation[]): Promise<SyncNotice[]> {

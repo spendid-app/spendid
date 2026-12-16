@@ -551,7 +551,7 @@ describe("refusals", () => {
     expect(await database.outbox.count()).toBe(0);
     expect(await participantNames(database)).toEqual(["Hannah", "Ben"]);
     expect(notices).toEqual([
-      { kind: "conflict", groupId: GROUP.id, entity: "participant", name: "Hannah", code: null },
+      { kind: "conflict", groupId: GROUP.id, entity: "participant", name: "Hannah", code: null, dropped: 1 },
     ]);
   });
 
@@ -581,7 +581,9 @@ describe("refusals", () => {
     const { notices } = await synchronize(database);
 
     expect(await participantNames(database)).toEqual(["Ben"]);
-    expect(notices).toEqual([{ kind: "conflict", groupId: GROUP.id, entity: "participant", name: "Ann", code: null }]);
+    expect(notices).toEqual([
+      { kind: "conflict", groupId: GROUP.id, entity: "participant", name: "Ann", code: null, dropped: 0 },
+    ]);
   });
 
   test("drops a reimbursement that another member recorded first, and shows theirs", async () => {
@@ -633,7 +635,7 @@ describe("refusals", () => {
 
     expect(batches.map((batch) => batch.map((mutation) => mutation.baseRev))).toEqual([[1], [1]]);
     expect(notices).toEqual([
-      { kind: "rejected", groupId: GROUP.id, entity: "participant", name: "Ann", code: "name_taken" },
+      { kind: "rejected", groupId: GROUP.id, entity: "participant", name: "Ann", code: "name_taken", dropped: 0 },
     ]);
     expect(await participantNames(database)).toEqual(["Anna", "Ben"]);
   });
@@ -647,7 +649,7 @@ describe("refusals", () => {
     const { notices } = await synchronize(database);
 
     expect(batches).toHaveLength(1);
-    expect(notices).toMatchObject([{ kind: "rejected", entity: "participant", name: "Ann" }]);
+    expect(notices).toMatchObject([{ kind: "rejected", entity: "participant", name: "Ann", dropped: 1 }]);
     expect(await database.outbox.count()).toBe(0);
     expect(await participantNames(database)).toEqual(["Ann", "Ben"]);
   });

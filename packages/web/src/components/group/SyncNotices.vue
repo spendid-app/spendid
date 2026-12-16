@@ -29,22 +29,30 @@
     return name === null ? t(`sync.entities.${entity}Unnamed`) : t(`sync.entities.${entity}`, { name });
   }
 
+  /** What the alert of a refused change adds under its title: the reason of a rejection, then what left with it. */
+  function descriptionOf({ kind, code, dropped }: RefusalNotice): string | undefined {
+    const reason = kind === "rejected" && code !== null ? t(failureMessageKey({ kind: "rejected", code })) : undefined;
+    const lost = dropped > 0 ? t("sync.dropped", dropped) : undefined;
+
+    return [reason, lost].filter((sentence) => sentence !== undefined).join(" ") || undefined;
+  }
+
   function textOf(notice: SyncNotice): NoticeText {
     if (notice.kind === "unsent") {
       return { title: t("sync.unsent", notice.count), description: undefined };
     }
 
-    if (notice.kind === "rejected") {
-      const reason = notice.code === null ? undefined : t(failureMessageKey({ kind: "rejected", code: notice.code }));
+    const description = descriptionOf(notice);
 
-      return { title: t("sync.rejected", { entity: entityText(notice) }), description: reason };
+    if (notice.kind === "rejected") {
+      return { title: t("sync.rejected", { entity: entityText(notice) }), description };
     }
 
     if (notice.code === "possible_duplicate") {
-      return { title: t("sync.duplicate"), description: undefined };
+      return { title: t("sync.duplicate"), description };
     }
 
-    return { title: t("sync.conflict", { entity: entityText(notice) }), description: undefined };
+    return { title: t("sync.conflict", { entity: entityText(notice) }), description };
   }
 </script>
 

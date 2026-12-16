@@ -12,7 +12,7 @@ import { writeChange } from "../sync/write";
 import { API_URL, errorResponse, mountAppAt, useMockedApi } from "./support/api";
 import { emptyLocalDatabase } from "./support/localDatabase";
 import { mountShellAt, shellHandlers, untilGroupShown, useCleanBrowser } from "./support/shell";
-import { applied, batchOf, changesPage, participantChange, rejected, snapshotPage } from "./support/sync";
+import { applied, batchOf, changesPage, conflict, participantChange, rejected, snapshotPage } from "./support/sync";
 
 const server = useMockedApi();
 useCleanBrowser();
@@ -129,6 +129,32 @@ describe("useLocalGroup", () => {
     });
     expect(wrapper.get('[role="alert"]').text()).toContain("Your change to the participant “Ann” was refused.");
     expect(wrapper.get('[data-test="names"]').text()).toBe("Ann");
+  });
+
+  test.each([
+    [["Anna", "Annie"], "Your later change to it was dropped too."],
+    [["Anna", "Annie", "Anne"], "Your 2 later changes to it were dropped too."],
+  ])("says how many later writes left with a conflict (%s)", async (names, message) => {
+    const database = await loadedDatabase();
+    await names.reduce(async (previous, name) => {
+      await previous;
+      await writeChange(database, GROUP.id, { type: "participant.upsert", entityId: ANN.id, name });
+    }, Promise.resolve());
+    server.use(
+      http.post(`${GROUP_URL}/mutations`, async ({ request }) => {
+        const [mutation] = await batchOf(request);
+
+        return HttpResponse.json({
+          results: [conflict(mutation?.mutationId ?? "", { ...ANN, name: "Hannah", rev: 2 })],
+        });
+      }),
+    );
+
+    const { wrapper } = await mountAppAt(GroupProbe, database);
+
+    await vi.waitFor(() => {
+      expect(wrapper.get('[role="alert"]').text()).toContain(message);
+    });
   });
 
   test("synchronizes the group again when the window gets the focus back", async () => {
