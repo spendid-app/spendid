@@ -178,15 +178,17 @@ async function loadSnapshot({ database, groupId }: SyncContext): Promise<void> {
  *
  * The server may answer `resetRequired` (the log was restored from a backup, or the copy is too old): the snapshot is
  * loaded again. Pages are applied once all of them are read, so an interrupted catch-up changes nothing.
+ *
+ * @returns Whether the server required a reset.
  */
-async function pull(context: SyncContext): Promise<void> {
+async function pull(context: SyncContext): Promise<boolean> {
   const { database, groupId } = context;
   const local = await database.groups.get(groupId);
 
   if (local === undefined) {
     await loadSnapshot(context);
 
-    return;
+    return false;
   }
 
   const pages = await readChangesFrom(groupId, local.lastSeq, local.lastEntryId);
@@ -194,24 +196,33 @@ async function pull(context: SyncContext): Promise<void> {
   if (pages.some((page) => page.resetRequired)) {
     await loadSnapshot(context);
 
-    return;
+    return true;
   }
 
   await applyChangePages(database, groupId, pages);
+
+  return false;
 }
 
 async function synchronizeLocked(context: SyncContext): Promise<SyncOutcome> {
   const { database, groupId } = context;
 
   try {
-    // Holding the lock, no batch of this group is on its way: an inflight mutation is left from an interrupted one.
+    // Holding the lock, no batch of this group is on its way: an inflight mutation is left from an interrupted one, and
+    // an acknowledged one from a synchronization whose catch-up did not reach it.
     await database.transaction("rw", database.outbox, async () =>
       changeOutbox(context, (outbox) => {
         outbox.returnInflight();
+        outbox.returnAcknowledged();
       }),
     );
     await sendOutbox(context);
-    await pull(context);
+
+    if (await pull(context)) {
+      // The reset made the acknowledged mutations pending again: they are sent now, then read back.
+      await sendOutbox(context);
+      await pull(context);
+    }
 
     return "current";
   } catch (error) {

@@ -25,7 +25,8 @@ export interface GroupRow<T> {
  * State of a mutation of the outbox.
  *
  * `pending` waits to be sent, `inflight` was sent and its answer is not read yet, `acked` was applied by the server
- * and stays until the log of the local copy reaches it. A refused mutation leaves the outbox at once.
+ * and stays until the log of the local copy reaches it, or is pending again when no catch-up confirmed it. A refused
+ * mutation leaves the outbox at once.
  */
 type OutboxState = "pending" | "inflight" | "acked";
 
@@ -41,7 +42,7 @@ export interface OutboxEntry {
   readonly createdAt: string;
   /** Batches the mutation was sent in. */
   readonly attempts: number;
-  /** Log number of the row an acknowledged mutation wrote, `null` when it wrote none or is not acknowledged. */
+  /** Log number of the row the server last said the mutation wrote, `null` when it wrote none or was never applied. */
   readonly ackedSeq: number | null;
   /** Revision returned for an acknowledged mutation, `null` when it has none or is not acknowledged. */
   readonly ackedRev: number | null;

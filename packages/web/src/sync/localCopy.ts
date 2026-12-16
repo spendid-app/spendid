@@ -176,8 +176,18 @@ async function putSnapshotPage(database: LocalDatabase, groupId: string, page: S
   await database.media.bulkPut(page.media.map((entity) => ({ groupId, id: entity.id, entity })));
 }
 
+/** Makes the acknowledged mutations of a group pending again, inside the transaction of the caller. */
+async function returnAcknowledged(database: LocalDatabase, groupId: string): Promise<void> {
+  const outbox = new Outbox(groupId, await database.outbox.where("groupId").equals(groupId).sortBy("order"));
+  outbox.returnAcknowledged();
+  await database.outbox.bulkPut([...outbox.entries]);
+}
+
 /**
  * Replaces the local copy of a group with its snapshot, then applies the catch-up that follows it, in one transaction.
+ *
+ * A snapshot that replaces a copy does not tell whether it holds the acknowledged mutations of the outbox: they are
+ * pending again.
  *
  * @param database - The local database.
  * @param pages - Every page of the snapshot, in order; the first one carries the group, its `seq` and its `entryId`.
@@ -197,6 +207,7 @@ export async function replaceWithSnapshot(
   }
 
   await database.transaction("rw", writeTables(database), async () => {
+    await returnAcknowledged(database, group.id);
     await deleteEntities(database, group.id);
     await database.groups.put({ id: group.id, group, lastSeq: first.seq, lastEntryId: first.entryId });
     await Promise.all(pages.map((page) => putSnapshotPage(database, group.id, page)));
@@ -214,7 +225,7 @@ export async function purgeGroup(database: LocalDatabase, groupId: string): Prom
     const unsent = await database.outbox
       .where("groupId")
       .equals(groupId)
-      .filter((entry) => entry.state !== "acked")
+      .filter((entry) => entry.state !== "acked" && entry.ackedSeq === null)
       .count();
     await deleteEntities(database, groupId);
     await database.outbox.where("groupId").equals(groupId).delete();

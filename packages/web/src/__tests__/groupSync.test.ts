@@ -455,10 +455,84 @@ describe("sending the outbox", () => {
     const database = await loadedDatabase();
     await writeChange(database, GROUP.id, rename(ANN, "Anna"));
     const batches = serveMutations((batch) => batch.map((mutation) => applied(mutation.mutationId, 2, 4)));
+    serveGroup([], changesPage(4, [participantChange(4, { ...ANN, name: "Anna", rev: 2 })]));
 
     await Promise.all([synchronize(database), synchronize(database)]);
 
     expect(batches).toHaveLength(1);
+  });
+});
+
+describe("after a restore of the server", () => {
+  const CHLOE: Participant = { id: CHLOE_ID, name: "Chloe", archived: false, linked: false, rev: 1 };
+
+  function createChloe(database: LocalDatabase): Promise<string> {
+    return writeChange(database, GROUP.id, { type: "participant.upsert", entityId: CHLOE_ID, name: "Chloe" });
+  }
+
+  test("sends again an acknowledged mutation whose log number another write took", async () => {
+    const database = await loadedDatabase();
+    const mutationId = await createChloe(database);
+    serveMutations((batch) => batch.map((mutation) => applied(mutation.mutationId, 1, 4)));
+    server.use(http.get(`${GROUP_URL}/changes`, () => HttpResponse.error()));
+    await expect(synchronize(database)).rejects.toBeInstanceOf(ApiError);
+    expect(await database.outbox.toArray()).toMatchObject([{ mutationId, state: "acked", ackedSeq: 4 }]);
+
+    // The log was restored to entry 3, the last one of the copy, so no reset is asked for, and entry 4 is another write.
+    const batches = serveMutations((batch) => batch.map((mutation) => applied(mutation.mutationId, 1, 5)));
+    server.use(
+      http.get(`${GROUP_URL}/changes`, () =>
+        HttpResponse.json(
+          batches.length === 0
+            ? changesPage(4, [participantChange(4, { ...BEN, name: "Benjamin", rev: 2 })])
+            : changesPage(5, [participantChange(4, { ...BEN, name: "Benjamin", rev: 2 }), participantChange(5, CHLOE)]),
+        ),
+      ),
+    );
+    const { notices } = await synchronize(database);
+
+    expect(batches.map((batch) => batch.map((mutation) => mutation.mutationId))).toEqual([[mutationId]]);
+    expect(await participantNames(database)).toEqual(["Ann", "Benjamin", "Chloe"]);
+    expect(await database.outbox.count()).toBe(0);
+    expect(notices).toEqual([]);
+  });
+
+  test("sends again a mutation acknowledged just before a reset, even when the snapshot is past its number", async () => {
+    const database = await loadedDatabase();
+    const mutationId = await createChloe(database);
+    const batches = serveMutations((batch, index) =>
+      batch.map((mutation) => applied(mutation.mutationId, 1, index === 0 ? 4 : 7)),
+    );
+    server.use(
+      http.get(`${GROUP_URL}/snapshot`, () => HttpResponse.json(snapshotPage(GROUP, 6, { participants: [ANN, BEN] }))),
+      http.get(`${GROUP_URL}/changes`, ({ request }) => {
+        if (changesQueryOf(request).since === 3) {
+          return HttpResponse.json(changesPage(0, [], { resetRequired: true }));
+        }
+
+        return HttpResponse.json(batches.length < 2 ? changesPage(6) : changesPage(7, [participantChange(7, CHLOE)]));
+      }),
+    );
+
+    await synchronize(database);
+
+    expect(batches.map((batch) => batch.map((mutation) => mutation.mutationId))).toEqual([[mutationId], [mutationId]]);
+    expect(await participantNames(database)).toEqual(["Ann", "Ben", "Chloe"]);
+    expect(await database.outbox.count()).toBe(0);
+  });
+
+  test("does not count an acknowledged mutation as never sent when the group is gone", async () => {
+    const database = await loadedDatabase();
+    await createChloe(database);
+    serveMutations((batch) => batch.map((mutation) => applied(mutation.mutationId, 1, 4)));
+    server.use(http.get(`${GROUP_URL}/changes`, () => HttpResponse.error()));
+    await expect(synchronize(database)).rejects.toBeInstanceOf(ApiError);
+    server.use(http.post(`${GROUP_URL}/mutations`, () => errorResponse(410, "group_deleted")));
+
+    const { outcome, notices } = await synchronize(database);
+
+    expect(outcome).toBe("gone");
+    expect(notices).toEqual([]);
   });
 });
 

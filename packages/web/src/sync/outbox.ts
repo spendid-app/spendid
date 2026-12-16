@@ -156,6 +156,19 @@ export class Outbox {
   }
 
   /**
+   * No catch-up has confirmed the acknowledged mutations: they are pending again, to be sent as they were.
+   *
+   * A server restored from a backup may no longer hold them, and their log numbers may be those of other writes by now.
+   * Under the same identifiers, the server answers the ones it still holds and applies the others. They keep their log
+   * number, which tells them apart from the mutations that were never applied.
+   */
+  returnAcknowledged(): void {
+    this.#entries = this.#entries.map((entry) =>
+      entry.state === "acked" ? { ...entry, state: "pending", ackedRev: null } : entry,
+    );
+  }
+
+  /**
    * Reads the results of a batch: an applied mutation is acknowledged, a refused one leaves the outbox.
    *
    * Each result settles what the outbox queued behind its mutation. A result of a status that this version does not
