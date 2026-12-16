@@ -4,6 +4,7 @@ import type { Kysely } from "kysely";
 import type { Database } from "../db/schema";
 import type { GroupMembership } from "../models/memberships";
 import { assertOwner, readMembership } from "../services/membership-access";
+import type { RoutePolicyReader } from "../routes/route-policy";
 import { groupIdOf } from "./route-access";
 import type { RouteAccessReader } from "./route-access";
 import type { AccountEnv } from "./session";
@@ -24,16 +25,16 @@ export type GroupEnv = {
  * Any other route, the import of a group included, goes through without it.
  *
  * @param db - Database holding the groups and their memberships.
- * @param accessOf - Reads the access that a request needs, from the policy of its route.
+ * @param policyOf - Reads the policy of the route that a request matched, with its pattern.
  * @returns The middleware, which sets `c.var.membership` and throws `not_found` to a non-member or for an unknown
  *   group, and `group_deleted` to a former member of a deleted group.
  */
-export function requireMembership(db: Kysely<Database>, accessOf: RouteAccessReader): MiddlewareHandler<GroupEnv> {
+export function requireMembership(db: Kysely<Database>, policyOf: RoutePolicyReader): MiddlewareHandler<GroupEnv> {
   return createMiddleware<GroupEnv>(async function checkMembership(c, next): Promise<void> {
-    const access = accessOf(c);
-    const groupId = groupIdOf(c);
+    const policy = policyOf(c);
+    const groupId = policy === undefined ? undefined : groupIdOf(c, policy.pattern);
 
-    if ((access === "member" || access === "owner") && groupId !== undefined) {
+    if ((policy?.access === "member" || policy?.access === "owner") && groupId !== undefined) {
       c.set("membership", await readMembership(db, c.var.account.userId, groupId));
     }
 

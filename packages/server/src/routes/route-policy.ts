@@ -1,7 +1,7 @@
 import { createRoute } from "@hono/zod-openapi";
 import type { OpenAPIHono, RouteConfig } from "@hono/zod-openapi";
 import type { Context } from "hono";
-import { matchedRoutePattern } from "../utils/route-pattern";
+import { matchedRoutes } from "hono/route";
 import {
   clientTooOldResponse,
   foreignOriginResponse,
@@ -51,8 +51,13 @@ export type DeclaredRoutePolicy = {
   readonly policy: RoutePolicy;
 };
 
+/** Policy of the route that a request matched, with the pattern of that route, such as `/v1/groups/:groupId`. */
+export type MatchedRoutePolicy = RoutePolicy & {
+  readonly pattern: string;
+};
+
 /** Gives the policy of the route that a request matched, `undefined` when it matched none. */
-export type RoutePolicyReader = (c: Context) => RoutePolicy | undefined;
+export type RoutePolicyReader = (c: Context) => MatchedRoutePolicy | undefined;
 
 /**
  * Key of the policy on the configuration of a route.
@@ -173,18 +178,32 @@ export function listRoutePolicies(app: OpenAPIHono): readonly DeclaredRoutePolic
  * A `HEAD` request gets the policy of the `GET` route it matched. A preflight `OPTIONS` request, a request on an
  * unknown path and a request with a method its path does not declare match no route and get `undefined`.
  *
+ * Every route that the request matched is looked up, middlewares and catch-all routes included, so that a route
+ * registered after the declared ones, such as that of the web client, never hides the policy of the route that answers.
+ * When several declared routes match, the first registered answers, and its policy is given.
+ *
  * @param app - Application whose routers are all mounted.
- * @returns The reader, which looks up the pattern of the last route the request matched.
+ * @returns The reader.
  * @throws {Error} If a route was declared without {@link defineRoute}.
  */
 export function readRoutePolicies(app: OpenAPIHono): RoutePolicyReader {
   const policies = new Map(
-    listRoutePolicies(app).map(({ method, path, policy }) => [policyKey(method, path), policy] as const),
+    listRoutePolicies(app).map(
+      ({ method, path, policy }) => [policyKey(method, path), { ...policy, pattern: path }] as const,
+    ),
   );
 
-  return function policyOf(c: Context): RoutePolicy | undefined {
+  return function policyOf(c: Context): MatchedRoutePolicy | undefined {
     const method = c.req.method === "HEAD" ? HEAD_MATCHED_AS : c.req.method;
 
-    return policies.get(policyKey(method, matchedRoutePattern(c)));
+    for (const route of matchedRoutes(c)) {
+      const policy = policies.get(policyKey(method, route.path));
+
+      if (policy !== undefined) {
+        return policy;
+      }
+    }
+
+    return undefined;
   };
 }

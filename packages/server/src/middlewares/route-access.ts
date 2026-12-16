@@ -3,7 +3,6 @@ import type { Context } from "hono";
 import { tryDecodeURIComponent } from "hono/utils/url";
 import { listRoutePolicies } from "../routes/route-policy";
 import type { RouteAccess, RoutePolicyReader } from "../routes/route-policy";
-import { matchedRoutePattern } from "../utils/route-pattern";
 import { API_PREFIX } from "../utils/openapi";
 
 /** Name, in the path of a route, of the parameter that holds the identifier of a group. */
@@ -60,12 +59,13 @@ export function readRouteAccess(app: OpenAPIHono, policyOf: RoutePolicyReader): 
  * Reads the group that a request on a route of a group names.
  *
  * A middleware installed on every path has no parameter of its own: the group is the segment of the path that sits
- * where the pattern of the matched route has its `:groupId`.
+ * where the pattern of its route has its `:groupId`.
  *
+ * @param pattern - Pattern of the route that the request matched, such as `/v1/groups/:groupId`.
  * @returns The identifier of the group, `undefined` for a route that names none.
  */
-export function groupIdOf(c: Context): string | undefined {
-  const index = matchedRoutePattern(c).split("/").indexOf(GROUP_PARAMETER);
+export function groupIdOf(c: Context, pattern: string): string | undefined {
+  const index = pattern.split("/").indexOf(GROUP_PARAMETER);
   const segment = c.req.path.split("/")[index];
 
   return index < 0 || segment === undefined ? undefined : tryDecodeURIComponent(segment);

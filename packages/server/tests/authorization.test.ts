@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import type { OpenAPIHono, z } from "@hono/zod-openapi";
 import { ERROR_CODES } from "@spendid/shared";
+import type { AppConfig } from "../src/app";
 import { migrateToLatest } from "../src/db/migrator";
 import { errorBodySchema } from "../src/models/error";
 import { groupSchema } from "../src/models/groups";
@@ -28,6 +29,7 @@ import { documentSchema } from "./openapi-document";
 import { fillPath, requestHeaders, requestInit, sendRouteRequest } from "./route-requests";
 import { MEMBER_PROBE_PATH, OWNER_PROBE_PATH, createGroupProbeRouter, membershipBodySchema } from "./probe-routes";
 import { SETUP_TIMEOUT_MS } from "./timeouts";
+import { writeWebClientBuild } from "./web-client-build";
 
 /** Prefix of the paths of the OpenAPI document that belong to one group. */
 const GROUP_PATH_PREFIX = "/groups/{groupId}";
@@ -62,6 +64,17 @@ const UNKNOWN_ID = "0190a5c0-0000-7000-8000-0000000000fe";
 
 /** Body of a join that an allowed account sends: it creates its own participant. */
 const JOIN_BODY = { newParticipantName: "Newcomer" };
+
+/** Applications that the routes are checked on: serving the web client changes the routes that a request matches. */
+const WEB_CLIENT_SETUPS = ["without the web client", "with the web client served"] as const;
+
+type WebClientSetup = (typeof WEB_CLIENT_SETUPS)[number];
+
+const AUTHORIZATION_SETUPS = DATABASE_KINDS.flatMap((kind) => WEB_CLIENT_SETUPS.map((setup) => [kind, setup] as const));
+
+function appConfigFor(setup: WebClientSetup): Omit<AppConfig, "accounts"> {
+  return setup === "with the web client served" ? { webClientDir: writeWebClientBuild() } : {};
+}
 
 function isGroupPath(path: string): boolean {
   return path === GROUP_PATH_PREFIX || path.startsWith(`${GROUP_PATH_PREFIX}/`);
@@ -126,7 +139,7 @@ function sameOutcomeForPreviewAndJoin(expected: string): InvitationOutcomes {
 
 type AccountName = "owner" | "member" | "outsider" | "otherGroupMember" | "removedMember" | "formerMember";
 
-describe.each(DATABASE_KINDS)("authorization of the group routes on %s", (kind) => {
+describe.each(AUTHORIZATION_SETUPS)("authorization of the group routes on %s %s", (kind, setup) => {
   const rows: readonly AuthorizationRow[] = [...GROUP_ROUTE_ROWS, ...PROBE_ROWS];
   let database: TestDatabase;
   let app: OpenAPIHono;
@@ -254,7 +267,7 @@ describe.each(DATABASE_KINDS)("authorization of the group routes on %s", (kind) 
   beforeAll(async () => {
     database = await openEmptyDatabase(kind);
     await migrateToLatest(database);
-    app = createAccountsApp(database, { rateLimits: {} });
+    app = createAccountsApp(database, { rateLimits: {} }, appConfigFor(setup));
     app.route(API_PREFIX, createGroupProbeRouter());
     accounts = await signUpAccounts();
     await insertSharedGroup();
@@ -396,14 +409,14 @@ describe.each(DATABASE_KINDS)("authorization of the group routes on %s", (kind) 
   });
 });
 
-describe.each(DATABASE_KINDS)("authorization of the routes outside the groups on %s", (kind) => {
+describe.each(AUTHORIZATION_SETUPS)("authorization of the routes outside the groups on %s %s", (kind, setup) => {
   let database: TestDatabase;
   let app: OpenAPIHono;
 
   beforeAll(async () => {
     database = await openEmptyDatabase(kind);
     await migrateToLatest(database);
-    app = createAccountsApp(database);
+    app = createAccountsApp(database, {}, appConfigFor(setup));
   });
 
   afterAll(async () => {

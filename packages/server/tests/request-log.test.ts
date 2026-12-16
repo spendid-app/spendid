@@ -40,6 +40,19 @@ describe("request log", () => {
     expect(requestLines(logs)[0]?.properties).toMatchObject({ route: "/invitations/:token" });
   });
 
+  test("logs the pattern of the route that answered, not that of a catch-all route registered after it", async () => {
+    const logs = captureLogs("debug");
+    const app = new Hono();
+
+    app.use("*", logRequests);
+    app.get("/invitations/:token", (c) => c.text("ok"));
+    app.get("*", (c) => c.text("fallback"));
+    await app.request(`/invitations/${INVITATION_TOKEN}`);
+    await app.request("/elsewhere");
+
+    expect(requestLines(logs).map((line) => line.properties["route"])).toEqual(["/invitations/:token", "/*"]);
+  });
+
   test("is not written above the debug level", async () => {
     const logs = captureLogs("info");
 

@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test";
 import { createRoute, z } from "@hono/zod-openapi";
 import { createDocumentOnlyApp } from "../src/dev/openapi-document";
 import { defineRoute, listRoutePolicies, readRoutePolicies } from "../src/routes/route-policy";
-import type { RoutePolicy, RoutePolicyReader } from "../src/routes/route-policy";
+import type { MatchedRoutePolicy, RoutePolicy, RoutePolicyReader } from "../src/routes/route-policy";
 import { API_PREFIX, OPENAPI_DOC_PATH } from "../src/utils/openapi";
 import { createRouter } from "../src/utils/router";
 import { documentSchema } from "./openapi-document";
@@ -17,11 +17,15 @@ const itemRoute = defineRoute(ITEM_POLICY, {
   responses: { 204: { description: "Read." } },
 });
 
+const MATCHED_ITEM_POLICY: MatchedRoutePolicy = { ...ITEM_POLICY, pattern: `${API_PREFIX}/items/:itemId` };
+
+type PolicyProbe = (method: string, path: string) => Promise<MatchedRoutePolicy | undefined>;
+
 /** Reads, for each request sent to a small application, the policy of the route it matched. */
-function createProbedApp(): (method: string, path: string) => Promise<RoutePolicy | undefined> {
+function createProbedApp(withCatchAll = false): PolicyProbe {
   const app = createRouter();
   let policyOf: RoutePolicyReader | undefined;
-  let lastPolicy: RoutePolicy | undefined;
+  let lastPolicy: MatchedRoutePolicy | undefined;
 
   app.use("*", async function readPolicy(c, next): Promise<void> {
     lastPolicy = policyOf?.(c);
@@ -31,9 +35,14 @@ function createProbedApp(): (method: string, path: string) => Promise<RoutePolic
     API_PREFIX,
     createRouter().openapi(itemRoute, (c) => c.body(null, 204)),
   );
+
+  if (withCatchAll) {
+    app.get("*", (c) => c.body(null, 204));
+  }
+
   policyOf = readRoutePolicies(app);
 
-  return async function probe(method: string, path: string): Promise<RoutePolicy | undefined> {
+  return async function probe(method: string, path: string): Promise<MatchedRoutePolicy | undefined> {
     lastPolicy = undefined;
     await app.request(path, { method });
 
@@ -45,11 +54,11 @@ describe("readRoutePolicies", () => {
   const probe = createProbedApp();
 
   test("gives the policy of the route that a request matched", async () => {
-    expect(await probe("GET", `${API_PREFIX}/items/1`)).toEqual(ITEM_POLICY);
+    expect(await probe("GET", `${API_PREFIX}/items/1`)).toEqual(MATCHED_ITEM_POLICY);
   });
 
   test("gives a HEAD request the policy of the GET route of its path", async () => {
-    expect(await probe("HEAD", `${API_PREFIX}/items/1`)).toEqual(ITEM_POLICY);
+    expect(await probe("HEAD", `${API_PREFIX}/items/1`)).toEqual(MATCHED_ITEM_POLICY);
   });
 
   test("gives no policy to a preflight OPTIONS request", async () => {
@@ -60,6 +69,14 @@ describe("readRoutePolicies", () => {
     expect(await probe("GET", `${API_PREFIX}/items`)).toBeUndefined();
     expect(await probe("GET", `${API_PREFIX}/items/1/more`)).toBeUndefined();
     expect(await probe("POST", `${API_PREFIX}/items/1`)).toBeUndefined();
+  });
+
+  test("gives the policy of the declared route when a catch-all route registered after it matches too", async () => {
+    const probeWithCatchAll = createProbedApp(true);
+
+    expect(await probeWithCatchAll("GET", `${API_PREFIX}/items/1`)).toEqual(MATCHED_ITEM_POLICY);
+    expect(await probeWithCatchAll("HEAD", `${API_PREFIX}/items/1`)).toEqual(MATCHED_ITEM_POLICY);
+    expect(await probeWithCatchAll("GET", `${API_PREFIX}/items`)).toBeUndefined();
   });
 
   test("throws for a route declared without its policy", () => {
