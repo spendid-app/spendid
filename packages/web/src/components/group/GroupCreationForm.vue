@@ -253,13 +253,7 @@
         data-test="cancel-creation"
         @click="emit('cancel')"
       />
-      <UButton
-        type="submit"
-        :loading="pending"
-        :label="t('groupForm.submit')"
-        :class="{ 'flex-1 justify-center': layout === 'phone' }"
-        data-test="create-group"
-      />
+      <UButton type="submit" :loading="pending" :label="t('groupForm.submit')" data-test="create-group" />
     </div>
   </UForm>
 </template>
