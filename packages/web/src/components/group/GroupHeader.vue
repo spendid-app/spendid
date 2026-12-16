@@ -52,7 +52,13 @@
       color="neutral"
       variant="ghost"
     />
-    <UAvatar :text="group.icon ?? undefined" :alt="group.title" class="rounded-md" aria-hidden="true" />
+    <UAvatar
+      :text="group.icon ?? undefined"
+      :alt="group.title"
+      class="rounded-md"
+      :ui="{ root: 'bg-transparent' }"
+      aria-hidden="true"
+    />
     <!-- Raised so that its letters, which sit low in their line box, look centred on the icon of the group. -->
     <h1 class="min-w-0 -translate-y-px truncate text-xl font-bold sm:-translate-y-0.5 sm:text-2xl">{{ title }}</h1>
     <span class="flex-1" />
