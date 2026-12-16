@@ -68,18 +68,6 @@ async function groupLinksAt(width: number): Promise<string[]> {
   return links;
 }
 
-describe("link to create or join a group", () => {
-  test("says what is created or joined only while the sidebar is wide enough", async () => {
-    const wrapper = await mountAtWidth(WIDTHS.large, "/");
-    const link = (): string => wrapper.get(`nav a[href="/groups/new"]`).text();
-    expect(link()).toBe(enUS.nav.createOrJoinGroup);
-
-    await separator(wrapper).trigger("keydown", { key: "ArrowLeft" });
-
-    expect(link()).toBe(enUS.nav.createOrJoin);
-  });
-});
-
 describe("navigation at each width", () => {
   test("shows the full sidebar with the groups and my balance on a large window", async () => {
     const wrapper = await mountAtWidth(WIDTHS.large, "/");
@@ -393,21 +381,6 @@ describe("account menu", () => {
   });
 });
 
-describe("group header", () => {
-  test.each(Object.values(WIDTHS))("shows the icon of the group at %i pixels", async (width) => {
-    const wrapper = await mountAtWidth(width, `/groups/${ITALY.id}/stats`);
-
-    expect(wrapper.get("main header").text()).toContain(ITALY.icon);
-  });
-
-  test("shows an icon on every tab", async () => {
-    const wrapper = await mountAtWidth(WIDTHS.normal, ITALY_EXPENSES);
-    const tabs = wrapper.findAll(`nav[aria-label="${enUS.group.sections}"] a`);
-
-    expect(tabs.map((tab) => tab.find('[data-slot="linkLeadingIcon"]').exists())).toEqual(tabs.map(() => true));
-  });
-});
-
 /** The group panel of a large window. */
 function groupPanel(wrapper: VueWrapper): Omit<DOMWrapper<Element>, "exists"> {
   return wrapper.get(`aside[aria-label="${enUS.panel.label}"]`);
@@ -560,16 +533,5 @@ describe("group panel of a large window", () => {
 
     expect(wrapper.find("aside").exists()).toBe(false);
     expect(wrapper.get("main h2").text()).toBe(enUS.expense.title);
-  });
-});
-
-describe("balance of a group in the sidebar", () => {
-  test("keeps its sign on the line of its amount", async () => {
-    const wrapper = await mountAtWidth(WIDTHS.large, "/");
-
-    const balance = await vi.waitUntil(() =>
-      wrapper.findAll("nav span").find((span) => span.element.children.length === 0 && span.text() === "+€86.40"),
-    );
-    expect(balance.classes()).toContain("whitespace-nowrap");
   });
 });

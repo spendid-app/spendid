@@ -27,7 +27,7 @@
       <UDropdownMenu :items="languageItems" :content="{ side: 'top' }">
         <TooltipButton color="neutral" variant="ghost" :icon="appIcons.language" :tooltip="t('nav.language')" />
       </UDropdownMenu>
-      <USeparator orientation="vertical" class="mx-1 h-5" data-test="footer-separator" />
+      <USeparator orientation="vertical" class="mx-1 h-5" />
       <TooltipButton
         color="neutral"
         variant="ghost"
