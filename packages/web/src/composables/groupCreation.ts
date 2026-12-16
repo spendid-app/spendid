@@ -55,7 +55,12 @@ export function useGroupCreation(): GroupCreation {
       await invalidateGroupList(cache);
     },
     onSuccess: async (groupId: string): Promise<void> => {
-      await router.push({ name: ROUTE_NAMES.groupExpenses, params: { groupId } });
+      const location = { name: ROUTE_NAMES.groupExpenses, params: { groupId } };
+
+      /* The group takes the place of its form, so that Back does not open an empty one. */
+      await (router.currentRoute.value.name === ROUTE_NAMES.createOrJoin
+        ? router.replace(location)
+        : router.push(location));
     },
   });
 

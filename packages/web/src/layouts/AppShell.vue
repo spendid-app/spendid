@@ -4,15 +4,17 @@
   import { useI18n } from "vue-i18n";
   import { RouterView } from "vue-router";
   import AccountSettings from "../components/account/AccountSettings.vue";
+  import GroupCreationModal from "../components/group/GroupCreationModal.vue";
   import AppSidebar from "../components/shell/AppSidebar.vue";
   import PhoneTopBar from "../components/shell/PhoneTopBar.vue";
-  import { useAccountModal } from "../composables/accountModal";
   import { useLayout } from "../composables/layout";
+  import { useRouteModal } from "../composables/routeModal";
+  import { ROUTE_NAMES } from "../router/names";
   import { useSidebarStore } from "../stores/sidebar";
 
   const { t } = useI18n();
   const layout = useLayout();
-  const { open: accountOpen, page, close: closeAccount } = useAccountModal(layout);
+  const { open: openModal, page, close: closeModal } = useRouteModal(layout);
   const sidebar = useSidebarStore();
 
   /* The item of the account menu that opens the modal is gone once it closes: its button takes the focus back. */
@@ -41,14 +43,19 @@
       </main>
     </div>
     <UModal
-      :open="accountOpen"
+      :open="openModal === ROUTE_NAMES.account"
       :title="t('account.title')"
       :content="{ onCloseAutoFocus: focusAccountMenu }"
-      @update:open="closeAccount"
+      @update:open="closeModal"
     >
       <template #body>
         <AccountSettings />
       </template>
     </UModal>
+    <GroupCreationModal
+      :open="openModal === ROUTE_NAMES.createOrJoin"
+      :fullscreen="layout === 'phone'"
+      @close="closeModal"
+    />
   </div>
 </template>
