@@ -2,7 +2,6 @@ import { schemas, type Group, type GroupCreate, type Mutation, type Participant 
 import { DOMWrapper, flushPromises, type VueWrapper } from "@vue/test-utils";
 import { http, HttpResponse, type HttpHandler } from "msw";
 import { describe, expect, test, vi } from "vitest";
-import GroupCreationForm from "../components/group/GroupCreationForm.vue";
 import TooltipButton from "../components/TooltipButton.vue";
 import enUS from "../locales/en-US.json";
 import { ROUTE_NAMES } from "../router/names";
@@ -136,6 +135,19 @@ async function addParticipants(names: readonly string[], index = 0): Promise<voi
   await addParticipants(names, index + 1);
 }
 
+async function pickIcon(query: string, character: string): Promise<void> {
+  await screen().get('[data-test="emoji-picker"]').trigger("click");
+  await vi.waitFor(() => {
+    expect(screen().find('[data-test="emoji"]').exists()).toBe(true);
+  });
+  await screen().get('input[data-test="emoji-search"]').setValue(query);
+  const emoji = screen()
+    .findAll('[data-test="emoji"]')
+    .find((button) => button.text() === character);
+  await emoji?.trigger("click");
+  expect(screen().get('[data-test="emoji-picker"]').text()).toBe(character);
+}
+
 async function submit(): Promise<void> {
   await screen().get("form").trigger("submit");
   await flushPromises();
@@ -181,12 +193,14 @@ describe("creating a group", () => {
     const wrapper = await mountForm(groupServer(received));
 
     await screen().get('input[name="title"]').setValue(" Lisbon ");
-    await screen().get('input[name="icon"]').setValue("🇵🇹");
+    await pickIcon("portugal", "🇵🇹");
     await addParticipants(["Ben", "Chloé"]);
     await submit();
 
+    await vi.waitFor(() => {
+      expect(received.creations).toHaveLength(1);
+    });
     const [creation] = received.creations;
-    expect(received.creations).toHaveLength(1);
     expect(creation).toEqual({
       id: expect.stringMatching(UUID_V7),
       title: "Lisbon",
@@ -206,14 +220,12 @@ describe("creating a group", () => {
     const received: Received = { creations: [], batches: [] };
     await mountForm(groupServer(received));
 
-    await screen().get('input[name="icon"]').setValue("IT");
     await addParticipants(["Ben", "ANA", "ben"]);
     await submit();
 
     await vi.waitFor(() => {
       expect(screen().text()).toContain(enUS.groupForm.errors.required);
     });
-    expect(screen().text()).toContain(enUS.groupForm.errors.notAnEmoji);
     expect(screen().text()).toContain(enUS.groupForm.errors.nameTaken.replace("{name}", "ANA"));
     expect(screen().text()).toContain(enUS.groupForm.errors.nameTaken.replace("{name}", "ben"));
     expect(received.creations).toEqual([]);
@@ -309,12 +321,11 @@ describe("creating a group", () => {
     const wrapper = await mountForm(groupServer({ creations: [], batches: [] }));
     const remove = (index: number): DOMWrapper<Element> | undefined =>
       screen().findAll('[data-test="remove-participant"]')[index];
-    const firstTooltip = (): unknown =>
-      wrapper.findComponent(GroupCreationForm).findComponent(TooltipButton).props("tooltip");
+    const tooltips = (): unknown[] => wrapper.findAllComponents(TooltipButton).map((button) => button.props("tooltip"));
 
-    expect(firstTooltip()).toBe(enUS.groupForm.removeOnlyParticipant);
+    expect(tooltips()).toContain(enUS.groupForm.removeOnlyParticipant);
     await addParticipants(["Ben", "Chloe"]);
-    expect(firstTooltip()).toBe(enUS.groupForm.removeMe);
+    expect(tooltips()).toContain(enUS.groupForm.removeMe);
 
     await remove(0)?.trigger("click");
     expect(screen().findAll('[data-test="participant"]')).toHaveLength(3);

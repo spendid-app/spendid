@@ -143,18 +143,35 @@
   "account": {
     "title": "Account"
   },
+  "emojiPicker": {
+    "search": "Search an emoji",
+    "noResult": "No emoji matches this search.",
+    "loadError": "The emojis could not be loaded.",
+    "remove": "Remove the emoji",
+    "categoriesLabel": "Emoji categories",
+    "categories": {
+      "smileys": "Smileys and emotion",
+      "people": "People and body",
+      "nature": "Animals and nature",
+      "food": "Food and drink",
+      "travel": "Travel and places",
+      "activities": "Activities",
+      "objects": "Objects",
+      "symbols": "Symbols",
+      "flags": "Flags"
+    }
+  },
   "groupForm": {
     "title": "New group",
     "information": "Information",
     "fields": {
       "title": "Title",
-      "icon": "Icon (emoji)",
+      "icon": "Icon",
       "description": "Description",
       "currency": "Currency"
     },
     "placeholders": {
       "title": "Italy trip",
-      "icon": "🍕",
       "participant": "Name"
     },
     "currencyOption": "{name} ({symbol})",

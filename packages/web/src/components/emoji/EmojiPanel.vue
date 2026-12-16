@@ -1,0 +1,131 @@
+<script setup lang="ts">
+  import UButton from "@nuxt/ui/components/Button.vue";
+  import UInput from "@nuxt/ui/components/Input.vue";
+  import { computed, shallowRef, watch } from "vue";
+  import { useI18n } from "vue-i18n";
+  import { appIcons } from "../../config/icons";
+  import { usePreferencesStore } from "../../stores/preferences";
+  import TooltipButton from "../TooltipButton.vue";
+  import { EMOJI_CATEGORIES, loadEmojis, searchEmojis, type Emoji, type EmojiCategory } from "./catalog";
+
+  interface EmojiPanelProps {
+    /** Whether an emoji is picked, which the panel then offers to remove. */
+    removable: boolean;
+  }
+
+  const { removable } = defineProps<EmojiPanelProps>();
+  const emit = defineEmits<{ pick: [character: string]; remove: [] }>();
+
+  const CATEGORY_TABS: Record<EmojiCategory, { icon: string; label: string }> = {
+    smileys: { icon: appIcons.emojiSmileys, label: "emojiPicker.categories.smileys" },
+    people: { icon: appIcons.emojiPeople, label: "emojiPicker.categories.people" },
+    nature: { icon: appIcons.emojiNature, label: "emojiPicker.categories.nature" },
+    food: { icon: appIcons.emojiFood, label: "emojiPicker.categories.food" },
+    travel: { icon: appIcons.emojiTravel, label: "emojiPicker.categories.travel" },
+    activities: { icon: appIcons.emojiActivities, label: "emojiPicker.categories.activities" },
+    objects: { icon: appIcons.emojiObjects, label: "emojiPicker.categories.objects" },
+    symbols: { icon: appIcons.emojiSymbols, label: "emojiPicker.categories.symbols" },
+    flags: { icon: appIcons.emojiFlags, label: "emojiPicker.categories.flags" },
+  };
+
+  const { t } = useI18n();
+  const preferences = usePreferencesStore();
+
+  const emojis = shallowRef<readonly Emoji[]>([]);
+  const failed = shallowRef(false);
+  const query = shallowRef("");
+  const category = shallowRef<EmojiCategory>(EMOJI_CATEGORIES[0]);
+
+  watch(
+    () => preferences.locale,
+    async (locale, _previous, onCleanup) => {
+      let superseded = false;
+      onCleanup(() => {
+        superseded = true;
+      });
+      failed.value = false;
+
+      try {
+        const loaded = await loadEmojis(locale);
+
+        if (!superseded) {
+          emojis.value = loaded;
+        }
+      } catch {
+        failed.value = !superseded;
+      }
+    },
+    { immediate: true },
+  );
+
+  const searching = computed(() => query.value.trim() !== "");
+  const shown = computed(() =>
+    searching.value
+      ? searchEmojis(emojis.value, query.value)
+      : emojis.value.filter((emoji) => emoji.category === category.value),
+  );
+
+  function openCategory(next: EmojiCategory): void {
+    category.value = next;
+    query.value = "";
+  }
+</script>
+
+<template>
+  <div class="flex w-76 max-w-[calc(100vw-2rem)] flex-col gap-2 p-2">
+    <UInput
+      v-model="query"
+      type="search"
+      autofocus
+      :icon="appIcons.search"
+      :aria-label="t('emojiPicker.search')"
+      :placeholder="t('emojiPicker.search')"
+      class="w-full"
+      data-test="emoji-search"
+    />
+    <div class="flex justify-between" role="group" :aria-label="t('emojiPicker.categoriesLabel')">
+      <TooltipButton
+        v-for="tab in EMOJI_CATEGORIES"
+        :key="tab"
+        :tooltip="t(CATEGORY_TABS[tab].label)"
+        :icon="CATEGORY_TABS[tab].icon"
+        size="sm"
+        :color="!searching && tab === category ? 'primary' : 'neutral'"
+        :variant="!searching && tab === category ? 'soft' : 'ghost'"
+        :aria-pressed="!searching && tab === category"
+        :data-test="`emoji-category-${tab}`"
+        @click="openCategory(tab)"
+      />
+    </div>
+    <!-- A new list starts at its top: the key replaces the scrolled one. -->
+    <div :key="searching ? query : category" class="h-56 overflow-y-auto">
+      <p v-if="failed" class="p-2 text-sm text-error" role="alert">{{ t("emojiPicker.loadError") }}</p>
+      <p v-else-if="emojis.length === 0" class="p-2 text-sm text-muted" role="status">{{ t("states.loading") }}</p>
+      <p v-else-if="shown.length === 0" class="p-2 text-sm text-muted" role="status">{{ t("emojiPicker.noResult") }}</p>
+      <div v-else class="grid grid-cols-8">
+        <button
+          v-for="emoji in shown"
+          :key="emoji.character"
+          type="button"
+          class="flex aspect-square items-center justify-center rounded-md text-xl hover:bg-elevated focus-visible:outline-2 focus-visible:outline-primary"
+          :aria-label="emoji.label"
+          :title="emoji.label"
+          data-test="emoji"
+          @click="emit('pick', emoji.character)"
+        >
+          {{ emoji.character }}
+        </button>
+      </div>
+    </div>
+    <UButton
+      v-if="removable"
+      color="neutral"
+      variant="ghost"
+      size="sm"
+      block
+      :label="t('emojiPicker.remove')"
+      data-test="emoji-remove"
+      @click="emit('remove')"
+    />
+  </div>
+</template>

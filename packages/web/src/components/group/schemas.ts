@@ -2,6 +2,7 @@ import { isCurrencyCode, isWithdrawnCurrencyCode } from "@spendid/core";
 import { DESCRIPTION_LENGTH, GROUP_TITLE_LENGTH, ICON_MAX_LENGTH, PARTICIPANT_NAME_LENGTH } from "@spendid/shared";
 import { z } from "zod";
 import type { Translate } from "../auth/schemas";
+import { isSingleEmoji } from "../emoji/singleEmoji";
 
 /** Message keys of the errors that the group form shows before it sends anything. */
 const ERROR_KEYS = {
@@ -14,9 +15,6 @@ const ERROR_KEYS = {
   nameTaken: "groupForm.errors.nameTaken",
   tooManyParticipants: "groupForm.errors.tooManyParticipants",
 } as const;
-
-/** One emoji, as Unicode recommends it for interchange: a flag, a keycap or a sequence count as one. */
-const SINGLE_EMOJI = /^\p{RGI_Emoji}$/v;
 
 /** What the form compares its participants with. */
 export interface ParticipantRules {
@@ -116,7 +114,7 @@ export function groupCreationSchema(t: Translate, rules: ParticipantRules): Grou
       .string()
       .trim()
       .max(ICON_MAX_LENGTH, { error: () => t(ERROR_KEYS.notAnEmoji) })
-      .refine((icon) => icon === "" || SINGLE_EMOJI.test(icon), { error: () => t(ERROR_KEYS.notAnEmoji) })
+      .refine((icon) => icon === "" || isSingleEmoji(icon), { error: () => t(ERROR_KEYS.notAnEmoji) })
       .transform((icon) => (icon === "" ? null : icon)),
     description: optionalText(DESCRIPTION_LENGTH.max, () =>
       t(ERROR_KEYS.descriptionTooLong, { max: DESCRIPTION_LENGTH.max }),

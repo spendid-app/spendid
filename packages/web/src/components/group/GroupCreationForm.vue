@@ -24,6 +24,7 @@
   import { DEFAULT_GROUP_CURRENCY } from "../../config/groups";
   import { appIcons } from "../../config/icons";
   import { useServerInfo } from "../../queries/serverInfo";
+  import EmojiPicker from "../emoji/EmojiPicker.vue";
   import TooltipButton from "../TooltipButton.vue";
   import { groupCreationSchema, type GroupCreationForm, type GroupCreationValues } from "./schemas";
 
@@ -142,19 +143,9 @@
     <div class="grid gap-6 lg:grid-cols-2">
       <section class="flex flex-col gap-4 rounded-lg border border-default p-4" aria-labelledby="information-title">
         <h2 id="information-title" class="text-lg font-semibold">{{ t("groupForm.information") }}</h2>
-        <UFormField name="title" :error-pattern="/^(title|icon)$/" :label="t('groupForm.fields.title')" required>
+        <UFormField name="title" :label="t('groupForm.fields.title')" required>
           <div class="flex gap-2">
-            <!-- The field of the title shows the error of the icon, which has no room for it. -->
-            <UFormField name="icon" class="w-14 shrink-0" :ui="{ error: 'hidden' }">
-              <UInput
-                v-model="state.icon"
-                autocomplete="off"
-                :aria-label="t('groupForm.fields.icon')"
-                :placeholder="t('groupForm.placeholders.icon')"
-                class="w-full"
-                :ui="{ base: 'text-center' }"
-              />
-            </UFormField>
+            <EmojiPicker v-model="state.icon" :label="t('groupForm.fields.icon')" />
             <UInput
               v-model="state.title"
               :maxlength="GROUP_TITLE_LENGTH.max"

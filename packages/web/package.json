@@ -20,6 +20,7 @@
     "@spendid/shared": "workspace:*",
     "@vueuse/core": "15.1.0",
     "dexie": "4.4.7",
+    "emojibase-data": "18.0.0",
     "pinia": "4.1.0",
     "tailwindcss": "4.3.5",
     "uuid": "14.0.3",
