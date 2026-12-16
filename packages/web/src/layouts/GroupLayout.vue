@@ -1,6 +1,4 @@
 <script setup lang="ts">
-  import { useQuery } from "@pinia/colada";
-  import { getGroupQuery } from "@spendid/client";
   import { computed, useTemplateRef } from "vue";
   import { useI18n } from "vue-i18n";
   import { RouterView, useRoute, useRouter } from "vue-router";
@@ -10,14 +8,15 @@
   import GroupPanel from "../components/group/GroupPanel.vue";
   import GroupSectionContent from "../components/group/GroupSectionContent.vue";
   import GroupTabs from "../components/group/GroupTabs.vue";
+  import SyncNotices from "../components/group/SyncNotices.vue";
   import AppEmpty from "../components/states/AppEmpty.vue";
   import AppError from "../components/states/AppError.vue";
   import AppLoading from "../components/states/AppLoading.vue";
   import { useGroupPanelVisibility } from "../composables/groupPanelVisibility";
   import { useLayout } from "../composables/layout";
+  import { useGroupSync, useLocalGroup } from "../composables/localGroup";
   import { closeOverlay } from "../composables/overlayHistory";
   import { appIcons } from "../config/icons";
-  import { useGroupList } from "../queries/groups";
   import { groupScreenOf } from "../router/groupScreen";
   import { groupPanelLocation, PANEL_QUERY, PARTICIPANTS_PANEL } from "../router/names";
 
@@ -29,11 +28,31 @@
   const groupId = computed(() => String(route.params["groupId"]));
   const screen = computed(() => groupScreenOf(route));
 
-  const { data: group, status, refetch } = useQuery(() => getGroupQuery({ path: { groupId: groupId.value } }));
-  const { groups } = useGroupList();
+  const view = useLocalGroup(groupId);
+  const { data: outcome, status, asyncStatus, refetch } = useGroupSync(groupId);
+
+  /** The group, once its local copy holds it. */
+  const loaded = computed(() => view.value ?? undefined);
+  /** Before the copy holds the group: gone for the account, failed (the error state), or still loading. */
+  const firstLoad = computed(() => {
+    if (loaded.value !== undefined) {
+      return undefined;
+    }
+
+    if (view.value === null && outcome.value === "gone") {
+      return "gone";
+    }
+
+    return view.value === null && status.value === "error" && asyncStatus.value === "idle" ? undefined : "loading";
+  });
+
+  /** A large window always shows the expenses, the others only on their own section. */
+  const expensesListed = computed(
+    () => layout.value === "large" || (screen.value.section === "expenses" && screen.value.kind !== "expense"),
+  );
 
   const participantCount = computed(
-    () => groups.value?.find((item) => item.id === groupId.value)?.summary.activeParticipantCount,
+    () => loaded.value?.participants.filter((participant) => !participant.archived).length,
   );
 
   const participantsOpen = computed({
@@ -71,12 +90,19 @@
 </script>
 
 <template>
-  <AppLoading v-if="status === 'pending'" />
-  <AppError v-else-if="group === undefined" @retry="retry" />
+  <SyncNotices v-if="loaded === undefined" :group-id="groupId" />
+  <AppLoading v-if="firstLoad === 'loading'" />
+  <AppEmpty
+    v-else-if="firstLoad === 'gone'"
+    :icon="appIcons.groupGone"
+    :title="t('sync.gone')"
+    :description="t('sync.goneDescription')"
+  />
+  <AppError v-else-if="loaded === undefined" @retry="retry" />
   <div v-else class="flex min-h-0 flex-1">
     <div class="flex min-w-0 flex-1 flex-col">
       <GroupHeader
-        :group="group"
+        :group="loaded.group"
         :participant-count="participantCount"
         :section="screen.section"
         :layout="layout"
@@ -84,6 +110,7 @@
       />
       <GroupTabs v-if="layout === 'normal'" :group-id="groupId" />
       <div class="flex min-h-0 flex-1 flex-col">
+        <SyncNotices v-if="expensesListed" :group-id="groupId" />
         <GroupSectionContent v-if="layout === 'large'" section="expenses" />
         <RouterView v-else />
       </div>

@@ -11,7 +11,10 @@ import App from "../../App.vue";
 import { API_BASE_PATH } from "../../config/api";
 import { createAppI18n } from "../../i18n";
 import { dataLayer } from "../../plugins/data";
+import { localDatabase } from "../../plugins/localDatabase";
 import { createAppRouter } from "../../router";
+import type { LocalDatabase } from "../../sync/database";
+import { emptyLocalDatabase } from "./localDatabase";
 
 /** URL of the API that the client of the tests calls, on the origin of the jsdom page. */
 export const API_URL = new URL(API_BASE_PATH, window.location.origin).href;
@@ -67,18 +70,29 @@ export function useMockedApi(): SetupServer {
   return server;
 }
 
-/** The application mounted on its router, at the probe page. */
+/** The application mounted on its router, at the probe page, with its local database. */
 interface MountedApp {
   wrapper: VueWrapper;
   router: Router;
+  database: LocalDatabase;
 }
 
-/** Mounts the whole application with a probe page, and opens that page. */
-export async function mountAppAt(probe: Component): Promise<MountedApp> {
+/**
+ * Mounts the whole application with a probe page, and opens that page.
+ *
+ * @param probe - The component of the probe page.
+ * @param database - The local database of the application, an empty one by default.
+ */
+export async function mountAppAt(
+  probe: Component,
+  database: LocalDatabase = emptyLocalDatabase(),
+): Promise<MountedApp> {
   const router = createAppRouter(createMemoryHistory());
   router.addRoute({ path: PROBE_PATH, component: probe });
   await router.push(PROBE_PATH);
-  const wrapper = mount(App, { global: { plugins: [router, dataLayer(router), createAppI18n(), ui] } });
+  const wrapper = mount(App, {
+    global: { plugins: [router, dataLayer(router), localDatabase(database), createAppI18n(), ui] },
+  });
 
-  return { wrapper, router };
+  return { wrapper, router, database };
 }

@@ -1,0 +1,234 @@
+import type { Table } from "dexie";
+import type { LocalDatabase } from "./database";
+import { applyChangePages, applyConflictVersion, purgeGroup, replaceWithSnapshot } from "./localCopy";
+import { nameInCopy, nameInMutation, nameInVersion } from "./entityNames";
+import { targetOf } from "./mutations";
+import { detailOf } from "./refusalDetail";
+import type { NoticeReporter, SyncNotice } from "./notices";
+import { Outbox, type RefusedMutation } from "./outbox";
+import { isGroupGone, readChangesFrom, readSnapshotFrom, sendBatch } from "./remote";
+import { withGroupLock } from "./lock";
+
+/** What a synchronization of a group ended with: the copy is current, or the group is gone for the account. */
+export type SyncOutcome = "current" | "gone";
+
+/** What a synchronization works on. */
+export interface SyncContext {
+  readonly database: LocalDatabase;
+  readonly groupId: string;
+  /** Receives the refusals of the server and the changes a gone group lost. */
+  readonly report: NoticeReporter;
+}
+
+/** A synchronization that started, with the generation of the database it started on. */
+interface RunningSync extends SyncContext {
+  readonly generation: number;
+}
+
+function allTables(database: LocalDatabase): Table[] {
+  return [database.groups, database.outbox, ...database.entityTables()];
+}
+
+/** Reads the outbox of the group, changes it, and writes it back, inside the transaction of the caller. */
+async function changeOutbox<T>({ database, groupId }: SyncContext, change: (outbox: Outbox) => T): Promise<T> {
+  const entries = await database.outbox.where("groupId").equals(groupId).sortBy("order");
+  const outbox = new Outbox(groupId, entries);
+  const result = change(outbox);
+  await database.outbox.bulkDelete([...outbox.removedOrders]);
+  await database.outbox.bulkPut([...outbox.entries]);
+
+  return result;
+}
+
+/**
+ * Names the entity of a refused mutation as the user sees it once the refusal is handled.
+ *
+ * A conflict shows the version of the server, so its name comes first. A rejection leaves the local copy as it was,
+ * so an entity already there keeps the name it shows; only a refused creation, which the copy never held, is named
+ * by the change itself. Must run before the copy takes the version of the server.
+ */
+async function refusedNameOf(
+  database: LocalDatabase,
+  groupId: string,
+  refused: RefusedMutation,
+): Promise<string | null> {
+  const { mutation, result } = refused;
+
+  return (
+    nameInVersion(result.current) ??
+    (await nameInCopy(database, groupId, targetOf(mutation, groupId))) ??
+    nameInMutation(mutation)
+  );
+}
+
+/** Tells the user about a refused mutation; a conflict also writes the server version in the local copy. */
+async function handleRefusal(context: SyncContext, refused: RefusedMutation): Promise<SyncNotice> {
+  const { database, groupId } = context;
+  const { mutation, result, dropped } = refused;
+  const target = targetOf(mutation, groupId);
+  const name = await refusedNameOf(database, groupId, refused);
+  const kind = result.status === "conflict" ? "conflict" : "rejected";
+  const detail = await detailOf(database, groupId, refused);
+
+  if (kind === "conflict") {
+    await applyConflictVersion(database, groupId, target, result);
+  }
+
+  return { kind, groupId, entity: target.entity, name, code: result.code, dropped, detail };
+}
+
+/** Handles the refusals in their order, each after the previous one, and collects their notices. */
+async function handleRefusals(
+  context: SyncContext,
+  refusals: readonly RefusedMutation[],
+  notices: SyncNotice[] = [],
+): Promise<SyncNotice[]> {
+  const refused = refusals[notices.length];
+
+  if (refused === undefined) {
+    return notices;
+  }
+
+  notices.push(await handleRefusal(context, refused));
+
+  return await handleRefusals(context, refusals, notices);
+}
+
+/**
+ * Sends the pending mutations of the outbox, batch after batch, until none is pending.
+ *
+ * When a batch gets no answer, its mutations are pending again, unchanged, and the failure is thrown: the next
+ * synchronization sends them again under the same identifiers, which the server applies once.
+ */
+async function sendOutbox(context: SyncContext): Promise<void> {
+  const { database, groupId } = context;
+  const batch = await database.transaction("rw", database.outbox, async () =>
+    changeOutbox(context, (outbox) => outbox.takeBatch()),
+  );
+
+  if (batch.length === 0) {
+    return;
+  }
+
+  try {
+    const results = await sendBatch(groupId, batch);
+    const notices = await database.transaction("rw", allTables(database), async () => {
+      const refusals = await changeOutbox(context, (outbox) => outbox.settle(results));
+
+      return await handleRefusals(context, refusals);
+    });
+
+    for (const notice of notices) {
+      context.report(notice);
+    }
+  } catch (error) {
+    await database.transaction("rw", database.outbox, async () =>
+      changeOutbox(context, (outbox) => {
+        outbox.returnInflight();
+      }),
+    );
+    throw error;
+  }
+
+  await sendOutbox(context);
+}
+
+/**
+ * Loads the snapshot of the group and the catch-up that follows it, then replaces the local copy with them.
+ *
+ * @param reload - Whether the group has a copy to replace.
+ * @returns Whether the copy was written: it is not when it was cleared in the meantime.
+ */
+async function loadSnapshot({ database, groupId, generation }: RunningSync, reload: boolean): Promise<boolean> {
+  const pages = await readSnapshotFrom(groupId);
+  const [first] = pages;
+  const changes = await readChangesFrom(groupId, first?.seq ?? 0, first?.entryId ?? null);
+
+  if (changes.some((page) => page.resetRequired)) {
+    throw new Error(`The log of the group ${groupId} was reset while its snapshot was read.`);
+  }
+
+  return await replaceWithSnapshot(database, pages, changes, { generation, reload });
+}
+
+/**
+ * Brings the local copy up to date: the snapshot the first time, then the changes after the last entry it applied.
+ *
+ * The server may answer `resetRequired` (the log was restored from a backup, or the copy is too old): the snapshot is
+ * loaded again. Pages are applied once all of them are read, so an interrupted catch-up changes nothing.
+ *
+ * @returns Whether a reset replaced the copy.
+ */
+async function pull(context: RunningSync): Promise<boolean> {
+  const { database, groupId, generation } = context;
+  const local = await database.groups.get(groupId);
+
+  if (local === undefined) {
+    await loadSnapshot(context, false);
+
+    return false;
+  }
+
+  const pages = await readChangesFrom(groupId, local.lastSeq, local.lastEntryId);
+
+  if (pages.some((page) => page.resetRequired)) {
+    return await loadSnapshot(context, true);
+  }
+
+  await applyChangePages(database, groupId, pages, generation);
+
+  return false;
+}
+
+async function synchronizeLocked(context: RunningSync): Promise<SyncOutcome> {
+  const { database, groupId } = context;
+
+  try {
+    // Holding the lock, no batch of this group is on its way: an inflight mutation is left from an interrupted one, and
+    // an acknowledged one from a synchronization whose catch-up did not reach it.
+    await database.transaction("rw", database.outbox, async () =>
+      changeOutbox(context, (outbox) => {
+        outbox.returnInflight();
+        outbox.returnAcknowledged();
+      }),
+    );
+    await sendOutbox(context);
+
+    if (await pull(context)) {
+      // The reset made the acknowledged mutations pending again: they are sent now, then read back.
+      await sendOutbox(context);
+      await pull(context);
+    }
+
+    return "current";
+  } catch (error) {
+    if (!isGroupGone(error)) {
+      throw error;
+    }
+
+    const { count, entities } = await purgeGroup(database, groupId);
+
+    if (count > 0) {
+      context.report({ kind: "unsent", groupId, count, entities });
+    }
+
+    return "gone";
+  }
+}
+
+/**
+ * Synchronizes a group: sends its outbox, then brings its local copy up to date.
+ *
+ * One synchronization of a group runs at a time; the next one waits for it. A group deleted or out of reach of the
+ * account (410, 404) loses its local copy and its outbox, and the changes never sent are reported.
+ *
+ * @param context - The database, the group, and what receives the notices.
+ * @returns Whether the copy is current or the group is gone.
+ * @throws {ApiError} Another failure of a request; the outbox keeps every mutation the server did not answer.
+ */
+export async function synchronizeGroup(context: SyncContext): Promise<SyncOutcome> {
+  // Read before waiting for the lock: a synchronization that waited through a sign-out writes nothing either.
+  const running: RunningSync = { ...context, generation: context.database.generation };
+
+  return await withGroupLock(context.groupId, async () => await synchronizeLocked(running));
+}
