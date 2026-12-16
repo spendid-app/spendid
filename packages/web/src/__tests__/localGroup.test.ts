@@ -209,6 +209,11 @@ describe("SyncNotices", () => {
       conflictWith({ kind: "amountChanged", yours: 3000, theirs: 4550, currencyCode: "EUR" }),
       "You entered €30.00. It is now €45.50.",
     ],
+    [
+      "a deletion by someone else, in the title",
+      conflictWith({ kind: "deleted" }),
+      "Someone else deleted the participant “Dave” at the same time.",
+    ],
     ["a deletion by someone else, in the description", conflictWith({ kind: "deleted" }), enUS.sync.details.notApplied],
     ["a deletion that did not happen", conflictWith({ kind: "kept" }), enUS.sync.details.kept],
     ["a change that was not applied", conflictWith({ kind: "notApplied" }), enUS.sync.details.notApplied],
@@ -240,6 +245,15 @@ describe("SyncNotices", () => {
     await flushPromises();
 
     expect(wrapper.get('[role="alert"]').text()).toContain(text);
+  });
+
+  test("does not say that a version is shown when someone else deleted the entity", async () => {
+    const { wrapper } = await mountAppAt(GroupProbe, await loadedDatabase());
+
+    useSyncNoticeStore(wrapper.vm.$pinia).report(conflictWith({ kind: "deleted" }));
+    await flushPromises();
+
+    expect(wrapper.get('[role="alert"]').text()).not.toContain("their version is shown");
   });
 });
 

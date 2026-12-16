@@ -116,7 +116,7 @@
       return t("sync.duplicate");
     }
 
-    return t("sync.conflict", { entity: entityText(notice) });
+    return t(notice.detail?.kind === "deleted" ? "sync.deleted" : "sync.conflict", { entity: entityText(notice) });
   }
 
   function textOf(notice: SyncNotice): NoticeText {

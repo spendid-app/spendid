@@ -114,6 +114,7 @@
   "sync": {
     "rejected": "Your change to {entity} was refused.",
     "conflict": "Someone else changed {entity} at the same time: their version is shown.",
+    "deleted": "Someone else deleted {entity} at the same time.",
     "details": {
       "renamed": "You entered “{yours}”. It is now “{theirs}”.",
       "amountChanged": "You entered {yours}. It is now {theirs}.",
