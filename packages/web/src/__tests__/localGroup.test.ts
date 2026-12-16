@@ -6,12 +6,13 @@ import { defineComponent, h } from "vue";
 import SyncNotices from "../components/group/SyncNotices.vue";
 import { useGroupSync, useGroupWrites, useLocalGroup } from "../composables/localGroup";
 import enUS from "../locales/en-US.json";
+import { useSyncNoticeStore } from "../stores/syncNotices";
 import type { LocalDatabase } from "../sync/database";
 import { synchronizeGroup } from "../sync/synchronize";
 import { writeChange } from "../sync/write";
 import { API_URL, errorResponse, mountAppAt, useMockedApi } from "./support/api";
 import { emptyLocalDatabase } from "./support/localDatabase";
-import { mountShellAt, shellHandlers, untilGroupShown, useCleanBrowser } from "./support/shell";
+import { mountShellAt, setWindowWidth, shellHandlers, untilGroupShown, useCleanBrowser, WIDTHS } from "./support/shell";
 import { applied, batchOf, changesPage, conflict, participantChange, rejected, snapshotPage } from "./support/sync";
 
 const server = useMockedApi();
@@ -201,6 +202,36 @@ describe("group screens", () => {
     expect(wrapper.get("h1").text()).toBe("Porto");
     expect(groupReads).toBe(0);
     caughtUp.resolve();
+  });
+
+  test.each(["phone", "normal", "large"] as const)(
+    "show the notices at the top of the expenses, under the header (%s)",
+    async (layout) => {
+      setWindowWidth(WIDTHS[layout]);
+      const database = await loadedDatabase();
+      server.use(...shellHandlers());
+      const { wrapper } = await mountShellAt(GROUP_PATH, undefined, database);
+      await untilGroupShown(wrapper);
+
+      useSyncNoticeStore(wrapper.vm.$pinia).report({ kind: "unsent", groupId: GROUP.id, count: 1 });
+      await flushPromises();
+
+      const notices = wrapper.get('[data-test="sync-notices"]').element;
+      expect(wrapper.get("h1").element.compareDocumentPosition(notices)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+    },
+  );
+
+  test.each(["phone", "normal"] as const)("keep the notices out of the other sections (%s)", async (layout) => {
+    setWindowWidth(WIDTHS[layout]);
+    const database = await loadedDatabase();
+    server.use(...shellHandlers());
+    const { wrapper } = await mountShellAt(`/groups/${GROUP.id}/balance`, undefined, database);
+    await untilGroupShown(wrapper);
+
+    useSyncNoticeStore(wrapper.vm.$pinia).report({ kind: "unsent", groupId: GROUP.id, count: 1 });
+    await flushPromises();
+
+    expect(wrapper.find('[data-test="sync-notices"]').exists()).toBe(false);
   });
 
   test("show that the group is gone, and that changes were lost", async () => {

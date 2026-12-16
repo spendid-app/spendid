@@ -46,6 +46,11 @@
     return view.value === null && status.value === "error" && asyncStatus.value === "idle" ? undefined : "loading";
   });
 
+  /** A large window always shows the expenses, the others only on their own section. */
+  const expensesListed = computed(
+    () => layout.value === "large" || (screen.value.section === "expenses" && screen.value.kind !== "expense"),
+  );
+
   const participantCount = computed(
     () => loaded.value?.participants.filter((participant) => !participant.archived).length,
   );
@@ -85,7 +90,7 @@
 </script>
 
 <template>
-  <SyncNotices :group-id="groupId" />
+  <SyncNotices v-if="loaded === undefined" :group-id="groupId" />
   <AppLoading v-if="firstLoad === 'loading'" />
   <AppEmpty
     v-else-if="firstLoad === 'gone'"
@@ -105,6 +110,7 @@
       />
       <GroupTabs v-if="layout === 'normal'" :group-id="groupId" />
       <div class="flex min-h-0 flex-1 flex-col">
+        <SyncNotices v-if="expensesListed" :group-id="groupId" />
         <GroupSectionContent v-if="layout === 'large'" section="expenses" />
         <RouterView v-else />
       </div>
