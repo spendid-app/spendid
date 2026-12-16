@@ -169,7 +169,7 @@
             :ui="SIDE_UI"
             @click="choose(card.currency, side.side)"
           >
-            <span data-label class="flex items-center gap-1.5 text-sm font-normal whitespace-nowrap text-muted">
+            <span class="flex items-center gap-1.5 text-sm font-normal whitespace-nowrap text-muted">
               <BalanceDot :side="side.side" />
               {{ side.label }}
               <!-- A narrow card has room for the number alone; assistive technologies always get the words. -->
