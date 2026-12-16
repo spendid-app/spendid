@@ -135,7 +135,7 @@ async function addParticipants(names: readonly string[], index = 0): Promise<voi
   await addParticipants(names, index + 1);
 }
 
-async function pickIcon(query: string, character: string): Promise<void> {
+async function pickIcon(query: string, character: string, name: string): Promise<void> {
   await screen().get('[data-test="emoji-picker"]').trigger("click");
   await vi.waitFor(() => {
     expect(screen().find('[data-test="emoji"]').exists()).toBe(true);
@@ -146,6 +146,9 @@ async function pickIcon(query: string, character: string): Promise<void> {
     .find((button) => button.text() === character);
   await emoji?.trigger("click");
   expect(screen().get('[data-test="emoji-picker"]').text()).toBe(character);
+  await vi.waitFor(() => {
+    expect(screen().get('[data-test="emoji-picker"]').attributes("aria-label")).toBe(`Icon (${name})`);
+  });
 }
 
 async function submit(): Promise<void> {
@@ -193,7 +196,7 @@ describe("creating a group", () => {
     const wrapper = await mountForm(groupServer(received));
 
     await screen().get('input[name="title"]').setValue(" Lisbon ");
-    await pickIcon("portugal", "🇵🇹");
+    await pickIcon("portugal", "🇵🇹", "flag: Portugal");
     await addParticipants(["Ben", "Chloé"]);
     await submit();
 

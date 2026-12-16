@@ -1,8 +1,11 @@
 <script setup lang="ts">
   import UPopover from "@nuxt/ui/components/Popover.vue";
   import { formFieldInjectionKey, inputIdInjectionKey } from "@nuxt/ui/composables/useFormField";
-  import { provide, shallowRef } from "vue";
+  import { computed, provide, shallowRef, watch } from "vue";
+  import { useI18n } from "vue-i18n";
   import { appIcons } from "../../config/icons";
+  import { usePreferencesStore } from "../../stores/preferences";
+  import { loadEmojis, type Emoji } from "./catalog";
   import TooltipButton from "../TooltipButton.vue";
   import EmojiPanel from "./EmojiPanel.vue";
 
@@ -19,7 +22,43 @@
   provide(formFieldInjectionKey, undefined);
   provide(inputIdInjectionKey, shallowRef());
 
+  const { t } = useI18n();
+  const preferences = usePreferencesStore();
+
   const open = shallowRef(false);
+  /** The emojis in the language of the interface, read once one is picked, to name it. */
+  const emojis = shallowRef<readonly Emoji[]>([]);
+
+  watch(
+    [() => preferences.locale, () => emoji.value !== ""],
+    async ([locale, picked], _previous, onCleanup) => {
+      if (!picked) {
+        return;
+      }
+
+      let superseded = false;
+      onCleanup(() => {
+        superseded = true;
+      });
+
+      try {
+        const loaded = await loadEmojis(locale);
+
+        if (!superseded) {
+          emojis.value = loaded;
+        }
+      } catch {
+        /* Without the names, the button keeps its label alone, and the open picker reports the failure. */
+      }
+    },
+    { immediate: true },
+  );
+
+  const tooltip = computed(() => {
+    const name = emojis.value.find(({ character }) => character === emoji.value)?.label;
+
+    return name === undefined ? label : t("emojiPicker.picked", { label, name });
+  });
 
   function choose(character: string): void {
     emoji.value = character;
@@ -30,7 +69,7 @@
 <template>
   <UPopover v-model:open="open" :content="{ align: 'start' }">
     <TooltipButton
-      :tooltip="label"
+      :tooltip="tooltip"
       :icon="emoji === '' ? appIcons.emojiPick : undefined"
       :label="emoji === '' ? undefined : emoji"
       color="neutral"

@@ -148,6 +148,7 @@
     "noResult": "No icon matches this search.",
     "loadError": "The icons could not be loaded.",
     "remove": "Remove the icon",
+    "picked": "{label} ({name})",
     "categoriesLabel": "Icon categories",
     "categories": {
       "smileys": "Smileys and emotion",

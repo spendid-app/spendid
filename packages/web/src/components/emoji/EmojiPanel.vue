@@ -1,11 +1,14 @@
 <script setup lang="ts">
   import UButton from "@nuxt/ui/components/Button.vue";
+  import UIcon from "@nuxt/ui/components/Icon.vue";
   import UInput from "@nuxt/ui/components/Input.vue";
+  import UTooltip from "@nuxt/ui/components/Tooltip.vue";
   import { computed, shallowRef, watch } from "vue";
   import { useI18n } from "vue-i18n";
   import { appIcons } from "../../config/icons";
   import { usePreferencesStore } from "../../stores/preferences";
   import TooltipButton from "../TooltipButton.vue";
+  import EmojiGrid from "./EmojiGrid.vue";
   import { EMOJI_CATEGORIES, loadEmojis, searchEmojis, type Emoji, type EmojiCategory } from "./catalog";
 
   interface EmojiPanelProps {
@@ -65,6 +68,15 @@
       : emojis.value.filter((emoji) => emoji.category === category.value),
   );
 
+  /** The button of the grid that the tooltip names: one tooltip moves between them all. */
+  const pointed = shallowRef<HTMLElement | null>(null);
+
+  function hideName(): void {
+    pointed.value = null;
+  }
+
+  watch(shown, hideName);
+
   function openCategory(next: EmojiCategory): void {
     category.value = next;
     query.value = "";
@@ -98,31 +110,47 @@
       />
     </div>
     <!-- A new list starts at its top: the key replaces the scrolled one. -->
-    <div :key="searching ? query : category" class="h-56 overflow-y-auto">
-      <p v-if="failed" class="p-2 text-sm text-error" role="alert">{{ t("emojiPicker.loadError") }}</p>
-      <p v-else-if="emojis.length === 0" class="p-2 text-sm text-muted" role="status">{{ t("states.loading") }}</p>
-      <p v-else-if="shown.length === 0" class="p-2 text-sm text-muted" role="status">{{ t("emojiPicker.noResult") }}</p>
-      <div v-else class="grid grid-cols-8">
-        <button
-          v-for="emoji in shown"
-          :key="emoji.character"
-          type="button"
-          class="flex aspect-square items-center justify-center rounded-md text-xl hover:bg-elevated focus-visible:outline-2 focus-visible:outline-primary"
-          :aria-label="emoji.label"
-          :title="emoji.label"
-          data-test="emoji"
-          @click="emit('pick', emoji.character)"
-        >
-          {{ emoji.character }}
-        </button>
+    <div :key="searching ? query : category" class="h-56 overflow-y-auto" @scroll.passive="hideName">
+      <p v-if="failed" class="flex h-full items-center justify-center p-2 text-center text-sm text-error" role="alert">
+        {{ t("emojiPicker.loadError") }}
+      </p>
+      <p
+        v-else-if="emojis.length === 0"
+        class="flex h-full items-center justify-center p-2 text-center text-sm text-muted"
+        role="status"
+      >
+        {{ t("states.loading") }}
+      </p>
+      <div
+        v-else-if="shown.length === 0"
+        class="flex h-full flex-col items-center justify-center gap-2 p-2 text-center text-sm text-muted"
+        role="status"
+      >
+        <UIcon :name="appIcons.noMatch" class="size-8" />
+        <p>{{ t("emojiPicker.noResult") }}</p>
       </div>
+      <EmojiGrid
+        v-else
+        :emojis="shown"
+        @pick="(character: string) => emit('pick', character)"
+        @point="(button: HTMLElement) => (pointed = button)"
+        @leave="hideName"
+      />
     </div>
+    <UTooltip
+      v-if="pointed !== null"
+      open
+      :reference="pointed"
+      :text="pointed.getAttribute('aria-label') ?? undefined"
+      :disable-hoverable-content="true"
+    />
     <UButton
       v-if="removable"
-      color="neutral"
-      variant="ghost"
+      color="error"
+      variant="soft"
       size="sm"
       block
+      :icon="appIcons.emojiRemove"
       :label="t('emojiPicker.remove')"
       data-test="emoji-remove"
       @click="emit('remove')"

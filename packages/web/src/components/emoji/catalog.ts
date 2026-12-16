@@ -80,11 +80,25 @@ function toEmojis(entries: readonly EmojiEntry[]): Emoji[] {
     });
 }
 
-/** Reads the emojis that can be picked, in their usual order, named in a language. */
-export async function loadEmojis(locale: AppLocale): Promise<Emoji[]> {
-  const { default: entries } = await SOURCES[locale]();
+const loaded = new Map<AppLocale, Promise<readonly Emoji[]>>();
 
-  return toEmojis(entries);
+async function readEmojis(locale: AppLocale): Promise<readonly Emoji[]> {
+  try {
+    const { default: entries } = await SOURCES[locale]();
+
+    return toEmojis(entries);
+  } catch (error) {
+    loaded.delete(locale);
+    throw error;
+  }
+}
+
+/** Reads the emojis that can be picked, in their usual order, named in a language. A language is read once. */
+export async function loadEmojis(locale: AppLocale): Promise<readonly Emoji[]> {
+  const emojis = loaded.get(locale) ?? readEmojis(locale);
+  loaded.set(locale, emojis);
+
+  return await emojis;
 }
 
 /** The emojis whose name or keywords contain every word of a query. */

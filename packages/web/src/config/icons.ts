@@ -72,6 +72,7 @@ export const appIcons = {
   removeParticipant: "i-tabler-x",
   selectMe: "i-tabler-user-check",
   emojiPick: "i-tabler-mood-plus",
+  emojiRemove: "i-tabler-trash",
   emojiSmileys: "i-tabler-mood-smile",
   emojiPeople: "i-tabler-user",
   emojiNature: "i-tabler-paw",
