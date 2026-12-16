@@ -112,7 +112,7 @@ async function mountForm(handlers: HttpHandler[]): Promise<VueWrapper> {
   server.use(...handlers, ...shellHandlers());
   const { wrapper } = await mountShellAt("/groups/new");
   await vi.waitFor(() => {
-    expect(screen().get<HTMLInputElement>('input[name="ownName"]').element.value).toBe("Ana");
+    expect(screen().get<HTMLInputElement>('input[name="participants.0.name"]').element.value).toBe("Ana");
   });
 
   return wrapper;
@@ -120,6 +120,7 @@ async function mountForm(handlers: HttpHandler[]): Promise<VueWrapper> {
 
 /** Adds participants to the form one after the other, each in the field that the button adds. */
 async function addParticipants(names: readonly string[], index = 0): Promise<void> {
+  /* The first row is the creator's, which the form opens with. */
   const name = names[index];
 
   if (name === undefined) {
@@ -127,7 +128,9 @@ async function addParticipants(names: readonly string[], index = 0): Promise<voi
   }
 
   await screen().get('[data-test="add-participant"]').trigger("click");
-  await screen().get(`input[name="participants.${index}.name"]`).setValue(name);
+  await screen()
+    .get(`input[name="participants.${index + 1}.name"]`)
+    .setValue(name);
   await addParticipants(names, index + 1);
 }
 
@@ -251,9 +254,9 @@ describe("creating a group", () => {
     });
   });
 
-  test("lets the creator's participant be renamed only once it is not alone", async () => {
+  test("lets the only participant be renamed once it is not alone", async () => {
     await mountForm(groupServer({ creations: [], batches: [] }));
-    const own = screen().get('input[name="ownName"]');
+    const own = screen().get('input[name="participants.0.name"]');
 
     expect(own.attributes("readonly")).toBeDefined();
     await addParticipants(["Ben"]);
@@ -266,7 +269,7 @@ describe("creating a group", () => {
 
     await screen().get('input[name="title"]').setValue("Lisbon");
     await addParticipants(["Ana"]);
-    await screen().get('input[name="ownName"]').setValue("Bob");
+    await screen().get('input[name="participants.0.name"]').setValue("Bob");
     await submit();
 
     await vi.waitFor(() => {
@@ -280,15 +283,42 @@ describe("creating a group", () => {
     ]);
   });
 
-  test("removes a participant from the form", async () => {
+  test("gives the name of the participant marked as me to the creator's, and creates the others", async () => {
     const received: Received = { creations: [], batches: [] };
-    await mountForm(groupServer(received));
+    const wrapper = await mountForm(groupServer(received));
 
+    await screen().get('input[name="title"]').setValue("Lisbon");
+    await addParticipants(["Ben"]);
+    await screen().get('[data-test="select-me"]').trigger("click");
+    await submit();
+
+    await vi.waitFor(() => {
+      expect(received.creations).toHaveLength(1);
+    });
+    await untilGroupOpens(wrapper, received.creations[0]?.id ?? "");
+    await untilParticipantsSent(received, 2);
+    expect(sentParticipants(received)).toEqual([
+      { id: ANA.id, name: "Ben" },
+      { id: expect.stringMatching(UUID_V7), name: "Ana" },
+    ]);
+  });
+
+  test("removes any participant but the one marked as me", async () => {
+    await mountForm(groupServer({ creations: [], batches: [] }));
     await addParticipants(["Ben", "Chloe"]);
-    await screen().get('[data-test="remove-participant"]').trigger("click");
+    const remove = (index: number): DOMWrapper<Element> | undefined =>
+      screen().findAll('[data-test="remove-participant"]')[index];
 
-    expect(screen().findAll('[data-test="participant"]')).toHaveLength(1);
-    expect(screen().get<HTMLInputElement>('input[name="participants.0.name"]').element.value).toBe("Chloe");
+    expect(remove(0)?.attributes("disabled")).toBeDefined();
+    await screen().get('[data-test="select-me"]').trigger("click");
+    expect(remove(1)?.attributes("disabled")).toBeDefined();
+
+    await remove(0)?.trigger("click");
+
+    const names = screen()
+      .findAll<HTMLInputElement>('[data-test="participant"] input')
+      .map((input) => input.element.value);
+    expect(names).toEqual(["Ben", "Chloe"]);
   });
 
   test("sends a retried submission under the same identifier, which creates a single group", async () => {

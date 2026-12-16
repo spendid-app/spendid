@@ -17,7 +17,7 @@
     PARTICIPANT_NAME_LENGTH,
   } from "@spendid/shared";
   import { v7 as uuidv7 } from "uuid";
-  import { computed, reactive, shallowRef } from "vue";
+  import { computed, reactive, shallowRef, watch } from "vue";
   import { useI18n } from "vue-i18n";
   import { useGroupCreation } from "../../composables/groupCreation";
   import { useLayout } from "../../composables/layout";
@@ -41,6 +41,8 @@
   const { data: profile } = useQuery(() => getProfileQuery());
   const { create, pending } = useGroupCreation();
 
+  /** The row that the form opens with: the creator, under the name of their account. */
+  const firstId = uuidv7();
   /** Identifiers are generated once, so that the form sent again names the same group and the same participants. */
   const state = reactive<GroupCreationForm>({
     id: uuidv7(),
@@ -48,27 +50,30 @@
     icon: "",
     description: "",
     currencyCode: DEFAULT_GROUP_CURRENCY,
-    ownName: null,
-    participants: [],
+    meId: firstId,
+    participants: [{ id: firstId, name: "" }],
   });
   /** The participant added last, whose field takes the focus. */
   const addedId = shallowRef<string | null>(null);
 
-  /** The participant of the creator bears the name of the account until another one is typed. */
-  const creatorName = computed(() => state.ownName ?? profile.value?.displayName);
-  const ownName = computed({
-    get: () => creatorName.value ?? "",
-    set: (name: string) => {
-      state.ownName = name;
+  /* The name of the account can arrive after the form is shown: it fills the first row, unless that was typed in. */
+  watch(
+    () => profile.value?.displayName,
+    (accountName) => {
+      const first = state.participants.find((participant) => participant.id === firstId);
+
+      if (accountName !== undefined && first?.name === "") {
+        first.name = accountName;
+      }
     },
-  });
+    { immediate: true },
+  );
+
   const maxParticipants = computed(
     () => limits.value?.participantsPerGroup ?? DEFAULT_SERVER_LIMITS.participantsPerGroup,
   );
-  const schema = computed(() =>
-    groupCreationSchema(t, { creatorName: creatorName.value, maxParticipants: maxParticipants.value }),
-  );
-  const canAdd = computed(() => state.participants.length + 1 < maxParticipants.value);
+  const schema = computed(() => groupCreationSchema(t, { maxParticipants: maxParticipants.value }));
+  const canAdd = computed(() => state.participants.length < maxParticipants.value);
 
   function currencySymbol(code: string): string | undefined {
     const format = new Intl.NumberFormat(locale.value, {
@@ -165,48 +170,60 @@
       <section class="flex flex-col gap-4 rounded-lg border border-default p-4" aria-labelledby="participants-title">
         <h2 id="participants-title" class="text-lg font-semibold">{{ t("groupForm.participants") }}</h2>
         <ul class="flex flex-col gap-2">
-          <li>
-            <UFormField name="ownName" required>
-              <div class="flex items-center gap-2">
-                <UInput
-                  v-model="ownName"
-                  :maxlength="PARTICIPANT_NAME_LENGTH.max"
-                  :readonly="state.participants.length === 0"
-                  :aria-label="t('groupForm.ownName')"
-                  class="min-w-0 flex-1"
-                  data-test="creator"
-                >
-                  <template #trailing>
-                    <UBadge color="neutral" variant="subtle" size="sm" :label="t('groupForm.me')" />
-                  </template>
-                </UInput>
-                <TooltipButton
-                  :tooltip="removeLabel(ownName)"
-                  :icon="appIcons.removeParticipant"
-                  color="neutral"
-                  variant="ghost"
-                  disabled
-                  data-test="remove-creator"
-                />
-              </div>
-            </UFormField>
-          </li>
-          <li v-for="(participant, index) in state.participants" :key="participant.id" data-test="participant">
+          <li
+            v-for="(participant, index) in state.participants"
+            :key="participant.id"
+            class="group/participant"
+            data-test="participant"
+          >
             <UFormField :name="`participants.${index}.name`" required>
               <div class="flex items-center gap-2">
                 <UInput
                   v-model="participant.name"
                   :maxlength="PARTICIPANT_NAME_LENGTH.max"
                   :autofocus="participant.id === addedId"
-                  :aria-label="t('groupForm.participantName', { number: index + 2 })"
+                  :readonly="state.participants.length === 1 && participant.name !== ''"
+                  :aria-label="t('groupForm.participantName', { number: index + 1 })"
                   :placeholder="t('groupForm.placeholders.participant')"
                   class="min-w-0 flex-1"
-                />
+                  :ui="{ base: layout === 'phone' ? 'pe-12' : 'pe-24' }"
+                >
+                  <template #trailing>
+                    <UBadge
+                      v-if="participant.id === state.meId"
+                      size="sm"
+                      variant="subtle"
+                      :label="t('groupForm.me')"
+                      data-test="me"
+                    />
+                    <UButton
+                      v-else-if="layout === 'phone'"
+                      size="sm"
+                      color="neutral"
+                      variant="ghost"
+                      :icon="appIcons.selectMe"
+                      :aria-label="t('groupForm.itsMe')"
+                      data-test="select-me"
+                      @click="state.meId = participant.id"
+                    />
+                    <UButton
+                      v-else
+                      size="xs"
+                      color="neutral"
+                      variant="ghost"
+                      :label="t('groupForm.itsMe')"
+                      class="opacity-0 group-focus-within/participant:opacity-100 group-hover/participant:opacity-100 pointer-coarse:opacity-100"
+                      data-test="select-me"
+                      @click="state.meId = participant.id"
+                    />
+                  </template>
+                </UInput>
                 <TooltipButton
                   :tooltip="removeLabel(participant.name)"
                   :icon="appIcons.removeParticipant"
                   color="neutral"
                   variant="ghost"
+                  :disabled="participant.id === state.meId"
                   data-test="remove-participant"
                   @click="removeParticipant(index)"
                 />

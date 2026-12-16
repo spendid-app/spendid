@@ -24,13 +24,16 @@ interface GroupCreation {
 }
 
 function participantCreations(values: GroupCreationValues): LocalChange[] {
-  return values.participants.map(({ id, name }): LocalChange => ({ type: "participant.upsert", entityId: id, name }));
+  return values.participants
+    .filter(({ id }) => id !== values.meId)
+    .map(({ id, name }): LocalChange => ({ type: "participant.upsert", entityId: id, name }));
 }
 
 /**
  * Creates groups: the server creates the group and the participant of its creator, the outbox the other participants.
  *
- * The participant of the creator is named after their account. Another name for it goes through the outbox too.
+ * The server names the participant of the creator after their account. It then takes the name of the participant that
+ * the form marks as the creator, through the outbox too.
  *
  * The group is created online, under the identifier of the form, which the server answers again when a creation is
  * sent twice. Its local copy is then loaded, and the other participants are written there, through its outbox, as any
@@ -54,9 +57,14 @@ export function useGroupCreation(): GroupCreation {
       await synchronizeGroup({ database, groupId: id, report: notices.report });
 
       /* Before the other participants, one of whom may take the name that this one leaves. */
-      if (values.ownName !== null) {
-        const naming = { type: "participant.upsert", entityId: group.participantId, name: values.ownName } as const;
-        await writeParticipantName(database, id, naming);
+      const me = values.participants.find((participant) => participant.id === values.meId);
+
+      if (me !== undefined) {
+        await writeParticipantName(database, id, {
+          type: "participant.upsert",
+          entityId: group.participantId,
+          name: me.name,
+        });
       }
 
       await writeCreations(database, id, participantCreations(values));

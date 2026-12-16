@@ -20,9 +20,7 @@ const SINGLE_EMOJI = /^\p{RGI_Emoji}$/v;
 
 /** What the form compares its participants with. */
 export interface ParticipantRules {
-  /** Name of the participant of the creator, as the form shows it; unknown while the name of the account is read. */
-  readonly creatorName: string | undefined;
-  /** Most participants of a group on the instance, the creator included. */
+  /** Most participants of a group on the instance. */
   readonly maxParticipants: number;
 }
 
@@ -39,7 +37,7 @@ type GroupCreationSchema = z.ZodObject<{
   icon: OptionalText;
   description: OptionalText;
   currencyCode: z.ZodString;
-  ownName: z.ZodNullable<z.ZodString>;
+  meId: z.ZodUUID;
   participants: z.ZodArray<ParticipantRowSchema>;
 }>;
 
@@ -61,13 +59,13 @@ function optionalText(maxLength: number, tooLong: () => string): OptionalText {
 }
 
 /**
- * Adds an issue to every participant whose name is the creator's or an earlier participant's.
+ * Adds an issue to every participant whose name is an earlier participant's.
  *
  * Only the later of two equal names is marked, so that the user sees which one to change.
  */
-function checkUniqueNames(rules: ParticipantRules, t: Translate): z.core.CheckFn<{ id: string; name: string }[]> {
+function checkUniqueNames(t: Translate): z.core.CheckFn<{ id: string; name: string }[]> {
   return (payload) => {
-    const seen = new Set(rules.creatorName === undefined ? [] : [participantNameKey(rules.creatorName)]);
+    const seen = new Set<string>();
 
     for (const [index, participant] of payload.value.entries()) {
       const key = participantNameKey(participant.name);
@@ -87,7 +85,7 @@ function checkUniqueNames(rules: ParticipantRules, t: Translate): z.core.CheckFn
 }
 
 /**
- * The form that creates a group: its settings, and the participants created with it besides the creator's.
+ * The form that creates a group: its settings, its participants, and which of them is the creator.
  *
  * Every identifier is a UUIDv7 the page generated once, so that the same form sent again names the same group and the
  * same participants. The messages are translated when a check fails, so that a change of language applies to the next
@@ -98,7 +96,6 @@ function checkUniqueNames(rules: ParticipantRules, t: Translate): z.core.CheckFn
  */
 export function groupCreationSchema(t: Translate, rules: ParticipantRules): GroupCreationSchema {
   const required = (): string => t(ERROR_KEYS.required);
-  const maxAdded = Math.max(rules.maxParticipants - 1, 0);
   const name = z
     .string()
     .trim()
@@ -127,11 +124,11 @@ export function groupCreationSchema(t: Translate, rules: ParticipantRules): Grou
     currencyCode: z.string().refine((code) => isCurrencyCode(code) && !isWithdrawnCurrencyCode(code), {
       error: () => t(ERROR_KEYS.currency),
     }),
-    ownName: name.nullable(),
+    meId: z.uuid(),
     participants: z
       .array(participant)
-      .max(maxAdded, { error: () => t(ERROR_KEYS.tooManyParticipants, { max: rules.maxParticipants }) })
-      .check(checkUniqueNames(rules, t)),
+      .max(rules.maxParticipants, { error: () => t(ERROR_KEYS.tooManyParticipants, { max: rules.maxParticipants }) })
+      .check(checkUniqueNames(t)),
   });
 }
 

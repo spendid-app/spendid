@@ -161,7 +161,7 @@
     "currencySearch": "Search a currency",
     "participants": "Participants",
     "me": "Me",
-    "ownName": "Your name in the group",
+    "itsMe": "This is me",
     "participantName": "Name of participant {number}",
     "addParticipant": "Add a participant",
     "removeParticipant": "Remove {name}",

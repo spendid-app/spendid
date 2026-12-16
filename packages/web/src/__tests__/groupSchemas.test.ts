@@ -12,7 +12,7 @@ import {
 /** A translator that writes the key and its parameters, so that a test reads which message a check chose. */
 const keys: Translate = (key, named) => (named === undefined ? key : `${key} ${JSON.stringify(named)}`);
 
-const RULES: ParticipantRules = { creatorName: "Ana", maxParticipants: 4 };
+const RULES: ParticipantRules = { maxParticipants: 4 };
 
 const GROUP_ID = "01900000-0000-7000-8000-000000000001";
 
@@ -27,7 +27,7 @@ function form(overrides: Partial<GroupCreationForm> = {}): GroupCreationForm {
     icon: "",
     description: "",
     currencyCode: "EUR",
-    ownName: null,
+    meId: participant(1, "Ana").id,
     participants: [],
     ...overrides,
   };
@@ -58,7 +58,7 @@ describe("groupCreationSchema", () => {
       icon: null,
       description: null,
       currencyCode: "EUR",
-      ownName: null,
+      meId: participant(1, "Ana").id,
       participants: [participant(1, "Ben")],
     });
   });
@@ -68,10 +68,6 @@ describe("groupCreationSchema", () => {
       title: "groupForm.errors.required",
       "participants.0.name": "groupForm.errors.required",
     });
-  });
-
-  test("asks for the name of the creator once it is edited", () => {
-    expect(errors(form({ ownName: "  " }))).toEqual({ ownName: "groupForm.errors.required" });
   });
 
   test("keeps the title, the description and the names within the lengths of the server", () => {
@@ -102,31 +98,30 @@ describe("groupCreationSchema", () => {
     expect(errors(form({ currencyCode }))).toEqual({ currencyCode: "groupForm.errors.currency" });
   });
 
-  test("refuses a participant named as the creator or as an earlier participant, whatever the case or the form", () => {
+  test("refuses a participant named as an earlier one, whatever the case or the form", () => {
     expect(
       errors(
         form({
-          participants: [participant(1, "ana"), participant(2, "Chloé"), participant(3, "CHLOE\u0301")],
+          participants: [
+            participant(1, "Ana"),
+            participant(2, "ANA"),
+            participant(3, "Chlo\u00e9"),
+            participant(4, "chloe\u0301"),
+          ],
         }),
-        { creatorName: "Ana", maxParticipants: 10 },
       ),
     ).toEqual({
-      "participants.0.name": 'groupForm.errors.nameTaken {"name":"ana"}',
-      "participants.2.name": `groupForm.errors.nameTaken {"name":"CHLOE\u0301"}`,
+      "participants.1.name": 'groupForm.errors.nameTaken {"name":"ANA"}',
+      "participants.3.name": 'groupForm.errors.nameTaken {"name":"chloe\u0301"}',
     });
   });
 
-  test("compares the names with each other only while the name of the creator is unknown", () => {
-    expect(
-      errors(form({ participants: [participant(1, "Ana")] }), { creatorName: undefined, maxParticipants: 4 }),
-    ).toEqual({});
-  });
+  test("counts every participant, the creator's included, in the limit of the instance", () => {
+    const names = ["Ana", "Ben", "Chloe", "Dan", "Eve"];
+    const rows = names.map((name, index) => participant(index + 1, name));
 
-  test("counts the creator among the participants of the instance's limit", () => {
-    const participants = [participant(1, "Ben"), participant(2, "Chloe"), participant(3, "David")];
-
-    expect(errors(form({ participants }))).toEqual({});
-    expect(errors(form({ participants: [...participants, participant(4, "Emma")] }))).toEqual({
+    expect(errors(form({ participants: rows.slice(0, 4) }))).toEqual({});
+    expect(errors(form({ participants: rows }))).toEqual({
       participants: 'groupForm.errors.tooManyParticipants {"max":4}',
     });
   });
