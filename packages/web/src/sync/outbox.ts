@@ -126,13 +126,15 @@ export class Outbox {
 
     for (const entry of this.#entries.filter(({ state }) => state === "pending")) {
       const key = this.#keyOf(entry.mutation);
+
+      if (keys.has(key) || taken.size === MAX_MUTATIONS_PER_BATCH) {
+        break;
+      }
+
+      // Only now: the second mutation of an entity may have no base revision yet, and cannot be written as sent.
       const size = byteLength(toSentMutation(entry.mutation)) + (taken.size === 0 ? 0 : 1);
 
-      if (
-        keys.has(key) ||
-        taken.size === MAX_MUTATIONS_PER_BATCH ||
-        (taken.size > 0 && bytes + size > MAX_MUTATION_BATCH_BYTES)
-      ) {
+      if (taken.size > 0 && bytes + size > MAX_MUTATION_BATCH_BYTES) {
         break;
       }
 

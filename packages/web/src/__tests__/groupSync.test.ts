@@ -295,6 +295,41 @@ describe("sending the outbox", () => {
     expect(await participantNames(database)).toEqual(["Anna", "Ben"]);
   });
 
+  test("sends the deletion of an expense created offline once its creation is answered", async () => {
+    const database = await loadedDatabase();
+    await writeChange(database, GROUP.id, { type: "expense.upsert", entityId: EXPENSE_ID, expense: TAXI });
+    await writeChange(database, GROUP.id, { type: "expense.delete", entityId: EXPENSE_ID });
+    const batches = serveMutations((batch, index) =>
+      batch.map((mutation) => applied(mutation.mutationId, index === 0 ? 1 : null, 4 + index)),
+    );
+
+    await synchronize(database);
+
+    expect(batches.map((batch) => batch.map((mutation) => [mutation.type, mutation.baseRev]))).toEqual([
+      [["expense.upsert", undefined]],
+      [["expense.delete", 1]],
+    ]);
+  });
+
+  test("sends a second change of the group after the first, which failed to leave before it was made", async () => {
+    const database = await loadedDatabase();
+    await writeChange(database, GROUP.id, { type: "group.update", title: "Porto" });
+    server.use(http.post(`${GROUP_URL}/mutations`, () => HttpResponse.error()));
+    await expect(synchronize(database)).rejects.toBeInstanceOf(ApiError);
+    await writeChange(database, GROUP.id, { type: "group.update", title: "Faro" });
+    const batches = serveMutations((batch, index) =>
+      batch.map((mutation) => applied(mutation.mutationId, 2 + index, 4 + index)),
+    );
+
+    await synchronize(database);
+
+    expect(
+      batches.map((batch) =>
+        batch.map((mutation) => [mutation.type === "group.update" && mutation.title, mutation.baseRev]),
+      ),
+    ).toEqual([[["Porto", 1]], [["Faro", 2]]]);
+  });
+
   test("sends in the order of the writes, and ends a batch before the second change of an entity", async () => {
     const database = await loadedDatabase();
     await writeChange(database, GROUP.id, rename(ANN, "Anna"));
