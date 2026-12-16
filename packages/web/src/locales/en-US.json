@@ -145,7 +145,7 @@
   },
   "groupForm": {
     "title": "New group",
-    "settings": "Group settings",
+    "information": "Information",
     "fields": {
       "title": "Title",
       "icon": "Icon (emoji)",

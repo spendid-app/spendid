@@ -96,22 +96,28 @@
 <template>
   <UForm :schema="schema" :state="state" class="flex flex-col gap-6" @submit="submit">
     <div class="grid gap-6 lg:grid-cols-2">
-      <section class="flex flex-col gap-4 rounded-lg border border-default p-4" :aria-label="t('groupForm.settings')">
-        <UFormField name="title" :label="t('groupForm.fields.title')" required>
-          <UInput
-            v-model="state.title"
-            :maxlength="GROUP_TITLE_LENGTH.max"
-            :placeholder="t('groupForm.placeholders.title')"
-            class="w-full"
-          />
-        </UFormField>
-        <UFormField name="icon" :label="t('groupForm.fields.icon')">
-          <UInput
-            v-model="state.icon"
-            autocomplete="off"
-            :placeholder="t('groupForm.placeholders.icon')"
-            class="w-full"
-          />
+      <section class="flex flex-col gap-4 rounded-lg border border-default p-4" aria-labelledby="information-title">
+        <h2 id="information-title" class="text-lg font-semibold">{{ t("groupForm.information") }}</h2>
+        <UFormField name="title" :error-pattern="/^(title|icon)$/" :label="t('groupForm.fields.title')" required>
+          <div class="flex gap-2">
+            <!-- The field of the title shows the error of the icon, which has no room for it. -->
+            <UFormField name="icon" class="w-14 shrink-0" :ui="{ error: 'hidden' }">
+              <UInput
+                v-model="state.icon"
+                autocomplete="off"
+                :aria-label="t('groupForm.fields.icon')"
+                :placeholder="t('groupForm.placeholders.icon')"
+                class="w-full"
+                :ui="{ base: 'text-center' }"
+              />
+            </UFormField>
+            <UInput
+              v-model="state.title"
+              :maxlength="GROUP_TITLE_LENGTH.max"
+              :placeholder="t('groupForm.placeholders.title')"
+              class="min-w-0 flex-1"
+            />
+          </div>
         </UFormField>
         <UFormField name="description" :label="t('groupForm.fields.description')">
           <UTextarea v-model="state.description" :rows="3" :maxlength="DESCRIPTION_LENGTH.max" class="w-full" />
