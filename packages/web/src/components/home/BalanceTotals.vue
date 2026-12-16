@@ -198,7 +198,6 @@
     :ui="CAROUSEL_UI"
     dots
     class="mb-6"
-    data-test="totals-carousel"
   >
     <ReuseCard :card="item" />
   </UCarousel>

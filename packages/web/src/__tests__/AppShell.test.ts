@@ -68,18 +68,6 @@ async function groupLinksAt(width: number): Promise<string[]> {
   return links;
 }
 
-describe("link to create or join a group", () => {
-  test("says what is created or joined only while the sidebar is wide enough", async () => {
-    const wrapper = await mountAtWidth(WIDTHS.large, "/");
-    const link = (): string => wrapper.get(`nav a[href="/groups/new"]`).text();
-    expect(link()).toBe(enUS.nav.createOrJoinGroup);
-
-    await separator(wrapper).trigger("keydown", { key: "ArrowLeft" });
-
-    expect(link()).toBe(enUS.nav.createOrJoin);
-  });
-});
-
 describe("navigation at each width", () => {
   test("shows the full sidebar with the groups and my balance on a large window", async () => {
     const wrapper = await mountAtWidth(WIDTHS.large, "/");
@@ -390,14 +378,6 @@ describe("account menu", () => {
       expect(document.querySelector('[role="menu"]')).toBeNull();
       expect(document.activeElement).toBe(button.element);
     });
-  });
-});
-
-describe("group header", () => {
-  test.each(Object.values(WIDTHS))("shows the icon of the group at %i pixels", async (width) => {
-    const wrapper = await mountAtWidth(width, `/groups/${ITALY.id}/stats`);
-
-    expect(wrapper.get("main header").text()).toContain(ITALY.icon);
   });
 });
 

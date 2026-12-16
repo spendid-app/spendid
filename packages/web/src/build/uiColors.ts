@@ -63,7 +63,7 @@ function block(selector: string, declarations: readonly string[]): string {
  * @param colors - Tailwind palette of each semantic color.
  * @returns The stylesheet, in the `theme` layer of Tailwind.
  */
-export function uiColorsStylesheet(colors: UiColors): string {
+function uiColorsStylesheet(colors: UiColors): string {
   const entries = Object.entries(colors);
   const accents = entries.map(([name]) => name).filter((name) => name !== "neutral");
 

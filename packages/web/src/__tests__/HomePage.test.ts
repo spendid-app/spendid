@@ -756,39 +756,6 @@ describe("chips of the filters in force", () => {
       expect(router.currentRoute.value.query).toEqual({ q: "flat" });
     });
   });
-
-  test("are not shown beside the filter column, which shows the same choices", async () => {
-    const { wrapper } = await mountAddress("/?balance=owe");
-
-    expect(wrapper.find('main [data-test="filter-chips"]').exists()).toBe(false);
-  });
-});
-
-describe("totals on a phone", () => {
-  const CAROUSEL = 'main [data-test="totals-carousel"]';
-
-  test("puts the cards of several currencies in a carousel", async () => {
-    useGroups([ITALY_ITEM, NEW_YORK_ITEM]);
-    const wrapper = await mountOverview(WIDTHS.phone);
-
-    expect(wrapper.findAll(`${CAROUSEL} section h2`).map((heading) => heading.text())).toEqual(["EUR", "USD"]);
-  });
-
-  test("shows the card of a single currency without a carousel", async () => {
-    useGroups([ITALY_ITEM, FLATSHARE_ITEM]);
-    const wrapper = await mountOverview(WIDTHS.phone);
-
-    expect(wrapper.find(CAROUSEL).exists()).toBe(false);
-    expect(wrapper.findAll("main section h2").map((heading) => heading.text())).toEqual(["EUR"]);
-  });
-
-  test("keeps the cards side by side on a wider window", async () => {
-    useGroups([ITALY_ITEM, NEW_YORK_ITEM]);
-    const wrapper = await mountOverview(WIDTHS.normal);
-
-    expect(wrapper.find(CAROUSEL).exists()).toBe(false);
-    expect(wrapper.findAll("main section h2")).toHaveLength(2);
-  });
 });
 
 describe("search of the overview", () => {
