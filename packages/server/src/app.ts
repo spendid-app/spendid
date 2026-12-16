@@ -17,7 +17,7 @@ import { requireClientVersion } from "./middlewares/client-version";
 import { allowWebOrigins } from "./middlewares/cors";
 import { handleError, handleNotFound } from "./middlewares/errors";
 import { DEFAULT_ACCOUNT_RATE_RULES, limitAccountRequests } from "./middlewares/account-rate-limit";
-import type { AccountRateActionReader, AccountRateRules } from "./middlewares/account-rate-limit";
+import type { AccountRateRules } from "./middlewares/account-rate-limit";
 import { INVITATION_PATH, requireInvitation } from "./middlewares/invitation";
 import { requireMembership, requireOwner } from "./middlewares/membership";
 import { readRouteAccess } from "./middlewares/route-access";
@@ -50,7 +50,7 @@ import { createPaymentMethodReadsRouter } from "./routes/payment-method-reads";
 import { createPaymentMethodsRouter } from "./routes/payment-methods";
 import { createReadinessRouter } from "./routes/readiness";
 import { listRoutePolicies, readRoutePolicies } from "./routes/route-policy";
-import type { RoutePolicy, RoutePolicyReader } from "./routes/route-policy";
+import type { MatchedRoutePolicy, RoutePolicyReader } from "./routes/route-policy";
 import { createServerInfoRouter } from "./routes/server-info";
 import { createSnapshotRouter } from "./routes/snapshot";
 import { createUsersRouter } from "./routes/users";
@@ -196,7 +196,7 @@ function mountAccountRoutes(
   accounts: Accounts,
   appConfig: ResolvedAppConfig,
   accessOf: RouteAccessReader,
-  rateOf: AccountRateActionReader,
+  policyOf: RoutePolicyReader,
 ): void {
   const { config, userStreams } = accounts;
   const { limits } = appConfig;
@@ -211,10 +211,10 @@ function mountAccountRoutes(
   const accountLimiter = new RateLimiter(now);
 
   api.use("*", requireAccount(accounts.auth, accessOf));
-  api.use("*", requireMembership(db, accessOf));
+  api.use("*", requireMembership(db, policyOf));
   api.use(
     "*",
-    limitAccountRequests(rateOf, {
+    limitAccountRequests((c) => policyOf(c)?.rate, {
       rules: config.accountRateRules,
       limiter: accountLimiter,
       trustProxy: config.trustProxy,
@@ -271,7 +271,7 @@ function serveOpenApiDocument(api: OpenAPIHono): void {
 function readLazily(app: OpenAPIHono): RoutePolicyReader {
   let reader: RoutePolicyReader | undefined;
 
-  return function policyOfRequest(c: Context): RoutePolicy | undefined {
+  return function policyOfRequest(c: Context): MatchedRoutePolicy | undefined {
     reader ??= readRoutePolicies(app);
 
     return reader(c);
@@ -288,7 +288,7 @@ function createApi(
 
   api.use("*", requireClientVersion(config.minClientVersion, policyOf));
 
-  mountAccountRoutes(api, accounts, config, accessOf, (c) => policyOf(c)?.rate);
+  mountAccountRoutes(api, accounts, config, accessOf, policyOf);
 
   // Mounted after the middlewares of the account routes, so that the request log names its own pattern.
   api.route(
