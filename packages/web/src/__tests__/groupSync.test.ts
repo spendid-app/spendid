@@ -8,7 +8,7 @@ import type { LocalChange } from "../sync/mutations";
 import type { SyncNotice } from "../sync/notices";
 import { readGroupView, type LocalGroupView } from "../sync/projection";
 import { synchronizeGroup, type SyncOutcome } from "../sync/synchronize";
-import { writeChange } from "../sync/write";
+import { writeChange, writeCreations } from "../sync/write";
 import { API_URL, errorResponse, useMockedApi } from "./support/api";
 import { emptyLocalDatabase } from "./support/localDatabase";
 import {
@@ -447,6 +447,25 @@ describe("sending the outbox", () => {
 
     await expect(
       writeChange(database, GROUP.id, { type: "expense.delete", entityId: EXPENSE_ID }),
+    ).rejects.toBeInstanceOf(Error);
+    expect(await database.outbox.count()).toBe(0);
+  });
+
+  test("writes creations once, leaving out each entity that the copy or the outbox already holds", async () => {
+    const database = await loadedDatabase();
+    const chloe: LocalChange = { type: "participant.upsert", entityId: CHLOE_ID, name: "Chloe" };
+
+    expect(await writeCreations(database, GROUP.id, [rename(ANN, "Anna"), chloe])).toBe(1);
+    expect(await writeCreations(database, GROUP.id, [chloe])).toBe(0);
+    expect((await database.outbox.toArray()).map(({ mutation }) => mutation)).toMatchObject([chloe]);
+    expect(await participantNames(database)).toEqual(["Ann", "Ben", "Chloe"]);
+  });
+
+  test("writes no creation into a group without a local copy", async () => {
+    const database = emptyLocalDatabase();
+
+    await expect(
+      writeCreations(database, GROUP.id, [{ type: "participant.upsert", entityId: CHLOE_ID, name: "Chloe" }]),
     ).rejects.toBeInstanceOf(Error);
     expect(await database.outbox.count()).toBe(0);
   });
