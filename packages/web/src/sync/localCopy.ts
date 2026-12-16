@@ -1,3 +1,5 @@
+import { entitiesOf } from "./entityNames";
+import type { NamedEntity } from "./notices";
 import { schemas, type Change, type ChangesPage, type MutationResult, type SnapshotPage } from "@spendid/client";
 import type { Table } from "dexie";
 import type { GroupRow, LocalDatabase, LocalGroup } from "./database";
@@ -248,23 +250,35 @@ export async function replaceWithSnapshot(
   });
 }
 
+/** The mutations of an outbox that the server never applied, lost with it. */
+export interface LostChanges {
+  readonly count: number;
+  /** The entities they wrote, each once. */
+  readonly entities: readonly NamedEntity[];
+}
+
 /**
  * Removes the local copy of a group and its outbox.
  *
- * @returns The mutations of the outbox that the server never applied, now lost.
+ * @returns What the server never applied, named before the copy that names it is removed.
  */
-export async function purgeGroup(database: LocalDatabase, groupId: string): Promise<number> {
+export async function purgeGroup(database: LocalDatabase, groupId: string): Promise<LostChanges> {
   return await database.transaction("rw", writeTables(database), async () => {
     const unsent = await database.outbox
       .where("groupId")
       .equals(groupId)
       .filter((entry) => entry.state !== "acked" && entry.ackedSeq === null)
-      .count();
+      .sortBy("order");
+    const entities = await entitiesOf(
+      database,
+      groupId,
+      unsent.map(({ mutation }) => mutation),
+    );
     await deleteEntities(database, groupId);
     await database.outbox.where("groupId").equals(groupId).delete();
     await database.groups.delete(groupId);
 
-    return unsent;
+    return { count: unsent.length, entities };
   });
 }
 

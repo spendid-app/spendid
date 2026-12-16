@@ -1,8 +1,9 @@
-import type { MutationResult } from "@spendid/client";
 import type { Table } from "dexie";
 import type { LocalDatabase } from "./database";
 import { applyChangePages, applyConflictVersion, purgeGroup, replaceWithSnapshot } from "./localCopy";
-import { targetOf, type MutationTarget, type QueuedMutation } from "./mutations";
+import { nameInCopy, nameInMutation, nameInVersion } from "./entityNames";
+import { targetOf } from "./mutations";
+import { detailOf } from "./refusalDetail";
 import type { NoticeReporter, SyncNotice } from "./notices";
 import { Outbox, type RefusedMutation } from "./outbox";
 import { isGroupGone, readChangesFrom, readSnapshotFrom, sendBatch } from "./remote";
@@ -39,47 +40,6 @@ async function changeOutbox<T>({ database, groupId }: SyncContext, change: (outb
   return result;
 }
 
-/** Name or title of an entity in the version the server answered with, `null` when it holds none. */
-function nameInVersion(version: MutationResult["current"]): string | null {
-  if (version === null) {
-    return null;
-  }
-
-  return "title" in version ? version.title : version.name;
-}
-
-/** Name or title of an entity in the local copy, `null` when the copy does not hold it. */
-async function nameInCopy(database: LocalDatabase, groupId: string, target: MutationTarget): Promise<string | null> {
-  const key: [string, string] = [groupId, target.entityId];
-
-  if (target.entity === "group") {
-    return (await database.groups.get(groupId))?.group.title ?? null;
-  }
-
-  if (target.entity === "participant") {
-    return (await database.participants.get(key))?.entity.name ?? null;
-  }
-
-  if (target.entity === "category") {
-    return (await database.categories.get(key))?.entity.name ?? null;
-  }
-
-  return (await database.expenses.get(key))?.entity.title ?? null;
-}
-
-/** Name or title that a mutation gives its entity, `null` for a deletion. */
-function nameInMutation(mutation: QueuedMutation): string | null {
-  if (mutation.type === "group.update") {
-    return mutation.title ?? null;
-  }
-
-  if (mutation.type === "participant.upsert" || mutation.type === "category.upsert") {
-    return mutation.name;
-  }
-
-  return mutation.type === "expense.upsert" ? mutation.expense.title : null;
-}
-
 /**
  * Names the entity of a refused mutation as the user sees it once the refusal is handled.
  *
@@ -108,12 +68,13 @@ async function handleRefusal(context: SyncContext, refused: RefusedMutation): Pr
   const target = targetOf(mutation, groupId);
   const name = await refusedNameOf(database, groupId, refused);
   const kind = result.status === "conflict" ? "conflict" : "rejected";
+  const detail = await detailOf(database, groupId, refused);
 
   if (kind === "conflict") {
     await applyConflictVersion(database, groupId, target, result);
   }
 
-  return { kind, groupId, entity: target.entity, name, code: result.code, dropped };
+  return { kind, groupId, entity: target.entity, name, code: result.code, dropped, detail };
 }
 
 /** Handles the refusals in their order, each after the previous one, and collects their notices. */
@@ -245,10 +206,10 @@ async function synchronizeLocked(context: RunningSync): Promise<SyncOutcome> {
       throw error;
     }
 
-    const count = await purgeGroup(database, groupId);
+    const { count, entities } = await purgeGroup(database, groupId);
 
     if (count > 0) {
-      context.report({ kind: "unsent", groupId, count });
+      context.report({ kind: "unsent", groupId, count, entities });
     }
 
     return "gone";

@@ -618,6 +618,7 @@ describe("sign-out", () => {
       name: "Ann",
       code: "name_taken",
       dropped: 0,
+      detail: null,
     });
 
     await wrapper.get(`button[aria-label="${enUS.nav.account}"]`).trigger("keydown", { key: "Enter" });

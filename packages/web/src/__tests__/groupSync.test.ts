@@ -624,8 +624,71 @@ describe("refusals", () => {
     expect(await database.outbox.count()).toBe(0);
     expect(await participantNames(database)).toEqual(["Hannah", "Ben"]);
     expect(notices).toEqual([
-      { kind: "conflict", groupId: GROUP.id, entity: "participant", name: "Hannah", code: null, dropped: 1 },
+      {
+        kind: "conflict",
+        groupId: GROUP.id,
+        entity: "participant",
+        name: "Hannah",
+        code: null,
+        dropped: 1,
+        detail: { kind: "renamed", yours: "Anna", theirs: "Hannah" },
+      },
     ]);
+  });
+
+  test("tells both amounts when an expense that kept its title conflicts", async () => {
+    const database = await loadedDatabase();
+    await writeChange(database, GROUP.id, { type: "expense.upsert", entityId: EXPENSE_ID, expense: TAXI });
+    const theirs: Expense = {
+      id: EXPENSE_ID,
+      type: "expense",
+      title: TAXI.title,
+      description: null,
+      date: TAXI.date,
+      amountMinor: TAXI.amountMinor + 500,
+      splitMethod: "even",
+      categoryId: null,
+      payers: [],
+      shares: [],
+      rev: 2,
+      createdBy: null,
+      createdAt: "2026-12-01T10:00:00.000Z",
+      updatedAt: "2026-12-01T10:00:00.000Z",
+    };
+    serveMutations((batch) => batch.map((mutation) => conflict(mutation.mutationId, theirs)));
+
+    const { notices } = await synchronize(database);
+
+    expect(notices).toMatchObject([
+      {
+        detail: {
+          kind: "amountChanged",
+          yours: TAXI.amountMinor,
+          theirs: TAXI.amountMinor + 500,
+          currencyCode: GROUP.currencyCode,
+        },
+      },
+    ]);
+  });
+
+  test("says no more than that the change was not applied when neither the name nor the amount differs", async () => {
+    const database = await loadedDatabase();
+    await writeChange(database, GROUP.id, rename(ANN, "Anna"));
+    serveMutations((batch) => batch.map((mutation) => conflict(mutation.mutationId, { ...ANN, name: "Anna", rev: 2 })));
+
+    const { notices } = await synchronize(database);
+
+    expect(notices).toMatchObject([{ detail: { kind: "notApplied" } }]);
+  });
+
+  test("tells that a refused deletion left the entity in place", async () => {
+    const database = await loadedDatabase();
+    await writeChange(database, GROUP.id, { type: "participant.delete", entityId: ANN.id });
+    serveMutations((batch) => batch.map((mutation) => conflict(mutation.mutationId, { ...ANN, rev: 2 })));
+
+    const { notices } = await synchronize(database);
+
+    expect(notices).toMatchObject([{ detail: { kind: "kept" } }]);
   });
 
   test("removes an expense that the server deleted when a change of it conflicts", async () => {
@@ -655,7 +718,15 @@ describe("refusals", () => {
 
     expect(await participantNames(database)).toEqual(["Ben"]);
     expect(notices).toEqual([
-      { kind: "conflict", groupId: GROUP.id, entity: "participant", name: "Ann", code: null, dropped: 0 },
+      {
+        kind: "conflict",
+        groupId: GROUP.id,
+        entity: "participant",
+        name: "Ann",
+        code: null,
+        dropped: 0,
+        detail: { kind: "deleted" },
+      },
     ]);
   });
 
@@ -690,7 +761,20 @@ describe("refusals", () => {
     const { notices } = await synchronize(database);
 
     expect((await viewOf(database))?.expenses.map(({ id }) => id)).toEqual([OTHER_EXPENSE_ID]);
-    expect(notices).toMatchObject([{ kind: "conflict", code: "possible_duplicate" }]);
+    expect(notices).toMatchObject([
+      {
+        kind: "conflict",
+        code: "possible_duplicate",
+        detail: {
+          kind: "duplicate",
+          payer: "Ben",
+          recipient: "Ann",
+          amountMinor: 1000,
+          currencyCode: GROUP.currencyCode,
+          date: "2026-12-01",
+        },
+      },
+    ]);
     expect(await database.outbox.count()).toBe(0);
   });
 
@@ -708,7 +792,15 @@ describe("refusals", () => {
 
     expect(batches.map((batch) => batch.map((mutation) => mutation.baseRev))).toEqual([[1], [1]]);
     expect(notices).toEqual([
-      { kind: "rejected", groupId: GROUP.id, entity: "participant", name: "Ann", code: "name_taken", dropped: 0 },
+      {
+        kind: "rejected",
+        groupId: GROUP.id,
+        entity: "participant",
+        name: "Ann",
+        code: "name_taken",
+        dropped: 0,
+        detail: null,
+      },
     ]);
     expect(await participantNames(database)).toEqual(["Anna", "Ben"]);
   });
@@ -754,10 +846,34 @@ describe("a group gone for the account", () => {
     const { outcome, notices } = await synchronize(database);
 
     expect(outcome).toBe("gone");
-    expect(notices).toEqual([{ kind: "unsent", groupId: GROUP.id, count: 1 }]);
+    expect(notices).toEqual([
+      { kind: "unsent", groupId: GROUP.id, count: 1, entities: [{ entity: "participant", name: "Anna" }] },
+    ]);
     expect(await viewOf(database)).toBeNull();
     expect(await database.outbox.count()).toBe(0);
     expect(await database.participants.count()).toBe(0);
+  });
+
+  test("names each entity of the changes never sent once, a deleted one as the copy named it", async () => {
+    const database = await loadedDatabase();
+    await writeChange(database, GROUP.id, { type: "participant.delete", entityId: BEN.id });
+    await writeChange(database, GROUP.id, { type: "participant.upsert", entityId: CHLOE_ID, name: "Chloe" });
+    await writeChange(database, GROUP.id, { type: "participant.upsert", entityId: CHLOE_ID, name: "Chloé" });
+    server.use(http.post(`${GROUP_URL}/mutations`, () => errorResponse(410, "group_deleted")));
+
+    const { notices } = await synchronize(database);
+
+    expect(notices).toEqual([
+      {
+        kind: "unsent",
+        groupId: GROUP.id,
+        count: 3,
+        entities: [
+          { entity: "participant", name: "Ben" },
+          { entity: "participant", name: "Chloé" },
+        ],
+      },
+    ]);
   });
 
   test("reports nothing when no change was waiting", async () => {

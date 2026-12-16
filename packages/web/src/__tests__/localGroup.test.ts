@@ -8,6 +8,7 @@ import { useGroupSync, useGroupWrites, useLocalGroup } from "../composables/loca
 import enUS from "../locales/en-US.json";
 import { useSyncNoticeStore } from "../stores/syncNotices";
 import type { LocalDatabase } from "../sync/database";
+import type { RefusalDetail, SyncNotice } from "../sync/notices";
 import { synchronizeGroup } from "../sync/synchronize";
 import { writeChange } from "../sync/write";
 import { API_URL, errorResponse, mountAppAt, useMockedApi } from "./support/api";
@@ -176,6 +177,72 @@ describe("useLocalGroup", () => {
   });
 });
 
+function conflictWith(detail: RefusalDetail, code: string | null = null): SyncNotice {
+  return { kind: "conflict", groupId: GROUP.id, entity: "participant", name: "Dave", code, dropped: 0, detail };
+}
+
+function lost(names: string[]): SyncNotice {
+  return {
+    kind: "unsent",
+    groupId: GROUP.id,
+    count: names.length,
+    entities: names.map((name) => ({ entity: "participant", name })),
+  };
+}
+
+const REIMBURSED = {
+  kind: "duplicate",
+  amountMinor: 3000,
+  currencyCode: "EUR",
+  date: "2026-12-16",
+} as const;
+
+describe("SyncNotices", () => {
+  test.each<[string, SyncNotice, string]>([
+    [
+      "both names",
+      conflictWith({ kind: "renamed", yours: "David R.", theirs: "Dave" }),
+      "You entered “David R.”. It is now “Dave”.",
+    ],
+    [
+      "both amounts",
+      conflictWith({ kind: "amountChanged", yours: 3000, theirs: 4550, currencyCode: "EUR" }),
+      "You entered €30.00. It is now €45.50.",
+    ],
+    ["a deletion by someone else, in the description", conflictWith({ kind: "deleted" }), enUS.sync.details.notApplied],
+    ["a deletion that did not happen", conflictWith({ kind: "kept" }), enUS.sync.details.kept],
+    ["a change that was not applied", conflictWith({ kind: "notApplied" }), enUS.sync.details.notApplied],
+    [
+      "the other reimbursement",
+      conflictWith({ ...REIMBURSED, payer: "Chloé", recipient: "Alice" }, "possible_duplicate"),
+      "Chloé paid Alice €30.00 on Dec 16, 2026.",
+    ],
+    [
+      "the other reimbursement without its participants",
+      conflictWith({ ...REIMBURSED, payer: null, recipient: null }, "possible_duplicate"),
+      "It was for €30.00, on Dec 16, 2026.",
+    ],
+    ["the entity of a change never sent", lost(["Emma"]), "It concerned the participant “Emma”."],
+    [
+      "the entities of the changes never sent",
+      lost(["Emma", "Farid"]),
+      "They concerned the participant “Emma” and the participant “Farid”.",
+    ],
+    [
+      "the first entities of many changes never sent",
+      lost(["Emma", "Farid", "Gus", "Hana", "Ivo"]),
+      "They concerned the participant “Emma”, the participant “Farid”, the participant “Gus”, and 2 more.",
+    ],
+  ])("tells %s", async (_case, notice, text) => {
+    const { wrapper } = await mountAppAt(GroupProbe, await loadedDatabase());
+
+    useSyncNoticeStore(wrapper.vm.$pinia).report(notice);
+    await flushPromises();
+
+    expect(wrapper.get('[role="alert"]').text()).toContain(text);
+  });
+});
+
 describe("group screens", () => {
   test("show the group from its local copy, without requesting it", async () => {
     const database = await loadedDatabase();
@@ -213,7 +280,7 @@ describe("group screens", () => {
       const { wrapper } = await mountShellAt(GROUP_PATH, undefined, database);
       await untilGroupShown(wrapper);
 
-      useSyncNoticeStore(wrapper.vm.$pinia).report({ kind: "unsent", groupId: GROUP.id, count: 1 });
+      useSyncNoticeStore(wrapper.vm.$pinia).report(lost(["Emma"]));
       await flushPromises();
 
       const notices = wrapper.get('[data-test="sync-notices"]').element;
@@ -228,7 +295,7 @@ describe("group screens", () => {
     const { wrapper } = await mountShellAt(`/groups/${GROUP.id}/balance`, undefined, database);
     await untilGroupShown(wrapper);
 
-    useSyncNoticeStore(wrapper.vm.$pinia).report({ kind: "unsent", groupId: GROUP.id, count: 1 });
+    useSyncNoticeStore(wrapper.vm.$pinia).report(lost(["Emma"]));
     await flushPromises();
 
     expect(wrapper.find('[data-test="sync-notices"]').exists()).toBe(false);

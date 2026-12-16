@@ -114,6 +114,16 @@
   "sync": {
     "rejected": "Your change to {entity} was refused.",
     "conflict": "Someone else changed {entity} at the same time: their version is shown.",
+    "details": {
+      "renamed": "You entered “{yours}”. It is now “{theirs}”.",
+      "amountChanged": "You entered {yours}. It is now {theirs}.",
+      "kept": "It was changed in the meantime, so it was not deleted.",
+      "notApplied": "Your change was not applied.",
+      "duplicate": "{payer} paid {recipient} {amount} on {date}.",
+      "duplicateUnnamed": "It was for {amount}, on {date}."
+    },
+    "unsentEntities": "It concerned {entities}. | They concerned {entities}.",
+    "moreEntities": "{count} more",
     "duplicate": "Someone else recorded the same reimbursement at the same time: yours was not added.",
     "unsent": "{count} change to this group was never sent. | {count} changes to this group were never sent.",
     "dropped": "Your later change to it was dropped too. | Your {count} later changes to it were dropped too.",

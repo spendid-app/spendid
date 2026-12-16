@@ -4,13 +4,17 @@
   import { useI18n } from "vue-i18n";
   import { failureMessageKey } from "../../api/errors";
   import { appIcons } from "../../config/icons";
+  import { formatMinor } from "../../money";
   import { useSyncNoticeStore } from "../../stores/syncNotices";
-  import type { RefusalNotice, SyncNotice } from "../../sync/notices";
+  import type { NamedEntity, RefusalDetail, RefusalNotice, SyncNotice } from "../../sync/notices";
 
   const { groupId } = defineProps<{ groupId: string }>();
 
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const store = useSyncNoticeStore();
+
+  /** How many entities an alert names before it only counts the others. */
+  const MAX_NAMED_ENTITIES = 3;
 
   /** What an alert says about a notice. */
   interface NoticeText {
@@ -21,7 +25,7 @@
   const shown = computed(() => store.notices.filter(({ notice }) => notice.groupId === groupId));
 
   /** Names the entity of a refused change, by its name when the copy knows it. */
-  function entityText({ entity, name }: RefusalNotice): string {
+  function entityText({ entity, name }: NamedEntity): string {
     if (entity === "group") {
       return t("sync.entities.group");
     }
@@ -29,30 +33,98 @@
     return name === null ? t(`sync.entities.${entity}Unnamed`) : t(`sync.entities.${entity}`, { name });
   }
 
-  /** What the alert of a refused change adds under its title: the reason of a rejection, then what left with it. */
-  function descriptionOf({ kind, code, dropped }: RefusalNotice): string | undefined {
+  function amountText(minor: number, currencyCode: string): string {
+    return formatMinor(String(minor), currencyCode, locale.value);
+  }
+
+  /** A calendar date has no time zone: it is read and written in UTC, so that no zone moves it to another day. */
+  function dateText(date: string): string {
+    return new Intl.DateTimeFormat(locale.value, { dateStyle: "medium", timeZone: "UTC" }).format(new Date(date));
+  }
+
+  /** Says what the server holds instead of a change that conflicted. */
+  function detailText(detail: RefusalDetail): string {
+    switch (detail.kind) {
+      case "renamed": {
+        return t("sync.details.renamed", { yours: detail.yours, theirs: detail.theirs });
+      }
+
+      case "amountChanged": {
+        return t("sync.details.amountChanged", {
+          yours: amountText(detail.yours, detail.currencyCode),
+          theirs: amountText(detail.theirs, detail.currencyCode),
+        });
+      }
+
+      case "duplicate": {
+        const { payer, recipient } = detail;
+        const values = { amount: amountText(detail.amountMinor, detail.currencyCode), date: dateText(detail.date) };
+
+        return payer === null || recipient === null
+          ? t("sync.details.duplicateUnnamed", values)
+          : t("sync.details.duplicate", { ...values, payer, recipient });
+      }
+
+      case "kept": {
+        return t("sync.details.kept");
+      }
+
+      case "deleted":
+      case "notApplied": {
+        return t("sync.details.notApplied");
+      }
+
+      default: {
+        return unknownDetail(detail);
+      }
+    }
+  }
+
+  function unknownDetail(detail: never): never {
+    throw new Error(`The detail ${JSON.stringify(detail)} has an unknown kind.`);
+  }
+
+  /** What the alert of a refused change adds under its title: what explains the refusal, then what left with it. */
+  function descriptionOf({ kind, code, dropped, detail }: RefusalNotice): string | undefined {
     const reason = kind === "rejected" && code !== null ? t(failureMessageKey({ kind: "rejected", code })) : undefined;
+    const instead = detail === null ? undefined : detailText(detail);
     const lost = dropped > 0 ? t("sync.dropped", dropped) : undefined;
 
-    return [reason, lost].filter((sentence) => sentence !== undefined).join(" ") || undefined;
+    return [reason, instead, lost].filter((sentence) => sentence !== undefined).join(" ") || undefined;
+  }
+
+  /** Names the entities of the changes that were never sent, the first ones by name and the others by their number. */
+  function entitiesText(entities: readonly NamedEntity[]): string | undefined {
+    if (entities.length === 0) {
+      return undefined;
+    }
+
+    const named = entities.slice(0, MAX_NAMED_ENTITIES).map(entityText);
+    const others = entities.length - named.length;
+    const items = others > 0 ? [...named, t("sync.moreEntities", { count: others })] : named;
+    const list = new Intl.ListFormat(locale.value, { type: "conjunction" }).format(items);
+
+    return t("sync.unsentEntities", { entities: list }, entities.length);
+  }
+
+  function refusalTitle(notice: RefusalNotice): string {
+    if (notice.kind === "rejected") {
+      return t("sync.rejected", { entity: entityText(notice) });
+    }
+
+    if (notice.code === "possible_duplicate") {
+      return t("sync.duplicate");
+    }
+
+    return t("sync.conflict", { entity: entityText(notice) });
   }
 
   function textOf(notice: SyncNotice): NoticeText {
     if (notice.kind === "unsent") {
-      return { title: t("sync.unsent", notice.count), description: undefined };
+      return { title: t("sync.unsent", notice.count), description: entitiesText(notice.entities) };
     }
 
-    const description = descriptionOf(notice);
-
-    if (notice.kind === "rejected") {
-      return { title: t("sync.rejected", { entity: entityText(notice) }), description };
-    }
-
-    if (notice.code === "possible_duplicate") {
-      return { title: t("sync.duplicate"), description };
-    }
-
-    return { title: t("sync.conflict", { entity: entityText(notice) }), description };
+    return { title: refusalTitle(notice), description: descriptionOf(notice) };
   }
 </script>
 
