@@ -2,6 +2,8 @@ import { schemas, type Group, type GroupCreate, type Mutation, type Participant 
 import { DOMWrapper, flushPromises, type VueWrapper } from "@vue/test-utils";
 import { http, HttpResponse, type HttpHandler } from "msw";
 import { describe, expect, test, vi } from "vitest";
+import GroupCreationForm from "../components/group/GroupCreationForm.vue";
+import TooltipButton from "../components/TooltipButton.vue";
 import enUS from "../locales/en-US.json";
 import { ROUTE_NAMES } from "../router/names";
 import { API_URL, errorResponse, useMockedApi } from "./support/api";
@@ -303,15 +305,23 @@ describe("creating a group", () => {
     ]);
   });
 
-  test("removes any participant but the one marked as me", async () => {
-    await mountForm(groupServer({ creations: [], batches: [] }));
-    await addParticipants(["Ben", "Chloe"]);
+  test("removes any participant but the one marked as me, and says why it cannot", async () => {
+    const wrapper = await mountForm(groupServer({ creations: [], batches: [] }));
     const remove = (index: number): DOMWrapper<Element> | undefined =>
       screen().findAll('[data-test="remove-participant"]')[index];
+    const firstTooltip = (): unknown =>
+      wrapper.findComponent(GroupCreationForm).findComponent(TooltipButton).props("tooltip");
 
-    expect(remove(0)?.attributes("disabled")).toBeDefined();
+    expect(firstTooltip()).toBe(enUS.groupForm.removeOnlyParticipant);
+    await addParticipants(["Ben", "Chloe"]);
+    expect(firstTooltip()).toBe(enUS.groupForm.removeMe);
+
+    await remove(0)?.trigger("click");
+    expect(screen().findAll('[data-test="participant"]')).toHaveLength(3);
+
     await screen().get('[data-test="select-me"]').trigger("click");
-    expect(remove(1)?.attributes("disabled")).toBeDefined();
+    expect(remove(0)?.attributes("aria-disabled")).toBe("false");
+    expect(remove(1)?.attributes("aria-disabled")).toBe("true");
 
     await remove(0)?.trigger("click");
 

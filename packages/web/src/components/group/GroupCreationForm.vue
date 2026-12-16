@@ -110,7 +110,18 @@
   }
 
   function removeParticipant(index: number): void {
-    state.participants.splice(index, 1);
+    if (state.participants[index]?.id !== state.meId) {
+      state.participants.splice(index, 1);
+    }
+  }
+
+  /** What the remove button of a participant does, or why it does nothing. */
+  function removeTooltip(participant: GroupCreationForm["participants"][number]): string {
+    if (participant.id !== state.meId) {
+      return removeLabel(participant.name);
+    }
+
+    return t(state.participants.length === 1 ? "groupForm.removeOnlyParticipant" : "groupForm.removeMe");
   }
 
   function removeLabel(name: string): string {
@@ -219,11 +230,12 @@
                   </template>
                 </UInput>
                 <TooltipButton
-                  :tooltip="removeLabel(participant.name)"
+                  :tooltip="removeTooltip(participant)"
+                  :aria-label="removeLabel(participant.name)"
                   :icon="appIcons.removeParticipant"
                   color="neutral"
                   variant="ghost"
-                  :disabled="participant.id === state.meId"
+                  :aria-disabled="participant.id === state.meId"
                   data-test="remove-participant"
                   @click="removeParticipant(index)"
                 />

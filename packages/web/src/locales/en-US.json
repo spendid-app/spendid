@@ -166,6 +166,8 @@
     "addParticipant": "Add a participant",
     "removeParticipant": "Remove {name}",
     "removeUnnamedParticipant": "Remove this participant",
+    "removeMe": "This participant is you. Choose “This is me” on another one to remove it.",
+    "removeOnlyParticipant": "You are the only participant. Add another one first.",
     "cancel": "Cancel",
     "submit": "Create the group",
     "errors": {
