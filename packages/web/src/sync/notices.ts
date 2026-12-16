@@ -6,7 +6,12 @@ export interface RefusalNotice {
   readonly kind: "rejected" | "conflict";
   readonly groupId: string;
   readonly entity: MutationEntity;
-  /** Name or title of the entity, `null` when the copy does not know it. */
+  /**
+   * Name or title of the entity as the user sees it once the refusal is handled.
+   *
+   * That of the server version after a conflict, that of the local copy otherwise, and that of the change for a refused
+   * creation; `null` when none is known.
+   */
   readonly name: string | null;
   readonly code: ErrorCode | null;
 }

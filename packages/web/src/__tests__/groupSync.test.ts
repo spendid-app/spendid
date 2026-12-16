@@ -428,7 +428,7 @@ describe("sending the outbox", () => {
 });
 
 describe("refusals", () => {
-  test("replaces the local version with the server's on a conflict, and drops the later changes", async () => {
+  test("replaces the local version with the server's on a conflict, names it as the server does, and drops the later changes", async () => {
     const database = await loadedDatabase();
     await writeChange(database, GROUP.id, rename(ANN, "Anna"));
     await writeChange(database, GROUP.id, rename(ANN, "Annie"));
@@ -441,7 +441,9 @@ describe("refusals", () => {
     expect(batches).toHaveLength(1);
     expect(await database.outbox.count()).toBe(0);
     expect(await participantNames(database)).toEqual(["Hannah", "Ben"]);
-    expect(notices).toEqual([{ kind: "conflict", groupId: GROUP.id, entity: "participant", name: "Anna", code: null }]);
+    expect(notices).toEqual([
+      { kind: "conflict", groupId: GROUP.id, entity: "participant", name: "Hannah", code: null },
+    ]);
   });
 
   test("removes an expense that the server deleted when a change of it conflicts", async () => {
@@ -460,6 +462,17 @@ describe("refusals", () => {
     await synchronize(database);
 
     expect((await viewOf(database))?.expenses).toEqual([]);
+  });
+
+  test("names a participant that the server deleted by the name the copy held, not the refused one", async () => {
+    const database = await loadedDatabase();
+    await writeChange(database, GROUP.id, rename(ANN, "Anna"));
+    serveMutations((batch) => batch.map((mutation) => conflict(mutation.mutationId, null)));
+
+    const { notices } = await synchronize(database);
+
+    expect(await participantNames(database)).toEqual(["Ben"]);
+    expect(notices).toEqual([{ kind: "conflict", groupId: GROUP.id, entity: "participant", name: "Ann", code: null }]);
   });
 
   test("drops a reimbursement that another member recorded first, and shows theirs", async () => {
@@ -497,7 +510,7 @@ describe("refusals", () => {
     expect(await database.outbox.count()).toBe(0);
   });
 
-  test("drops a rejected change, tells the user, and sends the next change of its entity on the same base", async () => {
+  test("drops a rejected change, names its entity as the copy shows it, and sends the next change on the same base", async () => {
     const database = await loadedDatabase();
     await writeChange(database, GROUP.id, rename(ANN, "Ben"));
     await writeChange(database, GROUP.id, rename(ANN, "Anna"));
@@ -511,20 +524,21 @@ describe("refusals", () => {
 
     expect(batches.map((batch) => batch.map((mutation) => mutation.baseRev))).toEqual([[1], [1]]);
     expect(notices).toEqual([
-      { kind: "rejected", groupId: GROUP.id, entity: "participant", name: "Ben", code: "name_taken" },
+      { kind: "rejected", groupId: GROUP.id, entity: "participant", name: "Ann", code: "name_taken" },
     ]);
     expect(await participantNames(database)).toEqual(["Anna", "Ben"]);
   });
 
-  test("drops the later changes of an entity whose creation was rejected", async () => {
+  test("drops the later changes of an entity whose creation was rejected, named as the change named it", async () => {
     const database = await loadedDatabase();
     await writeChange(database, GROUP.id, { type: "participant.upsert", entityId: CHLOE_ID, name: "Ann" });
     await writeChange(database, GROUP.id, { type: "participant.upsert", entityId: CHLOE_ID, name: "Chloe" });
     const batches = serveMutations((batch) => batch.map((mutation) => rejected(mutation.mutationId, "name_taken")));
 
-    await synchronize(database);
+    const { notices } = await synchronize(database);
 
     expect(batches).toHaveLength(1);
+    expect(notices).toMatchObject([{ kind: "rejected", entity: "participant", name: "Ann" }]);
     expect(await database.outbox.count()).toBe(0);
     expect(await participantNames(database)).toEqual(["Ann", "Ben"]);
   });

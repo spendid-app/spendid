@@ -1,7 +1,8 @@
+import type { MutationResult } from "@spendid/client";
 import type { Table } from "dexie";
 import type { LocalDatabase } from "./database";
 import { applyChangePages, applyConflictVersion, purgeGroup, replaceWithSnapshot } from "./localCopy";
-import { targetOf, type QueuedMutation } from "./mutations";
+import { targetOf, type MutationTarget, type QueuedMutation } from "./mutations";
 import type { NoticeReporter, SyncNotice } from "./notices";
 import { Outbox, type RefusedMutation } from "./outbox";
 import { isGroupGone, readChangesFrom, readSnapshotFrom, sendBatch } from "./remote";
@@ -33,38 +34,66 @@ async function changeOutbox<T>({ database, groupId }: SyncContext, change: (outb
   return result;
 }
 
-/** Name or title that a mutation gives its entity, or that the local copy holds for it. */
-async function nameOf(database: LocalDatabase, groupId: string, mutation: QueuedMutation): Promise<string | null> {
-  switch (mutation.type) {
-    case "group.update": {
-      return mutation.title ?? (await database.groups.get(groupId))?.group.title ?? null;
-    }
-
-    case "participant.upsert":
-    case "category.upsert": {
-      return mutation.name;
-    }
-
-    case "expense.upsert": {
-      return mutation.expense.title;
-    }
-
-    case "participant.delete": {
-      return (await database.participants.get([groupId, mutation.entityId]))?.entity.name ?? null;
-    }
-
-    case "category.delete": {
-      return (await database.categories.get([groupId, mutation.entityId]))?.entity.name ?? null;
-    }
-
-    case "expense.delete": {
-      return (await database.expenses.get([groupId, mutation.entityId]))?.entity.title ?? null;
-    }
-
-    default: {
-      return null;
-    }
+/** Name or title of an entity in the version the server answered with, `null` when it holds none. */
+function nameInVersion(version: MutationResult["current"]): string | null {
+  if (version === null) {
+    return null;
   }
+
+  return "title" in version ? version.title : version.name;
+}
+
+/** Name or title of an entity in the local copy, `null` when the copy does not hold it. */
+async function nameInCopy(database: LocalDatabase, groupId: string, target: MutationTarget): Promise<string | null> {
+  const key: [string, string] = [groupId, target.entityId];
+
+  if (target.entity === "group") {
+    return (await database.groups.get(groupId))?.group.title ?? null;
+  }
+
+  if (target.entity === "participant") {
+    return (await database.participants.get(key))?.entity.name ?? null;
+  }
+
+  if (target.entity === "category") {
+    return (await database.categories.get(key))?.entity.name ?? null;
+  }
+
+  return (await database.expenses.get(key))?.entity.title ?? null;
+}
+
+/** Name or title that a mutation gives its entity, `null` for a deletion. */
+function nameInMutation(mutation: QueuedMutation): string | null {
+  if (mutation.type === "group.update") {
+    return mutation.title ?? null;
+  }
+
+  if (mutation.type === "participant.upsert" || mutation.type === "category.upsert") {
+    return mutation.name;
+  }
+
+  return mutation.type === "expense.upsert" ? mutation.expense.title : null;
+}
+
+/**
+ * Names the entity of a refused mutation as the user sees it once the refusal is handled.
+ *
+ * A conflict shows the version of the server, so its name comes first. A rejection leaves the local copy as it was,
+ * so an entity already there keeps the name it shows; only a refused creation, which the copy never held, is named
+ * by the change itself. Must run before the copy takes the version of the server.
+ */
+async function refusedNameOf(
+  database: LocalDatabase,
+  groupId: string,
+  refused: RefusedMutation,
+): Promise<string | null> {
+  const { mutation, result } = refused;
+
+  return (
+    nameInVersion(result.current) ??
+    (await nameInCopy(database, groupId, targetOf(mutation, groupId))) ??
+    nameInMutation(mutation)
+  );
 }
 
 /** Tells the user about a refused mutation; a conflict also writes the server version in the local copy. */
@@ -72,7 +101,7 @@ async function handleRefusal(context: SyncContext, refused: RefusedMutation): Pr
   const { database, groupId } = context;
   const { mutation, result } = refused;
   const target = targetOf(mutation, groupId);
-  const name = await nameOf(database, groupId, mutation);
+  const name = await refusedNameOf(database, groupId, refused);
   const kind = result.status === "conflict" ? "conflict" : "rejected";
 
   if (kind === "conflict") {
