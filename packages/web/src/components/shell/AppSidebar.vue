@@ -2,14 +2,14 @@
   import type { NavigationMenuItem } from "@nuxt/ui";
   import TooltipButton from "../TooltipButton.vue";
   import UNavigationMenu from "@nuxt/ui/components/NavigationMenu.vue";
-  import { useQuery } from "@pinia/colada";
-  import { listGroupsQuery, type GroupListItem } from "@spendid/client";
+  import type { GroupListItem } from "@spendid/client";
   import { computed, useId } from "vue";
   import { useI18n } from "vue-i18n";
   import { RouterLink, useRoute } from "vue-router";
   import { appIcons } from "../../config/icons";
-  import { SIDEBAR_WIDTH_REM } from "../../config/layout";
+  import { SIDEBAR_LONG_LABEL_MIN_WIDTH_REM, SIDEBAR_WIDTH_REM } from "../../config/layout";
   import { formatSignedMinor } from "../../money";
+  import { useGroupList } from "../../queries/groups";
   import { groupSectionLocation, ROUTE_NAMES } from "../../router/names";
   import { useSidebarStore } from "../../stores/sidebar";
   import AccountMenu from "./AccountMenu.vue";
@@ -42,7 +42,7 @@
   const route = useRoute();
   const sidebar = useSidebarStore();
   const sidebarId = useId();
-  const { data: groupPage } = useQuery(() => listGroupsQuery());
+  const { groups: allGroups } = useGroupList();
 
   const width = computed(() => `${collapsed ? SIDEBAR_WIDTH_REM.rail : sidebar.widthRem}rem`);
 
@@ -62,12 +62,19 @@
     };
   }
 
+  /** The rail shows the label in a tooltip, which has room for the long one whatever the width. */
+  const createOrJoinLabel = computed(() =>
+    collapsed || sidebar.widthRem >= SIDEBAR_LONG_LABEL_MIN_WIDTH_REM
+      ? t("nav.createOrJoinGroup")
+      : t("nav.createOrJoin"),
+  );
+
   const items = computed<NavigationMenuItem[][]>(() => {
-    const groups = (groupPage.value?.items ?? []).filter((group) => !group.archived).map(groupItem);
+    const groups = (allGroups.value ?? []).filter((group) => !group.archived).map(groupItem);
     return [
       [{ label: t("nav.overview"), icon: appIcons.overview, to: { name: ROUTE_NAMES.home }, exact: true }],
       groups,
-      [{ label: t("nav.createOrJoin"), icon: appIcons.createOrJoin, to: { name: ROUTE_NAMES.createOrJoin } }],
+      [{ label: createOrJoinLabel.value, icon: appIcons.createOrJoin, to: { name: ROUTE_NAMES.createOrJoin } }],
     ];
   });
 </script>
@@ -110,7 +117,9 @@
         class="min-h-0 flex-1 overflow-y-auto px-3"
       >
         <template #group-trailing="{ item }">
-          <span class="text-xs text-muted tabular-nums">{{ (item as GroupNavigationItem).balance }}</span>
+          <span class="text-xs whitespace-nowrap text-muted tabular-nums">{{
+            (item as GroupNavigationItem).balance
+          }}</span>
         </template>
       </UNavigationMenu>
 

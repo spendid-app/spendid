@@ -40,6 +40,7 @@ export default defineConfig(({ mode }) => {
     },
     test: {
       environment: "jsdom",
+      setupFiles: ["src/__tests__/support/setup.ts"],
     },
   };
 });

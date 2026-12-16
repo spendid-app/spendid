@@ -1,6 +1,26 @@
 @import "tailwindcss";
 @import "@nuxt/ui";
 
+/*
+ * Colors of the balances: what I am owed and what I owe.
+ *
+ * Each has a tone for text and one for the fills (bars and dots). The text tones reach a contrast of 4.5 on the page
+ * and the fills of 3, in both themes. Utilities: `text-owed`, `bg-owed-fill`, `text-owe`, `bg-owe-fill`.
+ */
+@theme {
+  --color-owed: #3b7a54;
+  --color-owed-fill: #5a9a72;
+  --color-owe: #b25446;
+  --color-owe-fill: #d27a6b;
+}
+
+:root.dark {
+  --color-owed: #7fbf96;
+  --color-owed-fill: #6aa981;
+  --color-owe: #e08f80;
+  --color-owe-fill: #d27a6b;
+}
+
 /* Native scrollbars and form controls follow the theme chosen in the application. */
 :root {
   color-scheme: light;
@@ -8,6 +28,18 @@
 
 :root.dark {
   color-scheme: dark;
+}
+
+/* The scrollbar keeps its place when a page grows taller than the window, so that nothing shifts when it appears. */
+html {
+  scrollbar-gutter: stable;
+}
+
+/* A dialog or a menu locks the scroll of the page and pads the page to make up for the scrollbar: the gutter already
+   keeps that room, so the padding would shift the page. */
+body {
+  padding-right: 0 !important;
+  margin-right: 0 !important;
 }
 
 /* The top row of the sidebar, of a group and of its panel: one height, so their separators form a single line. */

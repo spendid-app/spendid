@@ -1,7 +1,19 @@
 import { CURRENCY_CODES, getCurrencyExponent } from "@spendid/core";
 import { describe, expect, test } from "vitest";
 import { WITHDRAWN_CODE, withdrawMadeUpCode } from "../../../core/tests/money/withdrawn-code";
-import { formatSignedMinor } from "../money";
+import { currencySymbol, formatMinor, formatSignedMinor } from "../money";
+
+describe("formatMinor", () => {
+  test("formats minor units with a sign on a negative amount only", () => {
+    expect(formatMinor("184260", "EUR", "en-US")).toBe("€1,842.60");
+    expect(formatMinor("1500", "JPY", "en-US")).toBe("¥1,500");
+    expect(formatMinor("-1250", "EUR", "en-US")).toBe("-€12.50");
+  });
+
+  test("rejects an amount that is not an integer of minor units", () => {
+    expect(() => formatMinor("12.5", "EUR", "en-US")).toThrow(RangeError);
+  });
+});
 
 describe("formatSignedMinor", () => {
   test("formats minor units with the digits and the sign of the currency", () => {
@@ -41,5 +53,14 @@ describe("formatSignedMinor", () => {
 
   test("refuses an amount that is not an integer", () => {
     expect(() => formatSignedMinor("12.5", "EUR", "en-US")).toThrow(RangeError);
+  });
+});
+
+describe("currencySymbol", () => {
+  test("gives the narrow symbol of a currency, or its code when it has none", () => {
+    expect(currencySymbol("EUR", "en-US")).toBe("€");
+    expect(currencySymbol("USD", "en-US")).toBe("$");
+    expect(currencySymbol("JPY", "en-US")).toBe("¥");
+    expect(currencySymbol("CHF", "en-US")).toBe("CHF");
   });
 });

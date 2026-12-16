@@ -55,6 +55,30 @@ async function mountAtWidth(width: number, path: string): Promise<VueWrapper> {
   return wrapper;
 }
 
+/** The links of the navigation that open a group or the page to create one, at a width. */
+async function groupLinksAt(width: number): Promise<string[]> {
+  const wrapper = await mountAtWidth(width, "/");
+  await vi.waitFor(() => {
+    expect(wrapper.find(`nav a[href$="/expenses"]`).exists()).toBe(true);
+  });
+  const links = wrapper.findAll(`nav a[href^="/groups/"]`).map((link) => link.attributes("href") ?? "");
+  wrapper.unmount();
+
+  return links;
+}
+
+describe("link to create or join a group", () => {
+  test("says what is created or joined only while the sidebar is wide enough", async () => {
+    const wrapper = await mountAtWidth(WIDTHS.large, "/");
+    const link = (): string => wrapper.get(`nav a[href="/groups/new"]`).text();
+    expect(link()).toBe(enUS.nav.createOrJoinGroup);
+
+    await separator(wrapper).trigger("keydown", { key: "ArrowLeft" });
+
+    expect(link()).toBe(enUS.nav.createOrJoin);
+  });
+});
+
 describe("navigation at each width", () => {
   test("shows the full sidebar with the groups and my balance on a large window", async () => {
     const wrapper = await mountAtWidth(WIDTHS.large, "/");
@@ -71,7 +95,17 @@ describe("navigation at each width", () => {
     const wrapper = await mountAtWidth(WIDTHS.normal, "/");
 
     expect(sidebar(wrapper)?.getAttribute("data-collapsed")).toBe("true");
-    expect(wrapper.find(`a[href="${ITALY_EXPENSES}"]`).exists()).toBe(true);
+    await vi.waitFor(() => {
+      expect(wrapper.find(`a[href="${ITALY_EXPENSES}"]`).exists()).toBe(true);
+    });
+  });
+
+  test("lists the same groups in the sidebar and in the icon rail", async () => {
+    const inSidebar = await groupLinksAt(WIDTHS.large);
+    const inRail = await groupLinksAt(WIDTHS.normal);
+
+    expect(inSidebar).toEqual([ITALY_EXPENSES, "/groups/01900000-0000-7000-8000-000000000002/expenses", "/groups/new"]);
+    expect(inRail).toEqual(inSidebar);
   });
 
   test("shows a top bar and no sidebar on a phone, outside a group", async () => {
@@ -520,5 +554,16 @@ describe("group panel of a large window", () => {
 
     expect(wrapper.find("aside").exists()).toBe(false);
     expect(wrapper.get("main h2").text()).toBe(enUS.expense.title);
+  });
+});
+
+describe("balance of a group in the sidebar", () => {
+  test("keeps its sign on the line of its amount", async () => {
+    const wrapper = await mountAtWidth(WIDTHS.large, "/");
+
+    const balance = await vi.waitUntil(() =>
+      wrapper.findAll("nav span").find((span) => span.element.children.length === 0 && span.text() === "+€86.40"),
+    );
+    expect(balance.classes()).toContain("whitespace-nowrap");
   });
 });

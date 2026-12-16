@@ -1,6 +1,6 @@
 <script setup lang="ts">
   import { useQuery } from "@pinia/colada";
-  import { getGroupQuery, listGroupsQuery } from "@spendid/client";
+  import { getGroupQuery } from "@spendid/client";
   import { computed, useTemplateRef } from "vue";
   import { useI18n } from "vue-i18n";
   import { RouterView, useRoute, useRouter } from "vue-router";
@@ -17,6 +17,7 @@
   import { useLayout } from "../composables/layout";
   import { closeOverlay } from "../composables/overlayHistory";
   import { appIcons } from "../config/icons";
+  import { useGroupList } from "../queries/groups";
   import { groupScreenOf } from "../router/groupScreen";
   import { groupPanelLocation, PANEL_QUERY, PARTICIPANTS_PANEL } from "../router/names";
 
@@ -29,10 +30,10 @@
   const screen = computed(() => groupScreenOf(route));
 
   const { data: group, status, refetch } = useQuery(() => getGroupQuery({ path: { groupId: groupId.value } }));
-  const { data: groupPage } = useQuery(() => listGroupsQuery());
+  const { groups } = useGroupList();
 
   const participantCount = computed(
-    () => groupPage.value?.items.find((item) => item.id === groupId.value)?.summary.activeParticipantCount,
+    () => groups.value?.find((item) => item.id === groupId.value)?.summary.activeParticipantCount,
   );
 
   const participantsOpen = computed({

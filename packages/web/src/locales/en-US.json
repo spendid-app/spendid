@@ -7,6 +7,7 @@
     "label": "Main navigation",
     "overview": "Overview",
     "createOrJoin": "Create or join",
+    "createOrJoinGroup": "Create or join a group",
     "account": "Account",
     "accountSettings": "Account settings",
     "theme": "Theme",
@@ -23,8 +24,77 @@
     "signOut": "Sign out"
   },
   "home": {
-    "title": "spendid",
-    "tagline": "Share expenses with your groups."
+    "title": "Overview",
+    "search": "Search the groups",
+    "searchPlaceholder": "Search a group",
+    "join": "Join a group",
+    "joinShort": "Join",
+    "create": "Create a group",
+    "createShort": "Create",
+    "emptyTitle": "No groups yet",
+    "emptyDescription": "Create a group to share expenses, or join one with the link of an invitation.",
+    "groups": "Groups",
+    "archived": "Archived groups ({count})",
+    "archivedGroups": "Archived groups",
+    "noMatch": "No group matches these filters.",
+    "without": "Without {filter}",
+    "quoted": "“{text}”",
+    "filters": {
+      "open": "Filters",
+      "openActive": "Filters ({count})",
+      "title": "Filters",
+      "show": "Show {count} groups | Show {count} group | Show {count} groups",
+      "currency": "Currency",
+      "allCurrencies": "All currencies",
+      "balance": "Balance",
+      "balances": {
+        "all": "Any balance",
+        "owed": "I am owed",
+        "owe": "I owe",
+        "settled": "Settled"
+      },
+      "role": "Role",
+      "allRoles": "Any role",
+      "roles": {
+        "owner": "Owner",
+        "member": "Member"
+      },
+      "reset": "Reset the filters",
+      "clear": "Clear",
+      "remove": "Remove the filter {filter}"
+    },
+    "owed": "I am owed",
+    "owe": "I owe",
+    "net": "Net {amount}",
+    "groupCount": "{count} group | {count} groups",
+    "totals": {
+      "owed": "Show the group where I am owed {amount} | Show the {count} groups where I am owed {amount}",
+      "owe": "Show the group where I owe {amount} | Show the {count} groups where I owe {amount}",
+      "clear": "Show all groups"
+    },
+    "archive": "Archive",
+    "restore": "Restore",
+    "open": "Open",
+    "openInNewTab": "Open in a new tab",
+    "archiveFailed": "“{group}” could not be archived.",
+    "restoreFailed": "“{group}” could not be restored.",
+    "archivedNotice": "“{group}” was archived.",
+    "undo": "Undo",
+    "actions": "Actions of {group}",
+    "archiveGroup": "Archive {group}",
+    "restoreGroup": "Restore {group}",
+    "columns": {
+      "group": "Group",
+      "participants": "Participants",
+      "totalSpent": "Total spent",
+      "balance": "My balance",
+      "lastActivity": "Last activity"
+    },
+    "sort": {
+      "by": "Sort by {column}",
+      "ascending": "sorted ascending",
+      "descending": "sorted descending"
+    }
   },
   "group": {
     "back": "Back to the groups",

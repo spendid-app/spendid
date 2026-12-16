@@ -1,5 +1,5 @@
 import { flushPromises } from "@vue/test-utils";
-import { describe, expect, test } from "vitest";
+import { describe, expect, test, vi } from "vitest";
 import { LOCALE_STORAGE_KEY } from "../config/i18n";
 import { localeAutonym, matchLocale } from "../i18n";
 import enUS from "../locales/en-US.json";
@@ -87,7 +87,9 @@ describe("language", () => {
     const { wrapper } = await mountHome();
 
     expect(document.documentElement.lang).toBe("fr-FR");
-    expect(wrapper.text()).toContain(frFR.home.tagline);
+    await vi.waitFor(() => {
+      expect(wrapper.text()).toContain(frFR.home.title);
+    });
   });
 
   test("keeps the language chosen by the user over the browser's", async () => {
@@ -99,7 +101,9 @@ describe("language", () => {
     const { wrapper } = await mountHome();
 
     expect(document.documentElement.lang).toBe("en-US");
-    expect(wrapper.text()).toContain(enUS.home.tagline);
+    await vi.waitFor(() => {
+      expect(wrapper.text()).toContain(enUS.home.title);
+    });
   });
 
   test("follows the browser again when the stored choice is not a known locale", async () => {
