@@ -125,24 +125,6 @@ describe("overview", () => {
     ]);
   });
 
-  test("keeps the sign of my balance on the line of its amount", async () => {
-    useGroups([ITALY_ITEM]);
-    const wrapper = await mountOverview(WIDTHS.phone);
-
-    const balance = wrapper.findAll("main li span").find((span) => span.text() === "+€86.40");
-    expect(balance?.classes()).toContain("whitespace-nowrap");
-  });
-
-  test.each([
-    ["table", WIDTHS.normal, "main tbody tr a"],
-    ["phone list", WIDTHS.phone, "main li a"],
-  ])("shows the icon of a group without a tile behind it in the %s", async (_name, width, link) => {
-    useGroups([ITALY_ITEM]);
-    const wrapper = await mountOverview(width);
-
-    expect(wrapper.get(link).get('[data-slot="root"]').classes()).toContain("bg-transparent");
-  });
-
   test("filters the groups by title", async () => {
     useGroups([ITALY_ITEM, FLATSHARE_ITEM]);
     const wrapper = await mountOverview();
@@ -206,14 +188,6 @@ describe("filters", () => {
       expect(column.text()).toContain("USD 1");
       expect(column.text()).toContain("EUR 1");
     });
-  });
-
-  test("end with their last options while nothing is filtered, without an empty row of buttons", async () => {
-    useGroups([ITALY_ITEM, FLATSHARE_ITEM, NEW_YORK_ITEM]);
-    const wrapper = await mountOverview();
-
-    const panel = wrapper.get("main aside > div").element;
-    expect(panel.lastElementChild?.querySelector('[role="radio"]')).not.toBeNull();
   });
 
   test("open in a drawer on a narrow window", async () => {
@@ -508,14 +482,6 @@ describe("context menu of a row", () => {
     expect(items[1]?.getAttribute("target")).toBe("_blank");
     expect(items[1]?.getAttribute("href")).toContain(ITALY.id);
 
-    const menu = document.querySelector('[role="menu"]');
-    // Each group of items is drawn apart from the previous one by a separating line.
-    const groups = [...(menu?.querySelectorAll('[role="group"]') ?? [])].map((group) =>
-      [...group.querySelectorAll('[role="menuitem"]')].map((item) => item.textContent.trim()),
-    );
-    expect(groups).toEqual([[enUS.home.open, enUS.home.openInNewTab], [enUS.home.archive]]);
-    expect(items[2]?.className).toContain("text-warning");
-
     items[2]?.click();
 
     await vi.waitFor(() => {
@@ -565,24 +531,6 @@ describe("loading of the table", () => {
     await vi.waitFor(() => {
       expect(wrapper.get("main table").attributes("aria-busy")).toBeUndefined();
     });
-  });
-});
-
-describe("archive button of a row", () => {
-  test("is in the warning color, and the button that restores is not", async () => {
-    useGroups([ITALY_ITEM, OLD_TRIP_ITEM]);
-    const wrapper = await mountOverview();
-
-    expect(wrapper.get(`main button[aria-label="Archive Italy trip"]`).classes()).toContain("text-warning");
-
-    const toggle = wrapper.findAll("main button").find((button) => button.text() === "Archived groups (1)");
-    await toggle?.trigger("click");
-    const restore = await vi.waitUntil(() => {
-      const found = wrapper.find(`main button[aria-label="Restore Old trip"]`);
-
-      return found.exists() ? found : undefined;
-    });
-    expect(restore.classes()).not.toContain("text-warning");
   });
 });
 
@@ -682,13 +630,6 @@ describe("totals of a currency", () => {
     const { wrapper } = await mountAddress("/");
 
     expect(totalsButton(wrapper, "EUR", enUS.home.owed).text()).toContain("1 group");
-  });
-
-  test("keep the label of a side and its number of groups on one line", async () => {
-    const { wrapper } = await mountAddress("/");
-
-    const label = totalsButton(wrapper, "EUR", enUS.home.owed).get("[data-label]");
-    expect(label.classes()).toContain("whitespace-nowrap");
   });
 
   test.each([

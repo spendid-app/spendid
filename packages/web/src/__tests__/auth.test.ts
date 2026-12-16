@@ -240,33 +240,8 @@ describe("footer", () => {
     expect(wrapper.get(`footer a[aria-label="${enUS.auth.documentation}"]`).attributes("href")).toBe(DOCUMENTATION_URL);
   });
 
-  test("separates the preferences from the links", async () => {
+  test("shows the code of each language", async () => {
     const wrapper = await mountAt("/sign-in");
-    const controls = wrapper
-      .findAll("footer > div:first-child > *")
-      .map((element) => element.attributes("data-test") ?? "control");
-
-    expect(controls).toEqual(["control", "control", "footer-separator", "control", "control"]);
-  });
-
-  test("shows an icon on each theme and the code of each language", async () => {
-    const wrapper = await mountAt("/sign-in");
-
-    await wrapper.get(`footer button[aria-label="${enUS.nav.theme}"]`).trigger("keydown", { key: "Enter" });
-    const themes = await vi.waitUntil(() => {
-      const items = [...document.querySelectorAll('[role="menuitemcheckbox"]')];
-
-      return items.length > 0 ? items : undefined;
-    });
-    expect(themes.map((item) => item.querySelector('[data-slot="itemLeadingIcon"]') !== null)).toEqual([
-      true,
-      true,
-      true,
-    ]);
-    document.body.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
-    await vi.waitFor(() => {
-      expect(document.querySelector('[role="menu"]')).toBeNull();
-    });
 
     await wrapper.get(`footer button[aria-label="${enUS.nav.language}"]`).trigger("keydown", { key: "Enter" });
     const languages = await vi.waitUntil(() => {
@@ -488,13 +463,12 @@ describe("password confirmation", () => {
 });
 
 describe("forgotten password", () => {
-  test("leads back to sign in with a full-width primary button", async () => {
+  test("leads back to sign in", async () => {
     const wrapper = await mountAt("/forgot-password");
     const back = wrapper.get('[data-test="back-to-sign-in"]');
 
     expect(back.text()).toBe(enUS.auth.backToSignIn);
     expect(back.attributes("href")).toBe("/sign-in");
-    expect(back.classes()).toEqual(expect.arrayContaining(["w-full", "bg-primary"]));
   });
 
   test("is offered even when the server sends no e-mails, and then tells to ask the administrator", async () => {

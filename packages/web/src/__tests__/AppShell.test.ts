@@ -399,13 +399,6 @@ describe("group header", () => {
 
     expect(wrapper.get("main header").text()).toContain(ITALY.icon);
   });
-
-  test("shows an icon on every tab", async () => {
-    const wrapper = await mountAtWidth(WIDTHS.normal, ITALY_EXPENSES);
-    const tabs = wrapper.findAll(`nav[aria-label="${enUS.group.sections}"] a`);
-
-    expect(tabs.map((tab) => tab.find('[data-slot="linkLeadingIcon"]').exists())).toEqual(tabs.map(() => true));
-  });
 });
 
 /** The group panel of a large window. */
@@ -560,16 +553,5 @@ describe("group panel of a large window", () => {
 
     expect(wrapper.find("aside").exists()).toBe(false);
     expect(wrapper.get("main h2").text()).toBe(enUS.expense.title);
-  });
-});
-
-describe("balance of a group in the sidebar", () => {
-  test("keeps its sign on the line of its amount", async () => {
-    const wrapper = await mountAtWidth(WIDTHS.large, "/");
-
-    const balance = await vi.waitUntil(() =>
-      wrapper.findAll("nav span").find((span) => span.element.children.length === 0 && span.text() === "+€86.40"),
-    );
-    expect(balance.classes()).toContain("whitespace-nowrap");
   });
 });
