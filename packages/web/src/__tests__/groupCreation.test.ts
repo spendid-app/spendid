@@ -332,6 +332,9 @@ describe("creating a group", () => {
 
     await remove(0)?.trigger("click");
     expect(screen().findAll('[data-test="participant"]')).toHaveLength(3);
+    await vi.waitFor(() => {
+      expect(screen().get('[role="tooltip"]').text()).toContain(enUS.groupForm.removeMe);
+    });
 
     await screen().get('[data-test="select-me"]').trigger("click");
     expect(remove(0)?.attributes("aria-disabled")).toBe("false");
