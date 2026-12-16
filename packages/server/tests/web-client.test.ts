@@ -1,38 +1,15 @@
 import { describe, expect, test } from "bun:test";
-import { mkdirSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
 import { AUTH_PREFIX } from "../src/auth/paths";
 import { HEALTH_PATH } from "../src/routes/health";
 import { READY_PATH } from "../src/routes/readiness";
-import {
-  HASHED_ASSETS_PATH,
-  HASHED_ASSET_CACHE_CONTROL,
-  REVALIDATED_CACHE_CONTROL,
-  WEB_CLIENT_INDEX,
-} from "../src/routes/web-client";
+import { HASHED_ASSETS_PATH, HASHED_ASSET_CACHE_CONTROL, REVALIDATED_CACHE_CONTROL } from "../src/routes/web-client";
 import { API_PREFIX } from "../src/utils/openapi";
 import { createOfflineApp } from "./accounts";
 import { errorCode } from "./error-body";
 import { temporaryFolder } from "./temporary-folders";
+import { ASSET_CONTENT, ASSET_NAME, INDEX_PAGE, MANIFEST_NAME, writeWebClientBuild } from "./web-client-build";
 
-const INDEX_PAGE = "<!doctype html><title>spendid</title>";
-const ASSET_NAME = "index-Bx3k9f.js";
-const ASSET_CONTENT = "console.log('spendid');";
-const MANIFEST_NAME = "manifest.webmanifest";
-
-/** Writes a build of the web client as Vite lays it out: the index page, hashed assets, and files kept by name. */
-function writeBuild(): string {
-  const directory = temporaryFolder("web-client");
-
-  mkdirSync(join(directory, HASHED_ASSETS_PATH));
-  writeFileSync(join(directory, WEB_CLIENT_INDEX), INDEX_PAGE);
-  writeFileSync(join(directory, HASHED_ASSETS_PATH, ASSET_NAME), ASSET_CONTENT);
-  writeFileSync(join(directory, MANIFEST_NAME), "{}");
-
-  return directory;
-}
-
-const app = createOfflineApp({ webClientDir: writeBuild() });
+const app = createOfflineApp({ webClientDir: writeWebClientBuild() });
 
 async function expectIndexPage(response: Response): Promise<void> {
   expect(response.status).toBe(200);
