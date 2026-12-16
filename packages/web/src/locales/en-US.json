@@ -144,11 +144,11 @@
     "title": "Account"
   },
   "emojiPicker": {
-    "search": "Search an emoji",
-    "noResult": "No emoji matches this search.",
-    "loadError": "The emojis could not be loaded.",
-    "remove": "Remove the emoji",
-    "categoriesLabel": "Emoji categories",
+    "search": "Search an icon",
+    "noResult": "No icon matches this search.",
+    "loadError": "The icons could not be loaded.",
+    "remove": "Remove the icon",
+    "categoriesLabel": "Icon categories",
     "categories": {
       "smileys": "Smileys and emotion",
       "people": "People and body",
@@ -190,7 +190,7 @@
     "errors": {
       "required": "This field is required.",
       "titleTooLong": "The title has at most {max} characters.",
-      "notAnEmoji": "Enter a single emoji.",
+      "notAnEmoji": "Choose a single icon.",
       "descriptionTooLong": "The description has at most {max} characters.",
       "currency": "Choose a currency.",
       "nameTooLong": "A name has at most {max} characters.",
