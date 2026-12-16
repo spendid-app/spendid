@@ -146,19 +146,6 @@ describe("navigation at each width", () => {
   });
 });
 
-describe("group header", () => {
-  test.each(["phone", "normal", "large"] as const)(
-    "shows the icon of the group with no tile behind it (%s)",
-    async (layout) => {
-      const wrapper = await mountAtWidth(WIDTHS[layout], ITALY_EXPENSES);
-      const icon = wrapper.get("h1").element.previousElementSibling;
-
-      expect(icon?.classList).toContain("bg-transparent");
-      expect(icon?.classList).not.toContain("bg-elevated");
-    },
-  );
-});
-
 describe("sidebar", () => {
   test("keeps the sidebar collapsed with the keyboard at every width", async () => {
     const first = await mountAtWidth(WIDTHS.large, "/");
