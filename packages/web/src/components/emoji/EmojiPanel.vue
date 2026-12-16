@@ -126,7 +126,7 @@
         class="flex h-full flex-col items-center justify-center gap-2 p-2 text-center text-sm text-muted"
         role="status"
       >
-        <UIcon :name="appIcons.noMatch" class="size-8" />
+        <UIcon :name="appIcons.noMatch" class="size-6" />
         <p>{{ t("emojiPicker.noResult") }}</p>
       </div>
       <EmojiGrid
