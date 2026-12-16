@@ -7,6 +7,7 @@ import { localeAutonym } from "../i18n";
 import enUS from "../locales/en-US.json";
 import { REDIRECT_QUERY, ROUTE_NAMES } from "../router/names";
 import { redirectTarget } from "../router/redirect";
+import { useSyncNoticeStore } from "../stores/syncNotices";
 import { API_URL, errorResponse, serverInfo, serverInfoHandler, useMockedApi } from "./support/api";
 import { emptyLocalDatabase } from "./support/localDatabase";
 import { ITALY, mountShellAt, setWindowWidth, shellHandlers, useCleanBrowser, WIDTHS } from "./support/shell";
@@ -600,6 +601,35 @@ describe("sign-out", () => {
 
     await vi.waitFor(async () => {
       expect(await database.groups.count()).toBe(0);
+    });
+  });
+
+  test("forgets what the synchronizations told the account", async () => {
+    server.use(
+      ...shellHandlers(),
+      authRoute(AUTH_ROUTES.signOut, () => HttpResponse.json({ success: true })),
+    );
+    const { wrapper } = await mountShellAt("/");
+    const notices = useSyncNoticeStore(wrapper.vm.$pinia);
+    notices.report({
+      kind: "rejected",
+      groupId: ITALY.id,
+      entity: "participant",
+      name: "Ann",
+      code: "name_taken",
+      dropped: 0,
+    });
+
+    await wrapper.get(`button[aria-label="${enUS.nav.account}"]`).trigger("keydown", { key: "Enter" });
+    const item = await vi.waitUntil(() =>
+      [...document.querySelectorAll<HTMLElement>('[role="menuitem"]')].find((element) =>
+        element.textContent.includes(enUS.nav.signOut),
+      ),
+    );
+    item.click();
+
+    await vi.waitFor(() => {
+      expect(notices.notices).toEqual([]);
     });
   });
 

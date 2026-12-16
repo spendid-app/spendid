@@ -14,6 +14,8 @@ interface SyncNoticeStore {
   notices: Readonly<Ref<DeepReadonly<ShownNotice[]>>>;
   report: (notice: SyncNotice) => void;
   dismiss: (id: number) => void;
+  /** Removes every notice, at the end of the session they belong to. */
+  clear: () => void;
 }
 
 /** Holds what the synchronizations told the user: refused changes, and changes a gone group lost. */
@@ -30,5 +32,9 @@ export const useSyncNoticeStore = defineStore("syncNotices", function syncNotice
     notices.value = notices.value.filter((shown) => shown.id !== id);
   }
 
-  return { notices: readonly(notices), report, dismiss };
+  function clear(): void {
+    notices.value = [];
+  }
+
+  return { notices: readonly(notices), report, dismiss, clear };
 });
