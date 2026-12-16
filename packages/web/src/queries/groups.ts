@@ -5,6 +5,7 @@ import {
   useQueryCache,
   type DataStateStatus,
   type EntryKey,
+  type QueryCache,
 } from "@pinia/colada";
 import { archiveGroupMutation, listGroups, schemas, unarchiveGroupMutation, type GroupListItem } from "@spendid/client";
 import { computed, type ComputedRef, type Ref } from "vue";
@@ -54,6 +55,11 @@ export function useGroupList(): GroupListState {
   return { groups: data, status, loading: isLoading, refetch };
 }
 
+/** Reads the list of groups again, once a group was added or changed. */
+export async function invalidateGroupList(cache: QueryCache): Promise<void> {
+  await cache.invalidateQueries({ key: GROUP_LIST_KEY });
+}
+
 /** Archives and restores groups for the signed-in account only. */
 interface GroupArchiving {
   /** Archives or restores a group; rejects when the server did not take it. */
@@ -67,7 +73,7 @@ export function useGroupArchiving(): GroupArchiving {
   const cache = useQueryCache();
 
   async function refresh(): Promise<void> {
-    await cache.invalidateQueries({ key: GROUP_LIST_KEY });
+    await invalidateGroupList(cache);
   }
 
   const archive = useMutation({ ...archiveGroupMutation(), onSettled: refresh });

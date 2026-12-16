@@ -143,8 +143,41 @@
   "account": {
     "title": "Account"
   },
-  "createOrJoin": {
-    "title": "Create or join a group"
+  "groupForm": {
+    "title": "New group",
+    "settings": "Group settings",
+    "fields": {
+      "title": "Title",
+      "icon": "Icon (emoji)",
+      "description": "Description",
+      "currency": "Currency"
+    },
+    "placeholders": {
+      "title": "Italy trip",
+      "icon": "🍕",
+      "participant": "Name"
+    },
+    "currencyOption": "{code} — {name}",
+    "currencySearch": "Search a currency",
+    "participants": "Participants",
+    "me": "{name} (me)",
+    "meUnnamed": "Me",
+    "participantName": "Name of participant {number}",
+    "addParticipant": "Add a participant",
+    "removeParticipant": "Remove {name}",
+    "removeUnnamedParticipant": "Remove this participant",
+    "cancel": "Cancel",
+    "submit": "Create the group",
+    "errors": {
+      "required": "This field is required.",
+      "titleTooLong": "The title has at most {max} characters.",
+      "notAnEmoji": "Enter a single emoji.",
+      "descriptionTooLong": "The description has at most {max} characters.",
+      "currency": "Choose a currency.",
+      "nameTooLong": "A name has at most {max} characters.",
+      "nameTaken": "Another participant is already named “{name}”.",
+      "tooManyParticipants": "A group has at most {max} participants."
+    }
   },
   "panel": {
     "label": "Group details",

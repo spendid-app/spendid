@@ -68,6 +68,8 @@ export const appIcons = {
   back: "i-tabler-arrow-left",
   participants: "i-tabler-users",
   invite: "i-tabler-user-plus",
+  addParticipant: "i-tabler-user-plus",
+  removeParticipant: "i-tabler-x",
   more: "i-tabler-dots",
   openGroup: "i-tabler-arrow-right",
   openInNewTab: "i-tabler-external-link",
