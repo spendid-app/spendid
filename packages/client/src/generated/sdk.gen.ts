@@ -395,7 +395,7 @@ export const readChanges = <ThrowOnError extends boolean = false>(options: Optio
 /**
  * Read the activity
  *
- * Entries of the log of the group, newest first, without the state of their entities.
+ * Entries of the log of the group, newest first, without the state of their entities. With expenseId, the entries of that expense alone.
  */
 export const readActivity = <ThrowOnError extends boolean = false>(options: Options<ReadActivityData, ThrowOnError>): RequestResult<ReadActivityResponses, ReadActivityErrors, ThrowOnError> => (options.client ?? client).get<ReadActivityResponses, ReadActivityErrors, ThrowOnError>({
     requestValidator: async (data) => await z.object({

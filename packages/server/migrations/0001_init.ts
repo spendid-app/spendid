@@ -331,7 +331,7 @@ async function createLog(db: Kysely<unknown>): Promise<void> {
   await db.schema
     .createIndex("change_log_entity")
     .on("change_log")
-    .columns(["group_id", "entity", "entity_id"])
+    .columns(["group_id", "entity", "entity_id", "seq"])
     .execute();
   await db.schema.createIndex("change_log_time").on("change_log").columns(["group_id", "created_at", "seq"]).execute();
   await db.schema

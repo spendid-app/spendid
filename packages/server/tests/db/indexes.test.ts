@@ -46,6 +46,18 @@ const LOOKUPS: readonly Lookup[] = [
         .where("entity_id", "=", OTHER_ID),
   ],
   [
+    "change_log_entity",
+    (db) =>
+      db
+        .selectFrom("change_log")
+        .select("seq")
+        .where("group_id", "=", ID)
+        .where("entity", "=", "expense")
+        .where("entity_id", "=", OTHER_ID)
+        .orderBy("seq", "desc")
+        .limit(ACTIVITY_PAGE_SIZE + 1),
+  ],
+  [
     "change_log_time",
     (db) =>
       db
