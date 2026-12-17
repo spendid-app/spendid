@@ -1,3 +1,4 @@
+import { deburr } from "es-toolkit";
 import type { AppLocale } from "../../config/i18n";
 import { isSingleEmoji } from "./singleEmoji";
 
@@ -60,7 +61,7 @@ const SOURCES: Record<AppLocale, () => Promise<{ default: readonly EmojiEntry[] 
 
 /** A text as a search compares it: without case, accents or ligatures. */
 function searchKey(text: string): string {
-  return text.toLowerCase().normalize("NFKD").replaceAll(/\p{M}/gu, "").replaceAll("œ", "oe").replaceAll("æ", "ae");
+  return deburr(text.normalize("NFKD").replaceAll(/\p{M}/gu, "").toLowerCase());
 }
 
 function toEmojis(entries: readonly EmojiEntry[]): Emoji[] {

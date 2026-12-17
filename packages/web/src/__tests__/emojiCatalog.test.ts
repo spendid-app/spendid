@@ -39,6 +39,10 @@ describe("the emoji catalog", () => {
     expect(await found("fr-FR", "cafe")).toContain("☕");
   });
 
+  test("reads a letter whose accent is part of it as its plain letter", async () => {
+    expect(await found("fr-FR", "cœur røuge")).toContain("❤️");
+  });
+
   test("finds nothing for a word that no emoji has", async () => {
     expect(await found("en-US", "xqzwv")).toEqual([]);
   });
