@@ -14,11 +14,6 @@
   const emit = defineEmits<{ close: [] }>();
 
   const { t } = useI18n();
-
-  /* A click beside the modal would discard what was typed. */
-  function keepOpen(event: Event): void {
-    event.preventDefault();
-  }
 </script>
 
 <template>
@@ -26,7 +21,6 @@
     :open="open"
     :title="t('groupForm.title')"
     :fullscreen="fullscreen"
-    :content="{ onInteractOutside: keepOpen }"
     :ui="{ content: fullscreen ? '' : 'sm:max-w-2xl lg:max-w-4xl' }"
     @update:open="emit('close')"
   >

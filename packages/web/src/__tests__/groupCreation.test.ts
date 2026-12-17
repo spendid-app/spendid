@@ -247,6 +247,21 @@ describe("creating a group", () => {
     });
   });
 
+  test("closes on a click outside, even over a form being filled", async () => {
+    server.use(...shellHandlers());
+    setWindowWidth(WIDTHS.large);
+    const { wrapper, router } = await mountShellAt(`/groups/${ITALY.id}/expenses`);
+    await untilGroupShown(wrapper);
+    await router.push("/groups/new");
+    await flushPromises();
+    await screen().get('input[name="title"]').setValue("Road trip");
+
+    await vi.waitFor(() => {
+      wrapper.get("main").element.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true }));
+      expect(router.currentRoute.value.path).toBe(`/groups/${ITALY.id}/expenses`);
+    });
+  });
+
   test("replaces the form with the new group, so going back shows the page under the form", async () => {
     const received: Received = { creations: [], batches: [] };
     server.use(...groupServer(received), ...shellHandlers());
