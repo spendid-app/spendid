@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 import { calendarDateOf, formatCalendarDate, formatDayHeading } from "../dates";
-import { rowsByDay, totalSpentMinor } from "../expenseList";
+import { rowsByDay } from "../expenseList";
 import { groupBalancesOf } from "../groupBalances";
 import { ANA, BEN, CHLOE, expenseOf, reimbursementOf, tripIn } from "./support/expenses";
 
@@ -23,19 +23,6 @@ describe("rowsByDay", () => {
 
   test("gives no heading without expenses", () => {
     expect(rowsByDay([])).toEqual([]);
-  });
-});
-
-describe("totalSpentMinor", () => {
-  test("adds the expenses without the reimbursements", () => {
-    expect(totalSpentMinor([expenseOf(1), expenseOf(2, { amountMinor: 250 }), reimbursementOf(3, 3000)])).toBe("9250");
-  });
-
-  test("stays exact beyond what a number holds", () => {
-    const largest = 1_000_000_000_000;
-    const expenses = Array.from({ length: 10_000 }, (_, index) => expenseOf(index, { amountMinor: largest }));
-
-    expect(totalSpentMinor([...expenses, expenseOf(10_000, { amountMinor: 1 })])).toBe("10000000000000001");
   });
 });
 

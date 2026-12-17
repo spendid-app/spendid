@@ -18,7 +18,7 @@
   const { view, rows } = defineProps<ExpenseCardsProps>();
 
   const { t } = useI18n();
-  const { payersOf, kindOf, amountText } = useGroupTexts(() => view);
+  const { payersOf, categoryOf, kindOf, amountText } = useGroupTexts(() => view);
   const list = useTemplateRef("list");
   const { drawn, heightBefore, heightAfter, measure, dayText, replaces } = useExpenseRows({
     list,
@@ -59,7 +59,10 @@
             data-test="row-payers"
           >
             <template #payers><ParticipantNames :parts="payersOf(row.expense)" /></template>
-            <template #category>{{ kindOf(row.expense) }}</template>
+            <template #category>
+              <span v-if="categoryOf(row.expense)" aria-hidden="true">{{ categoryOf(row.expense)?.icon }} </span>
+              {{ kindOf(row.expense) }}
+            </template>
           </Translation>
         </RouterLink>
       </li>

@@ -1,9 +1,10 @@
 import { useResizeObserver } from "@vueuse/core";
-import { useWindowVirtualizer, type VirtualItem } from "@tanstack/vue-virtual";
+import { useVirtualizer, type VirtualItem } from "@tanstack/vue-virtual";
 import { computed, onMounted, shallowRef, toValue, type ComputedRef, type MaybeRefOrGetter } from "vue";
+import { useScrollArea } from "./scrollArea";
 
-/** What a long list draws of its rows, out of those around the window. */
-interface WindowRows {
+/** What a long list draws of its rows, out of those around what its scroll area shows. */
+interface ScrollRows {
   /** The rows to draw, by their index. */
   items: ComputedRef<VirtualItem[]>;
   /** Height of the rows above the first one drawn, in CSS pixels. */
@@ -14,7 +15,7 @@ interface WindowRows {
   measure: (element: unknown) => void;
 }
 
-interface WindowRowsOptions {
+interface ScrollRowsOptions {
   /** The element that holds the rows. */
   list: MaybeRefOrGetter<HTMLElement | null>;
   count: MaybeRefOrGetter<number>;
@@ -26,34 +27,44 @@ interface WindowRowsOptions {
 }
 
 /**
- * Draws only the rows of a list that are in the window, so that a list of thousands scrolls as a short one does.
+ * Draws only the rows of a list that its scroll area shows, so that a list of thousands scrolls as a short one does.
  *
- * The page itself scrolls, not the list.
+ * The nearest scroll area scrolls, not the list.
  */
-export function useWindowRows(options: WindowRowsOptions): WindowRows {
+export function useScrollRows(options: ScrollRowsOptions): ScrollRows {
   const { list, count, estimateHeight, keyOf, overscan } = options;
-  /** Distance from the top of the page to the list, which changes with what the page shows above it. */
+  const { area, content } = useScrollArea();
+  /** Distance from the top of the content of the area to the list, which changes with what shows above it. */
   const offsetTop = shallowRef(0);
 
   function readOffset(): void {
     const element = toValue(list);
 
-    if (element !== null) {
-      offsetTop.value = element.getBoundingClientRect().top + window.scrollY;
+    if (element !== null && area.value !== null) {
+      offsetTop.value =
+        element.getBoundingClientRect().top - area.value.getBoundingClientRect().top + area.value.scrollTop;
     }
   }
 
   onMounted(readOffset);
-  useResizeObserver(document.body, readOffset);
+  useResizeObserver(content, readOffset);
 
-  const virtualizer = useWindowVirtualizer<HTMLElement>(
-    computed(() => ({
-      count: toValue(count),
-      estimateSize: estimateHeight,
-      getItemKey: keyOf,
-      overscan,
-      scrollMargin: offsetTop.value,
-    })),
+  const virtualizer = useVirtualizer<HTMLElement, HTMLElement>(
+    computed(() => {
+      /* Read here, so that the rows follow the area once it is attached, after the list mounted. */
+      const scrollElement = area.value;
+
+      return {
+        count: toValue(count),
+        getScrollElement: () => scrollElement,
+        estimateSize: estimateHeight,
+        getItemKey: keyOf,
+        overscan,
+        scrollMargin: offsetTop.value,
+        /* Until the area is measured, it is taken to fill the window. */
+        initialRect: { width: window.innerWidth, height: window.innerHeight },
+      };
+    }),
   );
   const items = computed(() => virtualizer.value.getVirtualItems());
 

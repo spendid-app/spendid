@@ -16,8 +16,8 @@
   import { useLayout } from "../composables/layout";
   import { useGroupSync, useLocalGroup } from "../composables/localGroup";
   import { closeOverlay } from "../composables/overlayHistory";
+  import { provideScrollArea } from "../composables/scrollArea";
   import { appIcons } from "../config/icons";
-  import { totalSpentMinor } from "../expenseList";
   import { groupScreenOf } from "../router/groupScreen";
   import { groupPanelLocation, PANEL_QUERY, PARTICIPANTS_PANEL } from "../router/names";
 
@@ -53,7 +53,6 @@
   );
 
   const activeParticipants = computed(() => loaded.value?.participants.filter(({ archived }) => !archived) ?? []);
-  const totalSpent = computed(() => totalSpentMinor(loaded.value?.expenses ?? []));
 
   const participantsOpen = computed({
     get: () => screen.value.participantsAsked,
@@ -69,6 +68,7 @@
   });
 
   const groupPanel = useTemplateRef("groupPanel");
+  provideScrollArea("group", { area: useTemplateRef("scrolled"), content: useTemplateRef("scrolledContent") });
   const { collapsed: panelCollapsed, setCollapsed: setPanelCollapsed } = useGroupPanelVisibility();
 
   /** A large window shows the participants in its panel, the others in a dialog over the page. */
@@ -104,16 +104,17 @@
       <GroupHeader
         :group="loaded.group"
         :participants="activeParticipants"
-        :total-spent-minor="totalSpent"
         :section="screen.section"
         :layout="layout"
         @open-participants="openParticipants"
       />
       <GroupTabs v-if="layout === 'normal'" :group-id="groupId" />
-      <div class="flex min-h-0 flex-1 flex-col">
-        <SyncNotices v-if="expensesListed" :group-id="groupId" />
-        <GroupSectionContent v-if="layout === 'large'" section="expenses" :view="loaded" />
-        <RouterView v-else :view="loaded" />
+      <div ref="scrolled" class="relative min-h-0 flex-1 overflow-y-auto">
+        <div ref="scrolledContent" class="flex min-h-full flex-col">
+          <SyncNotices v-if="expensesListed" :group-id="groupId" />
+          <GroupSectionContent v-if="layout === 'large'" section="expenses" :view="loaded" />
+          <RouterView v-else :view="loaded" />
+        </div>
       </div>
       <GroupBottomBar v-if="layout === 'phone'" :group-id="groupId" :section="screen.section" />
     </div>

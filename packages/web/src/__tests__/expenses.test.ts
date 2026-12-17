@@ -134,7 +134,7 @@ describe("list of the expenses", () => {
 
       expect(rows[4]).toBe("Tuesday, December 2, 2025");
 
-      for (const text of ["Hotel", "AnaMe, Ben", enUS.expense.uncategorized]) {
+      for (const text of ["Hotel", "Ana(me), Ben", enUS.expense.uncategorized]) {
         expect(rows[5]).toContain(text);
       }
     },
@@ -155,16 +155,16 @@ describe("list of the expenses", () => {
       .map((row) => row.findAll("td").map((cell) => cell.text()));
 
     expect(shared?.slice(1)).toEqual([
-      "Dec 3, 2026",
-      `${RESTAURANT.icon} ${RESTAURANT.name}`,
-      "AnaMe",
-      enUS.expenses.everyone,
-      enUS.expenses.splitMethods.even,
       "€90.00",
+      "Ana(me)",
+      enUS.expenses.everyone,
+      `${RESTAURANT.icon} ${RESTAURANT.name}`,
+      enUS.expenses.splitMethods.even,
+      "Dec 3, 2026",
     ]);
-    expect(taxi?.[4]).toBe("Ben, Chloé");
+    expect(taxi?.[3]).toBe("Ben, Chloé");
     expect(taxi?.[5]).toBe(enUS.expenses.splitMethods.amounts);
-    expect(reimbursement?.[4]).toBe("AnaMe");
+    expect(reimbursement?.[3]).toBe("Ana(me)");
     expect(reimbursement?.[5]).toBe("");
   });
 
@@ -187,7 +187,7 @@ describe("list of the expenses", () => {
         payers.map((cell) => cell.findAll('[data-test="me"]').length).toSorted((left, right) => left - right),
       ).toEqual([0, 1]);
       expect(payers.map((cell) => cell.text())).toContain(
-        layout === "phone" ? "Ben, AnaMe · Restaurant" : "Ben, AnaMe",
+        layout === "phone" ? `Ben, Ana(me) · ${RESTAURANT.icon} Restaurant` : "Ben, Ana(me)",
       );
     },
   );
@@ -205,10 +205,10 @@ describe("list of the expenses", () => {
   });
 
   test.each([
-    ["EUR", "€1,234.56", "Total €1,234.56"],
-    ["JPY", "¥123,456", "Total ¥123,456"],
-    ["TND", "TND 123.456", "Total TND 123.456"],
-  ])("writes the amounts with the decimals of the currency (%s)", async (currency, amount, total) => {
+    ["EUR", "€1,234.56"],
+    ["JPY", "¥123,456"],
+    ["TND", "TND 123.456"],
+  ])("writes the amounts with the decimals of the currency (%s)", async (currency, amount) => {
     const expense = expenseOf(1, {
       amountMinor: 123_456,
       payers: [{ participantId: ANA.id, amountMinor: 123_456 }],
@@ -218,7 +218,6 @@ describe("list of the expenses", () => {
     const [, row] = rowTexts(wrapper).map((text) => text.replaceAll("\u00A0", " "));
 
     expect(row).toContain(amount);
-    expect(part(wrapper, "total-spent").text().replaceAll("\u00A0", " ")).toBe(total);
   });
 
   test("draws only the rows of a long list that the window shows, and counts them all", async () => {
@@ -245,8 +244,8 @@ describe("beside the list", () => {
 
     expect(wrapper.find('[data-test="expense"]').exists()).toBe(true);
     expect(part(wrapper, "my-balance").text()).toContain("+€50.00");
-    expect(lines(wrapper, "balances")).toEqual(["AnaMe+€50.00", "Ben-€20.00", "Chloé-€30.00"]);
-    expect(lines(wrapper, "settlement")).toEqual(["Chloé pays AnaMe€30.00", "Ben pays AnaMe€20.00"]);
+    expect(lines(wrapper, "balances")).toEqual(["Ana(me)+€50.00", "Ben-€20.00", "Chloé-€30.00"]);
+    expect(lines(wrapper, "settlement")).toEqual(["Chloé pays Ana(me)€30.00", "Ben pays Ana(me)€20.00"]);
   });
 
   test("says that everyone is settled up", async () => {
@@ -258,15 +257,6 @@ describe("beside the list", () => {
 });
 
 describe("header of the group", () => {
-  test.each(["phone", "normal", "large"] as const)(
-    "shows the total spent without the reimbursements (%s)",
-    async (layout) => {
-      const { wrapper } = await openTrip(WIDTHS[layout], EXPENSES_PATH, [expenseOf(1), reimbursementOf(2, 3000)]);
-
-      expect(part(wrapper, "total-spent").text()).toBe("Total €90.00");
-    },
-  );
-
   test("shows the initials of the participants", async () => {
     const { wrapper } = await openTrip(WIDTHS.normal, EXPENSES_PATH, []);
     const initials = part(wrapper, "initials")
@@ -301,8 +291,8 @@ describe("detail of an expense", () => {
     expect(part(wrapper, "date-and-category").text()).toContain("Dec 3, 2026");
     expect(part(wrapper, "date-and-category").text()).toContain(RESTAURANT.name);
     expect(part(wrapper, "description").text()).toBe("Last evening’s dinner.");
-    expect(lines(wrapper, "payers")).toEqual(["AnaMe€60.00", "Ben€28.00"]);
-    expect(lines(wrapper, "shares")).toEqual(["AnaMe1 share€22.00", "Chloé3 shares€66.00"]);
+    expect(lines(wrapper, "payers")).toEqual(["Ana(me)€60.00", "Ben€28.00"]);
+    expect(lines(wrapper, "shares")).toEqual(["Ana(me)1 share€22.00", "Chloé3 shares€66.00"]);
   });
 
   test("shows the percentages of the shares", async () => {
@@ -315,7 +305,7 @@ describe("detail of an expense", () => {
     });
     const { wrapper } = await openTrip(WIDTHS.normal, pathOf(expense), [expense]);
 
-    expect(lines(wrapper, "shares")).toEqual(["AnaMe25%€22.50", "Ben75%€67.50"]);
+    expect(lines(wrapper, "shares")).toEqual(["Ana(me)25%€22.50", "Ben75%€67.50"]);
   });
 
   test("says who received a reimbursement", async () => {
@@ -324,7 +314,7 @@ describe("detail of an expense", () => {
 
     expect(wrapper.text()).toContain(enUS.expense.receivedBy);
     expect(lines(wrapper, "payers")).toEqual(["Ben€30.00"]);
-    expect(lines(wrapper, "shares")).toEqual(["AnaMe€30.00"]);
+    expect(lines(wrapper, "shares")).toEqual(["Ana(me)€30.00"]);
   });
 
   test("says who added the expense from the local copy, and nothing of an edit when there was none", async () => {
@@ -436,7 +426,6 @@ describe("deleting an expense", () => {
         expect(sent).toMatchObject([{ type: "expense.delete", entityId: taxi.id, baseRev: 1 }]);
       });
       expect(rowTexts(wrapper)[1]).toContain("Museum");
-      expect(part(wrapper, "total-spent").text()).toBe("Total €90.00");
     },
   );
 

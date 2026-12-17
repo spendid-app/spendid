@@ -5,7 +5,7 @@ import { EXPENSE_ROWS_OVERSCAN } from "../config/expenses";
 import { calendarDateOf, formatDayHeading } from "../dates";
 import type { ExpenseListRow } from "../expenseList";
 import { groupScreenOf } from "../router/groupScreen";
-import { useWindowRows } from "./windowRows";
+import { useScrollRows } from "./scrollRows";
 
 /** Expected heights of the rows of a list, in CSS pixels. */
 type RowHeights = Readonly<Record<ExpenseListRow["kind"], number>>;
@@ -56,7 +56,7 @@ export function useExpenseRows({ list, rows, heights }: ExpenseRowsOptions): Exp
   const { t, locale } = useI18n();
   const route = useRoute();
 
-  const { items, heightBefore, heightAfter, measure } = useWindowRows({
+  const { items, heightBefore, heightAfter, measure } = useScrollRows({
     list,
     count: () => toValue(rows).length,
     estimateHeight: (index) => heights[toValue(rows)[index]?.kind ?? "expense"],

@@ -23,7 +23,6 @@
   import { appIcons } from "../../config/icons";
   import { useServerInfo } from "../../queries/serverInfo";
   import EmojiPicker from "../emoji/EmojiPicker.vue";
-  import MeBadge from "../MeBadge.vue";
   import TooltipButton from "../TooltipButton.vue";
   import { groupCreationSchema, type GroupCreationForm, type GroupCreationValues } from "./schemas";
 
@@ -205,7 +204,13 @@
                   :ui="{ base: layout === 'phone' ? 'pe-12' : 'pe-24' }"
                 >
                   <template #trailing>
-                    <MeBadge v-if="participant.id === state.meId" />
+                    <span
+                      v-if="participant.id === state.meId"
+                      class="text-sm font-semibold text-primary"
+                      data-test="me"
+                    >
+                      {{ t("participant.me") }}
+                    </span>
                     <UButton
                       v-else-if="layout === 'phone'"
                       size="sm"

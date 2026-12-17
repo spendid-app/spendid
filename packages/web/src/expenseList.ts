@@ -42,17 +42,3 @@ export function rowsByDay(expenses: readonly Expense[]): ExpenseListRow[] {
 
   return rows;
 }
-
-/**
- * Adds what a group spent: its expenses without the reimbursements.
- *
- * @returns The total in minor units, as a decimal string: it can exceed what a number holds exactly.
- */
-export function totalSpentMinor(expenses: readonly Expense[]): string {
-  const total = expenses.reduce(
-    (sum, expense) => (isReimbursement(expense) ? sum : sum + BigInt(expense.amountMinor)),
-    0n,
-  );
-
-  return total.toString();
-}

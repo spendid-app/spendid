@@ -109,8 +109,7 @@
     "more": "More",
     "participants": "No participants | {count} participant | {count} participants",
     "invite": "Invite",
-    "participantsTitle": "Participants",
-    "total": "Total {amount}"
+    "participantsTitle": "Participants"
   },
   "sync": {
     "rejected": "Your change to {entity} was refused.",
@@ -334,7 +333,8 @@
     "goneDescription": "It was deleted, perhaps by another member of the group."
   },
   "participant": {
-    "me": "Me"
+    "me": "Me",
+    "meHint": "(me)"
   },
   "expenses": {
     "emptyTitle": "No expenses yet",
@@ -344,7 +344,7 @@
       "category": "Category",
       "date": "Date",
       "paidBy": "Paid by",
-      "for": "For",
+      "paidFor": "Paid for",
       "split": "Split",
       "amount": "Amount"
     },

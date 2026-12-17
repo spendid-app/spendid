@@ -30,14 +30,24 @@
   const COLUMN_COUNT = 7;
   const CELL = "truncate border-b border-default px-3 py-2.5 first:ps-4 last:pe-4 sm:first:ps-6 sm:last:pe-6";
   const HEADER_CELL = `${CELL} font-semibold text-muted`;
+
+  /** How a column that only a wide enough list shows hides its cells, and their content. */
+  interface OptionalColumn {
+    cell: string;
+    content: string;
+  }
+
   /**
-   * A column that a narrow list leaves out, the day headings already giving the date.
+   * The columns that the list shows as its width allows.
    *
-   * It keeps its cells at no width rather than none: the day headings span every column, which would otherwise make
-   * up the missing ones.
+   * They come in this order: the category, who the expense is for, then how it is split. A hidden column keeps its cells at no width rather than none: the day headings span every column,
+   * which would otherwise make up the missing ones.
    */
-  const WIDE_ONLY = "@max-4xl:w-0 @max-4xl:px-0";
-  const WIDE_ONLY_CONTENT = "@max-4xl:hidden";
+  const OPTIONAL_COLUMNS = {
+    category: { cell: "@max-3xl:w-0 @max-3xl:px-0", content: "@max-3xl:hidden" },
+    beneficiaries: { cell: "@max-4xl:w-0 @max-4xl:px-0", content: "@max-4xl:hidden" },
+    split: { cell: "@max-5xl:w-0 @max-5xl:px-0", content: "@max-5xl:hidden" },
+  } as const satisfies Record<string, OptionalColumn>;
 </script>
 
 <template>
@@ -51,16 +61,18 @@
       <thead class="sticky top-0 z-10 bg-default">
         <tr aria-rowindex="1">
           <th scope="col" class="text-start" :class="HEADER_CELL">{{ t("expenses.columns.title") }}</th>
-          <th scope="col" class="w-30 text-start" :class="[HEADER_CELL, WIDE_ONLY]">
-            <span :class="WIDE_ONLY_CONTENT">{{ t("expenses.columns.date") }}</span>
-          </th>
-          <th scope="col" class="w-36 text-start" :class="HEADER_CELL">{{ t("expenses.columns.category") }}</th>
+          <th scope="col" class="w-28 text-end" :class="HEADER_CELL">{{ t("expenses.columns.amount") }}</th>
           <th scope="col" class="w-[15%] text-start" :class="HEADER_CELL">{{ t("expenses.columns.paidBy") }}</th>
-          <th scope="col" class="w-[15%] text-start" :class="HEADER_CELL">{{ t("expenses.columns.for") }}</th>
-          <th scope="col" class="w-32 text-start" :class="[HEADER_CELL, WIDE_ONLY]">
-            <span :class="WIDE_ONLY_CONTENT">{{ t("expenses.columns.split") }}</span>
+          <th scope="col" class="w-[15%] text-start" :class="[HEADER_CELL, OPTIONAL_COLUMNS.beneficiaries.cell]">
+            <span :class="OPTIONAL_COLUMNS.beneficiaries.content">{{ t("expenses.columns.paidFor") }}</span>
           </th>
-          <th scope="col" class="w-32 text-end" :class="HEADER_CELL">{{ t("expenses.columns.amount") }}</th>
+          <th scope="col" class="w-36 text-start" :class="[HEADER_CELL, OPTIONAL_COLUMNS.category.cell]">
+            <span :class="OPTIONAL_COLUMNS.category.content">{{ t("expenses.columns.category") }}</span>
+          </th>
+          <th scope="col" class="w-32 text-start" :class="[HEADER_CELL, OPTIONAL_COLUMNS.split.cell]">
+            <span :class="OPTIONAL_COLUMNS.split.content">{{ t("expenses.columns.split") }}</span>
+          </th>
+          <th scope="col" class="w-30 text-start" :class="HEADER_CELL">{{ t("expenses.columns.date") }}</th>
         </tr>
       </thead>
       <tbody ref="list">
@@ -96,23 +108,23 @@
                 {{ row.expense.title }}
               </RouterLink>
             </td>
-            <td class="text-muted" :class="[CELL, WIDE_ONLY]">
-              <span :class="WIDE_ONLY_CONTENT">{{ formatCalendarDate(row.expense.date, locale) }}</span>
-            </td>
-            <td class="text-muted" :class="CELL">
-              <span v-if="categoryOf(row.expense)" aria-hidden="true">{{ categoryOf(row.expense)?.icon }}</span>
-              {{ kindOf(row.expense) }}
-            </td>
+            <td class="text-end tabular-nums" :class="CELL">{{ amountText(row.expense.amountMinor) }}</td>
             <td class="text-muted" :class="CELL" data-test="row-payers">
               <ParticipantNames :parts="payersOf(row.expense)" />
             </td>
-            <td class="text-muted" :class="CELL" data-test="row-beneficiaries">
-              <ParticipantNames :parts="beneficiariesOf(row.expense)" />
+            <td class="text-muted" :class="[CELL, OPTIONAL_COLUMNS.beneficiaries.cell]" data-test="row-beneficiaries">
+              <ParticipantNames :class="OPTIONAL_COLUMNS.beneficiaries.content" :parts="beneficiariesOf(row.expense)" />
             </td>
-            <td class="text-muted" :class="[CELL, WIDE_ONLY]">
-              <span :class="WIDE_ONLY_CONTENT">{{ splitOf(row.expense) }}</span>
+            <td class="text-muted" :class="[CELL, OPTIONAL_COLUMNS.category.cell]">
+              <span :class="OPTIONAL_COLUMNS.category.content">
+                <span v-if="categoryOf(row.expense)" aria-hidden="true">{{ categoryOf(row.expense)?.icon }}</span>
+                {{ kindOf(row.expense) }}
+              </span>
             </td>
-            <td class="text-end tabular-nums" :class="CELL">{{ amountText(row.expense.amountMinor) }}</td>
+            <td class="text-muted" :class="[CELL, OPTIONAL_COLUMNS.split.cell]">
+              <span :class="OPTIONAL_COLUMNS.split.content">{{ splitOf(row.expense) }}</span>
+            </td>
+            <td class="text-muted" :class="CELL">{{ formatCalendarDate(row.expense.date, locale) }}</td>
           </tr>
         </template>
         <tr v-if="heightAfter > 0" aria-hidden="true">

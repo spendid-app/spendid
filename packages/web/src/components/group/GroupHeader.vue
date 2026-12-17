@@ -8,7 +8,6 @@
   import type { Layout } from "../../composables/layout";
   import { HEADER_INITIALS_MAX } from "../../config/expenses";
   import { appIcons } from "../../config/icons";
-  import { formatMinor } from "../../money";
   import { ROUTE_NAMES, type GroupSection } from "../../router/names";
   import TooltipButton from "../TooltipButton.vue";
 
@@ -16,16 +15,14 @@
     group: Group;
     /** Active participants of the group. */
     participants: readonly Participant[];
-    /** What the group spent, without the reimbursements, in minor units as a decimal string. */
-    totalSpentMinor: string;
     section: GroupSection;
     layout: Layout;
   }
 
-  const { group, participants, totalSpentMinor, section, layout } = defineProps<GroupHeaderProps>();
+  const { group, participants, section, layout } = defineProps<GroupHeaderProps>();
   const emit = defineEmits<{ openParticipants: [] }>();
 
-  const { t, locale } = useI18n();
+  const { t } = useI18n();
 
   const phone = computed(() => layout === "phone");
   /** On a phone, the title names the section, except on the expenses, the home of the group. */
@@ -36,9 +33,6 @@
   const popup = computed(() => (layout === "large" ? undefined : "dialog"));
   const showsActions = computed(() => !phone.value || section === "expenses");
   const participantsLabel = computed(() => t("group.participants", participants.length));
-  const total = computed(() =>
-    t("group.total", { amount: formatMinor(totalSpentMinor, group.currencyCode, locale.value) }),
-  );
 </script>
 
 <template>
@@ -66,17 +60,7 @@
       aria-hidden="true"
     />
     <!-- Raised so that its letters, which sit low in their line box, look centred on the icon of the group. -->
-    <div class="flex min-w-0" :class="phone ? 'flex-col' : 'items-baseline gap-3'">
-      <h1 class="min-w-0 -translate-y-px truncate text-xl font-bold sm:-translate-y-0.5 sm:text-2xl">{{ title }}</h1>
-      <p
-        v-if="showsActions"
-        class="shrink-0 text-muted tabular-nums"
-        :class="phone ? 'text-xs' : 'text-sm'"
-        data-test="total-spent"
-      >
-        {{ total }}
-      </p>
-    </div>
+    <h1 class="min-w-0 -translate-y-px truncate text-xl font-bold sm:-translate-y-0.5 sm:text-2xl">{{ title }}</h1>
     <span class="flex-1" />
     <template v-if="showsActions">
       <UButton
