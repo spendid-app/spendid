@@ -3,7 +3,6 @@ import AppShell from "../layouts/AppShell.vue";
 import GroupLayout from "../layouts/GroupLayout.vue";
 import AccountPage from "../pages/AccountPage.vue";
 import ExpensePage from "../pages/ExpensePage.vue";
-import CreateOrJoinPage from "../pages/CreateOrJoinPage.vue";
 import ForgotPasswordPage from "../pages/ForgotPasswordPage.vue";
 import GroupSectionPage from "../pages/GroupSectionPage.vue";
 import HomePage from "../pages/HomePage.vue";
@@ -11,6 +10,9 @@ import ResetPasswordPage from "../pages/ResetPasswordPage.vue";
 import SignInPage from "../pages/SignInPage.vue";
 import SignUpPage from "../pages/SignUpPage.vue";
 import { GROUP_SECTION_ROUTES, GROUP_SECTIONS, ROUTE_NAMES } from "./names";
+
+/** Page of a route that the shell always shows as a modal, over another page. */
+const NoPage = { render: (): null => null };
 
 const groupSectionRoutes: RouteRecordRaw[] = GROUP_SECTIONS.map((section): RouteRecordRaw => ({
   path: section,
@@ -30,7 +32,7 @@ const routes: RouteRecordRaw[] = [
     children: [
       { path: "", name: ROUTE_NAMES.home, component: HomePage },
       { path: "account", name: ROUTE_NAMES.account, component: AccountPage },
-      { path: "groups/new", name: ROUTE_NAMES.createOrJoin, component: CreateOrJoinPage },
+      { path: "groups/new", name: ROUTE_NAMES.createOrJoin, component: NoPage },
       {
         path: "groups/:groupId",
         component: GroupLayout,

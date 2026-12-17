@@ -3,6 +3,9 @@
   "workspaces": {
     ".": {},
     "packages/*": {},
+    "packages/web": {
+      "ignoreDependencies": ["country-flag-emoji-polyfill"]
+    },
     "packages/client": {
       "ignore": ["src/generated/**"]
     },

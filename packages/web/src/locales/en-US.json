@@ -143,8 +143,61 @@
   "account": {
     "title": "Account"
   },
-  "createOrJoin": {
-    "title": "Create or join a group"
+  "emojiPicker": {
+    "search": "Search an icon",
+    "noResult": "No icon matches this search.",
+    "loadError": "The icons could not be loaded.",
+    "remove": "Remove the icon",
+    "picked": "{label} ({name})",
+    "categoriesLabel": "Icon categories",
+    "categories": {
+      "smileys": "Smileys and emotion",
+      "people": "People and body",
+      "nature": "Animals and nature",
+      "food": "Food and drink",
+      "travel": "Travel and places",
+      "activities": "Activities",
+      "objects": "Objects",
+      "symbols": "Symbols",
+      "flags": "Flags"
+    }
+  },
+  "groupForm": {
+    "title": "New group",
+    "information": "Information",
+    "fields": {
+      "title": "Title",
+      "icon": "Icon",
+      "description": "Description",
+      "currency": "Currency"
+    },
+    "placeholders": {
+      "title": "Italy trip",
+      "participant": "Name"
+    },
+    "currencyOption": "{name} ({symbol})",
+    "currencySearch": "Search a currency",
+    "participants": "Participants",
+    "me": "Me",
+    "itsMe": "This is me",
+    "participantName": "Name of participant {number}",
+    "addParticipant": "Add a participant",
+    "removeParticipant": "Remove {name}",
+    "removeUnnamedParticipant": "Remove this participant",
+    "removeMe": "This participant is you. Choose “This is me” on another one to remove it.",
+    "removeOnlyParticipant": "You are the only participant. Add another one first.",
+    "cancel": "Cancel",
+    "submit": "Create the group",
+    "errors": {
+      "required": "This field is required.",
+      "titleTooLong": "The title has at most {max} characters.",
+      "notAnEmoji": "Choose a single icon.",
+      "descriptionTooLong": "The description has at most {max} characters.",
+      "currency": "Choose a currency.",
+      "nameTooLong": "A name has at most {max} characters.",
+      "nameTaken": "Another participant is already named “{name}”.",
+      "tooManyParticipants": "A group has at most {max} participants."
+    }
   },
   "panel": {
     "label": "Group details",
