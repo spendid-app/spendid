@@ -7,7 +7,7 @@
 
   interface GroupActionsProps {
     /** Where the buttons sit, which sets the width from which they spell out "a group". */
-    placement: "header" | "bar" | "empty";
+    placement: "header" | "empty";
   }
 
   const { placement } = defineProps<GroupActionsProps>();
@@ -19,27 +19,18 @@
   /** The long label shows from this width of the window on; below it, the verb alone. */
   const LONG_LABEL_FROM = {
     header: { long: "hidden xl:inline", short: "xl:hidden" },
-    bar: { long: "hidden min-[360px]:inline", short: "min-[360px]:hidden" },
     empty: { long: "inline", short: "hidden" },
   } as const;
 
   const classes = computed(() => LONG_LABEL_FROM[placement]);
-  const block = computed(() => placement === "bar");
 </script>
 
 <template>
-  <UButton
-    :to="location"
-    :icon="appIcons.join"
-    :aria-label="t('home.join')"
-    :block="block"
-    color="neutral"
-    variant="outline"
-  >
+  <UButton :to="location" :icon="appIcons.join" :aria-label="t('home.join')" color="neutral" variant="outline">
     <span :class="classes.long">{{ t("home.join") }}</span>
     <span :class="classes.short">{{ t("home.joinShort") }}</span>
   </UButton>
-  <UButton :to="location" :icon="appIcons.createOrJoin" :aria-label="t('home.create')" :block="block">
+  <UButton :to="location" :icon="appIcons.createOrJoin" :aria-label="t('home.create')">
     <span :class="classes.long">{{ t("home.create") }}</span>
     <span :class="classes.short">{{ t("home.createShort") }}</span>
   </UButton>

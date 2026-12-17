@@ -10,6 +10,7 @@
   import BalanceTotals from "../components/home/BalanceTotals.vue";
   import FilterChips from "../components/home/FilterChips.vue";
   import GroupActions from "../components/home/GroupActions.vue";
+  import GroupActionsFab from "../components/home/GroupActionsFab.vue";
   import GroupFilterPanel from "../components/home/GroupFilterPanel.vue";
   import GroupRows from "../components/home/GroupRows.vue";
   import NoGroupMatch from "../components/home/NoGroupMatch.vue";
@@ -174,11 +175,6 @@
       </GroupFilterPanel>
     </AppPanel>
 
-    <div
-      v-if="layout === 'phone'"
-      class="sticky bottom-0 mt-auto -mx-4 grid grid-cols-2 gap-2 border-t border-default bg-default px-4 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))]"
-    >
-      <GroupActions placement="bar" />
-    </div>
+    <GroupActionsFab v-if="layout === 'phone'" />
   </div>
 </template>
