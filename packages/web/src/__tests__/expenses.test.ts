@@ -126,13 +126,14 @@ describe("list of the expenses", () => {
       expect(rows[0]).toContain("December 3");
       expect(rows[1]).toContain("Ben reimburses Ana");
       expect(rows[1]).toContain(enUS.expense.reimbursement);
-      expect(rows[2]).toBe("Wednesday, December 3, 2025");
+      expect(rows[0]).not.toContain("€");
+      expect(rows[2]).toBe("Wednesday, December 3, 2025€90.00");
 
       for (const text of ["Harbor restaurant", "Ana", "€90.00", RESTAURANT.name]) {
         expect(rows[3]).toContain(text);
       }
 
-      expect(rows[4]).toBe("Tuesday, December 2, 2025");
+      expect(rows[4]).toBe("Tuesday, December 2, 2025€90.00");
 
       for (const text of ["Hotel", "Ana(me), Ben", enUS.expense.uncategorized]) {
         expect(rows[5]).toContain(text);
@@ -154,7 +155,7 @@ describe("list of the expenses", () => {
       .findAll('[data-test="expense"]')
       .map((row) => row.findAll("td").map((cell) => cell.text()));
 
-    expect(shared?.slice(1)).toEqual([
+    expect(shared?.slice(1, 7)).toEqual([
       "€90.00",
       "Ana(me)",
       enUS.expenses.everyone,
@@ -385,10 +386,40 @@ describe("detail of an expense", () => {
   });
 });
 
-/** Presses the delete button of the open expense, and waits for the button that confirms. */
-async function askToDelete(wrapper: VueWrapper): Promise<HTMLElement> {
-  await part(wrapper, "delete").trigger("click");
+/** The button of the row of an expense that opens its menu. */
+function rowActions(wrapper: VueWrapper, title: string): Omit<DOMWrapper<Element>, "exists"> {
+  const row = wrapper.findAll('[data-test="expense"]').find((line) => line.text().includes(title));
 
+  if (row === undefined) {
+    throw new Error(`No row shows "${title}".`);
+  }
+
+  return row.get('[data-test="expense-actions"]');
+}
+
+/** The items of the menu on screen, which is drawn outside of the mounted application. */
+function menuItems(): HTMLElement[] {
+  return [...document.querySelectorAll<HTMLElement>('[role="menuitem"]')];
+}
+
+/** Opens a menu with a press on its button, and waits for one of its items. */
+async function menuItem(button: Omit<DOMWrapper<Element>, "exists">, label: string): Promise<HTMLElement> {
+  button.element.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, button: 0, pointerType: "mouse" }));
+  await button.trigger("click");
+
+  return await vi.waitFor(() => {
+    const item = menuItems().find((element) => element.textContent?.includes(label));
+
+    if (item === undefined) {
+      throw new Error(`The menu has no "${label}".`);
+    }
+
+    return item;
+  });
+}
+
+/** Waits for the button that confirms a deletion. */
+async function confirmButton(): Promise<HTMLElement> {
   return await vi.waitFor(() => {
     const button = document.querySelector<HTMLElement>('[data-test="confirm-delete"]');
 
@@ -400,9 +431,87 @@ async function askToDelete(wrapper: VueWrapper): Promise<HTMLElement> {
   });
 }
 
+/** Presses the delete button of the open expense, and waits for the button that confirms. */
+async function askToDelete(wrapper: VueWrapper): Promise<HTMLElement> {
+  await part(wrapper, "delete").trigger("click");
+
+  return await confirmButton();
+}
+
+describe("menu of an expense of the table", () => {
+  const taxi = expenseOf(1, { title: "Taxi" });
+
+  test("edits or duplicates the expense", async () => {
+    const { wrapper } = await openTrip(WIDTHS.normal, EXPENSES_PATH, [taxi]);
+    await menuItem(rowActions(wrapper, "Taxi"), enUS.expense.edit);
+    const links = menuItems().map((item) => [item.textContent?.trim(), item.getAttribute("href")]);
+
+    expect(links).toEqual([
+      [enUS.expense.edit, `${pathOf(taxi)}/edit`],
+      [enUS.expense.duplicate, `${EXPENSES_PATH}/new?duplicate=${taxi.id}`],
+      [enUS.expense.delete, null],
+    ]);
+  });
+
+  test("opens with a right click on the row, and leaves the browser its own menu elsewhere", async () => {
+    const { wrapper } = await openTrip(WIDTHS.normal, EXPENSES_PATH, [taxi]);
+    const heading = wrapper.get('[data-test="day"]').element;
+    const onHeading = new MouseEvent("contextmenu", { bubbles: true, cancelable: true });
+
+    heading.dispatchEvent(onHeading);
+    await flushPromises();
+    expect(onHeading.defaultPrevented).toBe(false);
+    expect(menuItems()).toEqual([]);
+
+    const cell = wrapper.get('[data-test="expense"] td').element;
+    cell.dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true, clientX: 10, clientY: 10 }));
+
+    await vi.waitFor(() => {
+      expect(menuItems().map((item) => item.textContent?.trim())).toEqual([
+        enUS.expense.edit,
+        enUS.expense.duplicate,
+        enUS.expense.delete,
+      ]);
+    });
+  });
+});
+
+/** Records the changes that the outbox sends, and applies them. */
+function recordSent(): unknown[] {
+  const sent: unknown[] = [];
+  server.use(
+    http.post(`${GROUP_URL}/mutations`, async ({ request }) => {
+      const batch = await batchOf(request);
+      sent.push(...batch);
+
+      return HttpResponse.json({ results: batch.map(({ mutationId }) => applied(mutationId, 2, 2)) });
+    }),
+  );
+
+  return sent;
+}
+
 describe("deleting an expense", () => {
   const taxi = expenseOf(1, { title: "Taxi" });
   const museum = expenseOf(2, { title: "Museum" });
+
+  /* On a large window the expense also shows beside the list, which its deletion closes. */
+  test.each([
+    ["normal", EXPENSES_PATH],
+    ["large", pathOf(taxi)],
+  ] as const)("deletes an expense from the menu of its row, once confirmed (%s)", async (layout, path) => {
+    const { wrapper, router } = await openTrip(WIDTHS[layout], path, [taxi, museum]);
+    const sent = recordSent();
+
+    (await menuItem(rowActions(wrapper, "Taxi"), enUS.expense.delete)).click();
+    (await confirmButton()).click();
+
+    await vi.waitFor(() => {
+      expect(sent).toMatchObject([{ type: "expense.delete", entityId: taxi.id, baseRev: 1 }]);
+      expect(router.currentRoute.value.path).toBe(EXPENSES_PATH);
+    });
+    expect(rowTexts(wrapper).some((text) => text.includes("Taxi"))).toBe(false);
+  });
 
   test.each(["phone", "normal", "large"] as const)(
     "sends the deletion once confirmed, and returns to the list without the expense (%s)",

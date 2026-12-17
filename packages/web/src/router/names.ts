@@ -77,6 +77,14 @@ export function expenseEditLocation(groupId: string, expenseId: string): RouteLo
   return { name: ROUTE_NAMES.groupExpenseEdit, params: { groupId, expenseId } };
 }
 
+/** Query parameter of the form of a new expense that names the expense it starts from. */
+const DUPLICATE_QUERY = "duplicate";
+
+/** Location of the form of a new expense that starts from a copy of another one. */
+export function expenseDuplicateLocation(groupId: string, expenseId: string): RouteLocationRaw {
+  return { name: ROUTE_NAMES.groupExpenseNew, params: { groupId }, query: { [DUPLICATE_QUERY]: expenseId } };
+}
+
 /** Query parameter of the reset page that holds the token of the link of the e-mail. */
 export const RESET_TOKEN_QUERY = "token";
 

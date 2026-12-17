@@ -2,12 +2,12 @@
   import { computed, onMounted, useTemplateRef } from "vue";
   import { useI18n } from "vue-i18n";
   import { useRoute, useRouter } from "vue-router";
-  import { useGroupSyncing, useGroupWrites } from "../../composables/localGroup";
+  import { useExpenseDeletion } from "../../composables/expenseDeletion";
+  import { useGroupSyncing } from "../../composables/localGroup";
   import { closeOverlay } from "../../composables/overlayHistory";
   import { appIcons } from "../../config/icons";
   import { groupScreenOf } from "../../router/groupScreen";
   import { groupSectionLocation } from "../../router/names";
-  import { useApiErrorStore } from "../../stores/apiErrors";
   import type { LocalGroupView } from "../../sync/projection";
   import ExpenseDetail from "../expenses/ExpenseDetail.vue";
   import AppEmpty from "../states/AppEmpty.vue";
@@ -19,12 +19,11 @@
   const { t } = useI18n();
   const route = useRoute();
   const router = useRouter();
-  const errors = useApiErrorStore();
   const heading = useTemplateRef<HTMLHeadingElement>("heading");
 
   /** The group the screen was opened in, which a deletion under way still writes into once the screen is closed. */
   const groupId = view.group.id;
-  const { write } = useGroupWrites(groupId);
+  const removeExpense = useExpenseDeletion(groupId);
   const syncing = useGroupSyncing(groupId);
 
   const mode = computed(() => {
@@ -55,12 +54,7 @@
   /** Deletes the expense, and leaves its screen at once: the copy no longer holds it before the server answers. */
   async function deleteExpense(expenseId: string): Promise<void> {
     back();
-
-    try {
-      await write({ type: "expense.delete", entityId: expenseId });
-    } catch (error) {
-      errors.report(error);
-    }
+    await removeExpense(expenseId);
   }
 </script>
 

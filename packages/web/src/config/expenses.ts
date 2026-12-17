@@ -4,8 +4,8 @@
  * They size the scrollbar over the rows not drawn yet. An exact height also spares moving the rows below once measured.
  */
 export const EXPENSE_ROW_HEIGHTS = {
-  table: { day: 37, expense: 41 },
-  cards: { day: 36, expense: 67 },
+  table: { day: 32, expense: 41 },
+  cards: { day: 32, expense: 67 },
 } as const;
 
 /** Rows drawn above and below those on screen, so that a fast scroll shows no gap. */

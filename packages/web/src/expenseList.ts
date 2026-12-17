@@ -5,6 +5,8 @@ interface DayRow {
   readonly kind: "day";
   /** Calendar date of the expenses under it (`2026-12-05`). */
   readonly date: string;
+  /** What the day spent, without the reimbursements, in minor units as a decimal string. */
+  readonly spentMinor: string;
 }
 
 /** An expense in the list, under the heading of its day. */
@@ -21,20 +23,34 @@ export function isReimbursement(expense: Expense): boolean {
   return expense.type === "reimbursement";
 }
 
+/** Adds what each day spent: its expenses without the reimbursements, exact beyond what a number holds. */
+function spentByDay(expenses: readonly Expense[]): Map<string, bigint> {
+  const spent = new Map<string, bigint>();
+
+  for (const expense of expenses) {
+    if (!isReimbursement(expense)) {
+      spent.set(expense.date, (spent.get(expense.date) ?? 0n) + BigInt(expense.amountMinor));
+    }
+  }
+
+  return spent;
+}
+
 /**
- * Puts a heading before the expenses of each day.
+ * Puts a heading before the expenses of each day, with what the day spent.
  *
  * @param expenses - Expenses ordered by date, so that those of a day follow each other.
  * @returns The rows, the expenses in their order.
  */
 export function rowsByDay(expenses: readonly Expense[]): ExpenseListRow[] {
+  const spent = spentByDay(expenses);
   const rows: ExpenseListRow[] = [];
   let day: string | undefined;
 
   for (const expense of expenses) {
     if (expense.date !== day) {
       day = expense.date;
-      rows.push({ kind: "day", date: day });
+      rows.push({ kind: "day", date: day, spentMinor: (spent.get(day) ?? 0n).toString() });
     }
 
     rows.push({ kind: "expense", expense });

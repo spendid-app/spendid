@@ -324,6 +324,7 @@
     "editedBy": "Edited by {name} on {date}",
     "editedOn": "Edited on {date}",
     "edit": "Edit",
+    "duplicate": "Duplicate",
     "delete": "Delete",
     "deleteTitle": "Delete “{title}”?",
     "deleteDescription": "It leaves the expenses and the balances of every member. This cannot be undone.",
@@ -351,6 +352,8 @@
     "today": "Today · {date}",
     "yesterday": "Yesterday · {date}",
     "payersAndCategory": "{payers} · {category}",
+    "actions": "Actions on “{title}”",
+    "actionsColumn": "Actions",
     "everyone": "Everyone",
     "splitMethods": {
       "even": "Evenly",

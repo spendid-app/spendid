@@ -1,6 +1,5 @@
 <script setup lang="ts">
   import UButton from "@nuxt/ui/components/Button.vue";
-  import UModal from "@nuxt/ui/components/Modal.vue";
   import type { Expense, Share } from "@spendid/client";
   import { PERCENTAGES_TOTAL_BASIS_POINTS } from "@spendid/shared";
   import { computed, shallowRef } from "vue";
@@ -13,6 +12,7 @@
   import { expenseEditLocation } from "../../router/names";
   import type { LocalGroupView } from "../../sync/projection";
   import ParticipantName from "../ParticipantName.vue";
+  import ExpenseDeleteModal from "./ExpenseDeleteModal.vue";
 
   interface ExpenseDetailProps {
     view: LocalGroupView;
@@ -70,11 +70,6 @@
     }
 
     return weight === undefined ? undefined : t("expense.weight", weight);
-  }
-
-  function confirmDeletion(): void {
-    confirming.value = false;
-    emit("delete");
   }
 </script>
 
@@ -141,23 +136,10 @@
       />
     </div>
 
-    <UModal
-      v-model:open="confirming"
-      :title="t('expense.deleteTitle', { title: expense.title })"
-      :description="t('expense.deleteDescription')"
-    >
-      <template #footer>
-        <div class="flex w-full justify-end gap-2">
-          <UButton :label="t('expense.cancel')" color="neutral" variant="ghost" @click="confirming = false" />
-          <UButton
-            :icon="appIcons.deleteExpense"
-            :label="t('expense.confirmDelete')"
-            color="error"
-            data-test="confirm-delete"
-            @click="confirmDeletion"
-          />
-        </div>
-      </template>
-    </UModal>
+    <ExpenseDeleteModal
+      :expense="confirming ? expense : undefined"
+      @confirm="emit('delete')"
+      @close="confirming = false"
+    />
   </div>
 </template>

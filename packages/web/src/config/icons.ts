@@ -98,6 +98,7 @@ export const appIcons = {
   expenses: "i-tabler-receipt",
   editExpense: "i-tabler-pencil",
   deleteExpense: "i-tabler-trash",
+  duplicateExpense: "i-tabler-copy",
   expenseGone: "i-tabler-receipt-off",
   balance: "i-tabler-scale",
   stats: "i-tabler-chart-bar",

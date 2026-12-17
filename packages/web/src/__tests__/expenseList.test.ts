@@ -13,12 +13,29 @@ describe("rowsByDay", () => {
     ];
 
     expect(rowsByDay([first, second, third])).toEqual([
-      { kind: "day", date: "2026-12-05" },
+      { kind: "day", date: "2026-12-05", spentMinor: "18000" },
       { kind: "expense", expense: first },
       { kind: "expense", expense: second },
-      { kind: "day", date: "2026-11-30" },
+      { kind: "day", date: "2026-11-30", spentMinor: "9000" },
       { kind: "expense", expense: third },
     ]);
+  });
+
+  test("adds what each day spent, without the reimbursements, exactly beyond what a number holds", () => {
+    const largest = 1_000_000_000_000;
+    const expenses = [
+      ...Array.from({ length: 10_000 }, (_, index) => expenseOf(index, { amountMinor: largest })),
+      expenseOf(10_000, { amountMinor: 1 }),
+      reimbursementOf(10_001, 3000),
+      reimbursementOf(10_002, 2000),
+    ];
+    const days = rowsByDay(expenses).filter((row) => row.kind === "day");
+
+    expect(days).toEqual([{ kind: "day", date: "2026-12-03", spentMinor: "10000000000000001" }]);
+  });
+
+  test("gives a day of reimbursements alone nothing spent", () => {
+    expect(rowsByDay([reimbursementOf(1, 3000)])[0]).toEqual({ kind: "day", date: "2026-12-03", spentMinor: "0" });
   });
 
   test("gives no heading without expenses", () => {

@@ -39,8 +39,11 @@
         :aria-setsize="rows.length"
         :data-test="row.kind"
       >
-        <h2 v-if="row.kind === 'day'" class="bg-elevated/50 px-4 py-2 text-sm font-medium text-muted">
-          {{ dayText(row.date) }}
+        <h2 v-if="row.kind === 'day'" class="flex justify-between gap-4 px-4 pt-3 pb-1 text-xs font-medium text-dimmed">
+          <span class="truncate">{{ dayText(row.date) }}</span>
+          <span v-if="row.spentMinor !== '0'" class="tabular-nums" data-test="day-spent">{{
+            amountText(row.spentMinor)
+          }}</span>
         </h2>
         <RouterLink
           v-else

@@ -16,7 +16,7 @@ Choisissez **Créer ou rejoindre** dans la barre latérale, ou **Créer un group
 
 ## Parcourir les dépenses
 
-Un groupe s'ouvre sur ses dépenses, le jour le plus récent en premier. Chacune affiche son titre, son montant, qui l'a payée et sa date ; selon la largeur, la liste affiche aussi pour qui elle a été payée, sa catégorie et comment elle est répartie. Votre propre participant ressort en gras, ici comme partout ailleurs dans le groupe.
+Un groupe s'ouvre sur ses dépenses, le jour le plus récent en premier. Chacune affiche son titre, son montant, qui l'a payée et sa date ; selon la largeur, la liste affiche aussi pour qui elle a été payée, sa catégorie et comment elle est répartie. Votre propre participant ressort en gras, ici comme partout ailleurs dans le groupe. L'en-tête de chaque jour donne ce qui a été dépensé ce jour-là, remboursements exclus. Sur un grand écran, le bouton **⋯** au bout d'une ligne, ou un clic droit dessus, propose de modifier, dupliquer ou supprimer la dépense.
 
 Choisissez une dépense pour voir sa description, ce que chaque participant a payé et doit, qui l'a ajoutée et qui l'a modifiée en dernier. **Delete** demande une confirmation, puis supprime la dépense pour tous les membres : c'est définitif.
 

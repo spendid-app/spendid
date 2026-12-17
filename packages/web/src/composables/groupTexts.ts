@@ -26,8 +26,8 @@ interface GroupTexts {
   categoryOf: (expense: Expense) => Category | undefined;
   /** What classifies an expense: the name of its category, or that it is a reimbursement. */
   kindOf: (expense: Expense) => string;
-  /** An amount of minor units, in the currency of the group. */
-  amountText: (minor: number | bigint) => string;
+  /** An amount of minor units, in the currency of the group; a decimal string keeps an exact total. */
+  amountText: (minor: number | bigint | string) => string;
 }
 
 /**

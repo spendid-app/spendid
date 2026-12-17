@@ -1,15 +1,24 @@
 <script setup lang="ts">
-  import { useTemplateRef } from "vue";
+  import type { ContextMenuItem } from "@nuxt/ui";
+  import UContextMenu from "@nuxt/ui/components/ContextMenu.vue";
+  import UDropdownMenu from "@nuxt/ui/components/DropdownMenu.vue";
+  import UIcon from "@nuxt/ui/components/Icon.vue";
+  import type { Expense } from "@spendid/client";
+  import { shallowRef, useTemplateRef } from "vue";
   import { useI18n } from "vue-i18n";
-  import { RouterLink } from "vue-router";
+  import { RouterLink, useRouter } from "vue-router";
+  import { useExpenseActions } from "../../composables/expenseActions";
+  import { useExpenseDeletion } from "../../composables/expenseDeletion";
   import { useExpenseRows } from "../../composables/expenseRows";
   import { useGroupTexts } from "../../composables/groupTexts";
   import { EXPENSE_ROW_HEIGHTS } from "../../config/expenses";
   import { formatCalendarDate } from "../../dates";
   import type { ExpenseListRow } from "../../expenseList";
-  import { expenseLocation } from "../../router/names";
+  import { appIcons } from "../../config/icons";
+  import { expenseLocation, groupSectionLocation } from "../../router/names";
   import type { LocalGroupView } from "../../sync/projection";
   import ParticipantNames from "../ParticipantNames.vue";
+  import ExpenseDeleteModal from "./ExpenseDeleteModal.vue";
 
   interface ExpenseTableProps {
     view: LocalGroupView;
@@ -27,9 +36,84 @@
     heights: EXPENSE_ROW_HEIGHTS.table,
   });
 
-  const COLUMN_COUNT = 7;
+  const router = useRouter();
+  /** The group the list was opened in, which a deletion under way still writes into once the list is left. */
+  const groupId = view.group.id;
+  const removeExpense = useExpenseDeletion(groupId);
+  /** The expense whose deletion waits for a confirmation. */
+  const deleting = shallowRef<Expense>();
+  const menuOf = useExpenseActions(groupId, (expense) => {
+    deleting.value = expense;
+  });
+  /**
+   * The menu that the button of a row opens: one for the whole list, placed by the button pressed last.
+   *
+   * A menu, a tooltip and a button component in each row would make a long list scroll several times slower.
+   */
+  const menuOpen = shallowRef(false);
+  const menuItems = shallowRef<ContextMenuItem[][]>([]);
+  const menuAnchor = shallowRef<HTMLElement>();
+  /** Where the trigger of the menu sits: over the button pressed last, so that the menu opens beside it. */
+  const menuPlace = shallowRef<Record<string, string>>({});
+  /** The expense whose menu is open from its button. */
+  const menuFor = shallowRef<string>();
+
+  function openMenu(event: MouseEvent, expense: Expense): void {
+    if (event.currentTarget instanceof HTMLElement) {
+      menuAnchor.value = event.currentTarget;
+      const { left, top, width, height } = event.currentTarget.getBoundingClientRect();
+      menuPlace.value = { left: `${left}px`, top: `${top}px`, width: `${width}px`, height: `${height}px` };
+      menuItems.value = menuOf(expense);
+      menuFor.value = expense.id;
+      menuOpen.value = true;
+    }
+  }
+
+  function onMenuOpenChange(open: boolean): void {
+    menuOpen.value = open;
+
+    if (!open) {
+      menuFor.value = undefined;
+    }
+  }
+
+  /** Gives the focus back to the button that opened the menu, which is not the trigger of the menu. */
+  function onMenuCloseAutoFocus(event: Event): void {
+    event.preventDefault();
+    menuAnchor.value?.focus();
+  }
+
+  /** Items of the menu that a right click opens, for the row that was clicked last. */
+  const contextItems = shallowRef<ContextMenuItem[][]>([]);
+
+  /** Opens the menu of the expense under a right click; elsewhere, such as on a heading, the browser opens its own. */
+  function onContextmenu(event: MouseEvent): void {
+    const row = event.target instanceof Element ? event.target.closest<HTMLElement>('[data-test="expense"]') : null;
+    const target = rows[Number(row?.dataset["index"])];
+
+    if (target?.kind !== "expense") {
+      event.stopPropagation();
+
+      return;
+    }
+
+    contextItems.value = menuOf(target.expense);
+  }
+
+  /** Deletes an expense, and leaves its detail first when it shows beside the list. */
+  async function confirmDeletion(expenseId: string): Promise<void> {
+    if (isOpen(expenseId)) {
+      await router.replace(groupSectionLocation(groupId, "expenses"));
+    }
+
+    await removeExpense(expenseId);
+  }
+
+  const COLUMN_COUNT = 8;
   const CELL = "truncate border-b border-default px-3 py-2.5 first:ps-4 last:pe-4 sm:first:ps-6 sm:last:pe-6";
   const HEADER_CELL = `${CELL} font-semibold text-muted`;
+  /** The cell of the button of a row, with less padding than the others: its button needs all of its width. */
+  const ACTIONS_CELL = "border-b border-default py-2.5 ps-0 pe-3 sm:pe-5";
 
   /** How a column that only a wide enough list shows hides its cells, and their content. */
   interface OptionalColumn {
@@ -52,85 +136,122 @@
 
 <template>
   <!-- Fixed columns, sized by the header: the widths would otherwise change with the rows that the scroll draws. -->
-  <div class="@container w-full">
-    <table
-      class="w-full table-fixed border-separate border-spacing-0 text-sm"
-      :aria-label="t('group.sectionNames.expenses')"
-      :aria-rowcount="rows.length + 1"
-    >
-      <thead class="sticky top-0 z-10 bg-default">
-        <tr aria-rowindex="1">
-          <th scope="col" class="text-start" :class="HEADER_CELL">{{ t("expenses.columns.title") }}</th>
-          <th scope="col" class="w-28 text-end" :class="HEADER_CELL">{{ t("expenses.columns.amount") }}</th>
-          <th scope="col" class="w-[15%] text-start" :class="HEADER_CELL">{{ t("expenses.columns.paidBy") }}</th>
-          <th scope="col" class="w-[15%] text-start" :class="[HEADER_CELL, OPTIONAL_COLUMNS.beneficiaries.cell]">
-            <span :class="OPTIONAL_COLUMNS.beneficiaries.content">{{ t("expenses.columns.paidFor") }}</span>
-          </th>
-          <th scope="col" class="w-36 text-start" :class="[HEADER_CELL, OPTIONAL_COLUMNS.category.cell]">
-            <span :class="OPTIONAL_COLUMNS.category.content">{{ t("expenses.columns.category") }}</span>
-          </th>
-          <th scope="col" class="w-32 text-start" :class="[HEADER_CELL, OPTIONAL_COLUMNS.split.cell]">
-            <span :class="OPTIONAL_COLUMNS.split.content">{{ t("expenses.columns.split") }}</span>
-          </th>
-          <th scope="col" class="w-30 text-start" :class="HEADER_CELL">{{ t("expenses.columns.date") }}</th>
-        </tr>
-      </thead>
-      <tbody ref="list">
-        <tr v-if="heightBefore > 0" aria-hidden="true">
-          <td :colspan="COLUMN_COUNT" class="p-0" :style="{ height: `${heightBefore}px` }" />
-        </tr>
-        <template v-for="{ index, key, row } in drawn" :key="key">
-          <tr v-if="row.kind === 'day'" :ref="measure" :data-index="index" :aria-rowindex="index + 2" data-test="day">
-            <th
-              :colspan="COLUMN_COUNT"
-              scope="colgroup"
-              class="border-b border-default bg-elevated/50 px-4 py-2 text-start font-medium text-muted sm:px-6"
-            >
-              {{ dayText(row.date) }}
+  <UContextMenu :items="contextItems" :external-icon="false">
+    <div class="@container w-full" @contextmenu.capture="onContextmenu">
+      <table
+        class="w-full table-fixed border-separate border-spacing-0 text-sm"
+        :aria-label="t('group.sectionNames.expenses')"
+        :aria-rowcount="rows.length + 1"
+      >
+        <thead class="sticky top-0 z-10 bg-default">
+          <tr aria-rowindex="1">
+            <th scope="col" class="text-start" :class="HEADER_CELL">{{ t("expenses.columns.title") }}</th>
+            <th scope="col" class="w-28 text-end" :class="HEADER_CELL">{{ t("expenses.columns.amount") }}</th>
+            <th scope="col" class="w-[15%] text-start" :class="HEADER_CELL">{{ t("expenses.columns.paidBy") }}</th>
+            <th scope="col" class="w-[15%] text-start" :class="[HEADER_CELL, OPTIONAL_COLUMNS.beneficiaries.cell]">
+              <span :class="OPTIONAL_COLUMNS.beneficiaries.content">{{ t("expenses.columns.paidFor") }}</span>
+            </th>
+            <th scope="col" class="w-36 text-start" :class="[HEADER_CELL, OPTIONAL_COLUMNS.category.cell]">
+              <span :class="OPTIONAL_COLUMNS.category.content">{{ t("expenses.columns.category") }}</span>
+            </th>
+            <th scope="col" class="w-32 text-start" :class="[HEADER_CELL, OPTIONAL_COLUMNS.split.cell]">
+              <span :class="OPTIONAL_COLUMNS.split.content">{{ t("expenses.columns.split") }}</span>
+            </th>
+            <th scope="col" class="w-30 text-start" :class="HEADER_CELL">{{ t("expenses.columns.date") }}</th>
+            <th scope="col" class="w-12" :class="ACTIONS_CELL">
+              <span class="sr-only">{{ t("expenses.actionsColumn") }}</span>
             </th>
           </tr>
-          <tr
-            v-else
-            :ref="measure"
-            :data-index="index"
-            :aria-rowindex="index + 2"
-            class="relative"
-            :class="isOpen(row.expense.id) ? 'bg-primary/10' : 'hover:bg-elevated/50'"
-            data-test="expense"
-          >
-            <td :class="CELL">
-              <RouterLink
-                :to="expenseLocation(view.group.id, row.expense.id)"
-                :replace="replaces"
-                :title="row.expense.title"
-                class="font-semibold text-highlighted outline-none after:absolute after:inset-0 focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 focus-visible:after:outline-primary"
-              >
-                {{ row.expense.title }}
-              </RouterLink>
-            </td>
-            <td class="text-end tabular-nums" :class="CELL">{{ amountText(row.expense.amountMinor) }}</td>
-            <td class="text-muted" :class="CELL" data-test="row-payers">
-              <ParticipantNames :parts="payersOf(row.expense)" />
-            </td>
-            <td class="text-muted" :class="[CELL, OPTIONAL_COLUMNS.beneficiaries.cell]" data-test="row-beneficiaries">
-              <ParticipantNames :class="OPTIONAL_COLUMNS.beneficiaries.content" :parts="beneficiariesOf(row.expense)" />
-            </td>
-            <td class="text-muted" :class="[CELL, OPTIONAL_COLUMNS.category.cell]">
-              <span :class="OPTIONAL_COLUMNS.category.content">
-                <span v-if="categoryOf(row.expense)" aria-hidden="true">{{ categoryOf(row.expense)?.icon }}</span>
-                {{ kindOf(row.expense) }}
-              </span>
-            </td>
-            <td class="text-muted" :class="[CELL, OPTIONAL_COLUMNS.split.cell]">
-              <span :class="OPTIONAL_COLUMNS.split.content">{{ splitOf(row.expense) }}</span>
-            </td>
-            <td class="text-muted" :class="CELL">{{ formatCalendarDate(row.expense.date, locale) }}</td>
+        </thead>
+        <tbody ref="list">
+          <tr v-if="heightBefore > 0" aria-hidden="true">
+            <td :colspan="COLUMN_COUNT" class="p-0" :style="{ height: `${heightBefore}px` }" />
           </tr>
-        </template>
-        <tr v-if="heightAfter > 0" aria-hidden="true">
-          <td :colspan="COLUMN_COUNT" class="p-0" :style="{ height: `${heightAfter}px` }" />
-        </tr>
-      </tbody>
-    </table>
-  </div>
+          <template v-for="{ index, key, row } in drawn" :key="key">
+            <tr v-if="row.kind === 'day'" :ref="measure" :data-index="index" :aria-rowindex="index + 2" data-test="day">
+              <th
+                :colspan="COLUMN_COUNT"
+                scope="colgroup"
+                class="px-4 pt-3 pb-1 text-start text-xs font-medium text-dimmed sm:px-6"
+              >
+                <span class="flex justify-between gap-4">
+                  <span class="truncate">{{ dayText(row.date) }}</span>
+                  <span v-if="row.spentMinor !== '0'" class="tabular-nums" data-test="day-spent">{{
+                    amountText(row.spentMinor)
+                  }}</span>
+                </span>
+              </th>
+            </tr>
+            <tr
+              v-else
+              :ref="measure"
+              :data-index="index"
+              :aria-rowindex="index + 2"
+              class="group relative"
+              :class="isOpen(row.expense.id) ? 'bg-primary/10' : 'hover:bg-elevated/50'"
+              data-test="expense"
+            >
+              <td :class="CELL">
+                <RouterLink
+                  :to="expenseLocation(view.group.id, row.expense.id)"
+                  :replace="replaces"
+                  :title="row.expense.title"
+                  class="font-semibold text-highlighted outline-none after:absolute after:inset-0 focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 focus-visible:after:outline-primary"
+                >
+                  {{ row.expense.title }}
+                </RouterLink>
+              </td>
+              <td class="text-end tabular-nums" :class="CELL">{{ amountText(row.expense.amountMinor) }}</td>
+              <td class="text-muted" :class="CELL" data-test="row-payers">
+                <ParticipantNames :parts="payersOf(row.expense)" />
+              </td>
+              <td class="text-muted" :class="[CELL, OPTIONAL_COLUMNS.beneficiaries.cell]" data-test="row-beneficiaries">
+                <ParticipantNames
+                  :class="OPTIONAL_COLUMNS.beneficiaries.content"
+                  :parts="beneficiariesOf(row.expense)"
+                />
+              </td>
+              <td class="text-muted" :class="[CELL, OPTIONAL_COLUMNS.category.cell]">
+                <span :class="OPTIONAL_COLUMNS.category.content">
+                  <span v-if="categoryOf(row.expense)" aria-hidden="true">{{ categoryOf(row.expense)?.icon }}</span>
+                  {{ kindOf(row.expense) }}
+                </span>
+              </td>
+              <td class="text-muted" :class="[CELL, OPTIONAL_COLUMNS.split.cell]">
+                <span :class="OPTIONAL_COLUMNS.split.content">{{ splitOf(row.expense) }}</span>
+              </td>
+              <td class="text-muted" :class="CELL">{{ formatCalendarDate(row.expense.date, locale) }}</td>
+              <td class="text-end" :class="ACTIONS_CELL">
+                <!-- Above the link that covers the row; shown on hover or focus where a pointer can hover. -->
+                <button
+                  type="button"
+                  :aria-label="t('expenses.actions', { title: row.expense.title })"
+                  :title="t('expenses.actions', { title: row.expense.title })"
+                  aria-haspopup="menu"
+                  :aria-expanded="menuFor === row.expense.id"
+                  class="relative -my-1 inline-flex rounded-md p-1 align-middle text-default group-focus-within:opacity-100 group-hover:opacity-100 hover:bg-elevated focus-visible:outline-2 focus-visible:outline-primary aria-expanded:opacity-100 aria-expanded:bg-elevated [@media(hover:hover)]:opacity-0"
+                  data-test="expense-actions"
+                  @click="openMenu($event, row.expense)"
+                >
+                  <UIcon :name="appIcons.more" class="size-4" />
+                </button>
+              </td>
+            </tr>
+          </template>
+          <tr v-if="heightAfter > 0" aria-hidden="true">
+            <td :colspan="COLUMN_COUNT" class="p-0" :style="{ height: `${heightAfter}px` }" />
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </UContextMenu>
+  <UDropdownMenu
+    :open="menuOpen"
+    :items="menuItems"
+    :content="{ align: 'end', onCloseAutoFocus: onMenuCloseAutoFocus }"
+    @update:open="onMenuOpenChange"
+  >
+    <span aria-hidden="true" class="pointer-events-none fixed" :style="menuPlace" />
+  </UDropdownMenu>
+  <ExpenseDeleteModal :expense="deleting" @confirm="confirmDeletion" @close="deleting = undefined" />
 </template>
