@@ -109,8 +109,7 @@
         @click="openCategory(tab)"
       />
     </div>
-    <!-- A new list starts at its top: the key replaces the scrolled one. -->
-    <div :key="searching ? query : category" class="h-56 overflow-y-auto" @scroll.passive="hideName">
+    <div class="h-56">
       <p v-if="failed" class="flex h-full items-center justify-center p-2 text-center text-sm text-error" role="alert">
         {{ t("emojiPicker.loadError") }}
       </p>
@@ -129,8 +128,10 @@
         <UIcon :name="appIcons.noMatch" class="size-6" />
         <p>{{ t("emojiPicker.noResult") }}</p>
       </div>
+      <!-- A new list starts at its top: the key replaces the scrolled one. -->
       <EmojiGrid
         v-else
+        :key="searching ? query : category"
         :emojis="shown"
         @pick="(character: string) => emit('pick', character)"
         @point="(button: HTMLElement) => (pointed = button)"
