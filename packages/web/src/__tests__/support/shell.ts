@@ -81,8 +81,9 @@ export function shellHandlers(): HttpHandler[] {
   ];
 }
 
-/** Gives the window a width, as `matchMedia` reports it for the `min-width` queries of the layout. */
+/** Gives the window a width, as `innerWidth` and `matchMedia` report it for the `min-width` queries of the layout. */
 export function setWindowWidth(width: number): void {
+  Object.defineProperty(window, "innerWidth", { configurable: true, writable: true, value: width });
   Object.defineProperty(window, "matchMedia", {
     configurable: true,
     writable: true,

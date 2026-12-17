@@ -14,7 +14,7 @@
   import type { Layout } from "../../composables/layout";
   import { appIcons } from "../../config/icons";
   import type { SortColumn } from "../../groupList";
-  import { formatMinor, formatSignedMinor } from "../../money";
+  import { balanceSideOf, formatMinor, formatSignedMinor, type BalanceSide } from "../../money";
   import { useGroupArchiving } from "../../queries/groups";
   import { groupSectionLocation } from "../../router/names";
   import TooltipButton from "../TooltipButton.vue";
@@ -46,7 +46,7 @@
     totalSpent: string;
     balance: string;
     /** Whether I am owed the balance, or owe it; `undefined` when it is nil. */
-    balanceSide: "owed" | "owe" | undefined;
+    balanceSide: BalanceSide;
     lastActivity: string | undefined;
     archived: boolean;
     toggleArchived: () => void;
@@ -184,16 +184,6 @@
     ];
   }
 
-  function balanceSideOf(balanceMinor: string): GroupRow["balanceSide"] {
-    const balance = BigInt(balanceMinor);
-
-    if (balance === 0n) {
-      return undefined;
-    }
-
-    return balance > 0n ? "owed" : "owe";
-  }
-
   function rowOf(group: GroupListItem): GroupRow {
     return {
       id: group.id,
@@ -206,7 +196,7 @@
       lastActivityAt: group.summary.latestActivity === null ? undefined : Date.parse(group.summary.latestActivity.at),
       totalSpent: formatMinor(group.summary.totalSpentMinor, group.currencyCode, locale.value),
       balance: formatSignedMinor(group.summary.balanceMinor, group.currencyCode, locale.value),
-      balanceSide: balanceSideOf(group.summary.balanceMinor),
+      balanceSide: balanceSideOf(BigInt(group.summary.balanceMinor)),
       lastActivity: lastActivityOf(group.summary.latestActivity, group.currencyCode),
       archived: group.archived,
       toggleArchived: () => void changeArchived(group, !group.archived),

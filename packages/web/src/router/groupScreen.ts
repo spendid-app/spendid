@@ -4,6 +4,16 @@ import { PANEL_QUERY, PARTICIPANTS_PANEL, ROUTE_NAMES, type GroupSection } from 
 /** The parts of a route, current or only resolved, that decide what a group shows. */
 type ScreenRoute = Pick<RouteLocationResolvedGeneric, "name" | "meta" | "query">;
 
+/** What a group shows of an expense: the form of a new one, its detail, or the form that edits it. */
+type ExpenseScreenMode = "new" | "detail" | "edit";
+
+/** The screen of an expense that each route shows. */
+const EXPENSE_MODES: ReadonlyMap<unknown, ExpenseScreenMode> = new Map([
+  [ROUTE_NAMES.groupExpenseNew, "new"],
+  [ROUTE_NAMES.groupExpense, "detail"],
+  [ROUTE_NAMES.groupExpenseEdit, "edit"],
+]);
+
 /** What a route of a group holds, whatever it shows. */
 interface GroupScreenBase {
   /** The section of the page, which stays under the participants. */
@@ -22,10 +32,10 @@ interface ParticipantsScreen extends GroupScreenBase {
   kind: "participants";
 }
 
-/** An expense: a new one, or the detail of one. */
+/** An expense, in one of its screens. */
 interface ExpenseScreen extends GroupScreenBase {
   kind: "expense";
-  isNew: boolean;
+  mode: ExpenseScreenMode;
 }
 
 /** What a group shows for a route. */
@@ -38,8 +48,10 @@ export function groupScreenOf(route: ScreenRoute): GroupScreen {
     participantsAsked: route.query[PANEL_QUERY] === PARTICIPANTS_PANEL,
   };
 
-  if (route.name === ROUTE_NAMES.groupExpense || route.name === ROUTE_NAMES.groupExpenseNew) {
-    return { ...base, kind: "expense", isNew: route.name === ROUTE_NAMES.groupExpenseNew };
+  const mode = EXPENSE_MODES.get(route.name);
+
+  if (mode !== undefined) {
+    return { ...base, kind: "expense", mode };
   }
 
   return { ...base, kind: base.participantsAsked ? "participants" : "section" };

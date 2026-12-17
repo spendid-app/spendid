@@ -9,6 +9,7 @@ import HomePage from "../pages/HomePage.vue";
 import ResetPasswordPage from "../pages/ResetPasswordPage.vue";
 import SignInPage from "../pages/SignInPage.vue";
 import SignUpPage from "../pages/SignUpPage.vue";
+import { scrollOf } from "./scroll";
 import { GROUP_SECTION_ROUTES, GROUP_SECTIONS, ROUTE_NAMES } from "./names";
 
 /** Page of a route that the shell always shows as a modal, over another page. */
@@ -51,6 +52,12 @@ const routes: RouteRecordRaw[] = [
             component: ExpensePage,
             meta: { groupSection: "expenses" },
           },
+          {
+            path: "expenses/:expenseId/edit",
+            name: ROUTE_NAMES.groupExpenseEdit,
+            component: ExpensePage,
+            meta: { groupSection: "expenses" },
+          },
         ],
       },
     ],
@@ -63,5 +70,5 @@ const routes: RouteRecordRaw[] = [
  * @param history - The HTML5 history by default; tests pass a memory history.
  */
 export function createAppRouter(history: RouterHistory = createWebHistory(import.meta.env.BASE_URL)): Router {
-  return createRouter({ history, routes });
+  return createRouter({ history, routes, scrollBehavior: scrollOf });
 }

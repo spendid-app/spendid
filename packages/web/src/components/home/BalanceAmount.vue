@@ -1,9 +1,11 @@
 <script setup lang="ts">
+  import type { BalanceSide } from "../../money";
+
   interface BalanceAmountProps {
     /** The amount, formatted with its sign. */
     amount: string;
     /** Whether I am owed it, or owe it; `undefined` for a nil balance, which is greyed. */
-    side: "owed" | "owe" | undefined;
+    side: BalanceSide;
   }
 
   const { amount, side } = defineProps<BalanceAmountProps>();

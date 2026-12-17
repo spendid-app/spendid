@@ -13,3 +13,11 @@ Choisissez **Créer ou rejoindre** dans la barre latérale, ou **Créer un group
 - **Participants** : vous êtes le premier, sous le nom de votre compte. Ajoutez les autres par leur nom ; vous pouvez alors changer votre nom, ou choisir **This is me** sur un autre participant ; deux participants ne peuvent pas porter le même nom, majuscules comprises.
 
 **Créer le groupe** l'ouvre. Si la connexion échoue, envoyez à nouveau le formulaire : il ne crée le groupe qu'une fois.
+
+## Parcourir les dépenses
+
+Un groupe s'ouvre sur ses dépenses, le jour le plus récent en premier. Chacune affiche son titre, qui l'a payée, sa catégorie et son montant. Le total au-dessus de la liste ne compte pas les remboursements.
+
+Choisissez une dépense pour voir sa description, ce que chaque participant a payé et doit, qui l'a ajoutée et qui l'a modifiée en dernier. **Delete** demande une confirmation, puis supprime la dépense pour tous les membres : c'est définitif.
+
+L'onglet **Balance** montre ce que chaque participant doit recevoir ou doit payer, et les paiements qui soldent le groupe. Sur un grand écran, il reste affiché à côté des dépenses.

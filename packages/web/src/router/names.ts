@@ -29,6 +29,7 @@ export const ROUTE_NAMES = {
   groupSettings: "groupSettings",
   groupExpenseNew: "groupExpenseNew",
   groupExpense: "groupExpense",
+  groupExpenseEdit: "groupExpenseEdit",
 } as const;
 
 export const GROUP_SECTION_ROUTES: Record<GroupSection, string> = {
@@ -64,6 +65,16 @@ export function groupPanelLocation(groupId: string, tab: GroupPanelTab): RouteLo
 /** Location of a section of a group. */
 export function groupSectionLocation(groupId: string, section: GroupSection): RouteLocationRaw {
   return { name: GROUP_SECTION_ROUTES[section], params: { groupId } };
+}
+
+/** Location of the detail of an expense. */
+export function expenseLocation(groupId: string, expenseId: string): RouteLocationRaw {
+  return { name: ROUTE_NAMES.groupExpense, params: { groupId, expenseId } };
+}
+
+/** Location of the form that edits an expense. */
+export function expenseEditLocation(groupId: string, expenseId: string): RouteLocationRaw {
+  return { name: ROUTE_NAMES.groupExpenseEdit, params: { groupId, expenseId } };
 }
 
 /** Query parameter of the reset page that holds the token of the link of the e-mail. */

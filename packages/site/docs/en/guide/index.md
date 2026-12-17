@@ -13,3 +13,11 @@ Choose **Create or join** in the sidebar, or **Create a group** on the overview,
 - **Participants**: you are the first one, under the name of your account. Add the others by name; you can then change your own name, or choose **This is me** on another participant; two participants cannot have the same name, whatever the case.
 
 **Create the group** opens it. If the connection fails, send the form again: it creates the group only once.
+
+## Browse the expenses
+
+A group opens on its expenses, the most recent day first. Each one shows its title, who paid it, its category and its amount. The total above the list leaves the reimbursements out.
+
+Choose an expense to see its description, what each participant paid and owes, who added it and who last edited it. **Delete** asks for a confirmation, then removes the expense for every member: it cannot be undone.
+
+The **Balance** tab shows what each participant is owed or owes, and the payments that settle the group. On a wide screen it stays beside the expenses.

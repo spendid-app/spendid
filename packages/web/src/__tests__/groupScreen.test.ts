@@ -14,11 +14,12 @@ const CASES: ScreenCase[] = [
   ["/groups/g1/expenses?panel=other", { kind: "section", section: "expenses", participantsAsked: false }],
   ["/groups/g1/expenses?panel=participants", { kind: "participants", section: "expenses", participantsAsked: true }],
   ["/groups/g1/stats?panel=participants", { kind: "participants", section: "stats", participantsAsked: true }],
-  ["/groups/g1/expenses/new", { kind: "expense", isNew: true, section: "expenses", participantsAsked: false }],
-  ["/groups/g1/expenses/e1", { kind: "expense", isNew: false, section: "expenses", participantsAsked: false }],
+  ["/groups/g1/expenses/new", { kind: "expense", mode: "new", section: "expenses", participantsAsked: false }],
+  ["/groups/g1/expenses/e1", { kind: "expense", mode: "detail", section: "expenses", participantsAsked: false }],
+  ["/groups/g1/expenses/e1/edit", { kind: "expense", mode: "edit", section: "expenses", participantsAsked: false }],
   [
     "/groups/g1/expenses/e1?panel=participants",
-    { kind: "expense", isNew: false, section: "expenses", participantsAsked: true },
+    { kind: "expense", mode: "detail", section: "expenses", participantsAsked: true },
   ],
 ];
 

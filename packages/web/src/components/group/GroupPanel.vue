@@ -9,6 +9,7 @@
   import { groupScreenOf } from "../../router/groupScreen";
   import { GROUP_PANEL_TABS, groupPanelLocation, type GroupPanelTab } from "../../router/names";
   import { useGroupPanelStore } from "../../stores/groupPanel";
+  import type { LocalGroupView } from "../../sync/projection";
   import PaneSplitter from "../PaneSplitter.vue";
   import AppEmpty from "../states/AppEmpty.vue";
   import ExpenseView from "./ExpenseView.vue";
@@ -16,11 +17,11 @@
   import PanelToggle from "./PanelToggle.vue";
 
   interface GroupPanelProps {
-    groupId: string;
+    view: LocalGroupView;
     collapsed: boolean;
   }
 
-  const { groupId, collapsed } = defineProps<GroupPanelProps>();
+  const { view, collapsed } = defineProps<GroupPanelProps>();
   const emit = defineEmits<{ collapse: [collapsed: boolean] }>();
 
   const { t } = useI18n();
@@ -95,7 +96,12 @@
       class="relative flex h-full flex-col overflow-hidden border-s border-default bg-default"
       :style="{ width: `${collapsed ? GROUP_PANEL_WIDTH_REM.rail : panel.widthRem}rem` }"
     >
-      <ExpenseView v-if="screen.kind === 'expense' && !collapsed" class="min-h-0 overflow-y-auto">
+      <ExpenseView
+        v-if="screen.kind === 'expense' && !collapsed"
+        :key="route.path"
+        :view="view"
+        class="min-h-0 overflow-y-auto"
+      >
         <template #actions>
           <PanelToggle :panel-id="panelId" :collapsed="collapsed" @click="toggle" />
           <span aria-hidden="true" class="mx-1 h-8 w-px shrink-0 bg-(--ui-border-accented)" />
@@ -118,7 +124,7 @@
               v-for="name in GROUP_PANEL_TABS"
               :key="name"
               v-slot="{ href, navigate }"
-              :to="groupPanelLocation(groupId, name)"
+              :to="groupPanelLocation(view.group.id, name)"
               custom
             >
               <UTooltip :text="tabLabel(name)" :content="{ side: 'left' }" :disabled="!collapsed">
@@ -150,7 +156,7 @@
             :title="t('group.participantsTitle')"
             :description="t('states.notAvailable')"
           />
-          <GroupSectionContent v-else :section="tab" />
+          <GroupSectionContent v-else :section="tab" :view="view" />
         </div>
       </template>
     </aside>

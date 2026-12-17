@@ -17,6 +17,7 @@
   import { useGroupSync, useLocalGroup } from "../composables/localGroup";
   import { closeOverlay } from "../composables/overlayHistory";
   import { appIcons } from "../config/icons";
+  import { totalSpentMinor } from "../expenseList";
   import { groupScreenOf } from "../router/groupScreen";
   import { groupPanelLocation, PANEL_QUERY, PARTICIPANTS_PANEL } from "../router/names";
 
@@ -51,9 +52,8 @@
     () => layout.value === "large" || (screen.value.section === "expenses" && screen.value.kind !== "expense"),
   );
 
-  const participantCount = computed(
-    () => loaded.value?.participants.filter((participant) => !participant.archived).length,
-  );
+  const activeParticipants = computed(() => loaded.value?.participants.filter(({ archived }) => !archived) ?? []);
+  const totalSpent = computed(() => totalSpentMinor(loaded.value?.expenses ?? []));
 
   const participantsOpen = computed({
     get: () => screen.value.participantsAsked,
@@ -103,7 +103,8 @@
     <div class="flex min-w-0 flex-1 flex-col">
       <GroupHeader
         :group="loaded.group"
-        :participant-count="participantCount"
+        :participants="activeParticipants"
+        :total-spent-minor="totalSpent"
         :section="screen.section"
         :layout="layout"
         @open-participants="openParticipants"
@@ -111,15 +112,15 @@
       <GroupTabs v-if="layout === 'normal'" :group-id="groupId" />
       <div class="flex min-h-0 flex-1 flex-col">
         <SyncNotices v-if="expensesListed" :group-id="groupId" />
-        <GroupSectionContent v-if="layout === 'large'" section="expenses" />
-        <RouterView v-else />
+        <GroupSectionContent v-if="layout === 'large'" section="expenses" :view="loaded" />
+        <RouterView v-else :view="loaded" />
       </div>
       <GroupBottomBar v-if="layout === 'phone'" :group-id="groupId" :section="screen.section" />
     </div>
     <GroupPanel
       v-if="layout === 'large'"
       ref="groupPanel"
-      :group-id="groupId"
+      :view="loaded"
       :collapsed="panelCollapsed"
       @collapse="setPanelCollapsed"
     />
