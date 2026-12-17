@@ -12,6 +12,7 @@
   import { isReimbursement } from "../../expenseList";
   import { expenseEditLocation } from "../../router/names";
   import type { LocalGroupView } from "../../sync/projection";
+  import ParticipantName from "../ParticipantName.vue";
 
   interface ExpenseDetailProps {
     view: LocalGroupView;
@@ -22,7 +23,7 @@
   const emit = defineEmits<{ delete: [] }>();
 
   const { t, locale } = useI18n();
-  const { nameOf, categoryOf, kindOf, amountText } = useGroupTexts(() => view);
+  const { nameOf, isMe, categoryOf, kindOf, amountText } = useGroupTexts(() => view);
   const { added, edited } = useExpenseAuthors(
     () => view,
     () => expense,
@@ -104,7 +105,7 @@
           :key="participantId"
           class="flex justify-between gap-4 py-2"
         >
-          <span class="min-w-0 truncate">{{ nameOf(participantId) }}</span>
+          <ParticipantName :name="nameOf(participantId)" :me="isMe(participantId)" />
           <span class="whitespace-nowrap tabular-nums">{{ amountText(amountMinor) }}</span>
         </li>
       </ul>
@@ -115,7 +116,7 @@
       <ul class="divide-y divide-default" data-test="shares">
         <li v-for="share in expense.shares" :key="share.participantId" class="flex justify-between gap-4 py-2">
           <span class="flex min-w-0 items-baseline gap-2">
-            <span class="truncate">{{ nameOf(share.participantId) }}</span>
+            <ParticipantName :name="nameOf(share.participantId)" :me="isMe(share.participantId)" />
             <span v-if="splitInputOf(share)" class="shrink-0 text-sm text-muted">{{ splitInputOf(share) }}</span>
           </span>
           <span class="whitespace-nowrap tabular-nums">{{ amountText(share.shareMinor) }}</span>

@@ -1,18 +1,19 @@
 <script setup lang="ts">
   import { computed } from "vue";
-  import { useI18n } from "vue-i18n";
+  import { Translation, useI18n } from "vue-i18n";
   import { useGroupTexts } from "../../composables/groupTexts";
   import { appIcons } from "../../config/icons";
   import { groupBalancesOf } from "../../groupBalances";
   import { balanceSideOf, formatSignedMinor } from "../../money";
   import type { LocalGroupView } from "../../sync/projection";
+  import ParticipantName from "../ParticipantName.vue";
   import BalanceAmount from "../home/BalanceAmount.vue";
   import AppEmpty from "../states/AppEmpty.vue";
 
   const { view } = defineProps<{ view: LocalGroupView }>();
 
   const { t, locale } = useI18n();
-  const { nameOf, amountText } = useGroupTexts(() => view);
+  const { nameOf, isMe, amountText } = useGroupTexts(() => view);
 
   const result = computed(() => groupBalancesOf(view));
   const mine = computed(
@@ -21,12 +22,6 @@
 
   function signedText(amount: bigint): string {
     return formatSignedMinor(amount.toString(), view.group.currencyCode, locale.value);
-  }
-
-  function labelOf(participantId: string): string {
-    const name = nameOf(participantId);
-
-    return participantId === view.group.participantId ? t("balance.me", { name }) : name;
   }
 </script>
 
@@ -51,7 +46,7 @@
           :key="participantId"
           class="flex items-center justify-between gap-4 py-2"
         >
-          <span class="min-w-0 truncate">{{ labelOf(participantId) }}</span>
+          <ParticipantName :name="nameOf(participantId)" :me="isMe(participantId)" />
           <BalanceAmount :amount="signedText(amount)" :side="balanceSideOf(amount)" />
         </li>
       </ul>
@@ -66,9 +61,10 @@
           :key="`${transfer.from}:${transfer.to}`"
           class="flex items-center justify-between gap-4 py-2"
         >
-          <span class="min-w-0 wrap-anywhere">
-            {{ t("balance.transfer", { from: labelOf(transfer.from), to: labelOf(transfer.to) }) }}
-          </span>
+          <Translation keypath="balance.transfer" tag="span" class="min-w-0 wrap-anywhere">
+            <template #from><ParticipantName :name="nameOf(transfer.from)" :me="isMe(transfer.from)" /></template>
+            <template #to><ParticipantName :name="nameOf(transfer.to)" :me="isMe(transfer.to)" /></template>
+          </Translation>
           <span class="font-semibold whitespace-nowrap tabular-nums">{{ amountText(transfer.amount) }}</span>
         </li>
       </ul>

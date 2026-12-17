@@ -16,7 +16,7 @@ Choose **Create or join** in the sidebar, or **Create a group** on the overview,
 
 ## Browse the expenses
 
-A group opens on its expenses, the most recent day first. Each one shows its title, who paid it, its category and its amount. The total above the list leaves the reimbursements out.
+A group opens on its expenses, the most recent day first. Each one shows its title, who paid it and its amount; a wide screen also shows its date, its category, who it is for and how it is split. A **Me** badge marks your own participant, here and everywhere else in the group. The total above the list leaves the reimbursements out.
 
 Choose an expense to see its description, what each participant paid and owes, who added it and who last edited it. **Delete** asks for a confirmation, then removes the expense for every member: it cannot be undone.
 

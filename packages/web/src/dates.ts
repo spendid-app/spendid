@@ -3,6 +3,10 @@ import { memoize } from "./memoize";
 /** Days in a calendar month and months in a year are written with two digits (`2026-12-05`). */
 const DATE_PART_LENGTH = 2;
 
+const calendarDateFormatter = memoize(
+  (locale: string) => new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeZone: "UTC" }),
+);
+
 /**
  * Formats a calendar date (`2026-12-05`) for display.
  *
@@ -12,7 +16,7 @@ const DATE_PART_LENGTH = 2;
  * @param locale - Locale of the display.
  */
 export function formatCalendarDate(date: string, locale: string): string {
-  return new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeZone: "UTC" }).format(new Date(date));
+  return calendarDateFormatter(locale).format(new Date(date));
 }
 
 /** Gives the formatters of the heading of a day: without the year, for the current one, and with it. */

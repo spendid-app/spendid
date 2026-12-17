@@ -1,6 +1,6 @@
 <script setup lang="ts">
   import { useTemplateRef } from "vue";
-  import { useI18n } from "vue-i18n";
+  import { Translation, useI18n } from "vue-i18n";
   import { RouterLink } from "vue-router";
   import { useExpenseRows } from "../../composables/expenseRows";
   import { useGroupTexts } from "../../composables/groupTexts";
@@ -8,6 +8,7 @@
   import type { ExpenseListRow } from "../../expenseList";
   import { expenseLocation } from "../../router/names";
   import type { LocalGroupView } from "../../sync/projection";
+  import ParticipantNames from "../ParticipantNames.vue";
 
   interface ExpenseCardsProps {
     view: LocalGroupView;
@@ -51,9 +52,15 @@
             <span class="min-w-0 truncate font-semibold text-highlighted">{{ row.expense.title }}</span>
             <span class="whitespace-nowrap tabular-nums">{{ amountText(row.expense.amountMinor) }}</span>
           </span>
-          <span class="truncate text-sm text-muted">
-            {{ t("expenses.payersAndCategory", { payers: payersOf(row.expense), category: kindOf(row.expense) }) }}
-          </span>
+          <Translation
+            keypath="expenses.payersAndCategory"
+            tag="span"
+            class="truncate text-sm text-muted"
+            data-test="row-payers"
+          >
+            <template #payers><ParticipantNames :parts="payersOf(row.expense)" /></template>
+            <template #category>{{ kindOf(row.expense) }}</template>
+          </Translation>
         </RouterLink>
       </li>
     </ul>

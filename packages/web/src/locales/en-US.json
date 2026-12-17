@@ -179,7 +179,6 @@
     "currencyOption": "{name} ({symbol})",
     "currencySearch": "Search a currency",
     "participants": "Participants",
-    "me": "Me",
     "itsMe": "This is me",
     "participantName": "Name of participant {number}",
     "addParticipant": "Add a participant",
@@ -334,23 +333,35 @@
     "gone": "This expense is no longer available",
     "goneDescription": "It was deleted, perhaps by another member of the group."
   },
+  "participant": {
+    "me": "Me"
+  },
   "expenses": {
     "emptyTitle": "No expenses yet",
     "emptyDescription": "The expenses of the group show here, newest first.",
     "columns": {
       "title": "Title",
       "category": "Category",
+      "date": "Date",
       "paidBy": "Paid by",
+      "for": "For",
+      "split": "Split",
       "amount": "Amount"
     },
     "today": "Today · {date}",
     "yesterday": "Yesterday · {date}",
-    "payersAndCategory": "{payers} · {category}"
+    "payersAndCategory": "{payers} · {category}",
+    "everyone": "Everyone",
+    "splitMethods": {
+      "even": "Evenly",
+      "shares": "By weight",
+      "amounts": "By amount",
+      "percentages": "By percentage"
+    }
   },
   "balance": {
     "mine": "My balance",
     "balances": "Balances",
-    "me": "{name} (me)",
     "settlement": "Settlement plan",
     "transfer": "{from} pays {to}",
     "settled": "Everyone is settled up.",

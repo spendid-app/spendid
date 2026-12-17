@@ -16,7 +16,7 @@ Choisissez **Créer ou rejoindre** dans la barre latérale, ou **Créer un group
 
 ## Parcourir les dépenses
 
-Un groupe s'ouvre sur ses dépenses, le jour le plus récent en premier. Chacune affiche son titre, qui l'a payée, sa catégorie et son montant. Le total au-dessus de la liste ne compte pas les remboursements.
+Un groupe s'ouvre sur ses dépenses, le jour le plus récent en premier. Chacune affiche son titre, qui l'a payée et son montant ; un grand écran affiche aussi sa date, sa catégorie, pour qui elle est et comment elle est répartie. Un badge **Me** signale votre propre participant, ici comme partout ailleurs dans le groupe. Le total au-dessus de la liste ne compte pas les remboursements.
 
 Choisissez une dépense pour voir sa description, ce que chaque participant a payé et doit, qui l'a ajoutée et qui l'a modifiée en dernier. **Delete** demande une confirmation, puis supprime la dépense pour tous les membres : c'est définitif.
 
