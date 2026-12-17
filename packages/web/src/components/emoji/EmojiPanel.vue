@@ -19,7 +19,13 @@
   const { removable } = defineProps<EmojiPanelProps>();
   const emit = defineEmits<{ pick: [character: string]; remove: [] }>();
 
-  const CATEGORY_TABS: Record<EmojiCategory, { icon: string; label: string }> = {
+  /** The button that shows a category: its icon, and the message key of its name. */
+  interface CategoryTab {
+    icon: string;
+    label: string;
+  }
+
+  const CATEGORY_TABS: Record<EmojiCategory, CategoryTab> = {
     smileys: { icon: appIcons.emojiSmileys, label: "emojiPicker.categories.smileys" },
     people: { icon: appIcons.emojiPeople, label: "emojiPicker.categories.people" },
     nature: { icon: appIcons.emojiNature, label: "emojiPicker.categories.nature" },

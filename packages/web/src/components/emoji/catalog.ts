@@ -53,8 +53,13 @@ export interface Emoji {
   readonly searchText: string;
 }
 
+/** The module that holds the data of a language. */
+interface EmojiSource {
+  readonly default: readonly EmojiEntry[];
+}
+
 /** The data of each language. Each one is a chunk of its own, downloaded when it is first asked for. */
-const SOURCES: Record<AppLocale, () => Promise<{ default: readonly EmojiEntry[] }>> = {
+const SOURCES: Record<AppLocale, () => Promise<EmojiSource>> = {
   "en-US": () => import("emojibase-data/en/compact.json"),
   "fr-FR": () => import("emojibase-data/fr/compact.json"),
 };
