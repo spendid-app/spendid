@@ -169,6 +169,47 @@ export async function writeCreations(
   );
 }
 
+/** A change that gives a group all of its settings. */
+type GroupSettingsChange = Required<Omit<Extract<LocalChange, { type: "group.update" }>, "type">> & {
+  type: "group.update";
+};
+
+const GROUP_SETTINGS = ["title", "icon", "description", "currencyCode"] as const;
+
+async function showsSettings(
+  database: LocalDatabase,
+  groupId: string,
+  settings: GroupSettingsChange,
+): Promise<boolean> {
+  const copy = (await database.groups.get(groupId))?.group;
+  const earlier = (await readOutbox(database, groupId)).lastMutationOf(settings);
+  const shown = { ...copy, ...(earlier?.type === "group.update" ? earlier : {}) };
+
+  return GROUP_SETTINGS.every((setting) => shown[setting] === settings[setting]);
+}
+
+/**
+ * Writes the settings of a group, unless the group already shows them.
+ *
+ * Writing the same settings again, after a failure that came after the first write, queues nothing.
+ *
+ * @param database - The local database.
+ * @param groupId - The group, whose copy is loaded.
+ * @param settings - The update that carries every setting.
+ * @throws {Error} The copy of the group is not loaded.
+ */
+export async function writeGroupSettings(
+  database: LocalDatabase,
+  groupId: string,
+  settings: GroupSettingsChange,
+): Promise<void> {
+  await database.transaction("rw", writeTables(database), async () => {
+    if (!(await showsSettings(database, groupId, settings))) {
+      await queueChange(database, groupId, settings, uuidv7());
+    }
+  });
+}
+
 /** A change that gives a participant its name. */
 type ParticipantNaming = Extract<LocalChange, { type: "participant.upsert" }>;
 

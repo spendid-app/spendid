@@ -29,8 +29,9 @@ const PARTICIPANT_ROW = z.object({ id: z.uuid(), name: z.string() });
 
 type ParticipantRowSchema = z.ZodObject<{ id: z.ZodUUID; name: z.ZodString }>;
 
+type ParticipantRow = z.output<ParticipantRowSchema>;
+
 type GroupCreationSchema = z.ZodObject<{
-  id: z.ZodUUID;
   title: z.ZodString;
   icon: OptionalText;
   description: OptionalText;
@@ -61,7 +62,7 @@ function optionalText(maxLength: number, tooLong: () => string): OptionalText {
  *
  * Only the later of two equal names is marked, so that the user sees which one to change.
  */
-function checkUniqueNames(t: Translate): z.core.CheckFn<{ id: string; name: string }[]> {
+function checkUniqueNames(t: Translate): z.core.CheckFn<ParticipantRow[]> {
   return (payload) => {
     const seen = new Set<string>();
 
@@ -85,8 +86,8 @@ function checkUniqueNames(t: Translate): z.core.CheckFn<{ id: string; name: stri
 /**
  * The form that creates a group: its settings, its participants, and which of them is the creator.
  *
- * Every identifier is a UUIDv7 the page generated once, so that the same form sent again names the same group and the
- * same participants. The messages are translated when a check fails, so that a change of language applies to the next
+ * The identifier of a participant is a UUIDv7 the form generated once, so that the same form sent again names the same
+ * participants. The messages are translated when a check fails, so that a change of language applies to the next
  * one.
  *
  * @param t - The translator.
@@ -104,7 +105,6 @@ export function groupCreationSchema(t: Translate, rules: ParticipantRules): Grou
   const participant: ParticipantRowSchema = PARTICIPANT_ROW.extend({ name });
 
   return z.object({
-    id: z.uuid(),
     title: z
       .string()
       .trim()

@@ -14,15 +14,12 @@ const keys: Translate = (key, named) => (named === undefined ? key : `${key} ${J
 
 const RULES: ParticipantRules = { maxParticipants: 4 };
 
-const GROUP_ID = "01900000-0000-7000-8000-000000000001";
-
 function participant(index: number, name: string): GroupCreationForm["participants"][number] {
   return { id: `01900000-0000-7000-8000-00000000010${index}`, name };
 }
 
 function form(overrides: Partial<GroupCreationForm> = {}): GroupCreationForm {
   return {
-    id: GROUP_ID,
     title: "Italy trip",
     icon: "",
     description: "",
@@ -53,7 +50,6 @@ describe("groupCreationSchema", () => {
     expect(
       groupCreationSchema(keys, RULES).parse(form({ title: " Italy trip ", participants: [participant(1, " Ben ")] })),
     ).toEqual({
-      id: GROUP_ID,
       title: "Italy trip",
       icon: null,
       description: null,

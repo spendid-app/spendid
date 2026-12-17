@@ -17,9 +17,8 @@
     PARTICIPANT_NAME_LENGTH,
   } from "@spendid/shared";
   import { v7 as uuidv7 } from "uuid";
-  import { computed, reactive, shallowRef, watch } from "vue";
+  import { computed, reactive, shallowRef, useTemplateRef, watch } from "vue";
   import { useI18n } from "vue-i18n";
-  import { useGroupCreation } from "../../composables/groupCreation";
   import { useLayout } from "../../composables/layout";
   import { DEFAULT_GROUP_CURRENCY } from "../../config/groups";
   import { appIcons } from "../../config/icons";
@@ -34,19 +33,24 @@
     label: string;
   }
 
-  const emit = defineEmits<{ cancel: [] }>();
+  interface GroupCreationFormProps {
+    /** Whether a creation is under way, which the submit button shows. */
+    pending: boolean;
+  }
+
+  const { pending } = defineProps<GroupCreationFormProps>();
+  const emit = defineEmits<{ create: [values: GroupCreationValues]; cancel: [] }>();
 
   const { t, locale } = useI18n();
   const layout = useLayout();
   const { limits } = useServerInfo();
   const { data: profile } = useQuery(() => getProfileQuery());
-  const { create, pending } = useGroupCreation();
+  const form = useTemplateRef("form");
 
   /** The row that the form opens with: the creator, under the name of their account. */
   const firstId = uuidv7();
-  /** Identifiers are generated once, so that the form sent again names the same group and the same participants. */
+  /** Identifiers are generated once, so that the form sent again names the same participants. */
   const state = reactive<GroupCreationForm>({
-    id: uuidv7(),
     title: "",
     icon: "",
     description: "",
@@ -56,6 +60,8 @@
   });
   /** The participant added last, whose field takes the focus. */
   const addedId = shallowRef<string | null>(null);
+  /** The participant whose name cannot change while they are alone: one that was already named when that began. */
+  const lockedId = shallowRef<string | null>(null);
 
   /* The name of the account can arrive after the form is shown: it fills the first row, unless that was typed in. */
   watch(
@@ -65,6 +71,7 @@
 
       if (accountName !== undefined && first?.name === "") {
         first.name = accountName;
+        lockedId.value = firstId;
       }
     },
     { immediate: true },
@@ -111,9 +118,16 @@
   }
 
   function removeParticipant(index: number): void {
-    if (state.participants[index]?.id !== state.meId) {
-      state.participants.splice(index, 1);
+    if (state.participants[index]?.id === state.meId) {
+      return;
     }
+
+    state.participants.splice(index, 1);
+    /* Errors are kept by position, which the rows after the removed one just changed. */
+    form.value?.clear(/^participants\./u);
+
+    const [first] = state.participants;
+    lockedId.value = first !== undefined && first.name !== "" ? first.id : null;
   }
 
   /** What the remove button of a participant does, or why it does nothing. */
@@ -134,12 +148,12 @@
   }
 
   function submit(event: FormSubmitEvent<GroupCreationValues>): void {
-    create(event.data);
+    emit("create", event.data);
   }
 </script>
 
 <template>
-  <UForm :schema="schema" :state="state" class="flex flex-col gap-6" @submit="submit">
+  <UForm ref="form" :schema="schema" :state="state" class="flex flex-col gap-6" @submit="submit">
     <div class="grid gap-6 lg:grid-cols-2">
       <section class="flex flex-col gap-4 rounded-lg border border-default p-4" aria-labelledby="information-title">
         <h2 id="information-title" class="text-lg font-semibold">{{ t("groupForm.information") }}</h2>
@@ -184,7 +198,7 @@
                   v-model="participant.name"
                   :maxlength="PARTICIPANT_NAME_LENGTH.max"
                   :autofocus="participant.id === addedId"
-                  :readonly="state.participants.length === 1 && participant.name !== ''"
+                  :readonly="state.participants.length === 1 && participant.id === lockedId"
                   :aria-label="t('groupForm.participantName', { number: index + 1 })"
                   :placeholder="t('groupForm.placeholders.participant')"
                   class="min-w-0 flex-1"
@@ -222,7 +236,6 @@
                 </UInput>
                 <TooltipButton
                   :tooltip="removeTooltip(participant)"
-                  :aria-label="removeLabel(participant.name)"
                   :icon="appIcons.removeParticipant"
                   color="neutral"
                   variant="ghost"

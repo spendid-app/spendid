@@ -1,6 +1,8 @@
 <script setup lang="ts">
   import UModal from "@nuxt/ui/components/Modal.vue";
+  import { watch } from "vue";
   import { useI18n } from "vue-i18n";
+  import { useGroupCreation } from "../../composables/groupCreation";
   import ApiErrorAlert from "../ApiErrorAlert.vue";
   import GroupCreationForm from "./GroupCreationForm.vue";
 
@@ -14,6 +16,17 @@
   const emit = defineEmits<{ close: [] }>();
 
   const { t } = useI18n();
+  /* Here rather than in the form, which closing unmounts: a creation and its identifier outlive the form. */
+  const { create, dismiss, pending } = useGroupCreation();
+
+  watch(
+    () => open,
+    (isOpen) => {
+      if (!isOpen) {
+        dismiss();
+      }
+    },
+  );
 </script>
 
 <template>
@@ -28,7 +41,7 @@
       <div class="flex flex-col gap-4">
         <!-- The alert of the application is under the modal. -->
         <ApiErrorAlert />
-        <GroupCreationForm @cancel="emit('close')" />
+        <GroupCreationForm :pending="pending" @create="create" @cancel="emit('close')" />
       </div>
     </template>
   </UModal>

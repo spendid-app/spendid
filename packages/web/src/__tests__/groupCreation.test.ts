@@ -42,6 +42,8 @@ interface Received {
 /** How the mocked server fails, the first time only. */
 interface FirstFailures {
   creation?: boolean;
+  /** The group is created, but the answer says that it failed, as when the response is lost. */
+  response?: boolean;
   snapshot?: boolean;
 }
 
@@ -61,6 +63,7 @@ function groupOf(creation: GroupCreate): Group {
 function groupServer(received: Received, failures: FirstFailures = {}): HttpHandler[] {
   let created: Group | undefined;
   let creationFailed = false;
+  let responseFailed = false;
   let snapshotFailed = false;
 
   return [
@@ -75,6 +78,12 @@ function groupServer(received: Received, failures: FirstFailures = {}): HttpHand
       }
 
       created ??= groupOf(body);
+
+      if (failures.response === true && !responseFailed) {
+        responseFailed = true;
+
+        return errorResponse(500, "internal_error");
+      }
 
       return HttpResponse.json(created, { status: 201 });
     }),
@@ -364,6 +373,111 @@ describe("creating a group", () => {
     expect(second).toEqual(first);
     await untilGroupOpens(wrapper, first?.id ?? "");
     await untilParticipantsSent(received, 1);
+  });
+
+  test("sends the settings changed between a creation whose answer was lost and its retry", async () => {
+    const received: Received = { creations: [], batches: [] };
+    const wrapper = await mountForm(groupServer(received, { response: true }));
+    await screen().get('input[name="title"]').setValue("Lisbon");
+
+    await submit();
+    await untilAlertShows();
+    await screen().get('input[name="title"]').setValue("Porto");
+    await screen().get("textarea").setValue("In June");
+    await submit();
+
+    await untilGroupOpens(wrapper, received.creations[0]?.id ?? "");
+    await vi.waitFor(() => {
+      expect(received.batches.flat()).toContainEqual(
+        expect.objectContaining({ type: "group.update", title: "Porto", description: "In June" }),
+      );
+    });
+  });
+
+  test("keeps the identifier of a creation whose answer was lost when the form is closed and opened again", async () => {
+    const received: Received = { creations: [], batches: [] };
+    const wrapper = await mountForm(groupServer(received, { response: true }));
+    const router = wrapper.vm.$router;
+    await screen().get('input[name="title"]').setValue("Lisbon");
+
+    await submit();
+    await untilAlertShows();
+    await screen().get('[data-test="cancel-creation"]').trigger("click");
+    await vi.waitFor(() => {
+      expect(screen().find('input[name="title"]').exists()).toBe(false);
+    });
+    await router.push("/groups/new");
+    await vi.waitFor(() => {
+      expect(screen().get<HTMLInputElement>('input[name="participants.0.name"]').element.value).toBe("Ana");
+    });
+    await screen().get('input[name="title"]').setValue("Lisbon");
+    await submit();
+
+    await vi.waitFor(() => {
+      expect(received.creations).toHaveLength(2);
+    });
+    expect(received.creations[1]?.id).toBe(received.creations[0]?.id);
+  });
+
+  test("does not open the group of a creation whose form was closed before the answer", async () => {
+    const received: Received = { creations: [], batches: [] };
+    const answer = Promise.withResolvers<undefined>();
+    const held = http.post(`${API_URL}/groups`, async () => {
+      await answer.promise;
+
+      return undefined;
+    });
+    const wrapper = await mountForm([held, ...groupServer(received)]);
+    const router = wrapper.vm.$router;
+    await screen().get('input[name="title"]').setValue("Lisbon");
+
+    await submit();
+    await screen().get('[data-test="cancel-creation"]').trigger("click");
+    await vi.waitFor(() => {
+      expect(screen().find('input[name="title"]').exists()).toBe(false);
+    });
+    await router.push("/groups/new");
+    await vi.waitFor(() => {
+      expect(screen().find('[data-test="create-group"]').exists()).toBe(true);
+    });
+    answer.resolve(undefined);
+
+    await vi.waitFor(() => {
+      expect(received.creations).toHaveLength(1);
+      expect(screen().get('[data-test="create-group"]').attributes("disabled")).toBeUndefined();
+    });
+    await new Promise((resolve) => {
+      setTimeout(resolve, 300);
+    });
+    expect(router.currentRoute.value.name).toBe(ROUTE_NAMES.createOrJoin);
+  });
+
+  test("lets a name be typed in full in an empty row that is left alone", async () => {
+    await mountForm(groupServer({ creations: [], batches: [] }));
+
+    await screen().get('[data-test="add-participant"]').trigger("click");
+    await screen().get('[data-test="select-me"]').trigger("click");
+    await screen().get('[data-test="remove-participant"]').trigger("click");
+    const own = screen().get('input[name="participants.0.name"]');
+    await own.setValue("A");
+
+    expect(own.attributes("readonly")).toBeUndefined();
+  });
+
+  test("does not leave the error of a removed participant under another one", async () => {
+    await mountForm(groupServer({ creations: [], batches: [] }));
+    const taken = enUS.groupForm.errors.nameTaken.replace("{name}", "Ben");
+
+    await addParticipants(["Ben", "Ben", "Chloé"]);
+    await submit();
+    await vi.waitFor(() => {
+      expect(screen().text()).toContain(taken);
+    });
+    await screen().findAll('[data-test="remove-participant"]')[1]?.trigger("click");
+
+    await vi.waitFor(() => {
+      expect(screen().text()).not.toContain(taken);
+    });
   });
 
   test("writes the participants once when a retry follows a failure after the group was created", async () => {
