@@ -12,7 +12,7 @@ Choisissez **Créer ou rejoindre** dans la barre latérale, ou **Créer un group
 - **Description** : jusqu'à 1024 caractères, facultative.
 - **Participants** : vous êtes le premier, sous le nom de votre compte. Ajoutez les autres par leur nom ; vous pouvez alors changer votre nom, ou choisir **This is me** sur un autre participant ; deux participants ne peuvent pas porter le même nom, majuscules comprises.
 
-**Créer le groupe** l'ouvre. Si la connexion échoue, envoyez à nouveau le formulaire : il ne crée le groupe qu'une fois.
+**Create** l'ouvre. Si la connexion échoue, envoyez à nouveau le formulaire : il ne crée le groupe qu'une fois.
 
 ## Parcourir les dépenses
 
@@ -34,4 +34,4 @@ Choisissez une dépense pour ouvrir, dans une fenêtre au-dessus de la liste, sa
 
 Les participants archivés ne sont pas proposés pour une nouvelle dépense ; une dépense que vous modifiez garde ceux qu'elle nomme déjà.
 
-**Save** ajoute la dépense à la liste tout de suite, même hors ligne : elle part avec la synchronisation suivante. Si vous fermez la fenêtre ou la page avant d’enregistrer, le formulaire se rouvre avec votre brouillon, que **Discard it** abandonne. **Cancel** l'abandonne aussi.
+**Create**, ou **Edit** pour une dépense modifiée, met la dépense dans la liste tout de suite, même hors ligne : elle part avec la synchronisation suivante. Si vous fermez la fenêtre ou la page avant d’enregistrer, le formulaire se rouvre avec votre brouillon, que **Discard it** abandonne. **Cancel** l'abandonne aussi.
