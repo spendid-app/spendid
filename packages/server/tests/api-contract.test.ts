@@ -12,6 +12,8 @@ import {
   postJson,
   recordingMailer,
   requestAs,
+  sessionTokenOf,
+  signInForToken,
   signUp,
   signUpAccount,
 } from "./accounts";
@@ -62,12 +64,14 @@ type ContractTarget = {
   readonly member: TestAccount;
   /** Account that only the deletion of an account calls, since the deletion revokes its sessions. */
   readonly departing: TestAccount;
+  /** Account that only the change of password calls, since the change ends its session. */
+  readonly rotating: TestAccount;
 };
 
 /** How to get a successful response from an operation. */
 type ContractCase = {
   /** Account that sends the request, the owner by default; `anonymous` sends it without a session. */
-  readonly caller?: keyof Pick<ContractTarget, "owner" | "member" | "departing"> | "anonymous";
+  readonly caller?: keyof Pick<ContractTarget, "owner" | "member" | "departing" | "rotating"> | "anonymous";
   /** Whether the request goes to the application that sends e-mails; the other one by default. */
   readonly mailing?: boolean;
   /** Writes what the operation needs, then builds its path parameters, query and body; none by default. */
@@ -156,6 +160,13 @@ async function newPasswordReset({ app, mailingApp, mailer }: ContractTarget): Pr
   return { body: { token, newPassword: `${PASSWORD} renewed` } };
 }
 
+/** Signs the owner in once more, and gives the token that names that session. */
+async function otherOwnerSession({ app }: ContractTarget): Promise<RowRequest> {
+  const token = await signInForToken(app, OWNER_EMAIL);
+
+  return { body: { token: sessionTokenOf(token) } };
+}
+
 async function ownerGroupToken({ db, owner }: ContractTarget): Promise<string> {
   return (await insertGroup(db, "Joinable", [asOwner(owner)])).joinToken;
 }
@@ -177,6 +188,18 @@ const CASES_BY_OPERATION: Readonly<Record<string, ContractCase>> = {
     prepare: async () => ({ body: { email: OWNER_EMAIL, redirectTo: RESET_PAGE_URL } }),
   },
   resetPassword: { caller: "anonymous", mailing: true, prepare: newPasswordReset },
+  changePassword: {
+    caller: "rotating",
+    prepare: async () => ({ body: { currentPassword: PASSWORD, newPassword: `${PASSWORD} renewed` } }),
+  },
+  sendVerificationEmail: {
+    caller: "anonymous",
+    mailing: true,
+    prepare: async () => ({ body: { email: OWNER_EMAIL } }),
+  },
+  listSessions: {},
+  revokeSession: { prepare: otherOwnerSession },
+  revokeOtherSessions: {},
   getProfile: {},
   updateProfile: { prepare: async () => ({ body: { displayName: "Contract owner" } }) },
   replaceAvatar: { prepare: async () => ({ form: uploadForm(await photoWithGps()) }) },
@@ -336,6 +359,7 @@ describe.each(DATABASE_KINDS)("contract of the API on %s", (kind) => {
       owner: await signUpAccount(app, database, "Owner"),
       member: await signUpAccount(app, database, "Member"),
       departing: await signUpAccount(app, database, "Departing"),
+      rotating: await signUpAccount(app, database, "Rotating"),
     };
   }, CASE_TIMEOUT_MS);
 

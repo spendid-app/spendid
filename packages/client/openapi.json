@@ -11,7 +11,7 @@
     },
     {
       "name": "Authentication",
-      "description": "Signing up, in and out, and resetting a forgotten password, under /auth outside /v1."
+      "description": "Signing up, in and out, passwords, e-mail verification and sessions, under /auth outside /v1."
     },
     {
       "name": "Account",
@@ -2435,6 +2435,95 @@
         "required": [
           "token",
           "newPassword"
+        ]
+      },
+      "PasswordChange": {
+        "type": "object",
+        "properties": {
+          "currentPassword": {
+            "type": "string"
+          },
+          "newPassword": {
+            "type": "string",
+            "minLength": 10,
+            "maxLength": 128
+          }
+        },
+        "required": [
+          "currentPassword",
+          "newPassword"
+        ]
+      },
+      "VerificationRequest": {
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string",
+            "format": "email"
+          },
+          "callbackURL": {
+            "type": "string",
+            "description": "Page of an allowed origin that the link of the e-mail opens once the address is confirmed."
+          }
+        },
+        "required": [
+          "email"
+        ]
+      },
+      "AuthSession": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "token": {
+            "type": "string",
+            "description": "Token that names the session, to end it."
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "When the session was last extended."
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "ipAddress": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "userAgent": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "token",
+          "createdAt",
+          "updatedAt",
+          "expiresAt"
+        ]
+      },
+      "SessionRevocation": {
+        "type": "object",
+        "properties": {
+          "token": {
+            "type": "string",
+            "description": "Token of the session to end, as the list gives it."
+          }
+        },
+        "required": [
+          "token"
         ]
       }
     },
@@ -5923,6 +6012,339 @@
           },
           "429": {
             "description": "Too many requests from this account or address; retry after the delay of retry-after (code rate_limited).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/auth/change-password": {
+      "post": {
+        "operationId": "changePassword",
+        "summary": "Change the password",
+        "description": "Sets a new password for the signed-in account. Every session of the account ends and a new one opens for the request: a session cookie for a browser, the token in set-auth-token for an app.",
+        "tags": [
+          "Authentication"
+        ],
+        "servers": [
+          {
+            "url": "/",
+            "description": "Root of the instance: the authentication routes are outside /v1."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PasswordChange"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The password is changed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SessionToken"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The current password is wrong (code INVALID_PASSWORD), or the new one is invalid (code PASSWORD_TOO_SHORT or PASSWORD_TOO_LONG).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No valid session or token (code unauthenticated).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The request comes from an origin that is not allowed (code forbidden).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "The body is larger than 1048576 bytes (code payload_too_large).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests from this account or address; retry after the delay of retry-after (code rate_limited).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/auth/send-verification-email": {
+      "post": {
+        "operationId": "sendVerificationEmail",
+        "summary": "Send the verification link",
+        "description": "Sends the link that confirms an address again, only when the server sends e-mails.",
+        "tags": [
+          "Authentication"
+        ],
+        "servers": [
+          {
+            "url": "/",
+            "description": "Root of the instance: the authentication routes are outside /v1."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VerificationRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The link is sent if the address waits for it.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthStatus"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "A field is invalid, the server sends no e-mails, or the address of the signed-in account is another one or is already confirmed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The request comes from an origin that is not allowed (code forbidden).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "The body is larger than 1048576 bytes (code payload_too_large).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests from this account or address; retry after the delay of retry-after (code rate_limited).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/auth/list-sessions": {
+      "get": {
+        "operationId": "listSessions",
+        "summary": "List the sessions",
+        "description": "The open sessions of the signed-in account, one for each device or browser signed in.",
+        "tags": [
+          "Authentication"
+        ],
+        "servers": [
+          {
+            "url": "/",
+            "description": "Root of the instance: the authentication routes are outside /v1."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The sessions of the account.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/AuthSession"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No valid session or token (code UNAUTHORIZED or unauthenticated).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/auth/revoke-session": {
+      "post": {
+        "operationId": "revokeSession",
+        "summary": "End a session",
+        "description": "Ends one session of the signed-in account, which also ends the event stream of its device.",
+        "tags": [
+          "Authentication"
+        ],
+        "servers": [
+          {
+            "url": "/",
+            "description": "Root of the instance: the authentication routes are outside /v1."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SessionRevocation"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The session is over, or was not one of the account.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthStatus"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "A field is missing or invalid (code invalid_request, VALIDATION_ERROR, INVALID_EMAIL, PASSWORD_TOO_SHORT or PASSWORD_TOO_LONG).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No valid session or token (code UNAUTHORIZED or unauthenticated).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The request comes from an origin that is not allowed (code forbidden).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "The body is larger than 1048576 bytes (code payload_too_large).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/auth/revoke-other-sessions": {
+      "post": {
+        "operationId": "revokeOtherSessions",
+        "summary": "End the other sessions",
+        "description": "Ends every session of the signed-in account but that of the request.",
+        "tags": [
+          "Authentication"
+        ],
+        "servers": [
+          {
+            "url": "/",
+            "description": "Root of the instance: the authentication routes are outside /v1."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The other sessions are over.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthStatus"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No valid session or token (code UNAUTHORIZED or unauthenticated).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The request comes from an origin that is not allowed (code forbidden).",
             "content": {
               "application/json": {
                 "schema": {

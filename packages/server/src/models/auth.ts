@@ -85,3 +85,36 @@ export const signUpResultSchema = z
 export const signOutResultSchema = z.object({ success: z.boolean() }).openapi("SignOutResult");
 
 export const authStatusSchema = z.object({ status: z.boolean() }).openapi("AuthStatus");
+
+export const passwordChangeSchema = z
+  .object({
+    // Not bounded, as at sign-in.
+    currentPassword: z.string(),
+    newPassword: passwordSchema,
+  })
+  .openapi("PasswordChange");
+
+export const verificationRequestSchema = z
+  .object({
+    email: z.email(),
+    callbackURL: z.string().optional().openapi({
+      description: "Page of an allowed origin that the link of the e-mail opens once the address is confirmed.",
+    }),
+  })
+  .openapi("VerificationRequest");
+
+export const sessionRevocationSchema = z
+  .object({ token: z.string().openapi({ description: "Token of the session to end, as the list gives it." }) })
+  .openapi("SessionRevocation");
+
+export const authSessionSchema = z
+  .object({
+    id: z.string(),
+    token: z.string().openapi({ description: "Token that names the session, to end it." }),
+    createdAt: z.iso.datetime(),
+    updatedAt: z.iso.datetime().openapi({ description: "When the session was last extended." }),
+    expiresAt: z.iso.datetime(),
+    ipAddress: z.string().nullish(),
+    userAgent: z.string().nullish(),
+  })
+  .openapi("AuthSession");

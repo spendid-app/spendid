@@ -1,0 +1,19 @@
+meta {
+  name: List the sessions
+  type: http
+  seq: 8
+}
+
+get {
+  url: {{baseUrl}}/auth/list-sessions
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token}}
+}
+
+docs {
+  Lists the sessions of the account of the token variable.
+}

@@ -2,27 +2,37 @@ import { createRoute } from "@hono/zod-openapi";
 import type { OpenAPIHono, RouteConfig, z } from "@hono/zod-openapi";
 import {
   authErrorBodySchema,
+  authSessionSchema,
   authStatusSchema,
+  passwordChangeSchema,
   passwordResetRequestSchema,
   passwordResetSchema,
+  sessionRevocationSchema,
   sessionTokenSchema,
   signInSchema,
   signOutResultSchema,
   signUpRequestSchema,
   signUpResultSchema,
+  verificationRequestSchema,
 } from "../models/auth";
 import {
   errorResponse,
   foreignOriginResponse,
   payloadTooLargeResponse,
   rateLimitedResponse,
+  unauthenticatedResponse,
 } from "../routes/responses";
 import { API_TAGS } from "../utils/openapi";
 import { createRouter } from "../utils/router";
 import {
   AUTH_PREFIX,
+  CHANGE_PASSWORD_PATH,
+  LIST_SESSIONS_PATH,
   REQUEST_PASSWORD_RESET_PATH,
   RESET_PASSWORD_PATH,
+  REVOKE_OTHER_SESSIONS_PATH,
+  REVOKE_SESSION_PATH,
+  SEND_VERIFICATION_EMAIL_PATH,
   SIGN_IN_PATH,
   SIGN_OUT_PATH,
   SIGN_UP_PATH,
@@ -163,8 +173,113 @@ const resetPasswordRoute = createRoute({
   },
 });
 
-/** Routes of better-auth that the clients call, the only ones the OpenAPI document describes. */
-const DESCRIBED_AUTH_ROUTES = [signUpRoute, signInRoute, signOutRoute, requestPasswordResetRoute, resetPasswordRoute];
+const noSessionResponse = authError("No valid session or token (code UNAUTHORIZED or unauthenticated).");
+
+const changePasswordRoute = createRoute({
+  method: "post",
+  path: `${AUTH_PREFIX}${CHANGE_PASSWORD_PATH}`,
+  operationId: "changePassword",
+  summary: "Change the password",
+  description:
+    "Sets a new password for the signed-in account. Every session of the account ends and a new one opens for the " +
+    "request: a session cookie for a browser, the token in set-auth-token for an app.",
+  tags: [API_TAGS.authentication.name],
+  servers: AUTH_SERVERS,
+  request: jsonBody(passwordChangeSchema),
+  responses: {
+    200: { description: "The password is changed.", content: jsonContent(sessionTokenSchema) },
+    400: authError(
+      "The current password is wrong (code INVALID_PASSWORD), or the new one is invalid (code PASSWORD_TOO_SHORT or " +
+        "PASSWORD_TOO_LONG).",
+    ),
+    401: unauthenticatedResponse,
+    403: foreignOriginResponse,
+    413: payloadTooLargeResponse,
+    429: rateLimitedResponse,
+  },
+});
+
+const sendVerificationEmailRoute = createRoute({
+  method: "post",
+  path: `${AUTH_PREFIX}${SEND_VERIFICATION_EMAIL_PATH}`,
+  operationId: "sendVerificationEmail",
+  summary: "Send the verification link",
+  description: "Sends the link that confirms an address again, only when the server sends e-mails.",
+  tags: [API_TAGS.authentication.name],
+  servers: AUTH_SERVERS,
+  request: jsonBody(verificationRequestSchema),
+  responses: {
+    200: { description: "The link is sent if the address waits for it.", content: jsonContent(authStatusSchema) },
+    400: authError(
+      "A field is invalid, the server sends no e-mails, or the address of the signed-in account is another one or is " +
+        "already confirmed.",
+    ),
+    403: foreignOriginResponse,
+    413: payloadTooLargeResponse,
+    429: rateLimitedResponse,
+  },
+});
+
+const listSessionsRoute = createRoute({
+  method: "get",
+  path: `${AUTH_PREFIX}${LIST_SESSIONS_PATH}`,
+  operationId: "listSessions",
+  summary: "List the sessions",
+  description: "The open sessions of the signed-in account, one for each device or browser signed in.",
+  tags: [API_TAGS.authentication.name],
+  servers: AUTH_SERVERS,
+  responses: {
+    200: { description: "The sessions of the account.", content: jsonContent(authSessionSchema.array()) },
+    401: noSessionResponse,
+  },
+});
+
+const revokeSessionRoute = createRoute({
+  method: "post",
+  path: `${AUTH_PREFIX}${REVOKE_SESSION_PATH}`,
+  operationId: "revokeSession",
+  summary: "End a session",
+  description: "Ends one session of the signed-in account, which also ends the event stream of its device.",
+  tags: [API_TAGS.authentication.name],
+  servers: AUTH_SERVERS,
+  request: jsonBody(sessionRevocationSchema),
+  responses: {
+    200: { description: "The session is over, or was not one of the account.", content: jsonContent(authStatusSchema) },
+    400: invalidInputResponse,
+    401: noSessionResponse,
+    403: foreignOriginResponse,
+    413: payloadTooLargeResponse,
+  },
+});
+
+const revokeOtherSessionsRoute = createRoute({
+  method: "post",
+  path: `${AUTH_PREFIX}${REVOKE_OTHER_SESSIONS_PATH}`,
+  operationId: "revokeOtherSessions",
+  summary: "End the other sessions",
+  description: "Ends every session of the signed-in account but that of the request.",
+  tags: [API_TAGS.authentication.name],
+  servers: AUTH_SERVERS,
+  responses: {
+    200: { description: "The other sessions are over.", content: jsonContent(authStatusSchema) },
+    401: noSessionResponse,
+    403: foreignOriginResponse,
+  },
+});
+
+/** Routes of better-auth that the clients call or will call, the only ones the OpenAPI document describes. */
+const DESCRIBED_AUTH_ROUTES = [
+  signUpRoute,
+  signInRoute,
+  signOutRoute,
+  requestPasswordResetRoute,
+  resetPasswordRoute,
+  changePasswordRoute,
+  sendVerificationEmailRoute,
+  listSessionsRoute,
+  revokeSessionRoute,
+  revokeOtherSessionsRoute,
+];
 
 /**
  * Describes the routes of better-auth that the clients call, for the OpenAPI document only.

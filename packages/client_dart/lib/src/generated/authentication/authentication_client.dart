@@ -4,14 +4,18 @@ import 'dart:convert' as convert;
 
 import 'package:dio/dio.dart' show Dio, Options, ResponseType, CancelToken;
 
+import 'models/auth_session.dart' as models show AuthSession;
 import 'models/auth_status.dart' as models show AuthStatus;
+import 'models/password_change.dart' as models show PasswordChange;
 import 'models/password_reset.dart' as models show PasswordReset;
 import 'models/password_reset_request.dart' as models show PasswordResetRequest;
+import 'models/session_revocation.dart' as models show SessionRevocation;
 import 'models/session_token.dart' as models show SessionToken;
 import 'models/sign_in.dart' as models show SignIn;
 import 'models/sign_out_result.dart' as models show SignOutResult;
 import 'models/sign_up.dart' as models show SignUp;
 import 'models/sign_up_result.dart' as models show SignUpResult;
+import 'models/verification_request.dart' as models show VerificationRequest;
 
 class AuthenticationClient {
   AuthenticationClient(this._transport);
@@ -172,6 +176,164 @@ class AuthenticationClient {
       "/auth/reset-password",
       options: _options,
       data: convert.jsonEncode(body),
+      cancelToken: cancelToken,
+    );
+    return models.AuthStatus.fromJson(response.data as Map<String, Object?>);
+  }
+
+  /// Change the password
+  ///
+  /// Sets a new password for the signed-in account. Every session of the account ends and a new one opens for the request: a session cookie for a browser, the token in set-auth-token for an app.
+  Future<models.SessionToken> changePassword({
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "/", "description": "Root of the instance: the authentication routes are outside /v1."},
+      ],
+    },
+    CancelToken? cancelToken,
+    Options? options,
+    required models.PasswordChange body,
+  }) async {
+    final _options = (options ?? Options()).copyWith(
+      method: "POST",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      contentType: "application/json",
+      headers: {
+        for (final entry in (options?.headers ?? const <String, Object?>{}).entries)
+          if (entry.key.toLowerCase() != 'content-type') entry.key: entry.value,
+        'Accept': "application/json",
+      },
+      validateStatus: (status) => status != null && (status == 200),
+    );
+    final response = await _transport.request<dynamic>(
+      "/auth/change-password",
+      options: _options,
+      data: convert.jsonEncode(body),
+      cancelToken: cancelToken,
+    );
+    return models.SessionToken.fromJson(response.data as Map<String, Object?>);
+  }
+
+  /// Send the verification link
+  ///
+  /// Sends the link that confirms an address again, only when the server sends e-mails.
+  Future<models.AuthStatus> sendVerificationEmail({
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "/", "description": "Root of the instance: the authentication routes are outside /v1."},
+      ],
+    },
+    CancelToken? cancelToken,
+    Options? options,
+    required models.VerificationRequest body,
+  }) async {
+    final _options = (options ?? Options()).copyWith(
+      method: "POST",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      contentType: "application/json",
+      headers: {
+        for (final entry in (options?.headers ?? const <String, Object?>{}).entries)
+          if (entry.key.toLowerCase() != 'content-type') entry.key: entry.value,
+        'Accept': "application/json",
+      },
+      validateStatus: (status) => status != null && (status == 200),
+    );
+    final response = await _transport.request<dynamic>(
+      "/auth/send-verification-email",
+      options: _options,
+      data: convert.jsonEncode(body),
+      cancelToken: cancelToken,
+    );
+    return models.AuthStatus.fromJson(response.data as Map<String, Object?>);
+  }
+
+  /// List the sessions
+  ///
+  /// The open sessions of the signed-in account, one for each device or browser signed in.
+  Future<List<models.AuthSession>> listSessions({
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "/", "description": "Root of the instance: the authentication routes are outside /v1."},
+      ],
+    },
+    CancelToken? cancelToken,
+    Options? options,
+  }) async {
+    final _options = (options ?? Options()).copyWith(
+      method: "GET",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      headers: {...?options?.headers, 'Accept': "application/json"},
+      validateStatus: (status) => status != null && (status == 200),
+    );
+    final response = await _transport.request<dynamic>(
+      "/auth/list-sessions",
+      options: _options,
+      cancelToken: cancelToken,
+    );
+    return (response.data as List<Object?>)
+        .map((item) => models.AuthSession.fromJson(item as Map<String, Object?>))
+        .toList();
+  }
+
+  /// End a session
+  ///
+  /// Ends one session of the signed-in account, which also ends the event stream of its device.
+  Future<models.AuthStatus> revokeSession({
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "/", "description": "Root of the instance: the authentication routes are outside /v1."},
+      ],
+    },
+    CancelToken? cancelToken,
+    Options? options,
+    required models.SessionRevocation body,
+  }) async {
+    final _options = (options ?? Options()).copyWith(
+      method: "POST",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      contentType: "application/json",
+      headers: {
+        for (final entry in (options?.headers ?? const <String, Object?>{}).entries)
+          if (entry.key.toLowerCase() != 'content-type') entry.key: entry.value,
+        'Accept': "application/json",
+      },
+      validateStatus: (status) => status != null && (status == 200),
+    );
+    final response = await _transport.request<dynamic>(
+      "/auth/revoke-session",
+      options: _options,
+      data: convert.jsonEncode(body),
+      cancelToken: cancelToken,
+    );
+    return models.AuthStatus.fromJson(response.data as Map<String, Object?>);
+  }
+
+  /// End the other sessions
+  ///
+  /// Ends every session of the signed-in account but that of the request.
+  Future<models.AuthStatus> revokeOtherSessions({
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "/", "description": "Root of the instance: the authentication routes are outside /v1."},
+      ],
+    },
+    CancelToken? cancelToken,
+    Options? options,
+  }) async {
+    final _options = (options ?? Options()).copyWith(
+      method: "POST",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      headers: {...?options?.headers, 'Accept': "application/json"},
+      validateStatus: (status) => status != null && (status == 200),
+    );
+    final response = await _transport.request<dynamic>(
+      "/auth/revoke-other-sessions",
+      options: _options,
       cancelToken: cancelToken,
     );
     return models.AuthStatus.fromJson(response.data as Map<String, Object?>);

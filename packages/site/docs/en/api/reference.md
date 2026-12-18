@@ -29,17 +29,9 @@ Everything a client does goes through this HTTP API. The routes and schemas of t
 
 ## Authentication
 
-Every route of `/v1`, except `GET /v1/doc` and `GET /v1/server`, needs a session. Accounts and sessions are under `/auth`, outside `/v1`: the document describes the routes that the clients call, under <a href="./explorer#tag/authentication/POST/auth/sign-up/email" target="_blank">Authentication</a>, with the root of the instance as their server, and not the others.
+Every route of `/v1`, except `GET /v1/doc` and `GET /v1/server`, needs a session. Accounts and sessions are under `/auth`, outside `/v1`.
 
-| Route                               | Body                                                        | Does                                                                               |
-| ----------------------------------- | ----------------------------------------------------------- | ---------------------------------------------------------------------------------- |
-| `POST /auth/sign-up/email`          | `email`, `password`, `name`, `locale?`, `registrationCode?` | Creates an account, see [registration](../self-hosting/configuration#registration) |
-| `POST /auth/sign-in/email`          | `email`, `password`                                         | Opens a session                                                                    |
-| `POST /auth/sign-out`               | none                                                        | Closes the current session                                                         |
-| `GET /auth/list-sessions`           |                                                             | Lists the sessions of the account                                                  |
-| `POST /auth/revoke-session`         | `token`                                                     | Closes one of them                                                                 |
-| `POST /auth/change-password`        | `currentPassword`, `newPassword`                            | Changes the password and closes the other sessions                                 |
-| `POST /auth/request-password-reset` | `email`                                                     | Sends a reset link; needs [e-mail](../self-hosting/configuration#e-mail)           |
+The <a href="./explorer#tag/authentication/POST/auth/sign-up/email" target="_blank">Authentication</a> section of the explorer lists the routes and their bodies; see [registration](../self-hosting/configuration#registration) and [e-mail](../self-hosting/configuration#e-mail).
 
 A password has 10 to 128 characters. With e-mail configured, an account confirms its address before it can sign in.
 

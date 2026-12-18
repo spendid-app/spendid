@@ -676,6 +676,30 @@ export const zPasswordReset = z.object({
     newPassword: z.string().min(10).max(128)
 });
 
+export const zPasswordChange = z.object({
+    currentPassword: z.string(),
+    newPassword: z.string().min(10).max(128)
+});
+
+export const zVerificationRequest = z.object({
+    email: z.email(),
+    callbackURL: z.string().optional()
+});
+
+export const zAuthSession = z.object({
+    id: z.string(),
+    token: z.string(),
+    createdAt: z.iso.datetime(),
+    updatedAt: z.iso.datetime(),
+    expiresAt: z.iso.datetime(),
+    ipAddress: z.string().nullish(),
+    userAgent: z.string().nullish()
+});
+
+export const zSessionRevocation = z.object({
+    token: z.string()
+});
+
 /**
  * The deletion is requested and every session of the account is revoked.
  */
@@ -1098,3 +1122,34 @@ export const zResetPasswordBody = zPasswordReset;
  * The password is changed.
  */
 export const zResetPasswordResponse = zAuthStatus;
+
+export const zChangePasswordBody = zPasswordChange;
+
+/**
+ * The password is changed.
+ */
+export const zChangePasswordResponse = zSessionToken;
+
+export const zSendVerificationEmailBody = zVerificationRequest;
+
+/**
+ * The link is sent if the address waits for it.
+ */
+export const zSendVerificationEmailResponse = zAuthStatus;
+
+/**
+ * The sessions of the account.
+ */
+export const zListSessionsResponse = z.array(zAuthSession);
+
+export const zRevokeSessionBody = zSessionRevocation;
+
+/**
+ * The session is over, or was not one of the account.
+ */
+export const zRevokeSessionResponse = zAuthStatus;
+
+/**
+ * The other sessions are over.
+ */
+export const zRevokeOtherSessionsResponse = zAuthStatus;

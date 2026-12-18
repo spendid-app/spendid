@@ -3,20 +3,25 @@ import type { OpenAPIHono } from "@hono/zod-openapi";
 import * as clientSchemas from "@spendid/client/schemas";
 import { AUTH_PREFIX } from "../src/auth/paths";
 import { migrateToLatest } from "../src/db/migrator";
-import { PASSWORD, createAccountsApp, postJson, signUp } from "./accounts";
+import { PASSWORD, bearer, createAccountsApp, postJson, signInForToken, signUp } from "./accounts";
 import { routeKey } from "./authorization-rows";
 import { DATABASE_KINDS, openEmptyDatabase } from "./db/databases";
 import type { TestDatabase } from "./db/databases";
 import { readExportedOperations } from "./exported-document";
 import type { ExportedOperation } from "./exported-document";
 
-/** The authentication routes that the clients call, which the exported document describes, and no other one. */
+/** The authentication routes that the clients call or will call, which the exported document describes, and no other one. */
 const CLIENT_AUTH_ROUTES = [
   "POST /auth/sign-up/email",
   "POST /auth/sign-in/email",
   "POST /auth/sign-out",
   "POST /auth/request-password-reset",
   "POST /auth/reset-password",
+  "POST /auth/change-password",
+  "POST /auth/send-verification-email",
+  "GET /auth/list-sessions",
+  "POST /auth/revoke-session",
+  "POST /auth/revoke-other-sessions",
 ];
 
 /** Routes that the OpenAPI plugin of better-auth would add: its schema and its reference page. */
@@ -92,6 +97,35 @@ describe.each(DATABASE_KINDS)("authentication routes on %s", (kind) => {
       "an unknown token",
       async (): Promise<Response> =>
         await postJson(app, "/auth/reset-password", { token: "unknown", newPassword: PASSWORD }),
+    ],
+    ["listSessions", "a request without a session", async () => await app.request("/auth/list-sessions")],
+    [
+      "revokeOtherSessions",
+      "a request without a session",
+      async () => await postJson(app, "/auth/revoke-other-sessions", {}),
+    ],
+    [
+      "revokeSession",
+      "a request without a session",
+      async () => await postJson(app, "/auth/revoke-session", { token: "x" }),
+    ],
+    [
+      "changePassword",
+      "a wrong current password",
+      async (): Promise<Response> => {
+        const account = newAccount(PASSWORD);
+
+        await signUp(app, account);
+        const token = await signInForToken(app, account.email);
+        const body = { currentPassword: `${PASSWORD} wrong`, newPassword: `${PASSWORD} renewed` };
+
+        return await postJson(app, "/auth/change-password", body, bearer(token));
+      },
+    ],
+    [
+      "sendVerificationEmail",
+      "a server without e-mails",
+      async (): Promise<Response> => await postJson(app, "/auth/send-verification-email", { email: "a@example.org" }),
     ],
   ])(
     "%s answers %s with a status and an AuthErrorBody that the document declares",
