@@ -4,6 +4,7 @@ import type { ServerLimits } from "@spendid/shared";
 import type { Context } from "hono";
 import type { Kysely } from "kysely";
 import { createAuth } from "./auth/auth";
+import { describeAuthRoutes } from "./auth/document";
 import { AUTH_PREFIX, CHANGE_PASSWORD_PATH } from "./auth/paths";
 import type { AuthSettings, ServerAuth } from "./auth/auth";
 import { bodyLimitResolver } from "./body-limits";
@@ -63,6 +64,7 @@ import { DEFAULT_IMAGE_ENCODES } from "./images/image-encodes";
 import { ConcurrencyLimit } from "./utils/concurrency-limit";
 import { API_PREFIX, API_TAGS, API_TITLE, API_VERSION, OPENAPI_DOC_PATH, OPENAPI_VERSION } from "./utils/openapi";
 import { createLogger } from "./utils/logger";
+import { mergeOpenApiDocuments } from "./utils/openapi-merge";
 import { INITIAL_KEY_VERSION, createPaymentMethodKeyRing } from "./utils/payment-method-cipher";
 import type { PaymentMethodKeyRing } from "./utils/payment-method-cipher";
 import { RateLimiter } from "./utils/rate-limiter";
@@ -257,13 +259,29 @@ function mountAccountRoutes(
   );
 }
 
-/** Only the routes of the versioned API are written in the OpenAPI document. */
+/** Settings of the OpenAPI document, besides its paths and schemas. */
+const OPENAPI_DOCUMENT_SETTINGS = {
+  openapi: OPENAPI_VERSION,
+  info: { title: API_TITLE, version: API_VERSION },
+  tags: Object.values(API_TAGS),
+};
+
+/**
+ * Serves the OpenAPI document: the routes of the versioned API, then the authentication routes that the clients call.
+ *
+ * better-auth serves the latter outside the versioned API; their descriptions add no route to it.
+ */
 function serveOpenApiDocument(api: OpenAPIHono): void {
+  const authRoutes = describeAuthRoutes();
+
   api.openAPIRegistry.register("ErrorBody", errorBodySchema);
-  api.doc31(OPENAPI_DOC_PATH, {
-    openapi: OPENAPI_VERSION,
-    info: { title: API_TITLE, version: API_VERSION },
-    tags: Object.values(API_TAGS),
+  api.get(OPENAPI_DOC_PATH, function serveDocument(c): Response {
+    return c.json(
+      mergeOpenApiDocuments(
+        api.getOpenAPI31Document(OPENAPI_DOCUMENT_SETTINGS),
+        authRoutes.getOpenAPI31Document(OPENAPI_DOCUMENT_SETTINGS),
+      ),
+    );
   });
 }
 

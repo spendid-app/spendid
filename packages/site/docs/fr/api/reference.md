@@ -29,7 +29,7 @@ Tout ce que fait un client passe par cette API HTTP. Les routes et les schémas 
 
 ## Authentification
 
-Chaque route de `/v1`, sauf `GET /v1/doc` et `GET /v1/server`, demande une session. Les comptes et les sessions sont sous `/auth`, que ce document ne décrit pas.
+Chaque route de `/v1`, sauf `GET /v1/doc` et `GET /v1/server`, demande une session. Les comptes et les sessions sont sous `/auth`, hors de `/v1` : le document décrit les routes qu'appellent les clients, sous <a href="./explorer#tag/authentication/POST/auth/sign-up/email" target="_blank">Authentication</a>, avec la racine de l'instance pour serveur, et pas les autres.
 
 | Route                               | Corps                                                       | Effet                                                                                         |
 | ----------------------------------- | ----------------------------------------------------------- | --------------------------------------------------------------------------------------------- |

@@ -10,6 +10,10 @@
       "description": "What the server runs and accepts, readable before signing in."
     },
     {
+      "name": "Authentication",
+      "description": "Signing up, in and out, and resetting a forgotten password, under /auth outside /v1."
+    },
+    {
       "name": "Account",
       "description": "The profile, photo, data export and deletion of the signed-in account."
     },
@@ -2218,6 +2222,219 @@
           "pushProviders",
           "limits",
           "minClientVersion"
+        ]
+      },
+      "SignUpResult": {
+        "type": "object",
+        "properties": {
+          "token": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Token of the new session, or null while the account must confirm its address first."
+          }
+        },
+        "required": [
+          "token"
+        ]
+      },
+      "AuthErrorBody": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ErrorCode"
+              },
+              {
+                "$ref": "#/components/schemas/AuthErrorCode"
+              }
+            ]
+          },
+          "message": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "message"
+        ]
+      },
+      "AuthErrorCode": {
+        "type": "string",
+        "enum": [
+          "USER_NOT_FOUND",
+          "FAILED_TO_CREATE_USER",
+          "FAILED_TO_CREATE_SESSION",
+          "FAILED_TO_UPDATE_USER",
+          "FAILED_TO_DELETE_USER",
+          "FAILED_TO_GET_SESSION",
+          "INVALID_PASSWORD",
+          "INVALID_EMAIL",
+          "INVALID_EMAIL_OR_PASSWORD",
+          "INVALID_USER",
+          "SOCIAL_ACCOUNT_ALREADY_LINKED",
+          "PROVIDER_NOT_FOUND",
+          "INVALID_TOKEN",
+          "TOKEN_EXPIRED",
+          "ID_TOKEN_NOT_SUPPORTED",
+          "FAILED_TO_GET_USER_INFO",
+          "USER_EMAIL_NOT_FOUND",
+          "EMAIL_NOT_VERIFIED",
+          "PASSWORD_TOO_SHORT",
+          "PASSWORD_TOO_LONG",
+          "USER_ALREADY_EXISTS",
+          "USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL",
+          "EMAIL_CAN_NOT_BE_UPDATED",
+          "CHANGE_EMAIL_DISABLED",
+          "CREDENTIAL_ACCOUNT_NOT_FOUND",
+          "SESSION_EXPIRED",
+          "FAILED_TO_UNLINK_LAST_ACCOUNT",
+          "ACCOUNT_NOT_FOUND",
+          "USER_ALREADY_HAS_PASSWORD",
+          "CROSS_SITE_NAVIGATION_LOGIN_BLOCKED",
+          "VERIFICATION_EMAIL_NOT_ENABLED",
+          "EMAIL_ALREADY_VERIFIED",
+          "EMAIL_MISMATCH",
+          "SESSION_NOT_FRESH",
+          "LINKED_ACCOUNT_ALREADY_EXISTS",
+          "INVALID_ORIGIN",
+          "INVALID_CALLBACK_URL",
+          "INVALID_REDIRECT_URL",
+          "INVALID_ERROR_CALLBACK_URL",
+          "INVALID_NEW_USER_CALLBACK_URL",
+          "MISSING_OR_NULL_ORIGIN",
+          "CALLBACK_URL_REQUIRED",
+          "FAILED_TO_CREATE_VERIFICATION",
+          "FIELD_NOT_ALLOWED",
+          "ASYNC_VALIDATION_NOT_SUPPORTED",
+          "VALIDATION_ERROR",
+          "MISSING_FIELD",
+          "METHOD_NOT_ALLOWED_DEFER_SESSION_REQUIRED",
+          "BODY_MUST_BE_AN_OBJECT",
+          "PASSWORD_ALREADY_SET"
+        ],
+        "description": "Code with which the authentication library of the server names a refusal."
+      },
+      "SignUp": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 60,
+            "description": "Display name of the account, trimmed by the server."
+          },
+          "email": {
+            "type": "string",
+            "format": "email"
+          },
+          "password": {
+            "type": "string",
+            "minLength": 10,
+            "maxLength": 128
+          },
+          "locale": {
+            "type": "string",
+            "maxLength": 35,
+            "description": "BCP 47 tag of the language of the account, en-US by default."
+          },
+          "registrationCode": {
+            "type": "string",
+            "description": "INVITE_CODE of the instance or token of a group invitation link, when registration is by invite."
+          }
+        },
+        "required": [
+          "name",
+          "email",
+          "password"
+        ]
+      },
+      "SessionToken": {
+        "type": "object",
+        "properties": {
+          "token": {
+            "type": "string",
+            "description": "Token of the session, also in the set-auth-token header."
+          }
+        },
+        "required": [
+          "token"
+        ]
+      },
+      "SignIn": {
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string",
+            "format": "email"
+          },
+          "password": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "email",
+          "password"
+        ]
+      },
+      "SignOutResult": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "success"
+        ]
+      },
+      "AuthStatus": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "status"
+        ]
+      },
+      "PasswordResetRequest": {
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string",
+            "format": "email"
+          },
+          "redirectTo": {
+            "type": "string",
+            "format": "uri",
+            "description": "Page of an allowed origin that the link of the e-mail opens, with the token in its query."
+          }
+        },
+        "required": [
+          "email"
+        ]
+      },
+      "PasswordReset": {
+        "type": "object",
+        "properties": {
+          "token": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Token that the reset link carried."
+          },
+          "newPassword": {
+            "type": "string",
+            "minLength": 10,
+            "maxLength": 128
+          }
+        },
+        "required": [
+          "token",
+          "newPassword"
         ]
       }
     },
@@ -5340,6 +5557,376 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ServerInfo"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/auth/sign-up/email": {
+      "post": {
+        "operationId": "signUp",
+        "summary": "Create an account",
+        "description": "Creates an account with an e-mail address and a password, if the registration mode of the instance lets it in. When the server sends e-mails, the account confirms its address first and no session opens; otherwise the session opens at once: a session cookie for a browser, the token in set-auth-token for an app.",
+        "tags": [
+          "Authentication"
+        ],
+        "servers": [
+          {
+            "url": "/",
+            "description": "Root of the instance: the authentication routes are outside /v1."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SignUp"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The account is created.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SignUpResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "A field is missing or invalid (code invalid_request, VALIDATION_ERROR, INVALID_EMAIL, PASSWORD_TOO_SHORT or PASSWORD_TOO_LONG).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The registration mode refuses the account, or the request comes from an origin that is not allowed (code forbidden).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "The body is larger than 1048576 bytes (code payload_too_large).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "An account already uses this address (code USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthErrorBody"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests from this account or address; retry after the delay of retry-after (code rate_limited).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/auth/sign-in/email": {
+      "post": {
+        "operationId": "signIn",
+        "summary": "Sign in",
+        "description": "Opens a session with an e-mail address and a password: a session cookie for a browser, the token in set-auth-token for an app. Signing in cancels a pending deletion of the account.",
+        "tags": [
+          "Authentication"
+        ],
+        "servers": [
+          {
+            "url": "/",
+            "description": "Root of the instance: the authentication routes are outside /v1."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SignIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The session is open.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SessionToken"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "A field is missing or invalid (code invalid_request, VALIDATION_ERROR, INVALID_EMAIL, PASSWORD_TOO_SHORT or PASSWORD_TOO_LONG).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unknown address or wrong password (code INVALID_EMAIL_OR_PASSWORD).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The account has not confirmed its address yet (code EMAIL_NOT_VERIFIED), or the request comes from an origin that is not allowed (code forbidden).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthErrorBody"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "The body is larger than 1048576 bytes (code payload_too_large).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests from this account or address; retry after the delay of retry-after (code rate_limited).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/auth/sign-out": {
+      "post": {
+        "operationId": "signOut",
+        "summary": "Sign out",
+        "description": "Ends the session of the request, which also ends the event stream of its device.",
+        "tags": [
+          "Authentication"
+        ],
+        "servers": [
+          {
+            "url": "/",
+            "description": "Root of the instance: the authentication routes are outside /v1."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The session is over, or there was none.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SignOutResult"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The request comes from an origin that is not allowed (code forbidden).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/auth/request-password-reset": {
+      "post": {
+        "operationId": "requestPasswordReset",
+        "summary": "Ask for a password reset",
+        "description": "Sends a link to reset the password to the address, only when the server sends e-mails. It answers the same whether the address has an account or not.",
+        "tags": [
+          "Authentication"
+        ],
+        "servers": [
+          {
+            "url": "/",
+            "description": "Root of the instance: the authentication routes are outside /v1."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PasswordResetRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The link is sent if the address has an account.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthStatus"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "A field is invalid, or the server sends no e-mails (code VALIDATION_ERROR or INVALID_EMAIL).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The request comes from an origin that is not allowed (code forbidden).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "The body is larger than 1048576 bytes (code payload_too_large).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests from this account or address; retry after the delay of retry-after (code rate_limited).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/auth/reset-password": {
+      "post": {
+        "operationId": "resetPassword",
+        "summary": "Reset the password",
+        "description": "Sets a new password from the token of a reset link. Every session of the account ends.",
+        "tags": [
+          "Authentication"
+        ],
+        "servers": [
+          {
+            "url": "/",
+            "description": "Root of the instance: the authentication routes are outside /v1."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PasswordReset"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The password is changed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthStatus"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The token is unknown or expired (code INVALID_TOKEN), or the password is invalid (code PASSWORD_TOO_SHORT or PASSWORD_TOO_LONG).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The request comes from an origin that is not allowed (code forbidden).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "The body is larger than 1048576 bytes (code payload_too_large).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests from this account or address; retry after the delay of retry-after (code rate_limited).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
                 }
               }
             }

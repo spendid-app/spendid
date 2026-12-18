@@ -4,7 +4,7 @@ import { API_PREFIX } from "../utils/openapi";
 import { trimmedTextSchema } from "./fields";
 
 /** Longest BCP 47 tag accepted as a language, well above any tag a client ships. */
-const LOCALE_MAX_LENGTH = 35;
+export const LOCALE_MAX_LENGTH = 35;
 
 /** Control characters and the Unicode line and paragraph separators, which would break a text into several lines. */
 const CONTROL_OR_LINE_BREAK = /[\p{Cc}\p{Zl}\p{Zp}]/u;

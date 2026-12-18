@@ -4,8 +4,8 @@ import { type _JSONValue, defineQueryOptions, type UseMutationOptions } from '@p
 
 import { serializeQueryKeyValue } from '../client';
 import { client } from '../client.gen';
-import { addPaymentMethod, applyMutations, archiveGroup, createGroup, deleteAccount, deleteAttachment, deleteGroup, deletePaymentMethod, downloadAttachment, downloadAvatar, exportAccount, exportGroupCsv, exportGroupJson, getBalances, getGroup, getProfile, getServerInfo, importGroup, joinGroup, leaveGroup, listAttachments, listCategories, listGroups, listParticipants, listPaymentMethodReads, listPaymentMethods, type Options, previewInvitation, readActivity, readChanges, readParticipantPaymentMethods, readRecentActivity, readSnapshot, regenerateInvitation, removeAvatar, removeMember, replaceAvatar, transferOwnership, unarchiveGroup, updatePaymentMethod, updateProfile, uploadAttachment } from '../sdk.gen';
-import type { AddPaymentMethodData, AddPaymentMethodError, AddPaymentMethodResponse, ApplyMutationsData, ApplyMutationsError, ApplyMutationsResponse, ArchiveGroupData, ArchiveGroupError, ArchiveGroupResponse, CreateGroupData, CreateGroupError, CreateGroupResponse, DeleteAccountData, DeleteAccountError, DeleteAccountResponse, DeleteAttachmentData, DeleteAttachmentError, DeleteAttachmentResponse, DeleteGroupData, DeleteGroupError, DeleteGroupResponse, DeletePaymentMethodData, DeletePaymentMethodError, DeletePaymentMethodResponse, DownloadAttachmentData, DownloadAttachmentError, DownloadAttachmentResponse, DownloadAvatarData, DownloadAvatarError, DownloadAvatarResponse, ExportAccountData, ExportAccountError, ExportAccountResponse, ExportGroupCsvData, ExportGroupCsvError, ExportGroupCsvResponse, ExportGroupJsonData, ExportGroupJsonError, ExportGroupJsonResponse, GetBalancesData, GetBalancesError, GetBalancesResponse, GetGroupData, GetGroupError, GetGroupResponse, GetProfileData, GetProfileError, GetProfileResponse, GetServerInfoData, GetServerInfoResponse, ImportGroupData, ImportGroupError, ImportGroupResponse, JoinGroupData, JoinGroupError, JoinGroupResponse, LeaveGroupData, LeaveGroupError, LeaveGroupResponse, ListAttachmentsData, ListAttachmentsError, ListAttachmentsResponse, ListCategoriesData, ListCategoriesError, ListCategoriesResponse, ListGroupsData, ListGroupsError, ListGroupsResponse, ListParticipantsData, ListParticipantsError, ListParticipantsResponse, ListPaymentMethodReadsData, ListPaymentMethodReadsError, ListPaymentMethodReadsResponse, ListPaymentMethodsData, ListPaymentMethodsError, ListPaymentMethodsResponse, PreviewInvitationData, PreviewInvitationError, PreviewInvitationResponse, ReadActivityData, ReadActivityError, ReadActivityResponse, ReadChangesData, ReadChangesError, ReadChangesResponse, ReadParticipantPaymentMethodsData, ReadParticipantPaymentMethodsError, ReadParticipantPaymentMethodsResponse, ReadRecentActivityData, ReadRecentActivityError, ReadRecentActivityResponse, ReadSnapshotData, ReadSnapshotError, ReadSnapshotResponse, RegenerateInvitationData, RegenerateInvitationError, RegenerateInvitationResponse, RemoveAvatarData, RemoveAvatarError, RemoveAvatarResponse, RemoveMemberData, RemoveMemberError, RemoveMemberResponse, ReplaceAvatarData, ReplaceAvatarError, ReplaceAvatarResponse, TransferOwnershipData, TransferOwnershipError, TransferOwnershipResponse, UnarchiveGroupData, UnarchiveGroupError, UnarchiveGroupResponse, UpdatePaymentMethodData, UpdatePaymentMethodError, UpdatePaymentMethodResponse, UpdateProfileData, UpdateProfileError, UpdateProfileResponse, UploadAttachmentData, UploadAttachmentError, UploadAttachmentResponse } from '../types.gen';
+import { addPaymentMethod, applyMutations, archiveGroup, createGroup, deleteAccount, deleteAttachment, deleteGroup, deletePaymentMethod, downloadAttachment, downloadAvatar, exportAccount, exportGroupCsv, exportGroupJson, getBalances, getGroup, getProfile, getServerInfo, importGroup, joinGroup, leaveGroup, listAttachments, listCategories, listGroups, listParticipants, listPaymentMethodReads, listPaymentMethods, type Options, previewInvitation, readActivity, readChanges, readParticipantPaymentMethods, readRecentActivity, readSnapshot, regenerateInvitation, removeAvatar, removeMember, replaceAvatar, requestPasswordReset, resetPassword, signIn, signOut, signUp, transferOwnership, unarchiveGroup, updatePaymentMethod, updateProfile, uploadAttachment } from '../sdk.gen';
+import type { AddPaymentMethodData, AddPaymentMethodError, AddPaymentMethodResponse, ApplyMutationsData, ApplyMutationsError, ApplyMutationsResponse, ArchiveGroupData, ArchiveGroupError, ArchiveGroupResponse, CreateGroupData, CreateGroupError, CreateGroupResponse, DeleteAccountData, DeleteAccountError, DeleteAccountResponse, DeleteAttachmentData, DeleteAttachmentError, DeleteAttachmentResponse, DeleteGroupData, DeleteGroupError, DeleteGroupResponse, DeletePaymentMethodData, DeletePaymentMethodError, DeletePaymentMethodResponse, DownloadAttachmentData, DownloadAttachmentError, DownloadAttachmentResponse, DownloadAvatarData, DownloadAvatarError, DownloadAvatarResponse, ExportAccountData, ExportAccountError, ExportAccountResponse, ExportGroupCsvData, ExportGroupCsvError, ExportGroupCsvResponse, ExportGroupJsonData, ExportGroupJsonError, ExportGroupJsonResponse, GetBalancesData, GetBalancesError, GetBalancesResponse, GetGroupData, GetGroupError, GetGroupResponse, GetProfileData, GetProfileError, GetProfileResponse, GetServerInfoData, GetServerInfoResponse, ImportGroupData, ImportGroupError, ImportGroupResponse, JoinGroupData, JoinGroupError, JoinGroupResponse, LeaveGroupData, LeaveGroupError, LeaveGroupResponse, ListAttachmentsData, ListAttachmentsError, ListAttachmentsResponse, ListCategoriesData, ListCategoriesError, ListCategoriesResponse, ListGroupsData, ListGroupsError, ListGroupsResponse, ListParticipantsData, ListParticipantsError, ListParticipantsResponse, ListPaymentMethodReadsData, ListPaymentMethodReadsError, ListPaymentMethodReadsResponse, ListPaymentMethodsData, ListPaymentMethodsError, ListPaymentMethodsResponse, PreviewInvitationData, PreviewInvitationError, PreviewInvitationResponse, ReadActivityData, ReadActivityError, ReadActivityResponse, ReadChangesData, ReadChangesError, ReadChangesResponse, ReadParticipantPaymentMethodsData, ReadParticipantPaymentMethodsError, ReadParticipantPaymentMethodsResponse, ReadRecentActivityData, ReadRecentActivityError, ReadRecentActivityResponse, ReadSnapshotData, ReadSnapshotError, ReadSnapshotResponse, RegenerateInvitationData, RegenerateInvitationError, RegenerateInvitationResponse, RemoveAvatarData, RemoveAvatarError, RemoveAvatarResponse, RemoveMemberData, RemoveMemberError, RemoveMemberResponse, ReplaceAvatarData, ReplaceAvatarError, ReplaceAvatarResponse, RequestPasswordResetData, RequestPasswordResetError, RequestPasswordResetResponse, ResetPasswordData, ResetPasswordError, ResetPasswordResponse, SignInData, SignInError, SignInResponse, SignOutData, SignOutError, SignOutResponse, SignUpData, SignUpError, SignUpResponse, TransferOwnershipData, TransferOwnershipError, TransferOwnershipResponse, UnarchiveGroupData, UnarchiveGroupError, UnarchiveGroupResponse, UpdatePaymentMethodData, UpdatePaymentMethodError, UpdatePaymentMethodResponse, UpdateProfileData, UpdateProfileError, UpdateProfileResponse, UploadAttachmentData, UploadAttachmentError, UploadAttachmentResponse } from '../types.gen';
 
 /**
  * Delete my account
@@ -752,3 +752,83 @@ export const getServerInfoQuery = defineQueryOptions<Options<GetServerInfoData>,
         return data;
     }
 }));
+
+/**
+ * Create an account
+ *
+ * Creates an account with an e-mail address and a password, if the registration mode of the instance lets it in. When the server sends e-mails, the account confirms its address first and no session opens; otherwise the session opens at once: a session cookie for a browser, the token in set-auth-token for an app.
+ */
+export const signUpMutation = (options?: Partial<Options<SignUpData>>): UseMutationOptions<SignUpResponse, Options<SignUpData>, SignUpError> => ({
+    mutation: async (vars) => {
+        const { data } = await signUp({
+            ...options,
+            ...vars,
+            throwOnError: true
+        });
+        return data;
+    }
+});
+
+/**
+ * Sign in
+ *
+ * Opens a session with an e-mail address and a password: a session cookie for a browser, the token in set-auth-token for an app. Signing in cancels a pending deletion of the account.
+ */
+export const signInMutation = (options?: Partial<Options<SignInData>>): UseMutationOptions<SignInResponse, Options<SignInData>, SignInError> => ({
+    mutation: async (vars) => {
+        const { data } = await signIn({
+            ...options,
+            ...vars,
+            throwOnError: true
+        });
+        return data;
+    }
+});
+
+/**
+ * Sign out
+ *
+ * Ends the session of the request, which also ends the event stream of its device.
+ */
+export const signOutMutation = (options?: Partial<Options<SignOutData>>): UseMutationOptions<SignOutResponse, Options<SignOutData>, SignOutError> => ({
+    mutation: async (vars) => {
+        const { data } = await signOut({
+            ...options,
+            ...vars,
+            throwOnError: true
+        });
+        return data;
+    }
+});
+
+/**
+ * Ask for a password reset
+ *
+ * Sends a link to reset the password to the address, only when the server sends e-mails. It answers the same whether the address has an account or not.
+ */
+export const requestPasswordResetMutation = (options?: Partial<Options<RequestPasswordResetData>>): UseMutationOptions<RequestPasswordResetResponse, Options<RequestPasswordResetData>, RequestPasswordResetError> => ({
+    mutation: async (vars) => {
+        const { data } = await requestPasswordReset({
+            ...options,
+            ...vars,
+            throwOnError: true
+        });
+        return data;
+    }
+});
+
+/**
+ * Reset the password
+ *
+ * Sets a new password from the token of a reset link. Every session of the account ends.
+ */
+export const resetPasswordMutation = (options?: Partial<Options<ResetPasswordData>>): UseMutationOptions<ResetPasswordResponse, Options<ResetPasswordData>, ResetPasswordError> => ({
+    mutation: async (vars) => {
+        const { data } = await resetPassword({
+            ...options,
+            ...vars,
+            throwOnError: true
+        });
+        return data;
+    }
+});

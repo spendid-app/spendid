@@ -46,7 +46,7 @@ export function requestInit(method: string, token: string | undefined, body: unk
 }
 
 /**
- * Sends a request to a route of the versioned API, as the OpenAPI document declares it.
+ * Sends a request to a route, as the OpenAPI document declares it.
  *
  * @param app - Application to call.
  * @param route - Method and path of the route, as the document writes them.
@@ -63,7 +63,8 @@ export async function sendRouteRequest(
   const { params = {}, query = {}, body, form } = request;
   const path = fillPath(route.path, params);
   const search = new URLSearchParams(query).toString();
-  const url = search === "" ? `${API_PREFIX}${path}` : `${API_PREFIX}${path}?${search}`;
+  const served = `${route.basePath ?? API_PREFIX}${path}`;
+  const url = search === "" ? served : `${served}?${search}`;
 
   return await app.request(url, requestInit(route.method.toUpperCase(), token, body, form));
 }

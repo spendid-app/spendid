@@ -1,0 +1,23 @@
+meta {
+  name: Sign out
+  type: http
+  seq: 3
+}
+
+post {
+  url: {{baseUrl}}/auth/sign-out
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token}}
+}
+
+headers {
+  Origin: {{baseUrl}}
+}
+
+docs {
+  Ends the session of the token variable.
+}

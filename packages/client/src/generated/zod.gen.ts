@@ -573,6 +573,109 @@ export const zServerInfo = z.object({
     minClientVersion: z.string().nullable()
 });
 
+export const zSignUpResult = z.object({
+    token: z.string().nullable()
+});
+
+/**
+ * Code with which the authentication library of the server names a refusal.
+ */
+export const zAuthErrorCode = z.enum([
+    'USER_NOT_FOUND',
+    'FAILED_TO_CREATE_USER',
+    'FAILED_TO_CREATE_SESSION',
+    'FAILED_TO_UPDATE_USER',
+    'FAILED_TO_DELETE_USER',
+    'FAILED_TO_GET_SESSION',
+    'INVALID_PASSWORD',
+    'INVALID_EMAIL',
+    'INVALID_EMAIL_OR_PASSWORD',
+    'INVALID_USER',
+    'SOCIAL_ACCOUNT_ALREADY_LINKED',
+    'PROVIDER_NOT_FOUND',
+    'INVALID_TOKEN',
+    'TOKEN_EXPIRED',
+    'ID_TOKEN_NOT_SUPPORTED',
+    'FAILED_TO_GET_USER_INFO',
+    'USER_EMAIL_NOT_FOUND',
+    'EMAIL_NOT_VERIFIED',
+    'PASSWORD_TOO_SHORT',
+    'PASSWORD_TOO_LONG',
+    'USER_ALREADY_EXISTS',
+    'USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL',
+    'EMAIL_CAN_NOT_BE_UPDATED',
+    'CHANGE_EMAIL_DISABLED',
+    'CREDENTIAL_ACCOUNT_NOT_FOUND',
+    'SESSION_EXPIRED',
+    'FAILED_TO_UNLINK_LAST_ACCOUNT',
+    'ACCOUNT_NOT_FOUND',
+    'USER_ALREADY_HAS_PASSWORD',
+    'CROSS_SITE_NAVIGATION_LOGIN_BLOCKED',
+    'VERIFICATION_EMAIL_NOT_ENABLED',
+    'EMAIL_ALREADY_VERIFIED',
+    'EMAIL_MISMATCH',
+    'SESSION_NOT_FRESH',
+    'LINKED_ACCOUNT_ALREADY_EXISTS',
+    'INVALID_ORIGIN',
+    'INVALID_CALLBACK_URL',
+    'INVALID_REDIRECT_URL',
+    'INVALID_ERROR_CALLBACK_URL',
+    'INVALID_NEW_USER_CALLBACK_URL',
+    'MISSING_OR_NULL_ORIGIN',
+    'CALLBACK_URL_REQUIRED',
+    'FAILED_TO_CREATE_VERIFICATION',
+    'FIELD_NOT_ALLOWED',
+    'ASYNC_VALIDATION_NOT_SUPPORTED',
+    'VALIDATION_ERROR',
+    'MISSING_FIELD',
+    'METHOD_NOT_ALLOWED_DEFER_SESSION_REQUIRED',
+    'BODY_MUST_BE_AN_OBJECT',
+    'PASSWORD_ALREADY_SET'
+]).or(z.string());
+
+export const zAuthErrorBody = z.object({
+    code: z.union([
+        zErrorCode,
+        zAuthErrorCode
+    ]),
+    message: z.string()
+});
+
+export const zSignUp = z.object({
+    name: z.string().min(1).max(60),
+    email: z.email(),
+    password: z.string().min(10).max(128),
+    locale: z.string().max(35).optional(),
+    registrationCode: z.string().optional()
+});
+
+export const zSessionToken = z.object({
+    token: z.string()
+});
+
+export const zSignIn = z.object({
+    email: z.email(),
+    password: z.string()
+});
+
+export const zSignOutResult = z.object({
+    success: z.boolean()
+});
+
+export const zAuthStatus = z.object({
+    status: z.boolean()
+});
+
+export const zPasswordResetRequest = z.object({
+    email: z.email(),
+    redirectTo: z.url().optional()
+});
+
+export const zPasswordReset = z.object({
+    token: z.string().min(1),
+    newPassword: z.string().min(10).max(128)
+});
+
 /**
  * The deletion is requested and every session of the account is revoked.
  */
@@ -962,3 +1065,36 @@ export const zOpenEventsResponse = z.string();
  * What the server runs and accepts.
  */
 export const zGetServerInfoResponse = zServerInfo;
+
+export const zSignUpBody = zSignUp;
+
+/**
+ * The account is created.
+ */
+export const zSignUpResponse = zSignUpResult;
+
+export const zSignInBody = zSignIn;
+
+/**
+ * The session is open.
+ */
+export const zSignInResponse = zSessionToken;
+
+/**
+ * The session is over, or there was none.
+ */
+export const zSignOutResponse = zSignOutResult;
+
+export const zRequestPasswordResetBody = zPasswordResetRequest;
+
+/**
+ * The link is sent if the address has an account.
+ */
+export const zRequestPasswordResetResponse = zAuthStatus;
+
+export const zResetPasswordBody = zPasswordReset;
+
+/**
+ * The password is changed.
+ */
+export const zResetPasswordResponse = zAuthStatus;

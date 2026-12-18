@@ -2,12 +2,14 @@ import { readFileSync } from "node:fs";
 import * as clientSchemas from "@spendid/client/schemas";
 import { z } from "zod";
 import { OPENAPI_EXPORT_PATH } from "../src/dev/openapi-document";
+import { API_PREFIX } from "../src/utils/openapi";
 import type { DocumentedRoute } from "./authorization-rows";
 
 const HTTP_METHODS: ReadonlySet<string> = new Set(["get", "put", "post", "delete", "patch"]);
 
 const exportedOperationParser = z.object({
   operationId: z.string(),
+  servers: z.array(z.object({ url: z.string() })).optional(),
   parameters: z.array(z.object({ in: z.string(), name: z.string() })).default([]),
   requestBody: z.object({ content: z.record(z.string(), z.unknown()) }).optional(),
   responses: z.record(z.string(), z.object({ content: z.record(z.string(), z.unknown()).optional() })),
@@ -37,16 +39,28 @@ export type ExportedOperation = DocumentedRoute & {
 };
 
 function exportedOperation(method: string, path: string, operation: unknown): ExportedOperation {
-  const { operationId, parameters, requestBody, responses } = exportedOperationParser.parse(operation);
+  const { operationId, servers, parameters, requestBody, responses } = exportedOperationParser.parse(operation);
+  const server = servers?.[0]?.url;
 
   return {
     method,
     path,
+    ...(server === undefined ? {} : { basePath: server.replace(/\/$/, "") }),
     operationId,
     parameters,
     requestMediaTypes: Object.keys(requestBody?.content ?? {}),
     responses,
   };
+}
+
+/**
+ * Gives the path that serves an operation: under its own server, or under the versioned API.
+ *
+ * @param route - Operation, as the exported document declares it.
+ * @returns The path from the root of the instance, with its `{name}` placeholders.
+ */
+export function servedPath(route: DocumentedRoute): string {
+  return `${route.basePath ?? API_PREFIX}${route.path}`;
 }
 
 /**

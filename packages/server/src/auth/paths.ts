@@ -21,3 +21,6 @@ export const CHANGE_PASSWORD_PATH = "/change-password";
 
 /** Path of the route of better-auth that checks the password of the signed-in account. */
 export const VERIFY_PASSWORD_PATH = "/verify-password";
+
+/** Path of the route of better-auth that ends the session of the request. */
+export const SIGN_OUT_PATH = "/sign-out";

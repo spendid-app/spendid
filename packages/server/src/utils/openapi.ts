@@ -15,6 +15,10 @@ export const API_TITLE = "spendid API";
 /** Categories of the operations in the document, in the order the API references list them. */
 export const API_TAGS = {
   instance: { name: "Instance", description: "What the server runs and accepts, readable before signing in." },
+  authentication: {
+    name: "Authentication",
+    description: "Signing up, in and out, and resetting a forgotten password, under /auth outside /v1.",
+  },
   account: { name: "Account", description: "The profile, photo, data export and deletion of the signed-in account." },
   paymentMethods: { name: "Payment methods", description: "How to be paid back, and who read it." },
   groups: { name: "Groups", description: "Creating, reading, archiving and deleting groups." },

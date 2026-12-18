@@ -26,6 +26,7 @@ const OPEN_ENUMS: ReadonlySet<string> = new Set([
   "AccountExport.format",
   "AccountExport.version",
   "ActivityEntry.op",
+  "AuthErrorCode",
   "Change.op",
   "ErrorCode",
   "Expense.type",

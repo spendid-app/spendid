@@ -5,8 +5,17 @@ import type { Kysely } from "kysely";
 import { migrateToLatest } from "../src/db/migrator";
 import type { Database } from "../src/db/schema";
 import { API_PREFIX } from "../src/utils/openapi";
-import { createAccountsApp, requestAs, signUpAccount } from "./accounts";
-import type { TestAccount } from "./accounts";
+import {
+  PASSWORD,
+  WEB_ORIGIN,
+  createAccountsApp,
+  postJson,
+  recordingMailer,
+  requestAs,
+  signUp,
+  signUpAccount,
+} from "./accounts";
+import type { RecordingMailer, TestAccount } from "./accounts";
 import { GROUP_ROUTE_ROWS, routeKey } from "./authorization-rows";
 import type { AuthorizationRow, RowRequest } from "./authorization-rows";
 import { DATABASE_KINDS, openEmptyDatabase } from "./db/databases";
@@ -35,9 +44,19 @@ const EVENT_STREAM_MEDIA_TYPE = "text/event-stream";
 
 const AVATAR_PATH = `${API_PREFIX}/users/me/avatar`;
 
+/** Address of the owner, as `signUpAccount` derives it from its name. */
+const OWNER_EMAIL = "owner@example.org";
+
+/** Page that the link of a password reset opens, on the origin of the web client. */
+const RESET_PAGE_URL = `${WEB_ORIGIN}/reset-password`;
+
 /** What a case writes to and who it calls as: the application, its database and the two accounts of the test. */
 type ContractTarget = {
   readonly app: OpenAPIHono;
+  /** Application over the same database that sends e-mails, which a password reset needs. */
+  readonly mailingApp: OpenAPIHono;
+  /** Keeps the e-mails of {@link mailingApp}. */
+  readonly mailer: RecordingMailer;
   readonly db: Kysely<Database>;
   readonly owner: TestAccount;
   readonly member: TestAccount;
@@ -47,8 +66,10 @@ type ContractTarget = {
 
 /** How to get a successful response from an operation. */
 type ContractCase = {
-  /** Account that sends the request; the owner by default. */
-  readonly caller?: keyof Pick<ContractTarget, "owner" | "member" | "departing">;
+  /** Account that sends the request, the owner by default; `anonymous` sends it without a session. */
+  readonly caller?: keyof Pick<ContractTarget, "owner" | "member" | "departing"> | "anonymous";
+  /** Whether the request goes to the application that sends e-mails; the other one by default. */
+  readonly mailing?: boolean;
   /** Writes what the operation needs, then builds its path parameters, query and body; none by default. */
   readonly prepare?: (target: ContractTarget) => Promise<RowRequest>;
 };
@@ -119,6 +140,22 @@ async function importOwnGroupExport({ app, db, owner }: ContractTarget): Promise
   };
 }
 
+/** Signs up an account, asks for a reset of its password, and gives the token of the link that the e-mail carries. */
+async function newPasswordReset({ app, mailingApp, mailer }: ContractTarget): Promise<RowRequest> {
+  const email = `${Bun.randomUUIDv7()}@example.org`;
+
+  await jsonOf(await signUp(app, { email, password: PASSWORD, name: "Forgetful" }), 200);
+  await jsonOf(await postJson(mailingApp, "/auth/request-password-reset", { email, redirectTo: RESET_PAGE_URL }), 200);
+  const link = mailer.sent.find((message) => message.to === email)?.text ?? "";
+  const token = /\/auth\/reset-password\/([^?\s]+)/.exec(link)?.[1];
+
+  if (token === undefined) {
+    throw new Error("The password reset e-mail holds no link with a token.");
+  }
+
+  return { body: { token, newPassword: `${PASSWORD} renewed` } };
+}
+
 async function ownerGroupToken({ db, owner }: ContractTarget): Promise<string> {
   return (await insertGroup(db, "Joinable", [asOwner(owner)])).joinToken;
 }
@@ -126,6 +163,20 @@ async function ownerGroupToken({ db, owner }: ContractTarget): Promise<string> {
 /** Cases of the operations outside the groups, and of the group operations whose row sends a body too poor to check. */
 const CASES_BY_OPERATION: Readonly<Record<string, ContractCase>> = {
   getServerInfo: {},
+  signUp: {
+    caller: "anonymous",
+    prepare: async () => ({
+      body: { email: `${Bun.randomUUIDv7()}@example.org`, password: PASSWORD, name: "Newcomer" },
+    }),
+  },
+  signIn: { caller: "anonymous", prepare: async () => ({ body: { email: OWNER_EMAIL, password: PASSWORD } }) },
+  signOut: { caller: "anonymous" },
+  requestPasswordReset: {
+    caller: "anonymous",
+    mailing: true,
+    prepare: async () => ({ body: { email: OWNER_EMAIL, redirectTo: RESET_PAGE_URL } }),
+  },
+  resetPassword: { caller: "anonymous", mailing: true, prepare: newPasswordReset },
   getProfile: {},
   updateProfile: { prepare: async () => ({ body: { displayName: "Contract owner" } }) },
   replaceAvatar: { prepare: async () => ({ form: uploadForm(await photoWithGps()) }) },
@@ -275,9 +326,12 @@ describe.each(DATABASE_KINDS)("contract of the API on %s", (kind) => {
     database = await openEmptyDatabase(kind);
     await migrateToLatest(database);
     const app = createAccountsApp(database, { rateLimits: {} });
+    const mailer = recordingMailer();
 
     target = {
       app,
+      mailingApp: createAccountsApp(database, { rateLimits: {}, mailer }),
+      mailer,
       db: database.db,
       owner: await signUpAccount(app, database, "Owner"),
       member: await signUpAccount(app, database, "Member"),
@@ -304,9 +358,11 @@ describe.each(DATABASE_KINDS)("contract of the API on %s", (kind) => {
         throw new Error(`The operation ${operation.operationId} has no contract case.`);
       }
 
-      const caller = target[contractCase.caller ?? "owner"];
+      const caller = contractCase.caller ?? "owner";
+      const token = caller === "anonymous" ? undefined : target[caller].token;
       const request = (await contractCase.prepare?.(target)) ?? {};
-      const response = await sendRouteRequest(target.app, operation, request, caller.token);
+      const app = contractCase.mailing === true ? target.mailingApp : target.app;
+      const response = await sendRouteRequest(app, operation, request, token);
 
       await expectConformingResponse(operation, response);
     },

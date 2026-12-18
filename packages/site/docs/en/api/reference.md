@@ -29,7 +29,7 @@ Everything a client does goes through this HTTP API. The routes and schemas of t
 
 ## Authentication
 
-Every route of `/v1`, except `GET /v1/doc` and `GET /v1/server`, needs a session. Accounts and sessions are under `/auth`, which that document does not describe.
+Every route of `/v1`, except `GET /v1/doc` and `GET /v1/server`, needs a session. Accounts and sessions are under `/auth`, outside `/v1`: the document describes the routes that the clients call, under <a href="./explorer#tag/authentication/POST/auth/sign-up/email" target="_blank">Authentication</a>, with the root of the instance as their server, and not the others.
 
 | Route                               | Body                                                        | Does                                                                               |
 | ----------------------------------- | ----------------------------------------------------------- | ---------------------------------------------------------------------------------- |
