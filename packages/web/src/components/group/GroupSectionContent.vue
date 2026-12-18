@@ -5,7 +5,6 @@
   import type { LocalGroupView } from "../../sync/projection";
   import ExpenseList from "../expenses/ExpenseList.vue";
   import AppEmpty from "../states/AppEmpty.vue";
-  import GroupBalances from "./GroupBalances.vue";
 
   interface GroupSectionContentProps {
     section: GroupSection;
@@ -19,7 +18,6 @@
 
 <template>
   <ExpenseList v-if="section === 'expenses'" :view="view" />
-  <GroupBalances v-else-if="section === 'balance'" :view="view" />
   <AppEmpty
     v-else
     :icon="appIcons[section]"

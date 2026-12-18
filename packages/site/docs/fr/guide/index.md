@@ -21,5 +21,3 @@ Un groupe s'ouvre sur ses dépenses, le jour le plus récent en premier. Chacune
 Sur un grand écran, le bout d'une ligne propose de modifier, dupliquer ou supprimer la dépense : un bouton pour chaque action quand la liste est assez large, et un menu **⋯** sinon. Un clic droit sur une ligne ouvre le même menu.
 
 Choisissez une dépense pour voir sa description, ce que chaque participant a payé et doit, qui l'a ajoutée et qui l'a modifiée en dernier. **Delete** demande une confirmation, puis supprime la dépense pour tous les membres : c'est définitif.
-
-L'onglet **Balance** montre ce que chaque participant doit recevoir ou doit payer, et les paiements qui soldent le groupe. Sur un grand écran, il reste affiché à côté des dépenses.

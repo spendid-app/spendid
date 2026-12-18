@@ -281,24 +281,6 @@ describe("list of the expenses", () => {
   });
 });
 
-describe("beside the list", () => {
-  test("shows the balances and the settlement plan on a large window", async () => {
-    const { wrapper } = await openTrip(WIDTHS.large, EXPENSES_PATH, [expenseOf(1), reimbursementOf(2, 1000)]);
-
-    expect(wrapper.find('[data-test="expense"]').exists()).toBe(true);
-    expect(part(wrapper, "my-balance").text()).toContain("+€50.00");
-    expect(lines(wrapper, "balances")).toEqual(["Ana(me)+€50.00", "Ben-€20.00", "Chloé-€30.00"]);
-    expect(lines(wrapper, "settlement")).toEqual(["Chloé pays Ana(me)€30.00", "Ben pays Ana(me)€20.00"]);
-  });
-
-  test("says that everyone is settled up", async () => {
-    const shares = [{ participantId: ANA.id, shareMinor: 9000 }];
-    const { wrapper } = await openTrip(WIDTHS.large, EXPENSES_PATH, [expenseOf(1, { shares })]);
-
-    expect(wrapper.text()).toContain(enUS.balance.settled);
-  });
-});
-
 describe("header of the group", () => {
   test("shows the initials of the participants", async () => {
     const { wrapper } = await openTrip(WIDTHS.normal, EXPENSES_PATH, []);

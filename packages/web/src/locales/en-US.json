@@ -363,14 +363,5 @@
       "amounts": "By amount",
       "percentages": "By percentage"
     }
-  },
-  "balance": {
-    "mine": "My balance",
-    "balances": "Balances",
-    "settlement": "Settlement plan",
-    "transfer": "{from} pays {to}",
-    "settled": "Everyone is settled up.",
-    "emptyTitle": "Nothing to settle",
-    "emptyDescription": "The balances show here once the group has an expense."
   }
 }

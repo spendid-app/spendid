@@ -1,8 +1,7 @@
 import { describe, expect, test } from "vitest";
 import { calendarDateOf, formatCalendarDate, formatDayHeading } from "../dates";
 import { rowsByDay } from "../expenseList";
-import { groupBalancesOf } from "../groupBalances";
-import { ANA, BEN, CHLOE, expenseOf, reimbursementOf, tripIn } from "./support/expenses";
+import { expenseOf, reimbursementOf } from "./support/expenses";
 
 describe("rowsByDay", () => {
   test("puts one heading before the expenses of each day, and keeps their order", () => {
@@ -40,36 +39,6 @@ describe("rowsByDay", () => {
 
   test("gives no heading without expenses", () => {
     expect(rowsByDay([])).toEqual([]);
-  });
-});
-
-describe("groupBalancesOf", () => {
-  const group = tripIn("EUR");
-
-  test("gives what each participant paid minus what they owe, and the transfers that settle it", () => {
-    const { balances, transfers } = groupBalancesOf({
-      group,
-      participants: [CHLOE, BEN, ANA],
-      expenses: [expenseOf(1), reimbursementOf(2, 1000)],
-    });
-
-    expect(balances).toEqual([
-      { participantId: ANA.id, amount: 5000n },
-      { participantId: BEN.id, amount: -2000n },
-      { participantId: CHLOE.id, amount: -3000n },
-    ]);
-    expect(transfers).toEqual([
-      { from: CHLOE.id, to: ANA.id, amount: 3000n },
-      { from: BEN.id, to: ANA.id, amount: 2000n },
-    ]);
-  });
-
-  test("keeps an archived participant only while they are not settled", () => {
-    const participants = [ANA, { ...BEN, archived: true }, { ...CHLOE, archived: true }];
-    const shares = [{ participantId: BEN.id, shareMinor: 9000 }];
-    const { balances } = groupBalancesOf({ group, participants, expenses: [expenseOf(1, { shares })] });
-
-    expect(balances.map(({ participantId }) => participantId)).toEqual([ANA.id, BEN.id]);
   });
 });
 
