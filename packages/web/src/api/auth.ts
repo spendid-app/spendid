@@ -1,6 +1,18 @@
-import { AUTH_BASE_PATH, AUTH_ROUTES, GATEWAY_STATUSES } from "../config/api";
+import {
+  createClient,
+  createConfig,
+  requestPasswordReset as requestPasswordResetCall,
+  resetPassword as resetPasswordCall,
+  signIn as signInCall,
+  signOut as signOutCall,
+  signUp as signUpCall,
+  type PasswordReset,
+  type SignIn,
+  type SignUp,
+} from "@spendid/client";
+import { GATEWAY_STATUSES } from "../config/api";
 import type { SignUpMode } from "../queries/serverInfo";
-import type { ApiFailure } from "./errors";
+import { isNetworkFailure, type ApiFailure } from "./errors";
 
 /** Why a request to the authentication routes failed, as the screens of the account report it. */
 export type AuthFailure =
@@ -29,33 +41,9 @@ export class AuthError extends Error {
 /** What a sign-up leads to: a session at once, or a confirmation of the address first. */
 export type SignUpOutcome = "signedIn" | "confirmEmail";
 
-/** Credentials of a sign-in. */
-export interface SignInRequest {
-  email: string;
-  password: string;
-}
-
-/** Fields of a sign-up; the registration code only on an instance that asks for one. */
-export interface SignUpRequest extends SignInRequest {
-  name: string;
-  locale: string;
-  registrationCode?: string;
-}
-
-/** New password of a reset, with the token of the link that the e-mail carried. */
-export interface PasswordResetRequest {
-  token: string;
-  newPassword: string;
-}
-
 /** Error body of the server or of its authentication library: both name the failure with a code. */
 interface CodedBody {
   code?: unknown;
-}
-
-/** Body of a sign-up: the session token, null while the address waits for its confirmation. */
-interface SignUpBody {
-  token?: unknown;
 }
 
 /** Code with which the server or its authentication library names a failure. */
@@ -102,17 +90,22 @@ function failureOfCode(code: string): AuthFailure {
   }
 }
 
-async function readBody(response: Response): Promise<unknown> {
-  try {
-    return await response.json();
-  } catch {
-    return undefined;
+/**
+ * Classifies what the generated client threw for a request of the authentication routes.
+ *
+ * @param error - The parsed error body for a response that is not OK, or what ofetch or a validator threw.
+ * @param response - The response, when the server or a proxy answered.
+ */
+function failureOf(error: unknown, response: Response | undefined): AuthFailure {
+  if (response === undefined) {
+    return isNetworkFailure(error) ? "unreachable" : "unexpected";
   }
-}
 
-/** Classifies a response that is not OK. */
-async function failureOfResponse(response: Response): Promise<AuthFailure> {
-  const code = codeOf(await readBody(response));
+  if (response.ok) {
+    return "unexpected";
+  }
+
+  const code = codeOf(error);
 
   if (code !== undefined) {
     return failureOfCode(code);
@@ -122,35 +115,24 @@ async function failureOfResponse(response: Response): Promise<AuthFailure> {
 }
 
 /**
- * Sends a JSON body to an authentication route of the instance, on the origin of the page.
+ * Client of the authentication routes, which the server serves at its root rather than under the versioned API.
  *
- * @returns The body of the answer.
- * @throws {AuthError} When the server cannot be reached or refuses the request.
+ * Requests carry the session cookie and are sent once, and every failure is thrown as an {@link AuthError}.
  */
-async function post(path: string, body: object): Promise<unknown> {
-  let response: Response;
+const authClient = createClient(createConfig({ credentials: "include", retry: 0, throwOnError: true }));
 
-  try {
-    response = await fetch(new URL(`${AUTH_BASE_PATH}${path}`, window.location.origin), {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify(body),
-      credentials: "include",
-    });
-  } catch {
-    throw new AuthError("unreachable");
-  }
+authClient.interceptors.error.use(function toAuthError(error, response): AuthError {
+  return error instanceof AuthError ? error : new AuthError(failureOf(error, response));
+});
 
-  if (!response.ok) {
-    throw new AuthError(await failureOfResponse(response));
-  }
-
-  return await readBody(response);
+/** Options of every call: the client of the authentication routes, on the origin of the page. */
+function authOptions(): { client: typeof authClient; baseUrl: string } {
+  return { client: authClient, baseUrl: window.location.origin };
 }
 
 /** Opens a session with an e-mail and a password; the server sets the session cookie. */
-export async function signIn(request: SignInRequest): Promise<void> {
-  await post(AUTH_ROUTES.signIn, request);
+export async function signIn(request: SignIn): Promise<void> {
+  await signInCall({ ...authOptions(), body: request });
 }
 
 /**
@@ -159,16 +141,15 @@ export async function signIn(request: SignInRequest): Promise<void> {
  * @returns `signedIn` when the server opened a session, `confirmEmail` when it sent a link to confirm the address
  *   first.
  */
-export async function signUp(request: SignUpRequest): Promise<SignUpOutcome> {
-  const body = await post(AUTH_ROUTES.signUp, request);
-  const { token } = (body ?? {}) as SignUpBody;
+export async function signUp(request: SignUp): Promise<SignUpOutcome> {
+  const { data } = await signUpCall({ ...authOptions(), body: request });
 
-  return typeof token === "string" ? "signedIn" : "confirmEmail";
+  return typeof data?.token === "string" ? "signedIn" : "confirmEmail";
 }
 
 /** Ends the session of this browser. */
 export async function signOut(): Promise<void> {
-  await post(AUTH_ROUTES.signOut, {});
+  await signOutCall(authOptions());
 }
 
 /**
@@ -178,12 +159,12 @@ export async function signOut(): Promise<void> {
  * @param redirectTo - Page that the link of the e-mail opens, with its token.
  */
 export async function requestPasswordReset(email: string, redirectTo: string): Promise<void> {
-  await post(AUTH_ROUTES.requestPasswordReset, { email, redirectTo });
+  await requestPasswordResetCall({ ...authOptions(), body: { email, redirectTo } });
 }
 
 /** Sets a new password from the token of a reset link; every session of the account ends. */
-export async function resetPassword(request: PasswordResetRequest): Promise<void> {
-  await post(AUTH_ROUTES.resetPassword, request);
+export async function resetPassword(request: PasswordReset): Promise<void> {
+  await resetPasswordCall({ ...authOptions(), body: request });
 }
 
 /** The failure of the API that an authentication failure amounts to, for the alert of the application. */

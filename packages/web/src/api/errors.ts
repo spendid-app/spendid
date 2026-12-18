@@ -75,7 +75,7 @@ export function classifyFailure(error: unknown, response: Response | undefined):
 }
 
 /** Whether ofetch got no answer, other than for a request that the application cancelled. */
-function isNetworkFailure(error: unknown): boolean {
+export function isNetworkFailure(error: unknown): boolean {
   if (!(error instanceof Error) || error.name !== "FetchError") {
     return false;
   }

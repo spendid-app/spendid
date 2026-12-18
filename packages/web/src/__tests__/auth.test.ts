@@ -1,7 +1,7 @@
 import { flushPromises, type VueWrapper } from "@vue/test-utils";
 import { http, HttpResponse, type HttpHandler, type JsonBodyType } from "msw";
 import { describe, expect, test, vi } from "vitest";
-import { AUTH_BASE_PATH, AUTH_ROUTES } from "../config/api";
+import { AUTH_BASE_PATH } from "../config/api";
 import { DOCUMENTATION_URL, REPOSITORY_URL } from "../config/links";
 import { localeAutonym } from "../i18n";
 import enUS from "../locales/en-US.json";
@@ -15,7 +15,16 @@ import { ITALY, mountShellAt, setWindowWidth, shellHandlers, useCleanBrowser, WI
 const server = useMockedApi();
 useCleanBrowser();
 
+/** The authentication routes, which the server serves at its root, outside the versioned API. */
 const AUTH_URL = new URL(AUTH_BASE_PATH, window.location.origin).href;
+
+const AUTH_ROUTES = {
+  signIn: "/sign-in/email",
+  signUp: "/sign-up/email",
+  signOut: "/sign-out",
+  requestPasswordReset: "/request-password-reset",
+  resetPassword: "/reset-password",
+} as const;
 
 /** Every screen without navigation. */
 const AUTH_PATHS = ["/sign-in", "/sign-up", "/forgot-password", "/reset-password?token=token"] as const;
@@ -23,13 +32,15 @@ const AUTH_PATHS = ["/sign-in", "/sign-up", "/forgot-password", "/reset-password
 const EMAIL = "ana@example.org";
 const PASSWORD = "a long enough password";
 
-/** Bodies of the requests that an authentication route received, in order. */
+/** Bodies of the requests that an authentication route received, in order; null for a request without one. */
 type Received = unknown[];
 
 /** Answers a route of the authentication API with a body or an error, and records what it received. */
 function authRoute(route: string, answer: () => HttpResponse<JsonBodyType>, received: Received = []): HttpHandler {
   return http.post(`${AUTH_URL}${route}`, async ({ request }) => {
-    received.push(await request.json());
+    const body = await request.text();
+
+    received.push(body === "" ? null : (JSON.parse(body) as unknown));
 
     return answer();
   });
@@ -553,7 +564,7 @@ describe("sign-out", () => {
     item.click();
 
     await untilRouteIs(wrapper, "/sign-in");
-    expect(received).toEqual([{}]);
+    expect(received).toEqual([null]);
   });
 
   test("forgets the local copy of the groups", async () => {
