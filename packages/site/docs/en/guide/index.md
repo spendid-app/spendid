@@ -20,4 +20,18 @@ A group opens on its expenses, the most recent day first. Each one shows its tit
 
 On a wide screen, the end of a row offers to edit, duplicate or delete the expense: a button for each when the list is wide enough, and a **⋯** menu otherwise. A right click on a row opens the same menu.
 
-Choose an expense to see its description, what each participant paid and owes, who added it and who last edited it. **Delete** asks for a confirmation, then removes the expense for every member: it cannot be undone.
+Choose an expense to see its description, what each participant paid and owes, who added it and who last edited it. **Edit** opens the form below. **Delete** asks for a confirmation, then removes the expense for every member: it cannot be undone.
+
+## Add or edit an expense
+
+**Add an expense**, in the header of the group, opens the form; **Edit** and **Duplicate** open it filled with an expense, a duplicate dated today.
+
+- **Expense** or **Reimbursement**: a reimbursement goes from one participant to another, without category or split.
+- **Title**, **Amount** and **Date**: the amount is typed as your language writes it (`42.10` in English, `42,10` in French), with no more decimals than the currency has. The date is today's by default.
+- **Category** and **Description**: optional.
+- **Paid by**: you by default. **Several payers** gives each one their amount, which must add up to the total.
+- **For whom**: tick the participants concerned, then choose how to split: **Even**, **Shares** (a whole number for each, such as 2 for a couple), **Amounts** (which add up to the total) or **%** (which add up to 100%). The share of each participant shows as you type, worked out as the server will, and so does what is left to split or by how much the amounts go over.
+
+Archived participants are not offered for a new expense; an expense you edit keeps those it already names.
+
+**Save** shows the expense at once, even offline: it is sent with the next synchronization. If you close the page before saving, the form opens again with your draft, which **Discard it** gives up. **Cancel** gives it up too.

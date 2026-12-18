@@ -20,4 +20,18 @@ Un groupe s'ouvre sur ses dépenses, le jour le plus récent en premier. Chacune
 
 Sur un grand écran, le bout d'une ligne propose de modifier, dupliquer ou supprimer la dépense : un bouton pour chaque action quand la liste est assez large, et un menu **⋯** sinon. Un clic droit sur une ligne ouvre le même menu.
 
-Choisissez une dépense pour voir sa description, ce que chaque participant a payé et doit, qui l'a ajoutée et qui l'a modifiée en dernier. **Delete** demande une confirmation, puis supprime la dépense pour tous les membres : c'est définitif.
+Choisissez une dépense pour voir sa description, ce que chaque participant a payé et doit, qui l'a ajoutée et qui l'a modifiée en dernier. **Edit** ouvre le formulaire ci-dessous. **Delete** demande une confirmation, puis supprime la dépense pour tous les membres : c'est définitif.
+
+## Ajouter ou modifier une dépense
+
+**Add an expense**, dans l'en-tête du groupe, ouvre le formulaire ; **Edit** et **Duplicate** l'ouvrent rempli avec une dépense, un duplicata étant daté du jour.
+
+- **Expense** ou **Reimbursement** : un remboursement va d'un participant à un autre, sans catégorie ni répartition.
+- **Title**, **Amount** et **Date** : le montant se tape comme l'écrit votre langue (`42.10` en anglais, `42,10` en français), sans plus de décimales que la devise n'en a. La date est celle du jour par défaut.
+- **Category** et **Description** : facultatives.
+- **Paid by** : vous par défaut. **Several payers** donne à chacun son montant, et leur somme doit faire le total.
+- **For whom** : cochez les participants concernés, puis choisissez la répartition : **Even** (à parts égales), **Shares** (un nombre entier pour chacun, par exemple 2 pour un couple), **Amounts** (dont la somme fait le total) ou **%** (dont la somme fait 100 %). La part de chaque participant s'affiche pendant la saisie, calculée comme le fera le serveur, de même que ce qui reste à répartir ou de combien les montants dépassent.
+
+Les participants archivés ne sont pas proposés pour une nouvelle dépense ; une dépense que vous modifiez garde ceux qu'elle nomme déjà.
+
+**Save** affiche la dépense tout de suite, même hors ligne : elle part avec la synchronisation suivante. Si vous fermez la page avant d'enregistrer, le formulaire se rouvre avec votre brouillon, que **Discard it** abandonne. **Cancel** l'abandonne aussi.
