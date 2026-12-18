@@ -37,10 +37,8 @@
   );
 
   const reimbursement = computed(() => isReimbursement(expense));
-  /** How the expense is split, named as the form names it. */
-  const splitMethodText = computed(() =>
-    t("expense.splitMethod", { method: t(`expenseForm.methods.${expense.splitMethod}`) }),
-  );
+  /** How the expense is split. */
+  const splitMethodText = computed(() => t(`expense.splitMethods.${expense.splitMethod}`));
   const layout = useLayout();
   /** Larger buttons where the window leaves room for them. */
   const buttonSize = computed(() => (layout.value === "phone" ? "md" : "lg"));
@@ -56,11 +54,11 @@
   <div class="flex w-full flex-col gap-6">
     <div class="flex flex-col gap-1">
       <p class="text-3xl font-bold tabular-nums" data-test="amount">{{ amountText(expense.amountMinor) }}</p>
-      <p data-test="date-and-category">
-        {{ formatCalendarDate(expense.date, locale) }} ·
+      <p data-test="category">
         <span v-if="category" aria-hidden="true">{{ category.icon }}</span>
         {{ kindOf(expense) }}
       </p>
+      <p data-test="date">{{ formatCalendarDate(expense.date, locale) }}</p>
       <div class="text-sm text-muted" data-test="authors">
         <p>{{ addedText }}</p>
         <p v-if="editedText !== undefined">{{ editedText }}</p>

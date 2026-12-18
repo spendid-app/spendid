@@ -340,12 +340,12 @@ describe("detail of an expense", () => {
 
     expect(screen().get('[role="dialog"] h2').text()).toBe("Harbor restaurant");
     expect(part("amount").text()).toBe("€88.00");
-    expect(part("date-and-category").text()).toContain("Dec 3, 2026");
-    expect(part("date-and-category").text()).toContain(RESTAURANT.name);
+    expect(part("category").text()).toContain(RESTAURANT.name);
+    expect(part("date").text()).toBe("Dec 3, 2026");
     expect(part("description").text()).toBe("Last evening’s dinner.");
     expect(lines("payers")).toEqual(["Ana(me)€60.00", "Ben€28.00"]);
     expect(lines("shares")).toEqual(["Ana(me)1 share€22.00", "Chloé3 shares€66.00"]);
-    expect(part("split-method").text()).toBe("Split: Shares");
+    expect(part("split-method").text()).toBe("Split by shares");
   });
 
   test("shows the percentages of the shares", async () => {

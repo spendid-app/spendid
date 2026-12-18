@@ -317,7 +317,12 @@
     "paidBy": "Paid by",
     "receivedBy": "Received by",
     "paidFor": "Paid for",
-    "splitMethod": "Split: {method}",
+    "splitMethods": {
+      "even": "Split evenly",
+      "shares": "Split by shares",
+      "amounts": "Split by amounts",
+      "percentages": "Split by percentages"
+    },
     "weight": "{count} share | {count} share | {count} shares",
     "addedBy": "Added by {name} on {date}",
     "addedOn": "Added on {date}",
