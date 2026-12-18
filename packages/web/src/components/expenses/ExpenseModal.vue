@@ -96,7 +96,7 @@
   >
     <template #title>
       <span class="flex min-w-0 items-center gap-2">
-        <UIcon :name="titleIcon" class="size-5 shrink-0 text-primary" />
+        <UIcon :name="titleIcon" class="size-5 shrink-0" />
         <span class="truncate">{{ title }}</span>
       </span>
     </template>
