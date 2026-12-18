@@ -190,7 +190,7 @@
     "removeMe": "This participant is you. Choose “This is me” on another one to remove it.",
     "removeOnlyParticipant": "You are the only participant. Add another one first.",
     "cancel": "Cancel",
-    "submit": "Create the group",
+    "submit": "Create",
     "errors": {
       "required": "This field is required.",
       "titleTooLong": "The title has at most {max} characters.",
@@ -375,7 +375,8 @@
     "draftRestored": "Your draft was restored.",
     "discardDraft": "Discard it",
     "cancel": "Cancel",
-    "save": "Save",
+    "create": "Create",
+    "edit": "Edit",
     "errors": {
       "required": "This field is required.",
       "titleTooLong": "The title has at most {max} characters.",

@@ -459,10 +459,10 @@
       />
       <UButton
         type="submit"
-        :icon="appIcons.save"
+        :icon="target.kind === 'edit' ? appIcons.editExpense : appIcons.createOrJoin"
         :size="buttonSize"
         :loading="saving"
-        :label="t('expenseForm.save')"
+        :label="t(target.kind === 'edit' ? 'expenseForm.edit' : 'expenseForm.create')"
         data-test="save"
       />
     </div>
