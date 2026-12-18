@@ -167,7 +167,6 @@
   /** The warning color of the archive action, darkened on a light background where the default yellow cannot be read. */
   const WARNING_TONE = "[--ui-warning:var(--ui-color-warning-700)] dark:[--ui-warning:var(--ui-color-warning-400)]";
 
-  /** Classes of the avatar of a group: no tile behind the icon, an emoji larger than initials. */
   /**
    * The lines of the table stop short of its edges, and those under the rows are lighter than the other lines.
    *
@@ -180,6 +179,7 @@
     separator: "start-4 end-4 w-auto bg-(--ui-border)",
   };
 
+  /** Classes of the avatar of a group: no tile behind the icon, an emoji larger than initials. */
   function avatarUi(icon: string | undefined): AvatarUi {
     return { root: "bg-transparent", fallback: icon === undefined ? "text-sm font-semibold" : "text-2xl" };
   }

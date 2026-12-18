@@ -48,6 +48,8 @@ export function useExpenseAuthors(
       ...options,
       /* Each edit has its entry: a new revision reads the entries again. */
       key: [...options.key, rev],
+      /* Without the server, the authors that the group knows still show. */
+      meta: { optionalOffline: true },
       /* The server does not know the expense yet. */
       enabled: rev > 0,
     };

@@ -105,8 +105,13 @@
   /** Items of the menu that a right click opens, for the row that was clicked last. */
   const contextItems = shallowRef<ContextMenuItem[][]>([]);
 
-  /** Opens the menu of the expense under a right click; elsewhere, such as on a heading, the browser opens its own. */
-  function onContextmenu(event: MouseEvent): void {
+  /**
+   * Gives the menu the items of the expense under the event.
+   *
+   * Elsewhere, such as on a heading, the menu stays closed. A touch or a pen opens it after a long press, which fires
+   * no `contextmenu` on every browser, so the items are also set from the press itself.
+   */
+  function prepareMenu(event: Event): void {
     const row = event.target instanceof Element ? event.target.closest<HTMLElement>('[data-test="expense"]') : null;
     const target = rows[Number(row?.dataset["index"])];
 
@@ -117,6 +122,15 @@
     }
 
     contextItems.value = menuOf(target.expense);
+  }
+
+  /** Prepares the menu at the start of a long press, which only a touch or a pen makes. */
+  function onPointerdown(event: PointerEvent): void {
+    if (event.pointerType === "mouse") {
+      return;
+    }
+
+    prepareMenu(event);
   }
 
   const tooltipOf = useExpenseTooltips(() => view);
@@ -224,7 +238,8 @@
   <UContextMenu :items="contextItems" :external-icon="false">
     <div
       class="@container w-full"
-      @contextmenu.capture="onContextmenu"
+      @contextmenu.capture="prepareMenu"
+      @pointerdown.capture="onPointerdown"
       @pointermove="onPointerMove"
       @pointerleave="hideTooltip"
       @pointerdown="hideTooltip"

@@ -86,7 +86,12 @@
       <GroupActions placement="empty" />
     </template>
   </AppEmpty>
-  <div v-else class="flex flex-1 flex-col gap-4 px-4 py-4 sm:gap-6 sm:px-6 sm:py-6">
+  <!-- On a phone, the floating button of the group actions leaves the last row free above it. -->
+  <div
+    v-else
+    class="flex flex-1 flex-col gap-4 px-4 py-4 sm:gap-6 sm:px-6 sm:py-6"
+    :class="{ 'pb-[calc(5.5rem+env(safe-area-inset-bottom))]': layout === 'phone' }"
+  >
     <h1 class="text-2xl font-bold" :class="{ 'sr-only': layout === 'phone' }">{{ t("home.title") }}</h1>
 
     <BalanceTotals v-model:filters="filters" :groups="groups" />

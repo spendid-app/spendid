@@ -12,6 +12,8 @@ function participant(number: number, name: string): Participant {
 export const ANA: Participant = participant(1, "Ana");
 export const BEN: Participant = participant(2, "Ben");
 export const CHLOE: Participant = participant(3, "Chloé");
+/** A participant who left the group, archived. */
+export const DAN: Participant = { ...participant(4, "Dan"), archived: true };
 
 /* Accounts of Ana and Ben; Chloé has none. */
 const ANA_USER = idOf("bbbb", 1);
@@ -79,9 +81,9 @@ export function reimbursementOf(number: number, amountMinor: number): Expense {
 }
 
 /** What the snapshot of the group holds, with some expenses. */
-export function tripEntities(expenses: Expense[]): Partial<SnapshotPage> {
+export function tripEntities(expenses: Expense[], participants = [ANA, BEN, CHLOE]): Partial<SnapshotPage> {
   return {
-    participants: [ANA, BEN, CHLOE],
+    participants,
     categories: [RESTAURANT],
     memberships: MEMBERSHIPS,
     expenses,

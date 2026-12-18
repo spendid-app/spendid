@@ -14,6 +14,7 @@ import {
   BEN,
   BEN_USER,
   CHLOE,
+  DAN,
   expenseOf,
   reimbursementOf,
   RESTAURANT,
@@ -62,11 +63,15 @@ function serveActivity(page: ActivityPage): void {
 }
 
 /** A local copy that holds the group with some expenses. */
-async function databaseWith(expenses: Expense[], currencyCode = "EUR"): Promise<LocalDatabase> {
+async function databaseWith(
+  expenses: Expense[],
+  currencyCode = "EUR",
+  participants?: Participant[],
+): Promise<LocalDatabase> {
   const database = emptyLocalDatabase();
   server.use(
     http.get(`${GROUP_URL}/snapshot`, () =>
-      HttpResponse.json(snapshotPage(tripIn(currencyCode), 1, tripEntities(expenses))),
+      HttpResponse.json(snapshotPage(tripIn(currencyCode), 1, tripEntities(expenses, participants))),
     ),
     http.get(`${GROUP_URL}/changes`, () => HttpResponse.json(changesPage(1))),
     http.get(`${GROUP_URL}/activity`, () => HttpResponse.json({ entries: [], nextBefore: null })),
@@ -78,9 +83,15 @@ async function databaseWith(expenses: Expense[], currencyCode = "EUR"): Promise<
 }
 
 /** Opens a page of the group, in a browser history, with some expenses in its local copy. */
-async function openTrip(width: number, path: string, expenses: Expense[], currencyCode = "EUR"): Promise<MountedShell> {
+async function openTrip(
+  width: number,
+  path: string,
+  expenses: Expense[],
+  currencyCode = "EUR",
+  participants?: Participant[],
+): Promise<MountedShell> {
   setWindowWidth(width);
-  const database = await databaseWith(expenses, currencyCode);
+  const database = await databaseWith(expenses, currencyCode, participants);
   /* An entry without the state of a router, as the first one of a tab: the previous test left its own. */
   window.history.pushState(null, "", "/");
   const mounted = await mountShellAt(path, createWebHistory(), database);
@@ -175,6 +186,16 @@ describe("list of the expenses", () => {
     expect(taxi?.[5]).toBe(enUS.expenses.splitMethods.amounts);
     expect(reimbursement?.[3]).toBe("Ana(me)");
     expect(reimbursement?.[5]).toBe("");
+  });
+
+  test("names an archived participant who shares the expense, rather than saying everyone", async () => {
+    const withDan = expenseOf(1, {
+      shares: [ANA, BEN, CHLOE, DAN].map(({ id }) => ({ participantId: id, shareMinor: 2250 })),
+    });
+    const { wrapper } = await openTrip(WIDTHS.normal, EXPENSES_PATH, [withDan], "EUR", [ANA, BEN, CHLOE, DAN]);
+    const cells = wrapper.get('[data-test="expense"]').findAll("td");
+
+    expect(cells[3]?.text()).toBe("Ana(me), Ben, Chloé, Dan");
   });
 
   test.each(["phone", "normal"] as const)(
@@ -383,6 +404,27 @@ describe("detail of an expense", () => {
     expect(part(wrapper, "authors").text()).toBe("Added on Dec 3, 2026Edited on Dec 5, 2026");
   });
 
+  test("shows the expense without an alert while the server is unreachable", async () => {
+    setWindowWidth(WIDTHS.normal);
+    const database = await databaseWith([dinner]);
+    let reads = 0;
+    server.use(
+      http.get(`${GROUP_URL}/activity`, () => {
+        reads += 1;
+
+        return HttpResponse.error();
+      }),
+    );
+    window.history.pushState(null, "", "/");
+    const { wrapper } = await mountShellAt(pathOf(dinner), createWebHistory(), database);
+    await untilGroupShown(wrapper);
+    await flushPromises();
+
+    expect(reads).toBeGreaterThan(0);
+    expect(part(wrapper, "authors").text()).toContain("Dec 3, 2026");
+    expect(wrapper.find('[role="alert"]').exists()).toBe(false);
+  });
+
   test("links to the form that edits the expense", async () => {
     const { wrapper, router } = await openTrip(WIDTHS.normal, pathOf(dinner), [dinner]);
 
@@ -495,6 +537,23 @@ describe("menu of an expense of the table", () => {
         enUS.expense.edit,
         enUS.expense.duplicate,
         enUS.expense.delete,
+      ]);
+    });
+  });
+
+  test("opens on a long press, which fires no right click on every browser", async () => {
+    const { wrapper } = await openTrip(WIDTHS.normal, EXPENSES_PATH, [taxi]);
+    const cell = wrapper.get('[data-test="expense"] td').element;
+
+    cell.dispatchEvent(
+      new PointerEvent("pointerdown", { bubbles: true, pointerType: "touch", clientX: 10, clientY: 10 }),
+    );
+
+    await vi.waitFor(() => {
+      expect(menuItems().map((item) => item.getAttribute("href"))).toEqual([
+        `${pathOf(taxi)}/edit`,
+        `${EXPENSES_PATH}/new?duplicate=${taxi.id}`,
+        null,
       ]);
     });
   });

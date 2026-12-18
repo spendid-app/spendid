@@ -1,6 +1,6 @@
-import { useResizeObserver } from "@vueuse/core";
-import { useVirtualizer, type VirtualItem, type Virtualizer } from "@tanstack/vue-virtual";
-import { computed, onMounted, shallowRef, toValue, type ComputedRef, type MaybeRefOrGetter } from "vue";
+import { useEventListener, useResizeObserver } from "@vueuse/core";
+import { useVirtualizer, type VirtualItem } from "@tanstack/vue-virtual";
+import { computed, onMounted, onScopeDispose, shallowRef, toValue, type ComputedRef, type MaybeRefOrGetter } from "vue";
 import { useScrollArea } from "./scrollArea";
 
 /** What a long list draws of its rows, out of those around what its scroll area shows. */
@@ -51,27 +51,6 @@ export function useScrollRows(options: ScrollRowsOptions): ScrollRows {
   onMounted(readOffset);
   useResizeObserver(content, readOffset);
 
-  /**
-   * Gives the height of a drawn row as the resize observer reports it, and the expected one until then.
-   *
-   * Reading it from the row as it is drawn would make the browser lay the page out again for each row.
-   */
-  function measureElement(
-    element: HTMLElement,
-    entry: ResizeObserverEntry | undefined,
-    instance: Virtualizer<HTMLElement, HTMLElement>,
-  ): number {
-    const size = entry?.borderBoxSize[0]?.blockSize;
-
-    if (size !== undefined) {
-      return Math.round(size);
-    }
-
-    const index = Number(element.dataset["index"]);
-
-    return instance.measurementsCache[index]?.size ?? estimateHeight(index);
-  }
-
   const virtualizer = useVirtualizer<HTMLElement, HTMLElement>(
     computed(() => {
       /* Read here, so that the rows follow the area once it is attached, after the list mounted. */
@@ -82,7 +61,6 @@ export function useScrollRows(options: ScrollRowsOptions): ScrollRows {
         getScrollElement: () => scrollElement,
         estimateSize: estimateHeight,
         getItemKey: keyOf,
-        measureElement,
         overscan,
         scrollMargin: offsetTop.value,
         /* Until the area is measured, it is taken to fill the window. */
@@ -91,10 +69,63 @@ export function useScrollRows(options: ScrollRowsOptions): ScrollRows {
     }),
   );
   const items = computed(() => virtualizer.value.getVirtualItems());
+  /** How far the area is scrolled, followed at each scroll and not only when the drawn rows change. */
+  const scrollTop = shallowRef(0);
 
+  function readScroll(): void {
+    scrollTop.value = area.value?.scrollTop ?? 0;
+  }
+
+  onMounted(readScroll);
+  useEventListener(area, "scroll", readScroll, { passive: true });
+
+  /** Last height the observer reported for each drawn row element, which a recycled element keeps. */
+  const heights = new WeakMap<Element, number>();
+
+  function resize(element: HTMLElement, height: number): void {
+    virtualizer.value.resizeItem(Number(element.dataset["index"]), height);
+  }
+
+  /*
+   * Measures the drawn rows here rather than in the virtualizer.
+   *
+   * An element passes from a row leaving to a row entering, and the virtualizer, which keeps one element per row, stops
+   * observing it once the row that left comes back. Heights come from the observer only, since reading one from a row
+   * as it is drawn would lay the page out again for each row.
+   */
+  const observer =
+    typeof ResizeObserver === "undefined"
+      ? undefined
+      : new ResizeObserver((entries) => {
+          for (const entry of entries) {
+            const element = entry.target;
+
+            if (!(element instanceof HTMLElement) || !element.isConnected) {
+              observer?.unobserve(element);
+              continue;
+            }
+
+            const height = Math.round(entry.borderBoxSize[0]?.blockSize ?? entry.contentRect.height);
+
+            heights.set(element, height);
+            resize(element, height);
+          }
+        });
+
+  onScopeDispose(() => observer?.disconnect());
+
+  /** Observes a drawn row, and gives it the height its element last had until the observer reports a new one. */
   function measure(element: unknown): void {
-    if (element instanceof HTMLElement) {
-      virtualizer.value.measureElement(element);
+    if (!(element instanceof HTMLElement)) {
+      return;
+    }
+
+    observer?.observe(element);
+
+    const height = heights.get(element);
+
+    if (height !== undefined) {
+      resize(element, height);
     }
   }
 
@@ -107,6 +138,6 @@ export function useScrollRows(options: ScrollRowsOptions): ScrollRows {
       return last === undefined ? 0 : Math.max(0, virtualizer.value.getTotalSize() + offsetTop.value - last.end);
     }),
     measure,
-    scrollOffset: computed(() => virtualizer.value.scrollOffset ?? 0),
+    scrollOffset: computed(() => scrollTop.value),
   };
 }

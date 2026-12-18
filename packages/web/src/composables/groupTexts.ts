@@ -75,7 +75,11 @@ export function useGroupTexts(view: MaybeRefOrGetter<LocalGroupView>): GroupText
 
   function beneficiariesOf(expense: Expense): readonly NamePart[] {
     const concerned = new Set(expense.shares.map(({ participantId }) => participantId));
-    const everyone = activeIds.value.length > 1 && activeIds.value.every((id) => concerned.has(id));
+    /* An archived participant who shares the expense is named, as "everyone" would leave them out. */
+    const everyone =
+      activeIds.value.length > 1 &&
+      concerned.size === activeIds.value.length &&
+      activeIds.value.every((id) => concerned.has(id));
 
     return everyone ? [{ kind: "text", value: t("expenses.everyone") }] : listOf([...concerned]);
   }
