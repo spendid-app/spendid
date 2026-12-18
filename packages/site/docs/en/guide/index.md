@@ -20,7 +20,7 @@ A group opens on its expenses, the most recent day first. Each one shows its tit
 
 On a wide screen, the end of a row offers to edit, duplicate or delete the expense: a button for each when the list is wide enough, and a **⋯** menu otherwise. A right click on a row opens the same menu.
 
-Choose an expense to open, in a window over the list, its description, what each participant paid and owes, who added it and who last edited it. **Edit** opens the form below. **Delete** asks for a confirmation, then removes the expense for every member: it cannot be undone.
+Choose an expense to open, in a window over the list, its description, what each participant paid and owes, who added it and who last edited it. **Edit** and **Duplicate** open the form below. **Delete** asks for a confirmation, then removes the expense for every member: it cannot be undone.
 
 ## Add or edit an expense
 
