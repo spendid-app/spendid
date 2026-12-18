@@ -5,6 +5,7 @@
   import { useExpenseRows } from "../../composables/expenseRows";
   import { useGroupTexts } from "../../composables/groupTexts";
   import { EXPENSE_ROW_HEIGHTS } from "../../config/expenses";
+  import { formatCalendarDate } from "../../dates";
   import type { ExpenseListRow } from "../../expenseList";
   import { expenseLocation } from "../../router/names";
   import type { LocalGroupView } from "../../sync/projection";
@@ -17,7 +18,7 @@
 
   const { view, rows } = defineProps<ExpenseCardsProps>();
 
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const { payersOf, categoryOf, kindOf, amountText } = useGroupTexts(() => view);
   const list = useTemplateRef("list");
   const { drawn, heightBefore, heightAfter, measure, dayText, replaces } = useExpenseRows({
@@ -38,12 +39,17 @@
         :aria-posinset="index + 1"
         :aria-setsize="rows.length"
         :data-test="row.kind"
+        :class="row.kind === 'day' && 'sticky top-0 z-5 bg-default'"
       >
-        <h2 v-if="row.kind === 'day'" class="flex justify-between gap-4 px-4 pt-3 pb-1 text-xs font-medium text-dimmed">
-          <span class="truncate">{{ dayText(row.date) }}</span>
-          <span v-if="row.spentMinor !== '0'" class="tabular-nums" data-test="day-spent">{{
-            amountText(row.spentMinor)
-          }}</span>
+        <!-- Its item stays in sight at the top while the expenses of its day scroll. -->
+        <h2 v-if="row.kind === 'day'" class="truncate px-4 pt-3 pb-1 text-xs font-medium text-dimmed">
+          <Translation v-if="row.spentMinor !== '0'" keypath="expenses.daySpent">
+            <template #day>{{ dayText(row.date) }}</template>
+            <template #spent>
+              <span class="tabular-nums" data-test="day-spent">{{ amountText(row.spentMinor) }}</span>
+            </template>
+          </Translation>
+          <template v-else>{{ dayText(row.date) }}</template>
         </h2>
         <RouterLink
           v-else
@@ -55,18 +61,23 @@
             <span class="min-w-0 truncate font-semibold text-highlighted">{{ row.expense.title }}</span>
             <span class="whitespace-nowrap tabular-nums">{{ amountText(row.expense.amountMinor) }}</span>
           </span>
-          <Translation
-            keypath="expenses.payersAndCategory"
-            tag="span"
-            class="truncate text-sm text-muted"
-            data-test="row-payers"
-          >
-            <template #payers><ParticipantNames :parts="payersOf(row.expense)" /></template>
-            <template #category>
-              <span v-if="categoryOf(row.expense)" aria-hidden="true">{{ categoryOf(row.expense)?.icon }} </span>
-              {{ kindOf(row.expense) }}
-            </template>
-          </Translation>
+          <span class="flex items-baseline justify-between gap-3 text-sm text-muted">
+            <Translation
+              keypath="expenses.payersAndCategory"
+              tag="span"
+              class="min-w-0 truncate"
+              data-test="row-payers"
+            >
+              <template #payers><ParticipantNames :parts="payersOf(row.expense)" /></template>
+              <template #category>
+                <span v-if="categoryOf(row.expense)" aria-hidden="true">{{ categoryOf(row.expense)?.icon }} </span>
+                {{ kindOf(row.expense) }}
+              </template>
+            </Translation>
+            <span class="whitespace-nowrap" data-test="row-date">{{
+              formatCalendarDate(row.expense.date, locale)
+            }}</span>
+          </span>
         </RouterLink>
       </li>
     </ul>

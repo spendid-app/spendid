@@ -127,13 +127,13 @@ describe("list of the expenses", () => {
       expect(rows[1]).toContain("Ben reimburses Ana");
       expect(rows[1]).toContain(enUS.expense.reimbursement);
       expect(rows[0]).not.toContain("€");
-      expect(rows[2]).toBe("Wednesday, December 3, 2025€90.00");
+      expect(rows[2]).toBe("Wednesday, December 3, 2025 · €90.00");
 
-      for (const text of ["Harbor restaurant", "Ana", "€90.00", RESTAURANT.name]) {
+      for (const text of ["Harbor restaurant", "Ana", "€90.00", RESTAURANT.name, "Dec 3, 2025"]) {
         expect(rows[3]).toContain(text);
       }
 
-      expect(rows[4]).toBe("Tuesday, December 2, 2025€90.00");
+      expect(rows[4]).toBe("Tuesday, December 2, 2025 · €90.00");
 
       for (const text of ["Hotel", "Ana(me), Ben", enUS.expense.uncategorized]) {
         expect(rows[5]).toContain(text);
@@ -229,6 +229,23 @@ describe("list of the expenses", () => {
     expect(rowTexts(wrapper).length).toBeGreaterThan(10);
     expect(rowTexts(wrapper).length).toBeLessThan(100);
     expect(wrapper.get("table").attributes("aria-rowcount")).toBe("1002");
+    vi.restoreAllMocks();
+  });
+
+  test("keeps the heading of the day of the top row in sight, however far its day scrolled", async () => {
+    vi.spyOn(HTMLElement.prototype, "offsetHeight", "get").mockReturnValue(40);
+    const expenses = Array.from({ length: 500 }, (_, index) => expenseOf(index));
+    const { wrapper } = await openTrip(WIDTHS.normal, EXPENSES_PATH, expenses);
+    const area = wrapper.get("table").element.closest(".overflow-y-auto");
+    Object.defineProperty(area, "scrollTop", { configurable: true, value: 10_000 });
+    area?.dispatchEvent(new Event("scroll"));
+
+    await vi.waitFor(() => {
+      expect(Number(wrapper.get('[data-test="expense"]').attributes("data-index"))).toBeGreaterThan(100);
+    });
+    const [top] = wrapper.findAll('[data-test="day"], [data-test="expense"]');
+    expect(top?.attributes("data-test")).toBe("day");
+    expect(top?.text()).toContain("December 3");
     vi.restoreAllMocks();
   });
 
@@ -472,6 +489,109 @@ describe("menu of an expense of the table", () => {
         enUS.expense.duplicate,
         enUS.expense.delete,
       ]);
+    });
+  });
+});
+
+/** A button of the row of an expense, which the row shows where it is wide enough. */
+function rowButton(wrapper: VueWrapper, title: string, action: string): Omit<DOMWrapper<Element>, "exists"> {
+  const row = wrapper.findAll('[data-test="expense"]').find((line) => line.text().includes(title));
+
+  if (row === undefined) {
+    throw new Error(`No row shows "${title}".`);
+  }
+
+  return row.get(`[data-test="expense-${action}"]`);
+}
+
+/** The text of the tooltip on screen, which is drawn outside of the mounted application. */
+function tooltipText(): string | undefined {
+  return document.querySelector('[role="tooltip"]')?.textContent ?? undefined;
+}
+
+/** Rests the mouse on an element, at a distance from the left of the window. */
+function pointAt(element: Element, clientX = 0): void {
+  element.dispatchEvent(new PointerEvent("pointermove", { bubbles: true, clientX, pointerType: "mouse" }));
+}
+
+describe("buttons of an expense of the table", () => {
+  const taxi = expenseOf(1, { title: "Taxi" });
+
+  test.each([
+    ["edit", `${pathOf(taxi)}/edit`],
+    ["duplicate", `${EXPENSES_PATH}/new?duplicate=${taxi.id}`],
+  ])("opens the screen of an action (%s)", async (action, path) => {
+    const { wrapper, router } = await openTrip(WIDTHS.normal, EXPENSES_PATH, [taxi]);
+
+    await rowButton(wrapper, "Taxi", action).trigger("click");
+
+    await vi.waitFor(() => {
+      expect(router.currentRoute.value.fullPath).toBe(path);
+    });
+  });
+
+  test("asks before it deletes the expense", async () => {
+    const { wrapper } = await openTrip(WIDTHS.normal, EXPENSES_PATH, [taxi]);
+    const sent = recordSent();
+
+    await rowButton(wrapper, "Taxi", "delete").trigger("click");
+    (await confirmButton()).click();
+
+    await vi.waitFor(() => {
+      expect(sent).toMatchObject([{ type: "expense.delete", entityId: taxi.id }]);
+    });
+  });
+});
+
+/** Lays the cells of each row side by side, a hundred pixels wide each. */
+function layOutCells(): void {
+  vi.spyOn(HTMLTableCellElement.prototype, "getBoundingClientRect").mockImplementation(function (
+    this: HTMLTableCellElement,
+  ) {
+    return DOMRect.fromRect({ x: this.cellIndex * 100, y: 0, width: 100, height: 40 });
+  });
+}
+
+describe("tooltips of the table", () => {
+  test("gives what each beneficiary owes, over the cell under the pointer", async () => {
+    layOutCells();
+    const { wrapper } = await openTrip(WIDTHS.normal, EXPENSES_PATH, [expenseOf(1)]);
+    const link = wrapper.get('[data-test="expense"] a').element;
+
+    pointAt(link, 350);
+
+    await vi.waitFor(() => {
+      expect(tooltipText()).toBe("Ana: €30.00\nBen: €30.00\nChloé: €30.00");
+    });
+    vi.restoreAllMocks();
+  });
+
+  test("gives the description of an expense over its title, and nothing over a cell that shows everything", async () => {
+    layOutCells();
+    const { wrapper } = await openTrip(WIDTHS.normal, EXPENSES_PATH, [
+      expenseOf(1, { title: "Taxi", description: "From the airport" }),
+    ]);
+    const link = wrapper.get('[data-test="expense"] a').element;
+
+    pointAt(link, 50);
+    await vi.waitFor(() => {
+      expect(tooltipText()).toBe("Taxi\nFrom the airport");
+    });
+
+    pointAt(link, 150);
+    await vi.waitFor(() => {
+      expect(tooltipText()).toBeUndefined();
+    });
+    vi.restoreAllMocks();
+  });
+
+  test("names a button of a row", async () => {
+    const { wrapper } = await openTrip(WIDTHS.normal, EXPENSES_PATH, [expenseOf(1, { title: "Taxi" })]);
+
+    pointAt(rowButton(wrapper, "Taxi", "duplicate").element);
+
+    await vi.waitFor(() => {
+      expect(tooltipText()).toBe(enUS.expense.duplicate);
     });
   });
 });

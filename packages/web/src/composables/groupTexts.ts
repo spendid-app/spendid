@@ -1,8 +1,9 @@
-import type { Category, Expense } from "@spendid/client";
+import type { Category, Expense, Share } from "@spendid/client";
+import { PERCENTAGES_TOTAL_BASIS_POINTS } from "@spendid/shared";
 import { computed, toValue, type MaybeRefOrGetter } from "vue";
 import { useI18n } from "vue-i18n";
 import { isReimbursement } from "../expenseList";
-import { formatMinor } from "../money";
+import { formatMinor, formatPercent } from "../money";
 import type { LocalGroupView } from "../sync/projection";
 
 /** A piece of a list of participants: the name of one of them, or the text between two names. */
@@ -22,6 +23,8 @@ interface GroupTexts {
   beneficiariesOf: (expense: Expense) => readonly NamePart[];
   /** How an expense is split, empty for a reimbursement, which has nothing to split. */
   splitOf: (expense: Expense) => string;
+  /** What the split gave a participant before the amounts were worked out: their weight or their percentage. */
+  splitInputOf: (share: Share) => string | undefined;
   /** Category of an expense, `undefined` when it has none. */
   categoryOf: (expense: Expense) => Category | undefined;
   /** What classifies an expense: the name of its category, or that it is a reimbursement. */
@@ -96,6 +99,14 @@ export function useGroupTexts(view: MaybeRefOrGetter<LocalGroupView>): GroupText
     }
   }
 
+  function splitInputOf({ weight, basisPoints }: Share): string | undefined {
+    if (basisPoints !== undefined) {
+      return formatPercent(basisPoints / PERCENTAGES_TOTAL_BASIS_POINTS, locale.value);
+    }
+
+    return weight === undefined ? undefined : t("expense.weight", weight);
+  }
+
   function categoryOf(expense: Expense): Category | undefined {
     return expense.categoryId === null || isReimbursement(expense)
       ? undefined
@@ -108,6 +119,7 @@ export function useGroupTexts(view: MaybeRefOrGetter<LocalGroupView>): GroupText
     payersOf: (expense) => listOf(expense.payers.map(({ participantId }) => participantId)),
     beneficiariesOf,
     splitOf,
+    splitInputOf,
     categoryOf,
     kindOf: (expense) =>
       isReimbursement(expense) ? t("expense.reimbursement") : (categoryOf(expense)?.name ?? t("expense.uncategorized")),

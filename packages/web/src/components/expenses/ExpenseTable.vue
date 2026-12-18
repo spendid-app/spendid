@@ -2,17 +2,20 @@
   import type { ContextMenuItem } from "@nuxt/ui";
   import UContextMenu from "@nuxt/ui/components/ContextMenu.vue";
   import UDropdownMenu from "@nuxt/ui/components/DropdownMenu.vue";
-  import UIcon from "@nuxt/ui/components/Icon.vue";
+  import UTooltip from "@nuxt/ui/components/Tooltip.vue";
   import type { Expense } from "@spendid/client";
   import { shallowRef, useTemplateRef } from "vue";
-  import { useI18n } from "vue-i18n";
+  import { Translation, useI18n } from "vue-i18n";
   import { RouterLink, useRouter } from "vue-router";
   import { useExpenseActions } from "../../composables/expenseActions";
   import { useExpenseDeletion } from "../../composables/expenseDeletion";
   import { useExpenseRows } from "../../composables/expenseRows";
+  import { EXPENSE_COLUMNS, useExpenseTooltips } from "../../composables/expenseTooltips";
   import { useGroupTexts } from "../../composables/groupTexts";
-  import { EXPENSE_ROW_HEIGHTS } from "../../config/expenses";
+  import { useSharedTooltip, type TooltipSubject } from "../../composables/sharedTooltip";
+  import { EXPENSE_ROW_HEIGHTS, EXPENSE_TABLE_HEADER_HEIGHT } from "../../config/expenses";
   import { formatCalendarDate } from "../../dates";
+  import { iconDrawing } from "../../iconDrawings";
   import type { ExpenseListRow } from "../../expenseList";
   import { appIcons } from "../../config/icons";
   import { expenseLocation, groupSectionLocation } from "../../router/names";
@@ -42,13 +45,26 @@
   const removeExpense = useExpenseDeletion(groupId);
   /** The expense whose deletion waits for a confirmation. */
   const deleting = shallowRef<Expense>();
-  const menuOf = useExpenseActions(groupId, (expense) => {
+  const {
+    actions,
+    run: runAction,
+    menuOf,
+  } = useExpenseActions(groupId, (expense) => {
     deleting.value = expense;
   });
+
+  /** The icons of the buttons of the rows: an icon component in each row would make the list scroll slower. */
+  const ROW_ICONS = {
+    edit: iconDrawing(appIcons.editExpense),
+    duplicate: iconDrawing(appIcons.duplicateExpense),
+    delete: iconDrawing(appIcons.deleteExpense),
+    more: iconDrawing(appIcons.more),
+  } as const;
+
   /**
    * The menu that the button of a row opens: one for the whole list, placed by the button pressed last.
    *
-   * A menu, a tooltip and a button component in each row would make a long list scroll several times slower.
+   * A menu and a button component in each row would make a long list scroll several times slower.
    */
   const menuOpen = shallowRef(false);
   const menuItems = shallowRef<ContextMenuItem[][]>([]);
@@ -100,6 +116,50 @@
     contextItems.value = menuOf(target.expense);
   }
 
+  const tooltipOf = useExpenseTooltips(() => view);
+
+  /** What the pointer rests on: a button, which names itself, or a cell, which says what it cuts or leaves out. */
+  function tooltipSubjectOf(target: Element, clientX: number | undefined): TooltipSubject | undefined {
+    const named = target.closest<HTMLElement>("[data-tooltip]");
+
+    if (named !== null) {
+      const text = named.dataset["tooltip"];
+
+      return text === undefined ? undefined : { anchor: named, text };
+    }
+
+    const row = target.closest<HTMLTableRowElement>('tr[data-test="expense"]');
+    const entry = rows[Number(row?.dataset["index"])];
+
+    if (clientX === undefined || row === null || entry?.kind !== "expense") {
+      return undefined;
+    }
+
+    /* The link of the row covers its cells: the one under the pointer is found by its place. */
+    for (const cell of row.cells) {
+      const { left, right } = cell.getBoundingClientRect();
+      const column = EXPENSE_COLUMNS[cell.cellIndex];
+
+      if (clientX >= left && clientX < right && column !== undefined) {
+        const text = tooltipOf(entry.expense, column, cell);
+
+        return text === undefined ? undefined : { anchor: cell, text };
+      }
+    }
+
+    return undefined;
+  }
+
+  const { shown: tooltip, onPointerMove, onFocusIn, hide: hideTooltip } = useSharedTooltip(tooltipSubjectOf);
+  /** The tooltip spreads over several lines: a list of participants, a description. */
+  const TOOLTIP_UI = { content: "h-auto max-w-80 py-1.5", text: "whitespace-pre-line" };
+
+  function onTooltipOpenChange(open: boolean): void {
+    if (!open) {
+      hideTooltip();
+    }
+  }
+
   /** Deletes an expense, and leaves its detail first when it shows beside the list. */
   async function confirmDeletion(expenseId: string): Promise<void> {
     if (isOpen(expenseId)) {
@@ -109,11 +169,16 @@
     await removeExpense(expenseId);
   }
 
-  const COLUMN_COUNT = 8;
+  const COLUMN_COUNT = EXPENSE_COLUMNS.length;
   const CELL = "truncate border-b border-default px-3 py-2.5 first:ps-4 last:pe-4 sm:first:ps-6 sm:last:pe-6";
   const HEADER_CELL = `${CELL} font-semibold text-muted`;
-  /** The cell of the button of a row, with less padding than the others: its button needs all of its width. */
+  /** The cell of the buttons of a row, with less padding than the others: its buttons need all of its width. */
   const ACTIONS_CELL = "border-b border-default py-2.5 ps-0 pe-3 sm:pe-5";
+  /** A button of a row, which shows only its icon and names itself in a tooltip. */
+  const ICON_BUTTON =
+    "inline-flex rounded-md p-1 text-muted hover:bg-elevated hover:text-highlighted focus-visible:outline-2 focus-visible:outline-primary aria-expanded:bg-elevated aria-expanded:text-highlighted";
+  /** The heading of a day stays in sight under the header while its expenses scroll. */
+  const DAY_STYLE = { top: `${EXPENSE_TABLE_HEADER_HEIGHT}px` };
 
   /** How a column that only a wide enough list shows hides its cells, and their content. */
   interface OptionalColumn {
@@ -137,7 +202,15 @@
 <template>
   <!-- Fixed columns, sized by the header: the widths would otherwise change with the rows that the scroll draws. -->
   <UContextMenu :items="contextItems" :external-icon="false">
-    <div class="@container w-full" @contextmenu.capture="onContextmenu">
+    <div
+      class="@container w-full"
+      @contextmenu.capture="onContextmenu"
+      @pointermove="onPointerMove"
+      @pointerleave="hideTooltip"
+      @pointerdown="hideTooltip"
+      @focusin="onFocusIn"
+      @focusout="hideTooltip"
+    >
       <table
         class="w-full table-fixed border-separate border-spacing-0 text-sm"
         :aria-label="t('group.sectionNames.expenses')"
@@ -158,7 +231,7 @@
               <span :class="OPTIONAL_COLUMNS.split.content">{{ t("expenses.columns.split") }}</span>
             </th>
             <th scope="col" class="w-30 text-start" :class="HEADER_CELL">{{ t("expenses.columns.date") }}</th>
-            <th scope="col" class="w-12" :class="ACTIONS_CELL">
+            <th scope="col" class="w-12 @6xl:w-28" :class="ACTIONS_CELL">
               <span class="sr-only">{{ t("expenses.actionsColumn") }}</span>
             </th>
           </tr>
@@ -172,14 +245,16 @@
               <th
                 :colspan="COLUMN_COUNT"
                 scope="colgroup"
-                class="px-4 pt-3 pb-1 text-start text-xs font-medium text-dimmed sm:px-6"
+                class="sticky z-5 truncate bg-default px-4 pt-3 pb-1 text-start text-xs font-medium text-dimmed sm:px-6"
+                :style="DAY_STYLE"
               >
-                <span class="flex justify-between gap-4">
-                  <span class="truncate">{{ dayText(row.date) }}</span>
-                  <span v-if="row.spentMinor !== '0'" class="tabular-nums" data-test="day-spent">{{
-                    amountText(row.spentMinor)
-                  }}</span>
-                </span>
+                <Translation v-if="row.spentMinor !== '0'" keypath="expenses.daySpent">
+                  <template #day>{{ dayText(row.date) }}</template>
+                  <template #spent>
+                    <span class="tabular-nums" data-test="day-spent">{{ amountText(row.spentMinor) }}</span>
+                  </template>
+                </Translation>
+                <template v-else>{{ dayText(row.date) }}</template>
               </th>
             </tr>
             <tr
@@ -195,7 +270,6 @@
                 <RouterLink
                   :to="expenseLocation(view.group.id, row.expense.id)"
                   :replace="replaces"
-                  :title="row.expense.title"
                   class="font-semibold text-highlighted outline-none after:absolute after:inset-0 focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 focus-visible:after:outline-primary"
                 >
                   {{ row.expense.title }}
@@ -222,18 +296,51 @@
               </td>
               <td class="text-muted" :class="CELL">{{ formatCalendarDate(row.expense.date, locale) }}</td>
               <td class="text-end" :class="ACTIONS_CELL">
-                <!-- Above the link that covers the row; shown on hover or focus where a pointer can hover. -->
+                <!--
+                  Above the link that covers the row. Where the list is wide enough, a button for each action, shown on
+                  hover or focus where a pointer can hover: always shown, they would make the list scroll slower. A menu
+                  otherwise, always shown.
+                -->
+                <span
+                  class="relative -my-1 hidden gap-0.5 align-middle @6xl:group-focus-within:inline-flex @6xl:group-hover:inline-flex [@media(hover:none)]:@6xl:inline-flex"
+                >
+                  <button
+                    v-for="action in actions"
+                    :key="action.key"
+                    type="button"
+                    :aria-label="action.label"
+                    :data-tooltip="action.label"
+                    :class="[ICON_BUTTON, action.destructive && 'hover:text-error']"
+                    :data-test="`expense-${action.key}`"
+                    @click="runAction(action.key, row.expense)"
+                  >
+                    <!-- eslint-disable-next-line vue/no-v-html -->
+                    <svg
+                      aria-hidden="true"
+                      class="size-4"
+                      :viewBox="ROW_ICONS[action.key].viewBox"
+                      v-html="ROW_ICONS[action.key].body"
+                    />
+                  </button>
+                </span>
                 <button
                   type="button"
                   :aria-label="t('expenses.actions', { title: row.expense.title })"
-                  :title="t('expenses.actions', { title: row.expense.title })"
+                  :data-tooltip="t('expenses.actionsColumn')"
                   aria-haspopup="menu"
                   :aria-expanded="menuFor === row.expense.id"
-                  class="relative -my-1 inline-flex rounded-md p-1 align-middle text-default group-focus-within:opacity-100 group-hover:opacity-100 hover:bg-elevated focus-visible:outline-2 focus-visible:outline-primary aria-expanded:opacity-100 aria-expanded:bg-elevated [@media(hover:hover)]:opacity-0"
+                  class="relative -my-1 align-middle @6xl:hidden"
+                  :class="ICON_BUTTON"
                   data-test="expense-actions"
                   @click="openMenu($event, row.expense)"
                 >
-                  <UIcon :name="appIcons.more" class="size-4" />
+                  <!-- eslint-disable-next-line vue/no-v-html -->
+                  <svg
+                    aria-hidden="true"
+                    class="size-4"
+                    :viewBox="ROW_ICONS.more.viewBox"
+                    v-html="ROW_ICONS.more.body"
+                  />
                 </button>
               </td>
             </tr>
@@ -253,5 +360,16 @@
   >
     <span aria-hidden="true" class="pointer-events-none fixed" :style="menuPlace" />
   </UDropdownMenu>
+  <UTooltip
+    v-if="tooltip !== undefined"
+    :key="tooltip.id"
+    :open="true"
+    :content="{ side: 'top' }"
+    :text="tooltip.text"
+    :ui="TOOLTIP_UI"
+    @update:open="onTooltipOpenChange"
+  >
+    <span aria-hidden="true" class="pointer-events-none fixed" :style="tooltip.place" />
+  </UTooltip>
   <ExpenseDeleteModal :expense="deleting" @confirm="confirmDeletion" @close="deleting = undefined" />
 </template>

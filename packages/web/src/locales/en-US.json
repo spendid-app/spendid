@@ -352,6 +352,8 @@
     "today": "Today · {date}",
     "yesterday": "Yesterday · {date}",
     "payersAndCategory": "{payers} · {category}",
+    "daySpent": "{day} · {spent}",
+    "tooltipLine": "{name}: {value}",
     "actions": "Actions on “{title}”",
     "actionsColumn": "Actions",
     "everyone": "Everyone",

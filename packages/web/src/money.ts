@@ -102,3 +102,18 @@ export function currencyLabel(currency: string, locale: string): string {
 
   return symbol === currency ? currency : `${symbol} ${currency}`;
 }
+
+/** Gives the formatter of the percentages of a locale. */
+const percentFormatter = memoize(
+  (locale: string) => new Intl.NumberFormat(locale, { style: "percent", maximumFractionDigits: 2 }),
+);
+
+/**
+ * Formats a ratio as a percentage (`0.125` gives `12.5%`).
+ *
+ * @param ratio - The ratio, 1 for a hundred percent.
+ * @param locale - Locale of the display.
+ */
+export function formatPercent(ratio: number, locale: string): string {
+  return percentFormatter(locale).format(ratio);
+}

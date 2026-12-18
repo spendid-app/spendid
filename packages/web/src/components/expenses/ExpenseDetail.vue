@@ -1,7 +1,6 @@
 <script setup lang="ts">
   import UButton from "@nuxt/ui/components/Button.vue";
-  import type { Expense, Share } from "@spendid/client";
-  import { PERCENTAGES_TOTAL_BASIS_POINTS } from "@spendid/shared";
+  import type { Expense } from "@spendid/client";
   import { computed, shallowRef } from "vue";
   import { useI18n } from "vue-i18n";
   import { useExpenseAuthors } from "../../composables/expenseAuthors";
@@ -23,7 +22,7 @@
   const emit = defineEmits<{ delete: [] }>();
 
   const { t, locale } = useI18n();
-  const { nameOf, isMe, categoryOf, kindOf, amountText } = useGroupTexts(() => view);
+  const { nameOf, isMe, splitInputOf, categoryOf, kindOf, amountText } = useGroupTexts(() => view);
   const { added, edited } = useExpenseAuthors(
     () => view,
     () => expense,
@@ -59,17 +58,6 @@
     const date = formatInstantDay(at, locale.value);
 
     return name === undefined ? t(`expense.${action}On`, { date }) : t(`expense.${action}By`, { name, date });
-  }
-
-  /** What the split gave a participant before the amounts were worked out: their weight or their percentage. */
-  function splitInputOf({ weight, basisPoints }: Share): string | undefined {
-    if (basisPoints !== undefined) {
-      return new Intl.NumberFormat(locale.value, { style: "percent", maximumFractionDigits: 2 }).format(
-        basisPoints / PERCENTAGES_TOTAL_BASIS_POINTS,
-      );
-    }
-
-    return weight === undefined ? undefined : t("expense.weight", weight);
   }
 </script>
 

@@ -19,6 +19,11 @@ interface DrawnRow {
 
 /** What a list of expenses draws, whatever the shape of its rows. */
 interface ExpenseRows {
+  /**
+   * The rows to draw, by their position.
+   *
+   * The heading of the day at the top comes first even when it scrolled out of what is drawn, so that it stays in sight.
+   */
   drawn: ComputedRef<DrawnRow[]>;
   /** Height of the rows left out above, in CSS pixels. */
   heightBefore: ComputedRef<number>;
@@ -64,6 +69,33 @@ export function useExpenseRows({ list, rows, heights }: ExpenseRowsOptions): Exp
     overscan: EXPENSE_ROWS_OVERSCAN,
   });
 
+  /** Position of the heading of the day of each row. */
+  const dayIndexes = computed(() => {
+    let day = -1;
+
+    return toValue(rows).map((row, index) => {
+      if (row.kind === "day") {
+        day = index;
+      }
+
+      return day;
+    });
+  });
+
+  /** The heading of the day of the first row drawn, when it is not drawn itself. */
+  const pinnedDay = computed((): DrawnRow | undefined => {
+    const first = items.value[0]?.index;
+
+    if (first === undefined) {
+      return undefined;
+    }
+
+    const index = dayIndexes.value[first] ?? -1;
+    const row = toValue(rows)[index];
+
+    return index === first || row === undefined ? undefined : { index, key: keyOf(row), row };
+  });
+
   function dayText(date: string): string {
     const now = new Date();
     const today = calendarDateOf(now);
@@ -77,14 +109,17 @@ export function useExpenseRows({ list, rows, heights }: ExpenseRowsOptions): Exp
   }
 
   return {
-    drawn: computed(() =>
-      items.value.flatMap(({ index }) => {
+    drawn: computed(() => {
+      const drawn = items.value.flatMap(({ index }) => {
         const row = toValue(rows)[index];
 
         return row === undefined ? [] : [{ index, key: keyOf(row), row }];
-      }),
-    ),
-    heightBefore,
+      });
+
+      return pinnedDay.value === undefined ? drawn : [pinnedDay.value, ...drawn];
+    }),
+    /* The pinned heading takes its height out of the space left above. */
+    heightBefore: computed(() => Math.max(0, heightBefore.value - (pinnedDay.value === undefined ? 0 : heights.day))),
     heightAfter,
     measure,
     dayText,
