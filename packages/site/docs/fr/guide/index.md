@@ -20,7 +20,7 @@ Un groupe s'ouvre sur ses dépenses, le jour le plus récent en premier. Chacune
 
 Sur un grand écran, le bout d'une ligne propose de modifier, dupliquer ou supprimer la dépense : un bouton pour chaque action quand la liste est assez large, et un menu **⋯** sinon. Un clic droit sur une ligne ouvre le même menu.
 
-Choisissez une dépense pour voir sa description, ce que chaque participant a payé et doit, qui l'a ajoutée et qui l'a modifiée en dernier. **Edit** ouvre le formulaire ci-dessous. **Delete** demande une confirmation, puis supprime la dépense pour tous les membres : c'est définitif.
+Choisissez une dépense pour ouvrir, dans une fenêtre au-dessus de la liste, sa description, ce que chaque participant a payé et doit, qui l'a ajoutée et qui l'a modifiée en dernier. **Edit** ouvre le formulaire ci-dessous. **Delete** demande une confirmation, puis supprime la dépense pour tous les membres : c'est définitif.
 
 ## Ajouter ou modifier une dépense
 
