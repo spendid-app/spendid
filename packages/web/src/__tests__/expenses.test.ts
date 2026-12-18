@@ -3,6 +3,7 @@ import { flushPromises, type DOMWrapper, type VueWrapper } from "@vue/test-utils
 import { http, HttpResponse } from "msw";
 import { describe, expect, test, vi } from "vitest";
 import { createWebHistory } from "vue-router";
+import { EXPENSE_ROW_HEIGHTS, EXPENSE_TABLE_HEADER_HEIGHT } from "../config/expenses";
 import { calendarDateOf } from "../dates";
 import enUS from "../locales/en-US.json";
 import type { LocalDatabase } from "../sync/database";
@@ -95,6 +96,13 @@ function rowTexts(wrapper: VueWrapper): string[] {
 
 function part(wrapper: VueWrapper, name: string): Omit<DOMWrapper<Element>, "exists"> {
   return wrapper.get(`[data-test="${name}"]`);
+}
+
+/** Scrolls the area of the list of the expenses to a distance from its top. */
+function scrollList(wrapper: VueWrapper, scrollTop: number): void {
+  const area = wrapper.get("table").element.closest(".overflow-y-auto");
+  Object.defineProperty(area, "scrollTop", { configurable: true, value: scrollTop });
+  area?.dispatchEvent(new Event("scroll"));
 }
 
 /** The texts of the lines of a list of the page. */
@@ -236,17 +244,34 @@ describe("list of the expenses", () => {
     vi.spyOn(HTMLElement.prototype, "offsetHeight", "get").mockReturnValue(40);
     const expenses = Array.from({ length: 500 }, (_, index) => expenseOf(index));
     const { wrapper } = await openTrip(WIDTHS.normal, EXPENSES_PATH, expenses);
-    const area = wrapper.get("table").element.closest(".overflow-y-auto");
-    Object.defineProperty(area, "scrollTop", { configurable: true, value: 10_000 });
-    area?.dispatchEvent(new Event("scroll"));
+
+    scrollList(wrapper, 10_000);
 
     await vi.waitFor(() => {
       expect(Number(wrapper.get('[data-test="expense"]').attributes("data-index"))).toBeGreaterThan(100);
     });
-    const [top] = wrapper.findAll('[data-test="day"], [data-test="expense"]');
-    expect(top?.attributes("data-test")).toBe("day");
-    expect(top?.text()).toContain("December 3");
+    expect(wrapper.get('[data-test="stuck-day"]').text()).toContain("December 3");
     vi.restoreAllMocks();
+  });
+
+  test("lets the heading of the next day push up the one at the top", async () => {
+    const expenses = [
+      ...Array.from({ length: 10 }, (_, index) => expenseOf(index, { date: "2026-12-03" })),
+      expenseOf(10, { date: "2026-12-02" }),
+    ];
+    const { wrapper } = await openTrip(WIDTHS.normal, EXPENSES_PATH, expenses);
+    const { table } = EXPENSE_ROW_HEIGHTS;
+    /* The heading of the second day, after the first one and its ten expenses. */
+    const nextDayStart = table.day + 10 * table.expense;
+
+    scrollList(wrapper, nextDayStart - EXPENSE_TABLE_HEADER_HEIGHT - 16);
+
+    await vi.waitFor(() => {
+      expect(wrapper.get<HTMLElement>('[data-test="stuck-day"]').element.style.transform).toBe(
+        `translateY(${16 - table.day}px)`,
+      );
+    });
+    expect(wrapper.get('[data-test="stuck-day"]').text()).toContain("December 3");
   });
 
   test("says that the group has no expense", async () => {

@@ -1,5 +1,5 @@
 import { useResizeObserver } from "@vueuse/core";
-import { useVirtualizer, type VirtualItem } from "@tanstack/vue-virtual";
+import { useVirtualizer, type VirtualItem, type Virtualizer } from "@tanstack/vue-virtual";
 import { computed, onMounted, shallowRef, toValue, type ComputedRef, type MaybeRefOrGetter } from "vue";
 import { useScrollArea } from "./scrollArea";
 
@@ -13,6 +13,8 @@ interface ScrollRows {
   heightAfter: ComputedRef<number>;
   /** Measures a drawn row, whose element carries its index in `data-index`. */
   measure: (element: unknown) => void;
+  /** How far the area is scrolled, in CSS pixels, in the coordinates of the `start` and `end` of the rows. */
+  scrollOffset: ComputedRef<number>;
 }
 
 interface ScrollRowsOptions {
@@ -49,6 +51,27 @@ export function useScrollRows(options: ScrollRowsOptions): ScrollRows {
   onMounted(readOffset);
   useResizeObserver(content, readOffset);
 
+  /**
+   * Gives the height of a drawn row as the resize observer reports it, and the expected one until then.
+   *
+   * Reading it from the row as it is drawn would make the browser lay the page out again for each row.
+   */
+  function measureElement(
+    element: HTMLElement,
+    entry: ResizeObserverEntry | undefined,
+    instance: Virtualizer<HTMLElement, HTMLElement>,
+  ): number {
+    const size = entry?.borderBoxSize[0]?.blockSize;
+
+    if (size !== undefined) {
+      return Math.round(size);
+    }
+
+    const index = Number(element.dataset["index"]);
+
+    return instance.measurementsCache[index]?.size ?? estimateHeight(index);
+  }
+
   const virtualizer = useVirtualizer<HTMLElement, HTMLElement>(
     computed(() => {
       /* Read here, so that the rows follow the area once it is attached, after the list mounted. */
@@ -59,6 +82,7 @@ export function useScrollRows(options: ScrollRowsOptions): ScrollRows {
         getScrollElement: () => scrollElement,
         estimateSize: estimateHeight,
         getItemKey: keyOf,
+        measureElement,
         overscan,
         scrollMargin: offsetTop.value,
         /* Until the area is measured, it is taken to fill the window. */
@@ -83,5 +107,6 @@ export function useScrollRows(options: ScrollRowsOptions): ScrollRows {
       return last === undefined ? 0 : Math.max(0, virtualizer.value.getTotalSize() + offsetTop.value - last.end);
     }),
     measure,
+    scrollOffset: computed(() => virtualizer.value.scrollOffset ?? 0),
   };
 }

@@ -1,7 +1,7 @@
 import type { Expense } from "@spendid/client";
 
 /** The heading of a day in the list of expenses. */
-interface DayRow {
+export interface DayRow {
   readonly kind: "day";
   /** Calendar date of the expenses under it (`2026-12-05`). */
   readonly date: string;

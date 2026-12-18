@@ -10,6 +10,7 @@
   import { expenseLocation } from "../../router/names";
   import type { LocalGroupView } from "../../sync/projection";
   import ParticipantNames from "../ParticipantNames.vue";
+  import DayHeadingText from "./DayHeadingText.vue";
 
   interface ExpenseCardsProps {
     view: LocalGroupView;
@@ -21,8 +22,10 @@
   const { t, locale } = useI18n();
   const { payersOf, categoryOf, kindOf, amountText } = useGroupTexts(() => view);
   const list = useTemplateRef("list");
-  const { drawn, heightBefore, heightAfter, measure, dayText, replaces } = useExpenseRows({
+  const { drawn, heightBefore, heightAfter, measure, dayText, replaces, stuckDay } = useExpenseRows({
     list,
+    stuckHeading: useTemplateRef("stuck"),
+    stickAt: 0,
     rows: () => rows,
     heights: EXPENSE_ROW_HEIGHTS.cards,
   });
@@ -30,6 +33,21 @@
 
 <template>
   <div ref="list" :style="{ paddingTop: `${heightBefore}px`, paddingBottom: `${heightAfter}px` }">
+    <!-- The heading of the day at the top, over the rows; the heading of each day in the list says it to a screen reader. -->
+    <div class="sticky top-0 z-5 h-0" aria-hidden="true">
+      <p
+        v-show="stuckDay !== undefined"
+        ref="stuck"
+        class="truncate bg-default px-4 pt-3 pb-1 text-xs font-medium text-dimmed"
+        data-test="stuck-day"
+      >
+        <DayHeadingText
+          v-if="stuckDay !== undefined"
+          :day="dayText(stuckDay.date)"
+          :spent="stuckDay.spentMinor === '0' ? undefined : amountText(stuckDay.spentMinor)"
+        />
+      </p>
+    </div>
     <ul :aria-label="t('group.sectionNames.expenses')">
       <li
         v-for="{ index, key, row } in drawn"
@@ -39,17 +57,12 @@
         :aria-posinset="index + 1"
         :aria-setsize="rows.length"
         :data-test="row.kind"
-        :class="row.kind === 'day' && 'sticky top-0 z-5 bg-default'"
       >
-        <!-- Its item stays in sight at the top while the expenses of its day scroll. -->
         <h2 v-if="row.kind === 'day'" class="truncate px-4 pt-3 pb-1 text-xs font-medium text-dimmed">
-          <Translation v-if="row.spentMinor !== '0'" keypath="expenses.daySpent">
-            <template #day>{{ dayText(row.date) }}</template>
-            <template #spent>
-              <span class="tabular-nums" data-test="day-spent">{{ amountText(row.spentMinor) }}</span>
-            </template>
-          </Translation>
-          <template v-else>{{ dayText(row.date) }}</template>
+          <DayHeadingText
+            :day="dayText(row.date)"
+            :spent="row.spentMinor === '0' ? undefined : amountText(row.spentMinor)"
+          />
         </h2>
         <RouterLink
           v-else

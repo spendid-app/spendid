@@ -5,7 +5,7 @@
   import UTooltip from "@nuxt/ui/components/Tooltip.vue";
   import type { Expense } from "@spendid/client";
   import { shallowRef, useTemplateRef } from "vue";
-  import { Translation, useI18n } from "vue-i18n";
+  import { useI18n } from "vue-i18n";
   import { RouterLink, useRouter } from "vue-router";
   import { useExpenseActions } from "../../composables/expenseActions";
   import { useExpenseDeletion } from "../../composables/expenseDeletion";
@@ -21,6 +21,7 @@
   import { expenseLocation, groupSectionLocation } from "../../router/names";
   import type { LocalGroupView } from "../../sync/projection";
   import ParticipantNames from "../ParticipantNames.vue";
+  import DayHeadingText from "./DayHeadingText.vue";
   import ExpenseDeleteModal from "./ExpenseDeleteModal.vue";
 
   interface ExpenseTableProps {
@@ -33,8 +34,10 @@
   const { t, locale } = useI18n();
   const { payersOf, beneficiariesOf, splitOf, categoryOf, kindOf, amountText } = useGroupTexts(() => view);
   const list = useTemplateRef("list");
-  const { drawn, heightBefore, heightAfter, measure, dayText, isOpen, replaces } = useExpenseRows({
+  const { drawn, heightBefore, heightAfter, measure, dayText, isOpen, replaces, stuckDay } = useExpenseRows({
     list,
+    stuckHeading: useTemplateRef("stuck"),
+    stickAt: EXPENSE_TABLE_HEADER_HEIGHT,
     rows: () => rows,
     heights: EXPENSE_ROW_HEIGHTS.table,
   });
@@ -175,10 +178,13 @@
   /** The cell of the buttons of a row, with less padding than the others: its buttons need all of its width. */
   const ACTIONS_CELL = "border-b border-default py-2.5 ps-0 pe-3 sm:pe-5";
   /** A button of a row, which shows only its icon and names itself in a tooltip. */
-  const ICON_BUTTON =
-    "inline-flex rounded-md p-1 text-muted hover:bg-elevated hover:text-highlighted focus-visible:outline-2 focus-visible:outline-primary aria-expanded:bg-elevated aria-expanded:text-highlighted";
-  /** The heading of a day stays in sight under the header while its expenses scroll. */
-  const DAY_STYLE = { top: `${EXPENSE_TABLE_HEADER_HEIGHT}px` };
+  const ICON_BUTTON = "inline-flex rounded-md p-1 focus-visible:outline-2 focus-visible:outline-primary";
+  const NEUTRAL_BUTTON =
+    "text-muted hover:bg-elevated hover:text-highlighted aria-expanded:bg-elevated aria-expanded:text-highlighted";
+  /** A button that destroys something, in the color of errors. */
+  const DESTRUCTIVE_BUTTON = "text-error hover:bg-error/10";
+  /** The heading of the day at the top stays under the header of the table. */
+  const STUCK_STYLE = { top: `${EXPENSE_TABLE_HEADER_HEIGHT}px` };
 
   /** How a column that only a wide enough list shows hides its cells, and their content. */
   interface OptionalColumn {
@@ -211,6 +217,21 @@
       @focusin="onFocusIn"
       @focusout="hideTooltip"
     >
+      <!-- The heading of the day at the top, over the rows; the heading of each day in the table says it to a screen reader. -->
+      <div class="sticky z-5 h-0" :style="STUCK_STYLE" aria-hidden="true">
+        <p
+          v-show="stuckDay !== undefined"
+          ref="stuck"
+          class="truncate bg-default px-4 pt-3 pb-1 text-xs font-medium text-dimmed sm:px-6"
+          data-test="stuck-day"
+        >
+          <DayHeadingText
+            v-if="stuckDay !== undefined"
+            :day="dayText(stuckDay.date)"
+            :spent="stuckDay.spentMinor === '0' ? undefined : amountText(stuckDay.spentMinor)"
+          />
+        </p>
+      </div>
       <table
         class="w-full table-fixed border-separate border-spacing-0 text-sm"
         :aria-label="t('group.sectionNames.expenses')"
@@ -245,16 +266,12 @@
               <th
                 :colspan="COLUMN_COUNT"
                 scope="colgroup"
-                class="sticky z-5 truncate bg-default px-4 pt-3 pb-1 text-start text-xs font-medium text-dimmed sm:px-6"
-                :style="DAY_STYLE"
+                class="truncate px-4 pt-3 pb-1 text-start text-xs font-medium text-dimmed sm:px-6"
               >
-                <Translation v-if="row.spentMinor !== '0'" keypath="expenses.daySpent">
-                  <template #day>{{ dayText(row.date) }}</template>
-                  <template #spent>
-                    <span class="tabular-nums" data-test="day-spent">{{ amountText(row.spentMinor) }}</span>
-                  </template>
-                </Translation>
-                <template v-else>{{ dayText(row.date) }}</template>
+                <DayHeadingText
+                  :day="dayText(row.date)"
+                  :spent="row.spentMinor === '0' ? undefined : amountText(row.spentMinor)"
+                />
               </th>
             </tr>
             <tr
@@ -296,21 +313,15 @@
               </td>
               <td class="text-muted" :class="CELL">{{ formatCalendarDate(row.expense.date, locale) }}</td>
               <td class="text-end" :class="ACTIONS_CELL">
-                <!--
-                  Above the link that covers the row. Where the list is wide enough, a button for each action, shown on
-                  hover or focus where a pointer can hover: always shown, they would make the list scroll slower. A menu
-                  otherwise, always shown.
-                -->
-                <span
-                  class="relative -my-1 hidden gap-0.5 align-middle @6xl:group-focus-within:inline-flex @6xl:group-hover:inline-flex [@media(hover:none)]:@6xl:inline-flex"
-                >
+                <!-- Above the link that covers the row: a button for each action where the list is wide enough, a menu otherwise. -->
+                <span class="relative -my-1 hidden gap-0.5 align-middle @6xl:inline-flex">
                   <button
                     v-for="action in actions"
                     :key="action.key"
                     type="button"
                     :aria-label="action.label"
                     :data-tooltip="action.label"
-                    :class="[ICON_BUTTON, action.destructive && 'hover:text-error']"
+                    :class="[ICON_BUTTON, action.destructive ? DESTRUCTIVE_BUTTON : NEUTRAL_BUTTON]"
                     :data-test="`expense-${action.key}`"
                     @click="runAction(action.key, row.expense)"
                   >
@@ -330,7 +341,7 @@
                   aria-haspopup="menu"
                   :aria-expanded="menuFor === row.expense.id"
                   class="relative -my-1 align-middle @6xl:hidden"
-                  :class="ICON_BUTTON"
+                  :class="[ICON_BUTTON, NEUTRAL_BUTTON]"
                   data-test="expense-actions"
                   @click="openMenu($event, row.expense)"
                 >
