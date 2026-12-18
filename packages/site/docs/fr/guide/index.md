@@ -34,4 +34,4 @@ Choisissez une dépense pour ouvrir, dans une fenêtre au-dessus de la liste, sa
 
 Les participants archivés ne sont pas proposés pour une nouvelle dépense ; une dépense que vous modifiez garde ceux qu'elle nomme déjà.
 
-**Create**, ou **Edit** pour une dépense modifiée, met la dépense dans la liste tout de suite, même hors ligne : elle part avec la synchronisation suivante. Si vous fermez la fenêtre ou la page avant d’enregistrer, le formulaire se rouvre avec votre brouillon, que **Discard it** abandonne. **Cancel** l'abandonne aussi.
+**Create**, ou **Edit** pour une dépense modifiée, met la dépense dans la liste tout de suite, même hors ligne : elle part avec la synchronisation suivante. Fermer la fenêtre ou la page avant, ou **Cancel**, abandonne ce que vous avez saisi.

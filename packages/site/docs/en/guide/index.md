@@ -34,4 +34,4 @@ Choose an expense to open, in a window over the list, its description, what each
 
 Archived participants are not offered for a new expense; an expense you edit keeps those it already names.
 
-**Create**, or **Edit** for an expense you edit, puts the expense in the list at once, even offline: it is sent with the next synchronization. If you close the window or the page before saving, the form opens again with your draft, which **Discard it** gives up. **Cancel** gives it up too.
+**Create**, or **Edit** for an expense you edit, puts the expense in the list at once, even offline: it is sent with the next synchronization. Closing the window or the page before that, or **Cancel**, gives up what you typed.
