@@ -42,6 +42,8 @@
 
   const { t, locale } = useI18n();
   const layout = useLayout();
+  /** Larger buttons where the window leaves room for them. */
+  const buttonSize = computed(() => (layout.value === "phone" ? "md" : "lg"));
   const { limits } = useServerInfo();
   const { data: profile } = useQuery(() => getProfileQuery());
   const form = useTemplateRef("form");
@@ -264,11 +266,19 @@
       <UButton
         color="neutral"
         variant="ghost"
+        :size="buttonSize"
         :label="t('groupForm.cancel')"
         data-test="cancel-creation"
         @click="emit('cancel')"
       />
-      <UButton type="submit" :loading="pending" :label="t('groupForm.submit')" data-test="create-group" />
+      <UButton
+        type="submit"
+        :icon="appIcons.createOrJoin"
+        :size="buttonSize"
+        :loading="pending"
+        :label="t('groupForm.submit')"
+        data-test="create-group"
+      />
     </div>
   </UForm>
 </template>

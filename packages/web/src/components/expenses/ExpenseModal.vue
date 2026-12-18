@@ -1,4 +1,5 @@
 <script setup lang="ts">
+  import UIcon from "@nuxt/ui/components/Icon.vue";
   import UModal from "@nuxt/ui/components/Modal.vue";
   import { computed } from "vue";
   import { useI18n } from "vue-i18n";
@@ -6,6 +7,7 @@
   import { useExpenseDeletion } from "../../composables/expenseDeletion";
   import { useGroupSyncing } from "../../composables/localGroup";
   import { appIcons } from "../../config/icons";
+  import { isReimbursement } from "../../expenseList";
   import { expenseScreenKey, groupScreenOf } from "../../router/groupScreen";
   import { duplicatedExpenseOf, newExpenseTypeOf } from "../../router/names";
   import type { LocalGroupView } from "../../sync/projection";
@@ -67,6 +69,16 @@
     return expense.value?.title ?? t("expense.title");
   });
 
+  /** The icon of an expense or of a reimbursement, beside the title. */
+  const titleIcon = computed(() => {
+    const reimbursement =
+      target.value?.kind === "new"
+        ? target.value.type === "reimbursement"
+        : expense.value !== undefined && isReimbursement(expense.value);
+
+    return reimbursement ? appIcons.addReimbursement : appIcons.expenses;
+  });
+
   /** Deletes the expense, and closes the modal at once: the copy no longer holds it before the server answers. */
   async function deleteExpense(expenseId: string): Promise<void> {
     emit("close");
@@ -82,6 +94,12 @@
     :ui="{ content: fullscreen ? '' : 'sm:max-w-3xl' }"
     @update:open="emit('close')"
   >
+    <template #title>
+      <span class="flex min-w-0 items-center gap-2">
+        <UIcon :name="titleIcon" class="size-5 shrink-0 text-primary" />
+        <span class="truncate">{{ title }}</span>
+      </span>
+    </template>
     <template #body>
       <ExpenseForm
         v-if="target !== undefined"

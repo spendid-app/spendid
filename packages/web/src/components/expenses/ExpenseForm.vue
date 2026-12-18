@@ -15,6 +15,7 @@
   import { computed, reactive, shallowRef, useTemplateRef, watch } from "vue";
   import { useI18n } from "vue-i18n";
   import { useExpenseSave } from "../../composables/expenseSave";
+  import { useLayout } from "../../composables/layout";
   import { appIcons } from "../../config/icons";
   import { calendarDateOf } from "../../dates";
   import { formatDecimalInput } from "../../decimalInput";
@@ -127,6 +128,10 @@
   const reimbursement = computed(() => state.type === "reimbursement");
   const concerned = computed(() => new Set(state.concerned));
   const payers = computed(() => new Set(state.payers));
+  const symbol = computed(() => currencySymbol(currency.value, locale.value));
+  const layout = useLayout();
+  /** Larger buttons where the window leaves room for them. */
+  const buttonSize = computed(() => (layout.value === "phone" ? "md" : "lg"));
   const amountPlaceholder = computed(() => formatDecimalInput(0, getCurrencyExponent(currency.value), locale.value));
 
   const payerModeChoices = computed((): Choice<PayerMode>[] =>
@@ -279,7 +284,10 @@
           </template>
         </USelect>
       </UFormField>
+    </div>
 
+    <!-- Short enough to stay side by side however narrow the form is. -->
+    <div class="grid grid-cols-2 items-start gap-4">
       <UFormField name="amount" :label="t('expenseForm.fields.amount', { currency })" required>
         <UInput
           v-model="state.amount"
@@ -289,7 +297,7 @@
           class="w-full"
         >
           <template #trailing>
-            <span class="text-sm text-muted" aria-hidden="true">{{ currencySymbol(currency, locale) }}</span>
+            <span class="text-sm text-muted" aria-hidden="true">{{ symbol }}</span>
           </template>
         </UInput>
       </UFormField>
@@ -342,7 +350,11 @@
                 :placeholder="amountPlaceholder"
                 :aria-label="t('expenseForm.paidAmount', { name })"
                 class="w-28"
-              />
+              >
+                <template #trailing>
+                  <span class="text-sm text-muted" aria-hidden="true">{{ symbol }}</span>
+                </template>
+              </UInput>
             </UFormField>
           </li>
         </ul>
@@ -363,7 +375,9 @@
 
     <section v-if="!reimbursement" aria-labelledby="paid-for-title" class="flex flex-col gap-1">
       <div :class="HEADER_CLASS">
-        <h3 id="paid-for-title" class="text-sm font-medium">{{ t("expenseForm.paidFor") }}</h3>
+        <h3 id="paid-for-title" class="text-sm font-medium after:ms-0.5 after:text-error after:content-['*']">
+          {{ t("expenseForm.paidFor") }}
+        </h3>
         <URadioGroup
           v-model="state.splitMethod"
           :items="methodChoices"
@@ -405,7 +419,11 @@
                 :placeholder="amountPlaceholder"
                 :aria-label="t('expenseForm.amountOf', { name })"
                 class="w-28"
-              />
+              >
+                <template #trailing>
+                  <span class="text-sm text-muted" aria-hidden="true">{{ symbol }}</span>
+                </template>
+              </UInput>
             </UFormField>
             <UFormField v-else-if="state.splitMethod === 'percentages'" :name="`percentages.${id}`">
               <UInput
@@ -431,8 +449,22 @@
     </UFormField>
 
     <div class="flex flex-wrap justify-end gap-2">
-      <UButton color="neutral" variant="ghost" :label="t('expenseForm.cancel')" data-test="cancel" @click="cancel" />
-      <UButton type="submit" :loading="saving" :label="t('expenseForm.save')" data-test="save" />
+      <UButton
+        color="neutral"
+        variant="ghost"
+        :size="buttonSize"
+        :label="t('expenseForm.cancel')"
+        data-test="cancel"
+        @click="cancel"
+      />
+      <UButton
+        type="submit"
+        :icon="appIcons.save"
+        :size="buttonSize"
+        :loading="saving"
+        :label="t('expenseForm.save')"
+        data-test="save"
+      />
     </div>
   </UForm>
 </template>

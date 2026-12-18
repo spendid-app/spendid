@@ -102,6 +102,7 @@ export const appIcons = {
   expenseGone: "i-tabler-receipt-off",
   addExpense: "i-tabler-plus",
   addReimbursement: "i-tabler-arrows-exchange",
+  save: "i-tabler-device-floppy",
   otherAdditions: "i-tabler-chevron-down",
   noCategory: "i-tabler-tag-off",
   draft: "i-tabler-file-pencil",
