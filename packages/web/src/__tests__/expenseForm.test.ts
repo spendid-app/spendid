@@ -101,6 +101,13 @@ function shareRows(wrapper: VueWrapper): string[] {
     .map((row) => [row.get("label").text(), row.find('[data-test="share"]').text()].join(" ").trim());
 }
 
+/** Checks the box of a participant in one of the lists of the form. */
+async function check(wrapper: VueWrapper, rows: string, name: string): Promise<void> {
+  const row = wrapper.findAll(`[data-test="${rows}"]`).find((candidate) => candidate.get("label").text() === name);
+  await row?.get("button[role=checkbox]").trigger("click");
+  await flushPromises();
+}
+
 async function save(wrapper: VueWrapper): Promise<void> {
   await wrapper.get("form").trigger("submit");
   await flushPromises();
@@ -196,6 +203,7 @@ describe("adding an expense", () => {
 
     expect(wrapper.get('[data-test="payers-issue"]').text()).toBe("€30.00 paid by nobody yet.");
 
+    await check(wrapper, "payer-row", "Ben");
     await rowInput(wrapper, "Amount paid by Ben").setValue("30");
     await save(wrapper);
 

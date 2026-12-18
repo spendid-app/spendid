@@ -355,7 +355,7 @@
       "even": "Even",
       "shares": "Shares",
       "amounts": "Amounts",
-      "percentages": "%"
+      "percentages": "Percentages"
     },
     "placeholders": {
       "title": "Food shopping",
@@ -365,7 +365,7 @@
     "severalPayers": "Several payers",
     "onePayer": "One payer",
     "paidAmount": "Amount paid by {name}",
-    "forWhom": "For whom",
+    "paidFor": "Paid for",
     "weightOf": "Shares of {name}",
     "amountOf": "Amount of {name}",
     "percentageOf": "Percentage of {name}",

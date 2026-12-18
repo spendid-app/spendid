@@ -39,6 +39,8 @@ export const EXPENSE_FORM_FIELDS = z.object({
   severalPayers: z.boolean(),
   /** The only payer, or who reimburses. */
   payerId: z.string(),
+  /** Participants who paid part of the amount when several paid, whatever their order. */
+  payers: z.array(z.string()),
   payerAmounts: BY_PARTICIPANT,
   /** Who receives a reimbursement. */
   recipientId: z.string(),
@@ -215,7 +217,7 @@ function offers(context: ExpenseFormContext, participantId: string): boolean {
   return context.participantIds.includes(participantId);
 }
 
-/** The payers of several amounts, each participant who paid more than zero. */
+/** The payers of several amounts, each participant checked who paid more than zero. */
 function severalPayers(
   state: ExpenseFormState,
   context: ExpenseFormContext,
@@ -224,7 +226,9 @@ function severalPayers(
 ): Payer[] {
   const payers: Payer[] = [];
 
-  for (const participantId of context.participantIds) {
+  const checked = new Set(state.payers);
+
+  for (const participantId of context.participantIds.filter((id) => checked.has(id))) {
     const reading = readAmount(state.payerAmounts[participantId] ?? "", context, true);
 
     if ("issue" in reading) {

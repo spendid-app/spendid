@@ -63,6 +63,10 @@
 
   /** A value of the category select that stands for no category, as a select item cannot be empty. */
   const NO_CATEGORY = "none";
+  /** A row of a participant, as high with or without its input so that rows do not jump as the split changes. */
+  const ROW_CLASS = "flex min-h-10 items-center gap-3";
+  /** A radio group shown as a row of buttons as high as an input, across the width. */
+  const toggleUi = { root: "w-full", fieldset: "w-full", item: "flex-1 justify-center px-2 py-1.5" };
 
   function initialState(): ExpenseFormState {
     const today = calendarDateOf(new Date());
@@ -113,6 +117,7 @@
   const preview = computed(() => previewShares(state, context.value));
   const reimbursement = computed(() => state.type === "reimbursement");
   const concerned = computed(() => new Set(state.concerned));
+  const payers = computed(() => new Set(state.payers));
   const amountPlaceholder = computed(() => formatDecimalInput(0, getCurrencyExponent(currency.value), locale.value));
 
   const typeChoices = computed((): Choice<ExpenseFormState["type"]>[] =>
@@ -156,18 +161,33 @@
     return share === undefined ? undefined : formatMinor(String(share), currency.value, locale.value);
   }
 
+  /** A list of participants with one of them added or taken out, as a checkbox asks. */
+  function withChecked(ids: readonly string[], participantId: string, checked: boolean | "indeterminate"): string[] {
+    const others = ids.filter((id) => id !== participantId);
+
+    return checked === true ? [...others, participantId] : others;
+  }
+
   function setConcerned(participantId: string, checked: boolean | "indeterminate"): void {
-    state.concerned =
-      checked === true ? [...state.concerned, participantId] : state.concerned.filter((id) => id !== participantId);
+    state.concerned = withChecked(state.concerned, participantId, checked);
+  }
+
+  function setPayer(participantId: string, checked: boolean | "indeterminate"): void {
+    state.payers = withChecked(state.payers, participantId, checked);
   }
 
   /** Several payers start from the only one, who paid the whole amount; one payer is the first who paid something. */
   function toggleSeveralPayers(): void {
     if (state.severalPayers) {
+      const checked = participants.value.filter(({ id }) => payers.value.has(id));
       state.payerId =
-        participants.value.find(({ id }) => (state.payerAmounts[id] ?? "").trim() !== "")?.id ?? state.payerId;
-    } else if (Object.values(state.payerAmounts).every((amount) => amount.trim() === "")) {
-      state.payerAmounts = { [state.payerId]: state.amount };
+        (checked.find(({ id }) => (state.payerAmounts[id] ?? "").trim() !== "") ?? checked[0])?.id ?? state.payerId;
+    } else {
+      state.payers = [state.payerId];
+
+      if (Object.values(state.payerAmounts).every((amount) => amount.trim() === "")) {
+        state.payerAmounts = { [state.payerId]: state.amount };
+      }
     }
 
     state.severalPayers = !state.severalPayers;
@@ -208,7 +228,7 @@
     ref="form"
     :schema="schema"
     :state="state"
-    class="flex w-full max-w-2xl flex-col gap-5 p-4 sm:p-6"
+    class="@container flex w-full max-w-3xl flex-col gap-5 p-4 sm:p-6"
     @submit="submit"
   >
     <UAlert
@@ -221,27 +241,27 @@
       data-test="draft-restored"
     />
 
-    <URadioGroup
-      v-model="state.type"
-      :items="typeChoices"
-      :legend="t('expenseForm.fields.type')"
-      orientation="horizontal"
-      variant="table"
-      indicator="hidden"
-      :ui="{ legend: 'sr-only' }"
-      data-test="type"
-    />
-
-    <UFormField name="title" :label="t('expenseForm.fields.title')" required>
-      <UInput
-        v-model="state.title"
-        :maxlength="EXPENSE_TITLE_LENGTH.max"
-        :placeholder="t(reimbursement ? 'expenseForm.placeholders.reimbursement' : 'expenseForm.placeholders.title')"
-        class="w-full"
+    <div class="grid items-start gap-4 @lg:grid-cols-2">
+      <URadioGroup
+        v-model="state.type"
+        :items="typeChoices"
+        :legend="t('expenseForm.fields.type')"
+        orientation="horizontal"
+        variant="table"
+        indicator="hidden"
+        :ui="toggleUi"
+        data-test="type"
       />
-    </UFormField>
 
-    <div class="grid gap-4 sm:grid-cols-2">
+      <UFormField name="title" :label="t('expenseForm.fields.title')" required>
+        <UInput
+          v-model="state.title"
+          :maxlength="EXPENSE_TITLE_LENGTH.max"
+          :placeholder="t(reimbursement ? 'expenseForm.placeholders.reimbursement' : 'expenseForm.placeholders.title')"
+          class="w-full"
+        />
+      </UFormField>
+
       <UFormField name="amount" :label="t('expenseForm.fields.amount', { currency })" required>
         <UInput
           v-model="state.amount"
@@ -255,10 +275,76 @@
           </template>
         </UInput>
       </UFormField>
+
+      <section v-if="!reimbursement && state.severalPayers" aria-labelledby="payers-title" class="flex flex-col gap-1">
+        <h3 id="payers-title" class="text-sm font-medium">{{ t("expenseForm.fields.paidBy") }}</h3>
+        <div class="flex items-start gap-2">
+          <ul class="min-w-0 flex-1">
+            <li v-for="{ id, name } in participants" :key="id" :class="ROW_CLASS" data-test="payer-row">
+              <UCheckbox
+                :model-value="payers.has(id)"
+                :label="participantLabel(id, name)"
+                class="min-w-0 flex-1"
+                @update:model-value="setPayer(id, $event)"
+              />
+              <UFormField v-if="payers.has(id)" :name="`payerAmounts.${id}`">
+                <UInput
+                  v-model="state.payerAmounts[id]"
+                  inputmode="decimal"
+                  autocomplete="off"
+                  :placeholder="amountPlaceholder"
+                  :aria-label="t('expenseForm.paidAmount', { name })"
+                  class="w-28"
+                />
+              </UFormField>
+            </li>
+          </ul>
+          <UButton
+            :aria-label="t('expenseForm.onePayer')"
+            :icon="appIcons.onePayer"
+            color="neutral"
+            variant="outline"
+            class="mt-1"
+            data-test="toggle-payers"
+            @click="toggleSeveralPayers"
+          >
+            <span class="hidden @lg:inline">{{ t("expenseForm.onePayer") }}</span>
+          </UButton>
+        </div>
+        <p v-if="payersIssue" class="text-sm text-error" aria-live="polite" data-test="payers-issue">
+          {{ payersIssue }}
+        </p>
+      </section>
+      <UFormField
+        v-else
+        name="payerId"
+        :label="t(reimbursement ? 'expenseForm.fields.from' : 'expenseForm.fields.paidBy')"
+        required
+      >
+        <div class="flex gap-2">
+          <USelect v-model="state.payerId" :items="participantChoices" class="min-w-0 flex-1" data-test="payer" />
+          <UButton
+            v-if="!reimbursement"
+            :aria-label="t('expenseForm.severalPayers')"
+            :icon="appIcons.severalPayers"
+            color="neutral"
+            variant="outline"
+            data-test="toggle-payers"
+            @click="toggleSeveralPayers"
+          >
+            <span class="hidden @lg:inline">{{ t("expenseForm.severalPayers") }}</span>
+          </UButton>
+        </div>
+      </UFormField>
+
       <UFormField name="date" :label="t('expenseForm.fields.date')" required>
         <UInput v-model="state.date" type="date" class="w-full" />
       </UFormField>
-      <UFormField v-if="!reimbursement" name="categoryId" :label="t('expenseForm.fields.category')">
+
+      <UFormField v-if="reimbursement" name="recipientId" :label="t('expenseForm.fields.to')" required>
+        <USelect v-model="state.recipientId" :items="participantChoices" class="w-full" data-test="recipient" />
+      </UFormField>
+      <UFormField v-else name="categoryId" :label="t('expenseForm.fields.category')">
         <USelect v-model="category" :items="categoryChoices" class="w-full" data-test="category">
           <template #leading="{ item }">
             <span v-if="item?.categoryIcon" class="w-5 text-center" aria-hidden="true">{{ item.categoryIcon }}</span>
@@ -270,68 +356,23 @@
           </template>
         </USelect>
       </UFormField>
-      <UFormField
-        v-if="reimbursement || !state.severalPayers"
-        name="payerId"
-        :label="t(reimbursement ? 'expenseForm.fields.from' : 'expenseForm.fields.paidBy')"
-        required
-      >
-        <USelect v-model="state.payerId" :items="participantChoices" class="w-full" data-test="payer" />
-      </UFormField>
-      <UFormField v-if="reimbursement" name="recipientId" :label="t('expenseForm.fields.to')" required>
-        <USelect v-model="state.recipientId" :items="participantChoices" class="w-full" data-test="recipient" />
-      </UFormField>
     </div>
 
-    <section v-if="!reimbursement && state.severalPayers" aria-labelledby="payers-title" class="flex flex-col gap-2">
-      <h3 id="payers-title" class="font-semibold">{{ t("expenseForm.fields.paidBy") }}</h3>
-      <ul class="flex flex-col gap-2">
-        <li v-for="{ id, name } in participants" :key="id" data-test="payer-row">
-          <UFormField :name="`payerAmounts.${id}`">
-            <div class="flex items-center justify-between gap-4">
-              <span class="min-w-0 truncate">{{ participantLabel(id, name) }}</span>
-              <UInput
-                v-model="state.payerAmounts[id]"
-                inputmode="decimal"
-                autocomplete="off"
-                :placeholder="amountPlaceholder"
-                :aria-label="t('expenseForm.paidAmount', { name })"
-                class="w-32"
-              />
-            </div>
-          </UFormField>
-        </li>
-      </ul>
-      <p v-if="payersIssue" class="text-sm text-error" aria-live="polite" data-test="payers-issue">{{ payersIssue }}</p>
-    </section>
-    <UButton
-      v-if="!reimbursement"
-      :label="t(state.severalPayers ? 'expenseForm.onePayer' : 'expenseForm.severalPayers')"
-      :icon="state.severalPayers ? appIcons.onePayer : appIcons.severalPayers"
-      color="neutral"
-      variant="link"
-      class="self-start px-0"
-      data-test="toggle-payers"
-      @click="toggleSeveralPayers"
-    />
-
-    <section v-if="!reimbursement" aria-labelledby="for-whom-title" class="flex flex-col gap-2">
-      <div class="flex flex-wrap items-center justify-between gap-2">
-        <h3 id="for-whom-title" class="font-semibold">{{ t("expenseForm.forWhom") }}</h3>
-        <URadioGroup
-          v-model="state.splitMethod"
-          :items="methodChoices"
-          :legend="t('expenseForm.fields.splitMethod')"
-          orientation="horizontal"
-          variant="table"
-          indicator="hidden"
-          size="sm"
-          :ui="{ legend: 'sr-only' }"
-          data-test="split-method"
-        />
-      </div>
-      <ul class="divide-y divide-default">
-        <li v-for="{ id, name } in participants" :key="id" class="flex items-center gap-3 py-2" data-test="share-row">
+    <section v-if="!reimbursement" aria-labelledby="paid-for-title" class="flex flex-col gap-1">
+      <h3 id="paid-for-title" class="text-sm font-medium">{{ t("expenseForm.paidFor") }}</h3>
+      <URadioGroup
+        v-model="state.splitMethod"
+        :items="methodChoices"
+        :legend="t('expenseForm.fields.splitMethod')"
+        orientation="horizontal"
+        variant="table"
+        indicator="hidden"
+        :ui="{ ...toggleUi, legend: 'sr-only' }"
+        class="mb-1"
+        data-test="split-method"
+      />
+      <ul>
+        <li v-for="{ id, name } in participants" :key="id" :class="ROW_CLASS" data-test="share-row">
           <UCheckbox
             :model-value="concerned.has(id)"
             :label="participantLabel(id, name)"
@@ -339,13 +380,16 @@
             @update:model-value="setConcerned(id, $event)"
           />
           <template v-if="concerned.has(id)">
+            <span class="text-end text-sm whitespace-nowrap text-muted tabular-nums" data-test="share">{{
+              shareText(id)
+            }}</span>
             <UFormField v-if="state.splitMethod === 'shares'" :name="`weights.${id}`">
               <UInput
                 v-model="state.weights[id]"
                 inputmode="numeric"
                 autocomplete="off"
                 :aria-label="t('expenseForm.weightOf', { name })"
-                class="w-20"
+                class="w-28"
               />
             </UFormField>
             <UFormField v-else-if="state.splitMethod === 'amounts'" :name="`shareAmounts.${id}`">
@@ -364,14 +408,13 @@
                 inputmode="decimal"
                 autocomplete="off"
                 :aria-label="t('expenseForm.percentageOf', { name })"
-                class="w-24"
+                class="w-28"
               >
                 <template #trailing>
                   <span class="text-sm text-muted" aria-hidden="true">{{ t("expenseForm.percentSign") }}</span>
                 </template>
               </UInput>
             </UFormField>
-            <span class="w-24 text-end whitespace-nowrap tabular-nums" data-test="share">{{ shareText(id) }}</span>
           </template>
         </li>
       </ul>

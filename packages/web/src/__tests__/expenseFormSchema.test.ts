@@ -201,7 +201,11 @@ describe("split methods", () => {
 
 describe("payers", () => {
   test("takes several payers, each who paid more than zero", () => {
-    const state = form({ severalPayers: true, payerAmounts: { [ANA.id]: "70", [BEN.id]: "30", [CHLOE.id]: "" } });
+    const state = form({
+      severalPayers: true,
+      payers: [ANA.id, BEN.id, CHLOE.id],
+      payerAmounts: { [ANA.id]: "70", [BEN.id]: "30", [CHLOE.id]: "" },
+    });
 
     expect(parsed(state).expense.payers).toEqual([
       { participantId: ANA.id, amountMinor: 7000 },
@@ -213,13 +217,25 @@ describe("payers", () => {
     ["70", "20", 'expenseForm.errors.payersShort {"amount":"€10.00"}'],
     ["70", "40", 'expenseForm.errors.payersOver {"amount":"€10.00"}'],
   ])("tells what payers of %s and %s miss", (ana, ben, message) => {
-    expect(errors(form({ severalPayers: true, payerAmounts: { [ANA.id]: ana, [BEN.id]: ben } }))).toEqual({
+    expect(
+      errors(form({ severalPayers: true, payers: [ANA.id, BEN.id], payerAmounts: { [ANA.id]: ana, [BEN.id]: ben } })),
+    ).toEqual({
       payers: message,
     });
   });
 
+  test("leaves out what a participant no longer checked paid", () => {
+    const state = form({
+      severalPayers: true,
+      payers: [ANA.id],
+      payerAmounts: { [ANA.id]: "100", [BEN.id]: "30" },
+    });
+
+    expect(parsed(state).expense.payers).toEqual([{ participantId: ANA.id, amountMinor: 10_000 }]);
+  });
+
   test("asks for what at least one participant paid", () => {
-    expect(errors(form({ severalPayers: true, payerAmounts: { [ANA.id]: "0" } }))).toEqual({
+    expect(errors(form({ severalPayers: true, payers: [ANA.id], payerAmounts: { [ANA.id]: "0" } }))).toEqual({
       payers: "expenseForm.errors.noPayer",
     });
   });
@@ -324,6 +340,7 @@ describe("editing and duplicating", () => {
       amount: "123,45",
       date: expense.date,
       severalPayers: true,
+      payers: [ANA.id, DAN.id],
       payerAmounts: { [ANA.id]: "100,00", [DAN.id]: "23,45" },
       splitMethod: "percentages",
       concerned: [BEN.id, DAN.id],

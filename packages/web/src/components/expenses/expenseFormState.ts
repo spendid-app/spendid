@@ -57,6 +57,7 @@ export function newExpenseState(view: LocalGroupView, today: string): ExpenseFor
     description: "",
     severalPayers: false,
     payerId,
+    payers: [],
     payerAmounts: {},
     recipientId: offered.find((id) => id !== payerId) ?? "",
     splitMethod: "even",
@@ -86,6 +87,7 @@ function stateOf(view: LocalGroupView, expense: Expense, locale: string, offered
     categoryId: expense.categoryId,
     description: expense.description ?? "",
     severalPayers: payers.length > 1,
+    payers: payers.map(({ participantId }) => participantId),
     payerId,
     payerAmounts: Object.fromEntries(
       payers.map(({ participantId, amountMinor }) => [participantId, amountText(amountMinor)]),
