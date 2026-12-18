@@ -24,7 +24,7 @@ Choisissez une dépense pour voir sa description, ce que chaque participant a pa
 
 ## Ajouter ou modifier une dépense
 
-**Add an expense**, dans l'en-tête du groupe, ouvre le formulaire ; **Edit** et **Duplicate** l'ouvrent rempli avec une dépense, un duplicata étant daté du jour.
+**Add an expense**, dans l'en-tête du groupe, ou le bouton flottant **+** sur un téléphone, ouvre le formulaire ; **Edit** et **Duplicate** l'ouvrent rempli avec une dépense, un duplicata étant daté du jour.
 
 - **Expense** ou **Reimbursement** : un remboursement va d'un participant à un autre, sans catégorie ni répartition.
 - **Title**, **Amount** et **Date** : le montant se tape comme l'écrit votre langue (`42.10` en anglais, `42,10` en français), sans plus de décimales que la devise n'en a. La date est celle du jour par défaut.
