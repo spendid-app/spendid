@@ -108,9 +108,9 @@
           data-test="add-expense"
         />
         <UDropdownMenu :items="otherAdditions" :content="{ align: 'end' }">
-          <UButton
+          <TooltipButton
             :icon="appIcons.otherAdditions"
-            :aria-label="t('group.otherAdditions')"
+            :tooltip="t('group.otherAdditions')"
             class="border-s border-inverted/20"
             data-test="other-additions"
           />

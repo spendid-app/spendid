@@ -40,6 +40,7 @@
   onKeyStroke("Escape", () => {
     open.value = false;
   });
+  /* A choice closes the menu too: under a modal route, the route read here is the page under it, which stays. */
   watch(
     () => route.fullPath,
     () => {
@@ -79,6 +80,7 @@
             class="rounded-full shadow-md"
             :class="!choice.primary && 'bg-default'"
             :data-test="choice.test"
+            @click="open = false"
           />
         </div>
       </Transition>

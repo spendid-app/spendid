@@ -164,7 +164,12 @@
       <!-- Positioned for the add button, which floats over the expenses and stays above the bottom bar. -->
       <div class="relative flex min-h-0 flex-1 flex-col">
         <div ref="scrolled" class="relative min-h-0 flex-1 overflow-y-auto">
-          <div ref="scrolledContent" class="flex min-h-full flex-col">
+          <!-- Room below the last row for the add button, which floats over it on a phone. -->
+          <div
+            ref="scrolledContent"
+            class="flex min-h-full flex-col"
+            :class="{ 'pb-[5.5rem]': layout === 'phone' && expensesListed }"
+          >
             <SyncNotices v-if="expensesListed" :group-id="groupId" />
             <GroupSectionContent v-if="layout === 'large'" section="expenses" :view="loaded" />
             <RouterView v-else :route="page" :view="loaded" />
