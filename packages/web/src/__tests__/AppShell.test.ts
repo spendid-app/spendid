@@ -516,10 +516,10 @@ describe("group panel of a large window", () => {
 
   test("shows an expense in place of the tabs, and goes back to the tab that was open", async () => {
     const { wrapper, router } = await mountGroupAt(WIDTHS.large, `/groups/${ITALY.id}/stats`);
-    await router.push(`/groups/${ITALY.id}/expenses/new`);
+    await router.push(`/groups/${ITALY.id}/expenses/1`);
     await flushPromises();
 
-    expect(groupPanel(wrapper).get("h2").text()).toBe(enUS.expense.new);
+    expect(groupPanel(wrapper).get("h2").text()).toBe(enUS.expense.title);
     expect(groupPanel(wrapper).find("nav").exists()).toBe(false);
 
     await groupPanel(wrapper).get(`button[aria-label="${enUS.expense.back}"]`).trigger("click");

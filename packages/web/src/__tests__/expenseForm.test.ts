@@ -1,5 +1,5 @@
 import type { Expense, Mutation, Participant } from "@spendid/client";
-import { flushPromises, type DOMWrapper, type VueWrapper } from "@vue/test-utils";
+import { DOMWrapper, flushPromises } from "@vue/test-utils";
 import { http, HttpResponse } from "msw";
 import { describe, expect, test, vi } from "vitest";
 import { createWebHistory } from "vue-router";
@@ -75,18 +75,18 @@ function recordSent(): Mutation[] {
   return sent;
 }
 
-function field(wrapper: VueWrapper, name: string): Omit<DOMWrapper<HTMLInputElement>, "exists"> {
-  return wrapper.get<HTMLInputElement>(`input[name="${name}"]`);
+function field(name: string): Omit<DOMWrapper<HTMLInputElement>, "exists"> {
+  return screen().get<HTMLInputElement>(`input[name="${name}"]`);
 }
 
 /** The input of a participant in the split, found by its accessible name. */
-function rowInput(wrapper: VueWrapper, label: string): Omit<DOMWrapper<HTMLInputElement>, "exists"> {
-  return wrapper.get<HTMLInputElement>(`input[aria-label="${label}"]`);
+function rowInput(label: string): Omit<DOMWrapper<HTMLInputElement>, "exists"> {
+  return screen().get<HTMLInputElement>(`input[aria-label="${label}"]`);
 }
 
 /** Clicks a choice of a radio group of the form, by its label. */
-async function choose(wrapper: VueWrapper, group: string, label: string): Promise<void> {
-  const choice = wrapper
+async function choose(group: string, label: string): Promise<void> {
+  const choice = screen()
     .get(`[data-test="${group}"]`)
     .findAll("label")
     .find((candidate) => candidate.text() === label);
@@ -95,49 +95,60 @@ async function choose(wrapper: VueWrapper, group: string, label: string): Promis
 }
 
 /** The names of the participants of the split and what each one owes. */
-function shareRows(wrapper: VueWrapper): string[] {
-  return wrapper
+function shareRows(): string[] {
+  return screen()
     .findAll('[data-test="share-row"]')
     .map((row) => [row.get("label").text(), row.find('[data-test="share"]').text()].join(" ").trim());
 }
 
 /** Checks the box of a participant in one of the lists of the form. */
-async function check(wrapper: VueWrapper, rows: string, name: string): Promise<void> {
-  const row = wrapper.findAll(`[data-test="${rows}"]`).find((candidate) => candidate.get("label").text() === name);
+async function check(rows: string, name: string): Promise<void> {
+  const row = screen()
+    .findAll(`[data-test="${rows}"]`)
+    .find((candidate) => candidate.get("label").text() === name);
   await row?.get("button[role=checkbox]").trigger("click");
   await flushPromises();
 }
 
-async function save(wrapper: VueWrapper): Promise<void> {
-  await wrapper.get("form").trigger("submit");
+/** The whole document: the form is in a modal, which is drawn outside of the mounted application. */
+function screen(): DOMWrapper<HTMLElement> {
+  return new DOMWrapper(document.body);
+}
+
+async function save(): Promise<void> {
+  await screen().get("form").trigger("submit");
   await flushPromises();
 }
 
 describe("adding an expense", () => {
   /* On a phone, the button floats over the expenses. */
-  test.each(["phone", "normal", "large"] as const)("opens the form from the add button (%s)", async (layout) => {
-    const { wrapper, router } = await openTrip(EXPENSES_PATH, [], undefined, WIDTHS[layout]);
+  test.each(["phone", "normal", "large"] as const)(
+    "opens the form in a modal from the add button (%s)",
+    async (layout) => {
+      const { wrapper, router } = await openTrip(EXPENSES_PATH, [], undefined, WIDTHS[layout]);
 
-    expect(wrapper.findAll('[data-test="add-expense"]')).toHaveLength(1);
+      expect(wrapper.findAll('[data-test="add-expense"]')).toHaveLength(1);
 
-    const button = wrapper.get('[data-test="add-expense"]');
-    await (button.element.matches("a") ? button : button.get("a")).trigger("click");
+      const button = wrapper.get('[data-test="add-expense"]');
+      await (button.element.matches("a") ? button : button.get("a")).trigger("click");
 
-    await vi.waitFor(() => {
-      expect(router.currentRoute.value.path).toBe(NEW_PATH);
-    });
-  });
+      await vi.waitFor(() => {
+        expect(router.currentRoute.value.path).toBe(NEW_PATH);
+      });
+      expect(screen().find('[role="dialog"] input[name="title"]').exists()).toBe(true);
+    },
+  );
 
-  test("adds an expense paid by me for every active participant, split evenly, and shows it", async () => {
-    const { wrapper, router } = await openTrip(NEW_PATH);
+  test("adds an expense paid by me for every active participant, split evenly, and closes the form", async () => {
+    const { router } = await openTrip(NEW_PATH);
     const sent = recordSent();
 
-    await field(wrapper, "title").setValue("Groceries");
-    await field(wrapper, "amount").setValue("100");
+    await field("title").setValue("Groceries");
+    await field("amount").setValue("100");
 
-    expect(shareRows(wrapper)).toEqual(["Ana (me) €33.34", "Ben €33.33", "Chloé €33.33"]);
+    expect(shareRows()).toEqual(["Ana (me) €33.34", "Ben €33.33", "Chloé €33.33"]);
 
-    await save(wrapper);
+    await save();
 
     await vi.waitFor(() => {
       expect(sent).toMatchObject([
@@ -155,57 +166,55 @@ describe("adding an expense", () => {
         },
       ]);
     });
-    const [mutation] = sent;
-    const entityId = mutation !== undefined && "entityId" in mutation ? mutation.entityId : undefined;
     await vi.waitFor(() => {
-      expect(router.currentRoute.value.path).toBe(`${EXPENSES_PATH}/${entityId}`);
+      expect(router.currentRoute.value.path).toBe(EXPENSES_PATH);
     });
   });
 
   test("does not offer archived participants", async () => {
-    const { wrapper } = await openTrip(NEW_PATH);
+    await openTrip(NEW_PATH);
 
-    expect(shareRows(wrapper).some((row) => row.includes(DAN.name))).toBe(false);
+    expect(shareRows().some((row) => row.includes(DAN.name))).toBe(false);
   });
 
   test("shows while typing what the amounts leave to split", async () => {
-    const { wrapper } = await openTrip(NEW_PATH);
-    await field(wrapper, "amount").setValue("100");
-    await choose(wrapper, "split-method", enUS.expenseForm.methods.amounts);
+    await openTrip(NEW_PATH);
+    await field("amount").setValue("100");
+    await choose("split-method", enUS.expenseForm.methods.amounts);
 
-    await rowInput(wrapper, "Amount of Ana").setValue("50");
+    await rowInput("Amount of Ana").setValue("50");
 
-    expect(wrapper.get('[data-test="shares-issue"]').text()).toBe("€50.00 left to split.");
+    expect(screen().get('[data-test="shares-issue"]').text()).toBe("€50.00 left to split.");
 
-    await rowInput(wrapper, "Amount of Ben").setValue("60");
+    await rowInput("Amount of Ben").setValue("60");
 
-    expect(wrapper.get('[data-test="shares-issue"]').text()).toBe("The amounts exceed the total by €10.00.");
+    expect(screen().get('[data-test="shares-issue"]').text()).toBe("The amounts exceed the total by €10.00.");
   });
 
   test("shows while typing what the percentages leave to split", async () => {
-    const { wrapper } = await openTrip(NEW_PATH);
-    await field(wrapper, "amount").setValue("100");
-    await choose(wrapper, "split-method", enUS.expenseForm.methods.percentages);
+    await openTrip(NEW_PATH);
+    await field("amount").setValue("100");
+    await choose("split-method", enUS.expenseForm.methods.percentages);
 
-    await rowInput(wrapper, "Percentage of Ana").setValue("60");
+    await rowInput("Percentage of Ana").setValue("60");
 
-    expect(wrapper.get('[data-test="shares-issue"]').text()).toBe("40% left to split.");
+    expect(screen().get('[data-test="shares-issue"]').text()).toBe("40% left to split.");
   });
 
   test("splits between several payers", async () => {
-    const { wrapper } = await openTrip(NEW_PATH);
+    await openTrip(NEW_PATH);
     const sent = recordSent();
-    await field(wrapper, "title").setValue("Hotel");
-    await field(wrapper, "amount").setValue("90");
+    await field("title").setValue("Hotel");
+    await field("amount").setValue("90");
 
-    await wrapper.get('[data-test="toggle-payers"]').trigger("click");
-    await rowInput(wrapper, "Amount paid by Ana").setValue("60");
+    await screen().get('[data-test="toggle-payers"]').trigger("click");
+    await rowInput("Amount paid by Ana").setValue("60");
 
-    expect(wrapper.get('[data-test="payers-issue"]').text()).toBe("€30.00 paid by nobody yet.");
+    expect(screen().get('[data-test="payers-issue"]').text()).toBe("€30.00 paid by nobody yet.");
 
-    await check(wrapper, "payer-row", "Ben");
-    await rowInput(wrapper, "Amount paid by Ben").setValue("30");
-    await save(wrapper);
+    await check("payer-row", "Ben");
+    await rowInput("Amount paid by Ben").setValue("30");
+    await save();
 
     await vi.waitFor(() => {
       expect(sent).toMatchObject([
@@ -222,15 +231,15 @@ describe("adding an expense", () => {
   });
 
   test("records a reimbursement", async () => {
-    const { wrapper } = await openTrip(NEW_PATH);
+    await openTrip(NEW_PATH);
     const sent = recordSent();
-    await choose(wrapper, "type", enUS.expenseForm.types.reimbursement);
+    await choose("type", enUS.expenseForm.types.reimbursement);
 
-    expect(wrapper.find('[data-test="share-row"]').exists()).toBe(false);
+    expect(screen().find('[data-test="share-row"]').exists()).toBe(false);
 
-    await field(wrapper, "title").setValue("Train tickets");
-    await field(wrapper, "amount").setValue("25");
-    await save(wrapper);
+    await field("title").setValue("Train tickets");
+    await field("amount").setValue("25");
+    await save();
 
     await vi.waitFor(() => {
       expect(sent).toMatchObject([
@@ -248,44 +257,44 @@ describe("adding an expense", () => {
 
   test("keeps the draft when the page is closed, and restores it until it is discarded", async () => {
     const first = await openTrip(NEW_PATH);
-    await field(first.wrapper, "title").setValue("Groceries");
-    await field(first.wrapper, "amount").setValue("12.5");
+    await field("title").setValue("Groceries");
+    await field("amount").setValue("12.5");
     first.wrapper.unmount();
 
-    const { wrapper } = await openTrip(NEW_PATH);
+    await openTrip(NEW_PATH);
 
-    expect(field(wrapper, "title").element.value).toBe("Groceries");
-    expect(field(wrapper, "amount").element.value).toBe("12.5");
-    expect(wrapper.get('[data-test="draft-restored"]').text()).toContain(enUS.expenseForm.draftRestored);
+    expect(field("title").element.value).toBe("Groceries");
+    expect(field("amount").element.value).toBe("12.5");
+    expect(screen().get('[data-test="draft-restored"]').text()).toContain(enUS.expenseForm.draftRestored);
 
-    const discard = wrapper
+    const discard = screen()
       .get('[data-test="draft-restored"]')
       .findAll("button")
       .find((button) => button.text() === enUS.expenseForm.discardDraft);
     await discard?.trigger("click");
 
-    expect(field(wrapper, "title").element.value).toBe("");
-    expect(wrapper.find('[data-test="draft-restored"]').exists()).toBe(false);
+    expect(field("title").element.value).toBe("");
+    expect(screen().find('[data-test="draft-restored"]').exists()).toBe(false);
   });
 
   test("forgets the draft once the form is cancelled", async () => {
     const first = await openTrip(NEW_PATH);
-    await field(first.wrapper, "title").setValue("Groceries");
-    await first.wrapper.get('[data-test="cancel"]').trigger("click");
+    await field("title").setValue("Groceries");
+    await screen().get('[data-test="cancel"]').trigger("click");
     first.wrapper.unmount();
 
-    const { wrapper } = await openTrip(NEW_PATH);
+    await openTrip(NEW_PATH);
 
-    expect(field(wrapper, "title").element.value).toBe("");
+    expect(field("title").element.value).toBe("");
   });
 
   test("refuses to save an invalid form and sends nothing", async () => {
-    const { wrapper, database } = await openTrip(NEW_PATH);
+    const { database } = await openTrip(NEW_PATH);
 
-    await save(wrapper);
+    await save();
 
     await vi.waitFor(() => {
-      expect(wrapper.text()).toContain(enUS.expenseForm.errors.required);
+      expect(screen().text()).toContain(enUS.expenseForm.errors.required);
     });
     expect(await database.outbox.count()).toBe(0);
   });
@@ -295,15 +304,15 @@ describe("editing an expense", () => {
   const taxi = expenseOf(1, { title: "Taxi", amountMinor: 4210 });
 
   test("fills the form with the expense, and writes it under its identifier", async () => {
-    const { wrapper, router } = await openTrip(`${EXPENSES_PATH}/${taxi.id}/edit`, [taxi]);
+    const { router } = await openTrip(`${EXPENSES_PATH}/${taxi.id}/edit`, [taxi]);
     const sent = recordSent();
 
-    expect(field(wrapper, "title").element.value).toBe("Taxi");
-    expect(field(wrapper, "amount").element.value).toBe("42.10");
-    expect(wrapper.get('[data-test="category"]').text()).toBe(`${RESTAURANT.icon}${RESTAURANT.name}`);
+    expect(field("title").element.value).toBe("Taxi");
+    expect(field("amount").element.value).toBe("42.10");
+    expect(screen().get('[data-test="category"]').text()).toBe(`${RESTAURANT.icon}${RESTAURANT.name}`);
 
-    await field(wrapper, "title").setValue("Cab");
-    await save(wrapper);
+    await field("title").setValue("Cab");
+    await save();
 
     await vi.waitFor(() => {
       expect(sent).toMatchObject([
@@ -316,12 +325,12 @@ describe("editing an expense", () => {
   });
 
   test("copies an expense into a new one", async () => {
-    const { wrapper } = await openTrip(`${NEW_PATH}?duplicate=${taxi.id}`, [taxi]);
+    await openTrip(`${NEW_PATH}?duplicate=${taxi.id}`, [taxi]);
     const sent = recordSent();
 
-    expect(field(wrapper, "title").element.value).toBe("Taxi");
+    expect(field("title").element.value).toBe("Taxi");
 
-    await save(wrapper);
+    await save();
 
     await vi.waitFor(() => {
       expect(sent).toMatchObject([{ type: "expense.upsert", expense: { title: "Taxi", amountMinor: 4210 } }]);

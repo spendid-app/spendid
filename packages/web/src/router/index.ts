@@ -12,7 +12,7 @@ import SignUpPage from "../pages/SignUpPage.vue";
 import { applyScroll, rememberScroll, scrollOf } from "./scroll";
 import { GROUP_SECTION_ROUTES, GROUP_SECTIONS, ROUTE_NAMES } from "./names";
 
-/** Page of a route that the shell always shows as a modal, over another page. */
+/** Page of a route that always shows as a modal, over another page. */
 const NoPage = { render: (): null => null };
 
 const groupSectionRoutes: RouteRecordRaw[] = GROUP_SECTIONS.map((section): RouteRecordRaw => ({
@@ -43,7 +43,7 @@ const routes: RouteRecordRaw[] = [
           {
             path: "expenses/new",
             name: ROUTE_NAMES.groupExpenseNew,
-            component: ExpensePage,
+            component: NoPage,
             meta: { groupSection: "expenses" },
           },
           {
@@ -55,7 +55,7 @@ const routes: RouteRecordRaw[] = [
           {
             path: "expenses/:expenseId/edit",
             name: ROUTE_NAMES.groupExpenseEdit,
-            component: ExpensePage,
+            component: NoPage,
             meta: { groupSection: "expenses" },
           },
         ],

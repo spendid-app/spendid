@@ -1,6 +1,7 @@
 import type { RouteLocationResolvedGeneric, RouterScrollBehavior } from "vue-router";
 import { windowLayout, type Layout } from "../composables/layout";
 import { modalOf } from "../composables/routeModal";
+import { opensExpenseForm } from "./groupScreen";
 
 /** The parts of a route that decide which page shows. */
 type PageRoute = Pick<RouteLocationResolvedGeneric, "name" | "path" | "params">;
@@ -38,6 +39,10 @@ let shownPosition = 0;
 /** Whether the page under the route stays on screen, such as below a modal or beside the panel of a group. */
 function keepsPage(to: PageRoute, from: PageRoute, layout: Layout): boolean {
   if (to.path === from.path || modalOf(to, layout) !== null || modalOf(from, layout) !== null) {
+    return true;
+  }
+
+  if (opensExpenseForm(to) || opensExpenseForm(from)) {
     return true;
   }
 

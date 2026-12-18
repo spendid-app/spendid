@@ -1,8 +1,9 @@
 <script setup lang="ts">
   import { computed, useTemplateRef } from "vue";
   import { useI18n } from "vue-i18n";
-  import { RouterView, useRoute, useRouter } from "vue-router";
+  import { RouterView, useRoute, useRouter, type RouteLocationNormalizedLoaded } from "vue-router";
   import AppPanel from "../components/AppPanel.vue";
+  import ExpenseFormModal from "../components/expenses/ExpenseFormModal.vue";
   import FloatingActionButton from "../components/FloatingActionButton.vue";
   import GroupBottomBar from "../components/group/GroupBottomBar.vue";
   import GroupHeader from "../components/group/GroupHeader.vue";
@@ -17,18 +18,47 @@
   import { useLayout } from "../composables/layout";
   import { useGroupSync, useLocalGroup } from "../composables/localGroup";
   import { closeOverlay } from "../composables/overlayHistory";
+  import { usePageUnder } from "../composables/routeModal";
   import { provideScrollArea } from "../composables/scrollArea";
   import { appIcons } from "../config/icons";
-  import { groupScreenOf } from "../router/groupScreen";
-  import { groupPanelLocation, newExpenseLocation, PANEL_QUERY, PARTICIPANTS_PANEL } from "../router/names";
+  import { groupScreenOf, opensExpenseForm } from "../router/groupScreen";
+  import {
+    duplicatedExpenseOf,
+    expenseLocation,
+    groupPanelLocation,
+    groupSectionLocation,
+    newExpenseLocation,
+    PANEL_QUERY,
+    PARTICIPANTS_PANEL,
+    ROUTE_NAMES,
+  } from "../router/names";
 
   const { t } = useI18n();
-  const route = useRoute();
+  /** The route of the shell, which may open the form of an expense over a page of the group. */
+  const current = useRoute();
   const router = useRouter();
   const layout = useLayout();
 
-  const groupId = computed(() => String(route.params["groupId"]));
-  const screen = computed(() => groupScreenOf(route));
+  /** What the form of an expense opened by its link shows over: the expense it edits or copies, or the expenses. */
+  function pageUnderForm(form: RouteLocationNormalizedLoaded): RouteLocationNormalizedLoaded {
+    const groupId = String(form.params["groupId"]);
+    const expenseId = form.params["expenseId"] ?? duplicatedExpenseOf(form.query);
+    const resolved = router.resolve(
+      typeof expenseId === "string" ? expenseLocation(groupId, expenseId) : groupSectionLocation(groupId, "expenses"),
+    );
+
+    return { ...resolved, name: resolved.name ?? ROUTE_NAMES.groupExpenses };
+  }
+
+  const page = usePageUnder(
+    () => ({ ...current }),
+    opensExpenseForm,
+    (form, last) =>
+      last !== undefined && last.params["groupId"] === form.params["groupId"] ? last : pageUnderForm(form),
+  );
+
+  const groupId = computed(() => String(page.value.params["groupId"]));
+  const screen = computed(() => groupScreenOf(page.value));
 
   const view = useLocalGroup(groupId);
   const { data: outcome, status, asyncStatus, refetch } = useGroupSync(groupId);
@@ -59,12 +89,16 @@
     get: () => screen.value.participantsAsked,
     set: (open: boolean) => {
       if (open) {
-        void router.push({ query: { ...route.query, [PANEL_QUERY]: PARTICIPANTS_PANEL } });
+        void router.push({ query: { ...page.value.query, [PANEL_QUERY]: PARTICIPANTS_PANEL } });
 
         return;
       }
 
-      closeOverlay(router, { path: route.path, query: { ...route.query, [PANEL_QUERY]: undefined }, hash: route.hash });
+      closeOverlay(router, {
+        path: page.value.path,
+        query: { ...page.value.query, [PANEL_QUERY]: undefined },
+        hash: page.value.hash,
+      });
     },
   });
 
@@ -83,6 +117,10 @@
     await router.push(groupPanelLocation(groupId.value, "participants"));
     setPanelCollapsed(false);
     await groupPanel.value?.focusTab();
+  }
+
+  function closeForm(): void {
+    closeOverlay(router, page.value.fullPath);
   }
 
   async function retry(): Promise<void> {
@@ -116,7 +154,7 @@
           <div ref="scrolledContent" class="flex min-h-full flex-col">
             <SyncNotices v-if="expensesListed" :group-id="groupId" />
             <GroupSectionContent v-if="layout === 'large'" section="expenses" :view="loaded" />
-            <RouterView v-else :view="loaded" />
+            <RouterView v-else :route="page" :view="loaded" />
           </div>
         </div>
         <FloatingActionButton
@@ -144,5 +182,6 @@
         :description="t('states.notAvailable')"
       />
     </AppPanel>
+    <ExpenseFormModal :view="loaded" :route="current" :fullscreen="layout === 'phone'" @close="closeForm" />
   </div>
 </template>

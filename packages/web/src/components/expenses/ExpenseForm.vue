@@ -224,13 +224,7 @@
 </script>
 
 <template>
-  <UForm
-    ref="form"
-    :schema="schema"
-    :state="state"
-    class="@container flex w-full max-w-3xl flex-col gap-5 p-4 sm:p-6"
-    @submit="submit"
-  >
+  <UForm ref="form" :schema="schema" :state="state" class="@container flex w-full flex-col gap-5" @submit="submit">
     <UAlert
       v-if="restored"
       :icon="appIcons.draft"
