@@ -89,12 +89,12 @@
         variant="outline"
         @click="emit('openParticipants')"
       />
-      <TooltipButton
+      <!-- On a phone, the add button floats over the expenses. -->
+      <UButton
+        v-if="!phone"
         :to="newExpenseLocation(group.id)"
         :icon="appIcons.addExpense"
-        :label="phone ? undefined : t('group.addExpense')"
-        :tooltip="t('group.addExpense')"
-        :tooltip-disabled="!phone"
+        :label="t('group.addExpense')"
         data-test="add-expense"
       />
     </template>

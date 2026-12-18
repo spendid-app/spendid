@@ -6,6 +6,7 @@
   import { useRoute } from "vue-router";
   import { appIcons } from "../../config/icons";
   import { ROUTE_NAMES } from "../../router/names";
+  import FloatingActionButton from "../FloatingActionButton.vue";
 
   const { t } = useI18n();
   const route = useRoute();
@@ -30,48 +31,41 @@
 </script>
 
 <template>
-  <!-- A floating button that opens its two choices above it, on a phone, where buttons in the page would take a row. -->
-  <div
-    ref="root"
-    class="fixed end-4 bottom-[calc(1rem+env(safe-area-inset-bottom))] z-20 flex flex-col items-end gap-3"
-    data-test="group-actions-fab"
-  >
-    <Transition
-      enter-active-class="transition duration-200 ease-out motion-reduce:transition-none"
-      enter-from-class="translate-y-4 scale-90 opacity-0"
-      leave-active-class="transition duration-150 ease-in motion-reduce:transition-none"
-      leave-to-class="translate-y-4 scale-90 opacity-0"
-    >
-      <div v-if="open" :id="menuId" class="flex origin-bottom-right flex-col items-end gap-2">
-        <UButton
-          :to="location"
-          :icon="appIcons.join"
-          :label="t('home.join')"
-          color="neutral"
-          variant="outline"
-          size="lg"
-          class="rounded-full bg-default shadow-md"
-        />
-        <UButton
-          :to="location"
-          :icon="appIcons.createOrJoin"
-          :label="t('home.create')"
-          size="lg"
-          class="rounded-full shadow-md"
-        />
-      </div>
-    </Transition>
-    <UButton
+  <!-- Opens its two choices above it; a click outside of both closes them. -->
+  <div ref="root" class="contents">
+    <FloatingActionButton
       :icon="appIcons.createOrJoin"
-      :aria-label="t('nav.createOrJoinGroup')"
-      :aria-expanded="open"
-      :aria-controls="menuId"
-      size="xl"
-      class="size-14 justify-center rounded-full shadow-lg"
-      :ui="{
-        leadingIcon: ['size-7 transition-transform duration-200 motion-reduce:transition-none', open && 'rotate-45'],
-      }"
+      :label="t('nav.createOrJoinGroup')"
+      :expanded="open"
+      :controls="menuId"
+      data-test="group-actions-fab"
       @click="open = !open"
-    />
+    >
+      <Transition
+        enter-active-class="transition duration-200 ease-out motion-reduce:transition-none"
+        enter-from-class="translate-y-4 scale-90 opacity-0"
+        leave-active-class="transition duration-150 ease-in motion-reduce:transition-none"
+        leave-to-class="translate-y-4 scale-90 opacity-0"
+      >
+        <div v-if="open" :id="menuId" class="flex origin-bottom-right flex-col items-end gap-2">
+          <UButton
+            :to="location"
+            :icon="appIcons.join"
+            :label="t('home.join')"
+            color="neutral"
+            variant="outline"
+            size="lg"
+            class="rounded-full bg-default shadow-md"
+          />
+          <UButton
+            :to="location"
+            :icon="appIcons.createOrJoin"
+            :label="t('home.create')"
+            size="lg"
+            class="rounded-full shadow-md"
+          />
+        </div>
+      </Transition>
+    </FloatingActionButton>
   </div>
 </template>

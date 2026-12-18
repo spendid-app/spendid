@@ -3,6 +3,7 @@
   import { useI18n } from "vue-i18n";
   import { RouterView, useRoute, useRouter } from "vue-router";
   import AppPanel from "../components/AppPanel.vue";
+  import FloatingActionButton from "../components/FloatingActionButton.vue";
   import GroupBottomBar from "../components/group/GroupBottomBar.vue";
   import GroupHeader from "../components/group/GroupHeader.vue";
   import GroupPanel from "../components/group/GroupPanel.vue";
@@ -19,7 +20,7 @@
   import { provideScrollArea } from "../composables/scrollArea";
   import { appIcons } from "../config/icons";
   import { groupScreenOf } from "../router/groupScreen";
-  import { groupPanelLocation, PANEL_QUERY, PARTICIPANTS_PANEL } from "../router/names";
+  import { groupPanelLocation, newExpenseLocation, PANEL_QUERY, PARTICIPANTS_PANEL } from "../router/names";
 
   const { t } = useI18n();
   const route = useRoute();
@@ -109,12 +110,23 @@
         @open-participants="openParticipants"
       />
       <GroupTabs v-if="layout === 'normal'" :group-id="groupId" />
-      <div ref="scrolled" class="relative min-h-0 flex-1 overflow-y-auto">
-        <div ref="scrolledContent" class="flex min-h-full flex-col">
-          <SyncNotices v-if="expensesListed" :group-id="groupId" />
-          <GroupSectionContent v-if="layout === 'large'" section="expenses" :view="loaded" />
-          <RouterView v-else :view="loaded" />
+      <!-- Positioned for the add button, which floats over the expenses and stays above the bottom bar. -->
+      <div class="relative flex min-h-0 flex-1 flex-col">
+        <div ref="scrolled" class="relative min-h-0 flex-1 overflow-y-auto">
+          <div ref="scrolledContent" class="flex min-h-full flex-col">
+            <SyncNotices v-if="expensesListed" :group-id="groupId" />
+            <GroupSectionContent v-if="layout === 'large'" section="expenses" :view="loaded" />
+            <RouterView v-else :view="loaded" />
+          </div>
         </div>
+        <FloatingActionButton
+          v-if="layout === 'phone' && expensesListed"
+          :to="newExpenseLocation(groupId)"
+          :icon="appIcons.addExpense"
+          :label="t('group.addExpense')"
+          over="area"
+          data-test="add-expense"
+        />
       </div>
       <GroupBottomBar v-if="layout === 'phone'" :group-id="groupId" :section="screen.section" />
     </div>

@@ -7,7 +7,7 @@ import enUS from "../locales/en-US.json";
 import type { LocalDatabase } from "../sync/database";
 import { synchronizeGroup } from "../sync/synchronize";
 import { API_URL, useMockedApi } from "./support/api";
-import { ANA, BEN, CHLOE, DAN, expenseOf, tripEntities, tripIn } from "./support/expenses";
+import { ANA, BEN, CHLOE, DAN, expenseOf, RESTAURANT, tripEntities, tripIn } from "./support/expenses";
 import { emptyLocalDatabase } from "./support/localDatabase";
 import {
   mountShellAt,
@@ -49,8 +49,9 @@ async function openTrip(
   path: string,
   expenses: Expense[] = [],
   participants = [ANA, BEN, CHLOE, DAN],
+  width: number = WIDTHS.normal,
 ): Promise<MountedShell & { database: LocalDatabase }> {
-  setWindowWidth(WIDTHS.normal);
+  setWindowWidth(width);
   const database = await databaseWith(expenses, participants);
   window.history.pushState(null, "", "/");
   const mounted = await mountShellAt(path, createWebHistory(), database);
@@ -106,10 +107,14 @@ async function save(wrapper: VueWrapper): Promise<void> {
 }
 
 describe("adding an expense", () => {
-  test("opens the form from the header of the group", async () => {
-    const { wrapper, router } = await openTrip(EXPENSES_PATH);
+  /* On a phone, the button floats over the expenses. */
+  test.each(["phone", "normal", "large"] as const)("opens the form from the add button (%s)", async (layout) => {
+    const { wrapper, router } = await openTrip(EXPENSES_PATH, [], undefined, WIDTHS[layout]);
 
-    await wrapper.get('[data-test="add-expense"]').trigger("click");
+    expect(wrapper.findAll('[data-test="add-expense"]')).toHaveLength(1);
+
+    const button = wrapper.get('[data-test="add-expense"]');
+    await (button.element.matches("a") ? button : button.get("a")).trigger("click");
 
     await vi.waitFor(() => {
       expect(router.currentRoute.value.path).toBe(NEW_PATH);
@@ -287,6 +292,7 @@ describe("editing an expense", () => {
 
     expect(field(wrapper, "title").element.value).toBe("Taxi");
     expect(field(wrapper, "amount").element.value).toBe("42.10");
+    expect(wrapper.get('[data-test="category"]').text()).toBe(`${RESTAURANT.icon}${RESTAURANT.name}`);
 
     await field(wrapper, "title").setValue("Cab");
     await save(wrapper);

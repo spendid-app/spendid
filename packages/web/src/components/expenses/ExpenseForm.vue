@@ -3,6 +3,7 @@
   import UButton from "@nuxt/ui/components/Button.vue";
   import UCheckbox from "@nuxt/ui/components/Checkbox.vue";
   import UForm from "@nuxt/ui/components/Form.vue";
+  import UIcon from "@nuxt/ui/components/Icon.vue";
   import UFormField from "@nuxt/ui/components/FormField.vue";
   import UInput from "@nuxt/ui/components/Input.vue";
   import URadioGroup from "@nuxt/ui/components/RadioGroup.vue";
@@ -44,6 +45,11 @@
   interface Choice<T> {
     label: string;
     value: T;
+  }
+
+  /** A category the form offers, with its icon, none for "No category". */
+  interface CategoryChoice extends Choice<string> {
+    categoryIcon: string | null;
   }
 
   const { view, target, source } = defineProps<ExpenseFormProps>();
@@ -118,9 +124,9 @@
   const participantChoices = computed((): Choice<string>[] =>
     participants.value.map(({ id, name }) => ({ value: id, label: participantLabel(id, name) })),
   );
-  const categoryChoices = computed((): Choice<string>[] => [
-    { value: NO_CATEGORY, label: t("expense.uncategorized") },
-    ...view.categories.map(({ id, name }) => ({ value: id, label: name })),
+  const categoryChoices = computed((): CategoryChoice[] => [
+    { value: NO_CATEGORY, label: t("expense.uncategorized"), categoryIcon: null },
+    ...view.categories.map(({ id, name, icon }) => ({ value: id, label: name, categoryIcon: icon })),
   ]);
   const category = computed({
     get: () => state.categoryId ?? NO_CATEGORY,
@@ -253,7 +259,16 @@
         <UInput v-model="state.date" type="date" class="w-full" />
       </UFormField>
       <UFormField v-if="!reimbursement" name="categoryId" :label="t('expenseForm.fields.category')">
-        <USelect v-model="category" :items="categoryChoices" class="w-full" />
+        <USelect v-model="category" :items="categoryChoices" class="w-full" data-test="category">
+          <template #leading="{ item }">
+            <span v-if="item?.categoryIcon" class="w-5 text-center" aria-hidden="true">{{ item.categoryIcon }}</span>
+            <UIcon v-else :name="appIcons.noCategory" class="size-5 text-dimmed" />
+          </template>
+          <template #item-leading="{ item }">
+            <span v-if="item.categoryIcon" class="w-5 text-center" aria-hidden="true">{{ item.categoryIcon }}</span>
+            <UIcon v-else :name="appIcons.noCategory" class="size-5 text-dimmed" />
+          </template>
+        </USelect>
       </UFormField>
       <UFormField
         v-if="reimbursement || !state.severalPayers"

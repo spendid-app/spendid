@@ -101,6 +101,7 @@ export const appIcons = {
   duplicateExpense: "i-tabler-copy",
   expenseGone: "i-tabler-receipt-off",
   addExpense: "i-tabler-plus",
+  noCategory: "i-tabler-tag-off",
   draft: "i-tabler-file-pencil",
   severalPayers: "i-tabler-users-plus",
   onePayer: "i-tabler-user",
