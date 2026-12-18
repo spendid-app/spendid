@@ -6,7 +6,7 @@
   import type { Expense } from "@spendid/client";
   import { shallowRef, useTemplateRef } from "vue";
   import { useI18n } from "vue-i18n";
-  import { RouterLink, useRouter } from "vue-router";
+  import { RouterLink } from "vue-router";
   import { useExpenseActions } from "../../composables/expenseActions";
   import { useExpenseDeletion } from "../../composables/expenseDeletion";
   import { useExpenseRows } from "../../composables/expenseRows";
@@ -18,7 +18,7 @@
   import { iconDrawing } from "../../iconDrawings";
   import type { ExpenseListRow } from "../../expenseList";
   import { appIcons } from "../../config/icons";
-  import { expenseLocation, groupSectionLocation } from "../../router/names";
+  import { expenseLocation } from "../../router/names";
   import type { LocalGroupView } from "../../sync/projection";
   import ParticipantNames from "../ParticipantNames.vue";
   import DayHeadingText from "./DayHeadingText.vue";
@@ -34,7 +34,7 @@
   const { t, locale } = useI18n();
   const { payersOf, beneficiariesOf, splitOf, categoryOf, kindOf, amountText } = useGroupTexts(() => view);
   const list = useTemplateRef("list");
-  const { drawn, heightBefore, heightAfter, measure, dayText, isOpen, replaces, stuckDay } = useExpenseRows({
+  const { drawn, heightBefore, heightAfter, measure, dayText, stuckDay } = useExpenseRows({
     list,
     stuckHeading: useTemplateRef("stuck"),
     stickAt: EXPENSE_TABLE_HEADER_HEIGHT,
@@ -42,7 +42,6 @@
     heights: EXPENSE_ROW_HEIGHTS.table,
   });
 
-  const router = useRouter();
   /** The group the list was opened in, which a deletion under way still writes into once the list is left. */
   const groupId = view.group.id;
   const removeExpense = useExpenseDeletion(groupId);
@@ -177,12 +176,7 @@
     }
   }
 
-  /** Deletes an expense, and leaves its detail first when it shows beside the list. */
   async function confirmDeletion(expenseId: string): Promise<void> {
-    if (isOpen(expenseId)) {
-      await router.replace(groupSectionLocation(groupId, "expenses"));
-    }
-
     await removeExpense(expenseId);
   }
 
@@ -310,14 +304,12 @@
               :ref="measure"
               :data-index="index"
               :aria-rowindex="index + 2"
-              class="group relative"
-              :class="isOpen(row.expense.id) ? 'bg-primary/10' : 'hover:bg-elevated/50'"
+              class="group relative hover:bg-elevated/50"
               data-test="expense"
             >
               <td :class="[CELL, ROW_LINE]">
                 <RouterLink
                   :to="expenseLocation(view.group.id, row.expense.id)"
-                  :replace="replaces"
                   class="font-semibold text-highlighted outline-none after:absolute after:inset-0 focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 focus-visible:after:outline-primary"
                 >
                   {{ row.expense.title }}

@@ -12,7 +12,7 @@ Choose **Create or join** in the sidebar, or **Create a group** on the overview,
 - **Description**: up to 1024 characters, optional.
 - **Participants**: you are the first one, under the name of your account. Add the others by name; you can then change your own name, or choose **This is me** on another participant; two participants cannot have the same name, whatever the case.
 
-**Create the group** opens it. If the connection fails, send the form again: it creates the group only once.
+**Create** opens it. If the connection fails, send the form again: it creates the group only once.
 
 ## Browse the expenses
 
@@ -20,4 +20,18 @@ A group opens on its expenses, the most recent day first. Each one shows its tit
 
 On a wide screen, the end of a row offers to edit, duplicate or delete the expense: a button for each when the list is wide enough, and a **⋯** menu otherwise. A right click on a row opens the same menu.
 
-Choose an expense to see its description, what each participant paid and owes, who added it and who last edited it. **Delete** asks for a confirmation, then removes the expense for every member: it cannot be undone.
+Choose an expense to open, in a window over the list, its description, what each participant paid and owes, who added it and who last edited it. **Edit** and **Duplicate** open the form below. **Delete** asks for a confirmation, then removes the expense for every member: it cannot be undone.
+
+## Add or edit an expense
+
+**Add an expense**, in the header of the group, opens the form in a window over the page, and the arrow beside it offers **Add a reimbursement**. On a phone, the floating **+** button offers both; **Edit** and **Duplicate** open it filled with an expense, a duplicate dated today.
+
+- A reimbursement goes from one participant (**From**) to another (**To**), without category or split.
+- **Title**, **Amount** and **Date**: the amount is typed as your language writes it (`42.10` in English, `42,10` in French), with no more decimals than the currency has. The date is today's by default.
+- **Category** and **Description**: optional.
+- **Paid by**: you by default. **Several**, beside the label, lets you tick who paid and give each one their amount, which must add up to the total.
+- **Paid for**: tick the participants concerned, then choose how to split, beside the label: **Even**, **Shares** (a whole number for each, such as 2 for a couple), **Amounts** (which add up to the total) or **Percentages** (which add up to 100%). The share of each participant shows as you type, worked out as the server will, and so does what is left to split or by how much the amounts go over.
+
+Archived participants are not offered for a new expense; an expense you edit keeps those it already names.
+
+**Create**, or **Edit** for an expense you edit, puts the expense in the list at once, even offline: it is sent with the next synchronization. Closing the window or the page before that, or **Cancel**, gives up what you typed.

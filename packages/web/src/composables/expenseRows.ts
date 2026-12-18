@@ -1,10 +1,8 @@
 import { computed, toValue, watch, type ComputedRef, type MaybeRefOrGetter } from "vue";
 import { useI18n } from "vue-i18n";
-import { useRoute } from "vue-router";
 import { EXPENSE_ROWS_OVERSCAN } from "../config/expenses";
 import { calendarDateOf, formatDayHeading } from "../dates";
 import type { DayRow, ExpenseListRow } from "../expenseList";
-import { groupScreenOf } from "../router/groupScreen";
 import { createRowSlots } from "../rowSlots";
 import { useScrollRows } from "./scrollRows";
 
@@ -29,10 +27,6 @@ interface ExpenseRows {
   measure: (element: unknown) => void;
   /** Heading of a day, which says when it is today or yesterday. */
   dayText: (date: string) => string;
-  /** Whether the route shows this expense, beside the list. */
-  isOpen: (expenseId: string) => boolean;
-  /** Whether an expense is open: the next one takes its place in the history, so that going back leaves both. */
-  replaces: ComputedRef<boolean>;
   /** The day of the rows at the top, whose heading stays there, `undefined` until the rows are drawn. */
   stuckDay: ComputedRef<DayRow | undefined>;
 }
@@ -63,7 +57,6 @@ function dayBefore(instant: Date): Date {
 export function useExpenseRows(options: ExpenseRowsOptions): ExpenseRows {
   const { list, rows, heights, stuckHeading, stickAt } = options;
   const { t, locale } = useI18n();
-  const route = useRoute();
 
   const { items, heightBefore, heightAfter, measure, scrollOffset } = useScrollRows({
     list,
@@ -157,8 +150,6 @@ export function useExpenseRows(options: ExpenseRowsOptions): ExpenseRows {
     heightAfter,
     measure,
     dayText,
-    isOpen: (expenseId) => route.params["expenseId"] === expenseId,
-    replaces: computed(() => groupScreenOf(route).kind === "expense"),
     stuckDay: computed(() => stuck.value.day),
   };
 }

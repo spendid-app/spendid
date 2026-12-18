@@ -12,7 +12,7 @@ Choisissez **Créer ou rejoindre** dans la barre latérale, ou **Créer un group
 - **Description** : jusqu'à 1024 caractères, facultative.
 - **Participants** : vous êtes le premier, sous le nom de votre compte. Ajoutez les autres par leur nom ; vous pouvez alors changer votre nom, ou choisir **This is me** sur un autre participant ; deux participants ne peuvent pas porter le même nom, majuscules comprises.
 
-**Créer le groupe** l'ouvre. Si la connexion échoue, envoyez à nouveau le formulaire : il ne crée le groupe qu'une fois.
+**Create** l'ouvre. Si la connexion échoue, envoyez à nouveau le formulaire : il ne crée le groupe qu'une fois.
 
 ## Parcourir les dépenses
 
@@ -20,4 +20,18 @@ Un groupe s'ouvre sur ses dépenses, le jour le plus récent en premier. Chacune
 
 Sur un grand écran, le bout d'une ligne propose de modifier, dupliquer ou supprimer la dépense : un bouton pour chaque action quand la liste est assez large, et un menu **⋯** sinon. Un clic droit sur une ligne ouvre le même menu.
 
-Choisissez une dépense pour voir sa description, ce que chaque participant a payé et doit, qui l'a ajoutée et qui l'a modifiée en dernier. **Delete** demande une confirmation, puis supprime la dépense pour tous les membres : c'est définitif.
+Choisissez une dépense pour ouvrir, dans une fenêtre au-dessus de la liste, sa description, ce que chaque participant a payé et doit, qui l'a ajoutée et qui l'a modifiée en dernier. **Edit** et **Duplicate** ouvrent le formulaire ci-dessous. **Delete** demande une confirmation, puis supprime la dépense pour tous les membres : c'est définitif.
+
+## Ajouter ou modifier une dépense
+
+**Add an expense**, dans l'en-tête du groupe, ouvre le formulaire dans une fenêtre au-dessus de la page, et la flèche à côté propose **Add a reimbursement**. Sur un téléphone, le bouton flottant **+** propose les deux ; **Edit** et **Duplicate** l'ouvrent rempli avec une dépense, un duplicata étant daté du jour.
+
+- Un remboursement va d'un participant (**From**) à un autre (**To**), sans catégorie ni répartition.
+- **Title**, **Amount** et **Date** : le montant se tape comme l'écrit votre langue (`42.10` en anglais, `42,10` en français), sans plus de décimales que la devise n'en a. La date est celle du jour par défaut.
+- **Category** et **Description** : facultatives.
+- **Paid by** : vous par défaut. **Several**, à côté du libellé, permet de cocher qui a payé et de donner à chacun son montant, dont la somme doit faire le total.
+- **Paid for** : cochez les participants concernés, puis choisissez la répartition, à côté du libellé : **Even** (à parts égales), **Shares** (un nombre entier pour chacun, par exemple 2 pour un couple), **Amounts** (dont la somme fait le total) ou **Percentages** (dont la somme fait 100 %). La part de chaque participant s'affiche pendant la saisie, calculée comme le fera le serveur, de même que ce qui reste à répartir ou de combien les montants dépassent.
+
+Les participants archivés ne sont pas proposés pour une nouvelle dépense ; une dépense que vous modifiez garde ceux qu'elle nomme déjà.
+
+**Create**, ou **Edit** pour une dépense modifiée, met la dépense dans la liste tout de suite, même hors ligne : elle part avec la synchronisation suivante. Fermer la fenêtre ou la page avant, ou **Cancel**, abandonne ce que vous avez saisi.

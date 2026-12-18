@@ -514,24 +514,24 @@ describe("group panel of a large window", () => {
     expect(wrapper.get(splitter).attributes("aria-valuenow")).toBe(String(GROUP_PANEL_WIDTH_REM.default + 1));
   });
 
-  test("shows an expense in place of the tabs, and goes back to the tab that was open", async () => {
+  test("keeps its tabs while an expense shows in a modal, and goes back to the tab that was open", async () => {
     const { wrapper, router } = await mountGroupAt(WIDTHS.large, `/groups/${ITALY.id}/stats`);
-    await router.push(`/groups/${ITALY.id}/expenses/new`);
+    await router.push(`/groups/${ITALY.id}/expenses/1`);
     await flushPromises();
 
-    expect(groupPanel(wrapper).get("h2").text()).toBe(enUS.expense.new);
-    expect(groupPanel(wrapper).find("nav").exists()).toBe(false);
+    expect(document.querySelector('[role="dialog"] h2')?.textContent).toBe(enUS.expense.title);
+    expect(currentTab(wrapper)).toBe(enUS.group.sectionNames.stats);
 
-    await groupPanel(wrapper).get(`button[aria-label="${enUS.expense.back}"]`).trigger("click");
-    await flushPromises();
+    document.querySelector<HTMLElement>('[role="dialog"] button[aria-label="Close"]')?.click();
 
-    expect(router.currentRoute.value.path).toBe(ITALY_EXPENSES);
+    await vi.waitFor(() => {
+      expect(router.currentRoute.value.path).toBe(`/groups/${ITALY.id}/stats`);
+    });
   });
 
-  test.each([WIDTHS.normal, WIDTHS.phone])("shows an expense as a page at %i pixels", async (width) => {
-    const { wrapper } = await mountGroupAt(width, `/groups/${ITALY.id}/expenses/1`);
+  test.each([WIDTHS.normal, WIDTHS.phone])("shows an expense in a modal at %i pixels", async (width) => {
+    await mountGroupAt(width, `/groups/${ITALY.id}/expenses/1`);
 
-    expect(wrapper.find("aside").exists()).toBe(false);
-    expect(wrapper.get("main h2").text()).toBe(enUS.expense.title);
+    expect(document.querySelector('[role="dialog"] h2')?.textContent).toBe(enUS.expense.title);
   });
 });

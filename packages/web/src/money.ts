@@ -117,3 +117,22 @@ const percentFormatter = memoize(
 export function formatPercent(ratio: number, locale: string): string {
   return percentFormatter(locale).format(ratio);
 }
+
+/** Exponent of a basis point in a ratio: 10,000 of them make a hundred percent. */
+const BASIS_POINT_EXPONENT = 4;
+
+/**
+ * Formats basis points as a percentage, exactly (`1250` gives `12.5%`).
+ *
+ * @param basisPoints - The percentage, in hundredths of a percent.
+ * @param locale - Locale of the display.
+ */
+export function formatBasisPoints(basisPoints: bigint, locale: string): string {
+  const scaled = `${basisPoints}E-${BASIS_POINT_EXPONENT}`;
+
+  if (!isScaledInteger(scaled)) {
+    throw new RangeError(`The basis points "${basisPoints}" are not an integer.`);
+  }
+
+  return percentFormatter(locale).format(scaled);
+}

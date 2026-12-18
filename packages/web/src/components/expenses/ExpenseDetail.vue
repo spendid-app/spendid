@@ -5,13 +5,15 @@
   import { useI18n } from "vue-i18n";
   import { useExpenseAuthors } from "../../composables/expenseAuthors";
   import { useGroupTexts } from "../../composables/groupTexts";
+  import { useLayout } from "../../composables/layout";
   import { appIcons } from "../../config/icons";
   import { formatCalendarDate, formatInstantDay } from "../../dates";
   import { isReimbursement } from "../../expenseList";
-  import { expenseEditLocation } from "../../router/names";
+  import { expenseDuplicateLocation, expenseEditLocation } from "../../router/names";
   import type { LocalGroupView } from "../../sync/projection";
   import ParticipantName from "../ParticipantName.vue";
   import ExpenseDeleteModal from "./ExpenseDeleteModal.vue";
+  import { knowsSplitMethod } from "./expenseFormState";
 
   interface ExpenseDetailProps {
     view: LocalGroupView;
@@ -35,24 +37,14 @@
     edited.value === undefined ? undefined : authorText("edited", edited.value.name, edited.value.at),
   );
 
-  const sharesTitle = computed(() => {
-    if (isReimbursement(expense)) {
-      return t("expense.receivedBy");
-    }
-
-    switch (expense.splitMethod) {
-      case "even":
-        return t("expense.split.even");
-      case "shares":
-        return t("expense.split.shares");
-      case "amounts":
-        return t("expense.split.amounts");
-      case "percentages":
-        return t("expense.split.percentages");
-      default:
-        return t("expense.shares");
-    }
-  });
+  const reimbursement = computed(() => isReimbursement(expense));
+  /** How the expense is split, `undefined` for a way that a newer version of the server added. */
+  const splitMethodText = computed(() =>
+    knowsSplitMethod(expense) ? t(`expense.splitMethods.${expense.splitMethod}`) : undefined,
+  );
+  const layout = useLayout();
+  /** Larger buttons where the window leaves room for them. */
+  const buttonSize = computed(() => (layout.value === "phone" ? "md" : "lg"));
 
   function authorText(action: "added" | "edited", name: string | undefined, at: string): string {
     const date = formatInstantDay(at, locale.value);
@@ -62,14 +54,14 @@
 </script>
 
 <template>
-  <div class="flex w-full max-w-2xl flex-col gap-6 p-4 sm:p-6">
+  <div class="flex w-full flex-col gap-6">
     <div class="flex flex-col gap-1">
       <p class="text-3xl font-bold tabular-nums" data-test="amount">{{ amountText(expense.amountMinor) }}</p>
-      <p data-test="date-and-category">
-        {{ formatCalendarDate(expense.date, locale) }} ·
+      <p data-test="category">
         <span v-if="category" aria-hidden="true">{{ category.icon }}</span>
         {{ kindOf(expense) }}
       </p>
+      <p data-test="date">{{ formatCalendarDate(expense.date, locale) }}</p>
       <div class="text-sm text-muted" data-test="authors">
         <p>{{ addedText }}</p>
         <p v-if="editedText !== undefined">{{ editedText }}</p>
@@ -82,7 +74,7 @@
 
     <section aria-labelledby="payers-title" class="flex flex-col gap-1">
       <h3 id="payers-title" class="font-semibold">{{ t("expense.paidBy") }}</h3>
-      <ul class="divide-y divide-default" data-test="payers">
+      <ul data-test="payers">
         <li
           v-for="{ participantId, amountMinor } in expense.payers"
           :key="participantId"
@@ -95,8 +87,15 @@
     </section>
 
     <section aria-labelledby="shares-title" class="flex flex-col gap-1">
-      <h3 id="shares-title" class="font-semibold">{{ sharesTitle }}</h3>
-      <ul class="divide-y divide-default" data-test="shares">
+      <div class="flex flex-wrap items-baseline justify-between gap-x-4">
+        <h3 id="shares-title" class="font-semibold">
+          {{ t(reimbursement ? "expense.receivedBy" : "expense.paidFor") }}
+        </h3>
+        <p v-if="!reimbursement && splitMethodText !== undefined" class="text-sm text-muted" data-test="split-method">
+          {{ splitMethodText }}
+        </p>
+      </div>
+      <ul data-test="shares">
         <li v-for="share in expense.shares" :key="share.participantId" class="flex justify-between gap-4 py-2">
           <span class="flex min-w-0 items-baseline gap-2">
             <ParticipantName :name="nameOf(share.participantId)" :me="isMe(share.participantId)" />
@@ -107,20 +106,31 @@
       </ul>
     </section>
 
-    <div class="flex flex-wrap gap-2">
-      <UButton
-        :to="expenseEditLocation(view.group.id, expense.id)"
-        :icon="appIcons.editExpense"
-        :label="t('expense.edit')"
-      />
+    <div class="flex flex-wrap justify-end gap-2">
       <UButton
         :icon="appIcons.deleteExpense"
         :label="t('expense.delete')"
+        :size="buttonSize"
         color="error"
         variant="outline"
         aria-haspopup="dialog"
         data-test="delete"
         @click="confirming = true"
+      />
+      <UButton
+        :to="expenseDuplicateLocation(view.group.id, expense.id)"
+        :icon="appIcons.duplicateExpense"
+        :label="t('expense.duplicate')"
+        :size="buttonSize"
+        color="neutral"
+        variant="outline"
+        data-test="duplicate"
+      />
+      <UButton
+        :to="expenseEditLocation(view.group.id, expense.id)"
+        :icon="appIcons.editExpense"
+        :label="t('expense.edit')"
+        :size="buttonSize"
       />
     </div>
 

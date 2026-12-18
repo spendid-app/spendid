@@ -2,7 +2,7 @@ import type { Group, Participant } from "@spendid/client";
 import { flushPromises } from "@vue/test-utils";
 import { http, HttpResponse } from "msw";
 import { describe, expect, test, vi } from "vitest";
-import { defineComponent, h } from "vue";
+import { defineComponent, h, shallowRef } from "vue";
 import SyncNotices from "../components/group/SyncNotices.vue";
 import { useGroupSync, useGroupWrites, useLocalGroup } from "../composables/localGroup";
 import enUS from "../locales/en-US.json";
@@ -64,9 +64,11 @@ const GroupProbe = defineComponent(function GroupProbe() {
   const view = useLocalGroup(GROUP.id);
   useGroupSync(GROUP.id);
   const { write } = useGroupWrites(GROUP.id);
+  const written = shallowRef(false);
 
   async function renameAnn(): Promise<void> {
     await write({ type: "participant.upsert", entityId: ANN.id, name: "Anna" });
+    written.value = true;
   }
 
   return () =>
@@ -74,6 +76,7 @@ const GroupProbe = defineComponent(function GroupProbe() {
       h(SyncNotices, { groupId: GROUP.id }),
       h("p", { "data-test": "names" }, view.value?.participants.map(({ name }) => name).join(", ") ?? "none"),
       h("button", { "data-test": "rename", onClick: renameAnn }, "rename"),
+      h("p", { "data-test": "written" }, String(written.value)),
     ]);
 });
 
@@ -105,6 +108,10 @@ describe("useLocalGroup", () => {
 
     await vi.waitFor(() => {
       expect(wrapper.get('[data-test="names"]').text()).toBe("Anna");
+    });
+    /* The write is done once the change is in the outbox, without waiting for the server. */
+    await vi.waitFor(() => {
+      expect(wrapper.get('[data-test="written"]').text()).toBe("true");
     });
     sent.resolve();
     await vi.waitFor(async () => {

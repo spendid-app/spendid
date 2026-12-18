@@ -1,14 +1,17 @@
 <script setup lang="ts">
   import UAvatar from "@nuxt/ui/components/Avatar.vue";
   import UAvatarGroup from "@nuxt/ui/components/AvatarGroup.vue";
+  import type { DropdownMenuItem } from "@nuxt/ui";
   import UButton from "@nuxt/ui/components/Button.vue";
+  import UDropdownMenu from "@nuxt/ui/components/DropdownMenu.vue";
+  import UFieldGroup from "@nuxt/ui/components/FieldGroup.vue";
   import type { Group, Participant } from "@spendid/client";
   import { computed } from "vue";
   import { useI18n } from "vue-i18n";
   import type { Layout } from "../../composables/layout";
   import { HEADER_INITIALS_MAX } from "../../config/expenses";
   import { appIcons } from "../../config/icons";
-  import { ROUTE_NAMES, type GroupSection } from "../../router/names";
+  import { newExpenseLocation, ROUTE_NAMES, type GroupSection } from "../../router/names";
   import TooltipButton from "../TooltipButton.vue";
 
   interface GroupHeaderProps {
@@ -33,6 +36,13 @@
   const popup = computed(() => (layout === "large" ? undefined : "dialog"));
   const showsActions = computed(() => !phone.value || section === "expenses");
   const participantsLabel = computed(() => t("group.participants", participants.length));
+  const otherAdditions = computed((): DropdownMenuItem[] => [
+    {
+      label: t("group.addReimbursement"),
+      icon: appIcons.addReimbursement,
+      to: newExpenseLocation(group.id, "reimbursement"),
+    },
+  ]);
 </script>
 
 <template>
@@ -89,6 +99,23 @@
         variant="outline"
         @click="emit('openParticipants')"
       />
+      <!-- On a phone, the add button floats over the expenses. -->
+      <UFieldGroup v-if="!phone">
+        <UButton
+          :to="newExpenseLocation(group.id)"
+          :icon="appIcons.addExpense"
+          :label="t('group.addExpense')"
+          data-test="add-expense"
+        />
+        <UDropdownMenu :items="otherAdditions" :content="{ align: 'end' }">
+          <TooltipButton
+            :icon="appIcons.otherAdditions"
+            :tooltip="t('group.otherAdditions')"
+            class="border-s border-inverted/20"
+            data-test="other-additions"
+          />
+        </UDropdownMenu>
+      </UFieldGroup>
     </template>
   </header>
 </template>

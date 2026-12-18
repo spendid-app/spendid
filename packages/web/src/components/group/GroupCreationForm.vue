@@ -42,6 +42,8 @@
 
   const { t, locale } = useI18n();
   const layout = useLayout();
+  /** Larger buttons where the window leaves room for them. */
+  const buttonSize = computed(() => (layout.value === "phone" ? "md" : "lg"));
   const { limits } = useServerInfo();
   const { data: profile } = useQuery(() => getProfileQuery());
   const form = useTemplateRef("form");
@@ -154,8 +156,7 @@
 <template>
   <UForm ref="form" :schema="schema" :state="state" class="flex flex-col gap-6" @submit="submit">
     <div class="grid gap-6 lg:grid-cols-2">
-      <section class="flex flex-col gap-4 rounded-lg border border-default p-4" aria-labelledby="information-title">
-        <h2 id="information-title" class="text-lg font-semibold">{{ t("groupForm.information") }}</h2>
+      <div class="flex flex-col gap-4">
         <UFormField name="title" :label="t('groupForm.fields.title')" required>
           <div class="flex gap-2">
             <EmojiPicker v-model="state.icon" :label="t('groupForm.fields.icon')" />
@@ -180,10 +181,12 @@
         <UFormField name="description" :label="t('groupForm.fields.description')">
           <UTextarea v-model="state.description" :rows="3" :maxlength="DESCRIPTION_LENGTH.max" class="w-full" />
         </UFormField>
-      </section>
+      </div>
 
-      <section class="flex flex-col gap-4 rounded-lg border border-default p-4" aria-labelledby="participants-title">
-        <h2 id="participants-title" class="text-lg font-semibold">{{ t("groupForm.participants") }}</h2>
+      <section class="flex flex-col gap-2" aria-labelledby="participants-title">
+        <h3 id="participants-title" class="text-sm font-medium after:ms-0.5 after:text-error after:content-['*']">
+          {{ t("groupForm.participants") }}
+        </h3>
         <ul class="flex flex-col gap-2">
           <li
             v-for="(participant, index) in state.participants"
@@ -211,13 +214,13 @@
                     >
                       {{ t("participant.me") }}
                     </span>
-                    <UButton
+                    <TooltipButton
                       v-else-if="layout === 'phone'"
+                      :tooltip="t('groupForm.itsMe')"
                       size="sm"
                       color="neutral"
                       variant="ghost"
                       :icon="appIcons.selectMe"
-                      :aria-label="t('groupForm.itsMe')"
                       data-test="select-me"
                       @click="state.meId = participant.id"
                     />
@@ -264,11 +267,19 @@
       <UButton
         color="neutral"
         variant="ghost"
+        :size="buttonSize"
         :label="t('groupForm.cancel')"
         data-test="cancel-creation"
         @click="emit('cancel')"
       />
-      <UButton type="submit" :loading="pending" :label="t('groupForm.submit')" data-test="create-group" />
+      <UButton
+        type="submit"
+        :icon="appIcons.createOrJoin"
+        :size="buttonSize"
+        :loading="pending"
+        :label="t('groupForm.submit')"
+        data-test="create-group"
+      />
     </div>
   </UForm>
 </template>

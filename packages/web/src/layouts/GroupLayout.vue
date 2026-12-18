@@ -1,8 +1,10 @@
 <script setup lang="ts">
   import { computed, useTemplateRef } from "vue";
   import { useI18n } from "vue-i18n";
-  import { RouterView, useRoute, useRouter } from "vue-router";
+  import { RouterView, useRoute, useRouter, type RouteLocationNormalizedLoaded } from "vue-router";
   import AppPanel from "../components/AppPanel.vue";
+  import ExpenseModal from "../components/expenses/ExpenseModal.vue";
+  import FloatingActionMenu, { type FloatingActionChoice } from "../components/FloatingActionMenu.vue";
   import GroupBottomBar from "../components/group/GroupBottomBar.vue";
   import GroupHeader from "../components/group/GroupHeader.vue";
   import GroupPanel from "../components/group/GroupPanel.vue";
@@ -16,18 +18,43 @@
   import { useLayout } from "../composables/layout";
   import { useGroupSync, useLocalGroup } from "../composables/localGroup";
   import { closeOverlay } from "../composables/overlayHistory";
+  import { usePageUnder } from "../composables/routeModal";
   import { provideScrollArea } from "../composables/scrollArea";
   import { appIcons } from "../config/icons";
-  import { groupScreenOf } from "../router/groupScreen";
-  import { groupPanelLocation, PANEL_QUERY, PARTICIPANTS_PANEL } from "../router/names";
+  import { groupScreenOf, opensExpense } from "../router/groupScreen";
+  import {
+    groupPanelLocation,
+    groupSectionLocation,
+    newExpenseLocation,
+    PANEL_QUERY,
+    PARTICIPANTS_PANEL,
+    ROUTE_NAMES,
+  } from "../router/names";
 
   const { t } = useI18n();
-  const route = useRoute();
+  /** The route of the shell, which may open an expense over a page of the group. */
+  const current = useRoute();
   const router = useRouter();
   const layout = useLayout();
 
-  const groupId = computed(() => String(route.params["groupId"]));
-  const screen = computed(() => groupScreenOf(route));
+  /** The expenses of a group, which an expense opened by its link shows over. */
+  function expensesOf(groupId: string): RouteLocationNormalizedLoaded {
+    const resolved = router.resolve(groupSectionLocation(groupId, "expenses"));
+
+    return { ...resolved, name: resolved.name ?? ROUTE_NAMES.groupExpenses };
+  }
+
+  const page = usePageUnder(
+    () => ({ ...current }),
+    opensExpense,
+    (opened, last) =>
+      last !== undefined && last.params["groupId"] === opened.params["groupId"]
+        ? last
+        : expensesOf(String(opened.params["groupId"])),
+  );
+
+  const groupId = computed(() => String(page.value.params["groupId"]));
+  const screen = computed(() => groupScreenOf(page.value));
 
   const view = useLocalGroup(groupId);
   const { data: outcome, status, asyncStatus, refetch } = useGroupSync(groupId);
@@ -58,12 +85,16 @@
     get: () => screen.value.participantsAsked,
     set: (open: boolean) => {
       if (open) {
-        void router.push({ query: { ...route.query, [PANEL_QUERY]: PARTICIPANTS_PANEL } });
+        void router.push({ query: { ...page.value.query, [PANEL_QUERY]: PARTICIPANTS_PANEL } });
 
         return;
       }
 
-      closeOverlay(router, { path: route.path, query: { ...route.query, [PANEL_QUERY]: undefined }, hash: route.hash });
+      closeOverlay(router, {
+        path: page.value.path,
+        query: { ...page.value.query, [PANEL_QUERY]: undefined },
+        hash: page.value.hash,
+      });
     },
   });
 
@@ -82,6 +113,27 @@
     await router.push(groupPanelLocation(groupId.value, "participants"));
     setPanelCollapsed(false);
     await groupPanel.value?.focusTab();
+  }
+
+  const addChoices = computed((): FloatingActionChoice[] => [
+    {
+      label: t("group.addReimbursement"),
+      icon: appIcons.addReimbursement,
+      to: newExpenseLocation(groupId.value, "reimbursement"),
+      test: "add-reimbursement",
+    },
+    {
+      label: t("group.addExpense"),
+      icon: appIcons.expenses,
+      to: newExpenseLocation(groupId.value),
+      primary: true,
+      test: "add-expense-choice",
+    },
+  ]);
+
+  /** Goes back to what showed before the expense, such as its detail under its form, or to the page under it. */
+  function closeExpense(): void {
+    closeOverlay(router, page.value.fullPath, (previous) => previous.startsWith(`/groups/${groupId.value}/`));
   }
 
   async function retry(): Promise<void> {
@@ -109,12 +161,28 @@
         @open-participants="openParticipants"
       />
       <GroupTabs v-if="layout === 'normal'" :group-id="groupId" />
-      <div ref="scrolled" class="relative min-h-0 flex-1 overflow-y-auto">
-        <div ref="scrolledContent" class="flex min-h-full flex-col">
-          <SyncNotices v-if="expensesListed" :group-id="groupId" />
-          <GroupSectionContent v-if="layout === 'large'" section="expenses" :view="loaded" />
-          <RouterView v-else :view="loaded" />
+      <!-- Positioned for the add button, which floats over the expenses and stays above the bottom bar. -->
+      <div class="relative flex min-h-0 flex-1 flex-col">
+        <div ref="scrolled" class="relative min-h-0 flex-1 overflow-y-auto">
+          <!-- Room below the last row for the add button, which floats over it on a phone. -->
+          <div
+            ref="scrolledContent"
+            class="flex min-h-full flex-col"
+            :class="{ 'pb-[5.5rem]': layout === 'phone' && expensesListed }"
+          >
+            <SyncNotices v-if="expensesListed" :group-id="groupId" />
+            <GroupSectionContent v-if="layout === 'large'" section="expenses" :view="loaded" />
+            <RouterView v-else :route="page" :view="loaded" />
+          </div>
         </div>
+        <FloatingActionMenu
+          v-if="layout === 'phone' && expensesListed"
+          :icon="appIcons.addExpense"
+          :label="t('group.addChoices')"
+          :choices="addChoices"
+          over="area"
+          data-test="add-expense"
+        />
       </div>
       <GroupBottomBar v-if="layout === 'phone'" :group-id="groupId" :section="screen.section" />
     </div>
@@ -132,5 +200,6 @@
         :description="t('states.notAvailable')"
       />
     </AppPanel>
+    <ExpenseModal :view="loaded" :route="current" :fullscreen="layout === 'phone'" @close="closeExpense" />
   </div>
 </template>

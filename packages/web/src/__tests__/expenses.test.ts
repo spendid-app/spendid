@@ -1,5 +1,5 @@
 import type { ActivityEntry, ActivityPage, Expense, Participant } from "@spendid/client";
-import { flushPromises, type DOMWrapper, type VueWrapper } from "@vue/test-utils";
+import { DOMWrapper, flushPromises, type VueWrapper } from "@vue/test-utils";
 import { http, HttpResponse } from "msw";
 import { describe, expect, test, vi } from "vitest";
 import { createWebHistory } from "vue-router";
@@ -105,8 +105,14 @@ function rowTexts(wrapper: VueWrapper): string[] {
   return wrapper.findAll('[data-test="day"], [data-test="expense"]').map((row) => row.text().replace(/\s+/gu, " "));
 }
 
-function part(wrapper: VueWrapper, name: string): Omit<DOMWrapper<Element>, "exists"> {
-  return wrapper.get(`[data-test="${name}"]`);
+/** The whole document: an expense opens in a modal, which is drawn outside of the mounted application. */
+function screen(): DOMWrapper<HTMLElement> {
+  return new DOMWrapper(document.body);
+}
+
+/** A part of the open expense, or of the page. */
+function part(name: string): Omit<DOMWrapper<Element>, "exists"> {
+  return screen().get(`[data-test="${name}"]`);
 }
 
 /** Scrolls the area of the list of the expenses to a distance from its top. */
@@ -117,8 +123,8 @@ function scrollList(wrapper: VueWrapper, scrollTop: number): void {
 }
 
 /** The texts of the lines of a list of the page. */
-function lines(wrapper: VueWrapper, name: string): string[] {
-  return part(wrapper, name)
+function lines(name: string): string[] {
+  return part(name)
     .findAll("li")
     .map((line) => line.text().replace(/\s+/gu, " "));
 }
@@ -304,8 +310,8 @@ describe("list of the expenses", () => {
 
 describe("header of the group", () => {
   test("shows the initials of the participants", async () => {
-    const { wrapper } = await openTrip(WIDTHS.normal, EXPENSES_PATH, []);
-    const initials = part(wrapper, "initials")
+    await openTrip(WIDTHS.normal, EXPENSES_PATH, []);
+    const initials = part("initials")
       .findAll('[data-slot="fallback"]')
       .map((avatar) => avatar.text());
 
@@ -330,15 +336,16 @@ describe("detail of an expense", () => {
   });
 
   test.each(["phone", "normal", "large"] as const)("shows every field and the resolved shares (%s)", async (layout) => {
-    const { wrapper } = await openTrip(WIDTHS[layout], pathOf(dinner), [dinner]);
+    await openTrip(WIDTHS[layout], pathOf(dinner), [dinner]);
 
-    expect(wrapper.get("h2").text()).toBe("Harbor restaurant");
-    expect(part(wrapper, "amount").text()).toBe("€88.00");
-    expect(part(wrapper, "date-and-category").text()).toContain("Dec 3, 2026");
-    expect(part(wrapper, "date-and-category").text()).toContain(RESTAURANT.name);
-    expect(part(wrapper, "description").text()).toBe("Last evening’s dinner.");
-    expect(lines(wrapper, "payers")).toEqual(["Ana(me)€60.00", "Ben€28.00"]);
-    expect(lines(wrapper, "shares")).toEqual(["Ana(me)1 share€22.00", "Chloé3 shares€66.00"]);
+    expect(screen().get('[role="dialog"] h2').text()).toBe("Harbor restaurant");
+    expect(part("amount").text()).toBe("€88.00");
+    expect(part("category").text()).toContain(RESTAURANT.name);
+    expect(part("date").text()).toBe("Dec 3, 2026");
+    expect(part("description").text()).toBe("Last evening’s dinner.");
+    expect(lines("payers")).toEqual(["Ana(me)€60.00", "Ben€28.00"]);
+    expect(lines("shares")).toEqual(["Ana(me)1 share€22.00", "Chloé3 shares€66.00"]);
+    expect(part("split-method").text()).toBe("Split by shares");
   });
 
   test("shows the percentages of the shares", async () => {
@@ -349,24 +356,25 @@ describe("detail of an expense", () => {
         { participantId: BEN.id, shareMinor: 6750, basisPoints: 7500 },
       ],
     });
-    const { wrapper } = await openTrip(WIDTHS.normal, pathOf(expense), [expense]);
+    await openTrip(WIDTHS.normal, pathOf(expense), [expense]);
 
-    expect(lines(wrapper, "shares")).toEqual(["Ana(me)25%€22.50", "Ben75%€67.50"]);
+    expect(lines("shares")).toEqual(["Ana(me)25%€22.50", "Ben75%€67.50"]);
   });
 
   test("says who received a reimbursement", async () => {
     const reimbursement = reimbursementOf(1, 3000);
-    const { wrapper } = await openTrip(WIDTHS.normal, pathOf(reimbursement), [reimbursement]);
+    await openTrip(WIDTHS.normal, pathOf(reimbursement), [reimbursement]);
 
-    expect(wrapper.text()).toContain(enUS.expense.receivedBy);
-    expect(lines(wrapper, "payers")).toEqual(["Ben€30.00"]);
-    expect(lines(wrapper, "shares")).toEqual(["Ana(me)€30.00"]);
+    expect(screen().text()).toContain(enUS.expense.receivedBy);
+    expect(screen().find('[data-test="split-method"]').exists()).toBe(false);
+    expect(lines("payers")).toEqual(["Ben€30.00"]);
+    expect(lines("shares")).toEqual(["Ana(me)€30.00"]);
   });
 
   test("says who added the expense from the local copy, and nothing of an edit when there was none", async () => {
-    const { wrapper } = await openTrip(WIDTHS.normal, pathOf(dinner), [dinner]);
+    await openTrip(WIDTHS.normal, pathOf(dinner), [dinner]);
 
-    expect(part(wrapper, "authors").text()).toBe("Added by Ben on Dec 3, 2026");
+    expect(part("authors").text()).toBe("Added by Ben on Dec 3, 2026");
   });
 
   test("names who edited it last, and an author who left the group, from the activity", async () => {
@@ -388,20 +396,20 @@ describe("detail of an expense", () => {
         });
       }),
     );
-    const { wrapper } = await mountShellAt(pathOf(edited), undefined, database);
+    await mountShellAt(pathOf(edited), undefined, database);
 
     await vi.waitFor(() => {
-      expect(part(wrapper, "authors").text()).toBe("Added by Ben on Dec 3, 2026Edited by Chloé on Dec 5, 2026");
+      expect(part("authors").text()).toBe("Added by Ben on Dec 3, 2026Edited by Chloé on Dec 5, 2026");
     });
     expect(asked).toBe(edited.id);
   });
 
   test("gives the dates alone when nothing names the authors", async () => {
     const edited = { ...dinner, rev: 2, createdBy: null, updatedAt: "2026-12-05T12:00:00.000Z" };
-    const { wrapper } = await openTrip(WIDTHS.normal, pathOf(edited), [edited]);
+    await openTrip(WIDTHS.normal, pathOf(edited), [edited]);
     serveActivity({ entries: [entryOf(9, edited, null, edited.updatedAt)], nextBefore: 9 });
 
-    expect(part(wrapper, "authors").text()).toBe("Added on Dec 3, 2026Edited on Dec 5, 2026");
+    expect(part("authors").text()).toBe("Added on Dec 3, 2026Edited on Dec 5, 2026");
   });
 
   test("shows the expense without an alert while the server is unreachable", async () => {
@@ -421,35 +429,48 @@ describe("detail of an expense", () => {
     await flushPromises();
 
     expect(reads).toBeGreaterThan(0);
-    expect(part(wrapper, "authors").text()).toContain("Dec 3, 2026");
+    expect(part("authors").text()).toContain("Dec 3, 2026");
     expect(wrapper.find('[role="alert"]').exists()).toBe(false);
   });
 
-  test("links to the form that edits the expense", async () => {
-    const { wrapper, router } = await openTrip(WIDTHS.normal, pathOf(dinner), [dinner]);
+  test("links to the form that copies the expense", async () => {
+    const { router } = await openTrip(WIDTHS.normal, pathOf(dinner), [dinner]);
 
-    await wrapper.get(`a[href="${pathOf(dinner)}/edit"]`).trigger("click");
+    await part("duplicate").trigger("click");
+    await flushPromises();
+
+    expect(router.currentRoute.value.fullPath).toBe(`${EXPENSES_PATH}/new?duplicate=${dinner.id}`);
+  });
+
+  test("links to the form that edits the expense", async () => {
+    const { router } = await openTrip(WIDTHS.normal, pathOf(dinner), [dinner]);
+
+    await screen()
+      .get(`a[href="${pathOf(dinner)}/edit"]`)
+      .trigger("click");
     await flushPromises();
 
     expect(router.currentRoute.value.path).toBe(`${pathOf(dinner)}/edit`);
   });
 
-  test("goes back to the list from the last of the expenses opened beside it", async () => {
-    const other = expenseOf(2, { title: "Museum" });
-    const { wrapper, router } = await openTrip(WIDTHS.large, EXPENSES_PATH, [dinner, other]);
+  test.each(["phone", "normal", "large"] as const)(
+    "opens an expense of the list in a modal over it, and goes back to the list as it closes (%s)",
+    async (layout) => {
+      const { wrapper, router } = await openTrip(WIDTHS[layout], EXPENSES_PATH, [dinner]);
 
-    await wrapper.get(`a[href="${pathOf(dinner)}"]`).trigger("click");
-    await flushPromises();
-    await wrapper.get(`a[href="${pathOf(other)}"]`).trigger("click");
-    await flushPromises();
-    expect(wrapper.get("aside h2").text()).toBe("Museum");
+      await wrapper.get(`a[href="${pathOf(dinner)}"]`).trigger("click");
+      await flushPromises();
 
-    await wrapper.get(`button[aria-label="${enUS.expense.back}"]`).trigger("click");
+      expect(screen().get('[role="dialog"] h2').text()).toBe("Harbor restaurant");
+      expect(rowTexts(wrapper).some((text) => text.includes("Harbor restaurant"))).toBe(true);
 
-    await vi.waitFor(() => {
-      expect(router.currentRoute.value.path).toBe(EXPENSES_PATH);
-    });
-  });
+      await screen().get('[role="dialog"] button[aria-label="Close"]').trigger("click");
+
+      await vi.waitFor(() => {
+        expect(router.currentRoute.value.path).toBe(EXPENSES_PATH);
+      });
+    },
+  );
 });
 
 /** The button of the row of an expense that opens its menu. */
@@ -498,8 +519,8 @@ async function confirmButton(): Promise<HTMLElement> {
 }
 
 /** Presses the delete button of the open expense, and waits for the button that confirms. */
-async function askToDelete(wrapper: VueWrapper): Promise<HTMLElement> {
-  await part(wrapper, "delete").trigger("click");
+async function askToDelete(): Promise<HTMLElement> {
+  await part("delete").trigger("click");
 
   return await confirmButton();
 }
@@ -681,23 +702,22 @@ describe("deleting an expense", () => {
   const taxi = expenseOf(1, { title: "Taxi" });
   const museum = expenseOf(2, { title: "Museum" });
 
-  /* On a large window the expense also shows beside the list, which its deletion closes. */
-  test.each([
-    ["normal", EXPENSES_PATH],
-    ["large", pathOf(taxi)],
-  ] as const)("deletes an expense from the menu of its row, once confirmed (%s)", async (layout, path) => {
-    const { wrapper, router } = await openTrip(WIDTHS[layout], path, [taxi, museum]);
-    const sent = recordSent();
+  test.each(["normal", "large"] as const)(
+    "deletes an expense from the menu of its row, once confirmed (%s)",
+    async (layout) => {
+      const { wrapper, router } = await openTrip(WIDTHS[layout], EXPENSES_PATH, [taxi, museum]);
+      const sent = recordSent();
 
-    (await menuItem(rowActions(wrapper, "Taxi"), enUS.expense.delete)).click();
-    (await confirmButton()).click();
+      (await menuItem(rowActions(wrapper, "Taxi"), enUS.expense.delete)).click();
+      (await confirmButton()).click();
 
-    await vi.waitFor(() => {
-      expect(sent).toMatchObject([{ type: "expense.delete", entityId: taxi.id, baseRev: 1 }]);
-      expect(router.currentRoute.value.path).toBe(EXPENSES_PATH);
-    });
-    expect(rowTexts(wrapper).some((text) => text.includes("Taxi"))).toBe(false);
-  });
+      await vi.waitFor(() => {
+        expect(sent).toMatchObject([{ type: "expense.delete", entityId: taxi.id, baseRev: 1 }]);
+        expect(router.currentRoute.value.path).toBe(EXPENSES_PATH);
+      });
+      expect(rowTexts(wrapper).some((text) => text.includes("Taxi"))).toBe(false);
+    },
+  );
 
   test.each(["phone", "normal", "large"] as const)(
     "sends the deletion once confirmed, and returns to the list without the expense (%s)",
@@ -713,7 +733,7 @@ describe("deleting an expense", () => {
         }),
       );
 
-      (await askToDelete(wrapper)).click();
+      (await askToDelete()).click();
 
       await vi.waitFor(() => {
         expect(router.currentRoute.value.path).toBe(EXPENSES_PATH);
@@ -725,26 +745,27 @@ describe("deleting an expense", () => {
   );
 
   test("deletes nothing when the question is closed", async () => {
-    const { wrapper, router } = await openTrip(WIDTHS.normal, pathOf(taxi), [taxi]);
-    await askToDelete(wrapper);
+    const { router } = await openTrip(WIDTHS.normal, pathOf(taxi), [taxi]);
+    await askToDelete();
 
-    document
-      .querySelector('[role="dialog"]')
+    /* The question opens over the modal of the expense, which stays. */
+    [...document.querySelectorAll('[role="dialog"]')]
+      .at(-1)
       ?.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
 
     await vi.waitFor(() => {
-      expect(document.querySelector('[role="dialog"]')).toBeNull();
+      expect(document.querySelectorAll('[role="dialog"]')).toHaveLength(1);
     });
     expect(router.currentRoute.value.path).toBe(pathOf(taxi));
-    expect(part(wrapper, "amount").text()).toBe("€90.00");
+    expect(part("amount").text()).toBe("€90.00");
   });
 
   test.each(["phone", "normal", "large"] as const)(
     "says that the open expense is gone once another member deleted it (%s)",
     async (layout) => {
-      const { wrapper } = await openTrip(WIDTHS[layout], pathOf(taxi), [taxi, museum]);
+      await openTrip(WIDTHS[layout], pathOf(taxi), [taxi, museum]);
       await vi.waitFor(() => {
-        expect(part(wrapper, "amount").text()).toBe("€90.00");
+        expect(part("amount").text()).toBe("€90.00");
       });
       server.use(
         http.get(`${GROUP_URL}/changes`, () =>
@@ -770,10 +791,10 @@ describe("deleting an expense", () => {
       await vi.waitFor(() => {
         // Repeated: coming back to the page while it is still synchronizing starts no other synchronization.
         document.dispatchEvent(new Event("visibilitychange"));
-        expect(wrapper.text()).toContain(enUS.expense.gone);
+        expect(screen().text()).toContain(enUS.expense.gone);
       });
-      expect(wrapper.find('[data-test="amount"]').exists()).toBe(false);
-      expect(wrapper.find('[data-test="delete"]').exists()).toBe(false);
+      expect(screen().find('[data-test="amount"]').exists()).toBe(false);
+      expect(screen().find('[data-test="delete"]').exists()).toBe(false);
     },
   );
 
@@ -806,12 +827,12 @@ describe("deleting an expense", () => {
     const { wrapper } = await mountShellAt(pathOf(taxi), undefined, database);
     await untilGroupShown(wrapper);
 
-    expect(wrapper.text()).toContain(enUS.states.loading);
-    expect(wrapper.text()).not.toContain(enUS.expense.gone);
+    expect(screen().text()).toContain(enUS.states.loading);
+    expect(screen().text()).not.toContain(enUS.expense.gone);
 
     caughtUp.resolve();
     await vi.waitFor(() => {
-      expect(wrapper.get("h2").text()).toBe("Taxi");
+      expect(screen().get('[role="dialog"] h2').text()).toBe("Taxi");
     });
   });
 
@@ -819,7 +840,7 @@ describe("deleting an expense", () => {
     const { wrapper } = await openTrip(WIDTHS.normal, pathOf(taxi), [taxi]);
     server.use(http.post(`${GROUP_URL}/mutations`, () => errorResponse(500, "internal_error")));
 
-    (await askToDelete(wrapper)).click();
+    (await askToDelete()).click();
 
     await vi.waitFor(() => {
       expect(wrapper.text()).toContain(enUS.errors.codes.internalError);

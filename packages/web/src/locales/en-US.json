@@ -109,7 +109,11 @@
     "more": "More",
     "participants": "No participants | {count} participant | {count} participants",
     "invite": "Invite",
-    "participantsTitle": "Participants"
+    "participantsTitle": "Participants",
+    "addExpense": "Add an expense",
+    "addReimbursement": "Add a reimbursement",
+    "addChoices": "Add an expense or a reimbursement",
+    "otherAdditions": "Other ways to add"
   },
   "sync": {
     "rejected": "Your change to {entity} was refused.",
@@ -164,7 +168,6 @@
   },
   "groupForm": {
     "title": "New group",
-    "information": "Information",
     "fields": {
       "title": "Title",
       "icon": "Icon",
@@ -172,7 +175,7 @@
       "currency": "Currency"
     },
     "placeholders": {
-      "title": "Italy trip",
+      "title": "Group",
       "participant": "Name"
     },
     "currencyOption": "{name} ({symbol})",
@@ -186,7 +189,7 @@
     "removeMe": "This participant is you. Choose “This is me” on another one to remove it.",
     "removeOnlyParticipant": "You are the only participant. Add another one first.",
     "cancel": "Cancel",
-    "submit": "Create the group",
+    "submit": "Create",
     "errors": {
       "required": "This field is required.",
       "titleTooLong": "The title has at most {max} characters.",
@@ -304,6 +307,9 @@
   },
   "expense": {
     "new": "New expense",
+    "newReimbursement": "New reimbursement",
+    "unknownSplit": "This expense cannot be edited here",
+    "unknownSplitDescription": "It is split in a way this version of spendid does not know. Update spendid to edit or copy it.",
     "title": "Expense",
     "back": "Back",
     "reimbursement": "Reimbursement",
@@ -311,12 +317,12 @@
     "unknownParticipant": "Unknown participant",
     "paidBy": "Paid by",
     "receivedBy": "Received by",
-    "shares": "Shares",
-    "split": {
-      "even": "Shares (even)",
-      "shares": "Shares (by weight)",
-      "amounts": "Shares (by amount)",
-      "percentages": "Shares (by percentage)"
+    "paidFor": "Paid for",
+    "splitMethods": {
+      "even": "Split evenly",
+      "shares": "Split by shares",
+      "amounts": "Split by amounts",
+      "percentages": "Split by percentages"
     },
     "weight": "{count} share | {count} share | {count} shares",
     "addedBy": "Added by {name} on {date}",
@@ -332,6 +338,73 @@
     "confirmDelete": "Delete the expense",
     "gone": "This expense is no longer available",
     "goneDescription": "It was deleted, perhaps by another member of the group."
+  },
+  "expenseForm": {
+    "changed": {
+      "title": "Someone changed this expense",
+      "description": "Another member changed it while you were editing it. Load their version, or save yours over it.",
+      "load": "Load their version",
+      "overwrite": "Save mine"
+    },
+    "fields": {
+      "title": "Title",
+      "amount": "Amount ({currency})",
+      "date": "Date",
+      "category": "Category",
+      "paidBy": "Paid by",
+      "from": "From",
+      "to": "To",
+      "payerMode": "Payers",
+      "splitMethod": "Split method",
+      "description": "Description"
+    },
+    "methods": {
+      "even": "Even",
+      "shares": "Shares",
+      "amounts": "Amounts",
+      "percentages": "Percentages"
+    },
+    "placeholders": {
+      "title": "Expense",
+      "reimbursement": "Reimbursement"
+    },
+    "meOption": "{name} (me)",
+    "payerModes": {
+      "one": "One",
+      "several": "Several"
+    },
+    "paidAmount": "Amount paid by {name}",
+    "paidFor": "Paid for",
+    "weightOf": "Shares of {name}",
+    "amountOf": "Amount of {name}",
+    "percentageOf": "Percentage of {name}",
+    "percentSign": "%",
+    "cancel": "Cancel",
+    "create": "Create",
+    "edit": "Edit",
+    "errors": {
+      "required": "This field is required.",
+      "titleTooLong": "The title has at most {max} characters.",
+      "descriptionTooLong": "The description has at most {max} characters.",
+      "date": "Choose a date.",
+      "amount": "Enter an amount such as {example}.",
+      "amountZero": "Enter an amount greater than zero.",
+      "amountTooLarge": "An amount is at most {max}.",
+      "payer": "Choose who paid.",
+      "noPayer": "Enter what at least one participant paid.",
+      "payersShort": "{amount} paid by nobody yet.",
+      "payersOver": "The payers paid {amount} more than the amount.",
+      "recipient": "Choose who received the money.",
+      "sameRecipient": "Choose someone other than who paid.",
+      "noneConcerned": "Choose at least one participant.",
+      "weight": "Enter a whole number from {min} to {max}.",
+      "percentage": "Enter a percentage from {min} to {max}.",
+      "amountsShort": "{amount} left to split.",
+      "amountsOver": "The amounts exceed the total by {amount}.",
+      "percentagesShort": "{amount} left to split.",
+      "percentagesOver": "The percentages exceed 100% by {amount}.",
+      "unsplittable": "These shares cannot be computed."
+    }
   },
   "participant": {
     "me": "Me",
