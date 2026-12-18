@@ -2,15 +2,14 @@ import { describe, expect, test } from "bun:test";
 import { readdirSync, readFileSync } from "node:fs";
 import { basename, join, relative } from "node:path";
 import { z } from "zod";
-import { API_PREFIX } from "../src/utils/openapi";
-import { generatedOperationSchema, readExportedOperations } from "./exported-document";
+import { generatedOperationSchema, readExportedOperations, servedPath } from "./exported-document";
 import type { ExportedOperation } from "./exported-document";
 
 /** Folder of the Bruno collection, one `.bru` file per route, named after the operationId of the route. */
 const COLLECTION_DIR = join(import.meta.dir, "..", "..", "..", "bruno", "spendid");
 
-/** Prefix of the URL of a request to the versioned API; the authentication requests have another one. */
-const API_URL_PREFIX = `{{baseUrl}}${API_PREFIX}`;
+/** Prefix of the URL of every request: the root of the instance, followed by the path that serves the route. */
+const BASE_URL_VARIABLE = "{{baseUrl}}";
 
 /** Folder of the environments of the collection, which hold variables and no request. */
 const ENVIRONMENTS_DIR = "environments";
@@ -18,9 +17,17 @@ const ENVIRONMENTS_DIR = "environments";
 /**
  * Value of a variable in a body, a random identifier as the pre-request scripts of the collection set.
  *
- * Every variable that a body of the collection sends is an identifier: of a group, a participant, a mutation…
+ * Every variable that a body of the collection sends is an identifier (of a group, a participant, a mutation…), except
+ * those of {@link VARIABLE_SAMPLES}.
  */
 const VARIABLE_VALUE = "3f1c0a52-8a4e-4d61-9a0b-6f2a1c9e7b10";
+
+/** Sample value of each variable of the environment that a body sends and that is not an identifier. */
+const VARIABLE_SAMPLES: Readonly<Record<string, string>> = {
+  baseUrl: "http://localhost:3000",
+  email: "alice@example.org",
+  password: "correct horse",
+};
 
 /** Value of a file field of a multipart body, which the document declares as a binary string. */
 const FILE_FIELD_VALUE = "binary";
@@ -151,7 +158,7 @@ function pathShape(path: string): string {
 }
 
 function urlPath(request: BrunoRequest): string {
-  return request.url.slice(API_URL_PREFIX.length).split("?")[0] ?? "";
+  return request.url.slice(BASE_URL_VARIABLE.length).split("?")[0] ?? "";
 }
 
 function queryNames(request: BrunoRequest): readonly string[] {
@@ -181,7 +188,14 @@ function sentBody(request: BrunoRequest): unknown {
 
   const body = z
     .record(z.string(), z.unknown())
-    .parse(JSON.parse((request.jsonBody ?? "").replaceAll(/\{\{\w+\}\}/g, VARIABLE_VALUE)));
+    .parse(
+      JSON.parse(
+        (request.jsonBody ?? "").replaceAll(
+          /\{\{(\w+)\}\}/g,
+          (_variable, name: string) => VARIABLE_SAMPLES[name] ?? VARIABLE_VALUE,
+        ),
+      ),
+    );
 
   for (const [field, variable] of Object.entries(request.scriptFields)) {
     body[field] = scriptVariableSample(variable);
@@ -192,7 +206,7 @@ function sentBody(request: BrunoRequest): unknown {
 
 const operations = readExportedOperations();
 const allRequests = readRequests();
-const requests = allRequests.filter((request) => request.url.startsWith(API_URL_PREFIX));
+const requests = allRequests.filter((request) => request.url.startsWith(BASE_URL_VARIABLE));
 const requestsByName = new Map(requests.map((request) => [request.name, request]));
 
 function requestOf(operation: ExportedOperation): BrunoRequest {
@@ -216,7 +230,7 @@ describe("Bruno collection", () => {
     expect(missing).toEqual([]);
   });
 
-  test("every request of the versioned API is named after an operation of the exported document", () => {
+  test("every request is named after an operation of the exported document", () => {
     const names = new Set(operations.map((operation) => kebabCase(operation.operationId)));
 
     expect(requests.filter((request) => !names.has(request.name)).map((request) => request.file)).toEqual([]);
@@ -237,7 +251,7 @@ describe("Bruno collection", () => {
       .map((parameter) => parameter.name);
 
     expect(request.method).toBe(operation.method);
-    expect(pathShape(urlPath(request))).toBe(pathShape(operation.path));
+    expect(pathShape(urlPath(request))).toBe(pathShape(servedPath(operation)));
     expect(documentedQuery).toEqual(expect.arrayContaining([...queryNames(request)]));
   });
 

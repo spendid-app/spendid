@@ -6,6 +6,7 @@ import 'exports.dart'
     as clients
     show
         AccountClient,
+        AuthenticationClient,
         GroupDataClient,
         GroupsClient,
         ImportAndExportClient,
@@ -31,6 +32,7 @@ final class Api {
   final transport.Dio _client;
 
   late final clients.AccountClient account = clients.AccountClient(_client);
+  late final clients.AuthenticationClient authentication = clients.AuthenticationClient(_client);
   late final clients.GroupDataClient groupData = clients.GroupDataClient(_client);
   late final clients.GroupsClient groups = clients.GroupsClient(_client);
   late final clients.ImportAndExportClient importAndExport = clients.ImportAndExportClient(_client);

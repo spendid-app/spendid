@@ -1,0 +1,23 @@
+meta {
+  name: End the other sessions
+  type: http
+  seq: 10
+}
+
+post {
+  url: {{baseUrl}}/auth/revoke-other-sessions
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token}}
+}
+
+headers {
+  Origin: {{baseUrl}}
+}
+
+docs {
+  Keeps only the session of the token variable.
+}

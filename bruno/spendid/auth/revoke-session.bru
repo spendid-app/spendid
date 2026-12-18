@@ -1,0 +1,29 @@
+meta {
+  name: End a session
+  type: http
+  seq: 9
+}
+
+post {
+  url: {{baseUrl}}/auth/revoke-session
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token}}
+}
+
+headers {
+  Origin: {{baseUrl}}
+}
+
+body:json {
+  {
+    "token": "{{sessionToken}}"
+  }
+}
+
+docs {
+  Set the sessionToken variable to a token that "List the sessions" answers.
+}

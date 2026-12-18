@@ -11,6 +11,8 @@ import { GROUP_PROBE_PATH, MEMBER_PROBE_PATH, OWNER_PROBE_BODY, OWNER_PROBE_PATH
 export type DocumentedRoute = {
   readonly method: string;
   readonly path: string;
+  /** Path that the path of the route is under: the versioned API when absent. */
+  readonly basePath?: string;
 };
 
 /** Names a route as `METHOD path`. */

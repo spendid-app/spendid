@@ -102,13 +102,14 @@ class SynchronizationClient {
 
   /// Read the activity
   ///
-  /// Entries of the log of the group, newest first, without the state of their entities.
+  /// Entries of the log of the group, newest first, without the state of their entities. With expenseId, the entries of that expense alone.
   Future<models.ActivityPage> readActivity({
     Map<String, Object?> extra = const {},
     CancelToken? cancelToken,
     Options? options,
     required String groupId,
     int? before,
+    String? expenseId,
     int? limit,
   }) async {
     if (const {'', '.', '..'}.contains(Uri.encodeComponent(groupId))) {
@@ -124,7 +125,11 @@ class SynchronizationClient {
     final response = await _transport.request<dynamic>(
       "/groups/" + Uri.encodeComponent(groupId) + "/activity",
       options: _options,
-      queryParameters: <String, Object?>{if (before != null) "before": before, if (limit != null) "limit": limit},
+      queryParameters: <String, Object?>{
+        if (before != null) "before": before,
+        if (expenseId != null) "expenseId": expenseId,
+        if (limit != null) "limit": limit,
+      },
       cancelToken: cancelToken,
     );
     return models.ActivityPage.fromJson(response.data as Map<String, Object?>);

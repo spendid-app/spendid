@@ -21,3 +21,15 @@ export const CHANGE_PASSWORD_PATH = "/change-password";
 
 /** Path of the route of better-auth that checks the password of the signed-in account. */
 export const VERIFY_PASSWORD_PATH = "/verify-password";
+
+/** Path of the route of better-auth that ends the session of the request. */
+export const SIGN_OUT_PATH = "/sign-out";
+
+/** Path of the route of better-auth that lists the sessions of the signed-in account. */
+export const LIST_SESSIONS_PATH = "/list-sessions";
+
+/** Path of the route of better-auth that ends one session of the signed-in account. */
+export const REVOKE_SESSION_PATH = "/revoke-session";
+
+/** Path of the route of better-auth that ends every session of the signed-in account but that of the request. */
+export const REVOKE_OTHER_SESSIONS_PATH = "/revoke-other-sessions";

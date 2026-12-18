@@ -2,6 +2,7 @@ import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import type { OpenAPIHono, z } from "@hono/zod-openapi";
 import { ERROR_CODES } from "@spendid/shared";
 import type { AppConfig } from "../src/app";
+import { AUTH_PREFIX } from "../src/auth/paths";
 import { migrateToLatest } from "../src/db/migrator";
 import { errorBodySchema } from "../src/models/error";
 import { groupSchema } from "../src/models/groups";
@@ -78,6 +79,11 @@ function appConfigFor(setup: WebClientSetup): Omit<AppConfig, "accounts"> {
 
 function isGroupPath(path: string): boolean {
   return path === GROUP_PATH_PREFIX || path.startsWith(`${GROUP_PATH_PREFIX}/`);
+}
+
+/** Whether a path is one of the authentication routes, which better-auth serves outside the versioned API. */
+function isAuthPath(path: string): boolean {
+  return path.startsWith(`${AUTH_PREFIX}/`);
 }
 
 /** Lists the routes of an OpenAPI document whose path a filter keeps. */
@@ -425,7 +431,7 @@ describe.each(AUTHORIZATION_SETUPS)("authorization of the routes outside the gro
 
   test("without a session, only the public routes answer; every other one answers 401 unauthenticated", async () => {
     const response = await app.request(`${API_PREFIX}${OPENAPI_DOC_PATH}`);
-    const documented = documentedRoutes(await response.json(), (path) => !isGroupPath(path));
+    const documented = documentedRoutes(await response.json(), (path) => !isGroupPath(path) && !isAuthPath(path));
     const publicKeys = new Set(PUBLIC_ROUTES.map(routeKey));
     const outcomes = await Promise.all(
       documented.map(async (route) => {

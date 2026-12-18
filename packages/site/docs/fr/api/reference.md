@@ -29,17 +29,9 @@ Tout ce que fait un client passe par cette API HTTP. Les routes et les schémas 
 
 ## Authentification
 
-Chaque route de `/v1`, sauf `GET /v1/doc` et `GET /v1/server`, demande une session. Les comptes et les sessions sont sous `/auth`, que ce document ne décrit pas.
+Chaque route de `/v1`, sauf `GET /v1/doc` et `GET /v1/server`, demande une session. Les comptes et les sessions sont sous `/auth`, hors de `/v1`.
 
-| Route                               | Corps                                                       | Effet                                                                                         |
-| ----------------------------------- | ----------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
-| `POST /auth/sign-up/email`          | `email`, `password`, `name`, `locale?`, `registrationCode?` | Crée un compte, voir [inscription](../self-hosting/configuration#inscription)                 |
-| `POST /auth/sign-in/email`          | `email`, `password`                                         | Ouvre une session                                                                             |
-| `POST /auth/sign-out`               | aucun                                                       | Ferme la session actuelle                                                                     |
-| `GET /auth/list-sessions`           |                                                             | Liste les sessions du compte                                                                  |
-| `POST /auth/revoke-session`         | `token`                                                     | Ferme l'une d'elles                                                                           |
-| `POST /auth/change-password`        | `currentPassword`, `newPassword`                            | Change le mot de passe et ferme les autres sessions                                           |
-| `POST /auth/request-password-reset` | `email`                                                     | Envoie un lien de réinitialisation ; demande l'[e-mail](../self-hosting/configuration#e-mail) |
+La rubrique <a href="./explorer#tag/authentication/POST/auth/sign-up/email" target="_blank">Authentication</a> de l'explorateur liste les routes et leurs corps ; voir [l'inscription](../self-hosting/configuration#inscription) et [l'e-mail](../self-hosting/configuration#e-mail).
 
 Un mot de passe compte de 10 à 128 caractères. Avec l'e-mail configuré, un compte confirme son adresse avant de pouvoir se connecter.
 

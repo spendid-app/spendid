@@ -4,8 +4,8 @@ import * as z from 'zod';
 
 import { type Client, type ClientMeta, formDataBodySerializer, type Options as Options2, type RequestResult, type ServerSentEventsResult, type TDataShape } from './client';
 import { client } from './client.gen';
-import type { AddPaymentMethodData, AddPaymentMethodErrors, AddPaymentMethodResponses, ApplyMutationsData, ApplyMutationsErrors, ApplyMutationsResponses, ArchiveGroupData, ArchiveGroupErrors, ArchiveGroupResponses, CreateGroupData, CreateGroupErrors, CreateGroupResponses, DeleteAccountData, DeleteAccountErrors, DeleteAccountResponses, DeleteAttachmentData, DeleteAttachmentErrors, DeleteAttachmentResponses, DeleteGroupData, DeleteGroupErrors, DeleteGroupResponses, DeletePaymentMethodData, DeletePaymentMethodErrors, DeletePaymentMethodResponses, DownloadAttachmentData, DownloadAttachmentErrors, DownloadAttachmentResponses, DownloadAvatarData, DownloadAvatarErrors, DownloadAvatarResponses, ExportAccountData, ExportAccountErrors, ExportAccountResponses, ExportGroupCsvData, ExportGroupCsvErrors, ExportGroupCsvResponses, ExportGroupJsonData, ExportGroupJsonErrors, ExportGroupJsonResponses, GetBalancesData, GetBalancesErrors, GetBalancesResponses, GetGroupData, GetGroupErrors, GetGroupResponses, GetProfileData, GetProfileErrors, GetProfileResponses, GetServerInfoData, GetServerInfoResponses, ImportGroupData, ImportGroupErrors, ImportGroupResponses, JoinGroupData, JoinGroupErrors, JoinGroupResponses, LeaveGroupData, LeaveGroupErrors, LeaveGroupResponses, ListAttachmentsData, ListAttachmentsErrors, ListAttachmentsResponses, ListCategoriesData, ListCategoriesErrors, ListCategoriesResponses, ListGroupsData, ListGroupsErrors, ListGroupsResponses, ListParticipantsData, ListParticipantsErrors, ListParticipantsResponses, ListPaymentMethodReadsData, ListPaymentMethodReadsErrors, ListPaymentMethodReadsResponses, ListPaymentMethodsData, ListPaymentMethodsErrors, ListPaymentMethodsResponses, OpenEventsData, OpenEventsErrors, OpenEventsResponse, OpenEventsResponses, PreviewInvitationData, PreviewInvitationErrors, PreviewInvitationResponses, ReadActivityData, ReadActivityErrors, ReadActivityResponses, ReadChangesData, ReadChangesErrors, ReadChangesResponses, ReadParticipantPaymentMethodsData, ReadParticipantPaymentMethodsErrors, ReadParticipantPaymentMethodsResponses, ReadRecentActivityData, ReadRecentActivityErrors, ReadRecentActivityResponses, ReadSnapshotData, ReadSnapshotErrors, ReadSnapshotResponses, RegenerateInvitationData, RegenerateInvitationErrors, RegenerateInvitationResponses, RemoveAvatarData, RemoveAvatarErrors, RemoveAvatarResponses, RemoveMemberData, RemoveMemberErrors, RemoveMemberResponses, ReplaceAvatarData, ReplaceAvatarErrors, ReplaceAvatarResponses, TransferOwnershipData, TransferOwnershipErrors, TransferOwnershipResponses, UnarchiveGroupData, UnarchiveGroupErrors, UnarchiveGroupResponses, UpdatePaymentMethodData, UpdatePaymentMethodErrors, UpdatePaymentMethodResponses, UpdateProfileData, UpdateProfileErrors, UpdateProfileResponses, UploadAttachmentData, UploadAttachmentErrors, UploadAttachmentResponses } from './types.gen';
-import { zAddPaymentMethodBody, zAddPaymentMethodResponse, zApplyMutationsBody, zApplyMutationsPath, zApplyMutationsResponse, zArchiveGroupPath, zArchiveGroupResponse, zCreateGroupBody, zCreateGroupResponse, zDeleteAccountResponse, zDeleteAttachmentPath, zDeleteAttachmentResponse, zDeleteGroupPath, zDeleteGroupResponse, zDeletePaymentMethodPath, zDeletePaymentMethodResponse, zDownloadAttachmentPath, zDownloadAttachmentQuery, zDownloadAttachmentResponse, zDownloadAvatarPath, zDownloadAvatarResponse, zExportAccountResponse, zExportGroupCsvPath, zExportGroupCsvResponse, zExportGroupJsonPath, zExportGroupJsonResponse, zGetBalancesPath, zGetBalancesResponse, zGetGroupPath, zGetGroupResponse, zGetProfileResponse, zGetServerInfoResponse, zImportGroupBody, zImportGroupResponse, zJoinGroupBody, zJoinGroupPath, zJoinGroupResponse, zLeaveGroupPath, zLeaveGroupResponse, zListAttachmentsPath, zListAttachmentsResponse, zListCategoriesPath, zListCategoriesResponse, zListGroupsQuery, zListGroupsResponse, zListParticipantsPath, zListParticipantsResponse, zListPaymentMethodReadsQuery, zListPaymentMethodReadsResponse, zListPaymentMethodsResponse, zOpenEventsResponse, zPreviewInvitationPath, zPreviewInvitationResponse, zReadActivityPath, zReadActivityQuery, zReadActivityResponse, zReadChangesPath, zReadChangesQuery, zReadChangesResponse, zReadParticipantPaymentMethodsPath, zReadParticipantPaymentMethodsResponse, zReadRecentActivityQuery, zReadRecentActivityResponse, zReadSnapshotPath, zReadSnapshotQuery, zReadSnapshotResponse, zRegenerateInvitationPath, zRegenerateInvitationResponse, zRemoveAvatarResponse, zRemoveMemberPath, zRemoveMemberResponse, zReplaceAvatarBody, zReplaceAvatarResponse, zTransferOwnershipBody, zTransferOwnershipPath, zTransferOwnershipResponse, zUnarchiveGroupPath, zUnarchiveGroupResponse, zUpdatePaymentMethodBody, zUpdatePaymentMethodPath, zUpdatePaymentMethodResponse, zUpdateProfileBody, zUpdateProfileResponse, zUploadAttachmentBody, zUploadAttachmentPath, zUploadAttachmentResponse } from './zod.gen';
+import type { AddPaymentMethodData, AddPaymentMethodErrors, AddPaymentMethodResponses, ApplyMutationsData, ApplyMutationsErrors, ApplyMutationsResponses, ArchiveGroupData, ArchiveGroupErrors, ArchiveGroupResponses, ChangePasswordData, ChangePasswordErrors, ChangePasswordResponses, CreateGroupData, CreateGroupErrors, CreateGroupResponses, DeleteAccountData, DeleteAccountErrors, DeleteAccountResponses, DeleteAttachmentData, DeleteAttachmentErrors, DeleteAttachmentResponses, DeleteGroupData, DeleteGroupErrors, DeleteGroupResponses, DeletePaymentMethodData, DeletePaymentMethodErrors, DeletePaymentMethodResponses, DownloadAttachmentData, DownloadAttachmentErrors, DownloadAttachmentResponses, DownloadAvatarData, DownloadAvatarErrors, DownloadAvatarResponses, ExportAccountData, ExportAccountErrors, ExportAccountResponses, ExportGroupCsvData, ExportGroupCsvErrors, ExportGroupCsvResponses, ExportGroupJsonData, ExportGroupJsonErrors, ExportGroupJsonResponses, GetBalancesData, GetBalancesErrors, GetBalancesResponses, GetGroupData, GetGroupErrors, GetGroupResponses, GetProfileData, GetProfileErrors, GetProfileResponses, GetServerInfoData, GetServerInfoResponses, ImportGroupData, ImportGroupErrors, ImportGroupResponses, JoinGroupData, JoinGroupErrors, JoinGroupResponses, LeaveGroupData, LeaveGroupErrors, LeaveGroupResponses, ListAttachmentsData, ListAttachmentsErrors, ListAttachmentsResponses, ListCategoriesData, ListCategoriesErrors, ListCategoriesResponses, ListGroupsData, ListGroupsErrors, ListGroupsResponses, ListParticipantsData, ListParticipantsErrors, ListParticipantsResponses, ListPaymentMethodReadsData, ListPaymentMethodReadsErrors, ListPaymentMethodReadsResponses, ListPaymentMethodsData, ListPaymentMethodsErrors, ListPaymentMethodsResponses, ListSessionsData, ListSessionsErrors, ListSessionsResponses, OpenEventsData, OpenEventsErrors, OpenEventsResponse, OpenEventsResponses, PreviewInvitationData, PreviewInvitationErrors, PreviewInvitationResponses, ReadActivityData, ReadActivityErrors, ReadActivityResponses, ReadChangesData, ReadChangesErrors, ReadChangesResponses, ReadParticipantPaymentMethodsData, ReadParticipantPaymentMethodsErrors, ReadParticipantPaymentMethodsResponses, ReadRecentActivityData, ReadRecentActivityErrors, ReadRecentActivityResponses, ReadSnapshotData, ReadSnapshotErrors, ReadSnapshotResponses, RegenerateInvitationData, RegenerateInvitationErrors, RegenerateInvitationResponses, RemoveAvatarData, RemoveAvatarErrors, RemoveAvatarResponses, RemoveMemberData, RemoveMemberErrors, RemoveMemberResponses, ReplaceAvatarData, ReplaceAvatarErrors, ReplaceAvatarResponses, RequestPasswordResetData, RequestPasswordResetErrors, RequestPasswordResetResponses, ResetPasswordData, ResetPasswordErrors, ResetPasswordResponses, RevokeOtherSessionsData, RevokeOtherSessionsErrors, RevokeOtherSessionsResponses, RevokeSessionData, RevokeSessionErrors, RevokeSessionResponses, SendVerificationEmailData, SendVerificationEmailErrors, SendVerificationEmailResponses, SignInData, SignInErrors, SignInResponses, SignOutData, SignOutErrors, SignOutResponses, SignUpData, SignUpErrors, SignUpResponses, TransferOwnershipData, TransferOwnershipErrors, TransferOwnershipResponses, UnarchiveGroupData, UnarchiveGroupErrors, UnarchiveGroupResponses, UpdatePaymentMethodData, UpdatePaymentMethodErrors, UpdatePaymentMethodResponses, UpdateProfileData, UpdateProfileErrors, UpdateProfileResponses, UploadAttachmentData, UploadAttachmentErrors, UploadAttachmentResponses } from './types.gen';
+import { zAddPaymentMethodBody, zAddPaymentMethodResponse, zApplyMutationsBody, zApplyMutationsPath, zApplyMutationsResponse, zArchiveGroupPath, zArchiveGroupResponse, zChangePasswordBody, zChangePasswordResponse, zCreateGroupBody, zCreateGroupResponse, zDeleteAccountResponse, zDeleteAttachmentPath, zDeleteAttachmentResponse, zDeleteGroupPath, zDeleteGroupResponse, zDeletePaymentMethodPath, zDeletePaymentMethodResponse, zDownloadAttachmentPath, zDownloadAttachmentQuery, zDownloadAttachmentResponse, zDownloadAvatarPath, zDownloadAvatarResponse, zExportAccountResponse, zExportGroupCsvPath, zExportGroupCsvResponse, zExportGroupJsonPath, zExportGroupJsonResponse, zGetBalancesPath, zGetBalancesResponse, zGetGroupPath, zGetGroupResponse, zGetProfileResponse, zGetServerInfoResponse, zImportGroupBody, zImportGroupResponse, zJoinGroupBody, zJoinGroupPath, zJoinGroupResponse, zLeaveGroupPath, zLeaveGroupResponse, zListAttachmentsPath, zListAttachmentsResponse, zListCategoriesPath, zListCategoriesResponse, zListGroupsQuery, zListGroupsResponse, zListParticipantsPath, zListParticipantsResponse, zListPaymentMethodReadsQuery, zListPaymentMethodReadsResponse, zListPaymentMethodsResponse, zListSessionsResponse, zOpenEventsResponse, zPreviewInvitationPath, zPreviewInvitationResponse, zReadActivityPath, zReadActivityQuery, zReadActivityResponse, zReadChangesPath, zReadChangesQuery, zReadChangesResponse, zReadParticipantPaymentMethodsPath, zReadParticipantPaymentMethodsResponse, zReadRecentActivityQuery, zReadRecentActivityResponse, zReadSnapshotPath, zReadSnapshotQuery, zReadSnapshotResponse, zRegenerateInvitationPath, zRegenerateInvitationResponse, zRemoveAvatarResponse, zRemoveMemberPath, zRemoveMemberResponse, zReplaceAvatarBody, zReplaceAvatarResponse, zRequestPasswordResetBody, zRequestPasswordResetResponse, zResetPasswordBody, zResetPasswordResponse, zRevokeOtherSessionsResponse, zRevokeSessionBody, zRevokeSessionResponse, zSendVerificationEmailBody, zSendVerificationEmailResponse, zSignInBody, zSignInResponse, zSignOutResponse, zSignUpBody, zSignUpResponse, zTransferOwnershipBody, zTransferOwnershipPath, zTransferOwnershipResponse, zUnarchiveGroupPath, zUnarchiveGroupResponse, zUpdatePaymentMethodBody, zUpdatePaymentMethodPath, zUpdatePaymentMethodResponse, zUpdateProfileBody, zUpdateProfileResponse, zUploadAttachmentBody, zUploadAttachmentPath, zUploadAttachmentResponse } from './zod.gen';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
     /**
@@ -724,5 +724,193 @@ export const getServerInfo = <ThrowOnError extends boolean = false>(options?: Op
     }).parseAsync(data),
     responseValidator: async (data) => await zGetServerInfoResponse.parseAsync(data),
     url: '/server',
+    ...options
+});
+
+/**
+ * Create an account
+ *
+ * Creates an account with an e-mail address and a password, if the registration mode of the instance lets it in. When the server sends e-mails, the account confirms its address first and no session opens, and an address already used answers the same, so that it does not tell which addresses have an account. Otherwise the session opens at once: a session cookie for a browser, the token in set-auth-token for an app.
+ */
+export const signUp = <ThrowOnError extends boolean = false>(options: Options<SignUpData, ThrowOnError>): RequestResult<SignUpResponses, SignUpErrors, ThrowOnError> => (options.client ?? client).post<SignUpResponses, SignUpErrors, ThrowOnError>({
+    requestValidator: async (data) => await z.object({
+        body: zSignUpBody,
+        path: z.never().optional(),
+        query: z.never().optional()
+    }).parseAsync(data),
+    responseValidator: async (data) => await zSignUpResponse.parseAsync(data),
+    url: '/auth/sign-up/email',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Sign in
+ *
+ * Opens a session with an e-mail address and a password: a session cookie for a browser, the token in set-auth-token for an app. Signing in cancels a pending deletion of the account.
+ */
+export const signIn = <ThrowOnError extends boolean = false>(options: Options<SignInData, ThrowOnError>): RequestResult<SignInResponses, SignInErrors, ThrowOnError> => (options.client ?? client).post<SignInResponses, SignInErrors, ThrowOnError>({
+    requestValidator: async (data) => await z.object({
+        body: zSignInBody,
+        path: z.never().optional(),
+        query: z.never().optional()
+    }).parseAsync(data),
+    responseValidator: async (data) => await zSignInResponse.parseAsync(data),
+    url: '/auth/sign-in/email',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Sign out
+ *
+ * Ends the session of the request, which also ends the event stream of its device.
+ */
+export const signOut = <ThrowOnError extends boolean = false>(options?: Options<SignOutData, ThrowOnError>): RequestResult<SignOutResponses, SignOutErrors, ThrowOnError> => (options?.client ?? client).post<SignOutResponses, SignOutErrors, ThrowOnError>({
+    requestValidator: async (data) => await z.object({
+        body: z.never().optional(),
+        path: z.never().optional(),
+        query: z.never().optional()
+    }).parseAsync(data),
+    responseValidator: async (data) => await zSignOutResponse.parseAsync(data),
+    url: '/auth/sign-out',
+    ...options
+});
+
+/**
+ * Ask for a password reset
+ *
+ * Sends a link to reset the password to the address, only when the server sends e-mails. It answers the same whether the address has an account or not.
+ */
+export const requestPasswordReset = <ThrowOnError extends boolean = false>(options: Options<RequestPasswordResetData, ThrowOnError>): RequestResult<RequestPasswordResetResponses, RequestPasswordResetErrors, ThrowOnError> => (options.client ?? client).post<RequestPasswordResetResponses, RequestPasswordResetErrors, ThrowOnError>({
+    requestValidator: async (data) => await z.object({
+        body: zRequestPasswordResetBody,
+        path: z.never().optional(),
+        query: z.never().optional()
+    }).parseAsync(data),
+    responseValidator: async (data) => await zRequestPasswordResetResponse.parseAsync(data),
+    url: '/auth/request-password-reset',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Reset the password
+ *
+ * Sets a new password from the token of a reset link. Every session of the account ends.
+ */
+export const resetPassword = <ThrowOnError extends boolean = false>(options: Options<ResetPasswordData, ThrowOnError>): RequestResult<ResetPasswordResponses, ResetPasswordErrors, ThrowOnError> => (options.client ?? client).post<ResetPasswordResponses, ResetPasswordErrors, ThrowOnError>({
+    requestValidator: async (data) => await z.object({
+        body: zResetPasswordBody,
+        path: z.never().optional(),
+        query: z.never().optional()
+    }).parseAsync(data),
+    responseValidator: async (data) => await zResetPasswordResponse.parseAsync(data),
+    url: '/auth/reset-password',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Change the password
+ *
+ * Sets a new password for the signed-in account. Every session of the account ends and a new one opens for the request: a session cookie for a browser, the token in set-auth-token for an app.
+ */
+export const changePassword = <ThrowOnError extends boolean = false>(options: Options<ChangePasswordData, ThrowOnError>): RequestResult<ChangePasswordResponses, ChangePasswordErrors, ThrowOnError> => (options.client ?? client).post<ChangePasswordResponses, ChangePasswordErrors, ThrowOnError>({
+    requestValidator: async (data) => await z.object({
+        body: zChangePasswordBody,
+        path: z.never().optional(),
+        query: z.never().optional()
+    }).parseAsync(data),
+    responseValidator: async (data) => await zChangePasswordResponse.parseAsync(data),
+    url: '/auth/change-password',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Send the verification link
+ *
+ * Sends the link that confirms an address again, only when the server sends e-mails.
+ */
+export const sendVerificationEmail = <ThrowOnError extends boolean = false>(options: Options<SendVerificationEmailData, ThrowOnError>): RequestResult<SendVerificationEmailResponses, SendVerificationEmailErrors, ThrowOnError> => (options.client ?? client).post<SendVerificationEmailResponses, SendVerificationEmailErrors, ThrowOnError>({
+    requestValidator: async (data) => await z.object({
+        body: zSendVerificationEmailBody,
+        path: z.never().optional(),
+        query: z.never().optional()
+    }).parseAsync(data),
+    responseValidator: async (data) => await zSendVerificationEmailResponse.parseAsync(data),
+    url: '/auth/send-verification-email',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * List the sessions
+ *
+ * The open sessions of the signed-in account, one for each device or browser signed in.
+ */
+export const listSessions = <ThrowOnError extends boolean = false>(options?: Options<ListSessionsData, ThrowOnError>): RequestResult<ListSessionsResponses, ListSessionsErrors, ThrowOnError> => (options?.client ?? client).get<ListSessionsResponses, ListSessionsErrors, ThrowOnError>({
+    requestValidator: async (data) => await z.object({
+        body: z.never().optional(),
+        path: z.never().optional(),
+        query: z.never().optional()
+    }).parseAsync(data),
+    responseValidator: async (data) => await zListSessionsResponse.parseAsync(data),
+    url: '/auth/list-sessions',
+    ...options
+});
+
+/**
+ * End a session
+ *
+ * Ends one session of the signed-in account, which also ends the event stream of its device.
+ */
+export const revokeSession = <ThrowOnError extends boolean = false>(options: Options<RevokeSessionData, ThrowOnError>): RequestResult<RevokeSessionResponses, RevokeSessionErrors, ThrowOnError> => (options.client ?? client).post<RevokeSessionResponses, RevokeSessionErrors, ThrowOnError>({
+    requestValidator: async (data) => await z.object({
+        body: zRevokeSessionBody,
+        path: z.never().optional(),
+        query: z.never().optional()
+    }).parseAsync(data),
+    responseValidator: async (data) => await zRevokeSessionResponse.parseAsync(data),
+    url: '/auth/revoke-session',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * End the other sessions
+ *
+ * Ends every session of the signed-in account but that of the request.
+ */
+export const revokeOtherSessions = <ThrowOnError extends boolean = false>(options?: Options<RevokeOtherSessionsData, ThrowOnError>): RequestResult<RevokeOtherSessionsResponses, RevokeOtherSessionsErrors, ThrowOnError> => (options?.client ?? client).post<RevokeOtherSessionsResponses, RevokeOtherSessionsErrors, ThrowOnError>({
+    requestValidator: async (data) => await z.object({
+        body: z.never().optional(),
+        path: z.never().optional(),
+        query: z.never().optional()
+    }).parseAsync(data),
+    responseValidator: async (data) => await zRevokeOtherSessionsResponse.parseAsync(data),
+    url: '/auth/revoke-other-sessions',
     ...options
 });

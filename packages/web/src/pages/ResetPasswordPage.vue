@@ -25,7 +25,7 @@
   const token = computed(() => {
     const value = route.query[RESET_TOKEN_QUERY];
 
-    return typeof value === "string" && route.query[RESET_ERROR_QUERY] === undefined ? value : null;
+    return typeof value === "string" && value !== "" && route.query[RESET_ERROR_QUERY] === undefined ? value : null;
   });
 
   const state = reactive<ResetPasswordForm>({ newPassword: "", newPasswordConfirmation: "" });

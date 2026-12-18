@@ -333,6 +333,8 @@ export function createAuth(
     advanced: {
       ...AUTH_SCHEMA_OPTIONS.advanced,
       useSecureCookies: true,
+      // better-auth skips this check under NODE_ENV=test: the pages that its e-mails open are checked everywhere.
+      disableOriginCheck: false,
       ipAddress: settings.trustProxy ? { ipAddressHeaders: [FORWARDED_FOR_HEADER] } : { disableIpTracking: true },
     },
     onAPIError: { throw: true },

@@ -41,7 +41,7 @@ function describeErrorCodes(): string {
   );
 }
 
-const errorCodeSchema = z
+export const errorCodeSchema = z
   .enum([firstErrorCode, ...otherErrorCodes])
   .openapi(ERROR_CODE_SCHEMA_NAME, { description: describeErrorCodes() });
 

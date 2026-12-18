@@ -2,6 +2,7 @@ import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import type { OpenAPIHono } from "@hono/zod-openapi";
 import { TOMBSTONE_RETENTION_DAYS } from "@spendid/shared";
 import { sql } from "kysely";
+import { AUTH_PREFIX } from "../src/auth/paths";
 import { migrateToLatest } from "../src/db/migrator";
 import { changesPageSchema } from "../src/models/changes";
 import { mediaSchema } from "../src/models/media";
@@ -243,7 +244,9 @@ describe.each(DATABASE_KINDS)("no payment method value leaks on %s", (kind) => {
 
     return await Promise.all(
       calls.map(async ([route = "", account = "", token = ""]) => {
-        const response = await app.request(`${API_PREFIX}${fillPath(route)}?${WALK_QUERY}`, { headers: bearer(token) });
+        // The authentication routes are served at the root, outside the versioned API.
+        const base = route.startsWith(`${AUTH_PREFIX}/`) ? "" : API_PREFIX;
+        const response = await app.request(`${base}${fillPath(route)}?${WALK_QUERY}`, { headers: bearer(token) });
 
         return { route, account, status: response.status, body: await readBody(response) };
       }),
