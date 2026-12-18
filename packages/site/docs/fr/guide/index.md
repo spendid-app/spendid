@@ -24,9 +24,9 @@ Choisissez une dépense pour voir sa description, ce que chaque participant a pa
 
 ## Ajouter ou modifier une dépense
 
-**Add an expense**, dans l'en-tête du groupe, ou le bouton flottant **+** sur un téléphone, ouvre le formulaire dans une fenêtre au-dessus de la page ; **Edit** et **Duplicate** l'ouvrent rempli avec une dépense, un duplicata étant daté du jour.
+**Add an expense**, dans l'en-tête du groupe, ouvre le formulaire dans une fenêtre au-dessus de la page, et la flèche à côté propose **Add a reimbursement**. Sur un téléphone, le bouton flottant **+** propose les deux ; **Edit** et **Duplicate** l'ouvrent rempli avec une dépense, un duplicata étant daté du jour.
 
-- **Expense** ou **Reimbursement** : un remboursement va d'un participant à un autre, sans catégorie ni répartition.
+- Un remboursement va d'un participant (**From**) à un autre (**To**), sans catégorie ni répartition.
 - **Title**, **Amount** et **Date** : le montant se tape comme l'écrit votre langue (`42.10` en anglais, `42,10` en français), sans plus de décimales que la devise n'en a. La date est celle du jour par défaut.
 - **Category** et **Description** : facultatives.
 - **Paid by** : vous par défaut. **Several payers**, à côté, permet de cocher qui a payé et de donner à chacun son montant, dont la somme doit faire le total.

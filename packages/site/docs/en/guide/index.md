@@ -24,9 +24,9 @@ Choose an expense to see its description, what each participant paid and owes, w
 
 ## Add or edit an expense
 
-**Add an expense**, in the header of the group, or the floating **+** button on a phone, opens the form in a window over the page; **Edit** and **Duplicate** open it filled with an expense, a duplicate dated today.
+**Add an expense**, in the header of the group, opens the form in a window over the page, and the arrow beside it offers **Add a reimbursement**. On a phone, the floating **+** button offers both; **Edit** and **Duplicate** open it filled with an expense, a duplicate dated today.
 
-- **Expense** or **Reimbursement**: a reimbursement goes from one participant to another, without category or split.
+- A reimbursement goes from one participant (**From**) to another (**To**), without category or split.
 - **Title**, **Amount** and **Date**: the amount is typed as your language writes it (`42.10` in English, `42,10` in French), with no more decimals than the currency has. The date is today's by default.
 - **Category** and **Description**: optional.
 - **Paid by**: you by default. **Several payers**, next to it, lets you tick who paid and give each one their amount, which must add up to the total.
