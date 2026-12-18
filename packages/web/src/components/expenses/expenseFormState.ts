@@ -1,0 +1,147 @@
+import type { Expense, Participant } from "@spendid/client";
+import { getCurrencyExponent } from "@spendid/core";
+import { v7 as uuidv7 } from "uuid";
+import { formatDecimalInput } from "../../decimalInput";
+import { isReimbursement } from "../../expenseList";
+import type { LocalGroupView } from "../../sync/projection";
+import { SPLIT_METHODS, type ExpenseFormState } from "./expenseForm";
+
+/** Decimal digits of a percentage in the form, whose smallest unit is a basis point. */
+const PERCENT_EXPONENT = 2;
+
+/** The weight a participant gets in a split by shares until the user changes it. */
+const DEFAULT_WEIGHT = "1";
+
+/**
+ * The participants that the form offers, in the order of the group.
+ *
+ * Archived participants are not offered for a new expense; an expense being edited keeps those it names.
+ *
+ * @param view - The group.
+ * @param edited - The expense being edited, if any.
+ */
+export function offeredParticipants(view: LocalGroupView, edited?: Expense): Participant[] {
+  const named = new Set(
+    [...(edited?.payers ?? []), ...(edited?.shares ?? [])].map(({ participantId }) => participantId),
+  );
+
+  return view.participants.filter(({ id, archived }) => !archived || named.has(id));
+}
+
+function byParticipant(ids: readonly string[], value: (id: string) => string): Record<string, string> {
+  return Object.fromEntries(ids.map((id) => [id, value(id)]));
+}
+
+/** The participant of the user when the form offers it, otherwise the first one offered. */
+function defaultPayer(view: LocalGroupView, offered: readonly string[]): string {
+  return offered.includes(view.group.participantId) ? view.group.participantId : (offered[0] ?? "");
+}
+
+/**
+ * The form of a new expense: paid by the user, for every participant offered, split evenly, dated today.
+ *
+ * @param view - The group.
+ * @param today - The current date, as the API writes it.
+ */
+export function newExpenseState(view: LocalGroupView, today: string): ExpenseFormState {
+  const offered = offeredParticipants(view).map(({ id }) => id);
+  const payerId = defaultPayer(view, offered);
+
+  return {
+    entityId: uuidv7(),
+    type: "expense",
+    title: "",
+    amount: "",
+    date: today,
+    categoryId: null,
+    description: "",
+    severalPayers: false,
+    payerId,
+    payerAmounts: {},
+    recipientId: offered.find((id) => id !== payerId) ?? "",
+    splitMethod: "even",
+    concerned: offered,
+    weights: byParticipant(offered, () => DEFAULT_WEIGHT),
+    shareAmounts: {},
+    percentages: {},
+  };
+}
+
+/** The form filled with an expense, for the participants offered only. */
+function stateOf(view: LocalGroupView, expense: Expense, locale: string, offered: readonly string[]): ExpenseFormState {
+  const exponent = getCurrencyExponent(view.group.currencyCode);
+  const amountText = (minor: number): string => formatDecimalInput(minor, exponent, locale);
+  const kept = new Set(offered);
+  const payers = expense.payers.filter(({ participantId }) => kept.has(participantId));
+  const shares = expense.shares.filter(({ participantId }) => kept.has(participantId));
+  const shareOf = new Map(shares.map((share) => [share.participantId, share]));
+  const payerId = payers[0]?.participantId ?? defaultPayer(view, offered);
+  const recipientId = isReimbursement(expense) ? shares[0]?.participantId : undefined;
+
+  return {
+    ...newExpenseState(view, expense.date),
+    type: isReimbursement(expense) ? "reimbursement" : "expense",
+    title: expense.title,
+    amount: amountText(expense.amountMinor),
+    categoryId: expense.categoryId,
+    description: expense.description ?? "",
+    severalPayers: payers.length > 1,
+    payerId,
+    payerAmounts: Object.fromEntries(
+      payers.map(({ participantId, amountMinor }) => [participantId, amountText(amountMinor)]),
+    ),
+    recipientId: recipientId ?? offered.find((id) => id !== payerId) ?? "",
+    splitMethod: isReimbursement(expense) ? "even" : splitMethodOf(expense),
+    concerned: isReimbursement(expense) ? [...offered] : shares.map(({ participantId }) => participantId),
+    weights: byParticipant(offered, (id) => String(shareOf.get(id)?.weight ?? DEFAULT_WEIGHT)),
+    shareAmounts: byParticipant(offered, (id) => {
+      const amount = shareOf.get(id)?.inputAmountMinor;
+
+      return amount === undefined ? "" : amountText(amount);
+    }),
+    percentages: byParticipant(offered, (id) => {
+      const basisPoints = shareOf.get(id)?.basisPoints;
+
+      return basisPoints === undefined ? "" : formatDecimalInput(basisPoints, PERCENT_EXPONENT, locale);
+    }),
+  };
+}
+
+/** The split method of an expense, even for one that a later server names in a way this version does not know. */
+function splitMethodOf(expense: Expense): ExpenseFormState["splitMethod"] {
+  const method = SPLIT_METHODS.find((known) => known === expense.splitMethod);
+
+  return method ?? "even";
+}
+
+/**
+ * The form that edits an expense, filled with it, under its identifier.
+ *
+ * @param view - The group.
+ * @param expense - The expense.
+ * @param locale - Locale the amounts are written in.
+ */
+export function editedExpenseState(view: LocalGroupView, expense: Expense, locale: string): ExpenseFormState {
+  const offered = offeredParticipants(view, expense).map(({ id }) => id);
+
+  return { ...stateOf(view, expense, locale, offered), entityId: expense.id };
+}
+
+/**
+ * The form of a new expense that copies another one, dated today; archived participants are left out of it.
+ *
+ * @param view - The group.
+ * @param expense - The expense to copy.
+ * @param locale - Locale the amounts are written in.
+ * @param today - The current date, as the API writes it.
+ */
+export function duplicatedExpenseState(
+  view: LocalGroupView,
+  expense: Expense,
+  locale: string,
+  today: string,
+): ExpenseFormState {
+  const offered = offeredParticipants(view).map(({ id }) => id);
+
+  return { ...stateOf(view, expense, locale, offered), date: today };
+}

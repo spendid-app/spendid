@@ -1,4 +1,4 @@
-import type { RouteLocationRaw } from "vue-router";
+import type { LocationQuery, RouteLocationRaw } from "vue-router";
 
 /** Sections of a group, in the order of its tabs. */
 export const GROUP_SECTIONS = ["expenses", "balance", "stats", "activity", "settings"] as const;
@@ -83,6 +83,18 @@ const DUPLICATE_QUERY = "duplicate";
 /** Location of the form of a new expense that starts from a copy of another one. */
 export function expenseDuplicateLocation(groupId: string, expenseId: string): RouteLocationRaw {
   return { name: ROUTE_NAMES.groupExpenseNew, params: { groupId }, query: { [DUPLICATE_QUERY]: expenseId } };
+}
+
+/** The expense that the form of a new expense copies, `undefined` when it starts empty. */
+export function duplicatedExpenseOf(query: LocationQuery): string | undefined {
+  const expenseId = query[DUPLICATE_QUERY];
+
+  return typeof expenseId === "string" ? expenseId : undefined;
+}
+
+/** Location of the form of a new expense. */
+export function newExpenseLocation(groupId: string): RouteLocationRaw {
+  return { name: ROUTE_NAMES.groupExpenseNew, params: { groupId } };
 }
 
 /** Query parameter of the reset page that holds the token of the link of the e-mail. */

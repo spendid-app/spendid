@@ -8,7 +8,7 @@
   import type { Layout } from "../../composables/layout";
   import { HEADER_INITIALS_MAX } from "../../config/expenses";
   import { appIcons } from "../../config/icons";
-  import { ROUTE_NAMES, type GroupSection } from "../../router/names";
+  import { newExpenseLocation, ROUTE_NAMES, type GroupSection } from "../../router/names";
   import TooltipButton from "../TooltipButton.vue";
 
   interface GroupHeaderProps {
@@ -88,6 +88,14 @@
         color="neutral"
         variant="outline"
         @click="emit('openParticipants')"
+      />
+      <TooltipButton
+        :to="newExpenseLocation(group.id)"
+        :icon="appIcons.addExpense"
+        :label="phone ? undefined : t('group.addExpense')"
+        :tooltip="t('group.addExpense')"
+        :tooltip-disabled="!phone"
+        data-test="add-expense"
       />
     </template>
   </header>

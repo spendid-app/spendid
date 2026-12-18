@@ -6,7 +6,7 @@
   import { RouterLink, useRoute } from "vue-router";
   import { appIcons } from "../../config/icons";
   import { GROUP_PANEL_WIDTH_REM } from "../../config/layout";
-  import { groupScreenOf } from "../../router/groupScreen";
+  import { expenseScreenKey, groupScreenOf } from "../../router/groupScreen";
   import { GROUP_PANEL_TABS, groupPanelLocation, type GroupPanelTab } from "../../router/names";
   import { useGroupPanelStore } from "../../stores/groupPanel";
   import type { LocalGroupView } from "../../sync/projection";
@@ -99,7 +99,7 @@
     >
       <ExpenseView
         v-if="screen.kind === 'expense' && !collapsed"
-        :key="route.path"
+        :key="expenseScreenKey(route)"
         :view="view"
         class="min-h-0 overflow-y-auto"
       >

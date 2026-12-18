@@ -1,5 +1,5 @@
 import type { RouteLocationResolvedGeneric } from "vue-router";
-import { PANEL_QUERY, PARTICIPANTS_PANEL, ROUTE_NAMES, type GroupSection } from "./names";
+import { duplicatedExpenseOf, PANEL_QUERY, PARTICIPANTS_PANEL, ROUTE_NAMES, type GroupSection } from "./names";
 
 /** The parts of a route, current or only resolved, that decide what a group shows. */
 type ScreenRoute = Pick<RouteLocationResolvedGeneric, "name" | "meta" | "query">;
@@ -55,4 +55,15 @@ export function groupScreenOf(route: ScreenRoute): GroupScreen {
   }
 
   return { ...base, kind: base.participantsAsked ? "participants" : "section" };
+}
+
+/**
+ * What tells apart two screens of an expense: its path, and the expense that a new one copies.
+ *
+ * A screen is drawn anew when its key changes, so that the form of a new expense opened from a copy starts again.
+ */
+export function expenseScreenKey(route: Pick<RouteLocationResolvedGeneric, "path" | "query">): string {
+  const duplicated = duplicatedExpenseOf(route.query);
+
+  return duplicated === undefined ? route.path : `${route.path}?duplicate=${duplicated}`;
 }

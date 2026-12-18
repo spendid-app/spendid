@@ -109,7 +109,8 @@
     "more": "More",
     "participants": "No participants | {count} participant | {count} participants",
     "invite": "Invite",
-    "participantsTitle": "Participants"
+    "participantsTitle": "Participants",
+    "addExpense": "Add an expense"
   },
   "sync": {
     "rejected": "Your change to {entity} was refused.",
@@ -332,6 +333,70 @@
     "confirmDelete": "Delete the expense",
     "gone": "This expense is no longer available",
     "goneDescription": "It was deleted, perhaps by another member of the group."
+  },
+  "expenseForm": {
+    "fields": {
+      "type": "Kind",
+      "title": "Title",
+      "amount": "Amount ({currency})",
+      "date": "Date",
+      "category": "Category",
+      "paidBy": "Paid by",
+      "from": "From",
+      "to": "To",
+      "splitMethod": "Split method",
+      "description": "Description"
+    },
+    "types": {
+      "expense": "Expense",
+      "reimbursement": "Reimbursement"
+    },
+    "methods": {
+      "even": "Even",
+      "shares": "Shares",
+      "amounts": "Amounts",
+      "percentages": "%"
+    },
+    "placeholders": {
+      "title": "Food shopping",
+      "reimbursement": "Train tickets"
+    },
+    "meOption": "{name} (me)",
+    "severalPayers": "Several payers",
+    "onePayer": "One payer",
+    "paidAmount": "Amount paid by {name}",
+    "forWhom": "For whom",
+    "weightOf": "Shares of {name}",
+    "amountOf": "Amount of {name}",
+    "percentageOf": "Percentage of {name}",
+    "percentSign": "%",
+    "draftRestored": "Your draft was restored.",
+    "discardDraft": "Discard it",
+    "cancel": "Cancel",
+    "save": "Save",
+    "errors": {
+      "required": "This field is required.",
+      "titleTooLong": "The title has at most {max} characters.",
+      "descriptionTooLong": "The description has at most {max} characters.",
+      "date": "Choose a date.",
+      "amount": "Enter an amount such as {example}.",
+      "amountZero": "Enter an amount greater than zero.",
+      "amountTooLarge": "An amount is at most {max}.",
+      "payer": "Choose who paid.",
+      "noPayer": "Enter what at least one participant paid.",
+      "payersShort": "{amount} paid by nobody yet.",
+      "payersOver": "The payers paid {amount} more than the amount.",
+      "recipient": "Choose who received the money.",
+      "sameRecipient": "Choose someone other than who paid.",
+      "noneConcerned": "Choose at least one participant.",
+      "weight": "Enter a whole number from {min} to {max}.",
+      "percentage": "Enter a percentage from {min} to {max}.",
+      "amountsShort": "{amount} left to split.",
+      "amountsOver": "The amounts exceed the total by {amount}.",
+      "percentagesShort": "{amount} left to split.",
+      "percentagesOver": "The percentages exceed 100% by {amount}.",
+      "unsplittable": "These shares cannot be computed."
+    }
   },
   "participant": {
     "me": "Me",

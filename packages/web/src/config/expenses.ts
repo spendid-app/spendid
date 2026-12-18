@@ -24,3 +24,9 @@ export const EXPENSE_ROWS_OVERSCAN = 12;
 
 /** Participants whose initials the header of a group shows before it counts the others. */
 export const HEADER_INITIALS_MAX = 4;
+
+/** Prefix of the keys of the browser storage under which the drafts of the expense form are kept. */
+export const EXPENSE_DRAFT_KEY_PREFIX = "spendid-expense-draft";
+
+/** Version of the drafts of the expense form: a draft of another version is not restored. */
+export const EXPENSE_DRAFT_VERSION = 1;
