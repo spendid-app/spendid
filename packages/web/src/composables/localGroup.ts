@@ -87,6 +87,9 @@ interface GroupWrites {
   /**
    * Writes a change: the local copy shows it at once, then the synchronization of the group sends it.
    *
+   * It resolves once the change is in the outbox, without waiting for the synchronization, which a slow network
+   * holds up; that one reports its failures to the error handler of every query.
+   *
    * @returns The identifier of its mutation.
    * @throws {SplitError | BalanceError | MoneyError} The expense breaks a rule of `core`; nothing is written.
    */
@@ -105,7 +108,7 @@ export function useGroupWrites(groupId: MaybeRefOrGetter<string>): GroupWrites {
   async function write(change: LocalChange): Promise<string> {
     const id = toValue(groupId);
     const mutationId = await writeChange(database, id, change);
-    await cache.invalidateQueries({ key: groupSyncKey(id), exact: true }, "all");
+    void cache.invalidateQueries({ key: groupSyncKey(id), exact: true }, "all").catch(() => undefined);
 
     return mutationId;
   }
