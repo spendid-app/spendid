@@ -445,7 +445,7 @@
     </section>
 
     <UFormField name="description" :label="t('expenseForm.fields.description')">
-      <UTextarea v-model="state.description" :rows="2" :maxlength="DESCRIPTION_LENGTH.max" autoresize class="w-full" />
+      <UTextarea v-model="state.description" :rows="3" :maxlength="DESCRIPTION_LENGTH.max" class="w-full" />
     </UFormField>
 
     <div class="flex flex-wrap justify-end gap-2">
