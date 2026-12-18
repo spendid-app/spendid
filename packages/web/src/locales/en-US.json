@@ -176,7 +176,7 @@
       "currency": "Currency"
     },
     "placeholders": {
-      "title": "Italy trip",
+      "title": "Group",
       "participant": "Name"
     },
     "currencyOption": "{name} ({symbol})",
@@ -358,8 +358,8 @@
       "percentages": "Percentages"
     },
     "placeholders": {
-      "title": "Food shopping",
-      "reimbursement": "Train tickets"
+      "title": "Expense",
+      "reimbursement": "Reimbursement"
     },
     "meOption": "{name} (me)",
     "payerModes": {
