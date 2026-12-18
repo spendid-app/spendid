@@ -24,7 +24,7 @@ Choisissez une dépense pour voir sa description, ce que chaque participant a pa
 
 ## Ajouter ou modifier une dépense
 
-**Add an expense**, dans l'en-tête du groupe, ou le bouton flottant **+** sur un téléphone, ouvre le formulaire ; **Edit** et **Duplicate** l'ouvrent rempli avec une dépense, un duplicata étant daté du jour.
+**Add an expense**, dans l'en-tête du groupe, ou le bouton flottant **+** sur un téléphone, ouvre le formulaire dans une fenêtre au-dessus de la page ; **Edit** et **Duplicate** l'ouvrent rempli avec une dépense, un duplicata étant daté du jour.
 
 - **Expense** ou **Reimbursement** : un remboursement va d'un participant à un autre, sans catégorie ni répartition.
 - **Title**, **Amount** et **Date** : le montant se tape comme l'écrit votre langue (`42.10` en anglais, `42,10` en français), sans plus de décimales que la devise n'en a. La date est celle du jour par défaut.
@@ -34,4 +34,4 @@ Choisissez une dépense pour voir sa description, ce que chaque participant a pa
 
 Les participants archivés ne sont pas proposés pour une nouvelle dépense ; une dépense que vous modifiez garde ceux qu'elle nomme déjà.
 
-**Save** affiche la dépense tout de suite, même hors ligne : elle part avec la synchronisation suivante. Si vous fermez la page avant d'enregistrer, le formulaire se rouvre avec votre brouillon, que **Discard it** abandonne. **Cancel** l'abandonne aussi.
+**Save** ajoute la dépense à la liste tout de suite, même hors ligne : elle part avec la synchronisation suivante. Si vous fermez la fenêtre ou la page avant d’enregistrer, le formulaire se rouvre avec votre brouillon, que **Discard it** abandonne. **Cancel** l'abandonne aussi.

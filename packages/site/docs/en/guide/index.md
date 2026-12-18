@@ -24,7 +24,7 @@ Choose an expense to see its description, what each participant paid and owes, w
 
 ## Add or edit an expense
 
-**Add an expense**, in the header of the group, or the floating **+** button on a phone, opens the form; **Edit** and **Duplicate** open it filled with an expense, a duplicate dated today.
+**Add an expense**, in the header of the group, or the floating **+** button on a phone, opens the form in a window over the page; **Edit** and **Duplicate** open it filled with an expense, a duplicate dated today.
 
 - **Expense** or **Reimbursement**: a reimbursement goes from one participant to another, without category or split.
 - **Title**, **Amount** and **Date**: the amount is typed as your language writes it (`42.10` in English, `42,10` in French), with no more decimals than the currency has. The date is today's by default.
@@ -34,4 +34,4 @@ Choose an expense to see its description, what each participant paid and owes, w
 
 Archived participants are not offered for a new expense; an expense you edit keeps those it already names.
 
-**Save** shows the expense at once, even offline: it is sent with the next synchronization. If you close the page before saving, the form opens again with your draft, which **Discard it** gives up. **Cancel** gives it up too.
+**Save** adds the expense to the list at once, even offline: it is sent with the next synchronization. If you close the window or the page before saving, the form opens again with your draft, which **Discard it** gives up. **Cancel** gives it up too.
