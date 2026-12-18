@@ -168,7 +168,6 @@
   },
   "groupForm": {
     "title": "New group",
-    "information": "Information",
     "fields": {
       "title": "Title",
       "icon": "Icon",
