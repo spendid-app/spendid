@@ -213,13 +213,13 @@
                     >
                       {{ t("participant.me") }}
                     </span>
-                    <UButton
+                    <TooltipButton
                       v-else-if="layout === 'phone'"
+                      :tooltip="t('groupForm.itsMe')"
                       size="sm"
                       color="neutral"
                       variant="ghost"
                       :icon="appIcons.selectMe"
-                      :aria-label="t('groupForm.itsMe')"
                       data-test="select-me"
                       @click="state.meId = participant.id"
                     />
