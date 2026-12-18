@@ -80,11 +80,12 @@
 </script>
 
 <template>
-  <div class="sticky top-0 flex h-dvh shrink-0">
+  <!-- Above the page, so that the content of the page does not cover the line between the two, nor where to grab it. -->
+  <div class="sticky top-0 z-20 flex h-dvh shrink-0">
     <div
       :id="sidebarId"
       :data-collapsed="collapsed"
-      class="flex h-full flex-col gap-2 overflow-hidden border-e border-default bg-default pb-3"
+      class="flex h-full flex-col gap-2 overflow-hidden bg-default pb-3"
       :style="{ width }"
     >
       <div class="pane-header px-3" :class="collapsed ? 'justify-center' : 'justify-between'">

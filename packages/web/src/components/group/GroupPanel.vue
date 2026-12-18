@@ -77,7 +77,8 @@
 </script>
 
 <template>
-  <div class="sticky top-0 flex h-dvh shrink-0">
+  <!-- Above the list, so that the content of the list does not cover the line between the two, nor where to grab it. -->
+  <div class="sticky top-0 z-20 flex h-dvh shrink-0">
     <PaneSplitter
       :controls="panelId"
       :label="t('panel.resize')"
@@ -93,7 +94,7 @@
       ref="content"
       :aria-label="t('panel.label')"
       :data-panel-collapsed="collapsed"
-      class="relative flex h-full flex-col overflow-hidden border-s border-default bg-default"
+      class="relative flex h-full flex-col overflow-hidden bg-default"
       :style="{ width: `${collapsed ? GROUP_PANEL_WIDTH_REM.rail : panel.widthRem}rem` }"
     >
       <ExpenseView

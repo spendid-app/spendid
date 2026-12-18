@@ -173,10 +173,26 @@
   }
 
   const COLUMN_COUNT = EXPENSE_COLUMNS.length;
-  const CELL = "truncate border-b border-default px-3 py-2.5 first:ps-4 last:pe-4 sm:first:ps-6 sm:last:pe-6";
-  const HEADER_CELL = `${CELL} font-semibold text-muted`;
+  /**
+   * The box of a cell, with a bottom border that a cell of a row keeps transparent.
+   *
+   * The border keeps the rows at their expected height; `ROW_LINE` draws the line of a row in it, lighter than the other
+   * lines and away from the edges.
+   */
+  const CELL_BOX = "truncate border-b px-3 py-2.5 first:ps-4 last:pe-4 sm:first:ps-6 sm:last:pe-6";
+  const CELL = `${CELL_BOX} border-transparent`;
+  const HEADER_CELL = `${CELL_BOX} border-default font-semibold text-muted`;
   /** The cell of the buttons of a row, with less padding than the others: its buttons need all of its width. */
-  const ACTIONS_CELL = "border-b border-default py-2.5 ps-0 pe-3 sm:pe-5";
+  /**
+   * The line under a row, lighter than the other lines of the interface, which stops short of the edges.
+   *
+   * Drawn by the first cell across the row, which places it: drawn by the row itself, it would add a cell to it.
+   */
+  const ROW_LINE =
+    "after:pointer-events-none after:absolute after:inset-x-4 after:bottom-0 after:h-px after:bg-(--ui-border)/60 sm:after:inset-x-6";
+  const ACTIONS_CELL_BOX = "border-b py-2.5 ps-0 pe-3 sm:pe-5";
+  const ACTIONS_CELL = `${ACTIONS_CELL_BOX} border-transparent`;
+  const ACTIONS_HEADER_CELL = `${ACTIONS_CELL_BOX} border-default`;
   /** A button of a row, which shows only its icon and names itself in a tooltip. */
   const ICON_BUTTON = "inline-flex rounded-md p-1 focus-visible:outline-2 focus-visible:outline-primary";
   const NEUTRAL_BUTTON =
@@ -252,7 +268,7 @@
               <span :class="OPTIONAL_COLUMNS.split.content">{{ t("expenses.columns.split") }}</span>
             </th>
             <th scope="col" class="w-30 text-start" :class="HEADER_CELL">{{ t("expenses.columns.date") }}</th>
-            <th scope="col" class="w-12 @6xl:w-28" :class="ACTIONS_CELL">
+            <th scope="col" class="w-12 @6xl:w-28" :class="ACTIONS_HEADER_CELL">
               <span class="sr-only">{{ t("expenses.actionsColumn") }}</span>
             </th>
           </tr>
@@ -283,7 +299,7 @@
               :class="isOpen(row.expense.id) ? 'bg-primary/10' : 'hover:bg-elevated/50'"
               data-test="expense"
             >
-              <td :class="CELL">
+              <td :class="[CELL, ROW_LINE]">
                 <RouterLink
                   :to="expenseLocation(view.group.id, row.expense.id)"
                   :replace="replaces"
