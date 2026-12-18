@@ -4,7 +4,7 @@
   import { RouterView, useRoute, useRouter, type RouteLocationNormalizedLoaded } from "vue-router";
   import AppPanel from "../components/AppPanel.vue";
   import ExpenseFormModal from "../components/expenses/ExpenseFormModal.vue";
-  import FloatingActionButton from "../components/FloatingActionButton.vue";
+  import FloatingActionMenu, { type FloatingActionChoice } from "../components/FloatingActionMenu.vue";
   import GroupBottomBar from "../components/group/GroupBottomBar.vue";
   import GroupHeader from "../components/group/GroupHeader.vue";
   import GroupPanel from "../components/group/GroupPanel.vue";
@@ -119,6 +119,22 @@
     await groupPanel.value?.focusTab();
   }
 
+  const addChoices = computed((): FloatingActionChoice[] => [
+    {
+      label: t("group.addReimbursement"),
+      icon: appIcons.addReimbursement,
+      to: newExpenseLocation(groupId.value, "reimbursement"),
+      test: "add-reimbursement",
+    },
+    {
+      label: t("group.addExpense"),
+      icon: appIcons.expenses,
+      to: newExpenseLocation(groupId.value),
+      primary: true,
+      test: "add-expense-choice",
+    },
+  ]);
+
   function closeForm(): void {
     closeOverlay(router, page.value.fullPath);
   }
@@ -157,11 +173,11 @@
             <RouterView v-else :route="page" :view="loaded" />
           </div>
         </div>
-        <FloatingActionButton
+        <FloatingActionMenu
           v-if="layout === 'phone' && expensesListed"
-          :to="newExpenseLocation(groupId)"
           :icon="appIcons.addExpense"
-          :label="t('group.addExpense')"
+          :label="t('group.addChoices')"
+          :choices="addChoices"
           over="area"
           data-test="add-expense"
         />

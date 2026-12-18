@@ -15,7 +15,7 @@ import { computeExpenseShares } from "../../sync/expenseShares";
 export const SPLIT_METHODS = ["even", "shares", "amounts", "percentages"] as const;
 
 /** Kinds of expense, in the order the form offers them. */
-export const EXPENSE_TYPES = ["expense", "reimbursement"] as const;
+const EXPENSE_TYPES = ["expense", "reimbursement"] as const;
 
 /** An input of each participant, by participant identifier. */
 const BY_PARTICIPANT = z.record(z.string(), z.string());
@@ -54,6 +54,9 @@ export const EXPENSE_FORM_FIELDS = z.object({
 
 /** What the expense form holds. */
 export type ExpenseFormState = z.output<typeof EXPENSE_FORM_FIELDS>;
+
+/** An expense, or a reimbursement from one participant to another. */
+export type ExpenseType = ExpenseFormState["type"];
 
 /** A split method. */
 export type SplitMethod = ExpenseFormState["splitMethod"];

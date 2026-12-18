@@ -4,7 +4,7 @@
   import { useI18n } from "vue-i18n";
   import type { RouteLocationNormalizedLoaded } from "vue-router";
   import { expenseScreenKey, groupScreenOf, opensExpenseForm } from "../../router/groupScreen";
-  import { duplicatedExpenseOf } from "../../router/names";
+  import { duplicatedExpenseOf, newExpenseTypeOf } from "../../router/names";
   import type { LocalGroupView } from "../../sync/projection";
   import AppEmpty from "../states/AppEmpty.vue";
   import { appIcons } from "../../config/icons";
@@ -41,9 +41,19 @@
       return source.value === undefined ? undefined : { kind: "edit", expenseId: source.value.id };
     }
 
-    return source.value === undefined ? { kind: "new" } : { kind: "duplicate", expenseId: source.value.id };
+    return source.value === undefined
+      ? { kind: "new", type: newExpenseTypeOf(route.query) }
+      : { kind: "duplicate", expenseId: source.value.id };
   });
-  const title = computed(() => (editing.value ? (source.value?.title ?? t("expense.title")) : t("expense.new")));
+  const title = computed(() => {
+    if (editing.value) {
+      return source.value?.title ?? t("expense.title");
+    }
+
+    return target.value?.kind === "new" && target.value.type === "reimbursement"
+      ? t("expense.newReimbursement")
+      : t("expense.new");
+  });
 </script>
 
 <template>

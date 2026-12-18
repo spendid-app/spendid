@@ -1,7 +1,10 @@
 <script setup lang="ts">
   import UAvatar from "@nuxt/ui/components/Avatar.vue";
   import UAvatarGroup from "@nuxt/ui/components/AvatarGroup.vue";
+  import type { DropdownMenuItem } from "@nuxt/ui";
   import UButton from "@nuxt/ui/components/Button.vue";
+  import UDropdownMenu from "@nuxt/ui/components/DropdownMenu.vue";
+  import UFieldGroup from "@nuxt/ui/components/FieldGroup.vue";
   import type { Group, Participant } from "@spendid/client";
   import { computed } from "vue";
   import { useI18n } from "vue-i18n";
@@ -33,6 +36,13 @@
   const popup = computed(() => (layout === "large" ? undefined : "dialog"));
   const showsActions = computed(() => !phone.value || section === "expenses");
   const participantsLabel = computed(() => t("group.participants", participants.length));
+  const otherAdditions = computed((): DropdownMenuItem[] => [
+    {
+      label: t("group.addReimbursement"),
+      icon: appIcons.addReimbursement,
+      to: newExpenseLocation(group.id, "reimbursement"),
+    },
+  ]);
 </script>
 
 <template>
@@ -90,13 +100,22 @@
         @click="emit('openParticipants')"
       />
       <!-- On a phone, the add button floats over the expenses. -->
-      <UButton
-        v-if="!phone"
-        :to="newExpenseLocation(group.id)"
-        :icon="appIcons.addExpense"
-        :label="t('group.addExpense')"
-        data-test="add-expense"
-      />
+      <UFieldGroup v-if="!phone">
+        <UButton
+          :to="newExpenseLocation(group.id)"
+          :icon="appIcons.addExpense"
+          :label="t('group.addExpense')"
+          data-test="add-expense"
+        />
+        <UDropdownMenu :items="otherAdditions" :content="{ align: 'end' }">
+          <UButton
+            :icon="appIcons.otherAdditions"
+            :aria-label="t('group.otherAdditions')"
+            class="border-s border-inverted/20"
+            data-test="other-additions"
+          />
+        </UDropdownMenu>
+      </UFieldGroup>
     </template>
   </header>
 </template>

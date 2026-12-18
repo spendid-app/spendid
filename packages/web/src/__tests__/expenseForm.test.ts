@@ -121,16 +121,14 @@ async function save(): Promise<void> {
 }
 
 describe("adding an expense", () => {
-  /* On a phone, the button floats over the expenses. */
-  test.each(["phone", "normal", "large"] as const)(
-    "opens the form in a modal from the add button (%s)",
+  test.each(["normal", "large"] as const)(
+    "opens the form in a modal from the button of the header (%s)",
     async (layout) => {
       const { wrapper, router } = await openTrip(EXPENSES_PATH, [], undefined, WIDTHS[layout]);
 
       expect(wrapper.findAll('[data-test="add-expense"]')).toHaveLength(1);
 
-      const button = wrapper.get('[data-test="add-expense"]');
-      await (button.element.matches("a") ? button : button.get("a")).trigger("click");
+      await wrapper.get('[data-test="add-expense"]').trigger("click");
 
       await vi.waitFor(() => {
         expect(router.currentRoute.value.path).toBe(NEW_PATH);
@@ -138,6 +136,22 @@ describe("adding an expense", () => {
       expect(screen().find('[role="dialog"] input[name="title"]').exists()).toBe(true);
     },
   );
+
+  /* On a phone, the button floats over the expenses and opens both choices. */
+  test.each([
+    ["add-expense-choice", NEW_PATH, enUS.expense.new],
+    ["add-reimbursement", `${NEW_PATH}?type=reimbursement`, enUS.expense.newReimbursement],
+  ])("opens the form from the floating button on a phone (%s)", async (choice, path, title) => {
+    const { wrapper, router } = await openTrip(EXPENSES_PATH, [], undefined, WIDTHS.phone);
+
+    await wrapper.get('[data-test="add-expense"] button[aria-expanded]').trigger("click");
+    await wrapper.get(`a[data-test="${choice}"]`).trigger("click");
+
+    await vi.waitFor(() => {
+      expect(router.currentRoute.value.fullPath).toBe(path);
+    });
+    expect(screen().get('[role="dialog"] h2').text()).toBe(title);
+  });
 
   test("adds an expense paid by me for every active participant, split evenly, and closes the form", async () => {
     const { router } = await openTrip(NEW_PATH);
@@ -231,9 +245,8 @@ describe("adding an expense", () => {
   });
 
   test("records a reimbursement", async () => {
-    await openTrip(NEW_PATH);
+    await openTrip(`${NEW_PATH}?type=reimbursement`);
     const sent = recordSent();
-    await choose("type", enUS.expenseForm.types.reimbursement);
 
     expect(screen().find('[data-test="share-row"]').exists()).toBe(false);
 

@@ -1,10 +1,10 @@
 import { z } from "zod";
 import { EXPENSE_DRAFT_KEY_PREFIX, EXPENSE_DRAFT_VERSION } from "../../config/expenses";
-import { EXPENSE_FORM_FIELDS, type ExpenseFormState } from "./expenseForm";
+import { EXPENSE_FORM_FIELDS, type ExpenseFormState, type ExpenseType } from "./expenseForm";
 
 /** What the expense form was opened for: a new expense, a copy of one, or an edit of one. */
 export type ExpenseDraftTarget =
-  | { readonly kind: "new" }
+  | { readonly kind: "new"; readonly type: ExpenseType }
   | { readonly kind: "duplicate"; readonly expenseId: string }
   | { readonly kind: "edit"; readonly expenseId: string };
 
@@ -12,7 +12,7 @@ const STORED_DRAFT = z.object({ version: z.literal(EXPENSE_DRAFT_VERSION), state
 
 /** Key of the browser storage of the draft of a form of a group. */
 function draftKeyOf(groupId: string, target: ExpenseDraftTarget): string {
-  const subject = target.kind === "new" ? target.kind : `${target.kind}:${target.expenseId}`;
+  const subject = target.kind === "new" ? `new:${target.type}` : `${target.kind}:${target.expenseId}`;
 
   return `${EXPENSE_DRAFT_KEY_PREFIX}:${groupId}:${subject}`;
 }

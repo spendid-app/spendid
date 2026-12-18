@@ -34,15 +34,16 @@ afterEach(() => {
 
 describe("drafts of the expense form", () => {
   test("keeps a draft for each group and each target", () => {
-    saveExpenseDraft(GROUP.id, { kind: "new" }, DRAFT);
+    saveExpenseDraft(GROUP.id, { kind: "new", type: "expense" }, DRAFT);
 
-    expect(readExpenseDraft(GROUP.id, { kind: "new" })).toEqual(DRAFT);
-    expect(readExpenseDraft(OTHER_GROUP_ID, { kind: "new" })).toBeUndefined();
+    expect(readExpenseDraft(GROUP.id, { kind: "new", type: "expense" })).toEqual(DRAFT);
+    expect(readExpenseDraft(OTHER_GROUP_ID, { kind: "new", type: "expense" })).toBeUndefined();
+    expect(readExpenseDraft(GROUP.id, { kind: "new", type: "reimbursement" })).toBeUndefined();
     expect(readExpenseDraft(GROUP.id, { kind: "edit", expenseId: DRAFT.entityId })).toBeUndefined();
 
-    removeExpenseDraft(GROUP.id, { kind: "new" });
+    removeExpenseDraft(GROUP.id, { kind: "new", type: "expense" });
 
-    expect(readExpenseDraft(GROUP.id, { kind: "new" })).toBeUndefined();
+    expect(readExpenseDraft(GROUP.id, { kind: "new", type: "expense" })).toBeUndefined();
   });
 
   test.each([
@@ -50,13 +51,13 @@ describe("drafts of the expense form", () => {
     ["another shape", JSON.stringify({ version: 1, state: { title: "Groceries" } })],
     ["no JSON", "{"],
   ])("ignores a draft of %s", (_case, stored) => {
-    localStorage.setItem(`${EXPENSE_DRAFT_KEY_PREFIX}:${GROUP.id}:new`, stored);
+    localStorage.setItem(`${EXPENSE_DRAFT_KEY_PREFIX}:${GROUP.id}:new:expense`, stored);
 
-    expect(readExpenseDraft(GROUP.id, { kind: "new" })).toBeUndefined();
+    expect(readExpenseDraft(GROUP.id, { kind: "new", type: "expense" })).toBeUndefined();
   });
 
   test("forgets every draft, and nothing else, as the session ends", () => {
-    saveExpenseDraft(GROUP.id, { kind: "new" }, DRAFT);
+    saveExpenseDraft(GROUP.id, { kind: "new", type: "expense" }, DRAFT);
     saveExpenseDraft(OTHER_GROUP_ID, { kind: "duplicate", expenseId: DRAFT.entityId }, DRAFT);
     localStorage.setItem("spendid-sidebar", "{}");
 

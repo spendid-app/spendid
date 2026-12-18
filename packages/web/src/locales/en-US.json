@@ -110,7 +110,10 @@
     "participants": "No participants | {count} participant | {count} participants",
     "invite": "Invite",
     "participantsTitle": "Participants",
-    "addExpense": "Add an expense"
+    "addExpense": "Add an expense",
+    "addReimbursement": "Add a reimbursement",
+    "addChoices": "Add an expense or a reimbursement",
+    "otherAdditions": "Other ways to add"
   },
   "sync": {
     "rejected": "Your change to {entity} was refused.",
@@ -305,6 +308,7 @@
   },
   "expense": {
     "new": "New expense",
+    "newReimbursement": "New reimbursement",
     "title": "Expense",
     "back": "Back",
     "reimbursement": "Reimbursement",
@@ -336,7 +340,6 @@
   },
   "expenseForm": {
     "fields": {
-      "type": "Kind",
       "title": "Title",
       "amount": "Amount ({currency})",
       "date": "Date",
@@ -346,10 +349,6 @@
       "to": "To",
       "splitMethod": "Split method",
       "description": "Description"
-    },
-    "types": {
-      "expense": "Expense",
-      "reimbursement": "Reimbursement"
     },
     "methods": {
       "even": "Even",

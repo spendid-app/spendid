@@ -4,7 +4,7 @@ import { v7 as uuidv7 } from "uuid";
 import { formatDecimalInput } from "../../decimalInput";
 import { isReimbursement } from "../../expenseList";
 import type { LocalGroupView } from "../../sync/projection";
-import { SPLIT_METHODS, type ExpenseFormState } from "./expenseForm";
+import { SPLIT_METHODS, type ExpenseFormState, type ExpenseType } from "./expenseForm";
 
 /** Decimal digits of a percentage in the form, whose smallest unit is a basis point. */
 const PERCENT_EXPONENT = 2;
@@ -42,14 +42,15 @@ function defaultPayer(view: LocalGroupView, offered: readonly string[]): string 
  *
  * @param view - The group.
  * @param today - The current date, as the API writes it.
+ * @param type - An expense, or a reimbursement from the user to another participant.
  */
-export function newExpenseState(view: LocalGroupView, today: string): ExpenseFormState {
+export function newExpenseState(view: LocalGroupView, today: string, type: ExpenseType = "expense"): ExpenseFormState {
   const offered = offeredParticipants(view).map(({ id }) => id);
   const payerId = defaultPayer(view, offered);
 
   return {
     entityId: uuidv7(),
-    type: "expense",
+    type,
     title: "",
     amount: "",
     date: today,
