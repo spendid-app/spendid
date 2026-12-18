@@ -221,7 +221,7 @@ describe("adding an expense", () => {
     await field("title").setValue("Hotel");
     await field("amount").setValue("90");
 
-    await screen().get('[data-test="toggle-payers"]').trigger("click");
+    await choose("payer-mode", enUS.expenseForm.payerModes.several);
     await rowInput("Amount paid by Ana").setValue("60");
 
     expect(screen().get('[data-test="payers-issue"]').text()).toBe("€30.00 paid by nobody yet.");

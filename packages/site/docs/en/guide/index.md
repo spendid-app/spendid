@@ -29,8 +29,8 @@ Choose an expense to see its description, what each participant paid and owes, w
 - A reimbursement goes from one participant (**From**) to another (**To**), without category or split.
 - **Title**, **Amount** and **Date**: the amount is typed as your language writes it (`42.10` in English, `42,10` in French), with no more decimals than the currency has. The date is today's by default.
 - **Category** and **Description**: optional.
-- **Paid by**: you by default. **Several payers**, next to it, lets you tick who paid and give each one their amount, which must add up to the total.
-- **Paid for**: tick the participants concerned, then choose how to split: **Even**, **Shares** (a whole number for each, such as 2 for a couple), **Amounts** (which add up to the total) or **Percentages** (which add up to 100%). The share of each participant shows as you type, worked out as the server will, and so does what is left to split or by how much the amounts go over.
+- **Paid by**: you by default. **Several**, beside the label, lets you tick who paid and give each one their amount, which must add up to the total.
+- **Paid for**: tick the participants concerned, then choose how to split, beside the label: **Even**, **Shares** (a whole number for each, such as 2 for a couple), **Amounts** (which add up to the total) or **%** (which add up to 100%). The share of each participant shows as you type, worked out as the server will, and so does what is left to split or by how much the amounts go over.
 
 Archived participants are not offered for a new expense; an expense you edit keeps those it already names.
 

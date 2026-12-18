@@ -64,8 +64,14 @@
   const NO_CATEGORY = "none";
   /** A row of a participant, as high with or without its input so that rows do not jump as the split changes. */
   const ROW_CLASS = "flex min-h-10 items-center gap-3";
-  /** A radio group shown as a row of buttons as high as an input, across the width. */
-  const toggleUi = { root: "w-full", fieldset: "w-full", item: "flex-1 justify-center px-2 py-1.5" };
+  /** A heading of a part of the form, with the choice of how to fill it at its end, or below it when narrow. */
+  const HEADER_CLASS = "flex flex-wrap items-center justify-between gap-x-4 gap-y-1";
+  /** A radio group shown as a small row of buttons. */
+  const COMPACT_TOGGLE_UI = { item: "px-2.5 py-1", legend: "sr-only" };
+
+  /** Whether one participant paid the whole amount, or several paid each a part of it. */
+  type PayerMode = "one" | "several";
+  const PAYER_MODES: readonly PayerMode[] = ["one", "several"];
 
   function initialState(): ExpenseFormState {
     const today = calendarDateOf(new Date());
@@ -123,6 +129,17 @@
   const payers = computed(() => new Set(state.payers));
   const amountPlaceholder = computed(() => formatDecimalInput(0, getCurrencyExponent(currency.value), locale.value));
 
+  const payerModeChoices = computed((): Choice<PayerMode>[] =>
+    PAYER_MODES.map((mode) => ({ value: mode, label: t(`expenseForm.payerModes.${mode}`) })),
+  );
+  const payerMode = computed({
+    get: (): PayerMode => (state.severalPayers ? "several" : "one"),
+    set: (mode: PayerMode) => {
+      if (mode !== payerMode.value) {
+        toggleSeveralPayers();
+      }
+    },
+  });
   const methodChoices = computed((): Choice<SplitMethod>[] =>
     SPLIT_METHODS.map((method) => ({ value: method, label: t(`expenseForm.methods.${method}`) })),
   );
@@ -291,10 +308,25 @@
         <USelect v-model="state.recipientId" :items="participantChoices" class="w-full" data-test="recipient" />
       </UFormField>
     </div>
-    <section v-else-if="state.severalPayers" aria-labelledby="payers-title" class="flex flex-col gap-1">
-      <h3 id="payers-title" class="text-sm font-medium">{{ t("expenseForm.fields.paidBy") }}</h3>
-      <div class="flex items-start gap-2">
-        <ul class="min-w-0 flex-1">
+    <section v-else aria-labelledby="payers-title" class="flex flex-col gap-1">
+      <div :class="HEADER_CLASS">
+        <h3 id="payers-title" class="text-sm font-medium after:ms-0.5 after:text-error after:content-['*']">
+          {{ t("expenseForm.fields.paidBy") }}
+        </h3>
+        <URadioGroup
+          v-model="payerMode"
+          :items="payerModeChoices"
+          :legend="t('expenseForm.fields.payerMode')"
+          orientation="horizontal"
+          variant="table"
+          indicator="hidden"
+          size="xs"
+          :ui="COMPACT_TOGGLE_UI"
+          data-test="payer-mode"
+        />
+      </div>
+      <template v-if="state.severalPayers">
+        <ul>
           <li v-for="{ id, name } in participants" :key="id" :class="ROW_CLASS" data-test="payer-row">
             <UCheckbox
               :model-value="payers.has(id)"
@@ -314,51 +346,36 @@
             </UFormField>
           </li>
         </ul>
-        <UButton
-          :aria-label="t('expenseForm.onePayer')"
-          :icon="appIcons.onePayer"
-          color="neutral"
-          variant="outline"
-          class="mt-1"
-          data-test="toggle-payers"
-          @click="toggleSeveralPayers"
-        >
-          <span class="hidden @lg:inline">{{ t("expenseForm.onePayer") }}</span>
-        </UButton>
-      </div>
-      <p v-if="payersIssue" class="text-sm text-error" aria-live="polite" data-test="payers-issue">
-        {{ payersIssue }}
-      </p>
+        <p v-if="payersIssue" class="text-sm text-error" aria-live="polite" data-test="payers-issue">
+          {{ payersIssue }}
+        </p>
+      </template>
+      <UFormField v-else name="payerId">
+        <USelect
+          v-model="state.payerId"
+          :items="participantChoices"
+          aria-labelledby="payers-title"
+          class="w-full"
+          data-test="payer"
+        />
+      </UFormField>
     </section>
-    <UFormField v-else name="payerId" :label="t('expenseForm.fields.paidBy')" required>
-      <div class="flex gap-2">
-        <USelect v-model="state.payerId" :items="participantChoices" class="min-w-0 flex-1" data-test="payer" />
-        <UButton
-          :aria-label="t('expenseForm.severalPayers')"
-          :icon="appIcons.severalPayers"
-          color="neutral"
-          variant="outline"
-          data-test="toggle-payers"
-          @click="toggleSeveralPayers"
-        >
-          <span class="hidden @lg:inline">{{ t("expenseForm.severalPayers") }}</span>
-        </UButton>
-      </div>
-    </UFormField>
 
     <section v-if="!reimbursement" aria-labelledby="paid-for-title" class="flex flex-col gap-1">
-      <h3 id="paid-for-title" class="text-sm font-medium">{{ t("expenseForm.paidFor") }}</h3>
-      <URadioGroup
-        v-model="state.splitMethod"
-        :items="methodChoices"
-        :legend="t('expenseForm.fields.splitMethod')"
-        orientation="horizontal"
-        variant="table"
-        indicator="hidden"
-        :ui="{ ...toggleUi, legend: 'sr-only' }"
-        class="mb-1"
-        data-test="split-method"
-      />
+      <div :class="HEADER_CLASS">
+        <h3 id="paid-for-title" class="text-sm font-medium">{{ t("expenseForm.paidFor") }}</h3>
+        <URadioGroup
+          v-model="state.splitMethod"
+          :items="methodChoices"
+          :legend="t('expenseForm.fields.splitMethod')"
+          orientation="horizontal"
+          variant="table"
+          indicator="hidden"
+          size="xs"
+          :ui="COMPACT_TOGGLE_UI"
+          data-test="split-method"
+        />
+      </div>
       <ul>
         <li v-for="{ id, name } in participants" :key="id" :class="ROW_CLASS" data-test="share-row">
           <UCheckbox

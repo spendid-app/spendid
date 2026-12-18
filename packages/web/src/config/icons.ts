@@ -105,8 +105,6 @@ export const appIcons = {
   otherAdditions: "i-tabler-chevron-down",
   noCategory: "i-tabler-tag-off",
   draft: "i-tabler-file-pencil",
-  severalPayers: "i-tabler-users-plus",
-  onePayer: "i-tabler-user",
   balance: "i-tabler-scale",
   stats: "i-tabler-chart-bar",
   activity: "i-tabler-activity",

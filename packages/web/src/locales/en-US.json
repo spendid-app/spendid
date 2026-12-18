@@ -347,6 +347,7 @@
       "paidBy": "Paid by",
       "from": "From",
       "to": "To",
+      "payerMode": "Payers",
       "splitMethod": "Split method",
       "description": "Description"
     },
@@ -354,15 +355,17 @@
       "even": "Even",
       "shares": "Shares",
       "amounts": "Amounts",
-      "percentages": "Percentages"
+      "percentages": "%"
     },
     "placeholders": {
       "title": "Food shopping",
       "reimbursement": "Train tickets"
     },
     "meOption": "{name} (me)",
-    "severalPayers": "Several payers",
-    "onePayer": "One payer",
+    "payerModes": {
+      "one": "One",
+      "several": "Several"
+    },
     "paidAmount": "Amount paid by {name}",
     "paidFor": "Paid for",
     "weightOf": "Shares of {name}",
