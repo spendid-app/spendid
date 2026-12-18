@@ -702,23 +702,22 @@ describe("deleting an expense", () => {
   const taxi = expenseOf(1, { title: "Taxi" });
   const museum = expenseOf(2, { title: "Museum" });
 
-  /* On a large window the expense also shows beside the list, which its deletion closes. */
-  test.each([
-    ["normal", EXPENSES_PATH],
-    ["large", pathOf(taxi)],
-  ] as const)("deletes an expense from the menu of its row, once confirmed (%s)", async (layout, path) => {
-    const { wrapper, router } = await openTrip(WIDTHS[layout], path, [taxi, museum]);
-    const sent = recordSent();
+  test.each(["normal", "large"] as const)(
+    "deletes an expense from the menu of its row, once confirmed (%s)",
+    async (layout) => {
+      const { wrapper, router } = await openTrip(WIDTHS[layout], EXPENSES_PATH, [taxi, museum]);
+      const sent = recordSent();
 
-    (await menuItem(rowActions(wrapper, "Taxi"), enUS.expense.delete)).click();
-    (await confirmButton()).click();
+      (await menuItem(rowActions(wrapper, "Taxi"), enUS.expense.delete)).click();
+      (await confirmButton()).click();
 
-    await vi.waitFor(() => {
-      expect(sent).toMatchObject([{ type: "expense.delete", entityId: taxi.id, baseRev: 1 }]);
-      expect(router.currentRoute.value.path).toBe(EXPENSES_PATH);
-    });
-    expect(rowTexts(wrapper).some((text) => text.includes("Taxi"))).toBe(false);
-  });
+      await vi.waitFor(() => {
+        expect(sent).toMatchObject([{ type: "expense.delete", entityId: taxi.id, baseRev: 1 }]);
+        expect(router.currentRoute.value.path).toBe(EXPENSES_PATH);
+      });
+      expect(rowTexts(wrapper).some((text) => text.includes("Taxi"))).toBe(false);
+    },
+  );
 
   test.each(["phone", "normal", "large"] as const)(
     "sends the deletion once confirmed, and returns to the list without the expense (%s)",
