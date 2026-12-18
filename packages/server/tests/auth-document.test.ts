@@ -3,7 +3,7 @@ import type { OpenAPIHono } from "@hono/zod-openapi";
 import * as clientSchemas from "@spendid/client/schemas";
 import { AUTH_PREFIX } from "../src/auth/paths";
 import { migrateToLatest } from "../src/db/migrator";
-import { PASSWORD, bearer, createAccountsApp, postJson, signInForToken, signUp } from "./accounts";
+import { FOREIGN_ORIGIN, PASSWORD, bearer, createAccountsApp, postJson, signInForToken, signUp } from "./accounts";
 import { routeKey } from "./authorization-rows";
 import { DATABASE_KINDS, openEmptyDatabase } from "./db/databases";
 import type { TestDatabase } from "./db/databases";
@@ -26,6 +26,8 @@ const CLIENT_AUTH_ROUTES = [
 
 /** Routes that the OpenAPI plugin of better-auth would add: its schema and its reference page. */
 const PLUGIN_PATHS = [`${AUTH_PREFIX}/open-api/generate-schema`, `${AUTH_PREFIX}/reference`];
+
+const AUTH_ERROR_BODY_REF = "#/components/schemas/AuthErrorBody";
 
 const authOperations = readExportedOperations().filter((operation) => operation.path.startsWith(`${AUTH_PREFIX}/`));
 
@@ -123,6 +125,18 @@ describe.each(DATABASE_KINDS)("authentication routes on %s", (kind) => {
       },
     ],
     [
+      "requestPasswordReset",
+      "a page of a foreign origin",
+      async (): Promise<Response> =>
+        await postJson(app, "/auth/request-password-reset", { email: "a@example.org", redirectTo: FOREIGN_ORIGIN }),
+    ],
+    [
+      "sendVerificationEmail",
+      "a page of a foreign origin",
+      async (): Promise<Response> =>
+        await postJson(app, "/auth/send-verification-email", { email: "a@example.org", callbackURL: FOREIGN_ORIGIN }),
+    ],
+    [
       "sendVerificationEmail",
       "a server without e-mails",
       async (): Promise<Response> => await postJson(app, "/auth/send-verification-email", { email: "a@example.org" }),
@@ -134,7 +148,7 @@ describe.each(DATABASE_KINDS)("authentication routes on %s", (kind) => {
       const declared = authOperation(operationId).responses[String(response.status)];
 
       expect(response.ok).toBe(false);
-      expect(declared).toBeDefined();
+      expect(declared?.content?.["application/json"]).toEqual({ schema: { $ref: AUTH_ERROR_BODY_REF } });
       clientSchemas.zAuthErrorBody.parse(await response.json());
     },
   );

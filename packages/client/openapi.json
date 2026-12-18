@@ -5657,7 +5657,7 @@
       "post": {
         "operationId": "signUp",
         "summary": "Create an account",
-        "description": "Creates an account with an e-mail address and a password, if the registration mode of the instance lets it in. When the server sends e-mails, the account confirms its address first and no session opens; otherwise the session opens at once: a session cookie for a browser, the token in set-auth-token for an app.",
+        "description": "Creates an account with an e-mail address and a password, if the registration mode of the instance lets it in. When the server sends e-mails, the account confirms its address first and no session opens, and an address already used answers the same, so that it does not tell which addresses have an account. Otherwise the session opens at once: a session cookie for a browser, the token in set-auth-token for an app.",
         "tags": [
           "Authentication"
         ],
@@ -5719,7 +5719,7 @@
             }
           },
           "422": {
-            "description": "An account already uses this address (code USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL).",
+            "description": "An account already uses this address, on a server that sends no e-mails (code USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL).",
             "content": {
               "application/json": {
                 "schema": {
@@ -5913,11 +5913,11 @@
             }
           },
           "403": {
-            "description": "The request comes from an origin that is not allowed (code forbidden).",
+            "description": "redirectTo is a page of an origin that is not allowed (code INVALID_REDIRECT_URL), or the request comes from one (code forbidden).",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ErrorBody"
+                  "$ref": "#/components/schemas/AuthErrorBody"
                 }
               }
             }
@@ -6157,11 +6157,11 @@
             }
           },
           "403": {
-            "description": "The request comes from an origin that is not allowed (code forbidden).",
+            "description": "callbackURL is a page of an origin that is not allowed (code INVALID_CALLBACK_URL), or the request comes from one (code forbidden).",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ErrorBody"
+                  "$ref": "#/components/schemas/AuthErrorBody"
                 }
               }
             }

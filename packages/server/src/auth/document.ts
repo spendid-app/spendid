@@ -47,12 +47,20 @@ const AUTH_SERVERS = [{ url: "/", description: "Root of the instance: the authen
 
 type ZodSchema = z.ZodType;
 
-type JsonResponse = {
-  readonly description: string;
-  readonly content: { readonly "application/json": { readonly schema: ZodSchema } };
+type JsonMediaType<S extends ZodSchema> = {
+  readonly schema: S;
 };
 
-function jsonContent<S extends ZodSchema>(schema: S): { readonly "application/json": { readonly schema: S } } {
+type JsonContent<S extends ZodSchema> = {
+  readonly "application/json": JsonMediaType<S>;
+};
+
+type JsonResponse = {
+  readonly description: string;
+  readonly content: JsonContent<ZodSchema>;
+};
+
+function jsonContent<S extends ZodSchema>(schema: S): JsonContent<S> {
   return { "application/json": { schema } };
 }
 
@@ -76,8 +84,9 @@ const signUpRoute = createRoute({
   summary: "Create an account",
   description:
     "Creates an account with an e-mail address and a password, if the registration mode of the instance lets it in. " +
-    "When the server sends e-mails, the account confirms its address first and no session opens; otherwise the " +
-    "session opens at once: a session cookie for a browser, the token in set-auth-token for an app.",
+    "When the server sends e-mails, the account confirms its address first and no session opens, and an address " +
+    "already used answers the same, so that it does not tell which addresses have an account. Otherwise the session " +
+    "opens at once: a session cookie for a browser, the token in set-auth-token for an app.",
   tags: [API_TAGS.authentication.name],
   servers: AUTH_SERVERS,
   request: jsonBody(signUpRequestSchema),
@@ -89,7 +98,10 @@ const signUpRoute = createRoute({
         "(code forbidden).",
     ),
     413: payloadTooLargeResponse,
-    422: authError("An account already uses this address (code USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL)."),
+    422: authError(
+      "An account already uses this address, on a server that sends no e-mails (code " +
+        "USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL).",
+    ),
     429: rateLimitedResponse,
   },
 });
@@ -146,7 +158,10 @@ const requestPasswordResetRoute = createRoute({
   responses: {
     200: { description: "The link is sent if the address has an account.", content: jsonContent(authStatusSchema) },
     400: authError("A field is invalid, or the server sends no e-mails (code VALIDATION_ERROR or INVALID_EMAIL)."),
-    403: foreignOriginResponse,
+    403: authError(
+      "redirectTo is a page of an origin that is not allowed (code INVALID_REDIRECT_URL), or the request comes from " +
+        "one (code forbidden).",
+    ),
     413: payloadTooLargeResponse,
     429: rateLimitedResponse,
   },
@@ -214,7 +229,10 @@ const sendVerificationEmailRoute = createRoute({
       "A field is invalid, the server sends no e-mails, or the address of the signed-in account is another one or is " +
         "already confirmed.",
     ),
-    403: foreignOriginResponse,
+    403: authError(
+      "callbackURL is a page of an origin that is not allowed (code INVALID_CALLBACK_URL), or the request comes from " +
+        "one (code forbidden).",
+    ),
     413: payloadTooLargeResponse,
     429: rateLimitedResponse,
   },

@@ -541,6 +541,13 @@ describe("forgotten password", () => {
     expect(wrapper.find("form").exists()).toBe(false);
   });
 
+  test("reports a link with an empty token as no longer valid", async () => {
+    const wrapper = await mountAt("/reset-password?token=");
+
+    expect(await failureText(wrapper)).toBe(enUS.auth.errors.invalidToken);
+    expect(wrapper.find("form").exists()).toBe(false);
+  });
+
   test("reports a link that the server already refused", async () => {
     const wrapper = await mountAt("/reset-password?error=INVALID_TOKEN");
 

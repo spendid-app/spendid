@@ -730,7 +730,7 @@ export const getServerInfo = <ThrowOnError extends boolean = false>(options?: Op
 /**
  * Create an account
  *
- * Creates an account with an e-mail address and a password, if the registration mode of the instance lets it in. When the server sends e-mails, the account confirms its address first and no session opens; otherwise the session opens at once: a session cookie for a browser, the token in set-auth-token for an app.
+ * Creates an account with an e-mail address and a password, if the registration mode of the instance lets it in. When the server sends e-mails, the account confirms its address first and no session opens, and an address already used answers the same, so that it does not tell which addresses have an account. Otherwise the session opens at once: a session cookie for a browser, the token in set-auth-token for an app.
  */
 export const signUp = <ThrowOnError extends boolean = false>(options: Options<SignUpData, ThrowOnError>): RequestResult<SignUpResponses, SignUpErrors, ThrowOnError> => (options.client ?? client).post<SignUpResponses, SignUpErrors, ThrowOnError>({
     requestValidator: async (data) => await z.object({

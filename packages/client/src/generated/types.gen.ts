@@ -2250,7 +2250,7 @@ export type SignUpErrors = {
      */
     413: ErrorBody;
     /**
-     * An account already uses this address (code USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL).
+     * An account already uses this address, on a server that sends no e-mails (code USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL).
      */
     422: AuthErrorBody;
     /**
@@ -2349,9 +2349,9 @@ export type RequestPasswordResetErrors = {
      */
     400: AuthErrorBody;
     /**
-     * The request comes from an origin that is not allowed (code forbidden).
+     * redirectTo is a page of an origin that is not allowed (code INVALID_REDIRECT_URL), or the request comes from one (code forbidden).
      */
-    403: ErrorBody;
+    403: AuthErrorBody;
     /**
      * The body is larger than 1048576 bytes (code payload_too_large).
      */
@@ -2464,9 +2464,9 @@ export type SendVerificationEmailErrors = {
      */
     400: AuthErrorBody;
     /**
-     * The request comes from an origin that is not allowed (code forbidden).
+     * callbackURL is a page of an origin that is not allowed (code INVALID_CALLBACK_URL), or the request comes from one (code forbidden).
      */
-    403: ErrorBody;
+    403: AuthErrorBody;
     /**
      * The body is larger than 1048576 bytes (code payload_too_large).
      */

@@ -6,6 +6,7 @@ import {
   signIn as signInCall,
   signOut as signOutCall,
   signUp as signUpCall,
+  type Client,
   type PasswordReset,
   type SignIn,
   type SignUp,
@@ -125,8 +126,14 @@ authClient.interceptors.error.use(function toAuthError(error, response): AuthErr
   return error instanceof AuthError ? error : new AuthError(failureOf(error, response));
 });
 
+/** Where every call of the authentication routes goes: their client and the origin it calls. */
+interface AuthCallOptions {
+  client: Client;
+  baseUrl: string;
+}
+
 /** Options of every call: the client of the authentication routes, on the origin of the page. */
-function authOptions(): { client: typeof authClient; baseUrl: string } {
+function authOptions(): AuthCallOptions {
   return { client: authClient, baseUrl: window.location.origin };
 }
 
