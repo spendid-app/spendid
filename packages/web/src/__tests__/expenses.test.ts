@@ -433,6 +433,15 @@ describe("detail of an expense", () => {
     expect(wrapper.find('[role="alert"]').exists()).toBe(false);
   });
 
+  test("links to the form that copies the expense", async () => {
+    const { router } = await openTrip(WIDTHS.normal, pathOf(dinner), [dinner]);
+
+    await part("duplicate").trigger("click");
+    await flushPromises();
+
+    expect(router.currentRoute.value.fullPath).toBe(`${EXPENSES_PATH}/new?duplicate=${dinner.id}`);
+  });
+
   test("links to the form that edits the expense", async () => {
     const { router } = await openTrip(WIDTHS.normal, pathOf(dinner), [dinner]);
 

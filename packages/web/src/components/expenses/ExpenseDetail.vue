@@ -9,7 +9,7 @@
   import { appIcons } from "../../config/icons";
   import { formatCalendarDate, formatInstantDay } from "../../dates";
   import { isReimbursement } from "../../expenseList";
-  import { expenseEditLocation } from "../../router/names";
+  import { expenseDuplicateLocation, expenseEditLocation } from "../../router/names";
   import type { LocalGroupView } from "../../sync/projection";
   import ParticipantName from "../ParticipantName.vue";
   import ExpenseDeleteModal from "./ExpenseDeleteModal.vue";
@@ -113,6 +113,15 @@
         aria-haspopup="dialog"
         data-test="delete"
         @click="confirming = true"
+      />
+      <UButton
+        :to="expenseDuplicateLocation(view.group.id, expense.id)"
+        :icon="appIcons.duplicateExpense"
+        :label="t('expense.duplicate')"
+        :size="buttonSize"
+        color="neutral"
+        variant="outline"
+        data-test="duplicate"
       />
       <UButton
         :to="expenseEditLocation(view.group.id, expense.id)"
