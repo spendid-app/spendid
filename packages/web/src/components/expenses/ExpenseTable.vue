@@ -174,25 +174,23 @@
 
   const COLUMN_COUNT = EXPENSE_COLUMNS.length;
   /**
-   * The box of a cell, with a bottom border that a cell of a row keeps transparent.
+   * The box of a cell, whose bottom border stays transparent.
    *
-   * The border keeps the rows at their expected height; `ROW_LINE` draws the line of a row in it, lighter than the other
-   * lines and away from the edges.
+   * The border keeps the rows at their expected height; the first cell of a row draws the line of the row in it.
    */
-  const CELL_BOX = "truncate border-b px-3 py-2.5 first:ps-4 last:pe-4 sm:first:ps-6 sm:last:pe-6";
-  const CELL = `${CELL_BOX} border-transparent`;
-  const HEADER_CELL = `${CELL_BOX} border-default font-semibold text-muted`;
+  const CELL = "truncate border-b border-transparent px-3 py-2.5 first:ps-4 last:pe-4 sm:first:ps-6 sm:last:pe-6";
+  const HEADER_CELL = `${CELL} font-semibold text-muted`;
   /** The cell of the buttons of a row, with less padding than the others: its buttons need all of its width. */
+  const ACTIONS_CELL = "border-b border-transparent py-2.5 ps-0 pe-3 sm:pe-5";
   /**
-   * The line under a row, lighter than the other lines of the interface, which stops short of the edges.
+   * A line across the row of a cell, which stops short of the edges.
    *
-   * Drawn by the first cell across the row, which places it: drawn by the row itself, it would add a cell to it.
+   * The first cell draws it, placed by the row: drawn by the row itself, it would add a cell to it.
    */
-  const ROW_LINE =
-    "after:pointer-events-none after:absolute after:inset-x-4 after:bottom-0 after:h-px after:bg-(--ui-border)/60 sm:after:inset-x-6";
-  const ACTIONS_CELL_BOX = "border-b py-2.5 ps-0 pe-3 sm:pe-5";
-  const ACTIONS_CELL = `${ACTIONS_CELL_BOX} border-transparent`;
-  const ACTIONS_HEADER_CELL = `${ACTIONS_CELL_BOX} border-default`;
+  const LINE = "after:pointer-events-none after:absolute after:inset-x-4 after:bottom-0 after:h-px sm:after:inset-x-6";
+  const HEADER_LINE = `${LINE} after:bg-(--ui-border)`;
+  /** The line under a row, lighter than the other lines of the interface. */
+  const ROW_LINE = `${LINE} after:bg-(--ui-border)/60`;
   /** A button of a row, which shows only its icon and names itself in a tooltip. */
   const ICON_BUTTON = "inline-flex rounded-md p-1 focus-visible:outline-2 focus-visible:outline-primary";
   const NEUTRAL_BUTTON =
@@ -255,7 +253,9 @@
       >
         <thead class="sticky top-0 z-10 bg-default">
           <tr aria-rowindex="1">
-            <th scope="col" class="text-start" :class="HEADER_CELL">{{ t("expenses.columns.title") }}</th>
+            <th scope="col" class="text-start" :class="[HEADER_CELL, HEADER_LINE]">
+              {{ t("expenses.columns.title") }}
+            </th>
             <th scope="col" class="w-28 text-end" :class="HEADER_CELL">{{ t("expenses.columns.amount") }}</th>
             <th scope="col" class="w-[15%] text-start" :class="HEADER_CELL">{{ t("expenses.columns.paidBy") }}</th>
             <th scope="col" class="w-[15%] text-start" :class="[HEADER_CELL, OPTIONAL_COLUMNS.beneficiaries.cell]">
@@ -268,7 +268,7 @@
               <span :class="OPTIONAL_COLUMNS.split.content">{{ t("expenses.columns.split") }}</span>
             </th>
             <th scope="col" class="w-30 text-start" :class="HEADER_CELL">{{ t("expenses.columns.date") }}</th>
-            <th scope="col" class="w-12 @6xl:w-28" :class="ACTIONS_HEADER_CELL">
+            <th scope="col" class="w-12 @6xl:w-28" :class="ACTIONS_CELL">
               <span class="sr-only">{{ t("expenses.actionsColumn") }}</span>
             </th>
           </tr>

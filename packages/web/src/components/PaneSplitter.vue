@@ -130,7 +130,7 @@
     :aria-valuenow="valueNow"
     :aria-valuemin="widths.rail"
     :aria-valuemax="widths.max"
-    class="relative z-10 -mx-1 w-2 shrink-0 cursor-col-resize touch-none outline-none after:absolute after:inset-y-0 after:start-1/2 after:w-0.5 after:-translate-x-1/2 after:bg-(--ui-border) hover:after:w-1 hover:after:bg-primary focus-visible:after:w-1 focus-visible:after:bg-primary rtl:after:translate-x-1/2"
+    class="relative z-10 -mx-1 w-2 shrink-0 cursor-col-resize touch-none outline-none after:absolute after:inset-y-0 after:start-1/2 after:w-[3px] after:-translate-x-1/2 after:bg-(--ui-border) hover:after:w-[5px] hover:after:bg-primary focus-visible:after:w-[5px] focus-visible:after:bg-primary rtl:after:translate-x-1/2"
     @keydown="onKeydown"
     @pointerdown="onPointerDown"
   />
