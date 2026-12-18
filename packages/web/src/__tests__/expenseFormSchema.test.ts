@@ -5,12 +5,13 @@ import { previewShares, type ExpenseFormContext, type ExpenseFormState } from ".
 import {
   duplicatedExpenseState,
   editedExpenseState,
+  knowsSplitMethod,
   newExpenseState,
   offeredParticipants,
 } from "../components/expenses/expenseFormState";
 import { expenseFormSchema } from "../components/expenses/schemas";
 import type { LocalGroupView } from "../sync/projection";
-import { ANA, BEN, CHLOE, DAN, expenseOf, RESTAURANT, tripIn } from "./support/expenses";
+import { ANA, BEN, CHLOE, DAN, expenseOf, reimbursementOf, RESTAURANT, tripIn } from "./support/expenses";
 
 /** A translator that writes the key and its parameters, so that a test reads which message a check chose. */
 const keys: Translate = (key, named) =>
@@ -368,5 +369,27 @@ describe("editing and duplicating", () => {
       payerAmounts: { [ANA.id]: "100.00" },
       concerned: [BEN.id],
     });
+  });
+
+  test("leaves the payer of a copy to choose when an archived participant paid it", () => {
+    const paidByDan = expenseOf(2, { payers: [{ participantId: DAN.id, amountMinor: 9000 }] });
+
+    expect(duplicatedExpenseState(viewIn("EUR"), paidByDan, "en-US", TODAY)).toMatchObject({
+      payerId: "",
+      payers: [],
+    });
+  });
+
+  test("leaves the recipient of a copied reimbursement to choose when an archived participant received it", () => {
+    const toDan = { ...reimbursementOf(2, 500), shares: [{ participantId: DAN.id, shareMinor: 500 }] };
+
+    expect(duplicatedExpenseState(viewIn("EUR"), toDan, "en-US", TODAY).recipientId).toBe("");
+  });
+
+  test("does not open the form on a split method that this version does not know", () => {
+    const later = expenseOf(2, { splitMethod: "later" as Expense["splitMethod"] });
+
+    expect(knowsSplitMethod(later)).toBe(false);
+    expect(() => editedExpenseState(viewIn("EUR"), later, "en-US")).toThrow(Error);
   });
 });

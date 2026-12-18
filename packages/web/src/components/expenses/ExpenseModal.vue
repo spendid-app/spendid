@@ -1,21 +1,21 @@
 <script setup lang="ts">
   import UIcon from "@nuxt/ui/components/Icon.vue";
   import UModal from "@nuxt/ui/components/Modal.vue";
-  import { computed } from "vue";
+  import { computed, shallowRef, watch } from "vue";
   import { useI18n } from "vue-i18n";
   import type { RouteLocationNormalizedLoaded } from "vue-router";
   import { useExpenseDeletion } from "../../composables/expenseDeletion";
   import { useGroupSyncing } from "../../composables/localGroup";
   import { appIcons } from "../../config/icons";
   import { isReimbursement } from "../../expenseList";
-  import { expenseScreenKey, groupScreenOf } from "../../router/groupScreen";
+  import { expenseScreenKey, groupScreenOf, opensExpense } from "../../router/groupScreen";
   import { duplicatedExpenseOf, newExpenseTypeOf } from "../../router/names";
   import type { LocalGroupView } from "../../sync/projection";
   import AppEmpty from "../states/AppEmpty.vue";
   import AppLoading from "../states/AppLoading.vue";
   import ExpenseDetail from "./ExpenseDetail.vue";
   import ExpenseForm from "./ExpenseForm.vue";
-  import type { ExpenseFormTarget } from "./expenseFormState";
+  import { knowsSplitMethod, type ExpenseFormTarget } from "./expenseFormState";
 
   interface ExpenseModalProps {
     view: LocalGroupView;
@@ -34,28 +34,58 @@
   const removeExpense = useExpenseDeletion(groupId);
   const syncing = useGroupSyncing(groupId);
 
+  const open = computed(() => opensExpense(route));
+  /** The last route of an expense, which the modal keeps showing while it closes. */
+  const shown = shallowRef<RouteLocationNormalizedLoaded>({ ...route });
+
+  watch(
+    () => route.fullPath,
+    () => {
+      if (opensExpense(route)) {
+        /* A copy, as the route read from a parent changes in place. */
+        shown.value = { ...route };
+      }
+    },
+  );
+
   const mode = computed(() => {
-    const screen = groupScreenOf(route);
+    const screen = groupScreenOf(shown.value);
 
     return screen.kind === "expense" ? screen.mode : undefined;
   });
-  /** The expense shown or edited, or the one that a new one copies; a copy starts empty when that one is gone. */
+  const formMode = computed(() => mode.value === "new" || mode.value === "edit");
+  const duplicatedId = computed(() => (mode.value === "new" ? duplicatedExpenseOf(shown.value.query) : undefined));
+  /** The expense shown or edited, or the one that a new one copies. */
   const expense = computed(() => {
-    const expenseId = mode.value === "new" ? duplicatedExpenseOf(route.query) : route.params["expenseId"];
+    const expenseId = mode.value === "new" ? duplicatedId.value : shown.value.params["expenseId"];
 
     return view.expenses.find(({ id }) => id === expenseId);
   });
-  /** What the form is opened for, `undefined` for the detail or for an expense that the copy lacks. */
+  /**
+   * What the form is opened for, `undefined` when there is no form to show.
+   *
+   * There is none for the detail, for an expense that the copy lacks, or for one split in a way this version does not
+   * know, which the form would change. A copy waits for the expense it copies while it may be on its way, and starts
+   * empty once that one is gone.
+   */
   const target = computed((): ExpenseFormTarget | undefined => {
-    if (mode.value === "new") {
-      return expense.value === undefined
-        ? { kind: "new", type: newExpenseTypeOf(route.query) }
-        : { kind: "duplicate", expenseId: expense.value.id };
+    const source = expense.value;
+
+    if (source !== undefined && !knowsSplitMethod(source)) {
+      return undefined;
     }
 
-    return mode.value === "edit" && expense.value !== undefined
-      ? { kind: "edit", expenseId: expense.value.id }
-      : undefined;
+    if (mode.value === "new") {
+      if (source !== undefined) {
+        return { kind: "duplicate", expenseId: source.id };
+      }
+
+      return duplicatedId.value !== undefined && syncing.value
+        ? undefined
+        : { kind: "new", type: newExpenseTypeOf(shown.value.query) };
+    }
+
+    return mode.value === "edit" && source !== undefined ? { kind: "edit", expenseId: source.id } : undefined;
   });
   const title = computed(() => {
     if (target.value?.kind === "new") {
@@ -88,7 +118,7 @@
 
 <template>
   <UModal
-    :open="mode !== undefined"
+    :open="open"
     :title="title"
     :fullscreen="fullscreen"
     :ui="{ content: fullscreen ? '' : 'sm:max-w-3xl' }"
@@ -103,7 +133,7 @@
     <template #body>
       <ExpenseForm
         v-if="target !== undefined"
-        :key="expenseScreenKey(route)"
+        :key="`${expenseScreenKey(shown)}:${target.kind}`"
         :view="view"
         :target="target"
         :source="expense"
@@ -112,6 +142,12 @@
       />
       <!-- An expense that the copy lacks may be on its way. -->
       <AppLoading v-else-if="expense === undefined && syncing" />
+      <AppEmpty
+        v-else-if="formMode && expense !== undefined"
+        :icon="appIcons.expenses"
+        :title="t('expense.unknownSplit')"
+        :description="t('expense.unknownSplitDescription')"
+      />
       <AppEmpty
         v-else-if="expense === undefined"
         :icon="appIcons.expenseGone"

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+  import UAlert from "@nuxt/ui/components/Alert.vue";
   import UButton from "@nuxt/ui/components/Button.vue";
   import UCheckbox from "@nuxt/ui/components/Checkbox.vue";
   import UForm from "@nuxt/ui/components/Form.vue";
@@ -11,7 +12,7 @@
   import type { Expense } from "@spendid/client";
   import { getCurrencyExponent } from "@spendid/core";
   import { DESCRIPTION_LENGTH, EXPENSE_TITLE_LENGTH } from "@spendid/shared";
-  import { computed, reactive, shallowRef } from "vue";
+  import { computed, reactive, shallowRef, watch } from "vue";
   import { useI18n } from "vue-i18n";
   import { useExpenseSave } from "../../composables/expenseSave";
   import { useLayout } from "../../composables/layout";
@@ -95,6 +96,10 @@
 
   const state = reactive<ExpenseFormState>(initialState());
   const saving = shallowRef(false);
+  /** The edited expense as the form last read it, which the save checks that no one changed in the meantime. */
+  const opened = shallowRef(target.kind === "edit" ? source : undefined);
+  /** The edited expense as another member changed it after the form read it, until the user chooses what to keep. */
+  const changed = shallowRef<Expense>();
 
   const currency = computed(() => view.group.currencyCode);
   const participants = computed(() => offeredParticipants(view, target.kind === "edit" ? source : undefined));
@@ -141,6 +146,52 @@
       state.categoryId = value === NO_CATEGORY ? null : value;
     },
   });
+
+  /* A category deleted while the user types would make the server refuse the expense. */
+  watch(
+    () => view.categories,
+    (categories) => {
+      if (state.categoryId !== null && !categories.some(({ id }) => id === state.categoryId)) {
+        state.categoryId = null;
+      }
+    },
+    { immediate: true },
+  );
+
+  /**
+   * The edited expense as it is now, when someone changed it since the form read it, `undefined` otherwise.
+   *
+   * It is compared as the form shows it, so that a change of the user that the server acknowledged in the meantime, which
+   * only gives the expense a new revision, does not count.
+   */
+  function changedMeanwhile(): Expense | undefined {
+    const before = opened.value;
+    const now = view.expenses.find(({ id }) => id === before?.id);
+
+    if (before === undefined || now === undefined || now.rev === before.rev) {
+      return undefined;
+    }
+
+    const shown = (expense: Expense): string => JSON.stringify(editedExpenseState(view, expense, locale.value));
+
+    return shown(now) === shown(before) ? undefined : now;
+  }
+
+  /** Fills the form again with the expense as another member changed it. */
+  function loadChanged(): void {
+    if (changed.value !== undefined) {
+      Object.assign(state, editedExpenseState(view, changed.value, locale.value));
+      opened.value = changed.value;
+      changed.value = undefined;
+    }
+  }
+
+  /** Keeps what the user typed, over the change of another member. */
+  async function overwriteChanged(): Promise<void> {
+    opened.value = changed.value;
+    changed.value = undefined;
+    await submit();
+  }
 
   /** The message of an issue of the whole split, shown while the user types. */
   function splitIssue(path: string): string | undefined {
@@ -203,6 +254,12 @@
 
     /* Read again rather than taken from the event, whose values the form made reactive: IndexedDB cannot store them. */
     const values = schema.value.parse(state);
+    changed.value = changedMeanwhile();
+
+    if (changed.value !== undefined) {
+      return;
+    }
+
     saving.value = true;
     const saved = await save(values);
     saving.value = false;
@@ -405,6 +462,21 @@
     <UFormField name="description" :label="t('expenseForm.fields.description')">
       <UTextarea v-model="state.description" :rows="3" :maxlength="DESCRIPTION_LENGTH.max" class="w-full" />
     </UFormField>
+
+    <UAlert
+      v-if="changed !== undefined"
+      role="alert"
+      color="warning"
+      variant="subtle"
+      :icon="appIcons.expenseChanged"
+      :title="t('expenseForm.changed.title')"
+      :description="t('expenseForm.changed.description')"
+      :actions="[
+        { label: t('expenseForm.changed.load'), color: 'neutral', variant: 'outline', onClick: loadChanged },
+        { label: t('expenseForm.changed.overwrite'), color: 'warning', onClick: overwriteChanged },
+      ]"
+      data-test="changed"
+    />
 
     <div class="flex flex-wrap justify-end gap-2">
       <UButton

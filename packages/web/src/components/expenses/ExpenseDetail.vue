@@ -13,6 +13,7 @@
   import type { LocalGroupView } from "../../sync/projection";
   import ParticipantName from "../ParticipantName.vue";
   import ExpenseDeleteModal from "./ExpenseDeleteModal.vue";
+  import { knowsSplitMethod } from "./expenseFormState";
 
   interface ExpenseDetailProps {
     view: LocalGroupView;
@@ -37,8 +38,10 @@
   );
 
   const reimbursement = computed(() => isReimbursement(expense));
-  /** How the expense is split. */
-  const splitMethodText = computed(() => t(`expense.splitMethods.${expense.splitMethod}`));
+  /** How the expense is split, `undefined` for a way that a newer version of the server added. */
+  const splitMethodText = computed(() =>
+    knowsSplitMethod(expense) ? t(`expense.splitMethods.${expense.splitMethod}`) : undefined,
+  );
   const layout = useLayout();
   /** Larger buttons where the window leaves room for them. */
   const buttonSize = computed(() => (layout.value === "phone" ? "md" : "lg"));
@@ -88,7 +91,9 @@
         <h3 id="shares-title" class="font-semibold">
           {{ t(reimbursement ? "expense.receivedBy" : "expense.paidFor") }}
         </h3>
-        <p v-if="!reimbursement" class="text-sm text-muted" data-test="split-method">{{ splitMethodText }}</p>
+        <p v-if="!reimbursement && splitMethodText !== undefined" class="text-sm text-muted" data-test="split-method">
+          {{ splitMethodText }}
+        </p>
       </div>
       <ul data-test="shares">
         <li v-for="share in expense.shares" :key="share.participantId" class="flex justify-between gap-4 py-2">

@@ -308,6 +308,8 @@
   "expense": {
     "new": "New expense",
     "newReimbursement": "New reimbursement",
+    "unknownSplit": "This expense cannot be edited here",
+    "unknownSplitDescription": "It is split in a way this version of spendid does not know. Update spendid to edit or copy it.",
     "title": "Expense",
     "back": "Back",
     "reimbursement": "Reimbursement",
@@ -338,6 +340,12 @@
     "goneDescription": "It was deleted, perhaps by another member of the group."
   },
   "expenseForm": {
+    "changed": {
+      "title": "Someone changed this expense",
+      "description": "Another member changed it while you were editing it. Load their version, or save yours over it.",
+      "load": "Load their version",
+      "overwrite": "Save mine"
+    },
     "fields": {
       "title": "Title",
       "amount": "Amount ({currency})",

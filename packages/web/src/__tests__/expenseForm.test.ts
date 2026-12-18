@@ -137,6 +137,25 @@ describe("adding an expense", () => {
     },
   );
 
+  test("opens the form of a reimbursement from the other additions of the header", async () => {
+    const { wrapper, router } = await openTrip(EXPENSES_PATH);
+    const trigger = wrapper.get('[data-test="other-additions"]');
+
+    expect(trigger.attributes("aria-label")).toBe(enUS.group.otherAdditions);
+
+    await trigger.trigger("keydown", { key: "Enter" });
+    const item = await vi.waitUntil(() =>
+      [...document.querySelectorAll<HTMLElement>('[role="menuitem"]')].find(
+        (candidate) => candidate.textContent.trim() === enUS.group.addReimbursement,
+      ),
+    );
+    item.click();
+
+    await vi.waitFor(() => {
+      expect(router.currentRoute.value.fullPath).toBe(`${NEW_PATH}?type=reimbursement`);
+    });
+  });
+
   /* On a phone, the button floats over the expenses and opens both choices. */
   test.each([
     ["add-expense-choice", NEW_PATH, enUS.expense.new],
@@ -151,6 +170,8 @@ describe("adding an expense", () => {
       expect(router.currentRoute.value.fullPath).toBe(path);
     });
     expect(screen().get('[role="dialog"] h2').text()).toBe(title);
+    /* The page stays under the modal, so the choices close with the click rather than with the route. */
+    expect(wrapper.find('[data-test="add-expense"] button[aria-expanded]').attributes("aria-expanded")).toBe("false");
   });
 
   test("adds an expense paid by me for every active participant, split evenly, and closes the form", async () => {
@@ -316,5 +337,79 @@ describe("editing an expense", () => {
       expect(sent).toMatchObject([{ type: "expense.upsert", expense: { title: "Taxi", amountMinor: 4210 } }]);
     });
     expect(sent).not.toMatchObject([{ entityId: taxi.id }]);
+  });
+
+  test("fills the copy once the local copy receives the expense it copies", async () => {
+    const { database } = await openTrip(`${NEW_PATH}?duplicate=${taxi.id}`, []);
+
+    await database.expenses.put({ groupId: GROUP.id, id: taxi.id, entity: taxi });
+
+    await vi.waitFor(() => {
+      expect(field("title").element.value).toBe("Taxi");
+    });
+  });
+
+  test("does not open the form on an expense split in a way this version does not know", async () => {
+    const later = { ...taxi, splitMethod: "later" as Expense["splitMethod"] };
+    await openTrip(`${EXPENSES_PATH}/${taxi.id}/edit`, [later]);
+
+    expect(screen().find('[role="dialog"] form').exists()).toBe(false);
+    expect(screen().get('[role="dialog"]').text()).toContain(enUS.expense.unknownSplit);
+  });
+
+  test("does not name a split method that this version does not know in the detail", async () => {
+    const later = { ...taxi, splitMethod: "later" as Expense["splitMethod"] };
+    await openTrip(`${EXPENSES_PATH}/${taxi.id}`, [later]);
+
+    expect(screen().get('[role="dialog"]').text()).toContain("Taxi");
+    expect(screen().get('[role="dialog"]').text()).not.toContain("splitMethods");
+  });
+
+  test("does not save over a change that another member made meanwhile, until the user chooses", async () => {
+    const { wrapper, database } = await openTrip(`${EXPENSES_PATH}/${taxi.id}/edit`, [taxi]);
+    const sent = recordSent();
+    await database.expenses.update([GROUP.id, taxi.id], { entity: { ...taxi, rev: 2, title: "Shuttle" } });
+
+    /* The list under the modal shows the change once the copy holds it. */
+    await vi.waitFor(() => {
+      expect(wrapper.text()).toContain("Shuttle");
+    });
+
+    await field("title").setValue("Cab");
+    await save();
+
+    expect(screen().find('[data-test="changed"]').exists()).toBe(true);
+    expect(sent).toEqual([]);
+
+    const load = screen()
+      .findAll('[data-test="changed"] button')
+      .find((button) => button.text() === enUS.expenseForm.changed.load);
+    await load?.trigger("click");
+    await flushPromises();
+
+    expect(field("title").element.value).toBe("Shuttle");
+
+    await field("title").setValue("Cab");
+    await save();
+
+    await vi.waitFor(() => {
+      expect(sent).toMatchObject([{ entityId: taxi.id, baseRev: 2, expense: { title: "Cab" } }]);
+    });
+  });
+
+  test("leaves the category out when it is deleted while the user types", async () => {
+    const { database } = await openTrip(`${EXPENSES_PATH}/${taxi.id}/edit`, [taxi]);
+    const sent = recordSent();
+    await database.categories.delete([GROUP.id, RESTAURANT.id]);
+
+    await vi.waitFor(() => {
+      expect(screen().get('[data-test="category"]').text()).toBe(enUS.expense.uncategorized);
+    });
+
+    await save();
+
+    await vi.waitFor(() => {
+      expect(sent).toMatchObject([{ entityId: taxi.id, expense: { categoryId: null } }]);
+    });
   });
 });

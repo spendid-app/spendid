@@ -75,7 +75,12 @@ export function newExpenseState(view: LocalGroupView, today: string, type: Expen
   };
 }
 
-/** The form filled with an expense, for the participants offered only. */
+/**
+ * The form filled with an expense, for the participants offered only.
+ *
+ * A payer or a recipient left out is not replaced: the form asks for another one, and what several payers paid then
+ * falls short of the amount.
+ */
 function stateOf(view: LocalGroupView, expense: Expense, locale: string, offered: readonly string[]): ExpenseFormState {
   const exponent = getCurrencyExponent(view.group.currencyCode);
   const amountText = (minor: number): string => formatDecimalInput(minor, exponent, locale);
@@ -83,8 +88,10 @@ function stateOf(view: LocalGroupView, expense: Expense, locale: string, offered
   const payers = expense.payers.filter(({ participantId }) => kept.has(participantId));
   const shares = expense.shares.filter(({ participantId }) => kept.has(participantId));
   const shareOf = new Map(shares.map((share) => [share.participantId, share]));
-  const payerId = payers[0]?.participantId ?? defaultPayer(view, offered);
-  const recipientId = isReimbursement(expense) ? shares[0]?.participantId : undefined;
+  const payerId = payers[0]?.participantId ?? "";
+  const recipientId = isReimbursement(expense)
+    ? (shares[0]?.participantId ?? "")
+    : (offered.find((id) => id !== payerId) ?? "");
 
   return {
     ...newExpenseState(view, expense.date),
@@ -93,13 +100,13 @@ function stateOf(view: LocalGroupView, expense: Expense, locale: string, offered
     amount: amountText(expense.amountMinor),
     categoryId: expense.categoryId,
     description: expense.description ?? "",
-    severalPayers: payers.length > 1,
+    severalPayers: expense.payers.length > 1,
     payers: payers.map(({ participantId }) => participantId),
     payerId,
     payerAmounts: Object.fromEntries(
       payers.map(({ participantId, amountMinor }) => [participantId, amountText(amountMinor)]),
     ),
-    recipientId: recipientId ?? offered.find((id) => id !== payerId) ?? "",
+    recipientId,
     splitMethod: isReimbursement(expense) ? "even" : splitMethodOf(expense),
     concerned: isReimbursement(expense) ? [...offered] : shares.map(({ participantId }) => participantId),
     weights: byParticipant(offered, (id) => String(shareOf.get(id)?.weight ?? DEFAULT_WEIGHT)),
@@ -116,11 +123,24 @@ function stateOf(view: LocalGroupView, expense: Expense, locale: string, offered
   };
 }
 
-/** The split method of an expense, even for one that a later server names in a way this version does not know. */
+/**
+ * The split method of an expense, which the form only opens on when this version knows it (`knowsSplitMethod`).
+ *
+ * @throws {Error} A later server named the split method in a way this version does not know.
+ */
 function splitMethodOf(expense: Expense): ExpenseFormState["splitMethod"] {
   const method = SPLIT_METHODS.find((known) => known === expense.splitMethod);
 
-  return method ?? "even";
+  if (method === undefined) {
+    throw new Error(`The expense ${expense.id} is split in a way this version does not know.`);
+  }
+
+  return method;
+}
+
+/** Whether this version knows how an expense is split, so that its form can open on it without changing it. */
+export function knowsSplitMethod(expense: Expense): boolean {
+  return SPLIT_METHODS.some((known) => known === expense.splitMethod);
 }
 
 /**

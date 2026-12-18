@@ -91,6 +91,8 @@ export const appIcons = {
   retry: "i-tabler-refresh",
   groupGone: "i-tabler-users-minus",
   syncRefused: "i-tabler-alert-triangle",
+  /** Another member changed an expense while the user was editing it. */
+  expenseChanged: "i-tabler-alert-triangle",
   collapse: "i-tabler-layout-sidebar-left-collapse",
   expand: "i-tabler-layout-sidebar-left-expand",
   collapsePanel: "i-tabler-layout-sidebar-right-collapse",
