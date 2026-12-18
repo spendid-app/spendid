@@ -1,6 +1,6 @@
 <script setup lang="ts">
   import UModal from "@nuxt/ui/components/Modal.vue";
-  import { computed } from "vue";
+  import { computed, useTemplateRef } from "vue";
   import { useI18n } from "vue-i18n";
   import { RouterView } from "vue-router";
   import AccountSettings from "../components/account/AccountSettings.vue";
@@ -9,6 +9,7 @@
   import PhoneTopBar from "../components/shell/PhoneTopBar.vue";
   import { useLayout } from "../composables/layout";
   import { useRouteModal } from "../composables/routeModal";
+  import { provideScrollArea } from "../composables/scrollArea";
   import { ROUTE_NAMES } from "../router/names";
   import { useSidebarStore } from "../stores/sidebar";
 
@@ -16,6 +17,9 @@
   const layout = useLayout();
   const { open: openModal, page, close: closeModal } = useRouteModal(layout);
   const sidebar = useSidebarStore();
+  const main = useTemplateRef("main");
+  /* The pages that scroll in this area hold no long list: none observes the size of their content. */
+  provideScrollArea("page", { area: main, content: main });
 
   /* The item of the account menu that opens the modal is gone once it closes: its button takes the focus back. */
   function focusAccountMenu(event: Event): void {
@@ -28,7 +32,7 @@
 </script>
 
 <template>
-  <div class="flex min-h-dvh bg-default" :data-layout="layout">
+  <div class="flex h-dvh overflow-hidden bg-default" :data-layout="layout">
     <a
       href="#main"
       class="sr-only z-50 rounded-md bg-default px-3 py-2 focus:not-sr-only focus:fixed focus:start-2 focus:top-2 focus:outline-2 focus:outline-primary"
@@ -36,9 +40,14 @@
       {{ t("app.skipToContent") }}
     </a>
     <AppSidebar v-if="layout !== 'phone'" :collapsed="sidebar.collapsedFor(layout)" />
-    <div class="flex min-w-0 flex-1 flex-col">
+    <div class="flex min-h-0 min-w-0 flex-1 flex-col">
       <PhoneTopBar v-if="layout === 'phone' && !inGroup" />
-      <main id="main" tabindex="-1" class="flex min-w-0 flex-1 flex-col outline-none">
+      <main
+        id="main"
+        ref="main"
+        tabindex="-1"
+        class="relative flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto outline-none"
+      >
         <RouterView :route="page" />
       </main>
     </div>

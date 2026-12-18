@@ -4,6 +4,7 @@
   import { useI18n } from "vue-i18n";
   import { failureMessageKey } from "../../api/errors";
   import { appIcons } from "../../config/icons";
+  import { formatCalendarDate } from "../../dates";
   import { formatMinor } from "../../money";
   import { useSyncNoticeStore } from "../../stores/syncNotices";
   import type { NamedEntity, RefusalDetail, RefusalNotice, SyncNotice } from "../../sync/notices";
@@ -37,11 +38,6 @@
     return formatMinor(String(minor), currencyCode, locale.value);
   }
 
-  /** A calendar date has no time zone: it is read and written in UTC, so that no zone moves it to another day. */
-  function dateText(date: string): string {
-    return new Intl.DateTimeFormat(locale.value, { dateStyle: "medium", timeZone: "UTC" }).format(new Date(date));
-  }
-
   /** Says what the server holds instead of a change that conflicted. */
   function detailText(detail: RefusalDetail): string {
     switch (detail.kind) {
@@ -58,7 +54,10 @@
 
       case "duplicate": {
         const { payer, recipient } = detail;
-        const values = { amount: amountText(detail.amountMinor, detail.currencyCode), date: dateText(detail.date) };
+        const values = {
+          amount: amountText(detail.amountMinor, detail.currencyCode),
+          date: formatCalendarDate(detail.date, locale.value),
+        };
 
         return payer === null || recipient === null
           ? t("sync.details.duplicateUnnamed", values)

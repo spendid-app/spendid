@@ -178,7 +178,6 @@
     "currencyOption": "{name} ({symbol})",
     "currencySearch": "Search a currency",
     "participants": "Participants",
-    "me": "Me",
     "itsMe": "This is me",
     "participantName": "Name of participant {number}",
     "addParticipant": "Add a participant",
@@ -306,6 +305,63 @@
   "expense": {
     "new": "New expense",
     "title": "Expense",
-    "back": "Back"
+    "back": "Back",
+    "reimbursement": "Reimbursement",
+    "uncategorized": "No category",
+    "unknownParticipant": "Unknown participant",
+    "paidBy": "Paid by",
+    "receivedBy": "Received by",
+    "shares": "Shares",
+    "split": {
+      "even": "Shares (even)",
+      "shares": "Shares (by weight)",
+      "amounts": "Shares (by amount)",
+      "percentages": "Shares (by percentage)"
+    },
+    "weight": "{count} share | {count} share | {count} shares",
+    "addedBy": "Added by {name} on {date}",
+    "addedOn": "Added on {date}",
+    "editedBy": "Edited by {name} on {date}",
+    "editedOn": "Edited on {date}",
+    "edit": "Edit",
+    "duplicate": "Duplicate",
+    "delete": "Delete",
+    "deleteTitle": "Delete “{title}”?",
+    "deleteDescription": "It leaves the expenses and the balances of every member. This cannot be undone.",
+    "cancel": "Cancel",
+    "confirmDelete": "Delete the expense",
+    "gone": "This expense is no longer available",
+    "goneDescription": "It was deleted, perhaps by another member of the group."
+  },
+  "participant": {
+    "me": "Me",
+    "meHint": "(me)"
+  },
+  "expenses": {
+    "emptyTitle": "No expenses yet",
+    "emptyDescription": "The expenses of the group show here, newest first.",
+    "columns": {
+      "title": "Title",
+      "category": "Category",
+      "date": "Date",
+      "paidBy": "Paid by",
+      "paidFor": "Paid for",
+      "split": "Split",
+      "amount": "Amount"
+    },
+    "today": "Today · {date}",
+    "yesterday": "Yesterday · {date}",
+    "payersAndCategory": "{payers} · {category}",
+    "daySpent": "{day} · {spent}",
+    "tooltipLine": "{name}: {value}",
+    "actions": "Actions on “{title}”",
+    "actionsColumn": "Actions",
+    "everyone": "Everyone",
+    "splitMethods": {
+      "even": "Evenly",
+      "shares": "By weight",
+      "amounts": "By amount",
+      "percentages": "By percentage"
+    }
   }
 }

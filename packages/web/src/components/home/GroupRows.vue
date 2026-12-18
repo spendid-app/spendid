@@ -14,7 +14,7 @@
   import type { Layout } from "../../composables/layout";
   import { appIcons } from "../../config/icons";
   import type { SortColumn } from "../../groupList";
-  import { formatMinor, formatSignedMinor } from "../../money";
+  import { balanceSideOf, formatMinor, formatSignedMinor, type BalanceSide } from "../../money";
   import { useGroupArchiving } from "../../queries/groups";
   import { groupSectionLocation } from "../../router/names";
   import TooltipButton from "../TooltipButton.vue";
@@ -46,7 +46,7 @@
     totalSpent: string;
     balance: string;
     /** Whether I am owed the balance, or owe it; `undefined` when it is nil. */
-    balanceSide: "owed" | "owe" | undefined;
+    balanceSide: BalanceSide;
     lastActivity: string | undefined;
     archived: boolean;
     toggleArchived: () => void;
@@ -167,6 +167,18 @@
   /** The warning color of the archive action, darkened on a light background where the default yellow cannot be read. */
   const WARNING_TONE = "[--ui-warning:var(--ui-color-warning-700)] dark:[--ui-warning:var(--ui-color-warning-400)]";
 
+  /**
+   * The lines of the table stop short of its edges, and those under the rows are lighter than the other lines.
+   *
+   * The first cell of a row draws its line, placed by the row.
+   */
+  const TABLE_UI = {
+    base: "w-full",
+    tbody: "divide-y-0",
+    td: "first:after:pointer-events-none first:after:absolute first:after:inset-x-4 first:after:bottom-0 first:after:h-px first:after:bg-(--ui-border)/60",
+    separator: "start-4 end-4 w-auto bg-(--ui-border)",
+  };
+
   /** Classes of the avatar of a group: no tile behind the icon, an emoji larger than initials. */
   function avatarUi(icon: string | undefined): AvatarUi {
     return { root: "bg-transparent", fallback: icon === undefined ? "text-sm font-semibold" : "text-2xl" };
@@ -184,16 +196,6 @@
     ];
   }
 
-  function balanceSideOf(balanceMinor: string): GroupRow["balanceSide"] {
-    const balance = BigInt(balanceMinor);
-
-    if (balance === 0n) {
-      return undefined;
-    }
-
-    return balance > 0n ? "owed" : "owe";
-  }
-
   function rowOf(group: GroupListItem): GroupRow {
     return {
       id: group.id,
@@ -206,7 +208,7 @@
       lastActivityAt: group.summary.latestActivity === null ? undefined : Date.parse(group.summary.latestActivity.at),
       totalSpent: formatMinor(group.summary.totalSpentMinor, group.currencyCode, locale.value),
       balance: formatSignedMinor(group.summary.balanceMinor, group.currencyCode, locale.value),
-      balanceSide: balanceSideOf(group.summary.balanceMinor),
+      balanceSide: balanceSideOf(BigInt(group.summary.balanceMinor)),
       lastActivity: lastActivityOf(group.summary.latestActivity, group.currencyCode),
       archived: group.archived,
       toggleArchived: () => void changeArchived(group, !group.archived),
@@ -305,7 +307,7 @@
       :columns="columns"
       :aria-label="label"
       :meta="{ class: { tr: 'relative hover:bg-elevated/50' } }"
-      :ui="{ base: 'w-full' }"
+      :ui="TABLE_UI"
     >
       <template #title-header="{ column }">
         <UButton
@@ -487,7 +489,7 @@
     </UTable>
   </UContextMenu>
 
-  <ul v-else :aria-label="label" class="divide-y divide-default">
+  <ul v-else :aria-label="label" class="divide-y divide-(--ui-border)/60">
     <!-- A long press opens the menu on a touch screen, so it must not select text or open the preview of the link. -->
     <UContextMenu
       v-for="row in rows"

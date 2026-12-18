@@ -427,7 +427,7 @@ describe("group panel of a large window", () => {
       const { wrapper } = await mountGroupAt(WIDTHS.large, `/groups/${ITALY.id}/${section}`);
 
       expect(currentTab(wrapper)).toBe(enUS.group.sectionNames[section]);
-      expect(wrapper.text()).toContain(enUS.group.sectionNames.expenses);
+      expect(wrapper.text()).toContain(enUS.expenses.emptyTitle);
     },
   );
 

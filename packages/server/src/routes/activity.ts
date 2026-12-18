@@ -17,7 +17,9 @@ const readActivityRoute = defineRoute(
     operationId: "readActivity",
     path: "/groups/{groupId}/activity",
     summary: "Read the activity",
-    description: "Entries of the log of the group, newest first, without the state of their entities.",
+    description:
+      "Entries of the log of the group, newest first, without the state of their entities. With expenseId, the entries " +
+      "of that expense alone.",
     tags: [API_TAGS.synchronization.name],
     request: { params: groupParamsSchema, query: activityQuerySchema },
     responses: {

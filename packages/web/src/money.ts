@@ -1,4 +1,5 @@
 import { getCurrencyExponent } from "@spendid/core";
+import { memoize } from "./memoize";
 
 /** An integer amount of minor units, scaled by a power of ten (`-1250E-2`). */
 const SCALED_INTEGER = /^-?\d+E-\d+$/u;
@@ -10,6 +11,20 @@ function isScaledInteger(text: string): text is Intl.StringNumericLiteral {
   return SCALED_INTEGER.test(text);
 }
 
+/** Gives the formatter of the amounts of a currency. */
+const amountFormatter = memoize((currency: string, locale: string, signDisplay: SignDisplay) => {
+  // `Intl` takes its default digits from CLDR, which differs from ISO 4217 for some currencies.
+  const exponent = getCurrencyExponent(currency);
+
+  return new Intl.NumberFormat(locale, {
+    style: "currency",
+    currency,
+    signDisplay,
+    minimumFractionDigits: exponent,
+    maximumFractionDigits: exponent,
+  });
+});
+
 /**
  * Formats an amount of minor units in a currency for display.
  *
@@ -19,21 +34,13 @@ function isScaledInteger(text: string): text is Intl.StringNumericLiteral {
  * @throws {RangeError} If `minor` is not an integer.
  */
 function formatMinorUnits(minor: string, currency: string, locale: string, signDisplay: SignDisplay): string {
-  const exponent = getCurrencyExponent(currency);
-  const scaled = `${minor}E-${exponent}`;
+  const scaled = `${minor}E-${getCurrencyExponent(currency)}`;
 
   if (!isScaledInteger(scaled)) {
     throw new RangeError(`The amount "${minor}" is not an integer number of minor units.`);
   }
 
-  // `Intl` takes its default digits from CLDR, which differs from ISO 4217 for some currencies.
-  return new Intl.NumberFormat(locale, {
-    style: "currency",
-    currency,
-    signDisplay,
-    minimumFractionDigits: exponent,
-    maximumFractionDigits: exponent,
-  }).format(scaled);
+  return amountFormatter(currency, locale, signDisplay).format(scaled);
 }
 
 /**
@@ -77,9 +84,36 @@ export function currencySymbol(currency: string, locale: string): string {
   return parts.find((part) => part.type === "currency")?.value ?? currency;
 }
 
+/** Which way the money of a balance goes: what I am owed, what I owe, or `undefined` when it is nil. */
+export type BalanceSide = "owed" | "owe" | undefined;
+
+/** The side of a balance of minor units. */
+export function balanceSideOf(minor: bigint): BalanceSide {
+  if (minor === 0n) {
+    return undefined;
+  }
+
+  return minor > 0n ? "owed" : "owe";
+}
+
 /** How a currency is named where it is chosen: its symbol and its code, or the code alone when they are the same. */
 export function currencyLabel(currency: string, locale: string): string {
   const symbol = currencySymbol(currency, locale);
 
   return symbol === currency ? currency : `${symbol} ${currency}`;
+}
+
+/** Gives the formatter of the percentages of a locale. */
+const percentFormatter = memoize(
+  (locale: string) => new Intl.NumberFormat(locale, { style: "percent", maximumFractionDigits: 2 }),
+);
+
+/**
+ * Formats a ratio as a percentage (`0.125` gives `12.5%`).
+ *
+ * @param ratio - The ratio, 1 for a hundred percent.
+ * @param locale - Locale of the display.
+ */
+export function formatPercent(ratio: number, locale: string): string {
+  return percentFormatter(locale).format(ratio);
 }

@@ -10,6 +10,7 @@
   import BalanceTotals from "../components/home/BalanceTotals.vue";
   import FilterChips from "../components/home/FilterChips.vue";
   import GroupActions from "../components/home/GroupActions.vue";
+  import GroupActionsFab from "../components/home/GroupActionsFab.vue";
   import GroupFilterPanel from "../components/home/GroupFilterPanel.vue";
   import GroupRows from "../components/home/GroupRows.vue";
   import NoGroupMatch from "../components/home/NoGroupMatch.vue";
@@ -85,7 +86,12 @@
       <GroupActions placement="empty" />
     </template>
   </AppEmpty>
-  <div v-else class="flex flex-1 flex-col gap-4 px-4 py-4 sm:gap-6 sm:px-6 sm:py-6">
+  <!-- On a phone, the floating button of the group actions leaves the last row free above it. -->
+  <div
+    v-else
+    class="flex flex-1 flex-col gap-4 px-4 py-4 sm:gap-6 sm:px-6 sm:py-6"
+    :class="{ 'pb-[calc(5.5rem+env(safe-area-inset-bottom))]': layout === 'phone' }"
+  >
     <h1 class="text-2xl font-bold" :class="{ 'sr-only': layout === 'phone' }">{{ t("home.title") }}</h1>
 
     <BalanceTotals v-model:filters="filters" :groups="groups" />
@@ -174,11 +180,6 @@
       </GroupFilterPanel>
     </AppPanel>
 
-    <div
-      v-if="layout === 'phone'"
-      class="sticky bottom-0 mt-auto -mx-4 grid grid-cols-2 gap-2 border-t border-default bg-default px-4 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))]"
-    >
-      <GroupActions placement="bar" />
-    </div>
+    <GroupActionsFab v-if="layout === 'phone'" />
   </div>
 </template>

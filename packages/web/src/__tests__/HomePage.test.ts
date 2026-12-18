@@ -788,6 +788,44 @@ describe("empty state", () => {
   });
 });
 
+/** The floating button of the actions on a phone, with the choices it opened. */
+function fab(wrapper: VueWrapper): ReturnType<VueWrapper["get"]> {
+  return wrapper.get('[data-test="group-actions-fab"]');
+}
+
+function choices(wrapper: VueWrapper): string[] {
+  return fab(wrapper)
+    .findAll("a")
+    .map((link) => link.text());
+}
+
+describe("actions on a phone", () => {
+  test("open their two choices from one floating button, which a click outside or Escape closes", async () => {
+    useGroups([ITALY_ITEM]);
+    const wrapper = await mountOverview(WIDTHS.phone);
+    const toggle = fab(wrapper).get("button");
+
+    expect(choices(wrapper)).toEqual([]);
+    expect(toggle.attributes("aria-expanded")).toBe("false");
+
+    await toggle.trigger("click");
+    expect(choices(wrapper)).toEqual([enUS.home.join, enUS.home.create]);
+    expect(toggle.attributes("aria-expanded")).toBe("true");
+
+    /* A click outside counts once the click that opened the choices was handled, a task later. */
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    document.body.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true }));
+    document.body.dispatchEvent(new PointerEvent("click", { bubbles: true }));
+    await flushPromises();
+    expect(choices(wrapper)).toEqual([]);
+
+    await toggle.trigger("click");
+    document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+    await flushPromises();
+    expect(choices(wrapper)).toEqual([]);
+  });
+});
+
 describe("group list", () => {
   test("reads every page of the groups", async () => {
     const second = { ...FLATSHARE_ITEM, title: "Group 51" };

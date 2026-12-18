@@ -16,6 +16,7 @@
   import { useLayout } from "../composables/layout";
   import { useGroupSync, useLocalGroup } from "../composables/localGroup";
   import { closeOverlay } from "../composables/overlayHistory";
+  import { provideScrollArea } from "../composables/scrollArea";
   import { appIcons } from "../config/icons";
   import { groupScreenOf } from "../router/groupScreen";
   import { groupPanelLocation, PANEL_QUERY, PARTICIPANTS_PANEL } from "../router/names";
@@ -51,9 +52,7 @@
     () => layout.value === "large" || (screen.value.section === "expenses" && screen.value.kind !== "expense"),
   );
 
-  const participantCount = computed(
-    () => loaded.value?.participants.filter((participant) => !participant.archived).length,
-  );
+  const activeParticipants = computed(() => loaded.value?.participants.filter(({ archived }) => !archived) ?? []);
 
   const participantsOpen = computed({
     get: () => screen.value.participantsAsked,
@@ -69,6 +68,7 @@
   });
 
   const groupPanel = useTemplateRef("groupPanel");
+  provideScrollArea("group", { area: useTemplateRef("scrolled"), content: useTemplateRef("scrolledContent") });
   const { collapsed: panelCollapsed, setCollapsed: setPanelCollapsed } = useGroupPanelVisibility();
 
   /** A large window shows the participants in its panel, the others in a dialog over the page. */
@@ -103,23 +103,25 @@
     <div class="flex min-w-0 flex-1 flex-col">
       <GroupHeader
         :group="loaded.group"
-        :participant-count="participantCount"
+        :participants="activeParticipants"
         :section="screen.section"
         :layout="layout"
         @open-participants="openParticipants"
       />
       <GroupTabs v-if="layout === 'normal'" :group-id="groupId" />
-      <div class="flex min-h-0 flex-1 flex-col">
-        <SyncNotices v-if="expensesListed" :group-id="groupId" />
-        <GroupSectionContent v-if="layout === 'large'" section="expenses" />
-        <RouterView v-else />
+      <div ref="scrolled" class="relative min-h-0 flex-1 overflow-y-auto">
+        <div ref="scrolledContent" class="flex min-h-full flex-col">
+          <SyncNotices v-if="expensesListed" :group-id="groupId" />
+          <GroupSectionContent v-if="layout === 'large'" section="expenses" :view="loaded" />
+          <RouterView v-else :view="loaded" />
+        </div>
       </div>
       <GroupBottomBar v-if="layout === 'phone'" :group-id="groupId" :section="screen.section" />
     </div>
     <GroupPanel
       v-if="layout === 'large'"
       ref="groupPanel"
-      :group-id="groupId"
+      :view="loaded"
       :collapsed="panelCollapsed"
       @collapse="setPanelCollapsed"
     />

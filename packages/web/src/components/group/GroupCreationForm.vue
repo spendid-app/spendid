@@ -1,6 +1,5 @@
 <script setup lang="ts">
   import type { FormSubmitEvent } from "@nuxt/ui";
-  import UBadge from "@nuxt/ui/components/Badge.vue";
   import UButton from "@nuxt/ui/components/Button.vue";
   import UForm from "@nuxt/ui/components/Form.vue";
   import UFormField from "@nuxt/ui/components/FormField.vue";
@@ -205,13 +204,13 @@
                   :ui="{ base: layout === 'phone' ? 'pe-12' : 'pe-24' }"
                 >
                   <template #trailing>
-                    <UBadge
+                    <span
                       v-if="participant.id === state.meId"
-                      size="sm"
-                      variant="subtle"
-                      :label="t('groupForm.me')"
+                      class="text-sm font-semibold text-primary"
                       data-test="me"
-                    />
+                    >
+                      {{ t("participant.me") }}
+                    </span>
                     <UButton
                       v-else-if="layout === 'phone'"
                       size="sm"

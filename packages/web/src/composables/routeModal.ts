@@ -1,5 +1,10 @@
 import { computed, provide, reactive, shallowRef, watch, type ComputedRef, type Ref } from "vue";
-import { routeLocationKey, useRouter, type RouteLocationNormalizedLoaded } from "vue-router";
+import {
+  routeLocationKey,
+  useRouter,
+  type RouteLocationNormalizedLoaded,
+  type RouteLocationResolvedGeneric,
+} from "vue-router";
 import { ROUTE_NAMES } from "../router/names";
 import type { Layout } from "./layout";
 import { closeOverlay } from "./overlayHistory";
@@ -17,7 +22,7 @@ export interface RouteModal {
 }
 
 /** The modal of a route in a layout: the account settings are a page on a phone, the group creation never is. */
-function modalOf(route: RouteLocationNormalizedLoaded, layout: Layout): ModalRoute | null {
+export function modalOf(route: Pick<RouteLocationResolvedGeneric, "name">, layout: Layout): ModalRoute | null {
   if (route.name === ROUTE_NAMES.createOrJoin) {
     return ROUTE_NAMES.createOrJoin;
   }

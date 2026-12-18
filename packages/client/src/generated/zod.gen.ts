@@ -765,6 +765,7 @@ export const zReadActivityPath = z.object({
 
 export const zReadActivityQuery = z.object({
     before: z.coerce.bigint().gte(BigInt(1)).max(BigInt('9223372036854775807'), { error: 'Invalid value: Expected int64 to be <= 9223372036854775807' }).optional(),
+    expenseId: z.uuid().optional(),
     limit: z.int().gte(1).lte(50).optional().default(50)
 });
 

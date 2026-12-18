@@ -1344,6 +1344,7 @@ export type ReadActivityData = {
     };
     query?: {
         before?: number;
+        expenseId?: string;
         limit?: number;
     };
     url: '/groups/{groupId}/activity';

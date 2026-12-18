@@ -27,6 +27,7 @@ const nextId = fixedIdSequence();
 /** Query of a page of the activity, as a client sends it. */
 type ActivityRequest = {
   readonly before?: number;
+  readonly expenseId?: string;
   readonly limit?: number;
 };
 
@@ -69,7 +70,7 @@ describe.each(DATABASE_KINDS)("activity route on %s", (kind) => {
       return [page];
     }
 
-    return [page, ...(await readFrom(account, groupId, { before: page.nextBefore, limit: request.limit }))];
+    return [page, ...(await readFrom(account, groupId, { ...request, before: page.nextBefore }))];
   }
 
   async function newestEntry(account: TestAccount, groupId: string): Promise<ActivityEntry> {
@@ -224,6 +225,42 @@ describe.each(DATABASE_KINDS)("activity route on %s", (kind) => {
     });
     expect(renamed.summary).toEqual({ type: "expense", title: "Harbor", amountMinor: "8800", fields: ["title"] });
     expect(deleted).toMatchObject({ op: "delete", summary: { type: "expense", title: "Harbor", amountMinor: "8800" } });
+  });
+
+  test("reads the entries of one expense, with who added it and who edited it, page by page", async () => {
+    const { group, ownerParticipant, memberParticipant } = await sharedGroup();
+    const expenseId = nextId();
+    const dinner = evenExpense(ownerParticipant.id, [ownerParticipant.id, memberParticipant.id]);
+    const taxi = evenExpense(memberParticipant.id, [ownerParticipant.id]);
+
+    await postMutations(app, member, group.id, [expenseUpsert(nextId, expenseId, dinner)]);
+    await postMutations(app, member, group.id, [expenseUpsert(nextId, nextId(), taxi)]);
+    await postMutations(app, owner, group.id, [expenseUpsert(nextId, expenseId, { ...dinner, title: "Harbor" }, 1)]);
+
+    const page = await readPage(member, group.id, { expenseId });
+
+    expect(page.entries.map(({ entityId, actor }) => [entityId, actor])).toEqual([
+      [expenseId, ownerParticipant],
+      [expenseId, memberParticipant],
+    ]);
+    expect(page.nextBefore).toBeNull();
+
+    const pages = await readFrom(member, group.id, { expenseId, limit: 1 });
+
+    expect(pages.flatMap(({ entries }) => entries)).toEqual(page.entries);
+  });
+
+  test("reads no entry for an expense of another group", async () => {
+    const { group, ownerParticipant } = await sharedGroup();
+    const [otherGroup] = await ownerGroup(app, database.db, owner, nextId());
+    const expenseId = nextId();
+
+    await postMutations(app, owner, group.id, [
+      expenseUpsert(nextId, expenseId, evenExpense(ownerParticipant.id, [ownerParticipant.id])),
+    ]);
+
+    expect((await readPage(owner, group.id, { expenseId })).entries).toHaveLength(1);
+    expect(await readPage(owner, otherGroup.id, { expenseId })).toEqual({ entries: [], nextBefore: null });
   });
 
   test("names the payer and the payee of a reimbursement", async () => {
@@ -402,7 +439,7 @@ describe.each(DATABASE_KINDS)("activity route on %s", (kind) => {
     expect(await queriesOf(ACTIVITY_PAGE_SIZE)).toBe(await queriesOf(1));
   });
 
-  test("answers invalid_request for a limit beyond the page size or a before below 1", async () => {
+  test("answers invalid_request for a limit beyond the page size, a before below 1 or a malformed expense", async () => {
     const [group] = await ownerGroup(app, database.db, owner, nextId());
     const tooLarge = await requestAs(
       app,
@@ -411,8 +448,10 @@ describe.each(DATABASE_KINDS)("activity route on %s", (kind) => {
       owner.token,
     );
     const tooLow = await requestAs(app, "GET", activityPath(group.id, { before: 0 }), owner.token);
+    const malformed = await requestAs(app, "GET", activityPath(group.id, { expenseId: "taxi" }), owner.token);
 
     expect([tooLarge.status, await errorCode(tooLarge)]).toEqual([400, "invalid_request"]);
     expect([tooLow.status, await errorCode(tooLow)]).toEqual([400, "invalid_request"]);
+    expect([malformed.status, await errorCode(malformed)]).toEqual([400, "invalid_request"]);
   });
 });

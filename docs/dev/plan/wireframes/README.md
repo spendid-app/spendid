@@ -166,7 +166,6 @@ The wireframes show the following, which [the functional specification](../funct
 - Stats: the "my share" and "I paid" totals, and the balance column of the table by participant (the specification gives paid and owed per participant).
 - Activity: the filters by type and by participant. The "Load older" button, where the plan describes infinite scrolling; the "created the group" entry, which the specification does not list.
 - Overview: the totals above the table (I am owed, I owe, one per currency, as amounts of different currencies are never added), the count of pending items, the search of groups.
-- Group header: the total spent, and the initials of the participants.
 - Expenses: the "My share" and "For" columns, and the photo count.
 - Balance: the list of past reimbursements; the payment methods of the payee shown in the tab, masked, before any request, where the plan reads them on demand only, from the debtor of a transfer. The drawing shows them while I am owed, to give the layout.
 - Account: the notification toggles by event (the data model has no preference), the management of signed-in devices (no route lists the sessions).

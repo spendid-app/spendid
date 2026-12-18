@@ -424,7 +424,7 @@ export const readActivityQueryKey = (options: Options<ReadActivityData>) => crea
 /**
  * Read the activity
  *
- * Entries of the log of the group, newest first, without the state of their entities.
+ * Entries of the log of the group, newest first, without the state of their entities. With expenseId, the entries of that expense alone.
  */
 export const readActivityQuery = defineQueryOptions<Options<ReadActivityData>, ReadActivityResponse, ReadActivityError>((options: Options<ReadActivityData>) => ({
     key: readActivityQueryKey(options),

@@ -35,6 +35,8 @@ export type LogRange = {
 /** Rows of a group log to read backwards: those before a number, or the newest without one, at most a count. */
 export type LogRangeBefore = {
   readonly beforeSeq: number | undefined;
+  /** Expense whose rows alone are read; every row without it. */
+  readonly expenseId?: string | undefined;
   readonly limit: number;
 };
 
@@ -128,9 +130,10 @@ export async function readLogAfter(executor: Executor, groupId: string, range: L
 }
 
 /**
- * Reads rows of a group log backwards, through the primary key of the log.
+ * Reads rows of a group log backwards, through the primary key of the log, or the index of its entities for an expense.
  *
- * @param range - Number before which the rows stop, none for the newest, and how many to read at most.
+ * @param range - Number before which the rows stop, none for the newest, the expense they are about, none for every
+ *   row, and how many to read at most.
  * @returns The rows, newest first.
  */
 export async function readLogBefore(
@@ -142,6 +145,10 @@ export async function readLogBefore(
 
   if (range.beforeSeq !== undefined) {
     query = query.where("seq", "<", range.beforeSeq);
+  }
+
+  if (range.expenseId !== undefined) {
+    query = query.where("entity", "=", "expense").where("entity_id", "=", range.expenseId);
   }
 
   return (await query.orderBy("seq", "desc").limit(range.limit).execute()).map(toLoggedChange);

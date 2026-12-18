@@ -22,10 +22,11 @@ const log = createLogger("sync");
  * An account that left the group or was deleted since reads as the participant it was linked to. No account
  * identifier is served: a membership is named by its participant. The activity reaches back to the creation of the
  * group, whenever the reader joined. An entry of an entity kind that the app does not know is left out; its number
- * still moves `nextBefore` on.
+ * still moves `nextBefore` on. With an expense, only its own entries are read: the oldest says who added it, the newest
+ * who wrote it last.
  *
  * @param membership - Member who reads the activity, whose group is read.
- * @param query - Entry the page stops before, and the size of the page.
+ * @param query - Entry the page stops before, the expense it is about, and the size of the page.
  * @param known - Values that the app that reads knows; every value by default.
  * @returns The page, and the `before` of the next one while older entries remain.
  * @throws {ApiError} `not_found` when the caller is no longer a member or the group no longer exists,
@@ -42,7 +43,11 @@ export async function readActivity(
   return await readTransaction(db, async (trx) => {
     await readMembership(trx, membership.userId, groupId);
 
-    const rows = await readLogBefore(trx, groupId, { beforeSeq: query.before, limit: query.limit + 1 });
+    const rows = await readLogBefore(trx, groupId, {
+      beforeSeq: query.before,
+      expenseId: query.expenseId,
+      limit: query.limit + 1,
+    });
     const { items: page, hasMore } = cutPage(rows, query.limit);
     const visible = page.filter((entry) => known.entity(entry.entity));
     const entries = (

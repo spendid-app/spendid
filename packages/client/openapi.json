@@ -3736,7 +3736,7 @@
       "get": {
         "operationId": "readActivity",
         "summary": "Read the activity",
-        "description": "Entries of the log of the group, newest first, without the state of their entities.",
+        "description": "Entries of the log of the group, newest first, without the state of their entities. With expenseId, the entries of that expense alone.",
         "tags": [
           "Synchronization"
         ],
@@ -3758,6 +3758,15 @@
             },
             "required": false,
             "name": "before",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": false,
+            "name": "expenseId",
             "in": "query"
           },
           {

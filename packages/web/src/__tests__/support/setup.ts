@@ -16,3 +16,21 @@ for (const name of ["IntersectionObserver", "ResizeObserver"]) {
     Object.defineProperty(globalThis, name, { configurable: true, writable: true, value: SilentObserver });
   }
 }
+
+/* The long lists scroll their area, which jsdom does not implement, as it lays nothing out. */
+Object.defineProperty(Element.prototype, "scrollTo", {
+  configurable: true,
+  writable: true,
+  value: (): void => undefined,
+});
+
+/* jsdom lays nothing out: a scroll area, which the long lists measure to know what they show, fills the window. */
+const elementHeight = Object.getOwnPropertyDescriptor(Element.prototype, "clientHeight");
+Object.defineProperty(Element.prototype, "clientHeight", {
+  configurable: true,
+  get(this: Element): number {
+    return this.classList.contains("overflow-y-auto")
+      ? window.innerHeight
+      : Number(elementHeight?.get?.call(this) ?? 0);
+  },
+});

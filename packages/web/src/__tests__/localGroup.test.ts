@@ -130,7 +130,10 @@ describe("useLocalGroup", () => {
       expect(wrapper.get('[role="alert"]').text()).toContain(enUS.errors.codes.nameTaken);
     });
     expect(wrapper.get('[role="alert"]').text()).toContain("Your change to the participant “Ann” was refused.");
-    expect(wrapper.get('[data-test="names"]').text()).toBe("Ann");
+    // The group is read again from the local copy after the refusal is told.
+    await vi.waitFor(() => {
+      expect(wrapper.get('[data-test="names"]').text()).toBe("Ann");
+    });
   });
 
   test.each([

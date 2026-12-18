@@ -116,6 +116,11 @@
 </script>
 
 <template>
+  <!--
+    The line between the two panes, which have no border of their own: wider than the other lines, as it can be dragged,
+    and above the content of the panes, which would otherwise cover it and the place to grab it. A pane that holds it
+    is above the next one for the same reason.
+  -->
   <div
     role="separator"
     tabindex="0"
@@ -125,7 +130,7 @@
     :aria-valuenow="valueNow"
     :aria-valuemin="widths.rail"
     :aria-valuemax="widths.max"
-    class="relative z-10 -mx-1 w-2 shrink-0 cursor-col-resize touch-none outline-none after:absolute after:inset-y-0 after:start-1/2 after:w-px after:bg-(--ui-border) hover:after:w-0.5 hover:after:bg-primary focus-visible:after:w-0.5 focus-visible:after:bg-primary"
+    class="relative z-10 -mx-1 w-2 shrink-0 cursor-col-resize touch-none outline-none after:absolute after:inset-y-0 after:start-1/2 after:w-[3px] after:-translate-x-1/2 after:bg-(--ui-border) hover:after:w-[5px] hover:after:bg-primary focus-visible:after:w-[5px] focus-visible:after:bg-primary rtl:after:translate-x-1/2"
     @keydown="onKeydown"
     @pointerdown="onPointerDown"
   />

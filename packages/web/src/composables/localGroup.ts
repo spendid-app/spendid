@@ -1,4 +1,4 @@
-import { useQuery, useQueryCache, type UseQueryReturn } from "@pinia/colada";
+import { useQuery, useQueryCache, useQueryState, type UseQueryReturn } from "@pinia/colada";
 import { liveQuery } from "dexie";
 import { computed, shallowRef, toValue, watch, type ComputedRef, type MaybeRefOrGetter } from "vue";
 import { GROUP_SYNC_KEY, GROUP_SYNC_STALE_MS } from "../config/sync";
@@ -73,6 +73,13 @@ export function useGroupSync(groupId: MaybeRefOrGetter<string>): UseQueryReturn<
       staleTime: GROUP_SYNC_STALE_MS,
     };
   });
+}
+
+/** Whether the synchronization of a group is under way, for a screen that does not start it. */
+export function useGroupSyncing(groupId: MaybeRefOrGetter<string>): ComputedRef<boolean> {
+  const { asyncStatus } = useQueryState(() => groupSyncKey(toValue(groupId)));
+
+  return computed(() => asyncStatus.value === "loading");
 }
 
 /** What writes into a group. */

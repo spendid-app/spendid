@@ -2,15 +2,24 @@
   import { useI18n } from "vue-i18n";
   import { appIcons } from "../../config/icons";
   import type { GroupSection } from "../../router/names";
+  import type { LocalGroupView } from "../../sync/projection";
+  import ExpenseList from "../expenses/ExpenseList.vue";
   import AppEmpty from "../states/AppEmpty.vue";
 
-  const { section } = defineProps<{ section: GroupSection }>();
+  interface GroupSectionContentProps {
+    section: GroupSection;
+    view: LocalGroupView;
+  }
+
+  const { section, view } = defineProps<GroupSectionContentProps>();
 
   const { t } = useI18n();
 </script>
 
 <template>
+  <ExpenseList v-if="section === 'expenses'" :view="view" />
   <AppEmpty
+    v-else
     :icon="appIcons[section]"
     :title="t(`group.sectionNames.${section}`)"
     :description="t('states.notAvailable')"

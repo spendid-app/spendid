@@ -1,23 +1,25 @@
 <script setup lang="ts">
   import UAvatar from "@nuxt/ui/components/Avatar.vue";
+  import UAvatarGroup from "@nuxt/ui/components/AvatarGroup.vue";
   import UButton from "@nuxt/ui/components/Button.vue";
-  import type { Group } from "@spendid/client";
+  import type { Group, Participant } from "@spendid/client";
   import { computed } from "vue";
   import { useI18n } from "vue-i18n";
   import type { Layout } from "../../composables/layout";
+  import { HEADER_INITIALS_MAX } from "../../config/expenses";
   import { appIcons } from "../../config/icons";
   import { ROUTE_NAMES, type GroupSection } from "../../router/names";
   import TooltipButton from "../TooltipButton.vue";
 
   interface GroupHeaderProps {
     group: Group;
-    /** Active participants of the group, unknown until the list of groups is read. */
-    participantCount: number | undefined;
+    /** Active participants of the group. */
+    participants: readonly Participant[];
     section: GroupSection;
     layout: Layout;
   }
 
-  const { group, participantCount, section, layout } = defineProps<GroupHeaderProps>();
+  const { group, participants, section, layout } = defineProps<GroupHeaderProps>();
   const emit = defineEmits<{ openParticipants: [] }>();
 
   const { t } = useI18n();
@@ -30,9 +32,7 @@
   /** The participants open in a dialog, except on a large window, whose panel shows them. */
   const popup = computed(() => (layout === "large" ? undefined : "dialog"));
   const showsActions = computed(() => !phone.value || section === "expenses");
-  const participantsLabel = computed(() =>
-    participantCount === undefined ? t("group.participantsTitle") : t("group.participants", participantCount),
-  );
+  const participantsLabel = computed(() => t("group.participants", participants.length));
 </script>
 
 <template>
@@ -55,8 +55,9 @@
     <UAvatar
       :text="group.icon ?? undefined"
       :alt="group.title"
+      size="lg"
       class="rounded-md"
-      :ui="{ root: 'bg-transparent' }"
+      :ui="{ root: 'bg-transparent', fallback: 'text-2xl sm:text-3xl' }"
       aria-hidden="true"
     />
     <!-- Raised so that its letters, which sit low in their line box, look centred on the icon of the group. -->
@@ -64,14 +65,20 @@
     <span class="flex-1" />
     <template v-if="showsActions">
       <UButton
-        :icon="appIcons.participants"
-        :label="phone ? participantCount?.toString() : participantsLabel"
+        :icon="phone ? appIcons.participants : undefined"
+        :label="phone ? participants.length.toString() : participantsLabel"
         :aria-label="participantsLabel"
         :aria-haspopup="popup"
         color="neutral"
         variant="outline"
         @click="emit('openParticipants')"
-      />
+      >
+        <template v-if="!phone" #leading>
+          <UAvatarGroup :max="HEADER_INITIALS_MAX" size="2xs" aria-hidden="true" data-test="initials">
+            <UAvatar v-for="{ id, name } in participants" :key="id" :alt="name" />
+          </UAvatarGroup>
+        </template>
+      </UButton>
       <TooltipButton
         :icon="appIcons.invite"
         :label="phone ? undefined : t('group.invite')"
