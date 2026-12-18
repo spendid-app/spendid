@@ -2,7 +2,6 @@ import { useQueryCache, type QueryCache } from "@pinia/colada";
 import { useRoute, useRouter } from "vue-router";
 import { apiFailureOf, AuthError, signOut } from "../api/auth";
 import { ApiError } from "../api/errors";
-import { removeAllExpenseDrafts } from "../components/expenses/expenseDrafts";
 import { useLocalDatabase } from "../plugins/localDatabase";
 import { REDIRECT_QUERY, ROUTE_NAMES } from "../router/names";
 import { redirectTarget } from "../router/redirect";
@@ -16,8 +15,7 @@ interface Session {
   /**
    * Signs out, forgets what the account read and opens the sign-in page; a failure is reported in the alert.
    *
-   * The local copy of the groups goes too, with any change it had not sent yet and what its synchronizations told,
-   * and the drafts of the expense form.
+   * The local copy of the groups goes too, with any change it had not sent yet and what its synchronizations told.
    */
   end: () => Promise<void>;
 }
@@ -62,7 +60,6 @@ export function useSession(): Session {
     await router.push({ name: ROUTE_NAMES.signIn });
     await forgetAccountData(cache);
     await database.clearAll();
-    removeAllExpenseDrafts();
     notices.clear();
   }
 

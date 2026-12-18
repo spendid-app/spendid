@@ -14,8 +14,8 @@
   import AppEmpty from "../states/AppEmpty.vue";
   import AppLoading from "../states/AppLoading.vue";
   import ExpenseDetail from "./ExpenseDetail.vue";
-  import type { ExpenseDraftTarget } from "./expenseDrafts";
   import ExpenseForm from "./ExpenseForm.vue";
+  import type { ExpenseFormTarget } from "./expenseFormState";
 
   interface ExpenseModalProps {
     view: LocalGroupView;
@@ -46,7 +46,7 @@
     return view.expenses.find(({ id }) => id === expenseId);
   });
   /** What the form is opened for, `undefined` for the detail or for an expense that the copy lacks. */
-  const target = computed((): ExpenseDraftTarget | undefined => {
+  const target = computed((): ExpenseFormTarget | undefined => {
     if (mode.value === "new") {
       return expense.value === undefined
         ? { kind: "new", type: newExpenseTypeOf(route.query) }

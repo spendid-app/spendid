@@ -371,8 +371,6 @@
     "amountOf": "Amount of {name}",
     "percentageOf": "Percentage of {name}",
     "percentSign": "%",
-    "draftRestored": "Your draft was restored.",
-    "discardDraft": "Discard it",
     "cancel": "Cancel",
     "create": "Create",
     "edit": "Edit",

@@ -6,6 +6,12 @@ import { isReimbursement } from "../../expenseList";
 import type { LocalGroupView } from "../../sync/projection";
 import { SPLIT_METHODS, type ExpenseFormState, type ExpenseType } from "./expenseForm";
 
+/** What the expense form is opened for: a new expense, a copy of one, or an edit of one. */
+export type ExpenseFormTarget =
+  | { readonly kind: "new"; readonly type: ExpenseType }
+  | { readonly kind: "duplicate"; readonly expenseId: string }
+  | { readonly kind: "edit"; readonly expenseId: string };
+
 /** Decimal digits of a percentage in the form, whose smallest unit is a basis point. */
 const PERCENT_EXPONENT = 2;
 

@@ -268,39 +268,6 @@ describe("adding an expense", () => {
     });
   });
 
-  test("keeps the draft when the page is closed, and restores it until it is discarded", async () => {
-    const first = await openTrip(NEW_PATH);
-    await field("title").setValue("Groceries");
-    await field("amount").setValue("12.5");
-    first.wrapper.unmount();
-
-    await openTrip(NEW_PATH);
-
-    expect(field("title").element.value).toBe("Groceries");
-    expect(field("amount").element.value).toBe("12.5");
-    expect(screen().get('[data-test="draft-restored"]').text()).toContain(enUS.expenseForm.draftRestored);
-
-    const discard = screen()
-      .get('[data-test="draft-restored"]')
-      .findAll("button")
-      .find((button) => button.text() === enUS.expenseForm.discardDraft);
-    await discard?.trigger("click");
-
-    expect(field("title").element.value).toBe("");
-    expect(screen().find('[data-test="draft-restored"]').exists()).toBe(false);
-  });
-
-  test("forgets the draft once the form is cancelled", async () => {
-    const first = await openTrip(NEW_PATH);
-    await field("title").setValue("Groceries");
-    await screen().get('[data-test="cancel"]').trigger("click");
-    first.wrapper.unmount();
-
-    await openTrip(NEW_PATH);
-
-    expect(field("title").element.value).toBe("");
-  });
-
   test("refuses to save an invalid form and sends nothing", async () => {
     const { database } = await openTrip(NEW_PATH);
 

@@ -1,5 +1,4 @@
 <script setup lang="ts">
-  import UAlert from "@nuxt/ui/components/Alert.vue";
   import UButton from "@nuxt/ui/components/Button.vue";
   import UCheckbox from "@nuxt/ui/components/Checkbox.vue";
   import UForm from "@nuxt/ui/components/Form.vue";
@@ -12,7 +11,7 @@
   import type { Expense } from "@spendid/client";
   import { getCurrencyExponent } from "@spendid/core";
   import { DESCRIPTION_LENGTH, EXPENSE_TITLE_LENGTH } from "@spendid/shared";
-  import { computed, reactive, shallowRef, useTemplateRef, watch } from "vue";
+  import { computed, reactive, shallowRef } from "vue";
   import { useI18n } from "vue-i18n";
   import { useExpenseSave } from "../../composables/expenseSave";
   import { useLayout } from "../../composables/layout";
@@ -29,14 +28,19 @@
     type ExpenseFormState,
     type SplitMethod,
   } from "./expenseForm";
-  import { readExpenseDraft, removeExpenseDraft, saveExpenseDraft, type ExpenseDraftTarget } from "./expenseDrafts";
-  import { duplicatedExpenseState, editedExpenseState, newExpenseState, offeredParticipants } from "./expenseFormState";
+  import {
+    duplicatedExpenseState,
+    editedExpenseState,
+    newExpenseState,
+    offeredParticipants,
+    type ExpenseFormTarget,
+  } from "./expenseFormState";
   import { expenseFormSchema } from "./schemas";
 
   interface ExpenseFormProps {
     view: LocalGroupView;
-    /** What the form is opened for; its draft is kept under it. */
-    target: ExpenseDraftTarget;
+    /** What the form is opened for. */
+    target: ExpenseFormTarget;
     /** The expense that is edited or copied, read once as the form opens. */
     source?: Expense | undefined;
   }
@@ -56,7 +60,6 @@
   const emit = defineEmits<{ saved: [expenseId: string]; cancel: [] }>();
 
   const { t, locale } = useI18n();
-  const form = useTemplateRef("form");
   /** The group the form was opened in, which a save under way still writes into once the form is closed. */
   const groupId = view.group.id;
   const save = useExpenseSave(groupId);
@@ -90,31 +93,8 @@
       : duplicatedExpenseState(view, source, locale.value, today);
   }
 
-  /** A draft kept for this form, unless it was written for another expense. */
-  function keptDraft(): ExpenseFormState | undefined {
-    const draft = readExpenseDraft(groupId, target);
-
-    return target.kind === "edit" && draft?.entityId !== target.expenseId ? undefined : draft;
-  }
-
-  const initial = initialState();
-  const initialJson = JSON.stringify(initial);
-  const draft = keptDraft();
-  const state = reactive<ExpenseFormState>(structuredClone(draft ?? initial));
-  const restored = shallowRef(draft !== undefined);
+  const state = reactive<ExpenseFormState>(initialState());
   const saving = shallowRef(false);
-
-  watch(
-    state,
-    (current) => {
-      if (JSON.stringify(current) === initialJson) {
-        removeExpenseDraft(groupId, target);
-      } else {
-        saveExpenseDraft(groupId, target, current);
-      }
-    },
-    { deep: true },
-  );
 
   const currency = computed(() => view.group.currencyCode);
   const participants = computed(() => offeredParticipants(view, target.kind === "edit" ? source : undefined));
@@ -215,17 +195,6 @@
     state.severalPayers = !state.severalPayers;
   }
 
-  function discardDraft(): void {
-    Object.assign(state, structuredClone(initial));
-    form.value?.clear();
-    restored.value = false;
-  }
-
-  function cancel(): void {
-    removeExpenseDraft(groupId, target);
-    emit("cancel");
-  }
-
   /** Writes the expense once the form found it valid. */
   async function submit(): Promise<void> {
     if (saving.value) {
@@ -239,24 +208,13 @@
     saving.value = false;
 
     if (saved) {
-      removeExpenseDraft(groupId, target);
       emit("saved", values.entityId);
     }
   }
 </script>
 
 <template>
-  <UForm ref="form" :schema="schema" :state="state" class="@container flex w-full flex-col gap-5" @submit="submit">
-    <UAlert
-      v-if="restored"
-      :icon="appIcons.draft"
-      color="info"
-      variant="subtle"
-      :title="t('expenseForm.draftRestored')"
-      :actions="[{ label: t('expenseForm.discardDraft'), color: 'neutral', variant: 'outline', onClick: discardDraft }]"
-      data-test="draft-restored"
-    />
-
+  <UForm :schema="schema" :state="state" class="@container flex w-full flex-col gap-5" @submit="submit">
     <div class="grid items-start gap-4 @lg:grid-cols-2">
       <UFormField
         name="title"
@@ -455,7 +413,7 @@
         :size="buttonSize"
         :label="t('expenseForm.cancel')"
         data-test="cancel"
-        @click="cancel"
+        @click="emit('cancel')"
       />
       <UButton
         type="submit"
