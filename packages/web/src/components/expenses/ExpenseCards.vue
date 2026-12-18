@@ -22,7 +22,7 @@
   const { t, locale } = useI18n();
   const { payersOf, categoryOf, kindOf, amountText } = useGroupTexts(() => view);
   const list = useTemplateRef("list");
-  const { drawn, heightBefore, heightAfter, measure, dayText, replaces, stuckDay } = useExpenseRows({
+  const { drawn, heightBefore, heightAfter, measure, dayText, stuckDay } = useExpenseRows({
     list,
     stuckHeading: useTemplateRef("stuck"),
     stickAt: 0,
@@ -67,7 +67,6 @@
         <RouterLink
           v-else
           :to="expenseLocation(view.group.id, row.expense.id)"
-          :replace="replaces"
           class="relative flex flex-col gap-0.5 border-b border-transparent px-4 after:pointer-events-none after:absolute after:inset-x-4 after:bottom-0 after:h-px after:bg-(--ui-border)/60 py-2.5 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary"
         >
           <span class="flex items-baseline justify-between gap-3">

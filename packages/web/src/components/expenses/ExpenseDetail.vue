@@ -62,7 +62,7 @@
 </script>
 
 <template>
-  <div class="flex w-full max-w-2xl flex-col gap-6 p-4 sm:p-6">
+  <div class="flex w-full flex-col gap-6">
     <div class="flex flex-col gap-1">
       <p class="text-3xl font-bold tabular-nums" data-test="amount">{{ amountText(expense.amountMinor) }}</p>
       <p data-test="date-and-category">

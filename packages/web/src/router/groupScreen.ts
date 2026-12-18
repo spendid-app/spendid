@@ -68,9 +68,7 @@ export function expenseScreenKey(route: Pick<RouteLocationResolvedGeneric, "path
   return duplicated === undefined ? route.path : `${route.path}?duplicate=${duplicated}`;
 }
 
-/** Whether a route opens the form of an expense, which shows as a modal over a page of the group. */
-export function opensExpenseForm(route: Pick<RouteLocationResolvedGeneric, "name">): boolean {
-  const mode = EXPENSE_MODES.get(route.name);
-
-  return mode === "new" || mode === "edit";
+/** Whether a route opens an expense, its detail or its form, which shows as a modal over a page of the group. */
+export function opensExpense(route: Pick<RouteLocationResolvedGeneric, "name">): boolean {
+  return EXPENSE_MODES.has(route.name);
 }

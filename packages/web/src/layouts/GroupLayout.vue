@@ -3,7 +3,7 @@
   import { useI18n } from "vue-i18n";
   import { RouterView, useRoute, useRouter, type RouteLocationNormalizedLoaded } from "vue-router";
   import AppPanel from "../components/AppPanel.vue";
-  import ExpenseFormModal from "../components/expenses/ExpenseFormModal.vue";
+  import ExpenseModal from "../components/expenses/ExpenseModal.vue";
   import FloatingActionMenu, { type FloatingActionChoice } from "../components/FloatingActionMenu.vue";
   import GroupBottomBar from "../components/group/GroupBottomBar.vue";
   import GroupHeader from "../components/group/GroupHeader.vue";
@@ -21,10 +21,8 @@
   import { usePageUnder } from "../composables/routeModal";
   import { provideScrollArea } from "../composables/scrollArea";
   import { appIcons } from "../config/icons";
-  import { groupScreenOf, opensExpenseForm } from "../router/groupScreen";
+  import { groupScreenOf, opensExpense } from "../router/groupScreen";
   import {
-    duplicatedExpenseOf,
-    expenseLocation,
     groupPanelLocation,
     groupSectionLocation,
     newExpenseLocation,
@@ -34,27 +32,25 @@
   } from "../router/names";
 
   const { t } = useI18n();
-  /** The route of the shell, which may open the form of an expense over a page of the group. */
+  /** The route of the shell, which may open an expense over a page of the group. */
   const current = useRoute();
   const router = useRouter();
   const layout = useLayout();
 
-  /** What the form of an expense opened by its link shows over: the expense it edits or copies, or the expenses. */
-  function pageUnderForm(form: RouteLocationNormalizedLoaded): RouteLocationNormalizedLoaded {
-    const groupId = String(form.params["groupId"]);
-    const expenseId = form.params["expenseId"] ?? duplicatedExpenseOf(form.query);
-    const resolved = router.resolve(
-      typeof expenseId === "string" ? expenseLocation(groupId, expenseId) : groupSectionLocation(groupId, "expenses"),
-    );
+  /** The expenses of a group, which an expense opened by its link shows over. */
+  function expensesOf(groupId: string): RouteLocationNormalizedLoaded {
+    const resolved = router.resolve(groupSectionLocation(groupId, "expenses"));
 
     return { ...resolved, name: resolved.name ?? ROUTE_NAMES.groupExpenses };
   }
 
   const page = usePageUnder(
     () => ({ ...current }),
-    opensExpenseForm,
-    (form, last) =>
-      last !== undefined && last.params["groupId"] === form.params["groupId"] ? last : pageUnderForm(form),
+    opensExpense,
+    (opened, last) =>
+      last !== undefined && last.params["groupId"] === opened.params["groupId"]
+        ? last
+        : expensesOf(String(opened.params["groupId"])),
   );
 
   const groupId = computed(() => String(page.value.params["groupId"]));
@@ -135,8 +131,9 @@
     },
   ]);
 
-  function closeForm(): void {
-    closeOverlay(router, page.value.fullPath);
+  /** Goes back to what showed before the expense, such as its detail under its form, or to the page under it. */
+  function closeExpense(): void {
+    closeOverlay(router, page.value.fullPath, (previous) => previous.startsWith(`/groups/${groupId.value}/`));
   }
 
   async function retry(): Promise<void> {
@@ -198,6 +195,6 @@
         :description="t('states.notAvailable')"
       />
     </AppPanel>
-    <ExpenseFormModal :view="loaded" :route="current" :fullscreen="layout === 'phone'" @close="closeForm" />
+    <ExpenseModal :view="loaded" :route="current" :fullscreen="layout === 'phone'" @close="closeExpense" />
   </div>
 </template>

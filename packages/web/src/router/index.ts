@@ -2,7 +2,6 @@ import { createRouter, createWebHistory, type Router, type RouteRecordRaw, type 
 import AppShell from "../layouts/AppShell.vue";
 import GroupLayout from "../layouts/GroupLayout.vue";
 import AccountPage from "../pages/AccountPage.vue";
-import ExpensePage from "../pages/ExpensePage.vue";
 import ForgotPasswordPage from "../pages/ForgotPasswordPage.vue";
 import GroupSectionPage from "../pages/GroupSectionPage.vue";
 import HomePage from "../pages/HomePage.vue";
@@ -49,7 +48,7 @@ const routes: RouteRecordRaw[] = [
           {
             path: "expenses/:expenseId",
             name: ROUTE_NAMES.groupExpense,
-            component: ExpensePage,
+            component: NoPage,
             meta: { groupSection: "expenses" },
           },
           {

@@ -1,7 +1,7 @@
 import type { RouteLocationResolvedGeneric, RouterScrollBehavior } from "vue-router";
 import { windowLayout, type Layout } from "../composables/layout";
 import { modalOf } from "../composables/routeModal";
-import { opensExpenseForm } from "./groupScreen";
+import { opensExpense } from "./groupScreen";
 
 /** The parts of a route that decide which page shows. */
 type PageRoute = Pick<RouteLocationResolvedGeneric, "name" | "path" | "params">;
@@ -42,7 +42,7 @@ function keepsPage(to: PageRoute, from: PageRoute, layout: Layout): boolean {
     return true;
   }
 
-  if (opensExpenseForm(to) || opensExpenseForm(from)) {
+  if (opensExpense(to) || opensExpense(from)) {
     return true;
   }
 

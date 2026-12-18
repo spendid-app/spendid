@@ -333,7 +333,7 @@ describe("editing an expense", () => {
       ]);
     });
     await vi.waitFor(() => {
-      expect(router.currentRoute.value.path).toBe(`${EXPENSES_PATH}/${taxi.id}`);
+      expect(router.currentRoute.value.path).toBe(EXPENSES_PATH);
     });
   });
 
