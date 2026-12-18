@@ -55,8 +55,9 @@
     <UAvatar
       :text="group.icon ?? undefined"
       :alt="group.title"
+      size="lg"
       class="rounded-md"
-      :ui="{ root: 'bg-transparent' }"
+      :ui="{ root: 'bg-transparent', fallback: 'text-2xl sm:text-3xl' }"
       aria-hidden="true"
     />
     <!-- Raised so that its letters, which sit low in their line box, look centred on the icon of the group. -->
