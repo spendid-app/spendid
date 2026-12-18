@@ -234,6 +234,14 @@ describe("payers", () => {
     expect(parsed(state).expense.payers).toEqual([{ participantId: ANA.id, amountMinor: 10_000 }]);
   });
 
+  test("shows the shares while the payers do not pay the whole amount yet", () => {
+    const state = form({ severalPayers: true, payers: [ANA.id], payerAmounts: { [ANA.id]: "60" } });
+    const preview = previewShares(state, contextIn("EUR"));
+
+    expect(preview.shares?.get(BEN.id)).toBe(3333);
+    expect(preview.issues).toMatchObject([{ path: "payers", key: "expenseForm.errors.payersShort" }]);
+  });
+
   test("asks for what at least one participant paid", () => {
     expect(errors(form({ severalPayers: true, payers: [ANA.id], payerAmounts: { [ANA.id]: "0" } }))).toEqual({
       payers: "expenseForm.errors.noPayer",

@@ -39,6 +39,25 @@ function shareWithInput(
 }
 
 /**
+ * Computes the shares of an expense with `core`, as the server does, whatever its payers.
+ *
+ * @returns The shares, sorted by participant identifier, each with the input of its split method.
+ * @throws {SplitError} The split breaks a rule; its `code` names it.
+ * @throws {MoneyError} An amount is out of range or the currency is unknown.
+ */
+export function computeSplitShares(expense: ExpenseInput): Share[] {
+  const currency = expense.currencyCode;
+  const shares = computeShares(
+    fromMinorUnits(expense.amountMinor, currency),
+    expense.splitMethod,
+    expense.shares.map((share) => toCoreShareInput(share, currency)),
+  );
+  const inputs = new Map(expense.shares.map((share) => [share.participantId, share]));
+
+  return shares.map((share) => shareWithInput(expense.splitMethod, share, inputs.get(share.participantId)));
+}
+
+/**
  * Computes the shares of an expense with `core`, as the server does, and checks its payers.
  *
  * The server computes the shares it stores from the same inputs, so these are what it will return; they are shown

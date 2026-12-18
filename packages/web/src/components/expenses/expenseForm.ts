@@ -9,7 +9,7 @@ import {
 import { z } from "zod";
 import { formatDecimalInput, parseDecimalInput } from "../../decimalInput";
 import { formatBasisPoints, formatMinor } from "../../money";
-import { computeExpenseShares } from "../../sync/expenseShares";
+import { computeExpenseShares, computeSplitShares } from "../../sync/expenseShares";
 
 /** Split methods, in the order the form offers them. */
 export const SPLIT_METHODS = ["even", "shares", "amounts", "percentages"] as const;
@@ -489,26 +489,32 @@ export function expenseInputOf(
   };
 }
 
-/** What the split of the form gives each participant concerned, or why it gives nothing yet. */
-export type SharePreview =
-  | { readonly shares: ReadonlyMap<string, number>; readonly issues: readonly [] }
-  | { readonly shares: undefined; readonly issues: readonly FormIssue[] };
+/** What the split of the form gives each participant concerned, if it can tell yet, and what is wrong in the form. */
+export interface SharePreview {
+  readonly shares: ReadonlyMap<string, number> | undefined;
+  readonly issues: readonly FormIssue[];
+}
+
+/** Whether an issue is one of the payers, which leaves the shares as they are. */
+function isPayerIssue({ path }: FormIssue): boolean {
+  return path.startsWith("payer");
+}
 
 /**
  * Computes the shares of the form with `core`, as the server will, while the user types.
  *
- * @returns The share of each participant concerned, or the issues of the split; nothing while the total is invalid.
+ * The shares show while the payers are still wrong, such as several payers who do not pay the whole amount yet.
+ *
+ * @returns The share of each participant concerned and the issues of the form; no share while the total or the split
+ * is invalid.
  */
 export function previewShares(state: ExpenseFormState, context: ExpenseFormContext): SharePreview {
   const split = readSplit(state, context);
   const total = totalOf(state, context);
+  const payersValid = split.issues.every((issue) => !isPayerIssue(issue));
 
-  if (split.issues.length > 0) {
+  if (total === undefined || split.issues.some((issue) => !isPayerIssue(issue))) {
     return { shares: undefined, issues: split.issues };
-  }
-
-  if (total === undefined) {
-    return { shares: undefined, issues: [] };
   }
 
   const fields: ExpenseFields = {
@@ -520,9 +526,13 @@ export function previewShares(state: ExpenseFormState, context: ExpenseFormConte
   };
 
   try {
-    const shares = computeExpenseShares(expenseInputOf(fields, total, split, context.currency));
+    const input = expenseInputOf(fields, total, split, context.currency);
+    const shares = payersValid ? computeExpenseShares(input) : computeSplitShares(input);
 
-    return { shares: new Map(shares.map(({ participantId, shareMinor }) => [participantId, shareMinor])), issues: [] };
+    return {
+      shares: new Map(shares.map(({ participantId, shareMinor }) => [participantId, shareMinor])),
+      issues: split.issues,
+    };
   } catch {
     return { shares: undefined, issues: [{ path: SPLIT_ISSUE_PATHS.shares, key: EXPENSE_ERROR_KEYS.unsplittable }] };
   }
