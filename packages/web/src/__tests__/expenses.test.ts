@@ -345,6 +345,7 @@ describe("detail of an expense", () => {
     expect(part("description").text()).toBe("Last evening’s dinner.");
     expect(lines("payers")).toEqual(["Ana(me)€60.00", "Ben€28.00"]);
     expect(lines("shares")).toEqual(["Ana(me)1 share€22.00", "Chloé3 shares€66.00"]);
+    expect(part("split-method").text()).toBe("Split: Shares");
   });
 
   test("shows the percentages of the shares", async () => {
@@ -365,6 +366,7 @@ describe("detail of an expense", () => {
     await openTrip(WIDTHS.normal, pathOf(reimbursement), [reimbursement]);
 
     expect(screen().text()).toContain(enUS.expense.receivedBy);
+    expect(screen().find('[data-test="split-method"]').exists()).toBe(false);
     expect(lines("payers")).toEqual(["Ben€30.00"]);
     expect(lines("shares")).toEqual(["Ana(me)€30.00"]);
   });

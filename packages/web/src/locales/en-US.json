@@ -316,13 +316,8 @@
     "unknownParticipant": "Unknown participant",
     "paidBy": "Paid by",
     "receivedBy": "Received by",
-    "shares": "Shares",
-    "split": {
-      "even": "Shares (even)",
-      "shares": "Shares (by weight)",
-      "amounts": "Shares (by amount)",
-      "percentages": "Shares (by percentage)"
-    },
+    "paidFor": "Paid for",
+    "splitMethod": "Split: {method}",
     "weight": "{count} share | {count} share | {count} shares",
     "addedBy": "Added by {name} on {date}",
     "addedOn": "Added on {date}",
