@@ -3,7 +3,7 @@ import { fileURLToPath } from "node:url";
 import type { OpenAPIHono } from "@hono/zod-openapi";
 import { PASSWORD_LENGTH } from "@spendid/shared";
 import { migrateToLatest } from "../../src/db/migrator";
-import { emailArgument, resetPasswordOf } from "../../src/reset-password";
+import { emailArgument, resetPasswordOf } from "../../src/commands/reset-password";
 import { PasswordResetRefusal, resetPassword } from "../../src/services/accounts/password-reset";
 import { COMMAND_TIMEOUT_MS, runCommand } from "../support/commands";
 import { DATABASE_KINDS, openEmptyDatabase } from "../db/databases";
@@ -13,7 +13,7 @@ import { captureLogs, stopCapturingLogs } from "../support/logs";
 import { rejectionOf } from "../support/rejection";
 import { REQUIRED_VARS } from "../support/required-vars";
 
-const COMMAND = fileURLToPath(new URL("../../src/reset-password.ts", import.meta.url));
+const COMMAND = fileURLToPath(new URL("../../src/commands/reset-password.ts", import.meta.url));
 
 const NEW_PASSWORD = "battery staple horse";
 

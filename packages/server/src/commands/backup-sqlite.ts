@@ -1,8 +1,8 @@
 import { resolve } from "node:path";
-import { backUpSqliteDatabase } from "./services/server/sqlite-backup";
-import { configureDefaultLogging } from "./utils/command";
-import { createLogger } from "./utils/logger";
-import { readDatabaseUrl } from "./utils/vars";
+import { backUpSqliteDatabase } from "../services/server/sqlite-backup";
+import { configureDefaultLogging } from "../utils/command";
+import { createLogger } from "../utils/logger";
+import { readDatabaseUrl } from "../utils/vars";
 
 const log = createLogger("db");
 
@@ -10,7 +10,8 @@ const log = createLogger("db");
 const FAILURE = "The SQLite database cannot be backed up.";
 
 /** How to call the command, from the folder of the server or in its image. */
-const USAGE = "Give the path of the backup file, and nothing else: bun src/backup-sqlite.ts /path/to/backup.db.";
+const USAGE =
+  "Give the path of the backup file, and nothing else: bun src/commands/backup-sqlite.ts /path/to/backup.db.";
 
 /**
  * Backs up the SQLite database of `DATABASE_URL` to a new file, and logs the outcome.

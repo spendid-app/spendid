@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { PassThrough, Readable } from "node:stream";
-import { PasswordInputError, readNewPassword, typeKeys } from "../../src/utils/password-input";
+import { PasswordInputError, readNewPassword, typeKeys } from "../../src/commands/password-input";
 import { rejectionOf } from "../support/rejection";
 
 const PASSWORD = "correct horse";

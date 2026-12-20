@@ -1,6 +1,6 @@
-import { HEALTH_PATH } from "./routes/health";
-import { configureLogging, createLogger } from "./utils/logger";
-import { readVars } from "./utils/vars";
+import { HEALTH_PATH } from "../routes/health";
+import { configureLogging, createLogger } from "../utils/logger";
+import { readVars } from "../utils/vars";
 
 const log = createLogger("health");
 

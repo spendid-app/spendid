@@ -30,6 +30,7 @@ spendid/
    │  │  ├─ mail/           SMTP sending
    │  │  ├─ push/           Web Push sending; later UnifiedPush and FCM (via relay)
    │  │  ├─ storage/        media files on disk
+   │  │  ├─ commands/       administration commands run with bun: health check, SQLite backup, password reset, re-encryption
    │  │  ├─ payment-methods/ encryption of the payment method values, which the models, repositories and services share
    │  │  ├─ locales/        texts of the e-mails
    │  │  ├─ utils/          vars.ts, errors.ts, openapi.ts, logger.ts: helpers with no business rule

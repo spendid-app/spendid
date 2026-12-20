@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { createOfflineApp } from "../support/accounts";
-import { healthCheckUrl, isHealthy } from "../../src/healthcheck";
+import { healthCheckUrl, isHealthy } from "../../src/commands/healthcheck";
 import { HEALTH_PATH } from "../../src/routes/health";
 import { type CapturedLogs, captureLogs, stopCapturingLogs } from "../support/logs";
 

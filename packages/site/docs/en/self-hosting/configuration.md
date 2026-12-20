@@ -154,7 +154,7 @@ Each payment method keeps the version of the key that encrypted it. To replace `
 2. Run the re-encryption command from the folder of your Compose file, which moves every payment method to the new key and logs how many (`spendid` is the name of the service; give `--file` the file you started it with):
 
    ```sh
-   docker compose --file compose.minimal.yaml exec spendid bun src/reencrypt-payment-methods.ts
+   docker compose --file compose.minimal.yaml exec spendid bun src/commands/reencrypt-payment-methods.ts
    ```
 
    It also checks that the payment methods already on the new key decrypt, so that a `SECRET_KEY` changed without a new `SECRET_KEY_VERSION` does not go unnoticed. A payment method it cannot read is left as it is and named by its identifier, with its cause; the command then exits with code 1.

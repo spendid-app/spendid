@@ -4,11 +4,11 @@ import { existsSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync 
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import { runSqliteBackup } from "../../src/backup-sqlite";
+import { runSqliteBackup } from "../../src/commands/backup-sqlite";
 import { runCommand } from "../support/commands";
 import { captureLogs, stopCapturingLogs } from "../support/logs";
 
-const COMMAND = fileURLToPath(new URL("../../src/backup-sqlite.ts", import.meta.url));
+const COMMAND = fileURLToPath(new URL("../../src/commands/backup-sqlite.ts", import.meta.url));
 
 /** Rows written before the copy, so that copying them takes a while during which the writer goes on. */
 const INITIAL_PAIRS = 20_000;

@@ -1,9 +1,9 @@
 import type { Kysely } from "kysely";
-import type { Database } from "./db/schema";
-import { resetPassword } from "./services/accounts/password-reset";
-import { configureCommandLogging, readCommandVars, runDatabaseCommand } from "./utils/command";
-import { createLogger } from "./utils/logger";
-import { readNewPassword } from "./utils/password-input";
+import type { Database } from "../db/schema";
+import { resetPassword } from "../services/accounts/password-reset";
+import { configureCommandLogging, readCommandVars, runDatabaseCommand } from "../utils/command";
+import { createLogger } from "../utils/logger";
+import { readNewPassword } from "./password-input";
 
 const log = createLogger("accounts");
 
@@ -12,7 +12,7 @@ const FAILURE = "The password cannot be reset.";
 
 /** How to call the command, from the folder of the server or in its image. */
 const USAGE =
-  "Give the e-mail address of the account as the only argument: bun src/reset-password.ts <e-mail address>. " +
+  "Give the e-mail address of the account as the only argument: bun src/commands/reset-password.ts <e-mail address>. " +
   "The password is typed in the terminal, or read from standard input, never given as an argument.";
 
 /**

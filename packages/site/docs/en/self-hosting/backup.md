@@ -29,7 +29,7 @@ The server keeps running. Its backup command writes a consistent copy of the dat
 ```sh
 backup="$HOME/spendid-backups/$(date +%Y%m%d-%H%M%S)"
 mkdir -p -m 700 "$backup"
-docker compose --file compose.minimal.yaml exec -T spendid bun src/backup-sqlite.ts /tmp/spendid-backup.db
+docker compose --file compose.minimal.yaml exec -T spendid bun src/commands/backup-sqlite.ts /tmp/spendid-backup.db
 docker compose --file compose.minimal.yaml cp spendid:/tmp/spendid-backup.db "$backup/spendid.db"
 docker compose --file compose.minimal.yaml exec -T spendid bun --eval 'await Bun.file("/tmp/spendid-backup.db").delete()'
 docker compose --file compose.minimal.yaml exec -T spendid \

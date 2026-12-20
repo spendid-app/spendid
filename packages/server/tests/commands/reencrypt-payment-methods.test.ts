@@ -1,7 +1,7 @@
 import { afterAll, afterEach, beforeAll, describe, expect, test } from "bun:test";
 import { fileURLToPath } from "node:url";
 import { migrateToLatest } from "../../src/db/migrator";
-import { reencryptToCurrentKey } from "../../src/reencrypt-payment-methods";
+import { reencryptToCurrentKey } from "../../src/commands/reencrypt-payment-methods";
 import { insertPaymentMethod, listPaymentMethods } from "../../src/repositories/payment-methods";
 import { revealPaymentValue, resealPaymentValue } from "../../src/services/payment-methods/payment-method-vault";
 import { createPaymentMethodKeyRing } from "../../src/payment-methods/payment-method-cipher";
@@ -15,7 +15,7 @@ import { captureLogs, stopCapturingLogs } from "../support/logs";
 import { readKeyVersions } from "../support/payment-method-api";
 import { REQUIRED_VARS } from "../support/required-vars";
 
-const COMMAND = fileURLToPath(new URL("../../src/reencrypt-payment-methods.ts", import.meta.url));
+const COMMAND = fileURLToPath(new URL("../../src/commands/reencrypt-payment-methods.ts", import.meta.url));
 
 const OLD_SECRET = "o".repeat(SECRET_KEY_MIN_BYTES);
 

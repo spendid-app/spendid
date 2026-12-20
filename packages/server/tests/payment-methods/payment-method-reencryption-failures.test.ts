@@ -1,6 +1,6 @@
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test } from "bun:test";
 import { migrateToLatest } from "../../src/db/migrator";
-import { reencryptToCurrentKey } from "../../src/reencrypt-payment-methods";
+import { reencryptToCurrentKey } from "../../src/commands/reencrypt-payment-methods";
 import { insertPaymentMethod } from "../../src/repositories/payment-methods";
 import { resealPaymentValue } from "../../src/services/payment-methods/payment-method-vault";
 import { createPaymentMethodKeyRing } from "../../src/payment-methods/payment-method-cipher";
