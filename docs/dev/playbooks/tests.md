@@ -15,7 +15,7 @@ Follow it for every change that adds or fixes a behavior: it says where the test
 | Change                                        | Test                                                                                              | Run with                                                  |
 | --------------------------------------------- | ------------------------------------------------------------------------------------------------- | --------------------------------------------------------- |
 | Algorithm of `core` (money, splits, balances) | `packages/core/tests/<module>/`: unit tests, fast-check properties, the cases of `fixtures/`      | `bun run --filter @spendid/core test`, `bun run mutation` |
-| Shared constant or type of `shared`           | `packages/shared/test/`                                                                           | `bun run --filter @spendid/shared test`                   |
+| Shared constant or type of `shared`           | `packages/shared/tests/`                                                                          | `bun run --filter @spendid/shared test`                   |
 | Fixture file or its JSON Schema               | `packages/fixtures/tests/`; the cases themselves run in `core` and `core_dart`                    | `bun run --filter @spendid/fixtures test`                 |
 | Route, service or repository of the server    | `packages/server/tests/<domain>/<resource>.test.ts`; database code in `packages/server/tests/db/` | `bun run test:server`                                     |
 | Error handling of the server                  | `packages/server/tests/http/errors.test.ts`                                                       | `bun run test:server`                                     |

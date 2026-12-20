@@ -54,7 +54,7 @@
       }
     },
     {
-      "files": ["scripts/check-adrs.ts", "scripts/check-adrs.test.ts", "packages/shared/test/**"],
+      "files": ["scripts/check-adrs.ts", "scripts/check-adrs.test.ts", "packages/shared/tests/**"],
       "rules": {
         "spendid/no-plan-reference": "off"
       }
