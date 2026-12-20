@@ -3,12 +3,12 @@
   import type { Expense } from "@spendid/client";
   import { computed, shallowRef } from "vue";
   import { useI18n } from "vue-i18n";
-  import { useExpenseAuthors } from "../../composables/expenseAuthors";
-  import { useGroupTexts } from "../../composables/groupTexts";
-  import { useLayout } from "../../composables/layout";
+  import { useExpenseAuthors } from "../../composables/expenses/expenseAuthors";
+  import { useGroupTexts } from "../../composables/groups/groupTexts";
+  import { useLayout } from "../../composables/shell/layout";
   import { appIcons } from "../../config/icons";
-  import { formatCalendarDate, formatInstantDay } from "../../dates";
-  import { isReimbursement } from "../../expenseList";
+  import { formatCalendarDate, formatInstantDay } from "../../lib/dates";
+  import { isReimbursement } from "./expenseList";
   import { expenseDuplicateLocation, expenseEditLocation } from "../../router/names";
   import type { LocalGroupView } from "../../sync/projection";
   import ParticipantName from "../ParticipantName.vue";

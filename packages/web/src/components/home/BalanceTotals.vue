@@ -6,9 +6,9 @@
   import { createReusableTemplate } from "@vueuse/core";
   import { computed, useId } from "vue";
   import { useI18n } from "vue-i18n";
-  import { useLayout } from "../../composables/layout";
-  import { NO_FILTERS, totalsByCurrency, type CurrencyTotals, type GroupFilters } from "../../groupList";
-  import { formatMinor, formatSignedMinor } from "../../money";
+  import { useLayout } from "../../composables/shell/layout";
+  import { NO_FILTERS, totalsByCurrency, type CurrencyTotals, type GroupFilters } from "./groupList";
+  import { formatMinor, formatSignedMinor } from "../../lib/money";
   import BalanceDot from "./BalanceDot.vue";
 
   interface BalanceTotalsProps {

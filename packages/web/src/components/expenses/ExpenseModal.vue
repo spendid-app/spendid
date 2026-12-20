@@ -4,10 +4,10 @@
   import { computed, shallowRef, watch } from "vue";
   import { useI18n } from "vue-i18n";
   import type { RouteLocationNormalizedLoaded } from "vue-router";
-  import { useExpenseDeletion } from "../../composables/expenseDeletion";
-  import { useGroupSyncing } from "../../composables/localGroup";
+  import { useExpenseDeletion } from "../../composables/expenses/expenseDeletion";
+  import { useGroupSyncing } from "../../composables/groups/localGroup";
   import { appIcons } from "../../config/icons";
-  import { isReimbursement } from "../../expenseList";
+  import { isReimbursement } from "./expenseList";
   import { expenseScreenKey, groupScreenOf, opensExpense } from "../../router/groupScreen";
   import { duplicatedExpenseOf, newExpenseTypeOf } from "../../router/names";
   import type { LocalGroupView } from "../../sync/projection";

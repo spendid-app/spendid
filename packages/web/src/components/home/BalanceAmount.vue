@@ -1,5 +1,5 @@
 <script setup lang="ts">
-  import type { BalanceSide } from "../../money";
+  import type { BalanceSide } from "../../lib/money";
 
   interface BalanceAmountProps {
     /** The amount, formatted with its sign. */

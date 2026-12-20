@@ -37,10 +37,12 @@ spendid/
    ├─ web/                  Vue 3 + Nuxt UI, PWA
    │  └─ src/
    │     ├─ components/     groups, expenses, balances, settle, stats, members, settings, auth
-   │     ├─ composables/    useOnline, useSync, useCurrencyFormat…
+   │     ├─ composables/    one folder per domain (auth, expenses, groups, home, shell): useLayout, useLocalGroup…
+   │     ├─ lib/            logic shared by the domains: money, dates, decimal input, memoization, row slots, icons
    │     ├─ stores/         Pinia
    │     ├─ sync/           Dexie database, outbox, cursors, SSE
-   │     ├─ router/, services/, locales/, assets/, __tests__/
+   │     ├─ __tests__/      one folder per domain, as composables/, plus emoji/ and lib/; helpers in support/
+   │     ├─ router/, services/, locales/, assets/
    ├─ core/                 pure TypeScript, no third-party dependency, imported by the server and the web
    │  └─ src/
    │     ├─ money/          ISO 4217 currencies, exponents, formatting, rounding

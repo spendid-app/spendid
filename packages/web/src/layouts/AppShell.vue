@@ -7,9 +7,9 @@
   import GroupCreationModal from "../components/group/GroupCreationModal.vue";
   import AppSidebar from "../components/shell/AppSidebar.vue";
   import PhoneTopBar from "../components/shell/PhoneTopBar.vue";
-  import { useLayout } from "../composables/layout";
-  import { useRouteModal } from "../composables/routeModal";
-  import { provideScrollArea } from "../composables/scrollArea";
+  import { useLayout } from "../composables/shell/layout";
+  import { useRouteModal } from "../composables/shell/routeModal";
+  import { provideScrollArea } from "../composables/shell/scrollArea";
   import { ROUTE_NAMES } from "../router/names";
   import { useSidebarStore } from "../stores/sidebar";
 

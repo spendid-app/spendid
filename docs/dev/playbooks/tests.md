@@ -19,7 +19,7 @@ Follow it for every change that adds or fixes a behavior: it says where the test
 | Fixture file or its JSON Schema               | `packages/fixtures/tests/`; the cases themselves run in `core` and `core_dart`                    | `bun run --filter @spendid/fixtures test`                 |
 | Route, service or repository of the server    | `packages/server/tests/<domain>/<resource>.test.ts`; database code in `packages/server/tests/db/` | `bun run test:server`                                     |
 | Error handling of the server                  | `packages/server/tests/http/errors.test.ts`                                                       | `bun run test:server`                                     |
-| Component, page or store of the web client    | `packages/web/src/__tests__/<Name>.test.ts`                                                       | `bun run test:web`                                        |
+| Component, page or store of the web client    | `packages/web/src/__tests__/<domain>/<Name>.test.ts`                                              | `bun run test:web`                                        |
 | Algorithm of `core_dart`                      | `packages/core_dart/test/`                                                                        | `fvm dart test` in `packages/core_dart`                   |
 | Generated TypeScript client up to date        | `packages/client/tests/`                                                                          | `bun run --filter @spendid/client test`                   |
 | Hand-written code of `client_dart`            | `packages/client_dart/test/`                                                                      | `fvm dart test` in `packages/client_dart`                 |

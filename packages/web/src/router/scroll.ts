@@ -1,6 +1,6 @@
 import type { RouteLocationResolvedGeneric, RouterScrollBehavior } from "vue-router";
-import { windowLayout, type Layout } from "../composables/layout";
-import { modalOf } from "../composables/routeModal";
+import { windowLayout, type Layout } from "../composables/shell/layout";
+import { modalOf } from "../composables/shell/routeModal";
 import { opensExpense } from "./groupScreen";
 
 /** The parts of a route that decide which page shows. */

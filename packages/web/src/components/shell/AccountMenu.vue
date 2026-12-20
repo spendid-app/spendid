@@ -8,8 +8,8 @@
   import { computed, useTemplateRef } from "vue";
   import { useI18n } from "vue-i18n";
   import { appIcons } from "../../config/icons";
-  import { usePreferenceMenus } from "../../composables/preferenceMenus";
-  import { useSession } from "../../composables/session";
+  import { usePreferenceMenus } from "../../composables/shell/preferenceMenus";
+  import { useSession } from "../../composables/auth/session";
   import { ROUTE_NAMES } from "../../router/names";
 
   interface AccountMenuProps {

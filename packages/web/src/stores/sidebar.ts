@@ -1,8 +1,8 @@
 import { defineStore } from "pinia";
 import type { ComputedRef } from "vue";
 import { SIDEBAR_STORAGE_KEY, SIDEBAR_WIDTH_REM } from "../config/layout";
-import type { Layout } from "../composables/layout";
-import { usePaneChoice } from "../composables/paneChoice";
+import type { Layout } from "../composables/shell/layout";
+import { usePaneChoice } from "../composables/shell/paneChoice";
 
 /** State and actions of {@link useSidebarStore}. */
 interface SidebarStore {

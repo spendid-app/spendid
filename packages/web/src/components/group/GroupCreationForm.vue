@@ -18,7 +18,7 @@
   import { v7 as uuidv7 } from "uuid";
   import { computed, reactive, shallowRef, useTemplateRef, watch } from "vue";
   import { useI18n } from "vue-i18n";
-  import { useLayout } from "../../composables/layout";
+  import { useLayout } from "../../composables/shell/layout";
   import { DEFAULT_GROUP_CURRENCY } from "../../config/groups";
   import { appIcons } from "../../config/icons";
   import { useServerInfo } from "../../queries/serverInfo";

@@ -19,10 +19,10 @@
   import AppError from "../components/states/AppError.vue";
   import AppLoading from "../components/states/AppLoading.vue";
   import { FILTER_COLUMN_MIN_WIDTH } from "../config/layout";
-  import { useLayout } from "../composables/layout";
-  import { useOverviewState } from "../composables/overviewState";
+  import { useLayout } from "../composables/shell/layout";
+  import { useOverviewState } from "../composables/home/overviewState";
   import { appIcons } from "../config/icons";
-  import { filterGroups, isFiltering, panelFilterCount, sortableColumns } from "../groupList";
+  import { filterGroups, isFiltering, panelFilterCount, sortableColumns } from "../components/home/groupList";
   import { useGroupList } from "../queries/groups";
 
   const { t, locale } = useI18n();

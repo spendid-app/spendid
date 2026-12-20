@@ -4,8 +4,8 @@
   import { useI18n } from "vue-i18n";
   import { failureMessageKey } from "../../api/errors";
   import { appIcons } from "../../config/icons";
-  import { formatCalendarDate } from "../../dates";
-  import { formatMinor } from "../../money";
+  import { formatCalendarDate } from "../../lib/dates";
+  import { formatMinor } from "../../lib/money";
   import { useSyncNoticeStore } from "../../stores/syncNotices";
   import type { NamedEntity, RefusalDetail, RefusalNotice, SyncNotice } from "../../sync/notices";
 

@@ -2,7 +2,7 @@
   import UModal from "@nuxt/ui/components/Modal.vue";
   import { watch } from "vue";
   import { useI18n } from "vue-i18n";
-  import { useGroupCreation } from "../../composables/groupCreation";
+  import { useGroupCreation } from "../../composables/groups/groupCreation";
   import ApiErrorAlert from "../ApiErrorAlert.vue";
   import GroupCreationForm from "./GroupCreationForm.vue";
 
