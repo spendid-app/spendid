@@ -4,7 +4,7 @@ import type { PaymentMethodKind } from "@spendid/shared";
 import { paymentMethodInputSchema } from "../../src/models/payment-methods";
 import { ApiError } from "../../src/utils/errors";
 import { sealPaymentValue } from "../../src/services/payment-methods/payment-method-vault";
-import { createPaymentMethodKeyRing } from "../../src/utils/payment-method-cipher";
+import { createPaymentMethodKeyRing } from "../../src/payment-methods/payment-method-cipher";
 import { maskPaymentValue } from "../../src/models/payment-method-values";
 
 /** Value typed by an account and the form it is stored in. */

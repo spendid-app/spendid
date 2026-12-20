@@ -16,10 +16,10 @@ import {
   readVars,
   serverLimits,
 } from "../../src/utils/vars";
-import { DEFAULT_EVENT_STREAMS_PER_ACCOUNT } from "../../src/utils/user-streams";
+import { DEFAULT_EVENT_STREAMS_PER_ACCOUNT } from "../../src/services/events/user-streams";
 import { DEFAULT_IMAGE_ENCODES } from "../../src/images/image-encodes";
-import { decryptPaymentValue, encryptPaymentValue } from "../../src/utils/payment-method-cipher";
-import type { ValueOwner } from "../../src/utils/payment-method-cipher";
+import { decryptPaymentValue, encryptPaymentValue } from "../../src/payment-methods/payment-method-cipher";
+import type { ValueOwner } from "../../src/payment-methods/payment-method-cipher";
 import { REQUIRED_VARS, SECRET_KEY, withRequiredVars } from "../support/required-vars";
 import { temporaryFolder } from "../support/temporary-folders";
 

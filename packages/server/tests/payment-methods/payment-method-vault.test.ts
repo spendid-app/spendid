@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import type { StoredPaymentMethod } from "../../src/repositories/payment-methods";
 import { revealPaymentValue, sealPaymentValue } from "../../src/services/payment-methods/payment-method-vault";
-import { createPaymentMethodKeyRing } from "../../src/utils/payment-method-cipher";
+import { createPaymentMethodKeyRing } from "../../src/payment-methods/payment-method-cipher";
 
 /** Secret, identifiers and ciphertext written once and never regenerated: a change to the format breaks them. */
 const FROZEN_SECRET = "frozen-secret-of-the-payment-method-vault-0123456789";

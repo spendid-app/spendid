@@ -13,7 +13,7 @@ import { errorResponse } from "./responses";
 import { attachmentDisposition } from "./response-headers";
 import { defineRoute } from "./route-policy";
 import type { Clock } from "../utils/time";
-import type { UserStreams } from "../utils/user-streams";
+import type { UserStreams } from "../services/events/user-streams";
 
 const PROFILE_PATH = "/users/me";
 

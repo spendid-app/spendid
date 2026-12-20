@@ -4,7 +4,7 @@ import { createOfflineApp } from "../support/accounts";
 import { DEFAULT_BODY_LIMIT_BYTES } from "../../src/middlewares/body-limit";
 import { maxGroupImportBytes } from "../../src/models/group-import-size";
 import { serveOptions } from "../../src/server";
-import { SSE_HEARTBEAT_MS } from "../../src/utils/sse";
+import { SSE_HEARTBEAT_MS } from "../../src/services/events/sse";
 
 const MS_PER_SECOND = 1000;
 

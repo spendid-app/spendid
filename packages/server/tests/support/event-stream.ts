@@ -2,7 +2,7 @@ import type { OpenAPIHono } from "@hono/zod-openapi";
 import { groupChangedSchema } from "../../src/models/events";
 import type { GroupChanged } from "../../src/models/events";
 import { API_PREFIX } from "../../src/utils/openapi";
-import { GROUP_CHANGED_EVENT } from "../../src/utils/sse";
+import { GROUP_CHANGED_EVENT } from "../../src/services/events/sse";
 import { bearer } from "./accounts";
 import { withinDeadline } from "./waiting";
 

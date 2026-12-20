@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { rejectionOf } from "../support/rejection";
-import { settleEach, throwIfAny } from "../../src/utils/settle";
+import { settleEach, throwIfAny } from "../../src/services/jobs/settle";
 
 describe("settleEach", () => {
   test("goes on past an item that fails, and collects its reason", async () => {

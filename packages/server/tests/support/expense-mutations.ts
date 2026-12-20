@@ -5,7 +5,7 @@ import type { AppliedDelete, AppliedUpsert } from "../../src/models/mutations";
 import { applyExpenseDelete, applyExpenseUpsert } from "../../src/services/expenses/expenses";
 import type { ExpenseLimits } from "../../src/services/expenses/expenses";
 import type { LogContext } from "../../src/services/groups/log-entries";
-import { compareByParticipant } from "../../src/utils/participant-ids";
+import { compareByParticipant } from "../../src/services/expenses/participant-ids";
 import { FIXTURE_CONTEXT, applyLocked } from "./group-rows";
 
 /** Limits of the expense mutations of the tests, high enough that only a test of the limit reaches them. */

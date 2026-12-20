@@ -12,7 +12,7 @@ import { MediaFiles } from "./storage/media-files";
 import { ConcurrencyLimit } from "./utils/concurrency-limit";
 import { OpenStreams } from "./utils/shutdown";
 import type { Clock } from "./utils/time";
-import { UserStreams } from "./utils/user-streams";
+import { UserStreams } from "./services/events/user-streams";
 import { paymentMethodKeyRing, serverLimits } from "./utils/vars";
 import type { Vars } from "./utils/vars";
 

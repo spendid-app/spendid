@@ -1,7 +1,7 @@
 import type { LogEntry } from "../../repositories/change-log";
 import { insertGroupIfAbsent } from "../../repositories/groups";
 import type { NewGroup } from "../../repositories/groups";
-import { newJoinToken } from "../../utils/tokens";
+import { newJoinToken } from "./tokens";
 import type { GroupWriteScope } from "./group-writes";
 import { logEntry } from "./log-entries";
 import type { LogContext } from "./log-entries";

@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test";
 import { createEventsApp } from "../../spikes/sse-proxy/app";
 import { EVENTS_PATH, SIGNAL_PATH } from "../../spikes/sse-proxy/config";
 import { parseBlock, splitBlocks } from "../../spikes/sse-proxy/subscriber";
-import { GROUP_CHANGED_EVENT, HEARTBEAT_COMMENT, READY_EVENT, SSE_RETRY_MS } from "../../src/utils/sse";
+import { GROUP_CHANGED_EVENT, HEARTBEAT_COMMENT, READY_EVENT, SSE_RETRY_MS } from "../../src/services/events/sse";
 
 /** Heartbeat interval short enough for a unit test. */
 const TEST_HEARTBEAT_MS = 20;

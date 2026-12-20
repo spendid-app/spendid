@@ -2,7 +2,7 @@ import { computeSettlementPlan } from "@spendid/core";
 import type { ParticipantBalance, Transfer } from "@spendid/core";
 import type { Executor } from "../../db/schema";
 import { readParticipantBalances } from "../../repositories/balances";
-import { compareByParticipant } from "../../utils/participant-ids";
+import { compareByParticipant } from "./participant-ids";
 
 /** Balances of a group and the transfers of the settlement plan that `core` computes from them. */
 export type GroupSettlement = {

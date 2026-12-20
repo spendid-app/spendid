@@ -22,7 +22,7 @@ import {
 } from "../../repositories/expense-writes";
 import { readGroupSettings } from "../../repositories/groups";
 import { MutationRejection } from "../../utils/errors";
-import { compareByParticipant } from "../../utils/participant-ids";
+import { compareByParticipant } from "./participant-ids";
 import { assertExpenseCurrency, checkExpenseSums } from "./expense-checks";
 import { expenseLogEntry } from "./expense-log";
 import { computeExpenseParts } from "./expense-parts";

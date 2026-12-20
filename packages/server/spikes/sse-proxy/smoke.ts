@@ -1,5 +1,5 @@
 import { join } from "node:path";
-import { GROUP_CHANGED_EVENT, HEARTBEAT_COMMENT, READY_EVENT, SSE_HEARTBEAT_MS } from "../../src/utils/sse";
+import { GROUP_CHANGED_EVENT, HEARTBEAT_COMMENT, READY_EVENT, SSE_HEARTBEAT_MS } from "../../src/services/events/sse";
 import {
   COMPOSE_FILE,
   EVENTS_PATH,

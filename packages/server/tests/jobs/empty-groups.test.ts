@@ -17,7 +17,7 @@ import { purgeExpiredData } from "../../src/services/jobs/purge";
 import { MediaFiles } from "../../src/storage/media-files";
 import { ApiError } from "../../src/utils/errors";
 import { MS_PER_DAY } from "../../src/utils/time";
-import { newJoinToken } from "../../src/utils/tokens";
+import { newJoinToken } from "../../src/services/groups/tokens";
 import { createAccountsApp, requestAs, signUpAccount } from "../support/accounts";
 import type { TestAccount } from "../support/accounts";
 import { DATABASE_KINDS, openEmptyDatabase } from "../db/databases";

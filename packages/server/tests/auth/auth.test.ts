@@ -6,7 +6,7 @@ import { requestAccountDeletion } from "../../src/services/accounts/users";
 import { migrateToLatest } from "../../src/db/migrator";
 import { SESSION_LIFETIME_DAYS } from "../../src/auth/auth";
 import { MS_PER_DAY, MS_PER_MINUTE } from "../../src/utils/time";
-import { UserStreams } from "../../src/utils/user-streams";
+import { UserStreams } from "../../src/services/events/user-streams";
 import { DATABASE_KINDS, openEmptyDatabase } from "../db/databases";
 import type { TestDatabase } from "../db/databases";
 import {

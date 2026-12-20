@@ -30,8 +30,9 @@ spendid/
    │  │  ├─ mail/           SMTP sending
    │  │  ├─ push/           Web Push sending; later UnifiedPush and FCM (via relay)
    │  │  ├─ storage/        media files on disk
+   │  │  ├─ payment-methods/ encryption of the payment method values, which the models, repositories and services share
    │  │  ├─ locales/        texts of the e-mails
-   │  │  ├─ utils/          vars.ts, errors.ts, openapi.ts, logger.ts, sse.ts…
+   │  │  ├─ utils/          vars.ts, errors.ts, openapi.ts, logger.ts: helpers with no business rule
    │  │  └─ dev/            OpenAPI export over a database that never connects
    │  └─ tests/             the same suite on PostgreSQL and SQLite: one folder per domain, helpers in support/, database code in db/
    ├─ web/                  Vue 3 + Nuxt UI, PWA

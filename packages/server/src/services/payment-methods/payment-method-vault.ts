@@ -8,8 +8,8 @@ import {
   UnknownKeyVersionError,
   decryptPaymentValue,
   encryptPaymentValue,
-} from "../../utils/payment-method-cipher";
-import type { EncryptedValue, PaymentMethodKeyRing, ValueOwner } from "../../utils/payment-method-cipher";
+} from "../../payment-methods/payment-method-cipher";
+import type { EncryptedValue, PaymentMethodKeyRing, ValueOwner } from "../../payment-methods/payment-method-cipher";
 
 const log = createLogger("db");
 

@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
-import { DEFAULT_EVENT_STREAMS_PER_ACCOUNT, UserStreams } from "../../src/utils/user-streams";
-import type { SignalStream, StreamEnd } from "../../src/utils/user-streams";
+import { DEFAULT_EVENT_STREAMS_PER_ACCOUNT, UserStreams } from "../../src/services/events/user-streams";
+import type { SignalStream, StreamEnd } from "../../src/services/events/user-streams";
 
 /** Stream that writes nothing and keeps the reasons it was ended for. */
 type RecordingStream = SignalStream & {

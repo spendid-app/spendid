@@ -6,7 +6,7 @@ import type { Database } from "../../src/db/schema";
 import { paymentMethodMaskedSchema, paymentMethodReadPageSchema } from "../../src/models/payment-methods";
 import type { PaymentMethodMasked, PaymentMethodReadPage } from "../../src/models/payment-methods";
 import { API_PREFIX } from "../../src/utils/openapi";
-import { createPaymentMethodKeyRing } from "../../src/utils/payment-method-cipher";
+import { createPaymentMethodKeyRing } from "../../src/payment-methods/payment-method-cipher";
 import { bearer, requestAs } from "./accounts";
 import type { TestAccount } from "./accounts";
 import { evenExpense, upsertExpense } from "./expense-mutations";

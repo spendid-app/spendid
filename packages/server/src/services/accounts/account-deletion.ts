@@ -18,7 +18,7 @@ import {
 import type { MediaFiles } from "../../storage/media-files";
 import { createLogger } from "../../utils/logger";
 import { countTrue, listIfPresent, mapInSequence } from "../../utils/sequence";
-import { settleEach, throwIfAny } from "../../utils/settle";
+import { settleEach, throwIfAny } from "../jobs/settle";
 import { MS_PER_DAY } from "../../utils/time";
 import { announceAfterCommit } from "../groups/announce-after-commit";
 import { appendLogEntries } from "../groups/log-entries";

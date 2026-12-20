@@ -65,14 +65,14 @@ import { ConcurrencyLimit } from "./utils/concurrency-limit";
 import { API_PREFIX, API_TAGS, API_TITLE, API_VERSION, OPENAPI_DOC_PATH, OPENAPI_VERSION } from "./utils/openapi";
 import { createLogger } from "./utils/logger";
 import { mergeOpenApiDocuments } from "./utils/openapi-merge";
-import { INITIAL_KEY_VERSION, createPaymentMethodKeyRing } from "./utils/payment-method-cipher";
-import type { PaymentMethodKeyRing } from "./utils/payment-method-cipher";
+import { INITIAL_KEY_VERSION, createPaymentMethodKeyRing } from "./payment-methods/payment-method-cipher";
+import type { PaymentMethodKeyRing } from "./payment-methods/payment-method-cipher";
 import { RateLimiter } from "./utils/rate-limiter";
 import { createRouter } from "./utils/router";
 import { OpenStreams } from "./utils/shutdown";
-import { SSE_END_TIMEOUT_MS, SSE_HEARTBEAT_MS } from "./utils/sse";
+import { SSE_END_TIMEOUT_MS, SSE_HEARTBEAT_MS } from "./services/events/sse";
 import type { Clock } from "./utils/time";
-import { UserStreams } from "./utils/user-streams";
+import { UserStreams } from "./services/events/user-streams";
 
 const log = createLogger("init");
 

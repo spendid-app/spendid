@@ -2,7 +2,7 @@ import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import type { KyselyPlugin, PluginTransformResultArgs, QueryResult, RootOperationNode, UnknownRow } from "kysely";
 import { migrateToLatest } from "../../src/db/migrator";
 import { signalGroupChanges } from "../../src/services/events/group-signals";
-import { UserStreams } from "../../src/utils/user-streams";
+import { UserStreams } from "../../src/services/events/user-streams";
 import { DATABASE_KINDS, openEmptyDatabase } from "../db/databases";
 import type { TestDatabase } from "../db/databases";
 import { fixedIdSequence } from "../support/ids";

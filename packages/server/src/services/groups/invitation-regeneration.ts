@@ -5,7 +5,7 @@ import type { GroupLogListener } from "../../models/group-log";
 import type { GroupMembership } from "../../models/memberships";
 import { replaceJoinToken } from "../../repositories/groups";
 import { createLogger } from "../../utils/logger";
-import { newJoinToken } from "../../utils/tokens";
+import { newJoinToken } from "./tokens";
 import { runGroupWrite } from "./group-writes";
 import { appendLogEntries, logEntry } from "./log-entries";
 

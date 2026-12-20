@@ -3,7 +3,7 @@ import type { Database } from "../../db/schema";
 import type { GroupLogListener } from "../../models/group-log";
 import { listMemberIds } from "../../repositories/membership-reads";
 import { createLogger } from "../../utils/logger";
-import type { UserStreams } from "../../utils/user-streams";
+import type { UserStreams } from "./user-streams";
 
 const log = createLogger("sync");
 

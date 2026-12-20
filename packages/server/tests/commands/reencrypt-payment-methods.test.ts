@@ -4,7 +4,7 @@ import { migrateToLatest } from "../../src/db/migrator";
 import { reencryptToCurrentKey } from "../../src/reencrypt-payment-methods";
 import { insertPaymentMethod, listPaymentMethods } from "../../src/repositories/payment-methods";
 import { revealPaymentValue, resealPaymentValue } from "../../src/services/payment-methods/payment-method-vault";
-import { createPaymentMethodKeyRing } from "../../src/utils/payment-method-cipher";
+import { createPaymentMethodKeyRing } from "../../src/payment-methods/payment-method-cipher";
 import { SECRET_KEY_MIN_BYTES } from "../../src/utils/vars";
 import { COMMAND_TIMEOUT_MS, runCommand } from "../support/commands";
 import { DATABASE_KINDS, openEmptyDatabase } from "../db/databases";

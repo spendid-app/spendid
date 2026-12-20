@@ -1,4 +1,4 @@
-import { compareText } from "./compare";
+import { compareText } from "../../utils/compare";
 
 /** Payer, share or balance, which its participant sorts. */
 type ParticipantEntry = {

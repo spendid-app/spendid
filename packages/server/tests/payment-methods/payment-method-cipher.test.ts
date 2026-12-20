@@ -5,8 +5,8 @@ import {
   createPaymentMethodKeyRing,
   decryptPaymentValue,
   encryptPaymentValue,
-} from "../../src/utils/payment-method-cipher";
-import type { EncryptedValue, ValueOwner } from "../../src/utils/payment-method-cipher";
+} from "../../src/payment-methods/payment-method-cipher";
+import type { EncryptedValue, ValueOwner } from "../../src/payment-methods/payment-method-cipher";
 import { SECRET_KEY } from "../support/required-vars";
 
 const NONCE_BYTES = 12;

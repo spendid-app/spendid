@@ -9,7 +9,7 @@ import {
 import type { PaymentMethodKind } from "@spendid/shared";
 import type { Kysely } from "kysely";
 import type { Database } from "../db/schema";
-import type { PaymentMethodKeyRing } from "../utils/payment-method-cipher";
+import type { PaymentMethodKeyRing } from "../payment-methods/payment-method-cipher";
 import { trimmedTextSchema } from "./fields";
 import { groupParamsSchema } from "./groups";
 

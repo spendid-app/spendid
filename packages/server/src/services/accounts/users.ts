@@ -7,7 +7,7 @@ import { deleteUserSessions } from "../../repositories/sessions";
 import { clearDeletionRequest, markDeletionRequested, readProfile } from "../../repositories/users";
 import { accountGoneError } from "../../utils/errors";
 import { createLogger } from "../../utils/logger";
-import type { UserStreams } from "../../utils/user-streams";
+import type { UserStreams } from "../events/user-streams";
 
 const log = createLogger("accounts");
 

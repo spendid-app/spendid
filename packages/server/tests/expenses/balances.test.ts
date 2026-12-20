@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import type { OpenAPIHono } from "@hono/zod-openapi";
 import { migrateToLatest } from "../../src/db/migrator";
-import { compareByParticipant } from "../../src/utils/participant-ids";
+import { compareByParticipant } from "../../src/services/expenses/participant-ids";
 import { createAccountsApp, signUpAccount } from "../support/accounts";
 import type { TestAccount } from "../support/accounts";
 import { DATABASE_KINDS, openEmptyDatabase } from "../db/databases";

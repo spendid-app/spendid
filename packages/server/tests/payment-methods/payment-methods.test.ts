@@ -3,7 +3,7 @@ import type { OpenAPIHono } from "@hono/zod-openapi";
 import { PAYMENT_METHOD_KINDS } from "@spendid/shared";
 import { migrateToLatest } from "../../src/db/migrator";
 import { paymentMethodMaskedListSchema, paymentMethodMaskedSchema } from "../../src/models/payment-methods";
-import { createPaymentMethodKeyRing, decryptPaymentValue } from "../../src/utils/payment-method-cipher";
+import { createPaymentMethodKeyRing, decryptPaymentValue } from "../../src/payment-methods/payment-method-cipher";
 import { FOREIGN_ORIGIN, bearer, createAccountsApp, requestAs, signUpAccount } from "../support/accounts";
 import type { TestAccount } from "../support/accounts";
 import { DATABASE_KINDS, openEmptyDatabase } from "../db/databases";

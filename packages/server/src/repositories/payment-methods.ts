@@ -1,6 +1,6 @@
 import type { PaymentMethodKind } from "@spendid/shared";
 import type { Executor } from "../db/schema";
-import type { EncryptedValue } from "../utils/payment-method-cipher";
+import type { EncryptedValue } from "../payment-methods/payment-method-cipher";
 
 /** Payment method as stored: its value encrypted, with the version of its key. */
 export type StoredPaymentMethod = {

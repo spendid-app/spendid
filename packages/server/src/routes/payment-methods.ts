@@ -16,7 +16,7 @@ import {
   listOwnPaymentMethods,
   updateOwnPaymentMethod,
 } from "../services/payment-methods/payment-methods";
-import type { PaymentMethodKeyRing } from "../utils/payment-method-cipher";
+import type { PaymentMethodKeyRing } from "../payment-methods/payment-method-cipher";
 import { createRouter } from "../utils/router";
 import { defineRoute } from "./route-policy";
 import type { Clock } from "../utils/time";

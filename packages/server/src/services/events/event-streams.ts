@@ -3,14 +3,8 @@ import type { GroupChanged } from "../../models/events";
 import { createLogger } from "../../utils/logger";
 import type { OpenStreams } from "../../utils/shutdown";
 import { mapInSequence } from "../../utils/sequence";
-import {
-  GROUP_CHANGED_EVENT,
-  HEARTBEAT_COMMENT,
-  READY_EVENT,
-  SSE_EVICTED_RETRY_MS,
-  SSE_RETRY_MS,
-} from "../../utils/sse";
-import type { StreamEnd, UserStreams } from "../../utils/user-streams";
+import { GROUP_CHANGED_EVENT, HEARTBEAT_COMMENT, READY_EVENT, SSE_EVICTED_RETRY_MS, SSE_RETRY_MS } from "./sse";
+import type { StreamEnd, UserStreams } from "./user-streams";
 
 const log = createLogger("sync");
 

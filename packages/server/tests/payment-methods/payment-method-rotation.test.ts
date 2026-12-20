@@ -6,7 +6,7 @@ import type { PaymentMethodStore } from "../../src/models/payment-methods";
 import { insertPaymentMethod, listPaymentMethods } from "../../src/repositories/payment-methods";
 import { reencryptPaymentMethods } from "../../src/services/payment-methods/payment-method-reencryption";
 import { revealPaymentValue, resealPaymentValue } from "../../src/services/payment-methods/payment-method-vault";
-import type { PaymentMethodKeyRing } from "../../src/utils/payment-method-cipher";
+import type { PaymentMethodKeyRing } from "../../src/payment-methods/payment-method-cipher";
 import { bearer, createAccountsApp, signUpAccount } from "../support/accounts";
 import type { TestAccount } from "../support/accounts";
 import { DATABASE_KINDS, openEmptyDatabase } from "../db/databases";

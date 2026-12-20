@@ -5,7 +5,7 @@ import { eraseGroup, isGroupEmptyBefore, listGroupsEmptyBefore } from "../../rep
 import type { MediaFiles } from "../../storage/media-files";
 import { createLogger } from "../../utils/logger";
 import { countTrue } from "../../utils/sequence";
-import { settleEach, throwIfAny } from "../../utils/settle";
+import { settleEach, throwIfAny } from "./settle";
 import { MS_PER_DAY } from "../../utils/time";
 import { eraseGroupIfEligible } from "../groups/group-erasure";
 

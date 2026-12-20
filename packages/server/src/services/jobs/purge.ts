@@ -11,7 +11,7 @@ import { deleteMediaOfExpenses } from "../../repositories/media-writes";
 import type { MediaFiles } from "../../storage/media-files";
 import { createLogger } from "../../utils/logger";
 import { chunksOf, countTrue, mapInSequence, sum } from "../../utils/sequence";
-import { type Settled, settleEach, throwIfAny } from "../../utils/settle";
+import { type Settled, settleEach, throwIfAny } from "./settle";
 import { MS_PER_DAY } from "../../utils/time";
 import { eraseGroupIfEligible } from "../groups/group-erasure";
 

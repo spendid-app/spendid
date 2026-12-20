@@ -2,7 +2,7 @@ import { isoTime } from "../../utils/time";
 import type { SplitMethod } from "@spendid/shared";
 import type { Expense, Share, StoredPayer, StoredShare } from "../../models/expenses";
 import type { StoredExpense } from "../../repositories/expense-reads";
-import { compareByParticipant } from "../../utils/participant-ids";
+import { compareByParticipant } from "./participant-ids";
 
 type ShareInputField = keyof Pick<Share, "weight" | "basisPoints" | "inputAmountMinor">;
 

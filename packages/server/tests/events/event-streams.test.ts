@@ -3,8 +3,8 @@ import { SSEStreamingApi } from "hono/streaming";
 import { serveEventStream } from "../../src/services/events/event-streams";
 import type { EventStreamDependencies, SessionCheck } from "../../src/services/events/event-streams";
 import { OpenStreams } from "../../src/utils/shutdown";
-import { SSE_RETRY_MS } from "../../src/utils/sse";
-import { UserStreams } from "../../src/utils/user-streams";
+import { SSE_RETRY_MS } from "../../src/services/events/sse";
+import { UserStreams } from "../../src/services/events/user-streams";
 import { captureLogs, stopCapturingLogs } from "../support/logs";
 import { waitUntil } from "../support/waiting";
 
