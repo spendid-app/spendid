@@ -5,7 +5,7 @@ import { migrateToLatest } from "../../src/db/migrator";
 import type { AccountRateRule } from "../../src/middlewares/account-rate-limit";
 import { groupSchema } from "../../src/models/groups";
 import { listGroupIdsOfMember } from "../../src/repositories/membership-reads";
-import { DEFAULT_EXPORT_READS } from "../../src/services/group-export-reads";
+import { DEFAULT_EXPORT_READS } from "../../src/services/groups/group-export-reads";
 import { API_PREFIX } from "../../src/utils/openapi";
 import { MS_PER_MINUTE } from "../../src/utils/time";
 import { TEST_ACCOUNT_RATE_RULES, bearer, createAccountsApp, requestAs, signUpAccount } from "../support/accounts";

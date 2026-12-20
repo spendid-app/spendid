@@ -1,8 +1,8 @@
 import { expect } from "bun:test";
 import type { Kysely } from "kysely";
 import type { Database } from "../../src/db/schema";
-import { deleteAccountIfDue } from "../../src/services/account-deletion";
-import { ignoreLogAdvance } from "../../src/services/log-entries";
+import { deleteAccountIfDue } from "../../src/services/accounts/account-deletion";
+import { ignoreLogAdvance } from "../../src/services/groups/log-entries";
 import type { TestAccount } from "./accounts";
 
 /**

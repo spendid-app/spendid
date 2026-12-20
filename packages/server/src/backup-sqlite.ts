@@ -1,5 +1,5 @@
 import { resolve } from "node:path";
-import { backUpSqliteDatabase } from "./services/sqlite-backup";
+import { backUpSqliteDatabase } from "./services/server/sqlite-backup";
 import { configureDefaultLogging } from "./utils/command";
 import { createLogger } from "./utils/logger";
 import { readDatabaseUrl } from "./utils/vars";

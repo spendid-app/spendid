@@ -1,8 +1,8 @@
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import type { OpenAPIHono } from "@hono/zod-openapi";
 import { PASSWORD_LENGTH } from "@spendid/shared";
-import type { RegistrationPolicy } from "../../src/services/registration";
-import { requestAccountDeletion } from "../../src/services/users";
+import type { RegistrationPolicy } from "../../src/services/accounts/registration";
+import { requestAccountDeletion } from "../../src/services/accounts/users";
 import { migrateToLatest } from "../../src/db/migrator";
 import { SESSION_LIFETIME_DAYS } from "../../src/auth/auth";
 import { MS_PER_DAY, MS_PER_MINUTE } from "../../src/utils/time";

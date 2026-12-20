@@ -4,7 +4,7 @@ import type { Database } from "../db/schema";
 import type { ClientEnv } from "../middlewares/client-version";
 import type { AccountEnv } from "../middlewares/session";
 import { recentActivityPageSchema, recentActivityQuerySchema } from "../models/recent-activity";
-import { readRecentActivity } from "../services/recent-activity";
+import { readRecentActivity } from "../services/activity/recent-activity";
 import { API_TAGS } from "../utils/openapi";
 import { createRouter } from "../utils/router";
 import { defineRoute } from "./route-policy";

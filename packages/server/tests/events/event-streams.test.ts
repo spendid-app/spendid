@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { SSEStreamingApi } from "hono/streaming";
-import { serveEventStream } from "../../src/services/event-streams";
-import type { EventStreamDependencies, SessionCheck } from "../../src/services/event-streams";
+import { serveEventStream } from "../../src/services/events/event-streams";
+import type { EventStreamDependencies, SessionCheck } from "../../src/services/events/event-streams";
 import { OpenStreams } from "../../src/utils/shutdown";
 import { SSE_RETRY_MS } from "../../src/utils/sse";
 import { UserStreams } from "../../src/utils/user-streams";

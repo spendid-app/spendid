@@ -20,7 +20,7 @@ spendid/
    │  ├─ migrations/        0001_init.ts, then one file per schema change (Kysely)
    │  ├─ src/
    │  │  ├─ routes/         one file per resource: zod-openapi route definitions
-   │  │  ├─ services/       business rules, mutation batch, jobs, event streams, purge, account deletion…
+   │  │  ├─ services/       business rules, one folder per domain: accounts, activity, events, expenses, groups, jobs, media, payment-methods, server, sync
    │  │  ├─ repositories/   Kysely, portable queries only
    │  │  ├─ db/             Kysely instance, migrator; dialect/ holds the only PostgreSQL and SQLite differences
    │  │  ├─ models/         zod schemas of requests, responses and stored values

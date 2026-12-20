@@ -14,10 +14,14 @@ import { join } from "node:path";
 import type { OpenAPIHono } from "@hono/zod-openapi";
 import { migrateToLatest } from "../../src/db/migrator";
 import type { Media } from "../../src/models/media";
-import { ORPHAN_MEDIA_JOB_TYPE, serverJobDefinitions } from "../../src/services/job-definitions";
-import { JobRunner } from "../../src/services/job-runner";
-import { ORPHAN_MEDIA_GRACE_MS, ORPHAN_MEDIA_QUARANTINE_MS, removeOrphanMedia } from "../../src/services/orphan-media";
-import type { OrphanMediaDependencies, OrphanMediaOutcome } from "../../src/services/orphan-media";
+import { ORPHAN_MEDIA_JOB_TYPE, serverJobDefinitions } from "../../src/services/jobs/job-definitions";
+import { JobRunner } from "../../src/services/jobs/job-runner";
+import {
+  ORPHAN_MEDIA_GRACE_MS,
+  ORPHAN_MEDIA_QUARANTINE_MS,
+  removeOrphanMedia,
+} from "../../src/services/media/orphan-media";
+import type { OrphanMediaDependencies, OrphanMediaOutcome } from "../../src/services/media/orphan-media";
 import { MediaFiles } from "../../src/storage/media-files";
 import { API_PREFIX } from "../../src/utils/openapi";
 import { MS_PER_DAY, MS_PER_MINUTE } from "../../src/utils/time";

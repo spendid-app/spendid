@@ -1,5 +1,5 @@
 import { healthSchema } from "../models/health";
-import { getHealth } from "../services/health";
+import { getHealth } from "../services/server/health";
 import { createRouter } from "../utils/router";
 import { defineRoute } from "./route-policy";
 

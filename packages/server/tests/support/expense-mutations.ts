@@ -2,9 +2,9 @@ import type { Kysely } from "kysely";
 import type { Database } from "../../src/db/schema";
 import type { ExpenseInput, ExpenseUpsert } from "../../src/models/expenses";
 import type { AppliedDelete, AppliedUpsert } from "../../src/models/mutations";
-import { applyExpenseDelete, applyExpenseUpsert } from "../../src/services/expenses";
-import type { ExpenseLimits } from "../../src/services/expenses";
-import type { LogContext } from "../../src/services/log-entries";
+import { applyExpenseDelete, applyExpenseUpsert } from "../../src/services/expenses/expenses";
+import type { ExpenseLimits } from "../../src/services/expenses/expenses";
+import type { LogContext } from "../../src/services/groups/log-entries";
 import { compareByParticipant } from "../../src/utils/participant-ids";
 import { FIXTURE_CONTEXT, applyLocked } from "./group-rows";
 

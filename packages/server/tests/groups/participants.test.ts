@@ -6,8 +6,8 @@ import { participantDeleteMutationSchema, participantUpsertMutationSchema } from
 import type { ParticipantUpsert } from "../../src/models/participants";
 import { readParticipant } from "../../src/repositories/participant-reads";
 import type { StoredParticipant } from "../../src/repositories/participant-reads";
-import { applyParticipantDelete, applyParticipantUpsert } from "../../src/services/participants";
-import type { ParticipantLimits } from "../../src/services/participants";
+import { applyParticipantDelete, applyParticipantUpsert } from "../../src/services/groups/participants";
+import type { ParticipantLimits } from "../../src/services/groups/participants";
 import { DATABASE_KINDS, openEmptyDatabase } from "../db/databases";
 import type { TestDatabase } from "../db/databases";
 import { readLog } from "../support/group-api";

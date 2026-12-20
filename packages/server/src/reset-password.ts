@@ -1,6 +1,6 @@
 import type { Kysely } from "kysely";
 import type { Database } from "./db/schema";
-import { resetPassword } from "./services/password-reset";
+import { resetPassword } from "./services/accounts/password-reset";
 import { configureCommandLogging, readCommandVars, runDatabaseCommand } from "./utils/command";
 import { createLogger } from "./utils/logger";
 import { readNewPassword } from "./utils/password-input";

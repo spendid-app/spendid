@@ -2,7 +2,7 @@ import type { Kysely, Transaction } from "kysely";
 import type { Database } from "../../src/db/schema";
 import { writeTransaction } from "../../src/db/transaction";
 import { lockGroup } from "../../src/repositories/change-log";
-import type { LogContext } from "../../src/services/log-entries";
+import type { LogContext } from "../../src/services/groups/log-entries";
 import { nameKey } from "../../src/utils/names";
 
 /** Time of the rows written by the fixtures and of the mutations of the tests, in milliseconds since the epoch. */

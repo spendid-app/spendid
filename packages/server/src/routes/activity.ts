@@ -3,7 +3,7 @@ import type { ClientEnv } from "../middlewares/client-version";
 import type { GroupEnv } from "../middlewares/membership";
 import { activityPageSchema, activityQuerySchema } from "../models/activity";
 import { groupParamsSchema } from "../models/groups";
-import { readActivity } from "../services/activity";
+import { readActivity } from "../services/activity/activity";
 import { API_TAGS } from "../utils/openapi";
 import { createRouter } from "../utils/router";
 import { defineRoute } from "./route-policy";

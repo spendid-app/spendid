@@ -4,11 +4,16 @@ import { migrateToLatest } from "../../src/db/migrator";
 import type { Change } from "../../src/models/changes";
 import type { KnownValues, ValueIntroductions } from "../../src/models/client-version";
 import type { Expense, ExpenseInput } from "../../src/models/expenses";
-import { readActivity } from "../../src/services/activity";
-import { readChanges } from "../../src/services/changes";
-import { EVERY_VALUE, VALUE_INTRODUCTIONS, knownValuesOf, knowsValue } from "../../src/services/client-compatibility";
-import { applyMutationBatch } from "../../src/services/mutation-batch";
-import { readSnapshotPage } from "../../src/services/snapshot";
+import { readActivity } from "../../src/services/activity/activity";
+import { readChanges } from "../../src/services/sync/changes";
+import {
+  EVERY_VALUE,
+  VALUE_INTRODUCTIONS,
+  knownValuesOf,
+  knowsValue,
+} from "../../src/services/sync/client-compatibility";
+import { applyMutationBatch } from "../../src/services/sync/mutation-batch";
+import { readSnapshotPage } from "../../src/services/sync/snapshot";
 import { DATABASE_KINDS, openEmptyDatabase } from "../db/databases";
 import type { TestDatabase } from "../db/databases";
 import { expenseInput } from "../support/expense-mutations";

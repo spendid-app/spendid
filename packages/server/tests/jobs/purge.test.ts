@@ -5,10 +5,10 @@ import { APPLIED_MUTATION_RETENTION_DAYS, TOMBSTONE_RETENTION_DAYS } from "@spen
 import { migrateToLatest } from "../../src/db/migrator";
 import type { Group } from "../../src/models/groups";
 import type { Media } from "../../src/models/media";
-import { PURGE_JOB_TYPE, serverJobDefinitions } from "../../src/services/job-definitions";
-import { JobRunner } from "../../src/services/job-runner";
-import { purgeExpiredData } from "../../src/services/purge";
-import type { PurgeDependencies, PurgeReport } from "../../src/services/purge";
+import { PURGE_JOB_TYPE, serverJobDefinitions } from "../../src/services/jobs/job-definitions";
+import { JobRunner } from "../../src/services/jobs/job-runner";
+import { purgeExpiredData } from "../../src/services/jobs/purge";
+import type { PurgeDependencies, PurgeReport } from "../../src/services/jobs/purge";
 import { MediaFiles } from "../../src/storage/media-files";
 import { MS_PER_DAY, MS_PER_MINUTE } from "../../src/utils/time";
 import { TEST_STORAGE_DIR, createAccountsApp, requestAs, signUpAccount } from "../support/accounts";

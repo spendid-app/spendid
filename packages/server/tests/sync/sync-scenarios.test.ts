@@ -4,7 +4,7 @@ import { MAX_MUTATIONS_PER_BATCH, TOMBSTONE_RETENTION_DAYS } from "@spendid/shar
 import { migrateToLatest } from "../../src/db/migrator";
 import type { Group } from "../../src/models/groups";
 import type { MutationEnvelope } from "../../src/models/mutations";
-import { purgeExpiredData } from "../../src/services/purge";
+import { purgeExpiredData } from "../../src/services/jobs/purge";
 import { MediaFiles } from "../../src/storage/media-files";
 import { mapInSequence } from "../../src/utils/sequence";
 import { MS_PER_DAY } from "../../src/utils/time";

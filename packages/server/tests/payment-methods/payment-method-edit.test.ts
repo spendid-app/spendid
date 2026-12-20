@@ -6,8 +6,8 @@ import { paymentMethodClearListSchema, paymentMethodMaskedSchema } from "../../s
 import type { PaymentMethodMasked, PaymentMethodStore } from "../../src/models/payment-methods";
 import { listPaymentMethods } from "../../src/repositories/payment-methods";
 import type { StoredPaymentMethod } from "../../src/repositories/payment-methods";
-import { reencryptPaymentMethods } from "../../src/services/payment-method-reencryption";
-import { revealPaymentValue } from "../../src/services/payment-method-vault";
+import { reencryptPaymentMethods } from "../../src/services/payment-methods/payment-method-reencryption";
+import { revealPaymentValue } from "../../src/services/payment-methods/payment-method-vault";
 import type { PaymentMethodKeyRing } from "../../src/utils/payment-method-cipher";
 import { FOREIGN_ORIGIN, bearer, createAccountsApp, requestAs, signUpAccount } from "../support/accounts";
 import type { TestAccount } from "../support/accounts";

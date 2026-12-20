@@ -11,7 +11,7 @@ import { groupPageSchema } from "../../src/models/groups";
 import type { Group, GroupListItem, GroupSummary } from "../../src/models/groups";
 import { insertInChunks } from "../../src/repositories/chunked-insert";
 import { CLIENT_HEADER } from "../../src/middlewares/client-version";
-import { listGroups } from "../../src/services/groups";
+import { listGroups } from "../../src/services/groups/groups";
 import { API_PREFIX } from "../../src/utils/openapi";
 import { deleteAccountNow } from "../support/account-deletions";
 import { bearer, createAccountsApp, signUpAccount } from "../support/accounts";

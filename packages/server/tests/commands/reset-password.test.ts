@@ -4,7 +4,7 @@ import type { OpenAPIHono } from "@hono/zod-openapi";
 import { PASSWORD_LENGTH } from "@spendid/shared";
 import { migrateToLatest } from "../../src/db/migrator";
 import { emailArgument, resetPasswordOf } from "../../src/reset-password";
-import { PasswordResetRefusal, resetPassword } from "../../src/services/password-reset";
+import { PasswordResetRefusal, resetPassword } from "../../src/services/accounts/password-reset";
 import { COMMAND_TIMEOUT_MS, runCommand } from "../support/commands";
 import { DATABASE_KINDS, openEmptyDatabase } from "../db/databases";
 import type { TestDatabase } from "../db/databases";

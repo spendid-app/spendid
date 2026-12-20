@@ -6,8 +6,8 @@ import type { AccountExport, ExportedMembership } from "../../src/models/account
 import { groupExportSchema } from "../../src/models/group-export";
 import type { GroupExport } from "../../src/models/group-export";
 import { groupSchema } from "../../src/models/groups";
-import { readAccountExport as readAccountExportOf } from "../../src/services/account-export";
-import { DEFAULT_EXPORT_READS } from "../../src/services/group-export-reads";
+import { readAccountExport as readAccountExportOf } from "../../src/services/accounts/account-export";
+import { DEFAULT_EXPORT_READS } from "../../src/services/groups/group-export-reads";
 import { API_PREFIX } from "../../src/utils/openapi";
 import { bearer, createAccountsApp, requestAs, signUpAccount } from "../support/accounts";
 import type { TestAccount } from "../support/accounts";

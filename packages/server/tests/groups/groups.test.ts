@@ -5,7 +5,7 @@ import { migrateToLatest } from "../../src/db/migrator";
 import { groupCreateSchema, groupPageSchema, groupSchema } from "../../src/models/groups";
 import type { Group } from "../../src/models/groups";
 import enUS from "../../src/locales/en-US.json";
-import { createGroup } from "../../src/services/group-creation";
+import { createGroup } from "../../src/services/groups/group-creation";
 import { API_PREFIX } from "../../src/utils/openapi";
 import { FOREIGN_ORIGIN, bearer, createAccountsApp, requestAs, signUpAccount } from "../support/accounts";
 import type { TestAccount } from "../support/accounts";

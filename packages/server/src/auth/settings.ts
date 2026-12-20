@@ -1,5 +1,5 @@
 import type { Mailer } from "../mail/mailer";
-import type { RegistrationPolicy } from "../services/registration";
+import type { RegistrationPolicy } from "../services/accounts/registration";
 import type { Vars } from "../utils/vars";
 import type { AuthSettings } from "./auth";
 

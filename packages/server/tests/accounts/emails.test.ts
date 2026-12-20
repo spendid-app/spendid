@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import enUS from "../../src/locales/en-US.json";
-import { sendPasswordResetEmail, sendVerificationEmail } from "../../src/services/emails";
+import { sendPasswordResetEmail, sendVerificationEmail } from "../../src/services/accounts/emails";
 import { recordingMailer } from "../support/accounts";
 
 const RECIPIENT = { email: "alice@example.org", name: "Alice", locale: "en-US" };

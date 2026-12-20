@@ -3,7 +3,7 @@ import type { OpenAPIHono } from "@hono/zod-openapi";
 import type { GroupEnv } from "../middlewares/membership";
 import { groupParamsSchema } from "../models/groups";
 import { memberParamsSchema, ownershipTransferSchema } from "../models/members";
-import { leaveGroup, removeMember, transferOwnership } from "../services/members";
+import { leaveGroup, removeMember, transferOwnership } from "../services/groups/members";
 import { createRouter } from "../utils/router";
 import { defineRoute } from "./route-policy";
 import type { GroupsRouterDependencies } from "./groups";

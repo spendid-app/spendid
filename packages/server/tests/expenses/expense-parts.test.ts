@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import type { ExpenseInput } from "../../src/models/expenses";
-import { computeExpenseParts } from "../../src/services/expense-parts";
+import { computeExpenseParts } from "../../src/services/expenses/expense-parts";
 import { expenseInput } from "../support/expense-mutations";
 import { mutationRejectionOutcome } from "../support/rejection";
 import type { RejectionOutcome } from "../support/rejection";

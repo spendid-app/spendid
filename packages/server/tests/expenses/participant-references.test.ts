@@ -1,7 +1,10 @@
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { migrateToLatest } from "../../src/db/migrator";
-import { applyParticipantDelete } from "../../src/services/participants";
-import { assertParticipantReferences, mayReferenceParticipant } from "../../src/services/participant-references";
+import { applyParticipantDelete } from "../../src/services/groups/participants";
+import {
+  assertParticipantReferences,
+  mayReferenceParticipant,
+} from "../../src/services/expenses/participant-references";
 import { DATABASE_KINDS, openEmptyDatabase } from "../db/databases";
 import type { TestDatabase } from "../db/databases";
 import { FIXTURE_CONTEXT, applyLocked, insertBareGroup, insertParticipantRow } from "../support/group-rows";

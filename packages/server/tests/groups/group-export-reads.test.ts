@@ -1,8 +1,8 @@
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import type { OpenAPIHono } from "@hono/zod-openapi";
 import { migrateToLatest } from "../../src/db/migrator";
-import { DEFAULT_EXPORT_READS, readGroupContent } from "../../src/services/group-export-reads";
-import type { ExportReads, GroupContent } from "../../src/services/group-export-reads";
+import { DEFAULT_EXPORT_READS, readGroupContent } from "../../src/services/groups/group-export-reads";
+import type { ExportReads, GroupContent } from "../../src/services/groups/group-export-reads";
 import { groupNotFoundError } from "../../src/utils/errors";
 import { createAccountsApp, requestAs, signUpAccount } from "../support/accounts";
 import type { TestAccount } from "../support/accounts";

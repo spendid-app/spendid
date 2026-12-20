@@ -1,7 +1,7 @@
 import { afterAll, afterEach, beforeAll, describe, expect, test } from "bun:test";
 import type { OpenAPIHono } from "@hono/zod-openapi";
 import { migrateToLatest } from "../../src/db/migrator";
-import { resetPassword } from "../../src/services/password-reset";
+import { resetPassword } from "../../src/services/accounts/password-reset";
 import { SSE_RETRY_MS } from "../../src/utils/sse";
 import { UserStreams } from "../../src/utils/user-streams";
 import {

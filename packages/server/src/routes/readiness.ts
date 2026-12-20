@@ -1,7 +1,7 @@
 import type { OpenAPIHono } from "@hono/zod-openapi";
 import { READY_STATUS, UNAVAILABLE_STATUS, readinessSchema } from "../models/readiness";
-import { isReady } from "../services/readiness";
-import type { ReadinessDependencies } from "../services/readiness";
+import { isReady } from "../services/server/readiness";
+import type { ReadinessDependencies } from "../services/server/readiness";
 import { createRouter } from "../utils/router";
 import { NO_STORE_HEADERS } from "./response-headers";
 import { defineRoute } from "./route-policy";

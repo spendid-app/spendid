@@ -1,7 +1,7 @@
 import type { OpenAPIHono } from "@hono/zod-openapi";
 import { serverInfoSchema } from "../models/server-info";
-import { describeServer } from "../services/server-info";
-import type { ServerInfoSettings } from "../services/server-info";
+import { describeServer } from "../services/server/server-info";
+import type { ServerInfoSettings } from "../services/server/server-info";
 import { API_TAGS } from "../utils/openapi";
 import { createRouter } from "../utils/router";
 import { defineRoute } from "./route-policy";

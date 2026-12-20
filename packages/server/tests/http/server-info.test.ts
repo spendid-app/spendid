@@ -9,7 +9,7 @@ import { serverInfoSchema } from "../../src/models/server-info";
 import type { ServerInfo } from "../../src/models/server-info";
 import { defineRoute } from "../../src/routes/route-policy";
 import { SERVER_INFO_PATH } from "../../src/routes/server-info";
-import type { RegistrationPolicy } from "../../src/services/registration";
+import type { RegistrationPolicy } from "../../src/services/accounts/registration";
 import { API_PREFIX } from "../../src/utils/openapi";
 import { createAccountsApp, createOfflineApp, recordingMailer } from "../support/accounts";
 import { DATABASE_KINDS, openEmptyDatabase } from "../db/databases";

@@ -10,7 +10,7 @@ import { migrateToLatest } from "../../src/db/migrator";
 import type { Database } from "../../src/db/schema";
 import { writeTransaction } from "../../src/db/transaction";
 import type { Balances } from "../../src/models/balances";
-import { readGroupBalances } from "../../src/services/balances";
+import { readGroupBalances } from "../../src/services/expenses/balances";
 import { deleteExpense } from "../support/expense-mutations";
 import { FIXTURE_NOW, insertBareGroup, insertParticipantRow } from "../support/group-rows";
 import { fixedIdSequence } from "../support/ids";

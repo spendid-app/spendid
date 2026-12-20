@@ -1,6 +1,6 @@
 import type { PaymentMethodStore } from "./models/payment-methods";
-import { reencryptPaymentMethods } from "./services/payment-method-reencryption";
-import type { UnreadableStoredValue } from "./services/payment-method-reencryption";
+import { reencryptPaymentMethods } from "./services/payment-methods/payment-method-reencryption";
+import type { UnreadableStoredValue } from "./services/payment-methods/payment-method-reencryption";
 import { configureCommandLogging, readCommandVars, runDatabaseCommand } from "./utils/command";
 import { createLogger } from "./utils/logger";
 import { paymentMethodKeyRing } from "./utils/vars";

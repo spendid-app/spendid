@@ -4,9 +4,9 @@ import type { Database } from "../../src/db/schema";
 import type { GroupMembership } from "../../src/models/memberships";
 import type { MutationResult } from "../../src/models/mutation-results";
 import type { mutationSchema, MutationEnvelope } from "../../src/models/mutations";
-import type { MutationLimits } from "../../src/services/batch-context";
-import { applyMutationBatch } from "../../src/services/mutation-batch";
-import type { MutationBatchDependencies } from "../../src/services/mutation-batch";
+import type { MutationLimits } from "../../src/services/sync/batch-context";
+import { applyMutationBatch } from "../../src/services/sync/mutation-batch";
+import type { MutationBatchDependencies } from "../../src/services/sync/mutation-batch";
 import { readLog } from "./group-api";
 import { FIXTURE_NOW, insertBareGroup, insertParticipantRow, linkMember } from "./group-rows";
 

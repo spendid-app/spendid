@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import type { Introductions } from "../../src/models/client-version";
-import { VALUE_INTRODUCTIONS } from "../../src/services/client-compatibility";
+import { VALUE_INTRODUCTIONS } from "../../src/services/sync/client-compatibility";
 import { readResponseEnums } from "../support/response-enums";
 
 /**

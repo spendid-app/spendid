@@ -3,7 +3,7 @@ import { PAYMENT_METHOD_LABEL_LENGTH, PAYMENT_METHOD_VALUE_MAX_LENGTH } from "@s
 import type { PaymentMethodKind } from "@spendid/shared";
 import { paymentMethodInputSchema } from "../../src/models/payment-methods";
 import { ApiError } from "../../src/utils/errors";
-import { sealPaymentValue } from "../../src/services/payment-method-vault";
+import { sealPaymentValue } from "../../src/services/payment-methods/payment-method-vault";
 import { createPaymentMethodKeyRing } from "../../src/utils/payment-method-cipher";
 import { maskPaymentValue } from "../../src/models/payment-method-values";
 

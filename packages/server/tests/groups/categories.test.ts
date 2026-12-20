@@ -12,7 +12,7 @@ import type { AppliedDelete, AppliedUpsert } from "../../src/models/mutations";
 import { readCategory } from "../../src/repositories/category-reads";
 import type { StoredCategory } from "../../src/repositories/category-reads";
 import { insertCategories } from "../../src/repositories/category-writes";
-import { applyCategoryDelete, applyCategoryUpsert } from "../../src/services/categories";
+import { applyCategoryDelete, applyCategoryUpsert } from "../../src/services/groups/categories";
 import { DATABASE_KINDS, openEmptyDatabase } from "../db/databases";
 import type { TestDatabase } from "../db/databases";
 import { readLog } from "../support/group-api";

@@ -3,7 +3,7 @@ import { createMiddleware } from "hono/factory";
 import type { Kysely } from "kysely";
 import type { Database } from "../db/schema";
 import type { GroupMembership } from "../models/memberships";
-import { assertOwner, readMembership } from "../services/membership-access";
+import { assertOwner, readMembership } from "../services/groups/membership-access";
 import type { RoutePolicyReader } from "../routes/route-policy";
 import { groupIdOf } from "./route-access";
 import type { RouteAccessReader } from "./route-access";

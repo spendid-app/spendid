@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import type { StoredPaymentMethod } from "../../src/repositories/payment-methods";
-import { revealPaymentValue, sealPaymentValue } from "../../src/services/payment-method-vault";
+import { revealPaymentValue, sealPaymentValue } from "../../src/services/payment-methods/payment-method-vault";
 import { createPaymentMethodKeyRing } from "../../src/utils/payment-method-cipher";
 
 /** Secret, identifiers and ciphertext written once and never regenerated: a change to the format breaks them. */

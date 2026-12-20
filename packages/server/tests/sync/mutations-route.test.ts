@@ -6,7 +6,7 @@ import { migrateToLatest } from "../../src/db/migrator";
 import { CLIENT_HEADER } from "../../src/middlewares/client-version";
 import type { Group } from "../../src/models/groups";
 import { insertStoredMutation } from "../../src/repositories/applied-mutations";
-import { requestDigestOf } from "../../src/services/batch-mutation";
+import { requestDigestOf } from "../../src/services/sync/batch-mutation";
 import { API_PREFIX, OPENAPI_DOC_PATH } from "../../src/utils/openapi";
 import { WEB_ORIGIN, bearer, createAccountsApp, requestAs, signUpAccount } from "../support/accounts";
 import type { TestAccount } from "../support/accounts";

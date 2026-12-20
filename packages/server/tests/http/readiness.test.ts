@@ -7,7 +7,7 @@ import type { Database } from "../../src/db/schema";
 import { writeTransaction } from "../../src/db/transaction";
 import { readinessSchema } from "../../src/models/readiness";
 import { READY_PATH } from "../../src/routes/readiness";
-import { isReady } from "../../src/services/readiness";
+import { isReady } from "../../src/services/server/readiness";
 import { createAccountsApp, createOfflineApp } from "../support/accounts";
 import { DATABASE_KINDS, openEmptyDatabase } from "../db/databases";
 import type { TestDatabase } from "../db/databases";
