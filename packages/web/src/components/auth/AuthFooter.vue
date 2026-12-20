@@ -5,7 +5,7 @@
   import { I18nT, useI18n } from "vue-i18n";
   import { appIcons } from "../../config/icons";
   import { DOCUMENTATION_URL, REPOSITORY_URL, releaseUrl } from "../../config/links";
-  import { usePreferenceMenus } from "../../composables/preferenceMenus";
+  import { usePreferenceMenus } from "../../composables/shell/preferenceMenus";
   import { useServerInfo } from "../../queries/serverInfo";
   import TooltipButton from "../TooltipButton.vue";
   import InstanceDetails from "./InstanceDetails.vue";

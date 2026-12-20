@@ -3,13 +3,13 @@ import { API_TAGS } from "../utils/openapi";
 import type { OpenAPIHono } from "@hono/zod-openapi";
 import { streamSSE } from "hono/streaming";
 import type { AccountEnv } from "../middlewares/session";
-import { serveEventStream } from "../services/event-streams";
-import type { EventStreamDependencies } from "../services/event-streams";
+import { serveEventStream } from "../services/events/event-streams";
+import type { EventStreamDependencies } from "../services/events/event-streams";
 import { createRouter } from "../utils/router";
 import { defineRoute } from "./route-policy";
-import { GROUP_CHANGED_EVENT, READY_EVENT, SSE_EVICTED_RETRY_MS } from "../utils/sse";
+import { GROUP_CHANGED_EVENT, READY_EVENT, SSE_EVICTED_RETRY_MS } from "../services/events/sse";
 import { MS_PER_SECOND } from "../utils/time";
-import { DEFAULT_EVENT_STREAMS_PER_ACCOUNT } from "../utils/user-streams";
+import { DEFAULT_EVENT_STREAMS_PER_ACCOUNT } from "../services/events/user-streams";
 
 /** Path of the event stream of the signed-in account, relative to the versioned API. */
 const EVENTS_PATH = "/events";

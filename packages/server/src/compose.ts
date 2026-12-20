@@ -5,14 +5,14 @@ import type { OpenDatabase } from "./db/database";
 import type { Database } from "./db/schema";
 import type { Mailer } from "./mail/mailer";
 import type { GroupLogListener } from "./models/group-log";
-import { serverJobDefinitions } from "./services/job-definitions";
-import { JobRunner } from "./services/job-runner";
+import { serverJobDefinitions } from "./services/jobs/job-definitions";
+import { JobRunner } from "./services/jobs/job-runner";
 import { WEB_CLIENT_DIR } from "./routes/web-client";
 import { MediaFiles } from "./storage/media-files";
 import { ConcurrencyLimit } from "./utils/concurrency-limit";
 import { OpenStreams } from "./utils/shutdown";
 import type { Clock } from "./utils/time";
-import { UserStreams } from "./utils/user-streams";
+import { UserStreams } from "./services/events/user-streams";
 import { paymentMethodKeyRing, serverLimits } from "./utils/vars";
 import type { Vars } from "./utils/vars";
 

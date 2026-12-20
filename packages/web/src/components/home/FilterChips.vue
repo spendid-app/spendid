@@ -3,8 +3,8 @@
   import { computed } from "vue";
   import { useI18n } from "vue-i18n";
   import { appIcons } from "../../config/icons";
-  import { NO_FILTERS, type GroupFilters } from "../../groupList";
-  import { currencyLabel } from "../../money";
+  import { NO_FILTERS, type GroupFilters } from "./groupList";
+  import { currencyLabel } from "../../lib/money";
 
   /** A filter in force: how to name it, and the filters left without it. */
   interface Chip {

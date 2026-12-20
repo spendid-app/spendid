@@ -5,11 +5,11 @@ import { BYTES_PER_MIB, DEFAULT_SERVER_LIMITS, PASSWORD_LENGTH, SERVER_LIMIT_MAX
 import type { ServerLimits } from "@spendid/shared";
 import { DEFAULT_IMAGE_ENCODES } from "../images/image-encodes";
 import type { LogFormat } from "./logger";
-import { INITIAL_KEY_VERSION, createPaymentMethodKeyRing } from "./payment-method-cipher";
-import type { PaymentMethodKeyRing } from "./payment-method-cipher";
+import { INITIAL_KEY_VERSION, createPaymentMethodKeyRing } from "../payment-methods/payment-method-cipher";
+import type { PaymentMethodKeyRing } from "../payment-methods/payment-method-cipher";
 import { VERSION_PATTERN } from "./server-version";
 import { SQLITE_SCHEME, sqliteFilePath } from "./sqlite-url";
-import { DEFAULT_EVENT_STREAMS_PER_ACCOUNT } from "./user-streams";
+import { DEFAULT_EVENT_STREAMS_PER_ACCOUNT } from "../services/events/user-streams";
 
 /** Port the server listens on when `PORT` is not set. */
 export const DEFAULT_PORT = 3000;

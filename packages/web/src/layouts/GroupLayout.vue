@@ -14,12 +14,12 @@
   import AppEmpty from "../components/states/AppEmpty.vue";
   import AppError from "../components/states/AppError.vue";
   import AppLoading from "../components/states/AppLoading.vue";
-  import { useGroupPanelVisibility } from "../composables/groupPanelVisibility";
-  import { useLayout } from "../composables/layout";
-  import { useGroupSync, useLocalGroup } from "../composables/localGroup";
-  import { closeOverlay } from "../composables/overlayHistory";
-  import { usePageUnder } from "../composables/routeModal";
-  import { provideScrollArea } from "../composables/scrollArea";
+  import { useGroupPanelVisibility } from "../composables/groups/groupPanelVisibility";
+  import { useLayout } from "../composables/shell/layout";
+  import { useGroupSync, useLocalGroup } from "../composables/groups/localGroup";
+  import { closeOverlay } from "../composables/shell/overlayHistory";
+  import { usePageUnder } from "../composables/shell/routeModal";
+  import { provideScrollArea } from "../composables/shell/scrollArea";
   import { appIcons } from "../config/icons";
   import { groupScreenOf, opensExpense } from "../router/groupScreen";
   import {

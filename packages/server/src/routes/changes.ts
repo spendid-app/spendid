@@ -4,7 +4,7 @@ import type { ClientEnv } from "../middlewares/client-version";
 import type { GroupEnv } from "../middlewares/membership";
 import { changesPageSchema, changesQuerySchema } from "../models/changes";
 import { groupParamsSchema } from "../models/groups";
-import { readChanges } from "../services/changes";
+import { readChanges } from "../services/sync/changes";
 import { createRouter } from "../utils/router";
 import { defineRoute } from "./route-policy";
 import type { GroupsRouterDependencies } from "./groups";

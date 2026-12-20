@@ -1,4 +1,4 @@
-import { SSE_RETRY_MS } from "../../src/utils/sse";
+import { SSE_RETRY_MS } from "../../src/services/events/sse";
 
 /** What a subscriber saw on its stream, in order. */
 export type StreamEntry =

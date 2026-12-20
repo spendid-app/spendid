@@ -2,11 +2,11 @@
   import { useTemplateRef } from "vue";
   import { Translation, useI18n } from "vue-i18n";
   import { RouterLink } from "vue-router";
-  import { useExpenseRows } from "../../composables/expenseRows";
-  import { useGroupTexts } from "../../composables/groupTexts";
+  import { useExpenseRows } from "../../composables/expenses/expenseRows";
+  import { useGroupTexts } from "../../composables/groups/groupTexts";
   import { EXPENSE_ROW_HEIGHTS } from "../../config/expenses";
-  import { formatCalendarDate } from "../../dates";
-  import type { ExpenseListRow } from "../../expenseList";
+  import { formatCalendarDate } from "../../lib/dates";
+  import type { ExpenseListRow } from "./expenseList";
   import { expenseLocation } from "../../router/names";
   import type { LocalGroupView } from "../../sync/projection";
   import ParticipantNames from "../ParticipantNames.vue";

@@ -5,8 +5,8 @@ import { fileURLToPath } from "node:url";
 import { sql } from "kysely";
 import { z } from "zod";
 import { openDatabase } from "../../src/db/database";
-import { DEFAULT_TEST_DATABASE_URL, readTestVars } from "../test-vars";
-import { rejectionOf } from "../rejection";
+import { DEFAULT_TEST_DATABASE_URL, readTestVars } from "../support/test-vars";
+import { rejectionOf } from "../support/rejection";
 import { openEmptyDatabase } from "./databases";
 
 const COMPOSE_PATH = join(import.meta.dir, "..", "..", "..", "..", "docker", "compose.test.yaml");

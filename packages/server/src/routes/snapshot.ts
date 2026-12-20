@@ -4,7 +4,7 @@ import type { ClientEnv } from "../middlewares/client-version";
 import type { GroupEnv } from "../middlewares/membership";
 import { groupParamsSchema } from "../models/groups";
 import { snapshotPageSchema, snapshotQuerySchema } from "../models/snapshot";
-import { readSnapshotPage } from "../services/snapshot";
+import { readSnapshotPage } from "../services/sync/snapshot";
 import { createRouter } from "../utils/router";
 import { defineRoute } from "./route-policy";
 import type { GroupsRouterDependencies } from "./groups";

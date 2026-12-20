@@ -1,6 +1,6 @@
 import type { ServerLimits } from "@spendid/shared";
 import { largestBodyLimit } from "./body-limits";
-import { SSE_HEARTBEAT_MS } from "./utils/sse";
+import { SSE_HEARTBEAT_MS } from "./services/events/sse";
 import { MS_PER_SECOND } from "./utils/time";
 
 /**

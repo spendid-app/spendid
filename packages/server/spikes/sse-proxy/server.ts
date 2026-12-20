@@ -1,6 +1,6 @@
 import type { Server } from "bun";
 import { IDLE_TIMEOUT_SECONDS } from "../../src/server";
-import { SSE_HEARTBEAT_MS } from "../../src/utils/sse";
+import { SSE_HEARTBEAT_MS } from "../../src/services/events/sse";
 import { createEventsApp } from "./app";
 import { SERVER_PORT } from "./config";
 

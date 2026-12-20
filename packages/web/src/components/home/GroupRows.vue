@@ -11,10 +11,10 @@
   import { computed, shallowRef } from "vue";
   import { useI18n } from "vue-i18n";
   import { RouterLink, type RouteLocationRaw } from "vue-router";
-  import type { Layout } from "../../composables/layout";
+  import type { Layout } from "../../composables/shell/layout";
   import { appIcons } from "../../config/icons";
-  import type { SortColumn } from "../../groupList";
-  import { balanceSideOf, formatMinor, formatSignedMinor, type BalanceSide } from "../../money";
+  import type { SortColumn } from "./groupList";
+  import { balanceSideOf, formatMinor, formatSignedMinor, type BalanceSide } from "../../lib/money";
   import { useGroupArchiving } from "../../queries/groups";
   import { groupSectionLocation } from "../../router/names";
   import TooltipButton from "../TooltipButton.vue";

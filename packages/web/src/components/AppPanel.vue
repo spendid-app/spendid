@@ -1,6 +1,6 @@
 <script setup lang="ts">
   import USlideover from "@nuxt/ui/components/Slideover.vue";
-  import type { Layout } from "../composables/layout";
+  import type { Layout } from "../composables/shell/layout";
 
   interface AppPanelProps {
     title: string;

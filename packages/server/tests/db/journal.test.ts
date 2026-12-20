@@ -4,8 +4,8 @@ import { migrateToLatest } from "../../src/db/migrator";
 import { writeTransaction } from "../../src/db/transaction";
 import { appendLogEntry, lockGroup } from "../../src/repositories/change-log";
 import type { LogEntry } from "../../src/repositories/change-log";
-import { contiguous, readSeqs } from "../mutation-batches";
-import { rejectionOf } from "../rejection";
+import { contiguous, readSeqs } from "../support/mutation-batches";
+import { rejectionOf } from "../support/rejection";
 import { DATABASE_KINDS, openEmptyDatabase } from "./databases";
 import type { TestDatabase } from "./databases";
 

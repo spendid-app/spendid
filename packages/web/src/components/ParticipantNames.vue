@@ -1,6 +1,6 @@
 <script setup lang="ts">
   import { useI18n } from "vue-i18n";
-  import type { NamePart } from "../composables/groupTexts";
+  import type { NamePart } from "../composables/groups/groupTexts";
 
   const { parts } = defineProps<{ parts: readonly NamePart[] }>();
 

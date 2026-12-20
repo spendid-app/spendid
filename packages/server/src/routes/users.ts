@@ -5,15 +5,15 @@ import type { Database } from "../db/schema";
 import type { AccountEnv } from "../middlewares/session";
 import { accountExportSchema } from "../models/account-export";
 import { userSchema, userUpdateSchema } from "../models/users";
-import { readAccountExport } from "../services/account-export";
-import { getProfile, requestAccountDeletion, updateProfile } from "../services/users";
-import type { AccountWriter } from "../services/users";
+import { readAccountExport } from "../services/accounts/account-export";
+import { getProfile, requestAccountDeletion, updateProfile } from "../services/accounts/users";
+import type { AccountWriter } from "../services/accounts/users";
 import { createRouter } from "../utils/router";
 import { errorResponse } from "./responses";
 import { attachmentDisposition } from "./response-headers";
 import { defineRoute } from "./route-policy";
 import type { Clock } from "../utils/time";
-import type { UserStreams } from "../utils/user-streams";
+import type { UserStreams } from "../services/events/user-streams";
 
 const PROFILE_PATH = "/users/me";
 

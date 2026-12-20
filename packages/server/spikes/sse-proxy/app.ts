@@ -2,7 +2,7 @@ import { Hono } from "hono";
 import type { Context } from "hono";
 import { streamSSE, type SSEStreamingApi } from "hono/streaming";
 import { sendSecurityHeaders } from "../../src/middlewares/security-headers";
-import { GROUP_CHANGED_EVENT, HEARTBEAT_COMMENT, READY_EVENT, SSE_RETRY_MS } from "../../src/utils/sse";
+import { GROUP_CHANGED_EVENT, HEARTBEAT_COMMENT, READY_EVENT, SSE_RETRY_MS } from "../../src/services/events/sse";
 import { EVENTS_PATH, HEALTH_PATH, PRIVATE_PATHS, SIGNAL_PATH } from "./config";
 
 /** Options of the spike application. */

@@ -1,7 +1,7 @@
 <script setup lang="ts">
   import { computed } from "vue";
   import { PANE_KEYBOARD_STEP_REM } from "../config/layout";
-  import type { PaneWidths } from "../composables/paneChoice";
+  import type { PaneWidths } from "../composables/shell/paneChoice";
 
   interface PaneSplitterProps {
     /** Identifier of the pane it resizes. */

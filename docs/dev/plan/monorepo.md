@@ -20,7 +20,7 @@ spendid/
    │  ├─ migrations/        0001_init.ts, then one file per schema change (Kysely)
    │  ├─ src/
    │  │  ├─ routes/         one file per resource: zod-openapi route definitions
-   │  │  ├─ services/       business rules, mutation batch, jobs, event streams, purge, account deletion…
+   │  │  ├─ services/       business rules, one folder per domain: accounts, activity, events, expenses, groups, jobs, media, payment-methods, server, sync
    │  │  ├─ repositories/   Kysely, portable queries only
    │  │  ├─ db/             Kysely instance, migrator; dialect/ holds the only PostgreSQL and SQLite differences
    │  │  ├─ models/         zod schemas of requests, responses and stored values
@@ -30,17 +30,21 @@ spendid/
    │  │  ├─ mail/           SMTP sending
    │  │  ├─ push/           Web Push sending; later UnifiedPush and FCM (via relay)
    │  │  ├─ storage/        media files on disk
+   │  │  ├─ commands/       administration commands run with bun: health check, SQLite backup, password reset, re-encryption
+   │  │  ├─ payment-methods/ encryption of the payment method values, which the models, repositories and services share
    │  │  ├─ locales/        texts of the e-mails
-   │  │  ├─ utils/          vars.ts, errors.ts, openapi.ts, logger.ts, sse.ts…
+   │  │  ├─ utils/          vars.ts, errors.ts, openapi.ts, logger.ts: helpers with no business rule
    │  │  └─ dev/            OpenAPI export over a database that never connects
-   │  └─ tests/             the same suite on PostgreSQL and SQLite
+   │  └─ tests/             the same suite on PostgreSQL and SQLite: one folder per domain, helpers in support/, database code in db/
    ├─ web/                  Vue 3 + Nuxt UI, PWA
    │  └─ src/
    │     ├─ components/     groups, expenses, balances, settle, stats, members, settings, auth
-   │     ├─ composables/    useOnline, useSync, useCurrencyFormat…
+   │     ├─ composables/    one folder per domain (auth, expenses, groups, home, shell): useLayout, useLocalGroup…
+   │     ├─ lib/            logic shared by the domains: money, dates, decimal input, memoization, row slots, icons
    │     ├─ stores/         Pinia
    │     ├─ sync/           Dexie database, outbox, cursors, SSE
-   │     ├─ router/, services/, locales/, assets/, __tests__/
+   │     ├─ __tests__/      one folder per domain, as composables/, plus emoji/ and lib/; helpers in support/
+   │     ├─ router/, services/, locales/, assets/
    ├─ core/                 pure TypeScript, no third-party dependency, imported by the server and the web
    │  └─ src/
    │     ├─ money/          ISO 4217 currencies, exponents, formatting, rounding

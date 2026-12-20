@@ -10,9 +10,9 @@ import {
   imageUploadSchema,
   mediaSchema,
 } from "../models/media";
-import { uploadAttachment } from "../services/attachment-uploads";
-import { deleteAttachment, listAttachments, readAttachmentFile } from "../services/attachments";
-import type { AttachmentDependencies } from "../services/attachments";
+import { uploadAttachment } from "../services/expenses/attachment-uploads";
+import { deleteAttachment, listAttachments, readAttachmentFile } from "../services/expenses/attachments";
+import type { AttachmentDependencies } from "../services/expenses/attachments";
 import { createRouter } from "../utils/router";
 import { defineRoute } from "./route-policy";
 import { errorResponse } from "./responses";

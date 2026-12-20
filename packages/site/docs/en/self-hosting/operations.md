@@ -88,13 +88,13 @@ Importing a very large group takes a lot of memory: see [storage and limits](./c
 Without [e-mail](./configuration#e-mail), a user who forgot their password cannot reset it alone: the administrator gives the account a new one with the reset command, from the folder of the Compose file, while the server runs:
 
 ```txt
-docker compose --file compose.minimal.yaml exec spendid bun src/reset-password.ts alice@example.org
+docker compose --file compose.minimal.yaml exec spendid bun src/commands/reset-password.ts alice@example.org
 ```
 
 It works the same with `compose.yaml` and with the distroless variant. The command asks for the new password twice without showing it. The password is never given on the command line, where it would stay in the shell history. A script writes it on the standard input instead, with `exec --no-TTY` (`-T`), as the first line:
 
 ```txt
-docker compose --file compose.minimal.yaml exec --no-TTY spendid bun src/reset-password.ts alice@example.org < new-password.txt
+docker compose --file compose.minimal.yaml exec --no-TTY spendid bun src/commands/reset-password.ts alice@example.org < new-password.txt
 ```
 
 The password follows the rules of a sign-up (10 to 128 characters). The command signs the account out of every device, logs the identifier of the account and the number of sessions revoked, never the password or the address, and exits with code 0. An unknown address, a refused password or a database that the server has not migrated yet ends with a message and code 1. Then hand the new password to its owner through a channel you trust.

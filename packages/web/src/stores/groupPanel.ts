@@ -1,7 +1,7 @@
 import { defineStore } from "pinia";
 import { computed, type ComputedRef } from "vue";
 import { GROUP_PANEL_STORAGE_KEY, GROUP_PANEL_WIDTH_REM } from "../config/layout";
-import { usePaneChoice } from "../composables/paneChoice";
+import { usePaneChoice } from "../composables/shell/paneChoice";
 
 /** State and actions of {@link useGroupPanelStore}. */
 interface GroupPanelStore {

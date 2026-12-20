@@ -50,7 +50,7 @@ VOLUME /data
 EXPOSE ${PORT}
 
 HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --start-interval=1s --retries=3 \
-  CMD ["bun", "src/healthcheck.ts"]
+  CMD ["bun", "src/commands/healthcheck.ts"]
 
 ENTRYPOINT ["bun"]
 CMD ["src/index.ts"]
@@ -75,7 +75,7 @@ VOLUME /data
 EXPOSE ${PORT}
 
 HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --start-interval=1s --retries=3 \
-  CMD ["bun", "src/healthcheck.ts"]
+  CMD ["bun", "src/commands/healthcheck.ts"]
 
 ENTRYPOINT ["bun"]
 CMD ["src/index.ts"]

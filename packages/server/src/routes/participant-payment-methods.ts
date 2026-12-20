@@ -2,7 +2,7 @@ import { API_TAGS } from "../utils/openapi";
 import type { OpenAPIHono } from "@hono/zod-openapi";
 import type { GroupEnv } from "../middlewares/membership";
 import { participantPaymentMethodsParamsSchema, paymentMethodClearListSchema } from "../models/payment-methods";
-import { discloseParticipantPaymentMethods } from "../services/payment-method-disclosure";
+import { discloseParticipantPaymentMethods } from "../services/payment-methods/payment-method-disclosure";
 import { createRouter } from "../utils/router";
 import { NO_STORE_CACHE_CONTROL } from "./response-headers";
 import { defineRoute } from "./route-policy";

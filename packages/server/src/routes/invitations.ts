@@ -12,10 +12,10 @@ import {
   invitationPreviewSchema,
   invitationTokenSchema,
 } from "../models/invitations";
-import { joinGroup } from "../services/group-join";
-import type { JoinLimits } from "../services/group-join";
-import { regenerateInvitation } from "../services/invitation-regeneration";
-import { previewInvitation } from "../services/invitations";
+import { joinGroup } from "../services/groups/group-join";
+import type { JoinLimits } from "../services/groups/group-join";
+import { regenerateInvitation } from "../services/groups/invitation-regeneration";
+import { previewInvitation } from "../services/groups/invitations";
 import { createRouter } from "../utils/router";
 import { defineRoute } from "./route-policy";
 import type { Clock } from "../utils/time";

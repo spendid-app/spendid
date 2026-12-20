@@ -8,7 +8,7 @@
   import { RouterLink, useRoute } from "vue-router";
   import { appIcons } from "../../config/icons";
   import { SIDEBAR_LONG_LABEL_MIN_WIDTH_REM, SIDEBAR_WIDTH_REM } from "../../config/layout";
-  import { formatSignedMinor } from "../../money";
+  import { formatSignedMinor } from "../../lib/money";
   import { useGroupList } from "../../queries/groups";
   import { groupSectionLocation, ROUTE_NAMES } from "../../router/names";
   import { useSidebarStore } from "../../stores/sidebar";

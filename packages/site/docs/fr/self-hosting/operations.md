@@ -88,13 +88,13 @@ L'import d'un très gros groupe demande beaucoup de mémoire : voir [stockage et
 Sans [e-mail](./configuration#e-mail), un utilisateur qui a oublié son mot de passe ne peut pas le réinitialiser seul : l'administrateur en donne un nouveau au compte avec la commande de réinitialisation, depuis le dossier du fichier Compose, pendant que le serveur tourne :
 
 ```txt
-docker compose --file compose.minimal.yaml exec spendid bun src/reset-password.ts alice@example.org
+docker compose --file compose.minimal.yaml exec spendid bun src/commands/reset-password.ts alice@example.org
 ```
 
 Elle fonctionne de la même façon avec `compose.yaml` et avec la variante distroless. La commande demande deux fois le nouveau mot de passe sans l'afficher. Le mot de passe n'est jamais donné sur la ligne de commande, où il resterait dans l'historique du shell. Un script l'écrit plutôt sur l'entrée standard, avec `exec --no-TTY` (`-T`), comme première ligne :
 
 ```txt
-docker compose --file compose.minimal.yaml exec --no-TTY spendid bun src/reset-password.ts alice@example.org < new-password.txt
+docker compose --file compose.minimal.yaml exec --no-TTY spendid bun src/commands/reset-password.ts alice@example.org < new-password.txt
 ```
 
 Le mot de passe suit les règles d'une inscription (de 10 à 128 caractères). La commande déconnecte le compte de tous les appareils, journalise l'identifiant du compte et le nombre de sessions révoquées, jamais le mot de passe ni l'adresse, et quitte avec le code 0. Une adresse inconnue, un mot de passe refusé ou une base que le serveur n'a pas encore migrée se terminent par un message et le code 1. Transmettez ensuite le nouveau mot de passe à son propriétaire par un canal de confiance.

@@ -1,7 +1,7 @@
 import type { MiddlewareHandler } from "hono";
 import { createMiddleware } from "hono/factory";
 import type { KnownValues } from "../models/client-version";
-import { knownValuesOf } from "../services/client-compatibility";
+import { knownValuesOf } from "../services/sync/client-compatibility";
 import type { RoutePolicyReader } from "../routes/route-policy";
 import { ApiError } from "../utils/errors";
 

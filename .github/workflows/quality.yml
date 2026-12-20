@@ -47,4 +47,4 @@ jobs:
         working-directory: packages/server
         env:
           WEB_CLIENT_BROWSER_TEST: true
-        run: bun test tests/web-client-browser.test.ts
+        run: bun test tests/http/web-client-browser.test.ts

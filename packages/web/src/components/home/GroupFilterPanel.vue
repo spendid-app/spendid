@@ -6,7 +6,7 @@
   import type { GroupListItem } from "@spendid/client";
   import { computed } from "vue";
   import { useI18n } from "vue-i18n";
-  import { currencyLabel } from "../../money";
+  import { currencyLabel } from "../../lib/money";
   import { appIcons } from "../../config/icons";
   import {
     BALANCE_FILTERS,
@@ -16,7 +16,7 @@
     NO_FILTERS,
     type BalanceFilter,
     type GroupFilters,
-  } from "../../groupList";
+  } from "./groupList";
 
   interface GroupFilterPanelProps {
     /** Every group of the account: the options to offer and the number of groups of each come from them. */

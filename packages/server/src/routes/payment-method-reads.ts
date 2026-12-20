@@ -3,7 +3,7 @@ import type { OpenAPIHono } from "@hono/zod-openapi";
 import type { AccountEnv } from "../middlewares/session";
 import { pageQuerySchema } from "../models/fields";
 import { paymentMethodReadPageSchema } from "../models/payment-methods";
-import { listOwnPaymentMethodReads } from "../services/payment-method-reads";
+import { listOwnPaymentMethodReads } from "../services/payment-methods/payment-method-reads";
 import { createRouter } from "../utils/router";
 import { defineRoute } from "./route-policy";
 import type { PaymentMethodsRouterDependencies } from "./payment-methods";

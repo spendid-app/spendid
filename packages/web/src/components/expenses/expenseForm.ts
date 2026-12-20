@@ -7,8 +7,8 @@ import {
   SHARE_WEIGHT_BOUNDS,
 } from "@spendid/shared";
 import { z } from "zod";
-import { formatDecimalInput, parseDecimalInput } from "../../decimalInput";
-import { formatBasisPoints, formatMinor } from "../../money";
+import { formatDecimalInput, parseDecimalInput } from "../../lib/decimalInput";
+import { formatBasisPoints, formatMinor } from "../../lib/money";
 import { computeExpenseShares, computeSplitShares } from "../../sync/expenseShares";
 
 /** Split methods, in the order the form offers them. */

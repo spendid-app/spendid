@@ -9,8 +9,8 @@
   import { signIn } from "../api/auth";
   import AuthFailureAlert from "../components/auth/AuthFailureAlert.vue";
   import { signInSchema, type SignInForm, type SignInValues } from "../components/auth/schemas";
-  import { useAuthSubmit } from "../composables/authSubmit";
-  import { useSession } from "../composables/session";
+  import { useAuthSubmit } from "../composables/auth/authSubmit";
+  import { useSession } from "../composables/auth/session";
   import AuthLayout from "../layouts/AuthLayout.vue";
   import { useServerInfo } from "../queries/serverInfo";
   import { ROUTE_NAMES } from "../router/names";

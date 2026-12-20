@@ -11,8 +11,8 @@ import {
   PendingMigrationError,
 } from "../../src/db/migrator";
 import type { Database } from "../../src/db/schema";
-import { rejectionOf } from "../rejection";
-import { temporaryFolder } from "../temporary-folders";
+import { rejectionOf } from "../support/rejection";
+import { temporaryFolder } from "../support/temporary-folders";
 import { DATABASE_KINDS, openEmptyDatabase, readTableNames } from "./databases";
 import type { TestDatabase } from "./databases";
 

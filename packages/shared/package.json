@@ -8,7 +8,7 @@
     ".": "./src/index.ts"
   },
   "scripts": {
-    "typecheck": "tsc --noEmit && tsc --noEmit --project test",
+    "typecheck": "tsc --noEmit && tsc --noEmit --project tests",
     "test": "bun test"
   }
 }

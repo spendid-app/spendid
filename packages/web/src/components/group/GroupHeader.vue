@@ -8,7 +8,7 @@
   import type { Group, Participant } from "@spendid/client";
   import { computed } from "vue";
   import { useI18n } from "vue-i18n";
-  import type { Layout } from "../../composables/layout";
+  import type { Layout } from "../../composables/shell/layout";
   import { HEADER_INITIALS_MAX } from "../../config/expenses";
   import { appIcons } from "../../config/icons";
   import { newExpenseLocation, ROUTE_NAMES, type GroupSection } from "../../router/names";

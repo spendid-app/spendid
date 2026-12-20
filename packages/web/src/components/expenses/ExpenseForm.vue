@@ -14,12 +14,12 @@
   import { DESCRIPTION_LENGTH, EXPENSE_TITLE_LENGTH } from "@spendid/shared";
   import { computed, reactive, shallowRef, watch } from "vue";
   import { useI18n } from "vue-i18n";
-  import { useExpenseSave } from "../../composables/expenseSave";
-  import { useLayout } from "../../composables/layout";
+  import { useExpenseSave } from "../../composables/expenses/expenseSave";
+  import { useLayout } from "../../composables/shell/layout";
   import { appIcons } from "../../config/icons";
-  import { calendarDateOf } from "../../dates";
-  import { formatDecimalInput } from "../../decimalInput";
-  import { currencySymbol, formatMinor } from "../../money";
+  import { calendarDateOf } from "../../lib/dates";
+  import { formatDecimalInput } from "../../lib/decimalInput";
+  import { currencySymbol, formatMinor } from "../../lib/money";
   import type { LocalGroupView } from "../../sync/projection";
   import {
     previewShares,

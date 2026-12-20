@@ -1,8 +1,8 @@
 import type { Expense, Participant } from "@spendid/client";
 import { getCurrencyExponent } from "@spendid/core";
 import { v7 as uuidv7 } from "uuid";
-import { formatDecimalInput } from "../../decimalInput";
-import { isReimbursement } from "../../expenseList";
+import { formatDecimalInput } from "../../lib/decimalInput";
+import { isReimbursement } from "./expenseList";
 import type { LocalGroupView } from "../../sync/projection";
 import { SPLIT_METHODS, type ExpenseFormState, type ExpenseType } from "./expenseForm";
 

@@ -14,10 +14,10 @@ import { sql } from "kysely";
 import type { Insertable, RawBuilder } from "kysely";
 import { migrateToLatest } from "../../src/db/migrator";
 import type { Database } from "../../src/db/schema";
-import { GROUP_TABLES } from "../group-tables";
-import type { GroupTable } from "../group-tables";
-import { fixedIdSequence } from "../ids";
-import { rejectionOf } from "../rejection";
+import { GROUP_TABLES } from "../support/group-tables";
+import type { GroupTable } from "../support/group-tables";
+import { fixedIdSequence } from "../support/ids";
+import { rejectionOf } from "../support/rejection";
 import { DATABASE_KINDS, openEmptyDatabase } from "./databases";
 import type { TestDatabase } from "./databases";
 

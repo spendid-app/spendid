@@ -6,7 +6,7 @@ on:
     paths:
       - "packages/server/spikes/sse-proxy/**"
       - "packages/server/src/server.ts"
-      - "packages/server/src/utils/sse.ts"
+      - "packages/server/src/services/events/sse.ts"
       - "packages/site/docs/en/self-hosting/reverse-proxy/**"
       - "docker/compose.sse-proxy.yaml"
       - "package.json"
@@ -16,7 +16,7 @@ on:
     paths:
       - "packages/server/spikes/sse-proxy/**"
       - "packages/server/src/server.ts"
-      - "packages/server/src/utils/sse.ts"
+      - "packages/server/src/services/events/sse.ts"
       - "packages/site/docs/en/self-hosting/reverse-proxy/**"
       - "docker/compose.sse-proxy.yaml"
       - "package.json"
