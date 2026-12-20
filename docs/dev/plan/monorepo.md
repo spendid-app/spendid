@@ -33,7 +33,7 @@ spendid/
    │  │  ├─ locales/        texts of the e-mails
    │  │  ├─ utils/          vars.ts, errors.ts, openapi.ts, logger.ts, sse.ts…
    │  │  └─ dev/            OpenAPI export over a database that never connects
-   │  └─ tests/             the same suite on PostgreSQL and SQLite
+   │  └─ tests/             the same suite on PostgreSQL and SQLite: one folder per domain, helpers in support/, database code in db/
    ├─ web/                  Vue 3 + Nuxt UI, PWA
    │  └─ src/
    │     ├─ components/     groups, expenses, balances, settle, stats, members, settings, auth

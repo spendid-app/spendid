@@ -12,20 +12,20 @@ Follow it for every change that adds or fixes a behavior: it says where the test
 
 ## Where a test goes
 
-| Change                                        | Test                                                                                         | Run with                                                  |
-| --------------------------------------------- | -------------------------------------------------------------------------------------------- | --------------------------------------------------------- |
-| Algorithm of `core` (money, splits, balances) | `packages/core/tests/<module>/`: unit tests, fast-check properties, the cases of `fixtures/` | `bun run --filter @spendid/core test`, `bun run mutation` |
-| Shared constant or type of `shared`           | `packages/shared/test/`                                                                      | `bun run --filter @spendid/shared test`                   |
-| Fixture file or its JSON Schema               | `packages/fixtures/tests/`; the cases themselves run in `core` and `core_dart`               | `bun run --filter @spendid/fixtures test`                 |
-| Route, service or repository of the server    | `packages/server/tests/<resource>.test.ts`; database code in `packages/server/tests/db/`     | `bun run test:server`                                     |
-| Error handling of the server                  | `packages/server/tests/errors.test.ts`                                                       | `bun run test:server`                                     |
-| Component, page or store of the web client    | `packages/web/src/__tests__/<Name>.test.ts`                                                  | `bun run test:web`                                        |
-| Algorithm of `core_dart`                      | `packages/core_dart/test/`                                                                   | `fvm dart test` in `packages/core_dart`                   |
-| Generated TypeScript client up to date        | `packages/client/tests/`                                                                     | `bun run --filter @spendid/client test`                   |
-| Hand-written code of `client_dart`            | `packages/client_dart/test/`                                                                 | `fvm dart test` in `packages/client_dart`                 |
-| Screen or widget of the mobile application    | `packages/mobile/test/features/<feature>/`                                                   | `fvm flutter test` in `packages/mobile`                   |
-| Command of the installation page              | the page itself, run in CI                                                                   | `bun run check:install` (Linux, Docker)                   |
-| Script or lint rule of the repository         | `scripts/<name>.test.ts`                                                                     | `bun run test:scripts`                                    |
+| Change                                        | Test                                                                                              | Run with                                                  |
+| --------------------------------------------- | ------------------------------------------------------------------------------------------------- | --------------------------------------------------------- |
+| Algorithm of `core` (money, splits, balances) | `packages/core/tests/<module>/`: unit tests, fast-check properties, the cases of `fixtures/`      | `bun run --filter @spendid/core test`, `bun run mutation` |
+| Shared constant or type of `shared`           | `packages/shared/test/`                                                                           | `bun run --filter @spendid/shared test`                   |
+| Fixture file or its JSON Schema               | `packages/fixtures/tests/`; the cases themselves run in `core` and `core_dart`                    | `bun run --filter @spendid/fixtures test`                 |
+| Route, service or repository of the server    | `packages/server/tests/<domain>/<resource>.test.ts`; database code in `packages/server/tests/db/` | `bun run test:server`                                     |
+| Error handling of the server                  | `packages/server/tests/http/errors.test.ts`                                                       | `bun run test:server`                                     |
+| Component, page or store of the web client    | `packages/web/src/__tests__/<Name>.test.ts`                                                       | `bun run test:web`                                        |
+| Algorithm of `core_dart`                      | `packages/core_dart/test/`                                                                        | `fvm dart test` in `packages/core_dart`                   |
+| Generated TypeScript client up to date        | `packages/client/tests/`                                                                          | `bun run --filter @spendid/client test`                   |
+| Hand-written code of `client_dart`            | `packages/client_dart/test/`                                                                      | `fvm dart test` in `packages/client_dart`                 |
+| Screen or widget of the mobile application    | `packages/mobile/test/features/<feature>/`                                                        | `fvm flutter test` in `packages/mobile`                   |
+| Command of the installation page              | the page itself, run in CI                                                                        | `bun run check:install` (Linux, Docker)                   |
+| Script or lint rule of the repository         | `scripts/<name>.test.ts`                                                                          | `bun run test:scripts`                                    |
 
 ## Steps
 
@@ -53,7 +53,7 @@ Follow it for every change that adds or fixes a behavior: it says where the test
 
      `DATABASE_KINDS`, `openEmptyDatabase` and `TestDatabase` come from `tests/db/databases.ts`. On PostgreSQL, `openEmptyDatabase` creates a database with a random name ending in `_test` on the server of `TEST_DATABASE_URL`, and `destroy()` drops it once every connection is closed (it rejects if a test left one open): never share a database between files, never write to the database of `TEST_DATABASE_URL` itself.
 
-   - Create a temporary folder with `temporaryFolder` of `tests/temporary-folders.ts`, which removes it when the run ends. Wait for something in the background with `waitUntil` or `withinDeadline` of `tests/waiting.ts`, which fail at their deadline.
+   - Create a temporary folder with `temporaryFolder` of `tests/support/temporary-folders.ts`, which removes it when the run ends. Wait for something in the background with `waitUntil` or `withinDeadline` of `tests/support/waiting.ts`, which fail at their deadline.
 
    - Check an error by its status and the `code` of its body (`ErrorBody`), never by its message. Business codes come from `ERROR_CODES` of `@spendid/shared`.
    - Check a success body with its zod response schema (`schema.parse(await response.json())`), so the test also proves the served shape.

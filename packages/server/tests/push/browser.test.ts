@@ -5,7 +5,7 @@ import { join } from "node:path";
 import { chromium } from "playwright";
 import { z } from "zod";
 import { generateVapidKeys, sendWebPush } from "../../src/push/webpush";
-import { readTestVars } from "../test-vars";
+import { readTestVars } from "../support/test-vars";
 import { TEST_VAPID_SUBJECT } from "./receiver";
 
 const PUSH_TIMEOUT_MS = 90_000;

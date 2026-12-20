@@ -4,7 +4,7 @@ import { hasLiveExpense } from "../../src/repositories/expense-reads";
 import { findExpenseMediaByDigest, listExpenseMedia } from "../../src/repositories/media-reads";
 import { deleteMediaOfExpenses, insertMedia } from "../../src/repositories/media-writes";
 import type { MediaInsert } from "../../src/repositories/media-writes";
-import { FIXTURE_NOW, insertBareGroup, insertExpenseRow, insertParticipantRow } from "../group-rows";
+import { FIXTURE_NOW, insertBareGroup, insertExpenseRow, insertParticipantRow } from "../support/group-rows";
 import { DATABASE_KINDS, openEmptyDatabase } from "./databases";
 import type { TestDatabase } from "./databases";
 

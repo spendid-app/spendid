@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { buildWebPushRequest, generateVapidKeys } from "../../src/push/webpush";
-import { rejectionOf } from "../rejection";
+import { rejectionOf } from "../support/rejection";
 import {
   MAX_VAPID_TOKEN_LIFETIME,
   TEST_VAPID_SUBJECT,

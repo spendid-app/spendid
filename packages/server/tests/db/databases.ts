@@ -5,8 +5,8 @@ import type { Kysely } from "kysely";
 import { openDatabase } from "../../src/db/database";
 import type { DatabaseKind, OpenDatabase } from "../../src/db/database";
 import type { Database } from "../../src/db/schema";
-import { removeFolder, temporaryFolder } from "../temporary-folders";
-import { readTestVars } from "../test-vars";
+import { removeFolder, temporaryFolder } from "../support/temporary-folders";
+import { readTestVars } from "../support/test-vars";
 
 /** Engines every database test runs on. */
 export const DATABASE_KINDS: readonly DatabaseKind[] = ["sqlite", "postgres"];

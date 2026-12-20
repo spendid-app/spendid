@@ -1,0 +1,475 @@
+import { afterAll, beforeAll, describe, expect, test } from "bun:test";
+import type { OpenAPIHono } from "@hono/zod-openapi";
+import { DEFAULT_SERVER_LIMITS, PARTICIPANT_NAME_LENGTH } from "@spendid/shared";
+import { migrateToLatest } from "../../src/db/migrator";
+import { groupPageSchema } from "../../src/models/groups";
+import type { Group } from "../../src/models/groups";
+import { invitationPreviewSchema, invitationTokenSchema } from "../../src/models/invitations";
+import type { InvitationPreview } from "../../src/models/invitations";
+import { regenerateInvitation } from "../../src/services/invitation-regeneration";
+import { readMembership } from "../../src/services/membership-access";
+import { ApiError } from "../../src/utils/errors";
+import { API_PREFIX } from "../../src/utils/openapi";
+import { MS_PER_MINUTE } from "../../src/utils/time";
+import { TEST_ACCOUNT_RATE_RULES, bearer, createAccountsApp, requestAs, signUpAccount } from "../support/accounts";
+import type { TestAccount } from "../support/accounts";
+import { DATABASE_KINDS, openEmptyDatabase } from "../db/databases";
+import type { TestDatabase } from "../db/databases";
+import { errorCode } from "../support/error-body";
+import {
+  createGroupAs,
+  groupPath,
+  joinAs,
+  joinTokenOf,
+  ownerGroup,
+  readGroup,
+  readLog,
+  requestJoin,
+} from "../support/group-api";
+import { insertNewParticipant } from "../support/group-rows";
+import { removeMember } from "../support/groups";
+import { fixedIdSequence } from "../support/ids";
+import { previewPath } from "../support/invitation-api";
+import { recordingListener } from "../support/log-advances";
+import { captureLogs, stopCapturingLogs } from "../support/logs";
+import { rejectionOf } from "../support/rejection";
+import { LONG_SETUP_TIMEOUT_MS } from "../support/timeouts";
+import { expectRateLimited } from "../support/rate-limited";
+
+const NOW = 1_764_000_000_000;
+
+/** Number of the last log row of a group just created: the group, a participant, ten categories, a membership. */
+const CREATION_SEQ = 13;
+
+const nextId = fixedIdSequence();
+
+describe.each(DATABASE_KINDS)("invitation links on %s", (kind) => {
+  let database: TestDatabase;
+  let app: OpenAPIHono;
+  let owner: TestAccount;
+
+  async function signUp(name: string): Promise<TestAccount> {
+    return await signUpAccount(app, database, name);
+  }
+
+  async function preview(token: string, account: TestAccount): Promise<InvitationPreview> {
+    const response = await app.request(previewPath(token), { headers: bearer(account.token) });
+
+    expect(response.status).toBe(200);
+
+    return invitationPreviewSchema.parse(await response.json());
+  }
+
+  async function join(token: string, account: TestAccount, body: unknown, on: OpenAPIHono = app): Promise<Response> {
+    return await requestJoin(on, account.token, token, body);
+  }
+
+  async function regenerate(groupId: string): Promise<string> {
+    const response = await requestAs(app, "POST", groupPath(groupId, "/invitation/regenerate"), owner.token);
+
+    expect(response.status).toBe(200);
+
+    return invitationTokenSchema.parse(await response.json()).token;
+  }
+
+  beforeAll(async () => {
+    database = await openEmptyDatabase(kind);
+    await migrateToLatest(database);
+    app = createAccountsApp(database, { rateLimits: {}, now: () => NOW });
+    owner = await signUp("Owner");
+  }, LONG_SETUP_TIMEOUT_MS);
+
+  afterAll(async () => {
+    await database.destroy();
+  });
+
+  describe("GET /v1/invitations/{token}", () => {
+    test("previews the title and the active participants linked to no account, by name", async () => {
+      const [group, token] = await ownerGroup(app, database.db, owner, nextId());
+      const zoe = await insertNewParticipant(database.db, group.id, { name: "Zoe" }, nextId);
+      const ben = await insertNewParticipant(database.db, group.id, { name: "Ben" }, nextId);
+
+      await insertNewParticipant(database.db, group.id, { name: "Former", archived: true }, nextId);
+
+      const visitor = await signUp("Visitor");
+
+      expect(await preview(token, visitor)).toEqual({
+        title: "Flat",
+        participants: [
+          { id: ben, name: "Ben", archived: false, linked: false, rev: 1 },
+          { id: zoe, name: "Zoe", archived: false, linked: false, rev: 1 },
+        ],
+      });
+    });
+  });
+
+  describe("POST /v1/invitations/{token}/join", () => {
+    let group: Group;
+    let token: string;
+    let ben: string;
+    let former: string;
+    let bruno: TestAccount;
+
+    beforeAll(async () => {
+      [group, token] = await ownerGroup(app, database.db, owner, nextId());
+      ben = await insertNewParticipant(database.db, group.id, { name: "Ben" }, nextId);
+      await insertNewParticipant(database.db, group.id, { name: "Zoe" }, nextId);
+      former = await insertNewParticipant(database.db, group.id, { name: "Former", archived: true }, nextId);
+      bruno = await signUp("Bruno");
+    }, LONG_SETUP_TIMEOUT_MS);
+
+    test("claims a participant: the account becomes a member linked to it, with one log row", async () => {
+      const member = await joinAs(app, bruno, token, { participantId: ben });
+      const log = await readLog(database.db, group.id);
+
+      expect(member).toMatchObject({
+        id: group.id,
+        role: "member",
+        participantId: ben,
+        archived: false,
+        changeSeq: CREATION_SEQ + 1,
+      });
+      expect(log.slice(CREATION_SEQ)).toMatchObject([
+        {
+          seq: CREATION_SEQ + 1,
+          entity: "membership",
+          entity_id: bruno.userId,
+          op: "upsert",
+          actor_user_id: bruno.userId,
+          summary: JSON.stringify({ participantId: ben, role: "member" }),
+          created_at: NOW,
+        },
+      ]);
+      expect((await preview(token, owner)).participants.map((participant) => participant.name)).toEqual(["Zoe"]);
+    });
+
+    test("creates a participant named by the account, with its log row before the membership's", async () => {
+      const carol = await signUp("Carol");
+      const before = (await readLog(database.db, group.id)).length;
+      const member = await joinAs(app, carol, token, { newParticipantName: "  Carol  " });
+      const participant = await database.db
+        .selectFrom("participants")
+        .select(["name", "name_key", "archived"])
+        .where("group_id", "=", group.id)
+        .where("id", "=", member.participantId)
+        .executeTakeFirstOrThrow();
+      const log = (await readLog(database.db, group.id)).slice(before);
+
+      expect(member.role).toBe("member");
+      expect(participant).toEqual({ name: "Carol", name_key: "carol", archived: false });
+      expect(log.map((row) => [row.entity, row.entity_id])).toEqual([
+        ["participant", member.participantId],
+        ["membership", carol.userId],
+      ]);
+      expect(log.some((row) => row.summary.includes("Carol"))).toBe(false);
+    });
+
+    test("refuses a participant claimed in the meantime with 409 participant_taken", async () => {
+      const dave = await signUp("Dave");
+      const response = await join(token, dave, { participantId: ben });
+
+      expect(response.status).toBe(409);
+      expect(await errorCode(response)).toBe("participant_taken");
+    });
+
+    test(
+      "serves two accounts claiming the same participant at once one after the other",
+      async () => {
+        const [other, otherToken] = await ownerGroup(app, database.db, owner, nextId());
+        const shared = await insertNewParticipant(database.db, other.id, { name: "Shared" }, nextId);
+        const [first, second] = [await signUp("First"), await signUp("Second")];
+        const responses = await Promise.all([
+          join(otherToken, first, { participantId: shared }),
+          join(otherToken, second, { participantId: shared }),
+        ]);
+        const statuses = responses.map((response) => response.status).toSorted((left, right) => left - right);
+
+        expect(statuses).toEqual([200, 409]);
+        expect(
+          await database.db
+            .selectFrom("memberships")
+            .select("user_id")
+            .where("group_id", "=", other.id)
+            .where("participant_id", "=", shared)
+            .execute(),
+        ).toHaveLength(1);
+      },
+      LONG_SETUP_TIMEOUT_MS,
+    );
+
+    test("refuses an archived participant with 409 participant_taken", async () => {
+      const erin = await signUp("Erin");
+      const response = await join(token, erin, { participantId: former });
+
+      expect(response.status).toBe(409);
+      expect(await errorCode(response)).toBe("participant_taken");
+    });
+
+    test("refuses a participant of another group with 400 invalid_request", async () => {
+      const [other] = await ownerGroup(app, database.db, owner, nextId());
+      const stranger = await insertNewParticipant(database.db, other.id, { name: "Stranger" }, nextId);
+      const fay = await signUp("Fay");
+      const response = await join(token, fay, { participantId: stranger });
+
+      expect(response.status).toBe(400);
+      expect(await errorCode(response)).toBe("invalid_request");
+    });
+
+    test("refuses an account that is already a member with 409 already_member", async () => {
+      const again = await join(token, bruno, { newParticipantName: "Bruno again" });
+      const asOwner = await join(token, owner, { participantId: ben });
+
+      expect([again.status, asOwner.status]).toEqual([409, 409]);
+      expect([await errorCode(again), await errorCode(asOwner)]).toEqual(["already_member", "already_member"]);
+    });
+
+    test("refuses a new name already used by an active participant, case-insensitive, with 409 name_taken", async () => {
+      const gus = await signUp("Gus");
+      const taken = await join(token, gus, { newParticipantName: "ZOE" });
+      const archivedName = await join(token, gus, { newParticipantName: "former" });
+
+      expect(taken.status).toBe(409);
+      expect(await errorCode(taken)).toBe("name_taken");
+      expect(archivedName.status).toBe(200);
+    });
+
+    test("refuses a new participant beyond the participant limit with 409 limit_reached", async () => {
+      const [full, fullToken] = await ownerGroup(app, database.db, owner, nextId());
+      const limited = createAccountsApp(
+        database,
+        { rateLimits: {} },
+        {
+          limits: { ...DEFAULT_SERVER_LIMITS, participantsPerGroup: 2 },
+        },
+      );
+      const hana = await signUp("Hana");
+
+      await insertNewParticipant(database.db, full.id, { name: "Second" }, nextId);
+
+      const beyond = await join(fullToken, hana, { newParticipantName: "Third" }, limited);
+      const claim = await join(fullToken, hana, {
+        participantId: (await preview(fullToken, hana)).participants[0]?.id,
+      });
+
+      expect(beyond.status).toBe(409);
+      expect(await errorCode(beyond)).toBe("limit_reached");
+      expect(claim.status).toBe(200);
+    });
+
+    test.each([
+      ["neither a participant nor a name", {}],
+      [
+        "both a participant and a name",
+        { participantId: "0190a5c0-0000-7000-8000-000000009999", newParticipantName: "Ivy" },
+      ],
+      ["a blank name", { newParticipantName: "   " }],
+      ["a name over 60 characters", { newParticipantName: "n".repeat(PARTICIPANT_NAME_LENGTH.max + 1) }],
+      ["a participant that is not a UUID", { participantId: "ben" }],
+    ])("refuses %s with 400 invalid_request", async (_case, body) => {
+      const response = await join(token, owner, body);
+
+      expect(response.status).toBe(400);
+      expect(await errorCode(response)).toBe("invalid_request");
+    });
+  });
+
+  describe("current link of a group", () => {
+    test("every member reads it, in the group, in the list of its groups and in the answer of its join", async () => {
+      const [group, token] = await ownerGroup(app, database.db, owner, nextId());
+      const reader = await signUp("Reader");
+      const member = await joinAs(app, reader, token, { newParticipantName: "Reader" });
+      const list = await app.request(`${API_PREFIX}/groups`, { headers: bearer(reader.token) });
+      const listed = groupPageSchema.parse(await list.json()).items.find((item) => item.id === group.id);
+
+      expect(group.invitationToken).toBe(token);
+      expect(member.invitationToken).toBe(token);
+      expect((await readGroup(app, reader, group.id)).invitationToken).toBe(token);
+      expect((await readGroup(app, owner, group.id)).invitationToken).toBe(token);
+      expect(listed?.invitationToken).toBe(token);
+    });
+
+    test("a non-member never gets it, and the preview of the link does not repeat it", async () => {
+      const [group, token] = await ownerGroup(app, database.db, owner, nextId());
+      const stranger = await signUp("Stranger");
+      const read = await app.request(groupPath(group.id), { headers: bearer(stranger.token) });
+      const list = await app.request(`${API_PREFIX}/groups`, { headers: bearer(stranger.token) });
+      const previewed = await app.request(previewPath(token), { headers: bearer(stranger.token) });
+      const bodies = [await read.text(), await list.text(), await previewed.text()];
+
+      expect([read.status, previewed.status]).toEqual([404, 200]);
+      expect(bodies.some((body) => body.includes(token))).toBe(false);
+    });
+
+    test("never reaches the server logs, from the preview, the join, the reads or the regeneration", async () => {
+      const [group, token] = await ownerGroup(app, database.db, owner, nextId());
+      const guest = await signUp("Guest");
+      const logs = captureLogs("debug");
+
+      try {
+        await preview(token, guest);
+        await joinAs(app, guest, token, { newParticipantName: "Guest" });
+        await readGroup(app, guest, group.id);
+        await join(token, guest, { newParticipantName: "Guest again" });
+
+        const newToken = await regenerate(group.id);
+
+        await app.request(previewPath(newToken), { headers: bearer(guest.token) });
+
+        expect(logs.lines.length).toBeGreaterThan(0);
+        expect(logs.lines.some((line) => line.includes(token) || line.includes(newToken))).toBe(false);
+      } finally {
+        stopCapturingLogs();
+      }
+    });
+  });
+
+  describe("ownership of a group without members", () => {
+    test("the first account that joins a group emptied by departures becomes its owner", async () => {
+      const [group, token] = await ownerGroup(app, database.db, owner, nextId());
+
+      await removeMember(database.db, group.id, owner.userId);
+
+      const ivy = await signUp("Ivy");
+      const jack = await signUp("Jack");
+
+      expect((await joinAs(app, ivy, token, { newParticipantName: "Ivy" })).role).toBe("owner");
+      expect((await joinAs(app, jack, token, { newParticipantName: "Jack" })).role).toBe("member");
+    });
+
+    test("the first account that joins a group emptied by deleted accounts becomes its owner", async () => {
+      const kim = await signUp("Kim");
+      const group = await createGroupAs(app, kim.token, { id: nextId(), title: "Orphan", currencyCode: "EUR" });
+      const { join_token: token } = await database.db
+        .selectFrom("groups")
+        .select("join_token")
+        .where("id", "=", group.id)
+        .executeTakeFirstOrThrow();
+
+      await database.db.deleteFrom("users").where("id", "=", kim.userId).execute();
+
+      const lou = await signUp("Lou");
+
+      expect((await joinAs(app, lou, token, { participantId: group.participantId })).role).toBe("owner");
+    });
+  });
+
+  describe("POST /v1/groups/{groupId}/invitation/regenerate", () => {
+    test("revokes the previous link and returns a new 128-bit token", async () => {
+      const [group, oldToken] = await ownerGroup(app, database.db, owner, nextId());
+      const newToken = await regenerate(group.id);
+      const max = await signUp("Max");
+      const revoked = await join(oldToken, max, { newParticipantName: "Max" });
+      const revokedPreview = await app.request(previewPath(oldToken), { headers: bearer(max.token) });
+
+      expect(newToken).not.toBe(oldToken);
+      expect(newToken).toMatch(/^[\w-]{22}$/);
+      expect([revoked.status, revokedPreview.status]).toEqual([404, 404]);
+      expect(await errorCode(revoked)).toBe("not_found");
+      expect((await joinAs(app, max, newToken, { newParticipantName: "Max" })).id).toBe(group.id);
+    });
+
+    test("gives every member the new link, raises the rev and writes a group row naming the field only", async () => {
+      const [group, oldToken] = await ownerGroup(app, database.db, owner, nextId());
+      const member = await signUp("Nadia");
+
+      await joinAs(app, member, oldToken, { newParticipantName: "Nadia" });
+
+      const before = await readGroup(app, member, group.id);
+      const newToken = await regenerate(group.id);
+      const after = await readGroup(app, member, group.id);
+      const log = await readLog(database.db, group.id);
+
+      expect(after).toEqual({
+        ...before,
+        invitationToken: newToken,
+        changeSeq: before.changeSeq + 1,
+        rev: before.rev + 1,
+      });
+      expect(log.at(-1)).toMatchObject({
+        seq: before.changeSeq + 1,
+        entity: "group",
+        entity_id: group.id,
+        op: "upsert",
+        actor_user_id: owner.userId,
+        summary: JSON.stringify({ fields: ["invitationToken"] }),
+      });
+      expect(log.some((row) => [oldToken, newToken].some((token) => JSON.stringify(row).includes(token)))).toBe(false);
+    });
+
+    test("refuses an owner demoted after the membership check with 403 forbidden, under the group lock", async () => {
+      const [group, token] = await ownerGroup(app, database.db, owner, nextId());
+      const heir = await signUp("Heir");
+
+      await joinAs(app, heir, token, { newParticipantName: "Heir" });
+
+      const readBeforeDemotion = await readMembership(database.db, owner.userId, group.id);
+      const transfer = await requestAs(app, "POST", groupPath(group.id, "/transfer-ownership"), owner.token, {
+        userId: heir.userId,
+      });
+      const { listener, advances } = recordingListener();
+      const reason = await rejectionOf(regenerateInvitation(database.db, readBeforeDemotion, NOW, listener));
+      const demoted = await requestAs(app, "POST", groupPath(group.id, "/invitation/regenerate"), owner.token);
+
+      expect(transfer.status).toBe(204);
+      expect(reason instanceof ApiError ? reason.code : undefined).toBe("forbidden");
+      expect(demoted.status).toBe(403);
+      expect(await errorCode(demoted)).toBe("forbidden");
+      expect(await joinTokenOf(database.db, group.id)).toBe(token);
+      expect(advances).toEqual([]);
+    });
+  });
+
+  describe("rate limit of the joins", () => {
+    test("refuses joins beyond the limit of the account with 429 rate_limited, unknown tokens included", async () => {
+      const limited = createAccountsApp(database, {
+        rateLimits: {},
+        accountRateRules: {
+          ...TEST_ACCOUNT_RATE_RULES,
+          join: { perAccount: { max: 2, windowMs: MS_PER_MINUTE }, perIp: { max: 100, windowMs: MS_PER_MINUTE } },
+        },
+      });
+      const nina = await signUp("Nina");
+      const first = await join("unknown-token-1", nina, { newParticipantName: "Nina" }, limited);
+      const second = await join("unknown-token-2", nina, { newParticipantName: "Nina" }, limited);
+      const third = await join("unknown-token-3", nina, { newParticipantName: "Nina" }, limited);
+
+      expect([first.status, second.status, third.status]).toEqual([404, 404, 429]);
+      await expectRateLimited(third);
+    });
+
+    test("refuses joins beyond the limit of the address with 429 rate_limited, whatever the account", async () => {
+      const limited = createAccountsApp(database, {
+        rateLimits: {},
+        accountRateRules: {
+          ...TEST_ACCOUNT_RATE_RULES,
+          join: { perAccount: { max: 100, windowMs: MS_PER_MINUTE }, perIp: { max: 1, windowMs: MS_PER_MINUTE } },
+        },
+      });
+      const [oscar, paula] = [await signUp("Oscar"), await signUp("Paula")];
+      const first = await join("unknown-token", oscar, { newParticipantName: "Oscar" }, limited);
+      const second = await join("unknown-token", paula, { newParticipantName: "Paula" }, limited);
+
+      expect([first.status, second.status]).toEqual([404, 429]);
+    });
+
+    test("does not limit the preview", async () => {
+      const limited = createAccountsApp(database, {
+        rateLimits: {},
+        accountRateRules: {
+          ...TEST_ACCOUNT_RATE_RULES,
+          join: { perAccount: { max: 1, windowMs: MS_PER_MINUTE }, perIp: { max: 1, windowMs: MS_PER_MINUTE } },
+        },
+      });
+      const [, token] = await ownerGroup(app, database.db, owner, nextId());
+      const statuses = await Promise.all(
+        [1, 2, 3].map(async () => {
+          const response = await limited.request(previewPath(token), { headers: bearer(owner.token) });
+
+          return response.status;
+        }),
+      );
+
+      expect(statuses).toEqual([200, 200, 200]);
+    });
+  });
+});

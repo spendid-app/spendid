@@ -5,10 +5,10 @@ import { sql } from "kysely";
 import { openDatabase } from "../../src/db/database";
 import { parseInt8 } from "../../src/db/dialect/postgres";
 import { readVars } from "../../src/utils/vars";
-import { captureLogs, stopCapturingLogs } from "../logs";
-import { rejectionOf } from "../rejection";
-import { withRequiredVars } from "../required-vars";
-import { waitUntil } from "../waiting";
+import { captureLogs, stopCapturingLogs } from "../support/logs";
+import { rejectionOf } from "../support/rejection";
+import { withRequiredVars } from "../support/required-vars";
+import { waitUntil } from "../support/waiting";
 import { openEmptyDatabase } from "./databases";
 import type { TestDatabase } from "./databases";
 

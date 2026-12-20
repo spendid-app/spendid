@@ -1,0 +1,82 @@
+import { afterAll, beforeAll, describe, expect, test } from "bun:test";
+import type { OpenAPIHono } from "@hono/zod-openapi";
+import { migrateToLatest } from "../../src/db/migrator";
+import { categoryListSchema } from "../../src/models/categories";
+import type { Category } from "../../src/models/categories";
+import type { Group } from "../../src/models/groups";
+import { participantListSchema } from "../../src/models/participants";
+import type { Participant } from "../../src/models/participants";
+import { bearer, createAccountsApp, signUpAccount } from "../support/accounts";
+import type { TestAccount } from "../support/accounts";
+import { DATABASE_KINDS, openEmptyDatabase } from "../db/databases";
+import type { TestDatabase } from "../db/databases";
+import { groupPath, joinAs, ownerGroup } from "../support/group-api";
+import { insertParticipantRow } from "../support/group-rows";
+import { fixedIdSequence } from "../support/ids";
+import { SETUP_TIMEOUT_MS } from "../support/timeouts";
+
+const nextId = fixedIdSequence();
+
+describe.each(DATABASE_KINDS)("reads of the participants and categories of a group on %s", (kind) => {
+  let database: TestDatabase;
+  let app: OpenAPIHono;
+  let owner: TestAccount;
+  let group: Group;
+  let memberParticipantId: string;
+  let archivedId: string;
+
+  async function readList(account: TestAccount, suffix: string): Promise<unknown> {
+    const response = await app.request(groupPath(group.id, suffix), { headers: bearer(account.token) });
+
+    expect(response.status).toBe(200);
+
+    return await response.json();
+  }
+
+  beforeAll(async () => {
+    database = await openEmptyDatabase(kind);
+    await migrateToLatest(database);
+    app = createAccountsApp(database, { rateLimits: {} });
+    owner = await signUpAccount(app, database, "Owner");
+
+    const member = await signUpAccount(app, database, "Member");
+    const [created, token] = await ownerGroup(app, database.db, owner, nextId());
+    const joined = await joinAs(app, member, token, { newParticipantName: "Zoe" });
+
+    group = created;
+    memberParticipantId = joined.participantId;
+    archivedId = nextId();
+    await insertParticipantRow(database.db, group.id, { id: archivedId, name: "Ada", archived: true });
+  }, SETUP_TIMEOUT_MS);
+
+  afterAll(async () => {
+    await database.destroy();
+  });
+
+  test("GET participants lists every participant, archived ones included, parsed by its response schema", async () => {
+    const participants: Participant[] = participantListSchema.parse(await readList(owner, "/participants"));
+
+    expect(participants).toEqual([
+      { id: archivedId, name: "Ada", archived: true, linked: false, rev: 1 },
+      { id: group.participantId, name: "Owner", archived: false, linked: true, rev: 1 },
+      { id: memberParticipantId, name: "Zoe", archived: false, linked: true, rev: 1 },
+    ]);
+  });
+
+  test("GET categories lists the default categories in their order, parsed by its response schema", async () => {
+    const categories: Category[] = categoryListSchema.parse(await readList(owner, "/categories"));
+
+    expect(categories.map((category) => [category.name, category.position, category.rev])).toEqual([
+      ["Groceries", 0, 1],
+      ["Restaurant", 1, 1],
+      ["Housing", 2, 1],
+      ["Transport", 3, 1],
+      ["Travel", 4, 1],
+      ["Leisure", 5, 1],
+      ["Health", 6, 1],
+      ["Gifts", 7, 1],
+      ["Bills", 8, 1],
+      ["Other", 9, 1],
+    ]);
+  });
+});

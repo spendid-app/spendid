@@ -5,8 +5,8 @@ import { migrateToLatest } from "../../src/db/migrator";
 import type { Database } from "../../src/db/schema";
 import { writeTransaction } from "../../src/db/transaction";
 import { checkExpenseSums, ExpenseSumMismatchError } from "../../src/services/expense-checks";
-import { fixedIdSequence } from "../ids";
-import { mutationRejectionOutcome, rejectionOf } from "../rejection";
+import { fixedIdSequence } from "../support/ids";
+import { mutationRejectionOutcome, rejectionOf } from "../support/rejection";
 import { DATABASE_KINDS, openEmptyDatabase } from "./databases";
 import type { TestDatabase } from "./databases";
 
