@@ -79,6 +79,11 @@
     () => layout.value === "large" || (screen.value.section === "expenses" && screen.value.kind !== "expense"),
   );
 
+  /** The notices of the synchronization show over the expenses, and over the balance, which writes reimbursements. */
+  const noticesShown = computed(
+    () => expensesListed.value || (screen.value.section === "balance" && screen.value.kind !== "expense"),
+  );
+
   const activeParticipants = computed(() => loaded.value?.participants.filter(({ archived }) => !archived) ?? []);
 
   const participantsOpen = computed({
@@ -170,7 +175,7 @@
             class="flex min-h-full flex-col"
             :class="{ 'pb-[5.5rem]': layout === 'phone' && expensesListed }"
           >
-            <SyncNotices v-if="expensesListed" :group-id="groupId" />
+            <SyncNotices v-if="noticesShown" :group-id="groupId" />
             <GroupSectionContent v-if="layout === 'large'" section="expenses" :view="loaded" />
             <RouterView v-else :route="page" :view="loaded" />
           </div>

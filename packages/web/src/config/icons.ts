@@ -131,4 +131,10 @@ export const appIcons = {
   filterRole: "i-tabler-user-shield",
   expandSection: "i-tabler-chevron-down",
   collapseSection: "i-tabler-chevron-up",
+  /** Who pays whom, in a transfer of the settlement plan. */
+  transferTo: "i-tabler-arrow-right",
+  markReimbursed: "i-tabler-check",
+  settled: "i-tabler-circle-check",
+  keepReimbursement: "i-tabler-check",
+  dropReimbursement: "i-tabler-trash",
 } as const;

@@ -1,5 +1,5 @@
 import { defineStore } from "pinia";
-import { readonly, shallowRef, type DeepReadonly, type Ref } from "vue";
+import { computed, shallowRef, type ComputedRef } from "vue";
 import type { SyncNotice } from "../sync/notices";
 
 /** A notice of a synchronization, with the identifier that dismisses it. */
@@ -11,7 +11,7 @@ export interface ShownNotice {
 /** State and actions of {@link useSyncNoticeStore}. */
 interface SyncNoticeStore {
   /** Notices to show, oldest first, until the user dismisses them. */
-  notices: Readonly<Ref<DeepReadonly<ShownNotice[]>>>;
+  notices: ComputedRef<readonly ShownNotice[]>;
   report: (notice: SyncNotice) => void;
   dismiss: (id: number) => void;
   /** Removes every notice, at the end of the session they belong to. */
@@ -36,5 +36,5 @@ export const useSyncNoticeStore = defineStore("syncNotices", function syncNotice
     notices.value = [];
   }
 
-  return { notices: readonly(notices), report, dismiss, clear };
+  return { notices: computed(() => notices.value), report, dismiss, clear };
 });

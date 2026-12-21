@@ -3,6 +3,7 @@
   import { appIcons } from "../../config/icons";
   import type { GroupSection } from "../../router/names";
   import type { LocalGroupView } from "../../sync/projection";
+  import BalanceSection from "../balance/BalanceSection.vue";
   import ExpenseList from "../expenses/ExpenseList.vue";
   import AppEmpty from "../states/AppEmpty.vue";
 
@@ -18,6 +19,7 @@
 
 <template>
   <ExpenseList v-if="section === 'expenses'" :view="view" />
+  <BalanceSection v-else-if="section === 'balance'" :view="view" />
   <AppEmpty
     v-else
     :icon="appIcons[section]"
