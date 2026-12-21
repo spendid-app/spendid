@@ -35,3 +35,11 @@ Choose an expense to open, in a window over the list, its description, what each
 Archived participants are not offered for a new expense; an expense you edit keeps those it already names.
 
 **Create**, or **Edit** for an expense you edit, puts the expense in the list at once, even offline: it is sent with the next synchronization. Closing the window or the page before that, or **Cancel**, gives up what you typed.
+
+## Read the balances and settle up
+
+The **Balance** tab gives the balance of each participant: what they paid minus what they owe. A positive balance is owed to them, a negative one they owe. Below it, or beside it when the screen is wide enough, the settlement plan says who pays whom and how much to bring every balance to zero. On a large window, the balance shows in the panel beside the expenses.
+
+**Mark as reimbursed**, on a line of the plan, records the payment as a reimbursement. The amount of the line is filled in: lower it for a partial payment, and the rest stays in the plan. It cannot go above the amount of the line.
+
+If another member records a reimbursement between the same two participants at the same time, yours is held back and the group shows theirs: **Add mine** records yours as well, **Drop mine** gives it up.

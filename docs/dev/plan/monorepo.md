@@ -38,7 +38,7 @@ spendid/
    │  └─ tests/             the same suite on PostgreSQL and SQLite: one folder per domain, helpers in support/, database code in db/
    ├─ web/                  Vue 3 + Nuxt UI, PWA
    │  └─ src/
-   │     ├─ components/     groups, expenses, balances, settle, stats, members, settings, auth
+   │     ├─ components/     groups, expenses, balance (balances and settlement plan), stats, members, settings, auth
    │     ├─ composables/    one folder per domain (auth, expenses, groups, home, shell): useLayout, useLocalGroup…
    │     ├─ lib/            logic shared by the domains: money, dates, decimal input, memoization, row slots, icons
    │     ├─ stores/         Pinia
@@ -62,7 +62,7 @@ spendid/
    ├─ mobile/               Flutter application
    │  ├─ lib/
    │  │  ├─ core/           network, database (Drift), sync, auth, push, l10n
-   │  │  ├─ features/       auth, groups, expenses, balances, settle, stats, join, settings
+   │  │  ├─ features/       auth, groups, expenses, balance, stats, join, settings
    │  │  └─ widgets/
    │  ├─ android/           google and foss variants
    │  └─ test/, integration_test/

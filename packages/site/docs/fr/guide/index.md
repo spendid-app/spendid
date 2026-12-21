@@ -35,3 +35,11 @@ Choisissez une dépense pour ouvrir, dans une fenêtre au-dessus de la liste, sa
 Les participants archivés ne sont pas proposés pour une nouvelle dépense ; une dépense que vous modifiez garde ceux qu'elle nomme déjà.
 
 **Create**, ou **Edit** pour une dépense modifiée, met la dépense dans la liste tout de suite, même hors ligne : elle part avec la synchronisation suivante. Fermer la fenêtre ou la page avant, ou **Cancel**, abandonne ce que vous avez saisi.
+
+## Lire les soldes et rembourser
+
+L'onglet **Balance** donne le solde de chaque participant : ce qu'il a payé moins ce qu'il doit. Un solde positif lui est dû, un solde négatif est ce qu'il doit. En dessous, ou à côté quand l'écran est assez large, le plan de remboursement indique qui paie qui et combien pour ramener chaque solde à zéro. Sur une grande fenêtre, le solde s'affiche dans le panneau à côté des dépenses.
+
+**Mark as reimbursed**, sur une ligne du plan, enregistre le paiement comme un remboursement. Le montant de la ligne est prérempli : baissez-le pour un paiement partiel, et le reste demeure dans le plan. Il ne peut pas dépasser le montant de la ligne.
+
+Si un autre membre enregistre au même moment un remboursement entre les deux mêmes participants, le vôtre est retenu et le groupe affiche le sien : **Add mine** enregistre aussi le vôtre, **Drop mine** y renonce.
