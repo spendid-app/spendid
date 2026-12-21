@@ -12,7 +12,7 @@
   import BalanceAmount from "../home/BalanceAmount.vue";
   import ParticipantName from "../ParticipantName.vue";
   import AppEmpty from "../states/AppEmpty.vue";
-  import { largestReimbursement, settlementOf } from "./settlement";
+  import { settlementOf } from "./settlement";
 
   const { view } = defineProps<{ view: LocalGroupView }>();
 
@@ -30,7 +30,7 @@
   const names = computed(() => new Map(view.participants.map(({ id, name }) => [id, name])));
   /** The largest balance, either way, which fills a whole bar. */
   const largest = computed(() =>
-    settlement.value.balances.reduce((max, { amount }) => {
+    (settlement.value?.balances ?? []).reduce((max, { amount }) => {
       const size = amount < 0n ? -amount : amount;
 
       return size > max ? size : max;
@@ -38,10 +38,11 @@
   );
   const scope = shallowRef<ReimbursementScope>("all");
   const scopeChoices = computed(() => SCOPES.map((value) => ({ value, label: t(`balance.scopes.${value}`) })));
+  const transfers = computed(() => settlement.value?.transfers ?? []);
   const shownTransfers = computed(() =>
     scope.value === "all"
-      ? settlement.value.transfers
-      : settlement.value.transfers.filter(({ from, to }) => from === me.value || to === me.value),
+      ? transfers.value
+      : transfers.value.filter(({ from, to }) => from === me.value || to === me.value),
   );
 
   function nameOf(participantId: string): string {
@@ -64,12 +65,8 @@
   }
 
   /** The form of a new reimbursement, filled with a transfer. */
-  function settleLocation(transfer: Transfer): ReturnType<typeof settlementLocation> {
-    return settlementLocation(view.group.id, {
-      from: transfer.from,
-      to: transfer.to,
-      amountMinor: Number(largestReimbursement(transfer)),
-    });
+  function settleLocation({ from, to }: Transfer): ReturnType<typeof settlementLocation> {
+    return settlementLocation(view.group.id, { from, to });
   }
 </script>
 
@@ -80,18 +77,25 @@
     :title="t('balance.emptyTitle')"
     :description="t('balance.emptyDescription')"
   />
+  <AppEmpty
+    v-else-if="settlement === undefined"
+    :icon="appIcons.error"
+    :title="t('balance.unreadableTitle')"
+    :description="t('balance.unreadableDescription')"
+    data-test="unreadable"
+  />
   <div v-else class="@container flex flex-col">
     <div class="grid gap-6 p-4 @3xl:grid-cols-2">
       <section aria-labelledby="balances-title" class="flex min-w-0 flex-col gap-2">
         <h2 id="balances-title" class="text-base font-semibold text-highlighted">{{ t("balance.balancesTitle") }}</h2>
         <ul class="flex flex-col" data-test="balances">
           <li
-            v-for="{ participant, amount } in settlement.balances"
-            :key="participant.id"
+            v-for="{ participantId, name, amount } in settlement.balances"
+            :key="participantId"
             class="flex min-h-10 items-center gap-3 py-1.5"
           >
             <span class="flex w-28 min-w-0 shrink-0 @md:w-36">
-              <ParticipantName :name="participant.name" :me="participant.id === me" />
+              <ParticipantName :name="name ?? t('balance.unknownParticipant')" :me="participantId === me" />
             </span>
             <span class="flex h-2 min-w-0 flex-1" aria-hidden="true">
               <span
@@ -114,7 +118,7 @@
             {{ t("balance.reimbursementsTitle") }}
           </h2>
           <URadioGroup
-            v-if="settlement.transfers.length > 0"
+            v-if="transfers.length > 0"
             v-model="scope"
             :items="scopeChoices"
             :legend="t('balance.scope')"
@@ -153,7 +157,7 @@
           </li>
         </ul>
         <AppEmpty
-          v-else-if="settlement.transfers.length === 0"
+          v-else-if="transfers.length === 0"
           :icon="appIcons.settled"
           :title="t('balance.settledTitle')"
           :description="t('balance.settledDescription')"

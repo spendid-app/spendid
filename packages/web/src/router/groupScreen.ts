@@ -74,7 +74,7 @@ export function expenseScreenKey(route: Pick<RouteLocationResolvedGeneric, "path
   const settled = settlementPrefillOf(route.query);
   const parts = [
     duplicated === undefined ? undefined : `duplicate=${duplicated}`,
-    settled === undefined ? undefined : `settle=${settled.from}:${settled.to}:${settled.amountMinor}`,
+    settled === undefined ? undefined : `settle=${settled.from}:${settled.to}`,
   ].filter((part) => part !== undefined);
 
   return parts.length === 0 ? route.path : `${route.path}?${parts.join("&")}`;

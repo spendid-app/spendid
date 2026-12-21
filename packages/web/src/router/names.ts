@@ -110,15 +110,17 @@ export function newExpenseTypeOf(query: LocationQuery): ExpenseType {
   return query[TYPE_QUERY] === "reimbursement" ? "reimbursement" : "expense";
 }
 
-/** Query parameters of the form of a new reimbursement that settles a transfer: who pays, who receives, how much. */
-const SETTLEMENT_QUERY = { from: "from", to: "to", amount: "amount" } as const;
+/**
+ * Query parameters of the form of a new reimbursement that settles a transfer: who pays and who receives.
+ *
+ * The amount is not one of them: the form reads it from the settlement plan as it stands, which sync may change.
+ */
+const SETTLEMENT_QUERY = { from: "from", to: "to" } as const;
 
 /** A transfer of the settlement plan, which the form of a new reimbursement starts from. */
 export interface SettlementPrefill {
   readonly from: string;
   readonly to: string;
-  /** The amount of the transfer, in minor units of the group currency. */
-  readonly amountMinor: number;
 }
 
 /** Location of the form of a new reimbursement filled with a transfer of the settlement plan. */
@@ -130,7 +132,6 @@ export function settlementLocation(groupId: string, prefill: SettlementPrefill):
       [TYPE_QUERY]: "reimbursement",
       [SETTLEMENT_QUERY.from]: prefill.from,
       [SETTLEMENT_QUERY.to]: prefill.to,
-      [SETTLEMENT_QUERY.amount]: String(prefill.amountMinor),
     },
   };
 }
@@ -139,13 +140,12 @@ export function settlementLocation(groupId: string, prefill: SettlementPrefill):
 export function settlementPrefillOf(query: LocationQuery): SettlementPrefill | undefined {
   const from = query[SETTLEMENT_QUERY.from];
   const to = query[SETTLEMENT_QUERY.to];
-  const amountMinor = Number(query[SETTLEMENT_QUERY.amount]);
 
-  if (typeof from !== "string" || typeof to !== "string" || !Number.isSafeInteger(amountMinor) || amountMinor <= 0) {
+  if (typeof from !== "string" || typeof to !== "string") {
     return undefined;
   }
 
-  return { from, to, amountMinor };
+  return { from, to };
 }
 
 /** Query parameter of the reset page that holds the token of the link of the e-mail. */

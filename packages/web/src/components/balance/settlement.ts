@@ -1,8 +1,11 @@
-import type { Expense, Participant } from "@spendid/client";
+import type { Expense } from "@spendid/client";
 import {
+  BalanceError,
   computeBalances,
   computeSettlementPlan,
   fromMinorUnits,
+  MoneyError,
+  SplitError,
   type ExpenseEntry,
   type ParticipantBalance,
   type Transfer,
@@ -12,14 +15,16 @@ import type { LocalGroupView } from "../../sync/projection";
 
 /** The balance of a participant, as the Balance tab lists it. */
 interface BalanceLine {
-  readonly participant: Participant;
+  readonly participantId: string;
+  /** The name of the participant, `undefined` for one that expenses name but the group no longer lists. */
+  readonly name: string | undefined;
   /** Paid minus owed, in minor units of the group currency: positive when the participant is owed money. */
   readonly amount: bigint;
 }
 
 /** What the Balance tab shows of a group: the balance of each participant and the transfers that settle them. */
 export interface GroupSettlement {
-  /** The live participants, and an archived one whose balance is not settled, largest balance first. */
+  /** The balances to list, largest first: of live participants, and of archived or unlisted ones not yet settled. */
   readonly balances: readonly BalanceLine[];
   /** The settlement plan, in the order `core` gives it. */
   readonly transfers: readonly Transfer[];
@@ -53,10 +58,30 @@ function entryOf(expense: Expense, currency: string): ExpenseEntry | undefined {
 
 function byBalance(a: BalanceLine, b: BalanceLine): number {
   if (a.amount === b.amount) {
-    return a.participant.name.localeCompare(b.participant.name);
+    return (a.name ?? "").localeCompare(b.name ?? "");
   }
 
   return a.amount > b.amount ? -1 : 1;
+}
+
+function isCoreError(error: unknown): boolean {
+  return error instanceof BalanceError || error instanceof SplitError || error instanceof MoneyError;
+}
+
+/** The balances of the expenses of a group, or `undefined` when one of them breaks a rule of `core`. */
+function computedBalancesOf(view: LocalGroupView): readonly ParticipantBalance[] | undefined {
+  const currency = view.group.currencyCode;
+  const entries = view.expenses.map((expense) => entryOf(expense, currency)).filter((entry) => entry !== undefined);
+
+  try {
+    return computeBalances(entries, currency);
+  } catch (error) {
+    if (isCoreError(error)) {
+      return undefined;
+    }
+
+    throw error;
+  }
 }
 
 /**
@@ -66,19 +91,27 @@ function byBalance(a: BalanceLine, b: BalanceLine): number {
  * reimbursement the user records shows at once.
  *
  * @param view - The group, as its local copy shows it.
- * @throws {BalanceError | SplitError | MoneyError} An expense of the copy breaks a rule of `core`.
+ * @returns The settlement, or `undefined` when an expense of the copy breaks a rule of `core`, as one that a later
+ * version wrote may.
  */
-export function settlementOf(view: LocalGroupView): GroupSettlement {
-  const currency = view.group.currencyCode;
-  const entries = view.expenses.map((expense) => entryOf(expense, currency)).filter((entry) => entry !== undefined);
-  const computed: readonly ParticipantBalance[] = computeBalances(entries, currency);
-  const amountOf = new Map(computed.map(({ participantId, amount }) => [participantId, amount]));
-  const balances = view.participants
-    .map((participant) => ({ participant, amount: amountOf.get(participant.id) ?? 0n }))
-    .filter(({ participant, amount }) => !participant.archived || amount !== 0n)
-    .toSorted(byBalance);
+export function settlementOf(view: LocalGroupView): GroupSettlement | undefined {
+  const computed = computedBalancesOf(view);
 
-  return { balances, transfers: computeSettlementPlan(computed) };
+  if (computed === undefined) {
+    return undefined;
+  }
+
+  const amountOf = new Map(computed.map(({ participantId, amount }) => [participantId, amount]));
+  const listed = view.participants
+    .map(({ id, name, archived }) => ({ participantId: id, name, archived, amount: amountOf.get(id) ?? 0n }))
+    .filter(({ archived, amount }) => !archived || amount !== 0n)
+    .map(({ participantId, name, amount }): BalanceLine => ({ participantId, name, amount }));
+  const known = new Set(view.participants.map(({ id }) => id));
+  const unlisted = computed
+    .filter(({ participantId, amount }) => !known.has(participantId) && amount !== 0n)
+    .map(({ participantId, amount }): BalanceLine => ({ participantId, name: undefined, amount }));
+
+  return { balances: [...listed, ...unlisted].toSorted(byBalance), transfers: computeSettlementPlan(computed) };
 }
 
 /** The most a reimbursement of a transfer can be: the transfer, within what one expense may hold. */
@@ -86,4 +119,15 @@ export function largestReimbursement(transfer: Transfer): bigint {
   const cap = BigInt(MAX_AMOUNT_MINOR);
 
   return transfer.amount < cap ? transfer.amount : cap;
+}
+
+/**
+ * What a reimbursement from one participant to another settles at present, in minor units of the group currency.
+ *
+ * @returns The amount, or `undefined` when the current settlement plan holds no such transfer.
+ */
+export function reimbursementAmountOf(view: LocalGroupView, from: string, to: string): number | undefined {
+  const transfer = settlementOf(view)?.transfers.find((candidate) => candidate.from === from && candidate.to === to);
+
+  return transfer === undefined ? undefined : Number(largestReimbursement(transfer));
 }

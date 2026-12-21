@@ -22,6 +22,7 @@
   import { currencySymbol, formatMinor } from "../../lib/money";
   import type { SettlementPrefill } from "../../router/names";
   import type { LocalGroupView } from "../../sync/projection";
+  import { reimbursementAmountOf } from "../balance/settlement";
   import {
     previewShares,
     SPLIT_ISSUE_PATHS,
@@ -34,6 +35,7 @@
     duplicatedExpenseState,
     editedExpenseState,
     newExpenseState,
+    settlementAmountInput,
     settlementState,
     offeredParticipants,
     type ExpenseFormTarget,
@@ -90,6 +92,13 @@
     );
   }
 
+  /** What the transfer that the form settles amounts to in the settlement plan as sync keeps it current. */
+  const settledAmount = computed(() =>
+    target.kind === "new" && target.settles !== undefined
+      ? reimbursementAmountOf(view, target.settles.from, target.settles.to)
+      : undefined,
+  );
+
   function initialState(): ExpenseFormState {
     const today = calendarDateOf(new Date());
 
@@ -100,6 +109,7 @@
             today,
             title: reimbursementTitle(target.settles),
             locale: locale.value,
+            amountMinor: settledAmount.value,
           });
     }
 
@@ -113,6 +123,17 @@
   }
 
   const state = reactive<ExpenseFormState>(initialState());
+  /** The amount the form was last filled with from the settlement plan, which it follows until the user changes it. */
+  let planAmount = state.amount;
+
+  watch(settledAmount, (amountMinor) => {
+    if (state.amount !== planAmount) {
+      return;
+    }
+
+    state.amount = settlementAmountInput(view, amountMinor, locale.value);
+    planAmount = state.amount;
+  });
   const saving = shallowRef(false);
   /** The edited expense as the form last read it, which the save checks that no one changed in the meantime. */
   const opened = shallowRef(target.kind === "edit" ? source : undefined);

@@ -443,6 +443,8 @@
   "balance": {
     "emptyTitle": "Nothing to balance yet",
     "emptyDescription": "Once the group has expenses, the balance of each participant and the reimbursements needed to settle them are shown here.",
+    "unreadableTitle": "Balances cannot be computed",
+    "unreadableDescription": "An expense of this group does not add up in this version of the app. Update it, or correct the expense.",
     "balancesTitle": "Balances",
     "reimbursementsTitle": "Reimbursements",
     "scope": "Reimbursements to show",

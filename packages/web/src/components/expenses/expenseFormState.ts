@@ -76,11 +76,20 @@ export function newExpenseState(view: LocalGroupView, today: string, type: Expen
   };
 }
 
-/** What the form of a reimbursement that settles a transfer is filled with, besides the transfer. */
+/** What the form of a reimbursement that settles a transfer is filled with, besides who pays and who receives. */
 export interface SettlementFields {
   readonly today: string;
   readonly title: string;
   readonly locale: string;
+  /** What the transfer amounts to now, `undefined` when the settlement plan no longer holds it. */
+  readonly amountMinor: number | undefined;
+}
+
+/** The amount field of a reimbursement that settles a transfer, empty when no transfer of the settlement plan matches. */
+export function settlementAmountInput(view: LocalGroupView, amountMinor: number | undefined, locale: string): string {
+  return amountMinor === undefined
+    ? ""
+    : formatDecimalInput(amountMinor, getCurrencyExponent(view.group.currencyCode), locale);
 }
 
 /**
@@ -95,12 +104,11 @@ export function settlementState(
 ): ExpenseFormState {
   const state = newExpenseState(view, fields.today, "reimbursement");
   const offered = new Set(offeredParticipants(view).map(({ id }) => id));
-  const exponent = getCurrencyExponent(view.group.currencyCode);
 
   return {
     ...state,
     title: fields.title,
-    amount: formatDecimalInput(settles.amountMinor, exponent, fields.locale),
+    amount: settlementAmountInput(view, fields.amountMinor, fields.locale),
     payerId: offered.has(settles.from) ? settles.from : state.payerId,
     recipientId: offered.has(settles.to) ? settles.to : state.recipientId,
   };

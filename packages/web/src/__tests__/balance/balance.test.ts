@@ -17,7 +17,7 @@ import {
   useCleanBrowser,
   WIDTHS,
 } from "../support/shell";
-import { applied, batchOf, changesPage, conflict, snapshotPage } from "../support/sync";
+import { applied, batchOf, changesPage, conflict, participantChange, snapshotPage } from "../support/sync";
 
 const server = useMockedApi();
 useCleanBrowser();
@@ -86,8 +86,11 @@ function linesOf(name: string): string[] {
     .map((line) => wordsOf(line.element));
 }
 
+/** A field of the form, which a test reads and fills. */
+type FormInput = Omit<DOMWrapper<HTMLInputElement>, "exists">;
+
 /** Opens the form of a reimbursement from the first transfer of the settlement plan, and waits for its amount. */
-async function markFirstTransfer(): Promise<Omit<DOMWrapper<HTMLInputElement>, "exists">> {
+async function markFirstTransfer(): Promise<FormInput> {
   await screen().get('[data-test="mark-reimbursed"]').trigger("click");
   await vi.waitFor(() => {
     expect(screen().find('[role="dialog"] form').exists()).toBe(true);
@@ -143,6 +146,19 @@ describe("balance of a group", () => {
     expect(screen().text()).toContain(enUS.balance.settledTitle);
     expect(screen().find('[data-test="plan"]').exists()).toBe(false);
   });
+
+  test.each([
+    ["a narrow window", WIDTHS.phone, BALANCE_PATH],
+    ["a large window, beside the expenses", WIDTHS.large, EXPENSES_PATH],
+  ])("says on %s that balances cannot be computed when an expense does not add up", async (_case, width, path) => {
+    const unbalanced = expenseOf(1, { payers: [{ participantId: ANA.id, amountMinor: 5000 }] });
+    await openAt(width, path, await databaseWith([unbalanced]));
+
+    await vi.waitFor(() => {
+      expect(screen().text()).toContain(enUS.balance.unreadableTitle);
+    });
+    expect(screen().find('[data-test="balances"]').exists()).toBe(false);
+  });
 });
 
 describe("marking a transfer as reimbursed", () => {
@@ -192,6 +208,21 @@ describe("marking a transfer as reimbursed", () => {
       ]);
     });
     expect((await reimbursementsIn(database)).map(({ amountMinor }) => amountMinor)).toEqual([1250]);
+  });
+
+  test("follows the settlement plan while the user leaves the amount alone", async () => {
+    const database = await databaseWith([expenseOf(1)]);
+    await openAt(WIDTHS.normal, BALANCE_PATH, database);
+    const amount = await markFirstTransfer();
+
+    const benPaidBack = reimbursementOf(9, 3000);
+    const delivered = { ...participantChange(2, BEN), entity: "expense", entityId: benPaidBack.id, data: benPaidBack };
+    server.use(http.get(`${GROUP_URL}/changes`, () => HttpResponse.json(changesPage(2, [delivered]))));
+    await synchronizeGroup({ database, groupId: GROUP.id, report: () => undefined });
+
+    await vi.waitFor(() => {
+      expect(amount.element.value).toBe("");
+    });
   });
 
   test("fills the form of a reimbursement with the transfer", async () => {
@@ -282,8 +313,14 @@ describe("a possible duplicate", () => {
   /** The reimbursement that Chloé recorded for Ben meanwhile. */
   const THEIRS = reimbursementOf(9, 3000);
 
+  /** What a test of a possible duplicate works on: the local copy and the batches the server received. */
+  interface DuplicateSetup {
+    readonly database: LocalDatabase;
+    readonly batches: Mutation[][];
+  }
+
   /** Marks the first transfer as reimbursed, which the server answers as a possible duplicate the first time. */
-  async function recordDuplicate(): Promise<Mutation[][]> {
+  async function recordDuplicate(): Promise<DuplicateSetup> {
     const database = await databaseWith([expenseOf(1)]);
     let answered = 0;
     const batches = serveMutations((mutation) => {
@@ -300,11 +337,11 @@ describe("a possible duplicate", () => {
       expect(screen().get('[role="alert"]').text()).toContain(enUS.sync.duplicateQuestion);
     });
 
-    return batches;
+    return { database, batches };
   }
 
   test("asks, and adds the reimbursement again when the user keeps it", async () => {
-    const batches = await recordDuplicate();
+    const { batches } = await recordDuplicate();
 
     await alertButton(enUS.sync.keepDuplicate).trigger("click");
 
@@ -321,8 +358,22 @@ describe("a possible duplicate", () => {
     expect(screen().find('[role="alert"]').exists()).toBe(false);
   });
 
+  test("keeps asking when the reimbursement cannot be added again", async () => {
+    const { database } = await recordDuplicate();
+    database.close();
+
+    await alertButton(enUS.sync.keepDuplicate).trigger("click");
+    await flushPromises();
+
+    expect(
+      screen()
+        .findAll('[role="alert"]')
+        .map((alert) => alert.text()),
+    ).toContainEqual(expect.stringContaining(enUS.sync.duplicateQuestion));
+  });
+
   test("leaves the reimbursement of the other member alone when the user drops theirs", async () => {
-    const batches = await recordDuplicate();
+    const { batches } = await recordDuplicate();
 
     await alertButton(enUS.sync.dropDuplicate).trigger("click");
     await flushPromises();
