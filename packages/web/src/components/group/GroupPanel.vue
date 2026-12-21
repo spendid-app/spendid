@@ -11,7 +11,7 @@
   import { useGroupPanelStore } from "../../stores/groupPanel";
   import type { LocalGroupView } from "../../sync/projection";
   import PaneSplitter from "../PaneSplitter.vue";
-  import AppEmpty from "../states/AppEmpty.vue";
+  import ParticipantsScreen from "../participants/ParticipantsScreen.vue";
   import GroupSectionContent from "./GroupSectionContent.vue";
   import PanelToggle from "./PanelToggle.vue";
 
@@ -138,12 +138,7 @@
         </nav>
       </div>
       <div v-if="!collapsed" class="flex min-h-0 flex-1 flex-col overflow-y-auto">
-        <AppEmpty
-          v-if="tab === 'participants'"
-          :icon="appIcons.participants"
-          :title="t('group.participantsTitle')"
-          :description="t('states.notAvailable')"
-        />
+        <ParticipantsScreen v-if="tab === 'participants'" :view="view" />
         <GroupSectionContent v-else :section="tab" :view="view" />
       </div>
     </aside>

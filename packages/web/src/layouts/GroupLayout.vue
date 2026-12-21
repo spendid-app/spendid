@@ -10,6 +10,7 @@
   import GroupPanel from "../components/group/GroupPanel.vue";
   import GroupSectionContent from "../components/group/GroupSectionContent.vue";
   import GroupTabs from "../components/group/GroupTabs.vue";
+  import ParticipantsScreen from "../components/participants/ParticipantsScreen.vue";
   import SyncNotices from "../components/group/SyncNotices.vue";
   import AppEmpty from "../components/states/AppEmpty.vue";
   import AppError from "../components/states/AppError.vue";
@@ -199,11 +200,8 @@
       @collapse="setPanelCollapsed"
     />
     <AppPanel v-else v-model:open="participantsOpen" :title="t('group.participantsTitle')" :layout="layout">
-      <AppEmpty
-        :icon="appIcons.participants"
-        :title="t('group.participantsTitle')"
-        :description="t('states.notAvailable')"
-      />
+      <SyncNotices :group-id="groupId" />
+      <ParticipantsScreen :view="loaded" />
     </AppPanel>
     <ExpenseModal :view="loaded" :route="current" :fullscreen="layout === 'phone'" @close="closeExpense" />
   </div>

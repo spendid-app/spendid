@@ -50,6 +50,11 @@ export const PANEL_QUERY = "panel";
 /** Value of the panel query parameter that opens the participants and the invitation. */
 export const PARTICIPANTS_PANEL = "participants";
 
+/** Path of the invitation link of a group, which opens the page to join it. */
+export function invitationPath(token: string): string {
+  return `/join/${encodeURIComponent(token)}`;
+}
+
 /** Tabs of the group panel of a large window, which shows the expenses beside it. */
 export const GROUP_PANEL_TABS = ["balance", "stats", "activity", "participants", "settings"] as const;
 

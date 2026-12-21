@@ -413,6 +413,57 @@
     "me": "Me",
     "meHint": "(me)"
   },
+  "participants": {
+    "status": {
+      "owner": "Owner",
+      "linked": "Linked account",
+      "noAccount": "No account",
+      "archived": "Archived"
+    },
+    "archivedTitle": "Archived",
+    "actions": "Actions on {name}",
+    "renameNamed": "Rename {name}",
+    "rename": "Rename",
+    "renameTitle": "Rename the participant",
+    "renameDescription": "The new name shows in every expense of the participant.",
+    "reactivate": "Reactivate",
+    "reactivateTitle": "Reactivate the participant",
+    "reactivateDescription": "Another participant is now named “{name}”. Choose another name to reactivate this one.",
+    "archive": "Archive",
+    "archiveHint": "No longer offered for new expenses.",
+    "delete": "Delete",
+    "inUse": "Used by an expense: archive it instead.",
+    "deleteTitle": "Delete {name}?",
+    "deleteDescription": "The participant is removed from the group for every member.",
+    "removeAccount": "Remove the account",
+    "removeAccountTitle": "Remove the account of {name}?",
+    "removeAccountDescription": "This account leaves the group and loses access to it. The participant stays in the group, with no account.",
+    "name": "Name",
+    "newName": "Name of the new participant",
+    "namePlaceholder": "Alex",
+    "add": "Add",
+    "full": "A group has at most {max} participants.",
+    "cancel": "Cancel",
+    "errors": {
+      "required": "Enter a name.",
+      "nameTooLong": "A name has at most {max} characters.",
+      "nameTaken": "Another participant is already named “{name}”."
+    }
+  },
+  "invitation": {
+    "title": "Invitation",
+    "description": "Anyone with this link can join the group and choose who they are.",
+    "qrCode": "QR code of the invitation link",
+    "link": "Invitation link",
+    "copy": "Copy the link",
+    "copied": "Link copied",
+    "share": "Share",
+    "shareText": "Join “{title}” on spendid.",
+    "regenerate": "Regenerate the link",
+    "regenerateTitle": "Regenerate the invitation link?",
+    "regenerateDescription": "The current link and its QR code stop working. Members who have not joined yet need the new one.",
+    "regenerateConfirm": "Regenerate"
+  },
   "expenses": {
     "emptyTitle": "No expenses yet",
     "emptyDescription": "The expenses of the group show here, newest first.",
