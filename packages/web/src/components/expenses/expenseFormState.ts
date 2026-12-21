@@ -3,12 +3,13 @@ import { getCurrencyExponent } from "@spendid/core";
 import { v7 as uuidv7 } from "uuid";
 import { formatDecimalInput } from "../../lib/decimalInput";
 import { isReimbursement } from "./expenseList";
+import type { SettlementPrefill } from "../../router/names";
 import type { LocalGroupView } from "../../sync/projection";
 import { SPLIT_METHODS, type ExpenseFormState, type ExpenseType } from "./expenseForm";
 
 /** What the expense form is opened for: a new expense, a copy of one, or an edit of one. */
 export type ExpenseFormTarget =
-  | { readonly kind: "new"; readonly type: ExpenseType }
+  | { readonly kind: "new"; readonly type: ExpenseType; readonly settles?: SettlementPrefill }
   | { readonly kind: "duplicate"; readonly expenseId: string }
   | { readonly kind: "edit"; readonly expenseId: string };
 
@@ -72,6 +73,36 @@ export function newExpenseState(view: LocalGroupView, today: string, type: Expen
     weights: byParticipant(offered, () => DEFAULT_WEIGHT),
     shareAmounts: {},
     percentages: {},
+  };
+}
+
+/** What the form of a reimbursement that settles a transfer is filled with, besides the transfer. */
+export interface SettlementFields {
+  readonly today: string;
+  readonly title: string;
+  readonly locale: string;
+}
+
+/**
+ * The form of a new reimbursement filled with a transfer of the settlement plan: who pays, who receives, how much.
+ *
+ * A participant of the transfer that the form does not offer is left to choose, as in an empty form.
+ */
+export function settlementState(
+  view: LocalGroupView,
+  settles: SettlementPrefill,
+  fields: SettlementFields,
+): ExpenseFormState {
+  const state = newExpenseState(view, fields.today, "reimbursement");
+  const offered = new Set(offeredParticipants(view).map(({ id }) => id));
+  const exponent = getCurrencyExponent(view.group.currencyCode);
+
+  return {
+    ...state,
+    title: fields.title,
+    amount: formatDecimalInput(settles.amountMinor, exponent, fields.locale),
+    payerId: offered.has(settles.from) ? settles.from : state.payerId,
+    recipientId: offered.has(settles.to) ? settles.to : state.recipientId,
   };
 }
 

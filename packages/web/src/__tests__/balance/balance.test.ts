@@ -86,16 +86,18 @@ function linesOf(name: string): string[] {
     .map((line) => wordsOf(line.element));
 }
 
-/** Opens the modal of the first transfer of the settlement plan and waits for its amount. */
+/** Opens the form of a reimbursement from the first transfer of the settlement plan, and waits for its amount. */
 async function markFirstTransfer(): Promise<Omit<DOMWrapper<HTMLInputElement>, "exists">> {
   await screen().get('[data-test="mark-reimbursed"]').trigger("click");
-  await flushPromises();
+  await vi.waitFor(() => {
+    expect(screen().find('[role="dialog"] form').exists()).toBe(true);
+  });
 
-  return screen().get<HTMLInputElement>('[role="dialog"] input');
+  return screen().get<HTMLInputElement>('[role="dialog"] input[inputmode="decimal"]');
 }
 
 async function confirm(): Promise<void> {
-  await screen().get('[data-test="confirm-reimbursement"]').trigger("click");
+  await screen().get('[role="dialog"] form').trigger("submit");
   await flushPromises();
 }
 
@@ -192,18 +194,74 @@ describe("marking a transfer as reimbursed", () => {
     expect((await reimbursementsIn(database)).map(({ amountMinor }) => amountMinor)).toEqual([1250]);
   });
 
-  test("refuses more than the transfer, and records nothing", async () => {
+  test("fills the form of a reimbursement with the transfer", async () => {
     const database = await databaseWith([expenseOf(1)]);
     await openAt(WIDTHS.normal, BALANCE_PATH, database);
 
-    const amount = await markFirstTransfer();
-    await amount.setValue("30.01");
-    await confirm();
+    await markFirstTransfer();
 
-    await vi.waitFor(() => {
-      expect(screen().get('[role="dialog"]').text()).toContain("The amount cannot exceed 30.00");
+    expect(
+      screen().get<HTMLInputElement>('[role="dialog"] input[type="text"], [role="dialog"] input:not([type])').element
+        .value,
+    ).toBe(enUS.balance.reimbursementTitle);
+    expect(screen().get('[data-test="payer"]').text()).toContain("Ben");
+    expect(screen().get('[data-test="recipient"]').text()).toContain("Ana");
+  });
+});
+
+/** Shows only the reimbursements the user pays or receives. */
+async function showMine(): Promise<void> {
+  const mine = screen()
+    .get('[data-test="reimbursement-scope"]')
+    .findAll("label")
+    .find((label) => label.text() === enUS.balance.scopes.mine);
+  await mine?.trigger("click");
+  await flushPromises();
+}
+
+describe("reimbursements to show", () => {
+  /** Ben paid for Chloé alone: she owes him, and nothing to the user. */
+  const BEN_FOR_CHLOE = expenseOf(2, {
+    amountMinor: 4000,
+    payers: [{ participantId: BEN.id, amountMinor: 4000 }],
+    shares: [{ participantId: CHLOE.id, shareMinor: 4000 }],
+  });
+
+  test("keeps only those the user pays or receives", async () => {
+    const anaForBen = expenseOf(1, {
+      amountMinor: 3000,
+      shares: [
+        { participantId: ANA.id, shareMinor: 1500 },
+        { participantId: BEN.id, shareMinor: 1500 },
+      ],
+      payers: [{ participantId: ANA.id, amountMinor: 3000 }],
     });
-    expect(await reimbursementsIn(database)).toEqual([]);
+    await openAt(WIDTHS.normal, BALANCE_PATH, await databaseWith([anaForBen, BEN_FOR_CHLOE]));
+
+    expect(linesOf("plan")).toHaveLength(2);
+
+    await showMine();
+
+    expect(linesOf("plan")).toEqual([`Chloé ${enUS.balance.pays} Ana (me) €15.00 ${enUS.balance.markReimbursed}`]);
+  });
+
+  test("says when none concerns the user", async () => {
+    await openAt(WIDTHS.normal, BALANCE_PATH, await databaseWith([BEN_FOR_CHLOE]));
+
+    await showMine();
+
+    expect(screen().find('[data-test="plan"]').exists()).toBe(false);
+    expect(screen().text()).toContain(enUS.balance.noneMine);
+  });
+
+  test("offers no choice when nothing is left to reimburse", async () => {
+    await openAt(
+      WIDTHS.normal,
+      BALANCE_PATH,
+      await databaseWith([expenseOf(1, { shares: [{ participantId: ANA.id, shareMinor: 9000 }] })]),
+    );
+
+    expect(screen().find('[data-test="reimbursement-scope"]').exists()).toBe(false);
   });
 });
 

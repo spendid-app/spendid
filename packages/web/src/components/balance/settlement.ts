@@ -1,4 +1,4 @@
-import type { Expense, ExpenseInput, Participant } from "@spendid/client";
+import type { Expense, Participant } from "@spendid/client";
 import {
   computeBalances,
   computeSettlementPlan,
@@ -7,7 +7,7 @@ import {
   type ParticipantBalance,
   type Transfer,
 } from "@spendid/core";
-import { EXPENSE_TITLE_LENGTH, EXPENSE_TYPES, MAX_AMOUNT_MINOR, type ExpenseType } from "@spendid/shared";
+import { EXPENSE_TYPES, MAX_AMOUNT_MINOR, type ExpenseType } from "@spendid/shared";
 import type { LocalGroupView } from "../../sync/projection";
 
 /** The balance of a participant, as the Balance tab lists it. */
@@ -86,34 +86,4 @@ export function largestReimbursement(transfer: Transfer): bigint {
   const cap = BigInt(MAX_AMOUNT_MINOR);
 
   return transfer.amount < cap ? transfer.amount : cap;
-}
-
-/** What a reimbursement of a transfer is written with, besides its amount. */
-export interface ReimbursementFields {
-  readonly title: string;
-  /** The day it was paid, as the API writes it. */
-  readonly date: string;
-  readonly currency: string;
-}
-
-/**
- * The reimbursement that settles a transfer of the settlement plan, all of it or part of it: its debtor pays its creditor.
- *
- * @param transfer - The transfer of the settlement plan.
- * @param amountMinor - What the debtor paid, at most the transfer.
- * @param fields - Its title, date and currency; a title too long is cut to what an expense may hold.
- */
-export function reimbursementOf(transfer: Transfer, amountMinor: number, fields: ReimbursementFields): ExpenseInput {
-  return {
-    type: "reimbursement",
-    title: fields.title.slice(0, EXPENSE_TITLE_LENGTH.max),
-    description: null,
-    date: fields.date,
-    amountMinor,
-    currencyCode: fields.currency,
-    splitMethod: "even",
-    categoryId: null,
-    payers: [{ participantId: transfer.from, amountMinor }],
-    shares: [{ participantId: transfer.to }],
-  };
 }

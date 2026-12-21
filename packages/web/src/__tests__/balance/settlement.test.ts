@@ -1,7 +1,7 @@
 import type { Expense, Participant } from "@spendid/client";
 import { MAX_AMOUNT_MINOR } from "@spendid/shared";
 import { describe, expect, test } from "vitest";
-import { largestReimbursement, reimbursementOf, settlementOf } from "../../components/balance/settlement";
+import { largestReimbursement, settlementOf } from "../../components/balance/settlement";
 import type { LocalGroupView } from "../../sync/projection";
 import { ANA, BEN, CHLOE, DAN, expenseOf, reimbursementOf as recordedReimbursement, tripIn } from "../support/expenses";
 
@@ -89,23 +89,7 @@ describe("settlementOf", () => {
   });
 });
 
-describe("reimbursementOf", () => {
-  test("has the debtor pay the creditor the amount given", () => {
-    const expense = reimbursementOf({ from: BEN.id, to: ANA.id, amount: 3000n }, 1200, {
-      title: "Ben reimburses Ana",
-      date: "2026-12-21",
-      currency: "EUR",
-    });
-
-    expect(expense).toMatchObject({
-      type: "reimbursement",
-      amountMinor: 1200,
-      currencyCode: "EUR",
-      payers: [{ participantId: BEN.id, amountMinor: 1200 }],
-      shares: [{ participantId: ANA.id }],
-    });
-  });
-
+describe("largestReimbursement", () => {
   test("never proposes more than one expense may hold", () => {
     const huge = { from: BEN.id, to: ANA.id, amount: BigInt(MAX_AMOUNT_MINOR) * 3n };
 

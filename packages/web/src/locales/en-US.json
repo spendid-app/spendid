@@ -351,7 +351,7 @@
     },
     "fields": {
       "title": "Title",
-      "amount": "Amount ({currency})",
+      "amount": "Amount",
       "date": "Date",
       "category": "Category",
       "paidBy": "Paid by",
@@ -442,23 +442,20 @@
   },
   "balance": {
     "emptyTitle": "Nothing to balance yet",
-    "emptyDescription": "Once the group has expenses, the balance of each participant and who pays whom show here.",
+    "emptyDescription": "Once the group has expenses, the balance of each participant and the reimbursements needed to settle them are shown here.",
     "balancesTitle": "Balances",
-    "balancesHint": "A positive balance is owed to the participant; a negative one, they owe.",
-    "planTitle": "Settlement plan",
+    "reimbursementsTitle": "Reimbursements",
+    "scope": "Reimbursements to show",
+    "scopes": {
+      "all": "All",
+      "mine": "Mine"
+    },
+    "noneMine": "You have no reimbursement to make or to receive.",
     "pays": "pays",
     "unknownParticipant": "A former participant",
     "markReimbursed": "Mark as reimbursed",
     "settledTitle": "Everything is settled",
-    "settledDescription": "Nobody owes anything in this group.",
-    "markTitle": "Mark as reimbursed",
-    "markDescription": "{from} pays {to}.",
-    "amount": "Amount ({currency})",
-    "amountHelp": "The plan proposes {amount}. Lower it for a partial payment.",
-    "cancel": "Cancel",
-    "reimbursementTitle": "{from} reimburses {to}",
-    "errors": {
-      "amountOver": "The amount cannot exceed {max}, which the plan proposes."
-    }
+    "settledDescription": "No reimbursements are needed.",
+    "reimbursementTitle": "Reimbursed"
   }
 }

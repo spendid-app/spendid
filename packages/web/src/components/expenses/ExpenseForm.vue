@@ -33,6 +33,7 @@
     duplicatedExpenseState,
     editedExpenseState,
     newExpenseState,
+    settlementState,
     offeredParticipants,
     type ExpenseFormTarget,
   } from "./expenseFormState";
@@ -82,7 +83,13 @@
     const today = calendarDateOf(new Date());
 
     if (target.kind === "new") {
-      return newExpenseState(view, today, target.type);
+      return target.settles === undefined
+        ? newExpenseState(view, today, target.type)
+        : settlementState(view, target.settles, {
+            today,
+            title: t("balance.reimbursementTitle"),
+            locale: locale.value,
+          });
     }
 
     if (source === undefined) {
@@ -303,7 +310,7 @@
 
     <!-- Short enough to stay side by side however narrow the form is. -->
     <div class="grid grid-cols-2 items-start gap-4">
-      <UFormField name="amount" :label="t('expenseForm.fields.amount', { currency })" required>
+      <UFormField name="amount" :label="t('expenseForm.fields.amount')" required>
         <UInput
           v-model="state.amount"
           inputmode="decimal"
