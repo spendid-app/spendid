@@ -2,9 +2,9 @@ import type { Table } from "dexie";
 import type { LocalDatabase } from "./database";
 import { applyChangePages, applyConflictVersion, purgeGroup, replaceWithSnapshot } from "./localCopy";
 import { nameInCopy, nameInMutation, nameInVersion } from "./entityNames";
-import { targetOf } from "./mutations";
+import { isDeletion, targetOf, type LocalChange } from "./mutations";
 import { detailOf } from "./refusalDetail";
-import type { NoticeReporter, SyncNotice } from "./notices";
+import type { NoticeReporter, RefusalNotice, SyncNotice } from "./notices";
 import { Outbox, type RefusedMutation } from "./outbox";
 import { isGroupGone, readChangesFrom, readSnapshotFrom, sendBatch } from "./remote";
 import { withGroupLock } from "./lock";
@@ -61,37 +61,91 @@ async function refusedNameOf(
   );
 }
 
-/** Tells the user about a refused mutation; a conflict also writes the server version in the local copy. */
-async function handleRefusal(context: SyncContext, refused: RefusedMutation): Promise<SyncNotice> {
+/** A possible duplicate whose reimbursement the user may still add, with its later edits folded in. */
+interface KeepableDuplicate {
+  readonly kind: "keepable";
+  readonly change: LocalChange;
+}
+
+/** A possible duplicate whose reimbursement the user deleted afterwards: nothing is left to add. */
+interface DeletedDuplicate {
+  readonly kind: "deleted";
+}
+
+/** What a possible duplicate leaves out, as the user last wrote it. */
+type DuplicateOutcome = KeepableDuplicate | DeletedDuplicate;
+
+/**
+ * Reads what a possible duplicate leaves out, `undefined` for any other refusal.
+ *
+ * A reimbursement that the user deleted afterwards never existed on the server: nothing is left to keep.
+ */
+function duplicateOutcomeOf({ mutation, result, followers }: RefusedMutation): DuplicateOutcome | undefined {
+  if (result.code !== "possible_duplicate") {
+    return undefined;
+  }
+
+  const changes = [mutation, ...followers];
+  const last = changes.at(-1);
+
+  if (last === undefined || changes.some(isDeletion) || last.type !== "expense.upsert") {
+    return { kind: "deleted" };
+  }
+
+  return { kind: "keepable", change: { type: last.type, entityId: last.entityId, expense: last.expense } };
+}
+
+/**
+ * Tells the user about a refused mutation; a conflict also writes the server version in the local copy.
+ *
+ * @returns The notice, or `undefined` when there is nothing to tell: the user deleted the possible duplicate already.
+ */
+async function handleRefusal(context: SyncContext, refused: RefusedMutation): Promise<SyncNotice | undefined> {
   const { database, groupId } = context;
-  const { mutation, result, dropped } = refused;
+  const { mutation, result, followers } = refused;
   const target = targetOf(mutation, groupId);
   const name = await refusedNameOf(database, groupId, refused);
   const kind = result.status === "conflict" ? "conflict" : "rejected";
   const detail = await detailOf(database, groupId, refused);
+  const duplicate = duplicateOutcomeOf(refused);
 
   if (kind === "conflict") {
     await applyConflictVersion(database, groupId, target, result);
   }
 
-  return { kind, groupId, entity: target.entity, name, code: result.code, dropped, detail };
+  if (duplicate?.kind === "deleted") {
+    return undefined;
+  }
+
+  const notice: RefusalNotice = {
+    kind,
+    groupId,
+    entity: target.entity,
+    name,
+    code: result.code,
+    dropped: followers.length,
+    detail,
+  };
+
+  return duplicate === undefined ? notice : { ...notice, dropped: 0, keepable: duplicate.change };
 }
 
 /** Handles the refusals in their order, each after the previous one, and collects their notices. */
 async function handleRefusals(
   context: SyncContext,
   refusals: readonly RefusedMutation[],
-  notices: SyncNotice[] = [],
+  index = 0,
 ): Promise<SyncNotice[]> {
-  const refused = refusals[notices.length];
+  const refused = refusals[index];
 
   if (refused === undefined) {
-    return notices;
+    return [];
   }
 
-  notices.push(await handleRefusal(context, refused));
+  const notice = await handleRefusal(context, refused);
+  const later = await handleRefusals(context, refusals, index + 1);
 
-  return await handleRefusals(context, refusals, notices);
+  return notice === undefined ? later : [notice, ...later];
 }
 
 /**

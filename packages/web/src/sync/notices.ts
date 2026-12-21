@@ -1,5 +1,5 @@
 import type { ErrorCode } from "@spendid/client";
-import type { MutationEntity } from "./mutations";
+import type { LocalChange, MutationEntity } from "./mutations";
 
 /** An entity as a notice names it: its kind, and its name or title when one is known. */
 export interface NamedEntity {
@@ -57,6 +57,8 @@ export interface RefusalNotice {
   readonly dropped: number;
   /** `null` for a rejection, which its code explains. */
   readonly detail: RefusalDetail | null;
+  /** The reimbursement that a possible duplicate left out, which the user may still add; none for other refusals. */
+  readonly keepable?: LocalChange;
 }
 
 /** The group is gone for the account, with changes that were never sent. */

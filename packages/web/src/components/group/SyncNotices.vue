@@ -1,18 +1,24 @@
 <script setup lang="ts">
+  import type { ButtonProps } from "@nuxt/ui";
   import UAlert from "@nuxt/ui/components/Alert.vue";
   import { computed } from "vue";
   import { useI18n } from "vue-i18n";
   import { failureMessageKey } from "../../api/errors";
+  import { useGroupWrites } from "../../composables/groups/localGroup";
   import { appIcons } from "../../config/icons";
   import { formatCalendarDate } from "../../lib/dates";
   import { formatMinor } from "../../lib/money";
+  import { useApiErrorStore } from "../../stores/apiErrors";
   import { useSyncNoticeStore } from "../../stores/syncNotices";
+  import type { LocalChange } from "../../sync/mutations";
   import type { NamedEntity, RefusalDetail, RefusalNotice, SyncNotice } from "../../sync/notices";
 
   const { groupId } = defineProps<{ groupId: string }>();
 
   const { t, locale } = useI18n();
   const store = useSyncNoticeStore();
+  const errors = useApiErrorStore();
+  const { write } = useGroupWrites(() => groupId);
 
   /** How many entities an alert names before it only counts the others. */
   const MAX_NAMED_ENTITIES = 3;
@@ -84,12 +90,52 @@
   }
 
   /** What the alert of a refused change adds under its title: what explains the refusal, then what left with it. */
-  function descriptionOf({ kind, code, dropped, detail }: RefusalNotice): string | undefined {
+  function descriptionOf({ kind, code, dropped, detail, keepable }: RefusalNotice): string | undefined {
     const reason = kind === "rejected" && code !== null ? t(failureMessageKey({ kind: "rejected", code })) : undefined;
     const instead = detail === null ? undefined : detailText(detail);
     const lost = dropped > 0 ? t("sync.dropped", dropped) : undefined;
+    const question = keepable === undefined ? undefined : t("sync.duplicateQuestion");
 
-    return [reason, instead, lost].filter((sentence) => sentence !== undefined).join(" ") || undefined;
+    return [reason, instead, lost, question].filter((sentence) => sentence !== undefined).join(" ") || undefined;
+  }
+
+  /** Adds the reimbursement that a possible duplicate left out, as the user asks, and closes its notice once it is. */
+  async function keep(id: number, change: LocalChange): Promise<void> {
+    try {
+      await write(change);
+      store.dismiss(id);
+    } catch (error) {
+      errors.report(error);
+    }
+  }
+
+  /** What the user can do about a notice: add or drop the reimbursement of a possible duplicate. */
+  function actionsOf(id: number, notice: SyncNotice): ButtonProps[] | undefined {
+    if (notice.kind === "unsent" || notice.keepable === undefined) {
+      return undefined;
+    }
+
+    const change = notice.keepable;
+
+    return [
+      {
+        label: t("sync.keepDuplicate"),
+        icon: appIcons.keepReimbursement,
+        color: "warning",
+        size: "sm",
+        onClick: () => keep(id, change),
+      },
+      {
+        label: t("sync.dropDuplicate"),
+        icon: appIcons.dropReimbursement,
+        color: "neutral",
+        variant: "ghost",
+        size: "sm",
+        onClick: () => {
+          store.dismiss(id);
+        },
+      },
+    ];
   }
 
   /** Names the entities of the changes that were never sent, the first ones by name and the others by their number. */
@@ -138,6 +184,7 @@
       :icon="appIcons.syncRefused"
       :title="textOf(notice).title"
       :description="textOf(notice).description"
+      :actions="actionsOf(id, notice)"
       close
       @update:open="store.dismiss(id)"
     />

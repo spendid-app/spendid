@@ -18,14 +18,18 @@ export interface QueueContext {
 export interface RefusedMutation {
   readonly mutation: QueuedMutation;
   readonly result: MutationResult;
-  /** Later mutations of the same entity that left the outbox with it. */
-  readonly dropped: number;
+  /** Later mutations of the same entity that left the outbox with it, in the order of the outbox. */
+  readonly followers: readonly QueuedMutation[];
 }
 
 const encoder = new TextEncoder();
 
 function byteLength(value: unknown): number {
   return encoder.encode(JSON.stringify(value)).length;
+}
+
+function mutationOf(entry: OutboxEntry): QueuedMutation {
+  return entry.mutation;
 }
 
 /** Size of the body of a batch without its mutations; each mutation after the first adds a comma. */
@@ -233,7 +237,7 @@ export class Outbox {
       this.#remove(dropped);
     }
 
-    return { mutation: entry.mutation, result, dropped: followers.length };
+    return { mutation: entry.mutation, result, followers: followers.map(mutationOf) };
   }
 
   #reject(entry: OutboxEntry, result: MutationResult): RefusedMutation {
@@ -242,7 +246,7 @@ export class Outbox {
     if (!isCreationRequest(entry.mutation)) {
       this.#rebaseNextFollower(entry.mutation, entry.mutation.baseRev);
 
-      return { mutation: entry.mutation, result, dropped: 0 };
+      return { mutation: entry.mutation, result, followers: [] };
     }
 
     const followers = this.#followersOf(entry.mutation);
@@ -251,7 +255,7 @@ export class Outbox {
       this.#remove(follower);
     }
 
-    return { mutation: entry.mutation, result, dropped: followers.length };
+    return { mutation: entry.mutation, result, followers: followers.map(mutationOf) };
   }
 
   /** The pending mutations of the entity of a settled one, in the order of the outbox. */

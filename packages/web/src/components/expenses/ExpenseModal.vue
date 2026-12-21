@@ -3,13 +3,13 @@
   import UModal from "@nuxt/ui/components/Modal.vue";
   import { computed, shallowRef, watch } from "vue";
   import { useI18n } from "vue-i18n";
-  import type { RouteLocationNormalizedLoaded } from "vue-router";
+  import type { LocationQuery, RouteLocationNormalizedLoaded } from "vue-router";
   import { useExpenseDeletion } from "../../composables/expenses/expenseDeletion";
   import { useGroupSyncing } from "../../composables/groups/localGroup";
   import { appIcons } from "../../config/icons";
   import { isReimbursement } from "./expenseList";
   import { expenseScreenKey, groupScreenOf, opensExpense } from "../../router/groupScreen";
-  import { duplicatedExpenseOf, newExpenseTypeOf } from "../../router/names";
+  import { duplicatedExpenseOf, newExpenseTypeOf, settlementPrefillOf } from "../../router/names";
   import type { LocalGroupView } from "../../sync/projection";
   import AppEmpty from "../states/AppEmpty.vue";
   import AppLoading from "../states/AppLoading.vue";
@@ -61,6 +61,14 @@
 
     return view.expenses.find(({ id }) => id === expenseId);
   });
+  /** The form of a new expense, or of a new reimbursement filled with the transfer it settles. */
+  function newTarget(query: LocationQuery): ExpenseFormTarget {
+    const type = newExpenseTypeOf(query);
+    const settles = type === "reimbursement" ? settlementPrefillOf(query) : undefined;
+
+    return settles === undefined ? { kind: "new", type } : { kind: "new", type, settles };
+  }
+
   /**
    * What the form is opened for, `undefined` when there is no form to show.
    *
@@ -80,9 +88,7 @@
         return { kind: "duplicate", expenseId: source.id };
       }
 
-      return duplicatedId.value !== undefined && syncing.value
-        ? undefined
-        : { kind: "new", type: newExpenseTypeOf(shown.value.query) };
+      return duplicatedId.value !== undefined && syncing.value ? undefined : newTarget(shown.value.query);
     }
 
     return mode.value === "edit" && source !== undefined ? { kind: "edit", expenseId: source.id } : undefined;

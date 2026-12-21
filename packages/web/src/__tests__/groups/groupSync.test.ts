@@ -133,6 +133,38 @@ const TAXI: ExpenseInput = {
   shares: [{ participantId: ANN.id }, { participantId: BEN.id }],
 };
 
+/** A reimbursement from Ben to Ann that the user records. */
+const BACK: ExpenseInput = {
+  ...TAXI,
+  type: "reimbursement",
+  title: "Back",
+  payers: [{ participantId: BEN.id, amountMinor: 1000 }],
+  shares: [{ participantId: ANN.id }],
+};
+
+/** The same reimbursement, that another member recorded first. */
+const THEIRS: Expense = {
+  id: OTHER_EXPENSE_ID,
+  type: "reimbursement",
+  title: "Paid back",
+  description: null,
+  date: "2026-12-01",
+  amountMinor: 1000,
+  splitMethod: "even",
+  categoryId: null,
+  payers: [{ participantId: BEN.id, amountMinor: 1000 }],
+  shares: [{ participantId: ANN.id, shareMinor: 1000 }],
+  rev: 1,
+  createdBy: null,
+  createdAt: "2026-12-01T10:00:00.000Z",
+  updatedAt: "2026-12-01T10:00:00.000Z",
+};
+
+/** Answers every mutation as a possible duplicate of {@link THEIRS}. */
+function serveDuplicates(): void {
+  serveMutations((batch) => batch.map((mutation) => conflict(mutation.mutationId, THEIRS, "possible_duplicate")));
+}
+
 describe("loading a group", () => {
   test("loads the snapshot, then catches up from its first page", async () => {
     const database = emptyLocalDatabase();
@@ -749,33 +781,10 @@ describe("refusals", () => {
     ]);
   });
 
-  test("drops a reimbursement that another member recorded first, and shows theirs", async () => {
+  test("drops a reimbursement that another member recorded first, shows theirs, and offers to add it again", async () => {
     const database = await loadedDatabase();
-    const back: ExpenseInput = {
-      ...TAXI,
-      type: "reimbursement",
-      title: "Back",
-      payers: [{ participantId: BEN.id, amountMinor: 1000 }],
-      shares: [{ participantId: ANN.id }],
-    };
-    await writeChange(database, GROUP.id, { type: "expense.upsert", entityId: EXPENSE_ID, expense: back });
-    const theirs: Expense = {
-      id: OTHER_EXPENSE_ID,
-      type: "reimbursement",
-      title: "Paid back",
-      description: null,
-      date: "2026-12-01",
-      amountMinor: 1000,
-      splitMethod: "even",
-      categoryId: null,
-      payers: [{ participantId: BEN.id, amountMinor: 1000 }],
-      shares: [{ participantId: ANN.id, shareMinor: 1000 }],
-      rev: 1,
-      createdBy: null,
-      createdAt: "2026-12-01T10:00:00.000Z",
-      updatedAt: "2026-12-01T10:00:00.000Z",
-    };
-    serveMutations((batch) => batch.map((mutation) => conflict(mutation.mutationId, theirs, "possible_duplicate")));
+    await writeChange(database, GROUP.id, { type: "expense.upsert", entityId: EXPENSE_ID, expense: BACK });
+    serveDuplicates();
 
     const { notices } = await synchronize(database);
 
@@ -792,8 +801,36 @@ describe("refusals", () => {
           currencyCode: GROUP.currencyCode,
           date: "2026-12-01",
         },
+        keepable: { type: "expense.upsert", entityId: EXPENSE_ID, expense: BACK },
       },
     ]);
+    expect(await database.outbox.count()).toBe(0);
+  });
+
+  test("offers a possible duplicate with the later edits of the user folded in", async () => {
+    const database = await loadedDatabase();
+    const lowered: ExpenseInput = { ...BACK, amountMinor: 600, payers: [{ participantId: BEN.id, amountMinor: 600 }] };
+    await writeChange(database, GROUP.id, { type: "expense.upsert", entityId: EXPENSE_ID, expense: BACK });
+    await writeChange(database, GROUP.id, { type: "expense.upsert", entityId: EXPENSE_ID, expense: lowered });
+    serveDuplicates();
+
+    const { notices } = await synchronize(database);
+
+    expect(notices).toMatchObject([
+      { code: "possible_duplicate", dropped: 0, keepable: { entityId: EXPENSE_ID, expense: lowered } },
+    ]);
+  });
+
+  test("says nothing of a possible duplicate that the user deleted already", async () => {
+    const database = await loadedDatabase();
+    await writeChange(database, GROUP.id, { type: "expense.upsert", entityId: EXPENSE_ID, expense: BACK });
+    await writeChange(database, GROUP.id, { type: "expense.delete", entityId: EXPENSE_ID });
+    serveDuplicates();
+
+    const { notices } = await synchronize(database);
+
+    expect(notices).toEqual([]);
+    expect((await viewOf(database))?.expenses.map(({ id }) => id)).toEqual([OTHER_EXPENSE_ID]);
     expect(await database.outbox.count()).toBe(0);
   });
 

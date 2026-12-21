@@ -142,7 +142,10 @@
       "participantUnnamed": "a participant",
       "categoryUnnamed": "a category",
       "expenseUnnamed": "an expense"
-    }
+    },
+    "duplicateQuestion": "Add yours as well, or drop it?",
+    "keepDuplicate": "Add mine",
+    "dropDuplicate": "Drop mine"
   },
   "account": {
     "title": "Account"
@@ -348,7 +351,7 @@
     },
     "fields": {
       "title": "Title",
-      "amount": "Amount ({currency})",
+      "amount": "Amount",
       "date": "Date",
       "category": "Category",
       "paidBy": "Paid by",
@@ -436,5 +439,25 @@
       "amounts": "By amount",
       "percentages": "By percentage"
     }
+  },
+  "balance": {
+    "emptyTitle": "Nothing to balance yet",
+    "emptyDescription": "Once the group has expenses, the balance of each participant and the reimbursements needed to settle them are shown here.",
+    "unreadableTitle": "Balances cannot be computed",
+    "unreadableDescription": "An expense of this group does not add up in this version of the app. Update it, or correct the expense.",
+    "balancesTitle": "Balances",
+    "reimbursementsTitle": "Reimbursements",
+    "scope": "Reimbursements to show",
+    "scopes": {
+      "all": "All",
+      "mine": "Mine"
+    },
+    "noneMine": "You have no reimbursement to make or to receive.",
+    "pays": "pays",
+    "unknownParticipant": "A former participant",
+    "markReimbursed": "Mark as reimbursed",
+    "settledTitle": "Everything is settled",
+    "settledDescription": "No reimbursements are needed.",
+    "reimbursementTitle": "{from} reimbursed {to}"
   }
 }

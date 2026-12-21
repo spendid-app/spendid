@@ -110,6 +110,44 @@ export function newExpenseTypeOf(query: LocationQuery): ExpenseType {
   return query[TYPE_QUERY] === "reimbursement" ? "reimbursement" : "expense";
 }
 
+/**
+ * Query parameters of the form of a new reimbursement that settles a transfer: who pays and who receives.
+ *
+ * The amount is not one of them: the form reads it from the settlement plan as it stands, which sync may change.
+ */
+const SETTLEMENT_QUERY = { from: "from", to: "to" } as const;
+
+/** A transfer of the settlement plan, which the form of a new reimbursement starts from. */
+export interface SettlementPrefill {
+  readonly from: string;
+  readonly to: string;
+}
+
+/** Location of the form of a new reimbursement filled with a transfer of the settlement plan. */
+export function settlementLocation(groupId: string, prefill: SettlementPrefill): RouteLocationRaw {
+  return {
+    name: ROUTE_NAMES.groupExpenseNew,
+    params: { groupId },
+    query: {
+      [TYPE_QUERY]: "reimbursement",
+      [SETTLEMENT_QUERY.from]: prefill.from,
+      [SETTLEMENT_QUERY.to]: prefill.to,
+    },
+  };
+}
+
+/** The transfer that the form of a new reimbursement starts from, `undefined` when it starts empty. */
+export function settlementPrefillOf(query: LocationQuery): SettlementPrefill | undefined {
+  const from = query[SETTLEMENT_QUERY.from];
+  const to = query[SETTLEMENT_QUERY.to];
+
+  if (typeof from !== "string" || typeof to !== "string") {
+    return undefined;
+  }
+
+  return { from, to };
+}
+
 /** Query parameter of the reset page that holds the token of the link of the e-mail. */
 export const RESET_TOKEN_QUERY = "token";
 

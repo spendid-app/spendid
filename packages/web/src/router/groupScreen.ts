@@ -1,5 +1,12 @@
 import type { RouteLocationResolvedGeneric } from "vue-router";
-import { duplicatedExpenseOf, PANEL_QUERY, PARTICIPANTS_PANEL, ROUTE_NAMES, type GroupSection } from "./names";
+import {
+  duplicatedExpenseOf,
+  settlementPrefillOf,
+  PANEL_QUERY,
+  PARTICIPANTS_PANEL,
+  ROUTE_NAMES,
+  type GroupSection,
+} from "./names";
 
 /** The parts of a route, current or only resolved, that decide what a group shows. */
 type ScreenRoute = Pick<RouteLocationResolvedGeneric, "name" | "meta" | "query">;
@@ -58,14 +65,19 @@ export function groupScreenOf(route: ScreenRoute): GroupScreen {
 }
 
 /**
- * What tells apart two screens of an expense: its path, and the expense that a new one copies.
+ * What tells apart two screens of an expense: its path, what a new one copies, and the transfer it settles.
  *
  * A screen is drawn anew when its key changes, so that the form of a new expense opened from a copy starts again.
  */
 export function expenseScreenKey(route: Pick<RouteLocationResolvedGeneric, "path" | "query">): string {
   const duplicated = duplicatedExpenseOf(route.query);
+  const settled = settlementPrefillOf(route.query);
+  const parts = [
+    duplicated === undefined ? undefined : `duplicate=${duplicated}`,
+    settled === undefined ? undefined : `settle=${settled.from}:${settled.to}`,
+  ].filter((part) => part !== undefined);
 
-  return duplicated === undefined ? route.path : `${route.path}?duplicate=${duplicated}`;
+  return parts.length === 0 ? route.path : `${route.path}?${parts.join("&")}`;
 }
 
 /** Whether a route opens an expense, its detail or its form, which shows as a modal over a page of the group. */
