@@ -43,3 +43,20 @@ The **Balance** tab gives the balance of each participant: what they paid minus 
 **Mark as reimbursed**, on a reimbursement, opens the form of a new reimbursement filled with its participants and its amount: lower the amount for a partial payment, and the rest stays in the list.
 
 If another member records a reimbursement between the same two participants at the same time, yours is held back and the group shows theirs: **Add mine** records yours as well, **Drop mine** gives it up.
+
+## Manage the participants
+
+**Participants**, in the header of the group, opens the list of its participants: in a panel over the page, or as a tab of the panel beside the expenses on a large window. Under each name, the list says whether the participant is linked to an account, and which account owns the group; your own participant is marked **(me)**.
+
+- **Add**, below the list, creates a participant. Two active participants cannot have the same name, whatever the case.
+- The pencil beside a name renames the participant, in every expense that names it.
+- The **⋯** menu of a participant without an account offers **Archive**: the participant is no longer offered for new expenses, but keeps its expenses and its balance. An archived participant can be reactivated; if an active participant has taken its name in the meantime, give it another one.
+- **Delete**, in the same menu, removes a participant for good, once confirmed. It is refused for a participant that an expense names: archive it instead.
+
+A participant linked to an account is neither archived nor deleted. The owner of the group can **Remove the account** from its menu: the account leaves the group and loses access to it, and its participant stays, with no account. This needs a connection; the other changes are made offline too, and sent with the next synchronization.
+
+## Invite to the group
+
+Below the participants, every member finds the invitation link of the group and its QR code: **Copy the link**, or **Share** it where the device offers to share. Whoever opens it joins the group and chooses who they are among the participants without an account.
+
+The owner can **Regenerate the link**, online: the previous link and its QR code stop working.

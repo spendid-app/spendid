@@ -43,3 +43,20 @@ L'onglet **Balance** donne le solde de chaque participant : ce qu'il a payé moi
 **Mark as reimbursed**, sur un remboursement, ouvre le formulaire d'un nouveau remboursement rempli avec ses participants et son montant : baissez le montant pour un paiement partiel, et le reste demeure dans la liste.
 
 Si un autre membre enregistre au même moment un remboursement entre les deux mêmes participants, le vôtre est retenu et le groupe affiche le sien : **Add mine** enregistre aussi le vôtre, **Drop mine** y renonce.
+
+## Gérer les participants
+
+**Participants**, dans l'en-tête du groupe, ouvre la liste de ses participants : dans un panneau par-dessus la page, ou comme onglet du panneau à côté des dépenses sur une grande fenêtre. Sous chaque nom, la liste indique si le participant est lié à un compte, et quel compte possède le groupe ; votre propre participant est marqué **(me)**.
+
+- **Add**, sous la liste, crée un participant. Deux participants actifs ne peuvent pas porter le même nom, quelle que soit la casse.
+- Le crayon à côté d'un nom renomme le participant, dans toutes les dépenses qui le nomment.
+- Le menu **⋯** d'un participant sans compte propose **Archive** : le participant n'est plus proposé pour les nouvelles dépenses, mais garde ses dépenses et son solde. Un participant archivé peut être réactivé ; si un participant actif a pris son nom entre-temps, donnez-lui-en un autre.
+- **Delete**, dans le même menu, supprime définitivement un participant, après confirmation. C'est refusé pour un participant qu'une dépense nomme : archivez-le plutôt.
+
+Un participant lié à un compte n'est ni archivé ni supprimé. Le propriétaire du groupe peut choisir **Remove the account** dans son menu : le compte quitte le groupe et n'y a plus accès, et son participant reste, sans compte. Cela demande une connexion ; les autres changements se font aussi hors ligne, et partent avec la synchronisation suivante.
+
+## Inviter dans le groupe
+
+Sous les participants, chaque membre trouve le lien d'invitation du groupe et son QR code : **Copy the link**, ou **Share** là où l'appareil propose le partage. Qui l'ouvre rejoint le groupe et choisit qui il est parmi les participants sans compte.
+
+Le propriétaire peut choisir **Regenerate the link**, en ligne : l'ancien lien et son QR code cessent de fonctionner.
