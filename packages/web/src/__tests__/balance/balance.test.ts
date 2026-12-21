@@ -203,7 +203,7 @@ describe("marking a transfer as reimbursed", () => {
     expect(
       screen().get<HTMLInputElement>('[role="dialog"] input[type="text"], [role="dialog"] input:not([type])').element
         .value,
-    ).toBe(enUS.balance.reimbursementTitle);
+    ).toBe("Ben reimbursed Ana");
     expect(screen().get('[data-test="payer"]').text()).toContain("Ben");
     expect(screen().get('[data-test="recipient"]').text()).toContain("Ana");
   });

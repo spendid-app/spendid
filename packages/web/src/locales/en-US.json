@@ -456,6 +456,6 @@
     "markReimbursed": "Mark as reimbursed",
     "settledTitle": "Everything is settled",
     "settledDescription": "No reimbursements are needed.",
-    "reimbursementTitle": "Reimbursed"
+    "reimbursementTitle": "{from} reimbursed {to}"
   }
 }

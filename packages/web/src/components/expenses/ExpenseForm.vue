@@ -20,6 +20,7 @@
   import { calendarDateOf } from "../../lib/dates";
   import { formatDecimalInput } from "../../lib/decimalInput";
   import { currencySymbol, formatMinor } from "../../lib/money";
+  import type { SettlementPrefill } from "../../router/names";
   import type { LocalGroupView } from "../../sync/projection";
   import {
     previewShares,
@@ -79,6 +80,16 @@
   type PayerMode = "one" | "several";
   const PAYER_MODES: readonly PayerMode[] = ["one", "several"];
 
+  /** The title of a reimbursement that settles a transfer: who reimbursed whom. */
+  function reimbursementTitle({ from, to }: SettlementPrefill): string {
+    const names = new Map(view.participants.map(({ id, name }) => [id, name]));
+
+    return t("balance.reimbursementTitle", { from: names.get(from) ?? "", to: names.get(to) ?? "" }).slice(
+      0,
+      EXPENSE_TITLE_LENGTH.max,
+    );
+  }
+
   function initialState(): ExpenseFormState {
     const today = calendarDateOf(new Date());
 
@@ -87,7 +98,7 @@
         ? newExpenseState(view, today, target.type)
         : settlementState(view, target.settles, {
             today,
-            title: t("balance.reimbursementTitle"),
+            title: reimbursementTitle(target.settles),
             locale: locale.value,
           });
     }
