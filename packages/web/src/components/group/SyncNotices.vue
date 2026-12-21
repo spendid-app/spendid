@@ -99,12 +99,11 @@
     return [reason, instead, lost, question].filter((sentence) => sentence !== undefined).join(" ") || undefined;
   }
 
-  /** Adds the reimbursement that a possible duplicate left out, as the user asks, and closes its notice. */
+  /** Adds the reimbursement that a possible duplicate left out, as the user asks, and closes its notice once it is. */
   async function keep(id: number, change: LocalChange): Promise<void> {
-    store.dismiss(id);
-
     try {
       await write(change);
+      store.dismiss(id);
     } catch (error) {
       errors.report(error);
     }

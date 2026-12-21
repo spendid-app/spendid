@@ -61,8 +61,19 @@ async function refusedNameOf(
   );
 }
 
-/** What a possible duplicate leaves out, as the user last wrote it: the reimbursement, with its later edits folded in. */
-type DuplicateOutcome = { readonly kind: "keepable"; readonly change: LocalChange } | { readonly kind: "deleted" };
+/** A possible duplicate whose reimbursement the user may still add, with its later edits folded in. */
+interface KeepableDuplicate {
+  readonly kind: "keepable";
+  readonly change: LocalChange;
+}
+
+/** A possible duplicate whose reimbursement the user deleted afterwards: nothing is left to add. */
+interface DeletedDuplicate {
+  readonly kind: "deleted";
+}
+
+/** What a possible duplicate leaves out, as the user last wrote it. */
+type DuplicateOutcome = KeepableDuplicate | DeletedDuplicate;
 
 /**
  * Reads what a possible duplicate leaves out, `undefined` for any other refusal.

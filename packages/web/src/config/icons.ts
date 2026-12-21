@@ -135,6 +135,6 @@ export const appIcons = {
   transferTo: "i-tabler-arrow-right",
   markReimbursed: "i-tabler-check",
   settled: "i-tabler-circle-check",
-  keepReimbursement: "i-tabler-check",
+  keepReimbursement: "i-tabler-plus",
   dropReimbursement: "i-tabler-trash",
 } as const;
