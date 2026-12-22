@@ -54,7 +54,7 @@ const GROUP_PAGE: GroupPage = {
   nextCursor: null,
 };
 
-const PROFILE: User = {
+export const PROFILE: User = {
   id: "01900000-0000-7000-8000-000000000021",
   displayName: "Ana",
   locale: "en-US",

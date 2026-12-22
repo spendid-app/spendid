@@ -14,6 +14,8 @@ interface ServerInfoState {
   signUpMode: ComputedRef<SignUpMode | undefined>;
   /** Whether the instance sends e-mails: then it resets forgotten passwords and confirms new addresses. */
   sendsEmails: ComputedRef<boolean | undefined>;
+  /** Push services the instance delivers notifications through. */
+  pushProviders: ComputedRef<ServerInfo["pushProviders"] | undefined>;
   /** Version of the server, as `major.minor.patch`. */
   version: ComputedRef<string | undefined>;
   /** True when the server runs another version than the one this application was built with. */
@@ -46,6 +48,7 @@ export function useServerInfo(): ServerInfoState {
     limits: computed(() => data.value?.limits),
     signUpMode: computed(() => (data.value === undefined ? undefined : signUpModeOf(data.value.registration))),
     sendsEmails: computed(() => data.value?.sendsEmails),
+    pushProviders: computed(() => data.value?.pushProviders),
     version: computed(() => data.value?.version),
     outdated: computed(() => data.value !== undefined && data.value.version !== import.meta.env.APP_VERSION),
   };

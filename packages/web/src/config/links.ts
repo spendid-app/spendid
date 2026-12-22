@@ -8,3 +8,6 @@ export const DOCUMENTATION_URL = `${REPOSITORY_URL}/tree/main/packages/site/docs
 export function releaseUrl(version: string): string {
   return `${REPOSITORY_URL}/releases/tag/v${version}`;
 }
+
+/** License of the project, as an SPDX identifier. */
+export const LICENSE_ID = "AGPL-3.0-or-later";

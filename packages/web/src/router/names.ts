@@ -50,6 +50,9 @@ export const GROUP_SECTION_ROUTES: Record<GroupSection, string> = {
 /** Query parameter of the sign-in page that holds the path to return to once signed in. */
 export const REDIRECT_QUERY = "redirect";
 
+/** Query parameter of the sign-in page that tells that the deletion of the account was just requested. */
+export const ACCOUNT_DELETION_QUERY = "deletion-requested";
+
 /**
  * Query parameter that names the dialog open over a group, so Back closes it and a link opens it.
  */
@@ -79,6 +82,25 @@ export const GROUP_PANEL_TABS = ["balance", "stats", "activity", "participants",
 
 /** A tab of the group panel. */
 export type GroupPanelTab = (typeof GROUP_PANEL_TABS)[number];
+
+/** Tabs of the account settings, in their order. */
+export const ACCOUNT_TABS = ["profile", "preferences", "account", "about"] as const;
+
+/** A tab of the account settings. */
+export type AccountTab = (typeof ACCOUNT_TABS)[number];
+
+/** Query parameter of the account settings that names their open tab; the first one opens without it. */
+const ACCOUNT_TAB_QUERY = "tab";
+
+/** The tab of the account settings that a query opens, the first one when it names none. */
+export function accountTabOf(query: LocationQuery): AccountTab {
+  return ACCOUNT_TABS.find((tab) => tab === query[ACCOUNT_TAB_QUERY]) ?? ACCOUNT_TABS[0];
+}
+
+/** The query of the account settings that opens a tab. */
+export function accountTabQuery(tab: AccountTab): LocationQuery {
+  return tab === ACCOUNT_TABS[0] ? {} : { [ACCOUNT_TAB_QUERY]: tab };
+}
 
 /** Location of a section of a group. */
 export function groupSectionLocation(groupId: string, section: GroupSection): RouteLocationRaw {

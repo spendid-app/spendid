@@ -1,50 +1,15 @@
 <script setup lang="ts">
-  import type { BadgeProps } from "@nuxt/ui";
   import UBadge from "@nuxt/ui/components/Badge.vue";
   import UPopover from "@nuxt/ui/components/Popover.vue";
-  import { computed } from "vue";
-  import { useI18n } from "vue-i18n";
-  import { useServerInfo, type SignUpMode } from "../../queries/serverInfo";
+  import { useServerCapabilities } from "../../composables/server/capabilities";
 
   interface InstanceDetailsProps {
     instance: string;
   }
 
-  interface Capability {
-    label: string;
-    status: string;
-    color: BadgeProps["color"];
-  }
-
-  const SIGN_UP_COLORS: Record<SignUpMode, BadgeProps["color"]> = {
-    open: "success",
-    invite: "warning",
-    closed: "error",
-  };
-
   const { instance } = defineProps<InstanceDetailsProps>();
 
-  const { t } = useI18n();
-  const { signUpMode, sendsEmails } = useServerInfo();
-
-  const capabilities = computed<Capability[]>(() => {
-    if (signUpMode.value === undefined || sendsEmails.value === undefined) {
-      return [];
-    }
-
-    return [
-      {
-        label: t("auth.instance.registration"),
-        status: t(`auth.instance.status.${signUpMode.value}`),
-        color: SIGN_UP_COLORS[signUpMode.value],
-      },
-      {
-        label: t("auth.instance.emails"),
-        status: t(`auth.instance.status.${sendsEmails.value ? "enabled" : "disabled"}`),
-        color: sendsEmails.value ? "success" : "warning",
-      },
-    ];
-  });
+  const capabilities = useServerCapabilities();
 </script>
 
 <template>

@@ -18,6 +18,8 @@ interface PreferencesStore {
   localePreference: WritableComputedRef<LocalePreference>;
   /** Locale shown: the chosen one, or the best match for the browser. */
   locale: ComputedRef<AppLocale>;
+  /** Locale that a choice of language shows. */
+  localeOf: (choice: LocalePreference) => AppLocale;
 }
 
 /**
@@ -46,9 +48,11 @@ export const usePreferencesStore = defineStore("preferences", function preferenc
     },
   });
 
-  const locale = computed<AppLocale>(() =>
-    localePreference.value === "system" ? matchLocale(browserLanguages.value) : localePreference.value,
-  );
+  function localeOf(choice: LocalePreference): AppLocale {
+    return choice === "system" ? matchLocale(browserLanguages.value) : choice;
+  }
 
-  return { theme, localePreference, locale };
+  const locale = computed<AppLocale>(() => localeOf(localePreference.value));
+
+  return { theme, localePreference, locale, localeOf };
 });

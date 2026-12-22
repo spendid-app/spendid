@@ -1,0 +1,14 @@
+/** Types of image that the server takes as a profile photo. */
+export const PROFILE_PHOTO_TYPES = ["image/jpeg", "image/png", "image/webp"] as const;
+
+/** Side of the canvas that previews a chosen photo, twice the size it shows at, for dense screens. */
+export const PHOTO_PREVIEW_PIXELS = 288;
+
+/** Side of the square sent as a profile photo: the server keeps none larger. */
+export const PHOTO_EXPORT_PIXELS = 512;
+
+/** Most that a photo can be enlarged while it is framed. */
+export const PHOTO_MAX_ZOOM = 4;
+
+/** How far an arrow key moves a photo being framed, in pixels of the square sent. */
+export const PHOTO_NUDGE_PIXELS = 16;

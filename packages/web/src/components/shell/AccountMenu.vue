@@ -3,13 +3,12 @@
   import UButton from "@nuxt/ui/components/Button.vue";
   import UDropdownMenu from "@nuxt/ui/components/DropdownMenu.vue";
   import UTooltip from "@nuxt/ui/components/Tooltip.vue";
-  import { useQuery } from "@pinia/colada";
-  import { getProfileQuery } from "@spendid/client";
   import { computed, useTemplateRef } from "vue";
   import { useI18n } from "vue-i18n";
   import { appIcons } from "../../config/icons";
   import { usePreferenceMenus } from "../../composables/shell/preferenceMenus";
   import { useSession } from "../../composables/auth/session";
+  import { useProfile } from "../../queries/profile";
   import { ROUTE_NAMES } from "../../router/names";
 
   interface AccountMenuProps {
@@ -24,7 +23,7 @@
   const { t } = useI18n();
   const { themeItems, languageItems } = usePreferenceMenus();
   const session = useSession();
-  const { data: profile } = useQuery(() => getProfileQuery());
+  const { profile, photoUrl } = useProfile();
 
   const displayName = computed(() => profile.value?.displayName);
   const trigger = useTemplateRef("trigger");
@@ -72,7 +71,7 @@
         data-account-menu
         color="neutral"
         variant="ghost"
-        :avatar="{ alt: displayName, icon: displayName === undefined ? appIcons.account : undefined }"
+        :avatar="{ src: photoUrl, alt: displayName, icon: displayName === undefined ? appIcons.account : undefined }"
         :label="compact ? undefined : (displayName ?? t('nav.account'))"
         :aria-label="t('nav.account')"
         :block="!compact"

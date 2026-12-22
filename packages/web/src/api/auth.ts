@@ -1,4 +1,5 @@
 import {
+  changePassword as changePasswordCall,
   createClient,
   createConfig,
   requestPasswordReset as requestPasswordResetCall,
@@ -7,6 +8,7 @@ import {
   signOut as signOutCall,
   signUp as signUpCall,
   type Client,
+  type PasswordChange,
   type PasswordReset,
   type SignIn,
   type SignUp,
@@ -18,12 +20,14 @@ import { isNetworkFailure, type ApiFailure } from "./errors";
 /** Why a request to the authentication routes failed, as the screens of the account report it. */
 export type AuthFailure =
   | "wrongCredentials"
+  | "wrongPassword"
   | "emailNotVerified"
   | "emailTaken"
   | "registrationRefused"
   | "invalidInput"
   | "invalidToken"
   | "rateLimited"
+  | "sessionLost"
   | "unreachable"
   | "outdated"
   | "unexpected";
@@ -67,6 +71,8 @@ function failureOfCode(code: string): AuthFailure {
   switch (code) {
     case "INVALID_EMAIL_OR_PASSWORD":
       return "wrongCredentials";
+    case "INVALID_PASSWORD":
+      return "wrongPassword";
     case "EMAIL_NOT_VERIFIED":
       return "emailNotVerified";
     case "USER_ALREADY_EXISTS":
@@ -82,6 +88,8 @@ function failureOfCode(code: string): AuthFailure {
     case "PASSWORD_TOO_LONG":
     case "invalid_request":
       return "invalidInput";
+    case "unauthenticated":
+      return "sessionLost";
     case "rate_limited":
       return "rateLimited";
     case "client_too_old":
@@ -174,9 +182,14 @@ export async function resetPassword(request: PasswordReset): Promise<void> {
   await resetPasswordCall({ ...authOptions(), body: request });
 }
 
+/** Changes the password of the signed-in account; every other session of the account ends. */
+export async function changePassword(request: PasswordChange): Promise<void> {
+  await changePasswordCall({ ...authOptions(), body: request });
+}
+
 /** The failure of the API that an authentication failure amounts to, for the alert of the application. */
 export function apiFailureOf(failure: AuthFailure): ApiFailure {
-  if (failure === "unreachable" || failure === "outdated") {
+  if (failure === "unreachable" || failure === "outdated" || failure === "sessionLost") {
     return { kind: failure };
   }
 
@@ -190,11 +203,13 @@ export function apiFailureOf(failure: AuthFailure): ApiFailure {
 /** Message keys of the failures that only the authentication routes answer. */
 const AUTH_FAILURE_KEYS: Record<Exclude<AuthFailure, "registrationRefused">, string> = {
   wrongCredentials: "auth.errors.wrongCredentials",
+  wrongPassword: "auth.errors.wrongPassword",
   emailNotVerified: "auth.errors.emailNotVerified",
   emailTaken: "auth.errors.emailTaken",
   invalidInput: "auth.errors.invalidInput",
   invalidToken: "auth.errors.invalidToken",
   rateLimited: "errors.codes.rateLimited",
+  sessionLost: "errors.sessionLost",
   unreachable: "errors.unreachable",
   outdated: "errors.outdated",
   unexpected: "errors.unexpected",

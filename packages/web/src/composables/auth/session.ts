@@ -1,5 +1,5 @@
 import { useQueryCache, type QueryCache } from "@pinia/colada";
-import { useRoute, useRouter } from "vue-router";
+import { useRoute, useRouter, type LocationQueryRaw } from "vue-router";
 import { apiFailureOf, AuthError, signOut } from "../../api/auth";
 import { ApiError } from "../../api/errors";
 import { useLocalDatabase } from "../../plugins/localDatabase";
@@ -18,6 +18,12 @@ interface Session {
    * The local copy of the groups goes too, with any change it had not sent yet and what its synchronizations told.
    */
   end: () => Promise<void>;
+  /**
+   * Forgets what the account read, its local copy included, and opens the sign-in page: the server ended the session.
+   *
+   * @param query - Query of the sign-in page.
+   */
+  leave: (query?: LocationQueryRaw) => Promise<void>;
 }
 
 /**
@@ -57,11 +63,15 @@ export function useSession(): Session {
       return;
     }
 
-    await router.push({ name: ROUTE_NAMES.signIn });
+    await leave();
+  }
+
+  async function leave(query: LocationQueryRaw = {}): Promise<void> {
+    await router.push({ name: ROUTE_NAMES.signIn, query });
     await forgetAccountData(cache);
     await database.clearAll();
     notices.clear();
   }
 
-  return { start, end };
+  return { start, end, leave };
 }

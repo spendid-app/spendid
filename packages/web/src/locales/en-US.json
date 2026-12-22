@@ -9,7 +9,7 @@
     "createOrJoin": "Create or join",
     "createOrJoinGroup": "Create or join a group",
     "account": "Account",
-    "accountSettings": "Account settings",
+    "accountSettings": "Settings",
     "theme": "Theme",
     "themes": {
       "system": "System",
@@ -149,7 +149,61 @@
     "dropDuplicate": "Drop mine"
   },
   "account": {
-    "title": "Account"
+    "title": "Settings",
+    "security": "Account",
+    "profile": "Profile",
+    "addPhoto": "Add a photo",
+    "changePhoto": "Change the photo",
+    "removePhoto": "Remove the photo",
+    "preferences": "Preferences",
+    "languageHelp": "The server also writes its e-mails to you in this language.",
+    "languageGap": "Your account, and so its e-mails, use {language}.",
+    "languageApply": "Use {language} for the account",
+    "changePassword": "Change",
+    "passwordTitle": "Change the password",
+    "passwordDescription": "Changing it signs out every other device.",
+    "currentPassword": "Current password",
+    "passwordChanged": "Your password has changed. Every other device was signed out.",
+    "delete": "Delete",
+    "deleteTitle": "Delete my account",
+    "deleteSummary": "It is deleted after {days} days. Signing in before then cancels the deletion.",
+    "deleteQuestion": "Delete your account?",
+    "deleteDescription": "Every device is signed out now, and the account is deleted in {days} days: signing in before then cancels the deletion. Your participants and your expenses stay in their groups, with no account.",
+    "about": "About",
+    "license": "spendid is free software, under the {license} license.",
+    "editor": {
+      "title": "Adjust the photo",
+      "description": "Drag the photo to move it.",
+      "preview": "Photo to adjust",
+      "zoom": "Zoom",
+      "rotateLeft": "Rotate left",
+      "rotateRight": "Rotate right",
+      "apply": "Apply"
+    },
+    "server": {
+      "address": "Server address",
+      "version": "Version",
+      "capabilities": "Capabilities",
+      "push": "Push notifications",
+      "pushProviders": {
+        "webpush": "Web Push",
+        "unifiedpush": "UnifiedPush",
+        "fcm": "Firebase"
+      },
+      "limits": "Limits",
+      "participantsPerGroup": "Participants per group",
+      "expensesPerGroup": "Expenses per group",
+      "categoriesPerGroup": "Categories per group",
+      "photosPerExpense": "Photos per expense",
+      "photoSize": "Size of a photo",
+      "mebibytes": "{size} MiB"
+    },
+    "errors": {
+      "photoType": "Choose a JPEG, PNG or WebP image.",
+      "photoRefused": "The server cannot use this image. Choose a JPEG, PNG or WebP image that opens and is not too large in width and height.",
+      "photoSize": "Choose a photo of at most {max} MiB.",
+      "photoUnreadable": "This photo cannot be opened: it is damaged or too large."
+    }
   },
   "emojiPicker": {
     "search": "Search an icon",
@@ -240,6 +294,7 @@
     "confirmEmailTitle": "Confirm your e-mail address",
     "confirmEmail": "We sent a link to {email}. Open it to confirm your address, then sign in.",
     "confirmEmailInvited": "We sent a link to {email}. Open it to confirm your address, then sign in from this page to go back to your invitation.",
+    "deletionRequested": "Your account will be deleted in {days} days. To cancel its deletion, sign in before then.",
     "invited": "You are invited to a group. Once signed in, you choose who you are in it.",
     "registrationClosed": "Registration is closed on this server. Ask its administrator for an account.",
     "instanceVersion": "{instance} · version {version}",
@@ -270,6 +325,7 @@
     },
     "errors": {
       "wrongCredentials": "The e-mail address or the password is wrong.",
+      "wrongPassword": "The current password is wrong.",
       "emailNotVerified": "Confirm your e-mail address first, with the link we sent you.",
       "emailTaken": "An account already uses this e-mail address.",
       "invalidCode": "This invitation code is not valid.",

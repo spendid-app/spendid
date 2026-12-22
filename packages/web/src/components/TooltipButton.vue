@@ -32,6 +32,11 @@
 
 <template>
   <UTooltip v-model:open="open" :text="tooltip" :disabled="tooltipDisabled" :disable-closing-trigger="ariaDisabled">
-    <UButton :aria-label="tooltip" :aria-disabled="ariaDisabled" v-bind="$attrs" @click="showReason" />
+    <UButton :aria-label="tooltip" :aria-disabled="ariaDisabled" v-bind="$attrs" @click="showReason">
+      <!-- Passed on only when given: an empty slot would make an icon alone lose its square shape. -->
+      <template v-if="$slots['default']" #default>
+        <slot />
+      </template>
+    </UButton>
   </UTooltip>
 </template>
