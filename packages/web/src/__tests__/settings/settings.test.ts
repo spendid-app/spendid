@@ -332,6 +332,30 @@ describe("categories of a group", () => {
     });
   });
 
+  test("says how many expenses each category has", async () => {
+    const museums = { ...RESTAURANT, id: "0190d1f2-0000-7000-8000-0000000000c2", name: "Museums", position: 1 };
+    await openSettings(await databaseWith({ expenses: [expenseOf(1)], categories: [RESTAURANT, museums] }));
+
+    const counts = screen()
+      .findAll('[data-test="category-expenses"]')
+      .map((count) => count.text());
+
+    expect(counts).toEqual(["1 expense", "No expenses"]);
+  });
+
+  test.each([
+    [0, "It has no expenses."],
+    [1, "Its expense stays in the group, without a category."],
+    [2, "Its 2 expenses stay in the group, without a category."],
+  ])("says before deleting a category that %i expenses lose it", async (count, message) => {
+    const expenses = Array.from({ length: count }, (_, index) => expenseOf(index + 1));
+    await openSettings(await databaseWith({ expenses }));
+
+    await press("delete-category");
+
+    expect(screen().text()).toContain(message);
+  });
+
   test("deletes a category once confirmed, its expenses staying without one", async () => {
     const database = await databaseWith({ expenses: [expenseOf(1)] });
     const sent = serveMutations(({ mutationId }) => applied(mutationId, null, 2));

@@ -60,7 +60,7 @@ A participant linked to an account is neither archived nor deleted. The owner of
 **Settings**, a section of the group beside the balance, is in the **⋯** menu of the header on a phone. Every member can change what follows, offline too:
 
 - **General**: the title, the icon, the currency and the description; **Save** applies them for every member. The currency is locked once the group has an expense. It stays so when every expense was deleted: the server then refuses the change, and the group keeps its currency.
-- **Categories**: the field below the list adds one, with its icon. The pencil beside a category changes its name and its icon; the bin deletes it, once confirmed, and its expenses stay without a category. Two categories cannot have the same name, whatever the case, and a group holds at most 1000 of them.
+- **Categories**: each one shows how many expenses it has. The field below the list adds one, with its icon. The pencil beside a category changes its name and its icon; the bin deletes it, once confirmed, and its expenses stay without a category: the confirmation says how many. Two categories cannot have the same name, whatever the case, and a group holds at most 1000 of them.
 
 **Actions** holds what needs a connection; offline, its buttons cannot be used:
 

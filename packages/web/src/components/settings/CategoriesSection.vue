@@ -22,6 +22,18 @@
   const maxCategories = computed(() => limits.value?.categoriesPerGroup ?? MAX_CATEGORIES_PER_GROUP);
   const full = computed(() => view.categories.length >= maxCategories.value);
 
+  const expenseCounts = computed(() => {
+    const counts = new Map<string, number>();
+
+    for (const { categoryId } of view.expenses) {
+      if (categoryId !== null) {
+        counts.set(categoryId, (counts.get(categoryId) ?? 0) + 1);
+      }
+    }
+
+    return counts;
+  });
+
   const addition = useTemplateRef("addition");
   /** The category being changed. */
   const editedId = shallowRef<string | undefined>(undefined);
@@ -81,7 +93,12 @@
         </CategoryEditor>
         <template v-else>
           <span aria-hidden="true" class="w-8 shrink-0 text-center text-xl">{{ category.icon }}</span>
-          <span class="min-w-0 flex-1 truncate">{{ category.name }}</span>
+          <div class="min-w-0 flex-1">
+            <p class="truncate">{{ category.name }}</p>
+            <p class="text-sm text-muted" data-test="category-expenses">
+              {{ t("settings.categoryExpenses", expenseCounts.get(category.id) ?? 0) }}
+            </p>
+          </div>
           <TooltipButton
             :icon="appIcons.editCategory"
             :tooltip="t('settings.editCategory', { name: category.name })"
@@ -119,7 +136,7 @@
     <ConfirmModal
       :open="deleting !== undefined"
       :title="t('settings.deleteCategoryTitle', { name: deleting?.name ?? '' })"
-      :description="t('settings.deleteCategoryDescription')"
+      :description="t('settings.deleteCategoryDescription', expenseCounts.get(deleting?.id ?? '') ?? 0)"
       :confirm-label="t('settings.delete')"
       :confirm-icon="appIcons.deleteCategory"
       destructive

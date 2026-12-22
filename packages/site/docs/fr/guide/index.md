@@ -60,7 +60,7 @@ Un participant lié à un compte n'est ni archivé ni supprimé. Le propriétair
 **Settings**, une section du groupe à côté du solde, est dans le menu **⋯** de l'en-tête sur un téléphone. Chaque membre peut modifier ce qui suit, même hors ligne :
 
 - **General** : le titre, l'icône, la devise et la description ; **Save** les applique pour tous les membres. La devise est verrouillée dès que le groupe a une dépense. Elle le reste quand toutes les dépenses ont été supprimées : le serveur refuse alors le changement, et le groupe garde sa devise.
-- **Categories** : le champ sous la liste en ajoute une, avec son icône. Le crayon à côté d'une catégorie change son nom et son icône ; la corbeille la supprime, après confirmation, et ses dépenses restent sans catégorie. Deux catégories ne peuvent pas porter le même nom, quelle que soit la casse, et un groupe en a au plus 1000.
+- **Categories** : chacune indique son nombre de dépenses. Le champ sous la liste en ajoute une, avec son icône. Le crayon à côté d'une catégorie change son nom et son icône ; la corbeille la supprime, après confirmation, et ses dépenses restent sans catégorie : la confirmation dit combien. Deux catégories ne peuvent pas porter le même nom, quelle que soit la casse, et un groupe en a au plus 1000.
 
 **Actions** contient ce qui demande une connexion ; hors ligne, ses boutons sont inutilisables :
 
