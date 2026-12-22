@@ -55,15 +55,19 @@
   const removing = shallowRef<ParticipantRow | undefined>(undefined);
 
   async function add(event: FormSubmitEvent<ParticipantNameValues>): Promise<void> {
-    await writes.add(event.data.name);
-    addState.name = "";
-    addForm.value?.clear();
+    if (await writes.add(event.data.name)) {
+      addState.name = "";
+      addForm.value?.clear();
+    }
   }
 
   async function saveName(participant: Participant, name: string): Promise<void> {
     const reactivating = naming.value?.mode === "reactivate";
-    naming.value = undefined;
-    await writes.rename(participant, name, reactivating);
+
+    /* The editor keeps the name that could not be written, and another one opened meanwhile stays open. */
+    if ((await writes.rename(participant, name, reactivating)) && naming.value?.participant.id === participant.id) {
+      naming.value = undefined;
+    }
   }
 
   /** Reactivates a participant, or asks for another name when an active participant has taken its own. */

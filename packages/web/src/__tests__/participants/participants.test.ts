@@ -102,6 +102,11 @@ function stubCanvas(): void {
   vi.stubGlobal("Path2D", vi.fn());
 }
 
+/** Makes every write of the outbox fail, as a full or a broken database does. */
+function breakOutbox(database: LocalDatabase): void {
+  vi.spyOn(database.outbox, "add").mockRejectedValue(new Error("The database is full."));
+}
+
 const stubbed: string[] = [];
 
 /** Gives the navigator of the test environment what it lacks, until the end of the test. */
@@ -368,6 +373,49 @@ describe("archiving and deleting a participant", () => {
       expect(batches.flat()).toMatchObject([
         { type: "participant.upsert", entityId: DAN.id, name: "Daniel", archived: false },
       ]);
+    });
+  });
+});
+
+describe("a change that the outbox cannot take", () => {
+  test("is said, and keeps the typed name of a new participant", async () => {
+    const database = await databaseWith();
+    breakOutbox(database);
+    await openParticipants(database);
+
+    await addParticipant("Eve");
+
+    await vi.waitFor(() => {
+      expect(screen().text()).toContain(enUS.errors.unexpected);
+    });
+    expect(screen().get<HTMLInputElement>('[data-test="new-participant-name"]').element.value).toBe("Eve");
+  });
+
+  test("is said, and keeps the name being changed", async () => {
+    const database = await databaseWith();
+    breakOutbox(database);
+    await openParticipants(database);
+
+    await rowOf("Chloé").get('[data-test="rename"]').trigger("click");
+    const field = await vi.waitFor(() => screen().get<HTMLInputElement>('[data-test="participant-name"]'));
+    await field.setValue("Clo");
+    await screen().get("form#participant-name").trigger("submit");
+
+    await vi.waitFor(() => {
+      expect(screen().text()).toContain(enUS.errors.unexpected);
+    });
+    expect(screen().get<HTMLInputElement>('[data-test="participant-name"]').element.value).toBe("Clo");
+  });
+
+  test("is said when a participant is archived", async () => {
+    const database = await databaseWith();
+    breakOutbox(database);
+    await openParticipants(database);
+
+    (await menuItem("Chloé", enUS.participants.archive)).click();
+
+    await vi.waitFor(() => {
+      expect(screen().text()).toContain(enUS.errors.unexpected);
     });
   });
 });
