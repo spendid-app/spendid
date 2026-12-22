@@ -22,6 +22,7 @@
   import { currencySymbol, formatMinor } from "../../lib/money";
   import type { SettlementPrefill } from "../../router/names";
   import type { LocalGroupView } from "../../sync/projection";
+  import ModalActions from "../ModalActions.vue";
   import { reimbursementAmountOf } from "../balance/settlement";
   import {
     previewShares,
@@ -310,7 +311,7 @@
 </script>
 
 <template>
-  <UForm :schema="schema" :state="state" class="@container flex w-full flex-col gap-5" @submit="submit">
+  <UForm :schema="schema" :state="state" class="@container flex min-h-full w-full flex-col gap-5" @submit="submit">
     <div class="grid items-start gap-4 @lg:grid-cols-2">
       <UFormField
         name="title"
@@ -517,23 +518,25 @@
       data-test="changed"
     />
 
-    <div class="flex flex-wrap justify-end gap-2">
+    <ModalActions>
       <UButton
         color="neutral"
-        variant="ghost"
+        variant="outline"
         :size="buttonSize"
+        :icon="appIcons.cancel"
         :label="t('expenseForm.cancel')"
         data-test="cancel"
         @click="emit('cancel')"
       />
       <UButton
         type="submit"
-        :icon="target.kind === 'edit' ? appIcons.editExpense : appIcons.createOrJoin"
+        :icon="target.kind === 'edit' ? appIcons.save : appIcons.createOrJoin"
         :size="buttonSize"
         :loading="saving"
-        :label="t(target.kind === 'edit' ? 'expenseForm.edit' : 'expenseForm.create')"
+        :label="t(target.kind === 'edit' ? 'expenseForm.save' : 'expenseForm.create')"
+        class="max-md:flex-1 max-md:justify-center"
         data-test="save"
       />
-    </div>
+    </ModalActions>
   </UForm>
 </template>

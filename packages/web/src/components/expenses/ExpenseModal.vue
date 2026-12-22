@@ -127,7 +127,7 @@
     :open="open"
     :title="title"
     :fullscreen="fullscreen"
-    :ui="{ content: fullscreen ? '' : 'sm:max-w-3xl' }"
+    :ui="{ content: fullscreen ? '' : 'sm:max-w-3xl', body: 'scroll-pb-20' }"
     @update:open="emit('close')"
   >
     <template #title>

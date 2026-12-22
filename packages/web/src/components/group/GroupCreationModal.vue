@@ -34,11 +34,11 @@
     :open="open"
     :title="t('groupForm.title')"
     :fullscreen="fullscreen"
-    :ui="{ content: fullscreen ? '' : 'sm:max-w-2xl lg:max-w-4xl' }"
+    :ui="{ content: fullscreen ? '' : 'sm:max-w-2xl lg:max-w-4xl', body: 'scroll-pb-20' }"
     @update:open="emit('close')"
   >
     <template #body>
-      <div class="flex flex-col gap-4">
+      <div class="flex min-h-full flex-col gap-4">
         <!-- The alert of the application is under the modal. -->
         <ApiErrorAlert />
         <GroupCreationForm :pending="pending" @create="create" @cancel="emit('close')" />

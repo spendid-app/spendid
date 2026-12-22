@@ -2,6 +2,7 @@
   import UButton from "@nuxt/ui/components/Button.vue";
   import UModal from "@nuxt/ui/components/Modal.vue";
   import { useI18n } from "vue-i18n";
+  import { appIcons } from "../../config/icons";
 
   interface ConfirmModalProps {
     open: boolean;
@@ -29,7 +30,13 @@
   <UModal :open="open" :title="title" :description="description" @update:open="onOpenChange">
     <template #footer>
       <div class="flex w-full justify-end gap-2">
-        <UButton :label="t('participants.cancel')" color="neutral" variant="ghost" @click="emit('close')" />
+        <UButton
+          :icon="appIcons.cancel"
+          :label="t('participants.cancel')"
+          color="neutral"
+          variant="outline"
+          @click="emit('close')"
+        />
         <UButton
           :icon="confirmIcon"
           :label="confirmLabel"
