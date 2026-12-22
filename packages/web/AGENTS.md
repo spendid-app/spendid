@@ -23,5 +23,6 @@ Complements the root `AGENTS.md` without repeating it.
 - A `switch` on a response enum keeps a `default` branch: a later server may send a value this version does not know.
 - Tests that call the API mock it with msw (`src/__tests__/support/api.ts`); a request without a handler fails the test.
 - Tooltips: a button that shows no text is a `TooltipButton` (`src/components/TooltipButton.vue`), whose `tooltip` is both its tooltip and its accessible name; a bare `UButton` carries a label. A button that cannot be used right now says why in its tooltip: it takes `aria-disabled` rather than `disabled`, and `TooltipButton` then opens the tooltip on a click or a tap.
+- Modals: the header holds the title only; every text, the description included, goes in the body, which the content names with `describedBy` (`src/lib/dialogDescription.ts`, model: `ConfirmModal`).
 - Overlays: a click outside a modal, a dialog or a popover always closes it; none keeps itself open, not even over a form being filled.
 - Fields: every `UFormField` of a required field has `required` (the red asterisk); an optional field has none. A field's example goes in the `placeholder` of its input (`email{'@'}example.com`, `************` for a password), never in a `hint`, which shows beside the label.

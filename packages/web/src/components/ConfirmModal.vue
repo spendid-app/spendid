@@ -1,7 +1,9 @@
 <script setup lang="ts">
   import UButton from "@nuxt/ui/components/Button.vue";
   import UModal from "@nuxt/ui/components/Modal.vue";
+  import { useId } from "vue";
   import { useI18n } from "vue-i18n";
+  import { describedBy } from "../lib/dialogDescription";
   import { appIcons } from "../config/icons";
 
   interface ConfirmModalProps {
@@ -26,9 +28,9 @@
     form = undefined,
   } = defineProps<ConfirmModalProps>();
   const emit = defineEmits<{ confirm: []; close: [] }>();
-  const slots = defineSlots<{ default?: () => unknown }>();
 
   const { t } = useI18n();
+  const descriptionId = useId();
 
   function onOpenChange(next: boolean): void {
     if (!next) {
@@ -44,9 +46,12 @@
 </script>
 
 <template>
-  <UModal :open="open" :title="title" :description="description" @update:open="onOpenChange">
-    <template v-if="slots.default" #body>
-      <slot />
+  <UModal :open="open" :title="title" :content="describedBy(descriptionId)" @update:open="onOpenChange">
+    <template #body>
+      <div class="flex flex-col gap-4">
+        <p :id="descriptionId" class="text-sm text-muted">{{ description }}</p>
+        <slot />
+      </div>
     </template>
     <template #footer>
       <div class="flex w-full justify-end gap-2">

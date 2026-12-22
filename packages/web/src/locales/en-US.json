@@ -577,7 +577,7 @@
     "deleteTitle": "Delete the group",
     "deleteDescription": "The group and its expenses disappear for every member. This cannot be undone.",
     "deleteQuestion": "Delete “{title}”?",
-    "typeTitle": "Type the title of the group to confirm",
+    "typeTitle": "To confirm, type the title of the group.",
     "errors": {
       "nameRequired": "Enter a name.",
       "nameTooLong": "A name has at most {max} characters.",

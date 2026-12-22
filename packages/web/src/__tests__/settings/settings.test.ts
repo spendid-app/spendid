@@ -556,6 +556,15 @@ describe("deleting a group", () => {
     expect(deletions.count).toBe(1);
   });
 
+  test("describes its dialog to assistive technologies", async () => {
+    await openSettings(await databaseWith());
+
+    await press("delete-group");
+
+    const id = screen().get('[role="dialog"]').attributes("aria-describedby") ?? "";
+    expect(document.getElementById(id)?.textContent).toBe(TEXTS.deleteDescription);
+  });
+
   test("is offered to the owner only, as the transfer", async () => {
     await openSettings(await databaseWith({ group: MEMBER_VIEW }));
 

@@ -45,10 +45,12 @@
       :schema="schema"
       :state="state"
       :validate-on="[]"
+      class="flex flex-col gap-4"
       data-test="delete-form"
       @submit="emit('delete')"
     >
-      <UFormField name="title" :label="t('settings.typeTitle')">
+      <p class="text-sm text-muted">{{ t("settings.typeTitle") }}</p>
+      <UFormField name="title" :label="t('groupForm.fields.title')">
         <UInput
           v-model="state.title"
           :placeholder="groupTitle"
