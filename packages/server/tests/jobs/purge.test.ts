@@ -258,9 +258,11 @@ describe.each(DATABASE_KINDS)("purge on %s", (kind) => {
         .where("id", "=", group.id)
         .executeTakeFirstOrThrow(),
     ).toEqual(counterBefore);
+    const summary = { type: "expense", title: "Dinner", amountMinor: "3000", payerIds: [group.participantId] };
+
     expect(purgedEntries.map((change) => [change.op, change.rev, change.data, change.summary])).toEqual([
-      ["upsert", null, null, { type: "expense", title: "Dinner", amountMinor: "3000" }],
-      ["delete", null, null, { type: "expense", title: "Dinner", amountMinor: "3000" }],
+      ["upsert", null, null, summary],
+      ["delete", null, null, summary],
     ]);
   });
 

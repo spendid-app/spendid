@@ -37,14 +37,15 @@ export const activityEntrySchema = z
     /**
      * Participants that the summary names, and the participant of a participant entry, each once.
      *
-     * The summary names them in `participantId`, `payerId` and `payeeId`; one deleted since is left out.
+     * The summary names them in `participantId`, `payerId`, `payeeId` and `payerIds`; one deleted since is left out.
      */
     participants: z.array(activityParticipantSchema),
     /**
      * What the entry did, as the write recorded it.
      *
-     * Identifiers, names of the changed fields, and for an expense its type, title and amount, a previous amount and
-     * the payer and payee of a reimbursement. An entry written by an older server may lack a field.
+     * Identifiers, names of the changed fields, and for an expense its type, title and amount, a previous amount, the
+     * payers of an expense (`payerIds`, in its order) and the payer and payee of a reimbursement. An entry written by an
+     * older server may lack a field.
      */
     summary: z.record(z.string(), z.unknown()),
     /** Time of the write. */

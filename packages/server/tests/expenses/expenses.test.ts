@@ -129,7 +129,7 @@ describe.each(DATABASE_KINDS)("expense mutations on %s", (kind) => {
           op: "upsert",
           actor_user_id: FIXTURE_ACTOR_ID,
           created_at: FIXTURE_NOW,
-          summary: { type: "expense", title: "Dinner", amountMinor: "1000" },
+          summary: { type: "expense", title: "Dinner", amountMinor: "1000", payerIds: [alice] },
         },
       ]);
     });
@@ -189,6 +189,7 @@ describe.each(DATABASE_KINDS)("expense mutations on %s", (kind) => {
         type: "expense",
         title: "Dinner and drinks",
         amountMinor: "2000",
+        payerIds: [alice],
         previousAmountMinor: "1000",
         fields: ["title", "amountMinor", "payers", "shares"],
       });
@@ -216,6 +217,7 @@ describe.each(DATABASE_KINDS)("expense mutations on %s", (kind) => {
         type: "expense",
         title: "Dinner",
         amountMinor: "1000",
+        payerIds: [alice],
         fields: ["splitMethod", "shares"],
       });
     });
@@ -231,6 +233,7 @@ describe.each(DATABASE_KINDS)("expense mutations on %s", (kind) => {
         type: "expense",
         title: "Dinner",
         amountMinor: "3000",
+        payerIds: [alice],
         fields: [],
       });
     });
@@ -414,7 +417,7 @@ describe.each(DATABASE_KINDS)("expense mutations on %s", (kind) => {
         op: "delete",
         actor_user_id: FIXTURE_ACTOR_ID,
         created_at: deletedAt,
-        summary: { type: "expense", title: "Dinner", amountMinor: "1000" },
+        summary: { type: "expense", title: "Dinner", amountMinor: "1000", payerIds: [alice] },
       });
     });
 

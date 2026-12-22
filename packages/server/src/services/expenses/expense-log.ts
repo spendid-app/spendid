@@ -1,6 +1,7 @@
 import type { LoggedExpense } from "../../models/expenses";
 import type { LogEntry } from "../../repositories/change-log";
 import { logEntry } from "../groups/log-entries";
+import { compareByParticipant } from "./participant-ids";
 import type { LogContext, LogSummary } from "../groups/log-entries";
 
 /** What an edit of an expense changed: the names of the fields, and the amount the expense had before. */
@@ -23,6 +24,16 @@ function reimbursementParties(expense: LoggedExpense): LogSummary {
   return payerId === undefined || payeeId === undefined ? {} : { payerId, payeeId };
 }
 
+/**
+ * Names the participants who paid an expense, by their identifiers, in the order of the stored expense.
+ *
+ * A stored expense lists its payers by participant, so that the creation, an edit and the delete of the same expense
+ * name its payers in the same order. A reimbursement names its single payer as `payerId` instead, next to its payee.
+ */
+function expensePayers(expense: LoggedExpense): LogSummary {
+  return { payerIds: expense.payers.toSorted(compareByParticipant).map((payer) => payer.participantId) };
+}
+
 function editSummary(expense: LoggedExpense, edit: ExpenseEdit | undefined): LogSummary {
   if (edit === undefined) {
     return {};
@@ -42,8 +53,8 @@ function editSummary(expense: LoggedExpense, edit: ExpenseEdit | undefined): Log
  * Builds the log row of a write of an expense, whose summary names the expense for the activity feed.
  *
  * The summary keeps the kind, the title and the amount, as a decimal string, so that the row still says what the
- * expense was once the purge of the tombstones removes its data; a reimbursement also names its payer and its payee,
- * and an edit the changed fields and the amount before it, when the edit changed it. Participants are named by their
+ * expense was once the purge of the tombstones removes its data; an expense also names its payers, a reimbursement its
+ * payer and its payee, and an edit the changed fields and the amount before it, when the edit changed it. Participants are named by their
  * identifiers only, never by their names.
  *
  * @param expense - Expense as it stands after the write; the deleted version for a delete.
@@ -61,7 +72,7 @@ export function expenseLogEntry(
     type: expense.type,
     title: expense.title,
     amountMinor: String(expense.amountMinor),
-    ...(expense.type === "reimbursement" ? reimbursementParties(expense) : {}),
+    ...(expense.type === "reimbursement" ? reimbursementParties(expense) : expensePayers(expense)),
     ...editSummary(expense, edit),
   });
 }
