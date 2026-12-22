@@ -267,6 +267,17 @@ describe.each(DATABASE_KINDS)("members of a group on %s", (kind) => {
       expect(preview.status).toBe(404);
     });
 
+    test("leaves a group of a single member out of the list of its owner, who gets 410 on it", async () => {
+      const { group } = await sharedGroup([]);
+
+      await deleteGroup(group.id, owner);
+
+      const list = await app.request(`${API_PREFIX}/groups`, { headers: bearer(owner.token) });
+
+      expect(groupPageSchema.parse(await list.json()).items.map((item) => item.id)).not.toContain(group.id);
+      expect((await readGroup(group.id, owner)).status).toBe(410);
+    });
+
     test("answers 204 and logs the error of a listener of the group log that throws after the commit", async () => {
       const { group } = await sharedGroup([]);
       const failingApp = createAccountsApp(
