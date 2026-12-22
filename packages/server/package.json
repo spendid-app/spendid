@@ -11,7 +11,7 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@better-auth/core": "1.7.29",
+    "@better-auth/core": "1.7.30",
     "@hono/bun": "1.0.2",
     "@hono/zod-openapi": "1.6.4",
     "@loglayer/transport-logtape": "2.3.0",
@@ -19,11 +19,11 @@
     "@logtape/redaction": "2.4.3",
     "@spendid/core": "workspace:*",
     "@spendid/shared": "workspace:*",
-    "better-auth": "1.7.29",
+    "better-auth": "1.7.30",
     "hono": "5.0.5",
     "kysely": "0.29.9",
     "loglayer": "9.4.0",
-    "nodemailer": "10.6.4",
+    "nodemailer": "10.6.7",
     "pg": "8.23.1",
     "sharp": "0.35.6",
     "web-push": "4.0.0",
@@ -33,6 +33,6 @@
     "@spendid/client": "workspace:*",
     "@spendid/fixtures": "workspace:*",
     "@types/pg": "8.23.1",
-    "playwright": "1.65.2"
+    "playwright": "1.66.0"
   }
 }
