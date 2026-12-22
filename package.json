@@ -39,10 +39,10 @@
   "devDependencies": {
     "@types/bun": "1.4.5",
     "github-slugger": "2.0.0",
-    "knip": "6.53.0",
-    "marked": "18.4.0",
-    "oxfmt": "0.81.0",
-    "oxlint": "1.96.0",
+    "knip": "6.56.0",
+    "marked": "18.4.2",
+    "oxfmt": "0.83.0",
+    "oxlint": "1.98.0",
     "oxlint-tsgolint": "7.0.2009",
     "typescript": "7.0.2"
   },
