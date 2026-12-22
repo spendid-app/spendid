@@ -2,16 +2,16 @@ import { AVATAR_MAX_BYTES, ACCOUNT_DELETION_DELAY_DAYS, BYTES_PER_MIB } from "@s
 import { schemas, type User } from "@spendid/client";
 import { DOMWrapper, flushPromises, type VueWrapper } from "@vue/test-utils";
 import { http, HttpResponse, type HttpHandler, type JsonBodyType } from "msw";
-import { describe, expect, test, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { AUTH_BASE_PATH } from "../../config/api";
-import { LICENSE_ID } from "../../config/links";
+import { LICENSE_ID, releaseUrl } from "../../config/links";
 import enUS from "../../locales/en-US.json";
 import { REDIRECT_QUERY, ROUTE_NAMES } from "../../router/names";
 import { usePreferencesStore } from "../../stores/preferences";
 import type { LocalDatabase } from "../../sync/database";
 import { synchronizeGroup } from "../../sync/synchronize";
 import { writeChange } from "../../sync/write";
-import { API_URL, errorResponse, useMockedApi } from "../support/api";
+import { API_URL, errorResponse, serverInfo, serverInfoHandler, useMockedApi } from "../support/api";
 import { useNodeFiles } from "../support/files";
 import { emptyLocalDatabase } from "../support/localDatabase";
 import {
@@ -84,18 +84,35 @@ async function alertText(): Promise<string> {
   return await vi.waitFor(() => screen().get('[role="alert"]').text());
 }
 
-async function saveName(name: string): Promise<void> {
-  const form = screen().get('[data-test="profile"]');
-  await form.get("input").setValue(name);
-  await form.trigger("submit");
+function nameInput(): Omit<DOMWrapper<HTMLInputElement>, "exists"> {
+  return screen().get<HTMLInputElement>('[data-test="profile"] input[autocomplete="nickname"]');
+}
+
+async function save(): Promise<void> {
+  await screen().get('[data-test="profile"]').trigger("submit");
   await flushPromises();
 }
 
-async function choosePhoto(file: File): Promise<void> {
+async function saveName(name: string): Promise<void> {
+  await nameInput().setValue(name);
+  await save();
+}
+
+/** Chooses a file in the dialog of the system, which opens the framing of a photo. */
+async function pickPhoto(file: File): Promise<void> {
   const input = screen().get<HTMLInputElement>('input[type="file"]');
   Object.defineProperty(input.element, "files", { configurable: true, value: [file] });
   await input.trigger("change");
   await flushPromises();
+}
+
+/** Chooses a file and keeps it as it is first framed. */
+async function choosePhoto(file: File): Promise<void> {
+  await pickPhoto(file);
+  await vi.waitFor(() => {
+    expect(screen().get('[data-test="apply-photo"]').attributes("disabled")).toBeUndefined();
+  });
+  await press("apply-photo");
 }
 
 function photoFile(type = "image/png", size = 3): File {
@@ -107,16 +124,15 @@ function shownPhoto(): string | undefined {
   return document.querySelector('[data-test="photo"] img')?.getAttribute("src") ?? undefined;
 }
 
-function chooseLanguage(wrapper: VueWrapper, language: string): void {
-  const select = wrapper
-    .findAllComponents({ name: "Select" })
-    .find((each) => each.vm.$attrs["data-test"] === "language");
+/** Picks a value in a select, whose list jsdom cannot open. */
+function choose(wrapper: VueWrapper, name: string, value: string): void {
+  const select = wrapper.findAllComponents({ name: "Select" }).find((each) => each.vm.$attrs["data-test"] === name);
 
   if (select === undefined) {
-    throw new Error("The language has no select.");
+    throw new Error(`No select is named ${name}.`);
   }
 
-  select.vm.$emit("update:modelValue", language);
+  select.vm.$emit("update:modelValue", value);
 }
 
 async function press(name: string): Promise<void> {
@@ -137,7 +153,7 @@ describe("display name", () => {
 
     await vi.waitFor(() => {
       expect(received).toEqual([{ displayName: "Ana Maria" }]);
-      expect(screen().get<HTMLInputElement>('[data-test="profile"] input').element.value).toBe("Ana Maria");
+      expect(nameInput().element.value).toBe("Ana Maria");
     });
   });
 
@@ -183,7 +199,7 @@ describe("display name", () => {
     await vi.waitFor(() => {
       expect(screen().get('[role="dialog"] [role="alert"]').text()).toContain(enUS.errors.unreachable);
     });
-    expect(screen().get<HTMLInputElement>('[data-test="profile"] input').element.value).toBe("Ana Maria");
+    expect(nameInput().element.value).toBe("Ana Maria");
   });
 
   test("no longer reports a failure once the change went through", async () => {
@@ -227,69 +243,176 @@ describe("display name", () => {
   });
 });
 
+/** Answers the replacements of the photo, and keeps the type of each request. */
+function servePhoto(): (string | undefined)[] {
+  const received: (string | undefined)[] = [];
+  server.use(
+    http.put(PHOTO_URL, ({ request }) => {
+      received.push(request.headers.get("content-type")?.split(";")[0]);
+
+      return HttpResponse.json(WITH_PHOTO);
+    }),
+  );
+
+  return received;
+}
+
+/** Answers the removals of the photo, and counts them. */
+function serveRemoval(): { count: number } {
+  const requests = { count: 0 };
+  server.use(
+    http.delete(PHOTO_URL, () => {
+      requests.count += 1;
+
+      return new HttpResponse(null, { status: 204 });
+    }),
+  );
+
+  return requests;
+}
+
+function hasPreview(): boolean {
+  return screen().find('[data-test="photo-preview"]').exists();
+}
+
 describe("profile photo", () => {
   useNodeFiles();
+  /* jsdom draws no image: the decoding of a file and the canvas that shows it stand in. */
+  beforeEach(() => {
+    vi.stubGlobal("createImageBitmap", () => Promise.resolve({ width: 4, height: 2, close: vi.fn() }));
+    vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(null);
+    vi.spyOn(HTMLCanvasElement.prototype, "toBlob").mockImplementation((callback) => {
+      callback(new Blob(["framed"], { type: "image/png" }));
+    });
+  });
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
 
-  test("is sent, then shown at an address that the page loads again after each change", async () => {
-    const received: (string | undefined)[] = [];
-    server.use(
-      http.put(PHOTO_URL, ({ request }) => {
-        received.push(request.headers.get("content-type")?.split(";")[0]);
-
-        return HttpResponse.json(WITH_PHOTO);
-      }),
-    );
+  test("is previewed, and sent only once saved", async () => {
+    const received = servePhoto();
     await openAccount();
-    expect(shownPhoto()).toBeUndefined();
 
     await choosePhoto(photoFile());
+
+    expect(hasPreview()).toBe(true);
+    expect(received).toEqual([]);
+
+    await save();
+
+    await vi.waitFor(() => {
+      expect(shownPhoto()).toContain(WITH_PHOTO.avatarUrl);
+      expect(hasPreview()).toBe(false);
+    });
+    expect(received).toEqual(["multipart/form-data"]);
+  });
+
+  test("shows at an address that the page loads again after each change", async () => {
+    servePhoto();
+    await openAccount();
+
+    await choosePhoto(photoFile());
+    await save();
     const first = await vi.waitFor(() => {
       expect(shownPhoto()).toBeDefined();
 
       return shownPhoto();
     });
     await choosePhoto(photoFile());
+    await save();
 
     await vi.waitFor(() => {
+      expect(shownPhoto()).toBeDefined();
       expect(shownPhoto()).not.toBe(first);
     });
-    expect(first).toContain(WITH_PHOTO.avatarUrl);
-    expect(received).toEqual(["multipart/form-data", "multipart/form-data"]);
   });
 
-  test("is removed", async () => {
-    let removals = 0;
-    server.use(
-      http.delete(PHOTO_URL, () => {
-        removals += 1;
-
-        return new HttpResponse(null, { status: 204 });
-      }),
-    );
+  test("is removed only once saved", async () => {
+    const requests = serveRemoval();
     await openAccount(WITH_PHOTO);
     expect(shownPhoto()).toBe(WITH_PHOTO.avatarUrl);
 
     await press("remove-photo");
 
+    expect(shownPhoto()).toBeUndefined();
+    expect(requests.count).toBe(0);
+
+    await save();
+
     await vi.waitFor(() => {
-      expect(shownPhoto()).toBeUndefined();
+      expect(requests.count).toBe(1);
+      expect(screen().find('[data-test="add-photo"]').exists()).toBe(true);
     });
-    expect(removals).toBe(1);
   });
 
-  test.each([
-    ["another type of file", (): File => photoFile("image/gif"), TEXTS.errors.photoType],
-    [
-      "a file over the limit",
-      (): File => photoFile("image/png", AVATAR_MAX_BYTES + 1),
-      filled(TEXTS.errors.photoSize, { max: AVATAR_MAX_BYTES / BYTES_PER_MIB }),
-    ],
-  ])("refuses %s, without sending it", async (_case, file, message) => {
+  test("comes back, as the name does, when the changes are cancelled", async () => {
+    const received = servePhoto();
+    const requests = serveRemoval();
+    await openAccount(WITH_PHOTO);
+    await nameInput().setValue("Ana Maria");
+    await press("remove-photo");
+
+    await press("cancel-profile");
+
+    expect(shownPhoto()).toBe(WITH_PHOTO.avatarUrl);
+    expect(nameInput().element.value).toBe(WITH_PHOTO.displayName);
+    await save();
+    expect(received).toEqual([]);
+    expect(requests.count).toBe(0);
+  });
+
+  test("leaves nothing to save once a chosen one is dropped, without a saved one", async () => {
+    await openAccount();
+    await choosePhoto(photoFile());
+
+    await press("remove-photo");
+
+    expect(hasPreview()).toBe(false);
+    expect(screen().get('[data-test="save-profile"]').attributes("aria-disabled")).toBe("true");
+  });
+
+  test("refuses another type of file as soon as it is chosen", async () => {
     await openAccount();
 
-    await choosePhoto(file());
+    await pickPhoto(photoFile("image/gif"));
 
-    expect(screen().get('[data-test="photo"]').text()).toContain(message);
+    expect(screen().get('[data-test="photo"]').text()).toContain(TEXTS.errors.photoType);
+    expect(screen().find('[data-test="photo-editor"]').exists()).toBe(false);
+  });
+
+  test("takes a file over the limit, which its framing makes small enough", async () => {
+    const received = servePhoto();
+    await openAccount();
+
+    await choosePhoto(photoFile("image/png", AVATAR_MAX_BYTES + 1));
+    await save();
+
+    await vi.waitFor(() => {
+      expect(received).toEqual(["multipart/form-data"]);
+    });
+  });
+
+  test("stays as it was when its framing is cancelled", async () => {
+    await openAccount();
+    await pickPhoto(photoFile());
+
+    await press("cancel-framing");
+
+    expect(screen().find('[data-test="photo-editor"]').exists()).toBe(false);
+    expect(hasPreview()).toBe(false);
+    expect(screen().get('[data-test="save-profile"]').attributes("aria-disabled")).toBe("true");
+  });
+
+  test("refuses a file that holds no image", async () => {
+    vi.stubGlobal("createImageBitmap", () => Promise.reject(new Error("Not an image.")));
+    await openAccount();
+
+    await pickPhoto(photoFile());
+
+    await vi.waitFor(() => {
+      expect(screen().get('[data-test="photo"]').text()).toContain(TEXTS.errors.photoUnreadable);
+      expect(screen().find('[data-test="photo-editor"]').exists()).toBe(false);
+    });
   });
 
   test.each([
@@ -300,21 +423,81 @@ describe("profile photo", () => {
     await openAccount();
 
     await choosePhoto(photoFile());
+    await save();
 
     await vi.waitFor(() => {
       expect(screen().get('[data-test="photo"]').text()).toContain(message);
     });
+    expect(hasPreview()).toBe(false);
     expect(screen().text()).not.toContain(enUS.errors.codes.invalidRequest);
     expect(screen().text()).not.toContain(enUS.errors.codes.payloadTooLarge);
   });
 
-  test("reports any other failure in the alert of the application", async () => {
+  test("stays chosen after any other failure, reported in the alert of the application", async () => {
     server.use(http.put(PHOTO_URL, () => errorResponse(429, "rate_limited")));
     await openAccount();
 
     await choosePhoto(photoFile());
+    await save();
 
     expect(await alertText()).toContain(enUS.errors.codes.rateLimited);
+    expect(hasPreview()).toBe(true);
+  });
+});
+
+/** Shows a tab of the settings. */
+async function openTab(name: string): Promise<void> {
+  const tab = screen()
+    .findAll('[role="tab"]')
+    .find((each) => each.text() === name);
+
+  if (tab === undefined) {
+    throw new Error(`No tab is named ${name}.`);
+  }
+
+  await tab.trigger("mousedown", { button: 0 });
+  await flushPromises();
+  expect(tab.attributes("data-state")).toBe("active");
+}
+
+describe("tabs", () => {
+  test("keep what was typed while another one shows", async () => {
+    await openAccount();
+    await nameInput().setValue("Ana Maria");
+
+    await openTab(TEXTS.about);
+    await openTab(TEXTS.profile);
+
+    expect(nameInput().element.value).toBe("Ana Maria");
+  });
+
+  test.each([
+    ["the page of a phone", WIDTHS.phone],
+    ["the modal of a large window", WIDTHS.large],
+  ])("are named in the address of %s", async (_case, width) => {
+    const { router } = await openAccount(PROFILE, width);
+
+    await openTab(TEXTS.about);
+
+    expect(router.currentRoute.value.fullPath).toBe("/account?tab=about");
+
+    await openTab(TEXTS.profile);
+
+    expect(router.currentRoute.value.fullPath).toBe("/account");
+  });
+
+  test.each([
+    ["the one that its address names", "/account?tab=preferences", TEXTS.preferences],
+    ["the first one for an unknown name", "/account?tab=unknown", TEXTS.profile],
+  ])("open on %s", async (_case, path, name) => {
+    setWindowWidth(WIDTHS.phone);
+    server.use(...shellHandlers());
+
+    await mountShellAt(path);
+
+    await vi.waitFor(() => {
+      expect(screen().get('[role="tab"][data-state="active"]').text()).toBe(name);
+    });
   });
 });
 
@@ -323,7 +506,7 @@ describe("language and theme", () => {
     const received = serveProfileChanges();
     const { wrapper } = await openAccount();
 
-    chooseLanguage(wrapper, "fr-FR");
+    choose(wrapper, "language", "fr-FR");
 
     await vi.waitFor(() => {
       expect(document.documentElement.lang).toBe("fr-FR");
@@ -335,7 +518,7 @@ describe("language and theme", () => {
     const received = serveProfileChanges();
     const { wrapper } = await openAccount();
 
-    chooseLanguage(wrapper, "en-US");
+    choose(wrapper, "language", "en-US");
 
     await vi.waitFor(() => {
       expect(usePreferencesStore().localePreference).toBe("en-US");
@@ -347,7 +530,7 @@ describe("language and theme", () => {
     server.use(http.patch(PROFILE_URL, () => HttpResponse.error()));
     const { wrapper } = await openAccount();
 
-    chooseLanguage(wrapper, "fr-FR");
+    choose(wrapper, "language", "fr-FR");
 
     expect(await alertText()).toContain(enUS.errors.unreachable);
     expect(usePreferencesStore().localePreference).toBe("system");
@@ -367,9 +550,9 @@ describe("language and theme", () => {
   });
 
   test("the theme changes on this device", async () => {
-    await openAccount();
+    const { wrapper } = await openAccount();
 
-    await screen().get('[data-test="theme"] [role="radio"][value="dark"]').trigger("click");
+    choose(wrapper, "theme", "dark");
 
     await vi.waitFor(() => {
       expect(document.documentElement.classList.contains("dark")).toBe(true);
@@ -615,13 +798,31 @@ describe("deletion of the account", () => {
   });
 });
 
-test("about names the server, its version and the license", async () => {
-  await openAccount();
+describe("about", () => {
+  test("names the server, its version and the license", async () => {
+    await openAccount();
 
-  await vi.waitFor(() => {
-    expect(screen().get('main [data-test="instance"]').text()).toBe(
-      `${window.location.host} · version ${import.meta.env.APP_VERSION}`,
+    await vi.waitFor(() => {
+      expect(screen().get('main [data-test="server-version"] a').attributes("href")).toBe(
+        releaseUrl(import.meta.env.APP_VERSION),
+      );
+    });
+    expect(screen().get('main [data-test="server-address"]').text()).toBe(window.location.origin);
+    expect(screen().get("main").text()).toContain(LICENSE_ID);
+  });
+
+  test("lists what the server offers, and its limits", async () => {
+    const info = serverInfo({ registration: "invite", sendsEmails: true, pushProviders: ["webpush", "fcm"] });
+    server.use(serverInfoHandler(info));
+    await openAccount();
+
+    const capabilities = await vi.waitFor(() => screen().get('main [data-test="server-capabilities"]').text());
+
+    expect(capabilities).toContain(enUS.auth.instance.status.invite);
+    expect(capabilities).toContain(enUS.auth.instance.status.enabled);
+    expect(capabilities).toContain([TEXTS.server.pushProviders.webpush, TEXTS.server.pushProviders.fcm].join(", "));
+    expect(screen().get('main [data-test="server-limits"]').text()).toContain(
+      info.limits.expensesPerGroup.toLocaleString("en-US"),
     );
   });
-  expect(screen().get("main").text()).toContain(LICENSE_ID);
 });

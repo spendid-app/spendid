@@ -21,8 +21,7 @@
 </script>
 
 <template>
-  <section class="flex flex-col gap-1" aria-labelledby="account-security">
-    <h2 id="account-security" class="font-semibold">{{ t("account.security") }}</h2>
+  <div class="flex flex-col">
     <ul class="flex flex-col">
       <ActionRow
         :title="t('auth.fields.password')"
@@ -55,5 +54,5 @@
       @confirm="confirmDeletion"
       @close="dialog = undefined"
     />
-  </section>
+  </div>
 </template>

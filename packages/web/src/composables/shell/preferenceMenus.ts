@@ -11,8 +11,8 @@ import {
   type ThemePreference,
 } from "../../stores/preferences";
 
-/** Icon of each theme in its menu. */
-const THEME_ICONS: Record<ThemePreference, string> = {
+/** Icon of each theme where it is chosen. */
+export const THEME_ICONS: Record<ThemePreference, string> = {
   system: appIcons.themeSystem,
   light: appIcons.themeLight,
   dark: appIcons.themeDark,

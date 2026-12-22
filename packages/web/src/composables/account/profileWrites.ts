@@ -22,6 +22,9 @@ import { useProfilePhotoStore } from "../../stores/profilePhoto";
  */
 export type PhotoRefusal = "type" | "image" | "size";
 
+/** What came of a change of the photo. A failure other than a refusal of the file is reported as any other. */
+type PhotoOutcome = "saved" | "failed" | PhotoRefusal;
+
 /**
  * What changes the profile of the account, online.
  *
@@ -38,9 +41,8 @@ interface ProfileWrites {
    */
   chooseLanguage: (choice: LocalePreference) => Promise<void>;
   savingLanguage: ComputedRef<boolean>;
-  /** Replaces the photo, and resolves why the server refused it, if it did because of the file. */
-  replacePhoto: (file: File) => Promise<PhotoRefusal | undefined>;
-  removePhoto: () => Promise<void>;
+  replacePhoto: (file: File) => Promise<PhotoOutcome>;
+  removePhoto: () => Promise<PhotoOutcome>;
   /** Whether a change of the photo is under way. */
   savingPhoto: ComputedRef<boolean>;
 }
@@ -108,20 +110,21 @@ export function useProfileWrites(): ProfileWrites {
       }
     },
     savingLanguage: translation.isLoading,
-    async replacePhoto(file: File): Promise<PhotoRefusal | undefined> {
+    async replacePhoto(file: File): Promise<PhotoOutcome> {
       errors.dismiss();
 
       try {
         await replacement.mutateAsync({ body: { file } });
 
-        return undefined;
+        return "saved";
       } catch (error) {
-        return photoRefusalOf(error);
+        return photoRefusalOf(error) ?? "failed";
       }
     },
-    async removePhoto(): Promise<void> {
+    async removePhoto(): Promise<PhotoOutcome> {
       errors.dismiss();
-      await succeeded(removal.mutateAsync({}));
+
+      return (await succeeded(removal.mutateAsync({}))) ? "saved" : "failed";
     },
     savingPhoto: computed(() => replacement.isLoading.value || removal.isLoading.value),
   };

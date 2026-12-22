@@ -9,7 +9,7 @@
     "createOrJoin": "Create or join",
     "createOrJoinGroup": "Create or join a group",
     "account": "Account",
-    "accountSettings": "Account settings",
+    "accountSettings": "Settings",
     "theme": "Theme",
     "themes": {
       "system": "System",
@@ -149,13 +149,12 @@
     "dropDuplicate": "Drop mine"
   },
   "account": {
-    "title": "Account settings",
+    "title": "Settings",
     "security": "Account",
     "profile": "Profile",
-    "photo": "Photo",
     "addPhoto": "Add a photo",
-    "changePhoto": "Change",
-    "removePhoto": "Remove",
+    "changePhoto": "Change the photo",
+    "removePhoto": "Remove the photo",
     "preferences": "Preferences",
     "languageHelp": "The server also writes its e-mails to you in this language.",
     "languageGap": "Your account, and so its e-mails, use {language}.",
@@ -172,10 +171,38 @@
     "deleteDescription": "Every device is signed out now, and the account is deleted in {days} days: signing in before then cancels the deletion. Your participants and your expenses stay in their groups, with no account.",
     "about": "About",
     "license": "spendid is free software, under the {license} license.",
+    "editor": {
+      "title": "Adjust the photo",
+      "description": "Drag the photo to move it.",
+      "preview": "Photo to adjust",
+      "zoom": "Zoom",
+      "rotateLeft": "Rotate left",
+      "rotateRight": "Rotate right",
+      "apply": "Apply"
+    },
+    "server": {
+      "address": "Server address",
+      "version": "Version",
+      "capabilities": "Capabilities",
+      "push": "Push notifications",
+      "pushProviders": {
+        "webpush": "Web Push",
+        "unifiedpush": "UnifiedPush",
+        "fcm": "Firebase"
+      },
+      "limits": "Limits",
+      "participantsPerGroup": "Participants per group",
+      "expensesPerGroup": "Expenses per group",
+      "categoriesPerGroup": "Categories per group",
+      "photosPerExpense": "Photos per expense",
+      "photoSize": "Size of a photo",
+      "mebibytes": "{size} MiB"
+    },
     "errors": {
       "photoType": "Choose a JPEG, PNG or WebP image.",
       "photoRefused": "The server cannot use this image. Choose a JPEG, PNG or WebP image that opens and is not too large in width and height.",
-      "photoSize": "Choose a photo of at most {max} MiB."
+      "photoSize": "Choose a photo of at most {max} MiB.",
+      "photoUnreadable": "This photo cannot be opened: it is damaged or too large."
     }
   },
   "emojiPicker": {

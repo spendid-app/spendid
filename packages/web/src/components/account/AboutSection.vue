@@ -3,33 +3,34 @@
   import { useI18n } from "vue-i18n";
   import { appIcons } from "../../config/icons";
   import { DOCUMENTATION_URL, LICENSE_ID, REPOSITORY_URL } from "../../config/links";
-  import InstanceVersion from "../auth/InstanceVersion.vue";
+  import ServerDetails from "./ServerDetails.vue";
 
   const { t } = useI18n();
 </script>
 
 <template>
-  <section class="flex flex-col gap-3" aria-labelledby="account-about">
-    <h2 id="account-about" class="font-semibold">{{ t("account.about") }}</h2>
-    <InstanceVersion />
-    <p class="text-sm text-muted">{{ t("account.license", { license: LICENSE_ID }) }}</p>
-    <div class="flex flex-wrap gap-2">
-      <UButton
-        color="neutral"
-        variant="outline"
-        :icon="appIcons.repository"
-        :to="REPOSITORY_URL"
-        target="_blank"
-        :label="t('auth.repository')"
-      />
-      <UButton
-        color="neutral"
-        variant="outline"
-        :icon="appIcons.documentation"
-        :to="DOCUMENTATION_URL"
-        target="_blank"
-        :label="t('auth.documentation')"
-      />
+  <div class="flex flex-col gap-4">
+    <ServerDetails />
+    <div class="flex flex-col gap-3 border-t border-default pt-4">
+      <p class="text-sm text-muted">{{ t("account.license", { license: LICENSE_ID }) }}</p>
+      <div class="flex flex-wrap gap-2">
+        <UButton
+          color="neutral"
+          variant="outline"
+          :icon="appIcons.repository"
+          :to="REPOSITORY_URL"
+          target="_blank"
+          :label="t('auth.repository')"
+        />
+        <UButton
+          color="neutral"
+          variant="outline"
+          :icon="appIcons.documentation"
+          :to="DOCUMENTATION_URL"
+          target="_blank"
+          :label="t('auth.documentation')"
+        />
+      </div>
     </div>
-  </section>
+  </div>
 </template>

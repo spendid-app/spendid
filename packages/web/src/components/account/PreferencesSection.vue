@@ -1,11 +1,11 @@
 <script setup lang="ts">
   import UButton from "@nuxt/ui/components/Button.vue";
   import UFormField from "@nuxt/ui/components/FormField.vue";
-  import URadioGroup from "@nuxt/ui/components/RadioGroup.vue";
   import USelect from "@nuxt/ui/components/Select.vue";
   import { computed } from "vue";
   import { useI18n } from "vue-i18n";
   import { useProfileWrites } from "../../composables/account/profileWrites";
+  import { THEME_ICONS } from "../../composables/shell/preferenceMenus";
   import { APP_LOCALES } from "../../config/i18n";
   import { appIcons } from "../../config/icons";
   import { localeAutonym } from "../../i18n";
@@ -24,6 +24,12 @@
     account: string;
     device: string;
   }
+
+  /** Tints the current choice in the list of a select, which its check mark alone does not set apart enough. */
+  const SELECT_UI = {
+    item: "data-[state=checked]:font-semibold data-[state=checked]:text-primary! data-[state=checked]:before:bg-primary/10!",
+    itemLeadingIcon: "group-data-[state=checked]:text-primary!",
+  };
 
   const { t } = useI18n();
   const preferences = usePreferencesStore();
@@ -50,18 +56,20 @@
     { value: "system", label: t("nav.browserLanguage") },
     ...APP_LOCALES.map((locale) => ({ value: locale, label: localeAutonym(locale) })),
   ]);
-  const themes = computed(() => THEME_PREFERENCES.map((value) => ({ value, label: t(`nav.themes.${value}`) })));
+  const themes = computed(() =>
+    THEME_PREFERENCES.map((value) => ({ value, label: t(`nav.themes.${value}`), icon: THEME_ICONS[value] })),
+  );
 </script>
 
 <template>
-  <section class="flex flex-col gap-4" aria-labelledby="account-preferences">
-    <h2 id="account-preferences" class="font-semibold">{{ t("account.preferences") }}</h2>
+  <div class="flex flex-col gap-4">
     <UFormField :label="t('nav.language')" :help="sendsEmails === true ? t('account.languageHelp') : undefined">
       <USelect
         :model-value="preferences.localePreference"
         :items="languages"
         :loading="savingLanguage"
         :disabled="savingLanguage"
+        :ui="SELECT_UI"
         class="w-full"
         data-test="language"
         @update:model-value="chooseLanguage"
@@ -79,14 +87,15 @@
         @click="chooseLanguage(preferences.localePreference)"
       />
     </div>
-    <URadioGroup
-      v-model="preferences.theme"
-      :items="themes"
-      :legend="t('nav.theme')"
-      orientation="horizontal"
-      variant="table"
-      indicator="hidden"
-      data-test="theme"
-    />
-  </section>
+    <UFormField :label="t('nav.theme')">
+      <USelect
+        v-model="preferences.theme"
+        :items="themes"
+        :icon="THEME_ICONS[preferences.theme]"
+        :ui="SELECT_UI"
+        class="w-full"
+        data-test="theme"
+      />
+    </UFormField>
+  </div>
 </template>

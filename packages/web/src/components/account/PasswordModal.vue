@@ -9,7 +9,7 @@
   import { apiFailureOf, AuthError, changePassword } from "../../api/auth";
   import { ApiError } from "../../api/errors";
   import { useAuthSubmit } from "../../composables/auth/authSubmit";
-  import { appIcons } from "../../config/icons";
+  import { appIcons, uiIcons } from "../../config/icons";
   import { useApiErrorHandler } from "../../plugins/data";
   import AuthFailureAlert from "../auth/AuthFailureAlert.vue";
   import { passwordChangeSchema, type PasswordChangeForm, type PasswordChangeValues } from "../auth/schemas";
@@ -42,7 +42,7 @@
   }
 
   const { pending, failure, submit, dismiss } = useAuthSubmit(change, () => {
-    toast.add({ title: t("account.passwordChanged"), color: "success", icon: appIcons.save });
+    toast.add({ title: t("account.passwordChanged"), color: "success", icon: uiIcons.success });
     emit("close");
   });
 
