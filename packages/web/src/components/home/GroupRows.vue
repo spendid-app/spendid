@@ -476,7 +476,7 @@
     </UTable>
   </UContextMenu>
 
-  <ul v-else :aria-label="label" class="divide-y divide-(--ui-border)/60">
+  <ul v-else :aria-label="label">
     <!-- A long press opens the menu on a touch screen, so it must not select text or open the preview of the link. -->
     <UContextMenu
       v-for="row in rows"
