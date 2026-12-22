@@ -239,6 +239,8 @@
     "requestNewLink": "Ask for a new link",
     "confirmEmailTitle": "Confirm your e-mail address",
     "confirmEmail": "We sent a link to {email}. Open it to confirm your address, then sign in.",
+    "confirmEmailInvited": "We sent a link to {email}. Open it to confirm your address, then sign in from this page to go back to your invitation.",
+    "invited": "You are invited to a group. Once signed in, you choose who you are in it.",
     "registrationClosed": "Registration is closed on this server. Ask its administrator for an account.",
     "instanceVersion": "{instance} · version {version}",
     "instance": {
@@ -471,6 +473,21 @@
     "shareQr": "Share QR code",
     "copyQrFailed": "The QR code could not be copied.",
     "shareQrFailed": "The QR code could not be shared."
+  },
+  "join": {
+    "title": "Join “{title}”",
+    "who": "Who are you?",
+    "whoHelp": "These participants have no account yet.",
+    "someoneElse": "Someone else",
+    "noneFree": "Every participant already has an account: you join as a new one.",
+    "name": "Your name in the group",
+    "namePlaceholder": "Name",
+    "submit": "Join",
+    "cancel": "Cancel",
+    "choiceRequired": "Choose who you are.",
+    "invalidTitle": "This invitation link does not work",
+    "invalidDescription": "It is incomplete, or it was replaced by a new one. Ask a member of the group for the current link.",
+    "toOverview": "Go to the overview"
   },
   "expenses": {
     "emptyTitle": "No expenses yet",

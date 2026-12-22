@@ -6,7 +6,7 @@
   import UInput from "@nuxt/ui/components/Input.vue";
   import { reactive, shallowRef } from "vue";
   import { useI18n } from "vue-i18n";
-  import { useRouter } from "vue-router";
+  import { useRoute, useRouter } from "vue-router";
   import { requestPasswordReset } from "../api/auth";
   import AuthFailureAlert from "../components/auth/AuthFailureAlert.vue";
   import { forgotPasswordSchema, type ForgotPasswordForm, type ForgotPasswordValues } from "../components/auth/schemas";
@@ -16,6 +16,7 @@
   import { ROUTE_NAMES } from "../router/names";
 
   const { t } = useI18n();
+  const route = useRoute();
   const router = useRouter();
   const { sendsEmails } = useServerInfo();
 
@@ -68,7 +69,7 @@
       block
       color="primary"
       data-test="back-to-sign-in"
-      :to="{ name: ROUTE_NAMES.signIn }"
+      :to="{ name: ROUTE_NAMES.signIn, query: route.query }"
       :label="t('auth.backToSignIn')"
     />
   </AuthLayout>

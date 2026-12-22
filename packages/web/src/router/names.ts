@@ -23,6 +23,7 @@ export const ROUTE_NAMES = {
   signUp: "signUp",
   forgotPassword: "forgotPassword",
   resetPassword: "resetPassword",
+  join: "join",
   account: "account",
   createOrJoin: "createOrJoin",
   group: "group",
@@ -62,9 +63,15 @@ export function inviteLocation({ path, query, hash }: RouteLocationNormalizedLoa
   return { path, query: { ...query, [DIALOG_QUERY]: INVITE_DIALOG }, hash };
 }
 
+/** Path of the pages that join a group, before the token of its invitation. */
+const JOIN_PATH = "/join";
+
+/** Pattern of the route that an invitation link opens. */
+export const JOIN_ROUTE_PATH = `${JOIN_PATH}/:token`;
+
 /** Path of the invitation link of a group, which opens the page to join it. */
 export function invitationPath(token: string): string {
-  return `/join/${encodeURIComponent(token)}`;
+  return `${JOIN_PATH}/${encodeURIComponent(token)}`;
 }
 
 /** Tabs of the group panel of a large window, which shows the expenses beside it. */

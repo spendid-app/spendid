@@ -1,4 +1,5 @@
-import type { LocationQueryValue } from "vue-router";
+import type { LocationQueryValue, RouteLocationNormalizedLoaded, Router } from "vue-router";
+import { REDIRECT_QUERY, ROUTE_NAMES } from "./names";
 
 /** Page that a sign-in opens when it was not sent from another one. */
 const DEFAULT_TARGET = "/";
@@ -15,4 +16,20 @@ export function redirectTarget(value: LocationQueryValue | LocationQueryValue[] 
   }
 
   return value;
+}
+
+/**
+ * The token of the invitation that a route opens, or returns to once signed in; `undefined` for any other route.
+ *
+ * @param router - The router, which reads the path to return to.
+ * @param route - The page of the invitation, or a page of the account that it sent the user to.
+ */
+export function invitationTokenOf(
+  router: Router,
+  route: Pick<RouteLocationNormalizedLoaded, "name" | "params" | "query">,
+): string | undefined {
+  const target = route.name === ROUTE_NAMES.join ? route : router.resolve(redirectTarget(route.query[REDIRECT_QUERY]));
+  const token = target.params["token"];
+
+  return target.name === ROUTE_NAMES.join && typeof token === "string" ? token : undefined;
 }
