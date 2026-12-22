@@ -1,9 +1,10 @@
 import { useMutation, useQuery } from "@pinia/colada";
-import { deleteAccountMutation, listGroupsQuery } from "@spendid/client";
-import { flushPromises, type VueWrapper } from "@vue/test-utils";
+import { deleteAccountMutation, getProfileQuery, listGroupsQuery } from "@spendid/client";
+import { enableAutoUnmount, flushPromises, type VueWrapper } from "@vue/test-utils";
 import { delay, http, HttpResponse } from "msw";
-import { describe, expect, test, vi } from "vitest";
+import { afterEach, describe, expect, test, vi } from "vitest";
 import { defineComponent, h, type Component } from "vue";
+import { TOAST_STYLES } from "../../config/toasts";
 import enUS from "../../locales/en-US.json";
 import { REDIRECT_QUERY, ROUTE_NAMES } from "../../router/names";
 import {
@@ -15,14 +16,26 @@ import {
   serverInfoHandler,
   useMockedApi,
 } from "../support/api";
+import { clearToasts, iconMarkup, toastElements, toastIconMarkup } from "../support/toasts";
 
 const server = useMockedApi();
+
+enableAutoUnmount(afterEach);
+afterEach(clearToasts);
 
 const GROUPS_URL = `${API_URL}/groups`;
 
 /** A page that lists the groups as soon as it opens. */
 const QueryProbe: Component = defineComponent(function QueryProbe() {
   useQuery(() => listGroupsQuery());
+
+  return () => h("p", "probe");
+});
+
+/** A page that lists the groups and reads the profile as soon as it opens. */
+const TwoQueriesProbe: Component = defineComponent(function TwoQueriesProbe() {
+  useQuery(() => listGroupsQuery());
+  useQuery(() => getProfileQuery());
 
   return () => h("p", "probe");
 });
@@ -108,16 +121,35 @@ describe("ApiErrorAlert", () => {
     expect(wrapper.find('[role="alert"]').exists()).toBe(false);
   });
 
-  test("sends a user whose session was lost to the sign-in page, then back", async () => {
+  test("sends a user whose session was lost to the sign-in page, then back, and says why in a toast", async () => {
     server.use(http.get(GROUPS_URL, () => errorResponse(401, "unauthenticated")));
     const { wrapper, router } = await mountAppAt(QueryProbe);
 
-    expect(await alertText(wrapper)).toContain(enUS.errors.sessionLost);
     await vi.waitFor(() => {
       expect(router.currentRoute.value.name).toBe(ROUTE_NAMES.signIn);
     });
     expect(router.currentRoute.value.query[REDIRECT_QUERY]).toBe(PROBE_PATH);
     expect(wrapper.get("h1").text()).toBe(enUS.auth.signInTitle);
+    await vi.waitFor(() => {
+      expect(toastElements()).toHaveLength(1);
+    });
+    const [toast] = toastElements();
+    expect(toast?.textContent).toContain(enUS.toasts.sessionLost.title);
+    expect(toast?.textContent).toContain(enUS.toasts.sessionLost.description);
+    expect(toastIconMarkup(toast)).toBe(await iconMarkup(TOAST_STYLES.warning.icon));
+    expect(wrapper.find('[role="alert"]').exists()).toBe(false);
+  });
+
+  test("shows one toast when several requests find the session lost", async () => {
+    server.use(http.get(GROUPS_URL, () => errorResponse(401, "unauthenticated")));
+    const { router } = await mountAppAt(TwoQueriesProbe);
+
+    await vi.waitFor(() => {
+      expect(router.currentRoute.value.name).toBe(ROUTE_NAMES.signIn);
+    });
+    await vi.waitFor(() => {
+      expect(toastElements()).toHaveLength(1);
+    });
   });
 
   test("reports the failure of a mutation", async () => {

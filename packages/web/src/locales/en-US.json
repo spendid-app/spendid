@@ -369,6 +369,12 @@
       "internalError": "The server ran into an error. Try again later."
     }
   },
+  "toasts": {
+    "sessionLost": {
+      "title": "Session ended",
+      "description": "Sign in again to continue."
+    }
+  },
   "expense": {
     "new": "New expense",
     "newReimbursement": "New reimbursement",
