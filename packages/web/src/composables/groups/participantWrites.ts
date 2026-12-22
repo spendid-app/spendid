@@ -2,15 +2,21 @@ import { useMutation, useQueryCache } from "@pinia/colada";
 import { regenerateInvitationMutation, removeMemberMutation, type Participant } from "@spendid/client";
 import { v7 as uuidv7 } from "uuid";
 import { computed, toValue, type ComputedRef, type MaybeRefOrGetter } from "vue";
+import { useApiErrorStore } from "../../stores/apiErrors";
+import type { LocalChange } from "../../sync/mutations";
 import { groupSyncKey, useGroupWrites } from "./localGroup";
 
-/** What changes the participants of a group, through its outbox: each change shows at once, even offline. */
+/**
+ * What changes the participants of a group, through its outbox: each change shows at once, even offline.
+ *
+ * Each one resolves whether the change was written; a failure is reported as any other.
+ */
 interface ParticipantWrites {
-  add: (name: string) => Promise<void>;
+  add: (name: string) => Promise<boolean>;
   /** Renames a participant; an archived one given a name comes back active. */
-  rename: (participant: Participant, name: string, reactivate?: boolean) => Promise<void>;
-  setArchived: (participant: Participant, archived: boolean) => Promise<void>;
-  remove: (participant: Participant) => Promise<void>;
+  rename: (participant: Participant, name: string, reactivate?: boolean) => Promise<boolean>;
+  setArchived: (participant: Participant, archived: boolean) => Promise<boolean>;
+  remove: (participant: Participant) => Promise<boolean>;
 }
 
 /**
@@ -23,20 +29,34 @@ interface ParticipantWrites {
  */
 export function useParticipantWrites(groupId: MaybeRefOrGetter<string>): ParticipantWrites {
   const { write } = useGroupWrites(groupId);
+  const errors = useApiErrorStore();
+
+  async function attempt(change: LocalChange): Promise<boolean> {
+    try {
+      await write(change);
+
+      return true;
+    } catch (error) {
+      errors.report(error);
+
+      return false;
+    }
+  }
 
   return {
-    async add(name: string): Promise<void> {
-      await write({ type: "participant.upsert", entityId: uuidv7(), name });
+    async add(name: string): Promise<boolean> {
+      return await attempt({ type: "participant.upsert", entityId: uuidv7(), name });
     },
-    async rename(participant: Participant, name: string, reactivate = false): Promise<void> {
+    async rename(participant: Participant, name: string, reactivate = false): Promise<boolean> {
       const archived = reactivate ? false : participant.archived;
-      await write({ type: "participant.upsert", entityId: participant.id, name, archived });
+
+      return await attempt({ type: "participant.upsert", entityId: participant.id, name, archived });
     },
-    async setArchived(participant: Participant, archived: boolean): Promise<void> {
-      await write({ type: "participant.upsert", entityId: participant.id, name: participant.name, archived });
+    async setArchived(participant: Participant, archived: boolean): Promise<boolean> {
+      return await attempt({ type: "participant.upsert", entityId: participant.id, name: participant.name, archived });
     },
-    async remove(participant: Participant): Promise<void> {
-      await write({ type: "participant.delete", entityId: participant.id });
+    async remove(participant: Participant): Promise<boolean> {
+      return await attempt({ type: "participant.delete", entityId: participant.id });
     },
   };
 }
@@ -72,8 +92,9 @@ async function succeeded(request: Promise<unknown>): Promise<boolean> {
 export function useOwnerActions(groupId: MaybeRefOrGetter<string>): OwnerActions {
   const cache = useQueryCache();
 
+  /* The server took the request: a synchronization that fails after it is reported by its query, and only there. */
   async function synchronize(): Promise<void> {
-    await cache.invalidateQueries({ key: groupSyncKey(toValue(groupId)), exact: true }, "all");
+    await cache.invalidateQueries({ key: groupSyncKey(toValue(groupId)), exact: true }, "all").catch(() => undefined);
   }
 
   const regeneration = useMutation({ ...regenerateInvitationMutation(), onSuccess: synchronize });
