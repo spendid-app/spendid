@@ -1,21 +1,15 @@
 <script setup lang="ts">
   import UDropdownMenu from "@nuxt/ui/components/DropdownMenu.vue";
-  import ULink from "@nuxt/ui/components/Link.vue";
   import USeparator from "@nuxt/ui/components/Separator.vue";
-  import { I18nT, useI18n } from "vue-i18n";
+  import { useI18n } from "vue-i18n";
   import { appIcons } from "../../config/icons";
-  import { DOCUMENTATION_URL, REPOSITORY_URL, releaseUrl } from "../../config/links";
+  import { DOCUMENTATION_URL, REPOSITORY_URL } from "../../config/links";
   import { usePreferenceMenus } from "../../composables/shell/preferenceMenus";
-  import { useServerInfo } from "../../queries/serverInfo";
   import TooltipButton from "../TooltipButton.vue";
-  import InstanceDetails from "./InstanceDetails.vue";
+  import InstanceVersion from "./InstanceVersion.vue";
 
   const { t } = useI18n();
-  const { version } = useServerInfo();
   const { themeItems, languageItems } = usePreferenceMenus();
-
-  /** Names the instance, so that a user of several servers knows which one they sign in to. */
-  const instance = window.location.host;
 </script>
 
 <template>
@@ -45,14 +39,6 @@
         :tooltip="t('auth.documentation')"
       />
     </div>
-    <p class="text-sm text-muted" data-test="instance">
-      <I18nT v-if="version !== undefined" keypath="auth.instanceVersion" scope="global">
-        <template #instance><InstanceDetails :instance="instance" /></template>
-        <template #version>
-          <ULink :to="releaseUrl(version)" target="_blank" class="underline hover:text-default">{{ version }}</ULink>
-        </template>
-      </I18nT>
-      <InstanceDetails v-else :instance="instance" />
-    </p>
+    <InstanceVersion />
   </footer>
 </template>
