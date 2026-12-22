@@ -60,7 +60,10 @@
     >
       <template #body>
         <!-- The alert at the top of the application is out of reach under a modal. -->
-        <ApiErrorAlert class="mb-6 rounded-md" />
+        <!-- It stays in view above an action further down, which would otherwise seem to do nothing. -->
+        <div class="sticky -top-4 z-20 mb-6 rounded-md bg-default empty:hidden sm:-top-6">
+          <ApiErrorAlert class="rounded-md" />
+        </div>
         <AccountSettings />
       </template>
     </UModal>
