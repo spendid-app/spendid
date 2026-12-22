@@ -8,7 +8,6 @@
   import UTextarea from "@nuxt/ui/components/Textarea.vue";
   import { useQuery } from "@pinia/colada";
   import { getProfileQuery } from "@spendid/client";
-  import { CURRENCY_CODES, isWithdrawnCurrencyCode } from "@spendid/core";
   import {
     DEFAULT_SERVER_LIMITS,
     DESCRIPTION_LENGTH,
@@ -18,6 +17,7 @@
   import { v7 as uuidv7 } from "uuid";
   import { computed, reactive, shallowRef, useTemplateRef, watch } from "vue";
   import { useI18n } from "vue-i18n";
+  import { useCurrencyOptions } from "../../composables/groups/currencyOptions";
   import { useLayout } from "../../composables/shell/layout";
   import { DEFAULT_GROUP_CURRENCY } from "../../config/groups";
   import { appIcons } from "../../config/icons";
@@ -27,12 +27,6 @@
   import ModalActions from "../ModalActions.vue";
   import { groupCreationSchema, type GroupCreationForm, type GroupCreationValues } from "./schemas";
 
-  /** A currency that the form offers, with its name in the language of the interface. */
-  interface CurrencyOption {
-    value: string;
-    label: string;
-  }
-
   interface GroupCreationFormProps {
     /** Whether a creation is under way, which the submit button shows. */
     pending: boolean;
@@ -41,7 +35,7 @@
   const { pending } = defineProps<GroupCreationFormProps>();
   const emit = defineEmits<{ create: [values: GroupCreationValues]; cancel: [] }>();
 
-  const { t, locale } = useI18n();
+  const { t } = useI18n();
   const layout = useLayout();
   /** Larger buttons where the window leaves room for them. */
   const buttonSize = computed(() => (layout.value === "phone" ? "md" : "lg"));
@@ -85,33 +79,7 @@
   const schema = computed(() => groupCreationSchema(t, { maxParticipants: maxParticipants.value }));
   const canAdd = computed(() => state.participants.length < maxParticipants.value);
 
-  function currencySymbol(code: string): string | undefined {
-    const format = new Intl.NumberFormat(locale.value, {
-      style: "currency",
-      currency: code,
-      currencyDisplay: "narrowSymbol",
-    });
-
-    return format.formatToParts(0).find((part) => part.type === "currency")?.value;
-  }
-
-  /** The name of a currency as it starts a line, with its symbol when it has one of its own. */
-  function currencyLabel(code: string, names: Intl.DisplayNames): string {
-    const raw = names.of(code) ?? code;
-    const name = raw.charAt(0).toLocaleUpperCase(locale.value) + raw.slice(1);
-    const symbol = currencySymbol(code);
-
-    return symbol === undefined || symbol === code ? name : t("groupForm.currencyOption", { name, symbol });
-  }
-
-  const currencies = computed((): CurrencyOption[] => {
-    const names = new Intl.DisplayNames(locale.value, { type: "currency" });
-
-    return CURRENCY_CODES.filter((code) => !isWithdrawnCurrencyCode(code)).map((code) => ({
-      value: code,
-      label: currencyLabel(code, names),
-    }));
-  });
+  const currencies = useCurrencyOptions();
 
   function addParticipant(): void {
     const id = uuidv7();

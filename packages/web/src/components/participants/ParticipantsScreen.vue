@@ -19,7 +19,7 @@
   import type { LocalGroupView } from "../../sync/projection";
   import ParticipantName from "../ParticipantName.vue";
   import TooltipButton from "../TooltipButton.vue";
-  import ConfirmModal from "./ConfirmModal.vue";
+  import ConfirmModal from "../ConfirmModal.vue";
   import ParticipantNameEditor, { type NamingMode } from "./ParticipantNameEditor.vue";
   import { isNameTaken, participantListOf, type ParticipantRow } from "./participants";
   import { participantNameSchema, type ParticipantNameForm, type ParticipantNameValues } from "./schemas";

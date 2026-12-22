@@ -1,6 +1,6 @@
 import type { Participant } from "@spendid/client";
 import type { LocalGroupView } from "../../sync/projection";
-import { participantNameKey } from "../group/schemas";
+import { nameKey } from "../group/schemas";
 
 /** A participant as the participants screen lists it: who it is, and what can be done with it. */
 export interface ParticipantRow {
@@ -74,10 +74,9 @@ export function participantListOf(view: LocalGroupView, locale: string): Partici
  * @param exceptId - The participant that receives the name, which may keep its own.
  */
 export function isNameTaken(participants: readonly Participant[], name: string, exceptId?: string): boolean {
-  const key = participantNameKey(name);
+  const key = nameKey(name);
 
   return participants.some(
-    (participant) =>
-      !participant.archived && participant.id !== exceptId && participantNameKey(participant.name) === key,
+    (participant) => !participant.archived && participant.id !== exceptId && nameKey(participant.name) === key,
   );
 }
