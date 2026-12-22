@@ -80,7 +80,7 @@ Le propriétaire peut choisir **Regenerate the link**, en ligne : l'ancien lien 
 **Account settings**, dans le menu de votre compte, contient ce qui vous appartient plutôt qu'à un groupe. Ses changements demandent une connexion.
 
 - **Profile** : votre photo, une image JPEG, PNG ou WebP d'au plus 5 Mio, que les membres de vos groupes peuvent voir ; sans photo, vos initiales vous représentent. **Display name** est le nom de votre compte ; vos participants gardent le nom qu'ils ont dans chaque groupe.
-- **Preferences** : la langue et le thème. Le thème est celui de cet appareil ; la langue est aussi celle des e-mails que le serveur vous envoie. Le menu de votre compte ne change les deux que sur cet appareil.
+- **Preferences** : la langue et le thème. Le thème est celui de cet appareil ; la langue est aussi celle des e-mails que le serveur vous envoie. Le menu de votre compte ne change les deux que sur cet appareil ; **Preferences** signale alors que votre compte utilise une autre langue, et propose d'utiliser celle de l'appareil.
 - **Password** : **Change** demande le mot de passe actuel, puis deux fois le nouveau. Tous les autres appareils sont déconnectés.
 - **About** : l'adresse et la version du serveur, la licence, le code source et la documentation.
 

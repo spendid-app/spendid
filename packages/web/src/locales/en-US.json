@@ -158,6 +158,8 @@
     "removePhoto": "Remove",
     "preferences": "Preferences",
     "languageHelp": "The server also writes its e-mails to you in this language.",
+    "languageGap": "Your account, and so its e-mails, use {language}.",
+    "languageApply": "Use {language} for the account",
     "changePassword": "Change",
     "passwordTitle": "Change the password",
     "passwordDescription": "Changing it signs out every other device.",

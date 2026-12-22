@@ -353,6 +353,19 @@ describe("language and theme", () => {
     expect(usePreferencesStore().localePreference).toBe("system");
   });
 
+  test("says that the account has another language than this device, and applies that of the device", async () => {
+    const received = serveProfileChanges();
+    await openAccount({ ...PROFILE, locale: "fr-FR" });
+    expect(screen().get('[data-test="language-gap"]').text()).toContain("Français");
+
+    await press("apply-language");
+
+    await vi.waitFor(() => {
+      expect(screen().find('[data-test="language-gap"]').exists()).toBe(false);
+    });
+    expect(received).toEqual([{ locale: "en-US" }]);
+  });
+
   test("the theme changes on this device", async () => {
     await openAccount();
 
