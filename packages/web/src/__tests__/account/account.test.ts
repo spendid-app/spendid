@@ -158,6 +158,18 @@ describe("display name", () => {
     expect(received).toEqual([]);
   });
 
+  test("sends nothing for a name left unchanged", async () => {
+    const received = serveProfileChanges();
+    await openAccount();
+
+    await saveName(PROFILE.displayName);
+    await saveName("Ana Maria");
+
+    await vi.waitFor(() => {
+      expect(received).toEqual([{ displayName: "Ana Maria" }]);
+    });
+  });
+
   test("keeps what was typed and reports a failure, in reach of a modal too", async () => {
     server.use(http.patch(PROFILE_URL, () => HttpResponse.error()));
     await openAccount(PROFILE, WIDTHS.large);

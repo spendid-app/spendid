@@ -58,10 +58,12 @@
   async function save(event: FormSubmitEvent<DisplayNameValues>): Promise<void> {
     const { name } = event.data;
 
-    if (await saveName(name)) {
-      /* The field takes the name as it was saved, without the spaces around it. */
-      state.name = name;
+    if (name !== profile.displayName && !(await saveName(name))) {
+      return;
     }
+
+    /* The field takes the name as it was saved, without the spaces around it. */
+    state.name = name;
   }
 
   /** What the server would refuse in a file, told before sending it. */
