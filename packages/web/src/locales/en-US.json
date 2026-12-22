@@ -90,6 +90,20 @@
       "balance": "My balance",
       "lastActivity": "Last activity"
     },
+    "activity": {
+      "paidByOne": "{payer} paid {amount} for “{title}” on {date}",
+      "paidByTwo": "{first} and {second} paid {amount} for “{title}” on {date}",
+      "paidByMore": "{first} and {count} other paid {amount} for “{title}” on {date} | {first} and {count} others paid {amount} for “{title}” on {date}",
+      "reimbursed": "{payer} reimbursed {payee} {amount} on {date}",
+      "expenseAdded": "{actor} added “{title}” ({amount}) on {date}",
+      "expenseEdited": "{actor} edited “{title}” ({amount}) on {date}",
+      "expenseDeleted": "{actor} deleted “{title}” ({amount}) on {date}",
+      "joined": "{member} joined the group on {date}",
+      "left": "{member} left the group on {date}",
+      "participantsEdited": "{actor} edited the participants on {date}",
+      "groupEdited": "{actor} edited the group on {date}",
+      "someone": "Someone"
+    },
     "sort": {
       "by": "Sort by {column}",
       "ascending": "sorted ascending",

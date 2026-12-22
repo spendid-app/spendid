@@ -22,6 +22,9 @@ const server = useMockedApi();
 useCleanBrowser();
 afterEach(clearToasts);
 
+/** Participant who paid the newest expense of the Italy trip, which Ben recorded. */
+const ANNA = { id: "01900000-0000-7000-8000-000000000011", name: "Anna" };
+
 const ITALY_BASE = listItem(ITALY, "8640");
 
 const ITALY_ITEM: GroupListItem = {
@@ -35,8 +38,8 @@ const ITALY_ITEM: GroupListItem = {
       entityId: "01900000-0000-7000-8000-000000000101",
       op: "upsert",
       actor: { id: "01900000-0000-7000-8000-000000000012", name: "Ben" },
-      participants: [],
-      summary: { type: "expense", title: "Groceries", amountMinor: "4200" },
+      participants: [ANNA],
+      summary: { type: "expense", title: "Groceries", amountMinor: "4200", payerIds: [ANNA.id] },
       at: "2026-12-02T10:00:00.000Z",
     },
   },
@@ -97,7 +100,7 @@ describe("overview", () => {
     expect(firstRow.text()).toContain("Italy trip");
     expect(firstRow.text()).toContain("€1,842.60");
     expect(firstRow.text()).toContain("+€86.40");
-    expect(firstRow.text()).toContain("Ben · Groceries · €42.00 · Dec 2, 2026");
+    expect(firstRow.text()).toContain("Anna paid €42.00 for “Groceries” on Dec 2, 2026");
     expect(tableTitles(wrapper)).toEqual(["🍕Italy trip", "FFlatshare"]);
   });
 
@@ -123,7 +126,7 @@ describe("overview", () => {
 
     const items = wrapper.findAll(`main ul[aria-label="${enUS.home.groups}"] > li`);
     expect(items.map((item) => item.text())).toEqual([
-      expect.stringContaining("Italy tripBen · Groceries · €42.00 · Dec 2, 2026+€86.40"),
+      expect.stringContaining("Italy tripAnna paid €42.00 for “Groceries” on Dec 2, 2026+€86.40"),
       expect.stringContaining("Flatshare-€12.50"),
     ]);
   });

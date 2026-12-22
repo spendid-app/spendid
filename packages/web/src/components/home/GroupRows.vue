@@ -20,6 +20,7 @@
   import { groupSectionLocation } from "../../router/names";
   import TooltipButton from "../TooltipButton.vue";
   import BalanceAmount from "./BalanceAmount.vue";
+  import { lastActivitySentence } from "./lastActivity";
   import type { ColumnSort } from "./sorting";
 
   interface GroupRowsProps {
@@ -56,9 +57,6 @@
 
   /** Classes of the parts of the avatar of a group. */
   type AvatarUi = NonNullable<AvatarProps["ui"]>;
-
-  /** Between the parts of the last activity of a group. */
-  const ACTIVITY_SEPARATOR = " · ";
 
   const { groups, layout, label, loading, sortable } = defineProps<GroupRowsProps>();
   const sorting = defineModel<ColumnSort[]>("sorting", { required: true });
@@ -119,29 +117,9 @@
     contextItems.value = contextItemsOf(row.original);
   }
 
-  /** Whole amount of minor units that a summary keeps as a decimal string. */
-  const MINOR_UNITS = /^-?\d+$/u;
-
-  /**
-   * Describes the newest change of a group.
-   *
-   * It names who made the change, then the title and the amount of the expense when the entry has them, then its
-   * date. The amount is in the currency of the group.
-   */
+  /** Describes the newest change of a group, `undefined` for a group without activity. */
   function lastActivityOf(entry: ActivityEntry | null, currency: string): string | undefined {
-    if (entry === null) {
-      return undefined;
-    }
-
-    const { title, amountMinor } = entry.summary;
-    const date = new Intl.DateTimeFormat(locale.value, { dateStyle: "medium" }).format(new Date(entry.at));
-    const amount =
-      typeof amountMinor === "string" && MINOR_UNITS.test(amountMinor)
-        ? formatMinor(amountMinor, currency, locale.value)
-        : undefined;
-    const parts = [entry.actor?.name, typeof title === "string" ? title : undefined, amount, date];
-
-    return parts.filter((part) => part !== undefined).join(ACTIVITY_SEPARATOR);
+    return entry === null ? undefined : lastActivitySentence(entry, { currency, locale: locale.value, t });
   }
 
   /** The warning color of the archive action, darkened on a light background where the default yellow cannot be read. */
