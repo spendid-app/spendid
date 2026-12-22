@@ -55,7 +55,8 @@ export function useLocalGroup(groupId: MaybeRefOrGetter<string>): ComputedRef<Lo
 /**
  * Synchronizes a group while a screen shows it: when it opens, when the window gets the focus again and after a write.
  *
- * A failure reaches the error handler of every query; the screens keep showing the local copy.
+ * A failure reaches the error handler of every query; the screens keep showing the local copy. A group found gone is
+ * read again in the list of groups, which still holds it until then, so that the sidebar and the overview drop it.
  *
  * @param groupId - The group.
  * @returns The query, whose data says whether the copy is current or the group is gone.
@@ -63,14 +64,24 @@ export function useLocalGroup(groupId: MaybeRefOrGetter<string>): ComputedRef<Lo
 export function useGroupSync(groupId: MaybeRefOrGetter<string>): UseQueryReturn<SyncOutcome> {
   const database = useLocalDatabase();
   const notices = useSyncNoticeStore();
+  const cache = useQueryCache();
+
+  async function synchronize(id: string): Promise<SyncOutcome> {
+    const outcome = await synchronizeGroup({ database, groupId: id, report: notices.report });
+
+    if (outcome === "gone") {
+      void invalidateGroupList(cache).catch(() => undefined);
+    }
+
+    return outcome;
+  }
 
   return useQuery(() => {
     const id = toValue(groupId);
 
     return {
       key: groupSyncKey(id),
-      query: async (): Promise<SyncOutcome> =>
-        await synchronizeGroup({ database, groupId: id, report: notices.report }),
+      query: async (): Promise<SyncOutcome> => await synchronize(id),
       staleTime: GROUP_SYNC_STALE_MS,
     };
   });

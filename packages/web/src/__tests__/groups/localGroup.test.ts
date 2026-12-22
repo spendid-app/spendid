@@ -1,4 +1,4 @@
-import type { Group, Participant } from "@spendid/client";
+import type { Group, GroupPage, Participant } from "@spendid/client";
 import { flushPromises } from "@vue/test-utils";
 import { http, HttpResponse } from "msw";
 import { describe, expect, test, vi } from "vitest";
@@ -14,6 +14,7 @@ import { writeChange } from "../../sync/write";
 import { API_URL, errorResponse, mountAppAt, useMockedApi } from "../support/api";
 import { emptyLocalDatabase } from "../support/localDatabase";
 import {
+  listItem,
   mountShellAt,
   setWindowWidth,
   shellHandlers,
@@ -349,5 +350,33 @@ describe("group screens", () => {
       expect(wrapper.text()).toContain(enUS.sync.gone);
     });
     expect(wrapper.text()).toContain("1 change to this group was never sent.");
+  });
+
+  test("read the list of groups again once the group is gone, so that the sidebar drops it", async () => {
+    setWindowWidth(WIDTHS.large);
+    const database = await loadedDatabase();
+    const listed: GroupPage = { items: [listItem(GROUP, "0")], nextCursor: null };
+    let listReads = 0;
+    /* The handlers given first win over those of the shell. */
+    server.use(
+      http.get(`${API_URL}/groups`, () => {
+        listReads += 1;
+
+        return HttpResponse.json(listReads === 1 ? listed : { items: [], nextCursor: null });
+      }),
+      http.get(`${GROUP_URL}/changes`, () => errorResponse(410, "group_deleted")),
+      ...shellHandlers(),
+    );
+
+    const { wrapper } = await mountShellAt(GROUP_PATH, undefined, database);
+
+    await vi.waitFor(() => {
+      expect(wrapper.text()).toContain(enUS.sync.gone);
+    });
+    await vi.waitFor(() => {
+      expect(listReads).toBe(2);
+    });
+    await flushPromises();
+    expect(wrapper.text()).not.toContain(GROUP.title);
   });
 });
