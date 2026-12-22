@@ -9,10 +9,13 @@ import enUS from "../../locales/en-US.json";
 import { ROUTE_NAMES } from "../../router/names";
 import { usePreferencesStore } from "../../stores/preferences";
 import type { LocalDatabase } from "../../sync/database";
+import { synchronizeGroup } from "../../sync/synchronize";
+import { writeChange } from "../../sync/write";
 import { API_URL, errorResponse, useMockedApi } from "../support/api";
 import { useNodeFiles } from "../support/files";
 import { emptyLocalDatabase } from "../support/localDatabase";
 import {
+  ITALY,
   mountShellAt,
   PROFILE,
   setWindowWidth,
@@ -21,6 +24,7 @@ import {
   WIDTHS,
   type MountedShell,
 } from "../support/shell";
+import { applied, batchOf } from "../support/sync";
 
 const server = useMockedApi();
 useCleanBrowser();
@@ -476,6 +480,14 @@ function serveDeletion(): { count: number } {
   return requests;
 }
 
+const MUTATIONS_URL = `${API_URL}/groups/${ITALY.id}/mutations`;
+
+/** Leaves in the local copy of a group a change that the server has not received. */
+async function writeUnsentChange(database: LocalDatabase): Promise<void> {
+  await synchronizeGroup({ database, groupId: ITALY.id, report: () => undefined });
+  await writeChange(database, ITALY.id, { type: "group.update", title: "Unsent" });
+}
+
 describe("deletion of the account", () => {
   test("tells its delay and what cancels it, and waits for a confirmation", async () => {
     const requests = serveDeletion();
@@ -519,6 +531,49 @@ describe("deletion of the account", () => {
 
     expect(await alertText()).toContain(enUS.errors.codes.internalError);
     expect(router.currentRoute.value.name).toBe(ROUTE_NAMES.account);
+  });
+
+  test("sends the changes not sent yet before asking", async () => {
+    const events: string[] = [];
+    const database = emptyLocalDatabase();
+    await openAccount(PROFILE, WIDTHS.large, database);
+    await writeUnsentChange(database);
+    server.use(
+      http.post(MUTATIONS_URL, async ({ request }) => {
+        const batch = await batchOf(request);
+        events.push("changes");
+
+        return HttpResponse.json({ results: batch.map(({ mutationId }) => applied(mutationId, 2, 0)) });
+      }),
+      http.delete(PROFILE_URL, () => {
+        events.push("deletion");
+
+        return new HttpResponse(null, { status: 204 });
+      }),
+    );
+
+    await press("delete-account");
+    await press("confirm");
+
+    await vi.waitFor(() => {
+      expect(events).toEqual(["changes", "deletion"]);
+    });
+  });
+
+  test("is not asked for while the changes cannot be sent, which stay", async () => {
+    const database = emptyLocalDatabase();
+    const { router } = await openAccount(PROFILE, WIDTHS.large, database);
+    await writeUnsentChange(database);
+    const requests = serveDeletion();
+    server.use(http.post(MUTATIONS_URL, () => HttpResponse.error()));
+
+    await press("delete-account");
+    await press("confirm");
+
+    expect(await alertText()).toContain(enUS.errors.unreachable);
+    expect(requests.count).toBe(0);
+    expect(router.currentRoute.value.name).toBe(ROUTE_NAMES.account);
+    expect(await database.outbox.count()).toBe(1);
   });
 
   test("cannot be asked for offline", async () => {
