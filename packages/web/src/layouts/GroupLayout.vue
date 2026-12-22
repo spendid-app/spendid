@@ -8,8 +8,8 @@
   import GroupPanel from "../components/group/GroupPanel.vue";
   import GroupSectionContent from "../components/group/GroupSectionContent.vue";
   import GroupTabs from "../components/group/GroupTabs.vue";
-  import InviteModal from "../components/participants/InviteModal.vue";
   import SyncNotices from "../components/group/SyncNotices.vue";
+  import InviteModal from "../components/participants/InviteModal.vue";
   import AppEmpty from "../components/states/AppEmpty.vue";
   import AppError from "../components/states/AppError.vue";
   import AppLoading from "../components/states/AppLoading.vue";
