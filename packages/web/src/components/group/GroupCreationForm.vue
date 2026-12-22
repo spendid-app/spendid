@@ -126,7 +126,7 @@
   <UForm ref="form" :schema="schema" :state="state" class="flex flex-1 flex-col gap-6" @submit="submit">
     <div class="grid gap-6 lg:grid-cols-2">
       <div class="flex flex-col gap-4">
-        <UFormField name="title" :label="t('groupForm.fields.title')" required>
+        <UFormField name="title" :label="t('groupForm.fields.title')">
           <div class="flex gap-2">
             <EmojiPicker v-model="state.icon" :label="t('groupForm.fields.icon')" />
             <UInput
@@ -137,7 +137,7 @@
             />
           </div>
         </UFormField>
-        <UFormField name="currencyCode" :label="t('groupForm.fields.currency')" required>
+        <UFormField name="currencyCode" :label="t('groupForm.fields.currency')">
           <USelectMenu
             v-model="state.currencyCode"
             :items="currencies"
@@ -163,7 +163,7 @@
             class="group/participant"
             data-test="participant"
           >
-            <UFormField :name="`participants.${index}.name`" required>
+            <UFormField :name="`participants.${index}.name`">
               <div class="flex items-center gap-2">
                 <UInput
                   v-model="participant.name"

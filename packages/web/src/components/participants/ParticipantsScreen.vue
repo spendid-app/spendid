@@ -276,7 +276,7 @@
         data-test="add-participant"
         @submit="add"
       >
-        <UFormField name="name" required class="min-w-0 flex-1">
+        <UFormField name="name" class="min-w-0 flex-1">
           <UInput
             v-model="addState.name"
             :placeholder="t('participants.namePlaceholder')"
