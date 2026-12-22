@@ -7,10 +7,9 @@
 
   const { t } = useI18n();
 
-  const location = { name: ROUTE_NAMES.createOrJoin } as const;
   const choices = computed((): FloatingActionChoice[] => [
-    { label: t("home.join"), icon: appIcons.join, to: location },
-    { label: t("home.create"), icon: appIcons.createOrJoin, to: location, primary: true },
+    { label: t("home.join"), icon: appIcons.join, to: { name: ROUTE_NAMES.joinWithLink } },
+    { label: t("home.create"), icon: appIcons.createOrJoin, to: { name: ROUTE_NAMES.createGroup }, primary: true },
   ]);
 </script>
 

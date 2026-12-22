@@ -10,7 +10,7 @@ import ResetPasswordPage from "../pages/ResetPasswordPage.vue";
 import SignInPage from "../pages/SignInPage.vue";
 import SignUpPage from "../pages/SignUpPage.vue";
 import { applyScroll, rememberScroll, scrollOf } from "./scroll";
-import { GROUP_SECTION_ROUTES, GROUP_SECTIONS, JOIN_ROUTE_PATH, ROUTE_NAMES } from "./names";
+import { GROUP_SECTION_ROUTES, GROUP_SECTIONS, JOIN_PATH, JOIN_ROUTE_PATH, ROUTE_NAMES } from "./names";
 
 /** Page of a route that always shows as a modal, over another page. */
 const NoPage = { render: (): null => null };
@@ -33,8 +33,9 @@ const routes: RouteRecordRaw[] = [
     children: [
       { path: "", name: ROUTE_NAMES.home, component: HomePage },
       { path: "account", name: ROUTE_NAMES.account, component: AccountPage },
+      { path: JOIN_PATH, name: ROUTE_NAMES.joinWithLink, component: NoPage },
       { path: JOIN_ROUTE_PATH, name: ROUTE_NAMES.join, component: JoinPage, props: true },
-      { path: "groups/new", name: ROUTE_NAMES.createOrJoin, component: NoPage },
+      { path: "groups/new", name: ROUTE_NAMES.createGroup, component: NoPage },
       {
         path: "groups/:groupId",
         component: GroupLayout,

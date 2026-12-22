@@ -126,7 +126,7 @@
         </UNavigationMenu>
         <USeparator />
         <TooltipButton
-          :to="{ name: ROUTE_NAMES.createOrJoin }"
+          :to="{ name: ROUTE_NAMES.createGroup }"
           :icon="appIcons.createOrJoin"
           :label="collapsed ? undefined : createOrJoinLabel"
           :tooltip="createOrJoinLabel"

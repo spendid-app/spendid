@@ -225,6 +225,8 @@
   },
   "groupForm": {
     "title": "New group",
+    "joinPrompt": "Received an invitation link?",
+    "joinWithLink": "Join with the link",
     "fields": {
       "title": "Title",
       "icon": "Icon",
@@ -555,6 +557,19 @@
     "invalidTitle": "This invitation link does not work",
     "invalidDescription": "It is incomplete, or it was replaced by a new one. Ask a member of the group for the current link.",
     "toOverview": "Go to the overview"
+  },
+  "joinLink": {
+    "title": "Join a group",
+    "description": "Paste the invitation link that a member of the group sent you.",
+    "link": "Invitation link",
+    "submit": "Continue",
+    "cancel": "Cancel",
+    "errors": {
+      "required": "Paste the invitation link.",
+      "notLink": "This is not a link: paste the whole invitation link.",
+      "otherServer": "This link belongs to another server: open it in your browser.",
+      "notInvitation": "This link is not an invitation link."
+    }
   },
   "expenses": {
     "emptyTitle": "No expenses yet",

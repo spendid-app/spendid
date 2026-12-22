@@ -1,8 +1,11 @@
 <script setup lang="ts">
+  import UButton from "@nuxt/ui/components/Button.vue";
   import UModal from "@nuxt/ui/components/Modal.vue";
   import { watch } from "vue";
   import { useI18n } from "vue-i18n";
   import { useGroupCreation } from "../../composables/groups/groupCreation";
+  import { appIcons } from "../../config/icons";
+  import { ROUTE_NAMES } from "../../router/names";
   import ApiErrorAlert from "../ApiErrorAlert.vue";
   import GroupCreationForm from "./GroupCreationForm.vue";
 
@@ -41,6 +44,18 @@
       <div class="flex min-h-full flex-col gap-4">
         <!-- The alert of the application is under the modal. -->
         <ApiErrorAlert />
+        <!-- The sidebar offers to create or join from one button, which opens this modal. -->
+        <div class="flex flex-wrap items-center gap-x-2 text-sm text-muted" data-test="join-instead">
+          <span>{{ t("groupForm.joinPrompt") }}</span>
+          <UButton
+            :to="{ name: ROUTE_NAMES.joinWithLink }"
+            replace
+            :icon="appIcons.join"
+            :label="t('groupForm.joinWithLink')"
+            variant="link"
+            class="px-0"
+          />
+        </div>
         <GroupCreationForm :pending="pending" @create="create" @cancel="emit('close')" />
       </div>
     </template>

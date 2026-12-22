@@ -14,7 +14,10 @@
 
   const { t } = useI18n();
 
-  const location = { name: ROUTE_NAMES.createOrJoin } as const;
+  const LOCATIONS = {
+    join: { name: ROUTE_NAMES.joinWithLink },
+    create: { name: ROUTE_NAMES.createGroup },
+  } as const;
 
   /** The long label shows from this width of the window on; below it, the verb alone. */
   const LONG_LABEL_FROM = {
@@ -26,11 +29,11 @@
 </script>
 
 <template>
-  <UButton :to="location" :icon="appIcons.join" :aria-label="t('home.join')" color="neutral" variant="outline">
+  <UButton :to="LOCATIONS.join" :icon="appIcons.join" :aria-label="t('home.join')" color="neutral" variant="outline">
     <span :class="classes.long">{{ t("home.join") }}</span>
     <span :class="classes.short">{{ t("home.joinShort") }}</span>
   </UButton>
-  <UButton :to="location" :icon="appIcons.createOrJoin" :aria-label="t('home.create')">
+  <UButton :to="LOCATIONS.create" :icon="appIcons.createOrJoin" :aria-label="t('home.create')">
     <span :class="classes.long">{{ t("home.create") }}</span>
     <span :class="classes.short">{{ t("home.createShort") }}</span>
   </UButton>

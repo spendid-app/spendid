@@ -362,7 +362,7 @@ describe("creating a group", () => {
 
     await submit();
     await untilAlertShows();
-    expect(wrapper.vm.$router.currentRoute.value.name).toBe(ROUTE_NAMES.createOrJoin);
+    expect(wrapper.vm.$router.currentRoute.value.name).toBe(ROUTE_NAMES.createGroup);
 
     await submit();
 
@@ -449,7 +449,7 @@ describe("creating a group", () => {
     await new Promise((resolve) => {
       setTimeout(resolve, 300);
     });
-    expect(router.currentRoute.value.name).toBe(ROUTE_NAMES.createOrJoin);
+    expect(router.currentRoute.value.name).toBe(ROUTE_NAMES.createGroup);
   });
 
   test("lets a name be typed in full in an empty row that is left alone", async () => {
