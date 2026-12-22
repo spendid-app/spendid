@@ -2,6 +2,7 @@
   import type { NavigationMenuItem } from "@nuxt/ui";
   import TooltipButton from "../TooltipButton.vue";
   import UNavigationMenu from "@nuxt/ui/components/NavigationMenu.vue";
+  import USeparator from "@nuxt/ui/components/Separator.vue";
   import type { GroupListItem } from "@spendid/client";
   import { computed, useId } from "vue";
   import { useI18n } from "vue-i18n";
@@ -71,11 +72,11 @@
 
   const items = computed<NavigationMenuItem[][]>(() => {
     const groups = (allGroups.value ?? []).filter((group) => !group.archived).map(groupItem);
+    /* A list without a group would still get its line, under the one of the list above. */
     return [
       [{ label: t("nav.overview"), icon: appIcons.overview, to: { name: ROUTE_NAMES.home }, exact: true }],
       groups,
-      [{ label: createOrJoinLabel.value, icon: appIcons.createOrJoin, to: { name: ROUTE_NAMES.createOrJoin } }],
-    ];
+    ].filter((list) => list.length > 0);
   });
 </script>
 
@@ -108,21 +109,32 @@
         />
       </div>
 
-      <UNavigationMenu
-        :items="items"
-        :collapsed="collapsed"
-        orientation="vertical"
-        tooltip
-        :ui="MENU_UI"
-        :aria-label="t('nav.label')"
-        class="min-h-0 flex-1 overflow-y-auto px-3"
-      >
-        <template #group-trailing="{ item }">
-          <span class="text-xs whitespace-nowrap text-muted tabular-nums">{{
-            (item as GroupNavigationItem).balance
-          }}</span>
-        </template>
-      </UNavigationMenu>
+      <div class="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto px-3">
+        <UNavigationMenu
+          :items="items"
+          :collapsed="collapsed"
+          orientation="vertical"
+          tooltip
+          :ui="MENU_UI"
+          :aria-label="t('nav.label')"
+        >
+          <template #group-trailing="{ item }">
+            <span class="text-xs whitespace-nowrap text-muted tabular-nums">{{
+              (item as GroupNavigationItem).balance
+            }}</span>
+          </template>
+        </UNavigationMenu>
+        <USeparator />
+        <TooltipButton
+          :to="{ name: ROUTE_NAMES.createOrJoin }"
+          :icon="appIcons.createOrJoin"
+          :label="collapsed ? undefined : createOrJoinLabel"
+          :tooltip="createOrJoinLabel"
+          :tooltip-disabled="!collapsed"
+          block
+          :ui="{ base: 'h-10 shrink-0 justify-start gap-2 px-2', leadingIcon: 'size-6' }"
+        />
+      </div>
 
       <div class="px-3">
         <AccountMenu :compact="collapsed" side="right" />

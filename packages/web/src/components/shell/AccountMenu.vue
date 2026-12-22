@@ -3,7 +3,7 @@
   import UButton from "@nuxt/ui/components/Button.vue";
   import UDropdownMenu from "@nuxt/ui/components/DropdownMenu.vue";
   import UTooltip from "@nuxt/ui/components/Tooltip.vue";
-  import { computed, useTemplateRef } from "vue";
+  import { computed, shallowRef, useTemplateRef } from "vue";
   import { useI18n } from "vue-i18n";
   import { appIcons } from "../../config/icons";
   import { usePreferenceMenus } from "../../composables/shell/preferenceMenus";
@@ -27,6 +27,7 @@
 
   const displayName = computed(() => profile.value?.displayName);
   const trigger = useTemplateRef("trigger");
+  const open = shallowRef(false);
 
   /*
    * The menu returns the focus to its button when closed with the keyboard or one of its items.
@@ -64,7 +65,11 @@
 </script>
 
 <template>
-  <UDropdownMenu :items="items" :content="{ side, align: 'start', onPointerDownOutside, onCloseAutoFocus }">
+  <UDropdownMenu
+    v-model:open="open"
+    :items="items"
+    :content="{ side, align: 'start', onPointerDownOutside, onCloseAutoFocus }"
+  >
     <UTooltip :text="t('nav.account')" :disabled="!compact">
       <UButton
         ref="trigger"
@@ -72,14 +77,23 @@
         color="neutral"
         variant="ghost"
         :avatar="{ src: photoUrl, alt: displayName, icon: displayName === undefined ? appIcons.account : undefined }"
-        :label="compact ? undefined : (displayName ?? t('nav.account'))"
         :aria-label="t('nav.account')"
         :block="!compact"
         :ui="{
-          base: ['h-10 px-2 data-[state=open]:bg-elevated', !compact && 'justify-start'],
-          leadingAvatarSize: 'xs',
+          base: [compact ? 'h-10 px-2' : 'h-14 justify-start gap-3 px-2', open && 'bg-elevated'],
+          leadingAvatarSize: compact ? 'xs' : 'md',
         }"
-      />
+        @contextmenu.prevent="open = true"
+      >
+        <template v-if="!compact" #default>
+          <span class="flex min-w-0 flex-col text-start">
+            <span class="truncate">{{ displayName ?? t("nav.account") }}</span>
+            <span v-if="profile !== undefined" class="truncate text-xs font-normal text-muted">{{
+              profile.email
+            }}</span>
+          </span>
+        </template>
+      </UButton>
     </UTooltip>
   </UDropdownMenu>
 </template>
