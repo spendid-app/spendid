@@ -57,6 +57,7 @@ const GROUP_PAGE: GroupPage = {
 export const PROFILE: User = {
   id: "01900000-0000-7000-8000-000000000021",
   displayName: "Ana",
+  email: "ana@example.org",
   locale: "en-US",
   avatarUrl: null,
 };

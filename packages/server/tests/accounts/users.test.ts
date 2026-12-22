@@ -44,6 +44,7 @@ describe.each(DATABASE_KINDS)("profile routes on %s", (kind) => {
   test("GET /v1/users/me returns the profile of the signed-in account", async () => {
     const response = await getProfileWith(app, token);
     const profile = userSchema.parse(await response.json());
+    expect(profile.email).toContain("@");
 
     expect(response.status).toBe(200);
     expect(profile).toMatchObject({ displayName: "Alice", locale: "en-US", avatarUrl: null });

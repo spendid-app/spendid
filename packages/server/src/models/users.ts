@@ -34,6 +34,8 @@ export const userSchema = z
     id: z.uuid(),
     displayName: z.string().min(DISPLAY_NAME_LENGTH.min).max(DISPLAY_NAME_LENGTH.max),
     locale: z.string(),
+    /** Address the account signs in with; only the account itself reads its profile. */
+    email: z.string(),
     /** Path of the profile photo on the server; `null` without one, when clients show initials instead. */
     avatarUrl: z.string().nullable(),
   })

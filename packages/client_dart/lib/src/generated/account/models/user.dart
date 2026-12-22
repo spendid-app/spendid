@@ -5,6 +5,7 @@ class User {
     required this.id,
     required this.displayName,
     required this.locale,
+    required this.email,
     required this.avatarUrl,
     this.additionalProperties = const {},
   });
@@ -17,6 +18,7 @@ class User {
       id: json["id"] as String,
       displayName: json["displayName"] as String,
       locale: json["locale"] as String,
+      email: json["email"] as String,
       avatarUrl: json["avatarUrl"] as String?,
       additionalProperties: {
         for (final entry in json.entries)
@@ -31,9 +33,11 @@ class User {
 
   final String locale;
 
+  final String email;
+
   final String? avatarUrl;
 
-  static const _knownKeys = <String>{"id", "displayName", "locale", "avatarUrl"};
+  static const _knownKeys = <String>{"id", "displayName", "locale", "email", "avatarUrl"};
 
   final Map<String, Object?> additionalProperties;
 
@@ -43,6 +47,7 @@ class User {
     "id": this.id,
     "displayName": this.displayName,
     "locale": this.locale,
+    "email": this.email,
     "avatarUrl": this.avatarUrl,
   };
 }

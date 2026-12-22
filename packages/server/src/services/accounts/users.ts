@@ -35,6 +35,7 @@ export async function getProfile(db: Kysely<Database>, userId: string): Promise<
   return {
     id: profile.id,
     displayName: profile.displayName,
+    email: profile.email,
     locale: profile.locale,
     avatarUrl: profile.avatarKey === null ? null : avatarPath(profile.id),
   };

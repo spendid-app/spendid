@@ -7,6 +7,7 @@ import type { EpochMs } from "../utils/time";
 export type ProfileRow = {
   readonly id: string;
   readonly displayName: string;
+  readonly email: string;
   readonly locale: string;
   /** Key of the file of the profile photo, `null` without one. */
   readonly avatarKey: string | null;
@@ -20,7 +21,7 @@ export type ProfileRow = {
 export async function readProfile(executor: Executor, userId: string): Promise<ProfileRow | undefined> {
   const row = await executor
     .selectFrom("users")
-    .select(["id", "display_name", "locale", "avatar_key"])
+    .select(["id", "display_name", "email", "locale", "avatar_key"])
     .where("id", "=", userId)
     .executeTakeFirst();
 
@@ -28,7 +29,13 @@ export async function readProfile(executor: Executor, userId: string): Promise<P
     return undefined;
   }
 
-  return { id: row.id, displayName: row.display_name, locale: row.locale, avatarKey: row.avatar_key };
+  return {
+    id: row.id,
+    displayName: row.display_name,
+    email: row.email,
+    locale: row.locale,
+    avatarKey: row.avatar_key,
+  };
 }
 
 /** Columns of an account that its export holds. */
