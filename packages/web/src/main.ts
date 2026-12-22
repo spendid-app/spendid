@@ -14,6 +14,9 @@ import { LocalDatabase } from "./sync/database";
 
 configureApiClient(client, window.location.origin);
 
+/* Safari on iOS shows the pressed state of an element only in a page that listens to touches. */
+document.addEventListener("touchstart", () => undefined, { passive: true });
+
 const router = createAppRouter();
 
 createApp(App)

@@ -429,6 +429,26 @@ describe("context menu of a row", () => {
     expect(router.currentRoute.value.path).toBe("/");
   });
 
+  test.each([
+    ["a finger, which opens a group by a tap", "touch", false],
+    ["a mouse", "mouse", true],
+  ])("offers to open a group from the menu held by %s only where it helps", async (_case, pointerType, offered) => {
+    const { wrapper } = await mountAddress("/", WIDTHS.phone);
+    const link = wrapper.get("main li a");
+
+    await link.trigger("pointerdown", { pointerType });
+    await link.trigger("contextmenu");
+
+    const labels = await vi.waitFor(() => {
+      const items = [...document.querySelectorAll('[role="menuitem"]')].map((item) => item.textContent?.trim());
+      expect(items.length).toBeGreaterThan(0);
+
+      return items;
+    });
+    expect(labels.includes(enUS.home.open)).toBe(offered);
+    expect(labels.includes(enUS.home.openInNewTab)).toBe(offered);
+  });
+
   test("opens the group on a tap", async () => {
     const { wrapper, router } = await mountAddress("/", WIDTHS.phone);
     const link = wrapper.get("main li a");

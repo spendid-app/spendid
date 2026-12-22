@@ -12,6 +12,7 @@
   import { useI18n } from "vue-i18n";
   import { RouterLink, type RouteLocationRaw } from "vue-router";
   import type { Layout } from "../../composables/shell/layout";
+  import { useLongPressMenu } from "../../composables/shell/longPressMenu";
   import { appIcons } from "../../config/icons";
   import type { SortColumn } from "./groupList";
   import { balanceSideOf, formatMinor, formatSignedMinor, type BalanceSide } from "../../lib/money";
@@ -98,7 +99,14 @@
   /** Items of the menu that a right click on a row opens, for the row that was clicked last. */
   const contextItems = shallowRef<ContextMenuItem[][]>([]);
 
+  const { pressedByTouch, onPress, onKey, onMenuToggle, onRowClick } = useLongPressMenu();
+
+  /** A finger opens a group by a tap, and has no use for another tab: its menu holds the actions only. */
   function contextItemsOf({ to, actions }: GroupRow): ContextMenuItem[][] {
+    if (pressedByTouch.value) {
+      return [actions];
+    }
+
     return [
       [
         { label: t("home.open"), icon: appIcons.openGroup, to },
@@ -110,33 +118,6 @@
 
   function onRowContextmenu(_event: Event, row: TableRow<GroupRow>): void {
     contextItems.value = contextItemsOf(row.original);
-  }
-
-  /** Whether the last press on the phone list was a finger or a pen, which opens the menu by holding. */
-  let pressedByTouch = false;
-  /** Whether a long press opened the menu: lifting the finger then clicks the row, which must not open the group. */
-  let openedByLongPress = false;
-
-  function onPress(event: PointerEvent): void {
-    pressedByTouch = event.pointerType !== "mouse";
-    openedByLongPress = false;
-  }
-
-  function onKey(): void {
-    pressedByTouch = false;
-    openedByLongPress = false;
-  }
-
-  function onMenuToggle(open: boolean): void {
-    if (open) {
-      openedByLongPress = pressedByTouch;
-    }
-  }
-
-  function onRowClick(event: MouseEvent): void {
-    if (openedByLongPress) {
-      event.preventDefault();
-    }
   }
 
   /** Whole amount of minor units that a summary keeps as a decimal string. */
@@ -304,9 +285,15 @@
       :data="rows"
       :loading="loading || isArchiving"
       @contextmenu="onRowContextmenu"
+      @pointerdown.capture="onPress"
+      @keydown.capture="onKey"
       :columns="columns"
       :aria-label="label"
-      :meta="{ class: { tr: 'relative hover:bg-elevated/50' } }"
+      :meta="{
+        class: {
+          tr: 'relative hover:bg-elevated/50 [&:has(a:active)>td]:bg-elevated [&:has(a:active)>td:first-child]:rounded-s-lg [&:has(a:active)>td:last-child]:rounded-e-lg',
+        },
+      }"
       :ui="TABLE_UI"
     >
       <template #title-header="{ column }">
@@ -499,7 +486,7 @@
       @update:open="onMenuToggle"
     >
       <li
-        class="flex items-center gap-2 py-3"
+        class="-mx-2 flex items-center gap-2 px-2 py-3 has-[a:active]:rounded-lg has-[a:active]:bg-elevated"
         @pointerdown.capture="onPress"
         @keydown.capture="onKey"
         @click.capture="onRowClick"
@@ -523,6 +510,7 @@
             :tooltip="t('home.actions', { group: row.title })"
             color="neutral"
             variant="ghost"
+            class="pointer-coarse:hidden"
           />
         </UDropdownMenu>
       </li>
