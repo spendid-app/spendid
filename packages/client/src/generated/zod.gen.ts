@@ -142,6 +142,7 @@ export const zUser = z.object({
     id: z.uuid(),
     displayName: z.string(),
     locale: z.string(),
+    email: z.string(),
     avatarUrl: z.string().nullable()
 });
 

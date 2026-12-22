@@ -124,6 +124,7 @@ export type User = {
     id: string;
     displayName: string;
     locale: string;
+    email: string;
     avatarUrl: string | null;
 };
 

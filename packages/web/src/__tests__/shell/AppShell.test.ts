@@ -14,6 +14,7 @@ import { DIALOG_QUERY } from "../../router/names";
 import { API_URL, useMockedApi } from "../support/api";
 import {
   ITALY,
+  PROFILE,
   WIDTHS,
   mountShellAt,
   setWindowWidth,
@@ -56,13 +57,13 @@ async function mountAtWidth(width: number, path: string): Promise<VueWrapper> {
   return wrapper;
 }
 
-/** The links of the navigation that open a group or the page to create one, at a width. */
+/** The links of the sidebar that open a group or the page to create one, at a width. */
 async function groupLinksAt(width: number): Promise<string[]> {
   const wrapper = await mountAtWidth(width, "/");
   await vi.waitFor(() => {
     expect(wrapper.find(`nav a[href$="/expenses"]`).exists()).toBe(true);
   });
-  const links = wrapper.findAll(`nav a[href^="/groups/"]`).map((link) => link.attributes("href") ?? "");
+  const links = wrapper.findAll(`[data-collapsed] a[href^="/groups/"]`).map((link) => link.attributes("href") ?? "");
   wrapper.unmount();
 
   return links;
@@ -381,6 +382,27 @@ describe("account settings", () => {
 });
 
 describe("account menu", () => {
+  test("names the account and its e-mail address in the full sidebar", async () => {
+    const wrapper = await mountAtWidth(WIDTHS.large, "/");
+
+    await vi.waitFor(() => {
+      const button = wrapper.get(`button[aria-label="${enUS.nav.account}"]`);
+
+      expect(button.text()).toContain(PROFILE.displayName);
+      expect(button.text()).toContain(PROFILE.email);
+    });
+  });
+
+  test.each([WIDTHS.large, WIDTHS.normal])("opens with a right click at %i pixels", async (width) => {
+    const wrapper = await mountAtWidth(width, "/");
+
+    await wrapper.get(`button[aria-label="${enUS.nav.account}"]`).trigger("contextmenu");
+
+    await vi.waitFor(() => {
+      expect(document.querySelector('[role="menu"]')).not.toBeNull();
+    });
+  });
+
   test("gives the focus back to its button after a click outside of it", async () => {
     const wrapper = await mountAtWidth(WIDTHS.large, "/");
     const button = wrapper.get(`button[aria-label="${enUS.nav.account}"]`);

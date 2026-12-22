@@ -536,6 +536,9 @@
           "locale": {
             "type": "string"
           },
+          "email": {
+            "type": "string"
+          },
           "avatarUrl": {
             "type": [
               "string",
@@ -547,6 +550,7 @@
           "id",
           "displayName",
           "locale",
+          "email",
           "avatarUrl"
         ]
       },
