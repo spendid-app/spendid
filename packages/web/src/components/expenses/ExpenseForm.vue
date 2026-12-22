@@ -368,7 +368,7 @@
     </div>
     <section v-else aria-labelledby="payers-title" class="flex flex-col gap-1">
       <div :class="HEADER_CLASS">
-        <h3 id="payers-title" class="text-sm font-medium after:ms-0.5 after:text-error after:content-['*']">
+        <h3 id="payers-title" class="text-sm font-medium">
           {{ t("expenseForm.fields.paidBy") }}
         </h3>
         <URadioGroup
@@ -425,7 +425,7 @@
 
     <section v-if="!reimbursement" aria-labelledby="paid-for-title" class="flex flex-col gap-1">
       <div :class="HEADER_CLASS">
-        <h3 id="paid-for-title" class="text-sm font-medium after:ms-0.5 after:text-error after:content-['*']">
+        <h3 id="paid-for-title" class="text-sm font-medium">
           {{ t("expenseForm.paidFor") }}
         </h3>
         <URadioGroup

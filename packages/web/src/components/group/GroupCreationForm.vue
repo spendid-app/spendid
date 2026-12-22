@@ -153,7 +153,7 @@
       </div>
 
       <section class="flex flex-col gap-2" aria-labelledby="participants-title">
-        <h3 id="participants-title" class="text-sm font-medium after:ms-0.5 after:text-error after:content-['*']">
+        <h3 id="participants-title" class="text-sm font-medium">
           {{ t("groupForm.participants") }}
         </h3>
         <ul class="flex flex-col gap-2">
