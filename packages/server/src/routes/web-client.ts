@@ -3,7 +3,7 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import type { OpenAPIHono } from "@hono/zod-openapi";
 import type { Context, MiddlewareHandler } from "hono";
-import { serveStatic } from "hono/bun";
+import { serveStatic } from "@hono/bun";
 import { AUTH_PREFIX } from "../auth/paths";
 import { createLogger } from "../utils/logger";
 import { API_PREFIX } from "../utils/openapi";
