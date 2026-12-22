@@ -7,11 +7,10 @@
   import { appIcons } from "../../config/icons";
   import { GROUP_PANEL_WIDTH_REM } from "../../config/layout";
   import { groupScreenOf } from "../../router/groupScreen";
-  import { GROUP_PANEL_TABS, groupPanelLocation, type GroupPanelTab } from "../../router/names";
+  import { GROUP_PANEL_TABS, groupSectionLocation, type GroupPanelTab } from "../../router/names";
   import { useGroupPanelStore } from "../../stores/groupPanel";
   import type { LocalGroupView } from "../../sync/projection";
   import PaneSplitter from "../PaneSplitter.vue";
-  import AppEmpty from "../states/AppEmpty.vue";
   import GroupSectionContent from "./GroupSectionContent.vue";
   import PanelToggle from "./PanelToggle.vue";
 
@@ -33,17 +32,13 @@
 
   /** The expenses show beside the panel, so their own route leaves it on the balance. */
   const tab = computed<GroupPanelTab>(() => {
-    const { section, participantsAsked } = screen.value;
-
-    if (participantsAsked) {
-      return "participants";
-    }
+    const { section } = screen.value;
 
     return section === "expenses" ? "balance" : section;
   });
 
   function tabLabel(name: GroupPanelTab): string {
-    return name === "participants" ? t("group.participantsTitle") : t(`group.sectionNames.${name}`);
+    return t(`group.sectionNames.${name}`);
   }
 
   /** Moves the focus to the current tab, once the user asks for the panel. */
@@ -112,7 +107,7 @@
             v-for="name in GROUP_PANEL_TABS"
             :key="name"
             v-slot="{ href, navigate }"
-            :to="groupPanelLocation(view.group.id, name)"
+            :to="groupSectionLocation(view.group.id, name)"
             custom
           >
             <UTooltip :text="tabLabel(name)" :content="{ side: 'left' }" :disabled="!collapsed">
@@ -138,13 +133,7 @@
         </nav>
       </div>
       <div v-if="!collapsed" class="flex min-h-0 flex-1 flex-col overflow-y-auto">
-        <AppEmpty
-          v-if="tab === 'participants'"
-          :icon="appIcons.participants"
-          :title="t('group.participantsTitle')"
-          :description="t('states.notAvailable')"
-        />
-        <GroupSectionContent v-else :section="tab" :view="view" />
+        <GroupSectionContent :section="tab" :view="view" />
       </div>
     </aside>
   </div>

@@ -24,6 +24,7 @@
   import { useServerInfo } from "../../queries/serverInfo";
   import EmojiPicker from "../emoji/EmojiPicker.vue";
   import TooltipButton from "../TooltipButton.vue";
+  import ModalActions from "../ModalActions.vue";
   import { groupCreationSchema, type GroupCreationForm, type GroupCreationValues } from "./schemas";
 
   /** A currency that the form offers, with its name in the language of the interface. */
@@ -154,7 +155,7 @@
 </script>
 
 <template>
-  <UForm ref="form" :schema="schema" :state="state" class="flex flex-col gap-6" @submit="submit">
+  <UForm ref="form" :schema="schema" :state="state" class="flex flex-1 flex-col gap-6" @submit="submit">
     <div class="grid gap-6 lg:grid-cols-2">
       <div class="flex flex-col gap-4">
         <UFormField name="title" :label="t('groupForm.fields.title')" required>
@@ -263,11 +264,12 @@
       </section>
     </div>
 
-    <div class="flex flex-wrap justify-end gap-2">
+    <ModalActions>
       <UButton
         color="neutral"
-        variant="ghost"
+        variant="outline"
         :size="buttonSize"
+        :icon="appIcons.cancel"
         :label="t('groupForm.cancel')"
         data-test="cancel-creation"
         @click="emit('cancel')"
@@ -278,8 +280,9 @@
         :size="buttonSize"
         :loading="pending"
         :label="t('groupForm.submit')"
+        class="max-md:flex-1 max-md:justify-center"
         data-test="create-group"
       />
-    </div>
+    </ModalActions>
   </UForm>
 </template>

@@ -304,7 +304,7 @@
               :ref="measure"
               :data-index="index"
               :aria-rowindex="index + 2"
-              class="group relative hover:bg-elevated/50"
+              class="group relative hover:bg-elevated/50 [&:has(a:active)>td]:bg-elevated [&:has(a:active)>td:first-child]:rounded-s-lg [&:has(a:active)>td:last-child]:rounded-e-lg"
               data-test="expense"
             >
               <td :class="[CELL, ROW_LINE]">

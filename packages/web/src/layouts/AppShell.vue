@@ -27,7 +27,7 @@
     document.querySelector<HTMLElement>("[data-account-menu]")?.focus();
   }
 
-  /** A group draws its own header on a phone, with a back button and its bottom bar. */
+  /** A group draws its own header on a phone, with a back button. */
   const inGroup = computed(() => page.value.params["groupId"] !== undefined);
 </script>
 

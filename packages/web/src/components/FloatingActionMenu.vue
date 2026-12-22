@@ -22,12 +22,10 @@
     label: string;
     /** The choices, from the top, the one nearest to the button last. */
     choices: readonly FloatingActionChoice[];
-    /** What the button floats over, as `FloatingActionButton` says. */
-    over?: "window" | "area";
   }
 
   defineOptions({ inheritAttrs: false });
-  const { icon, label, choices, over = "window" } = defineProps<FloatingActionMenuProps>();
+  const { icon, label, choices } = defineProps<FloatingActionMenuProps>();
 
   const route = useRoute();
   const root = useTemplateRef("root");
@@ -56,7 +54,6 @@
       v-bind="$attrs"
       :icon="icon"
       :label="label"
-      :over="over"
       :expanded="open"
       :controls="menuId"
       @click="open = !open"

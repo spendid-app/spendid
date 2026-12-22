@@ -1,11 +1,14 @@
-import type { LocationQuery, RouteLocationRaw } from "vue-router";
+import type { LocationQuery, RouteLocationNormalizedLoaded, RouteLocationRaw } from "vue-router";
 import type { ExpenseType } from "../components/expenses/expenseForm";
 
 /** Sections of a group, in the order of its tabs. */
-export const GROUP_SECTIONS = ["expenses", "balance", "stats", "activity", "settings"] as const;
+export const GROUP_SECTIONS = ["expenses", "balance", "stats", "activity", "participants", "settings"] as const;
 
 /** A section of a group, shown under its header. */
 export type GroupSection = (typeof GROUP_SECTIONS)[number];
+
+/** Sections that a phone shows as tabs under the header; the others are in the menu of the header. */
+export const PHONE_TAB_SECTIONS: readonly GroupSection[] = ["expenses", "balance"];
 
 declare module "vue-router" {
   interface RouteMeta {
@@ -27,6 +30,7 @@ export const ROUTE_NAMES = {
   groupBalance: "groupBalance",
   groupStats: "groupStats",
   groupActivity: "groupActivity",
+  groupParticipants: "groupParticipants",
   groupSettings: "groupSettings",
   groupExpenseNew: "groupExpenseNew",
   groupExpense: "groupExpense",
@@ -38,30 +42,36 @@ export const GROUP_SECTION_ROUTES: Record<GroupSection, string> = {
   balance: ROUTE_NAMES.groupBalance,
   stats: ROUTE_NAMES.groupStats,
   activity: ROUTE_NAMES.groupActivity,
+  participants: ROUTE_NAMES.groupParticipants,
   settings: ROUTE_NAMES.groupSettings,
 };
 
 /** Query parameter of the sign-in page that holds the path to return to once signed in. */
 export const REDIRECT_QUERY = "redirect";
 
-/** Query parameter that names the right panel open over a group, so Back closes it and a link opens it. */
-export const PANEL_QUERY = "panel";
+/**
+ * Query parameter that names the dialog open over a group, so Back closes it and a link opens it.
+ */
+export const DIALOG_QUERY = "dialog";
 
-/** Value of the panel query parameter that opens the participants and the invitation. */
-export const PARTICIPANTS_PANEL = "participants";
+/** Value of the dialog query parameter that opens the invitation: its link and its QR code. */
+export const INVITE_DIALOG = "invite";
+
+/** Location of the invitation dialog over a page of a group. */
+export function inviteLocation({ path, query, hash }: RouteLocationNormalizedLoaded): RouteLocationRaw {
+  return { path, query: { ...query, [DIALOG_QUERY]: INVITE_DIALOG }, hash };
+}
+
+/** Path of the invitation link of a group, which opens the page to join it. */
+export function invitationPath(token: string): string {
+  return `/join/${encodeURIComponent(token)}`;
+}
 
 /** Tabs of the group panel of a large window, which shows the expenses beside it. */
 export const GROUP_PANEL_TABS = ["balance", "stats", "activity", "participants", "settings"] as const;
 
 /** A tab of the group panel. */
 export type GroupPanelTab = (typeof GROUP_PANEL_TABS)[number];
-
-/** Location of a tab of the group panel: a section, or the participants over the expenses. */
-export function groupPanelLocation(groupId: string, tab: GroupPanelTab): RouteLocationRaw {
-  return tab === "participants"
-    ? { name: ROUTE_NAMES.groupExpenses, params: { groupId }, query: { [PANEL_QUERY]: PARTICIPANTS_PANEL } }
-    : groupSectionLocation(groupId, tab);
-}
 
 /** Location of a section of a group. */
 export function groupSectionLocation(groupId: string, section: GroupSection): RouteLocationRaw {

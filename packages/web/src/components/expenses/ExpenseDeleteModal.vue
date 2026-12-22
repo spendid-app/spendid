@@ -35,7 +35,13 @@
   >
     <template #footer>
       <div class="flex w-full justify-end gap-2">
-        <UButton :label="t('expense.cancel')" color="neutral" variant="ghost" @click="emit('close')" />
+        <UButton
+          :icon="appIcons.cancel"
+          :label="t('expense.cancel')"
+          color="neutral"
+          variant="outline"
+          @click="emit('close')"
+        />
         <UButton
           :icon="appIcons.deleteExpense"
           :label="t('expense.confirmDelete')"

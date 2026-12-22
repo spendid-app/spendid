@@ -580,6 +580,38 @@ describe("menu of an expense of the table", () => {
   });
 });
 
+describe("menu of an expense card of a phone", () => {
+  const taxi = expenseOf(1, { title: "Taxi" });
+  const labels = [enUS.expense.edit, enUS.expense.duplicate, enUS.expense.delete];
+
+  test("opens with a right click, and asks to confirm the deletion it offers", async () => {
+    const { wrapper } = await openTrip(WIDTHS.phone, EXPENSES_PATH, [taxi]);
+
+    await wrapper.get('[data-test="expense"] a').trigger("contextmenu");
+    await vi.waitFor(() => {
+      expect(menuItems().map((item) => item.textContent?.trim())).toEqual(labels);
+    });
+    menuItems()[2]?.click();
+
+    expect(await confirmButton()).toBeDefined();
+  });
+
+  test("opens on a long press, whose lifted finger does not open the expense", async () => {
+    const { wrapper, router } = await openTrip(WIDTHS.phone, EXPENSES_PATH, [taxi]);
+    const card = wrapper.get('[data-test="expense"] a');
+
+    await card.trigger("pointerdown", { pointerType: "touch" });
+    await card.trigger("contextmenu");
+    await vi.waitFor(() => {
+      expect(menuItems().map((item) => item.textContent?.trim())).toEqual(labels);
+    });
+    await card.trigger("click", { button: 0 });
+    await flushPromises();
+
+    expect(router.currentRoute.value.path).toBe(EXPENSES_PATH);
+  });
+});
+
 /** A button of the row of an expense, which the row shows where it is wide enough. */
 function rowButton(wrapper: VueWrapper, title: string, action: string): Omit<DOMWrapper<Element>, "exists"> {
   const row = wrapper.findAll('[data-test="expense"]').find((line) => line.text().includes(title));

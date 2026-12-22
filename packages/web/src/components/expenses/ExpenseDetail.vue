@@ -11,7 +11,9 @@
   import { isReimbursement } from "./expenseList";
   import { expenseDuplicateLocation, expenseEditLocation } from "../../router/names";
   import type { LocalGroupView } from "../../sync/projection";
+  import ModalActions from "../ModalActions.vue";
   import ParticipantName from "../ParticipantName.vue";
+  import TooltipButton from "../TooltipButton.vue";
   import ExpenseDeleteModal from "./ExpenseDeleteModal.vue";
   import { knowsSplitMethod } from "./expenseFormState";
 
@@ -54,7 +56,7 @@
 </script>
 
 <template>
-  <div class="flex w-full flex-col gap-6">
+  <div class="flex min-h-full w-full flex-col gap-6">
     <div class="flex flex-col gap-1">
       <p class="text-3xl font-bold tabular-nums" data-test="amount">{{ amountText(expense.amountMinor) }}</p>
       <p data-test="category">
@@ -106,10 +108,12 @@
       </ul>
     </section>
 
-    <div class="flex flex-wrap justify-end gap-2">
-      <UButton
+    <ModalActions>
+      <TooltipButton
+        :tooltip="t('expense.delete')"
+        :tooltip-disabled="layout !== 'phone'"
         :icon="appIcons.deleteExpense"
-        :label="t('expense.delete')"
+        :label="layout === 'phone' ? undefined : t('expense.delete')"
         :size="buttonSize"
         color="error"
         variant="outline"
@@ -117,11 +121,14 @@
         data-test="delete"
         @click="confirming = true"
       />
-      <UButton
+      <TooltipButton
+        :tooltip="t('expense.duplicate')"
+        :tooltip-disabled="layout !== 'phone'"
         :to="expenseDuplicateLocation(view.group.id, expense.id)"
         :icon="appIcons.duplicateExpense"
-        :label="t('expense.duplicate')"
+        :label="layout === 'phone' ? undefined : t('expense.duplicate')"
         :size="buttonSize"
+        class="me-auto"
         color="neutral"
         variant="outline"
         data-test="duplicate"
@@ -131,8 +138,9 @@
         :icon="appIcons.editExpense"
         :label="t('expense.edit')"
         :size="buttonSize"
+        class="max-md:flex-1 max-md:justify-center"
       />
-    </div>
+    </ModalActions>
 
     <ExpenseDeleteModal
       :expense="confirming ? expense : undefined"

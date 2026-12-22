@@ -11,7 +11,7 @@ import { synchronizeGroup, type SyncOutcome } from "../../sync/synchronize";
 import { writeChange } from "../../sync/write";
 
 /** Key of the query that synchronizes a group. */
-function groupSyncKey(groupId: string): [string, string] {
+export function groupSyncKey(groupId: string): [string, string] {
   return [GROUP_SYNC_KEY, groupId];
 }
 

@@ -647,7 +647,7 @@ describe("sign-out", () => {
 
 describe("redirectTarget", () => {
   test.each([
-    ["/groups/1/balance?panel=participants", "/groups/1/balance?panel=participants"],
+    ["/groups/1/balance?dialog=invite", "/groups/1/balance?dialog=invite"],
     ["//evil.example.com", "/"],
     ["/\\evil.example.com", "/"],
     ["https://evil.example.com", "/"],

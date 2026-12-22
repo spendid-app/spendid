@@ -2,15 +2,14 @@
   import { computed, useTemplateRef } from "vue";
   import { useI18n } from "vue-i18n";
   import { RouterView, useRoute, useRouter, type RouteLocationNormalizedLoaded } from "vue-router";
-  import AppPanel from "../components/AppPanel.vue";
   import ExpenseModal from "../components/expenses/ExpenseModal.vue";
   import FloatingActionMenu, { type FloatingActionChoice } from "../components/FloatingActionMenu.vue";
-  import GroupBottomBar from "../components/group/GroupBottomBar.vue";
   import GroupHeader from "../components/group/GroupHeader.vue";
   import GroupPanel from "../components/group/GroupPanel.vue";
   import GroupSectionContent from "../components/group/GroupSectionContent.vue";
   import GroupTabs from "../components/group/GroupTabs.vue";
   import SyncNotices from "../components/group/SyncNotices.vue";
+  import InviteModal from "../components/participants/InviteModal.vue";
   import AppEmpty from "../components/states/AppEmpty.vue";
   import AppError from "../components/states/AppError.vue";
   import AppLoading from "../components/states/AppLoading.vue";
@@ -23,11 +22,13 @@
   import { appIcons } from "../config/icons";
   import { groupScreenOf, opensExpense } from "../router/groupScreen";
   import {
-    groupPanelLocation,
     groupSectionLocation,
+    DIALOG_QUERY,
+    GROUP_SECTIONS,
+    INVITE_DIALOG,
+    inviteLocation,
     newExpenseLocation,
-    PANEL_QUERY,
-    PARTICIPANTS_PANEL,
+    PHONE_TAB_SECTIONS,
     ROUTE_NAMES,
   } from "../router/names";
 
@@ -44,9 +45,14 @@
     return { ...resolved, name: resolved.name ?? ROUTE_NAMES.groupExpenses };
   }
 
+  /** An expense and a dialog open over a page of the group, which stays as it was. */
+  function opensOverGroup(route: RouteLocationNormalizedLoaded): boolean {
+    return opensExpense(route) || route.query[DIALOG_QUERY] !== undefined;
+  }
+
   const page = usePageUnder(
     () => ({ ...current }),
-    opensExpense,
+    opensOverGroup,
     (opened, last) =>
       last !== undefined && last.params["groupId"] === opened.params["groupId"]
         ? last
@@ -79,45 +85,63 @@
     () => layout.value === "large" || (screen.value.section === "expenses" && screen.value.kind !== "expense"),
   );
 
-  /** The notices of the synchronization show over the expenses, and over the balance, which writes reimbursements. */
+  /**
+   * Room under the content of a phone.
+   *
+   * It keeps the last row of the expenses clear of the add button, which floats over it, and the other sections clear of
+   * the screen edge. The participants pin their own actions there.
+   */
+  const phonePadding = computed(() => {
+    if (expensesListed.value) {
+      return "pb-[calc(5.5rem+env(safe-area-inset-bottom))]";
+    }
+
+    return screen.value.section === "participants" ? "" : "pb-[env(safe-area-inset-bottom)]";
+  });
+
+  /** The notices of the synchronization show over the expenses, and over the sections that write. */
   const noticesShown = computed(
-    () => expensesListed.value || (screen.value.section === "balance" && screen.value.kind !== "expense"),
+    () =>
+      expensesListed.value ||
+      (["balance", "participants"].includes(screen.value.section) && screen.value.kind !== "expense"),
   );
+
+  /** The sections that tabs show under the header: none on a large window, nor over a page of the phone menu. */
+  const tabSections = computed(() => {
+    if (layout.value === "phone") {
+      return PHONE_TAB_SECTIONS.includes(screen.value.section) ? PHONE_TAB_SECTIONS : undefined;
+    }
+
+    return layout.value === "normal" ? GROUP_SECTIONS : undefined;
+  });
 
   const activeParticipants = computed(() => loaded.value?.participants.filter(({ archived }) => !archived) ?? []);
 
-  const participantsOpen = computed({
-    get: () => screen.value.participantsAsked,
+  const inviteOpen = computed({
+    get: () => current.query[DIALOG_QUERY] === INVITE_DIALOG,
     set: (open: boolean) => {
       if (open) {
-        void router.push({ query: { ...page.value.query, [PANEL_QUERY]: PARTICIPANTS_PANEL } });
+        void router.push(inviteLocation(page.value));
 
         return;
       }
 
-      closeOverlay(router, {
-        path: page.value.path,
-        query: { ...page.value.query, [PANEL_QUERY]: undefined },
-        hash: page.value.hash,
-      });
+      closeOverlay(router, page.value.fullPath);
     },
   });
 
   const groupPanel = useTemplateRef("groupPanel");
   provideScrollArea("group", { area: useTemplateRef("scrolled"), content: useTemplateRef("scrolledContent") });
-  const { collapsed: panelCollapsed, setCollapsed: setPanelCollapsed } = useGroupPanelVisibility();
+  const { collapsed: panelCollapsed, setCollapsed: setPanelCollapsed } = useGroupPanelVisibility(page);
 
-  /** A large window shows the participants in its panel, the others in a dialog over the page. */
+  /** A large window shows the participants in its panel, which the button expands; the others, on their page. */
   async function openParticipants(): Promise<void> {
-    if (layout.value !== "large") {
-      participantsOpen.value = true;
+    await router.push(groupSectionLocation(groupId.value, "participants"));
 
-      return;
+    if (layout.value === "large") {
+      setPanelCollapsed(false);
+      await groupPanel.value?.focusTab();
     }
-
-    await router.push(groupPanelLocation(groupId.value, "participants"));
-    setPanelCollapsed(false);
-    await groupPanel.value?.focusTab();
   }
 
   const addChoices = computed((): FloatingActionChoice[] => [
@@ -164,17 +188,16 @@
         :section="screen.section"
         :layout="layout"
         @open-participants="openParticipants"
+        @open-invite="inviteOpen = true"
       />
-      <GroupTabs v-if="layout === 'normal'" :group-id="groupId" />
-      <!-- Positioned for the add button, which floats over the expenses and stays above the bottom bar. -->
-      <div class="relative flex min-h-0 flex-1 flex-col">
-        <div ref="scrolled" class="relative min-h-0 flex-1 overflow-y-auto">
-          <!-- Room below the last row for the add button, which floats over it on a phone. -->
-          <div
-            ref="scrolledContent"
-            class="flex min-h-full flex-col"
-            :class="{ 'pb-[5.5rem]': layout === 'phone' && expensesListed }"
-          >
+      <GroupTabs v-if="tabSections !== undefined" :group-id="groupId" :sections="tabSections" />
+      <div class="flex min-h-0 flex-1 flex-col">
+        <div
+          ref="scrolled"
+          class="relative min-h-0 flex-1 overflow-y-auto"
+          :class="layout === 'phone' && screen.section === 'participants' && 'scroll-pb-20'"
+        >
+          <div ref="scrolledContent" class="flex min-h-full flex-col" :class="layout === 'phone' && phonePadding">
             <SyncNotices v-if="noticesShown" :group-id="groupId" />
             <GroupSectionContent v-if="layout === 'large'" section="expenses" :view="loaded" />
             <RouterView v-else :route="page" :view="loaded" />
@@ -185,11 +208,9 @@
           :icon="appIcons.addExpense"
           :label="t('group.addChoices')"
           :choices="addChoices"
-          over="area"
           data-test="add-expense"
         />
       </div>
-      <GroupBottomBar v-if="layout === 'phone'" :group-id="groupId" :section="screen.section" />
     </div>
     <GroupPanel
       v-if="layout === 'large'"
@@ -198,13 +219,7 @@
       :collapsed="panelCollapsed"
       @collapse="setPanelCollapsed"
     />
-    <AppPanel v-else v-model:open="participantsOpen" :title="t('group.participantsTitle')" :layout="layout">
-      <AppEmpty
-        :icon="appIcons.participants"
-        :title="t('group.participantsTitle')"
-        :description="t('states.notAvailable')"
-      />
-    </AppPanel>
+    <InviteModal v-model:open="inviteOpen" :view="loaded" :fullscreen="layout === 'phone'" />
     <ExpenseModal :view="loaded" :route="current" :fullscreen="layout === 'phone'" @close="closeExpense" />
   </div>
 </template>

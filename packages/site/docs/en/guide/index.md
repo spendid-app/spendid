@@ -18,7 +18,7 @@ Choose **Create or join** in the sidebar, or **Create a group** on the overview,
 
 A group opens on its expenses, the most recent day first. Each one shows its title, its amount, who paid it and its date; as the width allows, the list also shows who it was paid for, its category and how it is split. Your own participant stands out in bold, here and everywhere else in the group. The heading of each day gives what was spent that day, reimbursements excluded, and stays at the top while its expenses scroll, until the next day pushes it away. Rest the pointer on a cell to read what it cuts, or what the row leaves out: what each participant owes, what each payer paid, the description of the expense.
 
-On a wide screen, the end of a row offers to edit, duplicate or delete the expense: a button for each when the list is wide enough, and a **⋯** menu otherwise. A right click on a row opens the same menu.
+On a wide screen, the end of a row offers to edit, duplicate or delete the expense: a button for each when the list is wide enough, and a **⋯** menu otherwise. A right click or a long press on a row, or on a card of a phone, opens the same menu.
 
 Choose an expense to open, in a window over the list, its description, what each participant paid and owes, who added it and who last edited it. **Edit** and **Duplicate** open the form below. **Delete** asks for a confirmation, then removes the expense for every member: it cannot be undone.
 
@@ -34,7 +34,7 @@ Choose an expense to open, in a window over the list, its description, what each
 
 Archived participants are not offered for a new expense; an expense you edit keeps those it already names.
 
-**Create**, or **Edit** for an expense you edit, puts the expense in the list at once, even offline: it is sent with the next synchronization. Closing the window or the page before that, or **Cancel**, gives up what you typed.
+**Create**, or **Save** for an expense you edit, puts the expense in the list at once, even offline: it is sent with the next synchronization. Closing the window or the page before that, or **Cancel**, gives up what you typed.
 
 ## Read the balances and settle up
 
@@ -43,3 +43,20 @@ The **Balance** tab gives the balance of each participant: what they paid minus 
 **Mark as reimbursed**, on a reimbursement, opens the form of a new reimbursement filled with its participants and its amount: lower the amount for a partial payment, and the rest stays in the list.
 
 If another member records a reimbursement between the same two participants at the same time, yours is held back and the group shows theirs: **Add mine** records yours as well, **Drop mine** gives it up.
+
+## Manage the participants
+
+**Participants**, a section of the group beside the balance, lists its participants; on a phone it is in the **⋯** menu of the header. Above a phone, the participants button in the header of the group opens it too. Each participant linked to an account says so under its name. A badge marks the one whose account owns the group, and the archived participants, listed last. Your own participant is marked **(me)**.
+
+- **Add participant**, below the list (**Add** where space is short), creates one. Two active participants cannot have the same name, whatever the case.
+- The pencil beside a name turns it into a field: press Enter to rename the participant in every expense that names it, or Escape to cancel.
+- A participant without an account offers **Archive**, as a button of its row or, where space is short, in its **⋯** menu: the participant is no longer offered for new expenses, but keeps its expenses and its balance. An archived participant can be reactivated; if an active participant has taken its name in the meantime, give it another one.
+- **Delete**, beside it, removes a participant for good, once confirmed. It is refused for a participant that an expense names: archive it instead.
+
+A participant linked to an account is neither archived nor deleted. The owner of the group can **Remove the account** from its menu: the account leaves the group and loses access to it, and its participant stays, with no account. This needs a connection; the other changes are made offline too, and sent with the next synchronization.
+
+## Invite to the group
+
+**Invite**, in the header of the group, or on a phone below the list of participants, shows every member its invitation link and QR code. Each can be copied, or shared where the device offers to share. Whoever opens the link joins the group and chooses who they are among the participants without an account.
+
+The owner can **Regenerate the link**, online: the previous link and its QR code stop working.

@@ -8,6 +8,7 @@
   import { useI18n } from "vue-i18n";
   import { currencyLabel } from "../../lib/money";
   import { appIcons } from "../../config/icons";
+  import ModalActions from "../ModalActions.vue";
   import {
     BALANCE_FILTERS,
     countGroupsBy,
@@ -86,7 +87,7 @@
 </script>
 
 <template>
-  <div class="grid gap-6">
+  <div class="flex min-h-full flex-col gap-6">
     <UCheckboxGroup
       v-if="showsCurrency"
       :model-value="filters.currencies"
@@ -140,7 +141,12 @@
         </span>
       </template>
     </URadioGroup>
-    <div v-if="isFiltering(filters) || $slots['actions']" class="flex gap-2">
+    <!-- In a panel, which has actions of its own, the buttons stay pinned under the filters. -->
+    <component
+      :is="$slots['actions'] ? ModalActions : 'div'"
+      v-if="isFiltering(filters) || $slots['actions']"
+      class="flex gap-2"
+    >
       <UButton
         v-if="isFiltering(filters)"
         :icon="appIcons.resetFilters"
@@ -151,6 +157,6 @@
         @click="filters = { ...NO_FILTERS }"
       />
       <slot name="actions" />
-    </div>
+    </component>
   </div>
 </template>
