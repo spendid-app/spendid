@@ -1,8 +1,8 @@
 import { PiniaColada, PiniaColadaQueryHooksPlugin } from "@pinia/colada";
 import type { ErrorCode } from "@spendid/client";
-import { createPinia, type Pinia } from "pinia";
+import { createPinia, getActivePinia, type Pinia } from "pinia";
 import type { Plugin } from "vue";
-import type { Router } from "vue-router";
+import { useRouter, type Router } from "vue-router";
 import { REDIRECT_QUERY, ROUTE_NAMES } from "../router/names";
 import { ApiError } from "../api/errors";
 import { invitationTokenOf } from "../router/redirect";
@@ -47,7 +47,7 @@ function isExplainedByPage(error: unknown, meta: { explainedCodes?: readonly Err
  * @param pinia - The store of the application, which holds the reported failure.
  * @param router - The router, to go to the sign-in page and come back afterwards.
  */
-function apiErrorHandler(pinia: Pinia, router: Router): ApiErrorHandler {
+function apiErrorHandler(pinia: Pinia | undefined, router: Router): ApiErrorHandler {
   return async function handleApiError(error: unknown): Promise<void> {
     const current = router.currentRoute.value;
     const isSessionLost = error instanceof ApiError && error.failure.kind === "sessionLost";
@@ -62,6 +62,11 @@ function apiErrorHandler(pinia: Pinia, router: Router): ApiErrorHandler {
 
     await router.push({ name: ROUTE_NAMES.signIn, query: { [REDIRECT_QUERY]: current.fullPath } });
   };
+}
+
+/** Handles the failure of a request made outside a query or a mutation as those of queries and mutations are. */
+export function useApiErrorHandler(): ApiErrorHandler {
+  return apiErrorHandler(getActivePinia(), useRouter());
 }
 
 /**

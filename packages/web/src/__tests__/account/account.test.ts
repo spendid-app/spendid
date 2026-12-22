@@ -6,7 +6,7 @@ import { describe, expect, test, vi } from "vitest";
 import { AUTH_BASE_PATH } from "../../config/api";
 import { LICENSE_ID } from "../../config/links";
 import enUS from "../../locales/en-US.json";
-import { ROUTE_NAMES } from "../../router/names";
+import { REDIRECT_QUERY, ROUTE_NAMES } from "../../router/names";
 import { usePreferencesStore } from "../../stores/preferences";
 import type { LocalDatabase } from "../../sync/database";
 import { synchronizeGroup } from "../../sync/synchronize";
@@ -433,7 +433,6 @@ describe("password", () => {
   test.each([
     ["a wrong current password", 400, "INVALID_PASSWORD", enUS.auth.errors.wrongPassword],
     ["the rate limit", 429, "rate_limited", enUS.errors.codes.rateLimited],
-    ["a lost session", 401, "unauthenticated", enUS.errors.sessionLost],
   ])("reports %s in its form, which stays open", async (_case, status, code, message) => {
     servePassword(() => errorResponse(status, code));
     await openAccount();
@@ -443,6 +442,18 @@ describe("password", () => {
     await vi.waitFor(() => {
       expect(screen().get('[data-test="auth-failure"]').text()).toBe(message);
     });
+  });
+
+  test("sends a lost session to sign in again, to come back after", async () => {
+    servePassword(() => errorResponse(401, "unauthenticated"));
+    const { router } = await openAccount();
+
+    await submitPassword();
+
+    await vi.waitFor(() => {
+      expect(router.currentRoute.value.name).toBe(ROUTE_NAMES.signIn);
+    });
+    expect(router.currentRoute.value.query[REDIRECT_QUERY]).toBe("/account");
   });
 
   test("opens an empty form after a failure", async () => {

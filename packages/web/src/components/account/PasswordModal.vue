@@ -6,9 +6,11 @@
   import { PASSWORD_LENGTH } from "@spendid/shared";
   import { reactive, useId, watch } from "vue";
   import { useI18n } from "vue-i18n";
-  import { changePassword } from "../../api/auth";
+  import { apiFailureOf, AuthError, changePassword } from "../../api/auth";
+  import { ApiError } from "../../api/errors";
   import { useAuthSubmit } from "../../composables/auth/authSubmit";
   import { appIcons } from "../../config/icons";
+  import { useApiErrorHandler } from "../../plugins/data";
   import AuthFailureAlert from "../auth/AuthFailureAlert.vue";
   import { passwordChangeSchema, type PasswordChangeForm, type PasswordChangeValues } from "../auth/schemas";
   import ConfirmModal from "../ConfirmModal.vue";
@@ -24,15 +26,25 @@
   const schema = passwordChangeSchema(t);
   const state = reactive<PasswordChangeForm>({ ...EMPTY });
 
-  const { pending, failure, submit, dismiss } = useAuthSubmit(
-    async ({ currentPassword, newPassword }: PasswordChangeValues) => {
+  const handleApiError = useApiErrorHandler();
+
+  /* A session that the server ended leads to the sign-in page, as for any other request. */
+  async function change({ currentPassword, newPassword }: PasswordChangeValues): Promise<void> {
+    try {
       await changePassword({ currentPassword, newPassword });
-    },
-    () => {
-      toast.add({ title: t("account.passwordChanged"), color: "success", icon: appIcons.save });
-      emit("close");
-    },
-  );
+    } catch (error) {
+      if (error instanceof AuthError && error.failure === "sessionLost") {
+        await handleApiError(new ApiError(apiFailureOf(error.failure)));
+      }
+
+      throw error;
+    }
+  }
+
+  const { pending, failure, submit, dismiss } = useAuthSubmit(change, () => {
+    toast.add({ title: t("account.passwordChanged"), color: "success", icon: appIcons.save });
+    emit("close");
+  });
 
   /* No password stays in memory once the form is closed. */
   watch(
