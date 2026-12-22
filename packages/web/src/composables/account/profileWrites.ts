@@ -14,8 +14,13 @@ import { useApiErrorStore } from "../../stores/apiErrors";
 import { usePreferencesStore, type LocalePreference } from "../../stores/preferences";
 import { useProfilePhotoStore } from "../../stores/profilePhoto";
 
-/** Why the server refused a photo, which the screen explains itself. */
-export type PhotoRefusal = "type" | "size";
+/**
+ * Why a photo is refused, which the screen explains itself.
+ *
+ * `type`: a type the application does not take. `image`: an image the server cannot use, of another format,
+ * unreadable or of too many pixels. `size`: a file too heavy.
+ */
+export type PhotoRefusal = "type" | "image" | "size";
 
 /**
  * What changes the profile of the account, online.
@@ -49,7 +54,7 @@ function photoRefusalOf(error: unknown): PhotoRefusal | undefined {
   const { code } = error.failure;
 
   if (code === "invalid_request") {
-    return "type";
+    return "image";
   }
 
   return code === "payload_too_large" ? "size" : undefined;

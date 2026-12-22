@@ -172,6 +172,7 @@
     "license": "spendid is free software, under the {license} license.",
     "errors": {
       "photoType": "Choose a JPEG, PNG or WebP image.",
+      "photoRefused": "The server cannot use this image. Choose a JPEG, PNG or WebP image that opens and is not too large in width and height.",
       "photoSize": "Choose a photo of at most {max} MiB."
     }
   },

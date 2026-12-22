@@ -33,13 +33,16 @@
   const refusal = shallowRef<PhotoRefusal | undefined>(undefined);
 
   const photoError = computed(() => {
-    if (refusal.value === undefined) {
-      return undefined;
+    switch (refusal.value) {
+      case "type":
+        return t("account.errors.photoType");
+      case "image":
+        return t("account.errors.photoRefused");
+      case "size":
+        return t("account.errors.photoSize", { max: AVATAR_MAX_BYTES / BYTES_PER_MIB });
+      case undefined:
+        return undefined;
     }
-
-    return refusal.value === "type"
-      ? t("account.errors.photoType")
-      : t("account.errors.photoSize", { max: AVATAR_MAX_BYTES / BYTES_PER_MIB });
   });
 
   /* A name changed on another device shows, unless the user is typing one. */

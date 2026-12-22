@@ -277,7 +277,7 @@ describe("profile photo", () => {
   });
 
   test.each([
-    [400, "invalid_request", TEXTS.errors.photoType],
+    [400, "invalid_request", TEXTS.errors.photoRefused],
     [413, "payload_too_large", filled(TEXTS.errors.photoSize, { max: AVATAR_MAX_BYTES / BYTES_PER_MIB })],
   ])("explains beside it a file that the server refuses with %i", async (status, code, message) => {
     server.use(http.put(PHOTO_URL, () => errorResponse(status, code)));
