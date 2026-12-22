@@ -1,10 +1,22 @@
 <script setup lang="ts">
-  import { useI18n } from "vue-i18n";
-  import AppEmpty from "../states/AppEmpty.vue";
+  import { useProfile } from "../../queries/profile";
+  import AppError from "../states/AppError.vue";
+  import AppLoading from "../states/AppLoading.vue";
+  import AboutSection from "./AboutSection.vue";
+  import PreferencesSection from "./PreferencesSection.vue";
+  import ProfileSection from "./ProfileSection.vue";
+  import SecuritySection from "./SecuritySection.vue";
 
-  const { t } = useI18n();
+  const { profile, photoUrl, status, refetch } = useProfile();
 </script>
 
 <template>
-  <AppEmpty :title="t('states.notAvailable')" />
+  <div class="flex flex-col gap-6">
+    <ProfileSection v-if="profile !== undefined" :profile="profile" :photo-url="photoUrl" />
+    <AppError v-else-if="status === 'error'" @retry="refetch" />
+    <AppLoading v-else />
+    <PreferencesSection class="border-t border-default pt-6" />
+    <SecuritySection class="border-t border-default pt-6" />
+    <AboutSection class="border-t border-default pt-6" />
+  </div>
 </template>

@@ -113,6 +113,12 @@ export const appIcons = {
   signOut: "i-tabler-logout",
   repository: "i-tabler-brand-github",
   documentation: "i-tabler-book",
+  choosePhoto: "i-tabler-photo-up",
+  removePhoto: "i-tabler-trash",
+  changePassword: "i-tabler-key",
+  deleteAccount: "i-tabler-user-x",
+  /** The deletion of the account is requested, and a sign-in cancels it. */
+  deletionRequested: "i-tabler-user-x",
   groups: "i-tabler-users-group",
   join: "i-tabler-login-2",
   invalidInvitation: "i-tabler-link-off",

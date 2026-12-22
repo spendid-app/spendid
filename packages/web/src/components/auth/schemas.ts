@@ -40,6 +40,14 @@ type ForgotPasswordSchema = z.ZodObject<{ email: EmailField }>;
 
 type ResetPasswordSchema = z.ZodObject<{ newPassword: z.ZodString; newPasswordConfirmation: z.ZodString }>;
 
+type DisplayNameSchema = z.ZodObject<{ name: z.ZodString }>;
+
+type PasswordChangeSchema = z.ZodObject<{
+  currentPassword: z.ZodString;
+  newPassword: z.ZodString;
+  newPasswordConfirmation: z.ZodString;
+}>;
+
 /**
  * The fields that the forms share.
  *
@@ -137,6 +145,25 @@ export function resetPasswordSchema(t: Translate): ResetPasswordSchema {
   );
 }
 
+/** The form that changes the display name of the account. */
+export function displayNameSchema(t: Translate): DisplayNameSchema {
+  const { name } = fields(t);
+
+  return z.object({ name });
+}
+
+/** The form that changes the password of the signed-in account. */
+export function passwordChangeSchema(t: Translate): PasswordChangeSchema {
+  const { currentPassword, newPassword, confirmation } = fields(t);
+
+  return withConfirmation(
+    z.object({ currentPassword, newPassword, newPasswordConfirmation: confirmation }),
+    "newPassword",
+    "newPasswordConfirmation",
+    t,
+  );
+}
+
 /** Values of the sign-in form, as the user types them and as its schema parses them. */
 export type SignInForm = z.input<SignInSchema>;
 export type SignInValues = z.output<SignInSchema>;
@@ -152,3 +179,11 @@ export type ForgotPasswordValues = z.output<ForgotPasswordSchema>;
 /** Values of the form that sets a new password. */
 export type ResetPasswordForm = z.input<ResetPasswordSchema>;
 export type ResetPasswordValues = z.output<ResetPasswordSchema>;
+
+/** Values of the form that changes the display name. */
+export type DisplayNameForm = z.input<DisplayNameSchema>;
+export type DisplayNameValues = z.output<DisplayNameSchema>;
+
+/** Values of the form that changes the password. */
+export type PasswordChangeForm = z.input<PasswordChangeSchema>;
+export type PasswordChangeValues = z.output<PasswordChangeSchema>;

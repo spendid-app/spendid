@@ -10,6 +10,8 @@ interface AuthSubmit<T> {
   failure: Readonly<Ref<AuthFailure | null>>;
   /** Handles the submission of the form, with the values its schema parsed. */
   submit: (event: FormSubmitEvent<T>) => Promise<void>;
+  /** Forgets the failure, for a form that closes. */
+  dismiss: () => void;
 }
 
 /**
@@ -51,5 +53,9 @@ export function useAuthSubmit<T, R>(
     await onSuccess(answer, event.data);
   }
 
-  return { pending, failure, submit };
+  function dismiss(): void {
+    failure.value = null;
+  }
+
+  return { pending, failure, submit, dismiss };
 }

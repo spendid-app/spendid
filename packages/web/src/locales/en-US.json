@@ -149,7 +149,31 @@
     "dropDuplicate": "Drop mine"
   },
   "account": {
-    "title": "Account"
+    "title": "Account settings",
+    "security": "Account",
+    "profile": "Profile",
+    "photo": "Photo",
+    "addPhoto": "Add a photo",
+    "changePhoto": "Change",
+    "removePhoto": "Remove",
+    "preferences": "Preferences",
+    "languageHelp": "The server also writes its e-mails to you in this language.",
+    "changePassword": "Change",
+    "passwordTitle": "Change the password",
+    "passwordDescription": "Changing it signs out every other device.",
+    "currentPassword": "Current password",
+    "passwordChanged": "Your password has changed. Every other device was signed out.",
+    "delete": "Delete",
+    "deleteTitle": "Delete my account",
+    "deleteSummary": "It is deleted after {days} days. Signing in before then cancels the deletion.",
+    "deleteQuestion": "Delete your account?",
+    "deleteDescription": "Every device is signed out now, and the account is deleted in {days} days: signing in before then cancels the deletion. Your participants and your expenses stay in their groups, with no account.",
+    "about": "About",
+    "license": "spendid is free software, under the {license} license.",
+    "errors": {
+      "photoType": "Choose a JPEG, PNG or WebP image.",
+      "photoSize": "Choose a photo of at most {max} MiB."
+    }
   },
   "emojiPicker": {
     "search": "Search an icon",
@@ -240,6 +264,7 @@
     "confirmEmailTitle": "Confirm your e-mail address",
     "confirmEmail": "We sent a link to {email}. Open it to confirm your address, then sign in.",
     "confirmEmailInvited": "We sent a link to {email}. Open it to confirm your address, then sign in from this page to go back to your invitation.",
+    "deletionRequested": "Your account will be deleted in {days} days. To cancel its deletion, sign in before then.",
     "invited": "You are invited to a group. Once signed in, you choose who you are in it.",
     "registrationClosed": "Registration is closed on this server. Ask its administrator for an account.",
     "instanceVersion": "{instance} · version {version}",
@@ -270,6 +295,7 @@
     },
     "errors": {
       "wrongCredentials": "The e-mail address or the password is wrong.",
+      "wrongPassword": "The current password is wrong.",
       "emailNotVerified": "Confirm your e-mail address first, with the link we sent you.",
       "emailTaken": "An account already uses this e-mail address.",
       "invalidCode": "This invitation code is not valid.",

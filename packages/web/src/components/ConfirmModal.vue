@@ -14,6 +14,8 @@
     confirmIcon: string;
     /** A confirmation that loses something shows in the color of errors. */
     destructive?: boolean;
+    /** Whether what was confirmed is under way, for a dialog that stays open meanwhile. */
+    loading?: boolean;
     /** Identifier of the form of the body: confirming submits it, and `confirm` is not emitted. */
     form?: string;
   }
@@ -25,6 +27,7 @@
     confirmLabel,
     confirmIcon,
     destructive = false,
+    loading = false,
     form = undefined,
   } = defineProps<ConfirmModalProps>();
   const emit = defineEmits<{ confirm: []; close: [] }>();
@@ -68,6 +71,7 @@
           :color="destructive ? 'error' : 'primary'"
           :type="form === undefined ? 'button' : 'submit'"
           :form="form"
+          :loading="loading"
           data-test="confirm"
           @click="confirm"
         />

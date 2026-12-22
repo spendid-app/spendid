@@ -18,6 +18,10 @@ declare module "@pinia/colada" {
       /** Codes of the server that the page explains itself, in place of the alert of the application. */
       explainedCodes?: readonly ErrorCode[];
     };
+    mutationMeta: {
+      /** Codes of the server that the page explains itself, in place of the alert of the application. */
+      explainedCodes?: readonly ErrorCode[];
+    };
   }
 }
 
@@ -26,7 +30,7 @@ function isOptionalOffline(error: unknown, meta: { optionalOffline?: boolean }):
   return meta.optionalOffline === true && error instanceof ApiError && error.failure.kind === "unreachable";
 }
 
-/** Whether a query failed with a code that its page explains itself. */
+/** Whether a request failed with a code that its page explains itself. */
 function isExplainedByPage(error: unknown, meta: { explainedCodes?: readonly ErrorCode[] }): boolean {
   return (
     error instanceof ApiError &&
@@ -83,7 +87,13 @@ export function dataLayer(router: Router): Plugin {
             },
           }),
         ],
-        mutationOptions: { onError: handleApiError },
+        mutationOptions: {
+          async onError(error, _vars, { entry }): Promise<void> {
+            if (!isExplainedByPage(error, entry?.meta ?? {})) {
+              await handleApiError(error);
+            }
+          },
+        },
       });
     },
   };

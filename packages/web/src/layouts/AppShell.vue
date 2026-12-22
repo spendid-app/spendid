@@ -3,6 +3,7 @@
   import { computed, useTemplateRef } from "vue";
   import { useI18n } from "vue-i18n";
   import { RouterView } from "vue-router";
+  import ApiErrorAlert from "../components/ApiErrorAlert.vue";
   import AccountSettings from "../components/account/AccountSettings.vue";
   import GroupCreationModal from "../components/group/GroupCreationModal.vue";
   import AppSidebar from "../components/shell/AppSidebar.vue";
@@ -58,6 +59,8 @@
       @update:open="closeModal"
     >
       <template #body>
+        <!-- The alert at the top of the application is out of reach under a modal. -->
+        <ApiErrorAlert class="mb-6 rounded-md" />
         <AccountSettings />
       </template>
     </UModal>

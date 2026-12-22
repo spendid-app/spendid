@@ -50,6 +50,9 @@ export const GROUP_SECTION_ROUTES: Record<GroupSection, string> = {
 /** Query parameter of the sign-in page that holds the path to return to once signed in. */
 export const REDIRECT_QUERY = "redirect";
 
+/** Query parameter of the sign-in page that tells that the deletion of the account was just requested. */
+export const ACCOUNT_DELETION_QUERY = "deletion-requested";
+
 /**
  * Query parameter that names the dialog open over a group, so Back closes it and a link opens it.
  */
