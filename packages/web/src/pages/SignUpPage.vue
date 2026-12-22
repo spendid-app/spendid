@@ -5,13 +5,15 @@
   import UFormField from "@nuxt/ui/components/FormField.vue";
   import UInput from "@nuxt/ui/components/Input.vue";
   import { PASSWORD_LENGTH } from "@spendid/shared";
-  import { computed, reactive, shallowRef } from "vue";
+  import { computed, reactive, shallowRef, watch } from "vue";
   import { useI18n } from "vue-i18n";
   import { useRoute } from "vue-router";
   import { signUp, type SignUpOutcome } from "../api/auth";
+  import InvitedNotice from "../components/auth/InvitedNotice.vue";
   import AuthFailureAlert from "../components/auth/AuthFailureAlert.vue";
   import { signUpSchema, type SignUpForm, type SignUpValues } from "../components/auth/schemas";
   import { useAuthSubmit } from "../composables/auth/authSubmit";
+  import { useInvitationToken } from "../composables/auth/invitationToken";
   import { useSession } from "../composables/auth/session";
   import AuthLayout from "../layouts/AuthLayout.vue";
   import { useServerInfo } from "../queries/serverInfo";
@@ -26,17 +28,21 @@
   const { signUpMode } = useServerInfo();
   const preferences = usePreferencesStore();
   const session = useSession();
+  /** The token of the invitation to return to, which an instance that registers by invitation takes as a code. */
+  const invitationToken = useInvitationToken();
 
   const state = reactive<SignUpForm>({
     name: "",
     email: "",
     password: "",
     passwordConfirmation: "",
-    registrationCode: "",
+    registrationCode: invitationToken.value ?? "",
   });
+  /** Whether the user types the code: no invitation gives one, or the server refused the one it gave. */
+  const typesCode = shallowRef(invitationToken.value === undefined);
   const needsCode = computed(() => signUpMode.value === "invite");
   /** The code field shows until the server tells that registration is open, so that it is never missing. */
-  const offersCode = computed(() => signUpMode.value !== "open");
+  const offersCode = computed(() => typesCode.value && signUpMode.value !== "open");
   const schema = computed(() => signUpSchema(t, needsCode.value));
   /** The address that the server sent a confirmation link to, once the account is created. */
   const confirmationSentTo = shallowRef<string | null>(null);
@@ -63,14 +69,22 @@
       await session.start();
     },
   );
+
+  watch(failure, (reported) => {
+    if (reported === "registrationRefused" && !typesCode.value) {
+      typesCode.value = true;
+      state.registrationCode = "";
+    }
+  });
 </script>
 
 <template>
   <AuthLayout>
     <h1 class="text-center text-xl font-bold">{{ t("auth.signUpTitle") }}</h1>
+    <InvitedNotice v-if="confirmationSentTo === null" />
     <template v-if="signUpMode === 'closed'">
       <p class="text-sm text-muted" data-test="registration-closed">{{ t("auth.registrationClosed") }}</p>
-      <UButton block :to="{ name: ROUTE_NAMES.signIn }" :label="t('auth.signIn')" />
+      <UButton block :to="{ name: ROUTE_NAMES.signIn, query: route.query }" :label="t('auth.signIn')" />
     </template>
     <UAlert
       v-else-if="confirmationSentTo !== null"
@@ -79,7 +93,11 @@
       variant="subtle"
       data-test="confirm-email"
       :title="t('auth.confirmEmailTitle')"
-      :description="t('auth.confirmEmail', { email: confirmationSentTo })"
+      :description="
+        t(invitationToken === undefined ? 'auth.confirmEmail' : 'auth.confirmEmailInvited', {
+          email: confirmationSentTo,
+        })
+      "
     />
     <UForm v-else :schema="schema" :state="state" class="flex flex-col gap-4" @submit="submit">
       <UFormField name="name" :label="t('auth.fields.name')" required>

@@ -7,6 +7,7 @@
   import { useI18n } from "vue-i18n";
   import { useRoute } from "vue-router";
   import { signIn } from "../api/auth";
+  import InvitedNotice from "../components/auth/InvitedNotice.vue";
   import AuthFailureAlert from "../components/auth/AuthFailureAlert.vue";
   import { signInSchema, type SignInForm, type SignInValues } from "../components/auth/schemas";
   import { useAuthSubmit } from "../composables/auth/authSubmit";
@@ -31,6 +32,7 @@
 <template>
   <AuthLayout>
     <h1 class="text-center text-xl font-bold">{{ t("auth.signInTitle") }}</h1>
+    <InvitedNotice />
     <UForm :schema="schema" :state="state" class="flex flex-col gap-4" @submit="submit">
       <UFormField name="email" :label="t('auth.fields.email')" required>
         <UInput
@@ -57,7 +59,7 @@
       <UButton
         variant="link"
         color="neutral"
-        :to="{ name: ROUTE_NAMES.forgotPassword }"
+        :to="{ name: ROUTE_NAMES.forgotPassword, query: route.query }"
         :label="t('auth.forgotPassword')"
       />
       <UButton

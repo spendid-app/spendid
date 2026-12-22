@@ -1,9 +1,11 @@
 import { PiniaColada, PiniaColadaQueryHooksPlugin } from "@pinia/colada";
+import type { ErrorCode } from "@spendid/client";
 import { createPinia, type Pinia } from "pinia";
 import type { Plugin } from "vue";
 import type { Router } from "vue-router";
 import { REDIRECT_QUERY, ROUTE_NAMES } from "../router/names";
 import { ApiError } from "../api/errors";
+import { invitationTokenOf } from "../router/redirect";
 import { useApiErrorStore } from "../stores/apiErrors";
 
 type ApiErrorHandler = (error: unknown) => Promise<void>;
@@ -13,6 +15,8 @@ declare module "@pinia/colada" {
     queryMeta: {
       /** The page shows without the data of the query, so being offline is no failure to report. */
       optionalOffline?: boolean;
+      /** Codes of the server that the page explains itself, in place of the alert of the application. */
+      explainedCodes?: readonly ErrorCode[];
     };
   }
 }
@@ -22,18 +26,33 @@ function isOptionalOffline(error: unknown, meta: { optionalOffline?: boolean }):
   return meta.optionalOffline === true && error instanceof ApiError && error.failure.kind === "unreachable";
 }
 
+/** Whether a query failed with a code that its page explains itself. */
+function isExplainedByPage(error: unknown, meta: { explainedCodes?: readonly ErrorCode[] }): boolean {
+  return (
+    error instanceof ApiError &&
+    error.failure.kind === "rejected" &&
+    meta.explainedCodes?.includes(error.failure.code) === true
+  );
+}
+
 /**
  * Reports the failure of a query or a mutation, and sends to the sign-in page a user whose session was lost.
+ *
+ * A visitor who opens an invitation without a session lost none: they go to sign in, with no failure reported.
  *
  * @param pinia - The store of the application, which holds the reported failure.
  * @param router - The router, to go to the sign-in page and come back afterwards.
  */
 function apiErrorHandler(pinia: Pinia, router: Router): ApiErrorHandler {
   return async function handleApiError(error: unknown): Promise<void> {
-    const failure = useApiErrorStore(pinia).report(error);
     const current = router.currentRoute.value;
+    const isSessionLost = error instanceof ApiError && error.failure.kind === "sessionLost";
 
-    if (failure.kind !== "sessionLost" || current.name === ROUTE_NAMES.signIn) {
+    if (!isSessionLost || invitationTokenOf(router, current) === undefined) {
+      useApiErrorStore(pinia).report(error);
+    }
+
+    if (!isSessionLost || current.name === ROUTE_NAMES.signIn) {
       return;
     }
 
@@ -58,7 +77,7 @@ export function dataLayer(router: Router): Plugin {
         plugins: [
           PiniaColadaQueryHooksPlugin({
             async onError(error, entry): Promise<void> {
-              if (!isOptionalOffline(error, entry.meta)) {
+              if (!isOptionalOffline(error, entry.meta) && !isExplainedByPage(error, entry.meta)) {
                 await handleApiError(error);
               }
             },

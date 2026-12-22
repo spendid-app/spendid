@@ -115,6 +115,7 @@ export const appIcons = {
   documentation: "i-tabler-book",
   groups: "i-tabler-users-group",
   join: "i-tabler-login-2",
+  invalidInvitation: "i-tabler-link-off",
   search: "i-tabler-search",
   noMatch: "i-tabler-search-off",
   archive: "i-tabler-archive",

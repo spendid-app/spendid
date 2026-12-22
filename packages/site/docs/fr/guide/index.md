@@ -57,6 +57,14 @@ Un participant lié à un compte n'est ni archivé ni supprimé. Le propriétair
 
 ## Inviter dans le groupe
 
-**Invite**, dans l'en-tête du groupe, ou sur un téléphone sous la liste des participants, montre à chaque membre son lien d'invitation et son QR code. Chacun peut être copié, ou partagé là où l'appareil propose le partage. Qui ouvre le lien rejoint le groupe et choisit qui il est parmi les participants sans compte.
+**Invite**, dans l'en-tête du groupe, ou sur un téléphone sous la liste des participants, montre à chaque membre son lien d'invitation et son QR code. Chacun peut être copié, ou partagé là où l'appareil propose le partage. Qui ouvre le lien peut [rejoindre le groupe](#rejoindre-un-groupe).
 
 Le propriétaire peut choisir **Regenerate the link**, en ligne : l'ancien lien et son QR code cessent de fonctionner.
+
+## Rejoindre un groupe
+
+Ouvrez le lien d'invitation, ou scannez son QR code. Sans session, connectez-vous ou inscrivez-vous d'abord : l'invitation s'ouvre juste après. Sur un serveur où l'inscription se fait sur invitation, le lien tient lieu de code d'invitation. Si le serveur vous demande de confirmer votre adresse e-mail, faites-le, puis connectez-vous depuis la page où vous vous êtes inscrit, ou ouvrez de nouveau le lien.
+
+Dites ensuite qui vous êtes : l'un des participants sans compte, ou **Someone else** pour ajouter un participant à votre nom. **Join** ouvre le groupe. Si une autre personne a pris le même participant entre-temps, choisissez de nouveau. Un membre qui ouvre le lien arrive directement dans le groupe.
+
+Un lien qui ne fonctionne plus a été remplacé par le propriétaire du groupe : demandez le lien actuel à un membre.

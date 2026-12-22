@@ -1,0 +1,47 @@
+<script setup lang="ts">
+  import UButton from "@nuxt/ui/components/Button.vue";
+  import UPageCard from "@nuxt/ui/components/PageCard.vue";
+  import { useI18n } from "vue-i18n";
+  import JoinForm from "../components/join/JoinForm.vue";
+  import AppEmpty from "../components/states/AppEmpty.vue";
+  import AppError from "../components/states/AppError.vue";
+  import AppLoading from "../components/states/AppLoading.vue";
+  import { useGroupJoin } from "../composables/groups/groupJoin";
+  import { appIcons } from "../config/icons";
+  import { ROUTE_NAMES } from "../router/names";
+
+  interface JoinPageProps {
+    /** The token of the invitation link, from the path. */
+    token: string;
+  }
+
+  const { token } = defineProps<JoinPageProps>();
+
+  const { t } = useI18n();
+  const { status, preview, retry, join, pending } = useGroupJoin(() => token);
+</script>
+
+<template>
+  <AppEmpty
+    v-if="status === 'invalid'"
+    :icon="appIcons.invalidInvitation"
+    :title="t('join.invalidTitle')"
+    :description="t('join.invalidDescription')"
+    data-test="invalid-invitation"
+  >
+    <template #actions>
+      <UButton :icon="appIcons.overview" :label="t('join.toOverview')" :to="{ name: ROUTE_NAMES.home }" />
+    </template>
+  </AppEmpty>
+  <AppError v-else-if="status === 'failed'" @retry="retry" />
+  <div
+    v-else-if="status === 'ready' && preview !== undefined"
+    class="flex flex-1 items-start justify-center p-4 sm:items-center"
+  >
+    <UPageCard variant="outline" class="w-full max-w-md" :ui="{ container: 'flex flex-col gap-4 lg:flex' }">
+      <h1 class="text-xl font-bold wrap-anywhere">{{ t("join.title", { title: preview.title }) }}</h1>
+      <JoinForm :key="token" :participants="preview.participants" :pending="pending" @join="join" />
+    </UPageCard>
+  </div>
+  <AppLoading v-else />
+</template>
