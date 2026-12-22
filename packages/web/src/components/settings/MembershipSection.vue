@@ -1,5 +1,4 @@
 <script setup lang="ts">
-  import { useOnline } from "@vueuse/core";
   import { computed, shallowRef } from "vue";
   import { useI18n } from "vue-i18n";
   import { useGroupDeparture } from "../../composables/groups/groupDeparture";
@@ -8,8 +7,8 @@
   import { succeeded } from "../../lib/requests";
   import { useGroupArchiving, useGroupList } from "../../queries/groups";
   import type { LocalGroupView } from "../../sync/projection";
+  import ActionRow from "../ActionRow.vue";
   import ConfirmModal from "../ConfirmModal.vue";
-  import TooltipButton from "../TooltipButton.vue";
   import DeleteGroupModal from "./DeleteGroupModal.vue";
   import TransferModal from "./TransferModal.vue";
 
@@ -21,8 +20,6 @@
   const { setArchived, isArchiving } = useGroupArchiving();
   const ownerActions = useOwnerActions(groupId);
   const departure = useGroupDeparture(groupId);
-  /** Every action here goes to the server at once. A browser that says it is online may still not reach it. */
-  const online = useOnline();
 
   /** What waits for a confirmation. */
   const confirming = shallowRef<"transfer" | "leave" | "delete" | undefined>(undefined);
@@ -39,14 +36,14 @@
     t(others.value.length === 0 ? "settings.leaveAsLast" : "settings.leaveDescription"),
   );
 
-  /** An action on the group, shown as a row: what it does, or why it cannot be done, and its button. */
+  /** An action on the group, shown as a row. */
   interface GroupAction {
     readonly key: string;
     readonly title: string;
     readonly description: string;
     readonly label: string;
     readonly icon: string;
-    readonly color: "error" | "neutral";
+    readonly destructive: boolean;
     readonly loading: boolean;
     /** Why the action cannot be used. */
     readonly refusal: string | undefined;
@@ -59,7 +56,7 @@
     description: t(archived.value ? "settings.restoreDescription" : "settings.archiveDescription"),
     label: t(archived.value ? "settings.restore" : "settings.archive"),
     icon: archived.value ? appIcons.restore : appIcons.archive,
-    color: "neutral",
+    destructive: false,
     loading: isArchiving.value,
     refusal: undefined,
     run: () => void succeeded(setArchived(groupId.value, !archived.value)),
@@ -71,7 +68,7 @@
     description: t("settings.transferDescription"),
     label: t("settings.transfer"),
     icon: appIcons.transferOwnership,
-    color: "neutral",
+    destructive: false,
     loading: ownerActions.pending.value,
     refusal: others.value.length === 0 ? t("settings.transferNobody") : undefined,
     run: () => {
@@ -85,7 +82,7 @@
     description: leaveDescription.value,
     label: t("settings.leave"),
     icon: appIcons.leaveGroup,
-    color: "error",
+    destructive: true,
     loading: departure.pending.value,
     refusal: owner.value && others.value.length > 0 ? t("settings.leaveAsOwner") : undefined,
     run: () => {
@@ -99,7 +96,7 @@
     description: t("settings.deleteDescription"),
     label: t("settings.delete"),
     icon: appIcons.deleteGroup,
-    color: "error",
+    destructive: true,
     loading: departure.pending.value,
     refusal: undefined,
     run: () => {
@@ -110,19 +107,6 @@
   const actions = computed(() =>
     owner.value ? [archiving.value, transfer.value, leaving.value, deletion.value] : [archiving.value, leaving.value],
   );
-
-  /** Why the button of an action cannot be used right now. */
-  function blockOf({ refusal }: GroupAction): string | undefined {
-    return online.value ? refusal : t("settings.offline");
-  }
-
-  function runUnlessBlocked(action: GroupAction): void {
-    const { run } = action;
-
-    if (blockOf(action) === undefined) {
-      run();
-    }
-  }
 
   async function confirmTransfer(userId: string): Promise<void> {
     confirming.value = undefined;
@@ -144,24 +128,19 @@
   <section class="flex min-w-0 flex-col gap-3" aria-labelledby="settings-actions">
     <h2 id="settings-actions" class="font-semibold">{{ t("settings.actions") }}</h2>
     <ul class="flex flex-col">
-      <li v-for="action in actions" :key="action.key" class="flex items-center gap-4 py-3">
-        <div class="flex min-w-0 flex-1 flex-col">
-          <span class="text-sm font-medium">{{ action.title }}</span>
-          <span class="text-sm text-muted">{{ action.refusal ?? action.description }}</span>
-        </div>
-        <TooltipButton
-          :icon="action.icon"
-          :label="action.label"
-          :tooltip="blockOf(action) ?? action.title"
-          :tooltip-disabled="blockOf(action) === undefined"
-          :color="action.color"
-          :loading="action.loading"
-          :aria-disabled="blockOf(action) !== undefined"
-          variant="outline"
-          :data-test="`${action.key}-group`"
-          @click="runUnlessBlocked(action)"
-        />
-      </li>
+      <ActionRow
+        v-for="action in actions"
+        :key="action.key"
+        :title="action.title"
+        :description="action.description"
+        :label="action.label"
+        :icon="action.icon"
+        :destructive="action.destructive"
+        :loading="action.loading"
+        :refusal="action.refusal"
+        :button-test="`${action.key}-group`"
+        @run="action.run"
+      />
     </ul>
 
     <TransferModal
