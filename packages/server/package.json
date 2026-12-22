@@ -19,7 +19,7 @@
     "@spendid/core": "workspace:*",
     "@spendid/shared": "workspace:*",
     "better-auth": "1.7.29",
-    "hono": "4.13.23",
+    "hono": "5.0.3",
     "kysely": "0.29.9",
     "loglayer": "9.4.0",
     "nodemailer": "10.6.4",
