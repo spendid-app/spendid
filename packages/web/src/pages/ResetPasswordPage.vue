@@ -3,13 +3,13 @@
   import UButton from "@nuxt/ui/components/Button.vue";
   import UForm from "@nuxt/ui/components/Form.vue";
   import UFormField from "@nuxt/ui/components/FormField.vue";
-  import UInput from "@nuxt/ui/components/Input.vue";
   import { PASSWORD_LENGTH } from "@spendid/shared";
   import { computed, reactive, shallowRef } from "vue";
   import { useI18n } from "vue-i18n";
   import { useRoute } from "vue-router";
   import { AuthError, resetPassword } from "../api/auth";
   import AuthFailureAlert from "../components/auth/AuthFailureAlert.vue";
+  import PasswordInput from "../components/auth/PasswordInput.vue";
   import { resetPasswordSchema, type ResetPasswordForm, type ResetPasswordValues } from "../components/auth/schemas";
   import { useAuthSubmit } from "../composables/auth/authSubmit";
   import AuthLayout from "../layouts/AuthLayout.vue";
@@ -60,18 +60,16 @@
     </template>
     <UForm v-else :schema="schema" :state="state" class="flex flex-col gap-4" @submit="submit">
       <UFormField name="newPassword" :label="t('auth.fields.newPassword')" :help="passwordHelp" required>
-        <UInput
+        <PasswordInput
           v-model="state.newPassword"
-          type="password"
           autocomplete="new-password"
           :placeholder="t('auth.placeholders.password')"
           class="w-full"
         />
       </UFormField>
       <UFormField name="newPasswordConfirmation" :label="t('auth.fields.passwordConfirmation')" required>
-        <UInput
+        <PasswordInput
           v-model="state.newPasswordConfirmation"
-          type="password"
           autocomplete="new-password"
           :placeholder="t('auth.placeholders.password')"
           class="w-full"

@@ -1,7 +1,6 @@
 <script setup lang="ts">
   import UForm from "@nuxt/ui/components/Form.vue";
   import UFormField from "@nuxt/ui/components/FormField.vue";
-  import UInput from "@nuxt/ui/components/Input.vue";
   import { useToast } from "@nuxt/ui/composables/useToast";
   import { PASSWORD_LENGTH } from "@spendid/shared";
   import { reactive, useId, watch } from "vue";
@@ -12,6 +11,7 @@
   import { appIcons, uiIcons } from "../../config/icons";
   import { useApiErrorHandler } from "../../plugins/data";
   import AuthFailureAlert from "../auth/AuthFailureAlert.vue";
+  import PasswordInput from "../auth/PasswordInput.vue";
   import { passwordChangeSchema, type PasswordChangeForm, type PasswordChangeValues } from "../auth/schemas";
   import ConfirmModal from "../ConfirmModal.vue";
 
@@ -76,9 +76,8 @@
       @submit="submit"
     >
       <UFormField name="currentPassword" :label="t('account.currentPassword')">
-        <UInput
+        <PasswordInput
           v-model="state.currentPassword"
-          type="password"
           autocomplete="current-password"
           :placeholder="t('auth.placeholders.password')"
           autofocus
@@ -90,18 +89,16 @@
         :label="t('auth.fields.newPassword')"
         :help="t('auth.fields.passwordHelp', { min: PASSWORD_LENGTH.min, max: PASSWORD_LENGTH.max })"
       >
-        <UInput
+        <PasswordInput
           v-model="state.newPassword"
-          type="password"
           autocomplete="new-password"
           :placeholder="t('auth.placeholders.password')"
           class="w-full"
         />
       </UFormField>
       <UFormField name="newPasswordConfirmation" :label="t('auth.fields.passwordConfirmation')">
-        <UInput
+        <PasswordInput
           v-model="state.newPasswordConfirmation"
-          type="password"
           autocomplete="new-password"
           :placeholder="t('auth.placeholders.password')"
           class="w-full"

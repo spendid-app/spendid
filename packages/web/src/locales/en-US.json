@@ -281,6 +281,8 @@
     "signInTitle": "Sign in to your account",
     "signUpTitle": "Create an account",
     "forgotPassword": "Forgot password?",
+    "showPassword": "Show the password",
+    "hidePassword": "Hide the password",
     "forgotPasswordTitle": "Forgot password",
     "forgotPasswordHelp": "Enter the e-mail address of your account: we will send it a link to choose a new password.",
     "sendResetLink": "Send the link",

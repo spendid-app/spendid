@@ -10,6 +10,7 @@
   import { useRoute } from "vue-router";
   import { signIn } from "../api/auth";
   import InvitedNotice from "../components/auth/InvitedNotice.vue";
+  import PasswordInput from "../components/auth/PasswordInput.vue";
   import AuthFailureAlert from "../components/auth/AuthFailureAlert.vue";
   import { signInSchema, type SignInForm, type SignInValues } from "../components/auth/schemas";
   import { useAuthSubmit } from "../composables/auth/authSubmit";
@@ -57,9 +58,8 @@
         />
       </UFormField>
       <UFormField name="password" :label="t('auth.fields.password')" required>
-        <UInput
+        <PasswordInput
           v-model="state.password"
-          type="password"
           autocomplete="current-password"
           :placeholder="t('auth.placeholders.password')"
           class="w-full"

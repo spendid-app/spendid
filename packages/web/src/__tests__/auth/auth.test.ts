@@ -473,6 +473,56 @@ describe("password confirmation", () => {
   });
 });
 
+/** The button that shows or hides the password of a field. */
+function toggleOf(wrapper: VueWrapper, name: string): ReturnType<VueWrapper["get"]> {
+  const inputId = wrapper.get(`input[name="${name}"]`).attributes("id") ?? "";
+
+  return wrapper.get(`[data-test="password-visibility"][aria-controls="${inputId}"]`);
+}
+
+describe("password visibility", () => {
+  test("shows and hides each password on its own, without submitting the form", async () => {
+    const received: Received = [];
+    server.use(authRoute(AUTH_ROUTES.signUp, () => HttpResponse.json({ token: "token" }), received));
+    const wrapper = await mountAt("/sign-up");
+    const password = wrapper.get('input[name="password"]');
+    const confirmation = wrapper.get('input[name="passwordConfirmation"]');
+
+    await fill(wrapper, { password: PASSWORD });
+
+    expect(password.attributes("type")).toBe("password");
+    expect(toggleOf(wrapper, "password").attributes("type")).toBe("button");
+    expect(toggleOf(wrapper, "password").attributes("aria-label")).toBe(enUS.auth.showPassword);
+
+    await toggleOf(wrapper, "password").trigger("click");
+
+    expect(password.attributes("type")).toBe("text");
+    expect(password.element).toHaveProperty("value", PASSWORD);
+    expect(password.attributes("autocomplete")).toBe("new-password");
+    expect(toggleOf(wrapper, "password").attributes("aria-label")).toBe(enUS.auth.hidePassword);
+    expect(confirmation.attributes("type")).toBe("password");
+
+    await toggleOf(wrapper, "password").trigger("click");
+
+    expect(password.attributes("type")).toBe("password");
+    await flushPromises();
+    expect(wrapper.text()).not.toContain(enUS.auth.fields.required);
+    expect(received).toEqual([]);
+  });
+
+  test.each([
+    ["/sign-in", ["password"]],
+    ["/reset-password?token=token", ["newPassword", "newPasswordConfirmation"]],
+  ])("is offered by every password field of %s", async (path, names) => {
+    const wrapper = await mountAt(path);
+
+    for (const name of names) {
+      expect(wrapper.get(`input[name="${name}"]`).attributes("type")).toBe("password");
+      expect(toggleOf(wrapper, name).attributes("aria-label")).toBe(enUS.auth.showPassword);
+    }
+  });
+});
+
 describe("forgotten password", () => {
   test("leads back to sign in", async () => {
     const wrapper = await mountAt("/forgot-password");
