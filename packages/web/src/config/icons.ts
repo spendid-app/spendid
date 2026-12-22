@@ -136,6 +136,8 @@ export const appIcons = {
   markReimbursed: "i-tabler-check",
   settled: "i-tabler-circle-check",
   renameParticipant: "i-tabler-pencil",
+  save: "i-tabler-check",
+  cancel: "i-tabler-x",
   archiveParticipant: "i-tabler-archive",
   reactivateParticipant: "i-tabler-archive-off",
   deleteParticipant: "i-tabler-trash",

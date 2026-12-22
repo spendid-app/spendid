@@ -31,3 +31,42 @@ export function qrCodeDrawing(text: string): QrCodeDrawing {
 
   return { size: modules.size, path: squares.join("") };
 }
+
+/** Margin of light modules around a QR code, which readers need to find it. */
+export const QR_QUIET_ZONE = 4;
+
+/** Side of a module in the image of a QR code, in pixels. */
+const MODULE_PIXELS = 16;
+
+/** Draws a QR code and its margin as a PNG image. */
+export function qrCodeImage({ size, path }: QrCodeDrawing): Promise<Blob> {
+  const canvas = document.createElement("canvas");
+  canvas.width = (size + 2 * QR_QUIET_ZONE) * MODULE_PIXELS;
+  canvas.height = canvas.width;
+  const context = canvas.getContext("2d");
+
+  if (context === null) {
+    return Promise.reject(new Error("The browser cannot draw the QR code."));
+  }
+
+  context.fillStyle = "white";
+  context.fillRect(0, 0, canvas.width, canvas.height);
+  context.scale(MODULE_PIXELS, MODULE_PIXELS);
+  context.translate(QR_QUIET_ZONE, QR_QUIET_ZONE);
+  context.fillStyle = "black";
+  const modules = new Path2D(path);
+  // oxlint-disable-next-line unicorn/no-array-fill-with-reference-type -- A canvas fills a path, not an array.
+  context.fill(modules);
+
+  return new Promise((resolve, reject) => {
+    canvas.toBlob((image) => {
+      if (image === null) {
+        reject(new Error("The browser cannot encode the QR code."));
+
+        return;
+      }
+
+      resolve(image);
+    }, "image/png");
+  });
+}

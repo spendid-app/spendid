@@ -18,7 +18,7 @@ const CASES: ScrollCase[] = [
   ["phone", "/groups/g1/expenses", "/groups/g1/expenses/e1", null, false],
   ["phone", "/groups/g1/expenses/e1", "/groups/g1/expenses", SAVED, false],
   ["normal", "/groups/g1/expenses/e1", "/groups/g1/expenses", SAVED, false],
-  ["normal", "/groups/g1/expenses", "/groups/g1/expenses?panel=participants", null, false],
+  ["normal", "/groups/g1/expenses", "/groups/g1/expenses?dialog=invite", null, false],
   ["normal", "/groups/g1/expenses", "/account", null, false],
   ["normal", "/account", "/groups/g1/expenses", SAVED, false],
   ["phone", "/groups/g1/expenses", "/account", null, "top"],

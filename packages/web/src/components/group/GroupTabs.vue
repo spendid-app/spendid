@@ -4,14 +4,19 @@
   import { computed } from "vue";
   import { useI18n } from "vue-i18n";
   import { appIcons } from "../../config/icons";
-  import { GROUP_SECTIONS, groupSectionLocation } from "../../router/names";
+  import { groupSectionLocation, type GroupSection } from "../../router/names";
 
-  const { groupId } = defineProps<{ groupId: string }>();
+  interface GroupTabsProps {
+    groupId: string;
+    sections: readonly GroupSection[];
+  }
+
+  const { groupId, sections } = defineProps<GroupTabsProps>();
 
   const { t } = useI18n();
 
   const items = computed<NavigationMenuItem[]>(() =>
-    GROUP_SECTIONS.map((section) => ({
+    sections.map((section) => ({
       label: t(`group.sectionNames.${section}`),
       icon: appIcons[section],
       to: groupSectionLocation(groupId, section),
@@ -28,5 +33,6 @@
     color="primary"
     :aria-label="t('group.sections')"
     class="border-b border-default px-2 sm:px-4"
+    :ui="{ root: 'max-md:*:w-full', list: 'max-md:w-full', item: 'max-md:flex-1', link: 'max-md:justify-center' }"
   />
 </template>

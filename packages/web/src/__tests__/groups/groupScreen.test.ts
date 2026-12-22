@@ -6,21 +6,15 @@ import { groupScreenOf, type GroupScreen } from "../../router/groupScreen";
 type ScreenCase = [path: string, screen: GroupScreen];
 
 const CASES: ScreenCase[] = [
-  ["/groups/g1/expenses", { kind: "section", section: "expenses", participantsAsked: false }],
-  ["/groups/g1/balance", { kind: "section", section: "balance", participantsAsked: false }],
-  ["/groups/g1/stats", { kind: "section", section: "stats", participantsAsked: false }],
-  ["/groups/g1/activity", { kind: "section", section: "activity", participantsAsked: false }],
-  ["/groups/g1/settings", { kind: "section", section: "settings", participantsAsked: false }],
-  ["/groups/g1/expenses?panel=other", { kind: "section", section: "expenses", participantsAsked: false }],
-  ["/groups/g1/expenses?panel=participants", { kind: "participants", section: "expenses", participantsAsked: true }],
-  ["/groups/g1/stats?panel=participants", { kind: "participants", section: "stats", participantsAsked: true }],
-  ["/groups/g1/expenses/new", { kind: "expense", mode: "new", section: "expenses", participantsAsked: false }],
-  ["/groups/g1/expenses/e1", { kind: "expense", mode: "detail", section: "expenses", participantsAsked: false }],
-  ["/groups/g1/expenses/e1/edit", { kind: "expense", mode: "edit", section: "expenses", participantsAsked: false }],
-  [
-    "/groups/g1/expenses/e1?panel=participants",
-    { kind: "expense", mode: "detail", section: "expenses", participantsAsked: true },
-  ],
+  ["/groups/g1/expenses", { kind: "section", section: "expenses" }],
+  ["/groups/g1/balance", { kind: "section", section: "balance" }],
+  ["/groups/g1/stats", { kind: "section", section: "stats" }],
+  ["/groups/g1/activity", { kind: "section", section: "activity" }],
+  ["/groups/g1/participants", { kind: "section", section: "participants" }],
+  ["/groups/g1/settings", { kind: "section", section: "settings" }],
+  ["/groups/g1/expenses/new", { kind: "expense", mode: "new", section: "expenses" }],
+  ["/groups/g1/expenses/e1", { kind: "expense", mode: "detail", section: "expenses" }],
+  ["/groups/g1/expenses/e1/edit", { kind: "expense", mode: "edit", section: "expenses" }],
 ];
 
 describe("groupScreenOf", () => {

@@ -1,7 +1,7 @@
 import type { Expense, Group, Mutation, MutationResult, Participant } from "@spendid/client";
 import { DOMWrapper, flushPromises, type VueWrapper } from "@vue/test-utils";
 import { http, HttpResponse } from "msw";
-import { describe, expect, test, vi } from "vitest";
+import { afterEach, describe, expect, test, vi } from "vitest";
 import enUS from "../../locales/en-US.json";
 import type { LocalDatabase } from "../../sync/database";
 import { readGroupView } from "../../sync/projection";
@@ -24,7 +24,8 @@ useCleanBrowser();
 
 const OWNED = tripIn("EUR");
 const GROUP_URL = `${API_URL}/groups/${OWNED.id}`;
-const PARTICIPANTS_PATH = `/groups/${OWNED.id}/expenses?panel=participants`;
+const PARTICIPANTS_PATH = `/groups/${OWNED.id}/participants`;
+const INVITE_PATH = `/groups/${OWNED.id}/expenses?dialog=invite`;
 
 /** Chloé paid nothing and owes nothing: only Ana and Ben share this expense. */
 const ANA_AND_BEN = expenseOf(1, {
@@ -77,6 +78,47 @@ async function openParticipants(database: LocalDatabase, width: number = WIDTHS.
   });
 
   return wrapper;
+}
+
+async function openInvite(database: LocalDatabase): Promise<VueWrapper> {
+  setWindowWidth(WIDTHS.phone);
+  const { wrapper } = await mountShellAt(INVITE_PATH, undefined, database);
+  await untilGroupShown(wrapper);
+  await vi.waitFor(() => {
+    expect(screen().find('[data-test="invitation-link"]').exists()).toBe(true);
+  });
+
+  return wrapper;
+}
+
+/** A browser that draws on a canvas, which the test environment does not. */
+function stubCanvas(): void {
+  const context = { fillRect: vi.fn(), scale: vi.fn(), translate: vi.fn(), fill: vi.fn() };
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- The drawing calls are all that is used of it.
+  vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(context as never);
+  vi.spyOn(HTMLCanvasElement.prototype, "toBlob").mockImplementation((done) => {
+    done(new Blob(["png"], { type: "image/png" }));
+  });
+  vi.stubGlobal("Path2D", vi.fn());
+}
+
+const stubbed: string[] = [];
+
+/** Gives the navigator of the test environment what it lacks, until the end of the test. */
+function stubNavigator(member: string, value: unknown): void {
+  Object.defineProperty(navigator, member, { value, configurable: true });
+  stubbed.push(member);
+}
+
+/** A clipboard that takes images, answering each write as given. */
+function stubImageClipboard(write: (items: ClipboardItem[]) => Promise<void>): void {
+  vi.stubGlobal(
+    "ClipboardItem",
+    class {
+      constructor(readonly data: Record<string, Promise<Blob>>) {}
+    },
+  );
+  stubNavigator("clipboard", { write });
 }
 
 /** The whole document: dialogs and menus are drawn outside of the mounted application. */
@@ -140,19 +182,19 @@ async function namesIn(database: LocalDatabase): Promise<string[]> {
 
 describe("participants of a group", () => {
   test.each([
-    ["a narrow window, in a dialog", WIDTHS.phone],
+    ["a narrow window, in its page", WIDTHS.phone],
     ["a large window, in the panel", WIDTHS.large],
   ])("tell on %s who is linked to an account, who owns the group and which one is me", async (_case, width) => {
     await openParticipants(await databaseWith(), width);
 
-    const { status } = enUS.participants;
+    const { owner, linked, archived } = enUS.participants;
     expect(rowOf("Ana").text()).toContain(enUS.participant.meHint);
-    expect(rowOf("Ana").get('[data-test="participant-status"]').text()).toBe(`${status.owner} · ${status.linked}`);
-    expect(rowOf("Ben").get('[data-test="participant-status"]').text()).toBe(status.linked);
-    expect(rowOf("Chloé").get('[data-test="participant-status"]').text()).toBe(status.noAccount);
-    expect(rowOf("Dan").get('[data-test="participant-status"]').text()).toBe(
-      `${status.noAccount} · ${status.archived}`,
-    );
+    expect(rowOf("Ana").text()).toContain(owner);
+    expect(rowOf("Ana").text()).toContain(linked);
+    expect(rowOf("Ben").text()).toContain(linked);
+    expect(rowOf("Ben").text()).not.toContain(owner);
+    expect(rowOf("Chloé").find('[data-test="participant-account"]').exists()).toBe(false);
+    expect(rowOf("Dan").text()).toContain(archived);
   });
 
   test("adds a participant through the outbox", async () => {
@@ -229,6 +271,30 @@ describe("archiving and deleting a participant", () => {
     });
   });
 
+  test("asks no confirmation to delete a used participant from its row, and says why", async () => {
+    await openParticipants(await databaseWith(OWNED, [expenseOf(1)]), WIDTHS.large);
+
+    const button = rowOf("Chloé").get(`button[aria-disabled="true"]`);
+    await button.trigger("click");
+    await flushPromises();
+
+    expect(button.attributes("aria-label")).toBe(enUS.participants.inUse);
+    expect(screen().find('[data-test="confirm"]').exists()).toBe(false);
+  });
+
+  test("deletes an unused participant from its row, once confirmed", async () => {
+    const database = await databaseWith();
+    serveMutations((mutation) => applied(mutation.mutationId, null, 2));
+    await openParticipants(database, WIDTHS.large);
+
+    await rowOf("Chloé")
+      .get(`button[aria-label="${enUS.participants.deleteNamed.replace("{name}", "Chloé")}"]`)
+      .trigger("click");
+    await confirmDialog();
+
+    expect(await namesIn(database)).toEqual(["Ana", "Ben", "Dan"]);
+  });
+
   test("deletes a participant that nothing uses, once confirmed", async () => {
     const database = await databaseWith();
     const batches = serveMutations((mutation) => applied(mutation.mutationId, null, 2));
@@ -286,7 +352,7 @@ describe("archiving and deleting a participant", () => {
     (await menuItem("Dan", enUS.participants.reactivate)).click();
     const field = await vi.waitFor(() => screen().get<HTMLInputElement>('[data-test="participant-name"]'));
 
-    expect(screen().text()).toContain(enUS.participants.reactivateTitle);
+    expect(screen().text()).toContain(enUS.participants.reactivateDescription.replace("{name}", "Dan"));
     expect(batches).toEqual([]);
 
     await screen().get("form#participant-name").trigger("submit");
@@ -339,7 +405,7 @@ describe("actions of the owner", () => {
         return HttpResponse.json({ token: "fresh" });
       }),
     );
-    await openParticipants(database);
+    await openInvite(database);
 
     await screen().get('[data-test="regenerate-invitation"]').trigger("click");
     await confirmDialog();
@@ -352,17 +418,111 @@ describe("actions of the owner", () => {
   test("a member neither regenerates the link nor removes an account", async () => {
     await openParticipants(await databaseWith(MEMBER_VIEW));
 
-    expect(screen().find('[data-test="regenerate-invitation"]').exists()).toBe(false);
     expect(rowOf("Ana").find('[data-test="participant-actions"]').exists()).toBe(false);
     expect(rowOf("Ben").find('[data-test="participant-actions"]').exists()).toBe(false);
   });
+});
 
-  test("every member reads the invitation link and its QR code", async () => {
-    await openParticipants(await databaseWith(MEMBER_VIEW));
+describe("inviting to a group", () => {
+  const MEMBER_VIEW: Group = { ...OWNED, role: "member", participantId: BEN.id };
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+    vi.unstubAllGlobals();
+
+    for (const member of stubbed.splice(0)) {
+      Reflect.deleteProperty(navigator, member);
+    }
+  });
+
+  test("the Invite button of the header opens the link and its QR code, apart from the participants", async () => {
+    const wrapper = await openParticipants(await databaseWith(), WIDTHS.large);
+    expect(screen().find('[data-test="invitation-link"]').exists()).toBe(false);
+
+    await wrapper.get(`button[aria-label="${enUS.group.invite}"]`).trigger("click");
+
+    await vi.waitFor(() => {
+      expect(screen().find('[data-test="invitation-link"]').exists()).toBe(true);
+    });
+    expect(wrapper.vm.$router.currentRoute.value.query).toEqual({ dialog: "invite" });
+    expect(screen().find('[data-test="participant"]').exists()).toBe(true);
+  });
+
+  test("on a phone, whose header hides its actions there, the participants open the invitation and stay under it", async () => {
+    const wrapper = await openParticipants(await databaseWith());
+    const router = wrapper.vm.$router;
+
+    await screen().get('[data-test="invite-from-participants"]').trigger("click");
+
+    await vi.waitFor(() => {
+      expect(screen().find('[data-test="invitation-link"]').exists()).toBe(true);
+    });
+    expect(router.currentRoute.value.query).toEqual({ dialog: "invite" });
+
+    router.back();
+
+    await vi.waitFor(() => {
+      expect(screen().find('[data-test="invitation-link"]').exists()).toBe(false);
+    });
+    expect(screen().find('[data-test="participant"]').exists()).toBe(true);
+  });
+
+  test("every member reads the link and its QR code, and does not regenerate it", async () => {
+    await openInvite(await databaseWith(MEMBER_VIEW));
 
     const link = screen().get<HTMLInputElement>('[data-test="invitation-link"]').element.value;
 
     expect(link).toBe(`${window.location.origin}/join/${OWNED.invitationToken}`);
     expect(screen().find('[data-test="invitation-qr"] path').attributes("d")).not.toBe("");
+    expect(screen().find('[data-test="regenerate-invitation"]').exists()).toBe(false);
+    expect(screen().find('[data-test="participant"]').exists()).toBe(false);
+  });
+
+  test("copies the QR code as an image", async () => {
+    stubCanvas();
+    const written: unknown[] = [];
+    stubImageClipboard(async (items) => {
+      written.push(...items);
+    });
+    await openInvite(await databaseWith());
+
+    await screen().get('[data-test="copy-qr"]').trigger("click");
+    await flushPromises();
+
+    expect(written).toEqual([{ data: { "image/png": expect.any(Promise) } }]);
+  });
+
+  test("says that the QR code could not be copied", async () => {
+    stubCanvas();
+    stubImageClipboard(() => Promise.reject(new Error("Refused.")));
+    await openInvite(await databaseWith());
+
+    await screen().get('[data-test="copy-qr"]').trigger("click");
+
+    await vi.waitFor(() => {
+      expect(screen().text()).toContain(enUS.invitation.copyQrFailed);
+    });
+  });
+
+  test("shares the QR code as an image file", async () => {
+    stubCanvas();
+    const shared: ShareData[] = [];
+    stubNavigator("canShare", () => true);
+    stubNavigator("share", async (data: ShareData) => {
+      shared.push(data);
+    });
+    await openInvite(await databaseWith());
+
+    await screen().get('[data-test="share-qr"]').trigger("click");
+    await flushPromises();
+
+    expect(shared[0]?.files?.map(({ type }) => type)).toEqual(["image/png"]);
+  });
+
+  test("offers neither to copy nor to share the QR code where the browser cannot", async () => {
+    await openInvite(await databaseWith());
+
+    expect(screen().find('[data-test="copy-qr"]').exists()).toBe(false);
+    expect(screen().find('[data-test="share-qr"]').exists()).toBe(false);
   });
 });

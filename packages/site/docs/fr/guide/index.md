@@ -18,7 +18,7 @@ Choisissez **Créer ou rejoindre** dans la barre latérale, ou **Créer un group
 
 Un groupe s'ouvre sur ses dépenses, le jour le plus récent en premier. Chacune affiche son titre, son montant, qui l'a payée et sa date ; selon la largeur, la liste affiche aussi pour qui elle a été payée, sa catégorie et comment elle est répartie. Votre propre participant ressort en gras, ici comme partout ailleurs dans le groupe. L'en-tête de chaque jour donne ce qui a été dépensé ce jour-là, remboursements exclus, et reste en haut pendant que ses dépenses défilent, jusqu'à ce que le jour suivant le pousse. Laissez le pointeur sur une cellule pour lire ce qu'elle coupe, ou ce que la ligne n'affiche pas : ce que doit chaque participant, ce qu'a payé chaque payeur, la description de la dépense.
 
-Sur un grand écran, le bout d'une ligne propose de modifier, dupliquer ou supprimer la dépense : un bouton pour chaque action quand la liste est assez large, et un menu **⋯** sinon. Un clic droit sur une ligne ouvre le même menu.
+Sur un grand écran, le bout d'une ligne propose de modifier, dupliquer ou supprimer la dépense : un bouton pour chaque action quand la liste est assez large, et un menu **⋯** sinon. Un clic droit ou un appui long sur une ligne, ou sur une tuile de téléphone, ouvre le même menu.
 
 Choisissez une dépense pour ouvrir, dans une fenêtre au-dessus de la liste, sa description, ce que chaque participant a payé et doit, qui l'a ajoutée et qui l'a modifiée en dernier. **Edit** et **Duplicate** ouvrent le formulaire ci-dessous. **Delete** demande une confirmation, puis supprime la dépense pour tous les membres : c'est définitif.
 
@@ -34,7 +34,7 @@ Choisissez une dépense pour ouvrir, dans une fenêtre au-dessus de la liste, sa
 
 Les participants archivés ne sont pas proposés pour une nouvelle dépense ; une dépense que vous modifiez garde ceux qu'elle nomme déjà.
 
-**Create**, ou **Edit** pour une dépense modifiée, met la dépense dans la liste tout de suite, même hors ligne : elle part avec la synchronisation suivante. Fermer la fenêtre ou la page avant, ou **Cancel**, abandonne ce que vous avez saisi.
+**Create**, ou **Save** pour une dépense modifiée, met la dépense dans la liste tout de suite, même hors ligne : elle part avec la synchronisation suivante. Fermer la fenêtre ou la page avant, ou **Cancel**, abandonne ce que vous avez saisi.
 
 ## Lire les soldes et rembourser
 
@@ -46,17 +46,17 @@ Si un autre membre enregistre au même moment un remboursement entre les deux m�
 
 ## Gérer les participants
 
-**Participants**, dans l'en-tête du groupe, ouvre la liste de ses participants : dans un panneau par-dessus la page, ou comme onglet du panneau à côté des dépenses sur une grande fenêtre. Sous chaque nom, la liste indique si le participant est lié à un compte, et quel compte possède le groupe ; votre propre participant est marqué **(me)**.
+**Participants**, une section du groupe à côté du solde, liste ses participants ; sur un téléphone, elle est dans le menu **⋯** de l'en-tête. Hors téléphone, le bouton des participants, dans l'en-tête du groupe, l'ouvre aussi. Chaque participant lié à un compte l'indique sous son nom. Un badge signale celui dont le compte possède le groupe, et les participants archivés, listés en dernier. Votre propre participant est marqué **(me)**.
 
-- **Add**, sous la liste, crée un participant. Deux participants actifs ne peuvent pas porter le même nom, quelle que soit la casse.
-- Le crayon à côté d'un nom renomme le participant, dans toutes les dépenses qui le nomment.
-- Le menu **⋯** d'un participant sans compte propose **Archive** : le participant n'est plus proposé pour les nouvelles dépenses, mais garde ses dépenses et son solde. Un participant archivé peut être réactivé ; si un participant actif a pris son nom entre-temps, donnez-lui-en un autre.
-- **Delete**, dans le même menu, supprime définitivement un participant, après confirmation. C'est refusé pour un participant qu'une dépense nomme : archivez-le plutôt.
+- **Add participant**, sous la liste (**Add** quand la place manque), en crée un. Deux participants actifs ne peuvent pas porter le même nom, quelle que soit la casse.
+- Le crayon à côté d'un nom le transforme en champ : appuyez sur Entrée pour renommer le participant dans toutes les dépenses qui le nomment, ou sur Échap pour annuler.
+- Un participant sans compte propose **Archive**, en bouton sur sa ligne ou, quand la place manque, dans son menu **⋯** : le participant n'est plus proposé pour les nouvelles dépenses, mais garde ses dépenses et son solde. Un participant archivé peut être réactivé ; si un participant actif a pris son nom entre-temps, donnez-lui-en un autre.
+- **Delete**, à côté, supprime définitivement un participant, après confirmation. C'est refusé pour un participant qu'une dépense nomme : archivez-le plutôt.
 
 Un participant lié à un compte n'est ni archivé ni supprimé. Le propriétaire du groupe peut choisir **Remove the account** dans son menu : le compte quitte le groupe et n'y a plus accès, et son participant reste, sans compte. Cela demande une connexion ; les autres changements se font aussi hors ligne, et partent avec la synchronisation suivante.
 
 ## Inviter dans le groupe
 
-Sous les participants, chaque membre trouve le lien d'invitation du groupe et son QR code : **Copy the link**, ou **Share** là où l'appareil propose le partage. Qui l'ouvre rejoint le groupe et choisit qui il est parmi les participants sans compte.
+**Invite**, dans l'en-tête du groupe, ou sur un téléphone sous la liste des participants, montre à chaque membre son lien d'invitation et son QR code. Chacun peut être copié, ou partagé là où l'appareil propose le partage. Qui ouvre le lien rejoint le groupe et choisit qui il est parmi les participants sans compte.
 
 Le propriétaire peut choisir **Regenerate the link**, en ligne : l'ancien lien et son QR code cessent de fonctionner.

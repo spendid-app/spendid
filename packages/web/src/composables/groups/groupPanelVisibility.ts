@@ -1,5 +1,5 @@
-import { computed, ref, watch, type ComputedRef } from "vue";
-import { useRoute } from "vue-router";
+import { computed, ref, watch, type ComputedRef, type Ref } from "vue";
+import type { RouteLocationNormalizedLoaded } from "vue-router";
 import { groupScreenOf } from "../../router/groupScreen";
 import { useGroupPanelStore } from "../../stores/groupPanel";
 
@@ -14,14 +14,15 @@ export interface GroupPanelVisibility {
  *
  * Such a link expands it for the visit: the choice stays as it was, and collapsing the panel wins until the next
  * navigation.
+ *
+ * @param page - The route of the page that holds the panel, which a dialog over it leaves unchanged.
  */
-export function useGroupPanelVisibility(): GroupPanelVisibility {
-  const route = useRoute();
+export function useGroupPanelVisibility(page: Readonly<Ref<RouteLocationNormalizedLoaded>>): GroupPanelVisibility {
   const panel = useGroupPanelStore();
 
   /* The expenses show beside the panel: anything else is something it shows. */
   const requested = computed(() => {
-    const screen = groupScreenOf(route);
+    const screen = groupScreenOf(page.value);
 
     return screen.kind !== "section" || screen.section !== "expenses";
   });
@@ -29,7 +30,7 @@ export function useGroupPanelVisibility(): GroupPanelVisibility {
   const collapsed = computed(() => panel.collapsed && (!requested.value || dismissed.value));
 
   watch(
-    () => route.fullPath,
+    () => page.value.fullPath,
     () => {
       dismissed.value = false;
     },

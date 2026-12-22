@@ -1,15 +1,8 @@
 import type { RouteLocationResolvedGeneric } from "vue-router";
-import {
-  duplicatedExpenseOf,
-  settlementPrefillOf,
-  PANEL_QUERY,
-  PARTICIPANTS_PANEL,
-  ROUTE_NAMES,
-  type GroupSection,
-} from "./names";
+import { duplicatedExpenseOf, settlementPrefillOf, ROUTE_NAMES, type GroupSection } from "./names";
 
 /** The parts of a route, current or only resolved, that decide what a group shows. */
-type ScreenRoute = Pick<RouteLocationResolvedGeneric, "name" | "meta" | "query">;
+type ScreenRoute = Pick<RouteLocationResolvedGeneric, "name" | "meta">;
 
 /** What a group shows of an expense: the form of a new one, its detail, or the form that edits it. */
 type ExpenseScreenMode = "new" | "detail" | "edit";
@@ -23,20 +16,13 @@ const EXPENSE_MODES: ReadonlyMap<unknown, ExpenseScreenMode> = new Map([
 
 /** What a route of a group holds, whatever it shows. */
 interface GroupScreenBase {
-  /** The section of the page, which stays under the participants. */
+  /** The section of the page, which stays under an expense. */
   section: GroupSection;
-  /** The route asks for the participants, which an expense can show over. */
-  participantsAsked: boolean;
 }
 
 /** A section of the group. */
 interface SectionScreen extends GroupScreenBase {
   kind: "section";
-}
-
-/** The participants and the invitation, over a section. */
-interface ParticipantsScreen extends GroupScreenBase {
-  kind: "participants";
 }
 
 /** An expense, in one of its screens. */
@@ -46,22 +32,14 @@ interface ExpenseScreen extends GroupScreenBase {
 }
 
 /** What a group shows for a route. */
-export type GroupScreen = SectionScreen | ParticipantsScreen | ExpenseScreen;
+export type GroupScreen = SectionScreen | ExpenseScreen;
 
-/** Reads what a group shows from a route. An expense comes before the participants, and those before the section. */
+/** Reads what a group shows from a route. An expense comes before the section. */
 export function groupScreenOf(route: ScreenRoute): GroupScreen {
-  const base: GroupScreenBase = {
-    section: route.meta.groupSection ?? "expenses",
-    participantsAsked: route.query[PANEL_QUERY] === PARTICIPANTS_PANEL,
-  };
-
+  const base: GroupScreenBase = { section: route.meta.groupSection ?? "expenses" };
   const mode = EXPENSE_MODES.get(route.name);
 
-  if (mode !== undefined) {
-    return { ...base, kind: "expense", mode };
-  }
-
-  return { ...base, kind: base.participantsAsked ? "participants" : "section" };
+  return mode === undefined ? { ...base, kind: "section" } : { ...base, kind: "expense", mode };
 }
 
 /**

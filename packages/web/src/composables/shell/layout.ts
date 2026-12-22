@@ -2,7 +2,7 @@ import { useMediaQuery } from "@vueuse/core";
 import { computed, type ComputedRef } from "vue";
 import { LARGE_LAYOUT_MIN_WIDTH, NORMAL_LAYOUT_MIN_WIDTH } from "../../config/layout";
 
-/** Layout of the shell for the width of the window: bottom bar, icon rail or sidebar. */
+/** Layout of the shell for the width of the window: top bar, icon rail or sidebar. */
 export type Layout = "phone" | "normal" | "large";
 
 /** The layout for the current width of the window, read once: for code outside the components. */

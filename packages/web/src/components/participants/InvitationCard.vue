@@ -4,9 +4,11 @@
   import { useClipboard, useShare } from "@vueuse/core";
   import { computed, shallowRef } from "vue";
   import { useI18n } from "vue-i18n";
+  import { useQrCodeExport } from "../../composables/groups/qrCodeExport";
   import { appIcons } from "../../config/icons";
-  import { qrCodeDrawing } from "../../lib/qrCode";
+  import { QR_QUIET_ZONE, qrCodeDrawing } from "../../lib/qrCode";
   import { invitationPath } from "../../router/names";
+  import ModalActions from "../ModalActions.vue";
   import ConfirmModal from "./ConfirmModal.vue";
 
   interface InvitationCardProps {
@@ -23,17 +25,15 @@
 
   const { t } = useI18n();
 
-  /** Margin of light modules around a QR code, which readers need to find it. */
-  const QUIET_ZONE = 4;
-
   const link = computed(() => new URL(invitationPath(token), window.location.origin).href);
   const qrCode = computed(() => qrCodeDrawing(link.value));
   const viewBox = computed(() => {
-    const side = qrCode.value.size + 2 * QUIET_ZONE;
+    const side = qrCode.value.size + 2 * QR_QUIET_ZONE;
 
-    return `${-QUIET_ZONE} ${-QUIET_ZONE} ${side} ${side}`;
+    return `${-QR_QUIET_ZONE} ${-QR_QUIET_ZONE} ${side} ${side}`;
   });
 
+  const qrExport = useQrCodeExport(qrCode);
   const { copy, copied } = useClipboard({ legacy: true });
   const { share, isSupported: canShare } = useShare();
   const confirming = shallowRef(false);
@@ -57,32 +57,62 @@
 </script>
 
 <template>
-  <section aria-labelledby="invitation-title" class="flex flex-col gap-3">
-    <h2 id="invitation-title" class="text-base font-semibold text-highlighted">{{ t("invitation.title") }}</h2>
-    <p class="text-sm text-muted">{{ t("invitation.description") }}</p>
-    <div class="flex flex-col items-center gap-4 @sm:flex-row @sm:items-start">
+  <div class="flex flex-1 flex-col gap-4">
+    <div class="flex flex-col gap-3 rounded-md border border-default p-3">
+      <h3 class="text-xs font-semibold text-muted">{{ t("invitation.qrCodeTitle") }}</h3>
       <svg
         :viewBox="viewBox"
         role="img"
         :aria-label="t('invitation.qrCode')"
-        class="size-40 shrink-0 rounded-md bg-white text-black"
+        class="size-40 shrink-0 self-center rounded-md bg-white text-black"
         shape-rendering="crispEdges"
         data-test="invitation-qr"
       >
         <path :d="qrCode.path" fill="currentColor" />
       </svg>
-      <div class="flex w-full min-w-0 flex-col gap-2">
-        <UInput
-          :model-value="link"
-          readonly
-          :aria-label="t('invitation.link')"
-          class="w-full"
-          data-test="invitation-link"
-        />
+      <div v-if="qrExport.canCopy || qrExport.canShare" class="flex flex-wrap gap-2">
+        <UButton
+          v-if="qrExport.canCopy"
+          :icon="qrExport.copied.value ? appIcons.copied : appIcons.copyLink"
+          :aria-label="t('invitation.copyQr')"
+          color="neutral"
+          variant="outline"
+          class="flex-1 justify-center"
+          data-test="copy-qr"
+          @click="qrExport.copy"
+        >
+          {{ t("invitation.copy") }}
+        </UButton>
+        <UButton
+          v-if="qrExport.canShare"
+          :icon="appIcons.shareLink"
+          :aria-label="t('invitation.shareQr')"
+          color="neutral"
+          variant="outline"
+          class="flex-1 justify-center"
+          data-test="share-qr"
+          @click="qrExport.share(groupTitle)"
+        >
+          {{ t("invitation.share") }}
+        </UButton>
+      </div>
+    </div>
+
+    <div class="flex flex-col gap-3 rounded-md border border-default p-3">
+      <h3 class="text-xs font-semibold text-muted">{{ t("invitation.linkTitle") }}</h3>
+      <UInput
+        :model-value="link"
+        readonly
+        :aria-label="t('invitation.link')"
+        class="w-full"
+        data-test="invitation-link"
+      />
+      <div class="flex flex-wrap gap-2">
         <UButton
           :icon="copied ? appIcons.copied : appIcons.copyLink"
           :label="copied ? t('invitation.copied') : t('invitation.copy')"
-          block
+          :aria-label="t('invitation.copyLink')"
+          class="flex-1 justify-center"
           data-test="copy-invitation"
           @click="copyLink"
         />
@@ -90,25 +120,28 @@
           v-if="canShare"
           :icon="appIcons.shareLink"
           :label="t('invitation.share')"
+          :aria-label="t('invitation.shareLink')"
           color="neutral"
           variant="outline"
-          block
+          class="flex-1 justify-center"
           data-test="share-invitation"
           @click="shareLink"
         />
-        <UButton
-          v-if="owner"
-          :icon="appIcons.regenerateLink"
-          :label="t('invitation.regenerate')"
-          :loading="pending"
-          color="neutral"
-          variant="ghost"
-          block
-          data-test="regenerate-invitation"
-          @click="confirming = true"
-        />
       </div>
     </div>
+
+    <ModalActions v-if="owner">
+      <UButton
+        :icon="appIcons.regenerateLink"
+        :label="t('invitation.regenerate')"
+        :loading="pending"
+        color="neutral"
+        variant="outline"
+        block
+        data-test="regenerate-invitation"
+        @click="confirming = true"
+      />
+    </ModalActions>
     <ConfirmModal
       :open="confirming"
       :title="t('invitation.regenerateTitle')"
@@ -118,5 +151,5 @@
       @confirm="regenerate"
       @close="confirming = false"
     />
-  </section>
+  </div>
 </template>

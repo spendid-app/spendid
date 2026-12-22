@@ -11,7 +11,14 @@
   import type { Layout } from "../../composables/shell/layout";
   import { HEADER_INITIALS_MAX } from "../../config/expenses";
   import { appIcons } from "../../config/icons";
-  import { newExpenseLocation, ROUTE_NAMES, type GroupSection } from "../../router/names";
+  import {
+    groupSectionLocation,
+    newExpenseLocation,
+    PHONE_TAB_SECTIONS,
+    ROUTE_NAMES,
+    GROUP_SECTIONS,
+    type GroupSection,
+  } from "../../router/names";
   import TooltipButton from "../TooltipButton.vue";
 
   interface GroupHeaderProps {
@@ -23,18 +30,26 @@
   }
 
   const { group, participants, section, layout } = defineProps<GroupHeaderProps>();
-  const emit = defineEmits<{ openParticipants: [] }>();
+  const emit = defineEmits<{ openParticipants: []; openInvite: [] }>();
 
   const { t } = useI18n();
 
   const phone = computed(() => layout === "phone");
-  /** On a phone, the title names the section, except on the expenses, the home of the group. */
-  const title = computed(() =>
-    phone.value && section !== "expenses" ? t(`group.sectionNames.${section}`) : group.title,
+  /** On a phone, a section that no tab shows is a page of its own: the title names it, and Back leaves it. */
+  const inMenu = computed(() => phone.value && !PHONE_TAB_SECTIONS.includes(section));
+  const title = computed(() => (inMenu.value ? t(`group.sectionNames.${section}`) : group.title));
+  const back = computed(() =>
+    inMenu.value
+      ? { to: groupSectionLocation(group.id, "expenses"), label: t("group.backToExpenses") }
+      : { to: { name: ROUTE_NAMES.home }, label: t("group.back") },
   );
-  /** The participants open in a dialog, except on a large window, whose panel shows them. */
-  const popup = computed(() => (layout === "large" ? undefined : "dialog"));
-  const showsActions = computed(() => !phone.value || section === "expenses");
+  const menuSections = computed((): DropdownMenuItem[] =>
+    GROUP_SECTIONS.filter((other) => !PHONE_TAB_SECTIONS.includes(other)).map((other) => ({
+      label: t(`group.sectionNames.${other}`),
+      icon: appIcons[other],
+      to: groupSectionLocation(group.id, other),
+    })),
+  );
   const participantsLabel = computed(() => t("group.participants", participants.length));
   const otherAdditions = computed((): DropdownMenuItem[] => [
     {
@@ -56,13 +71,14 @@
   >
     <TooltipButton
       v-if="phone"
-      :to="{ name: ROUTE_NAMES.home }"
+      :to="back.to"
       :icon="appIcons.back"
-      :tooltip="t('group.back')"
+      :tooltip="back.label"
       color="neutral"
       variant="ghost"
     />
     <UAvatar
+      v-if="!inMenu"
       :text="group.icon ?? undefined"
       :alt="group.title"
       size="lg"
@@ -70,20 +86,26 @@
       :ui="{ root: 'bg-transparent', fallback: 'text-2xl sm:text-3xl' }"
       aria-hidden="true"
     />
-    <!-- Raised so that its letters, which sit low in their line box, look centred on the icon of the group. -->
-    <h1 class="min-w-0 -translate-y-px truncate text-xl font-bold sm:-translate-y-0.5 sm:text-2xl">{{ title }}</h1>
+    <!-- Raised so that its letters, which sit low in their line box, look centred on the icon of the group.
+         On a phone, its line is as tall as the icon, so that the header keeps its height on a page without it. -->
+    <h1 class="min-w-0 -translate-y-px truncate text-xl font-bold max-md:leading-9 sm:-translate-y-0.5 sm:text-2xl">
+      {{ title }}
+    </h1>
     <span class="flex-1" />
-    <template v-if="showsActions">
+    <!-- Compact on the narrowest phones, roomier from 25rem. -->
+    <UDropdownMenu v-if="phone" :items="menuSections" :content="{ align: 'end' }">
+      <TooltipButton :icon="appIcons.more" :tooltip="t('group.more')" color="neutral" variant="ghost" />
+    </UDropdownMenu>
+    <!-- On a phone, the participants section offers to invite, and the add button floats over the expenses. -->
+    <template v-if="!phone">
       <UButton
-        :icon="phone ? appIcons.participants : undefined"
-        :label="phone ? participants.length.toString() : participantsLabel"
+        :label="participantsLabel"
         :aria-label="participantsLabel"
-        :aria-haspopup="popup"
         color="neutral"
         variant="outline"
         @click="emit('openParticipants')"
       >
-        <template v-if="!phone" #leading>
+        <template #leading>
           <UAvatarGroup :max="HEADER_INITIALS_MAX" size="2xs" aria-hidden="true" data-test="initials">
             <UAvatar v-for="{ id, name } in participants" :key="id" :alt="name" />
           </UAvatarGroup>
@@ -91,16 +113,15 @@
       </UButton>
       <TooltipButton
         :icon="appIcons.invite"
-        :label="phone ? undefined : t('group.invite')"
+        :label="t('group.invite')"
         :tooltip="t('group.invite')"
-        :tooltip-disabled="!phone"
-        :aria-haspopup="popup"
+        tooltip-disabled
+        aria-haspopup="dialog"
         color="neutral"
         variant="outline"
-        @click="emit('openParticipants')"
+        @click="emit('openInvite')"
       />
-      <!-- On a phone, the add button floats over the expenses. -->
-      <UFieldGroup v-if="!phone">
+      <UFieldGroup>
         <UButton
           :to="newExpenseLocation(group.id)"
           :icon="appIcons.addExpense"
