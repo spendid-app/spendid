@@ -3,6 +3,7 @@ import { flushPromises } from "@vue/test-utils";
 import type { VueWrapper } from "@vue/test-utils";
 import { http, HttpResponse } from "msw";
 import { afterEach, describe, expect, test, vi } from "vitest";
+import { ACTION_TOAST_DURATION_MS } from "../../config/toasts";
 import enUS from "../../locales/en-US.json";
 import { API_URL, useMockedApi } from "../support/api";
 import {
@@ -15,7 +16,7 @@ import {
   useCleanBrowser,
   type MountedShell,
 } from "../support/shell";
-import { clearToasts, toastText, untilToastOf } from "../support/toasts";
+import { clearToasts, toastDurations, toastText, untilToastOf } from "../support/toasts";
 
 const server = useMockedApi();
 useCleanBrowser();
@@ -324,7 +325,8 @@ describe("archived groups", () => {
 
     await wrapper.get(`main button[aria-label="Archive Italy trip"]`).trigger("click");
 
-    const toast = await untilToastOf("info");
+    const toast = await untilToastOf("success");
+    expect(toastDurations()).toEqual([ACTION_TOAST_DURATION_MS]);
     expect(toastText(toast, "title")).toBe("“Italy trip” was archived.");
     [...toast.querySelectorAll("button")].find((button) => button.textContent.trim() === enUS.home.undo)?.click();
 

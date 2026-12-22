@@ -24,5 +24,8 @@ export const TOAST_STYLES: Record<ToastType, ToastStyle> = {
   error: { icon: uiIcons.error, color: "error", durationMs: 10000, announcement: "foreground" },
 };
 
+/** Milliseconds that a toast with an action stays, whatever its type: the user needs the time to read it and to act. */
+export const ACTION_TOAST_DURATION_MS = 10_000;
+
 /** Corner of the window where toasts float. */
 export const TOAST_POSITION = "bottom-right";

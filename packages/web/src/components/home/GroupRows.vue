@@ -81,7 +81,7 @@
 
       if (archived) {
         showToast({
-          type: "info",
+          type: "success",
           title: t("home.archivedNotice", { group: group.title }),
           action: { label: t("home.undo"), run: () => void changeArchived(group, false) },
         });

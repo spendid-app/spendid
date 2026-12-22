@@ -2,7 +2,7 @@ import { enableAutoUnmount, flushPromises } from "@vue/test-utils";
 import { afterEach, describe, expect, test, vi } from "vitest";
 import { defineComponent, h, type Component } from "vue";
 import { useToasts, type AppToast } from "../../composables/shell/toasts";
-import { TOAST_STYLES, type ToastType } from "../../config/toasts";
+import { ACTION_TOAST_DURATION_MS, TOAST_STYLES, type ToastType } from "../../config/toasts";
 import { mountAppAt, useMockedApi } from "../support/api";
 import {
   clearToasts,
@@ -74,6 +74,17 @@ describe("useToasts", () => {
     await untilToastOf(type);
 
     expect(toastDurations()).toEqual([TOAST_STYLES[type].durationMs]);
+  });
+
+  test.each(TOAST_TYPES)("keeps a %s toast with an action for the delay of the actions", async (type) => {
+    await mountAppAt(toastProbe({ type, title: "Title", action: { label: "Undo", run: vi.fn() } }));
+    await untilToastOf(type);
+
+    expect(toastDurations()).toEqual([ACTION_TOAST_DURATION_MS]);
+  });
+
+  test("keeps a success toast longer when it has an action", () => {
+    expect(ACTION_TOAST_DURATION_MS).toBeGreaterThan(TOAST_STYLES.success.durationMs);
   });
 
   test("runs the action that a toast offers", async () => {

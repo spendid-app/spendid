@@ -1,5 +1,5 @@
 import { useToast } from "@nuxt/ui/composables";
-import { TOAST_STYLES, type ToastType } from "../../config/toasts";
+import { ACTION_TOAST_DURATION_MS, TOAST_STYLES, type ToastType } from "../../config/toasts";
 
 /** What a toast offers to do, as a button under its text. */
 interface ToastAction {
@@ -15,6 +15,7 @@ export interface AppToast {
   title: string;
   /** Translated description, under the title. */
   description?: string;
+  /** A toast with an action stays longer, to leave the time to use it. */
   action?: ToastAction;
   /** Identifier of a message that may come again before it disappears: it then shows once. */
   id?: string;
@@ -41,7 +42,7 @@ export function useToasts(): ToastShower {
       ...(action === undefined ? {} : { actions: [{ label: action.label, onClick: action.run }] }),
       icon: style.icon,
       color: style.color,
-      duration: style.durationMs,
+      duration: action === undefined ? style.durationMs : ACTION_TOAST_DURATION_MS,
       type: style.announcement,
     });
   };
