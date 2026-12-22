@@ -1,9 +1,14 @@
 import { useMutation, useQueryCache } from "@pinia/colada";
-import { regenerateInvitationMutation, removeMemberMutation, type Participant } from "@spendid/client";
+import {
+  regenerateInvitationMutation,
+  removeMemberMutation,
+  transferOwnershipMutation,
+  type Participant,
+} from "@spendid/client";
 import { v7 as uuidv7 } from "uuid";
 import { computed, toValue, type ComputedRef, type MaybeRefOrGetter } from "vue";
-import { useApiErrorStore } from "../../stores/apiErrors";
-import type { LocalChange } from "../../sync/mutations";
+import { succeeded } from "../../lib/requests";
+import { invalidateGroupList } from "../../queries/groups";
 import { groupSyncKey, useGroupWrites } from "./localGroup";
 
 /**
@@ -28,20 +33,7 @@ interface ParticipantWrites {
  * @param groupId - The group, whose copy is loaded.
  */
 export function useParticipantWrites(groupId: MaybeRefOrGetter<string>): ParticipantWrites {
-  const { write } = useGroupWrites(groupId);
-  const errors = useApiErrorStore();
-
-  async function attempt(change: LocalChange): Promise<boolean> {
-    try {
-      await write(change);
-
-      return true;
-    } catch (error) {
-      errors.report(error);
-
-      return false;
-    }
-  }
+  const { attempt } = useGroupWrites(groupId);
 
   return {
     async add(name: string): Promise<boolean> {
@@ -67,19 +59,10 @@ interface OwnerActions {
   regenerateInvitation: () => Promise<boolean>;
   /** Removes an account from the group, its participant staying unlinked; resolves whether the server took it. */
   removeMember: (userId: string) => Promise<boolean>;
+  /** Makes another member the owner, the user staying a member; resolves whether the server took it. */
+  transferOwnership: (userId: string) => Promise<boolean>;
   /** Whether one of these requests is under way. */
   pending: ComputedRef<boolean>;
-}
-
-/** Whether a request succeeded; its failure was already reported by the error handler of every mutation. */
-async function succeeded(request: Promise<unknown>): Promise<boolean> {
-  try {
-    await request;
-
-    return true;
-  } catch {
-    return false;
-  }
 }
 
 /**
@@ -99,6 +82,12 @@ export function useOwnerActions(groupId: MaybeRefOrGetter<string>): OwnerActions
 
   const regeneration = useMutation({ ...regenerateInvitationMutation(), onSuccess: synchronize });
   const removal = useMutation({ ...removeMemberMutation(), onSuccess: synchronize });
+  const transfer = useMutation({
+    ...transferOwnershipMutation(),
+    onSuccess: async (): Promise<void> => {
+      await Promise.allSettled([synchronize(), invalidateGroupList(cache)]);
+    },
+  });
 
   return {
     async regenerateInvitation(): Promise<boolean> {
@@ -107,6 +96,9 @@ export function useOwnerActions(groupId: MaybeRefOrGetter<string>): OwnerActions
     async removeMember(userId: string): Promise<boolean> {
       return await succeeded(removal.mutateAsync({ path: { groupId: toValue(groupId), userId } }));
     },
-    pending: computed(() => regeneration.isLoading.value || removal.isLoading.value),
+    async transferOwnership(userId: string): Promise<boolean> {
+      return await succeeded(transfer.mutateAsync({ path: { groupId: toValue(groupId) }, body: { userId } }));
+    },
+    pending: computed(() => regeneration.isLoading.value || removal.isLoading.value || transfer.isLoading.value),
   };
 }

@@ -6,6 +6,7 @@
   import BalanceSection from "../balance/BalanceSection.vue";
   import ExpenseList from "../expenses/ExpenseList.vue";
   import ParticipantsScreen from "../participants/ParticipantsScreen.vue";
+  import SettingsScreen from "../settings/SettingsScreen.vue";
   import AppEmpty from "../states/AppEmpty.vue";
 
   interface GroupSectionContentProps {
@@ -22,6 +23,7 @@
   <ExpenseList v-if="section === 'expenses'" :view="view" />
   <BalanceSection v-else-if="section === 'balance'" :view="view" />
   <ParticipantsScreen v-else-if="section === 'participants'" :view="view" />
+  <SettingsScreen v-else-if="section === 'settings'" :key="view.group.id" :view="view" />
   <AppEmpty
     v-else
     :icon="appIcons[section]"

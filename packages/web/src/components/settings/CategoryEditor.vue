@@ -1,0 +1,75 @@
+<script setup lang="ts">
+  import type { FormSubmitEvent } from "@nuxt/ui";
+  import UForm from "@nuxt/ui/components/Form.vue";
+  import UFormField from "@nuxt/ui/components/FormField.vue";
+  import UInput from "@nuxt/ui/components/Input.vue";
+  import type { Category } from "@spendid/client";
+  import { computed, reactive, useTemplateRef } from "vue";
+  import { useI18n } from "vue-i18n";
+  import { DEFAULT_CATEGORY_ICON } from "../../config/groups";
+  import EmojiPicker from "../emoji/EmojiPicker.vue";
+  import { nameKey } from "../group/schemas";
+  import { categorySchema, type CategoryForm, type CategoryValues } from "./schemas";
+
+  interface CategoryEditorProps {
+    /** The category to change, none to add one. */
+    category?: Category;
+    /** The categories of the group, whose names are taken. */
+    categories: readonly Category[];
+    /** Names the field of the name, which shows no label. */
+    nameLabel: string;
+  }
+
+  const { category = undefined, categories, nameLabel } = defineProps<CategoryEditorProps>();
+  const emit = defineEmits<{ save: [values: CategoryValues] }>();
+
+  const { t } = useI18n();
+  const form = useTemplateRef("form");
+
+  function initialState(): CategoryForm {
+    return { name: category?.name ?? "", icon: category?.icon ?? DEFAULT_CATEGORY_ICON };
+  }
+
+  function isTaken(name: string): boolean {
+    return categories.some((other) => other.id !== category?.id && nameKey(other.name) === nameKey(name));
+  }
+
+  const state = reactive<CategoryForm>(initialState());
+  const schema = computed(() => categorySchema(t, isTaken));
+
+  function submit(event: FormSubmitEvent<CategoryValues>): void {
+    emit("save", event.data);
+  }
+
+  /** Empties the form, for the next category to add. */
+  function reset(): void {
+    Object.assign(state, initialState());
+    form.value?.clear();
+  }
+
+  defineExpose({ reset });
+</script>
+
+<template>
+  <UForm ref="form" :schema="schema" :state="state" class="flex min-w-0 flex-1 items-start gap-2" @submit="submit">
+    <!-- The picker is no field of its own: the errors of the icon show under the name. -->
+    <UFormField name="name" :error-pattern="/^icon$/u" class="min-w-0 flex-1">
+      <div class="flex gap-2">
+        <EmojiPicker
+          v-model="state.icon"
+          :label="t('settings.categoryIcon')"
+          @update:model-value="form?.clear('icon')"
+        />
+        <UInput
+          v-model="state.name"
+          :placeholder="t('settings.categoryPlaceholder')"
+          :aria-label="nameLabel"
+          :autofocus="category !== undefined"
+          class="min-w-0 flex-1"
+          data-test="category-name"
+        />
+      </div>
+    </UFormField>
+    <slot />
+  </UForm>
+</template>

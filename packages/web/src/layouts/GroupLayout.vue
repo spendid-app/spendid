@@ -103,7 +103,7 @@
   const noticesShown = computed(
     () =>
       expensesListed.value ||
-      (["balance", "participants"].includes(screen.value.section) && screen.value.kind !== "expense"),
+      (["balance", "participants", "settings"].includes(screen.value.section) && screen.value.kind !== "expense"),
   );
 
   /** The sections that tabs show under the header: none on a large window, nor over a page of the phone menu. */
