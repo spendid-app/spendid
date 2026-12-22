@@ -1,4 +1,5 @@
 <script setup lang="ts">
+  import { useOnline } from "@vueuse/core";
   import { computed, shallowRef } from "vue";
   import { useI18n } from "vue-i18n";
   import { useGroupDeparture } from "../../composables/groups/groupDeparture";
@@ -20,6 +21,8 @@
   const { setArchived, isArchiving } = useGroupArchiving();
   const ownerActions = useOwnerActions(groupId);
   const departure = useGroupDeparture(groupId);
+  /** Every action here goes to the server at once. A browser that says it is online may still not reach it. */
+  const online = useOnline();
 
   /** What waits for a confirmation. */
   const confirming = shallowRef<"transfer" | "leave" | "delete" | undefined>(undefined);
@@ -108,8 +111,15 @@
     owner.value ? [archiving.value, transfer.value, leaving.value, deletion.value] : [archiving.value, leaving.value],
   );
 
-  function runUnlessRefused({ refusal, run }: GroupAction): void {
-    if (refusal === undefined) {
+  /** Why the button of an action cannot be used right now. */
+  function blockOf({ refusal }: GroupAction): string | undefined {
+    return online.value ? refusal : t("settings.offline");
+  }
+
+  function runUnlessBlocked(action: GroupAction): void {
+    const { run } = action;
+
+    if (blockOf(action) === undefined) {
       run();
     }
   }
@@ -131,10 +141,9 @@
 </script>
 
 <template>
-  <section class="flex min-w-0 flex-col gap-3" aria-labelledby="settings-membership">
-    <h2 id="settings-membership" class="font-semibold">{{ t("settings.membership") }}</h2>
-    <p class="text-sm text-muted">{{ t("settings.requiresConnection") }}</p>
-    <ul class="flex flex-col divide-y divide-default">
+  <section class="flex min-w-0 flex-col gap-3" aria-labelledby="settings-actions">
+    <h2 id="settings-actions" class="font-semibold">{{ t("settings.actions") }}</h2>
+    <ul class="flex flex-col">
       <li v-for="action in actions" :key="action.key" class="flex items-center gap-4 py-3">
         <div class="flex min-w-0 flex-1 flex-col">
           <span class="text-sm font-medium">{{ action.title }}</span>
@@ -143,14 +152,14 @@
         <TooltipButton
           :icon="action.icon"
           :label="action.label"
-          :tooltip="action.refusal ?? action.title"
-          :tooltip-disabled="action.refusal === undefined"
+          :tooltip="blockOf(action) ?? action.title"
+          :tooltip-disabled="blockOf(action) === undefined"
           :color="action.color"
           :loading="action.loading"
-          :aria-disabled="action.refusal !== undefined"
+          :aria-disabled="blockOf(action) !== undefined"
           variant="outline"
           :data-test="`${action.key}-group`"
-          @click="runUnlessRefused(action)"
+          @click="runUnlessBlocked(action)"
         />
       </li>
     </ul>

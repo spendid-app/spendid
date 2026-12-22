@@ -62,7 +62,7 @@ A participant linked to an account is neither archived nor deleted. The owner of
 - **General**: the title, the icon, the currency and the description; **Save** applies them for every member. The currency is locked once the group has an expense. It stays so when every expense was deleted: the server then refuses the change, and the group keeps its currency.
 - **Categories**: the field below the list adds one, with its icon. The pencil beside a category changes its name and its icon; the bin deletes it, once confirmed, and its expenses stay without a category. Two categories cannot have the same name, whatever the case, and a group holds at most 1000 of them.
 
-**Group and access** holds the actions that need a connection:
+**Actions** holds what needs a connection; offline, its buttons cannot be used:
 
 - **Archive** moves the group to the archived groups of your overview, for you only; **Restore** brings it back.
 - **Transfer** makes another member the owner of the group; you stay a member. Only the owner can do it.

@@ -403,6 +403,30 @@ describe("archiving a group", () => {
   });
 });
 
+describe("actions without a connection", () => {
+  test("cannot be used until the connection comes back", async () => {
+    await openSettings(await databaseWith());
+    const onLine = vi.spyOn(navigator, "onLine", "get").mockReturnValue(false);
+    window.dispatchEvent(new Event("offline"));
+    await flushPromises();
+
+    await press("delete-group");
+
+    expect(screen().get('[data-test="delete-group"]').attributes("aria-label")).toBe(TEXTS.offline);
+    expect(screen().find('[data-test="typed-title"]').exists()).toBe(false);
+
+    onLine.mockReturnValue(true);
+    window.dispatchEvent(new Event("online"));
+    await flushPromises();
+    await press("delete-group");
+
+    await vi.waitFor(() => {
+      expect(screen().find('[data-test="typed-title"]').exists()).toBe(true);
+    });
+    onLine.mockRestore();
+  });
+});
+
 describe("leaving a group", () => {
   test("the owner cannot leave while the group has other members", async () => {
     await openSettings(await databaseWith());

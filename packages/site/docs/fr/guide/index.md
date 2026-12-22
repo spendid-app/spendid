@@ -62,7 +62,7 @@ Un participant lié à un compte n'est ni archivé ni supprimé. Le propriétair
 - **General** : le titre, l'icône, la devise et la description ; **Save** les applique pour tous les membres. La devise est verrouillée dès que le groupe a une dépense. Elle le reste quand toutes les dépenses ont été supprimées : le serveur refuse alors le changement, et le groupe garde sa devise.
 - **Categories** : le champ sous la liste en ajoute une, avec son icône. Le crayon à côté d'une catégorie change son nom et son icône ; la corbeille la supprime, après confirmation, et ses dépenses restent sans catégorie. Deux catégories ne peuvent pas porter le même nom, quelle que soit la casse, et un groupe en a au plus 1000.
 
-**Group and access** contient les actions qui demandent une connexion :
+**Actions** contient ce qui demande une connexion ; hors ligne, ses boutons sont inutilisables :
 
 - **Archive** déplace le groupe dans les groupes archivés de votre vue d'ensemble, pour vous seulement ; **Restore** l'en ressort.
 - **Transfer** fait d'un autre membre le propriétaire du groupe ; vous en restez membre. Seul le propriétaire peut le faire.
