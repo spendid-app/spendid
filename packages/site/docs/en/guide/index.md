@@ -57,6 +57,14 @@ A participant linked to an account is neither archived nor deleted. The owner of
 
 ## Invite to the group
 
-**Invite**, in the header of the group, or on a phone below the list of participants, shows every member its invitation link and QR code. Each can be copied, or shared where the device offers to share. Whoever opens the link joins the group and chooses who they are among the participants without an account.
+**Invite**, in the header of the group, or on a phone below the list of participants, shows every member its invitation link and QR code. Each can be copied, or shared where the device offers to share. Whoever opens the link can [join the group](#join-a-group).
 
 The owner can **Regenerate the link**, online: the previous link and its QR code stop working.
+
+## Join a group
+
+Open the invitation link, or scan its QR code. Without a session, sign in or sign up first: the invitation opens right after. On a server that registers by invitation, the link takes the place of the invitation code. If the server asks you to confirm your e-mail address, do it, then sign in from the page you signed up on, or open the link again.
+
+Then say who you are: one of the participants without an account, or **Someone else** to add a participant under your name. **Join** opens the group. If another person took the same participant in the meantime, choose again. A member who opens the link goes straight to the group.
+
+A link that no longer works was replaced by the owner of the group: ask a member for the current one.
