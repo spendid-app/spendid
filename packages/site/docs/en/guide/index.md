@@ -55,6 +55,20 @@ If another member records a reimbursement between the same two participants at t
 
 A participant linked to an account is neither archived nor deleted. The owner of the group can **Remove the account** from its menu: the account leaves the group and loses access to it, and its participant stays, with no account. This needs a connection; the other changes are made offline too, and sent with the next synchronization.
 
+## Change the settings of a group
+
+**Settings**, a section of the group beside the balance, is in the **⋯** menu of the header on a phone. Every member can change what follows, offline too:
+
+- **General**: the title, the icon, the currency and the description; **Save** applies them for every member. The currency is locked once the group has an expense. It stays so when every expense was deleted: the server then refuses the change, and the group keeps its currency.
+- **Categories**: the field below the list adds one, with its icon. The pencil beside a category changes its name and its icon; the bin deletes it, once confirmed, and its expenses stay without a category. Two categories cannot have the same name, whatever the case, and a group holds at most 1000 of them.
+
+**Group and access** holds the actions that need a connection:
+
+- **Archive** moves the group to the archived groups of your overview, for you only; **Restore** brings it back.
+- **Transfer** makes another member the owner of the group; you stay a member. Only the owner can do it.
+- **Leave** takes away your access to the group: your participant stays, with no account. The changes you made offline are sent first. The owner transfers the ownership before leaving, unless they are the last member.
+- **Delete** removes the group for every member, for good. Only the owner can do it, by typing the title of the group.
+
 ## Invite to the group
 
 **Invite**, in the header of the group, or on a phone below the list of participants, shows every member its invitation link and QR code. Each can be copied, or shared where the device offers to share. Whoever opens the link can [join the group](#join-a-group).
