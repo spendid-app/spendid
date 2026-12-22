@@ -3,6 +3,7 @@ import { liveQuery } from "dexie";
 import { computed, shallowRef, toValue, watch, type ComputedRef, type MaybeRefOrGetter } from "vue";
 import { GROUP_SYNC_KEY, GROUP_SYNC_STALE_MS } from "../../config/sync";
 import { useLocalDatabase } from "../../plugins/localDatabase";
+import { invalidateGroupList } from "../../queries/groups";
 import { useApiErrorStore } from "../../stores/apiErrors";
 import { useSyncNoticeStore } from "../../stores/syncNotices";
 import type { LocalChange } from "../../sync/mutations";
@@ -94,6 +95,8 @@ interface GroupWrites {
    * @throws {SplitError | BalanceError | MoneyError} The expense breaks a rule of `core`; nothing is written.
    */
   write: (change: LocalChange) => Promise<string>;
+  /** Writes a change as `write` does, but reports a failure as any other; resolves whether it was written. */
+  attempt: (change: LocalChange) => Promise<boolean>;
 }
 
 /**
@@ -104,14 +107,36 @@ interface GroupWrites {
 export function useGroupWrites(groupId: MaybeRefOrGetter<string>): GroupWrites {
   const database = useLocalDatabase();
   const cache = useQueryCache();
+  const errors = useApiErrorStore();
+
+  /** Sends a change; the list of groups, which shows the settings of each, is read again once they changed. */
+  async function synchronizeAfter(change: LocalChange, id: string): Promise<void> {
+    await cache.invalidateQueries({ key: groupSyncKey(id), exact: true }, "all");
+
+    if (change.type === "group.update") {
+      await invalidateGroupList(cache);
+    }
+  }
 
   async function write(change: LocalChange): Promise<string> {
     const id = toValue(groupId);
     const mutationId = await writeChange(database, id, change);
-    void cache.invalidateQueries({ key: groupSyncKey(id), exact: true }, "all").catch(() => undefined);
+    void synchronizeAfter(change, id).catch(() => undefined);
 
     return mutationId;
   }
 
-  return { write };
+  async function attempt(change: LocalChange): Promise<boolean> {
+    try {
+      await write(change);
+
+      return true;
+    } catch (error) {
+      errors.report(error);
+
+      return false;
+    }
+  }
+
+  return { write, attempt };
 }

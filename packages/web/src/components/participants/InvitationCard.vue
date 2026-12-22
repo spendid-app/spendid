@@ -9,7 +9,7 @@
   import { QR_QUIET_ZONE, qrCodeDrawing } from "../../lib/qrCode";
   import { invitationPath } from "../../router/names";
   import ModalActions from "../ModalActions.vue";
-  import ConfirmModal from "./ConfirmModal.vue";
+  import ConfirmModal from "../ConfirmModal.vue";
 
   interface InvitationCardProps {
     groupTitle: string;

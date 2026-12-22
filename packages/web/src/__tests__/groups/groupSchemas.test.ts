@@ -4,7 +4,7 @@ import type { z } from "zod";
 import type { Translate } from "../../components/auth/schemas";
 import {
   groupCreationSchema,
-  participantNameKey,
+  nameKey,
   type GroupCreationForm,
   type ParticipantRules,
 } from "../../components/group/schemas";
@@ -123,8 +123,8 @@ describe("groupCreationSchema", () => {
   });
 });
 
-describe("participantNameKey", () => {
+describe("nameKey", () => {
   test("gives the same key to names that differ by case, Unicode form or surrounding spaces", () => {
-    expect(participantNameKey(" Chloé ")).toBe(participantNameKey("CHLOE\u0301"));
+    expect(nameKey(" Chloé ")).toBe(nameKey("CHLOE\u0301"));
   });
 });

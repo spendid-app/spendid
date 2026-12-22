@@ -180,7 +180,8 @@ function newestFirst(first: Expense, second: Expense): number {
  * Reads a group of the local copy as the screens show it.
  *
  * Every mutation of the outbox that the server did not refuse is replayed, in order, on what the server last sent: an
- * acknowledged one too, until the log of the copy reaches it. A participant is linked when a membership names it.
+ * acknowledged one too, until the log of the copy reaches it. A participant is linked when a membership names it,
+ * and the role of the account is that of its membership.
  *
  * @param database - The local database.
  * @param groupId - The group.
@@ -218,8 +219,11 @@ export async function readGroupView(database: LocalDatabase, groupId: string): P
 
     const linked = new Set(memberships.map(({ entity }) => entity.participantId));
 
+    const mine = memberships.find(({ entity }) => entity.participantId === state.group.participantId);
+
     return {
-      group: state.group,
+      // A transfer of ownership logs the memberships, not the group, so its stored `role` goes stale.
+      group: { ...state.group, role: mine?.entity.role ?? state.group.role },
       // Joining and leaving log no row of the participant, so its stored `linked` goes stale.
       participants: [...state.participants.values()].map((participant) =>
         Object.assign(participant, { linked: linked.has(participant.id) }),

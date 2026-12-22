@@ -16,7 +16,7 @@ export const CHLOE: Participant = participant(3, "Chloé");
 export const DAN: Participant = { ...participant(4, "Dan"), archived: true };
 
 /* Accounts of Ana and Ben; Chloé has none. */
-const ANA_USER = idOf("bbbb", 1);
+export const ANA_USER = idOf("bbbb", 1);
 export const BEN_USER = idOf("bbbb", 2);
 
 export const RESTAURANT: Category = { id: idOf("cccc", 1), name: "Restaurant", icon: "🍽️", position: 0, rev: 1 };

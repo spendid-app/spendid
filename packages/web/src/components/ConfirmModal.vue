@@ -1,8 +1,10 @@
 <script setup lang="ts">
   import UButton from "@nuxt/ui/components/Button.vue";
   import UModal from "@nuxt/ui/components/Modal.vue";
+  import { useId } from "vue";
   import { useI18n } from "vue-i18n";
-  import { appIcons } from "../../config/icons";
+  import { describedBy } from "../lib/dialogDescription";
+  import { appIcons } from "../config/icons";
 
   interface ConfirmModalProps {
     open: boolean;
@@ -12,22 +14,45 @@
     confirmIcon: string;
     /** A confirmation that loses something shows in the color of errors. */
     destructive?: boolean;
+    /** Identifier of the form of the body: confirming submits it, and `confirm` is not emitted. */
+    form?: string;
   }
 
-  const { open, title, description, confirmLabel, confirmIcon, destructive = false } = defineProps<ConfirmModalProps>();
+  const {
+    open,
+    title,
+    description,
+    confirmLabel,
+    confirmIcon,
+    destructive = false,
+    form = undefined,
+  } = defineProps<ConfirmModalProps>();
   const emit = defineEmits<{ confirm: []; close: [] }>();
 
   const { t } = useI18n();
+  const descriptionId = useId();
 
   function onOpenChange(next: boolean): void {
     if (!next) {
       emit("close");
     }
   }
+
+  function confirm(): void {
+    if (form === undefined) {
+      emit("confirm");
+    }
+  }
 </script>
 
 <template>
-  <UModal :open="open" :title="title" :description="description" @update:open="onOpenChange">
+  <UModal :open="open" :title="title" :content="describedBy(descriptionId)" @update:open="onOpenChange">
+    <template #body>
+      <div class="flex flex-col gap-4">
+        <p :id="descriptionId" class="text-sm text-muted">{{ description }}</p>
+        <slot />
+      </div>
+    </template>
     <template #footer>
       <div class="flex w-full justify-end gap-2">
         <UButton
@@ -41,8 +66,10 @@
           :icon="confirmIcon"
           :label="confirmLabel"
           :color="destructive ? 'error' : 'primary'"
+          :type="form === undefined ? 'button' : 'submit'"
+          :form="form"
           data-test="confirm"
-          @click="emit('confirm')"
+          @click="confirm"
         />
       </div>
     </template>

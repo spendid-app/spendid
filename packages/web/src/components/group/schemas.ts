@@ -31,6 +31,13 @@ type ParticipantRowSchema = z.ZodObject<{ id: z.ZodUUID; name: z.ZodString }>;
 
 type ParticipantRow = z.output<ParticipantRowSchema>;
 
+type GroupSettingsSchema = z.ZodObject<{
+  title: z.ZodString;
+  icon: OptionalText;
+  description: OptionalText;
+  currencyCode: z.ZodString;
+}>;
+
 type GroupCreationSchema = z.ZodObject<{
   title: z.ZodString;
   icon: OptionalText;
@@ -41,11 +48,11 @@ type GroupCreationSchema = z.ZodObject<{
 }>;
 
 /**
- * Key under which two participant names are the same, as the server compares them.
+ * Key under which two names of participants, or of categories, are the same, as the server compares them.
  *
  * Two names that differ only by case or by the Unicode form of their characters get the same key.
  */
-export function participantNameKey(name: string): string {
+export function nameKey(name: string): string {
   return name.trim().normalize("NFKC").toLowerCase();
 }
 
@@ -67,7 +74,7 @@ function checkUniqueNames(t: Translate): z.core.CheckFn<ParticipantRow[]> {
     const seen = new Set<string>();
 
     for (const [index, participant] of payload.value.entries()) {
-      const key = participantNameKey(participant.name);
+      const key = nameKey(participant.name);
 
       if (key !== "" && seen.has(key)) {
         payload.issues.push({
@@ -84,31 +91,17 @@ function checkUniqueNames(t: Translate): z.core.CheckFn<ParticipantRow[]> {
 }
 
 /**
- * The form that creates a group: its settings, its participants, and which of them is the creator.
- *
- * The identifier of a participant is a UUIDv7 the form generated once, so that the same form sent again names the same
- * participants. The messages are translated when a check fails, so that a change of language applies to the next
- * one.
+ * The settings of a group: its title, its icon, its description and its currency.
  *
  * @param t - The translator.
- * @param rules - What the participants are compared with.
+ * @param currentCurrency - The currency the group already has, which it keeps even once withdrawn; none for a new group.
  */
-export function groupCreationSchema(t: Translate, rules: ParticipantRules): GroupCreationSchema {
-  const required = (): string => t(ERROR_KEYS.required);
-  const name = z
-    .string()
-    .trim()
-    .min(PARTICIPANT_NAME_LENGTH.min, { error: required })
-    .max(PARTICIPANT_NAME_LENGTH.max, {
-      error: () => t(ERROR_KEYS.nameTooLong, { max: PARTICIPANT_NAME_LENGTH.max }),
-    });
-  const participant: ParticipantRowSchema = PARTICIPANT_ROW.extend({ name });
-
+export function groupSettingsSchema(t: Translate, currentCurrency?: string): GroupSettingsSchema {
   return z.object({
     title: z
       .string()
       .trim()
-      .min(GROUP_TITLE_LENGTH.min, { error: required })
+      .min(GROUP_TITLE_LENGTH.min, { error: () => t(ERROR_KEYS.required) })
       .max(GROUP_TITLE_LENGTH.max, { error: () => t(ERROR_KEYS.titleTooLong, { max: GROUP_TITLE_LENGTH.max }) }),
     icon: z
       .string()
@@ -119,9 +112,35 @@ export function groupCreationSchema(t: Translate, rules: ParticipantRules): Grou
     description: optionalText(DESCRIPTION_LENGTH.max, () =>
       t(ERROR_KEYS.descriptionTooLong, { max: DESCRIPTION_LENGTH.max }),
     ),
-    currencyCode: z.string().refine((code) => isCurrencyCode(code) && !isWithdrawnCurrencyCode(code), {
-      error: () => t(ERROR_KEYS.currency),
-    }),
+    currencyCode: z
+      .string()
+      .refine((code) => code === currentCurrency || (isCurrencyCode(code) && !isWithdrawnCurrencyCode(code)), {
+        error: () => t(ERROR_KEYS.currency),
+      }),
+  });
+}
+
+/**
+ * The form that creates a group: its settings, its participants, and which of them is the creator.
+ *
+ * The identifier of a participant is a UUIDv7 the form generated once, so that the same form sent again names the same
+ * participants. The messages are translated when a check fails, so that a change of language applies to the next
+ * one.
+ *
+ * @param t - The translator.
+ * @param rules - What the participants are compared with.
+ */
+export function groupCreationSchema(t: Translate, rules: ParticipantRules): GroupCreationSchema {
+  const name = z
+    .string()
+    .trim()
+    .min(PARTICIPANT_NAME_LENGTH.min, { error: () => t(ERROR_KEYS.required) })
+    .max(PARTICIPANT_NAME_LENGTH.max, {
+      error: () => t(ERROR_KEYS.nameTooLong, { max: PARTICIPANT_NAME_LENGTH.max }),
+    });
+  const participant: ParticipantRowSchema = PARTICIPANT_ROW.extend({ name });
+
+  return groupSettingsSchema(t).extend({
     meId: z.uuid(),
     participants: z
       .array(participant)
@@ -133,3 +152,7 @@ export function groupCreationSchema(t: Translate, rules: ParticipantRules): Grou
 /** Values of the group form, as the user types them and as its schema parses them. */
 export type GroupCreationForm = z.input<GroupCreationSchema>;
 export type GroupCreationValues = z.output<GroupCreationSchema>;
+
+/** Values of the form of the settings of a group, as the user types them and as its schema parses them. */
+export type GroupSettingsForm = z.input<GroupSettingsSchema>;
+export type GroupSettingsValues = z.output<GroupSettingsSchema>;
