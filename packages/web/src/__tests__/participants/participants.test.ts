@@ -1,4 +1,4 @@
-import type { Expense, Group, Mutation, MutationResult, Participant } from "@spendid/client";
+import type { Expense, Group, MemberProfile, Mutation, MutationResult, Participant } from "@spendid/client";
 import { DOMWrapper, flushPromises, type VueWrapper } from "@vue/test-utils";
 import { http, HttpResponse } from "msw";
 import { afterEach, describe, expect, test, vi } from "vitest";
@@ -7,7 +7,7 @@ import type { LocalDatabase } from "../../sync/database";
 import { readGroupView } from "../../sync/projection";
 import { synchronizeGroup } from "../../sync/synchronize";
 import { API_URL, useMockedApi } from "../support/api";
-import { ANA, BEN, BEN_USER, CHLOE, DAN, expenseOf, tripEntities, tripIn } from "../support/expenses";
+import { ANA, ANA_USER, BEN, BEN_USER, CHLOE, DAN, expenseOf, tripEntities, tripIn } from "../support/expenses";
 import { emptyLocalDatabase } from "../support/localDatabase";
 import {
   mountShellAt,
@@ -54,6 +54,27 @@ async function databaseWith(
   await synchronizeGroup({ database, groupId: group.id, report: () => undefined });
 
   return database;
+}
+
+/** Address of the photo of Ana's account. */
+const ANA_PHOTO = `/v1/users/${ANA_USER}/avatar`;
+
+/** Ana's account, without a photo. */
+const ANA_PROFILE: MemberProfile = {
+  userId: ANA_USER,
+  participantId: ANA.id,
+  displayName: "Ana Lima",
+  avatarUrl: null,
+};
+
+/** Answers the reads of the member accounts of the group with these. */
+function serveMemberProfiles(profiles: MemberProfile[]): void {
+  server.use(http.get(`${GROUP_URL}/members`, () => HttpResponse.json(profiles)));
+}
+
+/** What a linked participant tells of the account behind it. */
+function linkedTo(name: string): string {
+  return enUS.participants.linkedTo.replace("{name}", name);
 }
 
 /** Answers each batch of mutations, and keeps them. */
@@ -136,7 +157,7 @@ function screen(): DOMWrapper<HTMLElement> {
 function rowOf(name: string): DOMWrapper<Element> {
   const row = screen()
     .findAll('[data-test="participant"]')
-    .find((candidate) => candidate.text().startsWith(name));
+    .find((candidate) => candidate.find('[data-test="participant-label"]').text().startsWith(name));
 
   if (row === undefined) {
     throw new Error(`No participant is named "${name}".`);
@@ -202,6 +223,53 @@ describe("participants of a group", () => {
     expect(rowOf("Ben").text()).not.toContain(owner);
     expect(rowOf("Chloé").find('[data-test="participant-account"]').exists()).toBe(false);
     expect(rowOf("Dan").text()).toContain(archived);
+  });
+
+  test("shows the name and the photo of the account linked to a participant, or its initials without a photo", async () => {
+    const database = await databaseWith();
+    serveMemberProfiles([
+      { ...ANA_PROFILE, avatarUrl: ANA_PHOTO },
+      { userId: BEN_USER, participantId: BEN.id, displayName: "Benjamin Roux", avatarUrl: null },
+    ]);
+    await openParticipants(database);
+
+    await vi.waitFor(() => {
+      expect(rowOf("Ana").text()).toContain(linkedTo("Ana Lima"));
+    });
+    expect(rowOf("Ana").get('[data-test="member-avatar"]').attributes("src")).toBe(ANA_PHOTO);
+    expect(rowOf("Ben").text()).toContain(linkedTo("Benjamin Roux"));
+    expect(rowOf("Ben").get('[data-test="member-avatar"]').text()).toBe("BR");
+    expect(rowOf("Chloé").find('[data-test="member-avatar"]').exists()).toBe(false);
+    expect(rowOf("Chloé").find('[data-test="participant-account"]').exists()).toBe(false);
+  });
+
+  test("reads the name of an account again each time the participants show", async () => {
+    const database = await databaseWith();
+    serveMemberProfiles([ANA_PROFILE]);
+    setWindowWidth(WIDTHS.phone);
+    const { router } = await mountShellAt(PARTICIPANTS_PATH, undefined, database);
+    await vi.waitFor(() => {
+      expect(rowOf("Ana").text()).toContain(linkedTo("Ana Lima"));
+    });
+
+    serveMemberProfiles([{ ...ANA_PROFILE, displayName: "Ana Renamed" }]);
+    await router.push(`/groups/${OWNED.id}/expenses`);
+    await router.push(PARTICIPANTS_PATH);
+
+    await vi.waitFor(() => {
+      expect(rowOf("Ana").text()).toContain(linkedTo("Ana Renamed"));
+    });
+  });
+
+  test("shows the participants without the server, with initials and no alert", async () => {
+    const database = await databaseWith();
+    server.use(http.get(`${GROUP_URL}/members`, () => HttpResponse.error()));
+    await openParticipants(database);
+    await flushPromises();
+
+    expect(rowOf("Ben").text()).toContain(enUS.participants.linked);
+    expect(rowOf("Ben").get('[data-test="member-avatar"]').text()).toBe("B");
+    expect(screen().find('[role="alert"]').exists()).toBe(false);
   });
 
   test("adds a participant through the outbox", async () => {

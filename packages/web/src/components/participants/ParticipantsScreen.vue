@@ -11,12 +11,14 @@
   import { computed, reactive, shallowRef, useTemplateRef } from "vue";
   import { useI18n } from "vue-i18n";
   import { useRoute } from "vue-router";
+  import { useMemberProfiles } from "../../composables/groups/memberProfiles";
   import { useOwnerActions, useParticipantWrites } from "../../composables/groups/participantWrites";
   import { useLayout } from "../../composables/shell/layout";
   import { appIcons } from "../../config/icons";
   import { useServerInfo } from "../../queries/serverInfo";
   import { inviteLocation } from "../../router/names";
   import type { LocalGroupView } from "../../sync/projection";
+  import MemberAvatar from "../MemberAvatar.vue";
   import ParticipantName from "../ParticipantName.vue";
   import TooltipButton from "../TooltipButton.vue";
   import ConfirmModal from "../ConfirmModal.vue";
@@ -34,6 +36,7 @@
   const groupId = computed(() => view.group.id);
   const writes = useParticipantWrites(groupId);
   const ownerActions = useOwnerActions(groupId);
+  const { profiles } = useMemberProfiles(() => view);
 
   const list = computed(() => participantListOf(view, locale.value));
   const owner = computed(() => view.group.role === "owner");
@@ -190,6 +193,13 @@
     }));
   }
 
+  /** Who is behind a linked participant: the name of the account, or that it has one until the name is known. */
+  function accountLabel(userId: string): string {
+    const displayName = profiles.value.get(userId)?.displayName;
+
+    return displayName === undefined ? t("participants.linked") : t("participants.linkedTo", { name: displayName });
+  }
+
   /** Archived participants close the list. */
   const rows = computed(() => [...list.value.active, ...list.value.archived]);
 </script>
@@ -213,10 +223,18 @@
             @cancel="naming = undefined"
           />
           <template v-else>
-            <div class="flex min-w-0 flex-1 flex-col">
+            <MemberAvatar
+              v-if="row.userId !== null"
+              :user-id="row.userId"
+              :name="profiles.get(row.userId)?.displayName ?? row.participant.name"
+              :src="profiles.get(row.userId)?.avatarUrl"
+            />
+            <!-- Keeps the names in line with those of the participants linked to an account. -->
+            <span v-else class="size-8 shrink-0" aria-hidden="true" />
+            <div class="flex min-w-0 flex-1 flex-col" data-test="participant-label">
               <ParticipantName :name="row.participant.name" :me="row.me" />
               <span v-if="row.userId !== null" class="truncate text-xs text-muted" data-test="participant-account">
-                {{ t("participants.linked") }}
+                {{ accountLabel(row.userId) }}
               </span>
             </div>
             <UBadge v-if="row.owner" :label="t('participants.owner')" variant="soft" />

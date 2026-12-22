@@ -65,7 +65,11 @@ export const PROFILE: User = {
   avatarUrl: null,
 };
 
-/** Answers the reads of the shell: the profile, the list of groups, and the snapshot and changes of each group. */
+/**
+ * Answers the reads of the shell: the profile, the list of groups, and the snapshot and changes of each group.
+ *
+ * The member accounts of a group are listed as none, so that no account name shows.
+ */
 export function shellHandlers(): HttpHandler[] {
   return [
     http.get(`${API_URL}/users/me`, () => HttpResponse.json(PROFILE)),
@@ -82,6 +86,7 @@ export function shellHandlers(): HttpHandler[] {
       return HttpResponse.json(snapshotPage(group, 0));
     }),
     http.get(`${API_URL}/groups/:groupId/changes`, () => HttpResponse.json(changesPage(0))),
+    http.get(`${API_URL}/groups/:groupId/members`, () => HttpResponse.json([])),
   ];
 }
 

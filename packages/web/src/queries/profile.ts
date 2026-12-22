@@ -20,7 +20,7 @@ export function useProfile(): ProfileState {
   const photoUrl = computed(() => {
     const url = data.value?.avatarUrl ?? undefined;
 
-    return url === undefined || photo.revision === 0 ? url : `${url}?revision=${photo.revision}`;
+    return url === undefined ? url : photo.addressOf(url);
   });
 
   return { profile: data, photoUrl, status, refetch };
