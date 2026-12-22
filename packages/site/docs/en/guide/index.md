@@ -77,12 +77,12 @@ The owner can **Regenerate the link**, online: the previous link and its QR code
 
 ## Manage your account
 
-**Account settings**, in the menu of your account, holds what belongs to you rather than to a group. Its changes need a connection, except the theme, which stays on this device.
+**Settings**, in the menu of your account, holds what belongs to you rather than to a group, in four tabs. Its changes need a connection, except the theme, which stays on this device.
 
-- **Profile**: your photo, a JPEG, PNG or WebP image of at most 5 MiB, which the members of your groups may see; without one, your initials stand for you. **Display name** names your account; your participants keep the name they have in each group.
+- **Profile**: your photo, a JPEG, PNG or WebP image of at most 5 MiB, which the members of your groups may see; without one, your initials stand for you. Press your initials to add a photo, or one of the two round buttons on a photo to change or remove it. A photo you choose can be moved, enlarged and rotated before **Apply**. **Display name** names your account; your participants keep the name they have in each group. **Save** applies the photo and the name; **Cancel** puts back the saved ones.
 - **Preferences**: the language and the theme. The theme is that of this device; the language is also the one of the e-mails that the server sends you. The menu of your account changes both on this device only; **Preferences** then says that your account uses another language, and offers to use that of the device.
-- **Password**: **Change** asks for the current password, then twice for the new one. Every other device is signed out.
-- **About**: the address and the version of the server, the license, the source code and the documentation.
+- **Account**: your password and the deletion of your account. **Change**, beside **Password**, asks for the current password, then twice for the new one. Every other device is signed out.
+- **About**: the address and the version of the server, what it offers (sign-up, e-mails, push notifications) and its limits, the license, the source code and the documentation.
 
 **Delete**, beside **Delete my account**, asks for a confirmation, then signs out every device. The account is deleted 30 days later: signing in before then cancels the deletion, and nothing else does. Your participants and your expenses stay in their groups, with no account. If you owned a group, its oldest other member becomes the owner.
 

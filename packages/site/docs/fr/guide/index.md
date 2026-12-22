@@ -77,12 +77,12 @@ Le propriétaire peut choisir **Regenerate the link**, en ligne : l'ancien lien 
 
 ## Gérer son compte
 
-**Account settings**, dans le menu de votre compte, contient ce qui vous appartient plutôt qu'à un groupe. Ses changements demandent une connexion, sauf le thème, qui reste sur cet appareil.
+**Settings**, dans le menu de votre compte, contient ce qui vous appartient plutôt qu'à un groupe, en quatre onglets. Ses changements demandent une connexion, sauf le thème, qui reste sur cet appareil.
 
-- **Profile** : votre photo, une image JPEG, PNG ou WebP d'au plus 5 Mio, que les membres de vos groupes peuvent voir ; sans photo, vos initiales vous représentent. **Display name** est le nom de votre compte ; vos participants gardent le nom qu'ils ont dans chaque groupe.
+- **Profile** : votre photo, une image JPEG, PNG ou WebP d'au plus 5 Mio, que les membres de vos groupes peuvent voir ; sans photo, vos initiales vous représentent. Appuyez sur vos initiales pour ajouter une photo, ou sur l'un des deux boutons ronds d'une photo pour la changer ou la retirer. Une photo choisie peut être déplacée, agrandie et pivotée avant **Apply**. **Display name** est le nom de votre compte ; vos participants gardent le nom qu'ils ont dans chaque groupe. **Save** applique la photo et le nom ; **Cancel** rétablit ceux qui sont enregistrés.
 - **Preferences** : la langue et le thème. Le thème est celui de cet appareil ; la langue est aussi celle des e-mails que le serveur vous envoie. Le menu de votre compte ne change les deux que sur cet appareil ; **Preferences** signale alors que votre compte utilise une autre langue, et propose d'utiliser celle de l'appareil.
-- **Password** : **Change** demande le mot de passe actuel, puis deux fois le nouveau. Tous les autres appareils sont déconnectés.
-- **About** : l'adresse et la version du serveur, la licence, le code source et la documentation.
+- **Account** : votre mot de passe et la suppression de votre compte. **Change**, à côté de **Password**, demande le mot de passe actuel, puis deux fois le nouveau. Tous les autres appareils sont déconnectés.
+- **About** : l'adresse et la version du serveur, ce qu'il propose (inscription, e-mails, notifications push) et ses limites, la licence, le code source et la documentation.
 
 **Delete**, à côté de **Delete my account**, demande une confirmation, puis déconnecte tous les appareils. Le compte est supprimé 30 jours plus tard : se connecter avant annule la suppression, et rien d'autre ne le fait. Vos participants et vos dépenses restent dans leurs groupes, sans compte. Si vous étiez propriétaire d'un groupe, son plus ancien autre membre en devient le propriétaire.
 
