@@ -4,7 +4,14 @@ import { defineComponent, h, type Component } from "vue";
 import { useToasts, type AppToast } from "../../composables/shell/toasts";
 import { TOAST_STYLES, type ToastType } from "../../config/toasts";
 import { mountAppAt, useMockedApi } from "../support/api";
-import { clearToasts, iconMarkup, toastElements, toastIconMarkup } from "../support/toasts";
+import {
+  clearToasts,
+  iconMarkup,
+  toastDurations,
+  toastElements,
+  toastIconMarkup,
+  untilToastOf,
+} from "../support/toasts";
 
 useMockedApi();
 
@@ -60,6 +67,23 @@ describe("useToasts", () => {
     await vi.waitFor(() => {
       expect(toastElements()).toHaveLength(0);
     });
+  });
+
+  test.each(TOAST_TYPES)("keeps a %s toast for the delay of its type", async (type) => {
+    await mountAppAt(toastProbe({ type, title: "Title" }));
+    await untilToastOf(type);
+
+    expect(toastDurations()).toEqual([TOAST_STYLES[type].durationMs]);
+  });
+
+  test("runs the action that a toast offers", async () => {
+    const run = vi.fn();
+    await mountAppAt(toastProbe({ type: "info", title: "Title", action: { label: "Undo", run } }));
+    const toast = await untilToastOf("info");
+
+    [...toast.querySelectorAll("button")].find((button) => button.textContent.trim() === "Undo")?.click();
+
+    expect(run).toHaveBeenCalledOnce();
   });
 
   test("announces an error at once and a success politely", () => {

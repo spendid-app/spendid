@@ -26,9 +26,11 @@ import {
   type MountedShell,
 } from "../support/shell";
 import { applied, batchOf } from "../support/sync";
+import { clearToasts, toastText, untilToastOf } from "../support/toasts";
 
 const server = useMockedApi();
 useCleanBrowser();
+afterEach(clearToasts);
 
 const TEXTS = enUS.account;
 const PROFILE_URL = `${API_URL}/users/me`;
@@ -617,8 +619,10 @@ describe("password", () => {
 
     await submitPassword();
 
+    const toast = await untilToastOf("success");
+    expect(toastText(toast, "title")).toBe(enUS.toasts.passwordChanged.title);
+    expect(toastText(toast, "description")).toBe(enUS.toasts.passwordChanged.description);
     await vi.waitFor(() => {
-      expect(screen().text()).toContain(TEXTS.passwordChanged);
       expect(screen().find('[data-test="password-form"]').exists()).toBe(false);
     });
     expect(screen().text()).toContain(TEXTS.passwordDescription);

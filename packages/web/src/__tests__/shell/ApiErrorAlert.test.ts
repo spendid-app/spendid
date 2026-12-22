@@ -16,7 +16,7 @@ import {
   serverInfoHandler,
   useMockedApi,
 } from "../support/api";
-import { clearToasts, iconMarkup, toastElements, toastIconMarkup } from "../support/toasts";
+import { PAGE_ALERT, clearToasts, iconMarkup, toastElements, toastIconMarkup } from "../support/toasts";
 
 const server = useMockedApi();
 
@@ -50,10 +50,10 @@ const MutationProbe: Component = defineComponent(function MutationProbe() {
 
 async function alertText(wrapper: VueWrapper): Promise<string> {
   await vi.waitFor(() => {
-    expect(wrapper.find('[role="alert"]').exists()).toBe(true);
+    expect(wrapper.find(PAGE_ALERT).exists()).toBe(true);
   });
 
-  return wrapper.get('[role="alert"]').text();
+  return wrapper.get(PAGE_ALERT).text();
 }
 
 describe("ApiErrorAlert", () => {
@@ -118,7 +118,7 @@ describe("ApiErrorAlert", () => {
     await flushPromises();
 
     expect(wrapper.text()).toContain("elsewhere");
-    expect(wrapper.find('[role="alert"]').exists()).toBe(false);
+    expect(wrapper.find(PAGE_ALERT).exists()).toBe(false);
   });
 
   test("sends a user whose session was lost to the sign-in page, then back, and says why in a toast", async () => {
@@ -137,7 +137,7 @@ describe("ApiErrorAlert", () => {
     expect(toast?.textContent).toContain(enUS.toasts.sessionLost.title);
     expect(toast?.textContent).toContain(enUS.toasts.sessionLost.description);
     expect(toastIconMarkup(toast)).toBe(await iconMarkup(TOAST_STYLES.warning.icon));
-    expect(wrapper.find('[role="alert"]').exists()).toBe(false);
+    expect(wrapper.find(PAGE_ALERT).exists()).toBe(false);
   });
 
   test("shows one toast when several requests find the session lost", async () => {
@@ -177,6 +177,6 @@ describe("ApiErrorAlert", () => {
 
     await wrapper.get('[role="alert"] button').trigger("click");
 
-    expect(wrapper.find('[role="alert"]').exists()).toBe(false);
+    expect(wrapper.find(PAGE_ALERT).exists()).toBe(false);
   });
 });

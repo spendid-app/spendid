@@ -1,9 +1,8 @@
-import { useToast } from "@nuxt/ui/composables/useToast";
 import { refAutoReset } from "@vueuse/core";
 import type { ComputedRef, Ref } from "vue";
 import { useI18n } from "vue-i18n";
-import { appIcons } from "../../config/icons";
 import { qrCodeImage, type QrCodeDrawing } from "../../lib/qrCode";
+import { useToasts } from "../shell/toasts";
 
 /** How long a button says that it has copied, in milliseconds. */
 const COPIED_DELAY = 1500;
@@ -38,11 +37,11 @@ function imageFile(image: Blob): File {
 /** Copies and shares the image of a QR code, and tells the user when the browser refuses. */
 export function useQrCodeExport(drawing: ComputedRef<QrCodeDrawing>): QrCodeExport {
   const { t } = useI18n();
-  const toast = useToast();
+  const showToast = useToasts();
   const copied = refAutoReset(false, COPIED_DELAY);
 
   function reportFailure(title: string): void {
-    toast.add({ title, color: "error", icon: appIcons.failure });
+    showToast({ type: "error", title });
   }
 
   async function copy(): Promise<void> {

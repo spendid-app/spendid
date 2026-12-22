@@ -163,7 +163,6 @@
     "passwordTitle": "Change the password",
     "passwordDescription": "Changing it signs out every other device.",
     "currentPassword": "Current password",
-    "passwordChanged": "Your password has changed. Every other device was signed out.",
     "delete": "Delete",
     "deleteTitle": "Delete my account",
     "deleteSummary": "It is deleted after {days} days. Signing in before then cancels the deletion.",
@@ -370,6 +369,10 @@
     }
   },
   "toasts": {
+    "passwordChanged": {
+      "title": "Password changed",
+      "description": "Every other device was signed out."
+    },
     "sessionLost": {
       "title": "Session ended",
       "description": "Sign in again to continue."
