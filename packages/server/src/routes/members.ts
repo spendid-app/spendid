@@ -2,12 +2,33 @@ import { API_TAGS } from "../utils/openapi";
 import type { OpenAPIHono } from "@hono/zod-openapi";
 import type { GroupEnv } from "../middlewares/membership";
 import { groupParamsSchema } from "../models/groups";
-import { memberParamsSchema, ownershipTransferSchema } from "../models/members";
-import { leaveGroup, removeMember, transferOwnership } from "../services/groups/members";
+import { memberParamsSchema, memberProfileListSchema, ownershipTransferSchema } from "../models/members";
+import { leaveGroup, readMemberProfiles, removeMember, transferOwnership } from "../services/groups/members";
 import { createRouter } from "../utils/router";
 import { defineRoute } from "./route-policy";
 import type { GroupsRouterDependencies } from "./groups";
 import { errorResponse, memberNotFoundResponse } from "./responses";
+
+const listMembersRoute = defineRoute(
+  { access: "member" },
+  {
+    method: "get",
+    operationId: "listMembers",
+    path: "/groups/{groupId}/members",
+    summary: "List members",
+    description:
+      "Member accounts of the group, with the participant each is linked to, its display name and its profile photo. " +
+      "Outside the group log: a change of display name or photo shows here only, so clients read it again.",
+    tags: [API_TAGS.members.name],
+    request: { params: groupParamsSchema },
+    responses: {
+      200: {
+        description: "Member accounts in the order of their identifiers.",
+        content: { "application/json": { schema: memberProfileListSchema } },
+      },
+    },
+  },
+);
 
 const leaveRoute = defineRoute(
   { access: "member" },
@@ -69,14 +90,17 @@ const removeMemberRoute = defineRoute(
 );
 
 /**
- * Creates the routes of the members of a group: leave, transfer and removal.
+ * Creates the routes of the members of a group: their list, leave, transfer and removal.
  *
- * They are online only, outside the mutations of the group. Each writes its rows of the group log.
+ * They are online only, outside the mutations of the group. Each write writes its rows of the group log.
  */
 export function createMembersRouter(dependencies: GroupsRouterDependencies): OpenAPIHono<GroupEnv> {
   const { db, now, onGroupLogAdvanced } = dependencies;
 
   return createRouter<GroupEnv>()
+    .openapi(listMembersRoute, async function handleListMembers(c) {
+      return c.json(await readMemberProfiles(db, c.var.membership.group.id), 200);
+    })
     .openapi(leaveRoute, async function handleLeave(c) {
       await leaveGroup(db, c.var.membership, now(), onGroupLogAdvanced);
 

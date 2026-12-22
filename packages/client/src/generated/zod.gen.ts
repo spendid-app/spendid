@@ -313,6 +313,13 @@ export const zInvitationToken = z.object({
     token: z.string()
 });
 
+export const zMemberProfile = z.object({
+    userId: z.uuid(),
+    participantId: z.uuid(),
+    displayName: z.string(),
+    avatarUrl: z.string().nullable()
+});
+
 export const zOwnershipTransfer = z.object({
     userId: z.uuid()
 });
@@ -796,6 +803,15 @@ export const zRegenerateInvitationPath = z.object({
  * The token of the new link; the previous one no longer leads to the group. The group rev goes up and its log gets a group row, so every member reads the new link.
  */
 export const zRegenerateInvitationResponse = zInvitationToken;
+
+export const zListMembersPath = z.object({
+    groupId: z.uuid()
+});
+
+/**
+ * Member accounts in the order of their identifiers.
+ */
+export const zListMembersResponse = z.array(zMemberProfile);
 
 export const zLeaveGroupPath = z.object({
     groupId: z.uuid()

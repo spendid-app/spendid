@@ -8,6 +8,7 @@ import '../groups/models/group.dart' as models show Group;
 import 'models/invitation_join.dart' as models show InvitationJoin;
 import 'models/invitation_preview.dart' as models show InvitationPreview;
 import 'models/invitation_token.dart' as models show InvitationToken;
+import 'models/member_profile.dart' as models show MemberProfile;
 import 'models/ownership_transfer.dart' as models show OwnershipTransfer;
 
 class MembersAndInvitationsClient {
@@ -40,6 +41,35 @@ class MembersAndInvitationsClient {
       cancelToken: cancelToken,
     );
     return models.InvitationToken.fromJson(response.data as Map<String, Object?>);
+  }
+
+  /// List members
+  ///
+  /// Member accounts of the group, with the participant each is linked to, its display name and its profile photo. Outside the group log: a change of display name or photo shows here only, so clients read it again.
+  Future<List<models.MemberProfile>> listMembers({
+    Map<String, Object?> extra = const {},
+    CancelToken? cancelToken,
+    Options? options,
+    required String groupId,
+  }) async {
+    if (const {'', '.', '..'}.contains(Uri.encodeComponent(groupId))) {
+      throw ArgumentError('Invalid path segment.');
+    }
+    final _options = (options ?? Options()).copyWith(
+      method: "GET",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      headers: {...?options?.headers, 'Accept': "application/json"},
+      validateStatus: (status) => status != null && (status == 200),
+    );
+    final response = await _transport.request<dynamic>(
+      "/groups/" + Uri.encodeComponent(groupId) + "/members",
+      options: _options,
+      cancelToken: cancelToken,
+    );
+    return (response.data as List<Object?>)
+        .map((item) => models.MemberProfile.fromJson(item as Map<String, Object?>))
+        .toList();
   }
 
   /// Leave a group

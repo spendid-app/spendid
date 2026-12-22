@@ -74,6 +74,7 @@ export 'members_and_invitations/members_and_invitations_client.dart';
 export 'members_and_invitations/models/invitation_join.dart';
 export 'members_and_invitations/models/invitation_preview.dart';
 export 'members_and_invitations/models/invitation_token.dart';
+export 'members_and_invitations/models/member_profile.dart';
 export 'members_and_invitations/models/ownership_transfer.dart';
 export 'payment_methods/models/payment_method_clear.dart';
 export 'payment_methods/models/payment_method_clear_kind.dart';

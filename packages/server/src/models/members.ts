@@ -1,4 +1,5 @@
 import { z } from "@hono/zod-openapi";
+import { DISPLAY_NAME_LENGTH } from "@spendid/shared";
 import { groupParamsSchema } from "./groups";
 
 /** Path of a route about one member of a group. */
@@ -10,3 +11,24 @@ export const ownershipTransferSchema = z
     userId: z.uuid(),
   })
   .openapi("OwnershipTransfer");
+
+/**
+ * Member account of a group as the members of the group see it: who is behind a linked participant.
+ *
+ * Read on demand rather than synchronized: a change of display name or of photo writes no row of the group log.
+ */
+const memberProfileSchema = z
+  .object({
+    userId: z.uuid(),
+    /** Participant of the group linked to the account. */
+    participantId: z.uuid(),
+    displayName: z.string().min(DISPLAY_NAME_LENGTH.min).max(DISPLAY_NAME_LENGTH.max),
+    /** Path of the profile photo on the server; `null` without one, when clients show initials instead. */
+    avatarUrl: z.string().nullable(),
+  })
+  .openapi("MemberProfile");
+
+export type MemberProfile = z.infer<typeof memberProfileSchema>;
+
+/** Member accounts of a group, in the order of their identifiers. */
+export const memberProfileListSchema = z.array(memberProfileSchema);
