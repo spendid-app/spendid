@@ -1,6 +1,6 @@
 import { normalizeIP } from "@better-auth/core/utils/ip";
 import type { Context } from "hono";
-import { getConnInfo } from "hono/bun";
+import { getConnInfo } from "@hono/bun";
 
 /** Address given to a request whose client is unknown, such as one made through `app.request` in a test. */
 export const UNKNOWN_CLIENT_IP = "unknown";
