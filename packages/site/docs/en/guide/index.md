@@ -75,6 +75,17 @@ A participant linked to an account is neither archived nor deleted. The owner of
 
 The owner can **Regenerate the link**, online: the previous link and its QR code stop working.
 
+## Manage your account
+
+**Account settings**, in the menu of your account, holds what belongs to you rather than to a group. Its changes need a connection.
+
+- **Profile**: your photo, a JPEG, PNG or WebP image of at most 5 MiB, which the members of your groups may see; without one, your initials stand for you. **Display name** names your account; your participants keep the name they have in each group.
+- **Preferences**: the language and the theme. The theme is that of this device; the language is also the one of the e-mails that the server sends you. The menu of your account changes both on this device only.
+- **Password**: **Change** asks for the current password, then twice for the new one. Every other device is signed out.
+- **About**: the address and the version of the server, the license, the source code and the documentation.
+
+**Delete**, beside **Delete my account**, asks for a confirmation, then signs out every device. The account is deleted 30 days later: signing in before then cancels the deletion, and nothing else does. Your participants and your expenses stay in their groups, with no account. If you owned a group, its oldest other member becomes the owner.
+
 ## Join a group
 
 Open the invitation link, or scan its QR code. Without a session, sign in or sign up first: the invitation opens right after. On a server that registers by invitation, the link takes the place of the invitation code. If the server asks you to confirm your e-mail address, do it, then sign in from the page you signed up on, or open the link again.

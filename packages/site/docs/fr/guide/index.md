@@ -75,6 +75,17 @@ Un participant lié à un compte n'est ni archivé ni supprimé. Le propriétair
 
 Le propriétaire peut choisir **Regenerate the link**, en ligne : l'ancien lien et son QR code cessent de fonctionner.
 
+## Gérer son compte
+
+**Account settings**, dans le menu de votre compte, contient ce qui vous appartient plutôt qu'à un groupe. Ses changements demandent une connexion.
+
+- **Profile** : votre photo, une image JPEG, PNG ou WebP d'au plus 5 Mio, que les membres de vos groupes peuvent voir ; sans photo, vos initiales vous représentent. **Display name** est le nom de votre compte ; vos participants gardent le nom qu'ils ont dans chaque groupe.
+- **Preferences** : la langue et le thème. Le thème est celui de cet appareil ; la langue est aussi celle des e-mails que le serveur vous envoie. Le menu de votre compte ne change les deux que sur cet appareil.
+- **Password** : **Change** demande le mot de passe actuel, puis deux fois le nouveau. Tous les autres appareils sont déconnectés.
+- **About** : l'adresse et la version du serveur, la licence, le code source et la documentation.
+
+**Delete**, à côté de **Delete my account**, demande une confirmation, puis déconnecte tous les appareils. Le compte est supprimé 30 jours plus tard : se connecter avant annule la suppression, et rien d'autre ne le fait. Vos participants et vos dépenses restent dans leurs groupes, sans compte. Si vous étiez propriétaire d'un groupe, son plus ancien autre membre en devient le propriétaire.
+
 ## Rejoindre un groupe
 
 Ouvrez le lien d'invitation, ou scannez son QR code. Sans session, connectez-vous ou inscrivez-vous d'abord : l'invitation s'ouvre juste après. Sur un serveur où l'inscription se fait sur invitation, le lien tient lieu de code d'invitation. Si le serveur vous demande de confirmer votre adresse e-mail, faites-le, puis connectez-vous depuis la page où vous vous êtes inscrit, ou ouvrez de nouveau le lien.
