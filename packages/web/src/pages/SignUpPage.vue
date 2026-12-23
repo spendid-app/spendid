@@ -11,6 +11,7 @@
   import { signUp, type SignUpOutcome } from "../api/auth";
   import InvitedNotice from "../components/auth/InvitedNotice.vue";
   import AuthFailureAlert from "../components/auth/AuthFailureAlert.vue";
+  import PasswordInput from "../components/auth/PasswordInput.vue";
   import { signUpSchema, type SignUpForm, type SignUpValues } from "../components/auth/schemas";
   import { useAuthSubmit } from "../composables/auth/authSubmit";
   import { useInvitationToken } from "../composables/auth/invitationToken";
@@ -118,18 +119,16 @@
         />
       </UFormField>
       <UFormField name="password" :label="t('auth.fields.password')" :help="passwordHelp" required>
-        <UInput
+        <PasswordInput
           v-model="state.password"
-          type="password"
           autocomplete="new-password"
           :placeholder="t('auth.placeholders.password')"
           class="w-full"
         />
       </UFormField>
       <UFormField name="passwordConfirmation" :label="t('auth.fields.passwordConfirmation')" required>
-        <UInput
+        <PasswordInput
           v-model="state.passwordConfirmation"
-          type="password"
           autocomplete="new-password"
           :placeholder="t('auth.placeholders.password')"
           class="w-full"

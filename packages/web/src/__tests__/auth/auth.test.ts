@@ -10,6 +10,7 @@ import { redirectTarget } from "../../router/redirect";
 import { useSyncNoticeStore } from "../../stores/syncNotices";
 import { API_URL, errorResponse, serverInfo, serverInfoHandler, useMockedApi } from "../support/api";
 import { emptyLocalDatabase } from "../support/localDatabase";
+import { passwordToggleOf } from "../support/password";
 import { ITALY, mountShellAt, setWindowWidth, shellHandlers, useCleanBrowser, WIDTHS } from "../support/shell";
 
 const server = useMockedApi();
@@ -470,6 +471,71 @@ describe("password confirmation", () => {
       expect(received).toHaveLength(1);
     });
     expect(received[0]).not.toHaveProperty(confirmation);
+  });
+});
+
+describe("password visibility", () => {
+  test("shows and hides each password on its own, without submitting the form", async () => {
+    const received: Received = [];
+    server.use(authRoute(AUTH_ROUTES.signUp, () => HttpResponse.json({ token: "token" }), received));
+    const wrapper = await mountAt("/sign-up");
+    const password = wrapper.get('input[name="password"]');
+    const confirmation = wrapper.get('input[name="passwordConfirmation"]');
+
+    await fill(wrapper, { password: PASSWORD });
+
+    expect(password.attributes("type")).toBe("password");
+    expect(passwordToggleOf(wrapper, "password").attributes("type")).toBe("button");
+    expect(passwordToggleOf(wrapper, "password").attributes("aria-label")).toBe(enUS.auth.showPassword);
+
+    await passwordToggleOf(wrapper, "password").trigger("click");
+
+    expect(password.attributes("type")).toBe("text");
+    expect(password.element).toHaveProperty("value", PASSWORD);
+    expect(password.attributes("autocomplete")).toBe("new-password");
+    expect(passwordToggleOf(wrapper, "password").attributes("aria-label")).toBe(enUS.auth.hidePassword);
+    expect(confirmation.attributes("type")).toBe("password");
+
+    await passwordToggleOf(wrapper, "password").trigger("click");
+
+    expect(password.attributes("type")).toBe("password");
+    await flushPromises();
+    expect(wrapper.text()).not.toContain(enUS.auth.fields.required);
+    expect(received).toEqual([]);
+  });
+
+  test("keeps what is typed as it is, and away from spell checkers, once shown", async () => {
+    const wrapper = await mountAt("/sign-in");
+
+    await passwordToggleOf(wrapper, "password").trigger("click");
+
+    expect(wrapper.get('input[name="password"]').attributes()).toMatchObject({
+      type: "text",
+      spellcheck: "false",
+      autocapitalize: "none",
+      autocorrect: "off",
+    });
+  });
+
+  test("leaves the focus in the field when pressed, which would otherwise be validated", async () => {
+    const wrapper = await mountAt("/sign-in");
+    const press = new MouseEvent("mousedown", { bubbles: true, cancelable: true });
+
+    passwordToggleOf(wrapper, "password").element.dispatchEvent(press);
+
+    expect(press.defaultPrevented).toBe(true);
+  });
+
+  test.each([
+    ["/sign-in", ["password"]],
+    ["/reset-password?token=token", ["newPassword", "newPasswordConfirmation"]],
+  ])("is offered by every password field of %s", async (path, names) => {
+    const wrapper = await mountAt(path);
+
+    for (const name of names) {
+      expect(wrapper.get(`input[name="${name}"]`).attributes("type")).toBe("password");
+      expect(passwordToggleOf(wrapper, name).attributes("aria-label")).toBe(enUS.auth.showPassword);
+    }
   });
 });
 

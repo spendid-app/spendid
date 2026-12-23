@@ -14,6 +14,7 @@ import { writeChange } from "../../sync/write";
 import { API_URL, errorResponse, serverInfo, serverInfoHandler, useMockedApi } from "../support/api";
 import { useNodeFiles } from "../support/files";
 import { emptyLocalDatabase } from "../support/localDatabase";
+import { passwordToggleOf } from "../support/password";
 import {
   ITALY,
   mountShellAt,
@@ -584,6 +585,17 @@ async function submitPassword(fields: PasswordFields = {}): Promise<void> {
   await flushPromises();
 }
 
+const PASSWORD_FIELDS = [
+  "currentPassword",
+  "newPassword",
+  "newPasswordConfirmation",
+] as const satisfies readonly (keyof PasswordFields)[];
+
+/** The password fields of a form that show what is typed. */
+function shownPasswords(form: Pick<DOMWrapper<Element>, "get">): string[] {
+  return PASSWORD_FIELDS.filter((name) => form.get(`input[name="${name}"]`).attributes("type") === "text");
+}
+
 /** Answers the password changes, and keeps them. */
 function servePassword(answer: () => HttpResponse<JsonBodyType>): unknown[] {
   const received: unknown[] = [];
@@ -650,6 +662,21 @@ describe("password", () => {
       expect(router.currentRoute.value.name).toBe(ROUTE_NAMES.signIn);
     });
     expect(router.currentRoute.value.query[REDIRECT_QUERY]).toBe("/account");
+  });
+
+  test.each(PASSWORD_FIELDS)("is shown and hidden again in %s alone", async (name) => {
+    await openAccount();
+    await press("change-password");
+    const form = await vi.waitFor(() => screen().get('[data-test="password-form"]'));
+    const toggle = passwordToggleOf(form, name);
+
+    expect(shownPasswords(form)).toEqual([]);
+
+    await toggle.trigger("click");
+    expect(shownPasswords(form)).toEqual([name]);
+
+    await toggle.trigger("click");
+    expect(shownPasswords(form)).toEqual([]);
   });
 
   test("opens an empty form after a failure", async () => {
