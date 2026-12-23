@@ -90,6 +90,18 @@ function tableTitles(wrapper: VueWrapper): string[] {
   return wrapper.findAll("main tbody tr a").map((link) => link.text());
 }
 
+/** Classes of the innermost element that holds a text, and of every element around it. */
+function classesAround(wrapper: VueWrapper, text: string): string[] {
+  const holder = wrapper.findAll("main span").findLast((span) => span.text().startsWith(text));
+  const classes: string[] = [];
+
+  for (let element: Element | null = holder?.element ?? null; element !== null; element = element.parentElement) {
+    classes.push(...element.classList);
+  }
+
+  return classes;
+}
+
 describe("overview", () => {
   test("shows each group with its icon, title, balance and last activity", async () => {
     useGroups([ITALY_ITEM, FLATSHARE_ITEM]);
@@ -129,6 +141,18 @@ describe("overview", () => {
       expect.stringContaining("Italy tripAnna paid €42.00 for “Groceries” on Dec 2, 2026+€86.40"),
       expect.stringContaining("Flatshare-€12.50"),
     ]);
+  });
+
+  test.each([
+    { device: "a computer", width: WIDTHS.normal },
+    { device: "a phone", width: WIDTHS.phone },
+  ])("lets the last activity wrap rather than cut it on $device", async ({ width }) => {
+    useGroups([ITALY_ITEM]);
+    const wrapper = await mountOverview(width);
+
+    // jsdom lays nothing out: only the classes that keep a text on one line can be checked.
+    expect(classesAround(wrapper, "Anna paid")).not.toContain("truncate");
+    expect(classesAround(wrapper, "Anna paid")).not.toContain("whitespace-nowrap");
   });
 
   test("filters the groups by title", async () => {

@@ -179,14 +179,14 @@
   /**
    * Sizes the columns to their content.
    *
-   * Two columns give way: the title stops growing at a limit, and the last activity takes what is left and no more.
-   * Both cut their text with an ellipsis.
+   * Two columns give way: the title stops growing at a limit and cuts its text with an ellipsis, and the last activity
+   * takes what is left and wraps its sentence, in a column that never gets narrower than a few words.
    */
   const CELL = "truncate";
   const NUMBER_CELL = "text-end";
   const NUMBER_HEADER = "text-end whitespace-nowrap";
   const TITLE_CELL = "max-w-56 truncate";
-  const LAST_ACTIVITY_CELL = "w-full max-w-0 truncate";
+  const LAST_ACTIVITY_CELL = "w-full max-w-0 min-w-40 whitespace-normal wrap-break-word";
 
   /** Icon of the sort state of a column in its header. */
   function sortIcon(direction: false | "asc" | "desc"): string {
@@ -412,7 +412,7 @@
         <BalanceAmount :amount="row.original.balance" :side="row.original.balanceSide" />
       </template>
       <template #lastActivity-cell="{ row }">
-        <span class="text-muted" :title="row.original.lastActivity">{{ row.original.lastActivity }}</span>
+        <span class="text-muted">{{ row.original.lastActivity }}</span>
       </template>
       <template #actions-cell="{ row }">
         <div class="relative flex justify-end">
@@ -475,7 +475,7 @@
           <UAvatar :text="row.icon" :alt="row.title" :ui="avatarUi(row.icon)" aria-hidden="true" />
           <span class="flex min-w-0 flex-1 flex-col">
             <span class="truncate font-semibold text-highlighted">{{ row.title }}</span>
-            <span v-if="row.lastActivity !== undefined" class="truncate text-sm text-muted">{{
+            <span v-if="row.lastActivity !== undefined" class="text-sm wrap-break-word text-muted">{{
               row.lastActivity
             }}</span>
           </span>
