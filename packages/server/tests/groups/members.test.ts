@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import type { OpenAPIHono } from "@hono/zod-openapi";
 import { migrateToLatest } from "../../src/db/migrator";
+import type { ActivityEntry } from "../../src/models/activity";
 import { groupPageSchema } from "../../src/models/groups";
 import type { Group } from "../../src/models/groups";
 import { API_PREFIX } from "../../src/utils/openapi";
@@ -62,6 +63,14 @@ describe.each(DATABASE_KINDS)("members of a group on %s", (kind) => {
 
   async function readGroup(groupId: string, account: TestAccount): Promise<Response> {
     return await app.request(groupPath(groupId), { headers: bearer(account.token) });
+  }
+
+  /** Newest change of a group, as the list of groups of an account serves it. */
+  async function latestActivity(groupId: string, account: TestAccount): Promise<ActivityEntry | null | undefined> {
+    const response = await app.request(`${API_PREFIX}/groups`, { headers: bearer(account.token) });
+    const { items } = groupPageSchema.parse(await response.json());
+
+    return items.find(({ id }) => id === groupId)?.summary.latestActivity;
   }
 
   async function leave(groupId: string, account: TestAccount): Promise<Response> {
@@ -155,15 +164,20 @@ describe.each(DATABASE_KINDS)("members of a group on %s", (kind) => {
           "membership",
           owner.userId,
           "upsert",
-          JSON.stringify({ participantId: participants.get(owner.userId), role: "member" }),
+          JSON.stringify({ participantId: participants.get(owner.userId), role: "member", fields: ["role"] }),
         ],
         [
           "membership",
           bruno.userId,
           "upsert",
-          JSON.stringify({ participantId: participants.get(bruno.userId), role: "owner" }),
+          JSON.stringify({ participantId: participants.get(bruno.userId), role: "owner", fields: ["role"] }),
         ],
       ]);
+      expect(await latestActivity(group.id, owner)).toMatchObject({
+        entity: "membership",
+        entityId: participants.get(bruno.userId),
+        summary: { role: "owner", fields: ["role"] },
+      });
       expect((await leave(group.id, owner)).status).toBe(204);
       expect((await transfer(group.id, owner, { userId: bruno.userId })).status).toBe(404);
     });

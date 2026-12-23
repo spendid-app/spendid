@@ -37,6 +37,11 @@ function paidBy(payerIds: readonly string[], named: ActivityEntry["participants"
   return entry({ participants: named, summary: { ...GROCERIES, payerIds } });
 }
 
+/** The entry of Anna joining the group, unless it says otherwise. */
+function membershipOfAnna(fields: Partial<ActivityEntry>): ActivityEntry {
+  return entry({ entity: "membership", entityId: ANNA.id, actor: ANNA, participants: [ANNA], summary: {}, ...fields });
+}
+
 describe("last activity sentence", () => {
   test("names the payer of an expense rather than its author", () => {
     expect(lastActivitySentence(paidBy([ANNA.id], [ANNA]), FORMAT)).toBe(
@@ -113,17 +118,43 @@ describe("last activity sentence", () => {
   });
 
   test("names the member who joined or left", () => {
-    const membership = entry({
-      entity: "membership",
-      entityId: ANNA.id,
-      actor: ANNA,
-      participants: [ANNA],
-      summary: {},
-    });
-
-    expect(lastActivitySentence(membership, FORMAT)).toBe("Anna joined the group on Dec 2, 2026");
-    expect(lastActivitySentence({ ...membership, op: "delete", actor: BEN }, FORMAT)).toBe(
+    expect(lastActivitySentence(membershipOfAnna({}), FORMAT)).toBe("Anna joined the group on Dec 2, 2026");
+    expect(lastActivitySentence(membershipOfAnna({ op: "delete" }), FORMAT)).toBe("Anna left the group on Dec 2, 2026");
+    expect(lastActivitySentence(membershipOfAnna({ op: "delete", actor: null }), FORMAT)).toBe(
       "Anna left the group on Dec 2, 2026",
+    );
+  });
+
+  test("names who removed a member from the group", () => {
+    expect(lastActivitySentence(membershipOfAnna({ op: "delete", actor: BEN }), FORMAT)).toBe(
+      "Ben removed Anna from the group on Dec 2, 2026",
+    );
+  });
+
+  test("does not name the author instead of a member deleted since", () => {
+    expect(lastActivitySentence(membershipOfAnna({ op: "delete", actor: BEN, participants: [BEN] }), FORMAT)).toBe(
+      "Ben edited the group on Dec 2, 2026",
+    );
+  });
+
+  test("says who became the owner rather than that they joined", () => {
+    const transfer = membershipOfAnna({ actor: BEN, summary: { role: "owner", fields: ["role"] } });
+
+    expect(lastActivitySentence(transfer, FORMAT)).toBe("Anna became the owner of the group on Dec 2, 2026");
+  });
+
+  test("does not say that a member whose role changed joined", () => {
+    const demotion = membershipOfAnna({ actor: BEN, summary: { role: "member", fields: ["role"] } });
+
+    expect(lastActivitySentence(demotion, FORMAT)).toBe("Ben edited the group on Dec 2, 2026");
+  });
+
+  test("says that the photos of an expense changed, not the group", () => {
+    const photo = entry({ entity: "media", summary: { expenseId: "01900000-0000-7000-8000-000000000101" } });
+
+    expect(lastActivitySentence(photo, FORMAT)).toBe("Ben edited the photos of an expense on Dec 2, 2026");
+    expect(lastActivitySentence({ ...photo, op: "delete" }, FORMAT)).toBe(
+      "Ben edited the photos of an expense on Dec 2, 2026",
     );
   });
 });

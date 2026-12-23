@@ -25,6 +25,15 @@ interface ExpenseParts {
 /** Whole amount of minor units that a summary keeps as a decimal string. */
 const MINOR_UNITS = /^-?\d+$/u;
 
+/** Message that says who changed an entity of the group, for the kinds that have a message of their own. */
+const AUTHOR_CHANGE_KEYS: Partial<Record<ActivityEntry["entity"], string>> = {
+  participant: "home.activity.participantsEdited",
+  media: "home.activity.photosEdited",
+};
+
+/** Message for a change of the group, and of anything without a message of its own. */
+const GROUP_CHANGE_KEY = "home.activity.groupEdited";
+
 /** Finds the participants of an entry by their identifiers, in their order, without one the entry does not name. */
 function participantsOf(entry: ActivityEntry, ids: readonly unknown[]): NamedParticipant[] {
   return ids.flatMap((id) => entry.participants.find((participant) => participant?.id === id) ?? []);
@@ -133,28 +142,47 @@ function expenseSentence(entry: ActivityEntry, date: string, format: ActivityFor
   return paid ?? authorSentence(entry, parts, format.t);
 }
 
-/** Describes a change of the group itself: a member who joined or left, the participants, or another setting. */
-function groupSentence(entry: ActivityEntry, date: string, t: ActivityTranslate): string {
-  if (entry.entity === "membership") {
-    const [member] = participantsOf(entry, [entry.entityId]);
-    const name = member?.name ?? actorName(entry, t);
+/**
+ * Describes a change of a membership: a member who joined, left or was removed, or who became the owner.
+ *
+ * A member whose account someone else took out of the group was removed by them.
+ *
+ * @returns The sentence, `undefined` for another change of role and for a removed member deleted since.
+ */
+function membershipSentence(entry: ActivityEntry, date: string, t: ActivityTranslate): string | undefined {
+  const [member] = participantsOf(entry, [entry.entityId]);
+  const named = { member: member?.name ?? t("home.activity.someone", {}), date };
 
-    return t(entry.op === "delete" ? "home.activity.left" : "home.activity.joined", { member: name, date });
+  if (entry.op === "delete") {
+    if (entry.actor === null || entry.actor.id === entry.entityId) {
+      return t("home.activity.left", named);
+    }
+
+    return member === undefined ? undefined : t("home.activity.removed", { ...named, actor: entry.actor.name });
   }
 
-  const actor = actorName(entry, t);
+  const { fields, role } = entry.summary;
 
-  return t(entry.entity === "participant" ? "home.activity.participantsEdited" : "home.activity.groupEdited", {
-    actor,
-    date,
-  });
+  if (!Array.isArray(fields) || !fields.includes("role")) {
+    return t("home.activity.joined", named);
+  }
+
+  return role === "owner" ? t("home.activity.becameOwner", named) : undefined;
+}
+
+/** Describes a change of anything but an expense: a membership, the participants, a photo or the group. */
+function groupSentence(entry: ActivityEntry, date: string, t: ActivityTranslate): string {
+  const membership = entry.entity === "membership" ? membershipSentence(entry, date, t) : undefined;
+
+  return membership ?? t(AUTHOR_CHANGE_KEYS[entry.entity] ?? GROUP_CHANGE_KEY, { actor: actorName(entry, t), date });
 }
 
 /**
  * Describes the newest change of a group as a sentence, its amount in the currency of the group.
  *
  * An expense names its payers by their current names, a reimbursement its payer and payee; a payer deleted since is
- * left out. Any other change, and an expense whose payers are unknown, names who made it.
+ * left out. A change of a membership names the member. Any other change, and an expense whose payers are unknown,
+ * names who made it.
  */
 export function lastActivitySentence(entry: ActivityEntry, format: ActivityFormat): string {
   const date = formatInstantDay(entry.at, format.locale);

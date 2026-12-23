@@ -359,7 +359,7 @@ describe.each(DATABASE_KINDS)("account deletion on %s", (kind) => {
           oldest.userId,
           "upsert",
           null,
-          JSON.stringify({ participantId: participantOf(group, oldest), role: "owner" }),
+          JSON.stringify({ participantId: participantOf(group, oldest), role: "owner", fields: ["role"] }),
         ],
         [
           "membership",

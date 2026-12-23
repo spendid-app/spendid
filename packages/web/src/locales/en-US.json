@@ -100,6 +100,9 @@
       "expenseDeleted": "{actor} deleted “{title}” ({amount}) on {date}",
       "joined": "{member} joined the group on {date}",
       "left": "{member} left the group on {date}",
+      "removed": "{actor} removed {member} from the group on {date}",
+      "becameOwner": "{member} became the owner of the group on {date}",
+      "photosEdited": "{actor} edited the photos of an expense on {date}",
       "participantsEdited": "{actor} edited the participants on {date}",
       "groupEdited": "{actor} edited the group on {date}",
       "someone": "Someone"

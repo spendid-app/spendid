@@ -109,12 +109,12 @@ export async function transferOwnership(
         await appendLogEntries(scope.trx, group.id, [
           membershipLogEntry(
             userId,
-            { op: "upsert", participantId: scope.link.participantId, role: "member" },
+            { op: "upsert", participantId: scope.link.participantId, role: "member", roleChanged: true },
             scope.log,
           ),
           membershipLogEntry(
             newOwnerId,
-            { op: "upsert", participantId: newOwner.participantId, role: "owner" },
+            { op: "upsert", participantId: newOwner.participantId, role: "owner", roleChanged: true },
             scope.log,
           ),
         ]);
