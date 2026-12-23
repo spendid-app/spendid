@@ -98,13 +98,15 @@
   const nobodyToPay = computed(
     () => target.value !== undefined && target.value.kind !== "edit" && offeredParticipants(view).length === 0,
   );
+  /** Whether the modal is about a reimbursement: a new one of this type, or the one shown, edited or copied. */
+  const reimbursement = computed(() =>
+    target.value?.kind === "new"
+      ? target.value.type === "reimbursement"
+      : expense.value !== undefined && isReimbursement(expense.value),
+  );
   const title = computed(() => {
-    if (target.value?.kind === "new") {
-      return t(target.value.type === "reimbursement" ? "expense.newReimbursement" : "expense.new");
-    }
-
-    if (target.value?.kind === "duplicate") {
-      return t("expense.new");
+    if (target.value?.kind === "new" || target.value?.kind === "duplicate") {
+      return t(reimbursement.value ? "expense.newReimbursement" : "expense.new");
     }
 
     if (target.value?.kind === "edit" && expense.value !== undefined) {
@@ -115,14 +117,7 @@
   });
 
   /** The icon of an expense or of a reimbursement, beside the title. */
-  const titleIcon = computed(() => {
-    const reimbursement =
-      target.value?.kind === "new"
-        ? target.value.type === "reimbursement"
-        : expense.value !== undefined && isReimbursement(expense.value);
-
-    return reimbursement ? appIcons.addReimbursement : appIcons.expenses;
-  });
+  const titleIcon = computed(() => (reimbursement.value ? appIcons.addReimbursement : appIcons.expenses));
 
   /** Deletes the expense, and closes the modal at once: the copy no longer holds it before the server answers. */
   async function deleteExpense(expenseId: string): Promise<void> {
