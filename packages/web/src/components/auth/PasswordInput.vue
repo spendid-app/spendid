@@ -10,6 +10,9 @@
    *
    * Its attributes (`autocomplete`, `placeholder`, `autofocus`…) go to the input, which stays the same element whether
    * shown or hidden, so that the browser and password managers fill it.
+   *
+   * Once shown, it is a text input: spell checkers, which may send what they read to a third party, and the corrections
+   * of a phone keyboard are turned off. The button that Edge adds to a password input is hidden, as it repeats ours.
    */
   defineOptions({ inheritAttrs: false });
 
@@ -30,10 +33,14 @@
     :id="inputId"
     v-model="password"
     :type="visible ? 'text' : 'password'"
-    :ui="{ trailing: 'pe-1' }"
+    :ui="{ base: '[&::-ms-reveal]:hidden', trailing: 'pe-1' }"
+    spellcheck="false"
+    autocapitalize="none"
+    autocorrect="off"
     v-bind="$attrs"
   >
     <template #trailing>
+      <!-- Pressing the button leaves the focus in the input: losing it would validate a field not filled yet. -->
       <TooltipButton
         type="button"
         color="neutral"
@@ -43,6 +50,7 @@
         :tooltip="toggleLabel"
         :aria-controls="inputId"
         data-test="password-visibility"
+        @mousedown.prevent
         @click="toggleVisibility"
       />
     </template>
