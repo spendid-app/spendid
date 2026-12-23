@@ -1,3 +1,4 @@
+import { PARTICIPANT_NAME_LENGTH } from "@spendid/shared";
 import { actOnParticipant, choose, confirm, dialog, participantRow, visitGroup } from "../support/screens";
 import { expect, participantId, prepareGroup, test } from "../support/test";
 import type { Person, PreparedGroup } from "../support/test";
@@ -173,9 +174,11 @@ test("the name of a participant is checked as it is added or changed", async ({ 
   await name.fill("BOB");
   await name.press("Enter");
   await expect(page.getByText(text("participants.errors.nameTaken", { name: "BOB" }))).toBeVisible();
-  await name.fill("n".repeat(61));
+  await name.fill("n".repeat(PARTICIPANT_NAME_LENGTH.max + 1));
   await name.press("Enter");
-  await expect(page.getByText(text("participants.errors.nameTooLong", { max: 60 }))).toBeVisible();
+  await expect(
+    page.getByText(text("participants.errors.nameTooLong", { max: PARTICIPANT_NAME_LENGTH.max })),
+  ).toBeVisible();
   await name.fill("👩‍👩‍👧‍👦");
   await name.press("Enter");
   await expect(participantRow(page, "👩‍👩‍👧‍👦")).toBeVisible();

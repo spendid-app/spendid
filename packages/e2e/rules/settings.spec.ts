@@ -14,6 +14,9 @@ import { expect, participantId, prepareGroup, test } from "../support/test";
 import type { Person, PreparedGroup } from "../support/test";
 import { countText, text } from "../support/text";
 
+/** Icon to pick, and the text that finds it. */
+type Icon = { readonly emoji: string; readonly search: string };
+
 async function openSettings(person: Person, title = "Lisbon"): Promise<PreparedGroup> {
   const group = await prepareGroup(person, { title });
 
@@ -28,7 +31,7 @@ function titleField(page: Page): Locator {
 }
 
 /** Fills the form that adds a category, without an icon unless one is given. */
-async function addCategory(page: Page, name: string, icon?: { emoji: string; search: string }): Promise<void> {
+async function addCategory(page: Page, name: string, icon?: Icon): Promise<void> {
   const addition = page.getByTestId("add-category");
 
   if (icon !== undefined) {

@@ -1,27 +1,14 @@
 import type { Page } from "playwright/test";
-import { submitSignIn, submitSignUp } from "../support/auth-screens";
+import { registerConfirmed, submitSignIn, submitSignUp } from "../support/auth-screens";
 import { REGISTRATION_CODE } from "../support/config";
 import { linkMailedTo, mailsTo } from "../support/mails";
 import { field } from "../support/screens";
 import { expect, newAccount, test } from "../support/test";
-import type { Account } from "../support/test";
 import { text } from "../support/text";
 
 const NEW_PASSWORD = "another long password";
 
 test.use({ serverName: "invite" });
-
-/** Registers an account and opens the link of its first e-mail. */
-async function registerConfirmed(page: Page, name: string): Promise<Account> {
-  const account = newAccount(name);
-
-  await page.goto("/sign-up");
-  await submitSignUp(page, { ...account, code: REGISTRATION_CODE });
-  await expect(page.getByTestId("confirm-email")).toBeVisible();
-  await page.goto(await linkMailedTo(account.email));
-
-  return account;
-}
 
 async function askForReset(page: Page, email: string): Promise<void> {
   await page.goto("/forgot-password");

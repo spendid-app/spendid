@@ -1,6 +1,8 @@
-import { signOut, submitSignIn } from "../support/auth-screens";
-import { confirm, dialog, participantRow, visitGroup } from "../support/screens";
-import { expect, participantId, prepareGroup, test } from "../support/test";
+import { Api } from "../support/api";
+import { registerConfirmed, signOut, submitSignIn, submitSignUp } from "../support/auth-screens";
+import { linkMailedTo, mailsTo } from "../support/mails";
+import { confirm, dialog, field, participantRow, visitGroup } from "../support/screens";
+import { expect, newAccount, participantId, prepareGroup, test } from "../support/test";
 import type { MessageKey } from "../support/text";
 import { text } from "../support/text";
 
@@ -202,7 +204,41 @@ test.describe("registration by invitation", () => {
   test("a wrong group link gives no right to register", async ({ page }) => {
     await page.goto("/join/unknown");
     await page.getByTestId("to-sign-up").click();
-    await expect(page.getByRole("textbox").first()).toBeVisible();
     await expect(page.getByTestId("invited")).toBeVisible();
+
+    const account = newAccount("Eve");
+    const code = field(page, text("auth.fields.registrationCode"));
+
+    await expect(code).toHaveCount(0);
+    await submitSignUp(page, account);
+    await expect(page.getByTestId("auth-failure")).toContainText(text("auth.errors.invalidCode"));
+    await expect(page.getByTestId("confirm-email")).toHaveCount(0);
+    // The code that the link did not give can be typed instead.
+    await expect(code).toHaveValue("");
+    expect(await mailsTo(account.email)).toEqual([]);
+  });
+
+  test("the link of a group registers without a code, then leads to the group", async ({
+    page,
+    openDevice,
+    origin,
+  }) => {
+    const owner = new Api(page, origin);
+
+    await owner.signIn(await registerConfirmed(page, "Alice"));
+
+    const group = await owner.createGroup({ title: "Lisbon" });
+    const { page: visitor } = await openDevice();
+    const account = newAccount("Bob");
+
+    await visitor.goto(`/join/${group.invitationToken}`);
+    await visitor.getByTestId("to-sign-up").click();
+    await expect(visitor.getByTestId("invited")).toBeVisible();
+    await submitSignUp(visitor, account);
+    await expect(visitor.getByTestId("confirm-email")).toContainText(account.email);
+    await visitor.goto(await linkMailedTo(account.email));
+    await visitor.goto(`/join/${group.invitationToken}`);
+    await submitSignIn(visitor, account);
+    await expect(visitor.getByRole("heading", { level: 1 })).toHaveText(text("join.title", { title: "Lisbon" }));
   });
 });

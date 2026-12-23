@@ -1,13 +1,20 @@
 import type { Page } from "playwright/test";
 import { expectAccessible } from "../support/accessibility";
+import { submitSignUp } from "../support/auth-screens";
+import { REGISTRATION_CODE } from "../support/config";
 import { dialog, isPhone, visitGroup } from "../support/screens";
 import type { GroupSection } from "../support/screens";
-import { expect, participantId, prepareGroup, test } from "../support/test";
+import { expect, newAccount, participantId, prepareGroup, test } from "../support/test";
 import type { Person, PreparedGroup } from "../support/test";
 import { text } from "../support/text";
 
 /** What the screens show: a group with expenses that Bob, who has an account, still has to settle. */
-type Content = { readonly group: PreparedGroup; readonly dinner: string };
+type Content = {
+  readonly group: PreparedGroup;
+  readonly dinner: string;
+  /** Creates a group of someone else, and gives the token of its invitation. */
+  readonly invite: () => Promise<string>;
+};
 
 /** Screen to check, and how to bring it up from what it shows. */
 type Screen<Shown> = { readonly name: string; readonly open: (page: Page, shown: Shown) => Promise<void> };
@@ -34,16 +41,26 @@ function accountTab(name: string, landmark: string): Screen<Content> {
   };
 }
 
+const THEMES = ["light", "dark"] as const;
+
 /** Pages of a visitor, which show without an account. */
-const VISITOR_SCREENS: readonly Screen<void>[] = ["/sign-in", "/sign-up", "/forgot-password", "/reset-password"].map(
-  (path) => ({
+const VISITOR_SCREENS: readonly Screen<void>[] = [
+  ...["/sign-in", "/sign-up", "/forgot-password", "/reset-password"].map((path) => ({
     name: `the page ${path}`,
-    open: async (page): Promise<void> => {
+    open: async (page: Page): Promise<void> => {
       await page.goto(path);
       await expect(page.getByRole("heading").first()).toBeVisible();
     },
-  }),
-);
+  })),
+  {
+    name: "the request to confirm an address",
+    open: async (page) => {
+      await page.goto("/sign-up");
+      await submitSignUp(page, { ...newAccount("Dora"), code: REGISTRATION_CODE });
+      await expect(page.getByTestId("confirm-email")).toBeVisible();
+    },
+  },
+];
 
 const MEMBER_SCREENS: readonly Screen<Content>[] = [
   {
@@ -74,6 +91,20 @@ const MEMBER_SCREENS: readonly Screen<Content>[] = [
       await expect(dialog(page)).toBeVisible();
     },
   },
+  {
+    name: "the page of an invitation",
+    open: async (page, { invite }) => {
+      await page.goto(`/join/${await invite()}`);
+      await expect(page.getByTestId("join")).toBeVisible();
+    },
+  },
+  {
+    name: "the page of an invalid invitation",
+    open: async (page) => {
+      await page.goto("/join/unknown");
+      await expect(page.getByTestId("invalid-invitation")).toBeVisible();
+    },
+  },
   section("expenses", "expense"),
   section("balance", "balances"),
   section("participants", "participant"),
@@ -87,6 +118,12 @@ const MEMBER_SCREENS: readonly Screen<Content>[] = [
       if (await isPhone(page)) {
         await page.getByTestId("add-expense").getByRole("button").click();
         await expect(page.getByTestId("add-expense-choice")).toBeVisible();
+      } else {
+        await page.getByTestId("other-additions").click();
+        await expect(page.getByRole("menuitem", { name: text("group.addReimbursement") })).toBeVisible();
+        // The page behind is hidden from assistive technologies: the focus must not reach it.
+        await page.keyboard.press("Tab");
+        await expect(page.getByRole("menu")).toBeFocused();
       }
     },
   },
@@ -130,6 +167,14 @@ const MEMBER_SCREENS: readonly Screen<Content>[] = [
   accountTab("profile", "profile"),
   accountTab("preferences", "theme"),
   accountTab("account", "change-password"),
+  {
+    name: "the change of the password",
+    open: async (page) => {
+      await page.goto("/account?tab=account");
+      await page.getByTestId("change-password").click();
+      await expect(page.getByTestId("password-form")).toBeVisible();
+    },
+  },
   accountTab("about", "server-limits"),
   {
     name: "an unavailable group",
@@ -140,7 +185,7 @@ const MEMBER_SCREENS: readonly Screen<Content>[] = [
   },
 ];
 
-async function prepareContent(alice: Person): Promise<Content> {
+async function prepareContent(alice: Person, newPerson: (name: string) => Promise<Person>): Promise<Content> {
   const group = await prepareGroup(alice, { title: "Lisbon", icon: "🌇", description: "Three days" });
   const [dinner = ""] = await alice.api.addExpenses(group, [
     {
@@ -157,42 +202,57 @@ async function prepareContent(alice: Person): Promise<Content> {
     },
   ]);
 
-  return { group, dinner: `/groups/${group.id}/expenses/${dinner}` };
+  return {
+    group,
+    dinner: `/groups/${group.id}/expenses/${dinner}`,
+    invite: async () => (await prepareGroup(await newPerson("Dora"), { title: "Porto" })).invitationToken,
+  };
 }
 
-for (const screen of VISITOR_SCREENS) {
-  test(`${screen.name} is accessible`, async ({ page }) => {
-    await screen.open(page);
-    await expectAccessible(page, screen.name, "structure");
-  });
-}
+test.describe("without an account", () => {
+  // This server shows the most: the code of the registration, and the address to confirm.
+  test.use({ serverName: "invite" });
 
-for (const screen of MEMBER_SCREENS) {
-  test(`${screen.name} is accessible`, async ({ alice }) => {
-    await screen.open(alice.page, await prepareContent(alice));
-    await expectAccessible(alice.page, screen.name, "structure");
-  });
-}
+  for (const screen of VISITOR_SCREENS) {
+    test(`${screen.name} is accessible`, async ({ page }) => {
+      await screen.open(page);
+      await expectAccessible(page, screen.name, "structure");
+    });
+  }
 
-for (const colorScheme of ["light", "dark"] as const) {
-  test(`every text can be read with the ${colorScheme} theme`, async ({ alice, openDevice }) => {
-    // It goes through every screen.
-    test.slow();
+  for (const colorScheme of THEMES) {
+    test(`every text can be read with the ${colorScheme} theme`, async ({ page }) => {
+      await page.emulateMedia({ colorScheme });
 
-    const content = await prepareContent(alice);
-    const visitor = await openDevice();
+      for (const screen of VISITOR_SCREENS) {
+        await screen.open(page);
+        await expectAccessible(page, `${screen.name}, ${colorScheme}`, "contrast");
+      }
+    });
+  }
+});
 
-    await alice.page.emulateMedia({ colorScheme });
-    await visitor.page.emulateMedia({ colorScheme });
+test.describe("with an account", () => {
+  for (const screen of MEMBER_SCREENS) {
+    test(`${screen.name} is accessible`, async ({ alice, newPerson }) => {
+      await screen.open(alice.page, await prepareContent(alice, newPerson));
+      await expectAccessible(alice.page, screen.name, "structure");
+    });
+  }
 
-    for (const screen of VISITOR_SCREENS) {
-      await screen.open(visitor.page);
-      await expectAccessible(visitor.page, `${screen.name}, ${colorScheme}`, "contrast");
-    }
+  for (const colorScheme of THEMES) {
+    test(`every text can be read with the ${colorScheme} theme`, async ({ alice, newPerson }) => {
+      // It goes through every screen.
+      test.slow();
 
-    for (const screen of MEMBER_SCREENS) {
-      await screen.open(alice.page, content);
-      await expectAccessible(alice.page, `${screen.name}, ${colorScheme}`, "contrast");
-    }
-  });
-}
+      const content = await prepareContent(alice, newPerson);
+
+      await alice.page.emulateMedia({ colorScheme });
+
+      for (const screen of MEMBER_SCREENS) {
+        await screen.open(alice.page, content);
+        await expectAccessible(alice.page, `${screen.name}, ${colorScheme}`, "contrast");
+      }
+    });
+  }
+});

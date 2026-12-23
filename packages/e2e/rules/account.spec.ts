@@ -147,8 +147,12 @@ test("the deletion of the account can be given up in its dialog", async ({ alice
 
   await openTab(page, "account");
   await page.getByTestId("delete-account").click();
+
+  const question = page.getByRole("dialog", { name: text("account.deleteQuestion") });
+
+  await expect(question).toBeVisible();
   await page.keyboard.press("Escape");
-  await expect(page.getByRole("dialog", { name: text("account.deleteQuestion") })).toHaveCount(0);
+  await expect(question).toHaveCount(0);
   await page.goto("/");
   await expect(page.getByText(text("home.emptyTitle"))).toBeVisible();
 });

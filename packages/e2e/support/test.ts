@@ -1,17 +1,10 @@
 import { test as base } from "playwright/test";
 import type { Browser, BrowserContextOptions, Page } from "playwright/test";
 import { Api } from "./api";
-import type { NewGroup, ApiGroup } from "./api";
+import type { Account, ApiGroup, NewGroup } from "./api";
 import { PASSWORD } from "./config";
 import { readStack } from "./stack";
 import type { ServerName } from "./stack";
-
-/** Account of a person of a journey. */
-export type Account = {
-  readonly name: string;
-  readonly email: string;
-  readonly password: string;
-};
 
 /** Browser of its own, with its cookies, its storage and its address on the network. */
 type Device = {

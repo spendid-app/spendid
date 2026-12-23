@@ -9,8 +9,10 @@ import { text } from "../support/text";
 /** Identifier that no group and no expense has. */
 const UNKNOWN_ID = "01a2a4df-0000-7000-8000-000000000000";
 
+type SharedDinner = { readonly group: PreparedGroup; readonly dinner: string };
+
 /** Group of Alice with one dinner, and the address of that dinner. */
-async function prepareDinner(alice: Person): Promise<{ readonly group: PreparedGroup; readonly dinner: string }> {
+async function prepareDinner(alice: Person): Promise<SharedDinner> {
   const group = await prepareGroup(alice, { title: "Lisbon" });
   const [id = ""] = await alice.api.addExpenses(group, [
     {

@@ -25,6 +25,15 @@ type InvitationJoin = z.input<typeof schemas.zInvitationJoin>;
 
 type Mutation = z.input<typeof schemas.zMutation>;
 
+/** What signs an account in. */
+export type Credentials = {
+  readonly email: string;
+  readonly password: string;
+};
+
+/** Account of a person of a journey. */
+export type Account = Credentials & { readonly name: string };
+
 /** Group as the API gives it to a member. */
 export type ApiGroup = z.infer<typeof groupParser>;
 
@@ -85,11 +94,11 @@ export class Api {
     return response;
   }
 
-  async signUp(account: { readonly name: string; readonly email: string; readonly password: string }): Promise<void> {
+  async signUp(account: Account): Promise<void> {
     await this.#call("POST", "/auth/sign-up/email", { ...account, locale: "en-US" });
   }
 
-  async signIn(account: { readonly email: string; readonly password: string }): Promise<void> {
+  async signIn(account: Credentials): Promise<void> {
     await this.#call("POST", "/auth/sign-in/email", { email: account.email, password: account.password });
   }
 
