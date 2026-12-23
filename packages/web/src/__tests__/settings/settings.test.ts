@@ -15,6 +15,7 @@ import { emptyLocalDatabase } from "../support/localDatabase";
 import {
   listItem,
   mountShellAt,
+  SEVERAL_REQUESTS_WAIT,
   setWindowWidth,
   shellHandlers,
   untilGroupShown,
@@ -619,5 +620,85 @@ describe("deleting a group", () => {
     expect(screen().find('[data-test="leave-group"]').exists()).toBe(true);
     expect(screen().find('[data-test="delete-group"]').exists()).toBe(false);
     expect(screen().find('[data-test="transfer-group"]').exists()).toBe(false);
+  });
+});
+
+/** Answers from now on as if the owner had deleted the group on another device. */
+function deleteElsewhere(): void {
+  server.use(
+    http.get(`${GROUP_URL}/changes`, () => errorResponse(410, "group_deleted")),
+    http.get(`${API_URL}/groups`, () => HttpResponse.json({ items: [], nextCursor: null })),
+  );
+}
+
+/** Finds the group deleted elsewhere only once the request to leave or delete it arrives. */
+function refuseDeparture(method: "post" | "delete", url: string): void {
+  server.use(
+    http[method](url, () => {
+      deleteElsewhere();
+
+      return errorResponse(410, "group_deleted");
+    }),
+  );
+}
+
+async function leaveFromSettings(): Promise<void> {
+  await press("leave-group");
+  await confirmDialog();
+}
+
+async function deleteFromSettings(): Promise<void> {
+  await press("delete-group");
+  await typeTitle(OWNED.title);
+}
+
+describe("a group deleted elsewhere while its settings are open", () => {
+  test.each([
+    ["leaving it, found gone by the synchronization", MEMBER_VIEW, deleteElsewhere, leaveFromSettings],
+    [
+      "leaving it, found gone by the request",
+      MEMBER_VIEW,
+      (): void => {
+        refuseDeparture("post", `${GROUP_URL}/leave`);
+      },
+      leaveFromSettings,
+    ],
+    [
+      "deleting it",
+      OWNED,
+      (): void => {
+        refuseDeparture("delete", GROUP_URL);
+      },
+      deleteFromSettings,
+    ],
+  ])("opens the overview without it nor an error after %s", async (_case, group, serveGone, depart) => {
+    const database = await databaseWith({ group });
+    const { wrapper, router } = await openSettings(database, WIDTHS.large);
+    await vi.waitFor(() => {
+      expect(wrapper.get(`nav[aria-label="${enUS.nav.label}"]`).text()).toContain(OWNED.title);
+    }, SEVERAL_REQUESTS_WAIT);
+    serveGone();
+
+    await depart();
+
+    await vi.waitFor(async () => {
+      expect(router.currentRoute.value.path).toBe("/");
+      expect(wrapper.text()).not.toContain(OWNED.title);
+      expect(await readGroupView(database, OWNED.id)).toBeNull();
+    }, SEVERAL_REQUESTS_WAIT);
+    expect(screen().text()).not.toContain(enUS.errors.codes.groupDeleted);
+  });
+
+  test("stays in the group when the server refuses the departure for another reason", async () => {
+    const database = await databaseWith({ group: MEMBER_VIEW });
+    const { router } = await openSettings(database);
+    server.use(http.post(`${GROUP_URL}/leave`, () => errorResponse(409, "ownership_transfer_required")));
+
+    await leaveFromSettings();
+
+    await vi.waitFor(() => {
+      expect(screen().text()).toContain(enUS.errors.codes.ownershipTransferRequired);
+    });
+    expect(router.currentRoute.value.path).toBe(SETTINGS_PATH);
   });
 });
