@@ -99,16 +99,9 @@ async function untilRouteIs(wrapper: VueWrapper, name: string): Promise<void> {
   await flushPromises();
 }
 
+/** The name of each choice, without the initials or the hint shown with it. */
 function choiceNames(wrapper: VueWrapper): string[] {
-  return wrapper.findAll('[role="radio"]').map((radio) => {
-    const { id } = radio.element;
-
-    return (
-      document.querySelector(`label[for="${id}"]`)?.textContent.trim() ??
-      radio.element.closest("label")?.textContent.trim() ??
-      ""
-    );
-  });
+  return wrapper.findAll('[data-test="choice-name"]').map((name) => name.text());
 }
 
 async function choose(wrapper: VueWrapper, name: string): Promise<void> {
@@ -148,6 +141,19 @@ describe("invitation", () => {
       enUS.join.someoneElse,
       expect.stringContaining(enUS.join.noParticipant),
     ]);
+  });
+
+  test("tells the participants apart from the other choices, whatever their names", async () => {
+    const wrapper = await openAt([previewHandler()]);
+    await untilShown(wrapper, '[data-test="join-choices"]');
+
+    const groups = wrapper.findAll("fieldset");
+    expect(groups.map((group) => group.get('[data-test="choice-group"]').text())).toEqual([
+      enUS.join.participants,
+      enUS.join.notListed,
+    ]);
+    expect(groups.map((group) => group.findAll('[role="radio"]').length)).toEqual([2, 2]);
+    expect(groups[1]?.text()).toContain(enUS.join.someoneElseHint);
   });
 
   test("joins as the participant chosen, then opens the group", async () => {

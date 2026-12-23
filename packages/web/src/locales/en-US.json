@@ -587,7 +587,7 @@
   "join": {
     "title": "Join “{title}”",
     "who": "Who are you?",
-    "whoHelp": "These participants have no account yet.",
+    "whoHelp": "These participants have no account linked to them yet.",
     "someoneElse": "Someone else",
     "noneFree": "Every participant already has an account.",
     "name": "Your name in the group",
@@ -598,8 +598,11 @@
     "invalidTitle": "This invitation link does not work",
     "invalidDescription": "It is incomplete, or it was replaced by a new one. Ask a member of the group for the current link.",
     "toOverview": "Go to the overview",
-    "noParticipant": "None of them",
-    "noParticipantHint": "You manage the group without sharing its expenses. You can become a participant later."
+    "noParticipant": "No one",
+    "noParticipantHint": "You can select who you are later.",
+    "participants": "Participants",
+    "notListed": "Not in the list?",
+    "someoneElseHint": "Add me as a new participant."
   },
   "joinLink": {
     "title": "Join a group",
