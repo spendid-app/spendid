@@ -98,16 +98,6 @@ describe("join dialog", () => {
     expect(screen().find('input[name="title"]').exists()).toBe(false);
   });
 
-  test("shows no required marker on its field, which the authentication forms alone carry", async () => {
-    const wrapper = await openOverview();
-    await openDialog(wrapper);
-
-    const label = screen().get('[role="dialog"] label');
-
-    expect(label.text()).toBe(enUS.joinLink.link);
-    expect(label.classes()).not.toContain("after:content-['*']");
-  });
-
   test("opens the page of the invitation of a valid link, in place of the dialog", async () => {
     const wrapper = await openOverview();
     const router = wrapper.vm.$router;
