@@ -1,6 +1,6 @@
 import { flushPromises, type VueWrapper } from "@vue/test-utils";
 import { http, HttpResponse, type HttpHandler, type JsonBodyType } from "msw";
-import { describe, expect, test, vi } from "vitest";
+import { afterEach, describe, expect, test, vi } from "vitest";
 import { AUTH_BASE_PATH } from "../../config/api";
 import { DOCUMENTATION_URL, REPOSITORY_URL } from "../../config/links";
 import { localeAutonym } from "../../i18n";
@@ -12,9 +12,11 @@ import { API_URL, errorResponse, serverInfo, serverInfoHandler, useMockedApi } f
 import { emptyLocalDatabase } from "../support/localDatabase";
 import { passwordToggleOf } from "../support/password";
 import { ITALY, mountShellAt, setWindowWidth, shellHandlers, useCleanBrowser, WIDTHS } from "../support/shell";
+import { PAGE_ALERT, clearToasts, toastElements, untilToastOf } from "../support/toasts";
 
 const server = useMockedApi();
 useCleanBrowser();
+afterEach(clearToasts);
 
 /** The authentication routes, which the server serves at its root, outside the versioned API. */
 const AUTH_URL = new URL(AUTH_BASE_PATH, window.location.origin).href;
@@ -118,7 +120,31 @@ describe("sign-in", () => {
 
     await untilRouteIs(wrapper, "/account?tab=1");
     expect(received).toEqual([{ email: EMAIL, password: PASSWORD }]);
-    expect(wrapper.find('[role="alert"]').exists()).toBe(false);
+    expect(wrapper.find(PAGE_ALERT).exists()).toBe(false);
+  });
+
+  test("takes away the toast that says the session ended", async () => {
+    let signedIn = false;
+    server.use(
+      authRoute(AUTH_ROUTES.signIn, () => {
+        signedIn = true;
+
+        return HttpResponse.json({ token: "token" });
+      }),
+    );
+    const wrapper = await mountAt(
+      "/account",
+      http.get(`${API_URL}/groups`, () => (signedIn ? undefined : errorResponse(401, "unauthenticated"))),
+    );
+    await untilToastOf("warning");
+
+    await fill(wrapper, { email: EMAIL, password: PASSWORD });
+    await submit(wrapper);
+
+    await untilRouteIs(wrapper, "/account");
+    await vi.waitFor(() => {
+      expect(toastElements()).toHaveLength(0);
+    });
   });
 
   test("opens the overview without a page to return to", async () => {

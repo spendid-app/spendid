@@ -6,13 +6,13 @@
   import UIcon from "@nuxt/ui/components/Icon.vue";
   import UDropdownMenu from "@nuxt/ui/components/DropdownMenu.vue";
   import UTable from "@nuxt/ui/components/Table.vue";
-  import { useToast } from "@nuxt/ui/composables/useToast";
   import type { ActivityEntry, GroupListItem } from "@spendid/client";
   import { computed, shallowRef } from "vue";
   import { useI18n } from "vue-i18n";
   import { RouterLink, type RouteLocationRaw } from "vue-router";
   import type { Layout } from "../../composables/shell/layout";
   import { useLongPressMenu } from "../../composables/shell/longPressMenu";
+  import { useToasts } from "../../composables/shell/toasts";
   import { appIcons } from "../../config/icons";
   import type { SortColumn } from "./groupList";
   import { balanceSideOf, formatMinor, formatSignedMinor, type BalanceSide } from "../../lib/money";
@@ -73,25 +73,24 @@
 
   const { t, locale } = useI18n();
   const { setArchived, isArchiving } = useGroupArchiving();
-  const toast = useToast();
+  const { showToast } = useToasts();
 
   async function changeArchived(group: GroupListItem, archived: boolean): Promise<void> {
     try {
       await setArchived(group.id, archived);
 
       if (archived) {
-        toast.add({
+        showToast({
+          type: "success",
           title: t("home.archivedNotice", { group: group.title }),
-          icon: appIcons.archive,
-          actions: [{ label: t("home.undo"), onClick: () => void changeArchived(group, false) }],
+          action: { label: t("home.undo"), run: () => void changeArchived(group, false) },
         });
       }
     } catch {
       // The data layer reports the failure at the top of the page, which may be scrolled away, and without the group.
-      toast.add({
+      showToast({
+        type: "error",
         title: t(archived ? "home.archiveFailed" : "home.restoreFailed", { group: group.title }),
-        color: "error",
-        icon: appIcons.failure,
       });
     }
   }

@@ -1,19 +1,47 @@
 <script setup lang="ts">
   import UAlert from "@nuxt/ui/components/Alert.vue";
-  import { computed } from "vue";
+  import { computed, watch } from "vue";
   import { useI18n } from "vue-i18n";
   import { failureMessageKey, type ApiFailure } from "../api/errors";
+  import { useToasts } from "../composables/shell/toasts";
+  import { SESSION_LOST_TOAST_ID } from "../config/toasts";
   import { useServerInfo } from "../queries/serverInfo";
   import { useApiErrorStore } from "../stores/apiErrors";
 
   const { t } = useI18n();
   const errors = useApiErrorStore();
   const { outdated } = useServerInfo();
+  const { showToast } = useToasts();
 
   const OUTDATED: ApiFailure = { kind: "outdated" };
 
+  /** A lost session is no failure of the page: the sign-in page opens, and a toast says why. */
+  watch(
+    () => errors.failure,
+    (failure) => {
+      if (failure?.kind !== "sessionLost") {
+        return;
+      }
+
+      showToast({
+        id: SESSION_LOST_TOAST_ID,
+        type: "warning",
+        title: t("toasts.sessionLost.title"),
+        description: t("toasts.sessionLost.description"),
+      });
+      errors.dismiss();
+    },
+    { immediate: true },
+  );
+
   /** An outdated application stays reported: every other failure follows from it. */
-  const shown = computed<ApiFailure | null>(() => (outdated.value ? OUTDATED : errors.failure));
+  const shown = computed<ApiFailure | null>(() => {
+    if (outdated.value) {
+      return OUTDATED;
+    }
+
+    return errors.failure?.kind === "sessionLost" ? null : errors.failure;
+  });
   const dismissible = computed(() => shown.value !== null && shown.value.kind !== "outdated");
 
   function onOpenChange(open: boolean): void {

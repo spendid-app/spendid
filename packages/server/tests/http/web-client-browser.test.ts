@@ -37,6 +37,18 @@ const SHELL_ALERT = `:has(> ${SHELL}) > [role="alert"]`;
 /** Button of the sidebar that opens the account menu, at the bottom of the window. */
 const ACCOUNT_MENU = "[data-account-menu]";
 
+/** A page that needs a session: a visitor without one is sent to sign in, and a toast says why. */
+const PROTECTED_ROUTE = "/";
+
+/** Reads of the account, which the application without a database cannot refuse itself. */
+const ACCOUNT_READS = /\/v1\/(groups|users)\b/;
+
+/** What the server answers to a request without a session. */
+const NO_SESSION = { status: 401, json: { code: "unauthenticated", message: "This route needs a session." } };
+
+/** A toast on the screen, drawn in the region that floats over the page. */
+const TOAST = '[data-slot="viewport"] > li[data-slot="base"]';
+
 /** Children of the element the application mounts into: present once it has started. */
 const APP_ROOT = "#app > *";
 
@@ -171,6 +183,22 @@ async function bottomOf(page: Page, selector: string): Promise<number> {
   return box.y + box.height;
 }
 
+/** Opens a page without a session, and reads what the policy refused once the toast of the lost session shows. */
+async function loadLostSession(): Promise<readonly string[]> {
+  return await withBuiltClient(async (browser, origin) => {
+    const page = await browser.newPage();
+
+    await page.addInitScript(RECORD_VIOLATIONS);
+    await page.route(ACCOUNT_READS, async (route) => {
+      await route.fulfill(NO_SESSION);
+    });
+    await page.goto(new URL(PROTECTED_ROUTE, origin).href);
+    await page.locator(TOAST).waitFor();
+
+    return violationsParser.parse(await page.evaluate("violations"));
+  });
+}
+
 describe.skipIf(!readTestVars().WEB_CLIENT_BROWSER_TEST)("built web client in Chromium", () => {
   test(
     "loads under the content security policy of the server without a violation, in the colors of each theme",
@@ -242,6 +270,14 @@ describe.skipIf(!readTestVars().WEB_CLIENT_BROWSER_TEST)("built web client in Ch
 
         expect(await readWindowScroll(page)).toEqual({ gutter: "stable", overflows: true });
       });
+    },
+    BROWSER_TIMEOUT_MS,
+  );
+
+  test(
+    "shows the toast of a lost session without a violation",
+    async () => {
+      expect(await loadLostSession()).toEqual([]);
     },
     BROWSER_TIMEOUT_MS,
   );

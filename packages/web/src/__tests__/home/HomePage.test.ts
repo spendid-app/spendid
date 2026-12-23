@@ -2,7 +2,8 @@ import type { GroupListItem, GroupPage } from "@spendid/client";
 import { flushPromises } from "@vue/test-utils";
 import type { VueWrapper } from "@vue/test-utils";
 import { http, HttpResponse } from "msw";
-import { describe, expect, test, vi } from "vitest";
+import { afterEach, describe, expect, test, vi } from "vitest";
+import { ACTION_TOAST_DURATION_MS } from "../../config/toasts";
 import enUS from "../../locales/en-US.json";
 import { API_URL, useMockedApi } from "../support/api";
 import {
@@ -15,9 +16,11 @@ import {
   useCleanBrowser,
   type MountedShell,
 } from "../support/shell";
+import { clearToasts, toastDurations, toastText, untilToastOf } from "../support/toasts";
 
 const server = useMockedApi();
 useCleanBrowser();
+afterEach(clearToasts);
 
 const ITALY_BASE = listItem(ITALY, "8640");
 
@@ -300,9 +303,7 @@ describe("archived groups", () => {
 
     await wrapper.get(`main button[aria-label="Archive Italy trip"]`).trigger("click");
 
-    await vi.waitFor(() => {
-      expect(document.body.textContent).toContain("“Italy trip” could not be archived.");
-    });
+    expect(toastText(await untilToastOf("error"), "title")).toBe("“Italy trip” could not be archived.");
   });
 
   test("offer to undo archiving a group", async () => {
@@ -324,11 +325,10 @@ describe("archived groups", () => {
 
     await wrapper.get(`main button[aria-label="Archive Italy trip"]`).trigger("click");
 
-    const undo = await vi.waitUntil(() =>
-      [...document.querySelectorAll("button")].find((button) => button.textContent.trim() === enUS.home.undo),
-    );
-    expect(document.body.textContent).toContain("“Italy trip” was archived.");
-    undo.click();
+    const toast = await untilToastOf("success");
+    expect(toastDurations()).toEqual([ACTION_TOAST_DURATION_MS]);
+    expect(toastText(toast, "title")).toBe("“Italy trip” was archived.");
+    [...toast.querySelectorAll("button")].find((button) => button.textContent.trim() === enUS.home.undo)?.click();
 
     await vi.waitFor(() => {
       expect(requests).toEqual([`archive ${ITALY.id}`, `restore ${ITALY.id}`]);

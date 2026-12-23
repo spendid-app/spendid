@@ -1,14 +1,14 @@
 <script setup lang="ts">
   import UForm from "@nuxt/ui/components/Form.vue";
   import UFormField from "@nuxt/ui/components/FormField.vue";
-  import { useToast } from "@nuxt/ui/composables/useToast";
   import { PASSWORD_LENGTH } from "@spendid/shared";
   import { reactive, useId, watch } from "vue";
   import { useI18n } from "vue-i18n";
   import { apiFailureOf, AuthError, changePassword } from "../../api/auth";
   import { ApiError } from "../../api/errors";
   import { useAuthSubmit } from "../../composables/auth/authSubmit";
-  import { appIcons, uiIcons } from "../../config/icons";
+  import { useToasts } from "../../composables/shell/toasts";
+  import { appIcons } from "../../config/icons";
   import { useApiErrorHandler } from "../../plugins/data";
   import AuthFailureAlert from "../auth/AuthFailureAlert.vue";
   import PasswordInput from "../auth/PasswordInput.vue";
@@ -21,7 +21,7 @@
   const EMPTY: PasswordChangeForm = { currentPassword: "", newPassword: "", newPasswordConfirmation: "" };
 
   const { t } = useI18n();
-  const toast = useToast();
+  const { showToast } = useToasts();
   const formId = useId();
   const schema = passwordChangeSchema(t);
   const state = reactive<PasswordChangeForm>({ ...EMPTY });
@@ -42,7 +42,11 @@
   }
 
   const { pending, failure, submit, dismiss } = useAuthSubmit(change, () => {
-    toast.add({ title: t("account.passwordChanged"), color: "success", icon: uiIcons.success });
+    showToast({
+      type: "success",
+      title: t("toasts.passwordChanged.title"),
+      description: t("toasts.passwordChanged.description"),
+    });
     emit("close");
   });
 

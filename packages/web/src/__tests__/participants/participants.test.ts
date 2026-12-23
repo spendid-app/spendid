@@ -18,9 +18,11 @@ import {
   WIDTHS,
 } from "../support/shell";
 import { applied, batchOf, changesPage, rejected, snapshotPage } from "../support/sync";
+import { clearToasts, toastText, untilToastOf } from "../support/toasts";
 
 const server = useMockedApi();
 useCleanBrowser();
+afterEach(clearToasts);
 
 const OWNED = tripIn("EUR");
 const GROUP_URL = `${API_URL}/groups/${OWNED.id}`;
@@ -547,9 +549,18 @@ describe("inviting to a group", () => {
 
     await screen().get('[data-test="copy-qr"]').trigger("click");
 
-    await vi.waitFor(() => {
-      expect(screen().text()).toContain(enUS.invitation.copyQrFailed);
-    });
+    expect(toastText(await untilToastOf("error"), "title")).toBe(enUS.invitation.copyQrFailed);
+  });
+
+  test("says that the QR code could not be shared", async () => {
+    stubCanvas();
+    stubNavigator("canShare", () => true);
+    stubNavigator("share", () => Promise.reject(new Error("Refused.")));
+    await openInvite(await databaseWith());
+
+    await screen().get('[data-test="share-qr"]').trigger("click");
+
+    expect(toastText(await untilToastOf("error"), "title")).toBe(enUS.invitation.shareQrFailed);
   });
 
   test("shares the QR code as an image file", async () => {

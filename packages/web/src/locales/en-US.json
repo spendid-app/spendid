@@ -163,7 +163,6 @@
     "passwordTitle": "Change the password",
     "passwordDescription": "Changing it signs out every other device.",
     "currentPassword": "Current password",
-    "passwordChanged": "Your password has changed. Every other device was signed out.",
     "delete": "Delete",
     "deleteTitle": "Delete my account",
     "deleteSummary": "It is deleted after {days} days. Signing in before then cancels the deletion.",
@@ -367,6 +366,16 @@
       "payloadTooLarge": "This is too large to send.",
       "rateLimited": "Too many attempts. Wait a moment and try again.",
       "internalError": "The server ran into an error. Try again later."
+    }
+  },
+  "toasts": {
+    "passwordChanged": {
+      "title": "Password changed",
+      "description": "Every other device was signed out."
+    },
+    "sessionLost": {
+      "title": "Session ended",
+      "description": "Sign in again to continue."
     }
   },
   "expense": {

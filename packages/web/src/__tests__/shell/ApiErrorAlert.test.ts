@@ -1,9 +1,10 @@
 import { useMutation, useQuery } from "@pinia/colada";
 import { deleteAccountMutation, listGroupsQuery } from "@spendid/client";
-import { flushPromises, type VueWrapper } from "@vue/test-utils";
+import { enableAutoUnmount, flushPromises, type VueWrapper } from "@vue/test-utils";
 import { delay, http, HttpResponse } from "msw";
-import { describe, expect, test, vi } from "vitest";
+import { afterEach, describe, expect, test, vi } from "vitest";
 import { defineComponent, h, type Component } from "vue";
+import { TOAST_STYLES } from "../../config/toasts";
 import enUS from "../../locales/en-US.json";
 import { REDIRECT_QUERY, ROUTE_NAMES } from "../../router/names";
 import {
@@ -15,8 +16,20 @@ import {
   serverInfoHandler,
   useMockedApi,
 } from "../support/api";
+import {
+  PAGE_ALERT,
+  clearToasts,
+  iconMarkup,
+  toastDurations,
+  toastElements,
+  toastIconMarkup,
+  untilToastOf,
+} from "../support/toasts";
 
 const server = useMockedApi();
+
+enableAutoUnmount(afterEach);
+afterEach(clearToasts);
 
 const GROUPS_URL = `${API_URL}/groups`;
 
@@ -26,6 +39,17 @@ const QueryProbe: Component = defineComponent(function QueryProbe() {
 
   return () => h("p", "probe");
 });
+
+/** A page that lists the groups and sends a mutation as soon as it opens, and tells when the mutation failed. */
+function queryAndMutationProbe(onFailure: () => void): Component {
+  return defineComponent(function QueryAndMutationProbe() {
+    useQuery(() => listGroupsQuery());
+    const { mutateAsync } = useMutation(deleteAccountMutation());
+    mutateAsync({}).catch(onFailure);
+
+    return () => h("p", "probe");
+  });
+}
 
 /** A page that sends a mutation as soon as it opens. */
 const MutationProbe: Component = defineComponent(function MutationProbe() {
@@ -37,10 +61,10 @@ const MutationProbe: Component = defineComponent(function MutationProbe() {
 
 async function alertText(wrapper: VueWrapper): Promise<string> {
   await vi.waitFor(() => {
-    expect(wrapper.find('[role="alert"]').exists()).toBe(true);
+    expect(wrapper.find(PAGE_ALERT).exists()).toBe(true);
   });
 
-  return wrapper.get('[role="alert"]').text();
+  return wrapper.get(PAGE_ALERT).text();
 }
 
 describe("ApiErrorAlert", () => {
@@ -105,19 +129,47 @@ describe("ApiErrorAlert", () => {
     await flushPromises();
 
     expect(wrapper.text()).toContain("elsewhere");
-    expect(wrapper.find('[role="alert"]').exists()).toBe(false);
+    expect(wrapper.find(PAGE_ALERT).exists()).toBe(false);
   });
 
-  test("sends a user whose session was lost to the sign-in page, then back", async () => {
+  test("sends a user whose session was lost to the sign-in page, then back, and says why in a toast", async () => {
     server.use(http.get(GROUPS_URL, () => errorResponse(401, "unauthenticated")));
     const { wrapper, router } = await mountAppAt(QueryProbe);
 
-    expect(await alertText(wrapper)).toContain(enUS.errors.sessionLost);
     await vi.waitFor(() => {
       expect(router.currentRoute.value.name).toBe(ROUTE_NAMES.signIn);
     });
     expect(router.currentRoute.value.query[REDIRECT_QUERY]).toBe(PROBE_PATH);
     expect(wrapper.get("h1").text()).toBe(enUS.auth.signInTitle);
+    await vi.waitFor(() => {
+      expect(toastElements()).toHaveLength(1);
+    });
+    const [toast] = toastElements();
+    expect(toast?.textContent).toContain(enUS.toasts.sessionLost.title);
+    expect(toast?.textContent).toContain(enUS.toasts.sessionLost.description);
+    expect(toastIconMarkup(toast)).toBe(await iconMarkup(TOAST_STYLES.warning.icon));
+    expect(wrapper.find(PAGE_ALERT).exists()).toBe(false);
+  });
+
+  test("shows one toast when a later request finds the session lost too", async () => {
+    // Leaving the page cancels its reads, not its writes: a late refusal is that of a mutation.
+    const lateAnswer = Promise.withResolvers<Response>();
+    const onFailure = vi.fn();
+    server.use(
+      http.get(GROUPS_URL, () => errorResponse(401, "unauthenticated")),
+      http.delete(`${API_URL}/users/me`, () => lateAnswer.promise),
+    );
+    await mountAppAt(queryAndMutationProbe(onFailure));
+    await untilToastOf("warning");
+    expect(onFailure).not.toHaveBeenCalled();
+
+    lateAnswer.resolve(errorResponse(401, "unauthenticated"));
+
+    await vi.waitFor(() => {
+      expect(onFailure).toHaveBeenCalledOnce();
+    });
+    await flushPromises();
+    expect(toastDurations()).toEqual([TOAST_STYLES.warning.durationMs]);
   });
 
   test("reports the failure of a mutation", async () => {
@@ -145,6 +197,6 @@ describe("ApiErrorAlert", () => {
 
     await wrapper.get('[role="alert"] button').trigger("click");
 
-    expect(wrapper.find('[role="alert"]').exists()).toBe(false);
+    expect(wrapper.find(PAGE_ALERT).exists()).toBe(false);
   });
 });

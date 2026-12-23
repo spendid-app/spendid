@@ -2,11 +2,13 @@ import { useQueryCache, type QueryCache } from "@pinia/colada";
 import { useRoute, useRouter, type LocationQueryRaw } from "vue-router";
 import { apiFailureOf, AuthError, signOut } from "../../api/auth";
 import { ApiError } from "../../api/errors";
+import { SESSION_LOST_TOAST_ID } from "../../config/toasts";
 import { useLocalDatabase } from "../../plugins/localDatabase";
 import { REDIRECT_QUERY, ROUTE_NAMES } from "../../router/names";
 import { redirectTarget } from "../../router/redirect";
 import { useApiErrorStore } from "../../stores/apiErrors";
 import { useSyncNoticeStore } from "../../stores/syncNotices";
+import { useToasts } from "../shell/toasts";
 
 /** What starts and ends the session of this browser. */
 interface Session {
@@ -47,9 +49,11 @@ export function useSession(): Session {
   const errors = useApiErrorStore();
   const database = useLocalDatabase();
   const notices = useSyncNoticeStore();
+  const { dismissToast } = useToasts();
 
   async function start(): Promise<void> {
     errors.dismiss();
+    dismissToast(SESSION_LOST_TOAST_ID);
     await forgetAccountData(cache);
     await router.replace(redirectTarget(route.query[REDIRECT_QUERY]));
   }
