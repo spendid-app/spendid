@@ -46,7 +46,6 @@
     <UFormField
       name="name"
       :help="mode === 'reactivate' ? t('participants.reactivateDescription', { name: participant.name }) : undefined"
-      required
       class="min-w-0 flex-1"
     >
       <UInput

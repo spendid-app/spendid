@@ -313,12 +313,7 @@
 <template>
   <UForm :schema="schema" :state="state" class="@container flex min-h-full w-full flex-col gap-5" @submit="submit">
     <div class="grid items-start gap-4 @lg:grid-cols-2">
-      <UFormField
-        name="title"
-        :class="reimbursement && '@lg:col-span-2'"
-        :label="t('expenseForm.fields.title')"
-        required
-      >
+      <UFormField name="title" :class="reimbursement && '@lg:col-span-2'" :label="t('expenseForm.fields.title')">
         <UInput
           v-model="state.title"
           :maxlength="EXPENSE_TITLE_LENGTH.max"
@@ -343,7 +338,7 @@
 
     <!-- Short enough to stay side by side however narrow the form is. -->
     <div class="grid grid-cols-2 items-start gap-4">
-      <UFormField name="amount" :label="t('expenseForm.fields.amount')" required>
+      <UFormField name="amount" :label="t('expenseForm.fields.amount')">
         <UInput
           v-model="state.amount"
           inputmode="decimal"
@@ -357,23 +352,23 @@
         </UInput>
       </UFormField>
 
-      <UFormField name="date" :label="t('expenseForm.fields.date')" required>
+      <UFormField name="date" :label="t('expenseForm.fields.date')">
         <UInput v-model="state.date" type="date" class="w-full" />
       </UFormField>
     </div>
 
     <div v-if="reimbursement" class="grid items-start gap-4 @lg:grid-cols-2">
-      <UFormField name="payerId" :label="t('expenseForm.fields.from')" required>
+      <UFormField name="payerId" :label="t('expenseForm.fields.from')">
         <USelect v-model="state.payerId" :items="participantChoices" class="w-full" data-test="payer" />
       </UFormField>
 
-      <UFormField name="recipientId" :label="t('expenseForm.fields.to')" required>
+      <UFormField name="recipientId" :label="t('expenseForm.fields.to')">
         <USelect v-model="state.recipientId" :items="participantChoices" class="w-full" data-test="recipient" />
       </UFormField>
     </div>
     <section v-else aria-labelledby="payers-title" class="flex flex-col gap-1">
       <div :class="HEADER_CLASS">
-        <h3 id="payers-title" class="text-sm font-medium after:ms-0.5 after:text-error after:content-['*']">
+        <h3 id="payers-title" class="text-sm font-medium">
           {{ t("expenseForm.fields.paidBy") }}
         </h3>
         <URadioGroup
@@ -430,7 +425,7 @@
 
     <section v-if="!reimbursement" aria-labelledby="paid-for-title" class="flex flex-col gap-1">
       <div :class="HEADER_CLASS">
-        <h3 id="paid-for-title" class="text-sm font-medium after:ms-0.5 after:text-error after:content-['*']">
+        <h3 id="paid-for-title" class="text-sm font-medium">
           {{ t("expenseForm.paidFor") }}
         </h3>
         <URadioGroup

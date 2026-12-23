@@ -58,17 +58,11 @@
 
 <template>
   <UForm :schema="schema" :state="state" class="flex flex-col gap-4" @submit="onSubmit">
-    <UFormField
-      v-if="participants.length > 0"
-      name="choice"
-      :label="t('join.who')"
-      :description="t('join.whoHelp')"
-      required
-    >
+    <UFormField v-if="participants.length > 0" name="choice" :label="t('join.who')" :description="t('join.whoHelp')">
       <URadioGroup v-model="state.choice" :items="choices" variant="table" data-test="join-choices" />
     </UFormField>
     <p v-else class="text-sm text-muted" data-test="none-free">{{ t("join.noneFree") }}</p>
-    <UFormField v-if="state.choice === NEW_PARTICIPANT" name="name" :label="t('join.name')" required>
+    <UFormField v-if="state.choice === NEW_PARTICIPANT" name="name" :label="t('join.name')">
       <UInput
         v-model="state.name"
         :maxlength="PARTICIPANT_NAME_LENGTH.max"
