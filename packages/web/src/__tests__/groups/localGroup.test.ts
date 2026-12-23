@@ -16,6 +16,7 @@ import { emptyLocalDatabase } from "../support/localDatabase";
 import {
   listItem,
   mountShellAt,
+  SEVERAL_REQUESTS_WAIT,
   setWindowWidth,
   shellHandlers,
   untilGroupShown,
@@ -356,6 +357,7 @@ describe("group screens", () => {
     setWindowWidth(WIDTHS.large);
     const database = await loadedDatabase();
     const listed: GroupPage = { items: [listItem(GROUP, "0")], nextCursor: null };
+    const deletion = Promise.withResolvers<undefined>();
     let listReads = 0;
     /* The handlers given first win over those of the shell. */
     server.use(
@@ -364,19 +366,26 @@ describe("group screens", () => {
 
         return HttpResponse.json(listReads === 1 ? listed : { items: [], nextCursor: null });
       }),
-      http.get(`${GROUP_URL}/changes`, () => errorResponse(410, "group_deleted")),
+      http.get(`${GROUP_URL}/changes`, async () => {
+        await deletion.promise;
+
+        return errorResponse(410, "group_deleted");
+      }),
       ...shellHandlers(),
     );
 
     const { wrapper } = await mountShellAt(GROUP_PATH, undefined, database);
+    const sidebar = `nav[aria-label="${enUS.nav.label}"]`;
+    await vi.waitFor(() => {
+      expect(wrapper.get(sidebar).text()).toContain(GROUP.title);
+    }, SEVERAL_REQUESTS_WAIT);
+
+    deletion.resolve(undefined);
 
     await vi.waitFor(() => {
       expect(wrapper.text()).toContain(enUS.sync.gone);
-    });
-    await vi.waitFor(() => {
-      expect(listReads).toBe(2);
-    });
-    await flushPromises();
-    expect(wrapper.text()).not.toContain(GROUP.title);
+      expect(wrapper.text()).not.toContain(GROUP.title);
+    }, SEVERAL_REQUESTS_WAIT);
+    expect(listReads).toBe(2);
   });
 });
