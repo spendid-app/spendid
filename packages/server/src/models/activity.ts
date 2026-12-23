@@ -44,8 +44,8 @@ export const activityEntrySchema = z
      * What the entry did, as the write recorded it.
      *
      * Identifiers, names of the changed fields, and for an expense its type, title and amount, a previous amount, the
-     * payers of an expense (`payerIds`, in its order) and the payer and payee of a reimbursement. An entry written by an
-     * older server may lack a field.
+     * payers of an expense (`payerIds`, in its order) and the payer and payee of a reimbursement. An entry written by
+     * an older server may lack a field.
      */
     summary: z.record(z.string(), z.unknown()),
     /** Time of the write. */

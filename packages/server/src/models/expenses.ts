@@ -119,7 +119,7 @@ type LoggedPart = {
 /**
  * What the activity feed shows of an expense: its identifier, kind, title and amount, and who takes part in it.
  *
- * The payers and shares only serve to name the payer and the payee of a reimbursement.
+ * The payers name who paid an expense; with the shares, they name the payer and the payee of a reimbursement.
  */
 export type LoggedExpense = Pick<ExpenseFields, "type" | "title" | "amountMinor"> & {
   readonly id: string;

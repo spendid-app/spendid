@@ -54,8 +54,8 @@ function editSummary(expense: LoggedExpense, edit: ExpenseEdit | undefined): Log
  *
  * The summary keeps the kind, the title and the amount, as a decimal string, so that the row still says what the
  * expense was once the purge of the tombstones removes its data; an expense also names its payers, a reimbursement its
- * payer and its payee, and an edit the changed fields and the amount before it, when the edit changed it. Participants are named by their
- * identifiers only, never by their names.
+ * payer and its payee, and an edit the changed fields and the amount before it, when the edit changed it.
+ * Participants are named by their identifiers only, never by their names.
  *
  * @param expense - Expense as it stands after the write; the deleted version for a delete.
  * @param op - Whether the expense was written or deleted.
