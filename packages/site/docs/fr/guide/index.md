@@ -10,7 +10,7 @@ Choisissez **Créer ou rejoindre** dans la barre latérale, ou **Créer un group
 - **Icône** : facultative. Le bouton à côté du titre ouvre les icônes par catégorie, avec une recherche.
 - **Devise** : tous les montants du groupe sont dans cette devise. Elle peut changer tant que le groupe n'a aucune dépense.
 - **Description** : jusqu'à 1024 caractères, facultative.
-- **Participants** : vous êtes le premier, sous le nom de votre compte. Ajoutez les autres par leur nom ; vous pouvez alors changer votre nom, ou choisir **This is me** sur un autre participant ; deux participants ne peuvent pas porter le même nom, majuscules comprises.
+- **Participants** : vous êtes le premier, sous le nom de votre compte. Ajoutez les autres par leur nom ; vous pouvez alors changer votre nom, ou choisir **This is me** sur un autre participant. Si vous tenez les comptes sans partager les dépenses, appuyez sur **Me** pour n'être aucun des participants : le vôtre peut alors être retiré. Deux participants ne peuvent pas porter le même nom, majuscules comprises.
 
 **Create** l'ouvre. Si la connexion échoue, envoyez à nouveau le formulaire : il ne crée le groupe qu'une fois.
 
@@ -29,7 +29,7 @@ Choisissez une dépense pour ouvrir, dans une fenêtre au-dessus de la liste, sa
 - Un remboursement va d'un participant (**From**) à un autre (**To**), sans catégorie ni répartition.
 - **Title**, **Amount** et **Date** : le montant se tape comme l'écrit votre langue (`42.10` en anglais, `42,10` en français), sans plus de décimales que la devise n'en a. La date est celle du jour par défaut.
 - **Category** et **Description** : facultatives.
-- **Paid by** : vous par défaut. **Several**, à côté du libellé, permet de cocher qui a payé et de donner à chacun son montant, dont la somme doit faire le total.
+- **Paid by** : vous par défaut ; si vous n'êtes aucun des participants, choisissez qui a payé. **Several**, à côté du libellé, permet de cocher qui a payé et de donner à chacun son montant, dont la somme doit faire le total.
 - **Paid for** : cochez les participants concernés, puis choisissez la répartition, à côté du libellé : **Even** (à parts égales), **Shares** (un nombre entier pour chacun, par exemple 2 pour un couple), **Amounts** (dont la somme fait le total) ou **Percentages** (dont la somme fait 100 %). La part de chaque participant s'affiche pendant la saisie, calculée comme le fera le serveur, de même que ce qui reste à répartir ou de combien les montants dépassent.
 
 Les participants archivés ne sont pas proposés pour une nouvelle dépense ; une dépense que vous modifiez garde ceux qu'elle nomme déjà.
@@ -38,7 +38,7 @@ Les participants archivés ne sont pas proposés pour une nouvelle dépense ; un
 
 ## Lire les soldes et rembourser
 
-L'onglet **Balance** donne le solde de chaque participant : ce qu'il a payé moins ce qu'il doit. Un solde positif lui est dû, un solde négatif est ce qu'il doit. En dessous, ou à côté quand l'écran est assez large, **Reimbursements** indique qui paie qui et combien pour ramener chaque solde à zéro ; **All** et **Mine**, à côté du titre, affichent tous les remboursements ou seulement ceux que vous payez ou recevez. Sur une grande fenêtre, le solde s'affiche dans le panneau à côté des dépenses.
+L'onglet **Balance** donne le solde de chaque participant : ce qu'il a payé moins ce qu'il doit. Un solde positif lui est dû, un solde négatif est ce qu'il doit. En dessous, ou à côté quand l'écran est assez large, **Reimbursements** indique qui paie qui et combien pour ramener chaque solde à zéro ; **All** et **Mine**, à côté du titre, affichent tous les remboursements ou seulement ceux que vous payez ou recevez, si vous êtes l'un des participants. Sur une grande fenêtre, le solde s'affiche dans le panneau à côté des dépenses.
 
 **Mark as reimbursed**, sur un remboursement, ouvre le formulaire d'un nouveau remboursement rempli avec ses participants et son montant : baissez le montant pour un paiement partiel, et le reste demeure dans la liste.
 
@@ -53,7 +53,9 @@ Si un autre membre enregistre au même moment un remboursement entre les deux m�
 - Un participant sans compte propose **Archive**, en bouton sur sa ligne ou, quand la place manque, dans son menu **⋯** : le participant n'est plus proposé pour les nouvelles dépenses, mais garde ses dépenses et son solde. Un participant archivé peut être réactivé ; si un participant actif a pris son nom entre-temps, donnez-lui-en un autre.
 - **Delete**, à côté, supprime définitivement un participant, après confirmation. C'est refusé pour un participant qu'une dépense nomme : archivez-le plutôt.
 
-Un participant lié à un compte n'est ni archivé ni supprimé. Le propriétaire du groupe peut choisir **Remove the account** dans son menu : le compte quitte le groupe et n'y a plus accès, et son participant reste, sans compte. Cela demande une connexion ; les autres changements se font aussi hors ligne, et partent avec la synchronisation suivante.
+Un participant lié à un compte n'est ni archivé ni supprimé. Le propriétaire du groupe peut choisir **Remove the account** dans son menu : le compte quitte le groupe et n'y a plus accès, et son participant reste, sans compte. Ce changement et les deux ci-dessous demandent une connexion ; les autres se font aussi hors ligne, et partent avec la synchronisation suivante.
+
+Vous n'êtes pas obligé d'être l'un des participants. **This is not me**, sur votre propre participant, le laisse dans le groupe avec ses dépenses et sans compte ; vous restez membre, avec les mêmes droits. **This is me**, sur un participant actif sans compte, en fait le vôtre. **Other members**, sous les participants, liste les membres qui n'en sont aucun, sous le nom de leur compte. Dans la vue d'ensemble, un tiret remplace votre solde dans un groupe où vous n'êtes pas participant, et le groupe ne compte dans aucun total.
 
 ## Modifier les réglages d'un groupe
 
@@ -66,7 +68,7 @@ Un participant lié à un compte n'est ni archivé ni supprimé. Le propriétair
 
 - **Archive** déplace le groupe dans les groupes archivés de votre vue d'ensemble, pour vous seulement ; **Restore** l'en ressort.
 - **Transfer** fait d'un autre membre le propriétaire du groupe ; vous en restez membre. Seul le propriétaire peut le faire.
-- **Leave** vous retire l'accès au groupe : votre participant reste, sans compte. Les changements faits hors ligne sont d'abord envoyés. Le propriétaire transfère la propriété avant de partir, sauf s'il est le dernier membre.
+- **Leave** vous retire l'accès au groupe : votre participant, si vous en avez un, reste, sans compte. Les changements faits hors ligne sont d'abord envoyés. Le propriétaire transfère la propriété avant de partir, sauf s'il est le dernier membre.
 - **Delete** supprime définitivement le groupe pour tous les membres. Seul le propriétaire peut le faire, en tapant le titre du groupe.
 
 ## Inviter dans le groupe
@@ -90,6 +92,6 @@ Le propriétaire peut choisir **Regenerate the link**, en ligne : l'ancien lien 
 
 Ouvrez le lien d'invitation, ou scannez son QR code. Déjà dans l'application, par exemple dans l'application installée, qui n'a pas de barre d'adresse, choisissez **Join a group** dans la vue d'ensemble, ou **Join with the link** dans la fenêtre qu'ouvre **Create or join** dans la barre latérale, puis collez le lien : **Continue** ouvre la même page que le lien. Un texte qui n'est pas un lien d'invitation de votre serveur est refusé, avec la raison ; le lien d'un autre serveur s'ouvre dans un navigateur. Sans session, connectez-vous ou inscrivez-vous d'abord : l'invitation s'ouvre juste après. Sur un serveur où l'inscription se fait sur invitation, le lien tient lieu de code d'invitation. Si le serveur vous demande de confirmer votre adresse e-mail, faites-le, puis connectez-vous depuis la page où vous vous êtes inscrit, ou ouvrez de nouveau le lien.
 
-Dites ensuite qui vous êtes : l'un des participants sans compte, ou **Someone else** pour ajouter un participant à votre nom. **Join** ouvre le groupe. Si une autre personne a pris le même participant entre-temps, choisissez de nouveau. Un membre qui ouvre le lien arrive directement dans le groupe.
+Dites ensuite qui vous êtes : l'un des participants sans compte, **Someone else** pour ajouter un participant à votre nom, ou **None of them** pour gérer le groupe sans partager ses dépenses. **Join** ouvre le groupe. Si une autre personne a pris le même participant entre-temps, choisissez de nouveau. Un membre qui ouvre le lien arrive directement dans le groupe.
 
 Un lien qui ne fonctionne plus a été remplacé par le propriétaire du groupe : demandez le lien actuel à un membre.

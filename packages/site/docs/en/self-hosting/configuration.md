@@ -84,7 +84,7 @@ Set both or neither. Without them, no e-mail is sent: addresses are not verified
 | Variable                    | Default       | Min | Max       | Role                                        |
 | --------------------------- | ------------- | --- | --------- | ------------------------------------------- |
 | `STORAGE_DIR`               | `/data/media` |     |           | Folder of the attachments and photos        |
-| `LIMIT_PARTICIPANTS`        | `100`         | `1` | `1000`    | Participants per group                      |
+| `LIMIT_PARTICIPANTS`        | `100`         | `1` | `1000`    | Participants per group, and members         |
 | `LIMIT_EXPENSES`            | `10000`       | `1` | `1000000` | Expenses per group                          |
 | `LIMIT_PHOTOS_PER_EXPENSE`  | `5`           | `1` | `20`      | Photos per expense                          |
 | `LIMIT_PHOTO_MB`            | `5`           | `1` | `20`      | Size of a photo, in MiB                     |
