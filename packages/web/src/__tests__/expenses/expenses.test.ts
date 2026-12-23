@@ -55,6 +55,7 @@ function entryOf(seq: number, expense: Expense, actor: ActivityPerson | null, at
     op: "upsert",
     actor: actor === null ? null : { id: actor.id, name: actor.name },
     member: null,
+    bySomeoneElse: false,
     participants: [],
     summary: {},
     at,

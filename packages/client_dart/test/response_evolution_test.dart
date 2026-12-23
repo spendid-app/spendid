@@ -52,7 +52,8 @@ void main() {
       final page = ActivityPage.fromJson(
         decodeObject(
           '{"entries":[{"seq":2,"entity":"comment","entityId":"$id","op":"resolve",'
-          '"actor":{"id":"$id","name":"${'n' * 500}"},"member":{"id":null,"name":"Eve"},"participants":[],'
+          '"actor":{"id":"$id","name":"${'n' * 500}"},"member":{"id":null,"name":"Eve"},'
+          '"bySomeoneElse":true,"participants":[],'
           '"summary":{"mentionIds":["$id"]},"at":"2026-05-01T10:00:00.000Z"}],"nextBefore":2}',
         ),
       );
@@ -76,6 +77,7 @@ void main() {
           '{"items":[{$group,"summary":{"balanceMinor":"-9007199254740993","totalSpentMinor":"9007199254740993",'
           '"activeParticipantCount":7,"activeParticipants":[${List.filled(7, '{"id":"$id","name":"${'n' * 500}"}').join(',')}],'
           '"latestActivity":{"seq":2,"entity":"comment","entityId":"$id","op":"resolve","actor":null,"member":null,'
+          '"bySomeoneElse":false,'
           '"participants":[],"summary":{},"at":"2026-05-01T10:00:00.000Z"}}},'
           '{$group,"summary":{"balanceMinor":null,"totalSpentMinor":"0","activeParticipantCount":0,'
           '"activeParticipants":[],"latestActivity":null}}],"nextCursor":null}',

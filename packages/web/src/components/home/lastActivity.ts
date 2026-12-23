@@ -1,4 +1,4 @@
-import type { ActivityEntry, ActivityParticipant, ActivityPerson } from "@spendid/client";
+import type { ActivityEntry, ActivityParticipant } from "@spendid/client";
 import { formatInstantDay } from "../../lib/dates";
 import { formatMinor } from "../../lib/money";
 
@@ -142,11 +142,6 @@ function expenseSentence(entry: ActivityEntry, date: string, format: ActivityFor
   return paid ?? authorSentence(entry, parts, format.t);
 }
 
-/** Whether two people of an entry are the same one; accounts linked to no participant only differ by their names. */
-function isSamePerson(first: ActivityPerson, second: ActivityPerson | null): boolean {
-  return first.id === second?.id && first.name === second.name;
-}
-
 /** Says which participant a member became, or which one they were when they are now none of them. */
 function linkSentence(entry: ActivityEntry, date: string, t: ActivityTranslate): string {
   const { participantId, previousParticipantId } = entry.summary;
@@ -160,22 +155,22 @@ function linkSentence(entry: ActivityEntry, date: string, t: ActivityTranslate):
 }
 
 /**
- * Describes a change of a membership: a member who joined, left or was removed, became the owner or changed participant.
+ * Describes a change of a membership: a member who joined, left, was removed, became the owner or changed participant.
  *
  * A member whose account someone else took out of the group was removed by them.
  *
  * @returns The sentence, `undefined` for another change of role and for a removed member deleted since.
  */
 function membershipSentence(entry: ActivityEntry, date: string, t: ActivityTranslate): string | undefined {
-  const { actor, member } = entry;
+  const { member } = entry;
   const named = { member: member?.name ?? t("home.activity.someone", {}), date };
 
   if (entry.op === "delete") {
-    if (actor === null || isSamePerson(actor, member)) {
+    if (!entry.bySomeoneElse) {
       return t("home.activity.left", named);
     }
 
-    return member === null ? undefined : t("home.activity.removed", { ...named, actor: actor.name });
+    return member === null ? undefined : t("home.activity.removed", { ...named, actor: actorName(entry, t) });
   }
 
   const { fields, role } = entry.summary;

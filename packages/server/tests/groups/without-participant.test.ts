@@ -44,8 +44,8 @@ describe.each(DATABASE_KINDS)("members who are none of the participants on %s", 
   let owner: TestAccount;
   let member: TestAccount;
 
-  async function createWithoutParticipant(id = nextId()): Promise<Group> {
-    const response = await requestAs(app, "POST", `${API_PREFIX}/groups`, owner.token, {
+  async function createWithoutParticipant(id = nextId(), creator = owner): Promise<Group> {
+    const response = await requestAs(app, "POST", `${API_PREFIX}/groups`, creator.token, {
       id,
       title: "Trip",
       currencyCode: "EUR",
@@ -70,8 +70,8 @@ describe.each(DATABASE_KINDS)("members who are none of the participants on %s", 
     return participantListSchema.parse(await jsonOf(response, 200));
   }
 
-  async function entriesOf(groupId: string): Promise<ActivityEntry[]> {
-    const response = await requestAs(app, "GET", groupPath(groupId, "/activity"), owner.token);
+  async function entriesOf(groupId: string, reader = owner): Promise<ActivityEntry[]> {
+    const response = await requestAs(app, "GET", groupPath(groupId, "/activity"), reader.token);
 
     return activityPageSchema.parse(await jsonOf(response, 200)).entries;
   }
@@ -341,6 +341,33 @@ describe.each(DATABASE_KINDS)("members who are none of the participants on %s", 
       ]);
       expect(JSON.stringify(entries)).not.toContain(leaving.userId);
       expect(JSON.stringify(entries)).not.toContain("Leaving Lou");
+    });
+
+    test("tells a member who was removed from one who left, even under the name of who removed them", async () => {
+      const [first, second, third] = [
+        await signUpAccount(app, database, "First Sam"),
+        await signUpAccount(app, database, "Second Sam"),
+        await signUpAccount(app, database, "Third Sam"),
+      ];
+      await Promise.all(
+        [first, second, third].map(({ token }) =>
+          requestAs(app, "PATCH", `${API_PREFIX}/users/me`, token, { displayName: "Sam" }),
+        ),
+      );
+      const group = await createWithoutParticipant(nextId(), first);
+
+      await joinWithoutParticipant(app, second, group.invitationToken);
+      await joinWithoutParticipant(app, third, group.invitationToken);
+      await requestAs(app, "POST", groupPath(group.id, "/leave"), second.token);
+      await requestAs(app, "DELETE", groupPath(group.id, `/members/${third.userId}`), first.token);
+
+      const sam = { id: null, name: "Sam" };
+
+      expect((await entriesOf(group.id, first)).slice(0, 3)).toMatchObject([
+        { op: "delete", actor: sam, member: sam, bySomeoneElse: true },
+        { op: "delete", actor: sam, member: sam, bySomeoneElse: false },
+        { op: "upsert", actor: sam, member: sam, bySomeoneElse: false },
+      ]);
     });
 
     test("reads no payment method, even of a participant who is owed money", async () => {

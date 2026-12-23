@@ -58,6 +58,13 @@ export const activityEntrySchema = z
      */
     member: z.union([activityPersonSchema, z.null()]),
     /**
+     * Whether another account than the member's changed the membership, as when the owner removes a member.
+     *
+     * The names do not tell it: two accounts linked to no participant may have the same one. `false` for an entry about
+     * anything else, and for a job, which writes the leaving of a deleted account.
+     */
+    bySomeoneElse: z.boolean(),
+    /**
      * Participants that the summary names, and the participant of a participant entry, each once.
      *
      * The summary names them in `participantId`, `previousParticipantId`, `payerId`, `payeeId` and `payerIds`; one

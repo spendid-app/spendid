@@ -267,6 +267,11 @@ function nameOf(person: PersonRef | undefined, names: Names): ActivityPerson | n
   return name === undefined ? null : { id: null, name };
 }
 
+/** Whether another account than that of the membership of an entry wrote it; the entity of the row is that account. */
+function isBySomeoneElse({ entity, entityId, actorUserId }: LoggedChange): boolean {
+  return entity === "membership" && actorUserId !== null && actorUserId !== entityId;
+}
+
 /**
  * Writes an entry of the activity, naming its participants as they stand now.
  *
@@ -280,6 +285,7 @@ function toActivityEntry(read: ReadEntry, names: Names): ActivityEntry {
     op: read.entry.op,
     actor: nameOf(read.actor, names),
     member: nameOf(read.member, names),
+    bySomeoneElse: isBySomeoneElse(read.entry),
     participants: read.namedIds.flatMap((id) => names.participants.get(id) ?? []),
     summary: read.summary,
     at: isoTime(read.entry.createdAt),

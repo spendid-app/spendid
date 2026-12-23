@@ -1093,6 +1093,9 @@
               }
             ]
           },
+          "bySomeoneElse": {
+            "type": "boolean"
+          },
           "participants": {
             "type": "array",
             "items": {
@@ -1115,6 +1118,7 @@
           "op",
           "actor",
           "member",
+          "bySomeoneElse",
           "participants",
           "summary",
           "at"

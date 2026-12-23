@@ -39,6 +39,7 @@ const ITALY_ITEM: GroupListItem = {
       op: "upsert",
       actor: { id: "01900000-0000-7000-8000-000000000012", name: "Ben" },
       member: null,
+      bySomeoneElse: false,
       participants: [ANNA],
       summary: { type: "expense", title: "Groceries", amountMinor: "4200", payerIds: [ANNA.id] },
       at: "2026-12-02T10:00:00.000Z",

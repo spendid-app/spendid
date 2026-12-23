@@ -265,6 +265,7 @@ export const zActivityEntry = z.object({
     op: z.enum(['upsert', 'delete']).or(z.string()),
     actor: zActivityPerson.nullable(),
     member: zActivityPerson.nullable(),
+    bySomeoneElse: z.boolean(),
     participants: z.array(zActivityParticipant),
     summary: z.record(z.string(), z.unknown()),
     at: z.iso.datetime()

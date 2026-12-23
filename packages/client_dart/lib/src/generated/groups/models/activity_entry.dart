@@ -13,6 +13,7 @@ class ActivityEntry {
     required this.op,
     required this.actor,
     required this.member,
+    required this.bySomeoneElse,
     required this.participants,
     required this.summary,
     required this.at,
@@ -36,6 +37,7 @@ class ActivityEntry {
       op: ActivityEntryOp.fromJson(json["op"]),
       actor: json["actor"] == null ? null : ActivityPerson.fromJson(json["actor"] as Map<String, Object?>),
       member: json["member"] == null ? null : ActivityPerson.fromJson(json["member"] as Map<String, Object?>),
+      bySomeoneElse: json["bySomeoneElse"] as bool,
       participants: (json["participants"] as List<Object?>)
           .map((item) => ActivityParticipant.fromJson(item as Map<String, Object?>))
           .toList(),
@@ -60,6 +62,8 @@ class ActivityEntry {
 
   final ActivityPerson? member;
 
+  final bool bySomeoneElse;
+
   final List<ActivityParticipant> participants;
 
   final Map<String, Object?> summary;
@@ -73,6 +77,7 @@ class ActivityEntry {
     "op",
     "actor",
     "member",
+    "bySomeoneElse",
     "participants",
     "summary",
     "at",
@@ -89,6 +94,7 @@ class ActivityEntry {
     "op": this.op.toJson(),
     "actor": this.actor?.toJson(),
     "member": this.member?.toJson(),
+    "bySomeoneElse": this.bySomeoneElse,
     "participants": this.participants.map((item) => item.toJson()).toList(),
     "summary": this.summary.map((key, item) => MapEntry(key, item)),
     "at": this.at.toUtc().toIso8601String(),

@@ -242,6 +242,7 @@ export type ActivityEntry = {
     op: 'upsert' | 'delete' | (string & {});
     actor: ActivityPerson | null;
     member: ActivityPerson | null;
+    bySomeoneElse: boolean;
     participants: Array<ActivityParticipant>;
     summary: {
         [key: string]: unknown;

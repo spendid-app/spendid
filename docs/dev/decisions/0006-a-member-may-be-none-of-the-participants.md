@@ -53,6 +53,8 @@ copy of `Group.participantId` goes stale.
 **Activity.** `actor` is `{id, name}` with a `null` `id` for an account without a participant at the time of the write.
 An entry about a membership also carries `member`, of the same shape, and its `entityId` is `null` when the account had
 no participant. The name is read with the page, never written in the log, so that deleting the account still erases it.
+Two accounts without a participant may have the same name, so `bySomeoneElse` says whether another account than the
+member's changed the membership, without any account identifier: it tells a removal from a leaving.
 
 **Members without a participant** are listed under the participants, by display name, for every member; the owner
 removes their account or transfers the ownership to them there and in the settings, as for any member.

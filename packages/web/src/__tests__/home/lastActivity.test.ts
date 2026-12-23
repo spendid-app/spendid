@@ -26,6 +26,7 @@ function entry(fields: Partial<ActivityEntry>): ActivityEntry {
     op: "upsert",
     actor: BEN,
     member: null,
+    bySomeoneElse: false,
     participants: [],
     summary: GROCERIES,
     at: "2026-12-02T10:00:00.000Z",
@@ -144,13 +145,19 @@ describe("last activity sentence", () => {
   });
 
   test("names who removed a member from the group", () => {
-    expect(lastActivitySentence(membershipOfAnna({ op: "delete", actor: BEN }), FORMAT)).toBe(
+    expect(lastActivitySentence(membershipOfAnna({ op: "delete", actor: BEN, bySomeoneElse: true }), FORMAT)).toBe(
       "Ben removed Anna from the group on Dec 2, 2026",
     );
   });
 
   test("does not name the author instead of a member deleted since", () => {
-    const removal = membershipOfAnna({ op: "delete", actor: BEN, member: null, participants: [BEN] });
+    const removal = membershipOfAnna({
+      op: "delete",
+      actor: BEN,
+      bySomeoneElse: true,
+      member: null,
+      participants: [BEN],
+    });
 
     expect(lastActivitySentence(removal, FORMAT)).toBe("Ben edited the group on Dec 2, 2026");
   });
@@ -158,8 +165,19 @@ describe("last activity sentence", () => {
   test("names the account of a member who is none of the participants", () => {
     expect(lastActivitySentence(membershipOfEve({}), FORMAT)).toBe("Eve joined the group on Dec 2, 2026");
     expect(lastActivitySentence(membershipOfEve({ op: "delete" }), FORMAT)).toBe("Eve left the group on Dec 2, 2026");
-    expect(lastActivitySentence(membershipOfEve({ op: "delete", actor: FRED }), FORMAT)).toBe(
+    expect(lastActivitySentence(membershipOfEve({ op: "delete", actor: FRED, bySomeoneElse: true }), FORMAT)).toBe(
       "Fred removed Eve from the group on Dec 2, 2026",
+    );
+  });
+
+  test("tells a removal from a leaving when the two members have the same name, or when nothing names its author", () => {
+    const removal = { op: "delete", bySomeoneElse: true } as const;
+
+    expect(lastActivitySentence(membershipOfEve(removal), FORMAT)).toBe(
+      "Eve removed Eve from the group on Dec 2, 2026",
+    );
+    expect(lastActivitySentence(membershipOfEve({ ...removal, actor: null }), FORMAT)).toBe(
+      "Someone removed Eve from the group on Dec 2, 2026",
     );
   });
 
