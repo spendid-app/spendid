@@ -10,8 +10,11 @@ import { readFirstActiveParticipants, readTotalsSpent } from "../../repositories
 import type { RankedParticipant } from "../../repositories/group-summaries";
 import { nameEntries } from "../activity/activity-naming";
 
+/** Group to summarize, as the account sees it. */
+type SummarizedGroup = Pick<Group, "id" | "participantId">;
+
 /** Finds the summary of a group of the page whose summaries were read. */
-export type GroupSummaryOf = (groupId: string) => GroupSummary;
+export type GroupSummaryOf = (group: SummarizedGroup) => GroupSummary;
 
 /**
  * Reads the newest entry of the activity of each of some groups, as the activity route writes it.
@@ -59,11 +62,10 @@ function firstParticipantsByGroup(participants: readonly RankedParticipant[]): M
 export async function readGroupSummaries(
   executor: Executor,
   userId: string,
-  groups: readonly Pick<Group, "id" | "participantId">[],
+  groups: readonly SummarizedGroup[],
   known: KnownValues,
 ): Promise<GroupSummaryOf> {
   const groupIds = groups.map((group) => group.id);
-  const withoutBalance = new Set(groups.filter((group) => group.participantId === null).map((group) => group.id));
   const balances = new Map(
     (await readMemberBalances(executor, userId, groupIds)).map((balance) => [balance.groupId, balance.amount]),
   );
@@ -71,11 +73,11 @@ export async function readGroupSummaries(
   const participants = firstParticipantsByGroup(await readFirstActiveParticipants(executor, groupIds));
   const latest = await readLatestActivities(executor, groupIds, known);
 
-  return function summaryOf(groupId: string): GroupSummary {
+  return function summaryOf({ id: groupId, participantId }: SummarizedGroup): GroupSummary {
     const groupParticipants = participants.get(groupId) ?? [];
 
     return {
-      balanceMinor: withoutBalance.has(groupId) ? null : (balances.get(groupId) ?? 0n).toString(),
+      balanceMinor: participantId === null ? null : (balances.get(groupId) ?? 0n).toString(),
       totalSpentMinor: (totals.get(groupId) ?? 0n).toString(),
       activeParticipantCount: groupParticipants[0]?.activeCount ?? 0,
       activeParticipants: groupParticipants.map(({ id, name }) => ({ id, name })),

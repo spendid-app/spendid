@@ -1,5 +1,6 @@
 import { z } from "@hono/zod-openapi";
 import { DISPLAY_NAME_LENGTH } from "@spendid/shared";
+import { clientIdSchema } from "./fields";
 import { groupParamsSchema } from "./groups";
 
 /** Path of a route about one member of a group. */
@@ -8,7 +9,7 @@ export const memberParamsSchema = groupParamsSchema.extend({ userId: z.uuid() })
 /** Participant that a member of a group links their account to. */
 export const memberParticipantSchema = z
   .object({
-    participantId: z.uuid().toLowerCase(),
+    participantId: clientIdSchema,
   })
   .openapi("MemberParticipant");
 

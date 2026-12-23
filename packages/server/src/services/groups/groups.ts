@@ -53,7 +53,7 @@ export async function listGroups(
     log.debug("A page of the groups of an account is read.", { userId, groups: items.length });
 
     return {
-      items: items.map((group) => Object.assign(group, { summary: summaryOf(group.id) })),
+      items: items.map((group) => Object.assign(group, { summary: summaryOf(group) })),
       nextCursor: hasMore && last !== undefined ? last.id : null,
     };
   });

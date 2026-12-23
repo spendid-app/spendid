@@ -19,7 +19,7 @@ import {
   trimmedTextSchema,
 } from "./fields";
 import type { PageQuery } from "./fields";
-import { participantSchema } from "./participants";
+import { participantSchema, withoutParticipantSchema } from "./participants";
 
 export const groupTitleSchema = trimmedTextSchema("title", GROUP_TITLE_LENGTH);
 
@@ -35,7 +35,7 @@ export const groupCreateSchema = z
     icon: iconSchema.nullable().default(null),
     currencyCode: currencyCodeSchema,
     /** Whether the creator is none of the participants; left out, a participant named after them is created. */
-    withoutParticipant: z.boolean().optional(),
+    withoutParticipant: withoutParticipantSchema,
   })
   .openapi("GroupCreate");
 

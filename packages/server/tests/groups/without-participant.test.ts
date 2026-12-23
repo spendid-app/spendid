@@ -31,8 +31,10 @@ import {
   roles,
 } from "../support/group-api";
 import type { LinkedGroup } from "../support/group-api";
+import { insertNewParticipant } from "../support/group-rows";
 import { fixedIdSequence } from "../support/ids";
 import { jsonOf } from "../support/json-response";
+import { debtGroup, participantPaymentMethodsPath } from "../support/payment-method-api";
 import { expenseUpsert, participantDelete, postMutations } from "../support/sync-api";
 import { LONG_SETUP_TIMEOUT_MS } from "../support/timeouts";
 
@@ -240,11 +242,7 @@ describe.each(DATABASE_KINDS)("members who are none of the participants on %s", 
       const group = await createWithoutParticipant();
 
       await joinWithoutParticipant(app, member, group.invitationToken);
-      const freeId = nextId();
-      await database.db
-        .insertInto("participants")
-        .values({ id: freeId, group_id: group.id, name: "Free", name_key: "free" })
-        .execute();
+      const freeId = await insertNewParticipant(database.db, group.id, { name: "Free" }, nextId);
 
       const responses = await Promise.all([
         requestParticipantLink(app, owner, group.id, freeId),
@@ -371,17 +369,16 @@ describe.each(DATABASE_KINDS)("members who are none of the participants on %s", 
     });
 
     test("reads no payment method, even of a participant who is owed money", async () => {
-      const [group, token] = await ownerGroup(app, database.db, owner, nextId());
-      const { participantId } = await joinAs(app, member, token, { newParticipantName: "Marco" });
-
-      await postMutations(app, owner, group.id, [
-        expenseUpsert(nextId, nextId(), evenExpense(group.participantId, [participantId], 900)),
-      ]);
-
-      const path = groupPath(group.id, `/participants/${group.participantId}/payment-methods`);
+      const { groupId, creditorParticipantId } = await debtGroup(
+        app,
+        database.db,
+        { creditor: owner, debtor: member },
+        { groupId: nextId(), expenseId: nextId() },
+      );
+      const path = participantPaymentMethodsPath(groupId, creditorParticipantId);
       const asDebtor = await requestAs(app, "GET", path, member.token);
 
-      await requestParticipantLink(app, member, group.id, null);
+      await requestParticipantLink(app, member, groupId, null);
 
       const asBystander = await requestAs(app, "GET", path, member.token);
 

@@ -30,10 +30,11 @@ type ParticipantLink = {
   readonly member: boolean;
 };
 
-/** An account of an entry: the participant it was linked to then, or the account itself when it was linked to none. */
-type PersonRef =
-  | { readonly kind: "participant"; readonly participantId: string }
-  | { readonly kind: "account"; readonly userId: string };
+/** An account of an entry, with the participant it was linked to then, `null` for none. */
+type PersonRef = {
+  readonly userId: string;
+  readonly participantId: string | null;
+};
 
 /** Finds who is behind an entry of the log, `undefined` for a job. */
 type ActorOf = (entry: LoggedChange) => PersonRef | undefined;
@@ -69,10 +70,6 @@ type GroupReadEntry<Row extends GroupLoggedChange> = {
   readonly row: Row;
   readonly read: ReadEntry;
 };
-
-function personRef(userId: string, participantId: string | null): PersonRef {
-  return participantId === null ? { kind: "account", userId } : { kind: "participant", participantId };
-}
 
 function toLink(row: MembershipLogRow): ParticipantLink | undefined {
   const summary = membershipSummarySchema.safeParse(JSON.parse(row.summary));
@@ -128,7 +125,7 @@ function actorFinder(rows: readonly MembershipLogRow[]): ActorOf {
 
     const link = linkAt(linksByAccount.get(entry.actorUserId) ?? [], entry.seq);
 
-    return link === undefined ? undefined : personRef(entry.actorUserId, link.participantId);
+    return link === undefined ? undefined : { userId: entry.actorUserId, participantId: link.participantId };
   };
 }
 
@@ -182,7 +179,7 @@ function subjectOf(
 
   const { participantId } = read.data;
 
-  return { entityId: participantId, member: personRef(entry.entityId, participantId) };
+  return { entityId: participantId, member: { userId: entry.entityId, participantId } };
 }
 
 /**
@@ -231,14 +228,14 @@ function peopleOf(entries: readonly ReadEntry[]): PersonRef[] {
 
 /** Lists the participants that some entries name, their actors included, each once. */
 function namedParticipantIdsOf(entries: readonly ReadEntry[]): string[] {
-  const people = peopleOf(entries).flatMap((person) => (person.kind === "participant" ? [person.participantId] : []));
+  const people = peopleOf(entries).flatMap((person) => listIfPresent(person.participantId));
 
   return [...new Set([...people, ...entries.flatMap((read) => read.namedIds)])];
 }
 
 /** Lists the accounts linked to no participant that some entries name, each once. */
 function namedAccountIdsOf(entries: readonly ReadEntry[]): string[] {
-  return [...new Set(peopleOf(entries).flatMap((person) => (person.kind === "account" ? [person.userId] : [])))];
+  return [...new Set(peopleOf(entries).flatMap((person) => (person.participantId === null ? [person.userId] : [])))];
 }
 
 function participantsByGroup(
@@ -258,7 +255,7 @@ function nameOf(person: PersonRef | undefined, names: Names): ActivityPerson | n
     return null;
   }
 
-  if (person.kind === "participant") {
+  if (person.participantId !== null) {
     return names.participants.get(person.participantId) ?? null;
   }
 

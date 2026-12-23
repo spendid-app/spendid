@@ -1,5 +1,6 @@
 import { z } from "@hono/zod-openapi";
 import { PARTICIPANT_NAME_LENGTH } from "@spendid/shared";
+import { countTrue } from "../utils/sequence";
 import { baseRevSchema, clientIdSchema, creationBaseRevSchema, mutationIdSchema, trimmedTextSchema } from "./fields";
 
 /** Name of a participant that a client sends, trimmed. */
@@ -25,10 +26,10 @@ export function givesOneChoice(choice: ParticipantChoice): boolean {
     choice.withoutParticipant === true,
   ];
 
-  return given.filter(Boolean).length === 1;
+  return countTrue(given) === 1;
 }
 
-/** Whether an account joins or imports a group without being one of its participants. */
+/** Whether an account creates, joins or imports a group without being one of its participants. */
 export const withoutParticipantSchema = z.boolean().optional();
 
 /** Participant of a group, as the clients read it. */

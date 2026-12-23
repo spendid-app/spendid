@@ -10,12 +10,10 @@ import { countParticipants, isParticipantNameTaken } from "../../repositories/pa
 import { insertParticipant } from "../../repositories/participant-writes";
 import { ApiError } from "../../utils/errors";
 import { createLogger } from "../../utils/logger";
-import { listIfPresent } from "../../utils/sequence";
 import { runGroupWrite } from "./group-writes";
 import { readMemberGroup } from "./groups";
-import { appendLogEntries } from "./log-entries";
+import { appendLogEntries, logEntry } from "./log-entries";
 import { membershipLogEntry } from "./membership-log";
-import { upsertEntries } from "./new-group";
 import { assertClaimable } from "./participant-claim";
 
 const log = createLogger("groups");
@@ -28,8 +26,7 @@ export type JoinLimits = {
 
 /** Participant that an account joining a group gets linked to. */
 type ChosenParticipant = {
-  /** `null` for an account that is none of the participants. */
-  readonly id: string | null;
+  readonly id: string;
   /** Whether the join created it, rather than claiming an existing one. */
   readonly created: boolean;
 };
@@ -45,8 +42,8 @@ async function assertNotMember(trx: Transaction<Database>, groupId: string, user
  *
  * The limit of participants does not bound the members who are none of them, whom a leaked link could add without end.
  */
-async function assertRoomForMember(trx: Transaction<Database>, groupId: string, limits: JoinLimits): Promise<void> {
-  if ((await countMembers(trx, groupId)) >= limits.participantsPerGroup) {
+function assertRoomForMember(memberCount: number, limits: JoinLimits): void {
+  if (memberCount >= limits.participantsPerGroup) {
     throw new ApiError("limit_reached", "The group already has the maximum number of members.");
   }
 }
@@ -72,12 +69,13 @@ async function createParticipant(
   return { id, created: true };
 }
 
+/** Claims or creates the participant of a join, `null` for an account that is none of them. */
 async function chooseParticipant(
   trx: Transaction<Database>,
   groupId: string,
   choice: InvitationJoin,
   limits: JoinLimits,
-): Promise<ChosenParticipant> {
+): Promise<ChosenParticipant | null> {
   if (choice.participantId !== undefined) {
     await assertClaimable(trx, groupId, choice.participantId);
 
@@ -88,26 +86,7 @@ async function chooseParticipant(
     return await createParticipant(trx, groupId, choice.newParticipantName, limits);
   }
 
-  return { id: null, created: false };
-}
-
-/**
- * Makes the account a member, linked to its participant if any.
- *
- * The first account of a group without members becomes its owner.
- */
-async function addMember(
-  trx: Transaction<Database>,
-  groupId: string,
-  userId: string,
-  participantId: string | null,
-  now: number,
-): Promise<MemberRole> {
-  const role: MemberRole = (await countMembers(trx, groupId)) === 0 ? "owner" : "member";
-
-  await insertMembership(trx, { groupId, userId, participantId, role, joinedAt: now });
-
-  return role;
+  return null;
 }
 
 /**
@@ -146,14 +125,20 @@ export async function joinGroup(
         const { trx } = scope;
 
         await assertNotMember(trx, groupId, userId);
-        await assertRoomForMember(trx, groupId, limits);
+
+        const memberCount = await countMembers(trx, groupId);
+
+        assertRoomForMember(memberCount, limits);
 
         const participant = await chooseParticipant(trx, groupId, choice, limits);
-        const role = await addMember(trx, groupId, userId, participant.id, now);
+        const participantId = participant?.id ?? null;
+        const role: MemberRole = memberCount === 0 ? "owner" : "member";
+
+        await insertMembership(trx, { groupId, userId, participantId, role, joinedAt: now });
 
         await appendLogEntries(trx, groupId, [
-          ...(participant.created ? upsertEntries("participant", listIfPresent(participant.id), scope.log) : []),
-          membershipLogEntry(userId, { op: "upsert", participantId: participant.id, role }, scope.log),
+          ...(participant?.created === true ? [logEntry("participant", participant.id, "upsert", scope.log)] : []),
+          membershipLogEntry(userId, { op: "upsert", participantId, role }, scope.log),
         ]);
 
         return await readMemberGroup(trx, groupId, userId);
