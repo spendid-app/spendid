@@ -98,13 +98,7 @@
     </UDropdownMenu>
     <!-- On a phone, the participants section offers to invite, and the add button floats over the expenses. -->
     <template v-if="!phone">
-      <UButton
-        :label="participantsLabel"
-        :aria-label="participantsLabel"
-        color="neutral"
-        variant="outline"
-        @click="emit('openParticipants')"
-      >
+      <UButton :label="participantsLabel" color="neutral" variant="outline" @click="emit('openParticipants')">
         <template #leading>
           <UAvatarGroup :max="HEADER_INITIALS_MAX" size="2xs" aria-hidden="true" data-test="initials">
             <UAvatar v-for="{ id, name } in participants" :key="id" :alt="name" />

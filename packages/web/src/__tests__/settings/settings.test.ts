@@ -448,7 +448,10 @@ describe("actions without a connection", () => {
 
     await press("delete-group");
 
-    expect(screen().get('[data-test="delete-group"]').attributes("aria-label")).toBe(TEXTS.offline);
+    expect(screen().get('[data-test="delete-group"]').attributes()).toMatchObject({
+      "aria-label": TEXTS.delete,
+      "aria-description": TEXTS.offline,
+    });
     expect(screen().find('[data-test="typed-title"]').exists()).toBe(false);
 
     onLine.mockReturnValue(true);

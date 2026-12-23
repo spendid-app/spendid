@@ -10,7 +10,7 @@ import type {
 } from "@spendid/client";
 import { DOMWrapper, flushPromises, type VueWrapper } from "@vue/test-utils";
 import { http, HttpResponse } from "msw";
-import { afterEach, describe, expect, test, vi } from "vitest";
+import { afterEach, describe, expect, onTestFinished, test, vi } from "vitest";
 import enUS from "../../locales/en-US.json";
 import type { LocalDatabase } from "../../sync/database";
 import { readGroupView } from "../../sync/projection";
@@ -907,6 +907,24 @@ describe("inviting to a group", () => {
     expect(screen().find('[data-test="invitation-qr"] path').attributes("d")).not.toBe("");
     expect(screen().find('[data-test="regenerate-invitation"]').exists()).toBe(false);
     expect(screen().find('[data-test="participant"]').exists()).toBe(false);
+  });
+
+  test("names the button that copies the link by what it shows, before and after the copy", async () => {
+    // The test environment has no command that copies, on which the button falls back.
+    Object.defineProperty(document, "execCommand", { configurable: true, value: vi.fn() });
+    onTestFinished(() => {
+      Reflect.deleteProperty(document, "execCommand");
+    });
+    await openInvite(await databaseWith());
+    const button = screen().get('[data-test="copy-invitation"]');
+    expect(button.attributes("aria-label")).toBe(enUS.invitation.copyLink);
+
+    await button.trigger("click");
+
+    await vi.waitFor(() => {
+      expect(button.text()).toBe(enUS.invitation.copied);
+    });
+    expect(button.attributes("aria-label")).toBe(enUS.invitation.copied);
   });
 
   test("copies the QR code as an image", async () => {

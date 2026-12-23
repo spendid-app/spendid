@@ -901,6 +901,19 @@ describe("deletion of the account", () => {
     expect(await database.outbox.count()).toBe(1);
   });
 
+  test("is asked for with a button named by its text, as the password is changed", async () => {
+    await openAccount();
+
+    expect(screen().get('[data-test="change-password"]').attributes()).toMatchObject({
+      "aria-label": TEXTS.changePassword,
+      "aria-description": enUS.auth.fields.password,
+    });
+    expect(screen().get('[data-test="delete-account"]').attributes()).toMatchObject({
+      "aria-label": TEXTS.delete,
+      "aria-description": TEXTS.deleteTitle,
+    });
+  });
+
   test("cannot be asked for offline", async () => {
     await openAccount();
     vi.spyOn(navigator, "onLine", "get").mockReturnValue(false);
@@ -910,7 +923,10 @@ describe("deletion of the account", () => {
     await press("delete-account");
 
     expect(screen().find('[role="dialog"]').exists()).toBe(false);
-    expect(screen().get('[data-test="delete-account"]').attributes("aria-label")).toBe(enUS.settings.offline);
+    expect(screen().get('[data-test="delete-account"]').attributes()).toMatchObject({
+      "aria-label": TEXTS.delete,
+      "aria-description": enUS.settings.offline,
+    });
     vi.restoreAllMocks();
     window.dispatchEvent(new Event("online"));
   });

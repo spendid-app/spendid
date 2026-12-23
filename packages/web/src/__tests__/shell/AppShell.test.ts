@@ -360,7 +360,7 @@ describe("account settings", () => {
     await vi.waitFor(() => {
       expect(router.currentRoute.value.fullPath).toBe(ITALY_EXPENSES);
       expect(openDialog()).toBeNull();
-      expect(document.activeElement?.getAttribute("aria-label")).toBe(enUS.nav.account);
+      expect(document.activeElement?.hasAttribute("data-account-menu")).toBe(true);
     });
   });
 
@@ -386,17 +386,25 @@ describe("account menu", () => {
     const wrapper = await mountAtWidth(WIDTHS.large, "/");
 
     await vi.waitFor(() => {
-      const button = wrapper.get(`button[aria-label="${enUS.nav.account}"]`);
+      const button = wrapper.get("[data-account-menu]");
 
       expect(button.text()).toContain(PROFILE.displayName);
       expect(button.text()).toContain(PROFILE.email);
+      // Its text names it: another name would hide what it shows from someone who speaks to the page.
+      expect(button.attributes("aria-label")).toBeUndefined();
     });
+  });
+
+  test("has a name in the icon rail, where it shows the avatar alone", async () => {
+    const wrapper = await mountAtWidth(WIDTHS.normal, "/");
+
+    expect(wrapper.get("[data-account-menu]").attributes("aria-label")).toBe(enUS.nav.account);
   });
 
   test.each([WIDTHS.large, WIDTHS.normal])("opens with a right click at %i pixels", async (width) => {
     const wrapper = await mountAtWidth(width, "/");
 
-    await wrapper.get(`button[aria-label="${enUS.nav.account}"]`).trigger("contextmenu");
+    await wrapper.get("[data-account-menu]").trigger("contextmenu");
 
     await vi.waitFor(() => {
       expect(document.querySelector('[role="menu"]')).not.toBeNull();
@@ -405,7 +413,7 @@ describe("account menu", () => {
 
   test("gives the focus back to its button after a click outside of it", async () => {
     const wrapper = await mountAtWidth(WIDTHS.large, "/");
-    const button = wrapper.get(`button[aria-label="${enUS.nav.account}"]`);
+    const button = wrapper.get("[data-account-menu]");
     await button.trigger("keydown", { key: "Enter" });
     await vi.waitFor(() => {
       expect(document.querySelector('[role="menu"]')).not.toBeNull();
@@ -474,7 +482,10 @@ describe("group panel of a large window", () => {
   test("opens the participants tab from the header, and moves the focus to it", async () => {
     const { wrapper, router } = await mountGroupAt(WIDTHS.large, ITALY_EXPENSES);
 
-    await wrapper.get(`button[aria-label$="participants"]`).trigger("click");
+    const button = wrapper.findAll("header button").find((candidate) => candidate.text().endsWith("participants"));
+    // Its label names it, without the initials beside it.
+    expect(button?.attributes("aria-label")).toBeUndefined();
+    await button?.trigger("click");
     await flushPromises();
 
     expect(router.currentRoute.value.path).toBe(`/groups/${ITALY.id}/participants`);
