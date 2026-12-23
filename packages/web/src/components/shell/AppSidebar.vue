@@ -82,7 +82,7 @@
 
 <template>
   <!-- Above the page, so that the content of the page does not cover the line between the two, nor where to grab it. -->
-  <div class="sticky top-0 z-20 flex h-dvh shrink-0">
+  <div class="relative z-20 flex shrink-0">
     <div
       :id="sidebarId"
       :data-collapsed="collapsed"

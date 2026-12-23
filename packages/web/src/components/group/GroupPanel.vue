@@ -72,7 +72,7 @@
 
 <template>
   <!-- Above the list, so that the content of the list does not cover the line between the two, nor where to grab it. -->
-  <div class="sticky top-0 z-20 flex h-dvh shrink-0">
+  <div class="relative z-20 flex shrink-0">
     <PaneSplitter
       :controls="panelId"
       :label="t('panel.resize')"

@@ -24,7 +24,10 @@
 
 <template>
   <UApp :locale="uiLocale">
-    <ApiErrorAlert />
-    <RouterView />
+    <!-- One column for the alert and the page: the shell takes the height that the alert leaves in the window. -->
+    <div class="flex min-h-dvh flex-col has-[[data-layout]]:h-dvh">
+      <ApiErrorAlert class="shrink-0" />
+      <RouterView />
+    </div>
   </UApp>
 </template>

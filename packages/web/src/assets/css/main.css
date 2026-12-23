@@ -35,8 +35,16 @@ html {
   scrollbar-gutter: stable;
 }
 
+/* The application shell (`AppShell`, the only element with `data-layout`) fills the window with the alert above it, and
+   scrolls inside its own areas: the window never scrolls there, and a gutter would only leave an empty strip on the
+   right. */
+html:has([data-layout]) {
+  scrollbar-gutter: auto;
+}
+
 /* A dialog or a menu locks the scroll of the page and pads the page to make up for the scrollbar: the gutter already
-   keeps that room, so the padding would shift the page. */
+   keeps that room, so the padding would shift the page. Without a gutter the window has no scrollbar under the shell,
+   and the scroll lock adds no padding. */
 body {
   padding-right: 0 !important;
   margin-right: 0 !important;
