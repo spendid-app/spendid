@@ -1247,6 +1247,36 @@
           "token"
         ]
       },
+      "MemberProfile": {
+        "type": "object",
+        "properties": {
+          "userId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "participantId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "displayName": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 60
+          },
+          "avatarUrl": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "userId",
+          "participantId",
+          "displayName",
+          "avatarUrl"
+        ]
+      },
       "OwnershipTransfer": {
         "type": "object",
         "properties": {
@@ -3316,6 +3346,72 @@
           },
           "403": {
             "description": "Only the owner may perform this action, or the request comes from an origin that is not allowed (code forbidden).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown group, or the account is not a member of it (code not_found).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "410": {
+            "description": "The group was deleted; only its former members learn it (code group_deleted).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/groups/{groupId}/members": {
+      "get": {
+        "operationId": "listMembers",
+        "summary": "List members",
+        "description": "Member accounts of the group, with the participant each is linked to, its display name and its profile photo. Outside the group log: a change of display name or photo shows here only, so clients read it again.",
+        "tags": [
+          "Members and invitations"
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "groupId",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Member accounts in the order of their identifiers.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/MemberProfile"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No valid session or token (code unauthenticated).",
             "content": {
               "application/json": {
                 "schema": {

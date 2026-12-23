@@ -9,10 +9,10 @@ import {
 import { computed, type ComputedRef } from "vue";
 import { ApiError } from "../../api/errors";
 import { succeeded } from "../../lib/requests";
+import { invalidateMemberProfiles } from "../../queries/memberProfiles";
 import { useProfile } from "../../queries/profile";
 import { useApiErrorStore } from "../../stores/apiErrors";
 import { usePreferencesStore, type LocalePreference } from "../../stores/preferences";
-import { useProfilePhotoStore } from "../../stores/profilePhoto";
 
 /**
  * Why a photo is refused, which the screen explains itself.
@@ -67,29 +67,31 @@ export function useProfileWrites(): ProfileWrites {
   const cache = useQueryCache();
   const errors = useApiErrorStore();
   const preferences = usePreferencesStore();
-  const photo = useProfilePhotoStore();
   const { profile } = useProfile();
 
   function show(changed: User): void {
     cache.setQueryData(getProfileQueryKey(), changed);
   }
 
-  const naming = useMutation({ ...updateProfileMutation(), onSuccess: show });
+  /** Shows a change that the members of a group see too, on the participants that may be under the settings. */
+  function showToMembers(changed: User): void {
+    show(changed);
+    void invalidateMemberProfiles(cache);
+  }
+
+  const naming = useMutation({ ...updateProfileMutation(), onSuccess: showToMembers });
   const translation = useMutation({ ...updateProfileMutation(), onSuccess: show });
   const replacement = useMutation({
     /* The generated check of the request takes a file for a text, and would refuse every one. */
     ...replaceAvatarMutation({ requestValidator: undefined }),
     meta: { explainedCodes: ["invalid_request", "payload_too_large"] as const },
-    onSuccess: (changed: User): void => {
-      photo.renew();
-      show(changed);
-    },
+    onSuccess: showToMembers,
   });
   const removal = useMutation({
     ...removeAvatarMutation(),
     onSuccess: (): void => {
       if (profile.value !== undefined) {
-        show({ ...profile.value, avatarUrl: null });
+        showToMembers({ ...profile.value, avatarUrl: null });
       }
     },
   });

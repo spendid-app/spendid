@@ -505,6 +505,7 @@
   "participants": {
     "owner": "Owner",
     "linked": "Linked account",
+    "linkedTo": "Linked to {name}",
     "archived": "Archived",
     "actions": "Actions on {name}",
     "renameNamed": "Rename {name}",

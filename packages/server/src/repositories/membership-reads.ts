@@ -1,6 +1,8 @@
 import type { MemberRole } from "@spendid/shared";
 import type { Executor } from "../db/schema";
+import type { MemberProfile } from "../models/members";
 import type { MemberAccount, MemberGroup, MemberLink, Membership } from "../models/memberships";
+import { avatarUrlOf } from "../models/users";
 import type { IdRange } from "../models/snapshot";
 import type { EpochMs } from "../utils/time";
 
@@ -228,6 +230,28 @@ export async function findLinkedAccount(
     .executeTakeFirst();
 
   return row?.user_id;
+}
+
+/**
+ * Lists the member accounts of a group with their display names and whether they have a profile photo.
+ *
+ * @returns The accounts, in the order of their identifiers.
+ */
+export async function listMemberProfiles(executor: Executor, groupId: string): Promise<MemberProfile[]> {
+  const rows = await executor
+    .selectFrom("memberships")
+    .innerJoin("users", "users.id", "memberships.user_id")
+    .select(["memberships.user_id", "memberships.participant_id", "users.display_name", "users.avatar_key"])
+    .where("memberships.group_id", "=", groupId)
+    .orderBy("memberships.user_id")
+    .execute();
+
+  return rows.map((row) => ({
+    userId: row.user_id,
+    participantId: row.participant_id,
+    displayName: row.display_name,
+    avatarUrl: avatarUrlOf(row.user_id, row.avatar_key),
+  }));
 }
 
 /** Membership of an account in a group that is not deleted. */

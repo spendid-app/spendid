@@ -285,6 +285,13 @@ export type InvitationToken = {
     token: string;
 };
 
+export type MemberProfile = {
+    userId: string;
+    participantId: string;
+    displayName: string;
+    avatarUrl: string | null;
+};
+
 export type OwnershipTransfer = {
     userId: string;
 };
@@ -1079,6 +1086,41 @@ export type RegenerateInvitationResponses = {
 };
 
 export type RegenerateInvitationResponse = RegenerateInvitationResponses[keyof RegenerateInvitationResponses];
+
+export type ListMembersData = {
+    body?: never;
+    path: {
+        groupId: string;
+    };
+    query?: never;
+    url: '/groups/{groupId}/members';
+};
+
+export type ListMembersErrors = {
+    /**
+     * No valid session or token (code unauthenticated).
+     */
+    401: ErrorBody;
+    /**
+     * Unknown group, or the account is not a member of it (code not_found).
+     */
+    404: ErrorBody;
+    /**
+     * The group was deleted; only its former members learn it (code group_deleted).
+     */
+    410: ErrorBody;
+};
+
+export type ListMembersError = ListMembersErrors[keyof ListMembersErrors];
+
+export type ListMembersResponses = {
+    /**
+     * Member accounts in the order of their identifiers.
+     */
+    200: Array<MemberProfile>;
+};
+
+export type ListMembersResponse = ListMembersResponses[keyof ListMembersResponses];
 
 export type LeaveGroupData = {
     body?: never;

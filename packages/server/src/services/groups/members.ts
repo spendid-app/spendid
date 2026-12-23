@@ -1,8 +1,9 @@
 import type { Kysely, Transaction } from "kysely";
-import type { Database } from "../../db/schema";
+import type { Database, Executor } from "../../db/schema";
 import type { GroupLogListener } from "../../models/group-log";
+import type { MemberProfile } from "../../models/members";
 import type { GroupMembership, MemberLink } from "../../models/memberships";
-import { countMembers, findMemberLink } from "../../repositories/membership-reads";
+import { countMembers, findMemberLink, listMemberProfiles } from "../../repositories/membership-reads";
 import { deleteMembership, setMemberRole } from "../../repositories/membership-writes";
 import { ApiError } from "../../utils/errors";
 import { createLogger } from "../../utils/logger";
@@ -166,4 +167,17 @@ export async function removeMember(
   );
 
   log.debug("The owner removed a member from a group.", { groupId: group.id, ownerId: membership.userId, memberId });
+}
+
+/**
+ * Reads who is behind each linked participant of a group: the display name and the photo of each member account.
+ *
+ * Read on demand rather than synchronized: a change of display name or photo writes no row of the group log, so a
+ * client reads this again to see it.
+ *
+ * @param groupId - Group whose members are read; the caller checked that the account is a member.
+ * @returns The member accounts, in the order of their identifiers.
+ */
+export async function readMemberProfiles(executor: Executor, groupId: string): Promise<MemberProfile[]> {
+  return await listMemberProfiles(executor, groupId);
 }

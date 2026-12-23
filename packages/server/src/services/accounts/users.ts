@@ -1,7 +1,7 @@
 import type { Kysely } from "kysely";
 import type { Database } from "../../db/schema";
 import { writeTransaction } from "../../db/transaction";
-import { avatarPath } from "../../models/users";
+import { avatarUrlOf } from "../../models/users";
 import type { User, UserUpdate } from "../../models/users";
 import { deleteUserSessions } from "../../repositories/sessions";
 import { clearDeletionRequest, markDeletionRequested, readProfile } from "../../repositories/users";
@@ -37,7 +37,7 @@ export async function getProfile(db: Kysely<Database>, userId: string): Promise<
     displayName: profile.displayName,
     email: profile.email,
     locale: profile.locale,
-    avatarUrl: profile.avatarKey === null ? null : avatarPath(profile.id),
+    avatarUrl: avatarUrlOf(profile.id, profile.avatarKey),
   };
 }
 

@@ -4,6 +4,9 @@ import { migrateToLatest } from "../../src/db/migrator";
 import type { ActivityEntry } from "../../src/models/activity";
 import { groupPageSchema } from "../../src/models/groups";
 import type { Group } from "../../src/models/groups";
+import { memberProfileListSchema } from "../../src/models/members";
+import type { MemberProfile } from "../../src/models/members";
+import { avatarUrlOf } from "../../src/models/users";
 import { API_PREFIX } from "../../src/utils/openapi";
 import { bearer, createAccountsApp, requestAs, signUpAccount } from "../support/accounts";
 import type { TestAccount } from "../support/accounts";
@@ -89,6 +92,18 @@ describe.each(DATABASE_KINDS)("members of a group on %s", (kind) => {
     return await requestAs(app, "DELETE", groupPath(groupId), account.token);
   }
 
+  async function listMembers(groupId: string, account: TestAccount): Promise<Response> {
+    return await app.request(groupPath(groupId, "/members"), { headers: bearer(account.token) });
+  }
+
+  async function setAvatarKey(account: TestAccount, key: string | null): Promise<void> {
+    await database.db.updateTable("users").set({ avatar_key: key }).where("id", "=", account.userId).execute();
+  }
+
+  async function rename(account: TestAccount, displayName: string): Promise<void> {
+    expect((await requestAs(app, "PATCH", `${API_PREFIX}/users/me`, account.token, { displayName })).status).toBe(200);
+  }
+
   beforeAll(async () => {
     database = await openEmptyDatabase(kind);
     await migrateToLatest(database);
@@ -100,6 +115,77 @@ describe.each(DATABASE_KINDS)("members of a group on %s", (kind) => {
 
   afterAll(async () => {
     await database.destroy();
+  });
+
+  describe("GET /v1/groups/{groupId}/members", () => {
+    test("serves each member account with its participant, display name and photo to a member", async () => {
+      const { group, participants } = await sharedGroup([bruno]);
+      await setAvatarKey(bruno, "avatar-of-bruno.webp");
+
+      try {
+        const response = await listMembers(group.id, bruno);
+        const expected: MemberProfile[] = [
+          { userId: owner.userId, participantId: group.participantId, displayName: "Owner", avatarUrl: null },
+          {
+            userId: bruno.userId,
+            participantId: participants.get(bruno.userId) ?? "",
+            displayName: "Bruno",
+            avatarUrl: avatarUrlOf(bruno.userId, "avatar-of-bruno.webp"),
+          },
+        ].toSorted((first, second) => first.userId.localeCompare(second.userId));
+
+        expect(response.status).toBe(200);
+        expect(memberProfileListSchema.parse(await response.json())).toEqual(expected);
+      } finally {
+        await setAvatarKey(bruno, null);
+      }
+    });
+
+    test("gives the photo of a member another address once it changes", async () => {
+      const { group } = await sharedGroup([bruno]);
+
+      async function photoOfBruno(): Promise<string | null | undefined> {
+        const profiles = memberProfileListSchema.parse(await (await listMembers(group.id, owner)).json());
+
+        return profiles.find(({ userId }) => userId === bruno.userId)?.avatarUrl;
+      }
+
+      try {
+        await setAvatarKey(bruno, "first.webp");
+        const first = await photoOfBruno();
+        await setAvatarKey(bruno, "second.webp");
+
+        expect(first).toBeString();
+        expect(await photoOfBruno()).not.toBe(first);
+      } finally {
+        await setAvatarKey(bruno, null);
+      }
+    });
+
+    test("refuses an account outside the group and a removed member with 404 not_found", async () => {
+      const { group } = await sharedGroup([bruno]);
+      const outsider = await listMembers(group.id, carol);
+
+      expect((await remove(group.id, owner, bruno.userId)).status).toBe(204);
+
+      const removed = await listMembers(group.id, bruno);
+
+      expect([outsider.status, removed.status]).toEqual([404, 404]);
+      expect([await errorCode(outsider), await errorCode(removed)]).toEqual(["not_found", "not_found"]);
+    });
+
+    test("serves a changed display name to the other members at their next read", async () => {
+      const { group } = await sharedGroup([bruno]);
+      await rename(bruno, "Bruno Renamed");
+
+      try {
+        const members = memberProfileListSchema.parse(await (await listMembers(group.id, owner)).json());
+
+        expect(members.find(({ userId }) => userId === bruno.userId)?.displayName).toBe("Bruno Renamed");
+      } finally {
+        await rename(bruno, "Bruno");
+      }
+    });
   });
 
   describe("POST /v1/groups/{groupId}/leave", () => {

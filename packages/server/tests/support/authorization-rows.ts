@@ -107,6 +107,7 @@ export const GROUP_ROUTE_ROWS: readonly AuthorizationRow[] = [
   { method: "get", path: "/groups/{groupId}", ownerOnly: false, successStatus: 200 },
   { method: "delete", path: "/groups/{groupId}", ownerOnly: true, successStatus: 204 },
   { method: "post", path: "/groups/{groupId}/invitation/regenerate", ownerOnly: true, successStatus: 200 },
+  { method: "get", path: "/groups/{groupId}/members", ownerOnly: false, successStatus: 200 },
   { method: "put", path: "/groups/{groupId}/archive", ownerOnly: false, successStatus: 204 },
   { method: "delete", path: "/groups/{groupId}/archive", ownerOnly: false, successStatus: 204 },
   { method: "post", path: "/groups/{groupId}/leave", ownerOnly: false, successStatus: 204, callerAlone: true },

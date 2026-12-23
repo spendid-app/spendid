@@ -46,7 +46,7 @@ Si un autre membre enregistre au même moment un remboursement entre les deux m�
 
 ## Gérer les participants
 
-**Participants**, une section du groupe à côté du solde, liste ses participants ; sur un téléphone, elle est dans le menu **⋯** de l'en-tête. Hors téléphone, le bouton des participants, dans l'en-tête du groupe, l'ouvre aussi. Chaque participant lié à un compte l'indique sous son nom. Un badge signale celui dont le compte possède le groupe, et les participants archivés, listés en dernier. Votre propre participant est marqué **(me)**.
+**Participants**, une section du groupe à côté du solde, liste ses participants ; sur un téléphone, elle est dans le menu **⋯** de l'en-tête. Hors téléphone, le bouton des participants, dans l'en-tête du groupe, l'ouvre aussi. Un participant lié à un compte affiche la photo de ce compte, ou des initiales en couleur s'il n'en a pas, et le nom du compte sous le sien. Les deux sont relus à chaque ouverture de la liste ; sans connexion, la liste affiche les derniers lus, ou les initiales du participant. Un badge signale celui dont le compte possède le groupe, et les participants archivés, listés en dernier. Votre propre participant est marqué **(me)**.
 
 - **Add participant**, sous la liste (**Add** quand la place manque), en crée un. Deux participants actifs ne peuvent pas porter le même nom, quelle que soit la casse.
 - Le crayon à côté d'un nom le transforme en champ : appuyez sur Entrée pour renommer le participant dans toutes les dépenses qui le nomment, ou sur Échap pour annuler.

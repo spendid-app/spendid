@@ -1,7 +1,6 @@
 import { useQuery, type DataStateStatus } from "@pinia/colada";
 import { getProfileQuery, type User } from "@spendid/client";
 import { computed, type ComputedRef, type Ref } from "vue";
-import { useProfilePhotoStore } from "../stores/profilePhoto";
 
 /** The profile of the signed-in account and the state of its read. */
 interface ProfileState {
@@ -15,13 +14,7 @@ interface ProfileState {
 /** Reads the profile of the signed-in account, which the account menu and the account settings share. */
 export function useProfile(): ProfileState {
   const { data, status, refetch } = useQuery(() => getProfileQuery());
-  const photo = useProfilePhotoStore();
-
-  const photoUrl = computed(() => {
-    const url = data.value?.avatarUrl ?? undefined;
-
-    return url === undefined || photo.revision === 0 ? url : `${url}?revision=${photo.revision}`;
-  });
+  const photoUrl = computed(() => data.value?.avatarUrl ?? undefined);
 
   return { profile: data, photoUrl, status, refetch };
 }

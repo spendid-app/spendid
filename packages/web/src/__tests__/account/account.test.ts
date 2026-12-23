@@ -13,6 +13,7 @@ import { synchronizeGroup } from "../../sync/synchronize";
 import { writeChange } from "../../sync/write";
 import { API_URL, errorResponse, serverInfo, serverInfoHandler, useMockedApi } from "../support/api";
 import { useNodeFiles } from "../support/files";
+import { ANA, ANA_USER, tripEntities, tripIn } from "../support/expenses";
 import { emptyLocalDatabase } from "../support/localDatabase";
 import { passwordToggleOf } from "../support/password";
 import {
@@ -25,7 +26,7 @@ import {
   WIDTHS,
   type MountedShell,
 } from "../support/shell";
-import { applied, batchOf } from "../support/sync";
+import { applied, batchOf, changesPage, snapshotPage } from "../support/sync";
 import { clearToasts, toastText, untilToastOf } from "../support/toasts";
 
 const server = useMockedApi();
@@ -246,14 +247,14 @@ describe("display name", () => {
   });
 });
 
-/** Answers the replacements of the photo, and keeps the type of each request. */
+/** Answers each replacement of the photo with an address of its own, as the server does, and keeps their types. */
 function servePhoto(): (string | undefined)[] {
   const received: (string | undefined)[] = [];
   server.use(
     http.put(PHOTO_URL, ({ request }) => {
       received.push(request.headers.get("content-type")?.split(";")[0]);
 
-      return HttpResponse.json(WITH_PHOTO);
+      return HttpResponse.json({ ...WITH_PHOTO, avatarUrl: `${WITH_PHOTO.avatarUrl}?version=${received.length}` });
     }),
   );
 
@@ -276,6 +277,36 @@ function serveRemoval(): { count: number } {
 
 function hasPreview(): boolean {
   return screen().find('[data-test="photo-preview"]').exists();
+}
+
+/** Opens on a large window the participants of a group, the first of which is linked to the account. */
+async function openParticipantsWith(account: () => User): Promise<MountedShell> {
+  const group = tripIn("EUR");
+  const database = emptyLocalDatabase();
+  setWindowWidth(WIDTHS.large);
+  server.use(
+    http.get(PROFILE_URL, () => HttpResponse.json(account())),
+    http.get(`${API_URL}/groups/${group.id}/members`, () => {
+      const { displayName, avatarUrl } = account();
+
+      return HttpResponse.json([{ userId: ANA_USER, participantId: ANA.id, displayName, avatarUrl }]);
+    }),
+    http.get(`${API_URL}/groups/${group.id}/snapshot`, () =>
+      HttpResponse.json(snapshotPage(group, 1, tripEntities([]))),
+    ),
+    http.get(`${API_URL}/groups/${group.id}/changes`, () => HttpResponse.json(changesPage(1))),
+    ...shellHandlers(),
+  );
+  await synchronizeGroup({ database, groupId: group.id, report: () => undefined });
+  const mounted = await mountShellAt(`/groups/${group.id}/participants`, undefined, database);
+  await vi.waitFor(() => {
+    expect(screen().find('[data-test="participant"] [data-test="member-avatar"]').exists()).toBe(true);
+    expect(screen().get('[data-test="participant"]').text()).toContain(
+      enUS.participants.linkedTo.replace("{name}", account().displayName),
+    );
+  });
+
+  return mounted;
 }
 
 describe("profile photo", () => {
@@ -327,6 +358,62 @@ describe("profile photo", () => {
     await vi.waitFor(() => {
       expect(shownPhoto()).toBeDefined();
       expect(shownPhoto()).not.toBe(first);
+    });
+  });
+
+  test.each<[string, User, () => Promise<void>, string, string | undefined]>([
+    ["a new name", PROFILE, async () => await saveName("Ana Maria"), "Ana Maria", undefined],
+    [
+      "a new photo",
+      PROFILE,
+      async () => {
+        await choosePhoto(photoFile());
+        await save();
+      },
+      PROFILE.displayName,
+      `${WITH_PHOTO.avatarUrl}?version=1`,
+    ],
+    [
+      "a removed photo",
+      WITH_PHOTO,
+      async () => {
+        await press("remove-photo");
+        await save();
+      },
+      PROFILE.displayName,
+      undefined,
+    ],
+  ])("shows %s on the participants under the settings", async (_case, before, change, name, photo) => {
+    let account = before;
+    server.use(
+      http.patch(PROFILE_URL, () => {
+        account = { ...account, displayName: "Ana Maria" };
+
+        return HttpResponse.json(account);
+      }),
+      http.put(PHOTO_URL, () => {
+        account = { ...account, avatarUrl: `${WITH_PHOTO.avatarUrl}?version=1` };
+
+        return HttpResponse.json(account);
+      }),
+      http.delete(PHOTO_URL, () => {
+        account = { ...account, avatarUrl: null };
+
+        return new HttpResponse(null, { status: 204 });
+      }),
+    );
+    const { router } = await openParticipantsWith(() => account);
+    await router.push("/account");
+    await vi.waitFor(() => {
+      expect(screen().find('[data-test="profile"]').exists()).toBe(true);
+    });
+
+    await change();
+
+    await vi.waitFor(() => {
+      const row = screen().get('[data-test="participant"]');
+      expect(row.text()).toContain(enUS.participants.linkedTo.replace("{name}", name));
+      expect(row.find("img").exists() ? row.get("img").attributes("src") : undefined).toBe(photo);
     });
   });
 

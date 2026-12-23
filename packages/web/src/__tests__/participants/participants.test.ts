@@ -1,4 +1,4 @@
-import type { Expense, Group, Mutation, MutationResult, Participant } from "@spendid/client";
+import type { Expense, Group, MemberProfile, Mutation, MutationResult, Participant } from "@spendid/client";
 import { DOMWrapper, flushPromises, type VueWrapper } from "@vue/test-utils";
 import { http, HttpResponse } from "msw";
 import { afterEach, describe, expect, test, vi } from "vitest";
@@ -6,8 +6,19 @@ import enUS from "../../locales/en-US.json";
 import type { LocalDatabase } from "../../sync/database";
 import { readGroupView } from "../../sync/projection";
 import { synchronizeGroup } from "../../sync/synchronize";
-import { API_URL, useMockedApi } from "../support/api";
-import { ANA, BEN, BEN_USER, CHLOE, DAN, expenseOf, tripEntities, tripIn } from "../support/expenses";
+import { API_URL, errorResponse, useMockedApi } from "../support/api";
+import {
+  ANA,
+  ANA_USER,
+  BEN,
+  BEN_USER,
+  CHLOE,
+  CHLOE_USER,
+  DAN,
+  expenseOf,
+  tripEntities,
+  tripIn,
+} from "../support/expenses";
 import { emptyLocalDatabase } from "../support/localDatabase";
 import {
   mountShellAt,
@@ -54,6 +65,60 @@ async function databaseWith(
   await synchronizeGroup({ database, groupId: group.id, report: () => undefined });
 
   return database;
+}
+
+/** Address of the photo of Ana's account. */
+const ANA_PHOTO = `/v1/users/${ANA_USER}/avatar`;
+
+/** Ana's account, without a photo. */
+const ANA_PROFILE: MemberProfile = {
+  userId: ANA_USER,
+  participantId: ANA.id,
+  displayName: "Ana Lima",
+  avatarUrl: null,
+};
+
+/** Address of the photo of Ben's account, without its version. */
+const BEN_PHOTO = `/v1/users/${BEN_USER}/avatar`;
+
+/** Ben's account, without a photo. */
+const BEN_PROFILE: MemberProfile = {
+  userId: BEN_USER,
+  participantId: BEN.id,
+  displayName: "Benjamin Roux",
+  avatarUrl: null,
+};
+
+/** Chloé's account, once it has joined the group. */
+const CHLOE_PROFILE: MemberProfile = {
+  userId: CHLOE_USER,
+  participantId: CHLOE.id,
+  displayName: "Chloé Petit",
+  avatarUrl: null,
+};
+
+/** Writes into the local copy that Chloé's account joined the group, as a synchronization does. */
+async function joinAsChloe(database: LocalDatabase): Promise<void> {
+  await database.memberships.put({
+    groupId: OWNED.id,
+    id: CHLOE_USER,
+    entity: { userId: CHLOE_USER, participantId: CHLOE.id, role: "member" },
+  });
+}
+
+/** Tells the page that its window shows again. */
+function comeBackToWindow(): void {
+  document.dispatchEvent(new Event("visibilitychange"));
+}
+
+/** Answers the reads of the member accounts of the group with these. */
+function serveMemberProfiles(profiles: MemberProfile[]): void {
+  server.use(http.get(`${GROUP_URL}/members`, () => HttpResponse.json(profiles)));
+}
+
+/** What a linked participant tells of the account behind it. */
+function linkedTo(name: string): string {
+  return enUS.participants.linkedTo.replace("{name}", name);
 }
 
 /** Answers each batch of mutations, and keeps them. */
@@ -136,7 +201,7 @@ function screen(): DOMWrapper<HTMLElement> {
 function rowOf(name: string): DOMWrapper<Element> {
   const row = screen()
     .findAll('[data-test="participant"]')
-    .find((candidate) => candidate.text().startsWith(name));
+    .find((candidate) => candidate.find('[data-test="participant-label"]').text().startsWith(name));
 
   if (row === undefined) {
     throw new Error(`No participant is named "${name}".`);
@@ -202,6 +267,159 @@ describe("participants of a group", () => {
     expect(rowOf("Ben").text()).not.toContain(owner);
     expect(rowOf("Chloé").find('[data-test="participant-account"]').exists()).toBe(false);
     expect(rowOf("Dan").text()).toContain(archived);
+  });
+
+  test("shows the name and the photo of the account linked to a participant, or its initials without a photo", async () => {
+    const database = await databaseWith();
+    serveMemberProfiles([{ ...ANA_PROFILE, avatarUrl: ANA_PHOTO }, BEN_PROFILE]);
+    await openParticipants(database);
+
+    await vi.waitFor(() => {
+      expect(rowOf("Ana").text()).toContain(linkedTo("Ana Lima"));
+    });
+    expect(rowOf("Ana").get('[data-test="member-avatar"]').attributes("src")).toBe(ANA_PHOTO);
+    expect(rowOf("Ben").text()).toContain(linkedTo("Benjamin Roux"));
+    expect(rowOf("Ben").get('[data-test="member-avatar"]').text()).toBe("BR");
+    expect(rowOf("Chloé").find('[data-test="member-avatar"]').exists()).toBe(false);
+    expect(rowOf("Chloé").find('[data-test="participant-account"]').exists()).toBe(false);
+  });
+
+  test("reads the name of an account again each time the participants show", async () => {
+    const database = await databaseWith();
+    serveMemberProfiles([ANA_PROFILE]);
+    setWindowWidth(WIDTHS.phone);
+    const { router } = await mountShellAt(PARTICIPANTS_PATH, undefined, database);
+    await vi.waitFor(() => {
+      expect(rowOf("Ana").text()).toContain(linkedTo("Ana Lima"));
+    });
+
+    serveMemberProfiles([{ ...ANA_PROFILE, displayName: "Ana Renamed" }]);
+    await router.push(`/groups/${OWNED.id}/expenses`);
+    await router.push(PARTICIPANTS_PATH);
+
+    await vi.waitFor(() => {
+      expect(rowOf("Ana").text()).toContain(linkedTo("Ana Renamed"));
+    });
+  });
+
+  test("shows the participants without the server, with initials and no alert", async () => {
+    const database = await databaseWith();
+    server.use(http.get(`${GROUP_URL}/members`, () => HttpResponse.error()));
+    await openParticipants(database);
+    await flushPromises();
+
+    expect(rowOf("Ben").text()).toContain(enUS.participants.linked);
+    expect(rowOf("Ben").get('[data-test="member-avatar"]').text()).toBe("B");
+    expect(screen().find('[role="alert"]').exists()).toBe(false);
+  });
+
+  test("shows initials for a photo that cannot be loaded, and loads it again once the accounts are read again", async () => {
+    const database = await databaseWith();
+    serveMemberProfiles([{ ...ANA_PROFILE, avatarUrl: ANA_PHOTO }]);
+    await openParticipants(database);
+    const photo = await vi.waitFor(() => rowOf("Ana").get('img[data-test="member-avatar"]'));
+
+    await photo.trigger("error");
+
+    expect(rowOf("Ana").find("img").exists()).toBe(false);
+    expect(rowOf("Ana").get('[data-test="member-avatar"]').text()).toBe("AL");
+
+    comeBackToWindow();
+
+    await vi.waitFor(() => {
+      expect(rowOf("Ana").get("img").attributes("src")).toBe(ANA_PHOTO);
+    });
+  });
+
+  test("shows the new photo of another member when the window comes back", async () => {
+    const database = await databaseWith();
+    serveMemberProfiles([{ ...BEN_PROFILE, avatarUrl: `${BEN_PHOTO}?version=1` }]);
+    await openParticipants(database);
+    await vi.waitFor(() => {
+      expect(rowOf("Ben").get("img").attributes("src")).toBe(`${BEN_PHOTO}?version=1`);
+    });
+
+    serveMemberProfiles([{ ...BEN_PROFILE, avatarUrl: `${BEN_PHOTO}?version=2` }]);
+    comeBackToWindow();
+
+    await vi.waitFor(() => {
+      expect(rowOf("Ben").get("img").attributes("src")).toBe(`${BEN_PHOTO}?version=2`);
+    });
+  });
+
+  test.each([
+    ["not_found", 404],
+    ["group_deleted", 410],
+  ])(
+    "reports no failure when the accounts are refused with %s, which the synchronization handles",
+    async (code, status) => {
+      const database = await databaseWith();
+      let reads = 0;
+      server.use(
+        http.get(`${GROUP_URL}/members`, () => {
+          reads += 1;
+
+          return errorResponse(status, code);
+        }),
+      );
+      await openParticipants(database);
+      await vi.waitFor(() => {
+        expect(reads).toBe(1);
+      });
+      await flushPromises();
+
+      expect(screen().find('[role="alert"]').exists()).toBe(false);
+    },
+  );
+
+  test("reads the accounts again when one joins and when one leaves", async () => {
+    const database = await databaseWith();
+    serveMemberProfiles([ANA_PROFILE, BEN_PROFILE]);
+    await openParticipants(database);
+    await vi.waitFor(() => {
+      expect(rowOf("Ben").text()).toContain(linkedTo("Benjamin Roux"));
+    });
+
+    serveMemberProfiles([ANA_PROFILE, BEN_PROFILE, CHLOE_PROFILE]);
+    await joinAsChloe(database);
+
+    await vi.waitFor(() => {
+      expect(rowOf("Chloé").text()).toContain(linkedTo("Chloé Petit"));
+    });
+
+    serveMemberProfiles([{ ...ANA_PROFILE, displayName: "Ana Renamed" }, BEN_PROFILE]);
+    await database.memberships.delete([OWNED.id, CHLOE_USER]);
+
+    await vi.waitFor(() => {
+      expect(rowOf("Ana").text()).toContain(linkedTo("Ana Renamed"));
+    });
+    expect(rowOf("Chloé").find('[data-test="participant-account"]').exists()).toBe(false);
+  });
+
+  test("keeps the accounts read before when the read that follows an arrival fails", async () => {
+    const database = await databaseWith();
+    serveMemberProfiles([ANA_PROFILE]);
+    await openParticipants(database);
+    await vi.waitFor(() => {
+      expect(rowOf("Ana").text()).toContain(linkedTo("Ana Lima"));
+    });
+    let failures = 0;
+    server.use(
+      http.get(`${GROUP_URL}/members`, () => {
+        failures += 1;
+
+        return HttpResponse.error();
+      }),
+    );
+
+    await joinAsChloe(database);
+
+    await vi.waitFor(() => {
+      expect(rowOf("Chloé").text()).toContain(enUS.participants.linked);
+      expect(failures).toBe(1);
+    });
+    await flushPromises();
+    expect(rowOf("Ana").text()).toContain(linkedTo("Ana Lima"));
   });
 
   test("adds a participant through the outbox", async () => {

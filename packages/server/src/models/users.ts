@@ -36,7 +36,7 @@ export const userSchema = z
     locale: z.string(),
     /** Address the account signs in with; only the account itself reads its profile. */
     email: z.string(),
-    /** Path of the profile photo on the server; `null` without one, when clients show initials instead. */
+    /** Path of the profile photo, another one for each photo; `null` without one, when clients show initials. */
     avatarUrl: z.string().nullable(),
   })
   .openapi("User");
@@ -49,6 +49,30 @@ export const avatarParamsSchema = z.object({ userId: z.uuid() });
 /** Builds the path of the profile photo of an account, under the versioned API. */
 export function avatarPath(userId: string): string {
   return `${API_PREFIX}/users/${userId}/avatar`;
+}
+
+const AVATAR_VERSION_ALGORITHM = "sha256";
+
+/** Enough to tell the photos of one account apart. */
+const AVATAR_VERSION_LENGTH = 16;
+
+/**
+ * Builds the address of the profile photo that an account has now, which changes with the photo.
+ *
+ * A page does not load again an image whose address stays the same. The version is a digest: it tells nothing of the
+ * key of the file, and the download ignores it.
+ *
+ * @param key - Key of the stored file; `null` without a photo.
+ * @returns The path of the photo with its version, or `null` without a photo.
+ */
+export function avatarUrlOf(userId: string, key: string | null): string | null {
+  if (key === null) {
+    return null;
+  }
+
+  const version = new Bun.CryptoHasher(AVATAR_VERSION_ALGORITHM).update(key).digest("hex");
+
+  return `${avatarPath(userId)}?version=${version.slice(0, AVATAR_VERSION_LENGTH)}`;
 }
 
 /** Change of the profile: at least one of the display name and the language. */

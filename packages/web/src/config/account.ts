@@ -12,3 +12,6 @@ export const PHOTO_MAX_ZOOM = 4;
 
 /** How far an arrow key moves a photo being framed, in pixels of the square sent. */
 export const PHOTO_NUDGE_PIXELS = 16;
+
+/** Colors of the initials that stand for an account without a photo, one picked for each account. */
+export const MEMBER_INITIALS_COLORS = ["primary", "secondary", "success", "warning", "error"] as const;
