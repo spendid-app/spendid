@@ -9,7 +9,13 @@ import {
   ownershipTransferSchema,
 } from "../models/members";
 import { changeMemberParticipant } from "../services/groups/member-participant";
-import { leaveGroup, readMemberProfiles, removeMember, transferOwnership } from "../services/groups/members";
+import {
+  leaveGroup,
+  readMemberProfiles,
+  removeMember,
+  transferOwnership,
+  unlinkMember,
+} from "../services/groups/members";
 import { createRouter } from "../utils/router";
 import { defineRoute } from "./route-policy";
 import type { GroupsRouterDependencies } from "./groups";
@@ -135,43 +141,72 @@ const removeMemberRoute = defineRoute(
   },
 );
 
+const unlinkMemberParticipantRoute = defineRoute(
+  { access: "owner" },
+  {
+    method: "delete",
+    operationId: "unlinkMemberParticipant",
+    path: "/groups/{groupId}/members/{userId}/participant",
+    summary: "Unlink a member from their participant",
+    description:
+      "Unlink another account from its participant (owner only): it stays a member, and is none of the participants.",
+    tags: [API_TAGS.members.name],
+    request: { params: memberParamsSchema },
+    responses: {
+      204: { description: "Unlinked; a member who was none of the participants changes nothing." },
+      400: errorResponse(
+        "The account named is the owner itself, who unlinks themselves instead (code invalid_request).",
+      ),
+      404: memberNotFoundResponse,
+    },
+  },
+);
+
 /**
- * Creates the routes of the members of a group: their list, their participant, leave, transfer and removal.
+ * Creates the routes of the members of a group: their list, their participants, leave, transfer and removal.
  *
  * They are online only, outside the mutations of the group. Each write writes its rows of the group log.
  */
 export function createMembersRouter(dependencies: GroupsRouterDependencies): OpenAPIHono<GroupEnv> {
   const { db, now, onGroupLogAdvanced } = dependencies;
 
-  return createRouter<GroupEnv>()
-    .openapi(listMembersRoute, async function handleListMembers(c) {
-      return c.json(await readMemberProfiles(db, c.var.membership.group.id), 200);
-    })
-    .openapi(leaveRoute, async function handleLeave(c) {
-      await leaveGroup(db, c.var.membership, now(), onGroupLogAdvanced);
+  return (
+    createRouter<GroupEnv>()
+      .openapi(listMembersRoute, async function handleListMembers(c) {
+        return c.json(await readMemberProfiles(db, c.var.membership.group.id), 200);
+      })
+      .openapi(leaveRoute, async function handleLeave(c) {
+        await leaveGroup(db, c.var.membership, now(), onGroupLogAdvanced);
 
-      return c.body(null, 204);
-    })
-    .openapi(linkParticipantRoute, async function handleLinkParticipant(c) {
-      const { participantId } = c.req.valid("json");
+        return c.body(null, 204);
+      })
+      .openapi(linkParticipantRoute, async function handleLinkParticipant(c) {
+        const { participantId } = c.req.valid("json");
 
-      await changeMemberParticipant(db, c.var.membership, participantId, now(), onGroupLogAdvanced);
+        await changeMemberParticipant(db, c.var.membership, participantId, now(), onGroupLogAdvanced);
 
-      return c.body(null, 204);
-    })
-    .openapi(unlinkParticipantRoute, async function handleUnlinkParticipant(c) {
-      await changeMemberParticipant(db, c.var.membership, null, now(), onGroupLogAdvanced);
+        return c.body(null, 204);
+      })
+      .openapi(unlinkParticipantRoute, async function handleUnlinkParticipant(c) {
+        await changeMemberParticipant(db, c.var.membership, null, now(), onGroupLogAdvanced);
 
-      return c.body(null, 204);
-    })
-    .openapi(transferOwnershipRoute, async function handleTransferOwnership(c) {
-      await transferOwnership(db, c.var.membership, c.req.valid("json").userId, now(), onGroupLogAdvanced);
+        return c.body(null, 204);
+      })
+      /* After the route of "me", which the parameter of this path would take too. */
+      .openapi(unlinkMemberParticipantRoute, async function handleUnlinkMemberParticipant(c) {
+        await unlinkMember(db, c.var.membership, c.req.valid("param").userId, now(), onGroupLogAdvanced);
 
-      return c.body(null, 204);
-    })
-    .openapi(removeMemberRoute, async function handleRemoveMember(c) {
-      await removeMember(db, c.var.membership, c.req.valid("param").userId, now(), onGroupLogAdvanced);
+        return c.body(null, 204);
+      })
+      .openapi(transferOwnershipRoute, async function handleTransferOwnership(c) {
+        await transferOwnership(db, c.var.membership, c.req.valid("json").userId, now(), onGroupLogAdvanced);
 
-      return c.body(null, 204);
-    });
+        return c.body(null, 204);
+      })
+      .openapi(removeMemberRoute, async function handleRemoveMember(c) {
+        await removeMember(db, c.var.membership, c.req.valid("param").userId, now(), onGroupLogAdvanced);
+
+        return c.body(null, 204);
+      })
+  );
 }

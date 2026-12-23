@@ -1,0 +1,23 @@
+meta {
+  name: Unlink a member from their participant
+  type: http
+  seq: 17
+}
+
+delete {
+  url: {{baseUrl}}/v1/groups/{{groupId}}/members/{{memberUserId}}/participant
+  body: none
+  auth: bearer
+}
+
+headers {
+  Origin: {{baseUrl}}
+}
+
+auth:bearer {
+  token: {{token}}
+}
+
+docs {
+  Owner only. Set memberUserId to the identifier of another member; they stay a member, none of the participants.
+}

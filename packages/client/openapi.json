@@ -3775,6 +3775,91 @@
         }
       }
     },
+    "/groups/{groupId}/members/{userId}/participant": {
+      "delete": {
+        "operationId": "unlinkMemberParticipant",
+        "summary": "Unlink a member from their participant",
+        "description": "Unlink another account from its participant (owner only): it stays a member, and is none of the participants.",
+        "tags": [
+          "Members and invitations"
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "groupId",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "userId",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Unlinked; a member who was none of the participants changes nothing."
+          },
+          "400": {
+            "description": "The account named is the owner itself, who unlinks themselves instead (code invalid_request).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No valid session or token (code unauthenticated).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Only the owner may perform this action, or the request comes from an origin that is not allowed (code forbidden).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown group, the caller is not a member of it, or the account named is not a member of it (code not_found).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "410": {
+            "description": "The group was deleted; only its former members learn it (code group_deleted).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/groups/{groupId}/transfer-ownership": {
       "post": {
         "operationId": "transferOwnership",

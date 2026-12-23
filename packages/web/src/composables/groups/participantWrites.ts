@@ -4,6 +4,7 @@ import {
   regenerateInvitationMutation,
   removeMemberMutation,
   transferOwnershipMutation,
+  unlinkMemberParticipantMutation,
   unlinkParticipantMutation,
   type Participant,
 } from "@spendid/client";
@@ -61,6 +62,8 @@ interface OwnerActions {
   regenerateInvitation: () => Promise<boolean>;
   /** Removes an account from the group, its participant staying unlinked; resolves whether the server took it. */
   removeMember: (userId: string) => Promise<boolean>;
+  /** Makes another member none of the participants, theirs staying in the group; resolves whether the server took it. */
+  unlinkMember: (userId: string) => Promise<boolean>;
   /** Makes another member the owner, the user staying a member; resolves whether the server took it. */
   transferOwnership: (userId: string) => Promise<boolean>;
   /** Whether one of these requests is under way. */
@@ -130,6 +133,7 @@ export function useOwnerActions(groupId: MaybeRefOrGetter<string>): OwnerActions
 
   const regeneration = useMutation({ ...regenerateInvitationMutation(), onSuccess: synchronize });
   const removal = useMutation({ ...removeMemberMutation(), onSuccess: synchronize });
+  const unlinking = useMutation({ ...unlinkMemberParticipantMutation(), onSuccess: synchronize });
   const transfer = useMutation({
     ...transferOwnershipMutation(),
     onSuccess: async (): Promise<void> => {
@@ -144,9 +148,12 @@ export function useOwnerActions(groupId: MaybeRefOrGetter<string>): OwnerActions
     async removeMember(userId: string): Promise<boolean> {
       return await succeeded(removal.mutateAsync({ path: { groupId: toValue(groupId), userId } }));
     },
+    async unlinkMember(userId: string): Promise<boolean> {
+      return await succeeded(unlinking.mutateAsync({ path: { groupId: toValue(groupId), userId } }));
+    },
     async transferOwnership(userId: string): Promise<boolean> {
       return await succeeded(transfer.mutateAsync({ path: { groupId: toValue(groupId) }, body: { userId } }));
     },
-    pending: computed(() => regeneration.isLoading.value || removal.isLoading.value || transfer.isLoading.value),
+    pending: computed(() => [regeneration, removal, unlinking, transfer].some(({ isLoading }) => isLoading.value)),
   };
 }

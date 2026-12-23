@@ -88,6 +88,12 @@ describe.each(DATABASE_KINDS)("members who are none of the participants on %s", 
     return JSON.parse((await readLog(database.db, groupId)).at(-1)?.summary ?? "null");
   }
 
+  function unlinkAs(account: TestAccount, groupId: string, userId: string): Promise<Response> {
+    const path = groupPath(groupId, `/members/${userId}/participant`);
+
+    return requestAs(app, "DELETE", path, account.token);
+  }
+
   beforeAll(async () => {
     database = await openEmptyDatabase(kind);
     await migrateToLatest(database);
@@ -250,6 +256,60 @@ describe.each(DATABASE_KINDS)("members who are none of the participants on %s", 
       ]);
 
       expect(responses.map(({ status }) => status).toSorted((first, second) => first - second)).toEqual([204, 409]);
+    });
+  });
+
+  describe("DELETE /v1/groups/{groupId}/members/{userId}/participant", () => {
+    test("unlinks a member, who stays one, while their participant keeps its balance", async () => {
+      const [group, token] = await ownerGroup(app, database.db, owner, nextId());
+      const { participantId } = await joinAs(app, member, token, { newParticipantName: "Marco" });
+
+      await postMutations(app, member, group.id, [
+        expenseUpsert(nextId, nextId(), evenExpense(participantId, [group.participantId], 900)),
+      ]);
+      const before = await readBalances(app, owner, group.id);
+
+      expect((await unlinkAs(owner, group.id, member.userId)).status).toBe(204);
+      expect(await readGroup(app, member, group.id)).toMatchObject({ role: "member", participantId: null });
+      expect((await readGroup(app, owner, group.id)).participantId).toBe(group.participantId);
+      expect(await readBalances(app, owner, group.id)).toEqual(before);
+      expect(await lastSummary(group.id)).toEqual({
+        participantId: null,
+        role: "member",
+        previousParticipantId: participantId,
+        fields: ["participant"],
+      });
+      expect((await entriesOf(group.id))[0]).toMatchObject({
+        entity: "membership",
+        actor: { id: group.participantId },
+        member: { id: null, name: "Marc" },
+        bySomeoneElse: true,
+      });
+    });
+
+    test("writes nothing for a member who is none of the participants", async () => {
+      const group = await groupWithBystander();
+      const rows = (await readLog(database.db, group.id)).length;
+
+      expect((await unlinkAs(owner, group.id, member.userId)).status).toBe(204);
+      expect(await readLog(database.db, group.id)).toHaveLength(rows);
+    });
+
+    test.each([
+      ["the owner itself with 400", () => owner.userId, 400, "invalid_request"],
+      ["an account that is not a member with 404", () => nextId(), 404, "not_found"],
+    ])("refuses %s", async (_case, userId, status, code) => {
+      const group = await groupWithBystander();
+      const response = await unlinkAs(owner, group.id, userId());
+
+      expect([response.status, await errorCode(response)]).toEqual([status, code]);
+    });
+
+    test("refuses a member with 403", async () => {
+      const group = await groupWithBystander();
+      const response = await unlinkAs(member, group.id, owner.userId);
+
+      expect([response.status, await errorCode(response)]).toEqual([403, "forbidden"]);
     });
   });
 

@@ -31,6 +31,10 @@ which stays in the group unchanged. Both run under the group lock and need the n
 accounts may claim the same participant. Each writes one `membership` log row, whose summary has
 `fields: ["participant"]`, the new `participantId` (or `null`) and the `previousParticipantId`.
 
+The owner also unlinks another member, with `DELETE /v1/groups/:id/members/:userId/participant`: the account stays a
+member, which removing it would not. The owner cannot link another account to a participant: who a member is stays
+their choice.
+
 **Reading "me".** `Group` also carries the `userId` of the member who reads it. A client finds its own membership by
 it, and takes its role and its participant from there: a link changed on another device writes no `group` row, so the
 copy of `Group.participantId` goes stale.

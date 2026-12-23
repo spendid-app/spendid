@@ -564,7 +564,7 @@ describe("archiving and deleting a participant", () => {
 
     const labels = (await menuOf("Ben")).map((item) => item.textContent);
 
-    expect(labels).toEqual([enUS.participants.removeAccount]);
+    expect(labels).toEqual([enUS.participants.unlinkAccount, enUS.participants.removeAccount]);
   });
 
   test("shows the refusal of the server when an expense came to use the deleted participant", async () => {
@@ -808,6 +808,33 @@ describe("actions of the owner", () => {
 
     expect(rowOf("Ana").find('[data-test="participant-actions"]').exists()).toBe(false);
     expect(await actionsOn("Ben")).toEqual([enUS.participants.unlink]);
+  });
+});
+
+describe("unlinking another member", () => {
+  test("lets the owner unlink an account once confirmed, without removing it", async () => {
+    const database = await databaseWith();
+    const unlinked: string[] = [];
+    serveMemberProfiles([ANA_PROFILE, BEN_PROFILE]);
+    server.use(
+      http.delete(`${GROUP_URL}/members/:userId/participant`, ({ params }) => {
+        unlinked.push(String(params["userId"]));
+
+        return new HttpResponse(null, { status: 204 });
+      }),
+    );
+    await openParticipants(database);
+
+    (await menuItem("Ben", enUS.participants.unlinkAccount)).click();
+    await vi.waitFor(() => {
+      expect(screen().text()).toContain(enUS.participants.unlinkAccountDescription);
+    });
+    expect(unlinked).toEqual([]);
+    await confirmDialog();
+
+    await vi.waitFor(() => {
+      expect(unlinked).toEqual([BEN_USER]);
+    });
   });
 });
 

@@ -158,6 +158,36 @@ class MembersAndInvitationsClient {
     );
   }
 
+  /// Unlink a member from their participant
+  ///
+  /// Unlink another account from its participant (owner only): it stays a member, and is none of the participants.
+  Future<void> unlinkMemberParticipant({
+    Map<String, Object?> extra = const {},
+    CancelToken? cancelToken,
+    Options? options,
+    required String groupId,
+    required String userId,
+  }) async {
+    if (const {'', '.', '..'}.contains(Uri.encodeComponent(groupId))) {
+      throw ArgumentError('Invalid path segment.');
+    }
+    if (const {'', '.', '..'}.contains(Uri.encodeComponent(userId))) {
+      throw ArgumentError('Invalid path segment.');
+    }
+    final _options = (options ?? Options()).copyWith(
+      method: "DELETE",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      headers: {...?options?.headers, 'Accept': "application/json"},
+      validateStatus: (status) => status != null && (status == 204),
+    );
+    await _transport.request<dynamic>(
+      "/groups/" + Uri.encodeComponent(groupId) + "/members/" + Uri.encodeComponent(userId) + "/participant",
+      options: _options,
+      cancelToken: cancelToken,
+    );
+  }
+
   /// Transfer ownership
   ///
   /// Transfer ownership to another member (owner only).

@@ -58,6 +58,9 @@
   /** The participant of the user, which waits for a confirmation to be left without an account. */
   const unlinking = shallowRef<Participant | undefined>(undefined);
 
+  /** The linked participant whose account waits to be unlinked by the owner. */
+  const unlinkingAccount = shallowRef<{ userId: string; name: string } | undefined>(undefined);
+
   /** An account to remove from the group, under the name the screen shows. */
   interface Removal {
     readonly userId: string;
@@ -114,6 +117,15 @@
     }
   }
 
+  async function confirmAccountUnlinking(): Promise<void> {
+    const userId = unlinkingAccount.value?.userId;
+    unlinkingAccount.value = undefined;
+
+    if (userId !== undefined) {
+      await ownerActions.unlinkMember(userId);
+    }
+  }
+
   async function confirmUnlinking(): Promise<void> {
     unlinking.value = undefined;
     await ownParticipant.unlink();
@@ -141,6 +153,19 @@
       color: "error",
       run: () => {
         removing.value = removal;
+      },
+    };
+  }
+
+  /** Makes another member none of the participants, without taking their access away. */
+  function unlinkingOfAccount(userId: string, name: string): RowAction {
+    return {
+      label: t("participants.unlinkAccount"),
+      namedLabel: t("participants.unlinkAccountNamed", { name }),
+      icon: appIcons.unlinkMe,
+      color: "neutral",
+      run: () => {
+        unlinkingAccount.value = { userId, name };
       },
     };
   }
@@ -213,8 +238,8 @@
   /**
    * The actions on a participant, besides renaming it.
    *
-   * A participant linked to an account is neither archived nor deleted: the owner removes its account first, or the
-   * user unlinks theirs. A user who is none of the participants can become an active one that has no account.
+   * A participant linked to an account is neither archived nor deleted: the owner unlinks or removes its account first,
+   * or the user unlinks theirs. A user who is none of the participants can become an active one that has no account.
    */
   function actionsOf(row: ParticipantRow): RowAction[] {
     if (row.me) {
@@ -224,7 +249,12 @@
     const { participant, userId } = row;
 
     if (userId !== null) {
-      return owner.value ? [removalOfAccount({ userId, name: participant.name, linked: true })] : [];
+      return owner.value
+        ? [
+            unlinkingOfAccount(userId, participant.name),
+            removalOfAccount({ userId, name: participant.name, linked: true }),
+          ]
+        : [];
     }
 
     const linkable = view.group.participantId === null && !participant.archived;
@@ -443,6 +473,15 @@
       destructive
       @confirm="confirmRemoval"
       @close="removing = undefined"
+    />
+    <ConfirmModal
+      :open="unlinkingAccount !== undefined"
+      :title="t('participants.unlinkAccountTitle', { name: unlinkingAccount?.name ?? '' })"
+      :description="t('participants.unlinkAccountDescription')"
+      :confirm-label="t('participants.unlinkAccount')"
+      :confirm-icon="appIcons.unlinkMe"
+      @confirm="confirmAccountUnlinking"
+      @close="unlinkingAccount = undefined"
     />
     <ConfirmModal
       :open="unlinking !== undefined"

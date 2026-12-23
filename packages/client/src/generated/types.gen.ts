@@ -1270,6 +1270,50 @@ export type LinkParticipantResponses = {
 
 export type LinkParticipantResponse = LinkParticipantResponses[keyof LinkParticipantResponses];
 
+export type UnlinkMemberParticipantData = {
+    body?: never;
+    path: {
+        groupId: string;
+        userId: string;
+    };
+    query?: never;
+    url: '/groups/{groupId}/members/{userId}/participant';
+};
+
+export type UnlinkMemberParticipantErrors = {
+    /**
+     * The account named is the owner itself, who unlinks themselves instead (code invalid_request).
+     */
+    400: ErrorBody;
+    /**
+     * No valid session or token (code unauthenticated).
+     */
+    401: ErrorBody;
+    /**
+     * Only the owner may perform this action, or the request comes from an origin that is not allowed (code forbidden).
+     */
+    403: ErrorBody;
+    /**
+     * Unknown group, the caller is not a member of it, or the account named is not a member of it (code not_found).
+     */
+    404: ErrorBody;
+    /**
+     * The group was deleted; only its former members learn it (code group_deleted).
+     */
+    410: ErrorBody;
+};
+
+export type UnlinkMemberParticipantError = UnlinkMemberParticipantErrors[keyof UnlinkMemberParticipantErrors];
+
+export type UnlinkMemberParticipantResponses = {
+    /**
+     * Unlinked; a member who was none of the participants changes nothing.
+     */
+    204: void;
+};
+
+export type UnlinkMemberParticipantResponse = UnlinkMemberParticipantResponses[keyof UnlinkMemberParticipantResponses];
+
 export type TransferOwnershipData = {
     body: OwnershipTransfer;
     path: {

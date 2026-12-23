@@ -142,16 +142,23 @@ function expenseSentence(entry: ActivityEntry, date: string, format: ActivityFor
   return paid ?? authorSentence(entry, parts, format.t);
 }
 
-/** Says which participant a member became, or which one they were when they are now none of them. */
+/**
+ * Says which participant a member became, or which one they were when they are now none of them.
+ *
+ * A member whom someone else unlinked is named, with who did it.
+ */
 function linkSentence(entry: ActivityEntry, date: string, t: ActivityTranslate): string {
   const { participantId, previousParticipantId } = entry.summary;
   const linked = participantId !== null;
   const [participant] = participantsOf(entry, [linked ? participantId : previousParticipantId]);
 
-  return t(linked ? "home.activity.linked" : "home.activity.unlinked", {
-    participant: participant?.name ?? t("home.activity.someone", {}),
-    date,
-  });
+  const named = { participant: participant?.name ?? t("home.activity.someone", {}), date };
+
+  if (!linked && entry.bySomeoneElse && entry.member !== null) {
+    return t("home.activity.unlinkedBy", { ...named, actor: actorName(entry, t), member: entry.member.name });
+  }
+
+  return t(linked ? "home.activity.linked" : "home.activity.unlinked", named);
 }
 
 /**

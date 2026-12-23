@@ -130,6 +130,13 @@ export const GROUP_ROUTE_ROWS: readonly AuthorizationRow[] = [
   },
   { method: "delete", path: "/groups/{groupId}/members/me/participant", ownerOnly: false, successStatus: 204 },
   {
+    method: "delete",
+    path: "/groups/{groupId}/members/{userId}/participant",
+    ownerOnly: true,
+    successStatus: 204,
+    request: ({ memberId }) => ({ params: { userId: memberId } }),
+  },
+  {
     method: "post",
     path: "/groups/{groupId}/transfer-ownership",
     ownerOnly: true,

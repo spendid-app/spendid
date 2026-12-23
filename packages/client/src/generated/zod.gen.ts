@@ -857,6 +857,16 @@ export const zLinkParticipantPath = z.object({
  */
 export const zLinkParticipantResponse = z.void();
 
+export const zUnlinkMemberParticipantPath = z.object({
+    groupId: z.uuid(),
+    userId: z.uuid()
+});
+
+/**
+ * Unlinked; a member who was none of the participants changes nothing.
+ */
+export const zUnlinkMemberParticipantResponse = z.void();
+
 export const zTransferOwnershipBody = zOwnershipTransfer;
 
 export const zTransferOwnershipPath = z.object({

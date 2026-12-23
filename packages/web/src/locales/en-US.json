@@ -107,7 +107,8 @@
       "groupEdited": "{actor} edited the group on {date}",
       "someone": "Someone",
       "linked": "{participant} was linked to an account on {date}",
-      "unlinked": "{participant} was unlinked from its account on {date}"
+      "unlinked": "{participant} was unlinked from its account on {date}",
+      "unlinkedBy": "{actor} unlinked {member} from {participant} on {date}"
     },
     "sort": {
       "by": "Sort by {column}",
@@ -555,7 +556,11 @@
     "otherMembers": "Other members",
     "otherMembersHint": "They have access to the group without being one of its participants.",
     "unknownMember": "A member",
-    "removeMemberDescription": "This account leaves the group and loses access to it."
+    "removeMemberDescription": "This account leaves the group and loses access to it.",
+    "unlinkAccount": "Unlink the account",
+    "unlinkAccountNamed": "Unlink the account of {name}",
+    "unlinkAccountTitle": "Unlink the account of {name}?",
+    "unlinkAccountDescription": "This account stays a member of the group, without being one of its participants. The participant stays in the group, with its expenses and no account."
   },
   "invitation": {
     "title": "Invite",

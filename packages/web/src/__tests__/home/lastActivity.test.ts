@@ -196,6 +196,13 @@ describe("last activity sentence", () => {
     );
   });
 
+  test("says who unlinked a member from their participant", () => {
+    const unlinked = { participantId: null, previousParticipantId: ANNA.id, role: "member", fields: ["participant"] };
+    const unlinking = membershipOfEve({ actor: BEN, bySomeoneElse: true, summary: unlinked, participants: [ANNA] });
+
+    expect(lastActivitySentence(unlinking, FORMAT)).toBe("Ben unlinked Eve from Anna on Dec 2, 2026");
+  });
+
   test("says who became the owner rather than that they joined", () => {
     const transfer = membershipOfAnna({ actor: BEN, summary: { role: "owner", fields: ["role"] } });
 
