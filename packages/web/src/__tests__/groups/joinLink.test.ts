@@ -172,15 +172,16 @@ describe("join dialog", () => {
     expect(join?.attributes("href")).toBe("/join");
   });
 
-  test("opens from the form of a new group, which the sidebar opens to create or join", async () => {
-    const wrapper = await openOverview();
-    /* The window of this width shows the icon rail, whose button the label names. */
-    await wrapper.get(`a[href="/groups/new"][aria-label="${enUS.nav.createOrJoinGroup}"]`).trigger("click");
-    await vi.waitFor(() => {
-      expect(screen().find('[data-test="join-instead"] a').exists()).toBe(true);
-    });
+  test.each([
+    ["full sidebar", WIDTHS.large],
+    ["icon rail", WIDTHS.normal],
+  ])("opens from its button in the %s, under the one that creates a group", async (_name, width) => {
+    const wrapper = await openOverview(width);
+    const join = wrapper.get('[data-test="sidebar-join-group"]');
 
-    await screen().get('[data-test="join-instead"] a').trigger("click");
+    expect(wrapper.get('[data-test="sidebar-create-group"]').attributes("href")).toBe("/groups/new");
+    expect(join.attributes("aria-label")).toBe(enUS.home.join);
+    await join.trigger("click");
 
     await untilDialogShown();
     expect(wrapper.vm.$router.currentRoute.value.name).toBe(ROUTE_NAMES.joinWithLink);

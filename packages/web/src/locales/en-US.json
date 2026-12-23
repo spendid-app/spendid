@@ -6,7 +6,6 @@
   "nav": {
     "label": "Main navigation",
     "overview": "Overview",
-    "createOrJoin": "Create or join",
     "createOrJoinGroup": "Create or join a group",
     "account": "Account",
     "accountSettings": "Settings",
@@ -242,8 +241,6 @@
   },
   "groupForm": {
     "title": "New group",
-    "joinPrompt": "Received an invitation link?",
-    "joinWithLink": "Join with the link",
     "fields": {
       "title": "Title",
       "icon": "Icon",
