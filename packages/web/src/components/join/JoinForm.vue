@@ -7,7 +7,6 @@
   import UIcon from "@nuxt/ui/components/Icon.vue";
   import UInput from "@nuxt/ui/components/Input.vue";
   import URadioGroup from "@nuxt/ui/components/RadioGroup.vue";
-  import USeparator from "@nuxt/ui/components/Separator.vue";
   import type { InvitationJoin, Participant } from "@spendid/client";
   import { PARTICIPANT_NAME_LENGTH } from "@spendid/shared";
   import { computed, reactive, watch } from "vue";
@@ -97,39 +96,39 @@
       name="choice"
       :label="t('join.who')"
       :description="participants.length > 0 ? undefined : t('join.noneFree')"
+      :ui="{ container: 'mt-4' }"
     >
       <div class="flex flex-col gap-4" data-test="join-choices">
-        <template v-for="(group, index) in groups" :key="group.title">
-          <USeparator v-if="index > 0" />
-          <URadioGroup
-            v-model="state.choice"
-            :items="group.choices"
-            :legend="group.title"
-            variant="table"
-            :ui="{ item: 'items-center', legend: groups.length > 1 ? 'mb-2' : 'sr-only' }"
-          >
-            <template #legend>
-              <span class="block font-semibold" data-test="choice-group">{{ group.title }}</span>
-              <span v-if="group.help !== undefined" class="block font-normal text-muted">{{ group.help }}</span>
-            </template>
-            <template #label="{ item }">
-              <span class="flex items-center gap-2">
-                <span
-                  v-if="item.icon !== undefined"
-                  class="flex size-6 shrink-0 items-center justify-center rounded-full border border-dashed border-accented"
-                  aria-hidden="true"
-                >
-                  <UIcon :name="item.icon" class="size-4 text-muted" />
-                </span>
-                <UAvatar v-else :alt="item.label" size="xs" aria-hidden="true" />
-                <span class="flex min-w-0 flex-col">
-                  <span data-test="choice-name">{{ item.label }}</span>
-                  <span v-if="item.hint !== undefined" class="font-normal text-muted">{{ item.hint }}</span>
-                </span>
+        <URadioGroup
+          v-for="group in groups"
+          :key="group.title"
+          v-model="state.choice"
+          :items="group.choices"
+          :legend="group.title"
+          variant="table"
+          :ui="{ item: 'items-center', legend: groups.length > 1 ? 'mb-2' : 'sr-only' }"
+        >
+          <template #legend>
+            <span class="block font-semibold" data-test="choice-group">{{ group.title }}</span>
+            <span v-if="group.help !== undefined" class="block font-normal text-muted">{{ group.help }}</span>
+          </template>
+          <template #label="{ item }">
+            <span class="flex items-center gap-2">
+              <span
+                v-if="item.icon !== undefined"
+                class="flex size-6 shrink-0 items-center justify-center rounded-full border border-dashed border-accented"
+                aria-hidden="true"
+              >
+                <UIcon :name="item.icon" class="size-4 text-muted" />
               </span>
-            </template>
-          </URadioGroup>
-        </template>
+              <UAvatar v-else :alt="item.label" size="xs" aria-hidden="true" />
+              <span class="flex min-w-0 flex-col">
+                <span data-test="choice-name">{{ item.label }}</span>
+                <span v-if="item.hint !== undefined" class="font-normal text-muted">{{ item.hint }}</span>
+              </span>
+            </span>
+          </template>
+        </URadioGroup>
       </div>
     </UFormField>
     <UFormField v-if="state.choice === NEW_PARTICIPANT" name="name" :label="t('join.name')">
