@@ -176,6 +176,32 @@ test("the choice to add a duplicate counts before the changes of the others are 
   await expect.poll(async () => await alice.api.storedExpenses(group.id)).toHaveLength(3);
 });
 
+test("the copy of a reimbursement is a reimbursement of the same people", async ({ alice }) => {
+  const { page, api } = alice;
+  const group = await prepareDebts(alice);
+
+  await visitGroup(page, group.id, "balance");
+  await openReimbursement(page, "Bob");
+  await saveExpense(dialog(page));
+  await page.getByRole("link", { name: text("balance.reimbursementTitle", { from: "Bob", to: "Alice" }) }).click();
+  await dialog(page)
+    .getByRole("link", { name: text("expense.duplicate") })
+    .click();
+  await expect(dialog(page)).toContainText(text("expense.newReimbursement"));
+  await expect(dialog(page).getByTestId("recipient")).toContainText("Alice");
+  await fillExpense(dialog(page), { amount: "5" });
+  await dialog(page).getByTestId("save").click();
+  await expect
+    .poll(async () =>
+      (await api.storedExpenses(group.id))
+        .filter(({ type }) => type === "reimbursement")
+        .map((each) => each.amountMinor),
+    )
+    .toHaveLength(2);
+  await visitGroup(page, group.id, "balance");
+  await expect(balanceRow(page, "Bob")).toContainText("+€5.00");
+});
+
 test("the amount follows the plan until it is typed over", async ({ alice }) => {
   const { page, api } = alice;
   const group = await prepareDebts(alice);
