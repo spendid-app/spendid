@@ -7,6 +7,7 @@ import { useLocalDatabase } from "../../plugins/localDatabase";
 import { invalidateGroupList } from "../../queries/groups";
 import { ROUTE_NAMES } from "../../router/names";
 import { useSyncNoticeStore } from "../../stores/syncNotices";
+import { isGroupGone } from "../../sync/remote";
 import { synchronizeGroup } from "../../sync/synchronize";
 import { groupSyncKey } from "./localGroup";
 
@@ -20,8 +21,22 @@ interface GroupDeparture {
   pending: ComputedRef<boolean>;
 }
 
+/** Waits for a request that makes the group disappear; it also succeeds when the group was gone already. */
+async function succeedIfGone(request: Promise<unknown>): Promise<void> {
+  try {
+    await request;
+  } catch (error) {
+    if (!isGroupGone(error)) {
+      throw error;
+    }
+  }
+}
+
 /**
  * Leaves or deletes a group, then opens the overview.
+ *
+ * A group that is gone already, such as one deleted on another device, counts as left or deleted: it is forgotten the
+ * same way, so that the list of groups drops it.
  *
  * The next synchronization finds the group gone and removes its local copy. It starts once the overview shows, so
  * that the page of the group does not first say that the group is gone.
@@ -48,14 +63,17 @@ export function useGroupDeparture(groupId: MaybeRefOrGetter<string>): GroupDepar
 
   const departure = useMutation({
     mutation: async (id: string): Promise<void> => {
-      await synchronizeGroup({ database, groupId: id, report: notices.report });
-      await leaveGroup({ path: { groupId: id }, throwOnError: true });
+      const outcome = await synchronizeGroup({ database, groupId: id, report: notices.report });
+
+      if (outcome === "current") {
+        await succeedIfGone(leaveGroup({ path: { groupId: id }, throwOnError: true }));
+      }
     },
     onSuccess: forget,
   });
   const deletion = useMutation({
     mutation: async (id: string): Promise<void> => {
-      await deleteGroup({ path: { groupId: id }, throwOnError: true });
+      await succeedIfGone(deleteGroup({ path: { groupId: id }, throwOnError: true }));
     },
     onSuccess: forget,
   });
