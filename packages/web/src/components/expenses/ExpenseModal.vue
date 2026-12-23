@@ -102,6 +102,10 @@
       return t("expense.new");
     }
 
+    if (target.value?.kind === "edit" && expense.value !== undefined) {
+      return t("expense.editTitle", { title: expense.value.title });
+    }
+
     return expense.value?.title ?? t("expense.title");
   });
 

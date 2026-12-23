@@ -240,7 +240,7 @@
     }
   },
   "groupForm": {
-    "title": "New group",
+    "title": "Create a group",
     "fields": {
       "title": "Title",
       "icon": "Icon",
@@ -395,8 +395,9 @@
     }
   },
   "expense": {
-    "new": "New expense",
-    "newReimbursement": "New reimbursement",
+    "new": "Add an expense",
+    "newReimbursement": "Add a reimbursement",
+    "editTitle": "Edit “{title}”",
     "unknownSplit": "This expense cannot be edited here",
     "unknownSplitDescription": "It is split in a way this version of spendid does not know. Update spendid to edit or copy it.",
     "title": "Expense",

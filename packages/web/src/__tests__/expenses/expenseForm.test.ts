@@ -308,6 +308,7 @@ describe("editing an expense", () => {
     const { router } = await openTrip(`${EXPENSES_PATH}/${taxi.id}/edit`, [taxi]);
     const sent = recordSent();
 
+    expect(screen().get('[role="dialog"] h2').text()).toBe(enUS.expense.editTitle.replace("{title}", "Taxi"));
     expect(field("title").element.value).toBe("Taxi");
     expect(field("amount").element.value).toBe("42.10");
     expect(screen().get('[data-test="category"]').text()).toBe(`${RESTAURANT.icon}${RESTAURANT.name}`);
