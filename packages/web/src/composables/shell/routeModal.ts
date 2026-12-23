@@ -10,7 +10,10 @@ import type { Layout } from "./layout";
 import { closeOverlay } from "./overlayHistory";
 
 /** A route shown as a modal. */
-type ModalRoute = typeof ROUTE_NAMES.account | typeof ROUTE_NAMES.createOrJoin;
+type ModalRoute = typeof ROUTE_NAMES.account | typeof ROUTE_NAMES.createGroup | typeof ROUTE_NAMES.joinWithLink;
+
+/** Routes shown as a modal at every width. */
+const ALWAYS_MODAL: readonly ModalRoute[] = [ROUTE_NAMES.createGroup, ROUTE_NAMES.joinWithLink];
 
 /** The modal that the current route shows over another page. */
 export interface RouteModal {
@@ -27,10 +30,16 @@ type PageFallback = (
   last: RouteLocationNormalizedLoaded | undefined,
 ) => RouteLocationNormalizedLoaded;
 
-/** The modal of a route in a layout: the account settings are a page on a phone, the group creation never is. */
+/**
+ * The modal of a route in a layout.
+ *
+ * The account settings are a page on a phone; the group creation and the dialog that reads an invitation link never are.
+ */
 export function modalOf(route: Pick<RouteLocationResolvedGeneric, "name">, layout: Layout): ModalRoute | null {
-  if (route.name === ROUTE_NAMES.createOrJoin) {
-    return ROUTE_NAMES.createOrJoin;
+  const always = ALWAYS_MODAL.find((name) => name === route.name);
+
+  if (always !== undefined) {
+    return always;
   }
 
   return route.name === ROUTE_NAMES.account && layout !== "phone" ? ROUTE_NAMES.account : null;
@@ -85,7 +94,7 @@ export function usePageUnder(
 }
 
 /**
- * Shows the routes of the account settings and of the group creation as a modal over a page.
+ * Shows the routes of the account settings, of the group creation and of joining with a link as a modal over a page.
  *
  * The page is the one the user comes from, or the overview when the route is opened directly.
  */

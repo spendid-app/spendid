@@ -6,6 +6,7 @@
   import ApiErrorAlert from "../components/ApiErrorAlert.vue";
   import AccountSettings from "../components/account/AccountSettings.vue";
   import GroupCreationModal from "../components/group/GroupCreationModal.vue";
+  import JoinLinkModal from "../components/join/JoinLinkModal.vue";
   import AppSidebar from "../components/shell/AppSidebar.vue";
   import PhoneTopBar from "../components/shell/PhoneTopBar.vue";
   import { useLayout } from "../composables/shell/layout";
@@ -71,9 +72,10 @@
       </template>
     </UModal>
     <GroupCreationModal
-      :open="openModal === ROUTE_NAMES.createOrJoin"
+      :open="openModal === ROUTE_NAMES.createGroup"
       :fullscreen="layout === 'phone'"
       @close="closeModal"
     />
+    <JoinLinkModal :open="openModal === ROUTE_NAMES.joinWithLink" @close="closeModal" />
   </div>
 </template>
