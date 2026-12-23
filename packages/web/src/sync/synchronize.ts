@@ -1,3 +1,4 @@
+import { schemas } from "@spendid/client";
 import type { Table } from "dexie";
 import type { LocalDatabase } from "./database";
 import { applyChangePages, applyConflictVersion, purgeGroup, replaceWithSnapshot } from "./localCopy";
@@ -274,13 +275,18 @@ async function synchronizeLocked(context: RunningSync): Promise<SyncOutcome> {
  * Synchronizes a group: sends its outbox, then brings its local copy up to date.
  *
  * One synchronization of a group runs at a time; the next one waits for it. A group deleted or out of reach of the
- * account (410, 404) loses its local copy and its outbox, and the changes never sent are reported.
+ * account (410, 404) loses its local copy and its outbox, and the changes never sent are reported. An identifier that
+ * the API does not accept, such as one cut in the middle of an address, names no group: it is gone without a request.
  *
  * @param context - The database, the group, and what receives the notices.
  * @returns Whether the copy is current or the group is gone.
  * @throws {ApiError} Another failure of a request; the outbox keeps every mutation the server did not answer.
  */
 export async function synchronizeGroup(context: SyncContext): Promise<SyncOutcome> {
+  if (!schemas.zReadSnapshotPath.safeParse({ groupId: context.groupId }).success) {
+    return "gone";
+  }
+
   // Read before waiting for the lock: a synchronization that waited through a sign-out writes nothing either.
   const running: RunningSync = { ...context, generation: context.database.generation };
 

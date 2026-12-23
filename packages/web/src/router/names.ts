@@ -37,6 +37,7 @@ export const ROUTE_NAMES = {
   groupExpenseNew: "groupExpenseNew",
   groupExpense: "groupExpense",
   groupExpenseEdit: "groupExpenseEdit",
+  notFound: "notFound",
 } as const;
 
 export const GROUP_SECTION_ROUTES: Record<GroupSection, string> = {

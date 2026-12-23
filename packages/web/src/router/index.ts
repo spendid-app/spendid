@@ -6,6 +6,7 @@ import ForgotPasswordPage from "../pages/ForgotPasswordPage.vue";
 import GroupSectionPage from "../pages/GroupSectionPage.vue";
 import HomePage from "../pages/HomePage.vue";
 import JoinPage from "../pages/JoinPage.vue";
+import NotFoundPage from "../pages/NotFoundPage.vue";
 import ResetPasswordPage from "../pages/ResetPasswordPage.vue";
 import SignInPage from "../pages/SignInPage.vue";
 import SignUpPage from "../pages/SignUpPage.vue";
@@ -64,6 +65,8 @@ const routes: RouteRecordRaw[] = [
       },
     ],
   },
+  /* Outside the shell, whose requests would send a visitor without a session to sign in. */
+  { path: "/:path(.*)*", name: ROUTE_NAMES.notFound, component: NotFoundPage },
 ];
 
 /**
