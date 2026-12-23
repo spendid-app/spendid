@@ -5,10 +5,11 @@
   import USelectMenu from "@nuxt/ui/components/SelectMenu.vue";
   import { computed, reactive, useId, watch } from "vue";
   import { useI18n } from "vue-i18n";
+  import { useMemberProfiles } from "../../composables/groups/memberProfiles";
   import { appIcons } from "../../config/icons";
   import type { LocalGroupView } from "../../sync/projection";
   import ConfirmModal from "../ConfirmModal.vue";
-  import { participantListOf } from "../participants/participants";
+  import { membersWithoutParticipant, participantListOf } from "../participants/participants";
   import { transferSchema, type TransferValues } from "./schemas";
 
   interface TransferModalProps {
@@ -16,7 +17,7 @@
     view: LocalGroupView;
   }
 
-  /** A member who can become the owner, under the name of their participant. */
+  /** A member who can become the owner, under the name of their participant, or of their account without one. */
   interface MemberOption {
     value: string;
     label: string;
@@ -30,12 +31,24 @@
   const schema = computed(() => transferSchema(t));
   const state = reactive<Partial<TransferValues>>({ userId: undefined });
 
+  const { profiles } = useMemberProfiles(
+    () => view,
+    () => open && membersWithoutParticipant(view).length > 0,
+  );
+
   const members = computed((): MemberOption[] => {
     const { active, archived } = participantListOf(view, locale.value);
-
-    return [...active, ...archived].flatMap(({ participant, userId, me }) =>
+    const participants = [...active, ...archived].flatMap(({ participant, userId, me }) =>
       userId === null || me ? [] : [{ value: userId, label: participant.name }],
     );
+    const others = membersWithoutParticipant(view)
+      .filter(({ userId }) => userId !== view.group.userId)
+      .map(({ userId }) => ({
+        value: userId,
+        label: profiles.value.get(userId)?.displayName ?? t("participants.unknownMember"),
+      }));
+
+    return [...participants, ...others];
   });
 
   watch(

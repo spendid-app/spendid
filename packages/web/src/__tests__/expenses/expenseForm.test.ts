@@ -1,4 +1,4 @@
-import type { Expense, Mutation, Participant } from "@spendid/client";
+import type { Expense, Membership, Mutation, Participant } from "@spendid/client";
 import { DOMWrapper, flushPromises } from "@vue/test-utils";
 import { http, HttpResponse } from "msw";
 import { describe, expect, test, vi } from "vitest";
@@ -7,7 +7,17 @@ import enUS from "../../locales/en-US.json";
 import type { LocalDatabase } from "../../sync/database";
 import { synchronizeGroup } from "../../sync/synchronize";
 import { API_URL, useMockedApi } from "../support/api";
-import { ANA, BEN, CHLOE, DAN, expenseOf, RESTAURANT, tripEntities, tripIn } from "../support/expenses";
+import {
+  ANA,
+  ANA_WITHOUT_PARTICIPANT,
+  BEN,
+  CHLOE,
+  DAN,
+  expenseOf,
+  RESTAURANT,
+  tripEntities,
+  tripIn,
+} from "../support/expenses";
 import { emptyLocalDatabase } from "../support/localDatabase";
 import {
   mountShellAt,
@@ -29,11 +39,15 @@ const EXPENSES_PATH = `/groups/${GROUP.id}/expenses`;
 const NEW_PATH = `${EXPENSES_PATH}/new`;
 
 /** A local copy that holds the group with some expenses. */
-async function databaseWith(expenses: Expense[], participants: Participant[]): Promise<LocalDatabase> {
+async function databaseWith(
+  expenses: Expense[],
+  participants: Participant[],
+  memberships?: Membership[],
+): Promise<LocalDatabase> {
   const database = emptyLocalDatabase();
   server.use(
     http.get(`${GROUP_URL}/snapshot`, () =>
-      HttpResponse.json(snapshotPage(GROUP, 1, tripEntities(expenses, participants))),
+      HttpResponse.json(snapshotPage(GROUP, 1, tripEntities(expenses, participants, memberships))),
     ),
     http.get(`${GROUP_URL}/changes`, () => HttpResponse.json(changesPage(1))),
     http.get(`${GROUP_URL}/activity`, () => HttpResponse.json({ entries: [], nextBefore: null })),
@@ -50,9 +64,10 @@ async function openTrip(
   expenses: Expense[] = [],
   participants = [ANA, BEN, CHLOE, DAN],
   width: number = WIDTHS.normal,
+  memberships?: Membership[],
 ): Promise<MountedShell & { database: LocalDatabase }> {
   setWindowWidth(width);
-  const database = await databaseWith(expenses, participants);
+  const database = await databaseWith(expenses, participants, memberships);
   window.history.pushState(null, "", "/");
   const mounted = await mountShellAt(path, createWebHistory(), database);
   await untilGroupShown(mounted.wrapper);
@@ -298,6 +313,58 @@ describe("adding an expense", () => {
       expect(screen().text()).toContain(enUS.expenseForm.errors.required);
     });
     expect(await database.outbox.count()).toBe(0);
+  });
+});
+
+/** Opens a page of the group as Ana, once she is none of its participants. */
+async function openAsOutsider(path: string, participants = [ANA, BEN, CHLOE]): Promise<{ database: LocalDatabase }> {
+  return await openTrip(path, [], participants, WIDTHS.normal, ANA_WITHOUT_PARTICIPANT);
+}
+
+/** The select of who paid or who received the money, whose list is drawn elsewhere in the document. */
+function chosenIn(name: string): string {
+  return screen().get(`[data-test="${name}"]`).text();
+}
+
+describe("adding an expense as none of the participants", () => {
+  test("chooses nobody as the payer, and refuses the form until someone is", async () => {
+    const { database } = await openAsOutsider(NEW_PATH);
+    await field("title").setValue("Groceries");
+    await field("amount").setValue("90");
+
+    expect(chosenIn("payer")).toBe(enUS.expenseForm.placeholders.participant);
+    expect(shareRows()).toEqual(["Ana €30.00", "Ben €30.00", "Chloé €30.00"]);
+    await save();
+
+    await vi.waitFor(() => {
+      expect(screen().text()).toContain(enUS.expenseForm.errors.payer);
+    });
+    expect(await database.outbox.count()).toBe(0);
+  });
+
+  test("checks nobody among several payers", async () => {
+    await openAsOutsider(NEW_PATH);
+    await field("amount").setValue("90");
+
+    await choose("payer-mode", enUS.expenseForm.payerModes.several);
+
+    expect(screen().findAll('[data-test="payer-row"] [aria-checked="true"]')).toHaveLength(0);
+    expect(screen().get('[data-test="payers-issue"]').text()).toBe(enUS.expenseForm.errors.noPayer);
+  });
+
+  test("chooses neither who reimburses nor who is reimbursed", async () => {
+    await openAsOutsider(`${NEW_PATH}?type=reimbursement`);
+
+    expect(chosenIn("payer")).toBe(enUS.expenseForm.placeholders.participant);
+    expect(chosenIn("recipient")).toBe(enUS.expenseForm.placeholders.participant);
+  });
+
+  test("asks to add a participant first in a group that has no active one", async () => {
+    await openAsOutsider(NEW_PATH, [DAN]);
+
+    expect(screen().find('input[name="title"]').exists()).toBe(false);
+    expect(screen().get('[data-test="nobody-to-pay"]').text()).toContain(enUS.expense.nobodyDescription);
+    expect(screen().get('[data-test="nobody-to-pay"] a').attributes("href")).toBe(`/groups/${GROUP.id}/participants`);
   });
 });
 

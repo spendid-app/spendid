@@ -43,7 +43,7 @@ type GroupCreationSchema = z.ZodObject<{
   icon: OptionalText;
   description: OptionalText;
   currencyCode: z.ZodString;
-  meId: z.ZodUUID;
+  meId: z.ZodNullable<z.ZodUUID>;
   participants: z.ZodArray<ParticipantRowSchema>;
 }>;
 
@@ -121,7 +121,7 @@ export function groupSettingsSchema(t: Translate, currentCurrency?: string): Gro
 }
 
 /**
- * The form that creates a group: its settings, its participants, and which of them is the creator.
+ * The form that creates a group: its settings, its participants, and which of them is the creator, `null` for none.
  *
  * The identifier of a participant is a UUIDv7 the form generated once, so that the same form sent again names the same
  * participants. The messages are translated when a check fails, so that a change of language applies to the next
@@ -141,7 +141,7 @@ export function groupCreationSchema(t: Translate, rules: ParticipantRules): Grou
   const participant: ParticipantRowSchema = PARTICIPANT_ROW.extend({ name });
 
   return groupSettingsSchema(t).extend({
-    meId: z.uuid(),
+    meId: z.uuid().nullable(),
     participants: z
       .array(participant)
       .max(rules.maxParticipants, { error: () => t(ERROR_KEYS.tooManyParticipants, { max: rules.maxParticipants }) })

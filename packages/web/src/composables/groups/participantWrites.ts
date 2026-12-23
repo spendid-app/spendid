@@ -1,8 +1,10 @@
 import { useMutation, useQueryCache } from "@pinia/colada";
 import {
+  linkParticipantMutation,
   regenerateInvitationMutation,
   removeMemberMutation,
   transferOwnershipMutation,
+  unlinkParticipantMutation,
   type Participant,
 } from "@spendid/client";
 import { v7 as uuidv7 } from "uuid";
@@ -65,6 +67,56 @@ interface OwnerActions {
   pending: ComputedRef<boolean>;
 }
 
+/** Synchronizes a group after a request that the server took: a failure is reported by its query, and only there. */
+function useGroupSynchronization(groupId: MaybeRefOrGetter<string>): () => Promise<void> {
+  const cache = useQueryCache();
+
+  return async (): Promise<void> => {
+    await cache.invalidateQueries({ key: groupSyncKey(toValue(groupId)), exact: true }, "all").catch(() => undefined);
+  };
+}
+
+/** What changes which participant the user is, online, as two accounts may claim the same participant. */
+interface OwnParticipantActions {
+  /** Links the user to a participant without an account; resolves whether the server took it. */
+  link: (participantId: string) => Promise<boolean>;
+  /** Makes the user none of the participants, theirs staying in the group; resolves whether the server took it. */
+  unlink: () => Promise<boolean>;
+  /** Whether one of these requests is under way. */
+  pending: ComputedRef<boolean>;
+}
+
+/**
+ * Changes which participant of a group the user is, then synchronizes the group.
+ *
+ * The balance of the user in the list of groups changes with it. A failure, such as a participant taken meanwhile,
+ * reaches the error handler of every mutation, which shows it.
+ *
+ * @param groupId - The group.
+ */
+export function useOwnParticipant(groupId: MaybeRefOrGetter<string>): OwnParticipantActions {
+  const cache = useQueryCache();
+  const synchronize = useGroupSynchronization(groupId);
+
+  /* After a refusal too: the copy may show as free a participant that someone else took. */
+  async function refresh(): Promise<void> {
+    await Promise.allSettled([synchronize(), invalidateGroupList(cache)]);
+  }
+
+  const linking = useMutation({ ...linkParticipantMutation(), onSettled: refresh });
+  const unlinking = useMutation({ ...unlinkParticipantMutation(), onSettled: refresh });
+
+  return {
+    async link(participantId: string): Promise<boolean> {
+      return await succeeded(linking.mutateAsync({ path: { groupId: toValue(groupId) }, body: { participantId } }));
+    },
+    async unlink(): Promise<boolean> {
+      return await succeeded(unlinking.mutateAsync({ path: { groupId: toValue(groupId) } }));
+    },
+    pending: computed(() => linking.isLoading.value || unlinking.isLoading.value),
+  };
+}
+
 /**
  * The actions of the owner of a group, which go to the server at once, then synchronize the group.
  *
@@ -74,11 +126,7 @@ interface OwnerActions {
  */
 export function useOwnerActions(groupId: MaybeRefOrGetter<string>): OwnerActions {
   const cache = useQueryCache();
-
-  /* The server took the request: a synchronization that fails after it is reported by its query, and only there. */
-  async function synchronize(): Promise<void> {
-    await cache.invalidateQueries({ key: groupSyncKey(toValue(groupId)), exact: true }, "all").catch(() => undefined);
-  }
+  const synchronize = useGroupSynchronization(groupId);
 
   const regeneration = useMutation({ ...regenerateInvitationMutation(), onSuccess: synchronize });
   const removal = useMutation({ ...removeMemberMutation(), onSuccess: synchronize });

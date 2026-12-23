@@ -1,5 +1,6 @@
 import { describe, expect, test } from "vitest";
 import {
+  BALANCE_FILTERS,
   countGroupsBy,
   filterGroups,
   NO_FILTERS,
@@ -10,7 +11,7 @@ import {
 } from "../../components/home/groupList";
 import { ITALY, listItem } from "../support/shell";
 
-function group(title: string, currencyCode: string, balanceMinor: string): ReturnType<typeof listItem> {
+function group(title: string, currencyCode: string, balanceMinor: string | null): ReturnType<typeof listItem> {
   return listItem({ ...ITALY, id: title, title, currencyCode }, balanceMinor);
 }
 
@@ -28,6 +29,14 @@ describe("totalsByCurrency", () => {
       { currency: "EUR", owedMinor: "11640", oweMinor: "-1250", owedCount: 2, oweCount: 1 },
       { currency: "CHF", owedMinor: "0", oweMinor: "0", owedCount: 0, oweCount: 0 },
       { currency: "USD", owedMinor: "0", oweMinor: "-4500", owedCount: 0, oweCount: 1 },
+    ]);
+  });
+
+  test("leaves out a group where I am no participant", () => {
+    const groups = [group("Italy trip", "EUR", "8640"), group("Team", "EUR", null), group("Club", "CHF", null)];
+
+    expect(totalsByCurrency(groups)).toEqual([
+      { currency: "EUR", owedMinor: "8640", oweMinor: "0", owedCount: 1, oweCount: 0 },
     ]);
   });
 
@@ -73,6 +82,16 @@ describe("filterGroups", () => {
     expect(titles({ balance: "owed" })).toEqual(["Italy trip"]);
     expect(titles({ balance: "owe" })).toEqual(["New York", "Ski"]);
     expect(titles({ balance: "settled" })).toEqual(["Léa’s birthday"]);
+  });
+
+  test("keeps a group where I am no participant only when any balance matches", () => {
+    const team = [group("Team", "EUR", null)];
+    const kept = BALANCE_FILTERS.filter(
+      (balance) => filterGroups(team, { ...NO_FILTERS, balance }, "en-US").length > 0,
+    );
+
+    expect(kept).toEqual(["all"]);
+    expect(countGroupsBy(team, NO_FILTERS, "en-US").balances).toEqual({ all: 1, owed: 0, owe: 0, settled: 0 });
   });
 
   test("keeps the groups where I have a role", () => {

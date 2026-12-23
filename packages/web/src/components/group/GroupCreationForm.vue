@@ -59,13 +59,13 @@
   /** The participant whose name cannot change while they are alone: one that was already named when that began. */
   const lockedId = shallowRef<string | null>(null);
 
-  /* The name of the account can arrive after the form is shown: it fills the first row, unless that was typed in. */
+  /* The name of the account can arrive after the form is shown: it fills the row of the creator left empty. */
   watch(
     () => profile.value?.displayName,
     (accountName) => {
       const first = state.participants.find((participant) => participant.id === firstId);
 
-      if (accountName !== undefined && first?.name === "") {
+      if (accountName !== undefined && first?.name === "" && state.meId === firstId) {
         first.name = accountName;
         lockedId.value = firstId;
       }
@@ -102,11 +102,12 @@
 
   /** What the remove button of a participant does, or why it does nothing. */
   function removeTooltip(participant: GroupCreationForm["participants"][number]): string {
-    if (participant.id !== state.meId) {
-      return removeLabel(participant.name);
-    }
+    return participant.id === state.meId ? t("groupForm.removeMe") : removeLabel(participant.name);
+  }
 
-    return t(state.participants.length === 1 ? "groupForm.removeOnlyParticipant" : "groupForm.removeMe");
+  /** Whether a name cannot change: the creator's while they are alone, as it is the one of their account. */
+  function isLocked({ id }: GroupCreationForm["participants"][number]): boolean {
+    return state.participants.length === 1 && id === lockedId.value && id === state.meId;
   }
 
   function removeLabel(name: string): string {
@@ -169,20 +170,24 @@
                   v-model="participant.name"
                   :maxlength="PARTICIPANT_NAME_LENGTH.max"
                   :autofocus="participant.id === addedId"
-                  :readonly="state.participants.length === 1 && participant.id === lockedId"
+                  :readonly="isLocked(participant)"
                   :aria-label="t('groupForm.participantName', { number: index + 1 })"
                   :placeholder="t('groupForm.placeholders.participant')"
                   class="min-w-0 flex-1"
                   :ui="{ base: layout === 'phone' ? 'pe-12' : 'pe-24' }"
                 >
                   <template #trailing>
-                    <span
+                    <TooltipButton
                       v-if="participant.id === state.meId"
-                      class="text-sm font-semibold text-primary"
+                      :tooltip="t('groupForm.notMe')"
+                      :label="t('participant.me')"
+                      size="xs"
+                      color="primary"
+                      variant="ghost"
+                      class="font-semibold"
                       data-test="me"
-                    >
-                      {{ t("participant.me") }}
-                    </span>
+                      @click="state.meId = null"
+                    />
                     <TooltipButton
                       v-else-if="layout === 'phone'"
                       :tooltip="t('groupForm.itsMe')"

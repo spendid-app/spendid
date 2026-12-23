@@ -11,12 +11,20 @@
   import { useI18n } from "vue-i18n";
   import { appIcons } from "../../config/icons";
   import { ROUTE_NAMES } from "../../router/names";
-  import { invitationJoinOf, joinSchema, NEW_PARTICIPANT, type JoinForm, type JoinValues } from "./schemas";
+  import {
+    invitationJoinOf,
+    joinSchema,
+    NEW_PARTICIPANT,
+    NO_PARTICIPANT,
+    type JoinForm,
+    type JoinValues,
+  } from "./schemas";
 
   /** A choice of who the user is. */
   interface JoinChoice {
     value: string;
     label: string;
+    description?: string;
   }
 
   interface JoinFormProps {
@@ -36,16 +44,16 @@
   const choices = computed<JoinChoice[]>(() => [
     ...participants.map(({ id, name }) => ({ value: id, label: name })),
     { value: NEW_PARTICIPANT, label: t("join.someoneElse") },
+    { value: NO_PARTICIPANT, label: t("join.noParticipant"), description: t("join.noParticipantHint") },
   ]);
+  const ownChoices: ReadonlySet<string> = new Set([NEW_PARTICIPANT, NO_PARTICIPANT]);
 
-  /* A participant that someone else took meanwhile is no longer a choice; with none left, only a new one is. */
+  /* A participant that someone else took meanwhile is no longer a choice; with none free, a new one is proposed. */
   watch(
     () => participants,
     (free) => {
-      if (free.length === 0) {
-        state.choice = NEW_PARTICIPANT;
-      } else if (state.choice !== NEW_PARTICIPANT && !free.some(({ id }) => id === state.choice)) {
-        state.choice = "";
+      if (!ownChoices.has(state.choice) && !free.some(({ id }) => id === state.choice)) {
+        state.choice = free.length === 0 ? NEW_PARTICIPANT : "";
       }
     },
     { immediate: true },
@@ -58,10 +66,13 @@
 
 <template>
   <UForm :schema="schema" :state="state" class="flex flex-col gap-4" @submit="onSubmit">
-    <UFormField v-if="participants.length > 0" name="choice" :label="t('join.who')" :description="t('join.whoHelp')">
+    <UFormField
+      name="choice"
+      :label="t('join.who')"
+      :description="t(participants.length > 0 ? 'join.whoHelp' : 'join.noneFree')"
+    >
       <URadioGroup v-model="state.choice" :items="choices" variant="table" data-test="join-choices" />
     </UFormField>
-    <p v-else class="text-sm text-muted" data-test="none-free">{{ t("join.noneFree") }}</p>
     <UFormField v-if="state.choice === NEW_PARTICIPANT" name="name" :label="t('join.name')">
       <UInput
         v-model="state.name"

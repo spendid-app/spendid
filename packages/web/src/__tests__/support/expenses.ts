@@ -27,10 +27,17 @@ const MEMBERSHIPS: Membership[] = [
   { userId: BEN_USER, participantId: BEN.id, role: "member" },
 ];
 
+/** The memberships of the group once Ana, still its owner, is none of its participants. */
+export const ANA_WITHOUT_PARTICIPANT: Membership[] = [
+  { userId: ANA_USER, participantId: null, role: "owner" },
+  { userId: BEN_USER, participantId: BEN.id, role: "member" },
+];
+
 /** A group that Ana reads, in a currency. */
 export function tripIn(currencyCode: string): Group {
   return {
     id: idOf("dddd", 1),
+    userId: ANA_USER,
     title: "Harbor trip",
     description: null,
     icon: null,
@@ -82,11 +89,15 @@ export function reimbursementOf(number: number, amountMinor: number): Expense {
 }
 
 /** What the snapshot of the group holds, with some expenses. */
-export function tripEntities(expenses: Expense[], participants = [ANA, BEN, CHLOE]): Partial<SnapshotPage> {
+export function tripEntities(
+  expenses: Expense[],
+  participants = [ANA, BEN, CHLOE],
+  memberships = MEMBERSHIPS,
+): Partial<SnapshotPage> {
   return {
     participants,
     categories: [RESTAURANT],
-    memberships: MEMBERSHIPS,
+    memberships,
     expenses,
   };
 }

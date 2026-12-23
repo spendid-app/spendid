@@ -181,7 +181,7 @@ function newestFirst(first: Expense, second: Expense): number {
  *
  * Every mutation of the outbox that the server did not refuse is replayed, in order, on what the server last sent: an
  * acknowledged one too, until the log of the copy reaches it. A participant is linked when a membership names it,
- * and the role of the account is that of its membership.
+ * and the role and the participant of the account, if any, are those of its membership.
  *
  * @param database - The local database.
  * @param groupId - The group.
@@ -217,13 +217,12 @@ export async function readGroupView(database: LocalDatabase, groupId: string): P
       replay(state, entry);
     }
 
-    const linked = new Set(memberships.map(({ entity }) => entity.participantId));
-
-    const mine = memberships.find(({ entity }) => entity.participantId === state.group.participantId);
+    const linked = new Set(memberships.flatMap(({ entity }) => entity.participantId ?? []));
+    const mine = memberships.find(({ entity }) => entity.userId === state.group.userId)?.entity;
 
     return {
-      // A transfer of ownership logs the memberships, not the group, so its stored `role` goes stale.
-      group: { ...state.group, role: mine?.entity.role ?? state.group.role },
+      // A transfer of ownership and a new link log the memberships, not the group, so what it stores of them goes stale.
+      group: mine === undefined ? state.group : { ...state.group, role: mine.role, participantId: mine.participantId },
       // Joining and leaving log no row of the participant, so its stored `linked` goes stale.
       participants: [...state.participants.values()].map((participant) =>
         Object.assign(participant, { linked: linked.has(participant.id) }),

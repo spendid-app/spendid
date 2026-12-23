@@ -10,7 +10,18 @@ import { readGroupView } from "../../sync/projection";
 import { synchronizeGroup } from "../../sync/synchronize";
 import { writeChange } from "../../sync/write";
 import { API_URL, errorResponse, serverInfo, useMockedApi } from "../support/api";
-import { ANA, ANA_USER, BEN, BEN_USER, expenseOf, RESTAURANT, tripEntities, tripIn } from "../support/expenses";
+import {
+  ANA,
+  ANA_USER,
+  ANA_WITHOUT_PARTICIPANT,
+  BEN,
+  BEN_USER,
+  CHLOE_USER,
+  expenseOf,
+  RESTAURANT,
+  tripEntities,
+  tripIn,
+} from "../support/expenses";
 import { emptyLocalDatabase } from "../support/localDatabase";
 import {
   listItem,
@@ -28,7 +39,7 @@ const server = useMockedApi();
 useCleanBrowser();
 
 const OWNED = tripIn("EUR");
-const MEMBER_VIEW: Group = { ...OWNED, role: "member", participantId: BEN.id };
+const MEMBER_VIEW: Group = { ...OWNED, userId: BEN_USER, role: "member", participantId: BEN.id };
 const GROUP_URL = `${API_URL}/groups/${OWNED.id}`;
 const SETTINGS_PATH = `/groups/${OWNED.id}/settings`;
 const TEXTS = enUS.settings;
@@ -495,6 +506,26 @@ describe("leaving a group", () => {
     expect(departures.count).toBe(1);
   });
 
+  test("says nothing of a participant to a member who is none of them", async () => {
+    const memberships: Membership[] = [
+      { userId: ANA_USER, participantId: ANA.id, role: "owner" },
+      { userId: BEN_USER, participantId: null, role: "member" },
+    ];
+    await openSettings(await databaseWith({ group: MEMBER_VIEW, memberships }));
+
+    expect(screen().text()).toContain(TEXTS.leaveWithoutParticipant);
+    expect(screen().text()).not.toContain(TEXTS.leaveDescription);
+  });
+
+  test("is refused to an owner who is none of the participants while the group has other members", async () => {
+    await openSettings(await databaseWith({ memberships: ANA_WITHOUT_PARTICIPANT }));
+
+    await press("leave-group");
+
+    expect(screen().text()).toContain(TEXTS.leaveAsOwner);
+    expect(screen().find('[data-test="confirm"]').exists()).toBe(false);
+  });
+
   test("stays in the group when the server cannot be reached", async () => {
     const database = await databaseWith({ group: MEMBER_VIEW });
     const { router } = await openSettings(database);
@@ -572,6 +603,26 @@ describe("transferring the ownership of a group", () => {
     expect(bodies).toEqual([{ userId: BEN_USER }]);
     expect(screen().find('[data-test="transfer-group"]').exists()).toBe(false);
     expect(screen().text()).not.toContain(TEXTS.leaveAsOwner);
+  });
+
+  test("offers a member who is none of the participants, under the name of their account", async () => {
+    const memberships: Membership[] = [...MEMBERSHIPS, { userId: CHLOE_USER, participantId: null, role: "member" }];
+    const database = await databaseWith({ memberships });
+    server.use(
+      http.get(`${GROUP_URL}/members`, () =>
+        HttpResponse.json([{ userId: CHLOE_USER, participantId: null, displayName: "Chloé Petit", avatarUrl: null }]),
+      ),
+    );
+    const { wrapper } = await openSettings(database);
+
+    await press("transfer-group");
+
+    await vi.waitFor(() => {
+      expect(selectOf(wrapper, "new-owner").prop("items")).toEqual([
+        { value: BEN_USER, label: BEN.name },
+        { value: CHLOE_USER, label: "Chloé Petit" },
+      ]);
+    });
   });
 
   test("is refused to an owner without another member", async () => {

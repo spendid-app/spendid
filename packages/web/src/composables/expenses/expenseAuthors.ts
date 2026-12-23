@@ -5,7 +5,11 @@ import type { LocalGroupView } from "../../sync/projection";
 
 /** Who wrote an expense, and when. */
 interface Authorship {
-  /** Name of the participant of the author, `undefined` while it is not known, or when nothing names them anymore. */
+  /**
+   * Name of the participant of the author, or of their account when it was linked to none.
+   *
+   * `undefined` while it is not known, or when nothing names them anymore.
+   */
   readonly name: string | undefined;
   /** When, as an ISO 8601 instant. */
   readonly at: string;
@@ -18,7 +22,7 @@ interface ExpenseAuthors {
   edited: ComputedRef<Authorship | undefined>;
 }
 
-/** The name of the member who added the expense, `undefined` once their account left the group. */
+/** The name of the member who added the expense, `undefined` when their account left or is linked to no participant. */
 function memberName({ memberships, participants }: LocalGroupView, userId: string | null): string | undefined {
   const participantId = memberships.find((membership) => membership.userId === userId)?.participantId;
 
@@ -33,8 +37,8 @@ function loggedCreator(page: ActivityPage | undefined): string | undefined {
 /**
  * Tells who added an expense and who edited it last.
  *
- * The local copy gives both times, and who added it. Only the activity names who edited it, and an author who left
- * the group: their names show once it is read.
+ * The local copy gives both times, and who added it. Only the activity names who edited it, an author who left the
+ * group and one who is none of its participants: their names show once it is read.
  */
 export function useExpenseAuthors(
   view: MaybeRefOrGetter<LocalGroupView>,

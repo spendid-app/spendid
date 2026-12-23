@@ -17,8 +17,12 @@ interface MemberProfiles {
  * ones read still show, or none, and the participants show without them.
  *
  * @param view - The group, whose memberships tell when to read the accounts again.
+ * @param enabled - Whether the accounts show, and so are read.
  */
-export function useMemberProfiles(view: MaybeRefOrGetter<LocalGroupView>): MemberProfiles {
+export function useMemberProfiles(
+  view: MaybeRefOrGetter<LocalGroupView>,
+  enabled: MaybeRefOrGetter<boolean> = true,
+): MemberProfiles {
   const groupId = computed(() => toValue(view).group.id);
   const members = computed(() =>
     toValue(view)
@@ -28,6 +32,7 @@ export function useMemberProfiles(view: MaybeRefOrGetter<LocalGroupView>): Membe
   );
   const { data, refetch } = useQuery(() => ({
     ...listMembersQuery({ path: { groupId: groupId.value } }),
+    enabled: toValue(enabled),
     /* Each time the participants show, so that a changed name shows too. */
     staleTime: 0,
     /* The synchronization deals with a group that is gone, or that the account was removed from. */
@@ -37,7 +42,7 @@ export function useMemberProfiles(view: MaybeRefOrGetter<LocalGroupView>): Membe
   /* The members are not in the key of the query: a read that fails would then lose the profiles read before. */
   watch([groupId, members], async ([id], [previousId]) => {
     /* The query reads another group by itself. */
-    if (id === previousId) {
+    if (id === previousId && toValue(enabled)) {
       await refetch();
     }
   });

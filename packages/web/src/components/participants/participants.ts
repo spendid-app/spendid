@@ -1,4 +1,4 @@
-import type { Participant } from "@spendid/client";
+import type { Membership, Participant } from "@spendid/client";
 import type { LocalGroupView } from "../../sync/projection";
 import { nameKey } from "../group/schemas";
 
@@ -62,6 +62,15 @@ export function participantListOf(view: LocalGroupView, locale: string): Partici
     active: rows.filter(({ participant }) => !participant.archived),
     archived: rows.filter(({ participant }) => participant.archived),
   };
+}
+
+/**
+ * The members of a group who are none of its participants, in the order the local copy gives them.
+ *
+ * @param view - The group, as its local copy shows it.
+ */
+export function membersWithoutParticipant(view: LocalGroupView): Membership[] {
+  return view.memberships.filter(({ participantId }) => participantId === null);
 }
 
 /**

@@ -22,8 +22,7 @@ interface RunningTotals {
 /**
  * Adds the balances of the account over its groups, one total per currency.
  *
- *
- * Amounts of different currencies are never added together.
+ * Amounts of different currencies are never added together. A group where the account is no participant counts in none.
  * A positive balance counts in what the account is owed, a negative one in what it owes. The sums are exact whatever
  * their size, as the balances are decimal strings.
  *
@@ -34,6 +33,10 @@ export function totalsByCurrency(groups: readonly GroupListItem[]): CurrencyTota
   const totals = new Map<string, RunningTotals>();
 
   for (const group of groups) {
+    if (group.summary.balanceMinor === null) {
+      continue;
+    }
+
     const balance = BigInt(group.summary.balanceMinor);
     const total = totals.get(group.currencyCode) ?? { owed: 0n, owe: 0n, owedCount: 0, oweCount: 0 };
 
@@ -94,8 +97,13 @@ export function isFiltering(filters: GroupFilters): boolean {
   );
 }
 
-function matchesBalance(group: GroupListItem, balance: BalanceFilter): boolean {
-  const minor = BigInt(group.summary.balanceMinor);
+/** Whether a balance filter keeps a group; one where I am no participant has no balance, and only matches `all`. */
+function matchesBalance({ summary }: GroupListItem, balance: BalanceFilter): boolean {
+  if (summary.balanceMinor === null) {
+    return balance === "all";
+  }
+
+  const minor = BigInt(summary.balanceMinor);
 
   switch (balance) {
     case "owed":

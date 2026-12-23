@@ -28,6 +28,7 @@ const server = useMockedApi();
 
 const GROUP: Group = {
   id: "01900000-0000-7000-8000-0000000000a1",
+  userId: "01900000-0000-7000-8000-0000000000f1",
   title: "Lisbon",
   description: null,
   icon: null,

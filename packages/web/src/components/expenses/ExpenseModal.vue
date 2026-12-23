@@ -1,4 +1,5 @@
 <script setup lang="ts">
+  import UButton from "@nuxt/ui/components/Button.vue";
   import UIcon from "@nuxt/ui/components/Icon.vue";
   import UModal from "@nuxt/ui/components/Modal.vue";
   import { computed, shallowRef, watch } from "vue";
@@ -9,13 +10,13 @@
   import { appIcons } from "../../config/icons";
   import { isReimbursement } from "./expenseList";
   import { expenseScreenKey, groupScreenOf, opensExpense } from "../../router/groupScreen";
-  import { duplicatedExpenseOf, newExpenseTypeOf, settlementPrefillOf } from "../../router/names";
+  import { duplicatedExpenseOf, groupSectionLocation, newExpenseTypeOf, settlementPrefillOf } from "../../router/names";
   import type { LocalGroupView } from "../../sync/projection";
   import AppEmpty from "../states/AppEmpty.vue";
   import AppLoading from "../states/AppLoading.vue";
   import ExpenseDetail from "./ExpenseDetail.vue";
   import ExpenseForm from "./ExpenseForm.vue";
-  import { knowsSplitMethod, type ExpenseFormTarget } from "./expenseFormState";
+  import { knowsSplitMethod, offeredParticipants, type ExpenseFormTarget } from "./expenseFormState";
 
   interface ExpenseModalProps {
     view: LocalGroupView;
@@ -93,6 +94,10 @@
 
     return mode.value === "edit" && source !== undefined ? { kind: "edit", expenseId: source.id } : undefined;
   });
+  /** Whether nobody can pay a new expense: every participant is archived, or the group has none. */
+  const nobodyToPay = computed(
+    () => target.value !== undefined && target.value.kind !== "edit" && offeredParticipants(view).length === 0,
+  );
   const title = computed(() => {
     if (target.value?.kind === "new") {
       return t(target.value.type === "reimbursement" ? "expense.newReimbursement" : "expense.new");
@@ -137,8 +142,23 @@
       </span>
     </template>
     <template #body>
+      <AppEmpty
+        v-if="nobodyToPay"
+        :icon="appIcons.participants"
+        :title="t('expense.nobodyTitle')"
+        :description="t('expense.nobodyDescription')"
+        data-test="nobody-to-pay"
+      >
+        <template #actions>
+          <UButton
+            :to="groupSectionLocation(groupId, 'participants')"
+            :icon="appIcons.participants"
+            :label="t('expense.toParticipants')"
+          />
+        </template>
+      </AppEmpty>
       <ExpenseForm
-        v-if="target !== undefined"
+        v-else-if="target !== undefined"
         :key="`${expenseScreenKey(shown)}:${target.kind}`"
         :view="view"
         :target="target"

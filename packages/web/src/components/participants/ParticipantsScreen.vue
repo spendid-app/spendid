@@ -6,13 +6,13 @@
   import UForm from "@nuxt/ui/components/Form.vue";
   import UFormField from "@nuxt/ui/components/FormField.vue";
   import UInput from "@nuxt/ui/components/Input.vue";
-  import type { Participant } from "@spendid/client";
+  import type { Membership, Participant } from "@spendid/client";
   import { DEFAULT_SERVER_LIMITS } from "@spendid/shared";
   import { computed, reactive, shallowRef, useTemplateRef } from "vue";
   import { useI18n } from "vue-i18n";
   import { useRoute } from "vue-router";
   import { useMemberProfiles } from "../../composables/groups/memberProfiles";
-  import { useOwnerActions, useParticipantWrites } from "../../composables/groups/participantWrites";
+  import { useOwnerActions, useOwnParticipant, useParticipantWrites } from "../../composables/groups/participantWrites";
   import { useLayout } from "../../composables/shell/layout";
   import { appIcons } from "../../config/icons";
   import { useServerInfo } from "../../queries/serverInfo";
@@ -23,7 +23,7 @@
   import TooltipButton from "../TooltipButton.vue";
   import ConfirmModal from "../ConfirmModal.vue";
   import ParticipantNameEditor, { type NamingMode } from "./ParticipantNameEditor.vue";
-  import { isNameTaken, participantListOf, type ParticipantRow } from "./participants";
+  import { isNameTaken, membersWithoutParticipant, participantListOf, type ParticipantRow } from "./participants";
   import { participantNameSchema, type ParticipantNameForm, type ParticipantNameValues } from "./schemas";
 
   const { view } = defineProps<{ view: LocalGroupView }>();
@@ -36,6 +36,7 @@
   const groupId = computed(() => view.group.id);
   const writes = useParticipantWrites(groupId);
   const ownerActions = useOwnerActions(groupId);
+  const ownParticipant = useOwnParticipant(groupId);
   const { profiles } = useMemberProfiles(() => view);
 
   const list = computed(() => participantListOf(view, locale.value));
@@ -54,8 +55,19 @@
   const naming = shallowRef<{ participant: Participant; mode: NamingMode } | undefined>(undefined);
   /** The participant whose deletion waits for a confirmation. */
   const deleting = shallowRef<Participant | undefined>(undefined);
-  /** The participant whose account waits to be removed from the group. */
-  const removing = shallowRef<ParticipantRow | undefined>(undefined);
+  /** The participant of the user, which waits for a confirmation to be left without an account. */
+  const unlinking = shallowRef<Participant | undefined>(undefined);
+
+  /** An account to remove from the group, under the name the screen shows. */
+  interface Removal {
+    readonly userId: string;
+    readonly name: string;
+    /** Whether a participant stays in the group after it. */
+    readonly linked: boolean;
+  }
+
+  /** The account that waits to be removed from the group. */
+  const removing = shallowRef<Removal | undefined>(undefined);
 
   async function add(event: FormSubmitEvent<ParticipantNameValues>): Promise<void> {
     if (await writes.add(event.data.name)) {
@@ -94,12 +106,17 @@
   }
 
   async function confirmRemoval(): Promise<void> {
-    const userId = removing.value?.userId ?? null;
+    const userId = removing.value?.userId;
     removing.value = undefined;
 
-    if (userId !== null) {
+    if (userId !== undefined) {
       await ownerActions.removeMember(userId);
     }
+  }
+
+  async function confirmUnlinking(): Promise<void> {
+    unlinking.value = undefined;
+    await ownParticipant.unlink();
   }
 
   /** An action on a participant, shown as a button of its row or as an item of its menu. */
@@ -116,16 +133,46 @@
     readonly run: () => void;
   }
 
-  function removalOfAccount(row: ParticipantRow): RowAction {
+  function removalOfAccount(removal: Removal): RowAction {
     return {
       label: t("participants.removeAccount"),
-      namedLabel: t("participants.removeAccountNamed", { name: row.participant.name }),
+      namedLabel: t("participants.removeAccountNamed", { name: removal.name }),
       icon: appIcons.removeAccount,
       color: "error",
       run: () => {
-        removing.value = row;
+        removing.value = removal;
       },
     };
+  }
+
+  /** Makes the user none of the participants. */
+  function unlinkingOf({ participant }: ParticipantRow): RowAction {
+    return {
+      label: t("participants.unlink"),
+      namedLabel: t("participants.unlinkNamed", { name: participant.name }),
+      icon: appIcons.unlinkMe,
+      color: "neutral",
+      run: () => {
+        unlinking.value = participant;
+      },
+    };
+  }
+
+  /** Makes a participant without an account the one of the user. */
+  function linkingOf({ participant }: ParticipantRow): RowAction {
+    return {
+      label: t("participants.link"),
+      namedLabel: t("participants.linkNamed", { name: participant.name }),
+      icon: appIcons.selectMe,
+      color: "neutral",
+      run: () => void linkTo(participant),
+    };
+  }
+
+  async function linkTo(participant: Participant): Promise<void> {
+    if (!ownParticipant.pending.value) {
+      await ownParticipant.link(participant.id);
+    }
   }
 
   function archiving({ participant }: ParticipantRow): RowAction {
@@ -166,14 +213,23 @@
   /**
    * The actions on a participant, besides renaming it.
    *
-   * A participant linked to an account is neither archived nor deleted: the owner removes its account first.
+   * A participant linked to an account is neither archived nor deleted: the owner removes its account first, or the
+   * user unlinks theirs. A user who is none of the participants can become an active one that has no account.
    */
   function actionsOf(row: ParticipantRow): RowAction[] {
-    if (row.userId !== null) {
-      return owner.value && !row.me ? [removalOfAccount(row)] : [];
+    if (row.me) {
+      return [unlinkingOf(row)];
     }
 
-    return [archiving(row), deletion(row)];
+    const { participant, userId } = row;
+
+    if (userId !== null) {
+      return owner.value ? [removalOfAccount({ userId, name: participant.name, linked: true })] : [];
+    }
+
+    const linkable = view.group.participantId === null && !participant.archived;
+
+    return [...(linkable ? [linkingOf(row)] : []), archiving(row), deletion(row)];
   }
 
   function runUnlessRefused({ refusal, run }: RowAction): void {
@@ -199,6 +255,37 @@
 
     return displayName === undefined ? t("participants.linked") : t("participants.linkedTo", { name: displayName });
   }
+
+  /** A member who is none of the participants, under the name of their account. */
+  interface MemberRow {
+    readonly userId: string;
+    readonly name: string;
+    readonly me: boolean;
+    readonly owner: boolean;
+    /** What the user can do with the account, if anything. */
+    readonly removal: RowAction | undefined;
+  }
+
+  function memberRowOf({ userId, role }: Membership): MemberRow {
+    const name = profiles.value.get(userId)?.displayName ?? t("participants.unknownMember");
+    const me = userId === view.group.userId;
+
+    return {
+      userId,
+      name,
+      me,
+      owner: role === "owner",
+      removal: owner.value && !me ? removalOfAccount({ userId, name, linked: false }) : undefined,
+    };
+  }
+
+  const otherMembers = computed(() => {
+    const collator = new Intl.Collator(locale.value, { sensitivity: "base" });
+
+    return membersWithoutParticipant(view)
+      .map(memberRowOf)
+      .toSorted((first, second) => collator.compare(first.name, second.name));
+  });
 
   /** Archived participants close the list. */
   const rows = computed(() => [...list.value.active, ...list.value.archived]);
@@ -310,6 +397,34 @@
       </UForm>
     </section>
 
+    <section v-if="otherMembers.length > 0" aria-labelledby="other-members-title" class="flex flex-col gap-1">
+      <h2 id="other-members-title" class="font-semibold">{{ t("participants.otherMembers") }}</h2>
+      <p class="text-sm text-muted">{{ t("participants.otherMembersHint") }}</p>
+      <ul class="flex flex-col">
+        <li
+          v-for="member in otherMembers"
+          :key="member.userId"
+          class="flex min-h-14 items-center gap-2 py-2"
+          data-test="other-member"
+        >
+          <MemberAvatar :user-id="member.userId" :name="member.name" :profile="profiles.get(member.userId)" />
+          <span class="flex min-w-0 flex-1">
+            <ParticipantName :name="member.name" :me="member.me" />
+          </span>
+          <UBadge v-if="member.owner" :label="t('participants.owner')" variant="soft" />
+          <TooltipButton
+            v-if="member.removal !== undefined"
+            :icon="member.removal.icon"
+            :tooltip="member.removal.namedLabel"
+            :color="member.removal.color"
+            variant="ghost"
+            data-test="remove-member"
+            @click="member.removal.run"
+          />
+        </li>
+      </ul>
+    </section>
+
     <!-- On a phone, the header does not offer to invite. The negative margins undo the padding of the screen. -->
     <div
       v-if="layout === 'phone'"
@@ -339,13 +454,24 @@
     />
     <ConfirmModal
       :open="removing !== undefined"
-      :title="t('participants.removeAccountTitle', { name: removing?.participant.name ?? '' })"
-      :description="t('participants.removeAccountDescription')"
+      :title="t('participants.removeAccountTitle', { name: removing?.name ?? '' })"
+      :description="
+        t(removing?.linked === false ? 'participants.removeMemberDescription' : 'participants.removeAccountDescription')
+      "
       :confirm-label="t('participants.removeAccount')"
       :confirm-icon="appIcons.removeAccount"
       destructive
       @confirm="confirmRemoval"
       @close="removing = undefined"
+    />
+    <ConfirmModal
+      :open="unlinking !== undefined"
+      :title="t('participants.unlinkTitle', { name: unlinking?.name ?? '' })"
+      :description="t('participants.unlinkDescription')"
+      :confirm-label="t('participants.unlink')"
+      :confirm-icon="appIcons.unlinkMe"
+      @confirm="confirmUnlinking"
+      @close="unlinking = undefined"
     />
   </div>
 </template>
