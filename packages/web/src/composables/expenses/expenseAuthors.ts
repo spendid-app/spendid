@@ -1,5 +1,5 @@
 import { useQuery } from "@pinia/colada";
-import { readActivityQuery, type ActivityPage, type Expense } from "@spendid/client";
+import { readActivityQuery, type ActivityEntry, type ActivityPage, type Expense } from "@spendid/client";
 import { computed, toValue, type ComputedRef, type MaybeRefOrGetter } from "vue";
 import type { LocalGroupView } from "../../sync/projection";
 
@@ -29,16 +29,16 @@ function memberName({ memberships, participants }: LocalGroupView, userId: strin
   return participants.find(({ id }) => id === participantId)?.name;
 }
 
-/** The name that the oldest entry of the expense gives to who added it, when the page goes back to that entry. */
-function loggedCreator(page: ActivityPage | undefined): string | undefined {
-  return page?.nextBefore === null ? page.entries.at(-1)?.actor?.name : undefined;
+/** The entry that added the expense, `undefined` until a page that goes back to it is read. */
+function creationEntry(page: ActivityPage | undefined): ActivityEntry | undefined {
+  return page?.nextBefore === null ? page.entries.at(-1) : undefined;
 }
 
 /**
  * Tells who added an expense and who edited it last.
  *
- * The local copy gives both times, and who added it. Only the activity names who edited it, an author who left the
- * group and one who is none of its participants: their names show once it is read.
+ * The local copy gives both times. The activity names both people, as the participants they were linked to then. Until
+ * it is read, as offline, who added the expense shows as the participant they are now, when the group still knows them.
  */
 export function useExpenseAuthors(
   view: MaybeRefOrGetter<LocalGroupView>,
@@ -63,7 +63,10 @@ export function useExpenseAuthors(
     added: computed(() => {
       const { createdAt, createdBy } = toValue(expense);
 
-      return { name: memberName(toValue(view), createdBy) ?? loggedCreator(page.value), at: createdAt };
+      const creation = creationEntry(page.value);
+      const name = creation === undefined ? memberName(toValue(view), createdBy) : creation.actor?.name;
+
+      return { name, at: createdAt };
     }),
     edited: computed(() => {
       const { createdAt, updatedAt } = toValue(expense);

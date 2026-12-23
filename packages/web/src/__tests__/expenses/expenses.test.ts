@@ -428,6 +428,28 @@ describe("detail of an expense", () => {
     });
   });
 
+  test("names the author as the participant they were then, not the one they became since", async () => {
+    const database = await databaseWith([dinner]);
+    setWindowWidth(WIDTHS.normal);
+    serveActivity({ entries: [entryOf(5, dinner, CHLOE, dinner.createdAt)], nextBefore: null });
+    await mountShellAt(pathOf(dinner), undefined, database);
+
+    await vi.waitFor(() => {
+      expect(part("authors").text()).toBe("Added by Chloé on Dec 3, 2026");
+    });
+  });
+
+  test("names no one when the activity names the author no more, even if they are another participant now", async () => {
+    const database = await databaseWith([dinner]);
+    setWindowWidth(WIDTHS.normal);
+    serveActivity({ entries: [entryOf(5, dinner, null, dinner.createdAt)], nextBefore: null });
+    await mountShellAt(pathOf(dinner), undefined, database);
+
+    await vi.waitFor(() => {
+      expect(part("authors").text()).toBe("Added on Dec 3, 2026");
+    });
+  });
+
   test("gives the dates alone when nothing names the authors", async () => {
     const edited = { ...dinner, rev: 2, createdBy: null, updatedAt: "2026-12-05T12:00:00.000Z" };
     await openTrip(WIDTHS.normal, pathOf(edited), [edited]);
