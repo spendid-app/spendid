@@ -310,6 +310,19 @@ describe.each(DATABASE_KINDS)("summaries of the list of the groups on %s", (kind
     expect(amountsOf(summary)).toEqual({ balanceMinor: "-600", totalSpentMinor: "600" });
   });
 
+  test("names the payers of the newest expense in the latest activity", async () => {
+    const { group, ownerParticipantId, memberParticipantId } = await sharedGroup();
+
+    await postMutations(app, member, group.id, [
+      expenseUpsert(nextId, nextId(), evenExpense(ownerParticipantId, [memberParticipantId], 700)),
+    ]);
+
+    const { latestActivity } = await summaryOf(owner, group.id);
+
+    expect(latestActivity?.summary["payerIds"]).toEqual([ownerParticipantId]);
+    expect(latestActivity?.participants.map((participant) => participant.id)).toEqual([ownerParticipantId]);
+  });
+
   test("takes the newest entry of a kind the app knows, and answers 426 to an app below the minimum version", async () => {
     const { group, ownerParticipantId, memberParticipantId } = await sharedGroup();
 

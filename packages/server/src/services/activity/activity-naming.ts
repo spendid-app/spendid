@@ -18,6 +18,9 @@ const membershipSummarySchema = z.object({ participantId: z.string() }).loose();
 /** Fields of a summary that name a participant: of a membership, and the payer and payee of a reimbursement. */
 const PARTICIPANT_SUMMARY_FIELDS = ["participantId", "payerId", "payeeId"] as const;
 
+/** Field of a summary that names several participants: the payers of an expense, in its order. */
+const PARTICIPANT_LIST_SUMMARY_FIELD = "payerIds";
+
 /** Participant an account was linked to, from one `membership` row of the log on. */
 type ParticipantLink = {
   readonly seq: number;
@@ -108,15 +111,31 @@ function actorParticipantFinder(rows: readonly MembershipLogRow[]): ActorPartici
   };
 }
 
-/** Lists the participants an entry names: those of its summary, then the participant of a participant entry. */
+/** Lists the identifiers of a list of a summary, without an item that is not one; none for a value that is no list. */
+function identifiersOf(value: unknown): string[] {
+  return Array.isArray(value) ? value.filter((item): item is string => typeof item === "string") : [];
+}
+
+/**
+ * Lists the participants an entry names, each once.
+ *
+ * Those of the single fields of its summary come first, then the payers of an expense in their order, then the
+ * participant of a participant entry.
+ */
 function namedParticipantIds(entry: LoggedChange, summary: Record<string, unknown>): string[] {
-  const fromSummary = PARTICIPANT_SUMMARY_FIELDS.flatMap((field) => {
+  const fromFields = PARTICIPANT_SUMMARY_FIELDS.flatMap((field) => {
     const value = summary[field];
 
     return typeof value === "string" ? [value] : [];
   });
 
-  return [...new Set([...fromSummary, ...(entry.entity === "participant" ? [entry.entityId] : [])])];
+  return [
+    ...new Set([
+      ...fromFields,
+      ...identifiersOf(summary[PARTICIPANT_LIST_SUMMARY_FIELD]),
+      ...(entry.entity === "participant" ? [entry.entityId] : []),
+    ]),
+  ];
 }
 
 /**

@@ -47,7 +47,15 @@ const LATER = FIXTURE_NOW + 60_000;
 const CATEGORIES_BEYOND_ONE_INSERT = 42_000;
 
 /** Summary of the log row of an expense whose category a deletion reset: the expense written by `insertExpenseRow`. */
-const RESET_SUMMARY = JSON.stringify({ type: "expense", title: "Dinner", amountMinor: "3000", fields: ["categoryId"] });
+function resetSummary(payerId: string): string {
+  return JSON.stringify({
+    type: "expense",
+    title: "Dinner",
+    amountMinor: "3000",
+    payerIds: [payerId],
+    fields: ["categoryId"],
+  });
+}
 
 const nextId = fixedIdSequence();
 
@@ -312,8 +320,22 @@ describe.each(DATABASE_KINDS)("category mutations on %s", (kind) => {
           created_at: row.created_at,
         })),
       ).toEqual([
-        { seq: 1, entity: "expense", entity_id: firstId, op: "upsert", summary: RESET_SUMMARY, created_at: LATER },
-        { seq: 2, entity: "expense", entity_id: secondId, op: "upsert", summary: RESET_SUMMARY, created_at: LATER },
+        {
+          seq: 1,
+          entity: "expense",
+          entity_id: firstId,
+          op: "upsert",
+          summary: resetSummary(payerId),
+          created_at: LATER,
+        },
+        {
+          seq: 2,
+          entity: "expense",
+          entity_id: secondId,
+          op: "upsert",
+          summary: resetSummary(payerId),
+          created_at: LATER,
+        },
         { seq: 3, entity: "category", entity_id: categoryId, op: "delete", summary: "{}", created_at: LATER },
       ]);
     });

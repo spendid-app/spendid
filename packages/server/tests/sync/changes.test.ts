@@ -155,7 +155,12 @@ describe.each(DATABASE_KINDS)("changes route on %s", (kind) => {
       ["participant", "delete", null, null],
       ["expense", "delete", tombstone.rev, null],
     ]);
-    expect(page.changes.at(-1)?.summary).toEqual({ type: "expense", title: "Dinner", amountMinor: "3000" });
+    expect(page.changes.at(-1)?.summary).toEqual({
+      type: "expense",
+      title: "Dinner",
+      amountMinor: "3000",
+      payerIds: [group.participantId],
+    });
   });
 
   test("carries each photo of a live expense, and no state once the photo or its expense is deleted", async () => {

@@ -5,21 +5,31 @@ import { migrateToLatest } from "../../src/db/migrator";
 import { activityPageSchema } from "../../src/models/activity";
 import type { ActivityEntry, ActivityPage, ActivityParticipant } from "../../src/models/activity";
 import type { Group } from "../../src/models/groups";
+import { deleteExpensesDeletedBefore } from "../../src/repositories/expense-writes";
 import { readActivity } from "../../src/services/activity/activity";
 import { readMembership } from "../../src/services/groups/membership-access";
+import { compareText } from "../../src/utils/compare";
 import { deleteAccountNow } from "../support/account-deletions";
 import { createAccountsApp, requestAs, signUpAccount } from "../support/accounts";
 import type { TestAccount } from "../support/accounts";
 import { DATABASE_KINDS, openEmptyDatabase } from "../db/databases";
 import type { TestDatabase } from "../db/databases";
 import { errorCode } from "../support/error-body";
-import { evenExpense } from "../support/expense-mutations";
+import { evenExpense, expenseInput } from "../support/expense-mutations";
 import { groupPath, joinAs, ownerGroup, readLog } from "../support/group-api";
 import { fixedIdSequence } from "../support/ids";
 import { jsonOf } from "../support/json-response";
 import { mutationOf } from "../support/mutation-batches";
 import { queryCounter } from "../support/query-counter";
-import { expenseDelete, expenseUpsert, postMutations, readChangesPage, readSnapshotPage } from "../support/sync-api";
+import {
+  expenseDelete,
+  expenseUpsert,
+  participantDelete,
+  participantUpsert,
+  postMutations,
+  readChangesPage,
+  readSnapshotPage,
+} from "../support/sync-api";
 import { LONG_SETUP_TIMEOUT_MS } from "../support/timeouts";
 
 const nextId = fixedIdSequence();
@@ -212,18 +222,25 @@ describe.each(DATABASE_KINDS)("activity route on %s", (kind) => {
       entityId: expenseId,
       op: "upsert",
       actor: memberParticipant,
-      participants: [],
-      summary: { type: "expense", title: "Dinner", amountMinor: "8000" },
+      participants: [ownerParticipant],
+      summary: { type: "expense", title: "Dinner", amountMinor: "8000", payerIds: [ownerParticipant.id] },
     });
     expect(edited.actor).toEqual(ownerParticipant);
     expect(edited.summary).toEqual({
       type: "expense",
       title: "Harbor restaurant",
       amountMinor: "8800",
+      payerIds: [ownerParticipant.id],
       previousAmountMinor: "8000",
       fields: ["title", "amountMinor", "payers", "shares"],
     });
-    expect(renamed.summary).toEqual({ type: "expense", title: "Harbor", amountMinor: "8800", fields: ["title"] });
+    expect(renamed.summary).toEqual({
+      type: "expense",
+      title: "Harbor",
+      amountMinor: "8800",
+      payerIds: [ownerParticipant.id],
+      fields: ["title"],
+    });
     expect(deleted).toMatchObject({ op: "delete", summary: { type: "expense", title: "Harbor", amountMinor: "8800" } });
   });
 
@@ -261,6 +278,41 @@ describe.each(DATABASE_KINDS)("activity route on %s", (kind) => {
 
     expect((await readPage(owner, group.id, { expenseId })).entries).toHaveLength(1);
     expect(await readPage(owner, otherGroup.id, { expenseId })).toEqual({ entries: [], nextBefore: null });
+  });
+
+  test("names the payers of an expense by participant on every entry, and leaves out one deleted since", async () => {
+    const { group, ownerParticipant, memberParticipant } = await sharedGroup();
+    const guestId = nextId();
+    const expenseId = nextId();
+    const shared = expenseInput({
+      amountMinor: 9000,
+      payers: [
+        { participantId: memberParticipant.id, amountMinor: 3000 },
+        { participantId: guestId, amountMinor: 3000 },
+        { participantId: ownerParticipant.id, amountMinor: 3000 },
+      ],
+      shares: [{ participantId: ownerParticipant.id }],
+    });
+
+    await postMutations(app, owner, group.id, [participantUpsert(nextId, guestId, "Guest")]);
+    await postMutations(app, owner, group.id, [expenseUpsert(nextId, expenseId, shared)]);
+    const guest = await participantOf(group.id, guestId);
+    const named = await newestEntry(owner, group.id);
+
+    await postMutations(app, owner, group.id, [expenseDelete(nextId, expenseId, 1)]);
+    // The purge removes the deleted expense, which frees its payers to be deleted for good.
+    await deleteExpensesDeletedBefore(database.db, group.id, Date.now() + 1);
+    await postMutations(app, owner, group.id, [participantDelete(nextId, guestId, 1)]);
+    const [deleted, created] = (await readPage(owner, group.id, { expenseId })).entries;
+
+    const payers = [memberParticipant, guest, ownerParticipant].toSorted((a, b) => compareText(a.id, b.id));
+    const remaining = payers.filter((payer) => payer.id !== guestId);
+
+    expect(named.summary["payerIds"]).toEqual(payers.map((payer) => payer.id));
+    expect(named.participants).toEqual(payers);
+    expect(deleted?.summary["payerIds"]).toEqual(payers.map((payer) => payer.id));
+    expect(deleted?.participants).toEqual(remaining);
+    expect(created?.participants).toEqual(remaining);
   });
 
   test("names the payer and the payee of a reimbursement", async () => {

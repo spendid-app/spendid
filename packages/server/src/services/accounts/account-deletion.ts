@@ -71,7 +71,9 @@ async function passOwnership(
 
   await setMemberRole(trx, groupId, heir.userId, "owner");
 
-  return [membershipLogEntry(heir.userId, { op: "upsert", participantId: heir.participantId, role: "owner" }, context)];
+  const promotion = { op: "upsert", participantId: heir.participantId, role: "owner", roleChanged: true } as const;
+
+  return [membershipLogEntry(heir.userId, promotion, context)];
 }
 
 /**
