@@ -26,7 +26,7 @@ class GroupSummary {
       throw ArgumentError("Missing required property: latestActivity");
     }
     return GroupSummary(
-      balanceMinor: SignedAggregateMinorUnits.fromJson(json["balanceMinor"]),
+      balanceMinor: json["balanceMinor"] == null ? null : SignedAggregateMinorUnits.fromJson(json["balanceMinor"]),
       totalSpentMinor: TotalMinorUnits.fromJson(json["totalSpentMinor"]),
       activeParticipantCount: _readJsonInteger(json["activeParticipantCount"]),
       activeParticipants: (json["activeParticipants"] as List<Object?>)
@@ -42,7 +42,7 @@ class GroupSummary {
     );
   }
 
-  final SignedAggregateMinorUnits balanceMinor;
+  final SignedAggregateMinorUnits? balanceMinor;
 
   final TotalMinorUnits totalSpentMinor;
 
@@ -65,7 +65,7 @@ class GroupSummary {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    "balanceMinor": this.balanceMinor.toJson(),
+    "balanceMinor": this.balanceMinor?.toJson(),
     "totalSpentMinor": this.totalSpentMinor.toJson(),
     "activeParticipantCount": this.activeParticipantCount,
     "activeParticipants": this.activeParticipants.map((item) => item.toJson()).toList(),

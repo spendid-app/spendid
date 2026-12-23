@@ -10,7 +10,7 @@ Choose **Create or join** in the sidebar, or **Create a group** on the overview,
 - **Icon**: optional. The button beside the title opens the icons by category, with a search.
 - **Currency**: every amount of the group is in this currency. It can be changed until the group has its first expense.
 - **Description**: up to 1024 characters, optional.
-- **Participants**: you are the first one, under the name of your account. Add the others by name; you can then change your own name, or choose **This is me** on another participant; two participants cannot have the same name, whatever the case.
+- **Participants**: you are the first one, under the name of your account. Add the others by name; you can then change your own name, or choose **This is me** on another participant. If you keep the accounts without sharing the expenses, press **Me** to be none of the participants: yours can then be removed. Two participants cannot have the same name, whatever the case.
 
 **Create** opens it. If the connection fails, send the form again: it creates the group only once.
 
@@ -29,7 +29,7 @@ Choose an expense to open, in a window over the list, its description, what each
 - A reimbursement goes from one participant (**From**) to another (**To**), without category or split.
 - **Title**, **Amount** and **Date**: the amount is typed as your language writes it (`42.10` in English, `42,10` in French), with no more decimals than the currency has. The date is today's by default.
 - **Category** and **Description**: optional.
-- **Paid by**: you by default. **Several**, beside the label, lets you tick who paid and give each one their amount, which must add up to the total.
+- **Paid by**: you by default; if you are none of the participants, choose who paid. **Several**, beside the label, lets you tick who paid and give each one their amount, which must add up to the total.
 - **Paid for**: tick the participants concerned, then choose how to split, beside the label: **Even**, **Shares** (a whole number for each, such as 2 for a couple), **Amounts** (which add up to the total) or **Percentages** (which add up to 100%). The share of each participant shows as you type, worked out as the server will, and so does what is left to split or by how much the amounts go over.
 
 Archived participants are not offered for a new expense; an expense you edit keeps those it already names.
@@ -38,7 +38,7 @@ Archived participants are not offered for a new expense; an expense you edit kee
 
 ## Read the balances and settle up
 
-The **Balance** tab gives the balance of each participant: what they paid minus what they owe. A positive balance is owed to them, a negative one they owe. Below it, or beside it when the screen is wide enough, **Reimbursements** says who pays whom and how much to bring every balance to zero; **All** and **Mine**, beside the title, show every reimbursement or only those you pay or receive. On a large window, the balance shows in the panel beside the expenses.
+The **Balance** tab gives the balance of each participant: what they paid minus what they owe. A positive balance is owed to them, a negative one they owe. Below it, or beside it when the screen is wide enough, **Reimbursements** says who pays whom and how much to bring every balance to zero; **All** and **Mine**, beside the title, show every reimbursement or only those you pay or receive, if you are one of the participants. On a large window, the balance shows in the panel beside the expenses.
 
 **Mark as reimbursed**, on a reimbursement, opens the form of a new reimbursement filled with its participants and its amount: lower the amount for a partial payment, and the rest stays in the list.
 
@@ -53,7 +53,9 @@ If another member records a reimbursement between the same two participants at t
 - A participant without an account offers **Archive**, as a button of its row or, where space is short, in its **⋯** menu: the participant is no longer offered for new expenses, but keeps its expenses and its balance. An archived participant can be reactivated; if an active participant has taken its name in the meantime, give it another one.
 - **Delete**, beside it, removes a participant for good, once confirmed. It is refused for a participant that an expense names: archive it instead.
 
-A participant linked to an account is neither archived nor deleted. The owner of the group can **Remove the account** from its menu: the account leaves the group and loses access to it, and its participant stays, with no account. This needs a connection; the other changes are made offline too, and sent with the next synchronization.
+A participant linked to an account is neither archived nor deleted. The owner of the group can **Unlink the account**: the member keeps their access, without being one of the participants. **Remove the account** takes their access away: the account leaves the group and loses access to it, and its participant stays, with no account. The changes that need a connection are this one and the two below; the others are made offline too, and sent with the next synchronization.
+
+You do not have to be one of the participants. **This is not me**, on your own participant, leaves it in the group with its expenses and no account; you stay a member, with the same rights. **This is me**, on an active participant without an account, makes it yours. **Other members**, below the participants, lists the members who are none of them, under the names of their accounts. In the overview, a dash stands for your balance in a group where you are no participant, and the group counts in no total.
 
 ## Change the settings of a group
 
@@ -66,7 +68,7 @@ A participant linked to an account is neither archived nor deleted. The owner of
 
 - **Archive** moves the group to the archived groups of your overview, for you only; **Restore** brings it back.
 - **Transfer** makes another member the owner of the group; you stay a member. Only the owner can do it.
-- **Leave** takes away your access to the group: your participant stays, with no account. The changes you made offline are sent first. The owner transfers the ownership before leaving, unless they are the last member.
+- **Leave** takes away your access to the group: your participant, if you have one, stays, with no account. The changes you made offline are sent first. The owner transfers the ownership before leaving, unless they are the last member.
 - **Delete** removes the group for every member, for good. Only the owner can do it, by typing the title of the group.
 
 ## Invite to the group
@@ -90,6 +92,6 @@ The owner can **Regenerate the link**, online: the previous link and its QR code
 
 Open the invitation link, or scan its QR code. Already in the application, for instance in the installed app, which has no address bar, choose **Join a group** on the overview, or **Join with the link** in the window that **Create or join** opens in the sidebar, then paste the link: **Continue** opens the same page as the link. A text that is not an invitation link of your server is refused, with the reason; the link of another server opens in a browser. Without a session, sign in or sign up first: the invitation opens right after. On a server that registers by invitation, the link takes the place of the invitation code. If the server asks you to confirm your e-mail address, do it, then sign in from the page you signed up on, or open the link again.
 
-Then say who you are: one of the participants without an account, or **Someone else** to add a participant under your name. **Join** opens the group. If another person took the same participant in the meantime, choose again. A member who opens the link goes straight to the group.
+Then say who you are: one of the participants without an account, **Someone else** to add a participant under your name, or **No one** to manage the group without sharing its expenses. **Join** opens the group. If another person took the same participant in the meantime, choose again. A member who opens the link goes straight to the group.
 
 A link that no longer works was replaced by the owner of the group: ask a member for the current one.

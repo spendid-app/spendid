@@ -1,4 +1,13 @@
-import type { Expense, Group, MemberProfile, Mutation, MutationResult, Participant } from "@spendid/client";
+import type {
+  Change,
+  Expense,
+  Group,
+  MemberProfile,
+  Membership,
+  Mutation,
+  MutationResult,
+  Participant,
+} from "@spendid/client";
 import { DOMWrapper, flushPromises, type VueWrapper } from "@vue/test-utils";
 import { http, HttpResponse } from "msw";
 import { afterEach, describe, expect, test, vi } from "vitest";
@@ -10,6 +19,7 @@ import { API_URL, errorResponse, useMockedApi } from "../support/api";
 import {
   ANA,
   ANA_USER,
+  ANA_WITHOUT_PARTICIPANT,
   BEN,
   BEN_USER,
   CHLOE,
@@ -28,7 +38,7 @@ import {
   useCleanBrowser,
   WIDTHS,
 } from "../support/shell";
-import { applied, batchOf, changesPage, rejected, snapshotPage } from "../support/sync";
+import { applied, batchOf, changesPage, entryIdOf, rejected, snapshotPage } from "../support/sync";
 import { clearToasts, toastText, untilToastOf } from "../support/toasts";
 
 const server = useMockedApi();
@@ -53,11 +63,12 @@ async function databaseWith(
   group: Group = OWNED,
   expenses: Expense[] = [ANA_AND_BEN],
   participants: Participant[] = [ANA, BEN, CHLOE, DAN],
+  memberships?: Membership[],
 ): Promise<LocalDatabase> {
   const database = emptyLocalDatabase();
   server.use(
     http.get(`${GROUP_URL}/snapshot`, () =>
-      HttpResponse.json(snapshotPage(group, 1, tripEntities(expenses, participants))),
+      HttpResponse.json(snapshotPage(group, 1, tripEntities(expenses, participants, memberships))),
     ),
     http.get(`${GROUP_URL}/changes`, () => HttpResponse.json(changesPage(1))),
     ...shellHandlers(),
@@ -105,6 +116,20 @@ async function joinAsChloe(database: LocalDatabase): Promise<void> {
     entity: { userId: CHLOE_USER, participantId: CHLOE.id, role: "member" },
   });
 }
+
+/** The log entry of Ana, the owner, who stopped being a participant. */
+const ANA_UNLINKED: Change = {
+  seq: 2,
+  entryId: entryIdOf(2),
+  entity: "membership",
+  entityId: ANA_USER,
+  op: "upsert",
+  rev: null,
+  data: { userId: ANA_USER, participantId: null, role: "owner" },
+  summary: {},
+  actorUserId: ANA_USER,
+  at: "2026-12-01T10:00:00.000Z",
+};
 
 /** Tells the page that its window shows again. */
 function comeBackToWindow(): void {
@@ -539,7 +564,7 @@ describe("archiving and deleting a participant", () => {
 
     const labels = (await menuOf("Ben")).map((item) => item.textContent);
 
-    expect(labels).toEqual([enUS.participants.removeAccount]);
+    expect(labels).toEqual([enUS.participants.unlinkAccount, enUS.participants.removeAccount]);
   });
 
   test("shows the refusal of the server when an expense came to use the deleted participant", async () => {
@@ -640,8 +665,103 @@ describe("a change that the outbox cannot take", () => {
   });
 });
 
+/** The labels of the actions that the menu of a participant offers. */
+async function actionsOn(name: string): Promise<string[]> {
+  return (await menuOf(name)).map((item) => item.textContent.trim());
+}
+
+describe("being a participant or none", () => {
+  test("stops being a participant once confirmed, online, and shows the member apart", async () => {
+    const database = await databaseWith();
+    let unlinked = 0;
+    serveMemberProfiles([{ ...ANA_PROFILE, participantId: null }]);
+    server.use(
+      http.delete(`${GROUP_URL}/members/me/participant`, () => {
+        unlinked += 1;
+        server.use(http.get(`${GROUP_URL}/changes`, () => HttpResponse.json(changesPage(2, [ANA_UNLINKED]))));
+
+        return new HttpResponse(null, { status: 204 });
+      }),
+    );
+    await openParticipants(database);
+
+    (await menuItem("Ana", enUS.participants.unlink)).click();
+    await confirmDialog();
+
+    await vi.waitFor(() => {
+      expect(screen().get('[data-test="other-member"]').text()).toContain(`Ana Lima${enUS.participant.meHint}`);
+    });
+    expect(unlinked).toBe(1);
+    expect(rowOf("Ana").text()).not.toContain(enUS.participant.meHint);
+    expect(screen().get('[data-test="other-member"]').text()).toContain(enUS.participants.owner);
+    expect(screen().find('[data-test="remove-member"]').exists()).toBe(false);
+  });
+
+  test("becomes a participant without an account, online", async () => {
+    const database = await databaseWith(OWNED, [], [ANA, BEN, CHLOE, DAN], ANA_WITHOUT_PARTICIPANT);
+    const bodies: unknown[] = [];
+    server.use(
+      http.put(`${GROUP_URL}/members/me/participant`, async ({ request }) => {
+        bodies.push(await request.json());
+
+        return new HttpResponse(null, { status: 204 });
+      }),
+    );
+    await openParticipants(database);
+
+    (await menuItem("Chloé", enUS.participants.link)).click();
+
+    await vi.waitFor(() => {
+      expect(bodies).toEqual([{ participantId: CHLOE.id }]);
+    });
+  });
+
+  test("offers to become neither an archived participant nor one that has an account", async () => {
+    await openParticipants(await databaseWith(OWNED, [], [ANA, BEN, CHLOE, DAN], ANA_WITHOUT_PARTICIPANT));
+
+    expect(await actionsOn("Dan")).not.toContain(enUS.participants.link);
+  });
+
+  test("offers a member who is a participant to become no other one", async () => {
+    await openParticipants(await databaseWith());
+
+    expect(await actionsOn("Chloé")).not.toContain(enUS.participants.link);
+  });
+
+  test("the owner removes a member who is none of the participants", async () => {
+    const memberships: Membership[] = [
+      { userId: ANA_USER, participantId: ANA.id, role: "owner" },
+      { userId: CHLOE_USER, participantId: null, role: "member" },
+    ];
+    const database = await databaseWith(OWNED, [], undefined, memberships);
+    const removals: string[] = [];
+    serveMemberProfiles([ANA_PROFILE, { ...CHLOE_PROFILE, participantId: null }]);
+    server.use(
+      http.delete(`${GROUP_URL}/members/:userId`, ({ params }) => {
+        removals.push(String(params["userId"]));
+
+        return new HttpResponse(null, { status: 204 });
+      }),
+    );
+    await openParticipants(database);
+    await vi.waitFor(() => {
+      expect(screen().get('[data-test="other-member"]').text()).toContain("Chloé Petit");
+    });
+
+    await screen().get('[data-test="remove-member"]').trigger("click");
+    await vi.waitFor(() => {
+      expect(screen().text()).toContain(enUS.participants.removeMemberDescription);
+    });
+    await confirmDialog();
+
+    await vi.waitFor(() => {
+      expect(removals).toEqual([CHLOE_USER]);
+    });
+  });
+});
+
 describe("actions of the owner", () => {
-  const MEMBER_VIEW: Group = { ...OWNED, role: "member", participantId: BEN.id };
+  const MEMBER_VIEW: Group = { ...OWNED, userId: BEN_USER, role: "member", participantId: BEN.id };
 
   test("the owner removes an account from the group, online", async () => {
     const database = await databaseWith();
@@ -687,12 +807,55 @@ describe("actions of the owner", () => {
     await openParticipants(await databaseWith(MEMBER_VIEW));
 
     expect(rowOf("Ana").find('[data-test="participant-actions"]').exists()).toBe(false);
-    expect(rowOf("Ben").find('[data-test="participant-actions"]').exists()).toBe(false);
+    expect(await actionsOn("Ben")).toEqual([enUS.participants.unlink]);
+  });
+});
+
+describe("the two lists of the screen", () => {
+  test("has neither title nor separator when every member is a participant", async () => {
+    await openParticipants(await databaseWith());
+
+    expect(screen().find('[data-test="participants-title"]').exists()).toBe(false);
+    expect(screen().find('[data-test="members-separator"]').exists()).toBe(false);
+  });
+
+  test("titles the participants and separates them from the other members", async () => {
+    await openParticipants(await databaseWith(OWNED, [], [ANA, BEN, CHLOE, DAN], ANA_WITHOUT_PARTICIPANT));
+
+    expect(screen().get('[data-test="participants-title"]').text()).toBe(enUS.group.sectionNames.participants);
+    expect(screen().find('[data-test="members-separator"]').exists()).toBe(true);
+  });
+});
+
+describe("unlinking another member", () => {
+  test("lets the owner unlink an account once confirmed, without removing it", async () => {
+    const database = await databaseWith();
+    const unlinked: string[] = [];
+    serveMemberProfiles([ANA_PROFILE, BEN_PROFILE]);
+    server.use(
+      http.delete(`${GROUP_URL}/members/:userId/participant`, ({ params }) => {
+        unlinked.push(String(params["userId"]));
+
+        return new HttpResponse(null, { status: 204 });
+      }),
+    );
+    await openParticipants(database);
+
+    (await menuItem("Ben", enUS.participants.unlinkAccount)).click();
+    await vi.waitFor(() => {
+      expect(screen().text()).toContain(enUS.participants.unlinkAccountDescription);
+    });
+    expect(unlinked).toEqual([]);
+    await confirmDialog();
+
+    await vi.waitFor(() => {
+      expect(unlinked).toEqual([BEN_USER]);
+    });
   });
 });
 
 describe("inviting to a group", () => {
-  const MEMBER_VIEW: Group = { ...OWNED, role: "member", participantId: BEN.id };
+  const MEMBER_VIEW: Group = { ...OWNED, userId: BEN_USER, role: "member", participantId: BEN.id };
 
   afterEach(() => {
     vi.restoreAllMocks();

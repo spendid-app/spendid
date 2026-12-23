@@ -17,8 +17,8 @@ const exportedMembershipSchema = z
     role: z.enum(MEMBER_ROLES),
     /** Whether the account archived the group for itself. */
     archived: z.boolean(),
-    /** Participant of the export linked to the account. */
-    participantId: z.uuid(),
+    /** Participant of the export linked to the account, `null` when it is none of them. */
+    participantId: z.uuid().nullable(),
     joinedAt: z.iso.datetime(),
     export: groupExportSchema,
   })

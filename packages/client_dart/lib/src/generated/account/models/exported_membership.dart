@@ -16,10 +16,13 @@ class ExportedMembership {
     if (json.keys.any((key) => !_knownKeys.contains(key))) {
       throw ArgumentError('Unexpected JSON property.');
     }
+    if (!json.containsKey("participantId")) {
+      throw ArgumentError("Missing required property: participantId");
+    }
     return ExportedMembership(
       role: ExportedMembershipRole.fromJson(json["role"]),
       archived: json["archived"] as bool,
-      participantId: json["participantId"] as String,
+      participantId: json["participantId"] as String?,
       joinedAt: DateTime.parse(json["joinedAt"] as String).toUtc(),
       export2: GroupExport.fromJson(json["export"] as Map<String, Object?>),
     );
@@ -29,7 +32,7 @@ class ExportedMembership {
 
   final bool archived;
 
-  final String participantId;
+  final String? participantId;
 
   final DateTime joinedAt;
 

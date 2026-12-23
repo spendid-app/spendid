@@ -10,19 +10,24 @@ class Membership {
     this.additionalProperties = const {},
   });
 
-  factory Membership.fromJson(Map<String, Object?> json) => Membership(
-    userId: json["userId"] as String,
-    participantId: json["participantId"] as String,
-    role: MembershipRole.fromJson(json["role"]),
-    additionalProperties: {
-      for (final entry in json.entries)
-        if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    },
-  );
+  factory Membership.fromJson(Map<String, Object?> json) {
+    if (!json.containsKey("participantId")) {
+      throw ArgumentError("Missing required property: participantId");
+    }
+    return Membership(
+      userId: json["userId"] as String,
+      participantId: json["participantId"] as String?,
+      role: MembershipRole.fromJson(json["role"]),
+      additionalProperties: {
+        for (final entry in json.entries)
+          if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
+      },
+    );
+  }
 
   final String userId;
 
-  final String participantId;
+  final String? participantId;
 
   final MembershipRole role;
 

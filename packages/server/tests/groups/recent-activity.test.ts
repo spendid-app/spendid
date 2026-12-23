@@ -4,7 +4,7 @@ import { ACTIVITY_PAGE_SIZE } from "@spendid/shared";
 import { migrateToLatest } from "../../src/db/migrator";
 import { activityPageSchema } from "../../src/models/activity";
 import type { ActivityEntry } from "../../src/models/activity";
-import type { Group } from "../../src/models/groups";
+import type { LinkedGroup } from "../support/group-api";
 import { recentActivityPageSchema } from "../../src/models/recent-activity";
 import type { RecentActivityEntry, RecentActivityPage } from "../../src/models/recent-activity";
 import { EVERY_VALUE } from "../../src/services/sync/client-compatibility";
@@ -45,7 +45,7 @@ type RecentActivityRequest = {
 
 /** Group of an owner that a member joined, with the participant of each. */
 type SharedGroup = {
-  readonly group: Group;
+  readonly group: LinkedGroup;
   readonly memberParticipantId: string;
 };
 
@@ -93,7 +93,7 @@ describe.each(DATABASE_KINDS)("recent activity route on %s", (kind) => {
     return activityPageSchema.parse(await response.json()).entries;
   }
 
-  async function createGroup(owner: TestAccount, title: string): Promise<Group> {
+  async function createGroup(owner: TestAccount, title: string): Promise<LinkedGroup> {
     return await createGroupAs(app, owner.token, { id: nextId(), title, currencyCode: "EUR" });
   }
 

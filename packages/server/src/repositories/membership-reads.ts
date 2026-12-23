@@ -12,8 +12,8 @@ export type MembershipRecord = {
   /** Whether the group is deleted; its memberships stay, so that its former members can be told. */
   readonly groupDeleted: boolean;
   readonly role: MemberRole;
-  /** Participant of the group linked to the account. */
-  readonly participantId: string;
+  /** Participant of the group linked to the account, `null` when it is none of them. */
+  readonly participantId: string | null;
 };
 
 /**
@@ -122,7 +122,7 @@ export async function findMemberLink(
  *
  * Members who joined at the same time are told apart by the smaller account identifier.
  *
- * @returns The account and its participant, or `undefined` when the group has no other member.
+ * @returns The account and its participant, if any, or `undefined` when the group has no other member.
  */
 export async function findOldestOtherMember(
   executor: Executor,
@@ -160,7 +160,7 @@ export async function listMemberIds(executor: Executor, groupId: string): Promis
 /** Columns of a membership that the clients read. */
 type MembershipRow = {
   readonly user_id: string;
-  readonly participant_id: string;
+  readonly participant_id: string | null;
   readonly role: MemberRole;
 };
 
@@ -260,7 +260,7 @@ export type LiveMembership = {
   readonly role: MemberRole;
   /** Whether the account archived the group for itself. */
   readonly archived: boolean;
-  readonly participantId: string;
+  readonly participantId: string | null;
   readonly joinedAt: EpochMs;
 };
 

@@ -30,6 +30,7 @@ useCleanBrowser();
 
 const GROUP: Group = {
   id: "01900000-0000-7000-8000-0000000000a2",
+  userId: "01900000-0000-7000-8000-0000000000f1",
   title: "Porto",
   description: null,
   icon: null,

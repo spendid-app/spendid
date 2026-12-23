@@ -39,13 +39,22 @@ function byParticipant(ids: readonly string[], value: (id: string) => string): R
   return Object.fromEntries(ids.map((id) => [id, value(id)]));
 }
 
-/** The participant of the user when the form offers it, otherwise the first one offered. */
+/** The participant of the user when the form offers it, otherwise none: the user chooses who paid. */
 function defaultPayer(view: LocalGroupView, offered: readonly string[]): string {
-  return offered.includes(view.group.participantId) ? view.group.participantId : (offered[0] ?? "");
+  const { participantId } = view.group;
+
+  return participantId !== null && offered.includes(participantId) ? participantId : "";
+}
+
+/** The first participant offered besides the payer; none as long as nobody pays, as the first one may be the payer. */
+function defaultRecipient(offered: readonly string[], payerId: string): string {
+  return payerId === "" ? "" : (offered.find((id) => id !== payerId) ?? "");
 }
 
 /**
  * The form of a new expense: paid by the user, for every participant offered, split evenly, dated today.
+ *
+ * Nobody pays yet when the user is none of the participants.
  *
  * @param view - The group.
  * @param today - The current date, as the API writes it.
@@ -67,7 +76,7 @@ export function newExpenseState(view: LocalGroupView, today: string, type: Expen
     payerId,
     payers: [],
     payerAmounts: {},
-    recipientId: offered.find((id) => id !== payerId) ?? "",
+    recipientId: defaultRecipient(offered, payerId),
     splitMethod: "even",
     concerned: offered,
     weights: byParticipant(offered, () => DEFAULT_WEIGHT),
@@ -128,9 +137,7 @@ function stateOf(view: LocalGroupView, expense: Expense, locale: string, offered
   const shares = expense.shares.filter(({ participantId }) => kept.has(participantId));
   const shareOf = new Map(shares.map((share) => [share.participantId, share]));
   const payerId = payers[0]?.participantId ?? "";
-  const recipientId = isReimbursement(expense)
-    ? (shares[0]?.participantId ?? "")
-    : (offered.find((id) => id !== payerId) ?? "");
+  const recipientId = isReimbursement(expense) ? (shares[0]?.participantId ?? "") : defaultRecipient(offered, payerId);
 
   return {
     ...newExpenseState(view, expense.date),

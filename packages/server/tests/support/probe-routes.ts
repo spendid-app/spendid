@@ -23,7 +23,7 @@ export const membershipBodySchema = z.object({
   userId: z.string(),
   group: z.object({ id: z.string(), title: z.string(), currency: z.string() }),
   role: z.enum(MEMBER_ROLES),
-  participantId: z.string(),
+  participantId: z.string().nullable(),
 });
 
 const groupParams = z.object({ groupId: z.string() });

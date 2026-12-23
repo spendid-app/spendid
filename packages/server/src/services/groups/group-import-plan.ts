@@ -28,8 +28,8 @@ export type ImportPlan = {
   readonly participants: readonly ImportedParticipant[];
   readonly categories: readonly NewCategory[];
   readonly expenses: readonly ImportedExpense[];
-  /** New participant linked to the importing account. */
-  readonly importerParticipantId: string;
+  /** New participant linked to the importing account, `null` when it is none of them. */
+  readonly importerParticipantId: string | null;
 };
 
 /** Row of an export, or row that an import writes, known by its identifier. */
@@ -247,15 +247,19 @@ function idMapOf<Row extends IdentifiedRow>(rows: ReadonlyMap<string, Row>): Map
   return new Map(Array.from(rows, ([exportedId, row]) => [exportedId, row.id]));
 }
 
-/** Finds the participant that the account is linked to: an active one of the export, or a new one. */
+/** Finds the participant that the account is linked to: an active one of the export, a new one, or none. */
 function importerParticipant(
   input: GroupImport,
   imported: ReadonlyMap<string, ImportedParticipant>,
-): ImportedParticipant {
+): ImportedParticipant | null {
   const { participants } = input.export;
 
   if (input.newParticipantName !== undefined) {
     return participantToCreate(participants, input.newParticipantName);
+  }
+
+  if (input.withoutParticipant === true) {
+    return null;
   }
 
   const linked = imported.get(participantToLink(participants, input.participantId ?? "").id);
@@ -273,7 +277,7 @@ function importerParticipant(
  * The export must hold each identifier once, unique names for its active participants and its categories, and
  * expenses that reference only its own participants and categories and pass the rules of an expense mutation, their
  * shares computed again by `core`. The account chooses an active participant of the
- * export, or the name of a new one, and the group must fit the limits of the instance and hold at most
+ * export, the name of a new one, or none, and the group must fit the limits of the instance and hold at most
  * {@link MAX_CATEGORIES_PER_GROUP} categories.
  *
  * @param input - Validated import, whose export matched its schema and which names exactly one participant choice.
@@ -290,7 +294,7 @@ export function planImport(input: GroupImport, limits: ImportLimits): ImportPlan
   const importedParticipants = importParticipants(participants);
   const importedCategories = importCategories(input.export.categories);
   const importer = importerParticipant(input, importedParticipants);
-  const createdParticipants = input.newParticipantName === undefined ? [] : [importer];
+  const createdParticipants = input.newParticipantName === undefined || importer === null ? [] : [importer];
 
   assertWithinLimits(
     {
@@ -312,6 +316,6 @@ export function planImport(input: GroupImport, limits: ImportLimits): ImportPlan
     participants: [...importedParticipants.values(), ...createdParticipants],
     categories: [...importedCategories.values()],
     expenses: expenses.map((expense) => planExpense(expense, ids, group.currencyCode)),
-    importerParticipantId: importer.id,
+    importerParticipantId: importer?.id ?? null,
   };
 }

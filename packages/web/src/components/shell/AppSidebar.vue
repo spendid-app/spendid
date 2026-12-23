@@ -21,9 +21,9 @@
     collapsed: boolean;
   }
 
-  /** A group of the navigation, with my balance in it. */
+  /** A group of the navigation, with my balance in it, `undefined` where I am no participant. */
   interface GroupNavigationItem extends NavigationMenuItem {
-    balance: string;
+    balance: string | undefined;
   }
 
   /*
@@ -59,7 +59,10 @@
       to: groupSectionLocation(group.id, "expenses"),
       active: route.params["groupId"] === group.id,
       slot: "group",
-      balance: formatSignedMinor(group.summary.balanceMinor, group.currencyCode, locale.value),
+      balance:
+        group.summary.balanceMinor === null
+          ? undefined
+          : formatSignedMinor(group.summary.balanceMinor, group.currencyCode, locale.value),
     };
   }
 
@@ -120,7 +123,7 @@
         >
           <template #group-trailing="{ item }">
             <span class="text-xs whitespace-nowrap text-muted tabular-nums">{{
-              (item as GroupNavigationItem).balance
+              (item as GroupNavigationItem).balance ?? t("home.noBalance")
             }}</span>
           </template>
         </UNavigationMenu>

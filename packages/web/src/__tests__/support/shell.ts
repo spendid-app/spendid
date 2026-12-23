@@ -29,6 +29,7 @@ export const ITALY: Group = {
   role: "owner",
   archived: false,
   participantId: "01900000-0000-7000-8000-000000000011",
+  userId: "01900000-0000-7000-8000-000000000021",
   invitationToken: "token",
   changeSeq: 0,
   rev: 1,
@@ -38,8 +39,8 @@ const FLATSHARE: Group = { ...ITALY, id: "01900000-0000-7000-8000-000000000002",
 
 const ARCHIVED: Group = { ...ITALY, id: "01900000-0000-7000-8000-000000000003", title: "Old trip", archived: true };
 
-/** A group of the list, with my balance in it and no activity yet. */
-export function listItem(group: Group, balanceMinor: string): GroupListItem {
+/** A group of the list, with my balance in it, `null` where I am no participant, and no activity yet. */
+export function listItem(group: Group, balanceMinor: string | null): GroupListItem {
   return {
     ...group,
     summary: {

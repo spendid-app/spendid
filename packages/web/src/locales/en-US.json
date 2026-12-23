@@ -105,13 +105,18 @@
       "photosEdited": "{actor} edited the photos of an expense on {date}",
       "participantsEdited": "{actor} edited the participants on {date}",
       "groupEdited": "{actor} edited the group on {date}",
-      "someone": "Someone"
+      "someone": "Someone",
+      "linked": "{participant} was linked to an account on {date}",
+      "unlinked": "{participant} was unlinked from its account on {date}",
+      "unlinkedBy": "{actor} unlinked {member} from {participant} on {date}"
     },
     "sort": {
       "by": "Sort by {column}",
       "ascending": "sorted ascending",
       "descending": "sorted descending"
-    }
+    },
+    "noBalance": "—",
+    "noBalanceHint": "No balance: you are not a participant."
   },
   "group": {
     "back": "Back to the groups",
@@ -262,8 +267,7 @@
     "addParticipant": "Add a participant",
     "removeParticipant": "Remove {name}",
     "removeUnnamedParticipant": "Remove this participant",
-    "removeMe": "This participant is you. Choose “This is me” on another one to remove it.",
-    "removeOnlyParticipant": "You are the only participant. Add another one first.",
+    "removeMe": "This participant is you. Click “Me” first to remove it.",
     "cancel": "Cancel",
     "submit": "Create",
     "errors": {
@@ -275,7 +279,8 @@
       "nameTooLong": "A name has at most {max} characters.",
       "nameTaken": "Another participant is already named “{name}”.",
       "tooManyParticipants": "A group has at most {max} participants."
-    }
+    },
+    "notMe": "This is not me"
   },
   "panel": {
     "label": "Group details",
@@ -429,7 +434,10 @@
     "cancel": "Cancel",
     "confirmDelete": "Delete the expense",
     "gone": "This expense is no longer available",
-    "goneDescription": "It was deleted, perhaps by another member of the group."
+    "goneDescription": "It was deleted, perhaps by another member of the group.",
+    "nobodyTitle": "Nobody can pay yet",
+    "nobodyDescription": "This group has no active participant. Add one first.",
+    "toParticipants": "Go to the participants"
   },
   "expenseForm": {
     "changed": {
@@ -458,7 +466,8 @@
     },
     "placeholders": {
       "title": "Expense",
-      "reimbursement": "Reimbursement"
+      "reimbursement": "Reimbursement",
+      "participant": "Choose a participant"
     },
     "meOption": "{name} (me)",
     "payerModes": {
@@ -537,7 +546,21 @@
       "nameTooLong": "A name has at most {max} characters.",
       "nameTaken": "Another participant is already named “{name}”."
     },
-    "save": "Save"
+    "save": "Save",
+    "link": "This is me",
+    "linkNamed": "I am {name}",
+    "unlink": "This is not me",
+    "unlinkNamed": "I am not {name}",
+    "unlinkTitle": "Stop being {name}?",
+    "unlinkDescription": "You stay a member of the group, without being one of its participants. This participant stays in the group, with its expenses and no account.",
+    "otherMembers": "Other members",
+    "otherMembersHint": "They have access to the group without being one of its participants.",
+    "unknownMember": "A member",
+    "removeMemberDescription": "This account leaves the group and loses access to it.",
+    "unlinkAccount": "Unlink the account",
+    "unlinkAccountNamed": "Unlink the account of {name}",
+    "unlinkAccountTitle": "Unlink the account of {name}?",
+    "unlinkAccountDescription": "This account stays a member of the group, without being one of its participants. The participant stays in the group, with its expenses and no account."
   },
   "invitation": {
     "title": "Invite",
@@ -564,9 +587,9 @@
   "join": {
     "title": "Join “{title}”",
     "who": "Who are you?",
-    "whoHelp": "These participants have no account yet.",
+    "whoHelp": "These participants have no account linked to them yet.",
     "someoneElse": "Someone else",
-    "noneFree": "Every participant already has an account: you join as a new one.",
+    "noneFree": "Every participant already has an account.",
     "name": "Your name in the group",
     "namePlaceholder": "Name",
     "submit": "Join",
@@ -574,7 +597,12 @@
     "choiceRequired": "Choose who you are.",
     "invalidTitle": "This invitation link does not work",
     "invalidDescription": "It is incomplete, or it was replaced by a new one. Ask a member of the group for the current link.",
-    "toOverview": "Go to the overview"
+    "toOverview": "Go to the overview",
+    "noParticipant": "No one",
+    "noParticipantHint": "You can select who you are later.",
+    "participants": "Participants",
+    "notListed": "Not in the list?",
+    "someoneElseHint": "Add me as a new participant."
   },
   "joinLink": {
     "title": "Join a group",
@@ -686,6 +714,7 @@
       "icon": "Choose an icon.",
       "member": "Choose a member.",
       "otherTitle": "This is not the title of the group."
-    }
+    },
+    "leaveWithoutParticipant": "You lose access to the group."
   }
 }

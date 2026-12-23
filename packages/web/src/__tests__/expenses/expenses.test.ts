@@ -1,4 +1,4 @@
-import type { ActivityEntry, ActivityPage, Expense, Participant } from "@spendid/client";
+import type { ActivityEntry, ActivityPage, ActivityPerson, Expense, Membership, Participant } from "@spendid/client";
 import { DOMWrapper, flushPromises, type VueWrapper } from "@vue/test-utils";
 import { http, HttpResponse } from "msw";
 import { describe, expect, test, vi } from "vitest";
@@ -11,6 +11,8 @@ import { synchronizeGroup } from "../../sync/synchronize";
 import { API_URL, errorResponse, useMockedApi } from "../support/api";
 import {
   ANA,
+  ANA_USER,
+  ANA_WITHOUT_PARTICIPANT,
   BEN,
   BEN_USER,
   CHLOE,
@@ -44,14 +46,16 @@ function pathOf(expense: Expense): string {
   return `${EXPENSES_PATH}/${expense.id}`;
 }
 
-/** An entry of the activity of an expense, written by a participant. */
-function entryOf(seq: number, expense: Expense, actor: Participant | null, at: string): ActivityEntry {
+/** An entry of the activity of an expense, written by a participant or by a member who is none of them. */
+function entryOf(seq: number, expense: Expense, actor: ActivityPerson | null, at: string): ActivityEntry {
   return {
     seq,
     entity: "expense",
     entityId: expense.id,
     op: "upsert",
     actor: actor === null ? null : { id: actor.id, name: actor.name },
+    member: null,
+    bySomeoneElse: false,
     participants: [],
     summary: {},
     at,
@@ -67,11 +71,12 @@ async function databaseWith(
   expenses: Expense[],
   currencyCode = "EUR",
   participants?: Participant[],
+  memberships?: Membership[],
 ): Promise<LocalDatabase> {
   const database = emptyLocalDatabase();
   server.use(
     http.get(`${GROUP_URL}/snapshot`, () =>
-      HttpResponse.json(snapshotPage(tripIn(currencyCode), 1, tripEntities(expenses, participants))),
+      HttpResponse.json(snapshotPage(tripIn(currencyCode), 1, tripEntities(expenses, participants, memberships))),
     ),
     http.get(`${GROUP_URL}/changes`, () => HttpResponse.json(changesPage(1))),
     http.get(`${GROUP_URL}/activity`, () => HttpResponse.json({ entries: [], nextBefore: null })),
@@ -402,6 +407,47 @@ describe("detail of an expense", () => {
       expect(part("authors").text()).toBe("Added by Ben on Dec 3, 2026Edited by Chloé on Dec 5, 2026");
     });
     expect(asked).toBe(edited.id);
+  });
+
+  test("names the account of an author who is none of the participants, from the activity", async () => {
+    const database = await databaseWith(
+      [{ ...dinner, createdBy: ANA_USER }],
+      "EUR",
+      undefined,
+      ANA_WITHOUT_PARTICIPANT,
+    );
+    setWindowWidth(WIDTHS.normal);
+    serveActivity({
+      entries: [entryOf(5, dinner, { id: null, name: "Ana Lima" }, dinner.createdAt)],
+      nextBefore: null,
+    });
+    await mountShellAt(pathOf(dinner), undefined, database);
+
+    await vi.waitFor(() => {
+      expect(part("authors").text()).toBe("Added by Ana Lima on Dec 3, 2026");
+    });
+  });
+
+  test("names the author as the participant they were then, not the one they became since", async () => {
+    const database = await databaseWith([dinner]);
+    setWindowWidth(WIDTHS.normal);
+    serveActivity({ entries: [entryOf(5, dinner, CHLOE, dinner.createdAt)], nextBefore: null });
+    await mountShellAt(pathOf(dinner), undefined, database);
+
+    await vi.waitFor(() => {
+      expect(part("authors").text()).toBe("Added by Chloé on Dec 3, 2026");
+    });
+  });
+
+  test("names no one when the activity names the author no more, even if they are another participant now", async () => {
+    const database = await databaseWith([dinner]);
+    setWindowWidth(WIDTHS.normal);
+    serveActivity({ entries: [entryOf(5, dinner, null, dinner.createdAt)], nextBefore: null });
+    await mountShellAt(pathOf(dinner), undefined, database);
+
+    await vi.waitFor(() => {
+      expect(part("authors").text()).toBe("Added on Dec 3, 2026");
+    });
   });
 
   test("gives the dates alone when nothing names the authors", async () => {

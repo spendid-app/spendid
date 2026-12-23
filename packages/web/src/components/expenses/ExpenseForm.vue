@@ -276,9 +276,9 @@
       state.payerId =
         (checked.find(({ id }) => (state.payerAmounts[id] ?? "").trim() !== "") ?? checked[0])?.id ?? state.payerId;
     } else {
-      state.payers = [state.payerId];
+      state.payers = state.payerId === "" ? [] : [state.payerId];
 
-      if (Object.values(state.payerAmounts).every((amount) => amount.trim() === "")) {
+      if (state.payerId !== "" && Object.values(state.payerAmounts).every((amount) => amount.trim() === "")) {
         state.payerAmounts = { [state.payerId]: state.amount };
       }
     }
@@ -359,11 +359,23 @@
 
     <div v-if="reimbursement" class="grid items-start gap-4 @lg:grid-cols-2">
       <UFormField name="payerId" :label="t('expenseForm.fields.from')">
-        <USelect v-model="state.payerId" :items="participantChoices" class="w-full" data-test="payer" />
+        <USelect
+          v-model="state.payerId"
+          :items="participantChoices"
+          :placeholder="t('expenseForm.placeholders.participant')"
+          class="w-full"
+          data-test="payer"
+        />
       </UFormField>
 
       <UFormField name="recipientId" :label="t('expenseForm.fields.to')">
-        <USelect v-model="state.recipientId" :items="participantChoices" class="w-full" data-test="recipient" />
+        <USelect
+          v-model="state.recipientId"
+          :items="participantChoices"
+          :placeholder="t('expenseForm.placeholders.participant')"
+          class="w-full"
+          data-test="recipient"
+        />
       </UFormField>
     </div>
     <section v-else aria-labelledby="payers-title" class="flex flex-col gap-1">
@@ -416,6 +428,7 @@
         <USelect
           v-model="state.payerId"
           :items="participantChoices"
+          :placeholder="t('expenseForm.placeholders.participant')"
           aria-labelledby="payers-title"
           class="w-full"
           data-test="payer"

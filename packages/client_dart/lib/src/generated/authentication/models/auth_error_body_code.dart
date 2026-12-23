@@ -7,8 +7,8 @@ class AuthErrorBodyCode {
   AuthErrorBodyCode._(this._json, this.hasErrorCode, this.hasAuthErrorCode);
 
   factory AuthErrorBodyCode.fromJson(Object? json) {
-    final hasErrorCode = _matches75(json);
-    final hasAuthErrorCode = _matches77(json);
+    final hasErrorCode = _matches76(json);
+    final hasAuthErrorCode = _matches78(json);
     if (!(hasErrorCode || hasAuthErrorCode)) {
       return AuthErrorBodyCodeUnknown(json);
     }
@@ -46,8 +46,8 @@ final class AuthErrorBodyCodeUnknown extends AuthErrorBodyCode {
   Object? get rawJson => _json;
 }
 
-bool _matches75(Object? value) => (_matches76(value));
-bool _matches76(Object? value) =>
+bool _matches76(Object? value) => (_matches77(value));
+bool _matches77(Object? value) =>
     (const <Object?>[
       "name_taken",
       "invalid_reference",
@@ -71,8 +71,8 @@ bool _matches76(Object? value) =>
       "internal_error",
     ].contains(value)) &&
     ((value is String));
-bool _matches77(Object? value) => (_matches78(value));
-bool _matches78(Object? value) =>
+bool _matches78(Object? value) => (_matches79(value));
+bool _matches79(Object? value) =>
     (const <Object?>[
       "USER_NOT_FOUND",
       "FAILED_TO_CREATE_USER",

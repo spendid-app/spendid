@@ -38,6 +38,8 @@ const ITALY_ITEM: GroupListItem = {
       entityId: "01900000-0000-7000-8000-000000000101",
       op: "upsert",
       actor: { id: "01900000-0000-7000-8000-000000000012", name: "Ben" },
+      member: null,
+      bySomeoneElse: false,
       participants: [ANNA],
       summary: { type: "expense", title: "Groceries", amountMinor: "4200", payerIds: [ANNA.id] },
       at: "2026-12-02T10:00:00.000Z",
@@ -48,6 +50,12 @@ const ITALY_ITEM: GroupListItem = {
 const FLATSHARE_ITEM = listItem(
   { ...ITALY, id: "01900000-0000-7000-8000-000000000002", title: "Flatshare", icon: null },
   "-1250",
+);
+
+/** A group where I am no participant. */
+const TEAM_ITEM = listItem(
+  { ...ITALY, id: "01900000-0000-7000-8000-000000000005", title: "Team", icon: "⚽", participantId: null },
+  null,
 );
 
 const NEW_YORK_ITEM = listItem(
@@ -114,6 +122,16 @@ describe("overview", () => {
     expect(firstRow.text()).toContain("+€86.40");
     expect(firstRow.text()).toContain("Anna paid €42.00 for “Groceries” on Dec 2, 2026");
     expect(tableTitles(wrapper)).toEqual(["🍕Italy trip", "FFlatshare"]);
+  });
+
+  test("shows a dash for my balance in a group where I am no participant, here and in the sidebar", async () => {
+    useGroups([TEAM_ITEM]);
+    const wrapper = await mountOverview();
+
+    expect(wrapper.get('main tbody [data-test="no-balance"]').text()).toBe(
+      `${enUS.home.noBalance}${enUS.home.noBalanceHint}`,
+    );
+    expect(wrapper.get("nav").text()).toContain(enUS.home.noBalance);
   });
 
   test("totals what I am owed and what I owe once per currency", async () => {
@@ -282,6 +300,17 @@ describe("sorting", () => {
     await vi.waitFor(() => {
       expect(tableTitles(wrapper)).toEqual(["🍕Italy trip", "FFlatshare"]);
     });
+  });
+
+  test("puts the groups where I have no balance last, ascending as descending", async () => {
+    useGroups([TEAM_ITEM, ITALY_ITEM, FLATSHARE_ITEM]);
+    const wrapper = await mountOverview();
+
+    await sortButton(wrapper, enUS.home.columns.balance).trigger("click");
+    expect(tableTitles(wrapper)).toEqual(["FFlatshare", "🍕Italy trip", "⚽Team"]);
+
+    await sortButton(wrapper, enUS.home.columns.balance).trigger("click");
+    expect(tableTitles(wrapper)).toEqual(["🍕Italy trip", "FFlatshare", "⚽Team"]);
   });
 
   test("leaves the amount columns unsorted when the groups are in several currencies", async () => {

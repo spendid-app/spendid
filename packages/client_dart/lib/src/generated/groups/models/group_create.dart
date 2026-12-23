@@ -9,6 +9,7 @@ class GroupCreate {
     this.description = null,
     this.icon = null,
     required this.currencyCode,
+    this.withoutParticipant,
     this.additionalProperties = const {},
   });
 
@@ -22,6 +23,7 @@ class GroupCreate {
       description: json.containsKey("description") ? json["description"] as String? : null,
       icon: json.containsKey("icon") ? json["icon"] as String? : null,
       currencyCode: CurrencyCode.fromJson(json["currencyCode"]),
+      withoutParticipant: json.containsKey("withoutParticipant") ? json["withoutParticipant"] as bool : null,
       additionalProperties: {
         for (final entry in json.entries)
           if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
@@ -39,7 +41,9 @@ class GroupCreate {
 
   final CurrencyCode currencyCode;
 
-  static const _knownKeys = <String>{"id", "title", "description", "icon", "currencyCode"};
+  final bool? withoutParticipant;
+
+  static const _knownKeys = <String>{"id", "title", "description", "icon", "currencyCode", "withoutParticipant"};
 
   final Map<String, Object?> additionalProperties;
 
@@ -51,5 +55,6 @@ class GroupCreate {
     "description": this.description,
     "icon": this.icon,
     "currencyCode": this.currencyCode.toJson(),
+    if (this.withoutParticipant != null) "withoutParticipant": this.withoutParticipant,
   };
 }

@@ -7,6 +7,7 @@ class GroupImport {
     required this.export2,
     this.participantId,
     this.newParticipantName,
+    this.withoutParticipant,
     this.additionalProperties = const {},
   });
 
@@ -14,6 +15,7 @@ class GroupImport {
     export2: GroupExport.fromJson(json["export"] as Map<String, Object?>),
     participantId: json.containsKey("participantId") ? json["participantId"] as String : null,
     newParticipantName: json.containsKey("newParticipantName") ? json["newParticipantName"] as String : null,
+    withoutParticipant: json.containsKey("withoutParticipant") ? json["withoutParticipant"] as bool : null,
     additionalProperties: {
       for (final entry in json.entries)
         if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
@@ -26,7 +28,9 @@ class GroupImport {
 
   final String? newParticipantName;
 
-  static const _knownKeys = <String>{"export", "participantId", "newParticipantName"};
+  final bool? withoutParticipant;
+
+  static const _knownKeys = <String>{"export", "participantId", "newParticipantName", "withoutParticipant"};
 
   final Map<String, Object?> additionalProperties;
 
@@ -36,5 +40,6 @@ class GroupImport {
     "export": this.export2.toJson(),
     if (this.participantId != null) "participantId": this.participantId,
     if (this.newParticipantName != null) "newParticipantName": this.newParticipantName,
+    if (this.withoutParticipant != null) "withoutParticipant": this.withoutParticipant,
   };
 }

@@ -5,7 +5,7 @@ import { migrateToLatest } from "../../src/db/migrator";
 import { balancesSchema } from "../../src/models/balances";
 import { groupExportSchema } from "../../src/models/group-export";
 import { groupSchema } from "../../src/models/groups";
-import type { Group } from "../../src/models/groups";
+import type { LinkedGroup } from "../support/group-api";
 import { API_PREFIX } from "../../src/utils/openapi";
 import { bearer, createAccountsApp, requestAs, signUpAccount } from "../support/accounts";
 import type { TestAccount } from "../support/accounts";
@@ -22,7 +22,7 @@ import { SETUP_TIMEOUT_MS } from "../support/timeouts";
 
 const nextId = fixedIdSequence();
 
-function expenseUpsert(group: Group): ReturnType<typeof mutationOf> {
+function expenseUpsert(group: LinkedGroup): ReturnType<typeof mutationOf> {
   return mutationOf("expense.upsert", {
     mutationId: nextId(),
     entityId: nextId(),
@@ -46,7 +46,7 @@ describe.each(DATABASE_KINDS)("withdrawn currencies on %s", (kind) => {
   let restore: () => void;
 
   /** A group whose currency ISO withdrew after its creation. */
-  async function withdrawnGroup(): Promise<Group> {
+  async function withdrawnGroup(): Promise<LinkedGroup> {
     const [group] = await ownerGroup(app, database.db, owner, nextId());
 
     await database.db.updateTable("groups").set({ currency: WITHDRAWN_CODE }).where("id", "=", group.id).execute();

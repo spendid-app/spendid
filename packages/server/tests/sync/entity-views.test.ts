@@ -3,7 +3,7 @@ import type { OpenAPIHono } from "@hono/zod-openapi";
 import type { ChangeEntity } from "@spendid/shared";
 import { migrateToLatest } from "../../src/db/migrator";
 import { readTransaction } from "../../src/db/transaction";
-import type { Group } from "../../src/models/groups";
+import type { LinkedGroup } from "../support/group-api";
 import { SNAPSHOT_SECTIONS } from "../../src/models/snapshot";
 import type { SnapshotSection } from "../../src/models/snapshot";
 import { readSection, readView, readViews } from "../../src/services/sync/entity-views";
@@ -34,7 +34,7 @@ describe.each(DATABASE_KINDS)("entity views on %s", (kind) => {
   let database: TestDatabase;
   let app: OpenAPIHono;
   let owner: TestAccount;
-  let group: Group;
+  let group: LinkedGroup;
   let participantId: string;
   let liveExpenseId: string;
   let deletedExpenseId: string;

@@ -152,6 +152,8 @@ export const appIcons = {
   reactivateParticipant: "i-tabler-archive-off",
   deleteParticipant: "i-tabler-trash",
   removeAccount: "i-tabler-user-minus",
+  unlinkMe: "i-tabler-unlink",
+  noOne: "i-tabler-user-off",
   addCategory: "i-tabler-plus",
   editCategory: "i-tabler-pencil",
   deleteCategory: "i-tabler-trash",

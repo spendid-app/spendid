@@ -7,10 +7,13 @@ import { participantNameSchema } from "../participants/schemas";
 /** Choice of the form that creates a participant, in place of the identifier of a free one. */
 export const NEW_PARTICIPANT = "new";
 
+/** Choice of the form that joins the group as none of its participants. */
+export const NO_PARTICIPANT = "none";
+
 type JoinSchema = z.ZodObject<{ choice: z.ZodString; name: z.ZodString }>;
 
 /**
- * The form that joins a group: a free participant, or the name of a new one.
+ * The form that joins a group: a free participant, the name of a new one, or none.
  *
  * The name is only checked when the choice is {@link NEW_PARTICIPANT}. Only the names of the free participants are known
  * here: the server checks the others.
@@ -43,5 +46,12 @@ export type JoinValues = z.output<JoinSchema>;
 
 /** What the server receives for the values of the form. */
 export function invitationJoinOf({ choice, name }: JoinValues): InvitationJoin {
-  return choice === NEW_PARTICIPANT ? { newParticipantName: name } : { participantId: choice };
+  switch (choice) {
+    case NEW_PARTICIPANT:
+      return { newParticipantName: name };
+    case NO_PARTICIPANT:
+      return { withoutParticipant: true };
+    default:
+      return { participantId: choice };
+  }
 }

@@ -2,7 +2,7 @@ import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import type { OpenAPIHono } from "@hono/zod-openapi";
 import { MAX_MUTATIONS_PER_BATCH, TOMBSTONE_RETENTION_DAYS } from "@spendid/shared";
 import { migrateToLatest } from "../../src/db/migrator";
-import type { Group } from "../../src/models/groups";
+import type { LinkedGroup } from "../support/group-api";
 import type { MutationEnvelope } from "../../src/models/mutations";
 import { purgeExpiredData } from "../../src/services/jobs/purge";
 import { MediaFiles } from "../../src/storage/media-files";
@@ -103,7 +103,7 @@ describe.each(DATABASE_KINDS)("synchronization scenarios on %s", (kind) => {
   let owner: TestAccount;
   let member: TestAccount;
 
-  async function newGroup(): Promise<Group> {
+  async function newGroup(): Promise<LinkedGroup> {
     const [group] = await ownerGroup(app, database.db, owner, nextId());
 
     return group;

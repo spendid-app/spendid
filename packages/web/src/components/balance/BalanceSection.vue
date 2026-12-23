@@ -39,8 +39,9 @@
   const scope = shallowRef<ReimbursementScope>("all");
   const scopeChoices = computed(() => SCOPES.map((value) => ({ value, label: t(`balance.scopes.${value}`) })));
   const transfers = computed(() => settlement.value?.transfers ?? []);
+  /** Without a participant, no reimbursement is mine: the choice is not offered. */
   const shownTransfers = computed(() =>
-    scope.value === "all"
+    scope.value === "all" || me.value === null
       ? transfers.value
       : transfers.value.filter(({ from, to }) => from === me.value || to === me.value),
   );
@@ -118,7 +119,7 @@
             {{ t("balance.reimbursementsTitle") }}
           </h2>
           <URadioGroup
-            v-if="transfers.length > 0"
+            v-if="transfers.length > 0 && me !== null"
             v-model="scope"
             :items="scopeChoices"
             :legend="t('balance.scope')"

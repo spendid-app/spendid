@@ -99,20 +99,13 @@ async function untilRouteIs(wrapper: VueWrapper, name: string): Promise<void> {
   await flushPromises();
 }
 
+/** The name of each choice, without the initials or the hint shown with it. */
 function choiceNames(wrapper: VueWrapper): string[] {
-  return wrapper.findAll('[role="radio"]').map((radio) => {
-    const { id } = radio.element;
-
-    return (
-      document.querySelector(`label[for="${id}"]`)?.textContent.trim() ??
-      radio.element.closest("label")?.textContent.trim() ??
-      ""
-    );
-  });
+  return wrapper.findAll('[data-test="choice-name"]').map((name) => name.text());
 }
 
 async function choose(wrapper: VueWrapper, name: string): Promise<void> {
-  const index = choiceNames(wrapper).indexOf(name);
+  const index = choiceNames(wrapper).findIndex((choice) => choice.startsWith(name));
   await wrapper.findAll('[role="radio"]')[index]?.trigger("click");
   await flushPromises();
 }
@@ -142,7 +135,25 @@ describe("invitation", () => {
     await untilShown(wrapper, '[data-test="join-choices"]');
 
     expect(wrapper.get("h1").text()).toBe(enUS.join.title.replace("{title}", ITALY.title));
-    expect(choiceNames(wrapper)).toEqual([CHLOE.name, DAVID.name, enUS.join.someoneElse]);
+    expect(choiceNames(wrapper)).toEqual([
+      CHLOE.name,
+      DAVID.name,
+      enUS.join.someoneElse,
+      expect.stringContaining(enUS.join.noParticipant),
+    ]);
+  });
+
+  test("tells the participants apart from the other choices, whatever their names", async () => {
+    const wrapper = await openAt([previewHandler()]);
+    await untilShown(wrapper, '[data-test="join-choices"]');
+
+    const groups = wrapper.findAll("fieldset");
+    expect(groups.map((group) => group.get('[data-test="choice-group"]').text())).toEqual([
+      enUS.join.participants,
+      enUS.join.notListed,
+    ]);
+    expect(groups.map((group) => group.findAll('[role="radio"]').length)).toEqual([2, 2]);
+    expect(groups[1]?.text()).toContain(enUS.join.someoneElseHint);
   });
 
   test("joins as the participant chosen, then opens the group", async () => {
@@ -179,7 +190,26 @@ describe("invitation", () => {
     expect(received).toEqual([{ newParticipantName: "Zoé" }]);
   });
 
-  test("asks only for a name when every participant has an account", async () => {
+  test.each([
+    ["some participants are free", [CHLOE, DAVID]],
+    ["every participant has an account", []],
+  ])("joins as none of the participants when %s", async (_case, free) => {
+    const received: unknown[] = [];
+    const wrapper = await openAt([
+      previewHandler(() => HttpResponse.json(previewOf(...free))),
+      joinHandler(() => HttpResponse.json({ ...ITALY, participantId: null }), received),
+    ]);
+    await untilShown(wrapper, '[data-test="join-choices"]');
+
+    await choose(wrapper, enUS.join.noParticipant);
+    expect(wrapper.find('input[name="name"]').exists()).toBe(false);
+    await submit(wrapper);
+
+    await untilPathIs(wrapper, GROUP_PATH);
+    expect(received).toEqual([{ withoutParticipant: true }]);
+  });
+
+  test("proposes a new participant when every participant has an account", async () => {
     const received: unknown[] = [];
     const wrapper = await openAt([
       previewHandler(() => HttpResponse.json(previewOf())),
@@ -187,7 +217,7 @@ describe("invitation", () => {
     ]);
     await untilShown(wrapper, 'input[name="name"]');
 
-    expect(wrapper.find('[role="radio"]').exists()).toBe(false);
+    expect(wrapper.text()).toContain(enUS.join.noneFree);
     await fill(wrapper, { name: "Zoé" });
     await submit(wrapper);
 
@@ -248,7 +278,11 @@ describe("invitation", () => {
 
     await untilAlertIs(wrapper, enUS.errors.codes.participantTaken);
     await vi.waitFor(() => {
-      expect(choiceNames(wrapper)).toEqual([DAVID.name, enUS.join.someoneElse]);
+      expect(choiceNames(wrapper)).toEqual([
+        DAVID.name,
+        enUS.join.someoneElse,
+        expect.stringContaining(enUS.join.noParticipant),
+      ]);
     });
     expect(wrapper.find('[role="radio"][aria-checked="true"]').exists()).toBe(false);
 

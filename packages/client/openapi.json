@@ -645,7 +645,10 @@
             "type": "boolean"
           },
           "participantId": {
-            "type": "string",
+            "type": [
+              "string",
+              "null"
+            ],
             "format": "uuid"
           },
           "joinedAt": {
@@ -970,7 +973,14 @@
         "type": "object",
         "properties": {
           "balanceMinor": {
-            "$ref": "#/components/schemas/SignedAggregateMinorUnits"
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SignedAggregateMinorUnits"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "totalSpentMinor": {
             "$ref": "#/components/schemas/TotalMinorUnits"
@@ -1050,7 +1060,10 @@
             ]
           },
           "entityId": {
-            "type": "string",
+            "type": [
+              "string",
+              "null"
+            ],
             "format": "uuid"
           },
           "op": {
@@ -1061,7 +1074,27 @@
             ]
           },
           "actor": {
-            "$ref": "#/components/schemas/ActivityParticipant"
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ActivityPerson"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "member": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ActivityPerson"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "bySomeoneElse": {
+            "type": "boolean"
           },
           "participants": {
             "type": "array",
@@ -1084,16 +1117,34 @@
           "entityId",
           "op",
           "actor",
+          "member",
+          "bySomeoneElse",
           "participants",
           "summary",
           "at"
         ]
       },
+      "ActivityPerson": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ]
+      },
       "ActivityParticipant": {
-        "type": [
-          "object",
-          "null"
-        ],
+        "type": "object",
         "properties": {
           "id": {
             "type": "string",
@@ -1114,6 +1165,10 @@
         "type": "object",
         "properties": {
           "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "userId": {
             "type": "string",
             "format": "uuid"
           },
@@ -1147,7 +1202,10 @@
             "type": "boolean"
           },
           "participantId": {
-            "type": "string",
+            "type": [
+              "string",
+              "null"
+            ],
             "format": "uuid"
           },
           "invitationToken": {
@@ -1164,6 +1222,7 @@
         },
         "required": [
           "id",
+          "userId",
           "title",
           "description",
           "icon",
@@ -1208,6 +1267,9 @@
           },
           "currencyCode": {
             "$ref": "#/components/schemas/CurrencyCode"
+          },
+          "withoutParticipant": {
+            "type": "boolean"
           }
         },
         "required": [
@@ -1230,6 +1292,9 @@
             "type": "string",
             "minLength": 1,
             "maxLength": 60
+          },
+          "withoutParticipant": {
+            "type": "boolean"
           }
         },
         "required": [
@@ -1255,7 +1320,10 @@
             "format": "uuid"
           },
           "participantId": {
-            "type": "string",
+            "type": [
+              "string",
+              "null"
+            ],
             "format": "uuid"
           },
           "displayName": {
@@ -1275,6 +1343,18 @@
           "participantId",
           "displayName",
           "avatarUrl"
+        ]
+      },
+      "MemberParticipant": {
+        "type": "object",
+        "properties": {
+          "participantId": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "participantId"
         ]
       },
       "OwnershipTransfer": {
@@ -1680,7 +1760,10 @@
             "format": "uuid"
           },
           "participantId": {
-            "type": "string",
+            "type": [
+              "string",
+              "null"
+            ],
             "format": "uuid"
           },
           "role": {
@@ -2170,6 +2253,9 @@
             "type": "string",
             "minLength": 1,
             "maxLength": 60
+          },
+          "withoutParticipant": {
+            "type": "boolean"
           }
         }
       },
@@ -3381,7 +3467,7 @@
       "get": {
         "operationId": "listMembers",
         "summary": "List members",
-        "description": "Member accounts of the group, with the participant each is linked to, its display name and its profile photo. Outside the group log: a change of display name or photo shows here only, so clients read it again.",
+        "description": "Member accounts of the group, with the participant each is linked to, if any, its display name and its profile photo. Outside the group log: a change of display name or photo shows here only, so clients read it again.",
         "tags": [
           "Members and invitations"
         ],
@@ -3498,6 +3584,261 @@
           },
           "409": {
             "description": "The owner cannot leave while other members remain; ownership must pass first (code ownership_transfer_required).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "410": {
+            "description": "The group was deleted; only its former members learn it (code group_deleted).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/groups/{groupId}/members/me/participant": {
+      "put": {
+        "operationId": "linkParticipant",
+        "summary": "Link myself to a participant",
+        "description": "Link the current user to an active participant that no account is linked to, in place of the one they were linked to if any, which stays in the group.",
+        "tags": [
+          "Members and invitations"
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "groupId",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MemberParticipant"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Linked; a link that already stood changes nothing."
+          },
+          "400": {
+            "description": "The body is invalid, or the participant is not in the group (code invalid_request).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No valid session or token (code unauthenticated).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The request comes from an origin that is not allowed (code forbidden).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown group, or the account is not a member of it (code not_found).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The participant is archived or already linked to an account (code participant_taken).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "410": {
+            "description": "The group was deleted; only its former members learn it (code group_deleted).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "The body is larger than 1048576 bytes (code payload_too_large).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "operationId": "unlinkParticipant",
+        "summary": "Unlink myself from my participant",
+        "description": "Unlink the current user from their participant: they stay a member, and are none of the participants.",
+        "tags": [
+          "Members and invitations"
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "groupId",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Unlinked; the participant stays in the group, with its expenses and its balance."
+          },
+          "401": {
+            "description": "No valid session or token (code unauthenticated).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The request comes from an origin that is not allowed (code forbidden).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown group, or the account is not a member of it (code not_found).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "410": {
+            "description": "The group was deleted; only its former members learn it (code group_deleted).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/groups/{groupId}/members/{userId}/participant": {
+      "delete": {
+        "operationId": "unlinkMemberParticipant",
+        "summary": "Unlink a member from their participant",
+        "description": "Unlink another account from its participant (owner only): it stays a member, and is none of the participants.",
+        "tags": [
+          "Members and invitations"
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "groupId",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "userId",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Unlinked; a member who was none of the participants changes nothing."
+          },
+          "400": {
+            "description": "The account named is the owner itself, who unlinks themselves instead (code invalid_request).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No valid session or token (code unauthenticated).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Only the owner may perform this action, or the request comes from an origin that is not allowed (code forbidden).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown group, the caller is not a member of it, or the account named is not a member of it (code not_found).",
             "content": {
               "application/json": {
                 "schema": {
@@ -5591,7 +5932,7 @@
       "post": {
         "operationId": "joinGroup",
         "summary": "Join a group",
-        "description": "Join by claiming a participant or creating a new one.",
+        "description": "Join by claiming a participant, creating a new one, or being none of the participants.",
         "tags": [
           "Members and invitations"
         ],
@@ -5667,7 +6008,7 @@
             }
           },
           "409": {
-            "description": "The participant is already linked to another account (code participant_taken), the account is already a member of the group (code already_member), the name of the new participant is already used in the group (code name_taken), or the group already has the maximum number of participants (code limit_reached).",
+            "description": "The participant is already linked to another account (code participant_taken), the account is already a member of the group (code already_member), the name of the new participant is already used in the group (code name_taken), or the group already has the maximum number of participants or of members (code limit_reached).",
             "content": {
               "application/json": {
                 "schema": {

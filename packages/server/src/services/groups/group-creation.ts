@@ -12,6 +12,7 @@ import { insertParticipant } from "../../repositories/participant-writes";
 import { readProfile } from "../../repositories/users";
 import { ApiError, accountGoneError } from "../../utils/errors";
 import { createLogger } from "../../utils/logger";
+import { listIfPresent } from "../../utils/sequence";
 import { defaultCategories } from "./default-categories";
 import { runGroupWrite } from "./group-writes";
 import { readMemberGroup } from "./groups";
@@ -22,16 +23,18 @@ import { insertNewGroup, upsertEntries } from "./new-group";
 
 const log = createLogger("groups");
 
-/** Account that creates a group: its participant is named after it, its categories in its language. */
+/** Account that creates a group: its participant, if any, is named after it, its categories in its language. */
 type Creator = {
   readonly userId: string;
   readonly displayName: string;
   readonly locale: string;
+  readonly withoutParticipant: boolean;
 };
 
 /** What a new group holds besides its settings: the participant of its creator and its categories. */
 type GroupContent = {
-  readonly participantId: string;
+  /** `null` for a creator who is none of the participants. */
+  readonly participantId: string | null;
   readonly categories: readonly NewCategory[];
 };
 
@@ -47,9 +50,13 @@ async function writeGroupContent(
   creator: Creator,
   now: number,
 ): Promise<GroupContent> {
-  const content: GroupContent = { participantId: Bun.randomUUIDv7(), categories: defaultCategories(creator.locale) };
+  const participantId = creator.withoutParticipant ? null : Bun.randomUUIDv7();
+  const content: GroupContent = { participantId, categories: defaultCategories(creator.locale) };
 
-  await insertParticipant(trx, { id: content.participantId, groupId, name: creator.displayName });
+  if (participantId !== null) {
+    await insertParticipant(trx, { id: participantId, groupId, name: creator.displayName });
+  }
+
   await insertCategories(trx, groupId, content.categories);
   await insertMembership(trx, {
     groupId,
@@ -71,7 +78,7 @@ async function logGroupCreation(
 ): Promise<void> {
   await appendLogEntries(trx, groupId, [
     logEntry("group", groupId, "upsert", context),
-    logEntry("participant", content.participantId, "upsert", context),
+    ...upsertEntries("participant", listIfPresent(content.participantId), context),
     ...upsertEntries(
       "category",
       content.categories.map((category) => category.id),
@@ -95,7 +102,8 @@ async function replayCreation(trx: Transaction<Database>, groupId: string, userI
 /**
  * Creates a group with the identifier the client generated, its creator as owner, and the default categories.
  *
- * The creator's participant is named after the account and linked to it; the categories are named in its language.
+ * The creator's participant is named after the account and linked to it, unless the creator asks for none; the
+ * categories are named in its language.
  * Every row written gets its log row, under the group lock. The same creation sent again, after a lost response,
  * answers the group as it stands.
  *
@@ -147,7 +155,12 @@ export async function createGroup(
         const content = await writeGroupContent(
           trx,
           input.id,
-          { userId, displayName: creator.displayName, locale: creator.locale },
+          {
+            userId,
+            displayName: creator.displayName,
+            locale: creator.locale,
+            withoutParticipant: input.withoutParticipant === true,
+          },
           now,
         );
 

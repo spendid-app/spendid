@@ -1,4 +1,12 @@
-import { schemas, type Group, type GroupCreate, type Mutation, type Participant } from "@spendid/client";
+import {
+  schemas,
+  type Change,
+  type Group,
+  type GroupCreate,
+  type Mutation,
+  type MutationResult,
+  type Participant,
+} from "@spendid/client";
 import { DOMWrapper, flushPromises, type VueWrapper } from "@vue/test-utils";
 import { http, HttpResponse, type HttpHandler } from "msw";
 import { describe, expect, test, vi } from "vitest";
@@ -15,7 +23,7 @@ import {
   useCleanBrowser,
   WIDTHS,
 } from "../support/shell";
-import { applied, batchOf, changesPage, snapshotPage } from "../support/sync";
+import { applied, batchOf, changesPage, changesQueryOf, participantChange, snapshotPage } from "../support/sync";
 
 const server = useMockedApi();
 useCleanBrowser();
@@ -37,6 +45,8 @@ interface Received {
   creations: GroupCreate[];
   /** Each batch of mutations sent to the new group. */
   batches: Mutation[][];
+  /** Each change of the participant of the creator: the one they became, `null` for none. */
+  links?: (string | null)[];
 }
 
 /** How the mocked server fails, the first time only. */
@@ -45,6 +55,8 @@ interface FirstFailures {
   /** The group is created, but the answer says that it failed, as when the response is lost. */
   response?: boolean;
   snapshot?: boolean;
+  /** The creator is linked to a participant, but the answer says that it failed, as when the response is lost. */
+  link?: boolean;
 }
 
 function groupOf(creation: GroupCreate): Group {
@@ -55,16 +67,45 @@ function groupOf(creation: GroupCreate): Group {
     icon: creation.icon ?? null,
     description: creation.description ?? null,
     currencyCode: creation.currencyCode,
-    participantId: ANA.id,
+    participantId: creation.withoutParticipant === true ? null : ANA.id,
   };
+}
+
+/** The log entry that a mutation of a participant writes, `undefined` for a mutation of anything else. */
+function loggedChange(seq: number, mutation: Mutation): Change | undefined {
+  if (mutation.type === "participant.upsert") {
+    return participantChange(seq, { ...ANA, id: mutation.entityId, name: mutation.name, linked: false });
+  }
+
+  return mutation.type === "participant.delete"
+    ? { ...participantChange(seq, { ...ANA, id: mutation.entityId }), op: "delete", data: null }
+    : undefined;
 }
 
 /** Answers the creation of a group, its snapshot, its catch-up and its mutations, as the server does. */
 function groupServer(received: Received, failures: FirstFailures = {}): HttpHandler[] {
   let created: Group | undefined;
+  /** Whether the server created the participant of the creator, who may have been unlinked from it since. */
+  let withCreator = false;
   let creationFailed = false;
   let responseFailed = false;
   let snapshotFailed = false;
+  let linkFailed = false;
+  /** Changes of the participants since the creation of the group, which is the first entry of the log. */
+  const changes: Change[] = [];
+
+  function apply(mutation: Mutation): MutationResult {
+    const seq = changes.length + 2;
+    const change = loggedChange(seq, mutation);
+
+    if (change === undefined) {
+      return applied(mutation.mutationId, 1, null);
+    }
+
+    changes.push(change);
+
+    return applied(mutation.mutationId, 1, seq);
+  }
 
   return [
     http.post(`${API_URL}/groups`, async ({ request }) => {
@@ -78,6 +119,7 @@ function groupServer(received: Received, failures: FirstFailures = {}): HttpHand
       }
 
       created ??= groupOf(body);
+      withCreator ||= created.participantId !== null;
 
       if (failures.response === true && !responseFailed) {
         responseFailed = true;
@@ -98,16 +140,44 @@ function groupServer(received: Received, failures: FirstFailures = {}): HttpHand
         return errorResponse(500, "internal_error");
       }
 
-      return HttpResponse.json(snapshotPage(created, 1, { participants: [ANA] }));
+      return HttpResponse.json(snapshotPage(created, 1, { participants: withCreator ? [ANA] : [] }));
     }),
-    http.get(`${API_URL}/groups/:groupId/changes`, ({ params }) =>
-      params["groupId"] === created?.id ? HttpResponse.json(changesPage(1)) : undefined,
-    ),
+    http.put(`${API_URL}/groups/:groupId/members/me/participant`, async ({ request }) => {
+      const { participantId } = schemas.zMemberParticipant.parse(await request.json());
+      received.links?.push(participantId);
+      created = created === undefined ? undefined : { ...created, participantId };
+
+      if (failures.link === true && !linkFailed) {
+        linkFailed = true;
+
+        return errorResponse(500, "internal_error");
+      }
+
+      return new HttpResponse(null, { status: 204 });
+    }),
+    http.delete(`${API_URL}/groups/:groupId/members/me/participant`, () => {
+      received.links?.push(null);
+      created = created === undefined ? undefined : { ...created, participantId: null };
+
+      return new HttpResponse(null, { status: 204 });
+    }),
+    http.get(`${API_URL}/groups/:groupId/changes`, ({ params, request }) => {
+      const { since } = changesQueryOf(request);
+
+      return params["groupId"] === created?.id
+        ? HttpResponse.json(
+            changesPage(
+              changes.length + 1,
+              changes.filter(({ seq }) => seq > since),
+            ),
+          )
+        : undefined;
+    }),
     http.post(`${API_URL}/groups/:groupId/mutations`, async ({ request }) => {
       const batch = await batchOf(request);
       received.batches.push(batch);
 
-      return HttpResponse.json({ results: batch.map(({ mutationId }) => applied(mutationId, 1, null)) });
+      return HttpResponse.json({ results: batch.map(apply) });
     }),
   ];
 }
@@ -194,6 +264,25 @@ async function untilParticipantsSent(received: Received, count: number): Promise
   await vi.waitFor(() => {
     expect(sentParticipants(received)).toHaveLength(count);
   });
+}
+
+/** Creates a group without its creator, who then says that they are its participant: the answer is lost. */
+async function loseLink(received: Received): Promise<VueWrapper> {
+  const wrapper = await mountForm(groupServer(received, { response: true, link: true }));
+  await screen().get('input[name="title"]').setValue("Lisbon");
+  await screen().get('[data-test="me"]').trigger("click");
+  await submit();
+  await untilAlertShows();
+
+  await screen().get('[data-test="select-me"]').trigger("click");
+  await submit();
+  await vi.waitFor(() => {
+    expect(received.links).toHaveLength(1);
+  });
+  await untilAlertShows();
+  await addParticipants(["Ben"]);
+
+  return wrapper;
 }
 
 describe("creating a group", () => {
@@ -332,9 +421,8 @@ describe("creating a group", () => {
       screen().findAll('[data-test="remove-participant"]')[index];
     const tooltips = (): unknown[] => wrapper.findAllComponents(TooltipButton).map((button) => button.props("tooltip"));
 
-    expect(tooltips()).toContain(enUS.groupForm.removeOnlyParticipant);
-    await addParticipants(["Ben", "Chloe"]);
     expect(tooltips()).toContain(enUS.groupForm.removeMe);
+    await addParticipants(["Ben", "Chloe"]);
 
     await remove(0)?.trigger("click");
     expect(screen().findAll('[data-test="participant"]')).toHaveLength(3);
@@ -352,6 +440,141 @@ describe("creating a group", () => {
       .findAll<HTMLInputElement>('[data-test="participant"] input')
       .map((input) => input.element.value);
     expect(names).toEqual(["Ben", "Chloe"]);
+  });
+
+  test("creates a group whose creator is none of its participants, once the badge that marks them is clicked", async () => {
+    const received: Received = { creations: [], batches: [] };
+    const wrapper = await mountForm(groupServer(received));
+    await screen().get('input[name="title"]').setValue("Lisbon");
+    await addParticipants(["Ben"]);
+
+    await screen().get('[data-test="me"]').trigger("click");
+    expect(screen().find('[data-test="me"]').exists()).toBe(false);
+    await screen().get('[data-test="remove-participant"]').trigger("click");
+    await submit();
+
+    await vi.waitFor(() => {
+      expect(received.creations).toMatchObject([{ withoutParticipant: true }]);
+    });
+    await untilGroupOpens(wrapper, received.creations[0]?.id ?? "");
+    await untilParticipantsSent(received, 1);
+    expect(sentParticipants(received)).toEqual([{ id: expect.stringMatching(UUID_V7), name: "Ben" }]);
+  });
+
+  test("creates a group without any participant", async () => {
+    const received: Received = { creations: [], batches: [] };
+    const wrapper = await mountForm(groupServer(received));
+    await screen().get('input[name="title"]').setValue("Lisbon");
+
+    await screen().get('[data-test="me"]').trigger("click");
+    await screen().get('[data-test="remove-participant"]').trigger("click");
+    expect(screen().findAll('[data-test="participant"]')).toHaveLength(0);
+    await submit();
+
+    await vi.waitFor(() => {
+      expect(received.creations).toMatchObject([{ withoutParticipant: true }]);
+    });
+    await untilGroupOpens(wrapper, received.creations[0]?.id ?? "");
+    expect(sentParticipants(received)).toEqual([]);
+  });
+
+  test("unlinks the creator and deletes their participant when a retry says that they are none of them", async () => {
+    const received: Received = { creations: [], batches: [], links: [] };
+    const wrapper = await mountForm(groupServer(received, { response: true }));
+    await screen().get('input[name="title"]').setValue("Lisbon");
+    await submit();
+    await untilAlertShows();
+
+    await screen().get('[data-test="me"]').trigger("click");
+    await submit();
+
+    await untilGroupOpens(wrapper, received.creations[0]?.id ?? "");
+    await untilParticipantsSent(received, 1);
+    expect(received.links).toEqual([null]);
+    expect(received.batches.flat()).toMatchObject([
+      { type: "participant.delete", entityId: ANA.id },
+      { type: "participant.upsert", name: "Ana" },
+    ]);
+  });
+
+  test("links the creator to the participant that a retry says they are, once the server has it", async () => {
+    const received: Received = { creations: [], batches: [], links: [] };
+    const wrapper = await mountForm(groupServer(received, { response: true }));
+    await screen().get('input[name="title"]').setValue("Lisbon");
+    await screen().get('[data-test="me"]').trigger("click");
+    await submit();
+    await untilAlertShows();
+
+    await screen().get('[data-test="select-me"]').trigger("click");
+    await submit();
+
+    await untilGroupOpens(wrapper, received.creations[0]?.id ?? "");
+    expect(sentParticipants(received)).toEqual([{ id: expect.stringMatching(UUID_V7), name: "Ana" }]);
+    expect(received.links).toEqual([sentParticipants(received)[0]?.id]);
+  });
+
+  describe("after the answer that linked the creator to a participant of the form was lost", () => {
+    test("keeps that participant when the creator is none of them in the end", async () => {
+      const received: Received = { creations: [], batches: [], links: [] };
+      const wrapper = await loseLink(received);
+
+      await screen().get('[data-test="me"]').trigger("click");
+      await submit();
+
+      await untilGroupOpens(wrapper, received.creations[0]?.id ?? "");
+      await untilParticipantsSent(received, 2);
+      const [ana] = sentParticipants(received);
+      expect(received.links).toEqual([ana?.id, null]);
+      expect(received.batches.flat()).toMatchObject([
+        { type: "participant.upsert", name: "Ana" },
+        { type: "participant.upsert", name: "Ben" },
+      ]);
+    });
+
+    test("keeps the name of that participant when the creator is another one in the end", async () => {
+      const received: Received = { creations: [], batches: [], links: [] };
+      const wrapper = await loseLink(received);
+
+      await screen().get('[data-test="select-me"]').trigger("click");
+      await submit();
+
+      await untilGroupOpens(wrapper, received.creations[0]?.id ?? "");
+      const [ana, ben, ...others] = sentParticipants(received);
+      expect([ana?.name, ben?.name, others]).toEqual(["Ana", "Ben", []]);
+      expect(ben?.id).not.toBe(ana?.id);
+      expect(received.links).toEqual([ana?.id, ben?.id]);
+    });
+  });
+
+  test("does not write again the participant of the creator that an earlier attempt deleted", async () => {
+    const received: Received = { creations: [], batches: [], links: [] };
+    const wrapper = await mountForm(groupServer(received, { response: true, snapshot: true, link: true }));
+    await screen().get('input[name="title"]').setValue("Lisbon");
+    await submit();
+    await untilAlertShows();
+    await screen().get('[data-test="me"]').trigger("click");
+    await submit();
+    await vi.waitFor(() => {
+      expect(received.links).toEqual([null]);
+    });
+    await untilAlertShows();
+    await screen().get('[data-test="select-me"]').trigger("click");
+    await submit();
+    await vi.waitFor(() => {
+      expect(received.links).toHaveLength(2);
+    });
+    await untilAlertShows();
+
+    await addParticipants(["Ben"]);
+    await submit();
+
+    await untilGroupOpens(wrapper, received.creations[0]?.id ?? "");
+    await untilParticipantsSent(received, 2);
+    expect(received.batches.flat()).toMatchObject([
+      { type: "participant.delete", entityId: ANA.id },
+      { type: "participant.upsert", name: "Ana" },
+      { type: "participant.upsert", name: "Ben" },
+    ]);
   });
 
   test("sends a retried submission under the same identifier, which creates a single group", async () => {
@@ -460,6 +683,30 @@ describe("creating a group", () => {
     await screen().get('[data-test="remove-participant"]').trigger("click");
     const own = screen().get('input[name="participants.0.name"]');
     await own.setValue("A");
+
+    expect(own.attributes("readonly")).toBeUndefined();
+  });
+
+  test("leaves the name of the only participant editable once it was changed while they were not me", async () => {
+    await mountForm(groupServer({ creations: [], batches: [] }));
+    const own = screen().get('input[name="participants.0.name"]');
+
+    await screen().get('[data-test="me"]').trigger("click");
+    await own.setValue("");
+    await screen().get('[data-test="select-me"]').trigger("click");
+
+    expect(own.attributes("readonly")).toBeUndefined();
+  });
+
+  test("leaves the name of the last participant left editable once it was changed while they were not me", async () => {
+    await mountForm(groupServer({ creations: [], batches: [] }));
+    await addParticipants(["Ben"]);
+    const own = screen().get('input[name="participants.0.name"]');
+
+    await screen().get('[data-test="me"]').trigger("click");
+    await screen().findAll('[data-test="remove-participant"]')[1]?.trigger("click");
+    await own.setValue("");
+    await screen().get('[data-test="select-me"]').trigger("click");
 
     expect(own.attributes("readonly")).toBeUndefined();
   });

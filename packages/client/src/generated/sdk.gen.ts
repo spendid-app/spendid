@@ -4,8 +4,8 @@ import * as z from 'zod';
 
 import { type Client, type ClientMeta, formDataBodySerializer, type Options as Options2, type RequestResult, type ServerSentEventsResult, type TDataShape } from './client';
 import { client } from './client.gen';
-import type { AddPaymentMethodData, AddPaymentMethodErrors, AddPaymentMethodResponses, ApplyMutationsData, ApplyMutationsErrors, ApplyMutationsResponses, ArchiveGroupData, ArchiveGroupErrors, ArchiveGroupResponses, ChangePasswordData, ChangePasswordErrors, ChangePasswordResponses, CreateGroupData, CreateGroupErrors, CreateGroupResponses, DeleteAccountData, DeleteAccountErrors, DeleteAccountResponses, DeleteAttachmentData, DeleteAttachmentErrors, DeleteAttachmentResponses, DeleteGroupData, DeleteGroupErrors, DeleteGroupResponses, DeletePaymentMethodData, DeletePaymentMethodErrors, DeletePaymentMethodResponses, DownloadAttachmentData, DownloadAttachmentErrors, DownloadAttachmentResponses, DownloadAvatarData, DownloadAvatarErrors, DownloadAvatarResponses, ExportAccountData, ExportAccountErrors, ExportAccountResponses, ExportGroupCsvData, ExportGroupCsvErrors, ExportGroupCsvResponses, ExportGroupJsonData, ExportGroupJsonErrors, ExportGroupJsonResponses, GetBalancesData, GetBalancesErrors, GetBalancesResponses, GetGroupData, GetGroupErrors, GetGroupResponses, GetProfileData, GetProfileErrors, GetProfileResponses, GetServerInfoData, GetServerInfoResponses, ImportGroupData, ImportGroupErrors, ImportGroupResponses, JoinGroupData, JoinGroupErrors, JoinGroupResponses, LeaveGroupData, LeaveGroupErrors, LeaveGroupResponses, ListAttachmentsData, ListAttachmentsErrors, ListAttachmentsResponses, ListCategoriesData, ListCategoriesErrors, ListCategoriesResponses, ListGroupsData, ListGroupsErrors, ListGroupsResponses, ListMembersData, ListMembersErrors, ListMembersResponses, ListParticipantsData, ListParticipantsErrors, ListParticipantsResponses, ListPaymentMethodReadsData, ListPaymentMethodReadsErrors, ListPaymentMethodReadsResponses, ListPaymentMethodsData, ListPaymentMethodsErrors, ListPaymentMethodsResponses, ListSessionsData, ListSessionsErrors, ListSessionsResponses, OpenEventsData, OpenEventsErrors, OpenEventsResponse, OpenEventsResponses, PreviewInvitationData, PreviewInvitationErrors, PreviewInvitationResponses, ReadActivityData, ReadActivityErrors, ReadActivityResponses, ReadChangesData, ReadChangesErrors, ReadChangesResponses, ReadParticipantPaymentMethodsData, ReadParticipantPaymentMethodsErrors, ReadParticipantPaymentMethodsResponses, ReadRecentActivityData, ReadRecentActivityErrors, ReadRecentActivityResponses, ReadSnapshotData, ReadSnapshotErrors, ReadSnapshotResponses, RegenerateInvitationData, RegenerateInvitationErrors, RegenerateInvitationResponses, RemoveAvatarData, RemoveAvatarErrors, RemoveAvatarResponses, RemoveMemberData, RemoveMemberErrors, RemoveMemberResponses, ReplaceAvatarData, ReplaceAvatarErrors, ReplaceAvatarResponses, RequestPasswordResetData, RequestPasswordResetErrors, RequestPasswordResetResponses, ResetPasswordData, ResetPasswordErrors, ResetPasswordResponses, RevokeOtherSessionsData, RevokeOtherSessionsErrors, RevokeOtherSessionsResponses, RevokeSessionData, RevokeSessionErrors, RevokeSessionResponses, SendVerificationEmailData, SendVerificationEmailErrors, SendVerificationEmailResponses, SignInData, SignInErrors, SignInResponses, SignOutData, SignOutErrors, SignOutResponses, SignUpData, SignUpErrors, SignUpResponses, TransferOwnershipData, TransferOwnershipErrors, TransferOwnershipResponses, UnarchiveGroupData, UnarchiveGroupErrors, UnarchiveGroupResponses, UpdatePaymentMethodData, UpdatePaymentMethodErrors, UpdatePaymentMethodResponses, UpdateProfileData, UpdateProfileErrors, UpdateProfileResponses, UploadAttachmentData, UploadAttachmentErrors, UploadAttachmentResponses } from './types.gen';
-import { zAddPaymentMethodBody, zAddPaymentMethodResponse, zApplyMutationsBody, zApplyMutationsPath, zApplyMutationsResponse, zArchiveGroupPath, zArchiveGroupResponse, zChangePasswordBody, zChangePasswordResponse, zCreateGroupBody, zCreateGroupResponse, zDeleteAccountResponse, zDeleteAttachmentPath, zDeleteAttachmentResponse, zDeleteGroupPath, zDeleteGroupResponse, zDeletePaymentMethodPath, zDeletePaymentMethodResponse, zDownloadAttachmentPath, zDownloadAttachmentQuery, zDownloadAttachmentResponse, zDownloadAvatarPath, zDownloadAvatarResponse, zExportAccountResponse, zExportGroupCsvPath, zExportGroupCsvResponse, zExportGroupJsonPath, zExportGroupJsonResponse, zGetBalancesPath, zGetBalancesResponse, zGetGroupPath, zGetGroupResponse, zGetProfileResponse, zGetServerInfoResponse, zImportGroupBody, zImportGroupResponse, zJoinGroupBody, zJoinGroupPath, zJoinGroupResponse, zLeaveGroupPath, zLeaveGroupResponse, zListAttachmentsPath, zListAttachmentsResponse, zListCategoriesPath, zListCategoriesResponse, zListGroupsQuery, zListGroupsResponse, zListMembersPath, zListMembersResponse, zListParticipantsPath, zListParticipantsResponse, zListPaymentMethodReadsQuery, zListPaymentMethodReadsResponse, zListPaymentMethodsResponse, zListSessionsResponse, zOpenEventsResponse, zPreviewInvitationPath, zPreviewInvitationResponse, zReadActivityPath, zReadActivityQuery, zReadActivityResponse, zReadChangesPath, zReadChangesQuery, zReadChangesResponse, zReadParticipantPaymentMethodsPath, zReadParticipantPaymentMethodsResponse, zReadRecentActivityQuery, zReadRecentActivityResponse, zReadSnapshotPath, zReadSnapshotQuery, zReadSnapshotResponse, zRegenerateInvitationPath, zRegenerateInvitationResponse, zRemoveAvatarResponse, zRemoveMemberPath, zRemoveMemberResponse, zReplaceAvatarBody, zReplaceAvatarResponse, zRequestPasswordResetBody, zRequestPasswordResetResponse, zResetPasswordBody, zResetPasswordResponse, zRevokeOtherSessionsResponse, zRevokeSessionBody, zRevokeSessionResponse, zSendVerificationEmailBody, zSendVerificationEmailResponse, zSignInBody, zSignInResponse, zSignOutResponse, zSignUpBody, zSignUpResponse, zTransferOwnershipBody, zTransferOwnershipPath, zTransferOwnershipResponse, zUnarchiveGroupPath, zUnarchiveGroupResponse, zUpdatePaymentMethodBody, zUpdatePaymentMethodPath, zUpdatePaymentMethodResponse, zUpdateProfileBody, zUpdateProfileResponse, zUploadAttachmentBody, zUploadAttachmentPath, zUploadAttachmentResponse } from './zod.gen';
+import type { AddPaymentMethodData, AddPaymentMethodErrors, AddPaymentMethodResponses, ApplyMutationsData, ApplyMutationsErrors, ApplyMutationsResponses, ArchiveGroupData, ArchiveGroupErrors, ArchiveGroupResponses, ChangePasswordData, ChangePasswordErrors, ChangePasswordResponses, CreateGroupData, CreateGroupErrors, CreateGroupResponses, DeleteAccountData, DeleteAccountErrors, DeleteAccountResponses, DeleteAttachmentData, DeleteAttachmentErrors, DeleteAttachmentResponses, DeleteGroupData, DeleteGroupErrors, DeleteGroupResponses, DeletePaymentMethodData, DeletePaymentMethodErrors, DeletePaymentMethodResponses, DownloadAttachmentData, DownloadAttachmentErrors, DownloadAttachmentResponses, DownloadAvatarData, DownloadAvatarErrors, DownloadAvatarResponses, ExportAccountData, ExportAccountErrors, ExportAccountResponses, ExportGroupCsvData, ExportGroupCsvErrors, ExportGroupCsvResponses, ExportGroupJsonData, ExportGroupJsonErrors, ExportGroupJsonResponses, GetBalancesData, GetBalancesErrors, GetBalancesResponses, GetGroupData, GetGroupErrors, GetGroupResponses, GetProfileData, GetProfileErrors, GetProfileResponses, GetServerInfoData, GetServerInfoResponses, ImportGroupData, ImportGroupErrors, ImportGroupResponses, JoinGroupData, JoinGroupErrors, JoinGroupResponses, LeaveGroupData, LeaveGroupErrors, LeaveGroupResponses, LinkParticipantData, LinkParticipantErrors, LinkParticipantResponses, ListAttachmentsData, ListAttachmentsErrors, ListAttachmentsResponses, ListCategoriesData, ListCategoriesErrors, ListCategoriesResponses, ListGroupsData, ListGroupsErrors, ListGroupsResponses, ListMembersData, ListMembersErrors, ListMembersResponses, ListParticipantsData, ListParticipantsErrors, ListParticipantsResponses, ListPaymentMethodReadsData, ListPaymentMethodReadsErrors, ListPaymentMethodReadsResponses, ListPaymentMethodsData, ListPaymentMethodsErrors, ListPaymentMethodsResponses, ListSessionsData, ListSessionsErrors, ListSessionsResponses, OpenEventsData, OpenEventsErrors, OpenEventsResponse, OpenEventsResponses, PreviewInvitationData, PreviewInvitationErrors, PreviewInvitationResponses, ReadActivityData, ReadActivityErrors, ReadActivityResponses, ReadChangesData, ReadChangesErrors, ReadChangesResponses, ReadParticipantPaymentMethodsData, ReadParticipantPaymentMethodsErrors, ReadParticipantPaymentMethodsResponses, ReadRecentActivityData, ReadRecentActivityErrors, ReadRecentActivityResponses, ReadSnapshotData, ReadSnapshotErrors, ReadSnapshotResponses, RegenerateInvitationData, RegenerateInvitationErrors, RegenerateInvitationResponses, RemoveAvatarData, RemoveAvatarErrors, RemoveAvatarResponses, RemoveMemberData, RemoveMemberErrors, RemoveMemberResponses, ReplaceAvatarData, ReplaceAvatarErrors, ReplaceAvatarResponses, RequestPasswordResetData, RequestPasswordResetErrors, RequestPasswordResetResponses, ResetPasswordData, ResetPasswordErrors, ResetPasswordResponses, RevokeOtherSessionsData, RevokeOtherSessionsErrors, RevokeOtherSessionsResponses, RevokeSessionData, RevokeSessionErrors, RevokeSessionResponses, SendVerificationEmailData, SendVerificationEmailErrors, SendVerificationEmailResponses, SignInData, SignInErrors, SignInResponses, SignOutData, SignOutErrors, SignOutResponses, SignUpData, SignUpErrors, SignUpResponses, TransferOwnershipData, TransferOwnershipErrors, TransferOwnershipResponses, UnarchiveGroupData, UnarchiveGroupErrors, UnarchiveGroupResponses, UnlinkMemberParticipantData, UnlinkMemberParticipantErrors, UnlinkMemberParticipantResponses, UnlinkParticipantData, UnlinkParticipantErrors, UnlinkParticipantResponses, UpdatePaymentMethodData, UpdatePaymentMethodErrors, UpdatePaymentMethodResponses, UpdateProfileData, UpdateProfileErrors, UpdateProfileResponses, UploadAttachmentData, UploadAttachmentErrors, UploadAttachmentResponses } from './types.gen';
+import { zAddPaymentMethodBody, zAddPaymentMethodResponse, zApplyMutationsBody, zApplyMutationsPath, zApplyMutationsResponse, zArchiveGroupPath, zArchiveGroupResponse, zChangePasswordBody, zChangePasswordResponse, zCreateGroupBody, zCreateGroupResponse, zDeleteAccountResponse, zDeleteAttachmentPath, zDeleteAttachmentResponse, zDeleteGroupPath, zDeleteGroupResponse, zDeletePaymentMethodPath, zDeletePaymentMethodResponse, zDownloadAttachmentPath, zDownloadAttachmentQuery, zDownloadAttachmentResponse, zDownloadAvatarPath, zDownloadAvatarResponse, zExportAccountResponse, zExportGroupCsvPath, zExportGroupCsvResponse, zExportGroupJsonPath, zExportGroupJsonResponse, zGetBalancesPath, zGetBalancesResponse, zGetGroupPath, zGetGroupResponse, zGetProfileResponse, zGetServerInfoResponse, zImportGroupBody, zImportGroupResponse, zJoinGroupBody, zJoinGroupPath, zJoinGroupResponse, zLeaveGroupPath, zLeaveGroupResponse, zLinkParticipantBody, zLinkParticipantPath, zLinkParticipantResponse, zListAttachmentsPath, zListAttachmentsResponse, zListCategoriesPath, zListCategoriesResponse, zListGroupsQuery, zListGroupsResponse, zListMembersPath, zListMembersResponse, zListParticipantsPath, zListParticipantsResponse, zListPaymentMethodReadsQuery, zListPaymentMethodReadsResponse, zListPaymentMethodsResponse, zListSessionsResponse, zOpenEventsResponse, zPreviewInvitationPath, zPreviewInvitationResponse, zReadActivityPath, zReadActivityQuery, zReadActivityResponse, zReadChangesPath, zReadChangesQuery, zReadChangesResponse, zReadParticipantPaymentMethodsPath, zReadParticipantPaymentMethodsResponse, zReadRecentActivityQuery, zReadRecentActivityResponse, zReadSnapshotPath, zReadSnapshotQuery, zReadSnapshotResponse, zRegenerateInvitationPath, zRegenerateInvitationResponse, zRemoveAvatarResponse, zRemoveMemberPath, zRemoveMemberResponse, zReplaceAvatarBody, zReplaceAvatarResponse, zRequestPasswordResetBody, zRequestPasswordResetResponse, zResetPasswordBody, zResetPasswordResponse, zRevokeOtherSessionsResponse, zRevokeSessionBody, zRevokeSessionResponse, zSendVerificationEmailBody, zSendVerificationEmailResponse, zSignInBody, zSignInResponse, zSignOutResponse, zSignUpBody, zSignUpResponse, zTransferOwnershipBody, zTransferOwnershipPath, zTransferOwnershipResponse, zUnarchiveGroupPath, zUnarchiveGroupResponse, zUnlinkMemberParticipantPath, zUnlinkMemberParticipantResponse, zUnlinkParticipantPath, zUnlinkParticipantResponse, zUpdatePaymentMethodBody, zUpdatePaymentMethodPath, zUpdatePaymentMethodResponse, zUpdateProfileBody, zUpdateProfileResponse, zUploadAttachmentBody, zUploadAttachmentPath, zUploadAttachmentResponse } from './zod.gen';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
     /**
@@ -247,7 +247,7 @@ export const regenerateInvitation = <ThrowOnError extends boolean = false>(optio
 /**
  * List members
  *
- * Member accounts of the group, with the participant each is linked to, its display name and its profile photo. Outside the group log: a change of display name or photo shows here only, so clients read it again.
+ * Member accounts of the group, with the participant each is linked to, if any, its display name and its profile photo. Outside the group log: a change of display name or photo shows here only, so clients read it again.
  */
 export const listMembers = <ThrowOnError extends boolean = false>(options: Options<ListMembersData, ThrowOnError>): RequestResult<ListMembersResponses, ListMembersErrors, ThrowOnError> => (options.client ?? client).get<ListMembersResponses, ListMembersErrors, ThrowOnError>({
     requestValidator: async (data) => await z.object({
@@ -273,6 +273,58 @@ export const leaveGroup = <ThrowOnError extends boolean = false>(options: Option
     }).parseAsync(data),
     responseValidator: async (data) => await zLeaveGroupResponse.parseAsync(data),
     url: '/groups/{groupId}/leave',
+    ...options
+});
+
+/**
+ * Unlink myself from my participant
+ *
+ * Unlink the current user from their participant: they stay a member, and are none of the participants.
+ */
+export const unlinkParticipant = <ThrowOnError extends boolean = false>(options: Options<UnlinkParticipantData, ThrowOnError>): RequestResult<UnlinkParticipantResponses, UnlinkParticipantErrors, ThrowOnError> => (options.client ?? client).delete<UnlinkParticipantResponses, UnlinkParticipantErrors, ThrowOnError>({
+    requestValidator: async (data) => await z.object({
+        body: z.never().optional(),
+        path: zUnlinkParticipantPath,
+        query: z.never().optional()
+    }).parseAsync(data),
+    responseValidator: async (data) => await zUnlinkParticipantResponse.parseAsync(data),
+    url: '/groups/{groupId}/members/me/participant',
+    ...options
+});
+
+/**
+ * Link myself to a participant
+ *
+ * Link the current user to an active participant that no account is linked to, in place of the one they were linked to if any, which stays in the group.
+ */
+export const linkParticipant = <ThrowOnError extends boolean = false>(options: Options<LinkParticipantData, ThrowOnError>): RequestResult<LinkParticipantResponses, LinkParticipantErrors, ThrowOnError> => (options.client ?? client).put<LinkParticipantResponses, LinkParticipantErrors, ThrowOnError>({
+    requestValidator: async (data) => await z.object({
+        body: zLinkParticipantBody,
+        path: zLinkParticipantPath,
+        query: z.never().optional()
+    }).parseAsync(data),
+    responseValidator: async (data) => await zLinkParticipantResponse.parseAsync(data),
+    url: '/groups/{groupId}/members/me/participant',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Unlink a member from their participant
+ *
+ * Unlink another account from its participant (owner only): it stays a member, and is none of the participants.
+ */
+export const unlinkMemberParticipant = <ThrowOnError extends boolean = false>(options: Options<UnlinkMemberParticipantData, ThrowOnError>): RequestResult<UnlinkMemberParticipantResponses, UnlinkMemberParticipantErrors, ThrowOnError> => (options.client ?? client).delete<UnlinkMemberParticipantResponses, UnlinkMemberParticipantErrors, ThrowOnError>({
+    requestValidator: async (data) => await z.object({
+        body: z.never().optional(),
+        path: zUnlinkMemberParticipantPath,
+        query: z.never().optional()
+    }).parseAsync(data),
+    responseValidator: async (data) => await zUnlinkMemberParticipantResponse.parseAsync(data),
+    url: '/groups/{groupId}/members/{userId}/participant',
     ...options
 });
 
@@ -694,7 +746,7 @@ export const previewInvitation = <ThrowOnError extends boolean = false>(options:
 /**
  * Join a group
  *
- * Join by claiming a participant or creating a new one.
+ * Join by claiming a participant, creating a new one, or being none of the participants.
  */
 export const joinGroup = <ThrowOnError extends boolean = false>(options: Options<JoinGroupData, ThrowOnError>): RequestResult<JoinGroupResponses, JoinGroupErrors, ThrowOnError> => (options.client ?? client).post<JoinGroupResponses, JoinGroupErrors, ThrowOnError>({
     requestValidator: async (data) => await z.object({

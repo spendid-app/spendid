@@ -7,6 +7,7 @@ import type { IdRange } from "../models/snapshot";
 /** Columns of a group and of the membership of one of its members. */
 type MemberGroupRow = {
   id: string;
+  user_id: string;
   title: string;
   description: string | null;
   icon: string | null;
@@ -16,7 +17,7 @@ type MemberGroupRow = {
   rev: number;
   role: MemberRole;
   archived: boolean;
-  participant_id: string;
+  participant_id: string | null;
 };
 
 type MemberGroupQuery = SelectQueryBuilder<Database, "memberships" | "groups", MemberGroupRow>;
@@ -34,6 +35,7 @@ function selectMemberGroups(executor: Executor, userId: string): MemberGroupQuer
       "groups.join_token",
       "groups.change_seq",
       "groups.rev",
+      "memberships.user_id",
       "memberships.role",
       "memberships.archived",
       "memberships.participant_id",
@@ -45,6 +47,7 @@ function selectMemberGroups(executor: Executor, userId: string): MemberGroupQuer
 function toGroup(row: MemberGroupRow): Group {
   return {
     id: row.id,
+    userId: row.user_id,
     title: row.title,
     description: row.description,
     icon: row.icon,

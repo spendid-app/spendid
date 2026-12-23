@@ -3,6 +3,7 @@
 import 'activity_entry_entity.dart';
 import 'activity_entry_op.dart';
 import 'activity_participant.dart';
+import 'activity_person.dart';
 
 class ActivityEntry {
   const ActivityEntry({
@@ -11,6 +12,8 @@ class ActivityEntry {
     required this.entityId,
     required this.op,
     required this.actor,
+    required this.member,
+    required this.bySomeoneElse,
     required this.participants,
     required this.summary,
     required this.at,
@@ -18,17 +21,25 @@ class ActivityEntry {
   });
 
   factory ActivityEntry.fromJson(Map<String, Object?> json) {
+    if (!json.containsKey("entityId")) {
+      throw ArgumentError("Missing required property: entityId");
+    }
     if (!json.containsKey("actor")) {
       throw ArgumentError("Missing required property: actor");
+    }
+    if (!json.containsKey("member")) {
+      throw ArgumentError("Missing required property: member");
     }
     return ActivityEntry(
       seq: _readJsonInteger(json["seq"]),
       entity: ActivityEntryEntity.fromJson(json["entity"]),
-      entityId: json["entityId"] as String,
+      entityId: json["entityId"] as String?,
       op: ActivityEntryOp.fromJson(json["op"]),
-      actor: json["actor"] == null ? null : ActivityParticipant.fromJson(json["actor"] as Map<String, Object?>),
+      actor: json["actor"] == null ? null : ActivityPerson.fromJson(json["actor"] as Map<String, Object?>),
+      member: json["member"] == null ? null : ActivityPerson.fromJson(json["member"] as Map<String, Object?>),
+      bySomeoneElse: json["bySomeoneElse"] as bool,
       participants: (json["participants"] as List<Object?>)
-          .map((item) => item == null ? null : ActivityParticipant.fromJson(item as Map<String, Object?>))
+          .map((item) => ActivityParticipant.fromJson(item as Map<String, Object?>))
           .toList(),
       summary: (json["summary"] as Map<String, Object?>).map((key, item) => MapEntry(key, item)),
       at: DateTime.parse(json["at"] as String).toUtc(),
@@ -43,19 +54,34 @@ class ActivityEntry {
 
   final ActivityEntryEntity entity;
 
-  final String entityId;
+  final String? entityId;
 
   final ActivityEntryOp op;
 
-  final ActivityParticipant? actor;
+  final ActivityPerson? actor;
 
-  final List<ActivityParticipant?> participants;
+  final ActivityPerson? member;
+
+  final bool bySomeoneElse;
+
+  final List<ActivityParticipant> participants;
 
   final Map<String, Object?> summary;
 
   final DateTime at;
 
-  static const _knownKeys = <String>{"seq", "entity", "entityId", "op", "actor", "participants", "summary", "at"};
+  static const _knownKeys = <String>{
+    "seq",
+    "entity",
+    "entityId",
+    "op",
+    "actor",
+    "member",
+    "bySomeoneElse",
+    "participants",
+    "summary",
+    "at",
+  };
 
   final Map<String, Object?> additionalProperties;
 
@@ -67,7 +93,9 @@ class ActivityEntry {
     "entityId": this.entityId,
     "op": this.op.toJson(),
     "actor": this.actor?.toJson(),
-    "participants": this.participants.map((item) => item?.toJson()).toList(),
+    "member": this.member?.toJson(),
+    "bySomeoneElse": this.bySomeoneElse,
+    "participants": this.participants.map((item) => item.toJson()).toList(),
     "summary": this.summary.map((key, item) => MapEntry(key, item)),
     "at": this.at.toUtc().toIso8601String(),
   };

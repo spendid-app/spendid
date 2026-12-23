@@ -5,6 +5,7 @@ import type { MemberRole } from "@spendid/shared";
 import type { Kysely, Selectable } from "kysely";
 import type { Database } from "../../src/db/schema";
 import { groupSchema } from "../../src/models/groups";
+import { z } from "@hono/zod-openapi";
 import type { Group } from "../../src/models/groups";
 import type { InvitationJoin } from "../../src/models/invitations";
 import { API_PREFIX } from "../../src/utils/openapi";
@@ -12,6 +13,11 @@ import { bearer, requestAs } from "./accounts";
 import type { TestAccount } from "./accounts";
 import { joinPath } from "./invitation-api";
 import { jsonOf } from "./json-response";
+
+export const linkedGroupSchema = groupSchema.extend({ participantId: z.uuid() });
+
+/** Group as a member linked to one of its participants sees it. */
+export type LinkedGroup = z.infer<typeof linkedGroupSchema>;
 
 /** Body of `POST /v1/groups`. */
 export type GroupCreateBody = {
@@ -31,7 +37,7 @@ export type NewMember = {
 /** Group of an owner that other accounts joined. */
 export type GroupWithMembers = {
   /** The group as its owner saw it at its creation. */
-  readonly group: Group;
+  readonly group: LinkedGroup;
   /** Token of its invitation link. */
   readonly token: string;
   /** Participant of the owner and of each member, by account. */
@@ -58,13 +64,13 @@ export function groupPath(groupId: string, suffix = ""): string {
  * @param app - Application to call.
  * @param token - Token of the creator's session.
  * @param body - Group to create.
- * @returns The group as its creator sees it.
- * @throws {Error} The creation did not answer 201.
+ * @returns The group as its creator, linked to its participant, sees it.
+ * @throws {Error} The creation did not answer 201, or linked no participant.
  */
-export async function createGroupAs(app: OpenAPIHono, token: string, body: GroupCreateBody): Promise<Group> {
+export async function createGroupAs(app: OpenAPIHono, token: string, body: GroupCreateBody): Promise<LinkedGroup> {
   const response = await requestAs(app, "POST", `${API_PREFIX}/groups`, token, body);
 
-  return groupSchema.parse(await jsonOf(response, 201));
+  return linkedGroupSchema.parse(await jsonOf(response, 201));
 }
 
 /**
@@ -109,7 +115,7 @@ export async function ownerGroup(
   db: Kysely<Database>,
   owner: TestAccount,
   id: string,
-): Promise<[Group, string]> {
+): Promise<[LinkedGroup, string]> {
   const group = await createGroupAs(app, owner.token, { id, title: "Flat", currencyCode: "EUR" });
 
   return [group, await joinTokenOf(db, group.id)];
@@ -141,17 +147,58 @@ export async function requestJoin(
  * @param linkToken - Token of the invitation link.
  * @param body - Participant to claim, or name of the participant to create.
  * @returns The group as the account that joined sees it.
- * @throws {Error} The join did not answer 200.
+ * @throws {Error} The join did not answer 200, or linked no participant.
  */
 export async function joinAs(
   app: OpenAPIHono,
   account: TestAccount,
   linkToken: string,
   body: InvitationJoin,
-): Promise<Group> {
+): Promise<LinkedGroup> {
   const response = await requestJoin(app, account.token, linkToken, body);
 
+  return linkedGroupSchema.parse(await jsonOf(response, 200));
+}
+
+/**
+ * Joins a group as an account that is none of its participants.
+ *
+ * @param app - Application to call.
+ * @param account - Account that joins.
+ * @param linkToken - Token of the invitation link.
+ * @returns The group as the account that joined sees it.
+ * @throws {Error} The join did not answer 200.
+ */
+export async function joinWithoutParticipant(
+  app: OpenAPIHono,
+  account: TestAccount,
+  linkToken: string,
+): Promise<Group> {
+  const response = await requestJoin(app, account.token, linkToken, { withoutParticipant: true });
+
   return groupSchema.parse(await jsonOf(response, 200));
+}
+
+/**
+ * Sends the request of a member to link themselves to a participant, or to unlink themselves, whatever it answers.
+ *
+ * @param app - Application to call.
+ * @param account - Member of the group.
+ * @param groupId - Group of the member.
+ * @param participantId - Participant to link to, `null` to unlink.
+ * @returns The response of the route.
+ */
+export async function requestParticipantLink(
+  app: OpenAPIHono,
+  account: TestAccount,
+  groupId: string,
+  participantId: string | null,
+): Promise<Response> {
+  const path = groupPath(groupId, "/members/me/participant");
+
+  return participantId === null
+    ? await requestAs(app, "DELETE", path, account.token)
+    : await requestAs(app, "PUT", path, account.token, { participantId });
 }
 
 /**

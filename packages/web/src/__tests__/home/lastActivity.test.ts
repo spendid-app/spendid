@@ -25,6 +25,8 @@ function entry(fields: Partial<ActivityEntry>): ActivityEntry {
     entityId: "01900000-0000-7000-8000-000000000101",
     op: "upsert",
     actor: BEN,
+    member: null,
+    bySomeoneElse: false,
     participants: [],
     summary: GROCERIES,
     at: "2026-12-02T10:00:00.000Z",
@@ -39,7 +41,24 @@ function paidBy(payerIds: readonly string[], named: ActivityEntry["participants"
 
 /** The entry of Anna joining the group, unless it says otherwise. */
 function membershipOfAnna(fields: Partial<ActivityEntry>): ActivityEntry {
-  return entry({ entity: "membership", entityId: ANNA.id, actor: ANNA, participants: [ANNA], summary: {}, ...fields });
+  return entry({
+    entity: "membership",
+    entityId: ANNA.id,
+    actor: ANNA,
+    member: ANNA,
+    participants: [ANNA],
+    summary: {},
+    ...fields,
+  });
+}
+
+/** Members who are none of the participants, under the names of their accounts. */
+const EVE = { id: null, name: "Eve" };
+const FRED = { id: null, name: "Fred" };
+
+/** The entry of Eve joining the group as none of its participants, unless it says otherwise. */
+function membershipOfEve(fields: Partial<ActivityEntry>): ActivityEntry {
+  return entry({ entity: "membership", entityId: null, actor: EVE, member: EVE, summary: {}, ...fields });
 }
 
 describe("last activity sentence", () => {
@@ -126,15 +145,62 @@ describe("last activity sentence", () => {
   });
 
   test("names who removed a member from the group", () => {
-    expect(lastActivitySentence(membershipOfAnna({ op: "delete", actor: BEN }), FORMAT)).toBe(
+    expect(lastActivitySentence(membershipOfAnna({ op: "delete", actor: BEN, bySomeoneElse: true }), FORMAT)).toBe(
       "Ben removed Anna from the group on Dec 2, 2026",
     );
   });
 
   test("does not name the author instead of a member deleted since", () => {
-    expect(lastActivitySentence(membershipOfAnna({ op: "delete", actor: BEN, participants: [BEN] }), FORMAT)).toBe(
-      "Ben edited the group on Dec 2, 2026",
+    const removal = membershipOfAnna({
+      op: "delete",
+      actor: BEN,
+      bySomeoneElse: true,
+      member: null,
+      participants: [BEN],
+    });
+
+    expect(lastActivitySentence(removal, FORMAT)).toBe("Ben edited the group on Dec 2, 2026");
+  });
+
+  test("names the account of a member who is none of the participants", () => {
+    expect(lastActivitySentence(membershipOfEve({}), FORMAT)).toBe("Eve joined the group on Dec 2, 2026");
+    expect(lastActivitySentence(membershipOfEve({ op: "delete" }), FORMAT)).toBe("Eve left the group on Dec 2, 2026");
+    expect(lastActivitySentence(membershipOfEve({ op: "delete", actor: FRED, bySomeoneElse: true }), FORMAT)).toBe(
+      "Fred removed Eve from the group on Dec 2, 2026",
     );
+  });
+
+  test("tells a removal from a leaving when the two members have the same name, or when nothing names its author", () => {
+    const removal = { op: "delete", bySomeoneElse: true } as const;
+
+    expect(lastActivitySentence(membershipOfEve(removal), FORMAT)).toBe(
+      "Eve removed Eve from the group on Dec 2, 2026",
+    );
+    expect(lastActivitySentence(membershipOfEve({ ...removal, actor: null }), FORMAT)).toBe(
+      "Someone removed Eve from the group on Dec 2, 2026",
+    );
+  });
+
+  test("says which participant was linked to an account, or unlinked from it, rather than that a member joined", () => {
+    const linked = { participantId: ANNA.id, previousParticipantId: null, role: "member", fields: ["participant"] };
+    const unlinked = { ...linked, participantId: null, previousParticipantId: ANNA.id };
+
+    expect(lastActivitySentence(membershipOfAnna({ summary: linked }), FORMAT)).toBe(
+      "Anna was linked to an account on Dec 2, 2026",
+    );
+    expect(lastActivitySentence(membershipOfEve({ summary: unlinked, participants: [ANNA] }), FORMAT)).toBe(
+      "Anna was unlinked from its account on Dec 2, 2026",
+    );
+    expect(lastActivitySentence(membershipOfEve({ summary: unlinked }), FORMAT)).toBe(
+      "Someone was unlinked from its account on Dec 2, 2026",
+    );
+  });
+
+  test("says who unlinked a member from their participant", () => {
+    const unlinked = { participantId: null, previousParticipantId: ANNA.id, role: "member", fields: ["participant"] };
+    const unlinking = membershipOfEve({ actor: BEN, bySomeoneElse: true, summary: unlinked, participants: [ANNA] });
+
+    expect(lastActivitySentence(unlinking, FORMAT)).toBe("Ben unlinked Eve from Anna on Dec 2, 2026");
   });
 
   test("says who became the owner rather than that they joined", () => {

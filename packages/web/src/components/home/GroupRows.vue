@@ -42,12 +42,13 @@
     to: RouteLocationRaw;
     participantCount: number;
     totalSpentMinor: bigint;
-    balanceMinor: bigint;
+    /** `undefined` for a group where I am no participant. */
+    balanceMinor: bigint | undefined;
     /** Time of the newest change, in milliseconds; `undefined` for a group without activity. */
     lastActivityAt: number | undefined;
     totalSpent: string;
-    balance: string;
-    /** Whether I am owed the balance, or owe it; `undefined` when it is nil. */
+    balance: string | undefined;
+    /** Whether I am owed the balance, or owe it; `undefined` when it is nil, or when I have none. */
     balanceSide: BalanceSide;
     lastActivity: string | undefined;
     archived: boolean;
@@ -155,6 +156,9 @@
   }
 
   function rowOf(group: GroupListItem): GroupRow {
+    const { balanceMinor } = group.summary;
+    const balance = balanceMinor === null ? undefined : BigInt(balanceMinor);
+
     return {
       id: group.id,
       title: group.title,
@@ -162,11 +166,11 @@
       to: groupSectionLocation(group.id, "expenses"),
       participantCount: group.summary.activeParticipantCount,
       totalSpentMinor: BigInt(group.summary.totalSpentMinor),
-      balanceMinor: BigInt(group.summary.balanceMinor),
+      balanceMinor: balance,
       lastActivityAt: group.summary.latestActivity === null ? undefined : Date.parse(group.summary.latestActivity.at),
       totalSpent: formatMinor(group.summary.totalSpentMinor, group.currencyCode, locale.value),
-      balance: formatSignedMinor(group.summary.balanceMinor, group.currencyCode, locale.value),
-      balanceSide: balanceSideOf(BigInt(group.summary.balanceMinor)),
+      balance: balanceMinor === null ? undefined : formatSignedMinor(balanceMinor, group.currencyCode, locale.value),
+      balanceSide: balance === undefined ? undefined : balanceSideOf(balance),
       lastActivity: lastActivityOf(group.summary.latestActivity, group.currencyCode),
       archived: group.archived,
       toggleArchived: () => void changeArchived(group, !group.archived),
@@ -238,7 +242,8 @@
     {
       id: "balance",
       accessorFn: (row) => row.balanceMinor,
-      sortingFn: (a, b) => compareAmounts(a.original.balanceMinor, b.original.balanceMinor),
+      sortUndefined: "last",
+      sortingFn: (a, b) => compareAmounts(a.original.balanceMinor ?? 0n, b.original.balanceMinor ?? 0n),
       enableSorting: sortable.includes("balance"),
       header: t("home.columns.balance"),
       meta: { class: { th: NUMBER_HEADER, td: NUMBER_CELL } },

@@ -6,6 +6,7 @@ import 'group_summary.dart';
 class GroupListItem {
   const GroupListItem({
     required this.id,
+    required this.userId,
     required this.title,
     required this.description,
     required this.icon,
@@ -27,15 +28,19 @@ class GroupListItem {
     if (!json.containsKey("icon")) {
       throw ArgumentError("Missing required property: icon");
     }
+    if (!json.containsKey("participantId")) {
+      throw ArgumentError("Missing required property: participantId");
+    }
     return GroupListItem(
       id: json["id"] as String,
+      userId: json["userId"] as String,
       title: json["title"] as String,
       description: json["description"] as String?,
       icon: json["icon"] as String?,
       currencyCode: json["currencyCode"] as String,
       role: GroupRole.fromJson(json["role"]),
       archived: json["archived"] as bool,
-      participantId: json["participantId"] as String,
+      participantId: json["participantId"] as String?,
       invitationToken: json["invitationToken"] as String,
       changeSeq: _readJsonInteger(json["changeSeq"]),
       rev: _readJsonInteger(json["rev"]),
@@ -49,6 +54,8 @@ class GroupListItem {
 
   final String id;
 
+  final String userId;
+
   final String title;
 
   final String? description;
@@ -61,7 +68,7 @@ class GroupListItem {
 
   final bool archived;
 
-  final String participantId;
+  final String? participantId;
 
   final String invitationToken;
 
@@ -73,6 +80,7 @@ class GroupListItem {
 
   static const _knownKeys = <String>{
     "id",
+    "userId",
     "title",
     "description",
     "icon",
@@ -92,6 +100,7 @@ class GroupListItem {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     "id": this.id,
+    "userId": this.userId,
     "title": this.title,
     "description": this.description,
     "icon": this.icon,

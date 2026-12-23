@@ -84,7 +84,7 @@ Le serveur crée lui-même ses tables : à chaque démarrage, avant d'accepter d
 | Variable                    | Défaut        | Min | Max       | Rôle                                                   |
 | --------------------------- | ------------- | --- | --------- | ------------------------------------------------------ |
 | `STORAGE_DIR`               | `/data/media` |     |           | Dossier des pièces jointes et photos                   |
-| `LIMIT_PARTICIPANTS`        | `100`         | `1` | `1000`    | Participants par groupe                                |
+| `LIMIT_PARTICIPANTS`        | `100`         | `1` | `1000`    | Participants par groupe, et membres                    |
 | `LIMIT_EXPENSES`            | `10000`       | `1` | `1000000` | Dépenses par groupe                                    |
 | `LIMIT_PHOTOS_PER_EXPENSE`  | `5`           | `1` | `20`      | Photos par dépense                                     |
 | `LIMIT_PHOTO_MB`            | `5`           | `1` | `20`      | Taille d'une photo, en Mio                             |

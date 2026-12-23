@@ -29,12 +29,14 @@
     () => groups.value?.find(({ id }) => id === groupId.value)?.archived ?? view.group.archived,
   );
   const owner = computed(() => view.group.role === "owner");
-  const others = computed(() =>
-    view.memberships.filter(({ participantId }) => participantId !== view.group.participantId),
-  );
-  const leaveDescription = computed(() =>
-    t(others.value.length === 0 ? "settings.leaveAsLast" : "settings.leaveDescription"),
-  );
+  const others = computed(() => view.memberships.filter(({ userId }) => userId !== view.group.userId));
+  const leaveDescription = computed(() => {
+    if (others.value.length === 0) {
+      return t("settings.leaveAsLast");
+    }
+
+    return t(view.group.participantId === null ? "settings.leaveWithoutParticipant" : "settings.leaveDescription");
+  });
 
   /** An action on the group, shown as a row. */
   interface GroupAction {

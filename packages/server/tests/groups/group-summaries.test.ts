@@ -156,9 +156,9 @@ describe.each(DATABASE_KINDS)("summaries of the list of the groups on %s", (kind
     const ownerSummary = await summaryOf(owner, group.id);
 
     expect(amountsOf(memberSummary)).toEqual({ balanceMinor: "2500", totalSpentMinor: "12000" });
-    expect(await balanceOf(member, group.id, memberParticipantId)).toBe(memberSummary.balanceMinor);
+    expect(await balanceOf(member, group.id, memberParticipantId)).toBe(memberSummary.balanceMinor ?? undefined);
     expect(amountsOf(ownerSummary)).toEqual({ balanceMinor: "-2500", totalSpentMinor: "12000" });
-    expect(await balanceOf(owner, group.id, ownerParticipantId)).toBe(ownerSummary.balanceMinor);
+    expect(await balanceOf(owner, group.id, ownerParticipantId)).toBe(ownerSummary.balanceMinor ?? undefined);
   });
 
   test("summarizes a group without expenses with zeros, its participants and the newest entry of its activity", async () => {

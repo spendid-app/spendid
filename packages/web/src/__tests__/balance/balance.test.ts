@@ -1,4 +1,4 @@
-import type { Expense, Mutation, MutationResult } from "@spendid/client";
+import type { Expense, Membership, Mutation, MutationResult } from "@spendid/client";
 import { DOMWrapper, flushPromises, type VueWrapper } from "@vue/test-utils";
 import { http, HttpResponse } from "msw";
 import { describe, expect, test, vi } from "vitest";
@@ -7,7 +7,16 @@ import type { LocalDatabase } from "../../sync/database";
 import { readGroupView } from "../../sync/projection";
 import { synchronizeGroup } from "../../sync/synchronize";
 import { API_URL, useMockedApi } from "../support/api";
-import { ANA, BEN, CHLOE, expenseOf, reimbursementOf, tripEntities, tripIn } from "../support/expenses";
+import {
+  ANA,
+  ANA_WITHOUT_PARTICIPANT,
+  BEN,
+  CHLOE,
+  expenseOf,
+  reimbursementOf,
+  tripEntities,
+  tripIn,
+} from "../support/expenses";
 import { emptyLocalDatabase } from "../support/localDatabase";
 import {
   mountShellAt,
@@ -28,10 +37,12 @@ const BALANCE_PATH = `/groups/${GROUP.id}/balance`;
 const EXPENSES_PATH = `/groups/${GROUP.id}/expenses`;
 
 /** A local copy that holds the group with some expenses. */
-async function databaseWith(expenses: Expense[]): Promise<LocalDatabase> {
+async function databaseWith(expenses: Expense[], memberships?: Membership[]): Promise<LocalDatabase> {
   const database = emptyLocalDatabase();
   server.use(
-    http.get(`${GROUP_URL}/snapshot`, () => HttpResponse.json(snapshotPage(GROUP, 1, tripEntities(expenses)))),
+    http.get(`${GROUP_URL}/snapshot`, () =>
+      HttpResponse.json(snapshotPage(GROUP, 1, tripEntities(expenses, undefined, memberships))),
+    ),
     http.get(`${GROUP_URL}/changes`, () => HttpResponse.json(changesPage(1))),
     ...shellHandlers(),
   );
@@ -283,6 +294,18 @@ describe("reimbursements to show", () => {
 
     expect(screen().find('[data-test="plan"]').exists()).toBe(false);
     expect(screen().text()).toContain(enUS.balance.noneMine);
+  });
+
+  test("offers no choice to a member who is none of the participants, and shows every reimbursement", async () => {
+    await openAt(
+      WIDTHS.normal,
+      BALANCE_PATH,
+      await databaseWith([expenseOf(1), BEN_FOR_CHLOE], ANA_WITHOUT_PARTICIPANT),
+    );
+
+    expect(linesOf("plan").length).toBeGreaterThan(0);
+    expect(screen().find('[data-test="reimbursement-scope"]').exists()).toBe(false);
+    expect(screen().find('[data-test="me"]').exists()).toBe(false);
   });
 
   test("offers no choice when nothing is left to reimburse", async () => {

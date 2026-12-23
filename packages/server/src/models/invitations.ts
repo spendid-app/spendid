@@ -1,6 +1,6 @@
 import { z } from "@hono/zod-openapi";
 import { GROUP_TITLE_LENGTH } from "@spendid/shared";
-import { givesOneParticipant, participantSchema, participantNameSchema } from "./participants";
+import { givesOneChoice, participantSchema, participantNameSchema, withoutParticipantSchema } from "./participants";
 
 /** Path of a route of an invitation link. */
 export const invitationParamsSchema = z.object({ token: z.string() });
@@ -16,11 +16,15 @@ export const invitationPreviewSchema = z
 
 export type InvitationPreview = z.infer<typeof invitationPreviewSchema>;
 
-/** Choice of the account that joins: a participant to claim, or the name of a participant to create. */
+/** Choice of the account that joins: a participant to claim, the name of one to create, or none of them. */
 export const invitationJoinSchema = z
-  .object({ participantId: z.uuid().toLowerCase().optional(), newParticipantName: participantNameSchema.optional() })
-  .refine(givesOneParticipant, {
-    error: "The join must give either participantId or newParticipantName.",
+  .object({
+    participantId: z.uuid().toLowerCase().optional(),
+    newParticipantName: participantNameSchema.optional(),
+    withoutParticipant: withoutParticipantSchema,
+  })
+  .refine(givesOneChoice, {
+    error: "The join must give exactly one of participantId, newParticipantName and withoutParticipant.",
   })
   .openapi("InvitationJoin");
 

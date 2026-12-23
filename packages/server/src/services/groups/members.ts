@@ -4,7 +4,7 @@ import type { GroupLogListener } from "../../models/group-log";
 import type { MemberProfile } from "../../models/members";
 import type { GroupMembership, MemberLink } from "../../models/memberships";
 import { countMembers, findMemberLink, listMemberProfiles } from "../../repositories/membership-reads";
-import { deleteMembership, setMemberRole } from "../../repositories/membership-writes";
+import { deleteMembership, setMemberParticipant, setMemberRole } from "../../repositories/membership-writes";
 import { ApiError } from "../../utils/errors";
 import { createLogger } from "../../utils/logger";
 import { runGroupWrite } from "./group-writes";
@@ -167,6 +167,52 @@ export async function removeMember(
   );
 
   log.debug("The owner removed a member from a group.", { groupId: group.id, ownerId: membership.userId, memberId });
+}
+
+/**
+ * Unlinks another member from its participant, which stays in the group, linked to no account.
+ *
+ * The account stays a member, none of the participants. A member who is none of them already is left as it is.
+ *
+ * @param now - Time of the change, in milliseconds since the epoch.
+ * @param onGroupLogAdvanced - Told after the commit when the link changed.
+ * @throws {ApiError} `invalid_request` when the owner names itself, `not_found` when the account is not a member.
+ */
+export async function unlinkMember(
+  db: Kysely<Database>,
+  membership: GroupMembership,
+  memberId: string,
+  now: number,
+  onGroupLogAdvanced: GroupLogListener,
+): Promise<void> {
+  const { group } = membership;
+
+  await runGroupWrite(
+    { db, onGroupLogAdvanced },
+    {
+      kind: "owner",
+      membership,
+      now,
+      work: async (scope) => {
+        const { role, participantId: previousParticipantId } = await readOtherMember(scope.trx, membership, memberId);
+
+        if (previousParticipantId === null) {
+          return;
+        }
+
+        await setMemberParticipant(scope.trx, group.id, memberId, null);
+        await appendLogEntries(scope.trx, group.id, [
+          membershipLogEntry(memberId, { op: "upsert", participantId: null, role, previousParticipantId }, scope.log),
+        ]);
+      },
+    },
+  );
+
+  log.debug("The owner unlinked a member from its participant.", {
+    groupId: group.id,
+    ownerId: membership.userId,
+    memberId,
+  });
 }
 
 /**

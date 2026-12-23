@@ -1,44 +1,60 @@
 import { isoTime } from "../../utils/time";
 import { z } from "@hono/zod-openapi";
 import type { Executor } from "../../db/schema";
-import type { ActivityEntry, ActivityParticipant } from "../../models/activity";
+import type { ActivityEntry, ActivityParticipant, ActivityPerson } from "../../models/activity";
 import { readMembershipRowsOfGroups } from "../../repositories/change-log-reads";
 import type { GroupLoggedChange, LoggedChange, MembershipLogRow } from "../../repositories/change-log-reads";
 import { readParticipantNamesOfGroups } from "../../repositories/participant-reads";
 import type { GroupActivityParticipant } from "../../repositories/participant-reads";
+import { readDisplayNames } from "../../repositories/users";
 import { createLogger } from "../../utils/logger";
 import { listIfPresent } from "../../utils/sequence";
 import { parseLogSummary } from "../groups/log-entries";
 
 const log = createLogger("sync");
 
-/** Summary of a `membership` row: every one names the participant of its account. */
-const membershipSummarySchema = z.object({ participantId: z.string() }).loose();
+/** Summary of a `membership` row: every one says which participant its account is linked to, `null` for none. */
+const membershipSummarySchema = z.object({ participantId: z.string().nullable() }).loose();
 
-/** Fields of a summary that name a participant: of a membership, and the payer and payee of a reimbursement. */
-const PARTICIPANT_SUMMARY_FIELDS = ["participantId", "payerId", "payeeId"] as const;
+/** Fields of a summary that name a participant: those of a membership, and the payer and payee of a reimbursement. */
+const PARTICIPANT_SUMMARY_FIELDS = ["participantId", "previousParticipantId", "payerId", "payeeId"] as const;
 
 /** Field of a summary that names several participants: the payers of an expense, in its order. */
 const PARTICIPANT_LIST_SUMMARY_FIELD = "payerIds";
 
-/** Participant an account was linked to, from one `membership` row of the log on. */
+/** Participant an account was linked to, if any, from one `membership` row of the log on. */
 type ParticipantLink = {
   readonly seq: number;
-  readonly participantId: string;
+  readonly participantId: string | null;
   /** Whether the account is a member from the row on: `false` from the row of its leaving or removal. */
   readonly member: boolean;
 };
 
-/** Finds the participant of the account behind an entry of the log, `undefined` for a job. */
-type ActorParticipantOf = (entry: LoggedChange) => string | undefined;
+/** An account of an entry, with the participant it was linked to then, `null` for none. */
+type PersonRef = {
+  readonly userId: string;
+  readonly participantId: string | null;
+};
+
+/** Finds who is behind an entry of the log, `undefined` for a job. */
+type ActorOf = (entry: LoggedChange) => PersonRef | undefined;
+
+/** Names that the entries of one group are written with, as they stand now. */
+type Names = {
+  readonly participants: ReadonlyMap<string, ActivityParticipant>;
+  /** Display names of the accounts that were linked to no participant, by account. */
+  readonly accounts: ReadonlyMap<string, string>;
+};
 
 /** Entry of the log with its summary read, and the participants it names. */
 type ReadEntry = {
   readonly entry: LoggedChange;
-  /** Entity of the entry; the participant of the account for a membership. */
-  readonly entityId: string;
+  /** Entity of the entry; the participant of the account for a membership, `null` without one. */
+  readonly entityId: string | null;
   readonly summary: Record<string, unknown>;
-  readonly actorId: string | undefined;
+  readonly actor: PersonRef | undefined;
+  /** Account of a membership entry, `undefined` for an entry about anything else. */
+  readonly member: PersonRef | undefined;
   readonly namedIds: readonly string[];
 };
 
@@ -64,7 +80,7 @@ function toLink(row: MembershipLogRow): ParticipantLink | undefined {
 }
 
 /**
- * Picks the participant an account was linked to at the time of an entry.
+ * Picks the link of an account at the time of an entry.
  *
  * The last link written up to the entry counts while the account was a member then, the row of its leaving included.
  * An account that was not a member yet, or no longer, writes only the rows that a join writes before its membership:
@@ -72,14 +88,14 @@ function toLink(row: MembershipLogRow): ParticipantLink | undefined {
  *
  * @param links - Links of the account, in the order of their numbers.
  */
-function linkAt(links: readonly ParticipantLink[], seq: number): string | undefined {
+function linkAt(links: readonly ParticipantLink[], seq: number): ParticipantLink | undefined {
   const current = links.findLast((link) => link.seq <= seq);
 
   if (current !== undefined && (current.member || current.seq === seq)) {
-    return current.participantId;
+    return current;
   }
 
-  return (links.find((link) => link.seq > seq) ?? current)?.participantId;
+  return links.find((link) => link.seq > seq) ?? current;
 }
 
 /** Lists the accounts behind some entries of a log, jobs left out, each once. */
@@ -88,13 +104,13 @@ function actorIdsOf(entries: readonly LoggedChange[]): string[] {
 }
 
 /**
- * Finds the participant linked to each account behind entries of a group log, from its `membership` rows.
+ * Finds who is behind entries of a group log, from the `membership` rows of their accounts.
  *
  * @param rows - Every `membership` row of the group log of the accounts behind the entries, in the order of their
  *   numbers.
- * @returns The finder of the participant of the actor of an entry of the group.
+ * @returns The finder of the actor of an entry of the group.
  */
-function actorParticipantFinder(rows: readonly MembershipLogRow[]): ActorParticipantOf {
+function actorFinder(rows: readonly MembershipLogRow[]): ActorOf {
   const linksByAccount = new Map(
     Array.from(
       Map.groupBy(rows, (row) => row.userId),
@@ -102,12 +118,14 @@ function actorParticipantFinder(rows: readonly MembershipLogRow[]): ActorPartici
     ),
   );
 
-  return function actorParticipantOf(entry: LoggedChange): string | undefined {
+  return function actorOf(entry: LoggedChange): PersonRef | undefined {
     if (entry.actorUserId === null) {
       return undefined;
     }
 
-    return linkAt(linksByAccount.get(entry.actorUserId) ?? [], entry.seq);
+    const link = linkAt(linksByAccount.get(entry.actorUserId) ?? [], entry.seq);
+
+    return link === undefined ? undefined : { userId: entry.actorUserId, participantId: link.participantId };
   };
 }
 
@@ -139,45 +157,52 @@ function namedParticipantIds(entry: LoggedChange, summary: Record<string, unknow
 }
 
 /**
- * Names the entity of an entry without an account.
+ * Names the entity of an entry without an account, and the member that a membership is about.
  *
  * A membership is named by the participant of its account, which its summary names.
  *
- * @returns The identifier, or `undefined` for a membership whose summary names no participant.
+ * @returns Both, or `undefined` for a membership whose summary does not say which participant its account has.
  */
-function entityIdOf(entry: LoggedChange, summary: Record<string, unknown>): string | undefined {
+function subjectOf(
+  entry: LoggedChange,
+  summary: Record<string, unknown>,
+): Pick<ReadEntry, "entityId" | "member"> | undefined {
   if (entry.entity !== "membership") {
-    return entry.entityId;
+    return { entityId: entry.entityId, member: undefined };
   }
 
-  const participantId = summary["participantId"];
+  const read = membershipSummarySchema.safeParse(summary);
 
-  return typeof participantId === "string" ? participantId : undefined;
+  if (!read.success) {
+    return undefined;
+  }
+
+  const { participantId } = read.data;
+
+  return { entityId: participantId, member: { userId: entry.entityId, participantId } };
 }
 
 /**
  * Reads the summary of a log row and finds the participants it names.
  *
- * @param actorParticipantOf - Finder of the participant of the actor of an entry of the same group.
- * @returns The entry, or none for a membership whose summary names no participant, which the activity leaves out.
+ * @param actorOf - Finder of the actor of an entry of the same group.
+ * @returns The entry, or none for a membership whose summary lacks its participant, which the activity leaves out.
  */
-function readEntry(entry: LoggedChange, actorParticipantOf: ActorParticipantOf): ReadEntry[] {
+function readEntry(entry: LoggedChange, actorOf: ActorOf): ReadEntry[] {
   const summary = parseLogSummary(entry.summary);
-  const entityId = entityIdOf(entry, summary);
+  const subject = subjectOf(entry, summary);
 
-  if (entityId === undefined) {
-    log.warning(`The membership entry ${entry.seq} of a group log names no participant: the activity leaves it out.`);
+  if (subject === undefined) {
+    log.warning(`The membership entry ${entry.seq} of a group log lacks its participant: the activity leaves it out.`);
 
     return [];
   }
 
-  return [
-    { entry, entityId, summary, actorId: actorParticipantOf(entry), namedIds: namedParticipantIds(entry, summary) },
-  ];
+  return [{ entry, ...subject, summary, actor: actorOf(entry), namedIds: namedParticipantIds(entry, summary) }];
 }
 
 /**
- * Reads the summary of each row and finds the participant of its actor among the `membership` rows of its group.
+ * Reads the summary of each row and finds its actor among the `membership` rows of its group.
  *
  * @param membershipRows - `membership` rows of the actors of these rows, in their groups.
  */
@@ -188,19 +213,29 @@ function readGroupEntries<Row extends GroupLoggedChange>(
   const actorFinders = new Map(
     Array.from(
       Map.groupBy(membershipRows, (row) => row.groupId),
-      ([groupId, groupRows]) => [groupId, actorParticipantFinder(groupRows)],
+      ([groupId, groupRows]) => [groupId, actorFinder(groupRows)],
     ),
   );
-  const noActor = actorParticipantFinder([]);
+  const noActor = actorFinder([]);
 
   return rows.flatMap((row) => readEntry(row, actorFinders.get(row.groupId) ?? noActor).map((read) => ({ row, read })));
 }
 
+/** Lists the actor and the member of each of some entries, those who have one. */
+function peopleOf(entries: readonly ReadEntry[]): PersonRef[] {
+  return entries.flatMap(({ actor, member }) => [actor, member].filter((person) => person !== undefined));
+}
+
 /** Lists the participants that some entries name, their actors included, each once. */
 function namedParticipantIdsOf(entries: readonly ReadEntry[]): string[] {
-  return [
-    ...new Set(entries.flatMap((read) => [...(read.actorId === undefined ? [] : [read.actorId]), ...read.namedIds])),
-  ];
+  const people = peopleOf(entries).flatMap((person) => listIfPresent(person.participantId));
+
+  return [...new Set([...people, ...entries.flatMap((read) => read.namedIds)])];
+}
+
+/** Lists the accounts linked to no participant that some entries name, each once. */
+function namedAccountIdsOf(entries: readonly ReadEntry[]): string[] {
+  return [...new Set(peopleOf(entries).flatMap((person) => (person.participantId === null ? [person.userId] : [])))];
 }
 
 function participantsByGroup(
@@ -214,19 +249,41 @@ function participantsByGroup(
   );
 }
 
+/** Names someone as they stand now, `null` for no one and for a participant or an account deleted since. */
+function nameOf(person: PersonRef | undefined, names: Names): ActivityPerson | null {
+  if (person === undefined) {
+    return null;
+  }
+
+  if (person.participantId !== null) {
+    return names.participants.get(person.participantId) ?? null;
+  }
+
+  const name = names.accounts.get(person.userId);
+
+  return name === undefined ? null : { id: null, name };
+}
+
+/** Whether another account than that of the membership of an entry wrote it; the entity of the row is that account. */
+function isBySomeoneElse({ entity, entityId, actorUserId }: LoggedChange): boolean {
+  return entity === "membership" && actorUserId !== null && actorUserId !== entityId;
+}
+
 /**
  * Writes an entry of the activity, naming its participants as they stand now.
  *
- * @param participants - Participants of the group of the entry, by identifier; one missing is left out.
+ * @param names - Names of the participants of the group of the entry, and of the accounts; one missing is left out.
  */
-function toActivityEntry(read: ReadEntry, participants: ReadonlyMap<string, ActivityParticipant>): ActivityEntry {
+function toActivityEntry(read: ReadEntry, names: Names): ActivityEntry {
   return {
     seq: read.entry.seq,
     entity: read.entry.entity,
     entityId: read.entityId,
     op: read.entry.op,
-    actor: (read.actorId === undefined ? undefined : participants.get(read.actorId)) ?? null,
-    participants: read.namedIds.flatMap((id) => participants.get(id) ?? []),
+    actor: nameOf(read.actor, names),
+    member: nameOf(read.member, names),
+    bySomeoneElse: isBySomeoneElse(read.entry),
+    participants: read.namedIds.flatMap((id) => names.participants.get(id) ?? []),
     summary: read.summary,
     at: isoTime(read.entry.createdAt),
   };
@@ -235,10 +292,11 @@ function toActivityEntry(read: ReadEntry, participants: ReadonlyMap<string, Acti
 /**
  * Writes the activity entries of rows of one or several group logs.
  *
- * Two queries whatever the number of rows and groups: the `membership` rows of their actors, and the names of the
- * participants they name. The actor of a row is the participant its account was linked to in the group of the row,
- * read from the `membership` rows of the log rather than the memberships, so that an account that left the group, or
- * was deleted since, still reads as that participant. A membership row whose summary names no participant is left out.
+ * Three queries at most, whatever the number of rows and groups: the `membership` rows of their actors, the names of
+ * the participants they name, and those of the accounts linked to no participant. The actor of a row is the participant
+ * its account was linked to then, read from the `membership` rows of the log rather than the memberships, so that an
+ * account that left the group, or was deleted since, still reads as that participant. An account linked to none then
+ * reads under its display name, until it is deleted. A membership row whose summary lacks its participant is left out.
  *
  * @param rows - Rows of any groups, in any order.
  * @returns The entry of each row that is kept, in the order of the rows.
@@ -250,15 +308,14 @@ export async function nameEntries<Row extends GroupLoggedChange>(
   const groupIds = [...new Set(rows.map((row) => row.groupId))];
   const membershipRows = await readMembershipRowsOfGroups(executor, groupIds, actorIdsOf(rows));
   const entries = readGroupEntries(rows, membershipRows);
-  const named = await readParticipantNamesOfGroups(
-    executor,
-    groupIds,
-    namedParticipantIdsOf(entries.map((entry) => entry.read)),
+  const reads = entries.map((entry) => entry.read);
+  const participants = participantsByGroup(
+    await readParticipantNamesOfGroups(executor, groupIds, namedParticipantIdsOf(reads)),
   );
-  const participants = participantsByGroup(named);
+  const accounts = await readDisplayNames(executor, namedAccountIdsOf(reads));
 
   return entries.map(({ row, read }) => ({
     row,
-    entry: toActivityEntry(read, participants.get(row.groupId) ?? new Map()),
+    entry: toActivityEntry(read, { participants: participants.get(row.groupId) ?? new Map(), accounts }),
   }));
 }

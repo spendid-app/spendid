@@ -115,6 +115,7 @@ const WIDEST_EMPTY_IMPORT: GroupImport = {
     expenses: [],
   },
   newParticipantName: widestText(PARTICIPANT_NAME_LENGTH.max),
+  withoutParticipant: false,
 };
 
 const EMPTY_IMPORT_BYTES = jsonBytes(WIDEST_EMPTY_IMPORT);

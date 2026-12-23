@@ -4,31 +4,31 @@
 
 A variable is read in a single module (`utils/vars.ts`), validated by zod at startup (the server refuses to start with a clear message, for example for a limit above its maximum) and listed in `docker/complete.env`; the mandatory ones also in `docker/minimal.env`. An empty value counts as unset. `SECRET_KEY`, `SECRET_KEY_PREVIOUS`, `DATABASE_URL` (which carries the database password) and `SMTP_URL` can instead be given as `<name>_FILE`, the path of a file whose content is the value (Docker secrets); setting both a variable and its `_FILE` is refused.
 
-| Variable                                     | Required    | Role                                                                                                                             |
-| -------------------------------------------- | ----------- | -------------------------------------------------------------------------------------------------------------------------------- |
-| `DATABASE_URL`                               | yes         | postgres://… or sqlite:///data/spendid.db                                                                                        |
-| `BASE_URL`                                   | yes         | Public URL of the instance (links, cookies, CORS)                                                                                |
-| `SECRET_KEY`                                 | yes         | Secret of at least 32 bytes: signatures, payment-method encryption                                                               |
-| `SECRET_KEY_VERSION`                         | no          | Key version of the payment methods that `SECRET_KEY` encrypts (default 1, maximum 32,767), raised by one at each rotation        |
-| `SECRET_KEY_PREVIOUS`                        | no          | During a rotation, the secret of the version before, read only to decrypt (see [Rotating `SECRET_KEY`](#rotating-secret_key))    |
-| `WEB_URLS`                                   | no          | Additional allowed origins (default: `BASE_URL`)                                                                                 |
-| `REGISTRATION`                               | no          | `open` (default), `invite` (`INVITE_CODE` or a valid group invitation link), `closed` (no sign-up, even with a link)             |
-| `INVITE_CODE`                                | if `invite` | Registration code, 12 to 128 characters                                                                                          |
-| `SMTP_URL`, `SMTP_FROM`                      | no          | E-mails (verification, reset); without them, no e-mail verification and forgotten passwords go through an administration command |
-| `STORAGE_DIR`                                | no          | Media folder (default `/data/media`)                                                                                             |
-| `LIMIT_PARTICIPANTS`, `LIMIT_EXPENSES`       | no          | Per-group limits (defaults: 100 and 10,000; maximums: 1,000 and 1,000,000, so that a balance stays below 2^63)                   |
-| `LIMIT_PHOTOS_PER_EXPENSE`, `LIMIT_PHOTO_MB` | no          | Attachment limits (defaults: 5 and 5; maximums: 20 and 20)                                                                       |
-| `EVENT_STREAMS_PER_ACCOUNT`                  | no          | Event streams an account holds open at once (default 10, maximum 100); one more ends the oldest                                  |
-| `IMAGE_ENCODES`                              | no          | Images (photos, profile photos) re-encoded at once (default 2, maximum 16); the other uploads wait their turn                    |
-| `PUSH_WEBPUSH`                               | no          | `true` enables Web Push (VAPID keys generated on first start and stored in the database)                                         |
-| `PUSH_UNIFIEDPUSH`                           | no          | `true` enables UnifiedPush                                                                                                       |
-| `PUSH_FCM_RELAY_URL`, `PUSH_FCM_RELAY_TOKEN` | no          | Enables FCM through a relay (the project's or another)                                                                           |
-| `MIN_CLIENT_VERSION`                         | no          | Minimum version of accepted mobile clients (`major.minor.patch`)                                                                 |
-| `LOG_LEVEL`                                  | no          | `trace`, `debug`, `info` (default), `warning`, `error` or `fatal`                                                                |
-| `TRUST_PROXY`                                | no          | Reads the real IP from `X-Forwarded-For`                                                                                         |
-| `PORT`                                       | no          | 3000 by default                                                                                                                  |
-| `POSTGRES_POOL_SIZE`                         | no          | Connections of the PostgreSQL pool (default 10)                                                                                  |
-| `BETTER_AUTH_TELEMETRY`                      | no          | Read by better-auth; must stay unset or `false`, the server refuses to start when it enables telemetry                           |
+| Variable                                     | Required    | Role                                                                                                                                              |
+| -------------------------------------------- | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `DATABASE_URL`                               | yes         | postgres://… or sqlite:///data/spendid.db                                                                                                         |
+| `BASE_URL`                                   | yes         | Public URL of the instance (links, cookies, CORS)                                                                                                 |
+| `SECRET_KEY`                                 | yes         | Secret of at least 32 bytes: signatures, payment-method encryption                                                                                |
+| `SECRET_KEY_VERSION`                         | no          | Key version of the payment methods that `SECRET_KEY` encrypts (default 1, maximum 32,767), raised by one at each rotation                         |
+| `SECRET_KEY_PREVIOUS`                        | no          | During a rotation, the secret of the version before, read only to decrypt (see [Rotating `SECRET_KEY`](#rotating-secret_key))                     |
+| `WEB_URLS`                                   | no          | Additional allowed origins (default: `BASE_URL`)                                                                                                  |
+| `REGISTRATION`                               | no          | `open` (default), `invite` (`INVITE_CODE` or a valid group invitation link), `closed` (no sign-up, even with a link)                              |
+| `INVITE_CODE`                                | if `invite` | Registration code, 12 to 128 characters                                                                                                           |
+| `SMTP_URL`, `SMTP_FROM`                      | no          | E-mails (verification, reset); without them, no e-mail verification and forgotten passwords go through an administration command                  |
+| `STORAGE_DIR`                                | no          | Media folder (default `/data/media`)                                                                                                              |
+| `LIMIT_PARTICIPANTS`, `LIMIT_EXPENSES`       | no          | Per-group limits, the first one for the members too (defaults: 100 and 10,000; maximums: 1,000 and 1,000,000, so that a balance stays below 2^63) |
+| `LIMIT_PHOTOS_PER_EXPENSE`, `LIMIT_PHOTO_MB` | no          | Attachment limits (defaults: 5 and 5; maximums: 20 and 20)                                                                                        |
+| `EVENT_STREAMS_PER_ACCOUNT`                  | no          | Event streams an account holds open at once (default 10, maximum 100); one more ends the oldest                                                   |
+| `IMAGE_ENCODES`                              | no          | Images (photos, profile photos) re-encoded at once (default 2, maximum 16); the other uploads wait their turn                                     |
+| `PUSH_WEBPUSH`                               | no          | `true` enables Web Push (VAPID keys generated on first start and stored in the database)                                                          |
+| `PUSH_UNIFIEDPUSH`                           | no          | `true` enables UnifiedPush                                                                                                                        |
+| `PUSH_FCM_RELAY_URL`, `PUSH_FCM_RELAY_TOKEN` | no          | Enables FCM through a relay (the project's or another)                                                                                            |
+| `MIN_CLIENT_VERSION`                         | no          | Minimum version of accepted mobile clients (`major.minor.patch`)                                                                                  |
+| `LOG_LEVEL`                                  | no          | `trace`, `debug`, `info` (default), `warning`, `error` or `fatal`                                                                                 |
+| `TRUST_PROXY`                                | no          | Reads the real IP from `X-Forwarded-For`                                                                                                          |
+| `PORT`                                       | no          | 3000 by default                                                                                                                                   |
+| `POSTGRES_POOL_SIZE`                         | no          | Connections of the PostgreSQL pool (default 10)                                                                                                   |
+| `BETTER_AUTH_TELEMETRY`                      | no          | Read by better-auth; must stay unset or `false`, the server refuses to start when it enables telemetry                                            |
 
 ### Rotating `SECRET_KEY`
 

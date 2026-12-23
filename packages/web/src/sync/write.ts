@@ -210,6 +210,30 @@ export async function writeGroupSettings(
   });
 }
 
+/**
+ * Writes the deletion of a participant in a group, unless the group no longer shows it.
+ *
+ * @param database - The local database.
+ * @param groupId - The group, whose copy is loaded.
+ * @param participantId - The participant, linked to no account and used by no expense.
+ * @throws {Error} The copy of the group is not loaded.
+ */
+export async function writeParticipantDeletion(
+  database: LocalDatabase,
+  groupId: string,
+  participantId: string,
+): Promise<void> {
+  const deletion: LocalChange = { type: "participant.delete", entityId: participantId };
+
+  await database.transaction("rw", writeTables(database), async () => {
+    const { shown } = await entityStateOf(database, await readOutbox(database, groupId), groupId, deletion);
+
+    if (shown) {
+      await queueChange(database, groupId, deletion, uuidv7());
+    }
+  });
+}
+
 /** A change that gives a participant its name. */
 type ParticipantNaming = Extract<LocalChange, { type: "participant.upsert" }>;
 

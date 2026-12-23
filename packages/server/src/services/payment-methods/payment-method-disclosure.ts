@@ -44,7 +44,8 @@ async function lockAndFindCreditor(trx: Transaction<Database>, request: Disclosu
   const current = await readMembership(trx, reader.userId, groupId);
   const ownerUserId = await findLinkedAccount(trx, groupId, participantId);
 
-  if (ownerUserId === undefined) {
+  // A reader who is none of the participants owes nobody.
+  if (ownerUserId === undefined || current.participantId === null) {
     throw notShared();
   }
 

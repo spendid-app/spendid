@@ -161,7 +161,7 @@ async function createMemberships(db: Kysely<unknown>, columns: DialectColumns): 
   await db.schema
     .createTable("memberships")
     .addColumn("group_id", "text", (column) => column.notNull().references("groups.id").onDelete("cascade"))
-    .addColumn("participant_id", "text", (column) => column.notNull())
+    .addColumn("participant_id", "text")
     .addColumn("user_id", "text", (column) => column.notNull().references("users.id").onDelete("cascade"))
     .addColumn("role", "text", (column) => column.notNull().defaultTo("member"))
     .addColumn("joined_at", "bigint", (column) => column.notNull())

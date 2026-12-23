@@ -8,6 +8,7 @@ import '../groups/models/group.dart' as models show Group;
 import 'models/invitation_join.dart' as models show InvitationJoin;
 import 'models/invitation_preview.dart' as models show InvitationPreview;
 import 'models/invitation_token.dart' as models show InvitationToken;
+import 'models/member_participant.dart' as models show MemberParticipant;
 import 'models/member_profile.dart' as models show MemberProfile;
 import 'models/ownership_transfer.dart' as models show OwnershipTransfer;
 
@@ -45,7 +46,7 @@ class MembersAndInvitationsClient {
 
   /// List members
   ///
-  /// Member accounts of the group, with the participant each is linked to, its display name and its profile photo. Outside the group log: a change of display name or photo shows here only, so clients read it again.
+  /// Member accounts of the group, with the participant each is linked to, if any, its display name and its profile photo. Outside the group log: a change of display name or photo shows here only, so clients read it again.
   Future<List<models.MemberProfile>> listMembers({
     Map<String, Object?> extra = const {},
     CancelToken? cancelToken,
@@ -93,6 +94,95 @@ class MembersAndInvitationsClient {
     );
     await _transport.request<dynamic>(
       "/groups/" + Uri.encodeComponent(groupId) + "/leave",
+      options: _options,
+      cancelToken: cancelToken,
+    );
+  }
+
+  /// Link myself to a participant
+  ///
+  /// Link the current user to an active participant that no account is linked to, in place of the one they were linked to if any, which stays in the group.
+  Future<void> linkParticipant({
+    Map<String, Object?> extra = const {},
+    CancelToken? cancelToken,
+    Options? options,
+    required String groupId,
+    required models.MemberParticipant body,
+  }) async {
+    if (const {'', '.', '..'}.contains(Uri.encodeComponent(groupId))) {
+      throw ArgumentError('Invalid path segment.');
+    }
+    final _options = (options ?? Options()).copyWith(
+      method: "PUT",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      contentType: "application/json",
+      headers: {
+        for (final entry in (options?.headers ?? const <String, Object?>{}).entries)
+          if (entry.key.toLowerCase() != 'content-type') entry.key: entry.value,
+        'Accept': "application/json",
+      },
+      validateStatus: (status) => status != null && (status == 204),
+    );
+    await _transport.request<dynamic>(
+      "/groups/" + Uri.encodeComponent(groupId) + "/members/me/participant",
+      options: _options,
+      data: convert.jsonEncode(body),
+      cancelToken: cancelToken,
+    );
+  }
+
+  /// Unlink myself from my participant
+  ///
+  /// Unlink the current user from their participant: they stay a member, and are none of the participants.
+  Future<void> unlinkParticipant({
+    Map<String, Object?> extra = const {},
+    CancelToken? cancelToken,
+    Options? options,
+    required String groupId,
+  }) async {
+    if (const {'', '.', '..'}.contains(Uri.encodeComponent(groupId))) {
+      throw ArgumentError('Invalid path segment.');
+    }
+    final _options = (options ?? Options()).copyWith(
+      method: "DELETE",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      headers: {...?options?.headers, 'Accept': "application/json"},
+      validateStatus: (status) => status != null && (status == 204),
+    );
+    await _transport.request<dynamic>(
+      "/groups/" + Uri.encodeComponent(groupId) + "/members/me/participant",
+      options: _options,
+      cancelToken: cancelToken,
+    );
+  }
+
+  /// Unlink a member from their participant
+  ///
+  /// Unlink another account from its participant (owner only): it stays a member, and is none of the participants.
+  Future<void> unlinkMemberParticipant({
+    Map<String, Object?> extra = const {},
+    CancelToken? cancelToken,
+    Options? options,
+    required String groupId,
+    required String userId,
+  }) async {
+    if (const {'', '.', '..'}.contains(Uri.encodeComponent(groupId))) {
+      throw ArgumentError('Invalid path segment.');
+    }
+    if (const {'', '.', '..'}.contains(Uri.encodeComponent(userId))) {
+      throw ArgumentError('Invalid path segment.');
+    }
+    final _options = (options ?? Options()).copyWith(
+      method: "DELETE",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      headers: {...?options?.headers, 'Accept': "application/json"},
+      validateStatus: (status) => status != null && (status == 204),
+    );
+    await _transport.request<dynamic>(
+      "/groups/" + Uri.encodeComponent(groupId) + "/members/" + Uri.encodeComponent(userId) + "/participant",
       options: _options,
       cancelToken: cancelToken,
     );
@@ -190,7 +280,7 @@ class MembersAndInvitationsClient {
 
   /// Join a group
   ///
-  /// Join by claiming a participant or creating a new one.
+  /// Join by claiming a participant, creating a new one, or being none of the participants.
   Future<models.Group> joinGroup({
     Map<String, Object?> extra = const {},
     CancelToken? cancelToken,
