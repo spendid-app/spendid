@@ -41,7 +41,7 @@ type ParticipantRow = GroupCreationValues["participants"][number];
 const WITHOUT_PARTICIPANT = { withoutParticipant: true } as const;
 
 /** The creation of every participant of the form but one, which the server created with the group. */
-function participantCreations(values: GroupCreationValues, exceptId: string | null): LocalChange[] {
+function participantCreations(values: GroupCreationValues, exceptId: string | undefined): LocalChange[] {
   return values.participants
     .filter(({ id }) => id !== exceptId)
     .map(({ id, name }): LocalChange => ({ type: "participant.upsert", entityId: id, name }));
@@ -94,13 +94,14 @@ export function useGroupCreation(): GroupCreation {
         body: { id, title, icon, description, currencyCode, ...(values.meId === null ? WITHOUT_PARTICIPANT : {}) },
         throwOnError: true,
       });
-      const isLinkedToRow = values.participants.some((participant) => participant.id === group.participantId);
+      const { participantId } = group;
+      const isServerMade = participantId !== null && !values.participants.some((row) => row.id === participantId);
 
-      if (!isLinkedToRow && group.participantId !== null) {
-        creatorParticipantId = group.participantId;
+      if (isServerMade) {
+        creatorParticipantId = participantId;
       }
 
-      if (values.meId === null && group.participantId !== null) {
+      if (values.meId === null && participantId !== null) {
         await unlinkParticipant({ path: { groupId: id }, throwOnError: true });
       }
 
@@ -108,14 +109,11 @@ export function useGroupCreation(): GroupCreation {
       await writeGroupSettings(database, id, { type: "group.update", title, icon, description, currencyCode });
 
       /* Before the other participants, one of whom may take the name that this one leaves. */
-      const renamedForId = group.participantId === null || isLinkedToRow ? null : values.meId;
-      await writeCreatorParticipant(
-        id,
-        values.participants.find((participant) => participant.id === renamedForId),
-      );
-      await writeCreations(database, id, participantCreations(values, renamedForId));
+      const me = isServerMade ? values.participants.find((row) => row.id === values.meId) : undefined;
+      await writeCreatorParticipant(id, me);
+      await writeCreations(database, id, participantCreations(values, me?.id));
 
-      if (values.meId !== null && renamedForId === null && values.meId !== group.participantId) {
+      if (values.meId !== null && me === undefined && values.meId !== participantId) {
         /* The server only links the creator to a participant that it holds. */
         await synchronizeGroup({ database, groupId: id, report: notices.report });
         await linkParticipant({ path: { groupId: id }, body: { participantId: values.meId }, throwOnError: true });

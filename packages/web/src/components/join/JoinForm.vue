@@ -46,13 +46,12 @@
     { value: NEW_PARTICIPANT, label: t("join.someoneElse") },
     { value: NO_PARTICIPANT, label: t("join.noParticipant"), description: t("join.noParticipantHint") },
   ]);
-  const ownChoices: ReadonlySet<string> = new Set([NEW_PARTICIPANT, NO_PARTICIPANT]);
 
   /* A participant that someone else took meanwhile is no longer a choice; with none free, a new one is proposed. */
   watch(
     () => participants,
     (free) => {
-      if (!ownChoices.has(state.choice) && !free.some(({ id }) => id === state.choice)) {
+      if (!choices.value.some(({ value }) => value === state.choice)) {
         state.choice = free.length === 0 ? NEW_PARTICIPANT : "";
       }
     },

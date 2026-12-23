@@ -6,7 +6,7 @@
   import UForm from "@nuxt/ui/components/Form.vue";
   import UFormField from "@nuxt/ui/components/FormField.vue";
   import UInput from "@nuxt/ui/components/Input.vue";
-  import type { Membership, Participant } from "@spendid/client";
+  import type { Participant } from "@spendid/client";
   import { DEFAULT_SERVER_LIMITS } from "@spendid/shared";
   import { computed, reactive, shallowRef, useTemplateRef } from "vue";
   import { useI18n } from "vue-i18n";
@@ -23,7 +23,7 @@
   import TooltipButton from "../TooltipButton.vue";
   import ConfirmModal from "../ConfirmModal.vue";
   import ParticipantNameEditor, { type NamingMode } from "./ParticipantNameEditor.vue";
-  import { isNameTaken, membersWithoutParticipant, participantListOf, type ParticipantRow } from "./participants";
+  import { isNameTaken, memberRowsOf, participantListOf, type ParticipantRow } from "./participants";
   import { participantNameSchema, type ParticipantNameForm, type ParticipantNameValues } from "./schemas";
 
   const { view } = defineProps<{ view: LocalGroupView }>();
@@ -256,36 +256,16 @@
     return displayName === undefined ? t("participants.linked") : t("participants.linkedTo", { name: displayName });
   }
 
-  /** A member who is none of the participants, under the name of their account. */
-  interface MemberRow {
-    readonly userId: string;
-    readonly name: string;
-    readonly me: boolean;
-    readonly owner: boolean;
-    /** What the user can do with the account, if anything. */
-    readonly removal: RowAction | undefined;
-  }
-
-  function memberRowOf({ userId, role }: Membership): MemberRow {
-    const name = profiles.value.get(userId)?.displayName ?? t("participants.unknownMember");
-    const me = userId === view.group.userId;
-
-    return {
-      userId,
-      name,
-      me,
-      owner: role === "owner",
-      removal: owner.value && !me ? removalOfAccount({ userId, name, linked: false }) : undefined,
-    };
-  }
-
-  const otherMembers = computed(() => {
-    const collator = new Intl.Collator(locale.value, { sensitivity: "base" });
-
-    return membersWithoutParticipant(view)
-      .map(memberRowOf)
-      .toSorted((first, second) => collator.compare(first.name, second.name));
-  });
+  /** Members who are none of the participants, each with what the user can do with their account, if anything. */
+  const otherMembers = computed(() =>
+    memberRowsOf(view, profiles.value, locale.value, t("participants.unknownMember")).map((member) => ({
+      member,
+      removal:
+        owner.value && !member.me
+          ? removalOfAccount({ userId: member.userId, name: member.name, linked: false })
+          : undefined,
+    })),
+  );
 
   /** Archived participants close the list. */
   const rows = computed(() => [...list.value.active, ...list.value.archived]);
@@ -402,7 +382,7 @@
       <p class="text-sm text-muted">{{ t("participants.otherMembersHint") }}</p>
       <ul class="flex flex-col">
         <li
-          v-for="member in otherMembers"
+          v-for="{ member, removal } in otherMembers"
           :key="member.userId"
           class="flex min-h-14 items-center gap-2 py-2"
           data-test="other-member"
@@ -413,13 +393,13 @@
           </span>
           <UBadge v-if="member.owner" :label="t('participants.owner')" variant="soft" />
           <TooltipButton
-            v-if="member.removal !== undefined"
-            :icon="member.removal.icon"
-            :tooltip="member.removal.namedLabel"
-            :color="member.removal.color"
+            v-if="removal !== undefined"
+            :icon="removal.icon"
+            :tooltip="removal.namedLabel"
+            :color="removal.color"
             variant="ghost"
             data-test="remove-member"
-            @click="member.removal.run"
+            @click="removal.run"
           />
         </li>
       </ul>

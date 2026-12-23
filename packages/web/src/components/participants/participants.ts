@@ -1,4 +1,4 @@
-import type { Membership, Participant } from "@spendid/client";
+import type { MemberProfile, Membership, Participant } from "@spendid/client";
 import type { LocalGroupView } from "../../sync/projection";
 import { nameKey } from "../group/schemas";
 
@@ -19,6 +19,21 @@ export interface ParticipantRow {
 export interface ParticipantList {
   readonly active: readonly ParticipantRow[];
   readonly archived: readonly ParticipantRow[];
+}
+
+/** A member who is none of the participants, under the name of their account. */
+export interface MemberRow {
+  readonly userId: string;
+  readonly name: string;
+  /** The member is the user. */
+  readonly me: boolean;
+  /** Whether the member owns the group. */
+  readonly owner: boolean;
+}
+
+/** Compares names in the order of a language, whatever their case and their accents. */
+function nameComparer(locale: string): (first: string, second: string) => number {
+  return new Intl.Collator(locale, { sensitivity: "base" }).compare;
 }
 
 /** The participants that the expenses of a group name. */
@@ -43,9 +58,9 @@ function participantsInUse(view: LocalGroupView): Set<string> {
 export function participantListOf(view: LocalGroupView, locale: string): ParticipantList {
   const used = participantsInUse(view);
   const members = new Map(view.memberships.map((membership) => [membership.participantId, membership]));
-  const collator = new Intl.Collator(locale, { sensitivity: "base" });
+  const compareNames = nameComparer(locale);
   const rows = view.participants
-    .toSorted((first, second) => collator.compare(first.name, second.name))
+    .toSorted((first, second) => compareNames(first.name, second.name))
     .map((participant): ParticipantRow => {
       const membership = members.get(participant.id);
 
@@ -71,6 +86,32 @@ export function participantListOf(view: LocalGroupView, locale: string): Partici
  */
 export function membersWithoutParticipant(view: LocalGroupView): Membership[] {
   return view.memberships.filter(({ participantId }) => participantId === null);
+}
+
+/**
+ * Lists the members of a group who are none of its participants, in the order of their names.
+ *
+ * @param view - The group, as its local copy shows it.
+ * @param profiles - The accounts of the members, by account, as far as they are known.
+ * @param locale - The language that orders the names.
+ * @param unknownName - What names a member whose account is not known.
+ */
+export function memberRowsOf(
+  view: LocalGroupView,
+  profiles: ReadonlyMap<string, MemberProfile>,
+  locale: string,
+  unknownName: string,
+): MemberRow[] {
+  const compareNames = nameComparer(locale);
+
+  return membersWithoutParticipant(view)
+    .map(({ userId, role }) => ({
+      userId,
+      name: profiles.get(userId)?.displayName ?? unknownName,
+      me: userId === view.group.userId,
+      owner: role === "owner",
+    }))
+    .toSorted((first, second) => compareNames(first.name, second.name));
 }
 
 /**

@@ -57,11 +57,11 @@
   /** The participant added last, whose field takes the focus. */
   const addedId = shallowRef<string | null>(null);
   /**
-   * The participant whose name cannot change while they are alone: one that was already named when that began.
+   * Whether the only participant was already named when they became alone, which locks the name of the creator.
    *
-   * `null` once a name is edited: a field emptied while they were not the creator would then stay empty.
+   * `false` once a name is edited: a field emptied while they were not the creator would otherwise stay empty.
    */
-  const lockedId = shallowRef<string | null>(null);
+  const namedWhenAlone = shallowRef(false);
 
   /* The name of the account can arrive after the form is shown: it fills the row of the creator left empty. */
   watch(
@@ -71,7 +71,7 @@
 
       if (accountName !== undefined && first?.name === "" && state.meId === firstId) {
         first.name = accountName;
-        lockedId.value = firstId;
+        namedWhenAlone.value = true;
       }
     },
     { immediate: true },
@@ -101,7 +101,7 @@
     form.value?.clear(/^participants\./u);
 
     const [first] = state.participants;
-    lockedId.value = first !== undefined && first.name !== "" ? first.id : null;
+    namedWhenAlone.value = first !== undefined && first.name !== "";
   }
 
   /** What the remove button of a participant does, or why it does nothing. */
@@ -111,7 +111,7 @@
 
   /** Whether a name cannot change: the creator's while they are alone, as it is the one of their account. */
   function isLocked({ id }: GroupCreationForm["participants"][number]): boolean {
-    return state.participants.length === 1 && id === lockedId.value && id === state.meId;
+    return state.participants.length === 1 && namedWhenAlone.value && id === state.meId;
   }
 
   function removeLabel(name: string): string {
@@ -179,7 +179,7 @@
                   :placeholder="t('groupForm.placeholders.participant')"
                   class="min-w-0 flex-1"
                   :ui="{ base: layout === 'phone' ? 'pe-12' : 'pe-24' }"
-                  @update:model-value="lockedId = null"
+                  @update:model-value="namedWhenAlone = false"
                 >
                   <template #trailing>
                     <TooltipButton

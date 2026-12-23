@@ -9,7 +9,7 @@
   import { appIcons } from "../../config/icons";
   import type { LocalGroupView } from "../../sync/projection";
   import ConfirmModal from "../ConfirmModal.vue";
-  import { membersWithoutParticipant, participantListOf } from "../participants/participants";
+  import { memberRowsOf, membersWithoutParticipant, participantListOf } from "../participants/participants";
   import { transferSchema, type TransferValues } from "./schemas";
 
   interface TransferModalProps {
@@ -41,12 +41,9 @@
     const participants = [...active, ...archived].flatMap(({ participant, userId, me }) =>
       userId === null || me ? [] : [{ value: userId, label: participant.name }],
     );
-    const others = membersWithoutParticipant(view)
-      .filter(({ userId }) => userId !== view.group.userId)
-      .map(({ userId }) => ({
-        value: userId,
-        label: profiles.value.get(userId)?.displayName ?? t("participants.unknownMember"),
-      }));
+    const others = memberRowsOf(view, profiles.value, locale.value, t("participants.unknownMember")).flatMap(
+      ({ userId, name, me }) => (me ? [] : [{ value: userId, label: name }]),
+    );
 
     return [...participants, ...others];
   });

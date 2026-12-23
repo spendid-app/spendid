@@ -605,12 +605,20 @@ describe("transferring the ownership of a group", () => {
     expect(screen().text()).not.toContain(TEXTS.leaveAsOwner);
   });
 
-  test("offers a member who is none of the participants, under the name of their account", async () => {
-    const memberships: Membership[] = [...MEMBERSHIPS, { userId: CHLOE_USER, participantId: null, role: "member" }];
+  test("offers the members who are none of the participants, in the order of the names of their accounts", async () => {
+    const zoeUser = "01900000-0000-7000-8000-00000000eeee";
+    const memberships: Membership[] = [
+      ...MEMBERSHIPS,
+      { userId: zoeUser, participantId: null, role: "member" },
+      { userId: CHLOE_USER, participantId: null, role: "member" },
+    ];
     const database = await databaseWith({ memberships });
     server.use(
       http.get(`${GROUP_URL}/members`, () =>
-        HttpResponse.json([{ userId: CHLOE_USER, participantId: null, displayName: "Chloé Petit", avatarUrl: null }]),
+        HttpResponse.json([
+          { userId: zoeUser, participantId: null, displayName: "Zoe Martin", avatarUrl: null },
+          { userId: CHLOE_USER, participantId: null, displayName: "Chloé Petit", avatarUrl: null },
+        ]),
       ),
     );
     const { wrapper } = await openSettings(database);
@@ -621,6 +629,7 @@ describe("transferring the ownership of a group", () => {
       expect(selectOf(wrapper, "new-owner").prop("items")).toEqual([
         { value: BEN_USER, label: BEN.name },
         { value: CHLOE_USER, label: "Chloé Petit" },
+        { value: zoeUser, label: "Zoe Martin" },
       ]);
     });
   });
