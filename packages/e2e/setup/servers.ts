@@ -25,6 +25,23 @@ const READY_POLL_MS = 200;
 /** Longest wait for a stopped server to exit. */
 const EXIT_TIMEOUT_MS = 10_000;
 
+/** Variables of the machine that a process needs to run, on every system. */
+const SYSTEM_VARIABLES = [
+  "PATH",
+  "HOME",
+  "LANG",
+  "TMPDIR",
+  "TEMP",
+  "TMP",
+  "SystemRoot",
+  "SystemDrive",
+  "ComSpec",
+  "PATHEXT",
+  "USERPROFILE",
+  "APPDATA",
+  "LOCALAPPDATA",
+] as const;
+
 /** Settings of a server, over those that every server shares. */
 export type ServerSettings = Readonly<Record<string, string>>;
 
@@ -86,6 +103,17 @@ async function stopProcess(child: ChildProcess): Promise<void> {
   }
 }
 
+/** Environment without the settings of the developer, whose mail server or limits would otherwise reach the servers. */
+function systemEnvironment(): ServerSettings {
+  return Object.fromEntries(
+    SYSTEM_VARIABLES.flatMap((name) => {
+      const value = process.env[name];
+
+      return value === undefined ? [] : [[name, value]];
+    }),
+  );
+}
+
 /** Checks that the web client is built: the servers would otherwise answer without any page. */
 export function requireWebClient(): void {
   if (!existsSync(WEB_CLIENT_INDEX)) {
@@ -109,9 +137,9 @@ export async function startServer(name: string, settings: ServerSettings): Promi
   await mkdir(LOG_FOLDER, { recursive: true });
 
   const log = await open(logPath, "w");
-  const child = spawn("bun", [SERVER_ENTRY], {
+  const child = spawn("bun", ["--no-env-file", SERVER_ENTRY], {
     cwd: SERVER_PACKAGE,
-    env: { ...process.env, ...settings, PORT: String(port), BASE_URL: url },
+    env: { ...systemEnvironment(), ...settings, PORT: String(port), BASE_URL: url },
     stdio: ["ignore", log.fd, log.fd],
   });
   const failure = new Promise<never>((_resolve, reject) => {

@@ -40,7 +40,8 @@ function receiveMails(socket: Socket, keep: (message: string) => Promise<void>):
       message = undefined;
       void keep(received).then(() => socket.write(`250 Queued${LINE_END}`));
     } else {
-      message.push(line);
+      // The sender doubles the dot that starts a line, to tell it from the end of the message.
+      message.push(line.startsWith(".") ? line.slice(1) : line);
     }
   };
 

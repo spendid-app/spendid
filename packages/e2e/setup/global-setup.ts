@@ -12,9 +12,24 @@ import type { ServerSettings } from "./servers";
 /** Undoes one step of the setup. */
 type Cleanup = () => Promise<void>;
 
+/**
+ * Runs every cleanup, the last one first, whatever the others do.
+ *
+ * @throws {AggregateError} Some of them failed.
+ */
 async function runAll(cleanups: readonly Cleanup[]): Promise<void> {
+  const errors: unknown[] = [];
+
   for (const cleanup of cleanups.toReversed()) {
-    await cleanup();
+    try {
+      await cleanup();
+    } catch (error) {
+      errors.push(error);
+    }
+  }
+
+  if (errors.length > 0) {
+    throw new AggregateError(errors, `${errors.length} cleanup(s) of the run failed.`);
   }
 }
 
@@ -84,7 +99,14 @@ export default async function setUp(): Promise<Cleanup> {
       mailFolder,
     });
   } catch (error) {
-    await runAll(cleanups);
+    try {
+      await runAll(cleanups);
+    } catch (cleanupError) {
+      throw new AggregateError([error, cleanupError], "The setup failed, and so did its cleanup.", {
+        cause: cleanupError,
+      });
+    }
+
     throw error;
   }
 
