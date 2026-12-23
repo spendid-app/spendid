@@ -31,6 +31,15 @@ const ERROR_KEYS: Record<InvitationLinkRefusal | "required", string> = {
   notInvitation: "joinLink.errors.notInvitation",
 };
 
+/** The URL a text writes, or `null`. `URL.parse` is newer than some of the browsers that the build targets. */
+function urlOf(text: string): URL | null {
+  try {
+    return new URL(text);
+  } catch {
+    return null;
+  }
+}
+
 /**
  * Reads the token of an invitation link of this server.
  *
@@ -45,7 +54,7 @@ export function readInvitationLink(
   router: Pick<Router, "resolve">,
   origin: string = window.location.origin,
 ): InvitationLinkReading {
-  const link = URL.parse(text.trim());
+  const link = urlOf(text.trim());
 
   if (link === null || !WEB_PROTOCOLS.has(link.protocol)) {
     return { kind: "notLink" };

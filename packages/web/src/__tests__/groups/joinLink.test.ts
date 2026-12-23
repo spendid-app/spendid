@@ -85,6 +85,15 @@ describe("reading of an invitation link", () => {
   ])("reads %s", (_name, text, expected) => {
     expect(readInvitationLink(text, router, ORIGIN)).toEqual(expected);
   });
+
+  test("reads a link in a browser without URL.parse, which the build targets include", () => {
+    vi.spyOn(URL, "parse").mockImplementation(() => {
+      throw new TypeError("URL.parse is not a function.");
+    });
+
+    expect(readInvitationLink(LINK, router, ORIGIN)).toEqual({ kind: "token", token: TOKEN });
+    expect(readInvitationLink(TOKEN, router, ORIGIN)).toEqual({ kind: "notLink" });
+  });
 });
 
 describe("join dialog", () => {
@@ -133,6 +142,26 @@ describe("join dialog", () => {
 
     await untilErrorIs(message);
     expect(wrapper.vm.$router.currentRoute.value.name).toBe(ROUTE_NAMES.joinWithLink);
+  });
+
+  /* An error shown as the field loses the focus would move the button under the pointer, and lose its click. */
+  test.each([
+    ["empty", ""],
+    ["filled with a text that is not a link", TOKEN],
+  ])("shows no error as the focus leaves the field %s", async (_name, text) => {
+    const wrapper = await openOverview();
+    await openDialog(wrapper);
+    const input = screen().get('[role="dialog"] input');
+
+    if (text !== "") {
+      await input.setValue(text);
+    }
+
+    await input.trigger("blur");
+    await flushPromises();
+
+    expect(screen().get('[role="dialog"]').text()).not.toContain(enUS.joinLink.errors.required);
+    expect(screen().get('[role="dialog"]').text()).not.toContain(enUS.joinLink.errors.notLink);
   });
 
   test("opens from the choice of the floating button of a phone", async () => {

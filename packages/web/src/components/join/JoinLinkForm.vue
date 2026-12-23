@@ -35,7 +35,8 @@
 </script>
 
 <template>
-  <UForm :schema="schema" :state="state" class="flex flex-col gap-4" @submit="submit">
+  <!-- Checked on submit only: an error shown as the field loses the focus would move the button being clicked. -->
+  <UForm :schema="schema" :state="state" :validate-on="[]" class="flex flex-col gap-4" @submit="submit">
     <p :id="descriptionId" class="text-sm text-muted">{{ t("joinLink.description") }}</p>
     <UFormField name="link" :label="t('joinLink.link')">
       <!-- Not of type url: the browser would refuse a text with its own message, before the form explains why. -->
