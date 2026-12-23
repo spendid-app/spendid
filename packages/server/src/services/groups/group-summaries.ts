@@ -49,7 +49,8 @@ function firstParticipantsByGroup(participants: readonly RankedParticipant[]): M
  *
  * A fixed number of queries whatever the number of groups: the balance of the participant of the account, summed from
  * the same movements as the balances of a group, the totals spent, the first active participants, and the newest entry
- * of each activity. A member who is none of the participants has no balance. Amounts are aggregated in SQL and exact beyond 2^53; no expense is loaded.
+ * of each activity. A member who is none of the participants has no balance. Amounts are aggregated in SQL and exact
+ * beyond 2^53; no expense is loaded.
  *
  * @param groups - Groups of the page, as the account, a member of each, sees them.
  * @param known - Values that the app that reads knows: the newest entry is the newest of a kind it knows.

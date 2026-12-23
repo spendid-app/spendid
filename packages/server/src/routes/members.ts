@@ -23,8 +23,8 @@ const listMembersRoute = defineRoute(
     path: "/groups/{groupId}/members",
     summary: "List members",
     description:
-      "Member accounts of the group, with the participant each is linked to, if any, its display name and its profile photo. " +
-      "Outside the group log: a change of display name or photo shows here only, so clients read it again.",
+      "Member accounts of the group, with the participant each is linked to, if any, its display name and its " +
+      "profile photo. Outside the group log: a change of display name or photo shows here only, so clients read it again.",
     tags: [API_TAGS.members.name],
     request: { params: groupParamsSchema },
     responses: {

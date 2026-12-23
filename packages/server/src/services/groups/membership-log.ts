@@ -16,7 +16,7 @@ export type MembershipChange =
     }
   | { readonly op: "delete"; readonly participantId: string | null };
 
-/** Names the participant of a membership, its role while it stands, and whether its role or its link is what changed. */
+/** Names the participant of a membership, its role while it stands, and whether its role or its link changed. */
 function membershipSummary(change: MembershipChange): LogSummary {
   const { participantId } = change;
 

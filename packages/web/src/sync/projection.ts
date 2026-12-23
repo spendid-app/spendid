@@ -221,7 +221,7 @@ export async function readGroupView(database: LocalDatabase, groupId: string): P
     const mine = memberships.find(({ entity }) => entity.userId === state.group.userId)?.entity;
 
     return {
-      // A transfer of ownership and a new link log the memberships, not the group, so what it stores of them goes stale.
+      // A transfer of ownership and a new link log the memberships, not the group, whose copy of them goes stale.
       group: mine === undefined ? state.group : { ...state.group, role: mine.role, participantId: mine.participantId },
       // Joining and leaving log no row of the participant, so its stored `linked` goes stale.
       participants: [...state.participants.values()].map((participant) =>
