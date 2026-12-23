@@ -1,0 +1,198 @@
+import type { Page } from "playwright/test";
+import { expectAccessible } from "../support/accessibility";
+import { dialog, isPhone, visitGroup } from "../support/screens";
+import type { GroupSection } from "../support/screens";
+import { expect, participantId, prepareGroup, test } from "../support/test";
+import type { Person, PreparedGroup } from "../support/test";
+import { text } from "../support/text";
+
+/** What the screens show: a group with expenses that Bob, who has an account, still has to settle. */
+type Content = { readonly group: PreparedGroup; readonly dinner: string };
+
+/** Screen to check, and how to bring it up from what it shows. */
+type Screen<Shown> = { readonly name: string; readonly open: (page: Page, shown: Shown) => Promise<void> };
+
+/** Screen of a section of the group, ready once an element shows. */
+function section(name: GroupSection, landmark: string): Screen<Content> {
+  return {
+    name: `the section ${name}`,
+    open: async (page, { group }) => {
+      await visitGroup(page, group.id, name);
+      await expect(page.getByTestId(landmark).first()).toBeVisible();
+    },
+  };
+}
+
+/** Screen of a tab of the settings of the account, ready once an element shows. */
+function accountTab(name: string, landmark: string): Screen<Content> {
+  return {
+    name: `the tab ${name} of the account`,
+    open: async (page) => {
+      await page.goto(`/account?tab=${name}`);
+      await expect(page.getByTestId(landmark)).toBeVisible();
+    },
+  };
+}
+
+/** Pages of a visitor, which show without an account. */
+const VISITOR_SCREENS: readonly Screen<void>[] = ["/sign-in", "/sign-up", "/forgot-password", "/reset-password"].map(
+  (path) => ({
+    name: `the page ${path}`,
+    open: async (page): Promise<void> => {
+      await page.goto(path);
+      await expect(page.getByRole("heading").first()).toBeVisible();
+    },
+  }),
+);
+
+const MEMBER_SCREENS: readonly Screen<Content>[] = [
+  {
+    name: "the overview",
+    open: async (page) => {
+      await page.goto("/");
+      await expect(page.getByRole("main").getByRole("link", { name: "Lisbon" })).toBeVisible();
+    },
+  },
+  {
+    name: "the overview without any match",
+    open: async (page) => {
+      await page.goto("/?q=nothing");
+      await expect(page.getByTestId("no-match")).toBeVisible();
+    },
+  },
+  {
+    name: "the creation of a group",
+    open: async (page) => {
+      await page.goto("/groups/new");
+      await expect(dialog(page)).toBeVisible();
+    },
+  },
+  {
+    name: "the dialog that joins with a link",
+    open: async (page) => {
+      await page.goto("/join");
+      await expect(dialog(page)).toBeVisible();
+    },
+  },
+  section("expenses", "expense"),
+  section("balance", "balances"),
+  section("participants", "participant"),
+  section("settings", "group-settings"),
+  {
+    name: "the choice of what to add",
+    open: async (page, { group }) => {
+      await visitGroup(page, group.id);
+      await expect(page.getByTestId("expense").first()).toBeVisible();
+
+      if (await isPhone(page)) {
+        await page.getByTestId("add-expense").getByRole("button").click();
+        await expect(page.getByTestId("add-expense-choice")).toBeVisible();
+      }
+    },
+  },
+  {
+    name: "the form of an expense",
+    open: async (page, { group }) => {
+      await page.goto(`/groups/${group.id}/expenses/new`);
+      await expect(dialog(page).getByTestId("save")).toBeVisible();
+    },
+  },
+  {
+    name: "the form of an expense with errors",
+    open: async (page, { group }) => {
+      await page.goto(`/groups/${group.id}/expenses/new`);
+      await dialog(page).getByTestId("save").click();
+      await expect(dialog(page).locator("[aria-invalid=true]").first()).toBeVisible();
+    },
+  },
+  {
+    name: "the detail of an expense",
+    open: async (page, { dinner }) => {
+      await page.goto(dinner);
+      await expect(dialog(page)).toContainText("Dinner");
+    },
+  },
+  {
+    name: "the invitation of the group",
+    open: async (page, { group }) => {
+      await page.goto(`/groups/${group.id}/expenses?dialog=invite`);
+      await expect(dialog(page)).toBeVisible();
+    },
+  },
+  {
+    name: "the deletion of the group",
+    open: async (page, { group }) => {
+      await visitGroup(page, group.id, "settings");
+      await page.getByTestId("delete-group").click();
+      await expect(page.getByTestId("typed-title")).toBeVisible();
+    },
+  },
+  accountTab("profile", "profile"),
+  accountTab("preferences", "theme"),
+  accountTab("account", "change-password"),
+  accountTab("about", "server-limits"),
+  {
+    name: "an unavailable group",
+    open: async (page) => {
+      await visitGroup(page, "01a2a4df-0000-7000-8000-000000000000");
+      await expect(page.getByText(text("sync.gone"))).toBeVisible();
+    },
+  },
+];
+
+async function prepareContent(alice: Person): Promise<Content> {
+  const group = await prepareGroup(alice, { title: "Lisbon", icon: "🌇", description: "Three days" });
+  const [dinner = ""] = await alice.api.addExpenses(group, [
+    {
+      title: "Dinner",
+      amountMinor: 9000,
+      payerId: participantId(group, "Alice"),
+      sharedBy: [...group.participants.values()],
+    },
+    {
+      title: "Taxi",
+      amountMinor: 1200,
+      payerId: participantId(group, "Bob"),
+      sharedBy: [participantId(group, "Alice"), participantId(group, "Bob")],
+    },
+  ]);
+
+  return { group, dinner: `/groups/${group.id}/expenses/${dinner}` };
+}
+
+for (const screen of VISITOR_SCREENS) {
+  test(`${screen.name} is accessible`, async ({ page }) => {
+    await screen.open(page);
+    await expectAccessible(page, screen.name, "structure");
+  });
+}
+
+for (const screen of MEMBER_SCREENS) {
+  test(`${screen.name} is accessible`, async ({ alice }) => {
+    await screen.open(alice.page, await prepareContent(alice));
+    await expectAccessible(alice.page, screen.name, "structure");
+  });
+}
+
+for (const colorScheme of ["light", "dark"] as const) {
+  test(`every text can be read with the ${colorScheme} theme`, async ({ alice, openDevice }) => {
+    // It goes through every screen.
+    test.slow();
+
+    const content = await prepareContent(alice);
+    const visitor = await openDevice();
+
+    await alice.page.emulateMedia({ colorScheme });
+    await visitor.page.emulateMedia({ colorScheme });
+
+    for (const screen of VISITOR_SCREENS) {
+      await screen.open(visitor.page);
+      await expectAccessible(visitor.page, `${screen.name}, ${colorScheme}`, "contrast");
+    }
+
+    for (const screen of MEMBER_SCREENS) {
+      await screen.open(alice.page, content);
+      await expectAccessible(alice.page, `${screen.name}, ${colorScheme}`, "contrast");
+    }
+  });
+}

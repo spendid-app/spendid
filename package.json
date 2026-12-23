@@ -30,6 +30,8 @@
     "test:scripts": "bun test scripts",
     "test:server": "bun run --filter @spendid/server test",
     "test:web": "bun run --filter @spendid/web test",
+    "test:e2e": "bun run --filter @spendid/web build && bun run --cwd packages/e2e e2e",
+    "test:e2e:install": "bun run --cwd packages/e2e install:browser",
     "site:dev": "bun run --filter @spendid/site dev",
     "site:build": "bun run --filter @spendid/site build",
     "smoke:sse-proxy": "bun packages/server/spikes/sse-proxy/smoke.ts",

@@ -42,7 +42,7 @@
   ],
   "overrides": [
     {
-      "files": ["packages/server/**", "scripts/**"],
+      "files": ["packages/server/**", "packages/e2e/**", "scripts/**"],
       "rules": {
         "no-await-in-loop": "off"
       }

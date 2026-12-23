@@ -1,0 +1,23 @@
+{
+  "name": "@spendid/e2e",
+  "private": true,
+  "description": "Journeys of the web client in a browser, against real servers and PostgreSQL.",
+  "license": "AGPL-3.0-or-later",
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "e2e": "playwright test",
+    "install:browser": "playwright install --with-deps chromium"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "4.14.1",
+    "@spendid/client": "workspace:*",
+    "@spendid/shared": "workspace:*",
+    "@types/node": "26.6.6",
+    "@types/pg": "8.23.1",
+    "pg": "8.23.1",
+    "playwright": "1.66.0",
+    "vue-i18n": "11.5.1",
+    "zod": "4.6.7"
+  }
+}

@@ -1,0 +1,208 @@
+import { signOut, submitSignIn } from "../support/auth-screens";
+import { confirm, dialog, participantRow, visitGroup } from "../support/screens";
+import { expect, participantId, prepareGroup, test } from "../support/test";
+import type { MessageKey } from "../support/text";
+import { text } from "../support/text";
+
+test("a link that is unknown or malformed says so and leads to the overview", async ({ alice }) => {
+  const { page } = alice;
+
+  for (const token of ["unknown", "%20", "a".repeat(300), "a%2Fb", "%E0%A4%A", "🦊"]) {
+    await page.goto(`/join/${token}`);
+    await expect.soft(page.getByTestId("invalid-invitation"), `Token "${token}"`).toBeVisible();
+  }
+
+  await page.getByRole("link", { name: text("join.toOverview") }).click();
+  await expect(page.getByText(text("home.emptyTitle"))).toBeVisible();
+});
+
+test("the owner regenerates the link, and the former one no longer works", async ({ alice, newPerson }) => {
+  const { page } = alice;
+  const group = await prepareGroup(alice, { title: "Lisbon" });
+  const bob = await newPerson("Bob");
+
+  await visitGroup(page, group.id);
+  await page.getByRole("button", { name: text("group.invite"), exact: true }).click();
+
+  const link = dialog(page).getByTestId("invitation-link");
+  const formerLink = await link.inputValue();
+
+  await dialog(page).getByTestId("regenerate-invitation").click();
+  await confirm(page);
+  await expect(link).not.toHaveValue(formerLink);
+
+  await bob.page.goto(formerLink);
+  await expect(bob.page.getByTestId("invalid-invitation")).toBeVisible();
+  await bob.page.goto(await link.inputValue());
+  await expect(bob.page.getByTestId("join-choices")).toBeVisible();
+});
+
+test("a link regenerated while the form is open is refused without joining", async ({ alice, newPerson }) => {
+  const group = await prepareGroup(alice, { title: "Lisbon" });
+  const { page, api } = await newPerson("Bob");
+
+  await page.goto(`/join/${group.invitationToken}`);
+  await page.getByTestId("choice-name").getByText("Bob", { exact: true }).click();
+  await alice.api.regenerateInvitation(group.id);
+  await page.getByTestId("join").click();
+  await expect(page.getByTestId("invalid-invitation")).toBeVisible();
+  expect(await api.groupIds()).toEqual([]);
+});
+
+test("only the owner can regenerate the link", async ({ alice, newPerson }) => {
+  const group = await prepareGroup(alice, { title: "Lisbon" });
+  const { page, api } = await newPerson("Bob");
+
+  await api.join(group.invitationToken, { participantId: participantId(group, "Bob") });
+  await visitGroup(page, group.id);
+  await page.getByRole("button", { name: text("group.invite"), exact: true }).click();
+  await expect(dialog(page).getByTestId("invitation-link")).toHaveValue(new RegExp(group.invitationToken, "u"));
+  await expect(dialog(page).getByTestId("regenerate-invitation")).toHaveCount(0);
+});
+
+test("a member who opens the link goes straight to the group", async ({ alice }) => {
+  const { page } = alice;
+  const group = await prepareGroup(alice, { title: "Lisbon" });
+
+  await page.goto(`/join/${group.invitationToken}`);
+  await expect(page).toHaveURL(new RegExp(`/groups/${group.id}/expenses$`, "u"));
+});
+
+test("a visitor with an account signs in and comes back to the invitation", async ({ alice, newPerson }) => {
+  const group = await prepareGroup(alice, { title: "Lisbon" });
+  const { page, account } = await newPerson("Bob");
+
+  await page.context().clearCookies();
+  await page.goto(`/join/${group.invitationToken}`);
+  await expect(page.getByTestId("invited")).toBeVisible();
+  await expect(page.getByText(text("toasts.sessionLost.title"), { exact: true })).toHaveCount(0);
+  await submitSignIn(page, account);
+  await expect(page.getByTestId("join-choices")).toBeVisible();
+});
+
+test("a participant taken in the meantime is refused, and no longer offered", async ({ alice, newPerson }) => {
+  const group = await prepareGroup(alice, { title: "Lisbon" });
+  const [bob, dave] = [await newPerson("Bob"), await newPerson("Dave")];
+
+  await dave.page.goto(`/join/${group.invitationToken}`);
+  await dave.page.getByTestId("choice-name").getByText("Bob", { exact: true }).click();
+  await bob.api.join(group.invitationToken, { participantId: participantId(group, "Bob") });
+  await dave.page.getByTestId("join").click();
+  await expect(dave.page.getByRole("alert")).toContainText(text("errors.codes.participantTaken"));
+  await expect(dave.page.getByTestId("choice-name").getByText("Bob", { exact: true })).toHaveCount(0);
+  await dave.page.getByTestId("choice-name").getByText("Carol", { exact: true }).click();
+  await dave.page.getByTestId("join").click();
+  await expect(dave.page.getByRole("heading", { level: 1, name: "Lisbon", exact: true })).toBeVisible();
+});
+
+test("the form refuses no choice, a missing name and a name already taken", async ({ alice, newPerson }) => {
+  const group = await prepareGroup(alice, { title: "Lisbon" });
+  const { page } = await newPerson("Dave");
+
+  await page.goto(`/join/${group.invitationToken}`);
+  await page.getByTestId("join").click();
+  await expect(page.getByText(text("join.choiceRequired"))).toBeVisible();
+  await page.getByTestId("choice-name").getByText(text("join.someoneElse"), { exact: true }).click();
+  await page.getByTestId("join").click();
+  await expect(page.getByText(text("participants.errors.required"))).toBeVisible();
+
+  const name = page.getByLabel(text("join.name"), { exact: true });
+
+  await name.fill("carol");
+  await name.press("Enter");
+  await expect(page.getByText(text("participants.errors.nameTaken", { name: "carol" }))).toBeVisible();
+  // The name of a participant who has an account is known to the server only.
+  await name.fill("ALICE");
+  await name.press("Enter");
+  await expect(page.getByRole("alert")).toContainText(text("errors.codes.nameTaken"));
+  await expect(name).toHaveValue("ALICE");
+});
+
+test("a group whose participants all have an account still accepts someone", async ({ alice, newPerson }) => {
+  const group = await prepareGroup(alice, { title: "Lisbon" }, []);
+  const { page } = await newPerson("Dave");
+
+  await page.goto(`/join/${group.invitationToken}`);
+  await expect(page.getByText(text("join.noneFree"))).toBeVisible();
+  await expect(page.getByTestId("choice-name")).toHaveCount(2);
+});
+
+test("a double click joins once", async ({ alice, newPerson }) => {
+  const group = await prepareGroup(alice, { title: "Lisbon" });
+  const { page, api } = await newPerson("Dave");
+
+  await page.goto(`/join/${group.invitationToken}`);
+  await page.getByTestId("choice-name").getByText(text("join.someoneElse"), { exact: true }).click();
+  await page.getByLabel(text("join.name"), { exact: true }).fill("Dave");
+  await page.getByTestId("join").dblclick();
+  await expect(page.getByRole("heading", { level: 1, name: "Lisbon", exact: true })).toBeVisible();
+  await expect(page.getByRole("alert")).toHaveCount(0);
+  expect(await api.groupIds()).toHaveLength(1);
+});
+
+test("the dialog that reads a link says what is wrong with it", async ({ alice, origin }) => {
+  const { page } = alice;
+
+  await page.goto("/join");
+
+  const link = dialog(page).getByTestId("invitation-link");
+  const refusals: readonly (readonly [string, MessageKey])[] = [
+    ["", "joinLink.errors.required"],
+    ["hello", "joinLink.errors.notLink"],
+    ["javascript:alert(1)", "joinLink.errors.notLink"],
+    ["https://other.example.com/join/token", "joinLink.errors.otherServer"],
+    [`${origin}/account`, "joinLink.errors.notInvitation"],
+    [`${origin}/join/`, "joinLink.errors.notInvitation"],
+  ];
+
+  for (const [typed, message] of refusals) {
+    await link.fill(typed);
+    await dialog(page).getByTestId("open-invitation").click();
+    await expect.soft(dialog(page).getByText(text(message)), `Link "${typed}"`).toBeVisible({ timeout: 5000 });
+  }
+});
+
+test("the link is copied to the clipboard", async ({ alice }) => {
+  const { page } = alice;
+  const group = await prepareGroup(alice, { title: "Lisbon" });
+
+  await page.context().grantPermissions(["clipboard-read", "clipboard-write"]);
+  await visitGroup(page, group.id);
+  await page.getByRole("button", { name: text("group.invite"), exact: true }).click();
+  await dialog(page).getByTestId("copy-invitation").click();
+  await expect(dialog(page).getByText(text("invitation.copied"))).toBeVisible();
+  expect(await page.evaluate(async () => await navigator.clipboard.readText())).toBe(
+    await dialog(page).getByTestId("invitation-link").inputValue(),
+  );
+});
+
+test("someone who left can come back with the link, as the same participant", async ({ alice, newPerson }) => {
+  const group = await prepareGroup(alice, { title: "Lisbon" });
+  const { page, api, account } = await newPerson("Bob");
+
+  await api.join(group.invitationToken, { participantId: participantId(group, "Bob") });
+  await visitGroup(page, group.id, "settings");
+  await page.getByTestId("leave-group").click();
+  await confirm(page);
+  await expect(page.getByText(text("home.emptyTitle"))).toBeVisible();
+  await page.goto(`/join/${group.invitationToken}`);
+  await page.getByTestId("choice-name").getByText("Bob", { exact: true }).click();
+  await page.getByTestId("join").click();
+  await expect(page.getByRole("heading", { level: 1, name: "Lisbon", exact: true })).toBeVisible();
+  await visitGroup(page, group.id, "participants");
+  await expect(participantRow(page, "Bob")).toContainText(text("participant.meHint"));
+  await signOut(page);
+  await submitSignIn(page, account);
+  await expect(page.getByText("Lisbon").first()).toBeVisible();
+});
+
+test.describe("registration by invitation", () => {
+  test.use({ serverName: "invite" });
+
+  test("a wrong group link gives no right to register", async ({ page }) => {
+    await page.goto("/join/unknown");
+    await page.getByTestId("to-sign-up").click();
+    await expect(page.getByRole("textbox").first()).toBeVisible();
+    await expect(page.getByTestId("invited")).toBeVisible();
+  });
+});
