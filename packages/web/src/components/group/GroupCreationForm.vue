@@ -56,7 +56,11 @@
   });
   /** The participant added last, whose field takes the focus. */
   const addedId = shallowRef<string | null>(null);
-  /** The participant whose name cannot change while they are alone: one that was already named when that began. */
+  /**
+   * The participant whose name cannot change while they are alone: one that was already named when that began.
+   *
+   * `null` once a name is edited: a field emptied while they were not the creator would then stay empty.
+   */
   const lockedId = shallowRef<string | null>(null);
 
   /* The name of the account can arrive after the form is shown: it fills the row of the creator left empty. */
@@ -175,6 +179,7 @@
                   :placeholder="t('groupForm.placeholders.participant')"
                   class="min-w-0 flex-1"
                   :ui="{ base: layout === 'phone' ? 'pe-12' : 'pe-24' }"
+                  @update:model-value="lockedId = null"
                 >
                   <template #trailing>
                     <TooltipButton

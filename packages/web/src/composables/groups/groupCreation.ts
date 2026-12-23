@@ -58,7 +58,8 @@ function participantCreations(values: GroupCreationValues, exceptId: string | nu
  * twice with the group as it stands, so settings changed in between go through the outbox. The local copy is then
  * loaded, and the other participants are written there, through its outbox, as any later change of the group: the
  * synchronization of the group sends them once it opens. A participant that the copy or the outbox already holds is not
- * written again. A creator who became one of the participants in between, or none of them, is linked or unlinked online.
+ * written again. A creator who became one of the participants in between, or none of them, is linked or unlinked
+ * online: a retry can thus find them linked to a participant of the form, which is neither renamed nor deleted.
  */
 export function useGroupCreation(): GroupCreation {
   const database = useLocalDatabase();
@@ -66,7 +67,7 @@ export function useGroupCreation(): GroupCreation {
   const cache = useQueryCache();
   const router = useRouter();
   let groupId = uuidv7();
-  /** The participant that the server created for the creator of the group being created, once known. */
+  /** The last participant the creator was linked to that is not one of the form: the one the server created. */
   let creatorParticipantId: string | null = null;
   let dismissals = 0;
 
@@ -93,7 +94,11 @@ export function useGroupCreation(): GroupCreation {
         body: { id, title, icon, description, currencyCode, ...(values.meId === null ? WITHOUT_PARTICIPANT : {}) },
         throwOnError: true,
       });
-      creatorParticipantId ??= group.participantId;
+      const isLinkedToRow = values.participants.some((participant) => participant.id === group.participantId);
+
+      if (!isLinkedToRow && group.participantId !== null) {
+        creatorParticipantId = group.participantId;
+      }
 
       if (values.meId === null && group.participantId !== null) {
         await unlinkParticipant({ path: { groupId: id }, throwOnError: true });
@@ -103,14 +108,14 @@ export function useGroupCreation(): GroupCreation {
       await writeGroupSettings(database, id, { type: "group.update", title, icon, description, currencyCode });
 
       /* Before the other participants, one of whom may take the name that this one leaves. */
-      const linkedId = group.participantId === null ? null : values.meId;
+      const renamedForId = group.participantId === null || isLinkedToRow ? null : values.meId;
       await writeCreatorParticipant(
         id,
-        values.participants.find((participant) => participant.id === linkedId),
+        values.participants.find((participant) => participant.id === renamedForId),
       );
-      await writeCreations(database, id, participantCreations(values, linkedId));
+      await writeCreations(database, id, participantCreations(values, renamedForId));
 
-      if (values.meId !== null && linkedId === null) {
+      if (values.meId !== null && renamedForId === null && values.meId !== group.participantId) {
         /* The server only links the creator to a participant that it holds. */
         await synchronizeGroup({ database, groupId: id, report: notices.report });
         await linkParticipant({ path: { groupId: id }, body: { participantId: values.meId }, throwOnError: true });
