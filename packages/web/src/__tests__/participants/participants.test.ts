@@ -811,6 +811,22 @@ describe("actions of the owner", () => {
   });
 });
 
+describe("the two lists of the screen", () => {
+  test("has neither title nor separator when every member is a participant", async () => {
+    await openParticipants(await databaseWith());
+
+    expect(screen().find('[data-test="participants-title"]').exists()).toBe(false);
+    expect(screen().find('[data-test="members-separator"]').exists()).toBe(false);
+  });
+
+  test("titles the participants and separates them from the other members", async () => {
+    await openParticipants(await databaseWith(OWNED, [], [ANA, BEN, CHLOE, DAN], ANA_WITHOUT_PARTICIPANT));
+
+    expect(screen().get('[data-test="participants-title"]').text()).toBe(enUS.group.sectionNames.participants);
+    expect(screen().find('[data-test="members-separator"]').exists()).toBe(true);
+  });
+});
+
 describe("unlinking another member", () => {
   test("lets the owner unlink an account once confirmed, without removing it", async () => {
     const database = await databaseWith();

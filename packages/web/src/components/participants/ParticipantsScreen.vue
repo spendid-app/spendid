@@ -6,6 +6,7 @@
   import UForm from "@nuxt/ui/components/Form.vue";
   import UFormField from "@nuxt/ui/components/FormField.vue";
   import UInput from "@nuxt/ui/components/Input.vue";
+  import USeparator from "@nuxt/ui/components/Separator.vue";
   import type { Participant } from "@spendid/client";
   import { DEFAULT_SERVER_LIMITS } from "@spendid/shared";
   import { computed, reactive, shallowRef, useTemplateRef } from "vue";
@@ -304,6 +305,10 @@
 <template>
   <div class="@container flex flex-1 flex-col gap-3 p-4">
     <section :aria-label="t('group.sectionNames.participants')" class="flex flex-col gap-3">
+      <!-- With a single list, the name of the screen already says what it holds. -->
+      <h2 v-if="otherMembers.length > 0" class="font-semibold" data-test="participants-title">
+        {{ t("group.sectionNames.participants") }}
+      </h2>
       <ul class="flex flex-col">
         <li
           v-for="row in rows"
@@ -406,6 +411,8 @@
         </UButton>
       </UForm>
     </section>
+
+    <USeparator v-if="otherMembers.length > 0" data-test="members-separator" />
 
     <section v-if="otherMembers.length > 0" aria-labelledby="other-members-title" class="flex flex-col gap-1">
       <h2 id="other-members-title" class="font-semibold">{{ t("participants.otherMembers") }}</h2>
