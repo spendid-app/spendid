@@ -6,7 +6,7 @@ import { groupPageSchema } from "../../src/models/groups";
 import type { Group } from "../../src/models/groups";
 import { memberProfileListSchema } from "../../src/models/members";
 import type { MemberProfile } from "../../src/models/members";
-import { avatarPath } from "../../src/models/users";
+import { avatarUrlOf } from "../../src/models/users";
 import { API_PREFIX } from "../../src/utils/openapi";
 import { bearer, createAccountsApp, requestAs, signUpAccount } from "../support/accounts";
 import type { TestAccount } from "../support/accounts";
@@ -130,12 +130,33 @@ describe.each(DATABASE_KINDS)("members of a group on %s", (kind) => {
             userId: bruno.userId,
             participantId: participants.get(bruno.userId) ?? "",
             displayName: "Bruno",
-            avatarUrl: avatarPath(bruno.userId),
+            avatarUrl: avatarUrlOf(bruno.userId, "avatar-of-bruno.webp"),
           },
         ].toSorted((first, second) => first.userId.localeCompare(second.userId));
 
         expect(response.status).toBe(200);
         expect(memberProfileListSchema.parse(await response.json())).toEqual(expected);
+      } finally {
+        await setAvatarKey(bruno, null);
+      }
+    });
+
+    test("gives the photo of a member another address once it changes", async () => {
+      const { group } = await sharedGroup([bruno]);
+
+      async function photoOfBruno(): Promise<string | null | undefined> {
+        const profiles = memberProfileListSchema.parse(await (await listMembers(group.id, owner)).json());
+
+        return profiles.find(({ userId }) => userId === bruno.userId)?.avatarUrl;
+      }
+
+      try {
+        await setAvatarKey(bruno, "first.webp");
+        const first = await photoOfBruno();
+        await setAvatarKey(bruno, "second.webp");
+
+        expect(first).toBeString();
+        expect(await photoOfBruno()).not.toBe(first);
       } finally {
         await setAvatarKey(bruno, null);
       }

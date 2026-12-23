@@ -20,12 +20,13 @@ its group, which then moves to the top of the list of every member. Adding the d
 ## Decision
 
 `GET /v1/groups/:id/members` serves, to the members of the group only, each member account with the participant it is
-linked to, its display name and the path of its photo (`null` without one). It is a read outside the synchronization:
+linked to, its display name and the path of its photo (`null` without one). The path carries a version that changes
+with the photo, so that a client showing the former photo loads the new one. It is a read outside the synchronization:
 a change of display name or photo still writes no row of any group log.
 
 A client reads it when it shows the participants, and again when an account joins or leaves the group; the web client
-also reads it again when its window comes back. Without the server, a client shows the participants with the profiles
-it read last, or with colored initials and no account name.
+also reads it again when its window comes back and when its user changes their own name or photo. Without the server, a
+client shows the participants with the profiles it read last, or with colored initials and no account name.
 
 ## Consequences
 

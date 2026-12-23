@@ -23,7 +23,7 @@ const memberProfileSchema = z
     /** Participant of the group linked to the account. */
     participantId: z.uuid(),
     displayName: z.string().min(DISPLAY_NAME_LENGTH.min).max(DISPLAY_NAME_LENGTH.max),
-    /** Path of the profile photo on the server; `null` without one, when clients show initials instead. */
+    /** Path of the profile photo, another one for each photo; `null` without one, when clients show initials. */
     avatarUrl: z.string().nullable(),
   })
   .openapi("MemberProfile");

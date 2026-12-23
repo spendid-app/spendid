@@ -167,15 +167,25 @@ describe.each(DATABASE_KINDS)("profile photo routes on %s", (kind) => {
     expect(await readLog(database.db, group.id)).toEqual(logBefore);
   });
 
-  test("avatarUrl is null without a photo, the path of the photo once set, and null after its removal", async () => {
+  test("avatarUrl is null without a photo, another address for each photo, and null after its removal", async () => {
     const account = await newAccount();
 
     expect(await avatarUrlOf(account)).toBeNull();
 
     const put = await putAvatar(account, await photoWithGps("png", 26));
 
-    expect(userSchema.parse(await put.json()).avatarUrl).toBe(avatarPath(account.userId));
-    expect(await avatarUrlOf(account)).toBe(avatarPath(account.userId));
+    const first = userSchema.parse(await put.json()).avatarUrl ?? "";
+
+    expect(first).toStartWith(`${avatarPath(account.userId)}?version=`);
+    expect(first).not.toContain(await requireAvatarKey(database.db, account.userId));
+    expect(await avatarUrlOf(account)).toBe(first);
+
+    await putAvatar(account, await photoWithGps("png", 30));
+
+    const second = await avatarUrlOf(account);
+
+    expect(second).toStartWith(`${avatarPath(account.userId)}?version=`);
+    expect(second).not.toBe(first);
 
     await requestAs(app, "DELETE", AVATAR_PATH, account.token);
 

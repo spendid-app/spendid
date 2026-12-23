@@ -2,7 +2,7 @@ import type { MemberRole } from "@spendid/shared";
 import type { Executor } from "../db/schema";
 import type { MemberProfile } from "../models/members";
 import type { MemberAccount, MemberGroup, MemberLink, Membership } from "../models/memberships";
-import { avatarPath } from "../models/users";
+import { avatarUrlOf } from "../models/users";
 import type { IdRange } from "../models/snapshot";
 import type { EpochMs } from "../utils/time";
 
@@ -250,7 +250,7 @@ export async function listMemberProfiles(executor: Executor, groupId: string): P
     userId: row.user_id,
     participantId: row.participant_id,
     displayName: row.display_name,
-    avatarUrl: row.avatar_key === null ? null : avatarPath(row.user_id),
+    avatarUrl: avatarUrlOf(row.user_id, row.avatar_key),
   }));
 }
 
