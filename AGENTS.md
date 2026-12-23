@@ -16,6 +16,7 @@ Run from the repository root; the other scripts are in `package.json`.
 - `bun install --frozen-lockfile`, `bun run format`.
 - `bun run check`: the exit gate, the same locally and in CI (lint, format, types, knip, repository checks).
 - `bun run db:test:up` (Docker), then `bun run test:scripts` and `bun run test`.
+- `bun run test:e2e`: the journeys of the web client in Chromium (`packages/e2e/AGENTS.md`), after `bun run db:test:up`.
 - `bun run client:generate` after an API change.
 - Dart packages: `fvm flutter pub get` at the root, then `fvm flutter analyze`, `fvm flutter test` (`fvm dart test` without Flutter) and `fvm dart format --set-exit-if-changed .` in each. oxlint and oxfmt do not cover them. `.fvmrc` and `environment.flutter` of `pubspec.yaml` pin the same version.
 

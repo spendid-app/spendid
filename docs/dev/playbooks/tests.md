@@ -20,6 +20,7 @@ Follow it for every change that adds or fixes a behavior: it says where the test
 | Route, service or repository of the server    | `packages/server/tests/<domain>/<resource>.test.ts`; database code in `packages/server/tests/db/` | `bun run test:server`                                     |
 | Error handling of the server                  | `packages/server/tests/http/errors.test.ts`                                                       | `bun run test:server`                                     |
 | Component, page or store of the web client    | `packages/web/src/__tests__/<domain>/<Name>.test.ts`                                              | `bun run test:web`                                        |
+| Journey across the web client and the server  | `packages/e2e/journeys/`; its odd and rare cases in `packages/e2e/rules/`                         | `bun run test:e2e`                                        |
 | Algorithm of `core_dart`                      | `packages/core_dart/test/`                                                                        | `fvm dart test` in `packages/core_dart`                   |
 | Generated TypeScript client up to date        | `packages/client/tests/`                                                                          | `bun run --filter @spendid/client test`                   |
 | Hand-written code of `client_dart`            | `packages/client_dart/test/`                                                                      | `fvm dart test` in `packages/client_dart`                 |
@@ -75,6 +76,16 @@ Follow it for every change that adds or fixes a behavior: it says where the test
    ```
 
    `bun run db:test:up` starts PostgreSQL 19 on port 5433 (Docker) and waits for it; it keeps running until `bun run db:test:down`. To use another server, set `TEST_DATABASE_URL` (`postgres://user:password@host:port/<name>_test`, a user allowed to create databases). Dart packages: `fvm flutter test` (`mobile`) or `fvm dart test` (`core_dart`, `client_dart`) in each package folder.
+
+   The journeys of the web client run on their own, in Chromium against real servers and the same PostgreSQL. They are slow: run the files that the change concerns, then all of them when it crosses several screens.
+
+   ```sh
+   bun run test:e2e:install
+   bun run test:e2e
+   bun run test:e2e rules.sign-in --project desktop
+   ```
+
+   `test:e2e:install` downloads Chromium, once. `test:e2e` builds the web client, then starts its servers, each on a new database, and stops them at the end. What follows goes to Playwright: a filter on the path of the files, a project (`desktop` or `phone`). `packages/e2e/AGENTS.md` says how the journeys are written.
 
 8. A change to `packages/core`, `packages/shared` or `packages/fixtures` also runs the mutation tests (Linux, macOS or WSL; CI runs them on each such change). Every mutant must be killed:
 
