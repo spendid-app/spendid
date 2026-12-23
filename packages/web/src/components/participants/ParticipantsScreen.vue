@@ -226,8 +226,8 @@
             <MemberAvatar
               v-if="row.userId !== null"
               :user-id="row.userId"
-              :name="profiles.get(row.userId)?.displayName ?? row.participant.name"
-              :src="profiles.get(row.userId)?.avatarUrl"
+              :name="row.participant.name"
+              :profile="profiles.get(row.userId)"
             />
             <!-- Keeps the names in line with those of the participants linked to an account. -->
             <span v-else class="size-8 shrink-0" aria-hidden="true" />

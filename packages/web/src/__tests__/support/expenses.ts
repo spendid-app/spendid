@@ -15,9 +15,10 @@ export const CHLOE: Participant = participant(3, "Chloé");
 /** A participant who left the group, archived. */
 export const DAN: Participant = { ...participant(4, "Dan"), archived: true };
 
-/* Accounts of Ana and Ben; Chloé has none. */
+/* Accounts of Ana and Ben; Chloé has none in the group until she joins. */
 export const ANA_USER = idOf("bbbb", 1);
 export const BEN_USER = idOf("bbbb", 2);
+export const CHLOE_USER = idOf("bbbb", 3);
 
 export const RESTAURANT: Category = { id: idOf("cccc", 1), name: "Restaurant", icon: "🍽️", position: 0, rev: 1 };
 
