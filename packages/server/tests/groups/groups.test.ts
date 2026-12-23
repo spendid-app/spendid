@@ -98,6 +98,7 @@ describe.each(DATABASE_KINDS)("group creation and reads on %s", (kind) => {
       expect(response.status).toBe(201);
       expect(group).toEqual({
         id: body.id,
+        userId: alice.userId,
         title: body.title,
         description: "Four days in May",
         icon: "🏖️",

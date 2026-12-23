@@ -148,6 +148,21 @@ export async function swapAvatarKey(
 }
 
 /**
+ * Reads the display names of accounts.
+ *
+ * @returns The name of each account that exists, by account.
+ */
+export async function readDisplayNames(executor: Executor, userIds: readonly string[]): Promise<Map<string, string>> {
+  if (userIds.length === 0) {
+    return new Map();
+  }
+
+  const rows = await executor.selectFrom("users").select(["id", "display_name"]).where("id", "in", userIds).execute();
+
+  return new Map(rows.map((row) => [row.id, row.display_name]));
+}
+
+/**
  * Lists the accounts whose deletion was requested at or before a time.
  *
  * @param requestedBefore - Latest time of a request that is due, in milliseconds since the epoch.

@@ -71,6 +71,7 @@ describe("responses of a later server", () => {
           entityId: ID,
           op: "resolve",
           actor: { id: ID, name: LONG_TITLE },
+          member: { id: null, name: "Eve" },
           participants: [],
           summary: { mentionIds: [ID] },
           at: "2026-05-01T10:00:00.000Z",
@@ -85,6 +86,7 @@ describe("responses of a later server", () => {
   test("a page of the groups decodes with a summary beyond today's values, and without a newest entry", () => {
     const group = {
       id: ID,
+      userId: ID,
       title: LONG_TITLE,
       description: null,
       icon: null,
@@ -111,6 +113,7 @@ describe("responses of a later server", () => {
               entityId: ID,
               op: "resolve",
               actor: null,
+              member: null,
               participants: [],
               summary: {},
               at: "2026-05-01T10:00:00.000Z",
@@ -120,7 +123,7 @@ describe("responses of a later server", () => {
         {
           ...group,
           summary: {
-            balanceMinor: "0",
+            balanceMinor: null,
             totalSpentMinor: "0",
             activeParticipantCount: 0,
             activeParticipants: [],

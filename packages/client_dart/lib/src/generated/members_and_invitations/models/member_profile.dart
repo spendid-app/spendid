@@ -10,12 +10,15 @@ class MemberProfile {
   });
 
   factory MemberProfile.fromJson(Map<String, Object?> json) {
+    if (!json.containsKey("participantId")) {
+      throw ArgumentError("Missing required property: participantId");
+    }
     if (!json.containsKey("avatarUrl")) {
       throw ArgumentError("Missing required property: avatarUrl");
     }
     return MemberProfile(
       userId: json["userId"] as String,
-      participantId: json["participantId"] as String,
+      participantId: json["participantId"] as String?,
       displayName: json["displayName"] as String,
       avatarUrl: json["avatarUrl"] as String?,
       additionalProperties: {
@@ -27,7 +30,7 @@ class MemberProfile {
 
   final String userId;
 
-  final String participantId;
+  final String? participantId;
 
   final String displayName;
 

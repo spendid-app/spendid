@@ -103,7 +103,8 @@ type ParticipantsTable = {
 
 type MembershipsTable = {
   group_id: string;
-  participant_id: string;
+  /** Participant linked to the member, `null` for a member who is none of the participants. */
+  participant_id: string | null;
   user_id: string;
   role: Generated<MemberRole>;
   joined_at: number;

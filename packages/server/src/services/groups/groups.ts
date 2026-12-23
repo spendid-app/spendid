@@ -48,12 +48,7 @@ export async function listGroups(
     const groups = await listMemberGroups(trx, userId, { after: query.cursor, limit: query.limit + 1 });
     const { items, hasMore } = cutPage(groups, query.limit);
     const last = items.at(-1);
-    const summaryOf = await readGroupSummaries(
-      trx,
-      userId,
-      items.map((group) => group.id),
-      known,
-    );
+    const summaryOf = await readGroupSummaries(trx, userId, items, known);
 
     log.debug("A page of the groups of an account is read.", { userId, groups: items.length });
 

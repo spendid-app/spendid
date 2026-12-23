@@ -13,8 +13,8 @@ import type { Balances } from "../../src/models/balances";
 import { groupExportSchema } from "../../src/models/group-export";
 import type { GroupExport } from "../../src/models/group-export";
 import { maxGroupImportBytes } from "../../src/models/group-import-size";
-import { groupSchema } from "../../src/models/groups";
-import type { Group } from "../../src/models/groups";
+import { linkedGroupSchema } from "../support/group-api";
+import type { LinkedGroup } from "../support/group-api";
 import type { SnapshotPage } from "../../src/models/snapshot";
 import { countCategories } from "../../src/repositories/category-reads";
 import { insertCategories } from "../../src/repositories/category-writes";
@@ -96,7 +96,7 @@ function identifiersOf(groupId: string, pages: readonly SnapshotPage[]): Set<str
     ...pages.flatMap((page) => [
       ...page.participants.map(({ id }) => id),
       ...page.categories.map(({ id }) => id),
-      ...page.memberships.map(({ participantId }) => participantId),
+      ...page.memberships.flatMap(({ participantId }) => participantId ?? []),
       ...page.expenses.map(({ id }) => id),
     ]),
   ]);
@@ -140,12 +140,12 @@ describe.each(DATABASE_KINDS)("group import on %s", (kind) => {
     return await requestAs(app, "POST", IMPORT_PATH, account.token, body);
   }
 
-  async function importAs(body: ImportBody, account: TestAccount = importer): Promise<Group> {
+  async function importAs(body: ImportBody, account: TestAccount = importer): Promise<LinkedGroup> {
     const response = await postImport(body, account);
 
     expect(response.status).toBe(201);
 
-    return groupSchema.parse(await response.json());
+    return linkedGroupSchema.parse(await response.json());
   }
 
   async function participantNames(account: TestAccount, groupId: string): Promise<Map<string, string>> {

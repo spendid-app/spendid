@@ -3,7 +3,7 @@ import type { OpenAPIHono } from "@hono/zod-openapi";
 import { migrateToLatest } from "../../src/db/migrator";
 import { categoryListSchema } from "../../src/models/categories";
 import type { Category } from "../../src/models/categories";
-import type { Group } from "../../src/models/groups";
+import type { LinkedGroup } from "../support/group-api";
 import { participantListSchema } from "../../src/models/participants";
 import type { Participant } from "../../src/models/participants";
 import { bearer, createAccountsApp, signUpAccount } from "../support/accounts";
@@ -21,7 +21,7 @@ describe.each(DATABASE_KINDS)("reads of the participants and categories of a gro
   let database: TestDatabase;
   let app: OpenAPIHono;
   let owner: TestAccount;
-  let group: Group;
+  let group: LinkedGroup;
   let memberParticipantId: string;
   let archivedId: string;
 

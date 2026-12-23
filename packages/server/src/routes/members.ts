@@ -2,7 +2,13 @@ import { API_TAGS } from "../utils/openapi";
 import type { OpenAPIHono } from "@hono/zod-openapi";
 import type { GroupEnv } from "../middlewares/membership";
 import { groupParamsSchema } from "../models/groups";
-import { memberParamsSchema, memberProfileListSchema, ownershipTransferSchema } from "../models/members";
+import {
+  memberParamsSchema,
+  memberParticipantSchema,
+  memberProfileListSchema,
+  ownershipTransferSchema,
+} from "../models/members";
+import { changeMemberParticipant } from "../services/groups/member-participant";
 import { leaveGroup, readMemberProfiles, removeMember, transferOwnership } from "../services/groups/members";
 import { createRouter } from "../utils/router";
 import { defineRoute } from "./route-policy";
@@ -17,7 +23,7 @@ const listMembersRoute = defineRoute(
     path: "/groups/{groupId}/members",
     summary: "List members",
     description:
-      "Member accounts of the group, with the participant each is linked to, its display name and its profile photo. " +
+      "Member accounts of the group, with the participant each is linked to, if any, its display name and its profile photo. " +
       "Outside the group log: a change of display name or photo shows here only, so clients read it again.",
     tags: [API_TAGS.members.name],
     request: { params: groupParamsSchema },
@@ -46,6 +52,46 @@ const leaveRoute = defineRoute(
         "The owner cannot leave while other members remain; ownership must pass first (code " +
           "ownership_transfer_required).",
       ),
+    },
+  },
+);
+
+const linkParticipantRoute = defineRoute(
+  { access: "member" },
+  {
+    method: "put",
+    operationId: "linkParticipant",
+    path: "/groups/{groupId}/members/me/participant",
+    summary: "Link myself to a participant",
+    description:
+      "Link the current user to an active participant that no account is linked to, in place of the one they were " +
+      "linked to if any, which stays in the group.",
+    tags: [API_TAGS.members.name],
+    request: {
+      params: groupParamsSchema,
+      body: { required: true, content: { "application/json": { schema: memberParticipantSchema } } },
+    },
+    responses: {
+      204: { description: "Linked; a link that already stood changes nothing." },
+      400: errorResponse("The body is invalid, or the participant is not in the group (code invalid_request)."),
+      409: errorResponse("The participant is archived or already linked to an account (code participant_taken)."),
+    },
+  },
+);
+
+const unlinkParticipantRoute = defineRoute(
+  { access: "member" },
+  {
+    method: "delete",
+    operationId: "unlinkParticipant",
+    path: "/groups/{groupId}/members/me/participant",
+    summary: "Unlink myself from my participant",
+    description:
+      "Unlink the current user from their participant: they stay a member, and are none of the participants.",
+    tags: [API_TAGS.members.name],
+    request: { params: groupParamsSchema },
+    responses: {
+      204: { description: "Unlinked; the participant stays in the group, with its expenses and its balance." },
     },
   },
 );
@@ -90,7 +136,7 @@ const removeMemberRoute = defineRoute(
 );
 
 /**
- * Creates the routes of the members of a group: their list, leave, transfer and removal.
+ * Creates the routes of the members of a group: their list, their participant, leave, transfer and removal.
  *
  * They are online only, outside the mutations of the group. Each write writes its rows of the group log.
  */
@@ -103,6 +149,18 @@ export function createMembersRouter(dependencies: GroupsRouterDependencies): Ope
     })
     .openapi(leaveRoute, async function handleLeave(c) {
       await leaveGroup(db, c.var.membership, now(), onGroupLogAdvanced);
+
+      return c.body(null, 204);
+    })
+    .openapi(linkParticipantRoute, async function handleLinkParticipant(c) {
+      const { participantId } = c.req.valid("json");
+
+      await changeMemberParticipant(db, c.var.membership, participantId, now(), onGroupLogAdvanced);
+
+      return c.body(null, 204);
+    })
+    .openapi(unlinkParticipantRoute, async function handleUnlinkParticipant(c) {
+      await changeMemberParticipant(db, c.var.membership, null, now(), onGroupLogAdvanced);
 
       return c.body(null, 204);
     })

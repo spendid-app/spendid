@@ -3,7 +3,7 @@ import type { OpenAPIHono } from "@hono/zod-openapi";
 import { migrateToLatest } from "../../src/db/migrator";
 import type { ActivityEntry } from "../../src/models/activity";
 import { groupPageSchema } from "../../src/models/groups";
-import type { Group } from "../../src/models/groups";
+import type { LinkedGroup } from "../support/group-api";
 import { memberProfileListSchema } from "../../src/models/members";
 import type { MemberProfile } from "../../src/models/members";
 import { avatarUrlOf } from "../../src/models/users";
@@ -24,7 +24,7 @@ const nextId = fixedIdSequence();
 
 /** Group of the owner that other accounts joined, each with a participant of its own. */
 type SharedGroup = {
-  readonly group: Group;
+  readonly group: LinkedGroup;
   /** Participant of each member, by account. */
   readonly participants: ReadonlyMap<string, string>;
 };

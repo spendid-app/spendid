@@ -19,25 +19,49 @@ const activityParticipantSchema = participantSchema.pick({ id: true, name: true 
 
 export type ActivityParticipant = z.infer<typeof activityParticipantSchema>;
 
+/** Someone behind an entry of the activity: a participant, or a member who was none of the participants then. */
+const activityPersonSchema = z
+  .object({
+    /** Participant, `null` for an account that was linked to none. */
+    id: z.uuid().nullable(),
+    /** Name of the participant, or display name of the account without one, as it stands at the time of the read. */
+    name: z.string(),
+  })
+  .openapi("ActivityPerson");
+
+export type ActivityPerson = z.infer<typeof activityPersonSchema>;
+
 /** One entry of the activity of a group: what a write did, by whom, without the state of its entity. */
 export const activityEntrySchema = z
   .object({
     seq: z.int().min(1),
     entity: z.enum(CHANGE_ENTITIES),
-    /** Entity of the entry; for a membership, the participant of the account, never the account itself. */
-    entityId: z.uuid(),
+    /**
+     * Entity of the entry; for a membership, the participant of the account, never the account itself.
+     *
+     * `null` for the membership of an account linked to no participant.
+     */
+    entityId: z.uuid().nullable(),
     op: z.enum(CHANGE_OPS),
     /**
-     * Participant the account behind the write was linked to then.
+     * Participant the account behind the write was linked to then, or the account itself when it was linked to none.
      *
-     * `null` for a job, or for a participant deleted since. An account that left the group or was deleted since still
-     * reads as the participant it was linked to, under the name that participant has now.
+     * `null` for a job, for a participant deleted since, or for an account without a participant deleted since. An
+     * account that left the group or was deleted since still reads as the participant it was linked to, under the name
+     * that participant has now.
      */
-    actor: activityParticipantSchema.nullable(),
+    actor: z.union([activityPersonSchema, z.null()]),
+    /**
+     * Whose membership an entry about a membership is, named as `actor` is.
+     *
+     * `null` for an entry about anything else, or for someone deleted since.
+     */
+    member: z.union([activityPersonSchema, z.null()]),
     /**
      * Participants that the summary names, and the participant of a participant entry, each once.
      *
-     * The summary names them in `participantId`, `payerId`, `payeeId` and `payerIds`; one deleted since is left out.
+     * The summary names them in `participantId`, `previousParticipantId`, `payerId`, `payeeId` and `payerIds`; one
+     * deleted since is left out.
      */
     participants: z.array(activityParticipantSchema),
     /**

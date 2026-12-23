@@ -3,6 +3,7 @@
 import '../../groups/models/activity_entry_entity.dart';
 import '../../groups/models/activity_entry_op.dart';
 import '../../groups/models/activity_participant.dart';
+import '../../groups/models/activity_person.dart';
 import 'recent_activity_group.dart';
 
 class RecentActivityEntry {
@@ -12,6 +13,7 @@ class RecentActivityEntry {
     required this.entityId,
     required this.op,
     required this.actor,
+    required this.member,
     required this.participants,
     required this.summary,
     required this.at,
@@ -20,17 +22,24 @@ class RecentActivityEntry {
   });
 
   factory RecentActivityEntry.fromJson(Map<String, Object?> json) {
+    if (!json.containsKey("entityId")) {
+      throw ArgumentError("Missing required property: entityId");
+    }
     if (!json.containsKey("actor")) {
       throw ArgumentError("Missing required property: actor");
+    }
+    if (!json.containsKey("member")) {
+      throw ArgumentError("Missing required property: member");
     }
     return RecentActivityEntry(
       seq: _readJsonInteger(json["seq"]),
       entity: ActivityEntryEntity.fromJson(json["entity"]),
-      entityId: json["entityId"] as String,
+      entityId: json["entityId"] as String?,
       op: ActivityEntryOp.fromJson(json["op"]),
-      actor: json["actor"] == null ? null : ActivityParticipant.fromJson(json["actor"] as Map<String, Object?>),
+      actor: json["actor"] == null ? null : ActivityPerson.fromJson(json["actor"] as Map<String, Object?>),
+      member: json["member"] == null ? null : ActivityPerson.fromJson(json["member"] as Map<String, Object?>),
       participants: (json["participants"] as List<Object?>)
-          .map((item) => item == null ? null : ActivityParticipant.fromJson(item as Map<String, Object?>))
+          .map((item) => ActivityParticipant.fromJson(item as Map<String, Object?>))
           .toList(),
       summary: (json["summary"] as Map<String, Object?>).map((key, item) => MapEntry(key, item)),
       at: DateTime.parse(json["at"] as String).toUtc(),
@@ -46,13 +55,15 @@ class RecentActivityEntry {
 
   final ActivityEntryEntity entity;
 
-  final String entityId;
+  final String? entityId;
 
   final ActivityEntryOp op;
 
-  final ActivityParticipant? actor;
+  final ActivityPerson? actor;
 
-  final List<ActivityParticipant?> participants;
+  final ActivityPerson? member;
+
+  final List<ActivityParticipant> participants;
 
   final Map<String, Object?> summary;
 
@@ -66,6 +77,7 @@ class RecentActivityEntry {
     "entityId",
     "op",
     "actor",
+    "member",
     "participants",
     "summary",
     "at",
@@ -82,7 +94,8 @@ class RecentActivityEntry {
     "entityId": this.entityId,
     "op": this.op.toJson(),
     "actor": this.actor?.toJson(),
-    "participants": this.participants.map((item) => item?.toJson()).toList(),
+    "member": this.member?.toJson(),
+    "participants": this.participants.map((item) => item.toJson()).toList(),
     "summary": this.summary.map((key, item) => MapEntry(key, item)),
     "at": this.at.toUtc().toIso8601String(),
     "group": this.group.toJson(),

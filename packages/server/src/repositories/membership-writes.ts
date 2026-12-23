@@ -2,11 +2,11 @@ import type { MemberRole } from "@spendid/shared";
 import type { Executor } from "../db/schema";
 import type { EpochMs } from "../utils/time";
 
-/** Membership to insert: an account linked to a participant of a group. */
+/** Membership to insert: an account, linked to a participant of the group or to none. */
 export type NewMembership = {
   readonly groupId: string;
   readonly userId: string;
-  readonly participantId: string;
+  readonly participantId: string | null;
   readonly role: MemberRole;
   readonly joinedAt: EpochMs;
 };
@@ -35,6 +35,25 @@ export async function setMemberRole(
   await executor
     .updateTable("memberships")
     .set({ role })
+    .where("group_id", "=", groupId)
+    .where("user_id", "=", userId)
+    .execute();
+}
+
+/**
+ * Links a member of a group to another of its participants, or to none.
+ *
+ * @param participantId - Participant that no other account is linked to, `null` to unlink the member.
+ */
+export async function setMemberParticipant(
+  executor: Executor,
+  groupId: string,
+  userId: string,
+  participantId: string | null,
+): Promise<void> {
+  await executor
+    .updateTable("memberships")
+    .set({ participant_id: participantId })
     .where("group_id", "=", groupId)
     .where("user_id", "=", userId)
     .execute();

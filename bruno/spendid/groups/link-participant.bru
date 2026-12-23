@@ -1,0 +1,29 @@
+meta {
+  name: Link myself to a participant
+  type: http
+  seq: 15
+}
+
+put {
+  url: {{baseUrl}}/v1/groups/{{groupId}}/members/me/participant
+  body: json
+  auth: bearer
+}
+
+headers {
+  Origin: {{baseUrl}}
+}
+
+auth:bearer {
+  token: {{token}}
+}
+
+body:json {
+  {
+    "participantId": "{{participantId}}"
+  }
+}
+
+docs {
+  Set participantId to an active participant of the group that no account is linked to; otherwise 409 participant_taken.
+}

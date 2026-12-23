@@ -52,7 +52,7 @@ void main() {
       final page = ActivityPage.fromJson(
         decodeObject(
           '{"entries":[{"seq":2,"entity":"comment","entityId":"$id","op":"resolve",'
-          '"actor":{"id":"$id","name":"${'n' * 500}"},"participants":[],'
+          '"actor":{"id":"$id","name":"${'n' * 500}"},"member":{"id":null,"name":"Eve"},"participants":[],'
           '"summary":{"mentionIds":["$id"]},"at":"2026-05-01T10:00:00.000Z"}],"nextBefore":2}',
         ),
       );
@@ -61,31 +61,34 @@ void main() {
       expect(entry.entity, const ActivityEntryEntityUnknown('comment'));
       expect(entry.op, const ActivityEntryOpUnknown('resolve'));
       expect(entry.actor?.name, hasLength(500));
+      expect(entry.member?.id, isNull);
+      expect(entry.member?.name, 'Eve');
       expect(entry.summary['mentionIds'], [id]);
       expect(page.nextBefore, 2);
     });
 
     test('a page of the groups decodes with a summary beyond the values of today, and without a newest entry', () {
       const group =
-          '"id":"$id","title":"Trip","description":null,"icon":null,"currencyCode":"EUR","role":"auditor",'
+          '"id":"$id","userId":"$id","title":"Trip","description":null,"icon":null,"currencyCode":"EUR","role":"auditor",'
           '"archived":false,"participantId":"$id","invitationToken":"token","changeSeq":2,"rev":1';
       final page = GroupPage.fromJson(
         decodeObject(
           '{"items":[{$group,"summary":{"balanceMinor":"-9007199254740993","totalSpentMinor":"9007199254740993",'
           '"activeParticipantCount":7,"activeParticipants":[${List.filled(7, '{"id":"$id","name":"${'n' * 500}"}').join(',')}],'
-          '"latestActivity":{"seq":2,"entity":"comment","entityId":"$id","op":"resolve","actor":null,'
+          '"latestActivity":{"seq":2,"entity":"comment","entityId":"$id","op":"resolve","actor":null,"member":null,'
           '"participants":[],"summary":{},"at":"2026-05-01T10:00:00.000Z"}}},'
-          '{$group,"summary":{"balanceMinor":"0","totalSpentMinor":"0","activeParticipantCount":0,'
+          '{$group,"summary":{"balanceMinor":null,"totalSpentMinor":"0","activeParticipantCount":0,'
           '"activeParticipants":[],"latestActivity":null}}],"nextCursor":null}',
         ),
       );
       final [first, second] = page.items;
 
       expect(first.role, const GroupRoleUnknown('auditor'));
-      expect(first.summary.balanceMinor.value, '-9007199254740993');
+      expect(first.summary.balanceMinor?.value, '-9007199254740993');
       expect(first.summary.totalSpentMinor.value, '9007199254740993');
       expect(first.summary.activeParticipants, hasLength(7));
       expect(first.summary.latestActivity?.entity, const ActivityEntryEntityUnknown('comment'));
+      expect(second.summary.balanceMinor, isNull);
       expect(second.summary.latestActivity, isNull);
     });
 

@@ -23,8 +23,8 @@ type MutationFields<Type extends MutationInput["type"]> = Omit<Extract<MutationI
 export type BatchGroup = {
   readonly groupId: string;
   readonly aliceId: string;
-  /** Membership of the member, as the membership check reads it. */
-  readonly membership: GroupMembership;
+  /** Membership of the member, as the membership check reads it, linked to a participant. */
+  readonly membership: GroupMembership & { readonly participantId: string };
 };
 
 /** Number of a log row that the listener of the group log was told about, with its group. */

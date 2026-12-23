@@ -4,7 +4,12 @@ import type { MemberRole } from "@spendid/shared";
 
 /** Member account of a group as the clients read it: the account, the participant linked to it and its role. */
 export const membershipSchema = z
-  .object({ userId: z.uuid(), participantId: z.uuid(), role: z.enum(MEMBER_ROLES) })
+  .object({
+    userId: z.uuid(),
+    /** Participant linked to the account, `null` for a member who is none of the participants. */
+    participantId: z.uuid().nullable(),
+    role: z.enum(MEMBER_ROLES),
+  })
   .openapi("Membership");
 
 export type Membership = z.infer<typeof membershipSchema>;
@@ -22,18 +27,18 @@ export type GroupMembership = {
   readonly userId: string;
   readonly group: MemberGroup;
   readonly role: MemberRole;
-  /** Participant of the group linked to the account. */
-  readonly participantId: string;
+  /** Participant of the group linked to the account, `null` when it is none of them. */
+  readonly participantId: string | null;
 };
 
 /** Role and participant of a member of a group. */
 export type MemberLink = {
   readonly role: MemberRole;
-  readonly participantId: string;
+  readonly participantId: string | null;
 };
 
-/** Account of a member of a group and the participant linked to it. */
+/** Account of a member of a group and the participant linked to it, if any. */
 export type MemberAccount = {
   readonly userId: string;
-  readonly participantId: string;
+  readonly participantId: string | null;
 };

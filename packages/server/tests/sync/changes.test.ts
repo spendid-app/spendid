@@ -2,7 +2,7 @@ import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { z } from "@hono/zod-openapi";
 import type { OpenAPIHono } from "@hono/zod-openapi";
 import { migrateToLatest } from "../../src/db/migrator";
-import type { Group } from "../../src/models/groups";
+import type { LinkedGroup } from "../support/group-api";
 import { API_PREFIX, OPENAPI_DOC_PATH } from "../../src/utils/openapi";
 import { createAccountsApp, requestAs, signUpAccount } from "../support/accounts";
 import type { TestAccount } from "../support/accounts";
@@ -47,7 +47,7 @@ describe.each(DATABASE_KINDS)("changes route on %s", (kind) => {
   let owner: TestAccount;
   let member: TestAccount;
 
-  async function newGroup(): Promise<Group> {
+  async function newGroup(): Promise<LinkedGroup> {
     const [group] = await ownerGroup(app, database.db, owner, nextId());
 
     return group;

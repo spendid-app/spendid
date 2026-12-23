@@ -1,0 +1,23 @@
+meta {
+  name: Unlink myself from my participant
+  type: http
+  seq: 16
+}
+
+delete {
+  url: {{baseUrl}}/v1/groups/{{groupId}}/members/me/participant
+  body: none
+  auth: bearer
+}
+
+headers {
+  Origin: {{baseUrl}}
+}
+
+auth:bearer {
+  token: {{token}}
+}
+
+docs {
+  The account stays a member of the group and is none of its participants; the participant stays, with its balance.
+}

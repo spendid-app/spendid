@@ -34,6 +34,8 @@ export const groupCreateSchema = z
     description: descriptionSchema.nullable().default(null),
     icon: iconSchema.nullable().default(null),
     currencyCode: currencyCodeSchema,
+    /** Whether the creator is none of the participants; left out, a participant named after them is created. */
+    withoutParticipant: z.boolean().optional(),
   })
   .openapi("GroupCreate");
 
@@ -43,6 +45,8 @@ export type GroupCreate = z.infer<typeof groupCreateSchema>;
 export const groupSchema = z
   .object({
     id: z.uuid(),
+    /** Account of the member who reads the group, by which a client finds its own membership. */
+    userId: z.uuid(),
     title: z.string().min(GROUP_TITLE_LENGTH.min).max(GROUP_TITLE_LENGTH.max),
     description: z.string().max(DESCRIPTION_LENGTH.max).nullable(),
     icon: z.string().max(ICON_MAX_LENGTH).nullable(),
@@ -50,8 +54,8 @@ export const groupSchema = z
     role: z.enum(MEMBER_ROLES).openapi("GroupRole"),
     /** Whether the member archived the group for themselves only. */
     archived: z.boolean(),
-    /** Participant of the group linked to the member. */
-    participantId: z.uuid(),
+    /** Participant of the group linked to the member, `null` when they are none of them. */
+    participantId: z.uuid().nullable(),
     /** Token of the current invitation link, which every member may share; only the owner regenerates it. */
     invitationToken: z.string(),
     /** Number of the last entry of the group log. */
@@ -71,8 +75,12 @@ const groupSummaryParticipantSchema = participantSchema
 /** What the list of the groups shows of each group, read when the list is: never part of the synchronized group. */
 const groupSummarySchema = z
   .object({
-    /** Balance of the participant of the member, as the balances of the group give it, `0` without a live expense. */
-    balanceMinor: signedAggregateMinorUnitsSchema,
+    /**
+     * Balance of the participant of the member, as the balances of the group give it, `0` without a live expense.
+     *
+     * `null` for a member who is none of the participants.
+     */
+    balanceMinor: z.union([signedAggregateMinorUnitsSchema, z.null()]),
     /** Sum of the amounts of the live expenses, reimbursements left out. */
     totalSpentMinor: totalMinorUnitsSchema,
     /** Number of the participants that are not archived. */

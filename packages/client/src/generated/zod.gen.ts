@@ -217,7 +217,7 @@ export const zGroupExport = z.object({
 export const zExportedMembership = z.object({
     role: z.enum(['owner', 'member']).or(z.string()),
     archived: z.boolean(),
-    participantId: z.uuid(),
+    participantId: z.uuid().nullable(),
     joinedAt: z.iso.datetime(),
     export: zGroupExport
 });
@@ -241,10 +241,15 @@ export const zGroupSummaryParticipant = z.object({
     name: z.string()
 });
 
+export const zActivityPerson = z.object({
+    id: z.uuid().nullable(),
+    name: z.string()
+});
+
 export const zActivityParticipant = z.object({
     id: z.uuid(),
     name: z.string()
-}).nullable();
+});
 
 export const zActivityEntry = z.object({
     seq: z.int(),
@@ -256,16 +261,17 @@ export const zActivityEntry = z.object({
         'membership',
         'media'
     ]).or(z.string()),
-    entityId: z.uuid(),
+    entityId: z.uuid().nullable(),
     op: z.enum(['upsert', 'delete']).or(z.string()),
-    actor: zActivityParticipant,
+    actor: zActivityPerson.nullable(),
+    member: zActivityPerson.nullable(),
     participants: z.array(zActivityParticipant),
     summary: z.record(z.string(), z.unknown()),
     at: z.iso.datetime()
 });
 
 export const zGroupSummary = z.object({
-    balanceMinor: zSignedAggregateMinorUnits,
+    balanceMinor: zSignedAggregateMinorUnits.nullable(),
     totalSpentMinor: zTotalMinorUnits,
     activeParticipantCount: z.int(),
     activeParticipants: z.array(zGroupSummaryParticipant),
@@ -274,13 +280,14 @@ export const zGroupSummary = z.object({
 
 export const zGroup = z.object({
     id: z.uuid(),
+    userId: z.uuid(),
     title: z.string(),
     description: z.string().nullable(),
     icon: z.string().nullable(),
     currencyCode: z.string().regex(/^[A-Z]{3}$/),
     role: zGroupRole,
     archived: z.boolean(),
-    participantId: z.uuid(),
+    participantId: z.uuid().nullable(),
     invitationToken: z.string(),
     changeSeq: z.int(),
     rev: z.int()
@@ -300,13 +307,15 @@ export const zGroupCreate = z.object({
     title: z.string().min(1).max(80),
     description: z.string().min(1).max(1024).nullish().default(null),
     icon: z.string().min(1).max(32).nullish().default(null),
-    currencyCode: zCurrencyCode
+    currencyCode: zCurrencyCode,
+    withoutParticipant: z.boolean().optional()
 });
 
 export const zGroupImport = z.object({
     export: zGroupExport,
     participantId: z.uuid().optional(),
-    newParticipantName: z.string().min(1).max(60).optional()
+    newParticipantName: z.string().min(1).max(60).optional(),
+    withoutParticipant: z.boolean().optional()
 });
 
 export const zInvitationToken = z.object({
@@ -315,9 +324,13 @@ export const zInvitationToken = z.object({
 
 export const zMemberProfile = z.object({
     userId: z.uuid(),
-    participantId: z.uuid(),
+    participantId: z.uuid().nullable(),
     displayName: z.string(),
     avatarUrl: z.string().nullable()
+});
+
+export const zMemberParticipant = z.object({
+    participantId: z.uuid()
 });
 
 export const zOwnershipTransfer = z.object({
@@ -387,7 +400,7 @@ export const zExpense = z.object({
 
 export const zMembership = z.object({
     userId: z.uuid(),
-    participantId: z.uuid(),
+    participantId: z.uuid().nullable(),
     role: z.enum(['owner', 'member']).or(z.string())
 });
 
@@ -555,7 +568,8 @@ export const zInvitationPreview = z.object({
 
 export const zInvitationJoin = z.object({
     participantId: z.uuid().optional(),
-    newParticipantName: z.string().min(1).max(60).optional()
+    newParticipantName: z.string().min(1).max(60).optional(),
+    withoutParticipant: z.boolean().optional()
 });
 
 export const zServerInfo = z.object({
@@ -821,6 +835,26 @@ export const zLeaveGroupPath = z.object({
  * Left; the participant stays in the group, linked to no account.
  */
 export const zLeaveGroupResponse = z.void();
+
+export const zUnlinkParticipantPath = z.object({
+    groupId: z.uuid()
+});
+
+/**
+ * Unlinked; the participant stays in the group, with its expenses and its balance.
+ */
+export const zUnlinkParticipantResponse = z.void();
+
+export const zLinkParticipantBody = zMemberParticipant;
+
+export const zLinkParticipantPath = z.object({
+    groupId: z.uuid()
+});
+
+/**
+ * Linked; a link that already stood changes nothing.
+ */
+export const zLinkParticipantResponse = z.void();
 
 export const zTransferOwnershipBody = zOwnershipTransfer;
 

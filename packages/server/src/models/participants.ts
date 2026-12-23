@@ -5,20 +5,31 @@ import { baseRevSchema, clientIdSchema, creationBaseRevSchema, mutationIdSchema,
 /** Name of a participant that a client sends, trimmed. */
 export const participantNameSchema = trimmedTextSchema("name", PARTICIPANT_NAME_LENGTH);
 
-/** What an account gives to take a place among the participants: one of the two, never both nor neither. */
+/** What an account gives to say who it is in a group: exactly one of the three. */
 type ParticipantChoice = {
   readonly participantId?: string | undefined;
   readonly newParticipantName?: string | undefined;
+  readonly withoutParticipant?: boolean | undefined;
 };
 
 /**
- * Tells whether a choice names exactly one of an existing participant and a participant to create.
+ * Tells whether a choice is exactly one of an existing participant, a participant to create and no participant.
  *
- * @returns `true` when exactly one of the two is given.
+ * No participant is a flag of its own: the generated Dart client leaves a `null` field out of a request, so a `null`
+ * identifier could not be told from a missing choice.
  */
-export function givesOneParticipant(choice: ParticipantChoice): boolean {
-  return (choice.participantId === undefined) !== (choice.newParticipantName === undefined);
+export function givesOneChoice(choice: ParticipantChoice): boolean {
+  const given = [
+    choice.participantId !== undefined,
+    choice.newParticipantName !== undefined,
+    choice.withoutParticipant === true,
+  ];
+
+  return given.filter(Boolean).length === 1;
 }
+
+/** Whether an account joins or imports a group without being one of its participants. */
+export const withoutParticipantSchema = z.boolean().optional();
 
 /** Participant of a group, as the clients read it. */
 export const participantSchema = z

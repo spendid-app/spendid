@@ -61,7 +61,7 @@ export type AuthorizationRow = DocumentedRoute & {
   readonly prepare?: (target: PreparedRowTarget) => Promise<RowRequest>;
 };
 
-/** Identifier of an expense or a photo on the routes that a refused account calls: it is never read. */
+/** Identifier of an expense, a photo or a participant on the routes that a refused account calls: it is never read. */
 const UNREAD_ID = "0190a5c0-0000-7000-8000-0000000000ff";
 
 function unreadMediaParams(): RowRequest {
@@ -76,6 +76,15 @@ async function preparePhoto({ db, group }: PreparedRowTarget): Promise<RowReques
   return {
     params: { expenseId, mediaId: await insertStoredPhoto(db, TEST_STORAGE_DIR, group.id, expenseId) },
   };
+}
+
+/** Gives the group a participant linked to no account, which either account of the matrix may link itself to. */
+async function prepareFreeParticipant({ db, group }: PreparedRowTarget): Promise<RowRequest> {
+  const participantId = Bun.randomUUIDv7();
+
+  await insertParticipantRow(db, group.id, { id: participantId, name: "Free" });
+
+  return { body: { participantId } };
 }
 
 /**
@@ -111,6 +120,15 @@ export const GROUP_ROUTE_ROWS: readonly AuthorizationRow[] = [
   { method: "put", path: "/groups/{groupId}/archive", ownerOnly: false, successStatus: 204 },
   { method: "delete", path: "/groups/{groupId}/archive", ownerOnly: false, successStatus: 204 },
   { method: "post", path: "/groups/{groupId}/leave", ownerOnly: false, successStatus: 204, callerAlone: true },
+  {
+    method: "put",
+    path: "/groups/{groupId}/members/me/participant",
+    ownerOnly: false,
+    successStatus: 204,
+    request: () => ({ body: { participantId: UNREAD_ID } }),
+    prepare: prepareFreeParticipant,
+  },
+  { method: "delete", path: "/groups/{groupId}/members/me/participant", ownerOnly: false, successStatus: 204 },
   {
     method: "post",
     path: "/groups/{groupId}/transfer-ownership",

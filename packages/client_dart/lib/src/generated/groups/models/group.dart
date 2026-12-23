@@ -5,6 +5,7 @@ import 'group_role.dart';
 class Group {
   const Group({
     required this.id,
+    required this.userId,
     required this.title,
     required this.description,
     required this.icon,
@@ -25,15 +26,19 @@ class Group {
     if (!json.containsKey("icon")) {
       throw ArgumentError("Missing required property: icon");
     }
+    if (!json.containsKey("participantId")) {
+      throw ArgumentError("Missing required property: participantId");
+    }
     return Group(
       id: json["id"] as String,
+      userId: json["userId"] as String,
       title: json["title"] as String,
       description: json["description"] as String?,
       icon: json["icon"] as String?,
       currencyCode: json["currencyCode"] as String,
       role: GroupRole.fromJson(json["role"]),
       archived: json["archived"] as bool,
-      participantId: json["participantId"] as String,
+      participantId: json["participantId"] as String?,
       invitationToken: json["invitationToken"] as String,
       changeSeq: _readJsonInteger(json["changeSeq"]),
       rev: _readJsonInteger(json["rev"]),
@@ -45,6 +50,8 @@ class Group {
   }
 
   final String id;
+
+  final String userId;
 
   final String title;
 
@@ -58,7 +65,7 @@ class Group {
 
   final bool archived;
 
-  final String participantId;
+  final String? participantId;
 
   final String invitationToken;
 
@@ -68,6 +75,7 @@ class Group {
 
   static const _knownKeys = <String>{
     "id",
+    "userId",
     "title",
     "description",
     "icon",
@@ -86,6 +94,7 @@ class Group {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     "id": this.id,
+    "userId": this.userId,
     "title": this.title,
     "description": this.description,
     "icon": this.icon,

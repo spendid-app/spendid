@@ -151,7 +151,7 @@ export type ExportedProfile = {
 export type ExportedMembership = {
     role: 'owner' | 'member' | (string & {});
     archived: boolean;
-    participantId: string;
+    participantId: string | null;
     joinedAt: string;
     export: GroupExport;
 };
@@ -219,7 +219,7 @@ export type GroupListItem = Group & {
 export type GroupRole = 'owner' | 'member' | (string & {});
 
 export type GroupSummary = {
-    balanceMinor: SignedAggregateMinorUnits;
+    balanceMinor: SignedAggregateMinorUnits | null;
     totalSpentMinor: TotalMinorUnits;
     activeParticipantCount: number;
     activeParticipants: Array<GroupSummaryParticipant>;
@@ -238,9 +238,10 @@ export type GroupSummaryParticipant = {
 export type ActivityEntry = {
     seq: number;
     entity: 'group' | 'participant' | 'category' | 'expense' | 'membership' | 'media' | (string & {});
-    entityId: string;
+    entityId: string | null;
     op: 'upsert' | 'delete' | (string & {});
-    actor: ActivityParticipant;
+    actor: ActivityPerson | null;
+    member: ActivityPerson | null;
     participants: Array<ActivityParticipant>;
     summary: {
         [key: string]: unknown;
@@ -248,20 +249,26 @@ export type ActivityEntry = {
     at: string;
 };
 
+export type ActivityPerson = {
+    id: string | null;
+    name: string;
+};
+
 export type ActivityParticipant = {
     id: string;
     name: string;
-} | null;
+};
 
 export type Group = {
     id: string;
+    userId: string;
     title: string;
     description: string | null;
     icon: string | null;
     currencyCode: string;
     role: GroupRole;
     archived: boolean;
-    participantId: string;
+    participantId: string | null;
     invitationToken: string;
     changeSeq: number;
     rev: number;
@@ -273,12 +280,14 @@ export type GroupCreate = {
     description?: string | null;
     icon?: string | null;
     currencyCode: CurrencyCode;
+    withoutParticipant?: boolean;
 };
 
 export type GroupImport = {
     export: GroupExport;
     participantId?: string;
     newParticipantName?: string;
+    withoutParticipant?: boolean;
 };
 
 export type InvitationToken = {
@@ -287,9 +296,13 @@ export type InvitationToken = {
 
 export type MemberProfile = {
     userId: string;
-    participantId: string;
+    participantId: string | null;
     displayName: string;
     avatarUrl: string | null;
+};
+
+export type MemberParticipant = {
+    participantId: string;
 };
 
 export type OwnershipTransfer = {
@@ -377,7 +390,7 @@ export type Share = {
 
 export type Membership = {
     userId: string;
-    participantId: string;
+    participantId: string | null;
     role: 'owner' | 'member' | (string & {});
 };
 
@@ -481,6 +494,7 @@ export type InvitationPreview = {
 export type InvitationJoin = {
     participantId?: string;
     newParticipantName?: string;
+    withoutParticipant?: boolean;
 };
 
 export type ServerInfo = {
@@ -1164,6 +1178,96 @@ export type LeaveGroupResponses = {
 };
 
 export type LeaveGroupResponse = LeaveGroupResponses[keyof LeaveGroupResponses];
+
+export type UnlinkParticipantData = {
+    body?: never;
+    path: {
+        groupId: string;
+    };
+    query?: never;
+    url: '/groups/{groupId}/members/me/participant';
+};
+
+export type UnlinkParticipantErrors = {
+    /**
+     * No valid session or token (code unauthenticated).
+     */
+    401: ErrorBody;
+    /**
+     * The request comes from an origin that is not allowed (code forbidden).
+     */
+    403: ErrorBody;
+    /**
+     * Unknown group, or the account is not a member of it (code not_found).
+     */
+    404: ErrorBody;
+    /**
+     * The group was deleted; only its former members learn it (code group_deleted).
+     */
+    410: ErrorBody;
+};
+
+export type UnlinkParticipantError = UnlinkParticipantErrors[keyof UnlinkParticipantErrors];
+
+export type UnlinkParticipantResponses = {
+    /**
+     * Unlinked; the participant stays in the group, with its expenses and its balance.
+     */
+    204: void;
+};
+
+export type UnlinkParticipantResponse = UnlinkParticipantResponses[keyof UnlinkParticipantResponses];
+
+export type LinkParticipantData = {
+    body: MemberParticipant;
+    path: {
+        groupId: string;
+    };
+    query?: never;
+    url: '/groups/{groupId}/members/me/participant';
+};
+
+export type LinkParticipantErrors = {
+    /**
+     * The body is invalid, or the participant is not in the group (code invalid_request).
+     */
+    400: ErrorBody;
+    /**
+     * No valid session or token (code unauthenticated).
+     */
+    401: ErrorBody;
+    /**
+     * The request comes from an origin that is not allowed (code forbidden).
+     */
+    403: ErrorBody;
+    /**
+     * Unknown group, or the account is not a member of it (code not_found).
+     */
+    404: ErrorBody;
+    /**
+     * The participant is archived or already linked to an account (code participant_taken).
+     */
+    409: ErrorBody;
+    /**
+     * The group was deleted; only its former members learn it (code group_deleted).
+     */
+    410: ErrorBody;
+    /**
+     * The body is larger than 1048576 bytes (code payload_too_large).
+     */
+    413: ErrorBody;
+};
+
+export type LinkParticipantError = LinkParticipantErrors[keyof LinkParticipantErrors];
+
+export type LinkParticipantResponses = {
+    /**
+     * Linked; a link that already stood changes nothing.
+     */
+    204: void;
+};
+
+export type LinkParticipantResponse = LinkParticipantResponses[keyof LinkParticipantResponses];
 
 export type TransferOwnershipData = {
     body: OwnershipTransfer;
@@ -2207,7 +2311,7 @@ export type JoinGroupErrors = {
      */
     404: ErrorBody;
     /**
-     * The participant is already linked to another account (code participant_taken), the account is already a member of the group (code already_member), the name of the new participant is already used in the group (code name_taken), or the group already has the maximum number of participants (code limit_reached).
+     * The participant is already linked to another account (code participant_taken), the account is already a member of the group (code already_member), the name of the new participant is already used in the group (code name_taken), or the group already has the maximum number of participants or of members (code limit_reached).
      */
     409: ErrorBody;
     /**
