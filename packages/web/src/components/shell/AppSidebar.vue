@@ -8,7 +8,7 @@
   import { useI18n } from "vue-i18n";
   import { RouterLink, useRoute } from "vue-router";
   import { appIcons } from "../../config/icons";
-  import { SIDEBAR_LONG_LABEL_MIN_WIDTH_REM, SIDEBAR_WIDTH_REM } from "../../config/layout";
+  import { SIDEBAR_WIDTH_REM } from "../../config/layout";
   import { formatSignedMinor } from "../../lib/money";
   import { useGroupList } from "../../queries/groups";
   import { groupSectionLocation, ROUTE_NAMES } from "../../router/names";
@@ -36,6 +36,8 @@
     linkLeadingIcon: "size-6",
     linkLeadingAvatarSize: "xs",
   } as const;
+
+  const GROUP_ACTION_UI = { base: "h-10 shrink-0 justify-start gap-2 px-2", leadingIcon: "size-6" } as const;
 
   const { collapsed } = defineProps<AppSidebarProps>();
 
@@ -65,13 +67,6 @@
           : formatSignedMinor(group.summary.balanceMinor, group.currencyCode, locale.value),
     };
   }
-
-  /** The rail shows the label in a tooltip, which has room for the long one whatever the width. */
-  const createOrJoinLabel = computed(() =>
-    collapsed || sidebar.widthRem >= SIDEBAR_LONG_LABEL_MIN_WIDTH_REM
-      ? t("nav.createOrJoinGroup")
-      : t("nav.createOrJoin"),
-  );
 
   const items = computed<NavigationMenuItem[][]>(() => {
     const groups = (allGroups.value ?? []).filter((group) => !group.archived).map(groupItem);
@@ -131,11 +126,24 @@
         <TooltipButton
           :to="{ name: ROUTE_NAMES.createGroup }"
           :icon="appIcons.createOrJoin"
-          :label="collapsed ? undefined : createOrJoinLabel"
-          :tooltip="createOrJoinLabel"
+          :label="collapsed ? undefined : t('home.create')"
+          :tooltip="t('home.create')"
           :tooltip-disabled="!collapsed"
           block
-          :ui="{ base: 'h-10 shrink-0 justify-start gap-2 px-2', leadingIcon: 'size-6' }"
+          :ui="GROUP_ACTION_UI"
+          data-test="sidebar-create-group"
+        />
+        <TooltipButton
+          :to="{ name: ROUTE_NAMES.joinWithLink }"
+          :icon="appIcons.join"
+          :label="collapsed ? undefined : t('home.join')"
+          :tooltip="t('home.join')"
+          :tooltip-disabled="!collapsed"
+          color="neutral"
+          variant="outline"
+          block
+          :ui="GROUP_ACTION_UI"
+          data-test="sidebar-join-group"
         />
       </div>
 

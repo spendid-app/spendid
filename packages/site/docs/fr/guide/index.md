@@ -4,7 +4,7 @@ Cette section expliquera comment utiliser spendid : créer un groupe, ajouter de
 
 ## Créer un groupe
 
-Choisissez **Créer ou rejoindre** dans la barre latérale, ou **Créer un groupe** dans la vue d'ensemble, puis remplissez le formulaire :
+Choisissez **Create a group** dans la barre latérale ou dans la vue d'ensemble, puis remplissez le formulaire :
 
 - **Titre** : jusqu'à 80 caractères.
 - **Icône** : facultative. Le bouton à côté du titre ouvre les icônes par catégorie, avec une recherche.
@@ -90,7 +90,7 @@ Le propriétaire peut choisir **Regenerate the link**, en ligne : l'ancien lien 
 
 ## Rejoindre un groupe
 
-Ouvrez le lien d'invitation, ou scannez son QR code. Déjà dans l'application, par exemple dans l'application installée, qui n'a pas de barre d'adresse, choisissez **Join a group** dans la vue d'ensemble, ou **Join with the link** dans la fenêtre qu'ouvre **Create or join** dans la barre latérale, puis collez le lien : **Continue** ouvre la même page que le lien. Un texte qui n'est pas un lien d'invitation de votre serveur est refusé, avec la raison ; le lien d'un autre serveur s'ouvre dans un navigateur. Sans session, connectez-vous ou inscrivez-vous d'abord : l'invitation s'ouvre juste après. Sur un serveur où l'inscription se fait sur invitation, le lien tient lieu de code d'invitation. Si le serveur vous demande de confirmer votre adresse e-mail, faites-le, puis connectez-vous depuis la page où vous vous êtes inscrit, ou ouvrez de nouveau le lien.
+Ouvrez le lien d'invitation, ou scannez son QR code. Déjà dans l'application, par exemple dans l'application installée, qui n'a pas de barre d'adresse, choisissez **Join a group** dans la barre latérale ou dans la vue d'ensemble, puis collez le lien : **Continue** ouvre la même page que le lien. Un texte qui n'est pas un lien d'invitation de votre serveur est refusé, avec la raison ; le lien d'un autre serveur s'ouvre dans un navigateur. Sans session, connectez-vous ou inscrivez-vous d'abord : l'invitation s'ouvre juste après. Sur un serveur où l'inscription se fait sur invitation, le lien tient lieu de code d'invitation. Si le serveur vous demande de confirmer votre adresse e-mail, faites-le, puis connectez-vous depuis la page où vous vous êtes inscrit, ou ouvrez de nouveau le lien.
 
 Dites ensuite qui vous êtes : l'un des participants sans compte, **Someone else** pour ajouter un participant à votre nom, ou **No one** pour gérer le groupe sans partager ses dépenses. **Join** ouvre le groupe. Si une autre personne a pris le même participant entre-temps, choisissez de nouveau. Un membre qui ouvre le lien arrive directement dans le groupe.
 

@@ -4,7 +4,7 @@ This section will explain how to use spendid: create a group, add expenses, read
 
 ## Create a group
 
-Choose **Create or join** in the sidebar, or **Create a group** on the overview, then fill in the form:
+Choose **Create a group** in the sidebar or on the overview, then fill in the form:
 
 - **Title**: up to 80 characters.
 - **Icon**: optional. The button beside the title opens the icons by category, with a search.
@@ -90,7 +90,7 @@ The owner can **Regenerate the link**, online: the previous link and its QR code
 
 ## Join a group
 
-Open the invitation link, or scan its QR code. Already in the application, for instance in the installed app, which has no address bar, choose **Join a group** on the overview, or **Join with the link** in the window that **Create or join** opens in the sidebar, then paste the link: **Continue** opens the same page as the link. A text that is not an invitation link of your server is refused, with the reason; the link of another server opens in a browser. Without a session, sign in or sign up first: the invitation opens right after. On a server that registers by invitation, the link takes the place of the invitation code. If the server asks you to confirm your e-mail address, do it, then sign in from the page you signed up on, or open the link again.
+Open the invitation link, or scan its QR code. Already in the application, for instance in the installed app, which has no address bar, choose **Join a group** in the sidebar or on the overview, then paste the link: **Continue** opens the same page as the link. A text that is not an invitation link of your server is refused, with the reason; the link of another server opens in a browser. Without a session, sign in or sign up first: the invitation opens right after. On a server that registers by invitation, the link takes the place of the invitation code. If the server asks you to confirm your e-mail address, do it, then sign in from the page you signed up on, or open the link again.
 
 Then say who you are: one of the participants without an account, **Someone else** to add a participant under your name, or **No one** to manage the group without sharing its expenses. **Join** opens the group. If another person took the same participant in the meantime, choose again. A member who opens the link goes straight to the group.
 
