@@ -271,6 +271,7 @@
       @keydown.capture="onKey"
       :columns="columns"
       :aria-label="label"
+      :caption="label"
       :meta="{
         class: {
           tr: 'relative hover:bg-elevated/50 [&:has(a:active)>td]:bg-elevated [&:has(a:active)>td:first-child]:rounded-s-lg [&:has(a:active)>td:last-child]:rounded-e-lg',
