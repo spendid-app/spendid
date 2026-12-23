@@ -4,18 +4,16 @@
   import { useI18n } from "vue-i18n";
   import { failureMessageKey, type ApiFailure } from "../api/errors";
   import { useToasts } from "../composables/shell/toasts";
+  import { SESSION_LOST_TOAST_ID } from "../config/toasts";
   import { useServerInfo } from "../queries/serverInfo";
   import { useApiErrorStore } from "../stores/apiErrors";
 
   const { t } = useI18n();
   const errors = useApiErrorStore();
   const { outdated } = useServerInfo();
-  const showToast = useToasts();
+  const { showToast } = useToasts();
 
   const OUTDATED: ApiFailure = { kind: "outdated" };
-
-  /** Identifier of the toast of a lost session, which several failing requests report at once. */
-  const SESSION_LOST_TOAST_ID = "session-lost";
 
   /** A lost session is no failure of the page: the sign-in page opens, and a toast says why. */
   watch(

@@ -21,7 +21,7 @@
   const EMPTY: PasswordChangeForm = { currentPassword: "", newPassword: "", newPasswordConfirmation: "" };
 
   const { t } = useI18n();
-  const showToast = useToasts();
+  const { showToast } = useToasts();
   const formId = useId();
   const schema = passwordChangeSchema(t);
   const state = reactive<PasswordChangeForm>({ ...EMPTY });

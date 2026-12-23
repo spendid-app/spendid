@@ -37,7 +37,7 @@ function imageFile(image: Blob): File {
 /** Copies and shares the image of a QR code, and tells the user when the browser refuses. */
 export function useQrCodeExport(drawing: ComputedRef<QrCodeDrawing>): QrCodeExport {
   const { t } = useI18n();
-  const showToast = useToasts();
+  const { showToast } = useToasts();
   const copied = refAutoReset(false, COPIED_DELAY);
 
   function reportFailure(title: string): void {

@@ -73,7 +73,7 @@
 
   const { t, locale } = useI18n();
   const { setArchived, isArchiving } = useGroupArchiving();
-  const showToast = useToasts();
+  const { showToast } = useToasts();
 
   async function changeArchived(group: GroupListItem, archived: boolean): Promise<void> {
     try {

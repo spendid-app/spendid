@@ -23,7 +23,7 @@ const TOAST_TYPES: readonly ToastType[] = ["success", "info", "warning", "error"
 /** A page that shows the given toast as soon as it opens. */
 function toastProbe(toast: AppToast): Component {
   return defineComponent(function ToastProbe() {
-    useToasts()(toast);
+    useToasts().showToast(toast);
 
     return () => h("p", "probe");
   });

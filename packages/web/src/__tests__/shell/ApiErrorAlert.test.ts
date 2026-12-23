@@ -1,5 +1,5 @@
 import { useMutation, useQuery } from "@pinia/colada";
-import { deleteAccountMutation, getProfileQuery, listGroupsQuery } from "@spendid/client";
+import { deleteAccountMutation, listGroupsQuery } from "@spendid/client";
 import { enableAutoUnmount, flushPromises, type VueWrapper } from "@vue/test-utils";
 import { delay, http, HttpResponse } from "msw";
 import { afterEach, describe, expect, test, vi } from "vitest";
@@ -16,7 +16,15 @@ import {
   serverInfoHandler,
   useMockedApi,
 } from "../support/api";
-import { PAGE_ALERT, clearToasts, iconMarkup, toastElements, toastIconMarkup } from "../support/toasts";
+import {
+  PAGE_ALERT,
+  clearToasts,
+  iconMarkup,
+  toastDurations,
+  toastElements,
+  toastIconMarkup,
+  untilToastOf,
+} from "../support/toasts";
 
 const server = useMockedApi();
 
@@ -32,13 +40,16 @@ const QueryProbe: Component = defineComponent(function QueryProbe() {
   return () => h("p", "probe");
 });
 
-/** A page that lists the groups and reads the profile as soon as it opens. */
-const TwoQueriesProbe: Component = defineComponent(function TwoQueriesProbe() {
-  useQuery(() => listGroupsQuery());
-  useQuery(() => getProfileQuery());
+/** A page that lists the groups and sends a mutation as soon as it opens, and tells when the mutation failed. */
+function queryAndMutationProbe(onFailure: () => void): Component {
+  return defineComponent(function QueryAndMutationProbe() {
+    useQuery(() => listGroupsQuery());
+    const { mutateAsync } = useMutation(deleteAccountMutation());
+    mutateAsync({}).catch(onFailure);
 
-  return () => h("p", "probe");
-});
+    return () => h("p", "probe");
+  });
+}
 
 /** A page that sends a mutation as soon as it opens. */
 const MutationProbe: Component = defineComponent(function MutationProbe() {
@@ -140,16 +151,25 @@ describe("ApiErrorAlert", () => {
     expect(wrapper.find(PAGE_ALERT).exists()).toBe(false);
   });
 
-  test("shows one toast when several requests find the session lost", async () => {
-    server.use(http.get(GROUPS_URL, () => errorResponse(401, "unauthenticated")));
-    const { router } = await mountAppAt(TwoQueriesProbe);
+  test("shows one toast when a later request finds the session lost too", async () => {
+    // Leaving the page cancels its reads, not its writes: a late refusal is that of a mutation.
+    const lateAnswer = Promise.withResolvers<Response>();
+    const onFailure = vi.fn();
+    server.use(
+      http.get(GROUPS_URL, () => errorResponse(401, "unauthenticated")),
+      http.delete(`${API_URL}/users/me`, () => lateAnswer.promise),
+    );
+    await mountAppAt(queryAndMutationProbe(onFailure));
+    await untilToastOf("warning");
+    expect(onFailure).not.toHaveBeenCalled();
+
+    lateAnswer.resolve(errorResponse(401, "unauthenticated"));
 
     await vi.waitFor(() => {
-      expect(router.currentRoute.value.name).toBe(ROUTE_NAMES.signIn);
+      expect(onFailure).toHaveBeenCalledOnce();
     });
-    await vi.waitFor(() => {
-      expect(toastElements()).toHaveLength(1);
-    });
+    await flushPromises();
+    expect(toastDurations()).toEqual([TOAST_STYLES.warning.durationMs]);
   });
 
   test("reports the failure of a mutation", async () => {

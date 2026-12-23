@@ -12,7 +12,7 @@ import { API_URL, errorResponse, serverInfo, serverInfoHandler, useMockedApi } f
 import { emptyLocalDatabase } from "../support/localDatabase";
 import { passwordToggleOf } from "../support/password";
 import { ITALY, mountShellAt, setWindowWidth, shellHandlers, useCleanBrowser, WIDTHS } from "../support/shell";
-import { PAGE_ALERT, clearToasts } from "../support/toasts";
+import { PAGE_ALERT, clearToasts, toastElements, untilToastOf } from "../support/toasts";
 
 const server = useMockedApi();
 useCleanBrowser();
@@ -121,6 +121,30 @@ describe("sign-in", () => {
     await untilRouteIs(wrapper, "/account?tab=1");
     expect(received).toEqual([{ email: EMAIL, password: PASSWORD }]);
     expect(wrapper.find(PAGE_ALERT).exists()).toBe(false);
+  });
+
+  test("takes away the toast that says the session ended", async () => {
+    let signedIn = false;
+    server.use(
+      authRoute(AUTH_ROUTES.signIn, () => {
+        signedIn = true;
+
+        return HttpResponse.json({ token: "token" });
+      }),
+    );
+    const wrapper = await mountAt(
+      "/account",
+      http.get(`${API_URL}/groups`, () => (signedIn ? undefined : errorResponse(401, "unauthenticated"))),
+    );
+    await untilToastOf("warning");
+
+    await fill(wrapper, { email: EMAIL, password: PASSWORD });
+    await submit(wrapper);
+
+    await untilRouteIs(wrapper, "/account");
+    await vi.waitFor(() => {
+      expect(toastElements()).toHaveLength(0);
+    });
   });
 
   test("opens the overview without a page to return to", async () => {
