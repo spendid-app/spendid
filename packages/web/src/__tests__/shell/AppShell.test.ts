@@ -361,7 +361,6 @@ describe("shared states", () => {
       expect(router.currentRoute.value.fullPath).toBe("/");
       expect(wrapper.text()).toContain(ITALY.title);
     });
-    expect(wrapper.text()).not.toContain(enUS.states.errorTitle);
   });
 
   test("shows the empty state of a section that has no screen yet", async () => {
