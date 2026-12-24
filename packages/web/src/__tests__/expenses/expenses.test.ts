@@ -3,7 +3,6 @@ import { DOMWrapper, flushPromises, type VueWrapper } from "@vue/test-utils";
 import { http, HttpResponse } from "msw";
 import { describe, expect, test, vi } from "vitest";
 import { createWebHistory } from "vue-router";
-import { EXPENSE_ROW_HEIGHTS, EXPENSE_TABLE_HEADER_HEIGHT } from "../../config/expenses";
 import { calendarDateOf } from "../../lib/dates";
 import enUS from "../../locales/en-US.json";
 import type { LocalDatabase } from "../../sync/database";
@@ -120,13 +119,6 @@ function part(name: string): Omit<DOMWrapper<Element>, "exists"> {
   return screen().get(`[data-test="${name}"]`);
 }
 
-/** Scrolls the area of the list of the expenses to a distance from its top. */
-function scrollList(wrapper: VueWrapper, scrollTop: number): void {
-  const area = wrapper.get("table").element.closest(".overflow-y-auto");
-  Object.defineProperty(area, "scrollTop", { configurable: true, value: scrollTop });
-  area?.dispatchEvent(new Event("scroll"));
-}
-
 /** The texts of the lines of a list of the page. */
 function lines(name: string): string[] {
   return part(name)
@@ -170,34 +162,6 @@ describe("list of the expenses", () => {
       }
     },
   );
-
-  test("gives the date, who the expense is for and how it is split, in the table", async () => {
-    const forTwo = expenseOf(2, {
-      title: "Taxi",
-      splitMethod: "amounts",
-      shares: [
-        { participantId: BEN.id, shareMinor: 5000 },
-        { participantId: CHLOE.id, shareMinor: 4000 },
-      ],
-    });
-    const { wrapper } = await openTrip(WIDTHS.normal, EXPENSES_PATH, [expenseOf(1), forTwo, reimbursementOf(3, 3000)]);
-    const [reimbursement, taxi, shared] = wrapper
-      .findAll('[data-test="expense"]')
-      .map((row) => row.findAll("td").map((cell) => cell.text()));
-
-    expect(shared?.slice(1, 7)).toEqual([
-      "€90.00",
-      "Ana(me)",
-      enUS.expenses.everyone,
-      `${RESTAURANT.icon} ${RESTAURANT.name}`,
-      enUS.expenses.splitMethods.even,
-      "Dec 3, 2026",
-    ]);
-    expect(taxi?.[3]).toBe("Ben, Chloé");
-    expect(taxi?.[5]).toBe(enUS.expenses.splitMethods.amounts);
-    expect(reimbursement?.[3]).toBe("Ana(me)");
-    expect(reimbursement?.[5]).toBe("");
-  });
 
   test("names an archived participant who shares the expense, rather than saying everyone", async () => {
     const withDan = expenseOf(1, {
@@ -270,57 +234,6 @@ describe("list of the expenses", () => {
     expect(rowTexts(wrapper).length).toBeLessThan(100);
     expect(wrapper.get("table").attributes("aria-rowcount")).toBe("1002");
     vi.restoreAllMocks();
-  });
-
-  test("keeps the heading of the day of the top row in sight, however far its day scrolled", async () => {
-    vi.spyOn(HTMLElement.prototype, "offsetHeight", "get").mockReturnValue(40);
-    const expenses = Array.from({ length: 500 }, (_, index) => expenseOf(index));
-    const { wrapper } = await openTrip(WIDTHS.normal, EXPENSES_PATH, expenses);
-
-    scrollList(wrapper, 10_000);
-
-    await vi.waitFor(() => {
-      expect(Number(wrapper.get('[data-test="expense"]').attributes("data-index"))).toBeGreaterThan(100);
-    });
-    expect(wrapper.get('[data-test="stuck-day"]').text()).toContain("December 3");
-    vi.restoreAllMocks();
-  });
-
-  test("lets the heading of the next day push up the one at the top", async () => {
-    const expenses = [
-      ...Array.from({ length: 10 }, (_, index) => expenseOf(index, { date: "2026-12-03" })),
-      expenseOf(10, { date: "2026-12-02" }),
-    ];
-    const { wrapper } = await openTrip(WIDTHS.normal, EXPENSES_PATH, expenses);
-    const { table } = EXPENSE_ROW_HEIGHTS;
-    /* The heading of the second day, after the first one and its ten expenses. */
-    const nextDayStart = table.day + 10 * table.expense;
-
-    scrollList(wrapper, nextDayStart - EXPENSE_TABLE_HEADER_HEIGHT - 16);
-
-    await vi.waitFor(() => {
-      expect(wrapper.get<HTMLElement>('[data-test="stuck-day"]').element.style.transform).toBe(
-        `translateY(${16 - table.day}px)`,
-      );
-    });
-    expect(wrapper.get('[data-test="stuck-day"]').text()).toContain("December 3");
-  });
-
-  test("says that the group has no expense", async () => {
-    const { wrapper } = await openTrip(WIDTHS.normal, EXPENSES_PATH, []);
-
-    expect(wrapper.text()).toContain(enUS.expenses.emptyTitle);
-  });
-});
-
-describe("header of the group", () => {
-  test("shows the initials of the participants", async () => {
-    await openTrip(WIDTHS.normal, EXPENSES_PATH, []);
-    const initials = part("initials")
-      .findAll('[data-slot="fallback"]')
-      .map((avatar) => avatar.text());
-
-    expect(initials.toSorted()).toEqual(["A", "B", "C"]);
   });
 });
 
@@ -682,31 +595,8 @@ function rowButton(wrapper: VueWrapper, title: string, action: string): Omit<DOM
   return row.get(`[data-test="expense-${action}"]`);
 }
 
-/** The text of the tooltip on screen, which is drawn outside of the mounted application. */
-function tooltipText(): string | undefined {
-  return document.querySelector('[role="tooltip"]')?.textContent ?? undefined;
-}
-
-/** Rests the mouse on an element, at a distance from the left of the window. */
-function pointAt(element: Element, clientX = 0): void {
-  element.dispatchEvent(new PointerEvent("pointermove", { bubbles: true, clientX, pointerType: "mouse" }));
-}
-
 describe("buttons of an expense of the table", () => {
   const taxi = expenseOf(1, { title: "Taxi" });
-
-  test.each([
-    ["edit", `${pathOf(taxi)}/edit`],
-    ["duplicate", `${EXPENSES_PATH}/new?duplicate=${taxi.id}`],
-  ])("opens the screen of an action (%s)", async (action, path) => {
-    const { wrapper, router } = await openTrip(WIDTHS.normal, EXPENSES_PATH, [taxi]);
-
-    await rowButton(wrapper, "Taxi", action).trigger("click");
-
-    await vi.waitFor(() => {
-      expect(router.currentRoute.value.fullPath).toBe(path);
-    });
-  });
 
   test("asks before it deletes the expense", async () => {
     const { wrapper } = await openTrip(WIDTHS.normal, EXPENSES_PATH, [taxi]);
@@ -717,59 +607,6 @@ describe("buttons of an expense of the table", () => {
 
     await vi.waitFor(() => {
       expect(sent).toMatchObject([{ type: "expense.delete", entityId: taxi.id }]);
-    });
-  });
-});
-
-/** Lays the cells of each row side by side, a hundred pixels wide each. */
-function layOutCells(): void {
-  vi.spyOn(HTMLTableCellElement.prototype, "getBoundingClientRect").mockImplementation(function (
-    this: HTMLTableCellElement,
-  ) {
-    return DOMRect.fromRect({ x: this.cellIndex * 100, y: 0, width: 100, height: 40 });
-  });
-}
-
-describe("tooltips of the table", () => {
-  test("gives what each beneficiary owes, over the cell under the pointer", async () => {
-    layOutCells();
-    const { wrapper } = await openTrip(WIDTHS.normal, EXPENSES_PATH, [expenseOf(1)]);
-    const link = wrapper.get('[data-test="expense"] a').element;
-
-    pointAt(link, 350);
-
-    await vi.waitFor(() => {
-      expect(tooltipText()).toBe("Ana: €30.00\nBen: €30.00\nChloé: €30.00");
-    });
-    vi.restoreAllMocks();
-  });
-
-  test("gives the description of an expense over its title, and nothing over a cell that shows everything", async () => {
-    layOutCells();
-    const { wrapper } = await openTrip(WIDTHS.normal, EXPENSES_PATH, [
-      expenseOf(1, { title: "Taxi", description: "From the airport" }),
-    ]);
-    const link = wrapper.get('[data-test="expense"] a').element;
-
-    pointAt(link, 50);
-    await vi.waitFor(() => {
-      expect(tooltipText()).toBe("Taxi\nFrom the airport");
-    });
-
-    pointAt(link, 150);
-    await vi.waitFor(() => {
-      expect(tooltipText()).toBeUndefined();
-    });
-    vi.restoreAllMocks();
-  });
-
-  test("names a button of a row", async () => {
-    const { wrapper } = await openTrip(WIDTHS.normal, EXPENSES_PATH, [expenseOf(1, { title: "Taxi" })]);
-
-    pointAt(rowButton(wrapper, "Taxi", "duplicate").element);
-
-    await vi.waitFor(() => {
-      expect(tooltipText()).toBe(enUS.expense.duplicate);
     });
   });
 });

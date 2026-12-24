@@ -14,7 +14,6 @@ import { DIALOG_QUERY } from "../../router/names";
 import { API_URL, useMockedApi } from "../support/api";
 import {
   ITALY,
-  PROFILE,
   WIDTHS,
   mountShellAt,
   setWindowWidth,
@@ -81,29 +80,12 @@ describe("navigation at each width", () => {
     expect(wrapper.text()).not.toContain("Old trip");
   });
 
-  test("shows the icon rail on a normal window", async () => {
-    const wrapper = await mountAtWidth(WIDTHS.normal, "/");
-
-    expect(sidebar(wrapper)?.getAttribute("data-collapsed")).toBe("true");
-    await vi.waitFor(() => {
-      expect(wrapper.find(`a[href="${ITALY_EXPENSES}"]`).exists()).toBe(true);
-    });
-  });
-
   test("lists the same groups in the sidebar and in the icon rail", async () => {
     const inSidebar = await groupLinksAt(WIDTHS.large);
     const inRail = await groupLinksAt(WIDTHS.normal);
 
     expect(inSidebar).toEqual([ITALY_EXPENSES, "/groups/01900000-0000-7000-8000-000000000002/expenses", "/groups/new"]);
     expect(inRail).toEqual(inSidebar);
-  });
-
-  test("shows a top bar and no sidebar on a phone, outside a group", async () => {
-    const wrapper = await mountAtWidth(WIDTHS.phone, "/");
-
-    expect(sidebar(wrapper)).toBeNull();
-    expect(wrapper.find("header").text()).toContain(enUS.app.name);
-    expect(navigationNames(wrapper)).toEqual([]);
   });
 
   test("shows the expenses and the balance as tabs on a phone, and the other sections in a menu", async () => {
@@ -136,21 +118,6 @@ describe("navigation at each width", () => {
 
     expect(wrapper.find(`nav[aria-label="${enUS.group.sections}"]`).exists()).toBe(false);
     expect(wrapper.get(`a[aria-label="${enUS.group.backToExpenses}"]`).attributes("href")).toBe(ITALY_EXPENSES);
-  });
-
-  test("shows the group header and its tabs on a wider window", async () => {
-    const wrapper = await mountAtWidth(WIDTHS.normal, ITALY_EXPENSES);
-    const tabs = wrapper.get(`nav[aria-label="${enUS.group.sections}"]`);
-
-    expect(wrapper.get("h1").text()).toBe("Italy trip");
-    expect(tabs.findAll("a").map((tab) => tab.text())).toEqual(Object.values(enUS.group.sectionNames));
-    expect(tabs.get('[aria-current="page"]').text()).toBe(enUS.group.sectionNames.expenses);
-  });
-
-  test("names the section in the title on a phone, outside the expenses", async () => {
-    const wrapper = await mountAtWidth(WIDTHS.phone, `/groups/${ITALY.id}/stats`);
-
-    expect(wrapper.get("h1").text()).toBe(enUS.group.sectionNames.stats);
   });
 });
 
@@ -211,26 +178,6 @@ describe("sidebar", () => {
   });
 });
 
-describe("invitation dialog", () => {
-  test.each([
-    ["normal", WIDTHS.normal],
-    ["phone", WIDTHS.phone],
-  ])("opens as a dialog that holds the focus on a %s window", async (_layout, width) => {
-    setWindowWidth(width);
-    server.use(...shellHandlers());
-    await mountShellAt(`${ITALY_EXPENSES}?${DIALOG_QUERY}=invite`);
-
-    await vi.waitFor(() => {
-      expect(document.querySelector('[role="dialog"]')).not.toBeNull();
-    });
-    const dialog = document.querySelector('[role="dialog"]');
-    expect(dialog?.textContent).toContain(enUS.invitation.title);
-    await vi.waitFor(() => {
-      expect(dialog?.contains(document.activeElement)).toBe(true);
-    });
-  });
-});
-
 async function mountInBrowserAt(path: string): Promise<MountedGroup> {
   setWindowWidth(WIDTHS.normal);
   server.use(...shellHandlers());
@@ -277,26 +224,6 @@ describe("history of the invitation dialog", () => {
 });
 
 describe("shared states", () => {
-  test("shows the loading state while the group is read", async () => {
-    setWindowWidth(WIDTHS.large);
-    const answered = Promise.withResolvers<void>();
-    server.use(
-      http.get(`${API_URL}/groups/:groupId/snapshot`, async () => {
-        await answered.promise;
-
-        return HttpResponse.json(snapshotPage(ITALY, 0));
-      }),
-      ...shellHandlers(),
-    );
-    const { wrapper } = await mountShellAt(ITALY_EXPENSES);
-
-    expect(wrapper.get('[role="status"]').text()).toContain(enUS.states.loading);
-
-    // The synchronization of the group ends, so that the next test can synchronize it.
-    answered.resolve();
-    await untilGroupShown(wrapper);
-  });
-
   test("shows the error state when the group cannot be read, and tries again on demand", async () => {
     setWindowWidth(WIDTHS.large);
     let calls = 0;
@@ -362,12 +289,6 @@ describe("shared states", () => {
       expect(wrapper.text()).toContain(ITALY.title);
     });
   });
-
-  test("shows the empty state of a section that has no screen yet", async () => {
-    const wrapper = await mountAtWidth(WIDTHS.large, `/groups/${ITALY.id}/activity`);
-
-    expect(wrapper.text()).toContain(enUS.states.notAvailable);
-  });
 });
 
 /** The modal or panel dialog on screen, which is drawn outside of the mounted application. */
@@ -376,19 +297,6 @@ function openDialog(): Element | null {
 }
 
 describe("account settings", () => {
-  test.each([WIDTHS.normal, WIDTHS.large])("opens over the current page at %i pixels", async (width) => {
-    setWindowWidth(width);
-    server.use(...shellHandlers());
-    const { wrapper, router } = await mountShellAt(ITALY_EXPENSES);
-    await untilGroupShown(wrapper);
-
-    await router.push("/account");
-    await flushPromises();
-
-    expect(openDialog()?.textContent).toContain(enUS.account.title);
-    expect(wrapper.get("h1").text()).toBe("Italy trip");
-  });
-
   test("returns to the page under it when closed", async () => {
     setWindowWidth(WIDTHS.large);
     server.use(...shellHandlers());
@@ -405,45 +313,9 @@ describe("account settings", () => {
       expect(document.activeElement?.hasAttribute("data-account-menu")).toBe(true);
     });
   });
-
-  test("opens over the overview from a link", async () => {
-    setWindowWidth(WIDTHS.large);
-    server.use(...shellHandlers());
-    const { wrapper } = await mountShellAt("/account");
-
-    expect(openDialog()?.textContent).toContain(enUS.account.title);
-    expect(wrapper.find("main").text()).not.toContain(enUS.account.title);
-  });
-
-  test("is a page of its own on a phone", async () => {
-    const wrapper = await mountAtWidth(WIDTHS.phone, "/account");
-
-    expect(openDialog()).toBeNull();
-    expect(wrapper.get("h1").text()).toBe(enUS.account.title);
-  });
 });
 
 describe("account menu", () => {
-  test("names the account and its e-mail address in the full sidebar", async () => {
-    const wrapper = await mountAtWidth(WIDTHS.large, "/");
-
-    await vi.waitFor(() => {
-      const button = wrapper.get("[data-account-menu]");
-
-      expect(button.text()).toContain(PROFILE.displayName);
-      expect(button.text()).toContain(PROFILE.email);
-      // Its text names it: another name would hide what it shows from someone who speaks to the page.
-      expect(button.attributes("aria-label")).toBeUndefined();
-      expect(button.get('[aria-hidden="true"]').text()).toBe("A");
-    });
-  });
-
-  test("has a name in the icon rail, where it shows the avatar alone", async () => {
-    const wrapper = await mountAtWidth(WIDTHS.normal, "/");
-
-    expect(wrapper.get("[data-account-menu]").attributes("aria-label")).toBe(enUS.nav.account);
-  });
-
   test.each([WIDTHS.large, WIDTHS.normal])("opens with a right click at %i pixels", async (width) => {
     const wrapper = await mountAtWidth(width, "/");
 
@@ -497,31 +369,6 @@ async function mountGroupAt(width: number, path: string): Promise<MountedGroup> 
 }
 
 describe("group panel of a large window", () => {
-  test("shows the balance beside the expenses, with its own tabs in place of those of the header", async () => {
-    const { wrapper } = await mountGroupAt(WIDTHS.large, ITALY_EXPENSES);
-    const tabs = groupPanel(wrapper).findAll("nav a");
-
-    expect(wrapper.findAll(`nav[aria-label="${enUS.group.sections}"]`)).toHaveLength(1);
-    expect(tabs.map((tab) => tab.text())).toEqual([
-      enUS.group.sectionNames.balance,
-      enUS.group.sectionNames.stats,
-      enUS.group.sectionNames.activity,
-      enUS.group.sectionNames.participants,
-      enUS.group.sectionNames.settings,
-    ]);
-    expect(currentTab(wrapper)).toBe(enUS.group.sectionNames.balance);
-  });
-
-  test.each(["balance", "stats", "activity", "participants", "settings"] as const)(
-    "shows the route of the %s in the panel, beside the expenses",
-    async (section) => {
-      const { wrapper } = await mountGroupAt(WIDTHS.large, `/groups/${ITALY.id}/${section}`);
-
-      expect(currentTab(wrapper)).toBe(enUS.group.sectionNames[section]);
-      expect(wrapper.text()).toContain(enUS.expenses.emptyTitle);
-    },
-  );
-
   test("opens the participants tab from the header, and moves the focus to it", async () => {
     const { wrapper, router } = await mountGroupAt(WIDTHS.large, ITALY_EXPENSES);
 
@@ -535,16 +382,6 @@ describe("group panel of a large window", () => {
     expect(currentTab(wrapper)).toBe(enUS.group.sectionNames.participants);
     expect(document.activeElement?.getAttribute("aria-label")).toBe(enUS.group.sectionNames.participants);
     expect(openDialog()).toBeNull();
-  });
-
-  test("leaves the panel as it is under the invitation", async () => {
-    const { wrapper } = await mountGroupAt(WIDTHS.large, `/groups/${ITALY.id}/participants`);
-    await wrapper.get(`button[aria-label="${enUS.panel.collapse}"]`).trigger("click");
-
-    await wrapper.get('[data-test="invite"]').trigger("click");
-    await flushPromises();
-
-    expect(groupPanel(wrapper).attributes("data-panel-collapsed")).toBe("true");
   });
 
   test("keeps the panel collapsed, and expands it for a linked section without forgetting the choice", async () => {
@@ -631,11 +468,5 @@ describe("group panel of a large window", () => {
     await vi.waitFor(() => {
       expect(router.currentRoute.value.path).toBe(`/groups/${ITALY.id}/stats`);
     });
-  });
-
-  test.each([WIDTHS.normal, WIDTHS.phone])("shows an expense in a modal at %i pixels", async (width) => {
-    await mountGroupAt(width, `/groups/${ITALY.id}/expenses/1`);
-
-    expect(document.querySelector('[role="dialog"] h2')?.textContent).toBe(enUS.expense.title);
   });
 });

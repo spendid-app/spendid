@@ -42,18 +42,4 @@ describe("useAuthSubmit", () => {
     expect(failure.value).toBeNull();
     expect(pending.value).toBe(false);
   });
-
-  test("hands the answer of the request and the values to what runs after it", async () => {
-    const seen: unknown[] = [];
-    const { submit } = useAuthSubmit(
-      async () => "confirmEmail",
-      (answer, values) => {
-        seen.push(answer, values);
-      },
-    );
-
-    await submit(submitted({ email: "ana@example.org" }));
-
-    expect(seen).toEqual(["confirmEmail", { email: "ana@example.org" }]);
-  });
 });

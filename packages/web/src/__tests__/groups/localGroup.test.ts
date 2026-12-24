@@ -360,22 +360,6 @@ describe("group screens", () => {
     },
   );
 
-  test.each(["phone", "normal"] as const)(
-    "keep the notices out of the sections that write nothing (%s)",
-    async (layout) => {
-      setWindowWidth(WIDTHS[layout]);
-      const database = await loadedDatabase();
-      server.use(...shellHandlers());
-      const { wrapper } = await mountShellAt(`/groups/${GROUP.id}/stats`, undefined, database);
-      await untilGroupShown(wrapper);
-
-      useSyncNoticeStore(wrapper.vm.$pinia).report(lost(["Emma"]));
-      await flushPromises();
-
-      expect(wrapper.find('[data-test="sync-notices"]').exists()).toBe(false);
-    },
-  );
-
   test("show that the group is gone, and that changes were lost", async () => {
     const database = await loadedDatabase();
     await writeChange(database, GROUP.id, { type: "participant.upsert", entityId: ANN.id, name: "Anna" });

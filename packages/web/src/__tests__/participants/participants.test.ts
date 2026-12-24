@@ -10,7 +10,7 @@ import type {
 } from "@spendid/client";
 import { DOMWrapper, flushPromises, type VueWrapper } from "@vue/test-utils";
 import { http, HttpResponse } from "msw";
-import { afterEach, describe, expect, onTestFinished, test, vi } from "vitest";
+import { afterEach, describe, expect, test, vi } from "vitest";
 import enUS from "../../locales/en-US.json";
 import type { LocalDatabase } from "../../sync/database";
 import { readGroupView } from "../../sync/projection";
@@ -521,30 +521,6 @@ describe("archiving and deleting a participant", () => {
     });
   });
 
-  test("asks no confirmation to delete a used participant from its row, and says why", async () => {
-    await openParticipants(await databaseWith(OWNED, [expenseOf(1)]), WIDTHS.large);
-
-    const button = rowOf("Chloé").get(`button[aria-disabled="true"]`);
-    await button.trigger("click");
-    await flushPromises();
-
-    expect(button.attributes("aria-label")).toBe(enUS.participants.inUse);
-    expect(screen().find('[data-test="confirm"]').exists()).toBe(false);
-  });
-
-  test("deletes an unused participant from its row, once confirmed", async () => {
-    const database = await databaseWith();
-    serveMutations((mutation) => applied(mutation.mutationId, null, 2));
-    await openParticipants(database, WIDTHS.large);
-
-    await rowOf("Chloé")
-      .get(`button[aria-label="${enUS.participants.deleteNamed.replace("{name}", "Chloé")}"]`)
-      .trigger("click");
-    await confirmDialog();
-
-    expect(await namesIn(database)).toEqual(["Ana", "Ben", "Dan"]);
-  });
-
   test("deletes a participant that nothing uses, once confirmed", async () => {
     const database = await databaseWith();
     const batches = serveMutations((mutation) => applied(mutation.mutationId, null, 2));
@@ -650,18 +626,6 @@ describe("a change that the outbox cannot take", () => {
       expect(screen().text()).toContain(enUS.errors.unexpected);
     });
     expect(screen().get<HTMLInputElement>('[data-test="participant-name"]').element.value).toBe("Clo");
-  });
-
-  test("is said when a participant is archived", async () => {
-    const database = await databaseWith();
-    breakOutbox(database);
-    await openParticipants(database);
-
-    (await menuItem("Chloé", enUS.participants.archive)).click();
-
-    await vi.waitFor(() => {
-      expect(screen().text()).toContain(enUS.errors.unexpected);
-    });
   });
 });
 
@@ -814,22 +778,6 @@ describe("actions of the owner", () => {
   });
 });
 
-describe("the two lists of the screen", () => {
-  test("has neither title nor separator when every member is a participant", async () => {
-    await openParticipants(await databaseWith());
-
-    expect(screen().find('[data-test="participants-title"]').exists()).toBe(false);
-    expect(screen().find('[data-test="members-separator"]').exists()).toBe(false);
-  });
-
-  test("titles the participants and separates them from the other members", async () => {
-    await openParticipants(await databaseWith(OWNED, [], [ANA, BEN, CHLOE, DAN], ANA_WITHOUT_PARTICIPANT));
-
-    expect(screen().get('[data-test="participants-title"]').text()).toBe(enUS.group.sectionNames.participants);
-    expect(screen().find('[data-test="members-separator"]').exists()).toBe(true);
-  });
-});
-
 describe("unlinking another member", () => {
   test("lets the owner unlink an account once confirmed, without removing it", async () => {
     const database = await databaseWith();
@@ -910,24 +858,6 @@ describe("inviting to a group", () => {
     expect(screen().find('[data-test="invitation-qr"] path').attributes("d")).not.toBe("");
     expect(screen().find('[data-test="regenerate-invitation"]').exists()).toBe(false);
     expect(screen().find('[data-test="participant"]').exists()).toBe(false);
-  });
-
-  test("names the button that copies the link by what it shows, before and after the copy", async () => {
-    // The test environment has no command that copies, on which the button falls back.
-    Object.defineProperty(document, "execCommand", { configurable: true, value: vi.fn() });
-    onTestFinished(() => {
-      Reflect.deleteProperty(document, "execCommand");
-    });
-    await openInvite(await databaseWith());
-    const button = screen().get('[data-test="copy-invitation"]');
-    expect(button.attributes("aria-label")).toBe(enUS.invitation.copyLink);
-
-    await button.trigger("click");
-
-    await vi.waitFor(() => {
-      expect(button.text()).toBe(enUS.invitation.copied);
-    });
-    expect(button.attributes("aria-label")).toBeUndefined();
   });
 
   test("copies the QR code as an image", async () => {

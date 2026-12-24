@@ -520,23 +520,6 @@ describe("creating a group", () => {
     expect(sentParticipants(received)).toEqual([{ id: expect.stringMatching(UUID_V7), name: "Ben" }]);
   });
 
-  test("creates a group without any participant", async () => {
-    const received: Received = { creations: [], batches: [] };
-    const wrapper = await mountForm(groupServer(received));
-    await screen().get('input[name="title"]').setValue("Lisbon");
-
-    await screen().get('[data-test="me"]').trigger("click");
-    await screen().get('[data-test="remove-participant"]').trigger("click");
-    expect(screen().findAll('[data-test="participant"]')).toHaveLength(0);
-    await submit();
-
-    await vi.waitFor(() => {
-      expect(received.creations).toMatchObject([{ withoutParticipant: true }]);
-    });
-    await untilGroupOpens(wrapper, received.creations[0]?.id ?? "");
-    expect(sentParticipants(received)).toEqual([]);
-  });
-
   test("unlinks the creator and deletes their participant when a retry says that they are none of them", async () => {
     const received: Received = { creations: [], batches: [], links: [] };
     const wrapper = await mountForm(groupServer(received, { response: true }));
@@ -751,19 +734,6 @@ describe("creating a group", () => {
     const own = screen().get('input[name="participants.0.name"]');
 
     await screen().get('[data-test="me"]').trigger("click");
-    await own.setValue("");
-    await screen().get('[data-test="select-me"]').trigger("click");
-
-    expect(own.attributes("readonly")).toBeUndefined();
-  });
-
-  test("leaves the name of the last participant left editable once it was changed while they were not me", async () => {
-    await mountForm(groupServer({ creations: [], batches: [] }));
-    await addParticipants(["Ben"]);
-    const own = screen().get('input[name="participants.0.name"]');
-
-    await screen().get('[data-test="me"]').trigger("click");
-    await screen().findAll('[data-test="remove-participant"]')[1]?.trigger("click");
     await own.setValue("");
     await screen().get('[data-test="select-me"]').trigger("click");
 

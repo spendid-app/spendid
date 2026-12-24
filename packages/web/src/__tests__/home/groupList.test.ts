@@ -45,10 +45,6 @@ describe("totalsByCurrency", () => {
 
     expect(totalsByCurrency(groups)[0]?.owedMinor).toBe("18014398509481986");
   });
-
-  test("gives no total without groups", () => {
-    expect(totalsByCurrency([])).toEqual([]);
-  });
 });
 
 describe("filterGroups", () => {

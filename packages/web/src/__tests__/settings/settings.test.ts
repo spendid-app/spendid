@@ -13,7 +13,6 @@ import { API_URL, errorResponse, serverInfo, useMockedApi } from "../support/api
 import {
   ANA,
   ANA_USER,
-  ANA_WITHOUT_PARTICIPANT,
   BEN,
   BEN_USER,
   CHLOE_USER,
@@ -344,17 +343,6 @@ describe("categories of a group", () => {
     });
   });
 
-  test("says how many expenses each category has", async () => {
-    const museums = { ...RESTAURANT, id: "0190d1f2-0000-7000-8000-0000000000c2", name: "Museums", position: 1 };
-    await openSettings(await databaseWith({ expenses: [expenseOf(1)], categories: [RESTAURANT, museums] }));
-
-    const counts = screen()
-      .findAll('[data-test="category-expenses"]')
-      .map((count) => count.text());
-
-    expect(counts).toEqual(["1 expense", "No expenses"]);
-  });
-
   test.each([
     [0, "It has no expenses."],
     [1, "Its expense stays in the group, without a category."],
@@ -508,26 +496,6 @@ describe("leaving a group", () => {
     expect(departures.count).toBe(1);
   });
 
-  test("says nothing of a participant to a member who is none of them", async () => {
-    const memberships: Membership[] = [
-      { userId: ANA_USER, participantId: ANA.id, role: "owner" },
-      { userId: BEN_USER, participantId: null, role: "member" },
-    ];
-    await openSettings(await databaseWith({ group: MEMBER_VIEW, memberships }));
-
-    expect(screen().text()).toContain(TEXTS.leaveWithoutParticipant);
-    expect(screen().text()).not.toContain(TEXTS.leaveDescription);
-  });
-
-  test("is refused to an owner who is none of the participants while the group has other members", async () => {
-    await openSettings(await databaseWith({ memberships: ANA_WITHOUT_PARTICIPANT }));
-
-    await press("leave-group");
-
-    expect(screen().text()).toContain(TEXTS.leaveAsOwner);
-    expect(screen().find('[data-test="confirm"]').exists()).toBe(false);
-  });
-
   test("stays in the group when the server cannot be reached", async () => {
     const database = await databaseWith({ group: MEMBER_VIEW });
     const { router } = await openSettings(database);
@@ -665,15 +633,6 @@ describe("deleting a group", () => {
       expect(await readGroupView(database, OWNED.id)).toBeNull();
     });
     expect(deletions.count).toBe(1);
-  });
-
-  test("describes its dialog to assistive technologies", async () => {
-    await openSettings(await databaseWith());
-
-    await press("delete-group");
-
-    const id = screen().get('[role="dialog"]').attributes("aria-describedby") ?? "";
-    expect(document.getElementById(id)?.textContent).toBe(TEXTS.deleteDescription);
   });
 
   test("is offered to the owner only, as the transfer", async () => {

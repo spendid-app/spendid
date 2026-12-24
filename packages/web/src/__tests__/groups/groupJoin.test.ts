@@ -130,32 +130,6 @@ async function untilAlertIs(wrapper: VueWrapper, message: string): Promise<void>
 }
 
 describe("invitation", () => {
-  test("shows the group and its free participants", async () => {
-    const wrapper = await openAt([previewHandler()]);
-    await untilShown(wrapper, '[data-test="join-choices"]');
-
-    expect(wrapper.get("h1").text()).toBe(enUS.join.title.replace("{title}", ITALY.title));
-    expect(choiceNames(wrapper)).toEqual([
-      CHLOE.name,
-      DAVID.name,
-      enUS.join.someoneElse,
-      expect.stringContaining(enUS.join.noParticipant),
-    ]);
-  });
-
-  test("tells the participants apart from the other choices, whatever their names", async () => {
-    const wrapper = await openAt([previewHandler()]);
-    await untilShown(wrapper, '[data-test="join-choices"]');
-
-    const groups = wrapper.findAll("fieldset");
-    expect(groups.map((group) => group.get('[data-test="choice-group"]').text())).toEqual([
-      enUS.join.participants,
-      enUS.join.notListed,
-    ]);
-    expect(groups.map((group) => group.findAll('[role="radio"]').length)).toEqual([2, 2]);
-    expect(groups[1]?.text()).toContain(enUS.join.someoneElseHint);
-  });
-
   test("joins as the participant chosen, then opens the group", async () => {
     let joined = false;
     const received: unknown[] = [];

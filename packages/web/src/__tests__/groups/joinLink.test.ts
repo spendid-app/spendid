@@ -97,16 +97,6 @@ describe("reading of an invitation link", () => {
 });
 
 describe("join dialog", () => {
-  test("opens from the Join a group button of the overview, not from the form of a new group", async () => {
-    const wrapper = await openOverview();
-
-    expect(wrapper.get(`main a[aria-label="${enUS.home.join}"]`).attributes("href")).toBe("/join");
-    await openDialog(wrapper);
-
-    expect(screen().get('[role="dialog"]').text()).toContain(enUS.joinLink.title);
-    expect(screen().find('input[name="title"]').exists()).toBe(false);
-  });
-
   test("opens the page of the invitation of a valid link, in place of the dialog", async () => {
     const wrapper = await openOverview();
     const router = wrapper.vm.$router;

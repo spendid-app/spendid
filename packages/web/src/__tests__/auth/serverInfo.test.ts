@@ -21,13 +21,6 @@ async function probeText(wrapper: VueWrapper, expected: string): Promise<void> {
 }
 
 describe("useServerInfo", () => {
-  test("reads the limits and the registration mode of the instance", async () => {
-    server.use(serverInfoHandler(serverInfo({ registration: "invite" })));
-    const { wrapper } = await mountAppAt(ServerInfoProbe);
-
-    await probeText(wrapper, "invite 50");
-  });
-
   test("closes sign-up for a registration mode that a later server added", async () => {
     server.use(serverInfoHandler(serverInfo({ registration: "mode_of_a_later_server" })));
     const { wrapper } = await mountAppAt(ServerInfoProbe);

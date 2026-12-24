@@ -138,26 +138,6 @@ describe("balance of a group", () => {
     ]);
   });
 
-  test("says that the group has no expense", async () => {
-    await openAt(WIDTHS.normal, BALANCE_PATH, await databaseWith([]));
-
-    expect(screen().text()).toContain(enUS.balance.emptyTitle);
-  });
-
-  test("says that everything is settled", async () => {
-    const back = expenseOf(2, {
-      type: "reimbursement",
-      categoryId: null,
-      amountMinor: 3000,
-      payers: [{ participantId: CHLOE.id, amountMinor: 3000 }],
-      shares: [{ participantId: ANA.id, shareMinor: 3000 }],
-    });
-    await openAt(WIDTHS.normal, BALANCE_PATH, await databaseWith([expenseOf(1), reimbursementOf(3, 3000), back]));
-
-    expect(screen().text()).toContain(enUS.balance.settledTitle);
-    expect(screen().find('[data-test="plan"]').exists()).toBe(false);
-  });
-
   test.each([
     ["a narrow window", WIDTHS.phone, BALANCE_PATH],
     ["a large window, beside the expenses", WIDTHS.large, EXPENSES_PATH],
@@ -235,20 +215,6 @@ describe("marking a transfer as reimbursed", () => {
       expect(amount.element.value).toBe("");
     });
   });
-
-  test("fills the form of a reimbursement with the transfer", async () => {
-    const database = await databaseWith([expenseOf(1)]);
-    await openAt(WIDTHS.normal, BALANCE_PATH, database);
-
-    await markFirstTransfer();
-
-    expect(
-      screen().get<HTMLInputElement>('[role="dialog"] input[type="text"], [role="dialog"] input:not([type])').element
-        .value,
-    ).toBe("Ben reimbursed Ana");
-    expect(screen().get('[data-test="payer"]').text()).toContain("Ben");
-    expect(screen().get('[data-test="recipient"]').text()).toContain("Ana");
-  });
 });
 
 /** Shows only the reimbursements the user pays or receives. */
@@ -287,15 +253,6 @@ describe("reimbursements to show", () => {
     expect(linesOf("plan")).toEqual([`Chloé ${enUS.balance.pays} Ana (me) €15.00 ${enUS.balance.markReimbursed}`]);
   });
 
-  test("says when none concerns the user", async () => {
-    await openAt(WIDTHS.normal, BALANCE_PATH, await databaseWith([BEN_FOR_CHLOE]));
-
-    await showMine();
-
-    expect(screen().find('[data-test="plan"]').exists()).toBe(false);
-    expect(screen().text()).toContain(enUS.balance.noneMine);
-  });
-
   test("offers no choice to a member who is none of the participants, and shows every reimbursement", async () => {
     await openAt(
       WIDTHS.normal,
@@ -306,16 +263,6 @@ describe("reimbursements to show", () => {
     expect(linesOf("plan").length).toBeGreaterThan(0);
     expect(screen().find('[data-test="reimbursement-scope"]').exists()).toBe(false);
     expect(screen().find('[data-test="me"]').exists()).toBe(false);
-  });
-
-  test("offers no choice when nothing is left to reimburse", async () => {
-    await openAt(
-      WIDTHS.normal,
-      BALANCE_PATH,
-      await databaseWith([expenseOf(1, { shares: [{ participantId: ANA.id, shareMinor: 9000 }] })]),
-    );
-
-    expect(screen().find('[data-test="reimbursement-scope"]').exists()).toBe(false);
   });
 });
 

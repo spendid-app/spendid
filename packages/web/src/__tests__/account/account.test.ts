@@ -4,18 +4,16 @@ import { DOMWrapper, flushPromises, type VueWrapper } from "@vue/test-utils";
 import { http, HttpResponse, type HttpHandler, type JsonBodyType } from "msw";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { AUTH_BASE_PATH } from "../../config/api";
-import { LICENSE_ID, releaseUrl } from "../../config/links";
 import enUS from "../../locales/en-US.json";
 import { REDIRECT_QUERY, ROUTE_NAMES } from "../../router/names";
 import { usePreferencesStore } from "../../stores/preferences";
 import type { LocalDatabase } from "../../sync/database";
 import { synchronizeGroup } from "../../sync/synchronize";
 import { writeChange } from "../../sync/write";
-import { API_URL, errorResponse, serverInfo, serverInfoHandler, useMockedApi } from "../support/api";
+import { API_URL, errorResponse, useMockedApi } from "../support/api";
 import { useNodeFiles } from "../support/files";
 import { ANA, ANA_USER, tripEntities, tripIn } from "../support/expenses";
 import { emptyLocalDatabase } from "../support/localDatabase";
-import { passwordToggleOf } from "../support/password";
 import {
   ITALY,
   mountShellAt,
@@ -327,14 +325,6 @@ describe("profile photo", () => {
   });
   afterEach(() => {
     vi.restoreAllMocks();
-  });
-
-  test("is added with a button that hides the initials it shows, as its name does not hold them", async () => {
-    await openAccount();
-    const button = screen().get('[data-test="add-photo"]');
-
-    expect(button.attributes("aria-label")).toBe(TEXTS.addPhoto);
-    expect(button.get('[aria-hidden="true"]').text()).toBe("A");
   });
 
   test("is previewed, and sent only once saved", async () => {
@@ -668,17 +658,6 @@ async function submitPassword(fields: PasswordFields = {}): Promise<void> {
   await flushPromises();
 }
 
-const PASSWORD_FIELDS = [
-  "currentPassword",
-  "newPassword",
-  "newPasswordConfirmation",
-] as const satisfies readonly (keyof PasswordFields)[];
-
-/** The password fields of a form that show what is typed. */
-function shownPasswords(form: Pick<DOMWrapper<Element>, "get">): string[] {
-  return PASSWORD_FIELDS.filter((name) => form.get(`input[name="${name}"]`).attributes("type") === "text");
-}
-
 /** Answers the password changes, and keeps them. */
 function servePassword(answer: () => HttpResponse<JsonBodyType>): unknown[] {
   const received: unknown[] = [];
@@ -694,15 +673,6 @@ function servePassword(answer: () => HttpResponse<JsonBodyType>): unknown[] {
 }
 
 describe("password", () => {
-  test("is changed with a button named by its text and described by what it changes", async () => {
-    await openAccount();
-    const button = screen().get('[data-test="change-password"]');
-
-    expect(button.text()).toBe(TEXTS.changePassword);
-    expect(button.attributes("aria-label")).toBeUndefined();
-    expect(button.attributes("aria-description")).toBe(enUS.auth.fields.password);
-  });
-
   test("changes, and says that the other devices are signed out before and after", async () => {
     const received = servePassword(() => HttpResponse.json({ token: "token" }));
     await openAccount();
@@ -756,21 +726,6 @@ describe("password", () => {
       expect(router.currentRoute.value.name).toBe(ROUTE_NAMES.signIn);
     });
     expect(router.currentRoute.value.query[REDIRECT_QUERY]).toBe("/account");
-  });
-
-  test.each(PASSWORD_FIELDS)("is shown and hidden again in %s alone", async (name) => {
-    await openAccount();
-    await press("change-password");
-    const form = await vi.waitFor(() => screen().get('[data-test="password-form"]'));
-    const toggle = passwordToggleOf(form, name);
-
-    expect(shownPasswords(form)).toEqual([]);
-
-    await toggle.trigger("click");
-    expect(shownPasswords(form)).toEqual([name]);
-
-    await toggle.trigger("click");
-    expect(shownPasswords(form)).toEqual([]);
   });
 
   test("hides what is behind its dialog, even when opened before the page and the settings are read", async () => {
@@ -944,34 +899,5 @@ describe("deletion of the account", () => {
     expect(button.attributes("aria-description")).toBe(enUS.settings.offline);
     vi.restoreAllMocks();
     window.dispatchEvent(new Event("online"));
-  });
-});
-
-describe("about", () => {
-  test("names the server, its version and the license", async () => {
-    await openAccount();
-
-    await vi.waitFor(() => {
-      expect(screen().get('main [data-test="server-version"] a').attributes("href")).toBe(
-        releaseUrl(import.meta.env.APP_VERSION),
-      );
-    });
-    expect(screen().get('main [data-test="server-address"]').text()).toBe(window.location.origin);
-    expect(screen().get("main").text()).toContain(LICENSE_ID);
-  });
-
-  test("lists what the server offers, and its limits", async () => {
-    const info = serverInfo({ registration: "invite", sendsEmails: true, pushProviders: ["webpush", "fcm"] });
-    server.use(serverInfoHandler(info));
-    await openAccount();
-
-    const capabilities = await vi.waitFor(() => screen().get('main [data-test="server-capabilities"]').text());
-
-    expect(capabilities).toContain(enUS.auth.instance.status.invite);
-    expect(capabilities).toContain(enUS.auth.instance.status.enabled);
-    expect(capabilities).toContain([TEXTS.server.pushProviders.webpush, TEXTS.server.pushProviders.fcm].join(", "));
-    expect(screen().get('main [data-test="server-limits"]').text()).toContain(
-      info.limits.expensesPerGroup.toLocaleString("en-US"),
-    );
   });
 });

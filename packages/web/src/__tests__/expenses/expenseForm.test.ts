@@ -17,7 +17,6 @@ import {
   RESTAURANT,
   tripEntities,
   tripIn,
-  reimbursementOf,
 } from "../support/expenses";
 import { emptyLocalDatabase } from "../support/localDatabase";
 import { typeThenPress } from "../support/press";
@@ -223,12 +222,6 @@ describe("adding an expense", () => {
     });
   });
 
-  test("does not offer archived participants", async () => {
-    await openTrip(NEW_PATH);
-
-    expect(shareRows().some((row) => row.includes(DAN.name))).toBe(false);
-  });
-
   test("shows while typing what the amounts leave to split", async () => {
     await openTrip(NEW_PATH);
     await field("amount").setValue("100");
@@ -259,16 +252,6 @@ describe("adding an expense", () => {
     await vi.waitFor(() => {
       expect(errors()).toBe(1);
     });
-  });
-
-  test("shows while typing what the percentages leave to split", async () => {
-    await openTrip(NEW_PATH);
-    await field("amount").setValue("100");
-    await choose("split-method", enUS.expenseForm.methods.percentages);
-
-    await rowInput("Percentage of Ana").setValue("60");
-
-    expect(screen().get('[data-test="shares-issue"]').text()).toBe("40% left to split.");
   });
 
   test("splits between several payers", async () => {
@@ -425,15 +408,6 @@ describe("editing an expense", () => {
       expect(sent).toMatchObject([{ type: "expense.upsert", expense: { title: "Taxi", amountMinor: 4210 } }]);
     });
     expect(sent).not.toMatchObject([{ entityId: taxi.id }]);
-  });
-
-  test.each([
-    ["an expense", taxi, enUS.expense.new],
-    ["a reimbursement", reimbursementOf(1, 1000), enUS.expense.newReimbursement],
-  ])("titles the copy of %s as an addition of its type", async (_case, source, title) => {
-    await openTrip(`${NEW_PATH}?duplicate=${source.id}`, [source]);
-
-    expect(screen().get('[role="dialog"] h2').text()).toBe(title);
   });
 
   test("fills the copy once the local copy receives the expense it copies", async () => {

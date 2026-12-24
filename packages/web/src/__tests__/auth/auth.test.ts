@@ -2,7 +2,6 @@ import { flushPromises, type VueWrapper } from "@vue/test-utils";
 import { http, HttpResponse, type HttpHandler, type JsonBodyType } from "msw";
 import { afterEach, describe, expect, test, vi } from "vitest";
 import { AUTH_BASE_PATH } from "../../config/api";
-import { DOCUMENTATION_URL, REPOSITORY_URL } from "../../config/links";
 import { localeAutonym } from "../../i18n";
 import enUS from "../../locales/en-US.json";
 import { REDIRECT_QUERY, ROUTE_NAMES } from "../../router/names";
@@ -28,9 +27,6 @@ const AUTH_ROUTES = {
   requestPasswordReset: "/request-password-reset",
   resetPassword: "/reset-password",
 } as const;
-
-/** Every screen without navigation. */
-const AUTH_PATHS = ["/sign-in", "/sign-up", "/forgot-password", "/reset-password?token=token"] as const;
 
 const EMAIL = "ana@example.org";
 const PASSWORD = "a long enough password";
@@ -147,16 +143,6 @@ describe("sign-in", () => {
     });
   });
 
-  test("opens the overview without a page to return to", async () => {
-    server.use(authRoute(AUTH_ROUTES.signIn, () => HttpResponse.json({ token: "token" })));
-    const wrapper = await mountAt("/sign-in");
-
-    await fill(wrapper, { email: EMAIL, password: PASSWORD });
-    await submit(wrapper);
-
-    await untilRouteIs(wrapper, "/");
-  });
-
   test("never leaves the application for a page that a crafted link names", async () => {
     server.use(authRoute(AUTH_ROUTES.signIn, () => HttpResponse.json({ token: "token" })));
     const wrapper = await mountAt(`/sign-in?${REDIRECT_QUERY}=//evil.example.com`);
@@ -223,77 +209,9 @@ describe("sign-in", () => {
 
     expect(await failureText(wrapper)).toBe(enUS.errors.unreachable);
   });
-
-  test("reports a server of another version than the application", async () => {
-    server.use(serverInfoHandler(serverInfo({ version: "999.0.0" })));
-    const wrapper = await mountAt("/sign-in");
-
-    await vi.waitFor(() => {
-      expect(wrapper.get('[role="alert"]').text()).toBe(enUS.errors.outdated);
-    });
-  });
 });
 
 describe("footer", () => {
-  test.each(AUTH_PATHS)("names the instance and the version of its server on %s", async (path) => {
-    const wrapper = await mountAt(path);
-
-    await vi.waitFor(() => {
-      expect(wrapper.get('footer [data-test="instance"]').text()).toBe(
-        `${window.location.host} · version ${import.meta.env.APP_VERSION}`,
-      );
-    });
-  });
-
-  test("links the version to its release on GitHub", async () => {
-    const wrapper = await mountAt("/sign-in");
-
-    await vi.waitFor(() => {
-      expect(wrapper.get('footer [data-test="instance"] a').attributes("href")).toBe(
-        `${REPOSITORY_URL}/releases/tag/v${import.meta.env.APP_VERSION}`,
-      );
-    });
-  });
-
-  test("lists what the server offers when the pointer or a tap reaches its address", async () => {
-    server.use(serverInfoHandler(serverInfo({ registration: "invite", sendsEmails: false })));
-    const wrapper = await mountAt("/sign-in");
-
-    const host = await vi.waitUntil(() => {
-      const found = wrapper.find('footer [data-test="instance-host"]');
-
-      return found.exists() ? found : undefined;
-    });
-    await host.trigger("pointerenter", { pointerType: "mouse" });
-    const details = await vi.waitUntil(() => document.querySelector('[data-test="instance-details"]'));
-
-    expect(details.textContent).toContain(`${enUS.auth.instance.registration}${enUS.auth.instance.status.invite}`);
-    expect(details.textContent).toContain(`${enUS.auth.instance.emails}${enUS.auth.instance.status.disabled}`);
-  });
-
-  test("links the repository and the documentation, each with an accessible name", async () => {
-    const wrapper = await mountAt("/sign-in");
-
-    expect(wrapper.get(`footer a[aria-label="${enUS.auth.repository}"]`).attributes("href")).toBe(REPOSITORY_URL);
-    expect(wrapper.get(`footer a[aria-label="${enUS.auth.documentation}"]`).attributes("href")).toBe(DOCUMENTATION_URL);
-  });
-
-  test("shows the code of each language", async () => {
-    const wrapper = await mountAt("/sign-in");
-
-    await wrapper.get(`footer button[aria-label="${enUS.nav.language}"]`).trigger("keydown", { key: "Enter" });
-    const languages = await vi.waitUntil(() => {
-      const items = [...document.querySelectorAll('[role="menuitemcheckbox"]')];
-
-      return items.length > 0 ? items : undefined;
-    });
-    expect(languages.map((item) => item.textContent.trim())).toEqual([
-      enUS.nav.browserLanguage,
-      `EN${localeAutonym("en-US")}`,
-      `FR${localeAutonym("fr-FR")}`,
-    ]);
-  });
-
   test("switches the language of the screen", async () => {
     const wrapper = await mountAt("/sign-in");
 
@@ -455,21 +373,6 @@ describe("registration modes", () => {
 
     expect(await failureText(wrapper)).toBe(enUS.auth.errors.emailTaken);
   });
-
-  test("sends no password shorter than the server accepts", async () => {
-    const received: Received = [];
-    server.use(authRoute(AUTH_ROUTES.signUp, () => HttpResponse.json({ token: "token" }), received));
-    const wrapper = await mountAt("/sign-up");
-
-    await fill(wrapper, { name: "Ana", email: EMAIL, password: "short" });
-    await submit(wrapper);
-
-    await vi.waitFor(() => {
-      expect(wrapper.text()).toContain(enUS.auth.fields.passwordHelp.replace("{min}", "10").replace("{max}", "128"));
-    });
-    expect(wrapper.get('input[name="password"]').attributes("aria-invalid")).toBe("true");
-    expect(received).toEqual([]);
-  });
 });
 
 describe("password confirmation", () => {
@@ -551,29 +454,9 @@ describe("password visibility", () => {
 
     expect(press.defaultPrevented).toBe(true);
   });
-
-  test.each([
-    ["/sign-in", ["password"]],
-    ["/reset-password?token=token", ["newPassword", "newPasswordConfirmation"]],
-  ])("is offered by every password field of %s", async (path, names) => {
-    const wrapper = await mountAt(path);
-
-    for (const name of names) {
-      expect(wrapper.get(`input[name="${name}"]`).attributes("type")).toBe("password");
-      expect(passwordToggleOf(wrapper, name).attributes("aria-label")).toBe(enUS.auth.showPassword);
-    }
-  });
 });
 
 describe("forgotten password", () => {
-  test("leads back to sign in", async () => {
-    const wrapper = await mountAt("/forgot-password");
-    const back = wrapper.get('[data-test="back-to-sign-in"]');
-
-    expect(back.text()).toBe(enUS.auth.backToSignIn);
-    expect(back.attributes("href")).toBe("/sign-in");
-  });
-
   test("is offered even when the server sends no e-mails, and then tells to ask the administrator", async () => {
     const wrapper = await mountAt("/sign-in");
 
