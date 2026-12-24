@@ -76,8 +76,23 @@ export const uiButton = {
   ],
 } as const;
 
-/** The description of an alert is as opaque as its title: faded on the tint of the alert, it could not be read. */
-export const uiAlert = { slots: { description: "opacity-100" } } as const;
+/**
+ * Alerts whose texts can be read wherever they are.
+ *
+ * The description is as opaque as the title: faded on the tint of the alert, it could not be read. The tint is opaque
+ * too: the halo of the card of the pages without a session would otherwise show through it and take contrast away.
+ */
+export const uiAlert = {
+  slots: { description: "opacity-100" },
+  compoundVariants: [
+    { color: "primary", variant: "subtle", class: { root: "bg-(--ui-primary-tint)" } },
+    { color: "secondary", variant: "subtle", class: { root: "bg-(--ui-secondary-tint)" } },
+    { color: "success", variant: "subtle", class: { root: "bg-(--ui-success-tint)" } },
+    { color: "info", variant: "subtle", class: { root: "bg-(--ui-info-tint)" } },
+    { color: "warning", variant: "subtle", class: { root: "bg-(--ui-warning-tint)" } },
+    { color: "error", variant: "subtle", class: { root: "bg-(--ui-error-tint)" } },
+  ],
+} as const;
 
 /**
  * Sizes of the menus on a phone, where a finger chooses in them, larger again where the window has room.

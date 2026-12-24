@@ -19,6 +19,9 @@ const SHADES = [50, 100, 200, 300, 400, 500, 600, 700, 800, 900, 950] as const;
 /** Black mixed into a color under the pointer or pressed. */
 const PRESSED_BLACK_PERCENT = 10;
 
+/** Color mixed into that of the page for an opaque tint, the share of the translucent tints of Nuxt UI. */
+const TINT_PERCENT = 10;
+
 /** Semantic colors by name, each to its Tailwind palette. */
 type UiColors = Readonly<Record<UiColorName, string>>;
 
@@ -54,11 +57,12 @@ function toneValue(name: string, tone: UiTone): string {
   return typeof tone === "number" ? `var(--ui-color-${name}-${tone})` : tone;
 }
 
-/** Writes the main tone of a color, and the one of a solid button under the pointer or pressed. */
+/** Writes the main tone of a color, the one of a solid button under the pointer or pressed, and its opaque tint. */
 function accentDeclarations(name: string, tone: UiTone): string[] {
   return [
     `--ui-${name}: ${toneValue(name, tone)};`,
     `--ui-${name}-pressed: color-mix(in oklab, var(--ui-${name}), black ${PRESSED_BLACK_PERCENT}%);`,
+    `--ui-${name}-tint: color-mix(in srgb, var(--ui-${name}) ${TINT_PERCENT}%, var(--ui-bg));`,
   ];
 }
 

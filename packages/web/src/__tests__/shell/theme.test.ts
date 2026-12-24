@@ -1,6 +1,7 @@
 import UAlert from "@nuxt/ui/components/Alert.vue";
 import UBadge from "@nuxt/ui/components/Badge.vue";
 import UButton from "@nuxt/ui/components/Button.vue";
+import UPageCard from "@nuxt/ui/components/PageCard.vue";
 import ui from "@nuxt/ui/vue-plugin";
 import { mount } from "@vue/test-utils";
 import { describe, expect, test, vi } from "vitest";
@@ -35,13 +36,21 @@ const THEMES = [
 /** Color of a button under the pointer, as the stylesheet mixes it. */
 const DARKENED = /^color-mix\(in oklab, var\((--[\w-]+)\), black (\d+)%\)$/;
 
+/** Opaque tint of an alert, as the stylesheet mixes it. */
+const TINTED = /^color-mix\(in srgb, var\((--[\w-]+)\) (\d+)%, var\((--[\w-]+)\)\)$/;
+
 const DECLARATION = /(--ui-[\w-]+): (?:var\((--[\w-]+)(?:, ([^;]+))?\)|([^;]+));/g;
 
-/** Reads a color of the stylesheet as a theme resolves it, or a color written as it is. */
-function colorReader(theme: "light" | "dark"): (color: string) => Rgb {
+/**
+ * Reads a color of the stylesheet as a theme resolves it, or a color written as it is.
+ *
+ * @param theme - Theme that resolves the colors.
+ * @param page - Color of the page in this theme, which Nuxt UI declares itself.
+ */
+function colorReader(theme: "light" | "dark", page: string): (color: string) => Rgb {
   const stylesheet = uiColorsStylesheet(uiColors, uiTones);
   const [common = "", dark = ""] = stylesheet.split(".dark {");
-  const values = new Map<string, string>();
+  const values = new Map<string, string>([["--ui-bg", page]]);
 
   for (const [, name = "", variable = "", fallback, value] of (theme === "dark" ? common + dark : common).matchAll(
     DECLARATION,
@@ -55,6 +64,12 @@ function colorReader(theme: "light" | "dark"): (color: string) => Rgb {
 
     if (darkened !== undefined) {
       return darken(read(darkened), Number(black) / 100);
+    }
+
+    const [, tint, share, under] = TINTED.exec(value) ?? [];
+
+    if (tint !== undefined && under !== undefined) {
+      return blend(read(tint), read(under), Number(share) / 100);
     }
 
     return value === color ? parseColor(color) : read(value);
@@ -84,6 +99,25 @@ function shareIn(classes: readonly string[], pattern: RegExp): number {
   return Number(found[0]) / 100;
 }
 
+/** Reads the variable that an alert takes as its background, an opaque one that lets no halo through. */
+function alertVariable(classes: readonly string[]): string {
+  const found = classes.filter((name) => name.startsWith("bg-"));
+
+  // A second class would be the default one, that the application failed to replace.
+  expect(found).toEqual([expect.stringMatching(/^bg-\(--ui-[\w-]+\)$/)]);
+
+  return /\((--ui-[\w-]+)\)$/.exec(found[0] ?? "")?.[1] ?? "";
+}
+
+/** Reads the background of the card of the sign-in page, where its halo is at its strongest. */
+async function haloBackground(read: (color: string) => Rgb): Promise<Rgb> {
+  const { wrapper } = await mountShellAt("/sign-in");
+  const card = wrapper.getComponent(UPageCard);
+  const veil = shareIn(card.get("[data-slot=spotlight]").classes(), /^bg-default\/(\d+)$/);
+
+  return blend(read("--ui-bg"), read(`--ui-${String(card.props("spotlightColor"))}`), veil);
+}
+
 /** Classes of a button. */
 function buttonClasses(color: Accent, variant: "solid" | "soft" | "ghost"): string[] {
   return mount(UButton, { props: { color, variant, label: "Save" } }).classes();
@@ -102,7 +136,7 @@ function pressedVariable(classes: readonly string[], property: "bg" | "text"): s
 const HOVERED_ROW = 0.5;
 
 describe.each(THEMES)("colors of the $theme theme", ({ theme, page, elevated, inverted }) => {
-  const read = colorReader(theme);
+  const read = colorReader(theme, page);
 
   test.each(ACCENTS)("a text in the color %s can be read on the page and on a pressed row", (name) => {
     const color = read(`--ui-${name}`);
@@ -119,16 +153,23 @@ describe.each(THEMES)("colors of the $theme theme", ({ theme, page, elevated, in
     expect(contrast(color, blend(color, read(page), tint))).toBeGreaterThanOrEqual(READABLE);
   });
 
-  test.each(ACCENTS)("the description of a %s alert can be read", (name) => {
+  test.each(ACCENTS)("a %s alert can be read wherever it is", (name) => {
     const color = read(`--ui-${name}`);
     const alert = mount(UAlert, {
       props: { color: name, variant: "subtle", description: "Sent" },
       global: { plugins: [ui] },
     });
-    const background = blend(color, read(page), shareIn(alert.classes(), new RegExp(`^bg-${name}/(\\d+)$`)));
+    const background = read(alertVariable(alert.classes()));
     const opacity = shareIn(alert.get("[data-slot=description]").classes(), /^opacity-(\d+)$/);
 
     expect(contrast(blend(color, background, opacity), background)).toBeGreaterThanOrEqual(READABLE);
+  });
+
+  // The tones written on the card itself: the errors and the asterisks of its fields, its hints and its links; its titles
+  // and its labels contrast more. The other colors only show in its alerts and its buttons, whose backgrounds are opaque,
+  // as is that of its placeholders.
+  test.each(["error", "text-muted"])("a text in the tone %s can be read under the halo of its card", async (name) => {
+    expect(contrast(read(`--ui-${name}`), await haloBackground(read))).toBeGreaterThanOrEqual(READABLE);
   });
 
   test("the selected section and the selected group can be read", async () => {
