@@ -20,6 +20,7 @@ import {
   ITALY,
   mountShellAt,
   PROFILE,
+  SEVERAL_REQUESTS_WAIT,
   setWindowWidth,
   shellHandlers,
   useCleanBrowser,
@@ -304,7 +305,7 @@ async function openParticipantsWith(account: () => User): Promise<MountedShell> 
     expect(screen().get('[data-test="participant"]').text()).toContain(
       enUS.participants.linkedTo.replace("{name}", account().displayName),
     );
-  });
+  }, SEVERAL_REQUESTS_WAIT);
 
   return mounted;
 }
