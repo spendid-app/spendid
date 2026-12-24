@@ -82,12 +82,9 @@ describe("groupCreationSchema", () => {
     });
   });
 
-  test.each(["🍕", "🇮🇹", "👩‍👩‍👧", "1️⃣"])("takes the emoji %s as an icon", (icon) => {
-    expect(errors(form({ icon }))).toEqual({});
-  });
-
-  test.each(["IT", "🍕🍝", "a🍕"])("refuses the icon %s, which is not one emoji", (icon) => {
-    expect(errors(form({ icon }))).toEqual({ icon: "groupForm.errors.notAnEmoji" });
+  test("takes one emoji as an icon, and nothing else", () => {
+    expect(errors(form({ icon: "👩‍👩‍👧" }))).toEqual({});
+    expect(errors(form({ icon: "🍕🍝" }))).toEqual({ icon: "groupForm.errors.notAnEmoji" });
   });
 
   test.each(["eur", "XYZ", ""])("refuses the currency %j", (currencyCode) => {

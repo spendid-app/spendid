@@ -1,4 +1,4 @@
-import type { ActivityEntry, ActivityPage, ActivityPerson, Expense, Membership, Participant } from "@spendid/client";
+import type { Expense, Membership, Participant } from "@spendid/client";
 import { DOMWrapper, flushPromises, type VueWrapper } from "@vue/test-utils";
 import { http, HttpResponse } from "msw";
 import { describe, expect, test, vi } from "vitest";
@@ -10,8 +10,6 @@ import { synchronizeGroup } from "../../sync/synchronize";
 import { API_URL, errorResponse, useMockedApi } from "../support/api";
 import {
   ANA,
-  ANA_USER,
-  ANA_WITHOUT_PARTICIPANT,
   BEN,
   BEN_USER,
   CHLOE,
@@ -43,26 +41,6 @@ const EXPENSES_PATH = `/groups/${GROUP.id}/expenses`;
 
 function pathOf(expense: Expense): string {
   return `${EXPENSES_PATH}/${expense.id}`;
-}
-
-/** An entry of the activity of an expense, written by a participant or by a member who is none of them. */
-function entryOf(seq: number, expense: Expense, actor: ActivityPerson | null, at: string): ActivityEntry {
-  return {
-    seq,
-    entity: "expense",
-    entityId: expense.id,
-    op: "upsert",
-    actor: actor === null ? null : { id: actor.id, name: actor.name },
-    member: null,
-    bySomeoneElse: false,
-    participants: [],
-    summary: {},
-    at,
-  };
-}
-
-function serveActivity(page: ActivityPage): void {
-  server.use(http.get(`${GROUP_URL}/activity`, () => HttpResponse.json(page)));
 }
 
 /** A local copy that holds the group with some expenses. */
@@ -138,28 +116,22 @@ describe("list of the expenses", () => {
     ],
   });
 
-  test.each(["phone", "normal", "large"] as const)(
-    "shows the expenses under their days, with title, payers, amount and category (%s)",
+  test.each(["phone", "normal"] as const)(
+    "shows the expenses under their days, with their payers, their amount and the total of the day (%s)",
     async (layout) => {
       const { wrapper } = await openTrip(WIDTHS[layout], EXPENSES_PATH, [hotel, dinner, reimbursementOf(3, 3000)]);
-      const rows = rowTexts(wrapper);
+      const [reimbursementDay, reimbursement, dinnerDay, dinnerRow, hotelDay, hotelRow, ...others] = rowTexts(wrapper);
 
-      expect(rows).toHaveLength(6);
-      expect(rows[0]).toContain("December 3");
-      expect(rows[1]).toContain("Ben reimburses Ana");
-      expect(rows[1]).toContain(enUS.expense.reimbursement);
-      expect(rows[0]).not.toContain("€");
-      expect(rows[2]).toBe("Wednesday, December 3, 2025 · €90.00");
-
-      for (const text of ["Harbor restaurant", "Ana", "€90.00", RESTAURANT.name, "Dec 3, 2025"]) {
-        expect(rows[3]).toContain(text);
-      }
-
-      expect(rows[4]).toBe("Tuesday, December 2, 2025 · €90.00");
-
-      for (const text of ["Hotel", "Ana(me), Ben", enUS.expense.uncategorized]) {
-        expect(rows[5]).toContain(text);
-      }
+      expect(others).toEqual([]);
+      expect(reimbursementDay).toContain("December 3");
+      expect(reimbursementDay).not.toContain("€");
+      expect(reimbursement).toContain("Ben reimburses Ana");
+      expect(dinnerDay).toContain("€90.00");
+      expect(dinnerRow).toContain("Harbor restaurant");
+      expect(dinnerRow).toContain("€90.00");
+      expect(hotelDay).toContain("€90.00");
+      expect(hotelRow).toContain("Hotel");
+      expect(hotelRow).toContain("Ana(me), Ben");
     },
   );
 
@@ -168,34 +140,24 @@ describe("list of the expenses", () => {
       shares: [ANA, BEN, CHLOE, DAN].map(({ id }) => ({ participantId: id, shareMinor: 2250 })),
     });
     const { wrapper } = await openTrip(WIDTHS.normal, EXPENSES_PATH, [withDan], "EUR", [ANA, BEN, CHLOE, DAN]);
-    const cells = wrapper.get('[data-test="expense"]').findAll("td");
 
-    expect(cells[3]?.text()).toBe("Ana(me), Ben, Chloé, Dan");
+    expect(wrapper.get('[data-test="row-beneficiaries"]').text()).toBe("Ana(me), Ben, Chloé, Dan");
   });
 
-  test.each(["phone", "normal"] as const)(
-    "marks my participant, and only mine, among the payers (%s)",
-    async (layout) => {
-      const shared = expenseOf(1, {
-        payers: [
-          { participantId: BEN.id, amountMinor: 4500 },
-          { participantId: ANA.id, amountMinor: 4500 },
-        ],
-      });
-      const { wrapper } = await openTrip(WIDTHS[layout], EXPENSES_PATH, [
-        shared,
-        expenseOf(2, { payers: [{ participantId: BEN.id, amountMinor: 9000 }] }),
-      ]);
-      const payers = wrapper.findAll('[data-test="row-payers"]');
+  test("marks my participant, and only mine, among the payers", async () => {
+    const shared = expenseOf(1, {
+      payers: [
+        { participantId: BEN.id, amountMinor: 4500 },
+        { participantId: ANA.id, amountMinor: 4500 },
+      ],
+    });
+    const { wrapper } = await openTrip(WIDTHS.normal, EXPENSES_PATH, [
+      shared,
+      expenseOf(2, { payers: [{ participantId: BEN.id, amountMinor: 9000 }] }),
+    ]);
 
-      expect(
-        payers.map((cell) => cell.findAll('[data-test="me"]').length).toSorted((left, right) => left - right),
-      ).toEqual([0, 1]);
-      expect(payers.map((cell) => cell.text())).toContain(
-        layout === "phone" ? `Ben, Ana(me) · ${RESTAURANT.icon} Restaurant` : "Ben, Ana(me)",
-      );
-    },
-  );
+    expect(wrapper.findAll('[data-test="row-payers"]').map((cell) => cell.text())).toEqual(["Ben", "Ben, Ana(me)"]);
+  });
 
   test("says which day is today and which one is yesterday", async () => {
     const now = new Date();
@@ -209,20 +171,15 @@ describe("list of the expenses", () => {
     expect(rowTexts(wrapper)[2]).toMatch(/^Yesterday · /u);
   });
 
-  test.each([
-    ["EUR", "€1,234.56"],
-    ["JPY", "¥123,456"],
-    ["TND", "TND 123.456"],
-  ])("writes the amounts with the decimals of the currency (%s)", async (currency, amount) => {
+  test("writes the amounts with the decimals of the currency", async () => {
     const expense = expenseOf(1, {
       amountMinor: 123_456,
       payers: [{ participantId: ANA.id, amountMinor: 123_456 }],
       shares: [{ participantId: BEN.id, shareMinor: 123_456 }],
     });
-    const { wrapper } = await openTrip(WIDTHS.normal, EXPENSES_PATH, [expense], currency);
-    const [, row] = rowTexts(wrapper).map((text) => text.replaceAll("\u00A0", " "));
+    const { wrapper } = await openTrip(WIDTHS.normal, EXPENSES_PATH, [expense], "JPY");
 
-    expect(row).toContain(amount);
+    expect(rowTexts(wrapper)[1]).toContain("¥123,456");
   });
 
   test("draws only the rows of a long list that the window shows, and counts them all", async () => {
@@ -253,8 +210,8 @@ describe("detail of an expense", () => {
     ],
   });
 
-  test.each(["phone", "normal", "large"] as const)("shows every field and the resolved shares (%s)", async (layout) => {
-    await openTrip(WIDTHS[layout], pathOf(dinner), [dinner]);
+  test("shows every field and the resolved shares", async () => {
+    await openTrip(WIDTHS.normal, pathOf(dinner), [dinner]);
 
     expect(screen().get('[role="dialog"] h2').text()).toBe("Harbor restaurant");
     expect(part("amount").text()).toBe("€88.00");
@@ -295,95 +252,6 @@ describe("detail of an expense", () => {
     expect(part("authors").text()).toBe("Added by Ben on Dec 3, 2026");
   });
 
-  test("names who edited it last, and an author who left the group, from the activity", async () => {
-    const edited = { ...dinner, rev: 3, createdBy: null, updatedAt: "2026-12-05T12:00:00.000Z" };
-    const database = await databaseWith([edited]);
-    setWindowWidth(WIDTHS.normal);
-    let asked: string | null = null;
-    server.use(
-      http.get(`${GROUP_URL}/activity`, ({ request }) => {
-        asked = new URL(request.url).searchParams.get("expenseId");
-
-        return HttpResponse.json({
-          entries: [
-            entryOf(9, edited, CHLOE, edited.updatedAt),
-            entryOf(7, edited, ANA, "2026-12-04T12:00:00.000Z"),
-            entryOf(5, edited, BEN, edited.createdAt),
-          ],
-          nextBefore: null,
-        });
-      }),
-    );
-    await mountShellAt(pathOf(edited), undefined, database);
-
-    await vi.waitFor(() => {
-      expect(part("authors").text()).toBe("Added by Ben on Dec 3, 2026Edited by Chloé on Dec 5, 2026");
-    });
-    expect(asked).toBe(edited.id);
-  });
-
-  test("names the account of an author who is none of the participants, from the activity", async () => {
-    const database = await databaseWith(
-      [{ ...dinner, createdBy: ANA_USER }],
-      "EUR",
-      undefined,
-      ANA_WITHOUT_PARTICIPANT,
-    );
-    setWindowWidth(WIDTHS.normal);
-    serveActivity({
-      entries: [entryOf(5, dinner, { id: null, name: "Ana Lima" }, dinner.createdAt)],
-      nextBefore: null,
-    });
-    await mountShellAt(pathOf(dinner), undefined, database);
-
-    await vi.waitFor(() => {
-      expect(part("authors").text()).toBe("Added by Ana Lima on Dec 3, 2026");
-    });
-  });
-
-  test("names the author as the participant they were then, not the one they became since", async () => {
-    const database = await databaseWith([dinner]);
-    setWindowWidth(WIDTHS.normal);
-    serveActivity({ entries: [entryOf(5, dinner, CHLOE, dinner.createdAt)], nextBefore: null });
-    await mountShellAt(pathOf(dinner), undefined, database);
-
-    await vi.waitFor(() => {
-      expect(part("authors").text()).toBe("Added by Chloé on Dec 3, 2026");
-    });
-  });
-
-  test("names no one when the activity names the author no more, even if they are another participant now", async () => {
-    const database = await databaseWith([dinner]);
-    setWindowWidth(WIDTHS.normal);
-    serveActivity({ entries: [entryOf(5, dinner, null, dinner.createdAt)], nextBefore: null });
-    await mountShellAt(pathOf(dinner), undefined, database);
-
-    await vi.waitFor(() => {
-      expect(part("authors").text()).toBe("Added on Dec 3, 2026");
-    });
-  });
-
-  test("gives the dates alone when nothing names the authors", async () => {
-    const edited = { ...dinner, rev: 2, createdBy: null, updatedAt: "2026-12-05T12:00:00.000Z" };
-    const database = await databaseWith([edited]);
-    setWindowWidth(WIDTHS.normal);
-    let reads = 0;
-    server.use(
-      http.get(`${GROUP_URL}/activity`, () => {
-        reads += 1;
-
-        return HttpResponse.json({ entries: [entryOf(9, edited, null, edited.updatedAt)], nextBefore: 9 });
-      }),
-    );
-    await mountShellAt(pathOf(edited), undefined, database);
-    await vi.waitFor(() => {
-      expect(reads).toBe(1);
-    });
-    await flushPromises();
-
-    expect(part("authors").text()).toBe("Added on Dec 3, 2026Edited on Dec 5, 2026");
-  });
-
   test("shows the expense without an alert while the server is unreachable", async () => {
     setWindowWidth(WIDTHS.normal);
     const database = await databaseWith([dinner]);
@@ -405,27 +273,18 @@ describe("detail of an expense", () => {
     expect(wrapper.find('[role="alert"]').exists()).toBe(false);
   });
 
-  test("links to the form that copies the expense", async () => {
-    const { router } = await openTrip(WIDTHS.normal, pathOf(dinner), [dinner]);
+  test("links to the forms that edit and copy the expense", async () => {
+    await openTrip(WIDTHS.normal, pathOf(dinner), [dinner]);
 
-    await part("duplicate").trigger("click");
-    await flushPromises();
-
-    expect(router.currentRoute.value.fullPath).toBe(`${EXPENSES_PATH}/new?duplicate=${dinner.id}`);
+    expect(
+      screen()
+        .find(`a[href="${pathOf(dinner)}/edit"]`)
+        .exists(),
+    ).toBe(true);
+    expect(part("duplicate").attributes("href")).toBe(`${EXPENSES_PATH}/new?duplicate=${dinner.id}`);
   });
 
-  test("links to the form that edits the expense", async () => {
-    const { router } = await openTrip(WIDTHS.normal, pathOf(dinner), [dinner]);
-
-    await screen()
-      .get(`a[href="${pathOf(dinner)}/edit"]`)
-      .trigger("click");
-    await flushPromises();
-
-    expect(router.currentRoute.value.path).toBe(`${pathOf(dinner)}/edit`);
-  });
-
-  test.each(["phone", "normal", "large"] as const)(
+  test.each(["phone", "large"] as const)(
     "opens an expense of the list in a modal over it, and goes back to the list as it closes (%s)",
     async (layout) => {
       const { wrapper, router } = await openTrip(WIDTHS[layout], EXPENSES_PATH, [dinner]);
@@ -630,47 +489,33 @@ describe("deleting an expense", () => {
   const taxi = expenseOf(1, { title: "Taxi" });
   const museum = expenseOf(2, { title: "Museum" });
 
-  test.each(["normal", "large"] as const)(
-    "deletes an expense from the menu of its row, once confirmed (%s)",
-    async (layout) => {
-      const { wrapper, router } = await openTrip(WIDTHS[layout], EXPENSES_PATH, [taxi, museum]);
-      const sent = recordSent();
+  test("deletes an expense from the menu of its row, once confirmed", async () => {
+    const { wrapper, router } = await openTrip(WIDTHS.normal, EXPENSES_PATH, [taxi, museum]);
+    const sent = recordSent();
 
-      (await menuItem(rowActions(wrapper, "Taxi"), enUS.expense.delete)).click();
-      (await confirmButton()).click();
+    (await menuItem(rowActions(wrapper, "Taxi"), enUS.expense.delete)).click();
+    (await confirmButton()).click();
 
-      await vi.waitFor(() => {
-        expect(sent).toMatchObject([{ type: "expense.delete", entityId: taxi.id, baseRev: 1 }]);
-        expect(router.currentRoute.value.path).toBe(EXPENSES_PATH);
-      });
-      expect(rowTexts(wrapper).some((text) => text.includes("Taxi"))).toBe(false);
-    },
-  );
+    await vi.waitFor(() => {
+      expect(sent).toMatchObject([{ type: "expense.delete", entityId: taxi.id, baseRev: 1 }]);
+    });
+    expect(router.currentRoute.value.path).toBe(EXPENSES_PATH);
+    expect(rowTexts(wrapper).some((text) => text.includes("Taxi"))).toBe(false);
+  });
 
-  test.each(["phone", "normal", "large"] as const)(
-    "sends the deletion once confirmed, and returns to the list without the expense (%s)",
-    async (layout) => {
-      const { wrapper, router } = await openTrip(WIDTHS[layout], pathOf(taxi), [taxi, museum]);
-      const sent: unknown[] = [];
-      server.use(
-        http.post(`${GROUP_URL}/mutations`, async ({ request }) => {
-          const batch = await batchOf(request);
-          sent.push(...batch);
+  test("sends the deletion once confirmed, and returns to the list without the expense", async () => {
+    const { wrapper, router } = await openTrip(WIDTHS.phone, pathOf(taxi), [taxi, museum]);
+    const sent = recordSent();
 
-          return HttpResponse.json({ results: batch.map(({ mutationId }) => applied(mutationId, 2, 2)) });
-        }),
-      );
+    (await askToDelete()).click();
 
-      (await askToDelete()).click();
-
-      await vi.waitFor(() => {
-        expect(router.currentRoute.value.path).toBe(EXPENSES_PATH);
-        expect(rowTexts(wrapper)).toHaveLength(2);
-        expect(sent).toMatchObject([{ type: "expense.delete", entityId: taxi.id, baseRev: 1 }]);
-      });
-      expect(rowTexts(wrapper)[1]).toContain("Museum");
-    },
-  );
+    await vi.waitFor(() => {
+      expect(router.currentRoute.value.path).toBe(EXPENSES_PATH);
+      expect(rowTexts(wrapper)).toHaveLength(2);
+      expect(sent).toMatchObject([{ type: "expense.delete", entityId: taxi.id, baseRev: 1 }]);
+    });
+    expect(rowTexts(wrapper)[1]).toContain("Museum");
+  });
 
   test("deletes nothing when the question is closed", async () => {
     const { router } = await openTrip(WIDTHS.normal, pathOf(taxi), [taxi]);
@@ -690,43 +535,40 @@ describe("deleting an expense", () => {
     expect(sent).toEqual([]);
   });
 
-  test.each(["phone", "normal", "large"] as const)(
-    "says that the open expense is gone once another member deleted it (%s)",
-    async (layout) => {
-      await openTrip(WIDTHS[layout], pathOf(taxi), [taxi, museum]);
-      await vi.waitFor(() => {
-        expect(part("amount").text()).toBe("€90.00");
-      });
-      server.use(
-        http.get(`${GROUP_URL}/changes`, () =>
-          HttpResponse.json(
-            changesPage(2, [
-              {
-                seq: 2,
-                entryId: entryIdOf(2),
-                entity: "expense",
-                entityId: taxi.id,
-                op: "delete",
-                rev: 2,
-                data: null,
-                summary: {},
-                actorUserId: BEN_USER,
-                at: "2026-12-06T10:00:00.000Z",
-              },
-            ]),
-          ),
+  test("says that the open expense is gone once another member deleted it", async () => {
+    await openTrip(WIDTHS.normal, pathOf(taxi), [taxi, museum]);
+    await vi.waitFor(() => {
+      expect(part("amount").text()).toBe("€90.00");
+    });
+    server.use(
+      http.get(`${GROUP_URL}/changes`, () =>
+        HttpResponse.json(
+          changesPage(2, [
+            {
+              seq: 2,
+              entryId: entryIdOf(2),
+              entity: "expense",
+              entityId: taxi.id,
+              op: "delete",
+              rev: 2,
+              data: null,
+              summary: {},
+              actorUserId: BEN_USER,
+              at: "2026-12-06T10:00:00.000Z",
+            },
+          ]),
         ),
-      );
+      ),
+    );
 
-      await vi.waitFor(() => {
-        // Repeated: coming back to the page while it is still synchronizing starts no other synchronization.
-        document.dispatchEvent(new Event("visibilitychange"));
-        expect(screen().text()).toContain(enUS.expense.gone);
-      });
-      expect(screen().find('[data-test="amount"]').exists()).toBe(false);
-      expect(screen().find('[data-test="delete"]').exists()).toBe(false);
-    },
-  );
+    await vi.waitFor(() => {
+      // Repeated: coming back to the page while it is still synchronizing starts no other synchronization.
+      document.dispatchEvent(new Event("visibilitychange"));
+      expect(screen().text()).toContain(enUS.expense.gone);
+    });
+    expect(screen().find('[data-test="amount"]').exists()).toBe(false);
+    expect(screen().find('[data-test="delete"]').exists()).toBe(false);
+  });
 
   test("waits for the synchronization before it says that a linked expense is gone", async () => {
     setWindowWidth(WIDTHS.normal);

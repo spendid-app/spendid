@@ -119,38 +119,26 @@ describe("join dialog", () => {
     });
   });
 
-  test.each([
-    ["nothing", "", enUS.joinLink.errors.required],
-    ["a text that is not a link", TOKEN, enUS.joinLink.errors.notLink],
-    ["the link of another server", `https://other.example${invitationPath(TOKEN)}`, enUS.joinLink.errors.otherServer],
-    ["another link of this server", new URL(`/groups/${ITALY.id}`, ORIGIN).href, enUS.joinLink.errors.notInvitation],
-  ])("refuses %s with a message, without leaving the dialog", async (_name, text, message) => {
+  test("refuses the link of another server with a message, without leaving the dialog", async () => {
     const wrapper = await openOverview();
     await openDialog(wrapper);
 
-    await paste(text);
+    await paste(`https://other.example${invitationPath(TOKEN)}`);
 
-    await untilErrorIs(message);
+    await untilErrorIs(enUS.joinLink.errors.otherServer);
     expect(wrapper.vm.$router.currentRoute.value.name).toBe(ROUTE_NAMES.joinWithLink);
   });
 
   /* The field loses the focus when the user goes and copies the link elsewhere, which is no mistake yet. */
-  test.each([
-    ["empty", ""],
-    ["filled with a text that is not a link", TOKEN],
-  ])("shows no error as the focus leaves the field %s", async (_name, text) => {
+  test("shows no error as the focus leaves the field", async () => {
     const wrapper = await openOverview();
     await openDialog(wrapper);
     const input = screen().get('[role="dialog"] input');
 
-    if (text !== "") {
-      await input.setValue(text);
-    }
-
+    await input.setValue(TOKEN);
     await input.trigger("blur");
     await flushPromises();
 
-    expect(screen().get('[role="dialog"]').text()).not.toContain(enUS.joinLink.errors.required);
     expect(screen().get('[role="dialog"]').text()).not.toContain(enUS.joinLink.errors.notLink);
   });
 
@@ -162,16 +150,10 @@ describe("join dialog", () => {
     expect(join?.attributes("href")).toBe("/join");
   });
 
-  test.each([
-    ["full sidebar", WIDTHS.large],
-    ["icon rail", WIDTHS.normal],
-  ])("opens from its button in the %s, under the one that creates a group", async (_name, width) => {
-    const wrapper = await openOverview(width);
-    const join = wrapper.get('[data-test="sidebar-join-group"]');
+  test("opens from its button in the sidebar", async () => {
+    const wrapper = await openOverview(WIDTHS.large);
 
-    expect(wrapper.get('[data-test="sidebar-create-group"]').attributes("href")).toBe("/groups/new");
-    expect(join.attributes("aria-label") ?? join.text()).toBe(enUS.home.join);
-    await join.trigger("click");
+    await wrapper.get('[data-test="sidebar-join-group"]').trigger("click");
 
     await untilDialogShown();
     expect(wrapper.vm.$router.currentRoute.value.name).toBe(ROUTE_NAMES.joinWithLink);

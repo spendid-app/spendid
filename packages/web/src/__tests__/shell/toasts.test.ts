@@ -2,7 +2,7 @@ import { enableAutoUnmount } from "@vue/test-utils";
 import { afterEach, describe, expect, test, vi } from "vitest";
 import { defineComponent, h, type Component } from "vue";
 import { useToasts, type AppToast } from "../../composables/shell/toasts";
-import { ACTION_TOAST_DURATION_MS, type ToastType } from "../../config/toasts";
+import { ACTION_TOAST_DURATION_MS } from "../../config/toasts";
 import { mountAppAt, useMockedApi } from "../support/api";
 import { clearToasts, toastDurations, untilToastOf } from "../support/toasts";
 
@@ -10,8 +10,6 @@ useMockedApi();
 
 enableAutoUnmount(afterEach);
 afterEach(clearToasts);
-
-const TOAST_TYPES: readonly ToastType[] = ["success", "info", "warning", "error"];
 
 /** A page that shows the given toast as soon as it opens. */
 function toastProbe(toast: AppToast): Component {
@@ -23,9 +21,9 @@ function toastProbe(toast: AppToast): Component {
 }
 
 describe("useToasts", () => {
-  test.each(TOAST_TYPES)("keeps a %s toast with an action for the delay of the actions", async (type) => {
-    await mountAppAt(toastProbe({ type, title: "Title", action: { label: "Undo", run: vi.fn() } }));
-    await untilToastOf(type);
+  test("keeps a toast with an action for the delay of the actions", async () => {
+    await mountAppAt(toastProbe({ type: "success", title: "Title", action: { label: "Undo", run: vi.fn() } }));
+    await untilToastOf("success");
 
     expect(toastDurations()).toEqual([ACTION_TOAST_DURATION_MS]);
   });

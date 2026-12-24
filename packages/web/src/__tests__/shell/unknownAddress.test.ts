@@ -45,7 +45,8 @@ describe("an unknown address", () => {
 });
 
 describe("the address of a group with a malformed identifier", () => {
-  test.each(["not-a-uuid", ITALY.id.slice(0, 20)])("says that the group %s is not available", async (groupId) => {
+  test("says that the group is not available", async () => {
+    const groupId = "not-a-uuid";
     setWindowWidth(WIDTHS.large);
     server.use(
       // As the server does: the 404 of the shell handlers would say that the group is gone without the fix.

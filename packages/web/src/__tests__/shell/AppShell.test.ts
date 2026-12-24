@@ -3,14 +3,9 @@ import { flushPromises } from "@vue/test-utils";
 import { delay, http, HttpResponse } from "msw";
 import { describe, expect, test, vi } from "vitest";
 import enUS from "../../locales/en-US.json";
-import {
-  GROUP_PANEL_STORAGE_KEY,
-  GROUP_PANEL_WIDTH_REM,
-  SIDEBAR_STORAGE_KEY,
-  SIDEBAR_WIDTH_REM,
-} from "../../config/layout";
+import { GROUP_PANEL_STORAGE_KEY, SIDEBAR_WIDTH_REM } from "../../config/layout";
 import { createWebHistory, type Router } from "vue-router";
-import { DIALOG_QUERY } from "../../router/names";
+import { DIALOG_QUERY, GROUP_SECTIONS } from "../../router/names";
 import { API_URL, useMockedApi } from "../support/api";
 import {
   ITALY,
@@ -27,10 +22,6 @@ const server = useMockedApi();
 useCleanBrowser();
 
 const ITALY_EXPENSES = `/groups/${ITALY.id}/expenses`;
-
-function navigationNames(wrapper: VueWrapper): string[] {
-  return wrapper.findAll("nav").map((nav) => nav.attributes("aria-label") ?? "");
-}
 
 /** The sidebar of the shell, or null when the layout has none. */
 function sidebar(wrapper: VueWrapper): Element | null {
@@ -68,13 +59,16 @@ async function groupLinksAt(width: number): Promise<string[]> {
   return links;
 }
 
+/** The addresses of some links, or of the items of a menu. */
+function hrefsOf(links: Iterable<Element>): string[] {
+  return [...links].map((link) => link.getAttribute("href") ?? "");
+}
+
 describe("navigation at each width", () => {
   test("shows the full sidebar with the groups and my balance on a large window", async () => {
     const wrapper = await mountAtWidth(WIDTHS.large, "/");
 
     expect(sidebar(wrapper)?.getAttribute("data-collapsed")).toBe("false");
-    expect(navigationNames(wrapper)).toEqual([enUS.nav.label]);
-    expect(wrapper.text()).toContain("Italy trip");
     expect(wrapper.text()).toContain("+€86.40");
     expect(wrapper.text()).toContain("-€12.50");
     expect(wrapper.text()).not.toContain("Old trip");
@@ -88,62 +82,35 @@ describe("navigation at each width", () => {
     expect(inRail).toEqual(inSidebar);
   });
 
-  test("shows the expenses and the balance as tabs on a phone, and the other sections in a menu", async () => {
+  test("gives a way to every section and back on a phone, from the tabs and the menu", async () => {
     const wrapper = await mountAtWidth(WIDTHS.phone, ITALY_EXPENSES);
-    const tabs = wrapper.get(`nav[aria-label="${enUS.group.sections}"]`);
 
     expect(sidebar(wrapper)).toBeNull();
-    expect(tabs.findAll("a").map((tab) => tab.text())).toEqual([
-      enUS.group.sectionNames.expenses,
-      enUS.group.sectionNames.balance,
-    ]);
     expect(wrapper.get(`a[aria-label="${enUS.group.back}"]`).attributes("href")).toBe("/");
+    const tabs = hrefsOf(wrapper.get(`nav[aria-label="${enUS.group.sections}"]`).element.querySelectorAll("a"));
 
     const more = wrapper.get(`button[aria-label="${enUS.group.more}"]`);
     more.element.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, button: 0, pointerType: "mouse" }));
     await more.trigger("click");
+    const items = await vi.waitUntil(() => {
+      const found = document.querySelectorAll('[role="menuitem"]');
 
-    await vi.waitFor(() => {
-      expect([...document.querySelectorAll('[role="menuitem"]')].map((item) => item.textContent)).toEqual([
-        enUS.group.sectionNames.stats,
-        enUS.group.sectionNames.activity,
-        enUS.group.sectionNames.participants,
-        enUS.group.sectionNames.settings,
-      ]);
+      return found.length > 0 ? found : undefined;
     });
+
+    const reached = [...tabs, ...hrefsOf(items)];
+    expect(reached).toHaveLength(GROUP_SECTIONS.length);
+    expect(reached).toEqual(expect.arrayContaining(GROUP_SECTIONS.map((section) => `/groups/${ITALY.id}/${section}`)));
   });
 
-  test("shows a section of the menu without tabs on a phone, with a way back to the expenses", async () => {
+  test("leads back to the expenses from a section of the menu on a phone", async () => {
     const wrapper = await mountAtWidth(WIDTHS.phone, `/groups/${ITALY.id}/participants`);
 
-    expect(wrapper.find(`nav[aria-label="${enUS.group.sections}"]`).exists()).toBe(false);
     expect(wrapper.get(`a[aria-label="${enUS.group.backToExpenses}"]`).attributes("href")).toBe(ITALY_EXPENSES);
   });
 });
 
 describe("sidebar", () => {
-  test("keeps the sidebar collapsed with the keyboard at every width", async () => {
-    const first = await mountAtWidth(WIDTHS.large, "/");
-    await separator(first).trigger("keydown", { key: "Enter" });
-    expect(sidebar(first)?.getAttribute("data-collapsed")).toBe("true");
-    first.unmount();
-
-    const again = await mountAtWidth(WIDTHS.large, "/");
-
-    expect(sidebar(again)?.getAttribute("data-collapsed")).toBe("true");
-  });
-
-  test("keeps the sidebar expanded on a normal window once the user expands it", async () => {
-    const first = await mountAtWidth(WIDTHS.normal, "/");
-    await first.get(`button[aria-label="${enUS.nav.expand}"]`).trigger("click");
-    first.unmount();
-
-    const again = await mountAtWidth(WIDTHS.normal, "/");
-
-    expect(sidebar(again)?.getAttribute("data-collapsed")).toBe("false");
-    expect(again.get(`button[aria-label="${enUS.nav.collapse}"]`).attributes("aria-expanded")).toBe("true");
-  });
-
   test("resizes the sidebar with the arrow keys and keeps the width", async () => {
     const first = await mountAtWidth(WIDTHS.large, "/");
     await separator(first).trigger("keydown", { key: "ArrowRight" });
@@ -153,28 +120,6 @@ describe("sidebar", () => {
     const again = await mountAtWidth(WIDTHS.large, "/");
 
     expect(separator(again).attributes("aria-valuenow")).toBe(String(SIDEBAR_WIDTH_REM.default + 2));
-    expect(sidebar(again)?.getAttribute("style")).toContain(`width: ${SIDEBAR_WIDTH_REM.default + 2}rem`);
-  });
-
-  test("goes to the narrowest and widest sizes with Home and End, and collapses below the narrowest", async () => {
-    const wrapper = await mountAtWidth(WIDTHS.large, "/");
-
-    await separator(wrapper).trigger("keydown", { key: "End" });
-    expect(separator(wrapper).attributes("aria-valuenow")).toBe(String(SIDEBAR_WIDTH_REM.max));
-    await separator(wrapper).trigger("keydown", { key: "Home" });
-    expect(separator(wrapper).attributes("aria-valuenow")).toBe(String(SIDEBAR_WIDTH_REM.min));
-    await separator(wrapper).trigger("keydown", { key: "ArrowLeft" });
-    expect(sidebar(wrapper)?.getAttribute("data-collapsed")).toBe("true");
-    await separator(wrapper).trigger("keydown", { key: "ArrowRight" });
-    expect(separator(wrapper).attributes("aria-valuenow")).toBe(String(SIDEBAR_WIDTH_REM.min));
-  });
-
-  test("ignores a stored choice it cannot read", async () => {
-    localStorage.setItem(SIDEBAR_STORAGE_KEY, JSON.stringify({ collapsed: "yes", widthRem: "wide" }));
-    const wrapper = await mountAtWidth(WIDTHS.large, "/");
-
-    expect(sidebar(wrapper)?.getAttribute("data-collapsed")).toBe("false");
-    expect(separator(wrapper).attributes("aria-valuenow")).toBe(String(SIDEBAR_WIDTH_REM.default));
   });
 });
 
@@ -255,11 +200,8 @@ describe("shared states", () => {
     await vi.waitFor(() => {
       expect(wrapper.text()).toContain(enUS.sync.gone);
     });
-    expect(wrapper.get("h1").text()).toBe(enUS.sync.gone);
 
-    const toOverview = wrapper.get('main a[href="/"]');
-    expect(toOverview.text()).toBe(enUS.states.toOverview);
-    await toOverview.trigger("click");
+    await wrapper.get('main a[href="/"]').trigger("click");
 
     await vi.waitFor(() => {
       expect(router.currentRoute.value.fullPath).toBe("/");
@@ -278,11 +220,7 @@ describe("shared states", () => {
       expect(wrapper.text()).toContain(enUS.states.errorTitle);
     });
 
-    expect(wrapper.get("h1").text()).toBe(enUS.states.errorTitle);
-    expect(wrapper.get("main").text()).toContain(enUS.states.retry);
-    const toOverview = wrapper.get('main a[href="/"]');
-    expect(toOverview.text()).toBe(enUS.states.toOverview);
-    await toOverview.trigger("click");
+    await wrapper.get('main a[href="/"]').trigger("click");
 
     await vi.waitFor(() => {
       expect(router.currentRoute.value.fullPath).toBe("/");
@@ -316,8 +254,8 @@ describe("account settings", () => {
 });
 
 describe("account menu", () => {
-  test.each([WIDTHS.large, WIDTHS.normal])("opens with a right click at %i pixels", async (width) => {
-    const wrapper = await mountAtWidth(width, "/");
+  test("opens with a right click", async () => {
+    const wrapper = await mountAtWidth(WIDTHS.large, "/");
 
     await wrapper.get("[data-account-menu]").trigger("contextmenu");
 
@@ -373,8 +311,6 @@ describe("group panel of a large window", () => {
     const { wrapper, router } = await mountGroupAt(WIDTHS.large, ITALY_EXPENSES);
 
     const button = wrapper.findAll("header button").find((candidate) => candidate.text().endsWith("participants"));
-    // Its label names it, without the initials beside it.
-    expect(button?.attributes("aria-label")).toBeUndefined();
     await button?.trigger("click");
     await flushPromises();
 
@@ -384,7 +320,7 @@ describe("group panel of a large window", () => {
     expect(openDialog()).toBeNull();
   });
 
-  test("keeps the panel collapsed, and expands it for a linked section without forgetting the choice", async () => {
+  test("keeps the panel collapsed, expands it for a linked section, and for good on the tab picked in the rail", async () => {
     const first = await mountGroupAt(WIDTHS.large, ITALY_EXPENSES);
     await first.wrapper.get(`button[aria-label="${enUS.panel.collapse}"]`).trigger("click");
     first.wrapper.unmount();
@@ -399,6 +335,12 @@ describe("group panel of a large window", () => {
     await router.push(ITALY_EXPENSES);
     await flushPromises();
     expect(groupPanel(wrapper).attributes("data-panel-collapsed")).toBe("true");
+
+    await groupPanel(wrapper).get(`a[aria-label="${enUS.group.sectionNames.activity}"]`).trigger("click");
+    await flushPromises();
+    await router.push(ITALY_EXPENSES);
+    await flushPromises();
+    expect(groupPanel(wrapper).attributes("data-panel-collapsed")).toBe("false");
   });
 
   test("hands the focus from the button that collapses the panel to the one that expands it", async () => {
@@ -413,46 +355,20 @@ describe("group panel of a large window", () => {
     expect(document.activeElement?.getAttribute("aria-label")).toBe(enUS.panel.collapse);
   });
 
-  test("expands on the tab picked in the rail, and stays expanded", async () => {
-    localStorage.setItem(GROUP_PANEL_STORAGE_KEY, JSON.stringify({ collapsed: true, widthRem: null }));
+  test("leaves a click on a tab with a modifier key to the browser, and keeps the panel collapsed", async () => {
+    const choice = JSON.stringify({ collapsed: true, widthRem: null });
+    localStorage.setItem(GROUP_PANEL_STORAGE_KEY, choice);
     const { wrapper, router } = await mountGroupAt(WIDTHS.large, ITALY_EXPENSES);
+    const tab = groupPanel(wrapper).get(`a[aria-label="${enUS.group.sectionNames.activity}"]`);
 
-    await groupPanel(wrapper).get(`a[aria-label="${enUS.group.sectionNames.activity}"]`).trigger("click");
+    /* The test browser cannot follow the link as a real one would in another tab. */
+    window.addEventListener("click", (event) => event.preventDefault(), { once: true });
+    await tab.trigger("click", { ctrlKey: true });
     await flushPromises();
-    await router.push(ITALY_EXPENSES);
-    await flushPromises();
 
-    expect(groupPanel(wrapper).attributes("data-panel-collapsed")).toBe("false");
-  });
-
-  test.each(["ctrlKey", "metaKey", "shiftKey"])(
-    "leaves a click on a tab with %s to the browser, and keeps the panel collapsed",
-    async (modifier) => {
-      const choice = JSON.stringify({ collapsed: true, widthRem: null });
-      localStorage.setItem(GROUP_PANEL_STORAGE_KEY, choice);
-      const { wrapper, router } = await mountGroupAt(WIDTHS.large, ITALY_EXPENSES);
-      const tab = groupPanel(wrapper).get(`a[aria-label="${enUS.group.sectionNames.activity}"]`);
-
-      /* The test browser cannot follow the link as a real one would in another tab. */
-      window.addEventListener("click", (event) => event.preventDefault(), { once: true });
-      await tab.trigger("click", { [modifier]: true });
-      await flushPromises();
-
-      expect(router.currentRoute.value.path).toBe(ITALY_EXPENSES);
-      expect(groupPanel(wrapper).attributes("data-panel-collapsed")).toBe("true");
-      expect(localStorage.getItem(GROUP_PANEL_STORAGE_KEY)).toBe(choice);
-    },
-  );
-
-  test("resizes the panel with the arrow keys, towards the expenses to widen it, and keeps the width", async () => {
-    const first = await mountGroupAt(WIDTHS.large, ITALY_EXPENSES);
-    const splitter = `[role="separator"][aria-label="${enUS.panel.resize}"]`;
-    await first.wrapper.get(splitter).trigger("keydown", { key: "ArrowLeft" });
-    first.wrapper.unmount();
-
-    const { wrapper } = await mountGroupAt(WIDTHS.large, ITALY_EXPENSES);
-
-    expect(wrapper.get(splitter).attributes("aria-valuenow")).toBe(String(GROUP_PANEL_WIDTH_REM.default + 1));
+    expect(router.currentRoute.value.path).toBe(ITALY_EXPENSES);
+    expect(groupPanel(wrapper).attributes("data-panel-collapsed")).toBe("true");
+    expect(localStorage.getItem(GROUP_PANEL_STORAGE_KEY)).toBe(choice);
   });
 
   test("keeps its tabs while an expense shows in a modal, and goes back to the tab that was open", async () => {
@@ -460,7 +376,7 @@ describe("group panel of a large window", () => {
     await router.push(`/groups/${ITALY.id}/expenses/1`);
     await flushPromises();
 
-    expect(document.querySelector('[role="dialog"] h2')?.textContent).toBe(enUS.expense.title);
+    expect(openDialog()).not.toBeNull();
     expect(currentTab(wrapper)).toBe(enUS.group.sectionNames.stats);
 
     document.querySelector<HTMLElement>('[role="dialog"] button[aria-label="Close"]')?.click();

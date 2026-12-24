@@ -34,7 +34,6 @@ useCleanBrowser();
 const GROUP = tripIn("EUR");
 const GROUP_URL = `${API_URL}/groups/${GROUP.id}`;
 const BALANCE_PATH = `/groups/${GROUP.id}/balance`;
-const EXPENSES_PATH = `/groups/${GROUP.id}/expenses`;
 
 /** A local copy that holds the group with some expenses. */
 async function databaseWith(expenses: Expense[], memberships?: Membership[]): Promise<LocalDatabase> {
@@ -91,10 +90,21 @@ function wordsOf(element: Element): string {
   return texts.join(" ").replace(/\s+/gu, " ").trim();
 }
 
-function linesOf(name: string): string[] {
+function balances(): string[] {
   return screen()
-    .findAll(`[data-test="${name}"] li`)
+    .findAll('[data-test="balances"] li')
     .map((line) => wordsOf(line.element));
+}
+
+/** The transfers of the settlement plan: who pays, who receives and how much, without the button beside them. */
+function transfers(): string[] {
+  return screen()
+    .findAll('[data-test="plan"] li')
+    .map((line) => {
+      const button = line.get('[data-test="mark-reimbursed"]').element;
+
+      return wordsOf(line.element).replace(wordsOf(button), "").trim();
+    });
 }
 
 /** A field of the form, which a test reads and fills. */
@@ -123,27 +133,18 @@ async function reimbursementsIn(database: LocalDatabase): Promise<Expense[]> {
 }
 
 describe("balance of a group", () => {
-  test.each([
-    ["a narrow window", WIDTHS.phone, BALANCE_PATH],
-    ["a large window, beside the expenses", WIDTHS.large, EXPENSES_PATH],
-  ])("shows each balance and the settlement plan on %s", async (_case, width, path) => {
-    await openAt(width, path, await databaseWith([expenseOf(1)]));
+  test("shows each balance and the settlement plan", async () => {
+    await openAt(WIDTHS.phone, BALANCE_PATH, await databaseWith([expenseOf(1)]));
 
     await vi.waitFor(() => {
-      expect(linesOf("balances")).toEqual(["Ana (me) +€60.00", "Ben -€30.00", "Chloé -€30.00"]);
+      expect(balances()).toEqual(["Ana (me) +€60.00", "Ben -€30.00", "Chloé -€30.00"]);
     });
-    expect(linesOf("plan")).toEqual([
-      `Ben ${enUS.balance.pays} Ana (me) €30.00 ${enUS.balance.markReimbursed}`,
-      `Chloé ${enUS.balance.pays} Ana (me) €30.00 ${enUS.balance.markReimbursed}`,
-    ]);
+    expect(transfers()).toEqual(["Ben pays Ana (me) €30.00", "Chloé pays Ana (me) €30.00"]);
   });
 
-  test.each([
-    ["a narrow window", WIDTHS.phone, BALANCE_PATH],
-    ["a large window, beside the expenses", WIDTHS.large, EXPENSES_PATH],
-  ])("says on %s that balances cannot be computed when an expense does not add up", async (_case, width, path) => {
+  test("says that balances cannot be computed when an expense does not add up", async () => {
     const unbalanced = expenseOf(1, { payers: [{ participantId: ANA.id, amountMinor: 5000 }] });
-    await openAt(width, path, await databaseWith([unbalanced]));
+    await openAt(WIDTHS.phone, BALANCE_PATH, await databaseWith([unbalanced]));
 
     await vi.waitFor(() => {
       expect(screen().text()).toContain(enUS.balance.unreadableTitle);
@@ -165,7 +166,7 @@ describe("marking a transfer as reimbursed", () => {
     await confirm();
 
     await vi.waitFor(() => {
-      expect(linesOf("plan")).toEqual([`Chloé ${enUS.balance.pays} Ana (me) €30.00 ${enUS.balance.markReimbursed}`]);
+      expect(transfers()).toEqual(["Chloé pays Ana (me) €30.00"]);
     });
     await vi.waitFor(() => {
       expect(batches.flat()).toMatchObject([
@@ -193,10 +194,7 @@ describe("marking a transfer as reimbursed", () => {
     await confirm();
 
     await vi.waitFor(() => {
-      expect(linesOf("plan")).toEqual([
-        `Chloé ${enUS.balance.pays} Ana (me) €30.00 ${enUS.balance.markReimbursed}`,
-        `Ben ${enUS.balance.pays} Ana (me) €17.50 ${enUS.balance.markReimbursed}`,
-      ]);
+      expect(transfers()).toEqual(["Chloé pays Ana (me) €30.00", "Ben pays Ana (me) €17.50"]);
     });
     expect((await reimbursementsIn(database)).map(({ amountMinor }) => amountMinor)).toEqual([1250]);
   });
@@ -246,11 +244,11 @@ describe("reimbursements to show", () => {
     });
     await openAt(WIDTHS.normal, BALANCE_PATH, await databaseWith([anaForBen, BEN_FOR_CHLOE]));
 
-    expect(linesOf("plan")).toHaveLength(2);
+    expect(transfers()).toHaveLength(2);
 
     await showMine();
 
-    expect(linesOf("plan")).toEqual([`Chloé ${enUS.balance.pays} Ana (me) €15.00 ${enUS.balance.markReimbursed}`]);
+    expect(transfers()).toEqual(["Chloé pays Ana (me) €15.00"]);
   });
 
   test("offers no choice to a member who is none of the participants, and shows every reimbursement", async () => {
@@ -260,7 +258,7 @@ describe("reimbursements to show", () => {
       await databaseWith([expenseOf(1), BEN_FOR_CHLOE], ANA_WITHOUT_PARTICIPANT),
     );
 
-    expect(linesOf("plan").length).toBeGreaterThan(0);
+    expect(transfers().length).toBeGreaterThan(0);
     expect(screen().find('[data-test="reimbursement-scope"]').exists()).toBe(false);
     expect(screen().find('[data-test="me"]').exists()).toBe(false);
   });

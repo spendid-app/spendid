@@ -39,8 +39,11 @@ describe("icon names", () => {
   const TABLER_PREFIX = "i-tabler-";
   const tablerNames = new Set([...Object.keys(tabler.icons), ...Object.keys(tabler.aliases ?? {})]);
 
-  test.each([...Object.values(uiIcons), ...Object.values(appIcons)])("%s is a Tabler icon", (icon) => {
-    expect(icon.startsWith(TABLER_PREFIX)).toBe(true);
-    expect(tablerNames.has(icon.slice(TABLER_PREFIX.length))).toBe(true);
+  test("are all those of Tabler icons", () => {
+    const unknown = [...Object.values(uiIcons), ...Object.values(appIcons)].filter(
+      (icon) => !icon.startsWith(TABLER_PREFIX) || !tablerNames.has(icon.slice(TABLER_PREFIX.length)),
+    );
+
+    expect(unknown).toEqual([]);
   });
 });

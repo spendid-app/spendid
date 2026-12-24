@@ -76,6 +76,14 @@ describe("a new expense", () => {
     });
   });
 
+  test("names neither a payer nor a recipient for a user who is none of the participants", () => {
+    const view = viewIn("EUR");
+    const state = newExpenseState({ ...view, group: { ...view.group, participantId: null } }, TODAY);
+
+    expect(state).toMatchObject({ payerId: "", payers: [], recipientId: "" });
+    expect(state.concerned).toEqual([ANA.id, BEN.id, CHLOE.id]);
+  });
+
   test("does not offer archived participants", () => {
     expect(offeredParticipants(viewIn("EUR")).map(({ name }) => name)).toEqual(["Ana", "Ben", "Chloé"]);
   });

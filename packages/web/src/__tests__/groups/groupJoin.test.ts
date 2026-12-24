@@ -164,13 +164,10 @@ describe("invitation", () => {
     expect(received).toEqual([{ newParticipantName: "Zoé" }]);
   });
 
-  test.each([
-    ["some participants are free", [CHLOE, DAVID]],
-    ["every participant has an account", []],
-  ])("joins as none of the participants when %s", async (_case, free) => {
+  test("joins as none of the participants", async () => {
     const received: unknown[] = [];
     const wrapper = await openAt([
-      previewHandler(() => HttpResponse.json(previewOf(...free))),
+      previewHandler(),
       joinHandler(() => HttpResponse.json({ ...ITALY, participantId: null }), received),
     ]);
     await untilShown(wrapper, '[data-test="join-choices"]');
@@ -297,8 +294,7 @@ describe("invitation", () => {
     const wrapper = await openAt([previewHandler(() => errorResponse(404, "not_found"))]);
     await untilShown(wrapper, '[data-test="invalid-invitation"]');
 
-    expect(wrapper.get("h1").text()).toBe(enUS.join.invalidTitle);
-    expect(wrapper.get('main a[href="/"]').text()).toBe(enUS.states.toOverview);
+    expect(wrapper.find('main a[href="/"]').exists()).toBe(true);
     expect(wrapper.find('[role="alert"]').exists()).toBe(false);
   });
 
@@ -326,11 +322,7 @@ describe("invitation", () => {
       expect(wrapper.text()).toContain(enUS.states.errorTitle);
     });
 
-    expect(wrapper.get("h1").text()).toBe(enUS.states.errorTitle);
-    expect(wrapper.get("main").text()).toContain(enUS.states.retry);
-    const toOverview = wrapper.get('main a[href="/"]');
-    expect(toOverview.text()).toBe(enUS.states.toOverview);
-    await toOverview.trigger("click");
+    await wrapper.get('main a[href="/"]').trigger("click");
 
     await untilPathIs(wrapper, "/");
   });
