@@ -4,7 +4,7 @@ import { http, HttpResponse } from "msw";
 import { describe, expect, test, vi } from "vitest";
 import { defineComponent, h, shallowRef } from "vue";
 import SyncNotices from "../../components/group/SyncNotices.vue";
-import { useGroupSync, useGroupWrites, useLocalGroup } from "../../composables/groups/localGroup";
+import { useGroupSync, useGroupSyncing, useGroupWrites, useLocalGroup } from "../../composables/groups/localGroup";
 import enUS from "../../locales/en-US.json";
 import { useSyncNoticeStore } from "../../stores/syncNotices";
 import type { LocalDatabase } from "../../sync/database";
@@ -73,6 +73,7 @@ async function loadedDatabase(): Promise<LocalDatabase> {
 const GroupProbe = defineComponent(function GroupProbe() {
   const view = useLocalGroup(GROUP.id);
   useGroupSync(GROUP.id);
+  const syncing = useGroupSyncing(GROUP.id);
   const { write } = useGroupWrites(GROUP.id);
   const written = shallowRef(false);
 
@@ -87,6 +88,7 @@ const GroupProbe = defineComponent(function GroupProbe() {
       h("p", { "data-test": "names" }, view.value?.participants.map(({ name }) => name).join(", ") ?? "none"),
       h("button", { "data-test": "rename", onClick: renameAnn }, "rename"),
       h("p", { "data-test": "written" }, String(written.value)),
+      h("p", { "data-test": "syncing" }, String(syncing.value)),
     ]);
 });
 
@@ -193,6 +195,43 @@ describe("useLocalGroup", () => {
 
     await vi.waitFor(() => {
       expect(wrapper.get('[data-test="names"]').text()).toBe("Annie");
+    });
+  });
+
+  test("sends a write when the network comes back while a synchronization is still failing", async () => {
+    const database = await loadedDatabase();
+    const started = Promise.withResolvers<void>();
+    const failed = Promise.withResolvers<void>();
+    server.use(
+      http.post(
+        `${GROUP_URL}/mutations`,
+        async () => {
+          started.resolve();
+          await failed.promise;
+
+          return HttpResponse.error();
+        },
+        { once: true },
+      ),
+      http.post(`${GROUP_URL}/mutations`, async ({ request }) => {
+        const [mutation] = await batchOf(request);
+
+        return HttpResponse.json({ results: [applied(mutation?.mutationId ?? "", 2, 3)] });
+      }),
+    );
+    const { wrapper } = await mountAppAt(GroupProbe, database);
+    // The synchronization of the opening would send the write itself, and leave that of the write waiting behind it.
+    await vi.waitFor(() => {
+      expect(wrapper.get('[data-test="syncing"]').text()).toBe("false");
+    });
+    await wrapper.get('[data-test="rename"]').trigger("click");
+    await started.promise;
+
+    window.dispatchEvent(new Event("online"));
+    failed.resolve();
+
+    await vi.waitFor(async () => {
+      expect(await database.outbox.toArray()).toMatchObject([{ state: "acked" }]);
     });
   });
 });
