@@ -4,12 +4,23 @@
   import { appIcons } from "../../config/icons";
   import AppEmpty from "./AppEmpty.vue";
 
+  interface AppErrorProps {
+    /** Element of the title: `h1` where the state is the whole page, without another title. */
+    titleElement?: "h1" | "h2";
+  }
+
+  const { titleElement = "h2" } = defineProps<AppErrorProps>();
   const emit = defineEmits<{ retry: [] }>();
   const { t } = useI18n();
 </script>
 
 <template>
-  <AppEmpty :icon="appIcons.error" :title="t('states.errorTitle')" :description="t('states.errorDescription')">
+  <AppEmpty
+    :title-element="titleElement"
+    :icon="appIcons.error"
+    :title="t('states.errorTitle')"
+    :description="t('states.errorDescription')"
+  >
     <template #actions>
       <UButton
         :icon="appIcons.retry"
@@ -18,6 +29,7 @@
         variant="outline"
         @click="emit('retry')"
       />
+      <slot name="actions" />
     </template>
   </AppEmpty>
 </template>
