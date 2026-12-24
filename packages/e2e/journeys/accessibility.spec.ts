@@ -1,7 +1,7 @@
 import type { Page } from "playwright/test";
-import { expectAccessible } from "../support/accessibility";
+import { expectAccessible, expectReadable } from "../support/accessibility";
 import { registerUnconfirmed } from "../support/auth-screens";
-import { UNKNOWN_ID } from "../support/config";
+import { TIMEOUTS_MS, UNKNOWN_ID } from "../support/config";
 import { dialog, isPhone, visitGroup } from "../support/screens";
 import type { GroupSection } from "../support/screens";
 import { expect, participantId, prepareGroup, test } from "../support/test";
@@ -41,6 +41,9 @@ function accountTab(name: string, landmark: string): Screen<Content> {
   };
 }
 
+/** How long the halo has to follow the mouse, before the mouse moves again. */
+const HALO_WAIT_MS = 500;
+
 const THEMES = ["light", "dark"] as const;
 
 /** Pages of a visitor, which show without an account. */
@@ -59,6 +62,15 @@ const VISITOR_SCREENS: readonly Screen<void>[] = [
     },
   },
 ];
+
+/** Moves the mouse over the card of the page, whose halo follows it and tints what is under the texts. */
+async function lightHalo(page: Page): Promise<void> {
+  // The card only follows the mouse once the page is idle.
+  await expect(async () => {
+    await page.getByRole("main").getByRole("heading").first().hover();
+    await expect(page.locator("main [style*=spotlight-x]")).toBeVisible({ timeout: HALO_WAIT_MS });
+  }).toPass({ timeout: TIMEOUTS_MS.expect });
+}
 
 const MEMBER_SCREENS: readonly Screen<Content>[] = [
   {
@@ -214,7 +226,7 @@ test.describe("without an account", () => {
   for (const screen of VISITOR_SCREENS) {
     test(`${screen.name} is accessible`, async ({ page }) => {
       await screen.open(page);
-      await expectAccessible(page, screen.name, "structure");
+      await expectAccessible(page, screen.name);
     });
   }
 
@@ -224,7 +236,8 @@ test.describe("without an account", () => {
 
       for (const screen of VISITOR_SCREENS) {
         await screen.open(page);
-        await expectAccessible(page, `${screen.name}, ${colorScheme}`, "contrast");
+        await lightHalo(page);
+        await expectReadable(page, `${screen.name}, ${colorScheme}`);
       }
     });
   }
@@ -234,7 +247,7 @@ test.describe("with an account", () => {
   for (const screen of MEMBER_SCREENS) {
     test(`${screen.name} is accessible`, async ({ alice, newPerson }) => {
       await screen.open(alice.page, await prepareContent(alice, newPerson));
-      await expectAccessible(alice.page, screen.name, "structure");
+      await expectAccessible(alice.page, screen.name);
     });
   }
 
@@ -249,7 +262,7 @@ test.describe("with an account", () => {
 
       for (const screen of MEMBER_SCREENS) {
         await screen.open(alice.page, content);
-        await expectAccessible(alice.page, `${screen.name}, ${colorScheme}`, "contrast");
+        await expectReadable(alice.page, `${screen.name}, ${colorScheme}`);
       }
     });
   }

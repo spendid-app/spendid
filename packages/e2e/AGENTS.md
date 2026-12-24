@@ -10,6 +10,6 @@ Complements the root `AGENTS.md` without repeating it.
 - Texts are read from the source language of the web client with `text` and `countText` (`support/text.ts`), never repeated. Elements are found by role and name first, then by `data-test`.
 - Wait for a state, never for a delay. A write leaves through the outbox after the screen shows it: read it on the server with `expect.poll`.
 - An error that no code of a page caught, or a violation of the content security policy, fails the test (`pageErrors`).
-- `expectAccessible` (`support/accessibility.ts`) checks a screen with axe. A new screen or dialog is added to `journeys/accessibility.spec.ts`.
+- `expectAccessible` and `expectReadable` (`support/accessibility.ts`) check a screen with axe, the second one the contrast of its texts. A text whose contrast axe cannot tell fails too: teach `drawPlainBackgrounds` (`support/readable.ts`) how to draw its background rather than leave it out. A new screen or dialog is added to `journeys/accessibility.spec.ts`.
 - A test that fails because of a bug of the application stays as it is: open an issue that names it.
 - The failures leave a trace in `test-results/`: `bunx playwright show-trace <file>`.
