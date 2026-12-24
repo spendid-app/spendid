@@ -1,14 +1,13 @@
 <script setup lang="ts">
-  import UButton from "@nuxt/ui/components/Button.vue";
   import UPageCard from "@nuxt/ui/components/PageCard.vue";
   import { useI18n } from "vue-i18n";
   import JoinForm from "../components/join/JoinForm.vue";
   import AppEmpty from "../components/states/AppEmpty.vue";
   import AppError from "../components/states/AppError.vue";
   import AppLoading from "../components/states/AppLoading.vue";
+  import OverviewButton from "../components/states/OverviewButton.vue";
   import { useGroupJoin } from "../composables/groups/groupJoin";
   import { appIcons } from "../config/icons";
-  import { ROUTE_NAMES } from "../router/names";
 
   interface JoinPageProps {
     /** The token of the invitation link, from the path. */
@@ -24,16 +23,21 @@
 <template>
   <AppEmpty
     v-if="status === 'invalid'"
+    title-element="h1"
     :icon="appIcons.invalidInvitation"
     :title="t('join.invalidTitle')"
     :description="t('join.invalidDescription')"
     data-test="invalid-invitation"
   >
     <template #actions>
-      <UButton :icon="appIcons.overview" :label="t('join.toOverview')" :to="{ name: ROUTE_NAMES.home }" />
+      <OverviewButton />
     </template>
   </AppEmpty>
-  <AppError v-else-if="status === 'failed'" @retry="retry" />
+  <AppError v-else-if="status === 'failed'" title-element="h1" @retry="retry">
+    <template #actions>
+      <OverviewButton />
+    </template>
+  </AppError>
   <div
     v-else-if="status === 'ready' && preview !== undefined"
     class="flex flex-1 items-start justify-center p-4 sm:items-center"

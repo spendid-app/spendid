@@ -601,7 +601,6 @@
     "choiceRequired": "Choose who you are.",
     "invalidTitle": "This invitation link does not work",
     "invalidDescription": "It is incomplete, or it was replaced by a new one. Ask a member of the group for the current link.",
-    "toOverview": "Go to the overview",
     "noParticipant": "No one",
     "noParticipantHint": "You can select who you are later.",
     "participants": "Participants",
