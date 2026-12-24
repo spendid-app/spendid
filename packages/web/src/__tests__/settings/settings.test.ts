@@ -448,10 +448,9 @@ describe("actions without a connection", () => {
 
     await press("delete-group");
 
-    expect(screen().get('[data-test="delete-group"]').attributes()).toMatchObject({
-      "aria-label": TEXTS.delete,
-      "aria-description": TEXTS.offline,
-    });
+    const button = screen().get('[data-test="delete-group"]');
+    expect(button.attributes("aria-label")).toBeUndefined();
+    expect(button.attributes("aria-description")).toBe(TEXTS.offline);
     expect(screen().find('[data-test="typed-title"]').exists()).toBe(false);
 
     onLine.mockReturnValue(true);

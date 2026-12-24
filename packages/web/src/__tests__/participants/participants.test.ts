@@ -870,7 +870,7 @@ describe("inviting to a group", () => {
     const wrapper = await openParticipants(await databaseWith(), WIDTHS.large);
     expect(screen().find('[data-test="invitation-link"]').exists()).toBe(false);
 
-    await wrapper.get(`button[aria-label="${enUS.group.invite}"]`).trigger("click");
+    await wrapper.get('[data-test="invite"]').trigger("click");
 
     await vi.waitFor(() => {
       expect(screen().find('[data-test="invitation-link"]').exists()).toBe(true);
@@ -924,7 +924,7 @@ describe("inviting to a group", () => {
     await vi.waitFor(() => {
       expect(button.text()).toBe(enUS.invitation.copied);
     });
-    expect(button.attributes("aria-label")).toBe(enUS.invitation.copied);
+    expect(button.attributes("aria-label")).toBeUndefined();
   });
 
   test("copies the QR code as an image", async () => {

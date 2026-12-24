@@ -255,7 +255,7 @@ describe("history of the invitation dialog", () => {
     const { wrapper, router } = await mountInBrowserAt("/");
     await router.push(ITALY_EXPENSES);
     await untilGroupShown(wrapper);
-    await wrapper.get(`button[aria-label="${enUS.group.invite}"]`).trigger("click");
+    await wrapper.get('[data-test="invite"]').trigger("click");
     await flushPromises();
 
     await closeDialog(router);
@@ -392,6 +392,7 @@ describe("account menu", () => {
       expect(button.text()).toContain(PROFILE.email);
       // Its text names it: another name would hide what it shows from someone who speaks to the page.
       expect(button.attributes("aria-label")).toBeUndefined();
+      expect(button.get('[aria-hidden="true"]').text()).toBe("A");
     });
   });
 
@@ -498,7 +499,7 @@ describe("group panel of a large window", () => {
     const { wrapper } = await mountGroupAt(WIDTHS.large, `/groups/${ITALY.id}/participants`);
     await wrapper.get(`button[aria-label="${enUS.panel.collapse}"]`).trigger("click");
 
-    await wrapper.get(`button[aria-label="${enUS.group.invite}"]`).trigger("click");
+    await wrapper.get('[data-test="invite"]').trigger("click");
     await flushPromises();
 
     expect(groupPanel(wrapper).attributes("data-panel-collapsed")).toBe("true");

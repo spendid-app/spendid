@@ -43,7 +43,7 @@
   <UTooltip v-model:open="open" :text="tooltip" :disabled="tooltipDisabled" :disable-closing-trigger="ariaDisabled">
     <UButton
       :label="label"
-      :aria-label="label ?? tooltip"
+      :aria-label="label === undefined ? tooltip : undefined"
       :aria-description="description"
       :aria-disabled="ariaDisabled"
       v-bind="$attrs"

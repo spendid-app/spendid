@@ -113,6 +113,7 @@
         aria-haspopup="dialog"
         color="neutral"
         variant="outline"
+        data-test="invite"
         @click="emit('openInvite')"
       />
       <UFieldGroup>
