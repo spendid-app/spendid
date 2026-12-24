@@ -4,10 +4,7 @@
     ".": {},
     "packages/*": {},
     "packages/e2e": {
-      "playwright": {
-        "config": ["playwright.config.ts"],
-        "entry": ["setup/global-setup.ts", "{journeys,rules}/**/*.spec.ts"]
-      }
+      "playwright": true
     },
     "packages/web": {
       "ignoreDependencies": ["country-flag-emoji-polyfill"]

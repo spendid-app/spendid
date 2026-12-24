@@ -1,9 +1,8 @@
-import { signOut, submitSignIn } from "../support/auth-screens";
+import { signOut, submitPasswordChange, submitSignIn } from "../support/auth-screens";
+import { NEW_PASSWORD } from "../support/config";
 import { choose, confirm, dialog, field } from "../support/screens";
 import { expect, test } from "../support/test";
 import { text } from "../support/text";
-
-const NEW_PASSWORD = "another long password";
 
 test("someone changes their name, theme, language and password, and signs in again", async ({ alice, openDevice }) => {
   const { page, account } = alice;
@@ -41,10 +40,7 @@ test("someone changes their name, theme, language and password, and signs in aga
 
     const form = dialog(page);
 
-    await field(form, text("account.currentPassword")).fill("not the password");
-    await field(form, text("auth.fields.newPassword")).fill(NEW_PASSWORD);
-    await field(form, text("auth.fields.passwordConfirmation")).fill(NEW_PASSWORD);
-    await confirm(page);
+    await submitPasswordChange(page, "not the password", NEW_PASSWORD);
     await expect(form.getByTestId("auth-failure")).toHaveText(text("auth.errors.wrongPassword"));
     await field(form, text("account.currentPassword")).fill(account.password);
     await confirm(page);

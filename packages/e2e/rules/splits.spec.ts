@@ -1,4 +1,5 @@
 import { SHARE_WEIGHT_BOUNDS } from "@spendid/shared";
+import type { SplitMethod } from "@spendid/shared";
 import type { Locator } from "playwright/test";
 import {
   chooseSplit,
@@ -10,7 +11,6 @@ import {
   shareRow,
   visitGroup,
 } from "../support/screens";
-import type { SplitMethod } from "../support/screens";
 import { expect, prepareGroup, test } from "../support/test";
 import type { Person, PreparedGroup } from "../support/test";
 import { text } from "../support/text";
@@ -181,11 +181,11 @@ test("several payers must pay the whole amount between them", async ({ alice }) 
 
 test("a participant can pay without sharing, and share without paying", async ({ alice }) => {
   const { page } = alice;
-  const { form } = await openForm(alice, "20", "even");
+  const { group, form } = await openForm(alice, "20", "even");
 
   await shareRow(form, "Alice").getByRole("checkbox").uncheck();
   await saveExpense(form);
-  await visitGroup(page, page.url().split("/")[4] ?? "", "balance");
+  await visitGroup(page, group.id, "balance");
   await expect(page.getByTestId("balances")).toContainText("+€20.00");
   await expect(page.getByTestId("balances")).toContainText("-€10.00");
 });

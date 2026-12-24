@@ -1,6 +1,6 @@
 import { signOut, submitSignIn } from "../support/auth-screens";
 import { expireSessions } from "../support/database";
-import { fillExpense, openExpenseForm, visitGroup } from "../support/screens";
+import { fillExpense, groupHeading, openExpenseForm, visitGroup } from "../support/screens";
 import { expect, prepareGroup, test } from "../support/test";
 import { text } from "../support/text";
 
@@ -46,7 +46,7 @@ test("signing out leaves nothing of the account behind the back button", async (
   const group = await prepareGroup(alice, { title: "Lisbon" });
 
   await visitGroup(page, group.id);
-  await expect(page.getByRole("heading", { level: 1, name: "Lisbon", exact: true })).toBeVisible();
+  await expect(groupHeading(page, "Lisbon")).toBeVisible();
   await signOut(page);
   await expect(page).toHaveURL(/\/sign-in$/u);
   await page.goBack();

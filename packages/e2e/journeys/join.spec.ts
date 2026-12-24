@@ -1,25 +1,18 @@
 import type { Page } from "playwright/test";
 import { submitSignUp } from "../support/auth-screens";
-import { balanceRow, dialog, expenseRow, isPhone, openSection, participantRow, visitGroup } from "../support/screens";
-import { expect, newAccount, participantId, prepareGroup, test } from "../support/test";
-import type { Person, PreparedGroup } from "../support/test";
+import {
+  actOnParticipant,
+  balanceRow,
+  dialog,
+  expenseRow,
+  field,
+  joinChoice,
+  openSection,
+  participantRow,
+  visitGroup,
+} from "../support/screens";
+import { expect, newAccount, prepareDinner, test } from "../support/test";
 import { text } from "../support/text";
-
-/** Group of Alice where Bob owes her a part of a dinner. */
-async function prepareDinner(alice: Person): Promise<PreparedGroup> {
-  const group = await prepareGroup(alice, { title: "Lisbon" });
-
-  await alice.api.addExpenses(group, [
-    {
-      title: "Dinner",
-      amountMinor: 9000,
-      payerId: participantId(group, "Alice"),
-      sharedBy: [...group.participants.values()],
-    },
-  ]);
-
-  return group;
-}
 
 /** Reads the invitation link where the group shows it. */
 async function readInvitationLink(page: Page, groupId: string): Promise<string> {
@@ -39,7 +32,7 @@ test("a visitor signs up from the invitation link and becomes a participant of t
   alice,
   openDevice,
 }) => {
-  const group = await prepareDinner(alice);
+  const { group } = await prepareDinner(alice);
   const link = await readInvitationLink(alice.page, group.id);
   const { page } = await openDevice();
 
@@ -56,7 +49,7 @@ test("a visitor signs up from the invitation link and becomes a participant of t
     text("join.someoneElse"),
     text("join.noParticipant"),
   ]);
-  await page.getByTestId("choice-name").getByText("Bob", { exact: true }).click();
+  await joinChoice(page, "Bob").click();
   await page.getByTestId("join").click();
 
   await expect(expenseRow(page, "Dinner")).toContainText("€90.00");
@@ -70,7 +63,7 @@ test("a visitor signs up from the invitation link and becomes a participant of t
 });
 
 test("an account pastes the link and joins as a new participant", async ({ alice, newPerson, origin }) => {
-  const group = await prepareDinner(alice);
+  const { group } = await prepareDinner(alice);
   const { page } = await newPerson("Dave");
 
   await page.goto("/");
@@ -80,8 +73,8 @@ test("an account pastes the link and joins as a new participant", async ({ alice
     .click();
   await dialog(page).getByTestId("invitation-link").fill(`  ${origin}/join/${group.invitationToken} `);
   await dialog(page).getByTestId("open-invitation").click();
-  await page.getByTestId("choice-name").getByText(text("join.someoneElse"), { exact: true }).click();
-  await page.getByLabel(text("join.name"), { exact: true }).fill("Dave 🎸");
+  await joinChoice(page, text("join.someoneElse")).click();
+  await field(page, text("join.name")).fill("Dave 🎸");
   await page.getByTestId("join").click();
   await expect(expenseRow(page, "Dinner")).toBeVisible();
   await openSection(page, "participants");
@@ -89,25 +82,17 @@ test("an account pastes the link and joins as a new participant", async ({ alice
 });
 
 test("an account joins without being a participant, then becomes one", async ({ alice, newPerson }) => {
-  const group = await prepareDinner(alice);
+  const { group } = await prepareDinner(alice);
   const { page } = await newPerson("Dave");
 
   await page.goto(`/join/${group.invitationToken}`);
-  await page.getByTestId("choice-name").getByText(text("join.noParticipant"), { exact: true }).click();
+  await joinChoice(page, text("join.noParticipant")).click();
   await page.getByTestId("join").click();
   await expect(expenseRow(page, "Dinner")).toBeVisible();
   await openSection(page, "participants");
   await expect(page.getByTestId("other-member")).toContainText("Dave");
 
-  const row = participantRow(page, "Carol");
-
-  if (await isPhone(page)) {
-    await row.getByTestId("participant-actions").click();
-    await page.getByRole("menuitem", { name: text("participants.link") }).click();
-  } else {
-    await row.getByRole("button", { name: text("participants.linkNamed", { name: "Carol" }) }).click();
-  }
-
-  await expect(row).toContainText(text("participant.meHint"));
+  await actOnParticipant(page, "Carol", "link");
+  await expect(participantRow(page, "Carol")).toContainText(text("participant.meHint"));
   await expect(page.getByTestId("other-member")).toHaveCount(0);
 });

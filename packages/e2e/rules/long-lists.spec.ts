@@ -1,8 +1,7 @@
 import type { Page } from "playwright/test";
-import { dialog, expenseRow, shareRow, visitGroup } from "../support/screens";
+import { dialog, expenseRow, fillExpense, shareRow, visitGroup } from "../support/screens";
 import { expect, participantId, prepareGroup, test } from "../support/test";
 import type { Person, PreparedGroup } from "../support/test";
-import { text } from "../support/text";
 
 const EXPENSE_COUNT = 300;
 
@@ -79,8 +78,7 @@ test("an expense is shared by dozens of participants to the cent", async ({ alic
   const form = dialog(page);
 
   await expect(form.getByTestId("share-row")).toHaveCount(PARTICIPANT_COUNT);
-  await form.getByLabel(text("expenseForm.fields.title"), { exact: true }).fill("Tickets");
-  await form.getByLabel(text("expenseForm.fields.amount"), { exact: true }).fill("100.01");
+  await fillExpense(form, { title: "Tickets", amount: "100.01" });
   await expect(shareRow(form, "Friend 039")).toContainText("€2.50");
   await form.getByTestId("save").click();
   await expect(expenseRow(page, "Tickets")).toBeVisible();

@@ -35,3 +35,12 @@ export const LOW_LIMITS = { participants: 4, expenses: 3 } as const;
 
 /** Password of every account a journey creates. */
 export const PASSWORD = "correct horse battery";
+
+/** Password of an account once a journey changed it. */
+export const NEW_PASSWORD = "another long password";
+
+/** Identifier that no group and no expense has. */
+export const UNKNOWN_ID = "01a2a4df-0000-7000-8000-000000000000";
+
+/** How long a person holds the button of a mouse, during which the page may move what is under it. */
+export const PRESS_MS = 90;

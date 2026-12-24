@@ -3,7 +3,9 @@ import type { Page } from "playwright/test";
 import {
   balanceRow,
   choose,
+  deleteOpenExpense,
   dialog,
+  editOpenExpense,
   expenseRow,
   field,
   fillExpense,
@@ -12,28 +14,12 @@ import {
   saveExpense,
   visitGroup,
 } from "../support/screens";
-import { expect, participantId, prepareGroup, test } from "../support/test";
+import { expect, participantId, prepareDinner, prepareGroup, test } from "../support/test";
 import type { Person, PreparedGroup } from "../support/test";
 import { text } from "../support/text";
 
 /** Time a slow network takes to answer. */
 const SLOW_ANSWER_MS = 2000;
-
-/** Group where Bob and Carol each owe Alice 30 euros. */
-async function prepareDebts(alice: Person): Promise<PreparedGroup> {
-  const group = await prepareGroup(alice, { title: "Lisbon" });
-
-  await alice.api.addExpenses(group, [
-    {
-      title: "Dinner",
-      amountMinor: 9000,
-      payerId: participantId(group, "Alice"),
-      sharedBy: [...group.participants.values()],
-    },
-  ]);
-
-  return group;
-}
 
 /** Opens the form of the reimbursement that settles what a participant owes. */
 async function openReimbursement(page: Page, payer: string): Promise<void> {
@@ -43,7 +29,7 @@ async function openReimbursement(page: Page, payer: string): Promise<void> {
 
 test("a part of a debt leaves the rest to pay", async ({ alice }) => {
   const { page } = alice;
-  const group = await prepareDebts(alice);
+  const { group } = await prepareDinner(alice);
 
   await visitGroup(page, group.id, "balance");
   await openReimbursement(page, "Bob");
@@ -56,7 +42,7 @@ test("a part of a debt leaves the rest to pay", async ({ alice }) => {
 
 test("more than the debt turns it around", async ({ alice }) => {
   const { page } = alice;
-  const group = await prepareDebts(alice);
+  const { group } = await prepareDinner(alice);
 
   await visitGroup(page, group.id, "balance");
   await openReimbursement(page, "Bob");
@@ -84,7 +70,7 @@ test("the plan shows every reimbursement, or mine only", async ({ alice }) => {
 
 test("nobody reimburses themselves", async ({ alice }) => {
   const { page } = alice;
-  const group = await prepareDebts(alice);
+  const { group } = await prepareDinner(alice);
 
   await visitGroup(page, group.id, "balance");
   await openReimbursement(page, "Bob");
@@ -95,7 +81,7 @@ test("nobody reimburses themselves", async ({ alice }) => {
 
 test("a reimbursement is edited as one, and its deletion brings the debt back", async ({ alice }) => {
   const { page } = alice;
-  const group = await prepareDebts(alice);
+  const { group } = await prepareDinner(alice);
 
   await visitGroup(page, group.id, "balance");
   await openReimbursement(page, "Bob");
@@ -105,24 +91,21 @@ test("a reimbursement is edited as one, and its deletion brings the debt back", 
   const title = text("balance.reimbursementTitle", { from: "Bob", to: "Alice" });
 
   await page.getByRole("link", { name: title }).click();
-  await dialog(page)
-    .getByRole("link", { name: text("expense.edit") })
-    .click();
+  await editOpenExpense(page);
   await expect(dialog(page).getByTestId("recipient")).toBeVisible();
   await fillExpense(dialog(page), { amount: "10" });
   await saveExpense(dialog(page));
   await visitGroup(page, group.id, "balance");
   await expect(balanceRow(page, "Bob")).toContainText("-€20.00");
   await page.getByRole("link", { name: title }).click();
-  await dialog(page).getByTestId("delete").click();
-  await dialog(page).getByTestId("confirm-delete").click();
+  await deleteOpenExpense(page);
   await visitGroup(page, group.id, "balance");
   await expect(balanceRow(page, "Bob")).toContainText("-€30.00");
 });
 
 /** Opens the same reimbursement for Alice and for Bob, who saves his first. */
 async function recordTwice(alice: Person, bob: Person): Promise<PreparedGroup> {
-  const group = await prepareDebts(alice);
+  const { group } = await prepareDinner(alice);
 
   await bob.api.join(group.invitationToken, { participantId: participantId(group, "Bob") });
   await visitGroup(alice.page, group.id, "balance");
@@ -178,7 +161,7 @@ test("the choice to add a duplicate counts before the changes of the others are 
 
 test("the copy of a reimbursement is a reimbursement of the same people", async ({ alice }) => {
   const { page, api } = alice;
-  const group = await prepareDebts(alice);
+  const { group } = await prepareDinner(alice);
 
   await visitGroup(page, group.id, "balance");
   await openReimbursement(page, "Bob");
@@ -204,7 +187,7 @@ test("the copy of a reimbursement is a reimbursement of the same people", async 
 
 test("the amount follows the plan until it is typed over", async ({ alice }) => {
   const { page, api } = alice;
-  const group = await prepareDebts(alice);
+  const { group } = await prepareDinner(alice);
   const amount = field(dialog(page), text("expenseForm.fields.amount"));
 
   await visitGroup(page, group.id, "balance");

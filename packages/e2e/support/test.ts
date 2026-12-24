@@ -1,5 +1,5 @@
 import { test as base } from "playwright/test";
-import type { Browser, BrowserContextOptions, Page } from "playwright/test";
+import type { Page } from "playwright/test";
 import { Api } from "./api";
 import type { Account, ApiGroup, NewGroup } from "./api";
 import { PASSWORD } from "./config";
@@ -19,6 +19,9 @@ export type Person = Device & { readonly account: Account };
 /** Group with the identifiers of its participants, by name. */
 export type PreparedGroup = ApiGroup & { readonly participants: ReadonlyMap<string, string> };
 
+/** Group with one dinner, and the address of that dinner. */
+export type PreparedDinner = { readonly group: PreparedGroup; readonly dinner: string };
+
 /** Options of a spec file. */
 export type ServerOptions = {
   /** Server that the pages open. */
@@ -29,7 +32,7 @@ type Fixtures = {
   /** Address of the server. */
   origin: string;
   /** Opens another browser on the server, with the same window. */
-  openDevice: (options?: BrowserContextOptions) => Promise<Device>;
+  openDevice: () => Promise<Device>;
   /** Opens another browser where a new account is signed in; its page is still empty. */
   newPerson: (name: string) => Promise<Person>;
   /** Alice, signed in on the page of the test, which is still empty. */
@@ -67,12 +70,6 @@ function watchErrors(page: Page, errors: string[]): void {
   });
 }
 
-async function openBrowser(browser: Browser, origin: string, options: BrowserContextOptions): Promise<Page> {
-  const context = await browser.newContext({ baseURL: origin, extraHTTPHeaders: ownAddress(), ...options });
-
-  return await context.newPage();
-}
-
 /** Test of the journeys, with the servers of the run and several browsers. */
 export const test = base.extend<Fixtures & ServerOptions>({
   serverName: ["open", { option: true }],
@@ -105,8 +102,9 @@ export const test = base.extend<Fixtures & ServerOptions>({
   openDevice: async ({ browser, origin, pageErrors }, use) => {
     const pages: Page[] = [];
 
-    await use(async (options = {}) => {
-      const page = await openBrowser(browser, origin, options);
+    await use(async () => {
+      const context = await browser.newContext({ baseURL: origin, extraHTTPHeaders: ownAddress() });
+      const page = await context.newPage();
 
       pages.push(page);
       watchErrors(page, pageErrors);
@@ -149,8 +147,7 @@ export async function prepareGroup(
   names: readonly string[] = ["Bob", "Carol"],
 ): Promise<PreparedGroup> {
   const created = await person.api.createGroup(group);
-  const ids = await person.api.addParticipants(created.id, names);
-  const participants = new Map(names.map((name, index) => [name, ids[index] ?? ""]));
+  const participants = await person.api.addParticipants(created.id, names);
 
   if (created.participantId !== null) {
     participants.set(person.account.name, created.participantId);
@@ -172,6 +169,28 @@ export function participantId(group: PreparedGroup, name: string): string {
   }
 
   return id;
+}
+
+/** Creates the group "Lisbon", where Bob and Carol each owe its owner 30 euros for a dinner of 90 euros. */
+export async function prepareDinner(owner: Person): Promise<PreparedDinner> {
+  const group = await prepareGroup(owner, { title: "Lisbon" });
+  const [id = ""] = await owner.api.addExpenses(group, [
+    {
+      title: "Dinner",
+      amountMinor: 9000,
+      payerId: participantId(group, owner.account.name),
+      sharedBy: [...group.participants.values()],
+    },
+  ]);
+
+  return { group, dinner: `/groups/${group.id}/expenses/${id}` };
+}
+
+/** Waits until the server holds an amount for the only expense of a group. */
+export async function expectStoredAmount(person: Person, group: ApiGroup, amountMinor: number): Promise<void> {
+  await base.expect
+    .poll(async () => (await person.api.storedExpenses(group.id)).map((expense) => expense.amountMinor))
+    .toEqual([amountMinor]);
 }
 
 export { expect } from "playwright/test";

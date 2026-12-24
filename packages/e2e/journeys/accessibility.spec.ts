@@ -1,10 +1,10 @@
 import type { Page } from "playwright/test";
 import { expectAccessible } from "../support/accessibility";
-import { submitSignUp } from "../support/auth-screens";
-import { REGISTRATION_CODE } from "../support/config";
+import { registerUnconfirmed } from "../support/auth-screens";
+import { UNKNOWN_ID } from "../support/config";
 import { dialog, isPhone, visitGroup } from "../support/screens";
 import type { GroupSection } from "../support/screens";
-import { expect, newAccount, participantId, prepareGroup, test } from "../support/test";
+import { expect, participantId, prepareGroup, test } from "../support/test";
 import type { Person, PreparedGroup } from "../support/test";
 import { text } from "../support/text";
 
@@ -55,9 +55,7 @@ const VISITOR_SCREENS: readonly Screen<void>[] = [
   {
     name: "the request to confirm an address",
     open: async (page) => {
-      await page.goto("/sign-up");
-      await submitSignUp(page, { ...newAccount("Dora"), code: REGISTRATION_CODE });
-      await expect(page.getByTestId("confirm-email")).toBeVisible();
+      await registerUnconfirmed(page, "Dora");
     },
   },
 ];
@@ -179,7 +177,7 @@ const MEMBER_SCREENS: readonly Screen<Content>[] = [
   {
     name: "an unavailable group",
     open: async (page) => {
-      await visitGroup(page, "01a2a4df-0000-7000-8000-000000000000");
+      await visitGroup(page, UNKNOWN_ID);
       await expect(page.getByText(text("sync.gone"))).toBeVisible();
     },
   },

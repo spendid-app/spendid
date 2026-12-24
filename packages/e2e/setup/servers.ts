@@ -1,5 +1,6 @@
 import { spawn } from "node:child_process";
 import type { ChildProcess } from "node:child_process";
+import { once } from "node:events";
 import { existsSync } from "node:fs";
 import { mkdir, open, readFile } from "node:fs/promises";
 import { createServer } from "node:net";
@@ -52,22 +53,20 @@ export type ServerProcess = {
 };
 
 async function freePort(): Promise<number> {
-  return await new Promise((resolve, reject) => {
-    const probe = createServer();
+  const probe = createServer().listen(0);
 
-    probe.once("error", reject);
-    probe.listen(0, () => {
-      const address = probe.address();
+  await once(probe, "listening");
 
-      probe.close(() => {
-        if (address === null || typeof address === "string") {
-          reject(new Error("The system gave no free port."));
-        } else {
-          resolve(address.port);
-        }
-      });
-    });
-  });
+  const address = probe.address();
+
+  probe.close();
+  await once(probe, "close");
+
+  if (address === null || typeof address === "string") {
+    throw new Error("The system gave no free port.");
+  }
+
+  return address.port;
 }
 
 async function isReady(url: string): Promise<boolean> {

@@ -1,9 +1,11 @@
+import { submitSignUp } from "../support/auth-screens";
 import {
   balanceRow,
   dialog,
   expenseRow,
   field,
   fillExpense,
+  groupHeading,
   isPhone,
   openExpenseForm,
   openSection,
@@ -19,11 +21,7 @@ test("a new account creates a group, adds expenses, sees the balances and reimbu
   await test.step("sign up", async () => {
     await page.goto("/");
     await page.getByTestId("to-sign-up").click();
-    await field(page, text("auth.fields.name")).fill(account.name);
-    await field(page, text("auth.fields.email")).fill(account.email);
-    await field(page, text("auth.fields.password")).fill(account.password);
-    await field(page, text("auth.fields.passwordConfirmation")).fill(account.password);
-    await page.getByRole("button", { name: text("auth.signUp") }).click();
+    await submitSignUp(page, account);
     await expect(page.getByText(text("home.emptyTitle"))).toBeVisible();
   });
 
@@ -43,7 +41,7 @@ test("a new account creates a group, adds expenses, sees the balances and reimbu
     }
 
     await form.getByTestId("create-group").click();
-    await expect(page.getByRole("heading", { level: 1, name: "Lisbon", exact: true })).toBeVisible();
+    await expect(groupHeading(page, "Lisbon")).toBeVisible();
     await expect(page.getByText(text("expenses.emptyTitle"))).toBeVisible();
   });
 

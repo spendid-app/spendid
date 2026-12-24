@@ -1,30 +1,9 @@
 import type { Page } from "playwright/test";
-import { LAPTOP_WINDOW } from "../support/config";
-import { dialog, expenseRow, openExpenseForm, openSection, visitGroup } from "../support/screens";
+import { LAPTOP_WINDOW, UNKNOWN_ID } from "../support/config";
+import { dialog, editOpenExpense, expenseRow, openExpenseForm, openSection, visitGroup } from "../support/screens";
 import type { GroupSection } from "../support/screens";
-import { expect, participantId, prepareGroup, test } from "../support/test";
-import type { Person, PreparedGroup } from "../support/test";
+import { expect, prepareDinner, test } from "../support/test";
 import { text } from "../support/text";
-
-/** Identifier that no group and no expense has. */
-const UNKNOWN_ID = "01a2a4df-0000-7000-8000-000000000000";
-
-type SharedDinner = { readonly group: PreparedGroup; readonly dinner: string };
-
-/** Group of Alice with one dinner, and the address of that dinner. */
-async function prepareDinner(alice: Person): Promise<SharedDinner> {
-  const group = await prepareGroup(alice, { title: "Lisbon" });
-  const [id = ""] = await alice.api.addExpenses(group, [
-    {
-      title: "Dinner",
-      amountMinor: 9000,
-      payerId: participantId(group, "Alice"),
-      sharedBy: [...group.participants.values()],
-    },
-  ]);
-
-  return { group, dinner: `/groups/${group.id}/expenses/${id}` };
-}
 
 /** What shows that a section is on screen. */
 async function expectSection(page: Page, section: GroupSection): Promise<void> {
@@ -144,9 +123,7 @@ test("the Back button closes the form, then the expense, then leaves the group",
   await page.goto("/");
   await page.getByRole("main").getByRole("link", { name: "Lisbon" }).click();
   await page.getByRole("link", { name: "Dinner" }).click();
-  await dialog(page)
-    .getByRole("link", { name: text("expense.edit") })
-    .click();
+  await editOpenExpense(page);
   await expect(page).toHaveURL(/\/edit$/u);
   await page.goBack();
   await expect(dialog(page).getByRole("link", { name: text("expense.edit") })).toBeVisible();

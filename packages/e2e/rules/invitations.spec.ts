@@ -1,7 +1,7 @@
 import { Api } from "../support/api";
 import { registerConfirmed, signOut, submitSignIn, submitSignUp } from "../support/auth-screens";
 import { linkMailedTo, mailsTo } from "../support/mails";
-import { confirm, dialog, field, participantRow, visitGroup } from "../support/screens";
+import { confirm, dialog, field, groupHeading, joinChoice, participantRow, visitGroup } from "../support/screens";
 import { expect, newAccount, participantId, prepareGroup, test } from "../support/test";
 import type { MessageKey } from "../support/text";
 import { text } from "../support/text";
@@ -44,7 +44,7 @@ test("a link regenerated while the form is open is refused without joining", asy
   const { page, api } = await newPerson("Bob");
 
   await page.goto(`/join/${group.invitationToken}`);
-  await page.getByTestId("choice-name").getByText("Bob", { exact: true }).click();
+  await joinChoice(page, "Bob").click();
   await alice.api.regenerateInvitation(group.id);
   await page.getByTestId("join").click();
   await expect(page.getByTestId("invalid-invitation")).toBeVisible();
@@ -87,14 +87,14 @@ test("a participant taken in the meantime is refused, and no longer offered", as
   const [bob, dave] = [await newPerson("Bob"), await newPerson("Dave")];
 
   await dave.page.goto(`/join/${group.invitationToken}`);
-  await dave.page.getByTestId("choice-name").getByText("Bob", { exact: true }).click();
+  await joinChoice(dave.page, "Bob").click();
   await bob.api.join(group.invitationToken, { participantId: participantId(group, "Bob") });
   await dave.page.getByTestId("join").click();
   await expect(dave.page.getByRole("alert")).toContainText(text("errors.codes.participantTaken"));
-  await expect(dave.page.getByTestId("choice-name").getByText("Bob", { exact: true })).toHaveCount(0);
-  await dave.page.getByTestId("choice-name").getByText("Carol", { exact: true }).click();
+  await expect(joinChoice(dave.page, "Bob")).toHaveCount(0);
+  await joinChoice(dave.page, "Carol").click();
   await dave.page.getByTestId("join").click();
-  await expect(dave.page.getByRole("heading", { level: 1, name: "Lisbon", exact: true })).toBeVisible();
+  await expect(groupHeading(dave.page, "Lisbon")).toBeVisible();
 });
 
 test("the form refuses no choice, a missing name and a name already taken", async ({ alice, newPerson }) => {
@@ -104,11 +104,11 @@ test("the form refuses no choice, a missing name and a name already taken", asyn
   await page.goto(`/join/${group.invitationToken}`);
   await page.getByTestId("join").click();
   await expect(page.getByText(text("join.choiceRequired"))).toBeVisible();
-  await page.getByTestId("choice-name").getByText(text("join.someoneElse"), { exact: true }).click();
+  await joinChoice(page, text("join.someoneElse")).click();
   await page.getByTestId("join").click();
   await expect(page.getByText(text("participants.errors.required"))).toBeVisible();
 
-  const name = page.getByLabel(text("join.name"), { exact: true });
+  const name = field(page, text("join.name"));
 
   await name.fill("carol");
   await name.press("Enter");
@@ -134,10 +134,10 @@ test("a double click joins once", async ({ alice, newPerson }) => {
   const { page, api } = await newPerson("Dave");
 
   await page.goto(`/join/${group.invitationToken}`);
-  await page.getByTestId("choice-name").getByText(text("join.someoneElse"), { exact: true }).click();
-  await page.getByLabel(text("join.name"), { exact: true }).fill("Dave");
+  await joinChoice(page, text("join.someoneElse")).click();
+  await field(page, text("join.name")).fill("Dave");
   await page.getByTestId("join").dblclick();
-  await expect(page.getByRole("heading", { level: 1, name: "Lisbon", exact: true })).toBeVisible();
+  await expect(groupHeading(page, "Lisbon")).toBeVisible();
   await expect(page.getByRole("alert")).toHaveCount(0);
   expect(await api.groupIds()).toHaveLength(1);
 });
@@ -188,9 +188,9 @@ test("someone who left can come back with the link, as the same participant", as
   await confirm(page);
   await expect(page.getByText(text("home.emptyTitle"))).toBeVisible();
   await page.goto(`/join/${group.invitationToken}`);
-  await page.getByTestId("choice-name").getByText("Bob", { exact: true }).click();
+  await joinChoice(page, "Bob").click();
   await page.getByTestId("join").click();
-  await expect(page.getByRole("heading", { level: 1, name: "Lisbon", exact: true })).toBeVisible();
+  await expect(groupHeading(page, "Lisbon")).toBeVisible();
   await visitGroup(page, group.id, "participants");
   await expect(participantRow(page, "Bob")).toContainText(text("participant.meHint"));
   await signOut(page);

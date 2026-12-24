@@ -1,4 +1,4 @@
-import { Client } from "pg";
+import { runStatement } from "../support/database";
 
 /** Access point of the test PostgreSQL when `TEST_DATABASE_URL` is not set, as in the server tests. */
 const DEFAULT_TEST_DATABASE_URL = "postgres://spendid:spendid@localhost:5433/spendid_test";
@@ -24,15 +24,7 @@ function adminUrl(): string {
 }
 
 async function administer(statement: string): Promise<void> {
-  const client = new Client({ connectionString: adminUrl() });
-
-  await client.connect();
-
-  try {
-    await client.query(statement);
-  } finally {
-    await client.end();
-  }
+  await runStatement(adminUrl(), statement);
 }
 
 /**

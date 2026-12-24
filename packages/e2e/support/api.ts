@@ -1,21 +1,9 @@
 import * as schemas from "@spendid/client/schemas";
+import { MAX_MUTATIONS_PER_BATCH } from "@spendid/shared";
 import { expect } from "playwright/test";
 import type { APIResponse, Page } from "playwright/test";
 import { z } from "zod";
-
-/** Changes the server accepts in one request. */
-const BATCH_SIZE = 50;
-
-const groupParser = z.object({
-  id: z.string(),
-  title: z.string(),
-  participantId: z.string().nullable(),
-  invitationToken: z.string(),
-  currencyCode: z.string(),
-  changeSeq: z.number(),
-});
-
-const mutationResultsParser = z.object({ results: z.array(schemas.zMutationResult) });
+import { LOCALE } from "./config";
 
 type GroupCreate = z.input<typeof schemas.zGroupCreate>;
 
@@ -35,7 +23,7 @@ export type Credentials = {
 export type Account = Credentials & { readonly name: string };
 
 /** Group as the API gives it to a member. */
-export type ApiGroup = z.infer<typeof groupParser>;
+export type ApiGroup = z.infer<typeof schemas.zGroup>;
 
 /** Group to create, with a new identifier unless one is given. */
 export type NewGroup = Partial<GroupCreate> & { readonly title: string };
@@ -50,8 +38,6 @@ export type NewExpense = Partial<ExpenseInput> & {
 
 /** Expense as the server stores it. */
 export type StoredExpense = z.infer<typeof schemas.zExpense>;
-
-type MutationResult = z.infer<typeof schemas.zMutationResult>;
 
 /** Date of the expenses that do not give one. */
 const DEFAULT_DATE = "2026-03-14";
@@ -76,18 +62,13 @@ export class Api {
     this.#origin = origin;
   }
 
-  /** Sends a request with the cookies of the page and the origin that a browser gives. */
-  async send(method: string, path: string, data?: unknown): Promise<APIResponse> {
-    return await this.#page.request.fetch(`${this.#origin}${path}`, {
+  /** Sends a request that must succeed, with the cookies of the page and the origin that a browser gives. */
+  async #call(method: string, path: string, data?: unknown): Promise<APIResponse> {
+    const response = await this.#page.request.fetch(`${this.#origin}${path}`, {
       method,
       headers: { origin: this.#origin },
       ...(data === undefined ? {} : { data }),
     });
-  }
-
-  /** Sends a request that must succeed. */
-  async #call(method: string, path: string, data?: unknown): Promise<APIResponse> {
-    const response = await this.send(method, path, data);
 
     expect(response.ok(), `${method} ${path} answered ${response.status()}: ${await response.text()}`).toBe(true);
 
@@ -95,7 +76,7 @@ export class Api {
   }
 
   async signUp(account: Account): Promise<void> {
-    await this.#call("POST", "/auth/sign-up/email", { ...account, locale: "en-US" });
+    await this.#call("POST", "/auth/sign-up/email", { ...account, locale: LOCALE });
   }
 
   async signIn(account: Credentials): Promise<void> {
@@ -106,13 +87,13 @@ export class Api {
     const body = { id: crypto.randomUUID(), currencyCode: "EUR", ...group };
     const response = await this.#call("POST", "/v1/groups", body);
 
-    return groupParser.parse(await response.json());
+    return schemas.zGroup.parse(await response.json());
   }
 
   async readGroup(groupId: string): Promise<ApiGroup> {
     const response = await this.#call("GET", `/v1/groups/${groupId}`);
 
-    return groupParser.parse(await response.json());
+    return schemas.zGroup.parse(await response.json());
   }
 
   /** Identifiers of the groups of the account. */
@@ -150,18 +131,14 @@ export class Api {
   }
 
   /** Sends changes that the server must all apply. */
-  async mutate(groupId: string, mutations: readonly Mutation[]): Promise<MutationResult[]> {
-    const results: MutationResult[] = [];
-
+  async mutate(groupId: string, mutations: readonly Mutation[]): Promise<void> {
     // One batch after the other: a change may need those of the batch before it.
-    for (const batch of chunksOf(mutations, BATCH_SIZE)) {
+    for (const batch of chunksOf(mutations, MAX_MUTATIONS_PER_BATCH)) {
       const response = await this.#call("POST", `/v1/groups/${groupId}/mutations`, { mutations: batch });
-      results.push(...mutationResultsParser.parse(await response.json()).results);
+      const { results } = schemas.zApplyMutationsResponse.parse(await response.json());
+
+      expect(results.filter(({ status }) => status !== "applied")).toEqual([]);
     }
-
-    expect(results.filter(({ status }) => status !== "applied")).toEqual([]);
-
-    return results;
   }
 
   /** Expenses of a group as the server stores them, those of its first page. */
@@ -171,8 +148,8 @@ export class Api {
     return schemas.zSnapshotPage.parse(await response.json()).expenses;
   }
 
-  /** Adds participants to a group and gives their identifiers, in the same order. */
-  async addParticipants(groupId: string, names: readonly string[]): Promise<string[]> {
+  /** Adds participants to a group and gives their identifiers, by name. */
+  async addParticipants(groupId: string, names: readonly string[]): Promise<Map<string, string>> {
     const participants = names.map((name) => ({ id: crypto.randomUUID(), name }));
 
     await this.mutate(
@@ -185,7 +162,7 @@ export class Api {
       })),
     );
 
-    return participants.map(({ id }) => id);
+    return new Map(participants.map(({ id, name }) => [name, id]));
   }
 
   /** Adds expenses to a group and gives their identifiers, in the same order. */

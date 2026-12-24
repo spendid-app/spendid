@@ -1,5 +1,5 @@
 import { submitSignIn } from "../support/auth-screens";
-import { field } from "../support/screens";
+import { field, groupHeading } from "../support/screens";
 import { expect, newAccount, prepareGroup, test } from "../support/test";
 import { text } from "../support/text";
 
@@ -65,7 +65,7 @@ test("a sign-in goes back to the page that asked for it", async ({ page, newPers
   await expect(page).toHaveURL(/\/sign-in\?/u);
   await submitSignIn(page, bob.account);
   await expect(page).toHaveURL(new RegExp(`/groups/${group.id}/balance$`, "u"));
-  await expect(page.getByRole("heading", { level: 1, name: "Lisbon", exact: true })).toBeVisible();
+  await expect(groupHeading(page, "Lisbon")).toBeVisible();
 });
 
 for (const target of ["https://example.com/", "//example.com/", "/\\example.com/", "javascript:alert(1)"]) {

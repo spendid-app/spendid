@@ -1,5 +1,5 @@
 import type { Page } from "playwright/test";
-import { submitSignIn } from "../support/auth-screens";
+import { submitPasswordChange, submitSignIn } from "../support/auth-screens";
 import { choose, confirm, dialog, field } from "../support/screens";
 import { expect, test } from "../support/test";
 import type { Person } from "../support/test";
@@ -25,15 +25,6 @@ async function openPasswordForm({ page }: Person): Promise<void> {
   await openTab(page, "account");
   await page.getByTestId("change-password").click();
   await expect(page.getByTestId("password-form")).toBeVisible();
-}
-
-async function fillPasswords(page: Page, current: string, next: string, confirmation = next): Promise<void> {
-  const form = dialog(page);
-
-  await field(form, text("account.currentPassword")).fill(current);
-  await field(form, text("auth.fields.newPassword")).fill(next);
-  await field(form, text("auth.fields.passwordConfirmation")).fill(confirmation);
-  await confirm(page);
 }
 
 test("an account cannot lose its name, and Cancel gives it back", async ({ alice }) => {
@@ -116,9 +107,9 @@ test("a new password is checked before it is sent", async ({ alice }) => {
   const { page, account } = alice;
 
   await openPasswordForm(alice);
-  await fillPasswords(page, account.password, "short");
+  await submitPasswordChange(page, account.password, "short");
   await expect(field(dialog(page), text("auth.fields.newPassword"))).toHaveAttribute("aria-invalid", "true");
-  await fillPasswords(page, account.password, "a long enough password", "another one entirely");
+  await submitPasswordChange(page, account.password, "a long enough password", "another one entirely");
   await expect(field(dialog(page), text("auth.fields.passwordConfirmation"))).toHaveAttribute("aria-invalid", "true");
   await page.keyboard.press("Escape");
   await page.getByTestId("change-password").click();
@@ -130,7 +121,7 @@ test("the former password no longer signs in", async ({ alice, openDevice }) => 
   const next = "a brand new password";
 
   await openPasswordForm(alice);
-  await fillPasswords(page, account.password, next);
+  await submitPasswordChange(page, account.password, next);
   await expect(page.getByText(text("toasts.passwordChanged.title"), { exact: true }).first()).toBeVisible();
 
   const other = await openDevice();

@@ -2,6 +2,7 @@ import type { Page } from "playwright/test";
 import { submitSignIn, submitSignUp } from "../support/auth-screens";
 import {
   dialog,
+  editOpenExpense,
   expenseRow,
   field,
   fillExpense,
@@ -108,9 +109,7 @@ test("an expense edited then deleted offline is gone for everyone afterwards", a
   await expect(page.getByTestId("expense")).toHaveCount(2);
   await page.context().setOffline(true);
   await page.getByRole("link", { name: "Dinner" }).click();
-  await dialog(page)
-    .getByRole("link", { name: text("expense.edit") })
-    .click();
+  await editOpenExpense(page);
   await fillExpense(dialog(page), { title: "Supper" });
   await dialog(page).getByTestId("save").click();
   // The detail that the form covered shows again.

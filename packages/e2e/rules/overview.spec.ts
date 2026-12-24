@@ -13,6 +13,11 @@ function titles(page: Page): Locator {
   return page.getByRole("main").getByLabel(text("home.groups"), { exact: true }).getByRole("link");
 }
 
+/** Button that sorts the groups by a column. */
+function sortButton(page: Page, column: "group" | "balance"): Locator {
+  return page.getByRole("button", { name: text("home.sort.by", { column: text(`home.columns.${column}`) }) });
+}
+
 /** Creates groups where Alice paid an amount for Bob alone, in cents; a negative one was paid by Bob for her. */
 async function prepareBalances(alice: Person, balances: Readonly<Record<string, number>>): Promise<void> {
   await Promise.all(
@@ -46,12 +51,12 @@ test("the groups are sorted by a column, and the address keeps the order", async
 
   await prepareBalances(alice, { Banana: 500, apple: -900, Cherry: 10_000 });
   await page.goto("/");
-  await page.getByRole("button", { name: text("home.sort.by", { column: text("home.columns.group") }) }).click();
+  await sortButton(page, "group").click();
   await expect(titles(page)).toHaveText([/apple/u, /Banana/u, /Cherry/u]);
   await expect(page).toHaveURL(/sort=title(:|%3A)asc/u);
-  await page.getByRole("button", { name: text("home.sort.by", { column: text("home.columns.balance") }) }).click();
+  await sortButton(page, "balance").click();
   await expect(titles(page)).toHaveText([/apple/u, /Banana/u, /Cherry/u]);
-  await page.getByRole("button", { name: text("home.sort.by", { column: text("home.columns.balance") }) }).click();
+  await sortButton(page, "balance").click();
   await expect(titles(page)).toHaveText([/Cherry/u, /Banana/u, /apple/u]);
   await page.reload();
   await expect(titles(page)).toHaveText([/Cherry/u, /Banana/u, /apple/u]);
@@ -64,14 +69,10 @@ test("amounts of several currencies cannot be sorted together", async ({ alice }
   await prepareGroup(alice, { title: "Yens", currencyCode: "JPY" });
   await page.goto("/");
   await expect(titles(page)).toHaveCount(2);
-  await expect(
-    page.getByRole("button", { name: text("home.sort.by", { column: text("home.columns.balance") }) }),
-  ).toHaveCount(0);
+  await expect(sortButton(page, "balance")).toHaveCount(0);
   await page.getByRole("checkbox", { name: /EUR|Euro/u }).click();
   await expect(titles(page)).toHaveText([/Euros/u]);
-  await expect(
-    page.getByRole("button", { name: text("home.sort.by", { column: text("home.columns.balance") }) }),
-  ).toBeVisible();
+  await expect(sortButton(page, "balance")).toBeVisible();
 });
 
 test("a side of the totals filters its groups, then shows them all again", async ({ alice }) => {

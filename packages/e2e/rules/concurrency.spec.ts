@@ -1,6 +1,8 @@
 import type { Page } from "playwright/test";
 import {
+  deleteOpenExpense,
   dialog,
+  editOpenExpense,
   expenseRow,
   field,
   fillExpense,
@@ -10,7 +12,7 @@ import {
   saveExpense,
   visitGroup,
 } from "../support/screens";
-import { expect, participantId, prepareGroup, test } from "../support/test";
+import { expect, expectStoredAmount, participantId, prepareDinner, prepareGroup, test } from "../support/test";
 import type { Person, PreparedGroup } from "../support/test";
 import { text } from "../support/text";
 
@@ -18,31 +20,22 @@ type SharedExpense = { readonly group: PreparedGroup; readonly bob: Person };
 
 /** Group of Alice that Bob joined, with a dinner of 90 euros, open on the page of both. */
 async function shareDinner(alice: Person, newPerson: (name: string) => Promise<Person>): Promise<SharedExpense> {
-  const group = await prepareGroup(alice, { title: "Lisbon" });
-  const bob = await newPerson("Bob");
+  const [{ group }, bob] = await Promise.all([prepareDinner(alice), newPerson("Bob")]);
 
   await bob.api.join(group.invitationToken, { participantId: participantId(group, "Bob") });
-  await alice.api.addExpenses(group, [
-    {
-      title: "Dinner",
-      amountMinor: 9000,
-      payerId: participantId(group, "Alice"),
-      sharedBy: [...group.participants.values()],
-    },
-  ]);
-  await visitGroup(alice.page, group.id);
-  await visitGroup(bob.page, group.id);
-  await expect(expenseRow(alice.page, "Dinner")).toBeVisible();
-  await expect(expenseRow(bob.page, "Dinner")).toBeVisible();
+  await Promise.all(
+    [alice, bob].map(async ({ page }) => {
+      await visitGroup(page, group.id);
+      await expect(expenseRow(page, "Dinner")).toBeVisible();
+    }),
+  );
 
   return { group, bob };
 }
 
 async function openEdition(page: Page, title: string): Promise<void> {
   await page.getByRole("link", { name: title }).click();
-  await dialog(page)
-    .getByRole("link", { name: text("expense.edit") })
-    .click();
+  await editOpenExpense(page);
   await expect(dialog(page).getByTestId("save")).toHaveText(text("expenseForm.save"));
 }
 
@@ -50,13 +43,6 @@ async function changeAmount(page: Page, title: string, amount: string): Promise<
   await openEdition(page, title);
   await fillExpense(dialog(page), { amount });
   await saveExpense(dialog(page));
-}
-
-/** Waits until the server holds an amount for the only expense. */
-async function expectStoredAmount(person: Person, group: PreparedGroup, amountMinor: number): Promise<void> {
-  await expect
-    .poll(async () => (await person.api.storedExpenses(group.id)).map((expense) => expense.amountMinor))
-    .toEqual([amountMinor]);
 }
 
 test("the second of two changes to the same expense is refused, and the first one shown", async ({
@@ -124,8 +110,7 @@ test("an expense deleted while someone edits it is not brought back", async ({ a
 
   await openEdition(page, "Dinner");
   await bob.page.getByRole("link", { name: "Dinner" }).click();
-  await dialog(bob.page).getByTestId("delete").click();
-  await dialog(bob.page).getByTestId("confirm-delete").click();
+  await deleteOpenExpense(bob.page);
   await expect.poll(async () => await bob.api.storedExpenses(group.id)).toEqual([]);
   await fillExpense(dialog(page), { amount: "80" });
   await saveExpense(dialog(page));
@@ -172,11 +157,12 @@ test("two members who add the same name keep one participant, and the other is t
 test("two members who add an expense at once keep both", async ({ alice, newPerson }) => {
   const { page } = alice;
   const { group, bob } = await shareDinner(alice, newPerson);
-  const forms = [await openExpenseForm(page), await openExpenseForm(bob.page)];
+  const form = await openExpenseForm(page);
+  const bobsForm = await openExpenseForm(bob.page);
 
-  await fillExpense(forms[0] ?? dialog(page), { title: "Taxi", amount: "10" });
-  await fillExpense(forms[1] ?? dialog(bob.page), { title: "Taxi", amount: "10" });
-  await Promise.all(forms.map(saveExpense));
+  await fillExpense(form, { title: "Taxi", amount: "10" });
+  await fillExpense(bobsForm, { title: "Taxi", amount: "10" });
+  await Promise.all([saveExpense(form), saveExpense(bobsForm)]);
   await expect.poll(async () => await alice.api.storedExpenses(group.id)).toHaveLength(3);
   await page.reload();
   await expect(expenseRow(page, "Taxi")).toHaveCount(2);

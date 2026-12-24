@@ -1,5 +1,6 @@
 import { createI18n } from "vue-i18n";
 import enUS from "../../web/src/locales/en-US.json" with { type: "json" };
+import { LOCALE } from "./config";
 
 /** Keys of a tree of messages, joined by dots. */
 type MessageKeyOf<Tree> = {
@@ -9,7 +10,7 @@ type MessageKeyOf<Tree> = {
 /** Key of a message of the web client. */
 export type MessageKey = MessageKeyOf<typeof enUS>;
 
-const i18n = createI18n({ legacy: false, locale: "en-US", messages: { "en-US": enUS } });
+const i18n = createI18n({ legacy: false, locale: LOCALE, messages: { "en-US": enUS } });
 
 /**
  * Reads a text of the web client in its source language, so that no journey repeats it.

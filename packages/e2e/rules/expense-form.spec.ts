@@ -1,8 +1,10 @@
 import { EXPENSE_TITLE_LENGTH } from "@spendid/shared";
 import type { Locator } from "playwright/test";
+import { PRESS_MS } from "../support/config";
 import {
   chooseSplit,
   dialog,
+  editOpenExpense,
   expenseRow,
   field,
   fillExpense,
@@ -11,12 +13,9 @@ import {
   shareRow,
   visitGroup,
 } from "../support/screens";
-import { expect, participantId, prepareGroup, test } from "../support/test";
+import { expect, expectStoredAmount, participantId, prepareGroup, test } from "../support/test";
 import type { Person, PreparedGroup } from "../support/test";
 import { text } from "../support/text";
-
-/** How long a person holds the button of a mouse, during which the page may move what is under it. */
-const PRESS_MS = 90;
 
 type OpenForm = { readonly group: PreparedGroup; readonly form: Locator };
 
@@ -90,9 +89,7 @@ for (const [typed, shown, minor] of [
     await fillExpense(form, { title: "Dinner", amount: typed });
     await saveExpense(form);
     await expect(expenseRow(alice.page, "Dinner")).toContainText(shown);
-    await expect
-      .poll(async () => (await alice.api.storedExpenses(group.id)).map(({ amountMinor }) => amountMinor))
-      .toEqual([minor]);
+    await expectStoredAmount(alice, group, minor);
   });
 }
 
@@ -110,9 +107,7 @@ for (const { currency, typed, shown, minor, refused } of [
     await saveExpense(form);
     // The currency code and the amount are joined by a no-break space.
     await expect(expenseRow(alice.page, "Dinner")).toContainText(shown);
-    await expect
-      .poll(async () => (await alice.api.storedExpenses(group.id)).map(({ amountMinor }) => amountMinor))
-      .toEqual([minor]);
+    await expectStoredAmount(alice, group, minor);
   });
 }
 
@@ -220,9 +215,7 @@ test("an archived participant is offered to an expense that names them only", as
   await expect(shareRow(form, "Bob")).toHaveCount(0);
   await page.keyboard.press("Escape");
   await page.getByRole("link", { name: "Dinner" }).click();
-  await dialog(page)
-    .getByRole("link", { name: text("expense.edit") })
-    .click();
+  await editOpenExpense(page);
   await expect(shareRow(dialog(page), "Bob")).toBeVisible();
 });
 

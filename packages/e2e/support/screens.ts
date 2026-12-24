@@ -1,3 +1,4 @@
+import type { SplitMethod } from "@spendid/shared";
 import type { Locator, Page } from "playwright/test";
 import { expect } from "playwright/test";
 import { text } from "./text";
@@ -14,9 +15,6 @@ export type ExpenseFields = {
   readonly category?: string;
   readonly description?: string;
 };
-
-/** Split methods, by the key of their label. */
-export type SplitMethod = "even" | "shares" | "amounts" | "percentages";
 
 /** Whether the page has the layout of a phone. */
 export async function isPhone(page: Page): Promise<boolean> {
@@ -37,6 +35,16 @@ export function field(scope: Locator | Page, label: string): Locator {
 export async function choose(page: Page, select: Locator, option: string | RegExp): Promise<void> {
   await select.click();
   await page.getByRole("option", { name: option, exact: typeof option === "string" }).click();
+}
+
+/** Title of the group on screen. */
+export function groupHeading(page: Page, title: string): Locator {
+  return page.getByRole("heading", { level: 1, name: title, exact: true });
+}
+
+/** Answer of the invitation page to who the account is in the group. */
+export function joinChoice(page: Page, name: string): Locator {
+  return page.getByTestId("choice-name").getByText(name, { exact: true });
 }
 
 /** Opens a section of a group by its address. */
@@ -134,6 +142,19 @@ export function expenseRow(page: Page, title: string): Locator {
   return page.getByTestId("expense").filter({ hasText: title });
 }
 
+/** Opens the form of the expense whose detail is on screen. */
+export async function editOpenExpense(page: Page): Promise<void> {
+  await dialog(page)
+    .getByRole("link", { name: text("expense.edit") })
+    .click();
+}
+
+/** Deletes the expense whose detail is on screen. */
+export async function deleteOpenExpense(page: Page): Promise<void> {
+  await dialog(page).getByTestId("delete").click();
+  await dialog(page).getByTestId("confirm-delete").click();
+}
+
 /** Row of a participant in the balances. */
 export function balanceRow(page: Page, name: string): Locator {
   return page.getByTestId("balances").getByRole("listitem").filter({ hasText: name });
@@ -149,34 +170,28 @@ export function participantRow(page: Page, name: string): Locator {
   return page.getByTestId("participant").filter({ hasText: name });
 }
 
-/** Actions on a participant, by the keys of their label and of the name of their button. */
-const PARTICIPANT_ACTIONS = {
-  link: ["participants.link", "participants.linkNamed"],
-  unlink: ["participants.unlink", "participants.unlinkNamed"],
-  unlinkAccount: ["participants.unlinkAccount", "participants.unlinkAccountNamed"],
-  removeAccount: ["participants.removeAccount", "participants.removeAccountNamed"],
-  archive: ["participants.archive", "participants.archiveNamed"],
-  reactivate: ["participants.reactivate", "participants.reactivateNamed"],
-  delete: ["participants.delete", "participants.deleteNamed"],
-} as const;
+/** Actions on a participant, by the key of their label. */
+export type ParticipantAction =
+  | "link"
+  | "unlink"
+  | "unlinkAccount"
+  | "removeAccount"
+  | "archive"
+  | "reactivate"
+  | "delete";
 
 /** Runs an action on a participant, with the button of its row or the menu of a narrow screen. */
-export async function actOnParticipant(
-  page: Page,
-  name: string,
-  action: keyof typeof PARTICIPANT_ACTIONS,
-): Promise<void> {
-  const [label, namedLabel] = PARTICIPANT_ACTIONS[action];
+export async function actOnParticipant(page: Page, name: string, action: ParticipantAction): Promise<void> {
   const row = participantRow(page, name);
   const menu = row.getByTestId("participant-actions");
-  const button = row.getByRole("button", { name: text(namedLabel, { name }), exact: true });
+  const button = row.getByRole("button", { name: text(`participants.${action}Named`, { name }), exact: true });
 
   await expect(menu.or(button).filter({ visible: true }).first()).toBeVisible();
 
   if (await menu.isVisible()) {
     await menu.click();
     // The name of an item goes on with what it does.
-    await page.getByRole("menuitem", { name: new RegExp(`^${text(label)}`, "u") }).click();
+    await page.getByRole("menuitem", { name: new RegExp(`^${text(`participants.${action}`)}`, "u") }).click();
   } else {
     await button.click();
   }

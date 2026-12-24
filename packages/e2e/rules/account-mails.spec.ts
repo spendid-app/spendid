@@ -1,12 +1,10 @@
 import type { Page } from "playwright/test";
-import { registerConfirmed, submitSignIn, submitSignUp } from "../support/auth-screens";
-import { REGISTRATION_CODE } from "../support/config";
+import { registerConfirmed, registerUnconfirmed, submitSignIn } from "../support/auth-screens";
+import { NEW_PASSWORD } from "../support/config";
 import { linkMailedTo, mailsTo } from "../support/mails";
 import { field } from "../support/screens";
 import { expect, newAccount, test } from "../support/test";
 import { text } from "../support/text";
-
-const NEW_PASSWORD = "another long password";
 
 test.use({ serverName: "invite" });
 
@@ -24,11 +22,8 @@ async function submitNewPassword(page: Page, password: string): Promise<void> {
 }
 
 test("an account signs in only once its address is confirmed", async ({ page }) => {
-  const account = newAccount("Alice");
+  const account = await registerUnconfirmed(page, "Alice");
 
-  await page.goto("/sign-up");
-  await submitSignUp(page, { ...account, code: REGISTRATION_CODE });
-  await expect(page.getByTestId("confirm-email")).toBeVisible();
   await page.goto("/sign-in");
   await submitSignIn(page, account);
   await expect(page.getByTestId("auth-failure")).toHaveText(text("auth.errors.emailNotVerified"));
@@ -96,10 +91,8 @@ test("an unknown address gets the same answer, and no e-mail", async ({ page }) 
 
   await askForReset(page, email);
   // The e-mail of a later request, once received, proves that this one would have been received too.
-  const account = newAccount("Alice");
+  const account = await registerUnconfirmed(page, "Alice");
 
-  await page.goto("/sign-up");
-  await submitSignUp(page, { ...account, code: REGISTRATION_CODE });
   await linkMailedTo(account.email);
   expect(await mailsTo(email)).toEqual([]);
 });

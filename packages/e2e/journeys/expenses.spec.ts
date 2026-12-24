@@ -1,6 +1,8 @@
 import type { Page } from "playwright/test";
 import {
+  deleteOpenExpense,
   dialog,
+  editOpenExpense,
   expenseRow,
   fillExpense,
   isPhone,
@@ -52,13 +54,11 @@ test("an expense is added, read, edited, copied and deleted", async ({ alice }) 
   });
 
   await test.step("edit", async () => {
-    await dialog(page)
-      .getByRole("link", { name: text("expense.edit") })
-      .click();
+    await editOpenExpense(page);
     await expect(dialog(page).getByTestId("save")).toHaveText(text("expenseForm.save"));
     await fillExpense(dialog(page), { title: "Late dinner", amount: "50", payer: "Bob" });
     await saveExpense(dialog(page));
-    await page.goto(`/groups/${group.id}/expenses`);
+    await visitGroup(page, group.id);
     await expect(expenseRow(page, "Late dinner")).toContainText("€50.00");
     await expect(expenseRow(page, "Late dinner").getByTestId("row-payers")).toContainText("Bob");
   });
@@ -69,15 +69,14 @@ test("an expense is added, read, edited, copied and deleted", async ({ alice }) 
     await expect(dialog(page).getByTestId("save")).toHaveText(text("expenseForm.create"));
     await fillExpense(dialog(page), { title: "Breakfast" });
     await saveExpense(dialog(page));
-    await page.goto(`/groups/${group.id}/expenses`);
+    await visitGroup(page, group.id);
     await expect(page.getByTestId("expense")).toHaveCount(2);
     await expect(expenseRow(page, "Breakfast")).toContainText("€50.00");
   });
 
   await test.step("delete", async () => {
     await openExpense(page, "Late dinner");
-    await dialog(page).getByTestId("delete").click();
-    await dialog(page).getByTestId("confirm-delete").click();
+    await deleteOpenExpense(page);
     await expect(page.getByRole("dialog")).toHaveCount(0);
     await expect(page.getByTestId("expense")).toHaveCount(1);
     await page.reload();

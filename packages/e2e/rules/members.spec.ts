@@ -1,5 +1,15 @@
 import { PARTICIPANT_NAME_LENGTH } from "@spendid/shared";
-import { actOnParticipant, choose, confirm, dialog, participantRow, visitGroup } from "../support/screens";
+import {
+  actOnParticipant,
+  choose,
+  confirm,
+  dialog,
+  field,
+  groupHeading,
+  joinChoice,
+  participantRow,
+  visitGroup,
+} from "../support/screens";
 import { expect, participantId, prepareGroup, test } from "../support/test";
 import type { Person, PreparedGroup } from "../support/test";
 import { text } from "../support/text";
@@ -8,8 +18,7 @@ type SharedGroup = { readonly group: PreparedGroup; readonly bob: Person };
 
 /** Group of Alice that Bob joined as the participant of his name. */
 async function shareGroup(alice: Person, newPerson: (name: string) => Promise<Person>): Promise<SharedGroup> {
-  const group = await prepareGroup(alice, { title: "Lisbon" });
-  const bob = await newPerson("Robert");
+  const [group, bob] = await Promise.all([prepareGroup(alice, { title: "Lisbon" }), newPerson("Robert")]);
 
   await bob.api.join(group.invitationToken, { participantId: participantId(group, "Bob") });
 
@@ -70,7 +79,7 @@ test("the owner removes an account, whose participant stays", async ({ alice, ne
   const { group, bob } = await shareGroup(alice, newPerson);
 
   await visitGroup(bob.page, group.id);
-  await expect(bob.page.getByRole("heading", { level: 1, name: "Lisbon", exact: true })).toBeVisible();
+  await expect(groupHeading(bob.page, "Lisbon")).toBeVisible();
   await visitGroup(page, group.id, "participants");
   await actOnParticipant(page, "Bob", "removeAccount");
   await confirm(page);
@@ -122,7 +131,7 @@ test("a group is deleted once its title is typed, for every member", async ({ al
   const { group, bob } = await shareGroup(alice, newPerson);
 
   await visitGroup(bob.page, group.id);
-  await expect(bob.page.getByRole("heading", { level: 1, name: "Lisbon", exact: true })).toBeVisible();
+  await expect(groupHeading(bob.page, "Lisbon")).toBeVisible();
   await visitGroup(page, group.id, "settings");
   await page.getByTestId("delete-group").click();
   await confirm(page);
@@ -225,8 +234,8 @@ test.describe("on a server with low limits", () => {
     const { page } = await newPerson("Eve");
 
     await page.goto(`/join/${group.invitationToken}`);
-    await page.getByTestId("choice-name").getByText(text("join.someoneElse"), { exact: true }).click();
-    await page.getByLabel(text("join.name"), { exact: true }).fill("Eve");
+    await joinChoice(page, text("join.someoneElse")).click();
+    await field(page, text("join.name")).fill("Eve");
     await page.getByTestId("join").click();
     await expect(page.getByRole("alert")).toContainText(text("errors.codes.limitReached"));
   });

@@ -1,12 +1,10 @@
 import { GROUP_TITLE_LENGTH, PARTICIPANT_NAME_LENGTH } from "@spendid/shared";
 import type { Locator, Page } from "playwright/test";
-import { LOW_LIMITS } from "../support/config";
-import { dialog, field, participantRow, visitGroup } from "../support/screens";
+import { LOW_LIMITS, PRESS_MS } from "../support/config";
+import { dialog, field, groupHeading, participantRow, visitGroup } from "../support/screens";
+import type { GroupSection } from "../support/screens";
 import { expect, test } from "../support/test";
 import { text } from "../support/text";
-
-/** How long a person holds the button of a mouse, during which the page may move what is under it. */
-const PRESS_MS = 90;
 
 async function openForm(page: Page): Promise<Locator> {
   await page.goto("/groups/new");
@@ -35,6 +33,11 @@ async function submit(form: Locator): Promise<void> {
   await form.getByTestId("create-group").click();
 }
 
+/** Loads another section of the group on screen by its address. */
+async function visitSection(page: Page, section: GroupSection): Promise<void> {
+  await page.goto(page.url().replace(/[^/]+$/u, section));
+}
+
 test("a group with everything filled keeps it all", async ({ alice }) => {
   const { page } = alice;
   const form = await openForm(page);
@@ -48,10 +51,10 @@ test("a group with everything filled keeps it all", async ({ alice }) => {
   await addParticipant(form, 3, "李雷");
   await submit(form);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Séjour à Lisbonne 🏖️");
-  await page.goto(`${page.url().replace(/\/expenses$/u, "")}/settings`);
+  await visitSection(page, "settings");
   await expect(field(page, text("groupForm.fields.description"))).toHaveValue("Une semaine\nen avril");
   await expect(page.getByTestId("currency")).toContainText("Yen");
-  await page.goto(page.url().replace(/settings$/u, "participants"));
+  await visitSection(page, "participants");
   await expect(participantRow(page, "Zoë")).toBeVisible();
   await expect(participantRow(page, "李雷")).toBeVisible();
 });
@@ -140,8 +143,8 @@ test("the creator cannot be removed, but can say who they are among the others",
   await form.getByTestId("remove-participant").first().click();
   await expect(form.getByTestId("participant")).toHaveCount(1);
   await submit(form);
-  await expect(page.getByRole("heading", { level: 1, name: "Lisbon", exact: true })).toBeVisible();
-  await page.goto(page.url().replace(/expenses$/u, "participants"));
+  await expect(groupHeading(page, "Lisbon")).toBeVisible();
+  await visitSection(page, "participants");
   await expect(page.getByTestId("participant")).toHaveCount(1);
   await expect(participantRow(page, "Ally")).toContainText(text("participant.meHint"));
 });
@@ -154,7 +157,7 @@ test("the creator can be none of the participants", async ({ alice }) => {
   await form.getByTestId("me").click();
   await nameField(form, 1).fill("Zoe");
   await submit(form);
-  await expect(page.getByRole("heading", { level: 1, name: "Kids", exact: true })).toBeVisible();
+  await expect(groupHeading(page, "Kids")).toBeVisible();
 
   const [id = ""] = await api.groupIds();
 
@@ -170,7 +173,7 @@ test("a double click creates one group", async ({ alice }) => {
 
   await titleField(form).fill("Lisbon");
   await form.getByTestId("create-group").dblclick();
-  await expect(page.getByRole("heading", { level: 1, name: "Lisbon", exact: true })).toBeVisible();
+  await expect(groupHeading(page, "Lisbon")).toBeVisible();
   expect(await api.groupIds()).toHaveLength(1);
 });
 
@@ -191,9 +194,9 @@ test("a creation whose answer was lost is sent again without a second group", as
   await submit(form);
   await expect(form.getByRole("alert")).toContainText(text("errors.unreachable"));
   await submit(form);
-  await expect(page.getByRole("heading", { level: 1, name: "Lisbon", exact: true })).toBeVisible();
+  await expect(groupHeading(page, "Lisbon")).toBeVisible();
   expect(await api.groupIds()).toHaveLength(1);
-  await page.goto(page.url().replace(/expenses$/u, "participants"));
+  await visitSection(page, "participants");
   await expect(page.getByTestId("participant")).toHaveCount(2);
 });
 

@@ -1,11 +1,11 @@
 import type { Locator, Page } from "playwright/test";
 import {
   categoryRow,
-  choose,
   confirm,
   dialog,
   expenseRow,
   field,
+  fillExpense,
   pickEmoji,
   returnToWindow,
   visitGroup,
@@ -142,9 +142,7 @@ test("a deleted category leaves its expenses in the group", async ({ alice }) =>
 
   const form = dialog(page);
 
-  await field(form, text("expenseForm.fields.title")).fill("Port");
-  await field(form, text("expenseForm.fields.amount")).fill("20");
-  await choose(page, form.getByTestId("category"), /Cellars$/u);
+  await fillExpense(form, { title: "Port", amount: "20", category: "Cellars" });
   await form.getByTestId("save").click();
   await expect(expenseRow(page, "Port")).toContainText("Cellars");
   await visitGroup(page, group.id, "settings");
