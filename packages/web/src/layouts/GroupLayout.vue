@@ -176,6 +176,7 @@
   <AppLoading v-if="firstLoad === 'loading'" />
   <AppEmpty
     v-else-if="firstLoad === 'gone'"
+    title-element="h1"
     :icon="appIcons.groupGone"
     :title="t('sync.gone')"
     :description="t('sync.goneDescription')"
