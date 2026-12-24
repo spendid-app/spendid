@@ -296,8 +296,7 @@
   },
   "notFound": {
     "title": "This page does not exist",
-    "description": "Check the address: it may be incomplete or misspelled.",
-    "toOverview": "Go to the overview"
+    "description": "Check the address: it may be incomplete or misspelled."
   },
   "auth": {
     "noAccount": "No account yet? Sign up",
@@ -601,7 +600,6 @@
     "choiceRequired": "Choose who you are.",
     "invalidTitle": "This invitation link does not work",
     "invalidDescription": "It is incomplete, or it was replaced by a new one. Ask a member of the group for the current link.",
-    "toOverview": "Go to the overview",
     "noParticipant": "No one",
     "noParticipantHint": "You can select who you are later.",
     "participants": "Participants",

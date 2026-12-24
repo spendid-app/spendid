@@ -323,7 +323,8 @@ describe("invitation", () => {
     const wrapper = await openAt([previewHandler(() => errorResponse(404, "not_found"))]);
     await untilShown(wrapper, '[data-test="invalid-invitation"]');
 
-    expect(wrapper.text()).toContain(enUS.join.invalidTitle);
+    expect(wrapper.get("h1").text()).toBe(enUS.join.invalidTitle);
+    expect(wrapper.get('main a[href="/"]').text()).toBe(enUS.states.toOverview);
     expect(wrapper.find('[role="alert"]').exists()).toBe(false);
   });
 
@@ -343,6 +344,21 @@ describe("invitation", () => {
     await submit(wrapper);
 
     await untilShown(wrapper, '[data-test="invalid-invitation"]');
+  });
+
+  test("leads back to the overview from an invitation that cannot be read", async () => {
+    const wrapper = await openAt([previewHandler(() => HttpResponse.error())]);
+    await vi.waitFor(() => {
+      expect(wrapper.text()).toContain(enUS.states.errorTitle);
+    });
+
+    expect(wrapper.get("h1").text()).toBe(enUS.states.errorTitle);
+    expect(wrapper.get("main").text()).toContain(enUS.states.retry);
+    const toOverview = wrapper.get('main a[href="/"]');
+    expect(toOverview.text()).toBe(enUS.states.toOverview);
+    await toOverview.trigger("click");
+
+    await untilPathIs(wrapper, "/");
   });
 
   test("reads the invitation again after a failure", async () => {
