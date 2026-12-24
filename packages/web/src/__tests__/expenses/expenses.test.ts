@@ -452,8 +452,21 @@ describe("detail of an expense", () => {
 
   test("gives the dates alone when nothing names the authors", async () => {
     const edited = { ...dinner, rev: 2, createdBy: null, updatedAt: "2026-12-05T12:00:00.000Z" };
-    await openTrip(WIDTHS.normal, pathOf(edited), [edited]);
-    serveActivity({ entries: [entryOf(9, edited, null, edited.updatedAt)], nextBefore: 9 });
+    const database = await databaseWith([edited]);
+    setWindowWidth(WIDTHS.normal);
+    let reads = 0;
+    server.use(
+      http.get(`${GROUP_URL}/activity`, () => {
+        reads += 1;
+
+        return HttpResponse.json({ entries: [entryOf(9, edited, null, edited.updatedAt)], nextBefore: 9 });
+      }),
+    );
+    await mountShellAt(pathOf(edited), undefined, database);
+    await vi.waitFor(() => {
+      expect(reads).toBe(1);
+    });
+    await flushPromises();
 
     expect(part("authors").text()).toBe("Added on Dec 3, 2026Edited on Dec 5, 2026");
   });
@@ -824,6 +837,7 @@ describe("deleting an expense", () => {
 
   test("deletes nothing when the question is closed", async () => {
     const { router } = await openTrip(WIDTHS.normal, pathOf(taxi), [taxi]);
+    const sent = recordSent();
     await askToDelete();
 
     /* The question opens over the modal of the expense, which stays. */
@@ -836,6 +850,7 @@ describe("deleting an expense", () => {
     });
     expect(router.currentRoute.value.path).toBe(pathOf(taxi));
     expect(part("amount").text()).toBe("€90.00");
+    expect(sent).toEqual([]);
   });
 
   test.each(["phone", "normal", "large"] as const)(
@@ -914,14 +929,22 @@ describe("deleting an expense", () => {
     });
   });
 
-  test("keeps the expense when the server cannot delete it, and tells the failure", async () => {
-    const { wrapper } = await openTrip(WIDTHS.normal, pathOf(taxi), [taxi]);
+  test("keeps the deletion waiting when the server fails, tells the failure, and sends it later", async () => {
+    const { wrapper } = await openTrip(WIDTHS.normal, pathOf(taxi), [taxi, museum]);
     server.use(http.post(`${GROUP_URL}/mutations`, () => errorResponse(500, "internal_error")));
 
     (await askToDelete()).click();
 
     await vi.waitFor(() => {
       expect(wrapper.text()).toContain(enUS.errors.codes.internalError);
+    });
+    expect(rowTexts(wrapper).some((text) => text.includes("Taxi"))).toBe(false);
+
+    const sent = recordSent();
+    document.dispatchEvent(new Event("visibilitychange"));
+
+    await vi.waitFor(() => {
+      expect(sent).toMatchObject([{ type: "expense.delete", entityId: taxi.id, baseRev: 1 }]);
     });
   });
 });

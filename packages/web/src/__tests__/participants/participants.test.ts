@@ -716,10 +716,13 @@ describe("being a participant or none", () => {
     });
   });
 
-  test("offers to become neither an archived participant nor one that has an account", async () => {
+  test.each([
+    ["an archived participant", "Dan"],
+    ["one that has an account", "Ben"],
+  ])("does not offer to become %s", async (_case, name) => {
     await openParticipants(await databaseWith(OWNED, [], [ANA, BEN, CHLOE, DAN], ANA_WITHOUT_PARTICIPANT));
 
-    expect(await actionsOn("Dan")).not.toContain(enUS.participants.link);
+    expect(await actionsOn(name)).not.toContain(enUS.participants.link);
   });
 
   test("offers a member who is a participant to become no other one", async () => {

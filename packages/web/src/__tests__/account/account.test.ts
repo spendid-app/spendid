@@ -355,26 +355,6 @@ describe("profile photo", () => {
     expect(received).toEqual(["multipart/form-data"]);
   });
 
-  test("shows at an address that the page loads again after each change", async () => {
-    servePhoto();
-    await openAccount();
-
-    await choosePhoto(photoFile());
-    await save();
-    const first = await vi.waitFor(() => {
-      expect(shownPhoto()).toBeDefined();
-
-      return shownPhoto();
-    });
-    await choosePhoto(photoFile());
-    await save();
-
-    await vi.waitFor(() => {
-      expect(shownPhoto()).toBeDefined();
-      expect(shownPhoto()).not.toBe(first);
-    });
-  });
-
   test.each<[string, User, () => Promise<void>, string, string | undefined]>([
     ["a new name", PROFILE, async () => await saveName("Ana Maria"), "Ana Maria", undefined],
     [

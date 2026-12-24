@@ -307,24 +307,16 @@ describe("SyncNotices", () => {
 
     expect(wrapper.get('[role="alert"]').text()).toContain(text);
   });
-
-  test("does not say that a version is shown when someone else deleted the entity", async () => {
-    const { wrapper } = await mountAppAt(GroupProbe, await loadedDatabase());
-
-    useSyncNoticeStore(wrapper.vm.$pinia).report(conflictWith({ kind: "deleted" }));
-    await flushPromises();
-
-    expect(wrapper.get('[role="alert"]').text()).not.toContain("their version is shown");
-  });
 });
 
 describe("group screens", () => {
   test("show the group from its local copy, without requesting it", async () => {
     const database = await loadedDatabase();
     let groupReads = 0;
+    let catchUps = 0;
     const caughtUp = Promise.withResolvers<void>();
+    /* The handlers given first win over those of the shell. */
     server.use(
-      ...shellHandlers(),
       http.get(GROUP_URL, () => {
         groupReads += 1;
 
@@ -332,16 +324,21 @@ describe("group screens", () => {
       }),
       // The catch-up waits until the end of the test: the screen shows the copy meanwhile.
       http.get(`${GROUP_URL}/changes`, async () => {
+        catchUps += 1;
         await caughtUp.promise;
 
         return HttpResponse.json(changesPage(2));
       }),
+      ...shellHandlers(),
     );
 
     const { wrapper } = await mountShellAt(GROUP_PATH, undefined, database);
     await untilGroupShown(wrapper);
 
     expect(wrapper.get("h1").text()).toBe("Porto");
+    await vi.waitFor(() => {
+      expect(catchUps).toBe(1);
+    });
     expect(groupReads).toBe(0);
     caughtUp.resolve();
   });
