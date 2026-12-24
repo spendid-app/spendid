@@ -17,9 +17,6 @@ import { changesPage, snapshotPage } from "./sync";
 /** Widths of the three layouts, those of the wireframes, and one between the phone and the filter column. */
 export const WIDTHS = { large: 1920, normal: 1280, drawer: 900, phone: 390 } as const;
 
-/** Wait for a screen that several requests lead to: the default second of `vi.waitFor` is short on a loaded machine. */
-export const SEVERAL_REQUESTS_WAIT = { timeout: 4000 } as const;
-
 export const ITALY: Group = {
   id: "01900000-0000-7000-8000-000000000001",
   title: "Italy trip",
@@ -161,4 +158,11 @@ export async function mountShellAt(
   await flushPromises();
 
   return { wrapper, router };
+}
+
+/** Waits until the application shows a path, its query included. */
+export async function untilPathIs(wrapper: VueWrapper, path: string): Promise<void> {
+  await vi.waitFor(() => {
+    expect(wrapper.vm.$router.currentRoute.value.fullPath).toBe(path);
+  });
 }

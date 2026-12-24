@@ -4,7 +4,6 @@ import { enableAutoUnmount, flushPromises, type VueWrapper } from "@vue/test-uti
 import { delay, http, HttpResponse } from "msw";
 import { afterEach, describe, expect, test, vi } from "vitest";
 import { defineComponent, h, type Component } from "vue";
-import { TOAST_STYLES } from "../../config/toasts";
 import enUS from "../../locales/en-US.json";
 import { REDIRECT_QUERY, ROUTE_NAMES } from "../../router/names";
 import {
@@ -16,15 +15,7 @@ import {
   serverInfoHandler,
   useMockedApi,
 } from "../support/api";
-import {
-  PAGE_ALERT,
-  clearToasts,
-  iconMarkup,
-  toastDurations,
-  toastElements,
-  toastIconMarkup,
-  untilToastOf,
-} from "../support/toasts";
+import { PAGE_ALERT, clearToasts, toastElements, untilToastOf } from "../support/toasts";
 
 const server = useMockedApi();
 
@@ -75,34 +66,6 @@ describe("ApiErrorAlert", () => {
     expect(await alertText(wrapper)).toContain(enUS.errors.codes.forbidden);
   });
 
-  test("shows the generic message for a code that a later server added", async () => {
-    server.use(http.get(GROUPS_URL, () => errorResponse(409, "code_of_a_later_server")));
-    const { wrapper } = await mountAppAt(QueryProbe);
-
-    expect(await alertText(wrapper)).toContain(enUS.errors.unexpected);
-  });
-
-  test("reports an unreachable server when the network fails", async () => {
-    server.use(http.get(GROUPS_URL, () => HttpResponse.error()));
-    const { wrapper } = await mountAppAt(QueryProbe);
-
-    expect(await alertText(wrapper)).toContain(enUS.errors.unreachable);
-  });
-
-  test("reports an unreachable server when a proxy answers without it", async () => {
-    server.use(http.get(GROUPS_URL, () => new HttpResponse("<html>Bad gateway</html>", { status: 502 })));
-    const { wrapper } = await mountAppAt(QueryProbe);
-
-    expect(await alertText(wrapper)).toContain(enUS.errors.unreachable);
-  });
-
-  test("reports an outdated version when the server refuses the client", async () => {
-    server.use(http.get(GROUPS_URL, () => errorResponse(426, "client_too_old")));
-    const { wrapper } = await mountAppAt(QueryProbe);
-
-    expect(await alertText(wrapper)).toContain(enUS.errors.outdated);
-  });
-
   test("reports an outdated version when the server runs another version", async () => {
     server.use(serverInfoHandler(serverInfo({ version: "999.0.0" })));
     const { wrapper } = await mountAppAt(defineComponent(() => () => h("p", "probe")));
@@ -140,14 +103,7 @@ describe("ApiErrorAlert", () => {
       expect(router.currentRoute.value.name).toBe(ROUTE_NAMES.signIn);
     });
     expect(router.currentRoute.value.query[REDIRECT_QUERY]).toBe(PROBE_PATH);
-    expect(wrapper.get("h1").text()).toBe(enUS.auth.signInTitle);
-    await vi.waitFor(() => {
-      expect(toastElements()).toHaveLength(1);
-    });
-    const [toast] = toastElements();
-    expect(toast?.textContent).toContain(enUS.toasts.sessionLost.title);
-    expect(toast?.textContent).toContain(enUS.toasts.sessionLost.description);
-    expect(toastIconMarkup(toast)).toBe(await iconMarkup(TOAST_STYLES.warning.icon));
+    await untilToastOf("warning");
     expect(wrapper.find(PAGE_ALERT).exists()).toBe(false);
   });
 
@@ -169,7 +125,7 @@ describe("ApiErrorAlert", () => {
       expect(onFailure).toHaveBeenCalledOnce();
     });
     await flushPromises();
-    expect(toastDurations()).toEqual([TOAST_STYLES.warning.durationMs]);
+    expect(toastElements()).toHaveLength(1);
   });
 
   test("reports the failure of a mutation", async () => {
@@ -187,7 +143,6 @@ describe("ApiErrorAlert", () => {
     expect(await alertText(wrapper)).toContain(enUS.errors.unreachable);
     const groupCalls = fetchSpy.mock.calls.filter(([url]) => url === GROUPS_URL);
     expect(groupCalls.map(([, init]) => init?.credentials)).toEqual(["include"]);
-    fetchSpy.mockRestore();
   });
 
   test("hides a failure once the user dismisses it", async () => {

@@ -19,7 +19,7 @@ export function toastElements(): HTMLElement[] {
 }
 
 /** Drawing of the leading icon of a toast. */
-export function toastIconMarkup(toast: HTMLElement | undefined): string | undefined {
+function toastIconMarkup(toast: HTMLElement | undefined): string | undefined {
   return toast?.querySelector('svg[data-slot="icon"]')?.innerHTML;
 }
 
@@ -28,7 +28,7 @@ export function toastIconMarkup(toast: HTMLElement | undefined): string | undefi
  *
  * @param name - The name of the icon (`i-tabler-*`).
  */
-export async function iconMarkup(name: string): Promise<string> {
+async function iconMarkup(name: string): Promise<string> {
   const wrapper = mount(UIcon, { props: { name }, global: { plugins: [ui] } });
   await vi.waitFor(() => {
     if (!wrapper.find("svg").exists()) {

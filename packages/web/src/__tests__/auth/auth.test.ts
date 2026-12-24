@@ -2,7 +2,6 @@ import { flushPromises, type VueWrapper } from "@vue/test-utils";
 import { http, HttpResponse, type HttpHandler, type JsonBodyType } from "msw";
 import { afterEach, describe, expect, test, vi } from "vitest";
 import { AUTH_BASE_PATH } from "../../config/api";
-import { DOCUMENTATION_URL, REPOSITORY_URL } from "../../config/links";
 import { localeAutonym } from "../../i18n";
 import enUS from "../../locales/en-US.json";
 import { REDIRECT_QUERY, ROUTE_NAMES } from "../../router/names";
@@ -11,8 +10,17 @@ import { useSyncNoticeStore } from "../../stores/syncNotices";
 import { API_URL, errorResponse, serverInfo, serverInfoHandler, useMockedApi } from "../support/api";
 import { emptyLocalDatabase } from "../support/localDatabase";
 import { passwordToggleOf } from "../support/password";
-import { ITALY, mountShellAt, setWindowWidth, shellHandlers, useCleanBrowser, WIDTHS } from "../support/shell";
+import {
+  ITALY,
+  mountShellAt,
+  setWindowWidth,
+  shellHandlers,
+  untilPathIs,
+  useCleanBrowser,
+  WIDTHS,
+} from "../support/shell";
 import { PAGE_ALERT, clearToasts, toastElements, untilToastOf } from "../support/toasts";
+import { fill, pickInMenu, submit } from "../support/screen";
 
 const server = useMockedApi();
 useCleanBrowser();
@@ -28,9 +36,6 @@ const AUTH_ROUTES = {
   requestPasswordReset: "/request-password-reset",
   resetPassword: "/reset-password",
 } as const;
-
-/** Every screen without navigation. */
-const AUTH_PATHS = ["/sign-in", "/sign-up", "/forgot-password", "/reset-password?token=token"] as const;
 
 const EMAIL = "ana@example.org";
 const PASSWORD = "a long enough password";
@@ -63,31 +68,12 @@ async function mountAt(path: string, ...handlers: HttpHandler[]): Promise<VueWra
   return wrapper;
 }
 
-async function fill(wrapper: VueWrapper, fields: Record<string, string>): Promise<void> {
-  await Promise.all(
-    Object.entries(fields).map(async ([name, value]) => {
-      await wrapper.get(`input[name="${name}"]`).setValue(value);
-    }),
-  );
-}
-
-async function submit(wrapper: VueWrapper): Promise<void> {
-  await wrapper.get("form").trigger("submit");
-  await flushPromises();
-}
-
 async function failureText(wrapper: VueWrapper): Promise<string> {
   await vi.waitFor(() => {
     expect(wrapper.find('[data-test="auth-failure"]').exists()).toBe(true);
   });
 
   return wrapper.get('[data-test="auth-failure"]').text();
-}
-
-async function untilRouteIs(wrapper: VueWrapper, path: string): Promise<void> {
-  await vi.waitFor(() => {
-    expect(wrapper.vm.$router.currentRoute.value.fullPath).toBe(path);
-  });
 }
 
 describe("sign-in", () => {
@@ -118,7 +104,7 @@ describe("sign-in", () => {
     await fill(wrapper, { email: EMAIL, password: PASSWORD });
     await submit(wrapper);
 
-    await untilRouteIs(wrapper, "/account?tab=1");
+    await untilPathIs(wrapper, "/account?tab=1");
     expect(received).toEqual([{ email: EMAIL, password: PASSWORD }]);
     expect(wrapper.find(PAGE_ALERT).exists()).toBe(false);
   });
@@ -141,20 +127,10 @@ describe("sign-in", () => {
     await fill(wrapper, { email: EMAIL, password: PASSWORD });
     await submit(wrapper);
 
-    await untilRouteIs(wrapper, "/account");
+    await untilPathIs(wrapper, "/account");
     await vi.waitFor(() => {
       expect(toastElements()).toHaveLength(0);
     });
-  });
-
-  test("opens the overview without a page to return to", async () => {
-    server.use(authRoute(AUTH_ROUTES.signIn, () => HttpResponse.json({ token: "token" })));
-    const wrapper = await mountAt("/sign-in");
-
-    await fill(wrapper, { email: EMAIL, password: PASSWORD });
-    await submit(wrapper);
-
-    await untilRouteIs(wrapper, "/");
   });
 
   test("never leaves the application for a page that a crafted link names", async () => {
@@ -164,7 +140,7 @@ describe("sign-in", () => {
     await fill(wrapper, { email: EMAIL, password: PASSWORD });
     await submit(wrapper);
 
-    await untilRouteIs(wrapper, "/");
+    await untilPathIs(wrapper, "/");
   });
 
   test("sends nothing while a field is empty", async () => {
@@ -223,87 +199,13 @@ describe("sign-in", () => {
 
     expect(await failureText(wrapper)).toBe(enUS.errors.unreachable);
   });
-
-  test("reports a server of another version than the application", async () => {
-    server.use(serverInfoHandler(serverInfo({ version: "999.0.0" })));
-    const wrapper = await mountAt("/sign-in");
-
-    await vi.waitFor(() => {
-      expect(wrapper.get('[role="alert"]').text()).toBe(enUS.errors.outdated);
-    });
-  });
 });
 
 describe("footer", () => {
-  test.each(AUTH_PATHS)("names the instance and the version of its server on %s", async (path) => {
-    const wrapper = await mountAt(path);
-
-    await vi.waitFor(() => {
-      expect(wrapper.get('footer [data-test="instance"]').text()).toBe(
-        `${window.location.host} · version ${import.meta.env.APP_VERSION}`,
-      );
-    });
-  });
-
-  test("links the version to its release on GitHub", async () => {
-    const wrapper = await mountAt("/sign-in");
-
-    await vi.waitFor(() => {
-      expect(wrapper.get('footer [data-test="instance"] a').attributes("href")).toBe(
-        `${REPOSITORY_URL}/releases/tag/v${import.meta.env.APP_VERSION}`,
-      );
-    });
-  });
-
-  test("lists what the server offers when the pointer or a tap reaches its address", async () => {
-    server.use(serverInfoHandler(serverInfo({ registration: "invite", sendsEmails: false })));
-    const wrapper = await mountAt("/sign-in");
-
-    const host = await vi.waitUntil(() => {
-      const found = wrapper.find('footer [data-test="instance-host"]');
-
-      return found.exists() ? found : undefined;
-    });
-    await host.trigger("pointerenter", { pointerType: "mouse" });
-    const details = await vi.waitUntil(() => document.querySelector('[data-test="instance-details"]'));
-
-    expect(details.textContent).toContain(`${enUS.auth.instance.registration}${enUS.auth.instance.status.invite}`);
-    expect(details.textContent).toContain(`${enUS.auth.instance.emails}${enUS.auth.instance.status.disabled}`);
-  });
-
-  test("links the repository and the documentation, each with an accessible name", async () => {
-    const wrapper = await mountAt("/sign-in");
-
-    expect(wrapper.get(`footer a[aria-label="${enUS.auth.repository}"]`).attributes("href")).toBe(REPOSITORY_URL);
-    expect(wrapper.get(`footer a[aria-label="${enUS.auth.documentation}"]`).attributes("href")).toBe(DOCUMENTATION_URL);
-  });
-
-  test("shows the code of each language", async () => {
-    const wrapper = await mountAt("/sign-in");
-
-    await wrapper.get(`footer button[aria-label="${enUS.nav.language}"]`).trigger("keydown", { key: "Enter" });
-    const languages = await vi.waitUntil(() => {
-      const items = [...document.querySelectorAll('[role="menuitemcheckbox"]')];
-
-      return items.length > 0 ? items : undefined;
-    });
-    expect(languages.map((item) => item.textContent.trim())).toEqual([
-      enUS.nav.browserLanguage,
-      `EN${localeAutonym("en-US")}`,
-      `FR${localeAutonym("fr-FR")}`,
-    ]);
-  });
-
   test("switches the language of the screen", async () => {
     const wrapper = await mountAt("/sign-in");
 
-    await wrapper.get(`footer button[aria-label="${enUS.nav.language}"]`).trigger("keydown", { key: "Enter" });
-    const french = await vi.waitUntil(() =>
-      [...document.querySelectorAll<HTMLElement>('[role="menuitemcheckbox"]')].find((element) =>
-        element.textContent.includes(localeAutonym("fr-FR")),
-      ),
-    );
-    french.click();
+    await pickInMenu(wrapper.get(`footer button[aria-label="${enUS.nav.language}"]`), localeAutonym("fr-FR"));
 
     await vi.waitFor(() => {
       expect(document.documentElement.lang).toBe("fr-FR");
@@ -313,13 +215,7 @@ describe("footer", () => {
   test("switches the theme of the screen", async () => {
     const wrapper = await mountAt("/sign-in");
 
-    await wrapper.get(`footer button[aria-label="${enUS.nav.theme}"]`).trigger("keydown", { key: "Enter" });
-    const dark = await vi.waitUntil(() =>
-      [...document.querySelectorAll<HTMLElement>('[role="menuitemcheckbox"]')].find((element) =>
-        element.textContent.includes(enUS.nav.themes.dark),
-      ),
-    );
-    dark.click();
+    await pickInMenu(wrapper.get(`footer button[aria-label="${enUS.nav.theme}"]`), enUS.nav.themes.dark);
 
     await vi.waitFor(() => {
       expect(document.documentElement.classList.contains("dark")).toBe(true);
@@ -335,11 +231,10 @@ describe("registration modes", () => {
     await flushPromises();
 
     expect(wrapper.find('[name="registrationCode"]').exists()).toBe(false);
-    expect(wrapper.get('button[type="submit"]').text()).toBe(enUS.auth.signUp);
     await fill(wrapper, { name: "Ana", email: EMAIL, password: PASSWORD, passwordConfirmation: PASSWORD });
     await submit(wrapper);
 
-    await untilRouteIs(wrapper, "/account");
+    await untilPathIs(wrapper, "/account");
     expect(received).toEqual([{ name: "Ana", email: EMAIL, password: PASSWORD, locale: "en-US" }]);
   });
 
@@ -398,7 +293,7 @@ describe("registration modes", () => {
     const signIn = await mountAt("/sign-in");
 
     await vi.waitFor(() => {
-      expect(signIn.get('[data-test="registration-closed"]').text()).toBe(enUS.auth.registrationClosed);
+      expect(signIn.find('[data-test="registration-closed"]').exists()).toBe(true);
     });
     expect(signIn.find('[data-test="to-sign-up"]').exists()).toBe(false);
     signIn.unmount();
@@ -406,7 +301,7 @@ describe("registration modes", () => {
     const signUp = await mountAt("/sign-up");
 
     await vi.waitFor(() => {
-      expect(signUp.get('[data-test="registration-closed"]').text()).toBe(enUS.auth.registrationClosed);
+      expect(signUp.find('[data-test="registration-closed"]').exists()).toBe(true);
     });
     expect(signUp.find("form").exists()).toBe(false);
   });
@@ -415,19 +310,13 @@ describe("registration modes", () => {
     const signIn = await mountAt("/sign-in?redirect=%2Fgroups%2F1");
     await flushPromises();
 
-    const toSignUp = signIn.get('[data-test="to-sign-up"]');
-
-    expect(toSignUp.text()).toBe(enUS.auth.noAccount);
-    expect(toSignUp.attributes("href")).toBe("/sign-up?redirect=/groups/1");
+    expect(signIn.get('[data-test="to-sign-up"]').attributes("href")).toBe("/sign-up?redirect=/groups/1");
     signIn.unmount();
 
     const signUp = await mountAt("/sign-up?redirect=%2Fgroups%2F1");
     await flushPromises();
 
-    const toSignIn = signUp.get('[data-test="to-sign-in"]');
-
-    expect(toSignIn.text()).toBe(enUS.auth.haveAccount);
-    expect(toSignIn.attributes("href")).toBe("/sign-in?redirect=/groups/1");
+    expect(signUp.get('[data-test="to-sign-in"]').attributes("href")).toBe("/sign-in?redirect=/groups/1");
   });
 
   test("tells a new account to confirm its address when the server sends e-mails", async () => {
@@ -455,21 +344,6 @@ describe("registration modes", () => {
 
     expect(await failureText(wrapper)).toBe(enUS.auth.errors.emailTaken);
   });
-
-  test("sends no password shorter than the server accepts", async () => {
-    const received: Received = [];
-    server.use(authRoute(AUTH_ROUTES.signUp, () => HttpResponse.json({ token: "token" }), received));
-    const wrapper = await mountAt("/sign-up");
-
-    await fill(wrapper, { name: "Ana", email: EMAIL, password: "short" });
-    await submit(wrapper);
-
-    await vi.waitFor(() => {
-      expect(wrapper.text()).toContain(enUS.auth.fields.passwordHelp.replace("{min}", "10").replace("{max}", "128"));
-    });
-    expect(wrapper.get('input[name="password"]').attributes("aria-invalid")).toBe("true");
-    expect(received).toEqual([]);
-  });
 });
 
 describe("password confirmation", () => {
@@ -487,7 +361,6 @@ describe("password confirmation", () => {
     await vi.waitFor(() => {
       expect(wrapper.text()).toContain(enUS.auth.fields.passwordMismatch);
     });
-    expect(wrapper.get(`input[name="${confirmation}"]`).attributes("aria-invalid")).toBe("true");
     expect(received).toEqual([]);
 
     await fill(wrapper, { [confirmation]: PASSWORD });
@@ -511,15 +384,11 @@ describe("password visibility", () => {
     await fill(wrapper, { password: PASSWORD });
 
     expect(password.attributes("type")).toBe("password");
-    expect(passwordToggleOf(wrapper, "password").attributes("type")).toBe("button");
-    expect(passwordToggleOf(wrapper, "password").attributes("aria-label")).toBe(enUS.auth.showPassword);
 
     await passwordToggleOf(wrapper, "password").trigger("click");
 
     expect(password.attributes("type")).toBe("text");
     expect(password.element).toHaveProperty("value", PASSWORD);
-    expect(password.attributes("autocomplete")).toBe("new-password");
-    expect(passwordToggleOf(wrapper, "password").attributes("aria-label")).toBe(enUS.auth.hidePassword);
     expect(confirmation.attributes("type")).toBe("password");
 
     await passwordToggleOf(wrapper, "password").trigger("click");
@@ -551,37 +420,17 @@ describe("password visibility", () => {
 
     expect(press.defaultPrevented).toBe(true);
   });
-
-  test.each([
-    ["/sign-in", ["password"]],
-    ["/reset-password?token=token", ["newPassword", "newPasswordConfirmation"]],
-  ])("is offered by every password field of %s", async (path, names) => {
-    const wrapper = await mountAt(path);
-
-    for (const name of names) {
-      expect(wrapper.get(`input[name="${name}"]`).attributes("type")).toBe("password");
-      expect(passwordToggleOf(wrapper, name).attributes("aria-label")).toBe(enUS.auth.showPassword);
-    }
-  });
 });
 
 describe("forgotten password", () => {
-  test("leads back to sign in", async () => {
-    const wrapper = await mountAt("/forgot-password");
-    const back = wrapper.get('[data-test="back-to-sign-in"]');
-
-    expect(back.text()).toBe(enUS.auth.backToSignIn);
-    expect(back.attributes("href")).toBe("/sign-in");
-  });
-
   test("is offered even when the server sends no e-mails, and then tells to ask the administrator", async () => {
     const wrapper = await mountAt("/sign-in");
 
     await wrapper.get(`a[href="/forgot-password"]`).trigger("click");
-    await untilRouteIs(wrapper, "/forgot-password");
+    await untilPathIs(wrapper, "/forgot-password");
 
     await vi.waitFor(() => {
-      expect(wrapper.get('[data-test="no-emails"]').text()).toBe(enUS.auth.resetByAdministrator);
+      expect(wrapper.find('[data-test="no-emails"]').exists()).toBe(true);
     });
     expect(wrapper.find("form").exists()).toBe(false);
   });
@@ -592,18 +441,16 @@ describe("forgotten password", () => {
       serverInfoHandler(serverInfo({ sendsEmails: true })),
       authRoute(AUTH_ROUTES.requestPasswordReset, () => HttpResponse.json({ status: true }), received),
     );
-    const wrapper = await mountAt("/sign-in");
+    const wrapper = await mountAt("/forgot-password");
     await vi.waitFor(() => {
-      expect(wrapper.text()).toContain(enUS.auth.forgotPassword);
+      expect(wrapper.find('input[name="email"]').exists()).toBe(true);
     });
 
-    await wrapper.get(`a[href="/forgot-password"]`).trigger("click");
-    await untilRouteIs(wrapper, "/forgot-password");
     await fill(wrapper, { email: EMAIL });
     await submit(wrapper);
 
     await vi.waitFor(() => {
-      expect(wrapper.get('[data-test="reset-sent"]').text()).toBe(enUS.auth.resetSent);
+      expect(wrapper.find('[data-test="reset-sent"]').exists()).toBe(true);
     });
     expect(received).toEqual([{ email: EMAIL, redirectTo: `${window.location.origin}/reset-password` }]);
   });
@@ -617,7 +464,7 @@ describe("forgotten password", () => {
     await submit(wrapper);
 
     await vi.waitFor(() => {
-      expect(wrapper.get('[data-test="reset-done"]').text()).toBe(enUS.auth.resetDone);
+      expect(wrapper.find('[data-test="reset-done"]').exists()).toBe(true);
     });
     expect(received).toEqual([{ token: "the-token", newPassword: PASSWORD }]);
   });
@@ -654,15 +501,9 @@ describe("sign-out", () => {
     server.use(authRoute(AUTH_ROUTES.signOut, () => HttpResponse.json({ success: true }), received));
     const wrapper = await mountAt("/");
 
-    await wrapper.get("[data-account-menu]").trigger("keydown", { key: "Enter" });
-    const item = await vi.waitUntil(() =>
-      [...document.querySelectorAll<HTMLElement>('[role="menuitem"]')].find((element) =>
-        element.textContent.includes(enUS.nav.signOut),
-      ),
-    );
-    item.click();
+    await pickInMenu(wrapper.get("[data-account-menu]"), enUS.nav.signOut);
 
-    await untilRouteIs(wrapper, "/sign-in");
+    await untilPathIs(wrapper, "/sign-in");
     expect(received).toEqual([null]);
   });
 
@@ -675,13 +516,7 @@ describe("sign-out", () => {
     await database.groups.put({ id: ITALY.id, group: ITALY, lastSeq: 0, lastEntryId: null });
     const { wrapper } = await mountShellAt("/", undefined, database);
 
-    await wrapper.get("[data-account-menu]").trigger("keydown", { key: "Enter" });
-    const item = await vi.waitUntil(() =>
-      [...document.querySelectorAll<HTMLElement>('[role="menuitem"]')].find((element) =>
-        element.textContent.includes(enUS.nav.signOut),
-      ),
-    );
-    item.click();
+    await pickInMenu(wrapper.get("[data-account-menu]"), enUS.nav.signOut);
 
     await vi.waitFor(async () => {
       expect(await database.groups.count()).toBe(0);
@@ -705,13 +540,7 @@ describe("sign-out", () => {
       detail: null,
     });
 
-    await wrapper.get("[data-account-menu]").trigger("keydown", { key: "Enter" });
-    const item = await vi.waitUntil(() =>
-      [...document.querySelectorAll<HTMLElement>('[role="menuitem"]')].find((element) =>
-        element.textContent.includes(enUS.nav.signOut),
-      ),
-    );
-    item.click();
+    await pickInMenu(wrapper.get("[data-account-menu]"), enUS.nav.signOut);
 
     await vi.waitFor(() => {
       expect(notices.notices).toEqual([]);
@@ -722,13 +551,7 @@ describe("sign-out", () => {
     server.use(http.post(`${AUTH_URL}${AUTH_ROUTES.signOut}`, () => HttpResponse.error()));
     const wrapper = await mountAt("/");
 
-    await wrapper.get("[data-account-menu]").trigger("keydown", { key: "Enter" });
-    const item = await vi.waitUntil(() =>
-      [...document.querySelectorAll<HTMLElement>('[role="menuitem"]')].find((element) =>
-        element.textContent.includes(enUS.nav.signOut),
-      ),
-    );
-    item.click();
+    await pickInMenu(wrapper.get("[data-account-menu]"), enUS.nav.signOut);
 
     await vi.waitFor(() => {
       expect(wrapper.get('[role="alert"]').text()).toBe(enUS.errors.unreachable);

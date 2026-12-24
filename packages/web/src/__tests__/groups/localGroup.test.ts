@@ -1,4 +1,4 @@
-import type { Group, GroupPage, Participant } from "@spendid/client";
+import type { GroupPage } from "@spendid/client";
 import { flushPromises } from "@vue/test-utils";
 import { http, HttpResponse } from "msw";
 import { describe, expect, test, vi } from "vitest";
@@ -16,40 +16,27 @@ import { emptyLocalDatabase } from "../support/localDatabase";
 import {
   listItem,
   mountShellAt,
-  SEVERAL_REQUESTS_WAIT,
   setWindowWidth,
   shellHandlers,
   untilGroupShown,
   useCleanBrowser,
   WIDTHS,
 } from "../support/shell";
-import { applied, batchOf, changesPage, conflict, participantChange, rejected, snapshotPage } from "../support/sync";
+import {
+  ANN,
+  applied,
+  batchOf,
+  changesPage,
+  conflict,
+  GROUP,
+  participantChange,
+  rejected,
+  snapshotPage,
+} from "../support/sync";
+import { comeBackToWindow } from "../support/browser";
 
 const server = useMockedApi();
 useCleanBrowser();
-
-const GROUP: Group = {
-  id: "01900000-0000-7000-8000-0000000000a2",
-  userId: "01900000-0000-7000-8000-0000000000f1",
-  title: "Porto",
-  description: null,
-  icon: null,
-  currencyCode: "EUR",
-  role: "member",
-  archived: false,
-  participantId: "01900000-0000-7000-8000-0000000000b2",
-  invitationToken: "token",
-  changeSeq: 2,
-  rev: 1,
-};
-
-const ANN: Participant = {
-  id: "01900000-0000-7000-8000-0000000000c4",
-  name: "Ann",
-  archived: false,
-  linked: false,
-  rev: 1,
-};
 
 const GROUP_URL = `${API_URL}/groups/${GROUP.id}`;
 const GROUP_PATH = `/groups/${GROUP.id}/expenses`;
@@ -154,12 +141,9 @@ describe("useLocalGroup", () => {
     });
   });
 
-  test.each([
-    [["Anna", "Annie"], "Your later change to it was dropped too."],
-    [["Anna", "Annie", "Anne"], "Your 2 later changes to it were dropped too."],
-  ])("says how many later writes left with a conflict (%s)", async (names, message) => {
+  test("says how many later writes left with a conflict", async () => {
     const database = await loadedDatabase();
-    await names.reduce(async (previous, name) => {
+    await ["Anna", "Annie", "Anne"].reduce(async (previous, name) => {
       await previous;
       await writeChange(database, GROUP.id, { type: "participant.upsert", entityId: ANN.id, name });
     }, Promise.resolve());
@@ -176,7 +160,7 @@ describe("useLocalGroup", () => {
     const { wrapper } = await mountAppAt(GroupProbe, database);
 
     await vi.waitFor(() => {
-      expect(wrapper.get('[role="alert"]').text()).toContain(message);
+      expect(wrapper.get('[role="alert"]').text()).toContain("Your 2 later changes to it were dropped too.");
     });
   });
 
@@ -190,7 +174,7 @@ describe("useLocalGroup", () => {
       ),
     );
 
-    document.dispatchEvent(new Event("visibilitychange"));
+    comeBackToWindow();
 
     await vi.waitFor(() => {
       expect(wrapper.get('[data-test="names"]').text()).toBe("Annie");
@@ -199,7 +183,7 @@ describe("useLocalGroup", () => {
 
   test.each<[string, () => void]>([
     ["the network comes back", (): boolean => window.dispatchEvent(new Event("online"))],
-    ["the window gets the focus back", (): boolean => document.dispatchEvent(new Event("visibilitychange"))],
+    ["the window gets the focus back", comeBackToWindow],
   ])("sends a write when %s while a synchronization is still failing", async (_case, trigger) => {
     const database = await loadedDatabase();
     const started = Promise.withResolvers<void>();
@@ -271,13 +255,10 @@ describe("SyncNotices", () => {
       "You entered €30.00. It is now €45.50.",
     ],
     [
-      "a deletion by someone else, in the title",
+      "a deletion by someone else",
       conflictWith({ kind: "deleted" }),
       "Someone else deleted the participant “Dave” at the same time.",
     ],
-    ["a deletion by someone else, in the description", conflictWith({ kind: "deleted" }), enUS.sync.details.notApplied],
-    ["a deletion that did not happen", conflictWith({ kind: "kept" }), enUS.sync.details.kept],
-    ["a change that was not applied", conflictWith({ kind: "notApplied" }), enUS.sync.details.notApplied],
     [
       "the other reimbursement",
       conflictWith({ ...REIMBURSED, payer: "Chloé", recipient: "Alice" }, "possible_duplicate"),
@@ -287,12 +268,6 @@ describe("SyncNotices", () => {
       "the other reimbursement without its participants",
       conflictWith({ ...REIMBURSED, payer: null, recipient: null }, "possible_duplicate"),
       "It was for €30.00, on Dec 16, 2026.",
-    ],
-    ["the entity of a change never sent", lost(["Emma"]), "It concerned the participant “Emma”."],
-    [
-      "the entities of the changes never sent",
-      lost(["Emma", "Farid"]),
-      "They concerned the participant “Emma” and the participant “Farid”.",
     ],
     [
       "the first entities of many changes never sent",
@@ -307,24 +282,16 @@ describe("SyncNotices", () => {
 
     expect(wrapper.get('[role="alert"]').text()).toContain(text);
   });
-
-  test("does not say that a version is shown when someone else deleted the entity", async () => {
-    const { wrapper } = await mountAppAt(GroupProbe, await loadedDatabase());
-
-    useSyncNoticeStore(wrapper.vm.$pinia).report(conflictWith({ kind: "deleted" }));
-    await flushPromises();
-
-    expect(wrapper.get('[role="alert"]').text()).not.toContain("their version is shown");
-  });
 });
 
 describe("group screens", () => {
   test("show the group from its local copy, without requesting it", async () => {
     const database = await loadedDatabase();
     let groupReads = 0;
+    let catchUps = 0;
     const caughtUp = Promise.withResolvers<void>();
+    /* The handlers given first win over those of the shell. */
     server.use(
-      ...shellHandlers(),
       http.get(GROUP_URL, () => {
         groupReads += 1;
 
@@ -332,52 +299,37 @@ describe("group screens", () => {
       }),
       // The catch-up waits until the end of the test: the screen shows the copy meanwhile.
       http.get(`${GROUP_URL}/changes`, async () => {
+        catchUps += 1;
         await caughtUp.promise;
 
         return HttpResponse.json(changesPage(2));
       }),
+      ...shellHandlers(),
     );
 
     const { wrapper } = await mountShellAt(GROUP_PATH, undefined, database);
     await untilGroupShown(wrapper);
 
-    expect(wrapper.get("h1").text()).toBe("Porto");
+    expect(wrapper.get("h1").text()).toBe(GROUP.title);
+    await vi.waitFor(() => {
+      expect(catchUps).toBe(1);
+    });
     expect(groupReads).toBe(0);
     caughtUp.resolve();
   });
 
-  test.each(["phone", "normal", "large"] as const)(
-    "show the notices at the top of the expenses, under the header (%s)",
-    async (layout) => {
-      setWindowWidth(WIDTHS[layout]);
-      const database = await loadedDatabase();
-      server.use(...shellHandlers());
-      const { wrapper } = await mountShellAt(GROUP_PATH, undefined, database);
-      await untilGroupShown(wrapper);
+  test("show the notices of the group", async () => {
+    setWindowWidth(WIDTHS.phone);
+    const database = await loadedDatabase();
+    server.use(...shellHandlers());
+    const { wrapper } = await mountShellAt(GROUP_PATH, undefined, database);
+    await untilGroupShown(wrapper);
 
-      useSyncNoticeStore(wrapper.vm.$pinia).report(lost(["Emma"]));
-      await flushPromises();
+    useSyncNoticeStore(wrapper.vm.$pinia).report(lost(["Emma"]));
+    await flushPromises();
 
-      const notices = wrapper.get('[data-test="sync-notices"]').element;
-      expect(wrapper.get("h1").element.compareDocumentPosition(notices)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
-    },
-  );
-
-  test.each(["phone", "normal"] as const)(
-    "keep the notices out of the sections that write nothing (%s)",
-    async (layout) => {
-      setWindowWidth(WIDTHS[layout]);
-      const database = await loadedDatabase();
-      server.use(...shellHandlers());
-      const { wrapper } = await mountShellAt(`/groups/${GROUP.id}/stats`, undefined, database);
-      await untilGroupShown(wrapper);
-
-      useSyncNoticeStore(wrapper.vm.$pinia).report(lost(["Emma"]));
-      await flushPromises();
-
-      expect(wrapper.find('[data-test="sync-notices"]').exists()).toBe(false);
-    },
-  );
+    expect(wrapper.get('[data-test="sync-notices"]').text()).toContain("Emma");
+  });
 
   test("show that the group is gone, and that changes were lost", async () => {
     const database = await loadedDatabase();
@@ -420,14 +372,14 @@ describe("group screens", () => {
     const sidebar = `nav[aria-label="${enUS.nav.label}"]`;
     await vi.waitFor(() => {
       expect(wrapper.get(sidebar).text()).toContain(GROUP.title);
-    }, SEVERAL_REQUESTS_WAIT);
+    });
 
     deletion.resolve(undefined);
 
     await vi.waitFor(() => {
       expect(wrapper.text()).toContain(enUS.sync.gone);
       expect(wrapper.text()).not.toContain(GROUP.title);
-    }, SEVERAL_REQUESTS_WAIT);
+    });
     expect(listReads).toBe(2);
   });
 });

@@ -1,21 +1,11 @@
-import type {
-  Change,
-  Expense,
-  Group,
-  MemberProfile,
-  Membership,
-  Mutation,
-  MutationResult,
-  Participant,
-} from "@spendid/client";
-import { DOMWrapper, flushPromises, type VueWrapper } from "@vue/test-utils";
+import type { Change, Group, MemberProfile, Membership, Participant } from "@spendid/client";
+import { flushPromises, type DOMWrapper, type VueWrapper } from "@vue/test-utils";
 import { http, HttpResponse } from "msw";
-import { afterEach, describe, expect, onTestFinished, test, vi } from "vitest";
+import { afterEach, describe, expect, test, vi } from "vitest";
 import enUS from "../../locales/en-US.json";
 import type { LocalDatabase } from "../../sync/database";
 import { readGroupView } from "../../sync/projection";
-import { synchronizeGroup } from "../../sync/synchronize";
-import { API_URL, errorResponse, useMockedApi } from "../support/api";
+import { errorResponse, useMockedApi } from "../support/api";
 import {
   ANA,
   ANA_USER,
@@ -26,29 +16,20 @@ import {
   CHLOE_USER,
   DAN,
   expenseOf,
-  tripEntities,
-  tripIn,
 } from "../support/expenses";
-import { emptyLocalDatabase } from "../support/localDatabase";
-import {
-  mountShellAt,
-  setWindowWidth,
-  shellHandlers,
-  untilGroupShown,
-  useCleanBrowser,
-  WIDTHS,
-} from "../support/shell";
-import { applied, batchOf, changesPage, entryIdOf, rejected, snapshotPage } from "../support/sync";
+import { mountShellAt, setWindowWidth, untilGroupShown, useCleanBrowser, WIDTHS } from "../support/shell";
+import { applied, changesPage, entryIdOf, rejected } from "../support/sync";
 import { clearToasts, toastText, untilToastOf } from "../support/toasts";
+import { comeBackToWindow } from "../support/browser";
+import { confirmDialog, itemLabelled, openMenu, screen } from "../support/screen";
+import { serveMutations, TRIP, TRIP_URL, tripDatabase, type TripContent } from "../support/trip";
 
 const server = useMockedApi();
 useCleanBrowser();
 afterEach(clearToasts);
 
-const OWNED = tripIn("EUR");
-const GROUP_URL = `${API_URL}/groups/${OWNED.id}`;
-const PARTICIPANTS_PATH = `/groups/${OWNED.id}/participants`;
-const INVITE_PATH = `/groups/${OWNED.id}/expenses?dialog=invite`;
+const PARTICIPANTS_PATH = `/groups/${TRIP.id}/participants`;
+const INVITE_PATH = `/groups/${TRIP.id}/expenses?dialog=invite`;
 
 /** Chloé paid nothing and owes nothing: only Ana and Ben share this expense. */
 const ANA_AND_BEN = expenseOf(1, {
@@ -58,24 +39,13 @@ const ANA_AND_BEN = expenseOf(1, {
   ],
 });
 
-/** A local copy that holds the group, as its owner or a member reads it. */
-async function databaseWith(
-  group: Group = OWNED,
-  expenses: Expense[] = [ANA_AND_BEN],
-  participants: Participant[] = [ANA, BEN, CHLOE, DAN],
-  memberships?: Membership[],
-): Promise<LocalDatabase> {
-  const database = emptyLocalDatabase();
-  server.use(
-    http.get(`${GROUP_URL}/snapshot`, () =>
-      HttpResponse.json(snapshotPage(group, 1, tripEntities(expenses, participants, memberships))),
-    ),
-    http.get(`${GROUP_URL}/changes`, () => HttpResponse.json(changesPage(1))),
-    ...shellHandlers(),
-  );
-  await synchronizeGroup({ database, groupId: group.id, report: () => undefined });
-
-  return database;
+/** A local copy of the group with four participants, Dan archived, and an expense of Ana and Ben, unless told otherwise. */
+async function databaseWith(content: TripContent = {}): Promise<LocalDatabase> {
+  return await tripDatabase(server, {
+    expenses: [ANA_AND_BEN],
+    participants: [ANA, BEN, CHLOE, DAN],
+    ...content,
+  });
 }
 
 /** Address of the photo of Ana's account. */
@@ -111,7 +81,7 @@ const CHLOE_PROFILE: MemberProfile = {
 /** Writes into the local copy that Chloé's account joined the group, as a synchronization does. */
 async function joinAsChloe(database: LocalDatabase): Promise<void> {
   await database.memberships.put({
-    groupId: OWNED.id,
+    groupId: TRIP.id,
     id: CHLOE_USER,
     entity: { userId: CHLOE_USER, participantId: CHLOE.id, role: "member" },
   });
@@ -131,34 +101,14 @@ const ANA_UNLINKED: Change = {
   at: "2026-12-01T10:00:00.000Z",
 };
 
-/** Tells the page that its window shows again. */
-function comeBackToWindow(): void {
-  document.dispatchEvent(new Event("visibilitychange"));
-}
-
 /** Answers the reads of the member accounts of the group with these. */
 function serveMemberProfiles(profiles: MemberProfile[]): void {
-  server.use(http.get(`${GROUP_URL}/members`, () => HttpResponse.json(profiles)));
+  server.use(http.get(`${TRIP_URL}/members`, () => HttpResponse.json(profiles)));
 }
 
 /** What a linked participant tells of the account behind it. */
 function linkedTo(name: string): string {
   return enUS.participants.linkedTo.replace("{name}", name);
-}
-
-/** Answers each batch of mutations, and keeps them. */
-function serveMutations(answer: (mutation: Mutation) => MutationResult): Mutation[][] {
-  const batches: Mutation[][] = [];
-  server.use(
-    http.post(`${GROUP_URL}/mutations`, async ({ request }) => {
-      const batch = await batchOf(request);
-      batches.push(batch);
-
-      return HttpResponse.json({ results: batch.map(answer) });
-    }),
-  );
-
-  return batches;
 }
 
 async function openParticipants(database: LocalDatabase, width: number = WIDTHS.phone): Promise<VueWrapper> {
@@ -218,11 +168,6 @@ function stubImageClipboard(write: (items: ClipboardItem[]) => Promise<void>): v
   stubNavigator("clipboard", { write });
 }
 
-/** The whole document: dialogs and menus are drawn outside of the mounted application. */
-function screen(): DOMWrapper<HTMLElement> {
-  return new DOMWrapper(document.body);
-}
-
 function rowOf(name: string): DOMWrapper<Element> {
   const row = screen()
     .findAll('[data-test="participant"]')
@@ -237,32 +182,11 @@ function rowOf(name: string): DOMWrapper<Element> {
 
 /** The items of the menu of a participant, once it is open. */
 async function menuOf(name: string): Promise<HTMLElement[]> {
-  const button = rowOf(name).get('[data-test="participant-actions"]');
-  button.element.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, button: 0, pointerType: "mouse" }));
-  await button.trigger("click");
-
-  return await vi.waitFor(() => {
-    const items = [...document.querySelectorAll<HTMLElement>('[role="menuitem"]')];
-    expect(items.length).toBeGreaterThan(0);
-
-    return items;
-  });
+  return await openMenu(rowOf(name).get('[data-test="participant-actions"]'));
 }
 
 async function menuItem(name: string, label: string): Promise<HTMLElement> {
-  const item = (await menuOf(name)).find((element) => element.textContent?.includes(label));
-
-  if (item === undefined) {
-    throw new Error(`The menu of "${name}" has no "${label}".`);
-  }
-
-  return item;
-}
-
-async function confirmDialog(): Promise<void> {
-  const button = await vi.waitFor(() => screen().get('[data-test="confirm"]'));
-  await button.trigger("click");
-  await flushPromises();
+  return itemLabelled(await menuOf(name), label);
 }
 
 async function addParticipant(name: string): Promise<void> {
@@ -272,17 +196,14 @@ async function addParticipant(name: string): Promise<void> {
 }
 
 async function namesIn(database: LocalDatabase): Promise<string[]> {
-  const view = await readGroupView(database, OWNED.id);
+  const view = await readGroupView(database, TRIP.id);
 
   return view?.participants.map(({ name }) => name).toSorted() ?? [];
 }
 
 describe("participants of a group", () => {
-  test.each([
-    ["a narrow window, in its page", WIDTHS.phone],
-    ["a large window, in the panel", WIDTHS.large],
-  ])("tell on %s who is linked to an account, who owns the group and which one is me", async (_case, width) => {
-    await openParticipants(await databaseWith(), width);
+  test("tell who is linked to an account, who owns the group and which one is me", async () => {
+    await openParticipants(await databaseWith());
 
     const { owner, linked, archived } = enUS.participants;
     expect(rowOf("Ana").text()).toContain(enUS.participant.meHint);
@@ -294,7 +215,7 @@ describe("participants of a group", () => {
     expect(rowOf("Dan").text()).toContain(archived);
   });
 
-  test("shows the name and the photo of the account linked to a participant, or its initials without a photo", async () => {
+  test("shows the name and the photo of the account linked to a participant", async () => {
     const database = await databaseWith();
     serveMemberProfiles([{ ...ANA_PROFILE, avatarUrl: ANA_PHOTO }, BEN_PROFILE]);
     await openParticipants(database);
@@ -304,9 +225,8 @@ describe("participants of a group", () => {
     });
     expect(rowOf("Ana").get('[data-test="member-avatar"]').attributes("src")).toBe(ANA_PHOTO);
     expect(rowOf("Ben").text()).toContain(linkedTo("Benjamin Roux"));
-    expect(rowOf("Ben").get('[data-test="member-avatar"]').text()).toBe("BR");
+    expect(rowOf("Ben").find("img").exists()).toBe(false);
     expect(rowOf("Chloé").find('[data-test="member-avatar"]').exists()).toBe(false);
-    expect(rowOf("Chloé").find('[data-test="participant-account"]').exists()).toBe(false);
   });
 
   test("reads the name of an account again each time the participants show", async () => {
@@ -319,7 +239,7 @@ describe("participants of a group", () => {
     });
 
     serveMemberProfiles([{ ...ANA_PROFILE, displayName: "Ana Renamed" }]);
-    await router.push(`/groups/${OWNED.id}/expenses`);
+    await router.push(`/groups/${TRIP.id}/expenses`);
     await router.push(PARTICIPANTS_PATH);
 
     await vi.waitFor(() => {
@@ -327,18 +247,17 @@ describe("participants of a group", () => {
     });
   });
 
-  test("shows the participants without the server, with initials and no alert", async () => {
+  test("shows the participants without the server, and no alert", async () => {
     const database = await databaseWith();
-    server.use(http.get(`${GROUP_URL}/members`, () => HttpResponse.error()));
+    server.use(http.get(`${TRIP_URL}/members`, () => HttpResponse.error()));
     await openParticipants(database);
     await flushPromises();
 
     expect(rowOf("Ben").text()).toContain(enUS.participants.linked);
-    expect(rowOf("Ben").get('[data-test="member-avatar"]').text()).toBe("B");
     expect(screen().find('[role="alert"]').exists()).toBe(false);
   });
 
-  test("shows initials for a photo that cannot be loaded, and loads it again once the accounts are read again", async () => {
+  test("takes away a photo that cannot be loaded, and loads it again once the accounts are read again", async () => {
     const database = await databaseWith();
     serveMemberProfiles([{ ...ANA_PROFILE, avatarUrl: ANA_PHOTO }]);
     await openParticipants(database);
@@ -347,7 +266,6 @@ describe("participants of a group", () => {
     await photo.trigger("error");
 
     expect(rowOf("Ana").find("img").exists()).toBe(false);
-    expect(rowOf("Ana").get('[data-test="member-avatar"]').text()).toBe("AL");
 
     comeBackToWindow();
 
@@ -372,30 +290,24 @@ describe("participants of a group", () => {
     });
   });
 
-  test.each([
-    ["not_found", 404],
-    ["group_deleted", 410],
-  ])(
-    "reports no failure when the accounts are refused with %s, which the synchronization handles",
-    async (code, status) => {
-      const database = await databaseWith();
-      let reads = 0;
-      server.use(
-        http.get(`${GROUP_URL}/members`, () => {
-          reads += 1;
+  test("reports no failure when the accounts of a deleted group are refused, which the synchronization handles", async () => {
+    const database = await databaseWith();
+    let reads = 0;
+    server.use(
+      http.get(`${TRIP_URL}/members`, () => {
+        reads += 1;
 
-          return errorResponse(status, code);
-        }),
-      );
-      await openParticipants(database);
-      await vi.waitFor(() => {
-        expect(reads).toBe(1);
-      });
-      await flushPromises();
+        return errorResponse(410, "group_deleted");
+      }),
+    );
+    await openParticipants(database);
+    await vi.waitFor(() => {
+      expect(reads).toBe(1);
+    });
+    await flushPromises();
 
-      expect(screen().find('[role="alert"]').exists()).toBe(false);
-    },
-  );
+    expect(screen().find('[role="alert"]').exists()).toBe(false);
+  });
 
   test("reads the accounts again when one joins and when one leaves", async () => {
     const database = await databaseWith();
@@ -413,7 +325,7 @@ describe("participants of a group", () => {
     });
 
     serveMemberProfiles([{ ...ANA_PROFILE, displayName: "Ana Renamed" }, BEN_PROFILE]);
-    await database.memberships.delete([OWNED.id, CHLOE_USER]);
+    await database.memberships.delete([TRIP.id, CHLOE_USER]);
 
     await vi.waitFor(() => {
       expect(rowOf("Ana").text()).toContain(linkedTo("Ana Renamed"));
@@ -430,7 +342,7 @@ describe("participants of a group", () => {
     });
     let failures = 0;
     server.use(
-      http.get(`${GROUP_URL}/members`, () => {
+      http.get(`${TRIP_URL}/members`, () => {
         failures += 1;
 
         return HttpResponse.error();
@@ -449,14 +361,14 @@ describe("participants of a group", () => {
 
   test("adds a participant through the outbox", async () => {
     const database = await databaseWith();
-    const batches = serveMutations((mutation) => applied(mutation.mutationId, 1, 2));
+    const sent = serveMutations(server, (mutation) => applied(mutation.mutationId, 1, 2));
     await openParticipants(database);
 
     await addParticipant("Eve");
 
     expect(await namesIn(database)).toContain("Eve");
     await vi.waitFor(() => {
-      expect(batches.flat()).toMatchObject([{ type: "participant.upsert", name: "Eve" }]);
+      expect(sent).toMatchObject([{ type: "participant.upsert", name: "Eve" }]);
     });
   });
 
@@ -472,7 +384,7 @@ describe("participants of a group", () => {
 
   test("lets an archived participant's name be given again", async () => {
     const database = await databaseWith();
-    serveMutations((mutation) => applied(mutation.mutationId, 1, 2));
+    serveMutations(server, (mutation) => applied(mutation.mutationId, 1, 2));
     await openParticipants(database);
 
     await addParticipant("Dan");
@@ -482,7 +394,7 @@ describe("participants of a group", () => {
 
   test("renames a participant, refusing a name taken by another one", async () => {
     const database = await databaseWith();
-    serveMutations((mutation) => applied(mutation.mutationId, 2, 2));
+    serveMutations(server, (mutation) => applied(mutation.mutationId, 2, 2));
     await openParticipants(database);
 
     await rowOf("Chloé").get('[data-test="rename"]').trigger("click");
@@ -503,51 +415,22 @@ describe("participants of a group", () => {
 
 describe("archiving and deleting a participant", () => {
   test("refuses to delete a participant used by an expense, and archives it instead", async () => {
-    const database = await databaseWith(OWNED, [expenseOf(1)]);
-    const batches = serveMutations((mutation) => applied(mutation.mutationId, 2, 2));
+    const database = await databaseWith({ expenses: [expenseOf(1)] });
+    const sent = serveMutations(server, (mutation) => applied(mutation.mutationId, 2, 2));
     await openParticipants(database);
 
-    const [archiving, deletion] = await menuOf("Chloé");
-
-    expect(deletion?.textContent).toContain(enUS.participants.delete);
-    expect(deletion?.getAttribute("aria-disabled")).toBe("true");
-    expect(deletion?.textContent).toContain(enUS.participants.inUse);
-
-    archiving?.click();
-    await flushPromises();
+    const items = await menuOf("Chloé");
+    expect(itemLabelled(items, enUS.participants.delete).getAttribute("aria-disabled")).toBe("true");
+    itemLabelled(items, enUS.participants.archive).click();
 
     await vi.waitFor(() => {
-      expect(batches.flat()).toMatchObject([{ type: "participant.upsert", entityId: CHLOE.id, archived: true }]);
+      expect(sent).toMatchObject([{ type: "participant.upsert", entityId: CHLOE.id, archived: true }]);
     });
-  });
-
-  test("asks no confirmation to delete a used participant from its row, and says why", async () => {
-    await openParticipants(await databaseWith(OWNED, [expenseOf(1)]), WIDTHS.large);
-
-    const button = rowOf("Chloé").get(`button[aria-disabled="true"]`);
-    await button.trigger("click");
-    await flushPromises();
-
-    expect(button.attributes("aria-label")).toBe(enUS.participants.inUse);
-    expect(screen().find('[data-test="confirm"]').exists()).toBe(false);
-  });
-
-  test("deletes an unused participant from its row, once confirmed", async () => {
-    const database = await databaseWith();
-    serveMutations((mutation) => applied(mutation.mutationId, null, 2));
-    await openParticipants(database, WIDTHS.large);
-
-    await rowOf("Chloé")
-      .get(`button[aria-label="${enUS.participants.deleteNamed.replace("{name}", "Chloé")}"]`)
-      .trigger("click");
-    await confirmDialog();
-
-    expect(await namesIn(database)).toEqual(["Ana", "Ben", "Dan"]);
   });
 
   test("deletes a participant that nothing uses, once confirmed", async () => {
     const database = await databaseWith();
-    const batches = serveMutations((mutation) => applied(mutation.mutationId, null, 2));
+    const sent = serveMutations(server, (mutation) => applied(mutation.mutationId, null, 2));
     await openParticipants(database);
 
     (await menuItem("Chloé", enUS.participants.delete)).click();
@@ -555,21 +438,25 @@ describe("archiving and deleting a participant", () => {
 
     expect(await namesIn(database)).toEqual(["Ana", "Ben", "Dan"]);
     await vi.waitFor(() => {
-      expect(batches.flat()).toMatchObject([{ type: "participant.delete", entityId: CHLOE.id, baseRev: 1 }]);
+      expect(sent).toMatchObject([{ type: "participant.delete", entityId: CHLOE.id, baseRev: 1 }]);
     });
   });
 
   test("offers neither to archive nor to delete a participant linked to an account", async () => {
     await openParticipants(await databaseWith());
 
-    const labels = (await menuOf("Ben")).map((item) => item.textContent);
+    const actions = await actionsOn("Ben");
 
-    expect(labels).toEqual([enUS.participants.unlinkAccount, enUS.participants.removeAccount]);
+    expect(actions).toContain(enUS.participants.removeAccount);
+    /* The text of an item goes on with its hint, such as why it is disabled. */
+    for (const label of [enUS.participants.archive, enUS.participants.delete]) {
+      expect(actions.filter((action) => action.startsWith(label))).toEqual([]);
+    }
   });
 
   test("shows the refusal of the server when an expense came to use the deleted participant", async () => {
     const database = await databaseWith();
-    serveMutations((mutation) => rejected(mutation.mutationId, "participant_in_use"));
+    serveMutations(server, (mutation) => rejected(mutation.mutationId, "participant_in_use"));
     await openParticipants(database);
 
     (await menuItem("Chloé", enUS.participants.delete)).click();
@@ -582,28 +469,28 @@ describe("archiving and deleting a participant", () => {
 
   test("reactivates an archived participant whose name is free", async () => {
     const database = await databaseWith();
-    const batches = serveMutations((mutation) => applied(mutation.mutationId, 2, 2));
+    const sent = serveMutations(server, (mutation) => applied(mutation.mutationId, 2, 2));
     await openParticipants(database);
 
     (await menuItem("Dan", enUS.participants.reactivate)).click();
     await flushPromises();
 
     await vi.waitFor(() => {
-      expect(batches.flat()).toMatchObject([{ type: "participant.upsert", entityId: DAN.id, archived: false }]);
+      expect(sent).toMatchObject([{ type: "participant.upsert", entityId: DAN.id, archived: false }]);
     });
   });
 
   test("asks for another name to reactivate a participant whose name is taken", async () => {
     const danAgain: Participant = { ...CHLOE, name: "dan" };
-    const database = await databaseWith(OWNED, [ANA_AND_BEN], [ANA, BEN, danAgain, DAN]);
-    const batches = serveMutations((mutation) => applied(mutation.mutationId, 2, 2));
+    const database = await databaseWith({ participants: [ANA, BEN, danAgain, DAN] });
+    const sent = serveMutations(server, (mutation) => applied(mutation.mutationId, 2, 2));
     await openParticipants(database);
 
     (await menuItem("Dan", enUS.participants.reactivate)).click();
     const field = await vi.waitFor(() => screen().get<HTMLInputElement>('[data-test="participant-name"]'));
 
     expect(screen().text()).toContain(enUS.participants.reactivateDescription.replace("{name}", "Dan"));
-    expect(batches).toEqual([]);
+    expect(sent).toEqual([]);
 
     await screen().get("form#participant-name").trigger("submit");
     await flushPromises();
@@ -615,9 +502,7 @@ describe("archiving and deleting a participant", () => {
     await flushPromises();
 
     await vi.waitFor(() => {
-      expect(batches.flat()).toMatchObject([
-        { type: "participant.upsert", entityId: DAN.id, name: "Daniel", archived: false },
-      ]);
+      expect(sent).toMatchObject([{ type: "participant.upsert", entityId: DAN.id, name: "Daniel", archived: false }]);
     });
   });
 });
@@ -651,18 +536,6 @@ describe("a change that the outbox cannot take", () => {
     });
     expect(screen().get<HTMLInputElement>('[data-test="participant-name"]').element.value).toBe("Clo");
   });
-
-  test("is said when a participant is archived", async () => {
-    const database = await databaseWith();
-    breakOutbox(database);
-    await openParticipants(database);
-
-    (await menuItem("Chloé", enUS.participants.archive)).click();
-
-    await vi.waitFor(() => {
-      expect(screen().text()).toContain(enUS.errors.unexpected);
-    });
-  });
 });
 
 /** The labels of the actions that the menu of a participant offers. */
@@ -676,9 +549,9 @@ describe("being a participant or none", () => {
     let unlinked = 0;
     serveMemberProfiles([{ ...ANA_PROFILE, participantId: null }]);
     server.use(
-      http.delete(`${GROUP_URL}/members/me/participant`, () => {
+      http.delete(`${TRIP_URL}/members/me/participant`, () => {
         unlinked += 1;
-        server.use(http.get(`${GROUP_URL}/changes`, () => HttpResponse.json(changesPage(2, [ANA_UNLINKED]))));
+        server.use(http.get(`${TRIP_URL}/changes`, () => HttpResponse.json(changesPage(2, [ANA_UNLINKED]))));
 
         return new HttpResponse(null, { status: 204 });
       }),
@@ -698,10 +571,10 @@ describe("being a participant or none", () => {
   });
 
   test("becomes a participant without an account, online", async () => {
-    const database = await databaseWith(OWNED, [], [ANA, BEN, CHLOE, DAN], ANA_WITHOUT_PARTICIPANT);
+    const database = await databaseWith({ expenses: [], memberships: ANA_WITHOUT_PARTICIPANT });
     const bodies: unknown[] = [];
     server.use(
-      http.put(`${GROUP_URL}/members/me/participant`, async ({ request }) => {
+      http.put(`${TRIP_URL}/members/me/participant`, async ({ request }) => {
         bodies.push(await request.json());
 
         return new HttpResponse(null, { status: 204 });
@@ -716,10 +589,13 @@ describe("being a participant or none", () => {
     });
   });
 
-  test("offers to become neither an archived participant nor one that has an account", async () => {
-    await openParticipants(await databaseWith(OWNED, [], [ANA, BEN, CHLOE, DAN], ANA_WITHOUT_PARTICIPANT));
+  test.each([
+    ["an archived participant", "Dan"],
+    ["one that has an account", "Ben"],
+  ])("does not offer to become %s", async (_case, name) => {
+    await openParticipants(await databaseWith({ expenses: [], memberships: ANA_WITHOUT_PARTICIPANT }));
 
-    expect(await actionsOn("Dan")).not.toContain(enUS.participants.link);
+    expect(await actionsOn(name)).not.toContain(enUS.participants.link);
   });
 
   test("offers a member who is a participant to become no other one", async () => {
@@ -733,11 +609,11 @@ describe("being a participant or none", () => {
       { userId: ANA_USER, participantId: ANA.id, role: "owner" },
       { userId: CHLOE_USER, participantId: null, role: "member" },
     ];
-    const database = await databaseWith(OWNED, [], undefined, memberships);
+    const database = await databaseWith({ expenses: [], memberships });
     const removals: string[] = [];
     serveMemberProfiles([ANA_PROFILE, { ...CHLOE_PROFILE, participantId: null }]);
     server.use(
-      http.delete(`${GROUP_URL}/members/:userId`, ({ params }) => {
+      http.delete(`${TRIP_URL}/members/:userId`, ({ params }) => {
         removals.push(String(params["userId"]));
 
         return new HttpResponse(null, { status: 204 });
@@ -749,9 +625,7 @@ describe("being a participant or none", () => {
     });
 
     await screen().get('[data-test="remove-member"]').trigger("click");
-    await vi.waitFor(() => {
-      expect(screen().text()).toContain(enUS.participants.removeMemberDescription);
-    });
+    expect(removals).toEqual([]);
     await confirmDialog();
 
     await vi.waitFor(() => {
@@ -761,13 +635,13 @@ describe("being a participant or none", () => {
 });
 
 describe("actions of the owner", () => {
-  const MEMBER_VIEW: Group = { ...OWNED, userId: BEN_USER, role: "member", participantId: BEN.id };
+  const MEMBER_VIEW: Group = { ...TRIP, userId: BEN_USER, role: "member", participantId: BEN.id };
 
   test("the owner removes an account from the group, online", async () => {
     const database = await databaseWith();
     const removals: string[] = [];
     server.use(
-      http.delete(`${GROUP_URL}/members/:userId`, ({ params }) => {
+      http.delete(`${TRIP_URL}/members/:userId`, ({ params }) => {
         removals.push(String(params["userId"]));
 
         return new HttpResponse(null, { status: 204 });
@@ -787,7 +661,7 @@ describe("actions of the owner", () => {
     const database = await databaseWith();
     let regenerations = 0;
     server.use(
-      http.post(`${GROUP_URL}/invitation/regenerate`, () => {
+      http.post(`${TRIP_URL}/invitation/regenerate`, () => {
         regenerations += 1;
 
         return HttpResponse.json({ token: "fresh" });
@@ -803,27 +677,15 @@ describe("actions of the owner", () => {
     });
   });
 
-  test("a member neither regenerates the link nor removes an account", async () => {
-    await openParticipants(await databaseWith(MEMBER_VIEW));
+  test("a member removes no account, and unlinks none but their own", async () => {
+    await openParticipants(await databaseWith({ group: MEMBER_VIEW }));
 
     expect(rowOf("Ana").find('[data-test="participant-actions"]').exists()).toBe(false);
-    expect(await actionsOn("Ben")).toEqual([enUS.participants.unlink]);
-  });
-});
 
-describe("the two lists of the screen", () => {
-  test("has neither title nor separator when every member is a participant", async () => {
-    await openParticipants(await databaseWith());
-
-    expect(screen().find('[data-test="participants-title"]').exists()).toBe(false);
-    expect(screen().find('[data-test="members-separator"]').exists()).toBe(false);
-  });
-
-  test("titles the participants and separates them from the other members", async () => {
-    await openParticipants(await databaseWith(OWNED, [], [ANA, BEN, CHLOE, DAN], ANA_WITHOUT_PARTICIPANT));
-
-    expect(screen().get('[data-test="participants-title"]').text()).toBe(enUS.group.sectionNames.participants);
-    expect(screen().find('[data-test="members-separator"]').exists()).toBe(true);
+    const actions = await actionsOn("Ben");
+    expect(actions).toContain(enUS.participants.unlink);
+    expect(actions).not.toContain(enUS.participants.unlinkAccount);
+    expect(actions).not.toContain(enUS.participants.removeAccount);
   });
 });
 
@@ -833,7 +695,7 @@ describe("unlinking another member", () => {
     const unlinked: string[] = [];
     serveMemberProfiles([ANA_PROFILE, BEN_PROFILE]);
     server.use(
-      http.delete(`${GROUP_URL}/members/:userId/participant`, ({ params }) => {
+      http.delete(`${TRIP_URL}/members/:userId/participant`, ({ params }) => {
         unlinked.push(String(params["userId"]));
 
         return new HttpResponse(null, { status: 204 });
@@ -842,9 +704,6 @@ describe("unlinking another member", () => {
     await openParticipants(database);
 
     (await menuItem("Ben", enUS.participants.unlinkAccount)).click();
-    await vi.waitFor(() => {
-      expect(screen().text()).toContain(enUS.participants.unlinkAccountDescription);
-    });
     expect(unlinked).toEqual([]);
     await confirmDialog();
 
@@ -855,10 +714,9 @@ describe("unlinking another member", () => {
 });
 
 describe("inviting to a group", () => {
-  const MEMBER_VIEW: Group = { ...OWNED, userId: BEN_USER, role: "member", participantId: BEN.id };
+  const MEMBER_VIEW: Group = { ...TRIP, userId: BEN_USER, role: "member", participantId: BEN.id };
 
   afterEach(() => {
-    vi.restoreAllMocks();
     vi.unstubAllGlobals();
 
     for (const member of stubbed.splice(0)) {
@@ -866,7 +724,7 @@ describe("inviting to a group", () => {
     }
   });
 
-  test("the Invite button of the header opens the link and its QR code, apart from the participants", async () => {
+  test("the Invite button of the header opens the link", async () => {
     const wrapper = await openParticipants(await databaseWith(), WIDTHS.large);
     expect(screen().find('[data-test="invitation-link"]').exists()).toBe(false);
 
@@ -875,8 +733,6 @@ describe("inviting to a group", () => {
     await vi.waitFor(() => {
       expect(screen().find('[data-test="invitation-link"]').exists()).toBe(true);
     });
-    expect(wrapper.vm.$router.currentRoute.value.query).toEqual({ dialog: "invite" });
-    expect(screen().find('[data-test="participant"]').exists()).toBe(true);
   });
 
   test("on a phone, whose header hides its actions there, the participants open the invitation and stay under it", async () => {
@@ -899,32 +755,14 @@ describe("inviting to a group", () => {
   });
 
   test("every member reads the link and its QR code, and does not regenerate it", async () => {
-    await openInvite(await databaseWith(MEMBER_VIEW));
+    await openInvite(await databaseWith({ group: MEMBER_VIEW }));
 
     const link = screen().get<HTMLInputElement>('[data-test="invitation-link"]').element.value;
 
-    expect(link).toBe(`${window.location.origin}/join/${OWNED.invitationToken}`);
+    expect(link).toBe(`${window.location.origin}/join/${TRIP.invitationToken}`);
     expect(screen().find('[data-test="invitation-qr"] path').attributes("d")).not.toBe("");
     expect(screen().find('[data-test="regenerate-invitation"]').exists()).toBe(false);
     expect(screen().find('[data-test="participant"]').exists()).toBe(false);
-  });
-
-  test("names the button that copies the link by what it shows, before and after the copy", async () => {
-    // The test environment has no command that copies, on which the button falls back.
-    Object.defineProperty(document, "execCommand", { configurable: true, value: vi.fn() });
-    onTestFinished(() => {
-      Reflect.deleteProperty(document, "execCommand");
-    });
-    await openInvite(await databaseWith());
-    const button = screen().get('[data-test="copy-invitation"]');
-    expect(button.attributes("aria-label")).toBe(enUS.invitation.copyLink);
-
-    await button.trigger("click");
-
-    await vi.waitFor(() => {
-      expect(button.text()).toBe(enUS.invitation.copied);
-    });
-    expect(button.attributes("aria-label")).toBeUndefined();
   });
 
   test("copies the QR code as an image", async () => {

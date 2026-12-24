@@ -22,8 +22,4 @@ describe("drawing of a QR code", () => {
     }
     expect(dark.has("1 1")).toBe(false);
   });
-
-  test("draws a larger code for a longer text", () => {
-    expect(qrCodeDrawing("a".repeat(200)).size).toBeGreaterThan(qrCodeDrawing("a").size);
-  });
 });

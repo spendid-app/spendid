@@ -1,7 +1,7 @@
 import type { Page } from "playwright/test";
 import { expectAccessible, expectReadable } from "../support/accessibility";
 import { registerUnconfirmed } from "../support/auth-screens";
-import { GROUP_REQUESTS, INVITATION_REQUESTS, TIMEOUTS_MS, UNKNOWN_ID } from "../support/config";
+import { GROUP_REQUESTS, INVITATION_REQUESTS, UNKNOWN_ID } from "../support/config";
 import { dialog, isPhone, stateHeading, visitGroup } from "../support/screens";
 import type { GroupSection } from "../support/screens";
 import { expect, participantId, prepareGroup, test } from "../support/test";
@@ -41,9 +41,6 @@ function accountTab(name: string, landmark: string): Screen<Content> {
   };
 }
 
-/** How long the halo has to follow the mouse, before the mouse moves again. */
-const HALO_WAIT_MS = 500;
-
 const THEMES = ["light", "dark"] as const;
 
 /** Pages of a visitor, which show without an account. */
@@ -62,15 +59,6 @@ const VISITOR_SCREENS: readonly Screen<void>[] = [
     },
   },
 ];
-
-/** Moves the mouse over the card of the page, whose halo follows it and tints what is under the texts. */
-async function lightHalo(page: Page): Promise<void> {
-  // The card only follows the mouse once the page is idle.
-  await expect(async () => {
-    await page.getByRole("main").getByRole("heading").first().hover();
-    await expect(page.locator("main [style*=spotlight-x]")).toBeVisible({ timeout: HALO_WAIT_MS });
-  }).toPass({ timeout: TIMEOUTS_MS.expect });
-}
 
 const MEMBER_SCREENS: readonly Screen<Content>[] = [
   {
@@ -261,7 +249,6 @@ test.describe("without an account", () => {
 
       for (const screen of VISITOR_SCREENS) {
         await screen.open(page);
-        await lightHalo(page);
         await expectReadable(page, `${screen.name}, ${colorScheme}`);
       }
     });

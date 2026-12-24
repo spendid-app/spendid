@@ -1,6 +1,5 @@
 import { DISPLAY_NAME_LENGTH, PASSWORD_LENGTH } from "@spendid/shared";
 import { describe, expect, test } from "vitest";
-import type { z } from "zod";
 import {
   forgotPasswordSchema,
   resetPasswordSchema,
@@ -8,24 +7,11 @@ import {
   signUpSchema,
   type Translate,
 } from "../../components/auth/schemas";
-
-/** A translator that writes the key and its parameters, so that a test reads which message a check chose. */
-const keys: Translate = (key, named) => (named === undefined ? key : `${key} ${JSON.stringify(named)}`);
+import { errorsOf, keys } from "../support/schemas";
 
 const PASSWORD = "a long enough password";
 
 const PASSWORD_LENGTH_MESSAGE = `auth.fields.passwordHelp ${JSON.stringify({ min: PASSWORD_LENGTH.min, max: PASSWORD_LENGTH.max })}`;
-
-/** The message of each failing field, by its path, as the form shows them. */
-function errorsOf(schema: z.ZodType, values: unknown): Record<string, string> {
-  const result = schema.safeParse(values);
-
-  if (result.success) {
-    return {};
-  }
-
-  return Object.fromEntries(result.error.issues.map((issue) => [issue.path.join("."), issue.message]));
-}
 
 describe("signInSchema", () => {
   test("asks for every field", () => {

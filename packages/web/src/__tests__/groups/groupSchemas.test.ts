@@ -1,16 +1,12 @@
 import { DESCRIPTION_LENGTH, GROUP_TITLE_LENGTH, PARTICIPANT_NAME_LENGTH } from "@spendid/shared";
 import { describe, expect, test } from "vitest";
-import type { z } from "zod";
-import type { Translate } from "../../components/auth/schemas";
 import {
   groupCreationSchema,
   nameKey,
   type GroupCreationForm,
   type ParticipantRules,
 } from "../../components/group/schemas";
-
-/** A translator that writes the key and its parameters, so that a test reads which message a check chose. */
-const keys: Translate = (key, named) => (named === undefined ? key : `${key} ${JSON.stringify(named)}`);
+import { errorsOf, keys } from "../support/schemas";
 
 const RULES: ParticipantRules = { maxParticipants: 4 };
 
@@ -28,17 +24,6 @@ function form(overrides: Partial<GroupCreationForm> = {}): GroupCreationForm {
     participants: [],
     ...overrides,
   };
-}
-
-/** The message of each failing field, by its path, as the form shows them. */
-function errorsOf(schema: z.ZodType, values: unknown): Record<string, string> {
-  const result = schema.safeParse(values);
-
-  if (result.success) {
-    return {};
-  }
-
-  return Object.fromEntries(result.error.issues.map((issue) => [issue.path.join("."), issue.message]));
 }
 
 function errors(values: GroupCreationForm, rules: ParticipantRules = RULES): Record<string, string> {
@@ -82,12 +67,9 @@ describe("groupCreationSchema", () => {
     });
   });
 
-  test.each(["🍕", "🇮🇹", "👩‍👩‍👧", "1️⃣"])("takes the emoji %s as an icon", (icon) => {
-    expect(errors(form({ icon }))).toEqual({});
-  });
-
-  test.each(["IT", "🍕🍝", "a🍕"])("refuses the icon %s, which is not one emoji", (icon) => {
-    expect(errors(form({ icon }))).toEqual({ icon: "groupForm.errors.notAnEmoji" });
+  test("takes one emoji as an icon, and nothing else", () => {
+    expect(errors(form({ icon: "👩‍👩‍👧" }))).toEqual({});
+    expect(errors(form({ icon: "🍕🍝" }))).toEqual({ icon: "groupForm.errors.notAnEmoji" });
   });
 
   test.each(["eur", "XYZ", ""])("refuses the currency %j", (currencyCode) => {

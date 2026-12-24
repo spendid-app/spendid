@@ -246,7 +246,6 @@
           v-show="stuckDay !== undefined"
           ref="stuck"
           class="truncate bg-default px-4 pt-3 pb-1 text-xs font-medium text-dimmed sm:px-6"
-          data-test="stuck-day"
         >
           <DayHeadingText
             v-if="stuckDay !== undefined"

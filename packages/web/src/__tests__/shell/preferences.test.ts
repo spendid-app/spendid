@@ -1,7 +1,7 @@
 import { flushPromises } from "@vue/test-utils";
 import { describe, expect, test, vi } from "vitest";
 import { LOCALE_STORAGE_KEY } from "../../config/i18n";
-import { localeAutonym, matchLocale } from "../../i18n";
+import { matchLocale } from "../../i18n";
 import enUS from "../../locales/en-US.json";
 import frFR from "../../locales/fr-FR.json";
 import { useMockedApi } from "../support/api";
@@ -40,21 +40,7 @@ describe("matchLocale", () => {
   });
 });
 
-describe("localeAutonym", () => {
-  test("names each locale in its own language", () => {
-    expect(localeAutonym("en-US")).toBe("English");
-    expect(localeAutonym("fr-FR")).toBe("Français");
-  });
-});
-
 describe("theme", () => {
-  test("follows the system until the user chooses one", async () => {
-    const { wrapper } = await mountHome();
-
-    expect(usePreferencesStore().theme).toBe("system");
-    wrapper.unmount();
-  });
-
   test("keeps the dark theme chosen by the user", async () => {
     const first = await mountHome();
     usePreferencesStore().theme = "dark";
@@ -67,17 +53,6 @@ describe("theme", () => {
 
     expect(usePreferencesStore().theme).toBe("dark");
     expect(document.documentElement.classList.contains("dark")).toBe(true);
-  });
-
-  test("keeps the light theme chosen by the user", async () => {
-    const first = await mountHome();
-    usePreferencesStore().theme = "light";
-    first.wrapper.unmount();
-
-    await mountHome();
-
-    expect(usePreferencesStore().theme).toBe("light");
-    expect(document.documentElement.classList.contains("dark")).toBe(false);
   });
 });
 

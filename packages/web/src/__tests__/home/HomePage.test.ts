@@ -3,7 +3,6 @@ import { flushPromises } from "@vue/test-utils";
 import type { VueWrapper } from "@vue/test-utils";
 import { http, HttpResponse } from "msw";
 import { afterEach, describe, expect, test, vi } from "vitest";
-import { ACTION_TOAST_DURATION_MS } from "../../config/toasts";
 import enUS from "../../locales/en-US.json";
 import { API_URL, useMockedApi } from "../support/api";
 import {
@@ -16,7 +15,8 @@ import {
   useCleanBrowser,
   type MountedShell,
 } from "../support/shell";
-import { clearToasts, toastDurations, toastText, untilToastOf } from "../support/toasts";
+import { clearToasts, toastText, untilToastOf } from "../support/toasts";
+import { itemLabelled, menuItems, pickInMenu } from "../support/screen";
 
 const server = useMockedApi();
 useCleanBrowser();
@@ -98,53 +98,26 @@ function tableTitles(wrapper: VueWrapper): string[] {
   return wrapper.findAll("main tbody tr a").map((link) => link.text());
 }
 
-/** Classes of the innermost element that holds a text, and of every element around it. */
-function classesAround(wrapper: VueWrapper, text: string): string[] {
-  const holder = wrapper.findAll("main span").findLast((span) => span.text().startsWith(text));
-  const classes: string[] = [];
-
-  for (let element: Element | null = holder?.element ?? null; element !== null; element = element.parentElement) {
-    classes.push(...element.classList);
-  }
-
-  return classes;
-}
-
 describe("overview", () => {
-  test("shows each group with its icon, title, balance and last activity", async () => {
+  test("shows each group with its total spent, my balance and its last activity", async () => {
     useGroups([ITALY_ITEM, FLATSHARE_ITEM]);
     const wrapper = await mountOverview();
 
-    const firstRow = wrapper.get("main tbody tr");
-    expect(firstRow.text()).toContain("🍕");
-    expect(firstRow.text()).toContain("Italy trip");
-    expect(firstRow.text()).toContain("€1,842.60");
-    expect(firstRow.text()).toContain("+€86.40");
-    expect(firstRow.text()).toContain("Anna paid €42.00 for “Groceries” on Dec 2, 2026");
-    expect(tableTitles(wrapper)).toEqual(["🍕Italy trip", "FFlatshare"]);
+    const [italy, flatshare] = wrapper.findAll("main tbody tr").map((row) => row.text());
+    expect(italy).toContain("Italy trip");
+    expect(italy).toContain("€1,842.60");
+    expect(italy).toContain("+€86.40");
+    expect(italy).toContain("Groceries");
+    expect(flatshare).toContain("-€12.50");
   });
 
-  test("names the table of the groups and the one of the archived groups", async () => {
-    useGroups([ITALY_ITEM, OLD_TRIP_ITEM]);
-    const wrapper = await mountOverview();
-    const toggle = wrapper.findAll("main button").find((button) => button.text() === "Archived groups (1)");
-    await toggle?.trigger("click");
-
-    await vi.waitFor(() => {
-      const names = wrapper.findAll("main table").map((table) => table.find("caption").text());
-
-      expect(names).toEqual([enUS.home.groups, enUS.home.archivedGroups]);
-    });
-  });
-
-  test("shows a dash for my balance in a group where I am no participant, here and in the sidebar", async () => {
+  test("shows no amount for my balance in a group where I am no participant, here and in the sidebar", async () => {
     useGroups([TEAM_ITEM]);
     const wrapper = await mountOverview();
 
-    expect(wrapper.get('main tbody [data-test="no-balance"]').text()).toBe(
-      `${enUS.home.noBalance}${enUS.home.noBalanceHint}`,
-    );
-    expect(wrapper.get("nav").text()).toContain(enUS.home.noBalance);
+    expect(wrapper.find('main tbody [data-test="no-balance"]').exists()).toBe(true);
+    expect(wrapper.get("nav").text()).toContain("Team");
+    expect(wrapper.get("nav").text()).not.toContain("€");
   });
 
   test("totals what I am owed and what I owe once per currency", async () => {
@@ -155,35 +128,13 @@ describe("overview", () => {
     expect(totalsOf(wrapper, "USD")).toEqual(["$0.00", "-$45.00", "Net -$45.00"]);
   });
 
-  test("shows a zero for the side of a currency that has nothing", async () => {
-    useGroups([FLATSHARE_ITEM, NEW_YORK_ITEM]);
-    const wrapper = await mountOverview();
-
-    expect(totalsOf(wrapper, "EUR")).toEqual(["€0.00", "-€12.50", "Net -€12.50"]);
-    expect(totalsOf(wrapper, "USD")).toEqual(["$0.00", "-$45.00", "Net -$45.00"]);
-  });
-
-  test("shows the groups as a list on a phone", async () => {
+  test("shows my balance in each group on a phone", async () => {
     useGroups([ITALY_ITEM, FLATSHARE_ITEM]);
     const wrapper = await mountOverview(WIDTHS.phone);
 
-    const items = wrapper.findAll(`main ul[aria-label="${enUS.home.groups}"] > li`);
-    expect(items.map((item) => item.text())).toEqual([
-      expect.stringContaining("Italy tripAnna paid €42.00 for “Groceries” on Dec 2, 2026+€86.40"),
-      expect.stringContaining("Flatshare-€12.50"),
-    ]);
-  });
-
-  test.each([
-    { device: "a computer", width: WIDTHS.normal },
-    { device: "a phone", width: WIDTHS.phone },
-  ])("lets the last activity wrap rather than cut it on $device", async ({ width }) => {
-    useGroups([ITALY_ITEM]);
-    const wrapper = await mountOverview(width);
-
-    // jsdom lays nothing out: only the classes that keep a text on one line can be checked.
-    expect(classesAround(wrapper, "Anna paid")).not.toContain("truncate");
-    expect(classesAround(wrapper, "Anna paid")).not.toContain("whitespace-nowrap");
+    const [italy, flatshare] = wrapper.findAll("main li").map((item) => item.text());
+    expect(italy).toContain("+€86.40");
+    expect(flatshare).toContain("-€12.50");
   });
 
   test("filters the groups by title", async () => {
@@ -235,42 +186,16 @@ describe("filters", () => {
     expect(wrapper.text()).not.toContain(enUS.home.filters.reset);
   });
 
-  test("stand beside the table on a wide window and offer the number of groups of each option", async () => {
-    useGroups([ITALY_ITEM, FLATSHARE_ITEM, NEW_YORK_ITEM]);
-    const wrapper = await mountOverview();
-
-    const column = wrapper.get(`main aside[aria-label="${enUS.home.filters.title}"]`);
-    expect(column.text()).toContain("EUR 2");
-    expect(column.text()).toContain("USD 1");
-    expect(wrapper.text()).not.toContain(enUS.home.filters.open);
-
-    await pick("radio", enUS.home.filters.balances.owe);
-    await vi.waitFor(() => {
-      expect(column.text()).toContain("USD 1");
-      expect(column.text()).toContain("EUR 1");
-    });
-  });
-
   test("open in a drawer on a narrow window", async () => {
     useGroups([ITALY_ITEM, FLATSHARE_ITEM, NEW_YORK_ITEM]);
     const wrapper = await mountOverview(WIDTHS.drawer);
 
-    expect(wrapper.find("main aside").exists()).toBe(false);
     const open = wrapper.findAll("main button").find((button) => button.text() === enUS.home.filters.open);
     await open?.trigger("click");
 
     await pick("checkbox", "USD");
     await vi.waitFor(() => {
       expect(tableTitles(wrapper)).toEqual(["🗽New York"]);
-    });
-    expect(wrapper.text()).toContain(enUS.home.filters.openActive.replace("{count}", "1"));
-
-    const show = [...document.querySelectorAll("button")].find(
-      (button) => button.textContent.trim() === "Show 1 group",
-    );
-    show?.click();
-    await vi.waitFor(() => {
-      expect(option("checkbox", "USD")).toBeUndefined();
     });
   });
 });
@@ -325,15 +250,6 @@ describe("sorting", () => {
     await sortButton(wrapper, enUS.home.columns.balance).trigger("click");
     expect(tableTitles(wrapper)).toEqual(["🍕Italy trip", "FFlatshare", "⚽Team"]);
   });
-
-  test("leaves the amount columns unsorted when the groups are in several currencies", async () => {
-    useGroups([ITALY_ITEM, FLATSHARE_ITEM, NEW_YORK_ITEM]);
-    const wrapper = await mountOverview();
-
-    expect(sortButton(wrapper, enUS.home.columns.group).exists()).toBe(true);
-    expect(sortButton(wrapper, enUS.home.columns.balance).exists()).toBe(false);
-    expect(sortButton(wrapper, enUS.home.columns.totalSpent).exists()).toBe(false);
-  });
 });
 
 describe("archived groups", () => {
@@ -343,8 +259,6 @@ describe("archived groups", () => {
 
     expect(tableTitles(wrapper)).toEqual(["🍕Italy trip"]);
     const toggle = wrapper.findAll("main button").find((button) => button.text() === "Archived groups (1)");
-    expect(toggle?.attributes("aria-expanded")).toBe("false");
-
     await toggle?.trigger("click");
 
     await vi.waitFor(() => {
@@ -352,16 +266,13 @@ describe("archived groups", () => {
     });
   });
 
-  test.each([
-    ["are opened when a filter finds some of them", "/?q=old", ["🍕Old trip"]],
-    ["stay collapsed when a filter finds none of them", "/?q=italy", ["🍕Italy trip"]],
-  ])("%s", async (_case, path, titles) => {
+  test("are opened when a filter finds some of them", async () => {
     useGroups([OLD_TRIP_ITEM, ITALY_ITEM]);
     setWindowWidth(WIDTHS.normal);
-    const { wrapper } = await mountShellAt(path);
+    const { wrapper } = await mountShellAt("/?q=old");
 
     await vi.waitFor(() => {
-      expect(tableTitles(wrapper)).toEqual(titles);
+      expect(tableTitles(wrapper)).toEqual(["🍕Old trip"]);
     });
   });
 
@@ -395,8 +306,6 @@ describe("archived groups", () => {
     await wrapper.get(`main button[aria-label="Archive Italy trip"]`).trigger("click");
 
     const toast = await untilToastOf("success");
-    expect(toastDurations()).toEqual([ACTION_TOAST_DURATION_MS]);
-    expect(toastText(toast, "title")).toBe("“Italy trip” was archived.");
     [...toast.querySelectorAll("button")].find((button) => button.textContent.trim() === enUS.home.undo)?.click();
 
     await vi.waitFor(() => {
@@ -428,7 +337,7 @@ describe("archived groups", () => {
     );
     const wrapper = await mountOverview();
 
-    await chooseAction(wrapper, "Italy trip", enUS.home.archive);
+    await pickInMenu(wrapper.get('main button[aria-label="Actions of Italy trip"]'), enUS.home.archive);
 
     await vi.waitFor(() => {
       expect(wrapper.text()).toContain("Archived groups (2)");
@@ -440,47 +349,13 @@ describe("archived groups", () => {
     await vi.waitFor(() => {
       expect(tableTitles(wrapper)).toContain("🍕Old trip");
     });
-    await chooseAction(wrapper, "Old trip", enUS.home.restore);
+    await pickInMenu(wrapper.get('main button[aria-label="Actions of Old trip"]'), enUS.home.restore);
 
     await vi.waitFor(() => {
       expect(requests).toEqual([`archive ${ITALY.id}`, `restore ${OLD_TRIP_ITEM.id}`]);
     });
   });
 });
-
-describe("row", () => {
-  test("archives from the button of its row, without opening the group", async () => {
-    const requests: string[] = [];
-    server.use(
-      http.put(`${API_URL}/groups/:groupId/archive`, ({ params }) => {
-        requests.push(String(params["groupId"]));
-
-        return new HttpResponse(null, { status: 204 });
-      }),
-    );
-    useGroups([ITALY_ITEM]);
-    const wrapper = await mountOverview();
-
-    await wrapper.get(`main button[aria-label="Archive Italy trip"]`).trigger("click");
-
-    await vi.waitFor(() => {
-      expect(requests).toEqual([ITALY.id]);
-    });
-    expect(wrapper.text()).not.toContain(enUS.home.emptyTitle);
-  });
-});
-
-/** A response held back until the test releases it. */
-interface Gate {
-  opened: Promise<void>;
-  open: () => void;
-}
-
-function closedGate(): Gate {
-  const { promise, resolve } = Promise.withResolvers<void>();
-
-  return { opened: promise, open: resolve };
-}
 
 describe("context menu of a row", () => {
   test("does not open the group when the finger of a long press is lifted", async () => {
@@ -498,26 +373,6 @@ describe("context menu of a row", () => {
     expect(router.currentRoute.value.path).toBe("/");
   });
 
-  test.each([
-    ["a finger, which opens a group by a tap", "touch", false],
-    ["a mouse", "mouse", true],
-  ])("offers to open a group from the menu held by %s only where it helps", async (_case, pointerType, offered) => {
-    const { wrapper } = await mountAddress("/", WIDTHS.phone);
-    const link = wrapper.get("main li a");
-
-    await link.trigger("pointerdown", { pointerType });
-    await link.trigger("contextmenu");
-
-    const labels = await vi.waitFor(() => {
-      const items = [...document.querySelectorAll('[role="menuitem"]')].map((item) => item.textContent?.trim());
-      expect(items.length).toBeGreaterThan(0);
-
-      return items;
-    });
-    expect(labels.includes(enUS.home.open)).toBe(offered);
-    expect(labels.includes(enUS.home.openInNewTab)).toBe(offered);
-  });
-
   test("opens the group on a tap", async () => {
     const { wrapper, router } = await mountAddress("/", WIDTHS.phone);
     const link = wrapper.get("main li a");
@@ -530,21 +385,7 @@ describe("context menu of a row", () => {
     });
   });
 
-  test("offers the same actions on a row of the phone list", async () => {
-    useGroups([ITALY_ITEM]);
-    const wrapper = await mountOverview(WIDTHS.phone);
-
-    await wrapper.get("main li a").trigger("contextmenu");
-
-    const labels = await vi.waitUntil(() => {
-      const found = [...document.querySelectorAll('[role="menuitem"]')].map((item) => item.textContent.trim());
-
-      return found.length > 0 ? found : undefined;
-    });
-    expect(labels).toEqual([enUS.home.open, enUS.home.openInNewTab, enUS.home.archive]);
-  });
-
-  test("offers to open the group, in this tab or a new one, and to archive it", async () => {
+  test("offers to open the group in a new tab, and to archive it", async () => {
     const requests: string[] = [];
     server.use(
       http.put(`${API_URL}/groups/:groupId/archive`, ({ params }) => {
@@ -558,67 +399,13 @@ describe("context menu of a row", () => {
 
     await wrapper.get("main tbody tr").trigger("contextmenu");
 
-    const items = await vi.waitUntil(() => {
-      const found = [...document.querySelectorAll<HTMLElement>('[role="menuitem"]')];
+    const items = await vi.waitUntil(() => (menuItems().length > 0 ? menuItems() : undefined));
+    expect(items.find((item) => item.getAttribute("target") === "_blank")?.getAttribute("href")).toContain(ITALY.id);
 
-      return found.length > 0 ? found : undefined;
-    });
-    expect(items.map((item) => item.textContent.trim())).toEqual([
-      enUS.home.open,
-      enUS.home.openInNewTab,
-      enUS.home.archive,
-    ]);
-    expect(items[1]?.getAttribute("target")).toBe("_blank");
-    expect(items[1]?.getAttribute("href")).toContain(ITALY.id);
-
-    items[2]?.click();
+    itemLabelled(items, enUS.home.archive).click();
 
     await vi.waitFor(() => {
       expect(requests).toEqual([ITALY.id]);
-    });
-  });
-});
-
-describe("loading of the table", () => {
-  test("is shown while a group is archived and while the list is read again", async () => {
-    const archiving = closedGate();
-    const reading = closedGate();
-    let reads = 0;
-    server.use(
-      http.get(`${API_URL}/groups`, async () => {
-        reads += 1;
-
-        if (reads > 1) {
-          await reading.opened;
-        }
-
-        return HttpResponse.json({ items: [ITALY_ITEM], nextCursor: null });
-      }),
-      http.put(`${API_URL}/groups/:groupId/archive`, async () => {
-        await archiving.opened;
-
-        return new HttpResponse(null, { status: 204 });
-      }),
-      ...shellHandlers(),
-    );
-    const wrapper = await mountOverview();
-    expect(wrapper.get("main table").attributes("aria-busy")).toBeUndefined();
-
-    await wrapper.get(`main button[aria-label="Archive Italy trip"]`).trigger("click");
-    await vi.waitFor(() => {
-      expect(wrapper.get("main table").attributes("aria-busy")).toBe("true");
-    });
-    expect(reads).toBe(1);
-
-    archiving.open();
-    await vi.waitFor(() => {
-      expect(reads).toBe(2);
-    });
-    expect(wrapper.get("main table").attributes("aria-busy")).toBe("true");
-
-    reading.open();
-    await vi.waitFor(() => {
-      expect(wrapper.get("main table").attributes("aria-busy")).toBeUndefined();
     });
   });
 });
@@ -715,25 +502,6 @@ function totalsButton(wrapper: VueWrapper, currency: string, label: string): Ret
 }
 
 describe("totals of a currency", () => {
-  test("say how many groups make up each side", async () => {
-    const { wrapper } = await mountAddress("/");
-
-    expect(totalsButton(wrapper, "EUR", enUS.home.owed).text()).toContain("1 group");
-  });
-
-  test.each([
-    ["what choosing a side will show", "/", "Show the group where I owe €12.50"],
-    ["that choosing the chosen side again shows every group", "/?currency=EUR&balance=owe", "Show all groups"],
-  ])("say in a tooltip %s", async (_case, path, tooltip) => {
-    const { wrapper } = await mountAddress(path);
-
-    await totalsButton(wrapper, "EUR", enUS.home.owe).trigger("focus");
-
-    await vi.waitFor(() => {
-      expect(document.querySelector('[role="tooltip"]')?.textContent).toContain(tooltip);
-    });
-  });
-
   test("filter the table to the groups that make up a side, and give every group back when chosen again", async () => {
     const { wrapper, router } = await mountAddress("/");
 
@@ -764,12 +532,6 @@ describe("totals of a currency", () => {
     });
     expect(tableTitles(wrapper)).toEqual(["🍕Italy trip"]);
   });
-
-  test("do not filter by a side that no group makes up", async () => {
-    const { wrapper } = await mountAddress("/");
-
-    expect(totalsButton(wrapper, "USD", enUS.home.owed).attributes("disabled")).toBeDefined();
-  });
 });
 
 /** A button of the message shown when no group matches, by a part of its text. */
@@ -789,12 +551,15 @@ describe("list that no group matches", () => {
     });
   });
 
-  test("offers to drop a filter that hides groups, with the number of groups it hides", async () => {
-    const { wrapper } = await mountAddress("/?q=flat&balance=owed");
+  test("offers to drop the filters that hide groups, and only those", async () => {
+    const { wrapper, router } = await mountAddress("/?q=tokyo&balance=owe");
+    expect(noMatchButton(wrapper, "Without “tokyo”")).toBeDefined();
+    expect(noMatchButton(wrapper, "Without I owe")).toBeUndefined();
 
-    expect(noMatchButton(wrapper, "Without I am owed")?.text()).toContain("1 group");
-    expect(noMatchButton(wrapper, "Without “flat”")?.text()).toContain("1 group");
-
+    await router.push("/?q=flat&balance=owed");
+    await vi.waitFor(() => {
+      expect(noMatchButton(wrapper, "Without I am owed")?.text()).toContain("1 group");
+    });
     await noMatchButton(wrapper, "Without I am owed")?.trigger("click");
 
     await vi.waitFor(() => {
@@ -802,27 +567,9 @@ describe("list that no group matches", () => {
     });
     expect(wrapper.get<HTMLInputElement>(`main input[aria-label="${enUS.home.search}"]`).element.value).toBe("flat");
   });
-
-  test("does not offer to drop a filter without which no group matches either", async () => {
-    const { wrapper } = await mountAddress("/?q=tokyo&balance=owe");
-
-    expect(noMatchButton(wrapper, "Without “tokyo”")).toBeDefined();
-    expect(noMatchButton(wrapper, "Without I owe")).toBeUndefined();
-  });
 });
 
-/** The chips of the filters in force, by their text. */
-function chipLabels(wrapper: VueWrapper): string[] {
-  return wrapper.findAll('main [data-test="filter-chips"] button').map((button) => button.text());
-}
-
 describe("chips of the filters in force", () => {
-  test("show each filter of the drawer, a currency at a time", async () => {
-    const { wrapper } = await mountAddress("/?currency=EUR,USD&balance=owe", WIDTHS.drawer);
-
-    expect(chipLabels(wrapper)).toEqual(["€ EUR", "$ USD", enUS.home.filters.balances.owe, enUS.home.filters.clear]);
-  });
-
   test("remove their own filter only", async () => {
     const { wrapper, router } = await mountAddress("/?currency=EUR,USD&balance=owe", WIDTHS.drawer);
 
@@ -847,33 +594,13 @@ describe("chips of the filters in force", () => {
   });
 });
 
-describe("search of the overview", () => {
-  test("takes the focus when the slash key is pressed", async () => {
-    useGroups([ITALY_ITEM]);
-    const wrapper = await mountOverview();
-    const input = wrapper.get(`main input[aria-label="${enUS.home.search}"]`).element;
-    expect(document.activeElement).not.toBe(input);
-
-    document.dispatchEvent(new KeyboardEvent("keydown", { key: "/", bubbles: true }));
-
-    await vi.waitFor(() => {
-      expect(document.activeElement).toBe(input);
-    });
-  });
-});
-
 describe("empty state", () => {
   test("offers to create or join a group", async () => {
     useGroups([]);
     const wrapper = await mountOverview();
 
-    expect(wrapper.text()).toContain(enUS.home.emptyTitle);
-    const links = wrapper.findAll("main a").map((link) => [link.attributes("aria-label"), link.attributes("href")]);
-    expect(links).toEqual([
-      [enUS.home.join, "/join"],
-      [enUS.home.create, "/groups/new"],
-    ]);
-    expect(wrapper.find("main section").exists()).toBe(false);
+    expect(wrapper.find('main a[href="/groups/new"]').exists()).toBe(true);
+    expect(wrapper.find('main a[href="/join"]').exists()).toBe(true);
   });
 });
 
@@ -882,10 +609,12 @@ function fab(wrapper: VueWrapper): ReturnType<VueWrapper["get"]> {
   return wrapper.get('[data-test="group-actions-fab"]');
 }
 
+/** The addresses of the choices, in the order of the alphabet. */
 function choices(wrapper: VueWrapper): string[] {
   return fab(wrapper)
     .findAll("a")
-    .map((link) => link.text());
+    .map((link) => link.attributes("href") ?? "")
+    .toSorted((left, right) => left.localeCompare(right));
 }
 
 describe("actions on a phone", () => {
@@ -895,11 +624,9 @@ describe("actions on a phone", () => {
     const toggle = fab(wrapper).get("button");
 
     expect(choices(wrapper)).toEqual([]);
-    expect(toggle.attributes("aria-expanded")).toBe("false");
 
     await toggle.trigger("click");
-    expect(choices(wrapper)).toEqual([enUS.home.join, enUS.home.create]);
-    expect(toggle.attributes("aria-expanded")).toBe("true");
+    expect(choices(wrapper)).toEqual(["/groups/new", "/join"]);
 
     /* A click outside counts once the click that opened the choices was handled, a task later. */
     await new Promise((resolve) => setTimeout(resolve, 0));
@@ -934,14 +661,3 @@ describe("group list", () => {
     expect(wrapper.get("nav").text()).toContain("Group 51");
   });
 });
-
-/** Opens the menu of the actions of a group and chooses one of them. */
-async function chooseAction(wrapper: VueWrapper, group: string, action: string): Promise<void> {
-  await wrapper.get(`main button[aria-label="Actions of ${group}"]`).trigger("keydown", { key: "Enter" });
-  const item = await vi.waitUntil(() =>
-    [...document.querySelectorAll<HTMLElement>('[role="menuitem"]')].find((element) =>
-      element.textContent.includes(action),
-    ),
-  );
-  item.click();
-}

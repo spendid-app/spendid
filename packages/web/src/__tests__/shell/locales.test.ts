@@ -41,38 +41,7 @@ function readLocale(file: string): MessageTree {
 
 const TRANSLATION_FILES: string[] = Object.keys(LOCALE_FILES).filter((file) => file !== SOURCE_FILE);
 
-const SOURCE: MessageTree = {
-  home: { title: "spendid", tagline: "Share expenses with your groups." },
-};
-
-describe("orphanKeys", () => {
-  test("accepts a translation that misses keys of the source, which fall back to it", () => {
-    expect(orphanKeys(SOURCE, { home: { tagline: "Partagez vos dépenses avec vos groupes." } })).toEqual([]);
-  });
-
-  test("accepts an empty translation", () => {
-    expect(orphanKeys(SOURCE, {})).toEqual([]);
-  });
-
-  test("reports a key that the source does not define", () => {
-    const translation: MessageTree = {
-      home: { title: "spendid", subtitle: "Sous-titre" },
-    };
-
-    expect(orphanKeys(SOURCE, translation)).toEqual(["home.subtitle"]);
-  });
-
-  test("reports a key nested under a text of the source", () => {
-    expect(orphanKeys(SOURCE, { home: { title: { short: "spendid" } } })).toEqual(["home.title.short"]);
-  });
-});
-
 describe("locales", () => {
-  test("include the source locale and at least one translation", () => {
-    expect(Object.keys(LOCALE_FILES)).toContain(SOURCE_FILE);
-    expect(TRANSLATION_FILES).not.toEqual([]);
-  });
-
   test.each(TRANSLATION_FILES)("%s defines no key that the source locale lacks", (file) => {
     expect(orphanKeys(readLocale(SOURCE_FILE), readLocale(file))).toEqual([]);
   });

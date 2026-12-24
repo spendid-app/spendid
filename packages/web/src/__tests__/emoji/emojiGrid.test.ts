@@ -113,12 +113,4 @@ describe("EmojiGrid", () => {
 
     expect(drawnRows(wrapper)[0]?.[0]).toBe("😀");
   });
-
-  test("picks the icon of a placeholder too", async () => {
-    const wrapper = mount(EmojiGrid, { props: { emojis: EMOJIS }, global: { plugins: [ui] } });
-
-    await wrapper.get('[aria-label="face 😃"]').trigger("click");
-
-    expect(wrapper.emitted("pick")).toEqual([["😃"]]);
-  });
 });

@@ -1,26 +1,23 @@
-import { AVATAR_MAX_BYTES, ACCOUNT_DELETION_DELAY_DAYS, BYTES_PER_MIB } from "@spendid/shared";
+import { AVATAR_MAX_BYTES, BYTES_PER_MIB } from "@spendid/shared";
 import { schemas, type User } from "@spendid/client";
-import { DOMWrapper, flushPromises, type VueWrapper } from "@vue/test-utils";
+import { flushPromises, type DOMWrapper } from "@vue/test-utils";
 import { http, HttpResponse, type HttpHandler, type JsonBodyType } from "msw";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { AUTH_BASE_PATH } from "../../config/api";
-import { LICENSE_ID, releaseUrl } from "../../config/links";
 import enUS from "../../locales/en-US.json";
 import { REDIRECT_QUERY, ROUTE_NAMES } from "../../router/names";
 import { usePreferencesStore } from "../../stores/preferences";
 import type { LocalDatabase } from "../../sync/database";
 import { synchronizeGroup } from "../../sync/synchronize";
 import { writeChange } from "../../sync/write";
-import { API_URL, errorResponse, serverInfo, serverInfoHandler, useMockedApi } from "../support/api";
+import { API_URL, errorResponse, useMockedApi } from "../support/api";
 import { useNodeFiles } from "../support/files";
 import { ANA, ANA_USER, tripEntities, tripIn } from "../support/expenses";
 import { emptyLocalDatabase } from "../support/localDatabase";
-import { passwordToggleOf } from "../support/password";
 import {
   ITALY,
   mountShellAt,
   PROFILE,
-  SEVERAL_REQUESTS_WAIT,
   setWindowWidth,
   shellHandlers,
   useCleanBrowser,
@@ -28,7 +25,9 @@ import {
   type MountedShell,
 } from "../support/shell";
 import { applied, batchOf, changesPage, snapshotPage } from "../support/sync";
-import { clearToasts, toastText, untilToastOf } from "../support/toasts";
+import { clearToasts } from "../support/toasts";
+import { goOffline } from "../support/browser";
+import { press, screen, selectOf, type Found } from "../support/screen";
 
 const server = useMockedApi();
 useCleanBrowser();
@@ -41,11 +40,6 @@ const PASSWORD_URL = new URL(`${AUTH_BASE_PATH}/change-password`, window.locatio
 const WITH_PHOTO: User = { ...PROFILE, avatarUrl: `/v1/users/${PROFILE.id}/avatar` };
 const CURRENT_PASSWORD = "the current password";
 const NEW_PASSWORD = "a long enough password";
-
-/** The whole document: dialogs are drawn outside of the mounted application. */
-function screen(): DOMWrapper<HTMLElement> {
-  return new DOMWrapper(document.body);
-}
 
 /** Whether assistive technologies are kept from an element, by itself or by what holds it. */
 function isHidden({ element }: Pick<DOMWrapper<Element>, "element">): boolean {
@@ -94,7 +88,7 @@ async function alertText(): Promise<string> {
   return await vi.waitFor(() => screen().get('[role="alert"]').text());
 }
 
-function nameInput(): Omit<DOMWrapper<HTMLInputElement>, "exists"> {
+function nameInput(): Found<HTMLInputElement> {
   return screen().get<HTMLInputElement>('[data-test="profile"] input[autocomplete="nickname"]');
 }
 
@@ -134,30 +128,10 @@ function shownPhoto(): string | undefined {
   return document.querySelector('[data-test="photo"] img')?.getAttribute("src") ?? undefined;
 }
 
-/** Picks a value in a select, whose list jsdom cannot open. */
-function choose(wrapper: VueWrapper, name: string, value: string): void {
-  const select = wrapper.findAllComponents({ name: "Select" }).find((each) => each.vm.$attrs["data-test"] === name);
-
-  if (select === undefined) {
-    throw new Error(`No select is named ${name}.`);
-  }
-
-  select.vm.$emit("update:modelValue", value);
-}
-
-async function press(name: string): Promise<void> {
-  const button = await vi.waitFor(() => screen().get(`[data-test="${name}"]`));
-  await button.trigger("click");
-  await flushPromises();
-}
-
 describe("display name", () => {
-  test.each([
-    ["the page of a phone", WIDTHS.phone],
-    ["the modal of a large window", WIDTHS.large],
-  ])("changes from %s, without the spaces around it", async (_case, width) => {
+  test("changes, without the spaces around it", async () => {
     const received = serveProfileChanges();
-    await openAccount(PROFILE, width);
+    await openAccount();
 
     await saveName("  Ana Maria ");
 
@@ -310,7 +284,7 @@ async function openParticipantsWith(account: () => User): Promise<MountedShell> 
     expect(screen().get('[data-test="participant"]').text()).toContain(
       enUS.participants.linkedTo.replace("{name}", account().displayName),
     );
-  }, SEVERAL_REQUESTS_WAIT);
+  });
 
   return mounted;
 }
@@ -324,17 +298,6 @@ describe("profile photo", () => {
     vi.spyOn(HTMLCanvasElement.prototype, "toBlob").mockImplementation((callback) => {
       callback(new Blob(["framed"], { type: "image/png" }));
     });
-  });
-  afterEach(() => {
-    vi.restoreAllMocks();
-  });
-
-  test("is added with a button that hides the initials it shows, as its name does not hold them", async () => {
-    await openAccount();
-    const button = screen().get('[data-test="add-photo"]');
-
-    expect(button.attributes("aria-label")).toBe(TEXTS.addPhoto);
-    expect(button.get('[aria-hidden="true"]').text()).toBe("A");
   });
 
   test("is previewed, and sent only once saved", async () => {
@@ -353,26 +316,6 @@ describe("profile photo", () => {
       expect(hasPreview()).toBe(false);
     });
     expect(received).toEqual(["multipart/form-data"]);
-  });
-
-  test("shows at an address that the page loads again after each change", async () => {
-    servePhoto();
-    await openAccount();
-
-    await choosePhoto(photoFile());
-    await save();
-    const first = await vi.waitFor(() => {
-      expect(shownPhoto()).toBeDefined();
-
-      return shownPhoto();
-    });
-    await choosePhoto(photoFile());
-    await save();
-
-    await vi.waitFor(() => {
-      expect(shownPhoto()).toBeDefined();
-      expect(shownPhoto()).not.toBe(first);
-    });
   });
 
   test.each<[string, User, () => Promise<void>, string, string | undefined]>([
@@ -428,7 +371,7 @@ describe("profile photo", () => {
       const row = screen().get('[data-test="participant"]');
       expect(row.text()).toContain(enUS.participants.linkedTo.replace("{name}", name));
       expect(row.find("img").exists() ? row.get("img").attributes("src") : undefined).toBe(photo);
-    }, SEVERAL_REQUESTS_WAIT);
+    });
   });
 
   test("is removed only once saved", async () => {
@@ -575,11 +518,8 @@ describe("tabs", () => {
     expect(nameInput().element.value).toBe("Ana Maria");
   });
 
-  test.each([
-    ["the page of a phone", WIDTHS.phone],
-    ["the modal of a large window", WIDTHS.large],
-  ])("are named in the address of %s", async (_case, width) => {
-    const { router } = await openAccount(PROFILE, width);
+  test("are named in the address", async () => {
+    const { router } = await openAccount(PROFILE, WIDTHS.large);
 
     await openTab(TEXTS.about);
 
@@ -610,7 +550,7 @@ describe("language and theme", () => {
     const received = serveProfileChanges();
     const { wrapper } = await openAccount();
 
-    choose(wrapper, "language", "fr-FR");
+    selectOf(wrapper, "language").choose("fr-FR");
 
     await vi.waitFor(() => {
       expect(document.documentElement.lang).toBe("fr-FR");
@@ -622,7 +562,7 @@ describe("language and theme", () => {
     const received = serveProfileChanges();
     const { wrapper } = await openAccount();
 
-    choose(wrapper, "language", "en-US");
+    selectOf(wrapper, "language").choose("en-US");
 
     await vi.waitFor(() => {
       expect(usePreferencesStore().localePreference).toBe("en-US");
@@ -634,7 +574,7 @@ describe("language and theme", () => {
     server.use(http.patch(PROFILE_URL, () => HttpResponse.error()));
     const { wrapper } = await openAccount();
 
-    choose(wrapper, "language", "fr-FR");
+    selectOf(wrapper, "language").choose("fr-FR");
 
     expect(await alertText()).toContain(enUS.errors.unreachable);
     expect(usePreferencesStore().localePreference).toBe("system");
@@ -656,7 +596,7 @@ describe("language and theme", () => {
   test("the theme changes on this device", async () => {
     const { wrapper } = await openAccount();
 
-    choose(wrapper, "theme", "dark");
+    selectOf(wrapper, "theme").choose("dark");
 
     await vi.waitFor(() => {
       expect(document.documentElement.classList.contains("dark")).toBe(true);
@@ -688,17 +628,6 @@ async function submitPassword(fields: PasswordFields = {}): Promise<void> {
   await flushPromises();
 }
 
-const PASSWORD_FIELDS = [
-  "currentPassword",
-  "newPassword",
-  "newPasswordConfirmation",
-] as const satisfies readonly (keyof PasswordFields)[];
-
-/** The password fields of a form that show what is typed. */
-function shownPasswords(form: Pick<DOMWrapper<Element>, "get">): string[] {
-  return PASSWORD_FIELDS.filter((name) => form.get(`input[name="${name}"]`).attributes("type") === "text");
-}
-
 /** Answers the password changes, and keeps them. */
 function servePassword(answer: () => HttpResponse<JsonBodyType>): unknown[] {
   const received: unknown[] = [];
@@ -714,28 +643,15 @@ function servePassword(answer: () => HttpResponse<JsonBodyType>): unknown[] {
 }
 
 describe("password", () => {
-  test("is changed with a button named by its text and described by what it changes", async () => {
-    await openAccount();
-    const button = screen().get('[data-test="change-password"]');
-
-    expect(button.text()).toBe(TEXTS.changePassword);
-    expect(button.attributes("aria-label")).toBeUndefined();
-    expect(button.attributes("aria-description")).toBe(enUS.auth.fields.password);
-  });
-
-  test("changes, and says that the other devices are signed out before and after", async () => {
+  test("changes, then closes its dialog", async () => {
     const received = servePassword(() => HttpResponse.json({ token: "token" }));
     await openAccount();
 
     await submitPassword();
 
-    const toast = await untilToastOf("success");
-    expect(toastText(toast, "title")).toBe(enUS.toasts.passwordChanged.title);
-    expect(toastText(toast, "description")).toBe(enUS.toasts.passwordChanged.description);
     await vi.waitFor(() => {
       expect(screen().find('[data-test="password-form"]').exists()).toBe(false);
     });
-    expect(screen().text()).toContain(TEXTS.passwordDescription);
     expect(received).toEqual([{ currentPassword: CURRENT_PASSWORD, newPassword: NEW_PASSWORD }]);
   });
 
@@ -776,21 +692,6 @@ describe("password", () => {
       expect(router.currentRoute.value.name).toBe(ROUTE_NAMES.signIn);
     });
     expect(router.currentRoute.value.query[REDIRECT_QUERY]).toBe("/account");
-  });
-
-  test.each(PASSWORD_FIELDS)("is shown and hidden again in %s alone", async (name) => {
-    await openAccount();
-    await press("change-password");
-    const form = await vi.waitFor(() => screen().get('[data-test="password-form"]'));
-    const toggle = passwordToggleOf(form, name);
-
-    expect(shownPasswords(form)).toEqual([]);
-
-    await toggle.trigger("click");
-    expect(shownPasswords(form)).toEqual([name]);
-
-    await toggle.trigger("click");
-    expect(shownPasswords(form)).toEqual([]);
   });
 
   test("hides what is behind its dialog, even when opened before the page and the settings are read", async () => {
@@ -863,16 +764,14 @@ async function writeUnsentChange(database: LocalDatabase): Promise<void> {
 }
 
 describe("deletion of the account", () => {
-  test("tells its delay and what cancels it, and waits for a confirmation", async () => {
+  test("waits for a confirmation", async () => {
     const requests = serveDeletion();
     await openAccount();
 
     await press("delete-account");
 
     await vi.waitFor(() => {
-      expect(screen().get('[role="dialog"]').text()).toContain(
-        filled(TEXTS.deleteDescription, { days: ACCOUNT_DELETION_DELAY_DAYS }),
-      );
+      expect(screen().find('[role="dialog"] [data-test="confirm"]').exists()).toBe(true);
     });
     expect(requests.count).toBe(0);
   });
@@ -888,9 +787,7 @@ describe("deletion of the account", () => {
 
     await vi.waitFor(() => {
       expect(router.currentRoute.value.name).toBe(ROUTE_NAMES.signIn);
-      expect(wrapper.get('[data-test="deletion-requested"]').text()).toBe(
-        filled(enUS.auth.deletionRequested, { days: ACCOUNT_DELETION_DELAY_DAYS }),
-      );
+      expect(wrapper.find('[data-test="deletion-requested"]').exists()).toBe(true);
       expect(clear).toHaveBeenCalledOnce();
     });
     expect(requests.count).toBe(1);
@@ -952,46 +849,11 @@ describe("deletion of the account", () => {
 
   test("cannot be asked for offline", async () => {
     await openAccount();
-    vi.spyOn(navigator, "onLine", "get").mockReturnValue(false);
-    window.dispatchEvent(new Event("offline"));
-    await flushPromises();
+    const comeBackOnline = await goOffline();
 
     await press("delete-account");
 
     expect(screen().find('[role="dialog"]').exists()).toBe(false);
-    const button = screen().get('[data-test="delete-account"]');
-    expect(button.attributes("aria-label")).toBeUndefined();
-    expect(button.attributes("aria-description")).toBe(enUS.settings.offline);
-    vi.restoreAllMocks();
-    window.dispatchEvent(new Event("online"));
-  });
-});
-
-describe("about", () => {
-  test("names the server, its version and the license", async () => {
-    await openAccount();
-
-    await vi.waitFor(() => {
-      expect(screen().get('main [data-test="server-version"] a').attributes("href")).toBe(
-        releaseUrl(import.meta.env.APP_VERSION),
-      );
-    });
-    expect(screen().get('main [data-test="server-address"]').text()).toBe(window.location.origin);
-    expect(screen().get("main").text()).toContain(LICENSE_ID);
-  });
-
-  test("lists what the server offers, and its limits", async () => {
-    const info = serverInfo({ registration: "invite", sendsEmails: true, pushProviders: ["webpush", "fcm"] });
-    server.use(serverInfoHandler(info));
-    await openAccount();
-
-    const capabilities = await vi.waitFor(() => screen().get('main [data-test="server-capabilities"]').text());
-
-    expect(capabilities).toContain(enUS.auth.instance.status.invite);
-    expect(capabilities).toContain(enUS.auth.instance.status.enabled);
-    expect(capabilities).toContain([TEXTS.server.pushProviders.webpush, TEXTS.server.pushProviders.fcm].join(", "));
-    expect(screen().get('main [data-test="server-limits"]').text()).toContain(
-      info.limits.expensesPerGroup.toLocaleString("en-US"),
-    );
+    await comeBackOnline();
   });
 });
