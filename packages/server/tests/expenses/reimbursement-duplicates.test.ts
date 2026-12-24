@@ -10,10 +10,10 @@ import { insertParticipantRow } from "../support/group-rows";
 import { fixedIdSequence } from "../support/ids";
 import {
   applied,
-  conflict,
   insertBatchGroup,
   insertOtherMember,
   mutationOf,
+  possibleDuplicate,
   readSeqs,
   recordingDependencies,
   rejected,
@@ -98,7 +98,7 @@ describe.each(DATABASE_KINDS)("duplicate reimbursements on %s", (kind) => {
     const [group, reimbursementId] = await groupWithReimbursement();
     const [result] = await send(group.alice, reimbursement(group.bobId, group.aliceId, { baseSeq: 0 }));
 
-    expect(summaries(result === undefined ? [] : [result])).toEqual([conflict(null, "possible_duplicate")]);
+    expect(summaries(result === undefined ? [] : [result])).toEqual([possibleDuplicate(1)]);
     expect(expenseSchema.parse(result?.current)).toMatchObject({
       id: reimbursementId,
       type: "reimbursement",
@@ -196,8 +196,27 @@ describe.each(DATABASE_KINDS)("duplicate reimbursements on %s", (kind) => {
       reimbursement(group.bobId, group.aliceId, { mutationId, entityId, baseSeq: 1 }),
     );
 
-    expect(summaries(first)).toEqual([conflict(null, "possible_duplicate")]);
+    expect(summaries(first)).toEqual([possibleDuplicate(1)]);
     expect(summaries(kept)).toEqual([applied(1, 2)]);
+  });
+
+  test("reports a reimbursement recorded since the answer to the duplicate kept by the user", async () => {
+    const [group] = await groupWithReimbursement();
+    const kept = { mutationId: nextId(), entityId: nextId() };
+    const thirdId = nextId();
+    const [first] = await send(group.alice, reimbursement(group.bobId, group.aliceId, { ...kept, baseSeq: 0 }));
+    const answeredSeq = first?.seq ?? 0;
+
+    await send(group.bob, reimbursement(group.bobId, group.aliceId, { entityId: thirdId, baseSeq: 1 }));
+
+    const [second] = await send(
+      group.alice,
+      reimbursement(group.bobId, group.aliceId, { ...kept, baseSeq: answeredSeq }),
+    );
+
+    expect(answeredSeq).toBe(1);
+    expect(summaries(second === undefined ? [] : [second])).toEqual([possibleDuplicate(2)]);
+    expect(expenseSchema.parse(second?.current).id).toBe(thirdId);
   });
 
   test("never checks the edit of a reimbursement", async () => {

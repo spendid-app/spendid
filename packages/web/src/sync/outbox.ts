@@ -39,11 +39,11 @@ const EMPTY_BATCH_BYTES = byteLength({ mutations: [] });
  * The outbox of one group: the mutations of the user in the order they were made, and the rules that send them.
  *
  * A mutation gets as its base revision the one of its entity that the local copy holds, none for an entity it does not
- * hold, and the creation of a reimbursement gets the last log number the copy applied. A base revision is never
- * predicted: a batch ends before the second mutation of an entity, which takes the revision the server returns for the
- * first one. After a refused change, the next mutation of its entity keeps the same base and is judged on its own;
- * after a refused creation, the next ones leave with it. A conflict leaves the outbox with the later mutations of its
- * entity: the version of the server replaces them.
+ * hold, and the creation of a reimbursement gets the last log number the copy applied, unless the change has the one of
+ * the possible duplicate it answers. A base revision is never predicted: a batch ends before the second mutation of an
+ * entity, which takes the revision the server returns for the first one. After a refused change, the next mutation of
+ * its entity keeps the same base and is judged on its own; after a refused creation, the next ones leave with it. A
+ * conflict leaves the outbox with the later mutations of its entity: the version of the server replaces them.
  *
  * It works on entries read from the database and tells which ones to write back and to delete.
  */
@@ -98,7 +98,7 @@ export class Outbox {
       ...change,
       mutationId: context.mutationId,
       ...(baseRev === undefined ? {} : { baseRev }),
-      ...(createsReimbursement ? { baseSeq: context.lastSeq } : {}),
+      ...(createsReimbursement ? { baseSeq: change.baseSeq ?? context.lastSeq } : {}),
     };
     const entry: OutboxEntry = {
       groupId: this.#groupId,

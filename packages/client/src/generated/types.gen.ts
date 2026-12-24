@@ -482,6 +482,9 @@ export type MutationResult = {
      */
     detail: string | null;
     rev: number | null;
+    /**
+     * Number of the last log row that an applied mutation wrote, null when it wrote none. For a conflict possible_duplicate, number of the last log row of the group when the mutation was compared with it: the baseSeq to send the mutation with when the user keeps it. Null for any other result.
+     */
     seq: number | null;
     current: Group | Participant | Category | Expense | null;
     replayed: boolean;

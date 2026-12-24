@@ -45,8 +45,17 @@ const resultSchema = z.object({
     }),
   /** Revision of the entity after an applied upsert, or the server's revision of a conflicting entity. */
   rev: z.int().min(1).nullable(),
-  /** Number of the last log row of an applied mutation, `null` when it wrote none. */
-  seq: z.int().min(1).nullable(),
+  /** Number of a log row: the last one of an applied mutation, or of the group for a possible duplicate. */
+  seq: z
+    .int()
+    .min(1)
+    .nullable()
+    .openapi({
+      description:
+        "Number of the last log row that an applied mutation wrote, null when it wrote none. For a conflict " +
+        "possible_duplicate, number of the last log row of the group when the mutation was compared with it: the baseSeq " +
+        "to send the mutation with when the user keeps it. Null for any other result.",
+    }),
   current: currentVersionSchema,
 });
 

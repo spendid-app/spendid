@@ -12,6 +12,7 @@ import {
   insertBatchGroup,
   insertOtherMember,
   mutationOf,
+  possibleDuplicate,
   readSeqs,
   recordingDependencies,
   rejected,
@@ -107,7 +108,7 @@ describe.each(DATABASE_KINDS)("dependencies within a mutation batch on %s", (kin
     ]);
 
     expect(summaries(results)).toEqual([
-      conflict(null, "possible_duplicate"),
+      possibleDuplicate(1),
       rejected("invalid_reference"),
       rejected("invalid_reference"),
     ]);
