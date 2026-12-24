@@ -54,21 +54,6 @@ export function parseColor(color: string): Rgb {
   return fromOklch(Number(lightness) / 100, Number(chroma), Number(hue));
 }
 
-/** Color seen where a translucent one covers another. */
-export function blend([red, green, blue]: Rgb, under: Rgb, opacity: number): Rgb {
-  const over = (channel: number, below: number): number => channel * opacity + below * (1 - opacity);
-
-  return [over(red, under[0]), over(green, under[1]), over(blue, under[2])];
-}
-
-/** Darkens a color as `color-mix(in oklab, <color>, black <share>)` does. */
-export function darken([red, green, blue]: Rgb, share: number): Rgb {
-  // Black is the origin of Oklab, whose coordinates are cube roots of the light.
-  const light = (1 - share) ** 3;
-
-  return [encode(decode(red) * light), encode(decode(green) * light), encode(decode(blue) * light)];
-}
-
 function luminance([red, green, blue]: Rgb): number {
   return 0.2126 * decode(red) + 0.7152 * decode(green) + 0.0722 * decode(blue);
 }
