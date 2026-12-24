@@ -4,7 +4,7 @@ import { http, HttpResponse } from "msw";
 import { describe, expect, test, vi } from "vitest";
 import { defineComponent, h, shallowRef } from "vue";
 import SyncNotices from "../../components/group/SyncNotices.vue";
-import { useGroupSync, useGroupSyncing, useGroupWrites, useLocalGroup } from "../../composables/groups/localGroup";
+import { useGroupSync, useGroupWrites, useLocalGroup } from "../../composables/groups/localGroup";
 import enUS from "../../locales/en-US.json";
 import { useSyncNoticeStore } from "../../stores/syncNotices";
 import type { LocalDatabase } from "../../sync/database";
@@ -72,8 +72,7 @@ async function loadedDatabase(): Promise<LocalDatabase> {
 /** A page that lists the participants of the group from its local copy, and renames Ann on demand. */
 const GroupProbe = defineComponent(function GroupProbe() {
   const view = useLocalGroup(GROUP.id);
-  useGroupSync(GROUP.id);
-  const syncing = useGroupSyncing(GROUP.id);
+  const { asyncStatus } = useGroupSync(GROUP.id);
   const { write } = useGroupWrites(GROUP.id);
   const written = shallowRef(false);
 
@@ -88,7 +87,7 @@ const GroupProbe = defineComponent(function GroupProbe() {
       h("p", { "data-test": "names" }, view.value?.participants.map(({ name }) => name).join(", ") ?? "none"),
       h("button", { "data-test": "rename", onClick: renameAnn }, "rename"),
       h("p", { "data-test": "written" }, String(written.value)),
-      h("p", { "data-test": "syncing" }, String(syncing.value)),
+      h("p", { "data-test": "sync-status" }, asyncStatus.value),
     ]);
 });
 
@@ -222,7 +221,7 @@ describe("useLocalGroup", () => {
     const { wrapper } = await mountAppAt(GroupProbe, database);
     // The synchronization of the opening would send the write itself, and leave that of the write waiting behind it.
     await vi.waitFor(() => {
-      expect(wrapper.get('[data-test="syncing"]').text()).toBe("false");
+      expect(wrapper.get('[data-test="sync-status"]').text()).toBe("idle");
     });
     await wrapper.get('[data-test="rename"]').trigger("click");
     await started.promise;
