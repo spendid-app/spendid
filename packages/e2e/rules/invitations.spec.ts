@@ -1,5 +1,6 @@
 import { Api } from "../support/api";
 import { registerConfirmed, signOut, submitSignIn, submitSignUp } from "../support/auth-screens";
+import { INVITATION_REQUESTS } from "../support/config";
 import { linkMailedTo, mailsTo } from "../support/mails";
 import { confirm, dialog, field, groupHeading, joinChoice, participantRow, visitGroup } from "../support/screens";
 import { expect, newAccount, participantId, prepareGroup, test } from "../support/test";
@@ -16,6 +17,18 @@ test("a link that is unknown or malformed says so and leads to the overview", as
 
   await page.getByRole("link", { name: text("states.toOverview") }).click();
   await expect(page.getByText(text("home.emptyTitle"))).toBeVisible();
+});
+
+test("an invitation that could not be read is read again", async ({ alice, newPerson }) => {
+  const group = await prepareGroup(alice, { title: "Lisbon" });
+  const { page } = await newPerson("Bob");
+
+  await page.route(INVITATION_REQUESTS, async (route) => await route.abort());
+  await page.goto(`/join/${group.invitationToken}`);
+  await expect(page.getByText(text("states.errorTitle"))).toBeVisible();
+  await page.unroute(INVITATION_REQUESTS);
+  await page.getByRole("button", { name: text("states.retry") }).click();
+  await expect(joinChoice(page, "Bob")).toBeVisible();
 });
 
 test("the owner regenerates the link, and the former one no longer works", async ({ alice, newPerson }) => {

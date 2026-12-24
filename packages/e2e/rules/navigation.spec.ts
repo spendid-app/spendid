@@ -1,6 +1,14 @@
 import type { Page } from "playwright/test";
 import { LAPTOP_WINDOW, UNKNOWN_ID } from "../support/config";
-import { dialog, editOpenExpense, expenseRow, openExpenseForm, openSection, visitGroup } from "../support/screens";
+import {
+  dialog,
+  editOpenExpense,
+  expenseRow,
+  openExpenseForm,
+  openSection,
+  stateHeading,
+  visitGroup,
+} from "../support/screens";
 import type { GroupSection } from "../support/screens";
 import { expect, prepareDinner, test } from "../support/test";
 import { text } from "../support/text";
@@ -51,19 +59,18 @@ test("a laptop shows one section at a time, under tabs", async ({ alice }) => {
   await expectSection(page, "participants");
 });
 
-test("an address that does not exist leads somewhere", async ({ alice }) => {
-  const { page } = alice;
-
+test("a visitor reads that an address does not exist, without having to sign in", async ({ page }) => {
   await page.goto("/there-is-nothing-here");
-  await expect(page.getByRole("link").or(page.getByRole("button")).first()).toBeVisible();
+  await expect(stateHeading(page, text("notFound.title"))).toBeVisible();
+  await expect(page).toHaveURL(/\/there-is-nothing-here$/u);
 });
 
-test("an unknown section of a group leads somewhere", async ({ alice }) => {
+test("an unknown section of a group says that the page does not exist", async ({ alice }) => {
   const { page } = alice;
   const { group } = await prepareDinner(alice);
 
   await page.goto(`/groups/${group.id}/nothing`);
-  await expect(page.getByRole("link").or(page.getByRole("button")).first()).toBeVisible();
+  await expect(stateHeading(page, text("notFound.title"))).toBeVisible();
 });
 
 test("a group that does not exist says it is not available", async ({ alice }) => {

@@ -42,5 +42,11 @@ export const NEW_PASSWORD = "another long password";
 /** Identifier that no group and no expense has. */
 export const UNKNOWN_ID = "01a2a4df-0000-7000-8000-000000000000";
 
+/** Requests that read or change one group. */
+export const GROUP_REQUESTS = "**/v1/groups/*/**";
+
+/** Requests that read an invitation or accept it. */
+export const INVITATION_REQUESTS = "**/v1/invitations/**";
+
 /** How long a person holds the button of a mouse, during which the page may move what is under it. */
 export const PRESS_MS = 90;

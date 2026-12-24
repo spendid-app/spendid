@@ -37,6 +37,18 @@ export async function choose(page: Page, select: Locator, option: string | RegEx
   await page.getByRole("option", { name: option, exact: typeof option === "string" }).click();
 }
 
+/** Goes to the overview from a screen that shows nothing else, and waits for one of the groups. */
+export async function leaveToOverview(page: Page, title: string): Promise<void> {
+  await page.getByRole("link", { name: text("states.toOverview") }).click();
+  await expect(page).toHaveURL(/\/$/u);
+  await expect(page.getByRole("main").getByRole("link", { name: title })).toBeVisible();
+}
+
+/** Title of a screen that says why it shows nothing else. */
+export function stateHeading(page: Page, title: string): Locator {
+  return page.getByRole("heading", { level: 1, name: title, exact: true });
+}
+
 /** Title of the group on screen. */
 export function groupHeading(page: Page, title: string): Locator {
   return page.getByRole("heading", { level: 1, name: title, exact: true });

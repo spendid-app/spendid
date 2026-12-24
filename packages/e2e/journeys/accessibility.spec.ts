@@ -1,8 +1,8 @@
 import type { Page } from "playwright/test";
 import { expectAccessible, expectReadable } from "../support/accessibility";
 import { registerUnconfirmed } from "../support/auth-screens";
-import { TIMEOUTS_MS, UNKNOWN_ID } from "../support/config";
-import { dialog, isPhone, visitGroup } from "../support/screens";
+import { GROUP_REQUESTS, INVITATION_REQUESTS, TIMEOUTS_MS, UNKNOWN_ID } from "../support/config";
+import { dialog, isPhone, stateHeading, visitGroup } from "../support/screens";
 import type { GroupSection } from "../support/screens";
 import { expect, participantId, prepareGroup, test } from "../support/test";
 import type { Person, PreparedGroup } from "../support/test";
@@ -191,6 +191,31 @@ const MEMBER_SCREENS: readonly Screen<Content>[] = [
     open: async (page) => {
       await visitGroup(page, UNKNOWN_ID);
       await expect(page.getByText(text("sync.gone"))).toBeVisible();
+    },
+  },
+  {
+    name: "an address that does not exist",
+    open: async (page) => {
+      await page.goto("/there-is-nothing-here");
+      await expect(stateHeading(page, text("notFound.title"))).toBeVisible();
+    },
+  },
+  {
+    name: "an invitation that fails to load",
+    open: async (page) => {
+      await page.route(INVITATION_REQUESTS, async (route) => await route.abort());
+      await page.goto("/join/unknown");
+      await expect(stateHeading(page, text("states.errorTitle"))).toBeVisible();
+      await page.unroute(INVITATION_REQUESTS);
+    },
+  },
+  {
+    name: "a group that fails to load",
+    open: async (page) => {
+      await page.route(GROUP_REQUESTS, async (route) => await route.abort());
+      await visitGroup(page, UNKNOWN_ID);
+      await expect(stateHeading(page, text("states.errorTitle"))).toBeVisible();
+      await page.unroute(GROUP_REQUESTS);
     },
   },
 ];
