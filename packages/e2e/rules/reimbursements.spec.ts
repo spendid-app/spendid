@@ -99,6 +99,8 @@ test("a reimbursement is edited as one, and its deletion brings the debt back", 
   await expect(balanceRow(page, "Bob")).toContainText("-€20.00");
   await page.getByRole("link", { name: title }).click();
   await deleteOpenExpense(page);
+  // The dialog closes before the deletion is written: loading the page again too early would lose it.
+  await expect(expenseRow(page, title)).toHaveCount(0);
   await visitGroup(page, group.id, "balance");
   await expect(balanceRow(page, "Bob")).toContainText("-€30.00");
 });
