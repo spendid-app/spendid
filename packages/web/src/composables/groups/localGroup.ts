@@ -53,7 +53,9 @@ export function useLocalGroup(groupId: MaybeRefOrGetter<string>): ComputedRef<Lo
 }
 
 /**
- * Synchronizes a group while a screen shows it: when it opens, when the window gets the focus again and after a write.
+ * Synchronizes a group while a screen shows it.
+ *
+ * It does so when the screen opens, when the window gets the focus again, when the network comes back and after a write.
  *
  * A failure reaches the error handler of every query; the screens keep showing the local copy. A group found gone is
  * read again in the list of groups, which still holds it until then, so that the sidebar and the overview drop it.
@@ -83,6 +85,10 @@ export function useGroupSync(groupId: MaybeRefOrGetter<string>): UseQueryReturn<
       key: groupSyncKey(id),
       query: async (): Promise<SyncOutcome> => await synchronize(id),
       staleTime: GROUP_SYNC_STALE_MS,
+      /* A plain refresh joins the synchronization in flight, which may be failing for lack of a network. */
+      refetchOnReconnect: "always",
+      /* The server may be back without the browser having seen the network change. */
+      refetchOnWindowFocus: "always",
     };
   });
 }

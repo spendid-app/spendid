@@ -72,7 +72,7 @@ async function loadedDatabase(): Promise<LocalDatabase> {
 /** A page that lists the participants of the group from its local copy, and renames Ann on demand. */
 const GroupProbe = defineComponent(function GroupProbe() {
   const view = useLocalGroup(GROUP.id);
-  useGroupSync(GROUP.id);
+  const { asyncStatus } = useGroupSync(GROUP.id);
   const { write } = useGroupWrites(GROUP.id);
   const written = shallowRef(false);
 
@@ -87,6 +87,7 @@ const GroupProbe = defineComponent(function GroupProbe() {
       h("p", { "data-test": "names" }, view.value?.participants.map(({ name }) => name).join(", ") ?? "none"),
       h("button", { "data-test": "rename", onClick: renameAnn }, "rename"),
       h("p", { "data-test": "written" }, String(written.value)),
+      h("p", { "data-test": "sync-status" }, asyncStatus.value),
     ]);
 });
 
@@ -193,6 +194,46 @@ describe("useLocalGroup", () => {
 
     await vi.waitFor(() => {
       expect(wrapper.get('[data-test="names"]').text()).toBe("Annie");
+    });
+  });
+
+  test.each<[string, () => void]>([
+    ["the network comes back", (): boolean => window.dispatchEvent(new Event("online"))],
+    ["the window gets the focus back", (): boolean => document.dispatchEvent(new Event("visibilitychange"))],
+  ])("sends a write when %s while a synchronization is still failing", async (_case, trigger) => {
+    const database = await loadedDatabase();
+    const started = Promise.withResolvers<void>();
+    const failed = Promise.withResolvers<void>();
+    server.use(
+      http.post(
+        `${GROUP_URL}/mutations`,
+        async () => {
+          started.resolve();
+          await failed.promise;
+
+          return HttpResponse.error();
+        },
+        { once: true },
+      ),
+      http.post(`${GROUP_URL}/mutations`, async ({ request }) => {
+        const [mutation] = await batchOf(request);
+
+        return HttpResponse.json({ results: [applied(mutation?.mutationId ?? "", 2, 3)] });
+      }),
+    );
+    const { wrapper } = await mountAppAt(GroupProbe, database);
+    // The synchronization of the opening would send the write itself, and leave that of the write waiting behind it.
+    await vi.waitFor(() => {
+      expect(wrapper.get('[data-test="sync-status"]').text()).toBe("idle");
+    });
+    await wrapper.get('[data-test="rename"]').trigger("click");
+    await started.promise;
+
+    trigger();
+    failed.resolve();
+
+    await vi.waitFor(async () => {
+      expect(await database.outbox.toArray()).toMatchObject([{ state: "acked" }]);
     });
   });
 });
