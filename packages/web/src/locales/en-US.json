@@ -293,6 +293,11 @@
     "errorDescription": "Check your connection, then try again.",
     "retry": "Try again"
   },
+  "notFound": {
+    "title": "This page does not exist",
+    "description": "Check the address: it may be incomplete or misspelled.",
+    "toOverview": "Go to the overview"
+  },
   "auth": {
     "noAccount": "No account yet? Sign up",
     "haveAccount": "Already have an account? Sign in",

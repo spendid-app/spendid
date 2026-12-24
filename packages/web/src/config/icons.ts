@@ -90,6 +90,7 @@ export const appIcons = {
   error: "i-tabler-alert-circle",
   retry: "i-tabler-refresh",
   groupGone: "i-tabler-users-minus",
+  pageNotFound: "i-tabler-map-off",
   syncRefused: "i-tabler-alert-triangle",
   /** Another member changed an expense while the user was editing it. */
   expenseChanged: "i-tabler-alert-triangle",
