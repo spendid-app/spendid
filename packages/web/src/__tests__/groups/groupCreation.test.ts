@@ -25,7 +25,7 @@ import {
   WIDTHS,
 } from "../support/shell";
 import { applied, batchOf, changesPage, changesQueryOf, participantChange, snapshotPage } from "../support/sync";
-import { screen } from "../support/screen";
+import { screen, submit } from "../support/screen";
 
 const server = useMockedApi();
 useCleanBrowser();
@@ -227,11 +227,6 @@ async function pickIcon(query: string, character: string, name: string): Promise
 /** The button that removes a participant from the form, by the place of its row. */
 function removeButton(index: number): DOMWrapper<Element> | undefined {
   return screen().findAll('[data-test="remove-participant"]')[index];
-}
-
-async function submit(): Promise<void> {
-  await screen().get("form").trigger("submit");
-  await flushPromises();
 }
 
 async function untilGroupOpens(wrapper: VueWrapper, groupId: string): Promise<void> {

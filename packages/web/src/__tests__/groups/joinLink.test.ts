@@ -1,7 +1,7 @@
 import type { InvitationPreview } from "@spendid/client";
 import { flushPromises, type VueWrapper } from "@vue/test-utils";
 import { http, HttpResponse } from "msw";
-import { afterEach, describe, expect, test, vi } from "vitest";
+import { describe, expect, test, vi } from "vitest";
 import { createMemoryHistory } from "vue-router";
 import { readInvitationLink } from "../../components/join/invitationLink";
 import enUS from "../../locales/en-US.json";
@@ -14,9 +14,6 @@ import { screen } from "../support/screen";
 
 const server = useMockedApi();
 useCleanBrowser();
-afterEach(() => {
-  vi.restoreAllMocks();
-});
 
 const TOKEN = "s3cret-invitation_token";
 const ORIGIN = window.location.origin;

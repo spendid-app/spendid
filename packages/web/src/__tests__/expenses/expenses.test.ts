@@ -23,7 +23,6 @@ const server = useMockedApi();
 useCleanBrowser();
 afterEach(() => {
   vi.useRealTimers();
-  vi.restoreAllMocks();
 });
 
 const EXPENSES_PATH = `/groups/${TRIP.id}/expenses`;

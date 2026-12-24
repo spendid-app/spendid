@@ -30,9 +30,9 @@ export async function fill(wrapper: VueWrapper, fields: Record<string, string>):
   );
 }
 
-/** Sends the only form of a page. */
-export async function submit(wrapper: VueWrapper): Promise<void> {
-  await wrapper.get("form").trigger("submit");
+/** Sends the only form of a page, or of the whole document for one that a dialog holds. */
+export async function submit(page: VueWrapper | DOMWrapper<HTMLElement> = screen()): Promise<void> {
+  await page.get("form").trigger("submit");
   await flushPromises();
 }
 

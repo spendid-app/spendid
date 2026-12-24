@@ -1,4 +1,4 @@
-import type { Change, Expense, Group, MemberProfile, Membership, Participant } from "@spendid/client";
+import type { Change, Group, MemberProfile, Membership, Participant } from "@spendid/client";
 import { flushPromises, type DOMWrapper, type VueWrapper } from "@vue/test-utils";
 import { http, HttpResponse } from "msw";
 import { afterEach, describe, expect, test, vi } from "vitest";
@@ -22,7 +22,7 @@ import { applied, changesPage, entryIdOf, rejected } from "../support/sync";
 import { clearToasts, toastText, untilToastOf } from "../support/toasts";
 import { comeBackToWindow } from "../support/browser";
 import { confirmDialog, itemLabelled, openMenu, screen } from "../support/screen";
-import { serveMutations, TRIP, TRIP_URL, tripDatabase } from "../support/trip";
+import { serveMutations, TRIP, TRIP_URL, tripDatabase, type TripContent } from "../support/trip";
 
 const server = useMockedApi();
 useCleanBrowser();
@@ -39,14 +39,13 @@ const ANA_AND_BEN = expenseOf(1, {
   ],
 });
 
-/** A local copy that holds the group, as its owner or a member reads it. */
-async function databaseWith(
-  group: Group = TRIP,
-  expenses: Expense[] = [ANA_AND_BEN],
-  participants: Participant[] = [ANA, BEN, CHLOE, DAN],
-  memberships?: Membership[],
-): Promise<LocalDatabase> {
-  return await tripDatabase(server, { group, expenses, participants, memberships });
+/** A local copy of the group with four participants, Dan archived, and an expense of Ana and Ben, unless told otherwise. */
+async function databaseWith(content: TripContent = {}): Promise<LocalDatabase> {
+  return await tripDatabase(server, {
+    expenses: [ANA_AND_BEN],
+    participants: [ANA, BEN, CHLOE, DAN],
+    ...content,
+  });
 }
 
 /** Address of the photo of Ana's account. */
@@ -416,7 +415,7 @@ describe("participants of a group", () => {
 
 describe("archiving and deleting a participant", () => {
   test("refuses to delete a participant used by an expense, and archives it instead", async () => {
-    const database = await databaseWith(TRIP, [expenseOf(1)]);
+    const database = await databaseWith({ expenses: [expenseOf(1)] });
     const sent = serveMutations(server, (mutation) => applied(mutation.mutationId, 2, 2));
     await openParticipants(database);
 
@@ -483,7 +482,7 @@ describe("archiving and deleting a participant", () => {
 
   test("asks for another name to reactivate a participant whose name is taken", async () => {
     const danAgain: Participant = { ...CHLOE, name: "dan" };
-    const database = await databaseWith(TRIP, [ANA_AND_BEN], [ANA, BEN, danAgain, DAN]);
+    const database = await databaseWith({ participants: [ANA, BEN, danAgain, DAN] });
     const sent = serveMutations(server, (mutation) => applied(mutation.mutationId, 2, 2));
     await openParticipants(database);
 
@@ -572,7 +571,7 @@ describe("being a participant or none", () => {
   });
 
   test("becomes a participant without an account, online", async () => {
-    const database = await databaseWith(TRIP, [], [ANA, BEN, CHLOE, DAN], ANA_WITHOUT_PARTICIPANT);
+    const database = await databaseWith({ expenses: [], memberships: ANA_WITHOUT_PARTICIPANT });
     const bodies: unknown[] = [];
     server.use(
       http.put(`${TRIP_URL}/members/me/participant`, async ({ request }) => {
@@ -594,7 +593,7 @@ describe("being a participant or none", () => {
     ["an archived participant", "Dan"],
     ["one that has an account", "Ben"],
   ])("does not offer to become %s", async (_case, name) => {
-    await openParticipants(await databaseWith(TRIP, [], [ANA, BEN, CHLOE, DAN], ANA_WITHOUT_PARTICIPANT));
+    await openParticipants(await databaseWith({ expenses: [], memberships: ANA_WITHOUT_PARTICIPANT }));
 
     expect(await actionsOn(name)).not.toContain(enUS.participants.link);
   });
@@ -610,7 +609,7 @@ describe("being a participant or none", () => {
       { userId: ANA_USER, participantId: ANA.id, role: "owner" },
       { userId: CHLOE_USER, participantId: null, role: "member" },
     ];
-    const database = await databaseWith(TRIP, [], undefined, memberships);
+    const database = await databaseWith({ expenses: [], memberships });
     const removals: string[] = [];
     serveMemberProfiles([ANA_PROFILE, { ...CHLOE_PROFILE, participantId: null }]);
     server.use(
@@ -679,7 +678,7 @@ describe("actions of the owner", () => {
   });
 
   test("a member removes no account, and unlinks none but their own", async () => {
-    await openParticipants(await databaseWith(MEMBER_VIEW));
+    await openParticipants(await databaseWith({ group: MEMBER_VIEW }));
 
     expect(rowOf("Ana").find('[data-test="participant-actions"]').exists()).toBe(false);
 
@@ -718,7 +717,6 @@ describe("inviting to a group", () => {
   const MEMBER_VIEW: Group = { ...TRIP, userId: BEN_USER, role: "member", participantId: BEN.id };
 
   afterEach(() => {
-    vi.restoreAllMocks();
     vi.unstubAllGlobals();
 
     for (const member of stubbed.splice(0)) {
@@ -757,7 +755,7 @@ describe("inviting to a group", () => {
   });
 
   test("every member reads the link and its QR code, and does not regenerate it", async () => {
-    await openInvite(await databaseWith(MEMBER_VIEW));
+    await openInvite(await databaseWith({ group: MEMBER_VIEW }));
 
     const link = screen().get<HTMLInputElement>('[data-test="invitation-link"]').element.value;
 

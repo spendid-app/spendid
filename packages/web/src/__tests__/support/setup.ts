@@ -3,9 +3,6 @@ import { vi } from "vitest";
 /** How long `vi.waitFor` and `vi.waitUntil` wait at most, in milliseconds. */
 const WAIT_TIMEOUT_MS = 5000;
 
-/** How long a test may last, in milliseconds: several waits in a row, on a loaded machine. */
-const TEST_TIMEOUT_MS = 20_000;
-
 /** An observer that never reports anything, for the browser APIs that jsdom lacks and a carousel needs. */
 class SilentObserver {
   observe(): void {}
@@ -52,4 +49,3 @@ function withTimeout(options: Parameters<typeof waitFor>[1]): Parameters<typeof 
 
 vi.waitFor = (callback, options) => waitFor(callback, withTimeout(options));
 vi.waitUntil = (callback, options) => waitUntil(callback, withTimeout(options));
-vi.setConfig({ testTimeout: TEST_TIMEOUT_MS });

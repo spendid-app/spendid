@@ -5,17 +5,22 @@ import { defineComponent, h, type Component } from "vue";
 import { useExpenseAuthors } from "../../composables/expenses/expenseAuthors";
 import type { LocalGroupView } from "../../sync/projection";
 import { API_URL, mountAppAt, useMockedApi } from "../support/api";
-import { ANA, ANA_USER, ANA_WITHOUT_PARTICIPANT, BEN, BEN_USER, CHLOE, expenseOf, tripIn } from "../support/expenses";
+import {
+  ANA,
+  ANA_USER,
+  ANA_WITHOUT_PARTICIPANT,
+  BEN,
+  CHLOE,
+  expenseOf,
+  MEMBERSHIPS,
+  tripIn,
+} from "../support/expenses";
 import { shellHandlers, useCleanBrowser } from "../support/shell";
 
 const server = useMockedApi();
 useCleanBrowser();
 
 const GROUP = tripIn("EUR");
-const MEMBERSHIPS: Membership[] = [
-  { userId: ANA_USER, participantId: ANA.id, role: "owner" },
-  { userId: BEN_USER, participantId: BEN.id, role: "member" },
-];
 
 /** Added by the account of Ben, and never edited. */
 const DINNER = expenseOf(1);

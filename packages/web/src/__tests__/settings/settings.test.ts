@@ -9,7 +9,7 @@ import type { LocalDatabase } from "../../sync/database";
 import { readGroupView } from "../../sync/projection";
 import { writeChange } from "../../sync/write";
 import { API_URL, errorResponse, serverInfo, useMockedApi } from "../support/api";
-import { ANA, ANA_USER, BEN, BEN_USER, CHLOE_USER, expenseOf, RESTAURANT, tripEntities } from "../support/expenses";
+import { ANA, ANA_USER, BEN, BEN_USER, CHLOE_USER, expenseOf, MEMBERSHIPS, RESTAURANT } from "../support/expenses";
 import { listItem, mountShellAt, setWindowWidth, untilGroupShown, useCleanBrowser, WIDTHS } from "../support/shell";
 import { applied, changesPage, entryIdOf, rejected } from "../support/sync";
 import { goOffline } from "../support/browser";
@@ -22,7 +22,6 @@ useCleanBrowser();
 const MEMBER_VIEW: Group = { ...TRIP, userId: BEN_USER, role: "member", participantId: BEN.id };
 const SETTINGS_PATH = `/groups/${TRIP.id}/settings`;
 const TEXTS = enUS.settings;
-const MEMBERSHIPS = tripEntities([]).memberships ?? [];
 const OWNER_ALONE = MEMBERSHIPS.filter(({ role }) => role === "owner");
 
 /** A local copy that holds the group, which the list of groups has too. */

@@ -299,9 +299,6 @@ describe("profile photo", () => {
       callback(new Blob(["framed"], { type: "image/png" }));
     });
   });
-  afterEach(() => {
-    vi.restoreAllMocks();
-  });
 
   test("is previewed, and sent only once saved", async () => {
     const received = servePhoto();
@@ -852,11 +849,11 @@ describe("deletion of the account", () => {
 
   test("cannot be asked for offline", async () => {
     await openAccount();
-    await goOffline();
+    const comeBackOnline = await goOffline();
 
     await press("delete-account");
 
     expect(screen().find('[role="dialog"]').exists()).toBe(false);
-    window.dispatchEvent(new Event("online"));
+    await comeBackOnline();
   });
 });

@@ -20,10 +20,7 @@ import { PAGE_ALERT, clearToasts, toastElements, untilToastOf } from "../support
 const server = useMockedApi();
 
 enableAutoUnmount(afterEach);
-afterEach(() => {
-  clearToasts();
-  vi.restoreAllMocks();
-});
+afterEach(clearToasts);
 
 const GROUPS_URL = `${API_URL}/groups`;
 

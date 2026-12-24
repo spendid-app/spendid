@@ -19,7 +19,7 @@ export const CHLOE_USER = idOf("bbbb", 3);
 
 export const RESTAURANT: Category = { id: idOf("cccc", 1), name: "Restaurant", icon: "🍽️", position: 0, rev: 1 };
 
-const MEMBERSHIPS: Membership[] = [
+export const MEMBERSHIPS: Membership[] = [
   { userId: ANA_USER, participantId: ANA.id, role: "owner" },
   { userId: BEN_USER, participantId: BEN.id, role: "member" },
 ];
