@@ -18,7 +18,6 @@ import { emptyLocalDatabase } from "../support/localDatabase";
 import { passwordToggleOf } from "../support/password";
 import {
   ITALY,
-  listItem,
   mountShellAt,
   PROFILE,
   SEVERAL_REQUESTS_WAIT,
@@ -797,16 +796,13 @@ describe("password", () => {
   test("hides what is behind its dialog, even when opened before the page and the settings are read", async () => {
     setWindowWidth(WIDTHS.large);
     const answered = Promise.withResolvers<void>();
+    // A handler that returns nothing leaves the answer to the next one.
     server.use(
       http.get(PROFILE_URL, async () => {
         await answered.promise;
-
-        return HttpResponse.json(PROFILE);
       }),
       http.get(`${API_URL}/groups`, async () => {
         await answered.promise;
-
-        return HttpResponse.json({ items: [listItem(ITALY, "0")], nextCursor: null });
       }),
       ...shellHandlers(),
     );
