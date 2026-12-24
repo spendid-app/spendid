@@ -199,7 +199,7 @@
                 color="error"
                 variant="solid"
                 size="lg"
-                class="absolute start-[14.6%] bottom-[14.6%] -translate-x-1/2 translate-y-1/2 rounded-full hover:bg-[color:color-mix(in_oklab,var(--ui-error),black_15%)] active:bg-[color:color-mix(in_oklab,var(--ui-error),black_15%)]"
+                class="absolute start-[14.6%] bottom-[14.6%] -translate-x-1/2 translate-y-1/2 rounded-full"
                 data-test="remove-photo"
                 @click="dropPhoto"
               />
