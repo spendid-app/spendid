@@ -35,7 +35,7 @@
 </script>
 
 <template>
-  <!-- Checked on submit only: an error shown as the field loses the focus would move the button being clicked. -->
+  <!-- Checked on submit only: the field opens empty, and leaving it to copy the link elsewhere is no mistake yet. -->
   <UForm :schema="schema" :state="state" :validate-on="[]" class="flex flex-col gap-4" @submit="submit">
     <p :id="descriptionId" class="text-sm text-muted">{{ t("joinLink.description") }}</p>
     <UFormField name="link" :label="t('joinLink.link')">

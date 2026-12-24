@@ -14,6 +14,7 @@ import TooltipButton from "../../components/TooltipButton.vue";
 import enUS from "../../locales/en-US.json";
 import { ROUTE_NAMES } from "../../router/names";
 import { API_URL, errorResponse, useMockedApi } from "../support/api";
+import { typeThenPress, typeThenTap } from "../support/press";
 import {
   ITALY,
   mountShellAt,
@@ -285,6 +286,17 @@ async function loseLink(received: Received): Promise<VueWrapper> {
   return wrapper;
 }
 
+/** Types a name already taken, then presses or taps the button that adds a participant, without a click yet. */
+async function leaveTakenNameBy(typeThenLeave: typeof typeThenPress): Promise<void> {
+  await mountForm(groupServer({ creations: [], batches: [] }));
+  await addParticipants([""]);
+  await typeThenLeave(
+    screen().get<HTMLInputElement>('input[name="participants.1.name"]'),
+    "ana",
+    screen().get('[data-test="add-participant"]'),
+  );
+}
+
 describe("creating a group", () => {
   test("creates the group under an identifier of the client, sends its participants through the outbox, and opens it", async () => {
     const received: Received = { creations: [], batches: [] };
@@ -312,6 +324,53 @@ describe("creating a group", () => {
       { id: expect.stringMatching(UUID_V7), name: "Ben" },
       { id: expect.stringMatching(UUID_V7), name: "Chloé" },
     ]);
+  });
+
+  describe("when a press takes the focus away from a name already taken", () => {
+    const taken = enUS.groupForm.errors.nameTaken.replace("{name}", "ana");
+
+    test("shows the error once the click is over, for the button not to move under the pointer", async () => {
+      await leaveTakenNameBy(typeThenPress);
+      expect(screen().text()).not.toContain(taken);
+
+      await screen().get('[data-test="add-participant"]').trigger("click");
+
+      await vi.waitFor(() => {
+        expect(screen().text()).toContain(taken);
+      });
+      expect(screen().findAll('[data-test="participant"]')).toHaveLength(3);
+    });
+
+    test.each(["mouseup", "click"])("shows no error before the %s of a finger, lifted before it", async (end) => {
+      await leaveTakenNameBy(typeThenTap);
+      expect(screen().text()).not.toContain(taken);
+
+      await screen().get('[data-test="add-participant"]').trigger(end);
+
+      await vi.waitFor(() => {
+        expect(screen().text()).toContain(taken);
+      });
+    });
+
+    test("shows no error while a key held since before the press repeats", async () => {
+      await leaveTakenNameBy(typeThenPress);
+
+      document.body.dispatchEvent(new KeyboardEvent("keydown", { bubbles: true, repeat: true }));
+      await flushPromises();
+
+      expect(screen().text()).not.toContain(taken);
+    });
+
+    test.each(["pointerup", "pointercancel", "keydown"])("shows the error after a %s without a click", async (end) => {
+      await leaveTakenNameBy(typeThenPress);
+      expect(screen().text()).not.toContain(taken);
+
+      await screen().trigger(end);
+
+      await vi.waitFor(() => {
+        expect(screen().text()).toContain(taken);
+      });
+    });
   });
 
   test("shows the errors of the form and sends nothing", async () => {
