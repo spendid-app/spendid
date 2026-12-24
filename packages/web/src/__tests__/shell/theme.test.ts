@@ -1,6 +1,7 @@
 import UButton from "@nuxt/ui/components/Button.vue";
 import { mount } from "@vue/test-utils";
 import { describe, expect, test } from "vitest";
+import mainStylesheet from "../../assets/css/main.css?raw";
 import { uiColorsStylesheet } from "../../build/uiColors";
 import { uiColors, uiTones } from "../../config/theme";
 import { blend, contrast, darken, parseColor } from "../support/contrast";
@@ -49,6 +50,15 @@ function colorReader(theme: "light" | "dark"): (color: string) => Rgb {
   return read;
 }
 
+/** Reads the tone of the amounts of a balance: the stylesheet declares that of the light theme, then of the dark one. */
+function amountTone(side: "owed" | "owe", theme: "light" | "dark"): Rgb {
+  const [light, dark, ...others] = [...mainStylesheet.matchAll(new RegExp(`--color-${side}: ([^;]+);`, "g"))];
+
+  expect(others).toEqual([]);
+
+  return parseColor((theme === "light" ? light : dark)?.[1] ?? "");
+}
+
 /** Reads from the classes of a button the share, in percent, that a pattern finds once. */
 function shareOf(color: "primary" | "error" | "warning", variant: "solid" | "link" | "ghost", pattern: RegExp): number {
   const classes = mount(UButton, { props: { color, variant, label: "Save" } }).classes();
@@ -94,6 +104,16 @@ describe.each(THEMES)("colors of the $theme theme", ({ theme, page, elevated, in
     expect(contrast(color, read(page))).toBeGreaterThanOrEqual(READABLE);
     expect(contrast(color, read(elevated))).toBeGreaterThanOrEqual(READABLE);
   });
+
+  test.each(["owed", "owe"] as const)(
+    "an amount in the tone %s can be read on the page and on a pressed row",
+    (side) => {
+      const color = amountTone(side, theme);
+
+      expect(contrast(color, read(page))).toBeGreaterThanOrEqual(READABLE);
+      expect(contrast(color, read(elevated))).toBeGreaterThanOrEqual(READABLE);
+    },
+  );
 
   test.each(["primary", "error"] as const)("a %s button can be read under the pointer", (name) => {
     const color = read(`--ui-${name}`);

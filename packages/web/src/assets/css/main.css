@@ -5,12 +5,13 @@
  * Colors of the balances: what I am owed and what I owe.
  *
  * Each has a tone for text and one for the fills (bars and dots). The text tones reach a contrast of 4.5 on the page
- * and the fills of 3, in both themes. Utilities: `text-owed`, `bg-owed-fill`, `text-owe`, `bg-owe-fill`.
+ * and on a pressed row, and the fills of 3, in both themes. Utilities: `text-owed`, `bg-owed-fill`, `text-owe`,
+ * `bg-owe-fill`.
  */
 @theme {
   --color-owed: #3b7a54;
   --color-owed-fill: #5a9a72;
-  --color-owe: #b25446;
+  --color-owe: #ae5144;
   --color-owe-fill: #d27a6b;
 }
 

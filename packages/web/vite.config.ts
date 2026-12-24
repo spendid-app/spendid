@@ -41,6 +41,8 @@ export default defineConfig(({ mode }) => {
     test: {
       environment: "jsdom",
       setupFiles: ["src/__tests__/support/setup.ts"],
+      // Vitest empties every stylesheet unless told otherwise: a test reads the colors of this one as text.
+      css: { include: /\/assets\/css\/main\.css\?raw$/ },
     },
   };
 });
