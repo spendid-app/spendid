@@ -47,6 +47,11 @@ function screen(): DOMWrapper<HTMLElement> {
   return new DOMWrapper(document.body);
 }
 
+/** Whether assistive technologies are kept from an element, by itself or by what holds it. */
+function isHidden({ element }: Pick<DOMWrapper<Element>, "element">): boolean {
+  return element.closest('[aria-hidden="true"]') !== null;
+}
+
 /** Replaces the parameters of a message with their values. */
 function filled(message: string, values: Record<string, string | number>): string {
   return Object.entries(values).reduce((text, [name, value]) => text.replace(`{${name}}`, String(value)), message);
@@ -786,6 +791,32 @@ describe("password", () => {
 
     await toggle.trigger("click");
     expect(shownPasswords(form)).toEqual([]);
+  });
+
+  test("hides what is behind its dialog, even when opened before the page and the settings are read", async () => {
+    setWindowWidth(WIDTHS.large);
+    const answered = Promise.withResolvers<void>();
+    // A handler that returns nothing leaves the answer to the next one.
+    server.use(
+      http.get(PROFILE_URL, async () => {
+        await answered.promise;
+      }),
+      http.get(`${API_URL}/groups`, async () => {
+        await answered.promise;
+      }),
+      ...shellHandlers(),
+    );
+    const { wrapper } = await mountShellAt("/account?tab=account");
+    await press("change-password");
+    const form = await vi.waitFor(() => screen().get('[data-test="password-form"]'));
+
+    answered.resolve();
+
+    const profile = await vi.waitFor(() => screen().get('[data-test="profile"]'));
+    const group = await vi.waitFor(() => wrapper.get(`main a[href*="${ITALY.id}"]`));
+    expect(isHidden(profile)).toBe(true);
+    expect(isHidden(group)).toBe(true);
+    expect(isHidden(form)).toBe(false);
   });
 
   test("opens an empty form after a failure", async () => {
