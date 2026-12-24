@@ -14,7 +14,7 @@ test("a link that is unknown or malformed says so and leads to the overview", as
     await expect.soft(page.getByTestId("invalid-invitation"), `Token "${token}"`).toBeVisible();
   }
 
-  await page.getByRole("link", { name: text("join.toOverview") }).click();
+  await page.getByRole("link", { name: text("states.toOverview") }).click();
   await expect(page.getByText(text("home.emptyTitle"))).toBeVisible();
 });
 
