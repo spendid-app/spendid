@@ -19,6 +19,7 @@ import {
   conflict,
   entryIdOf,
   participantChange,
+  possibleDuplicate,
   rejected,
   snapshotPage,
   type ChangesQuery,
@@ -163,7 +164,7 @@ const THEIRS: Expense = {
 
 /** Answers every mutation as a possible duplicate of {@link THEIRS}. */
 function serveDuplicates(): void {
-  serveMutations((batch) => batch.map((mutation) => conflict(mutation.mutationId, THEIRS, "possible_duplicate")));
+  serveMutations((batch) => batch.map((mutation) => possibleDuplicate(mutation.mutationId, THEIRS, 4)));
 }
 
 describe("loading a group", () => {
@@ -826,7 +827,7 @@ describe("refusals", () => {
     const database = await loadedDatabase();
     await writeChange(database, GROUP.id, { type: "expense.upsert", entityId: EXPENSE_ID, expense: BACK });
     const batches = serveMutations((batch) =>
-      batch.map((mutation) => ({ ...conflict(mutation.mutationId, THEIRS, "possible_duplicate"), seq: 5 })),
+      batch.map((mutation) => possibleDuplicate(mutation.mutationId, THEIRS, 5)),
     );
     const asked = Promise.withResolvers<LocalChange | undefined>();
     const caughtUp = Promise.withResolvers<void>();
