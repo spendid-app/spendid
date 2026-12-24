@@ -1,11 +1,14 @@
 import type { Expense, ExpenseInput, Group, Mutation, MutationResult, Participant } from "@spendid/client";
 import { SplitError } from "@spendid/core";
-import { http, HttpResponse } from "msw";
-import { describe, expect, test } from "vitest";
+import { MAX_MUTATION_BATCH_BYTES, MAX_MUTATIONS_PER_BATCH } from "@spendid/shared";
+import { http, HttpResponse, type JsonBodyType } from "msw";
+import { describe, expect, onTestFinished, test, vi } from "vitest";
 import { ApiError } from "../../api/errors";
+import { GROUP_LOCK_PREFIX } from "../../config/sync";
 import type { LocalDatabase } from "../../sync/database";
 import type { LocalChange } from "../../sync/mutations";
 import type { SyncNotice } from "../../sync/notices";
+import { Outbox } from "../../sync/outbox";
 import { readGroupView, type LocalGroupView } from "../../sync/projection";
 import { synchronizeGroup, type SyncOutcome } from "../../sync/synchronize";
 import { writeChange, writeCreations } from "../../sync/write";
@@ -167,7 +170,51 @@ function serveDuplicates(): void {
   serveMutations((batch) => batch.map((mutation) => possibleDuplicate(mutation.mutationId, THEIRS, 4)));
 }
 
+/** The creation of a participant under an identifier made from a number. */
+function creationOf(number: number): LocalChange {
+  const suffix = number.toString().padStart(8, "0");
+
+  return { type: "participant.upsert", entityId: `01900000-0000-7000-8000-cccc${suffix}`, name: `Guest ${number}` };
+}
+
+/** Cursor of the second page of the snapshot, after the last participant of the first one. */
+const NEXT_PAGE = `participants:${BEN.id}`;
+
+/** Answers the snapshot in two pages, the second one with an expense, or with a failure. */
+function serveTwoPages(second: () => HttpResponse<JsonBodyType>): void {
+  server.use(
+    http.get(`${GROUP_URL}/snapshot`, ({ request }) =>
+      new URL(request.url).searchParams.get("cursor") === NEXT_PAGE
+        ? second()
+        : HttpResponse.json(snapshotPage(GROUP, 3, { participants: [ANN, BEN], nextCursor: NEXT_PAGE })),
+    ),
+  );
+}
+
 describe("loading a group", () => {
+  test("reads every page of the snapshot of a large group", async () => {
+    const database = emptyLocalDatabase();
+    const catchUps: ChangesQuery[] = [];
+    serveGroup(catchUps);
+    serveTwoPages(() => HttpResponse.json(snapshotPage(GROUP, 3, { expenses: [THEIRS] })));
+
+    await synchronize(database);
+
+    const view = await viewOf(database);
+    expect(view?.participants.map(({ name }) => name)).toEqual(["Ann", "Ben"]);
+    expect(view?.expenses.map(({ id }) => id)).toEqual([THEIRS.id]);
+    expect(catchUps).toEqual([{ since: 3, sinceEntryId: entryIdOf(3) }]);
+  });
+
+  test("shows nothing of a snapshot whose last page could not be read", async () => {
+    const database = emptyLocalDatabase();
+    serveGroup();
+    serveTwoPages(() => HttpResponse.error());
+
+    await expect(synchronize(database)).rejects.toBeInstanceOf(ApiError);
+    expect(await viewOf(database)).toBeNull();
+  });
+
   test("loads the snapshot, then catches up from its first page", async () => {
     const database = emptyLocalDatabase();
     const catchUps: ChangesQuery[] = [];
@@ -388,6 +435,59 @@ describe("sending the outbox", () => {
     ]);
   });
 
+  test("sends more changes than a batch may hold in several batches, in their order", async () => {
+    const database = await loadedDatabase();
+    const creations = Array.from({ length: MAX_MUTATIONS_PER_BATCH + 1 }, (_, index) => creationOf(index));
+    await writeCreations(database, GROUP.id, creations);
+    const batches = serveMutations((batch) => batch.map((mutation) => applied(mutation.mutationId, 1, 4)));
+
+    await synchronize(database);
+
+    expect(batches.map((batch) => batch.length)).toEqual([MAX_MUTATIONS_PER_BATCH, 1]);
+    expect(batches.flat()).toMatchObject(creations);
+  });
+
+  test("ends a batch before its size in bytes goes over what the server accepts", () => {
+    const outbox = new Outbox(GROUP.id, []);
+    /* Two of them fit when their characters are counted, but not their bytes. */
+    const description = "é".repeat(MAX_MUTATION_BATCH_BYTES * 0.3);
+
+    for (const entityId of [EXPENSE_ID, OTHER_EXPENSE_ID]) {
+      outbox.queue(
+        { type: "expense.upsert", entityId, expense: { ...TAXI, description } },
+        { mutationId: entityId, createdAt: THEIRS.createdAt, knownRev: undefined, lastSeq: 3 },
+      );
+    }
+
+    expect(outbox.takeBatch().map(({ mutationId }) => mutationId)).toEqual([EXPENSE_ID]);
+    expect(outbox.takeBatch().map(({ mutationId }) => mutationId)).toEqual([OTHER_EXPENSE_ID]);
+  });
+
+  test("sends a change made while a batch is on its way after it, on the revision of its answer", async () => {
+    const database = await loadedDatabase();
+    await writeChange(database, GROUP.id, rename(ANN, "Anna"));
+    const batches: Mutation[][] = [];
+    server.use(
+      http.post(`${GROUP_URL}/mutations`, async ({ request }) => {
+        const batch = await batchOf(request);
+        batches.push(batch);
+
+        if (batches.length === 1) {
+          await writeChange(database, GROUP.id, rename(ANN, "Annie"));
+        }
+
+        const rev = batches.length + 1;
+
+        return HttpResponse.json({ results: batch.map(({ mutationId }) => applied(mutationId, rev, rev + 2)) });
+      }),
+    );
+
+    await synchronize(database);
+
+    expect(batches).toMatchObject([[{ name: "Anna", baseRev: 1 }], [{ name: "Annie", baseRev: 2 }]]);
+    expect(await participantNames(database)).toEqual(["Annie", "Ben"]);
+  });
+
   test("sends a batch again under the same identifiers after a network failure", async () => {
     const database = await loadedDatabase();
     const mutationId = await writeChange(database, GROUP.id, rename(ANN, "Anna"));
@@ -511,6 +611,40 @@ describe("sending the outbox", () => {
     serveGroup([], changesPage(4, [participantChange(4, { ...ANN, name: "Anna", rev: 2 })]));
 
     await Promise.all([synchronize(database), synchronize(database)]);
+
+    expect(batches).toHaveLength(1);
+  });
+
+  test("waits for another tab that synchronizes the group", async () => {
+    const database = await loadedDatabase();
+    await writeChange(database, GROUP.id, rename(ANN, "Anna"));
+    const batches = serveMutations((batch) => batch.map((mutation) => applied(mutation.mutationId, 2, 4)));
+    const released = Promise.withResolvers<void>();
+    const asked: string[] = [];
+    /* jsdom has no lock manager: this one gives the lock once the other tab releases it. */
+    Object.defineProperty(navigator, "locks", {
+      configurable: true,
+      value: {
+        request: async (name: string, task: () => Promise<unknown>): Promise<unknown> => {
+          asked.push(name);
+          await released.promise;
+
+          return await task();
+        },
+      },
+    });
+    onTestFinished(() => {
+      Reflect.deleteProperty(navigator, "locks");
+    });
+
+    const synchronization = synchronize(database);
+    await vi.waitFor(() => {
+      expect(asked).toEqual([`${GROUP_LOCK_PREFIX}${GROUP.id}`]);
+    });
+    expect(await database.outbox.toArray()).toMatchObject([{ state: "pending", attempts: 0 }]);
+
+    released.resolve();
+    await synchronization;
 
     expect(batches).toHaveLength(1);
   });
