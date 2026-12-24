@@ -180,7 +180,7 @@ describe("join dialog", () => {
     const join = wrapper.get('[data-test="sidebar-join-group"]');
 
     expect(wrapper.get('[data-test="sidebar-create-group"]').attributes("href")).toBe("/groups/new");
-    expect(join.attributes("aria-label")).toBe(enUS.home.join);
+    expect(join.attributes("aria-label") ?? join.text()).toBe(enUS.home.join);
     await join.trigger("click");
 
     await untilDialogShown();

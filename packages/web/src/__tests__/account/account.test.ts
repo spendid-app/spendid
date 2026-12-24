@@ -323,6 +323,14 @@ describe("profile photo", () => {
     vi.restoreAllMocks();
   });
 
+  test("is added with a button that hides the initials it shows, as its name does not hold them", async () => {
+    await openAccount();
+    const button = screen().get('[data-test="add-photo"]');
+
+    expect(button.attributes("aria-label")).toBe(TEXTS.addPhoto);
+    expect(button.get('[aria-hidden="true"]').text()).toBe("A");
+  });
+
   test("is previewed, and sent only once saved", async () => {
     const received = servePhoto();
     await openAccount();
@@ -700,6 +708,15 @@ function servePassword(answer: () => HttpResponse<JsonBodyType>): unknown[] {
 }
 
 describe("password", () => {
+  test("is changed with a button named by its text and described by what it changes", async () => {
+    await openAccount();
+    const button = screen().get('[data-test="change-password"]');
+
+    expect(button.text()).toBe(TEXTS.changePassword);
+    expect(button.attributes("aria-label")).toBeUndefined();
+    expect(button.attributes("aria-description")).toBe(enUS.auth.fields.password);
+  });
+
   test("changes, and says that the other devices are signed out before and after", async () => {
     const received = servePassword(() => HttpResponse.json({ token: "token" }));
     await openAccount();
@@ -910,7 +927,9 @@ describe("deletion of the account", () => {
     await press("delete-account");
 
     expect(screen().find('[role="dialog"]').exists()).toBe(false);
-    expect(screen().get('[data-test="delete-account"]').attributes("aria-label")).toBe(enUS.settings.offline);
+    const button = screen().get('[data-test="delete-account"]');
+    expect(button.attributes("aria-label")).toBeUndefined();
+    expect(button.attributes("aria-description")).toBe(enUS.settings.offline);
     vi.restoreAllMocks();
     window.dispatchEvent(new Event("online"));
   });

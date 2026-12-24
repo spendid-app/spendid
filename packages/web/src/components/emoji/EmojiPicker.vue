@@ -71,12 +71,16 @@
     <TooltipButton
       :tooltip="tooltip"
       :icon="emoji === '' ? appIcons.emojiPick : undefined"
-      :label="emoji === '' ? undefined : emoji"
       color="neutral"
       variant="outline"
       class="min-w-10 shrink-0 justify-center"
       data-test="emoji-picker"
-    />
+    >
+      <!-- Hidden, as the tooltip names the emoji with words. -->
+      <template v-if="emoji !== ''" #default>
+        <span aria-hidden="true">{{ emoji }}</span>
+      </template>
+    </TooltipButton>
     <template #content>
       <EmojiPanel :removable="emoji !== ''" @pick="choose" @remove="choose('')" />
     </template>

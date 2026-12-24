@@ -124,6 +124,19 @@ describe("overview", () => {
     expect(tableTitles(wrapper)).toEqual(["🍕Italy trip", "FFlatshare"]);
   });
 
+  test("names the table of the groups and the one of the archived groups", async () => {
+    useGroups([ITALY_ITEM, OLD_TRIP_ITEM]);
+    const wrapper = await mountOverview();
+    const toggle = wrapper.findAll("main button").find((button) => button.text() === "Archived groups (1)");
+    await toggle?.trigger("click");
+
+    await vi.waitFor(() => {
+      const names = wrapper.findAll("main table").map((table) => table.find("caption").text());
+
+      expect(names).toEqual([enUS.home.groups, enUS.home.archivedGroups]);
+    });
+  });
+
   test("shows a dash for my balance in a group where I am no participant, here and in the sidebar", async () => {
     useGroups([TEAM_ITEM]);
     const wrapper = await mountOverview();

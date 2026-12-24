@@ -221,7 +221,7 @@ async function pickIcon(query: string, character: string, name: string): Promise
   });
   await screen().get('input[data-test="emoji-search"]').setValue(query);
   await screen().get(`[data-test="emoji"][aria-label="${name}"]`).trigger("click");
-  expect(screen().get('[data-test="emoji-picker"]').text()).toBe(character);
+  expect(screen().get('[data-test="emoji-picker"] [aria-hidden="true"]').text()).toBe(character);
   await vi.waitFor(() => {
     expect(screen().get('[data-test="emoji-picker"]').attributes("aria-label")).toBe(`Icon (${name})`);
   });

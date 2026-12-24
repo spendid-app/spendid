@@ -1,5 +1,6 @@
 <script setup lang="ts">
   import type { DropdownMenuItem } from "@nuxt/ui";
+  import UAvatar from "@nuxt/ui/components/Avatar.vue";
   import UButton from "@nuxt/ui/components/Button.vue";
   import UDropdownMenu from "@nuxt/ui/components/DropdownMenu.vue";
   import UTooltip from "@nuxt/ui/components/Tooltip.vue";
@@ -76,15 +77,22 @@
         data-account-menu
         color="neutral"
         variant="ghost"
-        :avatar="{ src: photoUrl, alt: displayName, icon: displayName === undefined ? appIcons.account : undefined }"
-        :aria-label="t('nav.account')"
+        :aria-label="compact ? t('nav.account') : undefined"
         :block="!compact"
-        :ui="{
-          base: [compact ? 'h-10 px-2' : 'h-14 justify-start gap-3 px-2', open && 'bg-elevated'],
-          leadingAvatarSize: compact ? 'xs' : 'md',
-        }"
+        :ui="{ base: [compact ? 'h-10 px-2' : 'h-14 justify-start gap-3 px-2', open && 'bg-elevated'] }"
         @contextmenu.prevent="open = true"
       >
+        <!-- Hidden, as its initials or its photo would repeat the name beside it. -->
+        <template #leading>
+          <UAvatar
+            :src="photoUrl"
+            :alt="displayName"
+            :icon="displayName === undefined ? appIcons.account : undefined"
+            :size="compact ? 'xs' : 'md'"
+            class="shrink-0"
+            aria-hidden="true"
+          />
+        </template>
         <template v-if="!compact" #default>
           <span class="flex min-w-0 flex-col text-start">
             <span class="truncate">{{ displayName ?? t("nav.account") }}</span>

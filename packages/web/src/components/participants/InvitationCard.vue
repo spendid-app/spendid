@@ -111,7 +111,7 @@
         <UButton
           :icon="copied ? appIcons.copied : appIcons.copyLink"
           :label="copied ? t('invitation.copied') : t('invitation.copy')"
-          :aria-label="t('invitation.copyLink')"
+          :aria-label="copied ? undefined : t('invitation.copyLink')"
           class="flex-1 justify-center"
           data-test="copy-invitation"
           @click="copyLink"

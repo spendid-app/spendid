@@ -654,7 +654,7 @@ describe("sign-out", () => {
     server.use(authRoute(AUTH_ROUTES.signOut, () => HttpResponse.json({ success: true }), received));
     const wrapper = await mountAt("/");
 
-    await wrapper.get(`button[aria-label="${enUS.nav.account}"]`).trigger("keydown", { key: "Enter" });
+    await wrapper.get("[data-account-menu]").trigger("keydown", { key: "Enter" });
     const item = await vi.waitUntil(() =>
       [...document.querySelectorAll<HTMLElement>('[role="menuitem"]')].find((element) =>
         element.textContent.includes(enUS.nav.signOut),
@@ -675,7 +675,7 @@ describe("sign-out", () => {
     await database.groups.put({ id: ITALY.id, group: ITALY, lastSeq: 0, lastEntryId: null });
     const { wrapper } = await mountShellAt("/", undefined, database);
 
-    await wrapper.get(`button[aria-label="${enUS.nav.account}"]`).trigger("keydown", { key: "Enter" });
+    await wrapper.get("[data-account-menu]").trigger("keydown", { key: "Enter" });
     const item = await vi.waitUntil(() =>
       [...document.querySelectorAll<HTMLElement>('[role="menuitem"]')].find((element) =>
         element.textContent.includes(enUS.nav.signOut),
@@ -705,7 +705,7 @@ describe("sign-out", () => {
       detail: null,
     });
 
-    await wrapper.get(`button[aria-label="${enUS.nav.account}"]`).trigger("keydown", { key: "Enter" });
+    await wrapper.get("[data-account-menu]").trigger("keydown", { key: "Enter" });
     const item = await vi.waitUntil(() =>
       [...document.querySelectorAll<HTMLElement>('[role="menuitem"]')].find((element) =>
         element.textContent.includes(enUS.nav.signOut),
@@ -722,7 +722,7 @@ describe("sign-out", () => {
     server.use(http.post(`${AUTH_URL}${AUTH_ROUTES.signOut}`, () => HttpResponse.error()));
     const wrapper = await mountAt("/");
 
-    await wrapper.get(`button[aria-label="${enUS.nav.account}"]`).trigger("keydown", { key: "Enter" });
+    await wrapper.get("[data-account-menu]").trigger("keydown", { key: "Enter" });
     const item = await vi.waitUntil(() =>
       [...document.querySelectorAll<HTMLElement>('[role="menuitem"]')].find((element) =>
         element.textContent.includes(enUS.nav.signOut),
