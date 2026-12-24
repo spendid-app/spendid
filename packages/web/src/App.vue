@@ -1,10 +1,12 @@
 <script setup lang="ts">
   import UApp from "@nuxt/ui/components/App.vue";
+  import UTheme from "@nuxt/ui/components/Theme.vue";
   import { en, fr } from "@nuxt/ui/locale";
   import { computed, watchEffect } from "vue";
   import { useI18n } from "vue-i18n";
   import { RouterView } from "vue-router";
   import ApiErrorAlert from "./components/ApiErrorAlert.vue";
+  import { usePressEnd } from "./composables/shell/pressEnd";
   import type { AppLocale } from "./config/i18n";
   import { TOAST_POSITION } from "./config/toasts";
   import { usePreferencesStore } from "./stores/preferences";
@@ -21,14 +23,28 @@
   });
 
   const uiLocale = computed(() => UI_LOCALES[preferences.locale]);
+
+  const pressEnd = usePressEnd();
+
+  /** Finds no error: every form waits for this before its schema checks a field, and so before an error moves it. */
+  async function waitForPressEnd(): Promise<[]> {
+    await pressEnd();
+
+    return [];
+  }
+
+  /** What every form of the application does unless it says otherwise. */
+  const componentDefaults = { form: { validate: waitForPressEnd } };
 </script>
 
 <template>
-  <UApp :locale="uiLocale" :toaster="{ position: TOAST_POSITION }">
-    <!-- One column for the alert and the page: the shell takes the height that the alert leaves in the window. -->
-    <div class="flex min-h-dvh flex-col has-[[data-layout]]:h-dvh">
-      <ApiErrorAlert class="shrink-0" />
-      <RouterView />
-    </div>
-  </UApp>
+  <UTheme :props="componentDefaults">
+    <UApp :locale="uiLocale" :toaster="{ position: TOAST_POSITION }">
+      <!-- One column for the alert and the page: the shell takes the height that the alert leaves in the window. -->
+      <div class="flex min-h-dvh flex-col has-[[data-layout]]:h-dvh">
+        <ApiErrorAlert class="shrink-0" />
+        <RouterView />
+      </div>
+    </UApp>
+  </UTheme>
 </template>

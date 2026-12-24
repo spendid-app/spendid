@@ -20,6 +20,7 @@ import {
   reimbursementOf,
 } from "../support/expenses";
 import { emptyLocalDatabase } from "../support/localDatabase";
+import { typeThenPress } from "../support/press";
 import {
   mountShellAt,
   setWindowWidth,
@@ -240,6 +241,24 @@ describe("adding an expense", () => {
     await rowInput("Amount of Ben").setValue("60");
 
     expect(screen().get('[data-test="shares-issue"]').text()).toBe("The amounts exceed the total by €10.00.");
+  });
+
+  test("shows an invalid weight once the click that left it is over", async () => {
+    await openTrip(NEW_PATH);
+    await field("title").setValue("Hotel");
+    await field("amount").setValue("100");
+    await choose("split-method", enUS.expenseForm.methods.shares);
+    const weight = rowInput(enUS.expenseForm.weightOf.replace("{name}", ANA.name));
+    const errors = (): number => screen().findAll('[data-slot="error"]').length;
+
+    await typeThenPress(weight, "0", screen().get('[data-test="share-row"]'));
+    expect(errors()).toBe(0);
+
+    await check("share-row", CHLOE.name);
+
+    await vi.waitFor(() => {
+      expect(errors()).toBe(1);
+    });
   });
 
   test("shows while typing what the percentages leave to split", async () => {
