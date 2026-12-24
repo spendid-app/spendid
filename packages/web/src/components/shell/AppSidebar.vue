@@ -32,7 +32,7 @@
    * Items are 2.5rem high, their icons and avatars 1.5rem wide and centred in the rail.
    */
   const MENU_UI = {
-    link: "h-10 gap-2 px-2 data-active:before:bg-primary/15",
+    link: "h-10 gap-2 px-2 data-active:before:bg-primary/10",
     linkLeadingIcon: "size-6",
     linkLeadingAvatarSize: "xs",
   } as const;

@@ -1,5 +1,6 @@
 import tailwindColors from "tailwindcss/colors";
 import type { Plugin } from "vite";
+import type { UiColorName, UiThemeTones, UiTone } from "../config/theme.ts";
 
 /** Import of the stylesheet of the colors, written at build time. */
 const UI_COLORS_STYLESHEET = "virtual:ui-colors.css";
@@ -15,12 +16,11 @@ const NO_OP_PLUGIN = "export default { install() {} };";
 
 const SHADES = [50, 100, 200, 300, 400, 500, 600, 700, 800, 900, 950] as const;
 
-/** Shade of each semantic color in the light theme, and in the dark one. */
-const LIGHT_SHADE = 500;
-const DARK_SHADE = 400;
-
 /** Semantic colors by name, each to its Tailwind palette. */
-type UiColors = Readonly<Record<string, string>>;
+type UiColors = Readonly<Record<UiColorName, string>>;
+
+/** Tones of the colors in each theme. */
+type UiTones = Readonly<Record<"light" | "dark", UiThemeTones>>;
 
 const palettes: Readonly<Record<string, unknown>> = tailwindColors;
 
@@ -46,8 +46,16 @@ function shadeDeclarations(name: string, palette: string): string[] {
   );
 }
 
-function semanticDeclarations(names: readonly string[], shade: number): string[] {
-  return names.map((name) => `--ui-${name}: var(--ui-color-${name}-${shade});`);
+/** A shade is read from the palette of the color; any other tone is a CSS color, written as it is. */
+function toneValue(name: string, tone: UiTone): string {
+  return typeof tone === "number" ? `var(--ui-color-${name}-${tone})` : tone;
+}
+
+function toneDeclarations({ accents, texts }: UiThemeTones): string[] {
+  return [
+    ...Object.entries(accents).map(([name, tone]) => `--ui-${name}: ${toneValue(name, tone)};`),
+    ...Object.entries(texts).map(([name, tone]) => `--ui-text-${name}: ${toneValue("neutral", tone)};`),
+  ];
 }
 
 function block(selector: string, declarations: readonly string[]): string {
@@ -58,24 +66,22 @@ function block(selector: string, declarations: readonly string[]): string {
  * Writes the stylesheet of the semantic colors, the one that Nuxt UI otherwise injects at run time.
  *
  * Each color gets its eleven shades, from the variable of its Tailwind palette with the value of the palette as a
- * fallback, and a main shade for the light and the dark theme. `neutral` has no main shade, as in Nuxt UI.
+ * fallback. The tones of the themes come out of any layer, to win over the text tones of Nuxt UI.
  *
  * @param colors - Tailwind palette of each semantic color.
- * @returns The stylesheet, in the `theme` layer of Tailwind.
+ * @param tones - Tones of the colors and of the secondary texts in each theme.
+ * @returns The stylesheet, its shades in the `theme` layer of Tailwind.
  */
-function uiColorsStylesheet(colors: UiColors): string {
-  const entries = Object.entries(colors);
-  const accents = entries.map(([name]) => name).filter((name) => name !== "neutral");
-
+export function uiColorsStylesheet(colors: UiColors, tones: UiTones): string {
   return [
     "@layer theme {",
     block(
       ":root, :host",
-      entries.flatMap(([name, palette]) => shadeDeclarations(name, palette)),
+      Object.entries(colors).flatMap(([name, palette]) => shadeDeclarations(name, palette)),
     ),
-    block(":root, :host, .light", semanticDeclarations(accents, LIGHT_SHADE)),
-    block(".dark", semanticDeclarations(accents, DARK_SHADE)),
     "}",
+    block(":root, :host, .light", toneDeclarations(tones.light)),
+    block(".dark", toneDeclarations(tones.dark)),
     "",
   ].join("\n");
 }
@@ -87,8 +93,9 @@ function uiColorsStylesheet(colors: UiColors): string {
  * one that does nothing, and the application imports {@link UI_COLORS_STYLESHEET} instead.
  *
  * @param colors - Tailwind palette of each semantic color, the same that Nuxt UI is given.
+ * @param tones - Tones of the colors and of the secondary texts in each theme.
  */
-export function uiColorsPlugin(colors: UiColors): Plugin {
+export function uiColorsPlugin(colors: UiColors, tones: UiTones): Plugin {
   return {
     name: "spendid:ui-colors",
     enforce: "pre",
@@ -97,7 +104,7 @@ export function uiColorsPlugin(colors: UiColors): Plugin {
     },
     load(id): string | undefined {
       if (id === RESOLVED_STYLESHEET) {
-        return uiColorsStylesheet(colors);
+        return uiColorsStylesheet(colors, tones);
       }
 
       return RUNTIME_COLORS_PLUGIN.test(id.replaceAll("\\", "/")) ? NO_OP_PLUGIN : undefined;

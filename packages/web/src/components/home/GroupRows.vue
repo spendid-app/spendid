@@ -123,9 +123,6 @@
     return entry === null ? undefined : lastActivitySentence(entry, { currency, locale: locale.value, t });
   }
 
-  /** The warning color of the archive action, darkened on a light background where the default yellow cannot be read. */
-  const WARNING_TONE = "[--ui-warning:var(--ui-color-warning-700)] dark:[--ui-warning:var(--ui-color-warning-400)]";
-
   /**
    * The lines of the table stop short of its edges, and those under the rows are lighter than the other lines.
    *
@@ -149,7 +146,6 @@
         label: group.archived ? t("home.restore") : t("home.archive"),
         icon: group.archived ? appIcons.restore : appIcons.archive,
         color: group.archived ? "neutral" : "warning",
-        class: group.archived ? undefined : WARNING_TONE,
         onSelect: () => void changeArchived(group, !group.archived),
       },
     ];
@@ -430,7 +426,6 @@
             :color="row.original.archived ? 'neutral' : 'warning'"
             variant="ghost"
             class="hidden xl:inline-flex"
-            :class="row.original.archived ? undefined : WARNING_TONE"
             @click="row.original.toggleArchived()"
           />
           <TooltipButton
@@ -441,7 +436,6 @@
             :color="row.original.archived ? 'neutral' : 'warning'"
             variant="ghost"
             class="hidden lg:inline-flex xl:hidden"
-            :class="row.original.archived ? undefined : WARNING_TONE"
             @click="row.original.toggleArchived()"
           />
           <UDropdownMenu :items="row.original.actions" :content="{ align: 'end' }">

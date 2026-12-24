@@ -118,7 +118,7 @@
                 class="flex min-w-0 items-center justify-center gap-1.5 rounded-md text-sm font-medium focus-visible:outline-3 focus-visible:outline-primary/50"
                 :class="[
                   collapsed ? 'size-10' : 'h-9 flex-auto px-1.5',
-                  name === tab ? 'bg-primary/15 text-primary' : 'text-muted hover:bg-elevated hover:text-highlighted',
+                  name === tab ? 'bg-primary/10 text-primary' : 'text-muted hover:bg-elevated hover:text-highlighted',
                 ]"
                 @click="onTabClick(navigate, $event)"
               >
