@@ -449,8 +449,10 @@ describe("archiving and deleting a participant", () => {
     const actions = await actionsOn("Ben");
 
     expect(actions).toContain(enUS.participants.removeAccount);
-    expect(actions).not.toContain(enUS.participants.delete);
-    expect(actions.some((action) => action.startsWith(enUS.participants.archive))).toBe(false);
+    /* The text of an item goes on with its hint, such as why it is disabled. */
+    for (const label of [enUS.participants.archive, enUS.participants.delete]) {
+      expect(actions.filter((action) => action.startsWith(label))).toEqual([]);
+    }
   });
 
   test("shows the refusal of the server when an expense came to use the deleted participant", async () => {

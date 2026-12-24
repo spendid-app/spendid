@@ -90,9 +90,14 @@ describe("usePressEnd", () => {
     expect(press.isOver()).toBe(true);
   });
 
-  test.each(["pointerup", "pointercancel", "contextmenu"])("ends after a %s without a click", async (release) => {
+  test.each([
+    ["pointerup", "pointerdown"],
+    ["pointercancel", "pointerdown"],
+    ["contextmenu", "pointerdown"],
+    ["mouseup", "mousedown"],
+  ])("ends after a %s without a click", async (release, start) => {
     const press = followPresses();
-    await tell(pointer("pointerdown"));
+    await tell(pointer(start));
     press.ask();
     await nextTask();
     expect(press.isOver()).toBe(false);

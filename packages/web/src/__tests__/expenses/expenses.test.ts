@@ -400,6 +400,19 @@ function rowButton(wrapper: VueWrapper, title: string, action: string): Found {
 describe("buttons of an expense of the table", () => {
   const taxi = expenseOf(1, { title: "Taxi" });
 
+  test.each([
+    ["edit", `${pathOf(taxi)}/edit`],
+    ["duplicate", `${EXPENSES_PATH}/new?duplicate=${taxi.id}`],
+  ])("open the form that they name (%s)", async (action, address) => {
+    const { wrapper, router } = await openTrip(WIDTHS.normal, EXPENSES_PATH, [taxi]);
+
+    await rowButton(wrapper, "Taxi", action).trigger("click");
+
+    await vi.waitFor(() => {
+      expect(router.currentRoute.value.fullPath).toBe(address);
+    });
+  });
+
   test("asks before it deletes the expense", async () => {
     const { wrapper } = await openTrip(WIDTHS.normal, EXPENSES_PATH, [taxi]);
     const sent = serveMutations(server);

@@ -255,7 +255,10 @@ describe("categories of a group", () => {
 
     await press("delete-category");
 
-    expect(screen().text()).toContain("2 expenses");
+    /* The row of the category, behind the dialog, counts them too. */
+    await vi.waitFor(() => {
+      expect(screen().get('[role="dialog"]').text()).toContain("2 expenses");
+    });
   });
 
   test("deletes a category once confirmed, its expenses staying without one", async () => {
