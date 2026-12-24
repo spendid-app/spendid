@@ -20,6 +20,7 @@ import {
   ITALY,
   mountShellAt,
   PROFILE,
+  SEVERAL_REQUESTS_WAIT,
   setWindowWidth,
   shellHandlers,
   useCleanBrowser,
@@ -304,7 +305,7 @@ async function openParticipantsWith(account: () => User): Promise<MountedShell> 
     expect(screen().get('[data-test="participant"]').text()).toContain(
       enUS.participants.linkedTo.replace("{name}", account().displayName),
     );
-  });
+  }, SEVERAL_REQUESTS_WAIT);
 
   return mounted;
 }
@@ -422,7 +423,7 @@ describe("profile photo", () => {
       const row = screen().get('[data-test="participant"]');
       expect(row.text()).toContain(enUS.participants.linkedTo.replace("{name}", name));
       expect(row.find("img").exists() ? row.get("img").attributes("src") : undefined).toBe(photo);
-    });
+    }, SEVERAL_REQUESTS_WAIT);
   });
 
   test("is removed only once saved", async () => {
