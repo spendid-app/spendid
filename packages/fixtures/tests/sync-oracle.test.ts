@@ -244,6 +244,7 @@ describe("server model", () => {
     ]);
 
     expect(statusesOf([...own, ...other, ...informed])).toEqual(["applied", "conflict:possible_duplicate", "applied"]);
+    expect(other[0]?.position).toBe(knownPosition + 2);
   });
 
   test("requires a reset below min_valid_seq and when a restore took the last row of a client away", () => {
@@ -389,6 +390,18 @@ describe("client model", () => {
     }
 
     expect(client.outboxStates()).toEqual([]);
+  });
+
+  test("keeps a possible duplicate on the log position of its conflict, not on the one it applied", () => {
+    const client = new ClientModel("phone", OWNER);
+
+    client.write(mutationId(1), { type: "expense.upsert", entityId: REPAYMENT, expense: repayment() });
+    client.takeBatch();
+    client.settle([{ ...resultFor(1, "conflict", null, "possible_duplicate"), position: 7 }]);
+    client.resolve(mutationId(1), "keep-mine");
+
+    expect(client.position).toBe(0);
+    expect(client.takeBatch()).toEqual([reimbursementCreation(1, REPAYMENT, 7)]);
   });
 
   test("sends the change that follows a rejected update on the same base revision", () => {

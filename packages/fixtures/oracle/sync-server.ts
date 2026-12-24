@@ -5,7 +5,7 @@ import type { ExpectedResult } from "./sync-scenario";
 /** Token of the last row the creation of the group writes, which every backup holds. */
 const SETUP_TOKEN = 0;
 
-/** A result as the server answers it, with the log position of its row for the client that acknowledges it. */
+/** A result as the server answers it, with the log position that the client acknowledges or keeps a duplicate on. */
 export type ServerResult = ExpectedResult & {
   readonly position: number | null;
 };
@@ -131,6 +131,7 @@ export class ServerModel {
       account,
       reservedNames: this.#reservedNames,
       refusedCreations,
+      lastPosition: (): number => this.position,
       appendLogRow: (): number => this.#appendLogRow(),
     };
 
