@@ -1,6 +1,5 @@
 import type { Expense } from "@spendid/client";
 import { describe, expect, test } from "vitest";
-import type { Translate } from "../../components/auth/schemas";
 import { previewShares, type ExpenseFormContext, type ExpenseFormState } from "../../components/expenses/expenseForm";
 import {
   duplicatedExpenseState,
@@ -12,10 +11,7 @@ import {
 import { expenseFormSchema } from "../../components/expenses/schemas";
 import type { LocalGroupView } from "../../sync/projection";
 import { ANA, BEN, CHLOE, DAN, expenseOf, reimbursementOf, RESTAURANT, tripIn } from "../support/expenses";
-
-/** A translator that writes the key and its parameters, so that a test reads which message a check chose. */
-const keys: Translate = (key, named) =>
-  named === undefined || Object.keys(named).length === 0 ? key : `${key} ${JSON.stringify(named)}`;
+import { errorsOf, keys } from "../support/schemas";
 
 const TODAY = "2026-12-18";
 
@@ -42,11 +38,7 @@ function form(overrides: Partial<ExpenseFormState> = {}, currency = "EUR"): Expe
 
 /** The message of each failing field, by its path, as the form shows them. */
 function errors(state: ExpenseFormState, context = contextIn("EUR")): Record<string, string> {
-  const result = expenseFormSchema(keys, context).safeParse(state);
-
-  return result.success
-    ? {}
-    : Object.fromEntries(result.error.issues.map((issue) => [issue.path.join("."), issue.message]));
+  return errorsOf(expenseFormSchema(keys, context), state);
 }
 
 function parsed(

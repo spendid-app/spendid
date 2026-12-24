@@ -1,19 +1,16 @@
 import type { Category, Expense, Group, Membership, Participant, SnapshotPage } from "@spendid/client";
+import { participantOf } from "./sync";
 
 /** A fixed identifier, distinct for each kind and number. */
 function idOf(kind: string, number: number): string {
   return `01900000-0000-7000-8000-${kind}${number.toString().padStart(8, "0")}`;
 }
 
-function participant(number: number, name: string): Participant {
-  return { id: idOf("aaaa", number), name, archived: false, linked: false, rev: 1 };
-}
-
-export const ANA: Participant = participant(1, "Ana");
-export const BEN: Participant = participant(2, "Ben");
-export const CHLOE: Participant = participant(3, "Chloé");
+export const ANA = participantOf(idOf("aaaa", 1), "Ana");
+export const BEN = participantOf(idOf("aaaa", 2), "Ben");
+export const CHLOE = participantOf(idOf("aaaa", 3), "Chloé");
 /** A participant who left the group, archived. */
-export const DAN: Participant = { ...participant(4, "Dan"), archived: true };
+export const DAN: Participant = { ...participantOf(idOf("aaaa", 4), "Dan"), archived: true };
 
 /* Accounts of Ana and Ben; Chloé has none in the group until she joins. */
 export const ANA_USER = idOf("bbbb", 1);

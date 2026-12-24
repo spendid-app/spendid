@@ -9,6 +9,31 @@ import type {
   SnapshotPage,
 } from "@spendid/client";
 
+/** An active participant without an account, as the server first writes it. */
+export function participantOf(id: string, name: string): Participant {
+  return { id, name, archived: false, linked: false, rev: 1 };
+}
+
+/** The group that the synchronization tests copy, read by one of its members. */
+export const GROUP: Group = {
+  id: "01900000-0000-7000-8000-0000000000a1",
+  userId: "01900000-0000-7000-8000-0000000000f1",
+  title: "Lisbon",
+  description: null,
+  icon: null,
+  currencyCode: "EUR",
+  role: "member",
+  archived: false,
+  participantId: "01900000-0000-7000-8000-0000000000b1",
+  invitationToken: "token",
+  changeSeq: 3,
+  rev: 1,
+};
+
+export const ANN = participantOf("01900000-0000-7000-8000-0000000000c1", "Ann");
+export const BEN = participantOf("01900000-0000-7000-8000-0000000000c2", "Ben");
+export const CHLOE = participantOf("01900000-0000-7000-8000-0000000000c3", "Chloe");
+
 /** The first and only page of the snapshot of a group, at a log number, with the given entities. */
 export function snapshotPage(group: Group, seq: number, entities: Partial<SnapshotPage> = {}): SnapshotPage {
   return {

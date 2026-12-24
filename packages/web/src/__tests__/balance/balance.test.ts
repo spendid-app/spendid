@@ -1,69 +1,22 @@
-import type { Expense, Membership, Mutation, MutationResult } from "@spendid/client";
-import { DOMWrapper, flushPromises, type VueWrapper } from "@vue/test-utils";
+import type { Expense, Mutation } from "@spendid/client";
+import { flushPromises, type DOMWrapper, type VueWrapper } from "@vue/test-utils";
 import { http, HttpResponse } from "msw";
 import { describe, expect, test, vi } from "vitest";
 import enUS from "../../locales/en-US.json";
 import type { LocalDatabase } from "../../sync/database";
 import { readGroupView } from "../../sync/projection";
 import { synchronizeGroup } from "../../sync/synchronize";
-import { API_URL, useMockedApi } from "../support/api";
-import {
-  ANA,
-  ANA_WITHOUT_PARTICIPANT,
-  BEN,
-  CHLOE,
-  expenseOf,
-  reimbursementOf,
-  tripEntities,
-  tripIn,
-} from "../support/expenses";
-import { emptyLocalDatabase } from "../support/localDatabase";
-import {
-  mountShellAt,
-  setWindowWidth,
-  shellHandlers,
-  untilGroupShown,
-  useCleanBrowser,
-  WIDTHS,
-} from "../support/shell";
-import { applied, batchOf, changesPage, participantChange, possibleDuplicate, snapshotPage } from "../support/sync";
+import { useMockedApi } from "../support/api";
+import { ANA, ANA_WITHOUT_PARTICIPANT, BEN, CHLOE, expenseOf, reimbursementOf } from "../support/expenses";
+import { mountShellAt, setWindowWidth, untilGroupShown, useCleanBrowser, WIDTHS } from "../support/shell";
+import { applied, changesPage, participantChange, possibleDuplicate } from "../support/sync";
+import { screen, type Found } from "../support/screen";
+import { serveMutations, TRIP, TRIP_URL, tripDatabase } from "../support/trip";
 
 const server = useMockedApi();
 useCleanBrowser();
 
-const GROUP = tripIn("EUR");
-const GROUP_URL = `${API_URL}/groups/${GROUP.id}`;
-const BALANCE_PATH = `/groups/${GROUP.id}/balance`;
-
-/** A local copy that holds the group with some expenses. */
-async function databaseWith(expenses: Expense[], memberships?: Membership[]): Promise<LocalDatabase> {
-  const database = emptyLocalDatabase();
-  server.use(
-    http.get(`${GROUP_URL}/snapshot`, () =>
-      HttpResponse.json(snapshotPage(GROUP, 1, tripEntities(expenses, undefined, memberships))),
-    ),
-    http.get(`${GROUP_URL}/changes`, () => HttpResponse.json(changesPage(1))),
-    ...shellHandlers(),
-  );
-  await synchronizeGroup({ database, groupId: GROUP.id, report: () => undefined });
-
-  return database;
-}
-
-/** Answers each batch of mutations, and keeps them. */
-function serveMutations(answer: (mutation: Mutation) => MutationResult): Mutation[][] {
-  const batches: Mutation[][] = [];
-  server.use(
-    http.post(`${GROUP_URL}/mutations`, async ({ request }) => {
-      const batch = await batchOf(request);
-      batches.push(batch);
-
-      return HttpResponse.json({ results: batch.map(answer) });
-    }),
-  );
-
-  return batches;
-}
+const BALANCE_PATH = `/groups/${TRIP.id}/balance`;
 
 async function openAt(width: number, path: string, database: LocalDatabase): Promise<VueWrapper> {
   setWindowWidth(width);
@@ -71,11 +24,6 @@ async function openAt(width: number, path: string, database: LocalDatabase): Pro
   await untilGroupShown(wrapper);
 
   return wrapper;
-}
-
-/** The whole document: a modal is drawn outside of the mounted application. */
-function screen(): DOMWrapper<HTMLElement> {
-  return new DOMWrapper(document.body);
 }
 
 /** The texts of an element, one word group per text node, as a reader hears them apart. */
@@ -108,7 +56,7 @@ function transfers(): string[] {
 }
 
 /** A field of the form, which a test reads and fills. */
-type FormInput = Omit<DOMWrapper<HTMLInputElement>, "exists">;
+type FormInput = Found<HTMLInputElement>;
 
 /** Opens the form of a reimbursement from the first transfer of the settlement plan, and waits for its amount. */
 async function markFirstTransfer(): Promise<FormInput> {
@@ -127,14 +75,14 @@ async function confirm(): Promise<void> {
 
 /** The reimbursements that the group shows. */
 async function reimbursementsIn(database: LocalDatabase): Promise<Expense[]> {
-  const view = await readGroupView(database, GROUP.id);
+  const view = await readGroupView(database, TRIP.id);
 
   return view?.expenses.filter(({ type }) => type === "reimbursement") ?? [];
 }
 
 describe("balance of a group", () => {
   test("shows each balance and the settlement plan", async () => {
-    await openAt(WIDTHS.phone, BALANCE_PATH, await databaseWith([expenseOf(1)]));
+    await openAt(WIDTHS.phone, BALANCE_PATH, await tripDatabase(server, { expenses: [expenseOf(1)] }));
 
     await vi.waitFor(() => {
       expect(balances()).toEqual(["Ana (me) +€60.00", "Ben -€30.00", "Chloé -€30.00"]);
@@ -144,7 +92,7 @@ describe("balance of a group", () => {
 
   test("says that balances cannot be computed when an expense does not add up", async () => {
     const unbalanced = expenseOf(1, { payers: [{ participantId: ANA.id, amountMinor: 5000 }] });
-    await openAt(WIDTHS.phone, BALANCE_PATH, await databaseWith([unbalanced]));
+    await openAt(WIDTHS.phone, BALANCE_PATH, await tripDatabase(server, { expenses: [unbalanced] }));
 
     await vi.waitFor(() => {
       expect(screen().text()).toContain(enUS.balance.unreadableTitle);
@@ -155,8 +103,8 @@ describe("balance of a group", () => {
 
 describe("marking a transfer as reimbursed", () => {
   test("prefills the amount of the transfer and records it in full", async () => {
-    const database = await databaseWith([expenseOf(1)]);
-    const batches = serveMutations((mutation) => applied(mutation.mutationId, 1, 2));
+    const database = await tripDatabase(server, { expenses: [expenseOf(1)] });
+    const sent = serveMutations(server, (mutation) => applied(mutation.mutationId, 1, 2));
     await openAt(WIDTHS.normal, BALANCE_PATH, database);
 
     const amount = await markFirstTransfer();
@@ -169,7 +117,7 @@ describe("marking a transfer as reimbursed", () => {
       expect(transfers()).toEqual(["Chloé pays Ana (me) €30.00"]);
     });
     await vi.waitFor(() => {
-      expect(batches.flat()).toMatchObject([
+      expect(sent).toMatchObject([
         {
           type: "expense.upsert",
           baseSeq: 1,
@@ -185,8 +133,8 @@ describe("marking a transfer as reimbursed", () => {
   });
 
   test("records a partial reimbursement, which leaves the rest in the settlement plan", async () => {
-    const database = await databaseWith([expenseOf(1)]);
-    serveMutations((mutation) => applied(mutation.mutationId, 1, 2));
+    const database = await tripDatabase(server, { expenses: [expenseOf(1)] });
+    serveMutations(server, (mutation) => applied(mutation.mutationId, 1, 2));
     await openAt(WIDTHS.normal, BALANCE_PATH, database);
 
     const amount = await markFirstTransfer();
@@ -200,14 +148,14 @@ describe("marking a transfer as reimbursed", () => {
   });
 
   test("follows the settlement plan while the user leaves the amount alone", async () => {
-    const database = await databaseWith([expenseOf(1)]);
+    const database = await tripDatabase(server, { expenses: [expenseOf(1)] });
     await openAt(WIDTHS.normal, BALANCE_PATH, database);
     const amount = await markFirstTransfer();
 
     const benPaidBack = reimbursementOf(9, 3000);
     const delivered = { ...participantChange(2, BEN), entity: "expense", entityId: benPaidBack.id, data: benPaidBack };
-    server.use(http.get(`${GROUP_URL}/changes`, () => HttpResponse.json(changesPage(2, [delivered]))));
-    await synchronizeGroup({ database, groupId: GROUP.id, report: () => undefined });
+    server.use(http.get(`${TRIP_URL}/changes`, () => HttpResponse.json(changesPage(2, [delivered]))));
+    await synchronizeGroup({ database, groupId: TRIP.id, report: () => undefined });
 
     await vi.waitFor(() => {
       expect(amount.element.value).toBe("");
@@ -242,7 +190,7 @@ describe("reimbursements to show", () => {
       ],
       payers: [{ participantId: ANA.id, amountMinor: 3000 }],
     });
-    await openAt(WIDTHS.normal, BALANCE_PATH, await databaseWith([anaForBen, BEN_FOR_CHLOE]));
+    await openAt(WIDTHS.normal, BALANCE_PATH, await tripDatabase(server, { expenses: [anaForBen, BEN_FOR_CHLOE] }));
 
     expect(transfers()).toHaveLength(2);
 
@@ -255,7 +203,7 @@ describe("reimbursements to show", () => {
     await openAt(
       WIDTHS.normal,
       BALANCE_PATH,
-      await databaseWith([expenseOf(1), BEN_FOR_CHLOE], ANA_WITHOUT_PARTICIPANT),
+      await tripDatabase(server, { expenses: [expenseOf(1), BEN_FOR_CHLOE], memberships: ANA_WITHOUT_PARTICIPANT }),
     );
 
     expect(transfers().length).toBeGreaterThan(0);
@@ -281,17 +229,17 @@ describe("a possible duplicate", () => {
   /** The reimbursement that Chloé recorded for Ben meanwhile. */
   const THEIRS = reimbursementOf(9, 3000);
 
-  /** What a test of a possible duplicate works on: the local copy and the batches the server received. */
+  /** What a test of a possible duplicate works on: the local copy and the changes the server received. */
   interface DuplicateSetup {
     readonly database: LocalDatabase;
-    readonly batches: Mutation[][];
+    readonly sent: Mutation[];
   }
 
   /** Marks the first transfer as reimbursed, which the server answers as a possible duplicate the first time. */
   async function recordDuplicate(): Promise<DuplicateSetup> {
-    const database = await databaseWith([expenseOf(1)]);
+    const database = await tripDatabase(server, { expenses: [expenseOf(1)] });
     let answered = 0;
-    const batches = serveMutations((mutation) => {
+    const sent = serveMutations(server, (mutation) => {
       answered += 1;
 
       return answered === 1 ? possibleDuplicate(mutation.mutationId, THEIRS, 2) : applied(mutation.mutationId, 1, 3);
@@ -303,18 +251,18 @@ describe("a possible duplicate", () => {
       expect(screen().get('[role="alert"]').text()).toContain(enUS.sync.duplicateQuestion);
     });
 
-    return { database, batches };
+    return { database, sent };
   }
 
   test("asks, and adds the reimbursement again when the user keeps it", async () => {
-    const { batches } = await recordDuplicate();
+    const { sent } = await recordDuplicate();
 
     await alertButton(enUS.sync.keepDuplicate).trigger("click");
 
     await vi.waitFor(() => {
-      expect(batches).toHaveLength(2);
+      expect(sent).toHaveLength(2);
     });
-    const [first, second] = batches.flat();
+    const [first, second] = sent;
     expect(first?.type).toBe("expense.upsert");
     expect(second).toMatchObject({
       type: "expense.upsert",
@@ -340,12 +288,12 @@ describe("a possible duplicate", () => {
   });
 
   test("leaves the reimbursement of the other member alone when the user drops theirs", async () => {
-    const { batches } = await recordDuplicate();
+    const { sent } = await recordDuplicate();
 
     await alertButton(enUS.sync.dropDuplicate).trigger("click");
     await flushPromises();
 
-    expect(batches).toHaveLength(1);
+    expect(sent).toHaveLength(1);
     expect(screen().find('[role="alert"]').exists()).toBe(false);
   });
 });

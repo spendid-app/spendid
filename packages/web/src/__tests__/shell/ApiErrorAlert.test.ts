@@ -20,7 +20,10 @@ import { PAGE_ALERT, clearToasts, toastElements, untilToastOf } from "../support
 const server = useMockedApi();
 
 enableAutoUnmount(afterEach);
-afterEach(clearToasts);
+afterEach(() => {
+  clearToasts();
+  vi.restoreAllMocks();
+});
 
 const GROUPS_URL = `${API_URL}/groups`;
 
@@ -143,7 +146,6 @@ describe("ApiErrorAlert", () => {
     expect(await alertText(wrapper)).toContain(enUS.errors.unreachable);
     const groupCalls = fetchSpy.mock.calls.filter(([url]) => url === GROUPS_URL);
     expect(groupCalls.map(([, init]) => init?.credentials)).toEqual(["include"]);
-    fetchSpy.mockRestore();
   });
 
   test("hides a failure once the user dismisses it", async () => {

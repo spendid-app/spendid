@@ -1,4 +1,4 @@
-import type { DOMWrapper, VueWrapper } from "@vue/test-utils";
+import type { VueWrapper } from "@vue/test-utils";
 import { flushPromises } from "@vue/test-utils";
 import { delay, http, HttpResponse } from "msw";
 import { describe, expect, test, vi } from "vitest";
@@ -17,6 +17,7 @@ import {
   useCleanBrowser,
 } from "../support/shell";
 import { snapshotPage } from "../support/sync";
+import { openMenu, type Found } from "../support/screen";
 
 const server = useMockedApi();
 useCleanBrowser();
@@ -31,7 +32,7 @@ function sidebar(wrapper: VueWrapper): Element | null {
 }
 
 /** The separator that resizes the sidebar. */
-function separator(wrapper: VueWrapper): Omit<DOMWrapper<Element>, "exists"> {
+function separator(wrapper: VueWrapper): Found {
   return wrapper.get(`[role="separator"][aria-label="${enUS.nav.resize}"]`);
 }
 
@@ -89,14 +90,7 @@ describe("navigation at each width", () => {
     expect(wrapper.get(`a[aria-label="${enUS.group.back}"]`).attributes("href")).toBe("/");
     const tabs = hrefsOf(wrapper.get(`nav[aria-label="${enUS.group.sections}"]`).element.querySelectorAll("a"));
 
-    const more = wrapper.get(`button[aria-label="${enUS.group.more}"]`);
-    more.element.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, button: 0, pointerType: "mouse" }));
-    await more.trigger("click");
-    const items = await vi.waitUntil(() => {
-      const found = document.querySelectorAll('[role="menuitem"]');
-
-      return found.length > 0 ? found : undefined;
-    });
+    const items = await openMenu(wrapper.get(`button[aria-label="${enUS.group.more}"]`));
 
     const reached = [...tabs, ...hrefsOf(items)];
     expect(reached).toHaveLength(GROUP_SECTIONS.length);
@@ -283,7 +277,7 @@ describe("account menu", () => {
 });
 
 /** The group panel of a large window. */
-function groupPanel(wrapper: VueWrapper): Omit<DOMWrapper<Element>, "exists"> {
+function groupPanel(wrapper: VueWrapper): Found {
   return wrapper.get(`aside[aria-label="${enUS.panel.label}"]`);
 }
 

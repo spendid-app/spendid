@@ -7,7 +7,7 @@ import {
   type MutationResult,
   type Participant,
 } from "@spendid/client";
-import { DOMWrapper, flushPromises, type VueWrapper } from "@vue/test-utils";
+import { flushPromises, type DOMWrapper, type VueWrapper } from "@vue/test-utils";
 import { http, HttpResponse, type HttpHandler } from "msw";
 import { describe, expect, test, vi } from "vitest";
 import TooltipButton from "../../components/TooltipButton.vue";
@@ -25,6 +25,7 @@ import {
   WIDTHS,
 } from "../support/shell";
 import { applied, batchOf, changesPage, changesQueryOf, participantChange, snapshotPage } from "../support/sync";
+import { screen } from "../support/screen";
 
 const server = useMockedApi();
 useCleanBrowser();
@@ -183,11 +184,6 @@ function groupServer(received: Received, failures: FirstFailures = {}): HttpHand
   ];
 }
 
-/** The whole document: the form is in a modal, which is drawn outside of the mounted application. */
-function screen(): DOMWrapper<HTMLElement> {
-  return new DOMWrapper(document.body);
-}
-
 async function mountForm(handlers: HttpHandler[]): Promise<VueWrapper> {
   setWindowWidth(WIDTHS.large);
   server.use(...handlers, ...shellHandlers());
@@ -226,6 +222,11 @@ async function pickIcon(query: string, character: string, name: string): Promise
   await vi.waitFor(() => {
     expect(screen().get('[data-test="emoji-picker"]').attributes("aria-label")).toBe(`Icon (${name})`);
   });
+}
+
+/** The button that removes a participant from the form, by the place of its row. */
+function removeButton(index: number): DOMWrapper<Element> | undefined {
+  return screen().findAll('[data-test="remove-participant"]')[index];
 }
 
 async function submit(): Promise<void> {
@@ -456,24 +457,22 @@ describe("creating a group", () => {
 
   test("removes any participant but the one marked as me, and says why it cannot", async () => {
     const wrapper = await mountForm(groupServer({ creations: [], batches: [] }));
-    const remove = (index: number): DOMWrapper<Element> | undefined =>
-      screen().findAll('[data-test="remove-participant"]')[index];
     const tooltips = (): unknown[] => wrapper.findAllComponents(TooltipButton).map((button) => button.props("tooltip"));
 
     expect(tooltips()).toContain(enUS.groupForm.removeMe);
     await addParticipants(["Ben", "Chloe"]);
 
-    await remove(0)?.trigger("click");
+    await removeButton(0)?.trigger("click");
     expect(screen().findAll('[data-test="participant"]')).toHaveLength(3);
     await vi.waitFor(() => {
       expect(screen().get('[role="tooltip"]').text()).toContain(enUS.groupForm.removeMe);
     });
 
     await screen().get('[data-test="select-me"]').trigger("click");
-    expect(remove(0)?.attributes("aria-disabled")).toBe("false");
-    expect(remove(1)?.attributes("aria-disabled")).toBe("true");
+    expect(removeButton(0)?.attributes("aria-disabled")).toBe("false");
+    expect(removeButton(1)?.attributes("aria-disabled")).toBe("true");
 
-    await remove(0)?.trigger("click");
+    await removeButton(0)?.trigger("click");
 
     const names = screen()
       .findAll<HTMLInputElement>('[data-test="participant"] input')
@@ -683,16 +682,14 @@ describe("creating a group", () => {
     });
     await router.push("/groups/new");
     await vi.waitFor(() => {
-      expect(screen().find('[data-test="create-group"]').exists()).toBe(true);
+      expect(screen().get('[data-test="create-group"]').attributes("disabled")).toBeDefined();
     });
     answer.resolve(undefined);
 
+    /* The button of the new form is loading until the creation ends, the opening of its group included. */
     await vi.waitFor(() => {
       expect(received.creations).toHaveLength(1);
       expect(screen().get('[data-test="create-group"]').attributes("disabled")).toBeUndefined();
-    });
-    await new Promise((resolve) => {
-      setTimeout(resolve, 300);
     });
     expect(router.currentRoute.value.name).toBe(ROUTE_NAMES.createGroup);
   });

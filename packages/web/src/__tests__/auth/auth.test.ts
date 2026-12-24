@@ -10,8 +10,17 @@ import { useSyncNoticeStore } from "../../stores/syncNotices";
 import { API_URL, errorResponse, serverInfo, serverInfoHandler, useMockedApi } from "../support/api";
 import { emptyLocalDatabase } from "../support/localDatabase";
 import { passwordToggleOf } from "../support/password";
-import { ITALY, mountShellAt, setWindowWidth, shellHandlers, useCleanBrowser, WIDTHS } from "../support/shell";
+import {
+  ITALY,
+  mountShellAt,
+  setWindowWidth,
+  shellHandlers,
+  untilPathIs,
+  useCleanBrowser,
+  WIDTHS,
+} from "../support/shell";
 import { PAGE_ALERT, clearToasts, toastElements, untilToastOf } from "../support/toasts";
+import { fill, pickInMenu, submit } from "../support/screen";
 
 const server = useMockedApi();
 useCleanBrowser();
@@ -59,31 +68,12 @@ async function mountAt(path: string, ...handlers: HttpHandler[]): Promise<VueWra
   return wrapper;
 }
 
-async function fill(wrapper: VueWrapper, fields: Record<string, string>): Promise<void> {
-  await Promise.all(
-    Object.entries(fields).map(async ([name, value]) => {
-      await wrapper.get(`input[name="${name}"]`).setValue(value);
-    }),
-  );
-}
-
-async function submit(wrapper: VueWrapper): Promise<void> {
-  await wrapper.get("form").trigger("submit");
-  await flushPromises();
-}
-
 async function failureText(wrapper: VueWrapper): Promise<string> {
   await vi.waitFor(() => {
     expect(wrapper.find('[data-test="auth-failure"]').exists()).toBe(true);
   });
 
   return wrapper.get('[data-test="auth-failure"]').text();
-}
-
-async function untilRouteIs(wrapper: VueWrapper, path: string): Promise<void> {
-  await vi.waitFor(() => {
-    expect(wrapper.vm.$router.currentRoute.value.fullPath).toBe(path);
-  });
 }
 
 describe("sign-in", () => {
@@ -114,7 +104,7 @@ describe("sign-in", () => {
     await fill(wrapper, { email: EMAIL, password: PASSWORD });
     await submit(wrapper);
 
-    await untilRouteIs(wrapper, "/account?tab=1");
+    await untilPathIs(wrapper, "/account?tab=1");
     expect(received).toEqual([{ email: EMAIL, password: PASSWORD }]);
     expect(wrapper.find(PAGE_ALERT).exists()).toBe(false);
   });
@@ -137,7 +127,7 @@ describe("sign-in", () => {
     await fill(wrapper, { email: EMAIL, password: PASSWORD });
     await submit(wrapper);
 
-    await untilRouteIs(wrapper, "/account");
+    await untilPathIs(wrapper, "/account");
     await vi.waitFor(() => {
       expect(toastElements()).toHaveLength(0);
     });
@@ -150,7 +140,7 @@ describe("sign-in", () => {
     await fill(wrapper, { email: EMAIL, password: PASSWORD });
     await submit(wrapper);
 
-    await untilRouteIs(wrapper, "/");
+    await untilPathIs(wrapper, "/");
   });
 
   test("sends nothing while a field is empty", async () => {
@@ -215,13 +205,7 @@ describe("footer", () => {
   test("switches the language of the screen", async () => {
     const wrapper = await mountAt("/sign-in");
 
-    await wrapper.get(`footer button[aria-label="${enUS.nav.language}"]`).trigger("keydown", { key: "Enter" });
-    const french = await vi.waitUntil(() =>
-      [...document.querySelectorAll<HTMLElement>('[role="menuitemcheckbox"]')].find((element) =>
-        element.textContent.includes(localeAutonym("fr-FR")),
-      ),
-    );
-    french.click();
+    await pickInMenu(wrapper.get(`footer button[aria-label="${enUS.nav.language}"]`), localeAutonym("fr-FR"));
 
     await vi.waitFor(() => {
       expect(document.documentElement.lang).toBe("fr-FR");
@@ -231,13 +215,7 @@ describe("footer", () => {
   test("switches the theme of the screen", async () => {
     const wrapper = await mountAt("/sign-in");
 
-    await wrapper.get(`footer button[aria-label="${enUS.nav.theme}"]`).trigger("keydown", { key: "Enter" });
-    const dark = await vi.waitUntil(() =>
-      [...document.querySelectorAll<HTMLElement>('[role="menuitemcheckbox"]')].find((element) =>
-        element.textContent.includes(enUS.nav.themes.dark),
-      ),
-    );
-    dark.click();
+    await pickInMenu(wrapper.get(`footer button[aria-label="${enUS.nav.theme}"]`), enUS.nav.themes.dark);
 
     await vi.waitFor(() => {
       expect(document.documentElement.classList.contains("dark")).toBe(true);
@@ -256,7 +234,7 @@ describe("registration modes", () => {
     await fill(wrapper, { name: "Ana", email: EMAIL, password: PASSWORD, passwordConfirmation: PASSWORD });
     await submit(wrapper);
 
-    await untilRouteIs(wrapper, "/account");
+    await untilPathIs(wrapper, "/account");
     expect(received).toEqual([{ name: "Ana", email: EMAIL, password: PASSWORD, locale: "en-US" }]);
   });
 
@@ -449,7 +427,7 @@ describe("forgotten password", () => {
     const wrapper = await mountAt("/sign-in");
 
     await wrapper.get(`a[href="/forgot-password"]`).trigger("click");
-    await untilRouteIs(wrapper, "/forgot-password");
+    await untilPathIs(wrapper, "/forgot-password");
 
     await vi.waitFor(() => {
       expect(wrapper.find('[data-test="no-emails"]').exists()).toBe(true);
@@ -523,15 +501,9 @@ describe("sign-out", () => {
     server.use(authRoute(AUTH_ROUTES.signOut, () => HttpResponse.json({ success: true }), received));
     const wrapper = await mountAt("/");
 
-    await wrapper.get("[data-account-menu]").trigger("keydown", { key: "Enter" });
-    const item = await vi.waitUntil(() =>
-      [...document.querySelectorAll<HTMLElement>('[role="menuitem"]')].find((element) =>
-        element.textContent.includes(enUS.nav.signOut),
-      ),
-    );
-    item.click();
+    await pickInMenu(wrapper.get("[data-account-menu]"), enUS.nav.signOut);
 
-    await untilRouteIs(wrapper, "/sign-in");
+    await untilPathIs(wrapper, "/sign-in");
     expect(received).toEqual([null]);
   });
 
@@ -544,13 +516,7 @@ describe("sign-out", () => {
     await database.groups.put({ id: ITALY.id, group: ITALY, lastSeq: 0, lastEntryId: null });
     const { wrapper } = await mountShellAt("/", undefined, database);
 
-    await wrapper.get("[data-account-menu]").trigger("keydown", { key: "Enter" });
-    const item = await vi.waitUntil(() =>
-      [...document.querySelectorAll<HTMLElement>('[role="menuitem"]')].find((element) =>
-        element.textContent.includes(enUS.nav.signOut),
-      ),
-    );
-    item.click();
+    await pickInMenu(wrapper.get("[data-account-menu]"), enUS.nav.signOut);
 
     await vi.waitFor(async () => {
       expect(await database.groups.count()).toBe(0);
@@ -574,13 +540,7 @@ describe("sign-out", () => {
       detail: null,
     });
 
-    await wrapper.get("[data-account-menu]").trigger("keydown", { key: "Enter" });
-    const item = await vi.waitUntil(() =>
-      [...document.querySelectorAll<HTMLElement>('[role="menuitem"]')].find((element) =>
-        element.textContent.includes(enUS.nav.signOut),
-      ),
-    );
-    item.click();
+    await pickInMenu(wrapper.get("[data-account-menu]"), enUS.nav.signOut);
 
     await vi.waitFor(() => {
       expect(notices.notices).toEqual([]);
@@ -591,13 +551,7 @@ describe("sign-out", () => {
     server.use(http.post(`${AUTH_URL}${AUTH_ROUTES.signOut}`, () => HttpResponse.error()));
     const wrapper = await mountAt("/");
 
-    await wrapper.get("[data-account-menu]").trigger("keydown", { key: "Enter" });
-    const item = await vi.waitUntil(() =>
-      [...document.querySelectorAll<HTMLElement>('[role="menuitem"]')].find((element) =>
-        element.textContent.includes(enUS.nav.signOut),
-      ),
-    );
-    item.click();
+    await pickInMenu(wrapper.get("[data-account-menu]"), enUS.nav.signOut);
 
     await vi.waitFor(() => {
       expect(wrapper.get('[role="alert"]').text()).toBe(enUS.errors.unreachable);

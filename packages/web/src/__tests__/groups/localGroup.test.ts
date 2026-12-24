@@ -1,4 +1,4 @@
-import type { Group, GroupPage, Participant } from "@spendid/client";
+import type { GroupPage } from "@spendid/client";
 import { flushPromises } from "@vue/test-utils";
 import { http, HttpResponse } from "msw";
 import { describe, expect, test, vi } from "vitest";
@@ -16,40 +16,27 @@ import { emptyLocalDatabase } from "../support/localDatabase";
 import {
   listItem,
   mountShellAt,
-  SEVERAL_REQUESTS_WAIT,
   setWindowWidth,
   shellHandlers,
   untilGroupShown,
   useCleanBrowser,
   WIDTHS,
 } from "../support/shell";
-import { applied, batchOf, changesPage, conflict, participantChange, rejected, snapshotPage } from "../support/sync";
+import {
+  ANN,
+  applied,
+  batchOf,
+  changesPage,
+  conflict,
+  GROUP,
+  participantChange,
+  rejected,
+  snapshotPage,
+} from "../support/sync";
+import { comeBackToWindow } from "../support/browser";
 
 const server = useMockedApi();
 useCleanBrowser();
-
-const GROUP: Group = {
-  id: "01900000-0000-7000-8000-0000000000a2",
-  userId: "01900000-0000-7000-8000-0000000000f1",
-  title: "Porto",
-  description: null,
-  icon: null,
-  currencyCode: "EUR",
-  role: "member",
-  archived: false,
-  participantId: "01900000-0000-7000-8000-0000000000b2",
-  invitationToken: "token",
-  changeSeq: 2,
-  rev: 1,
-};
-
-const ANN: Participant = {
-  id: "01900000-0000-7000-8000-0000000000c4",
-  name: "Ann",
-  archived: false,
-  linked: false,
-  rev: 1,
-};
 
 const GROUP_URL = `${API_URL}/groups/${GROUP.id}`;
 const GROUP_PATH = `/groups/${GROUP.id}/expenses`;
@@ -187,7 +174,7 @@ describe("useLocalGroup", () => {
       ),
     );
 
-    document.dispatchEvent(new Event("visibilitychange"));
+    comeBackToWindow();
 
     await vi.waitFor(() => {
       expect(wrapper.get('[data-test="names"]').text()).toBe("Annie");
@@ -196,7 +183,7 @@ describe("useLocalGroup", () => {
 
   test.each<[string, () => void]>([
     ["the network comes back", (): boolean => window.dispatchEvent(new Event("online"))],
-    ["the window gets the focus back", (): boolean => document.dispatchEvent(new Event("visibilitychange"))],
+    ["the window gets the focus back", comeBackToWindow],
   ])("sends a write when %s while a synchronization is still failing", async (_case, trigger) => {
     const database = await loadedDatabase();
     const started = Promise.withResolvers<void>();
@@ -323,7 +310,7 @@ describe("group screens", () => {
     const { wrapper } = await mountShellAt(GROUP_PATH, undefined, database);
     await untilGroupShown(wrapper);
 
-    expect(wrapper.get("h1").text()).toBe("Porto");
+    expect(wrapper.get("h1").text()).toBe(GROUP.title);
     await vi.waitFor(() => {
       expect(catchUps).toBe(1);
     });
@@ -385,14 +372,14 @@ describe("group screens", () => {
     const sidebar = `nav[aria-label="${enUS.nav.label}"]`;
     await vi.waitFor(() => {
       expect(wrapper.get(sidebar).text()).toContain(GROUP.title);
-    }, SEVERAL_REQUESTS_WAIT);
+    });
 
     deletion.resolve(undefined);
 
     await vi.waitFor(() => {
       expect(wrapper.text()).toContain(enUS.sync.gone);
       expect(wrapper.text()).not.toContain(GROUP.title);
-    }, SEVERAL_REQUESTS_WAIT);
+    });
     expect(listReads).toBe(2);
   });
 });

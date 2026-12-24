@@ -1,5 +1,5 @@
 import type { InvitationPreview } from "@spendid/client";
-import { DOMWrapper, flushPromises, type VueWrapper } from "@vue/test-utils";
+import { flushPromises, type VueWrapper } from "@vue/test-utils";
 import { http, HttpResponse } from "msw";
 import { afterEach, describe, expect, test, vi } from "vitest";
 import { createMemoryHistory } from "vue-router";
@@ -9,6 +9,8 @@ import { createAppRouter } from "../../router";
 import { invitationPath, ROUTE_NAMES } from "../../router/names";
 import { API_URL, useMockedApi } from "../support/api";
 import { ITALY, mountShellAt, setWindowWidth, shellHandlers, useCleanBrowser, WIDTHS } from "../support/shell";
+import { followTraces } from "../support/browser";
+import { screen } from "../support/screen";
 
 const server = useMockedApi();
 useCleanBrowser();
@@ -21,11 +23,6 @@ const ORIGIN = window.location.origin;
 const LINK = new URL(invitationPath(TOKEN), ORIGIN).href;
 
 const PREVIEW: InvitationPreview = { title: ITALY.title, participants: [] };
-
-/** The document, where the modals are drawn. */
-function screen(): DOMWrapper<HTMLElement> {
-  return new DOMWrapper(document.body);
-}
 
 /** Opens the overview, with the preview of the invitation among the answers of the server. */
 async function openOverview(width: number = WIDTHS.normal): Promise<VueWrapper> {
@@ -160,13 +157,7 @@ describe("join dialog", () => {
   });
 
   test("keeps the token out of the console, the storage of the browser and its form history", async () => {
-    const written: unknown[] = [];
-    for (const method of ["debug", "log", "info", "warn", "error"] as const) {
-      vi.spyOn(console, method).mockImplementation((...values: unknown[]) => {
-        written.push(...values.map(String));
-      });
-    }
-
+    const traces = followTraces();
     const wrapper = await openOverview();
     await openDialog(wrapper);
     expect(screen().get<HTMLInputElement>('[role="dialog"] input').attributes("autocomplete")).toBe("off");
@@ -176,7 +167,6 @@ describe("join dialog", () => {
       expect(wrapper.vm.$router.currentRoute.value.name).toBe(ROUTE_NAMES.join);
     });
 
-    expect(written.join("\n")).not.toContain(TOKEN);
-    expect(JSON.stringify([localStorage, sessionStorage])).not.toContain(TOKEN);
+    expect(traces()).not.toContain(TOKEN);
   });
 });

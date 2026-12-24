@@ -16,6 +16,7 @@ import {
   type MountedShell,
 } from "../support/shell";
 import { clearToasts, toastText, untilToastOf } from "../support/toasts";
+import { itemLabelled, menuItems, pickInMenu } from "../support/screen";
 
 const server = useMockedApi();
 useCleanBrowser();
@@ -336,7 +337,7 @@ describe("archived groups", () => {
     );
     const wrapper = await mountOverview();
 
-    await chooseAction(wrapper, "Italy trip", enUS.home.archive);
+    await pickInMenu(wrapper.get('main button[aria-label="Actions of Italy trip"]'), enUS.home.archive);
 
     await vi.waitFor(() => {
       expect(wrapper.text()).toContain("Archived groups (2)");
@@ -348,7 +349,7 @@ describe("archived groups", () => {
     await vi.waitFor(() => {
       expect(tableTitles(wrapper)).toContain("🍕Old trip");
     });
-    await chooseAction(wrapper, "Old trip", enUS.home.restore);
+    await pickInMenu(wrapper.get('main button[aria-label="Actions of Old trip"]'), enUS.home.restore);
 
     await vi.waitFor(() => {
       expect(requests).toEqual([`archive ${ITALY.id}`, `restore ${OLD_TRIP_ITEM.id}`]);
@@ -398,14 +399,10 @@ describe("context menu of a row", () => {
 
     await wrapper.get("main tbody tr").trigger("contextmenu");
 
-    const items = await vi.waitUntil(() => {
-      const found = [...document.querySelectorAll<HTMLElement>('[role="menuitem"]')];
-
-      return found.length > 0 ? found : undefined;
-    });
+    const items = await vi.waitUntil(() => (menuItems().length > 0 ? menuItems() : undefined));
     expect(items.find((item) => item.getAttribute("target") === "_blank")?.getAttribute("href")).toContain(ITALY.id);
 
-    items.find((item) => item.textContent.includes(enUS.home.archive))?.click();
+    itemLabelled(items, enUS.home.archive).click();
 
     await vi.waitFor(() => {
       expect(requests).toEqual([ITALY.id]);
@@ -664,14 +661,3 @@ describe("group list", () => {
     expect(wrapper.get("nav").text()).toContain("Group 51");
   });
 });
-
-/** Opens the menu of the actions of a group and chooses one of them. */
-async function chooseAction(wrapper: VueWrapper, group: string, action: string): Promise<void> {
-  await wrapper.get(`main button[aria-label="Actions of ${group}"]`).trigger("keydown", { key: "Enter" });
-  const item = await vi.waitUntil(() =>
-    [...document.querySelectorAll<HTMLElement>('[role="menuitem"]')].find((element) =>
-      element.textContent.includes(action),
-    ),
-  );
-  item.click();
-}

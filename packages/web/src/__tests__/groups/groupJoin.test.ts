@@ -1,7 +1,7 @@
 import type { GroupPage, InvitationPreview, Participant } from "@spendid/client";
 import { flushPromises, type VueWrapper } from "@vue/test-utils";
 import { http, HttpResponse, type HttpHandler, type JsonBodyType } from "msw";
-import { afterEach, describe, expect, test, vi } from "vitest";
+import { describe, expect, test, vi } from "vitest";
 import indexHtml from "../../../index.html?raw";
 import { AUTH_BASE_PATH } from "../../config/api";
 import enUS from "../../locales/en-US.json";
@@ -13,15 +13,16 @@ import {
   mountShellAt,
   setWindowWidth,
   shellHandlers,
+  untilPathIs,
   useCleanBrowser,
   WIDTHS,
 } from "../support/shell";
+import { followTraces } from "../support/browser";
+import { fill, submit } from "../support/screen";
+import { participantOf } from "../support/sync";
 
 const server = useMockedApi();
 useCleanBrowser();
-afterEach(() => {
-  vi.restoreAllMocks();
-});
 
 const TOKEN = "s3cret-invitation_token";
 const INVITATION_URL = `${API_URL}/invitations/${TOKEN}`;
@@ -29,12 +30,8 @@ const AUTH_URL = new URL(AUTH_BASE_PATH, window.location.origin).href;
 const GROUP_PATH = `/groups/${ITALY.id}/expenses`;
 const ACCOUNT = { name: "Chloé", email: "chloe@example.org", password: "a long enough password" };
 
-function participant(suffix: string, name: string): Participant {
-  return { id: `01900000-0000-7000-8000-0000000001${suffix}`, name, archived: false, linked: false, rev: 1 };
-}
-
-const CHLOE = participant("01", "Chloé");
-const DAVID = participant("02", "David");
+const CHLOE = participantOf("01900000-0000-7000-8000-000000000101", "Chloé");
+const DAVID = participantOf("01900000-0000-7000-8000-000000000102", "David");
 
 type Answer = () => HttpResponse<JsonBodyType>;
 
@@ -86,12 +83,6 @@ async function untilShown(wrapper: VueWrapper, selector: string): Promise<void> 
   });
 }
 
-async function untilPathIs(wrapper: VueWrapper, path: string): Promise<void> {
-  await vi.waitFor(() => {
-    expect(wrapper.vm.$router.currentRoute.value.fullPath).toBe(path);
-  });
-}
-
 async function untilRouteIs(wrapper: VueWrapper, name: string): Promise<void> {
   await vi.waitFor(() => {
     expect(wrapper.vm.$router.currentRoute.value.name).toBe(name);
@@ -107,19 +98,6 @@ function choiceNames(wrapper: VueWrapper): string[] {
 async function choose(wrapper: VueWrapper, name: string): Promise<void> {
   const index = choiceNames(wrapper).findIndex((choice) => choice.startsWith(name));
   await wrapper.findAll('[role="radio"]')[index]?.trigger("click");
-  await flushPromises();
-}
-
-async function fill(wrapper: VueWrapper, fields: Record<string, string>): Promise<void> {
-  await Promise.all(
-    Object.entries(fields).map(async ([name, value]) => {
-      await wrapper.get(`input[name="${name}"]`).setValue(value);
-    }),
-  );
-}
-
-async function submit(wrapper: VueWrapper): Promise<void> {
-  await wrapper.get("form").trigger("submit");
   await flushPromises();
 }
 
@@ -435,21 +413,14 @@ describe("visitor without a session", () => {
 
 describe("secrecy of the token", () => {
   test("writes it neither in the console nor in the storage of the browser", async () => {
-    const written: unknown[] = [];
-    for (const method of ["debug", "log", "info", "warn", "error"] as const) {
-      vi.spyOn(console, method).mockImplementation((...values: unknown[]) => {
-        written.push(...values.map(String));
-      });
-    }
-
+    const traces = followTraces();
     const wrapper = await openAt([previewHandler(), joinHandler(() => errorResponse(500, "internal_error"))]);
     await untilShown(wrapper, '[data-test="join-choices"]');
     await choose(wrapper, CHLOE.name);
     await submit(wrapper);
     await untilAlertIs(wrapper, enUS.errors.codes.internalError);
 
-    expect(written.join("\n")).not.toContain(TOKEN);
-    expect(JSON.stringify([localStorage, sessionStorage])).not.toContain(TOKEN);
+    expect(traces()).not.toContain(TOKEN);
   });
 
   test("is not sent as a referrer", () => {

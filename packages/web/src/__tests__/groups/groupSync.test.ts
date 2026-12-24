@@ -1,4 +1,4 @@
-import type { Expense, ExpenseInput, Group, Mutation, MutationResult, Participant } from "@spendid/client";
+import type { Expense, ExpenseInput, Mutation, MutationResult, Participant } from "@spendid/client";
 import { SplitError } from "@spendid/core";
 import { MAX_MUTATION_BATCH_BYTES, MAX_MUTATIONS_PER_BATCH } from "@spendid/shared";
 import { http, HttpResponse, type JsonBodyType } from "msw";
@@ -15,12 +15,16 @@ import { writeChange, writeCreations } from "../../sync/write";
 import { API_URL, errorResponse, useMockedApi } from "../support/api";
 import { emptyLocalDatabase } from "../support/localDatabase";
 import {
+  ANN,
   applied,
   batchOf,
+  BEN,
   changesPage,
   changesQueryOf,
+  CHLOE,
   conflict,
   entryIdOf,
+  GROUP,
   participantChange,
   possibleDuplicate,
   rejected,
@@ -30,36 +34,6 @@ import {
 
 const server = useMockedApi();
 
-const GROUP: Group = {
-  id: "01900000-0000-7000-8000-0000000000a1",
-  userId: "01900000-0000-7000-8000-0000000000f1",
-  title: "Lisbon",
-  description: null,
-  icon: null,
-  currencyCode: "EUR",
-  role: "member",
-  archived: false,
-  participantId: "01900000-0000-7000-8000-0000000000b1",
-  invitationToken: "token",
-  changeSeq: 3,
-  rev: 1,
-};
-
-const ANN: Participant = {
-  id: "01900000-0000-7000-8000-0000000000c1",
-  name: "Ann",
-  archived: false,
-  linked: false,
-  rev: 1,
-};
-const BEN: Participant = {
-  id: "01900000-0000-7000-8000-0000000000c2",
-  name: "Ben",
-  archived: false,
-  linked: false,
-  rev: 1,
-};
-const CHLOE_ID = "01900000-0000-7000-8000-0000000000c3";
 const EXPENSE_ID = "01900000-0000-7000-8000-0000000000d1";
 const OTHER_EXPENSE_ID = "01900000-0000-7000-8000-0000000000d2";
 const PHOTO_ID = "01900000-0000-7000-8000-0000000000f1";
@@ -346,20 +320,17 @@ describe("sending the outbox", () => {
     const database = await loadedDatabase();
     const mutationId = await writeChange(database, GROUP.id, {
       type: "participant.upsert",
-      entityId: CHLOE_ID,
+      entityId: CHLOE.id,
       name: "Chloe",
     });
 
     expect(await participantNames(database)).toEqual(["Ann", "Ben", "Chloe"]);
 
     const batches = serveMutations((batch) => batch.map((mutation) => applied(mutation.mutationId, 1, 4)));
-    serveGroup(
-      [],
-      changesPage(4, [participantChange(4, { id: CHLOE_ID, name: "Chloe", archived: false, linked: false, rev: 1 })]),
-    );
+    serveGroup([], changesPage(4, [participantChange(4, CHLOE)]));
     await synchronize(database);
 
-    expect(batches).toEqual([[{ type: "participant.upsert", entityId: CHLOE_ID, name: "Chloe", mutationId }]]);
+    expect(batches).toEqual([[{ type: "participant.upsert", entityId: CHLOE.id, name: "Chloe", mutationId }]]);
     expect(await database.outbox.count()).toBe(0);
     expect(await participantNames(database)).toEqual(["Ann", "Ben", "Chloe"]);
   });
@@ -587,7 +558,7 @@ describe("sending the outbox", () => {
 
   test("writes creations once, leaving out each entity that the copy or the outbox already holds", async () => {
     const database = await loadedDatabase();
-    const chloe: LocalChange = { type: "participant.upsert", entityId: CHLOE_ID, name: "Chloe" };
+    const chloe: LocalChange = { type: "participant.upsert", entityId: CHLOE.id, name: "Chloe" };
 
     expect(await writeCreations(database, GROUP.id, [rename(ANN, "Anna"), chloe])).toBe(1);
     expect(await writeCreations(database, GROUP.id, [chloe])).toBe(0);
@@ -599,7 +570,7 @@ describe("sending the outbox", () => {
     const database = emptyLocalDatabase();
 
     await expect(
-      writeCreations(database, GROUP.id, [{ type: "participant.upsert", entityId: CHLOE_ID, name: "Chloe" }]),
+      writeCreations(database, GROUP.id, [{ type: "participant.upsert", entityId: CHLOE.id, name: "Chloe" }]),
     ).rejects.toBeInstanceOf(Error);
     expect(await database.outbox.count()).toBe(0);
   });
@@ -650,13 +621,11 @@ describe("sending the outbox", () => {
   });
 });
 
+function createChloe(database: LocalDatabase): Promise<string> {
+  return writeChange(database, GROUP.id, { type: "participant.upsert", entityId: CHLOE.id, name: "Chloe" });
+}
+
 describe("after a restore of the server", () => {
-  const CHLOE: Participant = { id: CHLOE_ID, name: "Chloe", archived: false, linked: false, rev: 1 };
-
-  function createChloe(database: LocalDatabase): Promise<string> {
-    return writeChange(database, GROUP.id, { type: "participant.upsert", entityId: CHLOE_ID, name: "Chloe" });
-  }
-
   test("sends again an acknowledged mutation whose log number another write took", async () => {
     const database = await loadedDatabase();
     const mutationId = await createChloe(database);
@@ -1041,8 +1010,8 @@ describe("refusals", () => {
 
   test("drops the later changes of an entity whose creation was rejected, named as the change named it", async () => {
     const database = await loadedDatabase();
-    await writeChange(database, GROUP.id, { type: "participant.upsert", entityId: CHLOE_ID, name: "Ann" });
-    await writeChange(database, GROUP.id, { type: "participant.upsert", entityId: CHLOE_ID, name: "Chloe" });
+    await writeChange(database, GROUP.id, { type: "participant.upsert", entityId: CHLOE.id, name: "Ann" });
+    await writeChange(database, GROUP.id, { type: "participant.upsert", entityId: CHLOE.id, name: "Chloe" });
     const batches = serveMutations((batch) => batch.map((mutation) => rejected(mutation.mutationId, "name_taken")));
 
     const { notices } = await synchronize(database);
@@ -1091,8 +1060,8 @@ describe("a group gone for the account", () => {
   test("names each entity of the changes never sent once, a deleted one as the copy named it", async () => {
     const database = await loadedDatabase();
     await writeChange(database, GROUP.id, { type: "participant.delete", entityId: BEN.id });
-    await writeChange(database, GROUP.id, { type: "participant.upsert", entityId: CHLOE_ID, name: "Chloe" });
-    await writeChange(database, GROUP.id, { type: "participant.upsert", entityId: CHLOE_ID, name: "Chloé" });
+    await writeChange(database, GROUP.id, { type: "participant.upsert", entityId: CHLOE.id, name: "Chloe" });
+    await writeChange(database, GROUP.id, { type: "participant.upsert", entityId: CHLOE.id, name: "Chloé" });
     server.use(http.post(`${GROUP_URL}/mutations`, () => errorResponse(410, "group_deleted")));
 
     const { notices } = await synchronize(database);

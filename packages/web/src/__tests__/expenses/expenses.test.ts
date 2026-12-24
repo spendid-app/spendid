@@ -1,67 +1,35 @@
-import type { Expense, Membership, Participant } from "@spendid/client";
-import { DOMWrapper, flushPromises, type VueWrapper } from "@vue/test-utils";
+import type { Expense, Participant } from "@spendid/client";
+import { flushPromises, type VueWrapper } from "@vue/test-utils";
 import { http, HttpResponse } from "msw";
-import { describe, expect, test, vi } from "vitest";
+import { afterEach, describe, expect, test, vi } from "vitest";
 import { createWebHistory } from "vue-router";
-import { calendarDateOf } from "../../lib/dates";
 import enUS from "../../locales/en-US.json";
-import type { LocalDatabase } from "../../sync/database";
-import { synchronizeGroup } from "../../sync/synchronize";
-import { API_URL, errorResponse, useMockedApi } from "../support/api";
-import {
-  ANA,
-  BEN,
-  BEN_USER,
-  CHLOE,
-  DAN,
-  expenseOf,
-  reimbursementOf,
-  RESTAURANT,
-  tripEntities,
-  tripIn,
-} from "../support/expenses";
-import { emptyLocalDatabase } from "../support/localDatabase";
+import { errorResponse, useMockedApi } from "../support/api";
+import { ANA, BEN, BEN_USER, CHLOE, DAN, expenseOf, reimbursementOf, RESTAURANT, tripIn } from "../support/expenses";
 import {
   mountShellAt,
   setWindowWidth,
-  shellHandlers,
   untilGroupShown,
   useCleanBrowser,
   WIDTHS,
   type MountedShell,
 } from "../support/shell";
-import { applied, batchOf, changesPage, entryIdOf, snapshotPage } from "../support/sync";
+import { changesPage, entryIdOf } from "../support/sync";
+import { comeBackToWindow } from "../support/browser";
+import { menuItems, openMenu, pickInMenu, screen, type Found } from "../support/screen";
+import { serveMutations, TRIP, TRIP_URL, tripDatabase } from "../support/trip";
 
 const server = useMockedApi();
 useCleanBrowser();
+afterEach(() => {
+  vi.useRealTimers();
+  vi.restoreAllMocks();
+});
 
-const GROUP = tripIn("EUR");
-const GROUP_URL = `${API_URL}/groups/${GROUP.id}`;
-const EXPENSES_PATH = `/groups/${GROUP.id}/expenses`;
+const EXPENSES_PATH = `/groups/${TRIP.id}/expenses`;
 
 function pathOf(expense: Expense): string {
   return `${EXPENSES_PATH}/${expense.id}`;
-}
-
-/** A local copy that holds the group with some expenses. */
-async function databaseWith(
-  expenses: Expense[],
-  currencyCode = "EUR",
-  participants?: Participant[],
-  memberships?: Membership[],
-): Promise<LocalDatabase> {
-  const database = emptyLocalDatabase();
-  server.use(
-    http.get(`${GROUP_URL}/snapshot`, () =>
-      HttpResponse.json(snapshotPage(tripIn(currencyCode), 1, tripEntities(expenses, participants, memberships))),
-    ),
-    http.get(`${GROUP_URL}/changes`, () => HttpResponse.json(changesPage(1))),
-    http.get(`${GROUP_URL}/activity`, () => HttpResponse.json({ entries: [], nextBefore: null })),
-    ...shellHandlers(),
-  );
-  await synchronizeGroup({ database, groupId: GROUP.id, report: () => undefined });
-
-  return database;
 }
 
 /** Opens a page of the group, in a browser history, with some expenses in its local copy. */
@@ -73,7 +41,7 @@ async function openTrip(
   participants?: Participant[],
 ): Promise<MountedShell> {
   setWindowWidth(width);
-  const database = await databaseWith(expenses, currencyCode, participants);
+  const database = await tripDatabase(server, { group: tripIn(currencyCode), expenses, participants });
   /* An entry without the state of a router, as the first one of a tab: the previous test left its own. */
   window.history.pushState(null, "", "/");
   const mounted = await mountShellAt(path, createWebHistory(), database);
@@ -87,13 +55,8 @@ function rowTexts(wrapper: VueWrapper): string[] {
   return wrapper.findAll('[data-test="day"], [data-test="expense"]').map((row) => row.text().replace(/\s+/gu, " "));
 }
 
-/** The whole document: an expense opens in a modal, which is drawn outside of the mounted application. */
-function screen(): DOMWrapper<HTMLElement> {
-  return new DOMWrapper(document.body);
-}
-
 /** A part of the open expense, or of the page. */
-function part(name: string): Omit<DOMWrapper<Element>, "exists"> {
+function part(name: string): Found {
   return screen().get(`[data-test="${name}"]`);
 }
 
@@ -160,11 +123,11 @@ describe("list of the expenses", () => {
   });
 
   test("says which day is today and which one is yesterday", async () => {
-    const now = new Date();
-    const yesterday = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1);
+    /* Noon on the clock of the device, whatever its time zone. */
+    vi.useFakeTimers({ toFake: ["Date"], now: new Date(2026, 11, 1, 12) });
     const { wrapper } = await openTrip(WIDTHS.normal, EXPENSES_PATH, [
-      expenseOf(1, { date: calendarDateOf(now) }),
-      expenseOf(2, { date: calendarDateOf(yesterday) }),
+      expenseOf(1, { date: "2026-12-01" }),
+      expenseOf(2, { date: "2026-11-30" }),
     ]);
 
     expect(rowTexts(wrapper)[0]).toMatch(/^Today · /u);
@@ -190,7 +153,6 @@ describe("list of the expenses", () => {
     expect(rowTexts(wrapper).length).toBeGreaterThan(10);
     expect(rowTexts(wrapper).length).toBeLessThan(100);
     expect(wrapper.get("table").attributes("aria-rowcount")).toBe("1002");
-    vi.restoreAllMocks();
   });
 });
 
@@ -254,10 +216,10 @@ describe("detail of an expense", () => {
 
   test("shows the expense without an alert while the server is unreachable", async () => {
     setWindowWidth(WIDTHS.normal);
-    const database = await databaseWith([dinner]);
+    const database = await tripDatabase(server, { expenses: [dinner] });
     let reads = 0;
     server.use(
-      http.get(`${GROUP_URL}/activity`, () => {
+      http.get(`${TRIP_URL}/activity`, () => {
         reads += 1;
 
         return HttpResponse.error();
@@ -305,7 +267,7 @@ describe("detail of an expense", () => {
 });
 
 /** The button of the row of an expense that opens its menu. */
-function rowActions(wrapper: VueWrapper, title: string): Omit<DOMWrapper<Element>, "exists"> {
+function rowActions(wrapper: VueWrapper, title: string): Found {
   const row = wrapper.findAll('[data-test="expense"]').find((line) => line.text().includes(title));
 
   if (row === undefined) {
@@ -313,27 +275,6 @@ function rowActions(wrapper: VueWrapper, title: string): Omit<DOMWrapper<Element
   }
 
   return row.get('[data-test="expense-actions"]');
-}
-
-/** The items of the menu on screen, which is drawn outside of the mounted application. */
-function menuItems(): HTMLElement[] {
-  return [...document.querySelectorAll<HTMLElement>('[role="menuitem"]')];
-}
-
-/** Opens a menu with a press on its button, and waits for one of its items. */
-async function menuItem(button: Omit<DOMWrapper<Element>, "exists">, label: string): Promise<HTMLElement> {
-  button.element.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, button: 0, pointerType: "mouse" }));
-  await button.trigger("click");
-
-  return await vi.waitFor(() => {
-    const item = menuItems().find((element) => element.textContent?.includes(label));
-
-    if (item === undefined) {
-      throw new Error(`The menu has no "${label}".`);
-    }
-
-    return item;
-  });
 }
 
 /** Waits for the button that confirms a deletion. */
@@ -361,8 +302,10 @@ describe("menu of an expense of the table", () => {
 
   test("edits or duplicates the expense", async () => {
     const { wrapper } = await openTrip(WIDTHS.normal, EXPENSES_PATH, [taxi]);
-    await menuItem(rowActions(wrapper, "Taxi"), enUS.expense.edit);
-    const links = menuItems().map((item) => [item.textContent?.trim(), item.getAttribute("href")]);
+    const links = (await openMenu(rowActions(wrapper, "Taxi"))).map((item) => [
+      item.textContent?.trim(),
+      item.getAttribute("href"),
+    ]);
 
     expect(links).toEqual([
       [enUS.expense.edit, `${pathOf(taxi)}/edit`],
@@ -444,7 +387,7 @@ describe("menu of an expense card of a phone", () => {
 });
 
 /** A button of the row of an expense, which the row shows where it is wide enough. */
-function rowButton(wrapper: VueWrapper, title: string, action: string): Omit<DOMWrapper<Element>, "exists"> {
+function rowButton(wrapper: VueWrapper, title: string, action: string): Found {
   const row = wrapper.findAll('[data-test="expense"]').find((line) => line.text().includes(title));
 
   if (row === undefined) {
@@ -459,7 +402,7 @@ describe("buttons of an expense of the table", () => {
 
   test("asks before it deletes the expense", async () => {
     const { wrapper } = await openTrip(WIDTHS.normal, EXPENSES_PATH, [taxi]);
-    const sent = recordSent();
+    const sent = serveMutations(server);
 
     await rowButton(wrapper, "Taxi", "delete").trigger("click");
     (await confirmButton()).click();
@@ -470,30 +413,15 @@ describe("buttons of an expense of the table", () => {
   });
 });
 
-/** Records the changes that the outbox sends, and applies them. */
-function recordSent(): unknown[] {
-  const sent: unknown[] = [];
-  server.use(
-    http.post(`${GROUP_URL}/mutations`, async ({ request }) => {
-      const batch = await batchOf(request);
-      sent.push(...batch);
-
-      return HttpResponse.json({ results: batch.map(({ mutationId }) => applied(mutationId, 2, 2)) });
-    }),
-  );
-
-  return sent;
-}
-
 describe("deleting an expense", () => {
   const taxi = expenseOf(1, { title: "Taxi" });
   const museum = expenseOf(2, { title: "Museum" });
 
   test("deletes an expense from the menu of its row, once confirmed", async () => {
     const { wrapper, router } = await openTrip(WIDTHS.normal, EXPENSES_PATH, [taxi, museum]);
-    const sent = recordSent();
+    const sent = serveMutations(server);
 
-    (await menuItem(rowActions(wrapper, "Taxi"), enUS.expense.delete)).click();
+    await pickInMenu(rowActions(wrapper, "Taxi"), enUS.expense.delete);
     (await confirmButton()).click();
 
     await vi.waitFor(() => {
@@ -505,7 +433,7 @@ describe("deleting an expense", () => {
 
   test("sends the deletion once confirmed, and returns to the list without the expense", async () => {
     const { wrapper, router } = await openTrip(WIDTHS.phone, pathOf(taxi), [taxi, museum]);
-    const sent = recordSent();
+    const sent = serveMutations(server);
 
     (await askToDelete()).click();
 
@@ -519,7 +447,7 @@ describe("deleting an expense", () => {
 
   test("deletes nothing when the question is closed", async () => {
     const { router } = await openTrip(WIDTHS.normal, pathOf(taxi), [taxi]);
-    const sent = recordSent();
+    const sent = serveMutations(server);
     await askToDelete();
 
     /* The question opens over the modal of the expense, which stays. */
@@ -541,7 +469,7 @@ describe("deleting an expense", () => {
       expect(part("amount").text()).toBe("€90.00");
     });
     server.use(
-      http.get(`${GROUP_URL}/changes`, () =>
+      http.get(`${TRIP_URL}/changes`, () =>
         HttpResponse.json(
           changesPage(2, [
             {
@@ -563,7 +491,7 @@ describe("deleting an expense", () => {
 
     await vi.waitFor(() => {
       // Repeated: coming back to the page while it is still synchronizing starts no other synchronization.
-      document.dispatchEvent(new Event("visibilitychange"));
+      comeBackToWindow();
       expect(screen().text()).toContain(enUS.expense.gone);
     });
     expect(screen().find('[data-test="amount"]').exists()).toBe(false);
@@ -572,10 +500,10 @@ describe("deleting an expense", () => {
 
   test("waits for the synchronization before it says that a linked expense is gone", async () => {
     setWindowWidth(WIDTHS.normal);
-    const database = await databaseWith([museum]);
+    const database = await tripDatabase(server, { expenses: [museum] });
     const caughtUp = Promise.withResolvers<void>();
     server.use(
-      http.get(`${GROUP_URL}/changes`, async () => {
+      http.get(`${TRIP_URL}/changes`, async () => {
         await caughtUp.promise;
 
         return HttpResponse.json(
@@ -610,7 +538,7 @@ describe("deleting an expense", () => {
 
   test("keeps the deletion waiting when the server fails, tells the failure, and sends it later", async () => {
     const { wrapper } = await openTrip(WIDTHS.normal, pathOf(taxi), [taxi, museum]);
-    server.use(http.post(`${GROUP_URL}/mutations`, () => errorResponse(500, "internal_error")));
+    server.use(http.post(`${TRIP_URL}/mutations`, () => errorResponse(500, "internal_error")));
 
     (await askToDelete()).click();
 
@@ -619,8 +547,8 @@ describe("deleting an expense", () => {
     });
     expect(rowTexts(wrapper).some((text) => text.includes("Taxi"))).toBe(false);
 
-    const sent = recordSent();
-    document.dispatchEvent(new Event("visibilitychange"));
+    const sent = serveMutations(server);
+    comeBackToWindow();
 
     await vi.waitFor(() => {
       expect(sent).toMatchObject([{ type: "expense.delete", entityId: taxi.id, baseRev: 1 }]);

@@ -1,6 +1,6 @@
 import { AVATAR_MAX_BYTES, BYTES_PER_MIB } from "@spendid/shared";
 import { schemas, type User } from "@spendid/client";
-import { DOMWrapper, flushPromises, type VueWrapper } from "@vue/test-utils";
+import { flushPromises, type DOMWrapper } from "@vue/test-utils";
 import { http, HttpResponse, type HttpHandler, type JsonBodyType } from "msw";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { AUTH_BASE_PATH } from "../../config/api";
@@ -18,7 +18,6 @@ import {
   ITALY,
   mountShellAt,
   PROFILE,
-  SEVERAL_REQUESTS_WAIT,
   setWindowWidth,
   shellHandlers,
   useCleanBrowser,
@@ -27,6 +26,8 @@ import {
 } from "../support/shell";
 import { applied, batchOf, changesPage, snapshotPage } from "../support/sync";
 import { clearToasts } from "../support/toasts";
+import { goOffline } from "../support/browser";
+import { press, screen, selectOf, type Found } from "../support/screen";
 
 const server = useMockedApi();
 useCleanBrowser();
@@ -39,11 +40,6 @@ const PASSWORD_URL = new URL(`${AUTH_BASE_PATH}/change-password`, window.locatio
 const WITH_PHOTO: User = { ...PROFILE, avatarUrl: `/v1/users/${PROFILE.id}/avatar` };
 const CURRENT_PASSWORD = "the current password";
 const NEW_PASSWORD = "a long enough password";
-
-/** The whole document: dialogs are drawn outside of the mounted application. */
-function screen(): DOMWrapper<HTMLElement> {
-  return new DOMWrapper(document.body);
-}
 
 /** Whether assistive technologies are kept from an element, by itself or by what holds it. */
 function isHidden({ element }: Pick<DOMWrapper<Element>, "element">): boolean {
@@ -92,7 +88,7 @@ async function alertText(): Promise<string> {
   return await vi.waitFor(() => screen().get('[role="alert"]').text());
 }
 
-function nameInput(): Omit<DOMWrapper<HTMLInputElement>, "exists"> {
+function nameInput(): Found<HTMLInputElement> {
   return screen().get<HTMLInputElement>('[data-test="profile"] input[autocomplete="nickname"]');
 }
 
@@ -130,23 +126,6 @@ function photoFile(type = "image/png", size = 3): File {
 /** The address of the photo that the profile shows, `undefined` when the initials stand for it. */
 function shownPhoto(): string | undefined {
   return document.querySelector('[data-test="photo"] img')?.getAttribute("src") ?? undefined;
-}
-
-/** Picks a value in a select, whose list jsdom cannot open. */
-function choose(wrapper: VueWrapper, name: string, value: string): void {
-  const select = wrapper.findAllComponents({ name: "Select" }).find((each) => each.vm.$attrs["data-test"] === name);
-
-  if (select === undefined) {
-    throw new Error(`No select is named ${name}.`);
-  }
-
-  select.vm.$emit("update:modelValue", value);
-}
-
-async function press(name: string): Promise<void> {
-  const button = await vi.waitFor(() => screen().get(`[data-test="${name}"]`));
-  await button.trigger("click");
-  await flushPromises();
 }
 
 describe("display name", () => {
@@ -305,7 +284,7 @@ async function openParticipantsWith(account: () => User): Promise<MountedShell> 
     expect(screen().get('[data-test="participant"]').text()).toContain(
       enUS.participants.linkedTo.replace("{name}", account().displayName),
     );
-  }, SEVERAL_REQUESTS_WAIT);
+  });
 
   return mounted;
 }
@@ -395,7 +374,7 @@ describe("profile photo", () => {
       const row = screen().get('[data-test="participant"]');
       expect(row.text()).toContain(enUS.participants.linkedTo.replace("{name}", name));
       expect(row.find("img").exists() ? row.get("img").attributes("src") : undefined).toBe(photo);
-    }, SEVERAL_REQUESTS_WAIT);
+    });
   });
 
   test("is removed only once saved", async () => {
@@ -574,7 +553,7 @@ describe("language and theme", () => {
     const received = serveProfileChanges();
     const { wrapper } = await openAccount();
 
-    choose(wrapper, "language", "fr-FR");
+    selectOf(wrapper, "language").choose("fr-FR");
 
     await vi.waitFor(() => {
       expect(document.documentElement.lang).toBe("fr-FR");
@@ -586,7 +565,7 @@ describe("language and theme", () => {
     const received = serveProfileChanges();
     const { wrapper } = await openAccount();
 
-    choose(wrapper, "language", "en-US");
+    selectOf(wrapper, "language").choose("en-US");
 
     await vi.waitFor(() => {
       expect(usePreferencesStore().localePreference).toBe("en-US");
@@ -598,7 +577,7 @@ describe("language and theme", () => {
     server.use(http.patch(PROFILE_URL, () => HttpResponse.error()));
     const { wrapper } = await openAccount();
 
-    choose(wrapper, "language", "fr-FR");
+    selectOf(wrapper, "language").choose("fr-FR");
 
     expect(await alertText()).toContain(enUS.errors.unreachable);
     expect(usePreferencesStore().localePreference).toBe("system");
@@ -620,7 +599,7 @@ describe("language and theme", () => {
   test("the theme changes on this device", async () => {
     const { wrapper } = await openAccount();
 
-    choose(wrapper, "theme", "dark");
+    selectOf(wrapper, "theme").choose("dark");
 
     await vi.waitFor(() => {
       expect(document.documentElement.classList.contains("dark")).toBe(true);
@@ -873,14 +852,11 @@ describe("deletion of the account", () => {
 
   test("cannot be asked for offline", async () => {
     await openAccount();
-    vi.spyOn(navigator, "onLine", "get").mockReturnValue(false);
-    window.dispatchEvent(new Event("offline"));
-    await flushPromises();
+    await goOffline();
 
     await press("delete-account");
 
     expect(screen().find('[role="dialog"]').exists()).toBe(false);
-    vi.restoreAllMocks();
     window.dispatchEvent(new Event("online"));
   });
 });
