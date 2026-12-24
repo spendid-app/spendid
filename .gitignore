@@ -8,6 +8,8 @@ coverage/
 .stryker-tmp/
 .vitepress/cache/
 reports/
+test-results/
+playwright-report/
 
 # Local environment (example files are versioned)
 .env

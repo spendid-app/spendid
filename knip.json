@@ -3,6 +3,9 @@
   "workspaces": {
     ".": {},
     "packages/*": {},
+    "packages/e2e": {
+      "playwright": true
+    },
     "packages/web": {
       "ignoreDependencies": ["country-flag-emoji-polyfill"]
     },

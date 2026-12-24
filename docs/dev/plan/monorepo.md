@@ -56,6 +56,11 @@ spendid/
    │     ├─ errors/         business error codes
    │     └─ types/          types shared by the server and the web
    ├─ fixtures/             JSON test sets shared by TS and Dart (splits, balances, sync)
+   ├─ e2e/                  journeys of the web client in a browser (Playwright), against real servers and PostgreSQL
+   │  ├─ journeys/          the journeys and the accessibility of every screen, at desktop and phone widths
+   │  ├─ rules/             validation, limits, failures, roles, concurrent changes, at desktop width
+   │  ├─ setup/             servers, databases and mail server of a run
+   │  └─ support/           API calls, screens, texts
    ├─ client/               generated TypeScript client (openapi.json + src/)
    ├─ client_dart/          Dart client generated from the same openapi.json
    ├─ core_dart/            the same algorithms as core, in Dart, tested on fixtures/
@@ -76,6 +81,7 @@ spendid/
 - `shared` depends on nothing from the server, the web or `core`. `server` and `web` depend on `shared` and `client`; for `server` it is a development dependency, used by the contract tests, even though `client` is generated from the server's own `openapi.json`. `core` depends only on `shared`, for its limits and split methods: a limit is declared once. `core_dart` cannot import TypeScript and reads the same values from `fixtures/bounds.json`, which a test of `shared` keeps equal to the constants.
 - Any API change regenerates `client` and `client_dart`; CI fails if either is out of date.
 - `fixtures` is a development dependency of `core` and `server`: their tests read the shared cases through its typed readers rather than declaring the types again.
+- `e2e` imports no code of `server` or `web`: it starts the server as a process and opens the built web client. It reads the source texts of `web` (`en-US.json`), and prepares its data with the schemas of `client` and the constants of `shared`.
 - `core` and `core_dart` are two intentional implementations (the mobile app computes offline, for display); they only agree through `fixtures/`: a case added there is tested on both sides. The server remains the source of truth for stored values.
 - `push-relay` is deployed separately from the main image; the `spendid` image does not depend on it.
 
@@ -92,6 +98,10 @@ flowchart TD
   core --> web
   client --> web
   client --> server
+  client --> e2e
+  shared --> e2e
+  server -.->|"process"| e2e
+  web -.->|"build, texts"| e2e
   core_dart --> mobile
   client_dart --> mobile
   server -.->|"openapi.json"| client

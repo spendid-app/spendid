@@ -1,0 +1,92 @@
+import type { Page } from "playwright/test";
+import { dialog, expenseRow, fillExpense, shareRow, visitGroup } from "../support/screens";
+import { expect, participantId, prepareGroup, test } from "../support/test";
+import type { Person, PreparedGroup } from "../support/test";
+
+const EXPENSE_COUNT = 300;
+
+const PARTICIPANT_COUNT = 40;
+
+function numbered(prefix: string, count: number): string[] {
+  return Array.from({ length: count }, (_, index) => `${prefix} ${String(index + 1).padStart(3, "0")}`);
+}
+
+/** Day of an expense, ten a day, the first ones the oldest. */
+function dayOf(index: number): string {
+  return new Date(Date.UTC(2026, 0, 1 + Math.floor(index / 10))).toISOString().slice(0, 10);
+}
+
+async function prepareManyExpenses(alice: Person): Promise<PreparedGroup> {
+  const group = await prepareGroup(alice, { title: "Long trip" }, ["Bob"]);
+
+  await alice.api.addExpenses(
+    group,
+    numbered("Expense", EXPENSE_COUNT).map((title, index) => ({
+      title,
+      date: dayOf(index),
+      amountMinor: 1000,
+      payerId: participantId(group, "Alice"),
+      sharedBy: [...group.participants.values()],
+    })),
+  );
+
+  return group;
+}
+
+/** Turns the wheel over the list until an expense is drawn. */
+async function scrollTo(page: Page, title: string, step: number): Promise<void> {
+  await page.getByTestId("expense").first().hover();
+  await expect(async () => {
+    await page.mouse.wheel(0, step);
+    await expect(expenseRow(page, title)).toBeInViewport({ timeout: 100 });
+  }).toPass({ intervals: [50] });
+}
+
+test("hundreds of expenses scroll from the newest to the oldest, and Back returns to the same place", async ({
+  alice,
+}) => {
+  const { page } = alice;
+  const group = await prepareManyExpenses(alice);
+
+  await visitGroup(page, group.id);
+  await expect(expenseRow(page, "Expense 300")).toBeVisible();
+  // The list draws only the rows around the window.
+  expect(await page.getByTestId("expense").count()).toBeLessThan(EXPENSE_COUNT / 2);
+  await scrollTo(page, "Expense 001", 3000);
+  await page.getByRole("link", { name: "Expense 001" }).click();
+  await expect(dialog(page)).toContainText("Expense 001");
+  await page.goBack();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(expenseRow(page, "Expense 001")).toBeInViewport();
+  await scrollTo(page, "Expense 300", -3000);
+});
+
+test("the balances add up hundreds of expenses", async ({ alice }) => {
+  const group = await prepareManyExpenses(alice);
+
+  await visitGroup(alice.page, group.id, "balance");
+  await expect(alice.page.getByTestId("balances")).toContainText("+€1,500.00");
+});
+
+test("an expense is shared by dozens of participants to the cent", async ({ alice }) => {
+  const { page, api } = alice;
+  const names = numbered("Friend", PARTICIPANT_COUNT - 1);
+  const group = await prepareGroup(alice, { title: "Festival" }, names);
+
+  await page.goto(`/groups/${group.id}/expenses/new`);
+
+  const form = dialog(page);
+
+  await expect(form.getByTestId("share-row")).toHaveCount(PARTICIPANT_COUNT);
+  await fillExpense(form, { title: "Tickets", amount: "100.01" });
+  await expect(shareRow(form, "Friend 039")).toContainText("€2.50");
+  await form.getByTestId("save").click();
+  await expect(expenseRow(page, "Tickets")).toBeVisible();
+  await expect
+    .poll(async () => {
+      const [expense] = await api.storedExpenses(group.id);
+
+      return expense?.shares.reduce((sum, share) => sum + share.shareMinor, 0);
+    })
+    .toBe(10_001);
+});
