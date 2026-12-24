@@ -197,7 +197,10 @@ describe("useLocalGroup", () => {
     });
   });
 
-  test("sends a write when the network comes back while a synchronization is still failing", async () => {
+  test.each<[string, () => void]>([
+    ["the network comes back", (): boolean => window.dispatchEvent(new Event("online"))],
+    ["the window gets the focus back", (): boolean => document.dispatchEvent(new Event("visibilitychange"))],
+  ])("sends a write when %s while a synchronization is still failing", async (_case, trigger) => {
     const database = await loadedDatabase();
     const started = Promise.withResolvers<void>();
     const failed = Promise.withResolvers<void>();
@@ -226,7 +229,7 @@ describe("useLocalGroup", () => {
     await wrapper.get('[data-test="rename"]').trigger("click");
     await started.promise;
 
-    window.dispatchEvent(new Event("online"));
+    trigger();
     failed.resolve();
 
     await vi.waitFor(async () => {

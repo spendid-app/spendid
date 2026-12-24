@@ -87,6 +87,8 @@ export function useGroupSync(groupId: MaybeRefOrGetter<string>): UseQueryReturn<
       staleTime: GROUP_SYNC_STALE_MS,
       /* A plain refresh joins the synchronization in flight, which may be failing for lack of a network. */
       refetchOnReconnect: "always",
+      /* The server may be back without the browser having seen the network change. */
+      refetchOnWindowFocus: "always",
     };
   });
 }
