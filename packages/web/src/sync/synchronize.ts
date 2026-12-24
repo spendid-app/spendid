@@ -79,7 +79,9 @@ type DuplicateOutcome = KeepableDuplicate | DeletedDuplicate;
 /**
  * Reads what a possible duplicate leaves out, `undefined` for any other refusal.
  *
- * A reimbursement that the user deleted afterwards never existed on the server: nothing is left to keep.
+ * A reimbursement that the user deleted afterwards never existed on the server: nothing is left to keep. One to keep is
+ * added on the log number of the answer, not on that of the local copy: the copy may not have applied the reimbursement
+ * of the other member yet, or may apply later ones that the user was not asked about.
  */
 function duplicateOutcomeOf({ mutation, result, followers }: RefusedMutation): DuplicateOutcome | undefined {
   if (result.code !== "possible_duplicate") {
@@ -93,7 +95,15 @@ function duplicateOutcomeOf({ mutation, result, followers }: RefusedMutation): D
     return { kind: "deleted" };
   }
 
-  return { kind: "keepable", change: { type: last.type, entityId: last.entityId, expense: last.expense } };
+  return {
+    kind: "keepable",
+    change: {
+      type: last.type,
+      entityId: last.entityId,
+      expense: last.expense,
+      ...(result.seq === null ? {} : { baseSeq: result.seq }),
+    },
+  };
 }
 
 /**

@@ -1,5 +1,6 @@
 import type { ExpenseInput } from "../../models/expenses";
 import type { MutationOf } from "../../models/mutations";
+import { readChangeSeq } from "../../repositories/change-log";
 import { readExpense } from "../../repositories/expense-reads";
 import { findReimbursementCreatedAfter } from "../../repositories/reimbursement-reads";
 import type { ReimbursedPair } from "../../repositories/reimbursement-reads";
@@ -36,7 +37,8 @@ function reimbursedPair(expense: ExpenseInput): ReimbursedPair | undefined {
  * them, so another one is a partial repayment recorded on purpose, not a duplicate.
  *
  * @param mutation - `expense.upsert` that creates its expense.
- * @throws {MutationConflict} `possible_duplicate`, holding the newest such reimbursement.
+ * @throws {MutationConflict} `possible_duplicate`, holding the newest such reimbursement and the last log number, which
+ *   the client sends as `baseSeq` to add its own all the same.
  */
 export async function assertNoDuplicateReimbursement(
   batch: BatchContext,
@@ -65,6 +67,11 @@ export async function assertNoDuplicateReimbursement(
 
   throw new MutationConflict(
     "Another account created a reimbursement between the same participants since the client synced.",
-    { code: "possible_duplicate", rev: null, current: toExpense(duplicateId, duplicate) },
+    {
+      code: "possible_duplicate",
+      rev: null,
+      current: toExpense(duplicateId, duplicate),
+      seq: await readChangeSeq(batch.trx, batch.groupId),
+    },
   );
 }

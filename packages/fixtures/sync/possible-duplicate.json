@@ -1,6 +1,6 @@
 {
   "name": "possible-duplicate",
-  "description": "Two accounts record the same reimbursement offline: the second one conflicts as a possible duplicate and is dropped, two partial repayments of one account are both applied, and a reimbursement recorded on a stale log position is kept once the user confirms it. A duplicate whose deletion is queued behind it is dropped with it.",
+  "description": "Two accounts record the same reimbursement offline: the second one conflicts as a possible duplicate and is dropped, two partial repayments of one account are both applied, and a reimbursement recorded on a stale log position is kept once the user confirms it, even before the client pulls. A duplicate whose deletion is queued behind it is dropped with it.",
   "currency": "EUR",
   "accounts": [
     {
@@ -304,8 +304,49 @@
       "client": "member-phone"
     },
     {
-      "action": "pull",
+      "action": "write",
+      "client": "owner-phone",
+      "mutationId": "0193a8c2-0000-7000-8000-000000000011",
+      "mutation": {
+        "type": "expense.upsert",
+        "entityId": "0193a8c2-0000-7000-8000-0000000000e8",
+        "expense": {
+          "type": "reimbursement",
+          "title": "Ben pays Ann back",
+          "date": "2026-05-01",
+          "amount": "200",
+          "splitMethod": "even",
+          "payers": [
+            {
+              "participantId": "0193a8c2-0000-7000-8000-0000000000a2",
+              "amount": "200"
+            }
+          ],
+          "shares": [
+            {
+              "participantId": "0193a8c2-0000-7000-8000-0000000000a1"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "action": "push",
       "client": "owner-phone"
+    },
+    {
+      "action": "resolve",
+      "client": "owner-phone",
+      "mutationId": "0193a8c2-0000-7000-8000-000000000011",
+      "choice": "keep-mine"
+    },
+    {
+      "action": "sync",
+      "client": "owner-phone"
+    },
+    {
+      "action": "pull",
+      "client": "owner-laptop"
     },
     {
       "action": "pull",
@@ -418,6 +459,30 @@
             "replayed": false
           }
         ]
+      },
+      {
+        "client": "owner-phone",
+        "results": [
+          {
+            "mutationId": "0193a8c2-0000-7000-8000-000000000011",
+            "status": "conflict",
+            "code": "possible_duplicate",
+            "rev": null,
+            "replayed": false
+          }
+        ]
+      },
+      {
+        "client": "owner-phone",
+        "results": [
+          {
+            "mutationId": "0193a8c2-0000-7000-8000-000000000011",
+            "status": "applied",
+            "code": null,
+            "rev": 1,
+            "replayed": false
+          }
+        ]
       }
     ],
     "pulls": [
@@ -463,6 +528,10 @@
       },
       {
         "client": "owner-phone",
+        "resetRequired": false
+      },
+      {
+        "client": "owner-laptop",
         "resetRequired": false
       },
       {
@@ -543,23 +612,34 @@
             "amount": "300"
           }
         ]
+      },
+      {
+        "id": "0193a8c2-0000-7000-8000-0000000000e8",
+        "rev": 1,
+        "title": "Ben pays Ann back",
+        "shares": [
+          {
+            "participantId": "0193a8c2-0000-7000-8000-0000000000a1",
+            "amount": "200"
+          }
+        ]
       }
     ],
     "balances": [
       {
         "participantId": "0193a8c2-0000-7000-8000-0000000000a1",
-        "amount": "-1300"
+        "amount": "-1500"
       },
       {
         "participantId": "0193a8c2-0000-7000-8000-0000000000a2",
-        "amount": "1300"
+        "amount": "1500"
       }
     ],
     "transfers": [
       {
         "from": "0193a8c2-0000-7000-8000-0000000000a1",
         "to": "0193a8c2-0000-7000-8000-0000000000a2",
-        "amount": "1300"
+        "amount": "1500"
       }
     ]
   }

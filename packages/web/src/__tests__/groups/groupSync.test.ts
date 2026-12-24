@@ -19,6 +19,7 @@ import {
   conflict,
   entryIdOf,
   participantChange,
+  possibleDuplicate,
   rejected,
   snapshotPage,
   type ChangesQuery,
@@ -163,7 +164,7 @@ const THEIRS: Expense = {
 
 /** Answers every mutation as a possible duplicate of {@link THEIRS}. */
 function serveDuplicates(): void {
-  serveMutations((batch) => batch.map((mutation) => conflict(mutation.mutationId, THEIRS, "possible_duplicate")));
+  serveMutations((batch) => batch.map((mutation) => possibleDuplicate(mutation.mutationId, THEIRS, 4)));
 }
 
 describe("loading a group", () => {
@@ -820,6 +821,48 @@ describe("refusals", () => {
     expect(notices).toMatchObject([
       { code: "possible_duplicate", dropped: 0, keepable: { entityId: EXPENSE_ID, expense: lowered } },
     ]);
+  });
+
+  test("adds a possible duplicate on the log number of its answer, before and after the changes are read", async () => {
+    const database = await loadedDatabase();
+    await writeChange(database, GROUP.id, { type: "expense.upsert", entityId: EXPENSE_ID, expense: BACK });
+    const batches = serveMutations((batch) =>
+      batch.map((mutation) => possibleDuplicate(mutation.mutationId, THEIRS, 5)),
+    );
+    const asked = Promise.withResolvers<LocalChange | undefined>();
+    const caughtUp = Promise.withResolvers<void>();
+    server.use(
+      http.get(`${GROUP_URL}/changes`, async () => {
+        await caughtUp.promise;
+
+        // Another member recorded one more reimbursement since the answer.
+        return HttpResponse.json(changesPage(6));
+      }),
+    );
+
+    const synchronized = synchronizeGroup({
+      database,
+      groupId: GROUP.id,
+      report: (notice) => {
+        asked.resolve(notice.kind === "unsent" ? undefined : notice.keepable);
+      },
+    });
+    const kept = await asked.promise;
+
+    if (kept === undefined) {
+      throw new Error("The possible duplicate cannot be kept.");
+    }
+
+    await writeChange(database, GROUP.id, kept);
+    expect((await database.groups.get(GROUP.id))?.lastSeq).toBe(3);
+    caughtUp.resolve();
+    await synchronized;
+    await synchronize(database);
+    expect((await database.groups.get(GROUP.id))?.lastSeq).toBe(6);
+    await writeChange(database, GROUP.id, kept);
+    await synchronize(database);
+
+    expect(batches.flat()).toMatchObject([{ baseSeq: 3 }, { baseSeq: 5 }, { baseSeq: 5 }]);
   });
 
   test("says nothing of a possible duplicate that the user deleted already", async () => {

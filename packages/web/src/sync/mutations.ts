@@ -3,16 +3,18 @@ import type { Mutation } from "@spendid/client";
 /** `Omit` applied to each member of a union, so that the result stays a union tagged by `type`. */
 type DistributiveOmit<T, K extends PropertyKey> = T extends unknown ? Omit<T, K> : never;
 
-/** A change of the user, before the outbox gives it its identifier and the base it was made on. */
-export type LocalChange = DistributiveOmit<Mutation, "mutationId" | "baseRev" | "baseSeq">;
+/**
+ * A change of the user, before the outbox gives it its identifier and the base it was made on.
+ *
+ * Only a possible duplicate that the user keeps already has a `baseSeq`, that of its conflict.
+ */
+export type LocalChange = DistributiveOmit<Mutation, "mutationId" | "baseRev">;
 
-/** What the outbox adds to a change: its identifier, and what the client knew when it was made. */
+/** What the outbox adds to every change: its identifier, and the revision it was made on. */
 interface QueuedFields {
   readonly mutationId: string;
   /** Revision of the entity the change was made on; none for a creation, or until an earlier mutation is answered. */
   readonly baseRev?: number;
-  /** Last log number the client applied, sent with the creation of a reimbursement. */
-  readonly baseSeq?: number;
 }
 
 /** A mutation as the outbox holds it: a change, its identifier and its base. */

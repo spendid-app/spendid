@@ -10,10 +10,10 @@ import { insertParticipantRow } from "../support/group-rows";
 import { fixedIdSequence } from "../support/ids";
 import {
   applied,
-  conflict,
   insertBatchGroup,
   insertOtherMember,
   mutationOf,
+  possibleDuplicate,
   readSeqs,
   recordingDependencies,
   rejected,
@@ -98,7 +98,7 @@ describe.each(DATABASE_KINDS)("duplicate reimbursements on %s", (kind) => {
     const [group, reimbursementId] = await groupWithReimbursement();
     const [result] = await send(group.alice, reimbursement(group.bobId, group.aliceId, { baseSeq: 0 }));
 
-    expect(summaries(result === undefined ? [] : [result])).toEqual([conflict(null, "possible_duplicate")]);
+    expect(summaries(result === undefined ? [] : [result])).toEqual([possibleDuplicate(1)]);
     expect(expenseSchema.parse(result?.current)).toMatchObject({
       id: reimbursementId,
       type: "reimbursement",
@@ -183,21 +183,42 @@ describe.each(DATABASE_KINDS)("duplicate reimbursements on %s", (kind) => {
     expect(expenseSchema.parse(result?.current).id).toBe(smallerId);
   });
 
-  test("applies the duplicate kept by the user, sent again with the same mutationId and a newer baseSeq", async () => {
+  test("applies the duplicate kept by the user, sent again with the same mutationId on the seq of the conflict", async () => {
     const [group] = await groupWithReimbursement();
     const mutationId = nextId();
     const entityId = nextId();
+
+    // The conflict answers the last row of the group, which is not the one of the duplicate.
+    await send(group.bob, mutationOf("participant.upsert", { mutationId: nextId(), entityId: nextId(), name: "Zoe" }));
+
     const first = await send(
       group.alice,
       reimbursement(group.bobId, group.aliceId, { mutationId, entityId, baseSeq: 0 }),
     );
     const kept = await send(
       group.alice,
-      reimbursement(group.bobId, group.aliceId, { mutationId, entityId, baseSeq: 1 }),
+      reimbursement(group.bobId, group.aliceId, { mutationId, entityId, baseSeq: first[0]?.seq ?? 0 }),
     );
 
-    expect(summaries(first)).toEqual([conflict(null, "possible_duplicate")]);
-    expect(summaries(kept)).toEqual([applied(1, 2)]);
+    expect(summaries(first)).toEqual([possibleDuplicate(2)]);
+    expect(summaries(kept)).toEqual([applied(1, 3)]);
+  });
+
+  test("reports a reimbursement recorded since the answer to the duplicate kept by the user", async () => {
+    const [group] = await groupWithReimbursement();
+    const kept = { mutationId: nextId(), entityId: nextId() };
+    const thirdId = nextId();
+    const [first] = await send(group.alice, reimbursement(group.bobId, group.aliceId, { ...kept, baseSeq: 0 }));
+
+    await send(group.bob, reimbursement(group.bobId, group.aliceId, { entityId: thirdId, baseSeq: 1 }));
+
+    const [second] = await send(
+      group.alice,
+      reimbursement(group.bobId, group.aliceId, { ...kept, baseSeq: first?.seq ?? 0 }),
+    );
+
+    expect(summaries(second === undefined ? [] : [second])).toEqual([possibleDuplicate(2)]);
+    expect(expenseSchema.parse(second?.current).id).toBe(thirdId);
   });
 
   test("never checks the edit of a reimbursement", async () => {

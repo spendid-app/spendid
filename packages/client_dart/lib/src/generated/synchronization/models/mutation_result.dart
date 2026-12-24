@@ -13,6 +13,8 @@ class MutationResult {
     /// Stable code of the money, split or balance rule that a mutation rejected as invalid_mutation breaks, such as split.amounts_sum_mismatch. Null for any other result, and for an invalid_mutation whose payload the schema of its type refuses or whose type is unknown.
     required this.detail,
     required this.rev,
+
+    /// Number of the last log row that an applied mutation wrote, null when it wrote none. For a conflict possible_duplicate, number of the last log row of the group when the mutation was compared with it: the baseSeq to send the mutation with when the user keeps it. Null for any other result.
     required this.seq,
     required this.current,
     required this.replayed,
@@ -62,6 +64,7 @@ class MutationResult {
 
   final int? rev;
 
+  /// Number of the last log row that an applied mutation wrote, null when it wrote none. For a conflict possible_duplicate, number of the last log row of the group when the mutation was compared with it: the baseSeq to send the mutation with when the user keeps it. Null for any other result.
   final int? seq;
 
   final MutationResultCurrent current;

@@ -13,6 +13,8 @@ type ConflictDetails = {
   readonly rev: number | null;
   /** The entity as the clients read it, `null` for a tombstone or an entity that does not exist. */
   readonly current: CurrentVersion | null;
+  /** Number of the last log row the mutation was compared with, for a `possible_duplicate`. */
+  readonly seq?: number;
 };
 
 /** Base revision of a mutation of an entity, `null` or left out for a creation. */
@@ -37,6 +39,7 @@ export class MutationConflict extends Error {
   readonly code: ConflictMutationCode | null;
   readonly rev: number | null;
   readonly current: CurrentVersion | null;
+  readonly seq: number | null;
 
   /**
    * @param message - Full sentence for the logs; it must not reveal names or amounts.
@@ -48,6 +51,7 @@ export class MutationConflict extends Error {
     this.code = details.code;
     this.rev = details.rev;
     this.current = details.current;
+    this.seq = details.seq ?? null;
   }
 }
 
@@ -182,7 +186,7 @@ export function conflictOutcome(conflict: MutationConflict): MutationOutcome {
     code: conflict.code,
     detail: null,
     rev: conflict.rev,
-    seq: null,
+    seq: conflict.seq,
     current: conflict.current,
   };
 }

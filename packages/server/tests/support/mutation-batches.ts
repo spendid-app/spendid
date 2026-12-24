@@ -233,3 +233,13 @@ export function rejected(code: ResultSummary["code"], detail: string | null = nu
 export function conflict(rev: number | null, code: ResultSummary["code"] = null): ResultSummary {
   return { status: "conflict", replayed: false, code, detail: null, rev, seq: null };
 }
+
+/**
+ * Builds the summary of a reimbursement answered as a possible duplicate.
+ *
+ * @param seq - Number of the last log row when the server compared the reimbursement with the others.
+ * @returns The summary.
+ */
+export function possibleDuplicate(seq: number): ResultSummary {
+  return { ...conflict(null, "possible_duplicate"), seq };
+}

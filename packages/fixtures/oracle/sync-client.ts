@@ -209,10 +209,10 @@ export class ClientModel {
   /**
    * Applies the decision of the user on a conflict.
    *
-   * Kept, the mutation is pending again on the revision of the server, or on the last position the client applied for
-   * a possible duplicate; dropped, it leaves the outbox.
+   * Kept, the mutation is pending again on the revision of the conflict, or on its log position for a possible
+   * duplicate; dropped, it leaves the outbox.
    *
-   * @throws {Error} The mutation is not in conflict, or the server holds no revision to keep it on.
+   * @throws {Error} The mutation is not in conflict, or the conflict has no revision or position to keep it on.
    */
   resolve(mutationId: string, choice: ConflictChoice): void {
     const index = this.#outbox.findIndex(
@@ -313,7 +313,11 @@ export class ClientModel {
 
   #keptMutation(mutation: SentMutation, conflict: ServerResult): SentMutation {
     if (conflict.code === "possible_duplicate") {
-      return { ...mutation, baseSeq: this.position };
+      if (conflict.position === null) {
+        throw new Error(`The possible duplicate ${mutation.mutationId} has no log position to keep the mutation on.`);
+      }
+
+      return { ...mutation, baseSeq: conflict.position };
     }
 
     if (conflict.rev === null) {

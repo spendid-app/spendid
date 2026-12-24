@@ -1,4 +1,13 @@
-import type { Change, ChangesPage, Group, Mutation, MutationResult, Participant, SnapshotPage } from "@spendid/client";
+import type {
+  Change,
+  ChangesPage,
+  Expense,
+  Group,
+  Mutation,
+  MutationResult,
+  Participant,
+  SnapshotPage,
+} from "@spendid/client";
 
 /** The first and only page of the snapshot of a group, at a log number, with the given entities. */
 export function snapshotPage(group: Group, seq: number, entities: Partial<SnapshotPage> = {}): SnapshotPage {
@@ -59,14 +68,15 @@ export function applied(mutationId: string, rev: number | null, seq: number | nu
 }
 
 /** A conflict, with the version the server holds. */
-export function conflict(
-  mutationId: string,
-  current: MutationResult["current"],
-  code: string | null = null,
-): MutationResult {
+export function conflict(mutationId: string, current: MutationResult["current"]): MutationResult {
   const rev = current !== null && "rev" in current ? current.rev : null;
 
-  return { mutationId, status: "conflict", code, detail: null, rev, seq: null, current, replayed: false };
+  return { mutationId, status: "conflict", code: null, detail: null, rev, seq: null, current, replayed: false };
+}
+
+/** A possible duplicate of a reimbursement, answered when the log of the group ended at a number. */
+export function possibleDuplicate(mutationId: string, current: Expense, seq: number): MutationResult {
+  return { ...conflict(mutationId, current), code: "possible_duplicate", rev: null, seq };
 }
 
 /** A rejection with a business code. */

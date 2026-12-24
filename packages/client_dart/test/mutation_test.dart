@@ -82,8 +82,8 @@ void main() {
     test('decodes the current entity of a conflict without a discriminator', () {
       final result = MutationResult.fromJson(
         jsonDecode(
-          '{"mutationId":"$mutationId","status":"conflict","replayed":false,"code":"possible_duplicate",'
-          '"detail":null,"rev":null,"seq":null,'
+          '{"mutationId":"$mutationId","status":"conflict","replayed":false,"code":null,'
+          '"detail":null,"rev":2,"seq":null,'
           '"current":{"id":"$entityId","name":"Food","icon":"pizza","position":0,"rev":2}}',
         ) as Map<String, Object?>,
       );

@@ -26,7 +26,7 @@ import {
   useCleanBrowser,
   WIDTHS,
 } from "../support/shell";
-import { applied, batchOf, changesPage, conflict, participantChange, snapshotPage } from "../support/sync";
+import { applied, batchOf, changesPage, participantChange, possibleDuplicate, snapshotPage } from "../support/sync";
 
 const server = useMockedApi();
 useCleanBrowser();
@@ -349,9 +349,7 @@ describe("a possible duplicate", () => {
     const batches = serveMutations((mutation) => {
       answered += 1;
 
-      return answered === 1
-        ? conflict(mutation.mutationId, THEIRS, "possible_duplicate")
-        : applied(mutation.mutationId, 1, 3);
+      return answered === 1 ? possibleDuplicate(mutation.mutationId, THEIRS, 2) : applied(mutation.mutationId, 1, 3);
     });
     await openAt(WIDTHS.normal, BALANCE_PATH, database);
     await markFirstTransfer();
@@ -376,6 +374,7 @@ describe("a possible duplicate", () => {
     expect(second).toMatchObject({
       type: "expense.upsert",
       entityId: first?.type === "expense.upsert" ? first.entityId : "",
+      baseSeq: 2,
       expense: { amountMinor: 3000 },
     });
     expect(screen().find('[role="alert"]').exists()).toBe(false);

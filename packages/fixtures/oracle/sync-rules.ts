@@ -26,7 +26,7 @@ export type Outcome = {
   readonly status: ResultStatus;
   readonly code: string | null;
   readonly rev: number | null;
-  /** Log position of the row the mutation wrote, `null` when it wrote none. */
+  /** Log position of the row the mutation wrote, or of the last row for a possible duplicate, `null` otherwise. */
   readonly position: number | null;
 };
 
@@ -66,6 +66,8 @@ export type BatchScope = {
   readonly reservedNames: ReadonlySet<string>;
   /** Entities whose creation an earlier mutation of the batch asked for and did not get. */
   readonly refusedCreations: ReadonlySet<string>;
+  /** Reads the position of the last row of the log. */
+  readonly lastPosition: () => number;
   /** Appends a row to the log and returns its position. */
   readonly appendLogRow: () => number;
 };
@@ -76,8 +78,12 @@ function applied(rev: number | null, position: number | null): Outcome {
   return { status: "applied", code: null, rev, position };
 }
 
-function conflict(code: string | null, rev: number | null): Outcome {
-  return { status: "conflict", code, rev, position: null };
+function conflict(rev: number | null): Outcome {
+  return { status: "conflict", code: null, rev, position: null };
+}
+
+function possibleDuplicate(position: number): Outcome {
+  return { status: "conflict", code: "possible_duplicate", rev: null, position };
 }
 
 function rejected(code: string): Outcome {
@@ -114,10 +120,10 @@ function upsertParticipant(scope: BatchScope, mutation: ScenarioParticipantUpser
     }
 
     if (mutation.baseRev !== undefined) {
-      return conflict(null, null);
+      return conflict(null);
     }
   } else if (mutation.baseRev !== current.rev) {
-    return conflict(null, current.rev);
+    return conflict(current.rev);
   }
 
   const archived = mutation.archived ?? current?.archived ?? false;
@@ -235,15 +241,15 @@ function expenseUpsertConflict(
     }
 
     if (mutation.baseRev !== undefined) {
-      return conflict(null, null);
+      return conflict(null);
     }
 
     return hasNewerDuplicate(scope, mutation.expense, mutation.baseSeq)
-      ? conflict("possible_duplicate", null)
+      ? possibleDuplicate(scope.lastPosition())
       : undefined;
   }
 
-  return current.deleted || mutation.baseRev !== current.rev ? conflict(null, current.rev) : undefined;
+  return current.deleted || mutation.baseRev !== current.rev ? conflict(current.rev) : undefined;
 }
 
 function upsertExpense(scope: BatchScope, mutation: ScenarioExpenseUpsert & SentFields): Outcome {
@@ -288,7 +294,7 @@ function deleteExpense(scope: BatchScope, mutation: ScenarioExpenseDelete & Sent
   }
 
   if (mutation.baseRev !== current.rev) {
-    return conflict(null, current.rev);
+    return conflict(current.rev);
   }
 
   scope.entities.expenses.set(mutation.entityId, { ...current, rev: current.rev + 1, deleted: true });

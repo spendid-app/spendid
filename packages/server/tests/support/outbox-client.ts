@@ -248,10 +248,10 @@ export class OutboxClient {
   /**
    * Applies the decision of the user on a conflict.
    *
-   * Kept, the mutation is pending again on the revision of the conflict, or on the last log number the client applied
-   * for a possible duplicate; dropped, it leaves the outbox.
+   * Kept, the mutation is pending again on the revision of the conflict, or on its log number for a possible
+   * duplicate; dropped, it leaves the outbox.
    *
-   * @throws {Error} The mutation is not in conflict, or the server holds no revision to keep it on.
+   * @throws {Error} The mutation is not in conflict, or the conflict has no revision or log number to keep it on.
    */
   resolve(mutationId: string, choice: ConflictChoice): void {
     if (choice === "take-server") {
@@ -263,7 +263,11 @@ export class OutboxClient {
     const { envelope, result } = this.#outbox.conflictOf(mutationId);
 
     if (result.code === "possible_duplicate") {
-      this.#outbox.keep(mutationId, { ...envelope, baseSeq: this.#copy.lastSeq });
+      if (result.seq === null) {
+        throw new Error(`The possible duplicate ${mutationId} has no log number to keep the mutation on.`);
+      }
+
+      this.#outbox.keep(mutationId, { ...envelope, baseSeq: result.seq });
 
       return;
     }
