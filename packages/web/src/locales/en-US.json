@@ -156,7 +156,6 @@
     "dropped": "Your later change to it was dropped too. | Your {count} later changes to it were dropped too.",
     "gone": "This group is no longer available.",
     "goneDescription": "It was deleted, or you are no longer a member of it.",
-    "toOverview": "Go to the overview",
     "entities": {
       "group": "the group",
       "participant": "the participant “{name}”",
@@ -290,6 +289,7 @@
   "states": {
     "loading": "Loading…",
     "notAvailable": "This screen is not available yet.",
+    "toOverview": "Go to the overview",
     "errorTitle": "This could not be loaded.",
     "errorDescription": "Check your connection, then try again.",
     "retry": "Try again"

@@ -181,7 +181,7 @@
     :description="t('sync.goneDescription')"
   >
     <template #actions>
-      <UButton :icon="appIcons.overview" :label="t('sync.toOverview')" :to="{ name: ROUTE_NAMES.home }" />
+      <UButton :icon="appIcons.overview" :label="t('states.toOverview')" :to="{ name: ROUTE_NAMES.home }" />
     </template>
   </AppEmpty>
   <AppError v-else-if="loaded === undefined" @retry="retry" />

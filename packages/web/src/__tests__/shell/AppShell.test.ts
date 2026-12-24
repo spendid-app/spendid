@@ -330,7 +330,7 @@ describe("shared states", () => {
     });
 
     const toOverview = wrapper.get('main a[href="/"]');
-    expect(toOverview.text()).toBe(enUS.sync.toOverview);
+    expect(toOverview.text()).toBe(enUS.states.toOverview);
     await toOverview.trigger("click");
 
     await vi.waitFor(() => {
