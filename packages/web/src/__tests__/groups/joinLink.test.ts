@@ -144,7 +144,7 @@ describe("join dialog", () => {
     expect(wrapper.vm.$router.currentRoute.value.name).toBe(ROUTE_NAMES.joinWithLink);
   });
 
-  /* An error shown as the field loses the focus would move the button under the pointer, and lose its click. */
+  /* The field loses the focus when the user goes and copies the link elsewhere, which is no mistake yet. */
   test.each([
     ["empty", ""],
     ["filled with a text that is not a link", TOKEN],
