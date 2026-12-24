@@ -175,6 +175,7 @@
               <UAvatar
                 :alt="profile.displayName"
                 class="size-full text-[clamp(1.6875rem,min(calc(15dvh-2.25rem),9.75vw),3rem)]"
+                aria-hidden="true"
               />
               <span
                 class="absolute end-[14.6%] bottom-[14.6%] flex translate-x-1/2 translate-y-1/2 rounded-full border border-default bg-default p-2.5"

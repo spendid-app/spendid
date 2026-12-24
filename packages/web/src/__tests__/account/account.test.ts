@@ -323,6 +323,14 @@ describe("profile photo", () => {
     vi.restoreAllMocks();
   });
 
+  test("is added with a button that hides the initials it shows, as its name does not hold them", async () => {
+    await openAccount();
+    const button = screen().get('[data-test="add-photo"]');
+
+    expect(button.attributes("aria-label")).toBe(TEXTS.addPhoto);
+    expect(button.get('[aria-hidden="true"]').text()).toBe("A");
+  });
+
   test("is previewed, and sent only once saved", async () => {
     const received = servePhoto();
     await openAccount();
