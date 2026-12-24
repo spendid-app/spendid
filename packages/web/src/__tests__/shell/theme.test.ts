@@ -1,6 +1,7 @@
 import UAlert from "@nuxt/ui/components/Alert.vue";
 import UBadge from "@nuxt/ui/components/Badge.vue";
 import UButton from "@nuxt/ui/components/Button.vue";
+import UPageCard from "@nuxt/ui/components/PageCard.vue";
 import ui from "@nuxt/ui/vue-plugin";
 import { mount } from "@vue/test-utils";
 import { describe, expect, test, vi } from "vitest";
@@ -35,13 +36,18 @@ const THEMES = [
 /** Color of a button under the pointer, as the stylesheet mixes it. */
 const DARKENED = /^color-mix\(in oklab, var\((--[\w-]+)\), black (\d+)%\)$/;
 
+/** Opaque tint of an alert, as the stylesheet mixes it. */
+const TINTED = /^color-mix\(in srgb, var\((--[\w-]+)\) (\d+)%, var\((--[\w-]+)\)\)$/;
+
 const DECLARATION = /(--ui-[\w-]+): (?:var\((--[\w-]+)(?:, ([^;]+))?\)|([^;]+));/g;
 
 /** Reads a color of the stylesheet as a theme resolves it, or a color written as it is. */
 function colorReader(theme: "light" | "dark"): (color: string) => Rgb {
   const stylesheet = uiColorsStylesheet(uiColors, uiTones);
   const [common = "", dark = ""] = stylesheet.split(".dark {");
-  const values = new Map<string, string>();
+  // Nuxt UI declares the color of the page itself.
+  const page = THEMES.find((candidate) => candidate.theme === theme)?.page ?? "";
+  const values = new Map<string, string>([["--ui-bg", page]]);
 
   for (const [, name = "", variable = "", fallback, value] of (theme === "dark" ? common + dark : common).matchAll(
     DECLARATION,
@@ -55,6 +61,12 @@ function colorReader(theme: "light" | "dark"): (color: string) => Rgb {
 
     if (darkened !== undefined) {
       return darken(read(darkened), Number(black) / 100);
+    }
+
+    const [, tint, share, under] = TINTED.exec(value) ?? [];
+
+    if (tint !== undefined && under !== undefined) {
+      return blend(read(tint), read(under), Number(share) / 100);
     }
 
     return value === color ? parseColor(color) : read(value);
@@ -82,6 +94,41 @@ function shareIn(classes: readonly string[], pattern: RegExp): number {
   expect(found).toHaveLength(1);
 
   return Number(found[0]) / 100;
+}
+
+/** Classes of an alert and of its description. */
+function alertClasses(color: Accent): { root: string[]; description: string[] } {
+  const alert = mount(UAlert, {
+    props: { color, variant: "subtle", description: "Sent" },
+    global: { plugins: [ui] },
+  });
+
+  return { root: alert.classes(), description: alert.get("[data-slot=description]").classes() };
+}
+
+/** Reads the background of an alert over another color, which shows through a translucent one. */
+function alertBackground(color: Accent, under: Rgb, read: (color: string) => Rgb): Rgb {
+  const [background = "", ...others] = alertClasses(color).root.filter((name) => name.startsWith("bg-"));
+
+  // A second class would be the default one, that the application failed to replace.
+  expect(others).toEqual([]);
+
+  const variable = /^bg-\((--ui-[\w-]+)\)$/.exec(background)?.[1];
+
+  return variable === undefined
+    ? blend(read(`--ui-${color}`), under, shareIn([background], /^bg-\w+\/(\d+)$/))
+    : read(variable);
+}
+
+/** Reads the background of the card of the pages without a session, where its halo is at its strongest. */
+function haloBackground(read: (color: string) => Rgb): Rgb {
+  const card = mount(UPageCard, {
+    props: { spotlight: true, spotlightColor: "primary" },
+    global: { plugins: [ui] },
+  });
+  const veil = shareIn(card.get("[data-slot=spotlight]").classes(), /^bg-default\/(\d+)$/);
+
+  return blend(read("--ui-bg"), read("--ui-primary"), veil);
 }
 
 /** Classes of a button. */
@@ -121,14 +168,20 @@ describe.each(THEMES)("colors of the $theme theme", ({ theme, page, elevated, in
 
   test.each(ACCENTS)("the description of a %s alert can be read", (name) => {
     const color = read(`--ui-${name}`);
-    const alert = mount(UAlert, {
-      props: { color: name, variant: "subtle", description: "Sent" },
-      global: { plugins: [ui] },
-    });
-    const background = blend(color, read(page), shareIn(alert.classes(), new RegExp(`^bg-${name}/(\\d+)$`)));
-    const opacity = shareIn(alert.get("[data-slot=description]").classes(), /^opacity-(\d+)$/);
+    const background = alertBackground(name, read(page), read);
+    const opacity = shareIn(alertClasses(name).description, /^opacity-(\d+)$/);
 
     expect(contrast(blend(color, background, opacity), background)).toBeGreaterThanOrEqual(READABLE);
+  });
+
+  test.each(ACCENTS)("a %s alert can be read under the halo of its card", (name) => {
+    const background = alertBackground(name, haloBackground(read), read);
+
+    expect(contrast(read(`--ui-${name}`), background)).toBeGreaterThanOrEqual(READABLE);
+  });
+
+  test.each(["primary", "error", "text-muted"])("a text in %s can be read under the halo of its card", (name) => {
+    expect(contrast(read(`--ui-${name}`), haloBackground(read))).toBeGreaterThanOrEqual(READABLE);
   });
 
   test("the selected section and the selected group can be read", async () => {
