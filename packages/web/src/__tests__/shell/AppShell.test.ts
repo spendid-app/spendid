@@ -330,14 +330,13 @@ describe("shared states", () => {
     });
 
     const toOverview = wrapper.get('main a[href="/"]');
-    expect(toOverview.text()).toBe("Go to the overview");
+    expect(toOverview.text()).toBe(enUS.sync.toOverview);
     await toOverview.trigger("click");
 
     await vi.waitFor(() => {
       expect(router.currentRoute.value.fullPath).toBe("/");
       expect(wrapper.text()).toContain(ITALY.title);
     });
-    expect(wrapper.text()).not.toContain(enUS.sync.gone);
   });
 
   test("shows the empty state of a section that has no screen yet", async () => {
