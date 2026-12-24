@@ -7,9 +7,6 @@ const PRESS_EVENTS: (keyof WindowEventMap)[] = ["pointerdown", "mousedown"];
 /** What ends a press, with or without a click after it. */
 const RELEASE_EVENTS: (keyof WindowEventMap)[] = ["pointerup", "mouseup", "pointercancel", "contextmenu"];
 
-/** A key ends a press too, for one whose release the browser never told not to hold a form sent from the keyboard. */
-const END_EVENTS: (keyof WindowEventMap)[] = ["click", "keydown"];
-
 /**
  * Follows the presses of the pointer on the page, and returns what waits for the current one to end.
  *
@@ -18,7 +15,11 @@ const END_EVENTS: (keyof WindowEventMap)[] = ["click", "keydown"];
  */
 export function usePressEnd(): () => Promise<void> {
   const pressed = shallowRef(false);
-  /* The click comes right after the release, in the same task. */
+  /*
+   * A mouse clicks right after its release, in the same task.
+   *
+   * A finger clicks later: the mouse that the browser imitates presses first, which starts a press again.
+   */
   const { start: endAfterClick, stop: keepPressed } = useTimeoutFn(end, 0, { immediate: false });
 
   function end(): void {
@@ -30,10 +31,22 @@ export function usePressEnd(): () => Promise<void> {
     pressed.value = true;
   }
 
+  /**
+   * Ends a press whose release the browser never told, for it not to hold a form sent from the keyboard.
+   *
+   * A key held since before the press repeats during it, which says nothing of the pointer.
+   */
+  function endByKey(event: KeyboardEvent): void {
+    if (!event.repeat) {
+      end();
+    }
+  }
+
   /* Captured, for a component that stops an event not to hide it. */
   useEventListener(window, PRESS_EVENTS, press, { capture: true });
   useEventListener(window, RELEASE_EVENTS, () => endAfterClick(), { capture: true });
-  useEventListener(window, END_EVENTS, end, { capture: true });
+  useEventListener(window, "click", end, { capture: true });
+  useEventListener(window, "keydown", endByKey, { capture: true });
 
   return async function pressEnd(): Promise<void> {
     await until(pressed).toBe(false);
