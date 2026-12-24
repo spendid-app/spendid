@@ -16,6 +16,9 @@ const NO_OP_PLUGIN = "export default { install() {} };";
 
 const SHADES = [50, 100, 200, 300, 400, 500, 600, 700, 800, 900, 950] as const;
 
+/** Black mixed into a color under the pointer or pressed. */
+const PRESSED_BLACK_PERCENT = 10;
+
 /** Semantic colors by name, each to its Tailwind palette. */
 type UiColors = Readonly<Record<UiColorName, string>>;
 
@@ -51,9 +54,17 @@ function toneValue(name: string, tone: UiTone): string {
   return typeof tone === "number" ? `var(--ui-color-${name}-${tone})` : tone;
 }
 
+/** Writes the main tone of a color, and the one of a solid button under the pointer or pressed. */
+function accentDeclarations(name: string, tone: UiTone): string[] {
+  return [
+    `--ui-${name}: ${toneValue(name, tone)};`,
+    `--ui-${name}-pressed: color-mix(in oklab, var(--ui-${name}), black ${PRESSED_BLACK_PERCENT}%);`,
+  ];
+}
+
 function toneDeclarations({ accents, texts }: UiThemeTones): string[] {
   return [
-    ...Object.entries(accents).map(([name, tone]) => `--ui-${name}: ${toneValue(name, tone)};`),
+    ...Object.entries(accents).flatMap(([name, tone]) => accentDeclarations(name, tone)),
     ...Object.entries(texts).map(([name, tone]) => `--ui-text-${name}: ${toneValue("neutral", tone)};`),
   ];
 }

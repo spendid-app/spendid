@@ -1,17 +1,22 @@
+import UAlert from "@nuxt/ui/components/Alert.vue";
+import UBadge from "@nuxt/ui/components/Badge.vue";
 import UButton from "@nuxt/ui/components/Button.vue";
+import ui from "@nuxt/ui/vue-plugin";
 import { mount } from "@vue/test-utils";
-import { describe, expect, test } from "vitest";
+import { describe, expect, test, vi } from "vitest";
 import mainStylesheet from "../../assets/css/main.css?raw";
 import { uiColorsStylesheet } from "../../build/uiColors";
 import { uiColors, uiTones } from "../../config/theme";
 import { blend, contrast, darken, parseColor } from "../support/contrast";
 import type { Rgb } from "../support/contrast";
+import { useMockedApi } from "../support/api";
+import { ITALY, WIDTHS, mountShellAt, setWindowWidth, shellHandlers, useCleanBrowser } from "../support/shell";
+
+const server = useMockedApi();
+useCleanBrowser();
 
 /** Contrast that WCAG 2.2 AA asks of a text (criterion 1.4.3). */
 const READABLE = 4.5;
-
-/** Share of its own color behind a text: a badge, an alert or a selected element. */
-const TINT = 0.1;
 
 const ACCENTS = ["primary", "secondary", "success", "info", "warning", "error"] as const;
 const SECONDARY_TEXTS = ["text-muted", "text-dimmed"] as const;
@@ -26,6 +31,9 @@ const THEMES = [
     inverted: "--ui-color-neutral-900",
   },
 ] as const;
+
+/** Color of a button under the pointer, as the stylesheet mixes it. */
+const DARKENED = /^color-mix\(in oklab, var\((--[\w-]+)\), black (\d+)%\)$/;
 
 const DECLARATION = /(--ui-[\w-]+): (?:var\((--[\w-]+)(?:, ([^;]+))?\)|([^;]+));/g;
 
@@ -42,9 +50,14 @@ function colorReader(theme: "light" | "dark"): (color: string) => Rgb {
   }
 
   const read = (color: string): Rgb => {
-    const value = values.get(color);
+    const value = values.get(color) ?? color;
+    const [, darkened, black] = DARKENED.exec(value) ?? [];
 
-    return value === undefined ? parseColor(color) : read(value);
+    if (darkened !== undefined) {
+      return darken(read(darkened), Number(black) / 100);
+    }
+
+    return value === color ? parseColor(color) : read(value);
   };
 
   return read;
@@ -59,26 +72,31 @@ function amountTone(side: "owed" | "owe", theme: "light" | "dark"): Rgb {
   return parseColor((theme === "light" ? light : dark)?.[1] ?? "");
 }
 
-/** Reads from the classes of a button the share, in percent, that a pattern finds once. */
-function shareOf(color: "primary" | "error" | "warning", variant: "solid" | "link" | "ghost", pattern: RegExp): number {
-  const classes = mount(UButton, { props: { color, variant, label: "Save" } }).classes();
-  const underPointer = classes.filter((name) => /^hover:(?:bg|text)-/.test(name));
+type Accent = (typeof ACCENTS)[number];
 
-  // A second class would be the default one, that the override failed to replace.
-  expect(underPointer).toHaveLength(1);
+/** Reads the only number that a pattern finds in the classes of an element, a percentage, as a share. */
+function shareIn(classes: readonly string[], pattern: RegExp): number {
+  const found = classes.flatMap((name) => pattern.exec(name)?.[1] ?? []);
 
-  const share = pattern.exec(underPointer[0] ?? "")?.[1];
+  // A second class would be the default one, that the application failed to replace.
+  expect(found).toHaveLength(1);
 
-  expect(share).toBeDefined();
-
-  return Number(share) / 100;
+  return Number(found[0]) / 100;
 }
 
-/** Part of black that the color of a button takes under the pointer. */
-const DARKENED = /black_(\d+)%/;
+/** Classes of a button. */
+function buttonClasses(color: Accent, variant: "solid" | "soft" | "ghost"): string[] {
+  return mount(UButton, { props: { color, variant, label: "Save" } }).classes();
+}
 
-/** Opacity of the tint that a button takes under the pointer. */
-const TINTED = /\/(\d+)$/;
+/** Reads the variable that a button takes as a color under the pointer, the only one it takes. */
+function pressedVariable(classes: readonly string[], property: "bg" | "text"): string {
+  const found = classes.filter((name) => name.startsWith(`hover:${property}-`));
+
+  expect(found).toHaveLength(1);
+
+  return /\((--ui-[\w-]+)\)$/.exec(found[0] ?? "")?.[1] ?? "";
+}
 
 /** Opacity of the grey of a row under the pointer. */
 const HOVERED_ROW = 0.5;
@@ -86,12 +104,52 @@ const HOVERED_ROW = 0.5;
 describe.each(THEMES)("colors of the $theme theme", ({ theme, page, elevated, inverted }) => {
   const read = colorReader(theme);
 
-  test.each(ACCENTS)("a text in the color %s can be read on the page, on a pressed row and on its tint", (name) => {
+  test.each(ACCENTS)("a text in the color %s can be read on the page and on a pressed row", (name) => {
     const color = read(`--ui-${name}`);
 
     expect(contrast(color, read(page))).toBeGreaterThanOrEqual(READABLE);
     expect(contrast(color, read(elevated))).toBeGreaterThanOrEqual(READABLE);
-    expect(contrast(color, blend(color, read(page), TINT))).toBeGreaterThanOrEqual(READABLE);
+  });
+
+  test.each(ACCENTS)("a %s badge can be read", (name) => {
+    const color = read(`--ui-${name}`);
+    const badge = mount(UBadge, { props: { color: name, variant: "subtle", label: "Open" } });
+    const tint = shareIn(badge.classes(), new RegExp(`^bg-${name}/(\\d+)$`));
+
+    expect(contrast(color, blend(color, read(page), tint))).toBeGreaterThanOrEqual(READABLE);
+  });
+
+  test.each(ACCENTS)("the description of a %s alert can be read", (name) => {
+    const color = read(`--ui-${name}`);
+    const alert = mount(UAlert, {
+      props: { color: name, variant: "subtle", description: "Sent" },
+      global: { plugins: [ui] },
+    });
+    const background = blend(color, read(page), shareIn(alert.classes(), new RegExp(`^bg-${name}/(\\d+)$`)));
+    const opacity = shareIn(alert.get("[data-slot=description]").classes(), /^opacity-(\d+)$/);
+
+    expect(contrast(blend(color, background, opacity), background)).toBeGreaterThanOrEqual(READABLE);
+  });
+
+  test("the selected section and the selected group can be read", async () => {
+    setWindowWidth(WIDTHS.large);
+    server.use(...shellHandlers());
+    const { wrapper } = await mountShellAt(`/groups/${ITALY.id}/balance`);
+    const color = read("--ui-primary");
+
+    await vi.waitFor(() => {
+      expect(wrapper.find("aside nav a[aria-current=page]").exists()).toBe(true);
+      expect(wrapper.find("[data-collapsed] a[data-active]").exists()).toBe(true);
+    });
+
+    const section = shareIn(wrapper.get("aside nav a[aria-current=page]").classes(), /^bg-primary\/(\d+)$/);
+    const group = shareIn(
+      wrapper.get("[data-collapsed] a[data-active]").classes(),
+      /^data-active:before:bg-primary\/(\d+)$/,
+    );
+
+    expect(contrast(color, blend(color, read(page), section))).toBeGreaterThanOrEqual(READABLE);
+    expect(contrast(color, blend(color, read(page), group))).toBeGreaterThanOrEqual(READABLE);
   });
 
   test.each(ACCENTS)("the text of a solid %s element can be read", (name) => {
@@ -115,19 +173,29 @@ describe.each(THEMES)("colors of the $theme theme", ({ theme, page, elevated, in
     },
   );
 
-  test.each(["primary", "error"] as const)("a %s button can be read under the pointer", (name) => {
-    const color = read(`--ui-${name}`);
-    const solid = darken(color, shareOf(name, "solid", DARKENED));
-    const link = darken(color, shareOf(name, "link", DARKENED));
+  test.each(["primary", "success", "info", "warning", "error"] as const)(
+    "a solid %s button can be read under the pointer",
+    (name) => {
+      const background = read(pressedVariable(buttonClasses(name, "solid"), "bg"));
 
-    expect(contrast(read(inverted), solid)).toBeGreaterThanOrEqual(READABLE);
-    expect(contrast(link, read(page))).toBeGreaterThanOrEqual(READABLE);
+      expect(contrast(read(inverted), background)).toBeGreaterThanOrEqual(READABLE);
+    },
+  );
+
+  test("an error button on a tint can be read under the pointer", () => {
+    const classes = buttonClasses("error", "soft");
+    const color = read("--ui-error");
+    const keepsColor = theme === "dark" && classes.includes("dark:hover:text-error");
+    const text = keepsColor ? color : read(pressedVariable(classes, "text"));
+    const background = blend(color, read(page), shareIn(classes, /^hover:bg-error\/(\d+)$/));
+
+    expect(contrast(text, background)).toBeGreaterThanOrEqual(READABLE);
   });
 
   test("a warning button without a border can be read under the pointer, in its row", () => {
     const color = read("--ui-warning");
     const row = blend(read(elevated), read(page), HOVERED_ROW);
-    const tint = blend(color, row, shareOf("warning", "ghost", TINTED));
+    const tint = blend(color, row, shareIn(buttonClasses("warning", "ghost"), /^hover:bg-warning\/(\d+)$/));
 
     expect(contrast(color, tint)).toBeGreaterThanOrEqual(READABLE);
   });

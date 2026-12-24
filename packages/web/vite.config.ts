@@ -6,7 +6,7 @@ import rootPackage from "../../package.json" with { type: "json" };
 import { API_BASE_PATH, AUTH_BASE_PATH, DEFAULT_DEV_API_URL } from "./src/config/api.ts";
 import { appIcons, uiIcons } from "./src/config/icons.ts";
 import { uiColorsPlugin } from "./src/build/uiColors.ts";
-import { uiButton, uiColors, uiMenu, uiTones } from "./src/config/theme.ts";
+import { uiAlert, uiButton, uiColors, uiMenu, uiTones } from "./src/config/theme.ts";
 
 /** Forwards the API and the authentication routes to a local server, so the page and the API share one origin. */
 function apiProxy(target: string): Record<string, ProxyOptions> {
@@ -24,7 +24,14 @@ export default defineConfig(({ mode }) => {
       uiColorsPlugin(uiColors, uiTones),
       vue(),
       ui({
-        ui: { colors: uiColors, icons: uiIcons, button: uiButton, dropdownMenu: uiMenu, contextMenu: uiMenu },
+        ui: {
+          colors: uiColors,
+          icons: uiIcons,
+          alert: uiAlert,
+          button: uiButton,
+          dropdownMenu: uiMenu,
+          contextMenu: uiMenu,
+        },
         // The application applies the color mode itself, without the inline style that VueUse adds by default.
         colorMode: false,
         autoImport: false,

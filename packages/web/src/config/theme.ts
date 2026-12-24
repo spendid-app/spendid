@@ -37,7 +37,7 @@ export interface UiThemeTones {
 export const uiTones = {
   light: {
     accents: {
-      primary: "#007a55",
+      primary: 700,
       secondary: "#155bf9",
       success: "#007b34",
       info: "#155bf9",
@@ -55,38 +55,29 @@ export const uiTones = {
 /**
  * Colors of the buttons under the pointer, where those of Nuxt UI would make their text hard to read.
  *
- * A solid button or a link darkens instead of fading, and a warning button without a border, which sits in a row that
- * is grey under the pointer, takes a lighter tint.
+ * A solid button darkens instead of fading. An error button on a tint darkens its text with the light theme only: with
+ * the dark one it would lose contrast. A warning button without a border sits in a row that is grey under the pointer,
+ * and takes a lighter tint.
  */
 export const uiButton = {
   compoundVariants: [
-    {
-      color: "primary",
-      variant: "solid",
-      class:
-        "hover:bg-[color:color-mix(in_oklab,var(--ui-primary),black_10%)] active:bg-[color:color-mix(in_oklab,var(--ui-primary),black_10%)]",
-    },
-    {
-      color: "error",
-      variant: "solid",
-      class:
-        "hover:bg-[color:color-mix(in_oklab,var(--ui-error),black_10%)] active:bg-[color:color-mix(in_oklab,var(--ui-error),black_10%)]",
-    },
-    {
-      color: "primary",
-      variant: "link",
-      class:
-        "hover:text-[color:color-mix(in_oklab,var(--ui-primary),black_10%)] active:text-[color:color-mix(in_oklab,var(--ui-primary),black_10%)]",
-    },
+    { color: "primary", variant: "solid", class: "hover:bg-(--ui-primary-pressed) active:bg-(--ui-primary-pressed)" },
+    { color: "success", variant: "solid", class: "hover:bg-(--ui-success-pressed) active:bg-(--ui-success-pressed)" },
+    { color: "info", variant: "solid", class: "hover:bg-(--ui-info-pressed) active:bg-(--ui-info-pressed)" },
+    { color: "warning", variant: "solid", class: "hover:bg-(--ui-warning-pressed) active:bg-(--ui-warning-pressed)" },
+    { color: "error", variant: "solid", class: "hover:bg-(--ui-error-pressed) active:bg-(--ui-error-pressed)" },
     {
       color: "error",
-      variant: "link",
+      variant: "soft",
       class:
-        "hover:text-[color:color-mix(in_oklab,var(--ui-error),black_10%)] active:text-[color:color-mix(in_oklab,var(--ui-error),black_10%)]",
+        "hover:text-(--ui-error-pressed) active:text-(--ui-error-pressed) dark:hover:text-error dark:active:text-error",
     },
     { color: "warning", variant: "ghost", class: "hover:bg-warning/5 active:bg-warning/5" },
   ],
 } as const;
+
+/** The description of an alert is as opaque as its title: faded on the tint of the alert, it could not be read. */
+export const uiAlert = { slots: { description: "opacity-100" } } as const;
 
 /**
  * Sizes of the menus on a phone, where a finger chooses in them, larger again where the window has room.
