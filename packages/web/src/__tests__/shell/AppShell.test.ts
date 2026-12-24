@@ -340,6 +340,29 @@ describe("shared states", () => {
     });
   });
 
+  test("leads back to the overview from a group that cannot be read, on a phone", async () => {
+    setWindowWidth(WIDTHS.phone);
+    server.use(
+      http.get(`${API_URL}/groups/:groupId/snapshot`, () => HttpResponse.error()),
+      ...shellHandlers(),
+    );
+    const { wrapper, router } = await mountShellAt(ITALY_EXPENSES);
+    await vi.waitFor(() => {
+      expect(wrapper.text()).toContain(enUS.states.errorTitle);
+    });
+
+    expect(wrapper.get("h1").text()).toBe(enUS.states.errorTitle);
+    expect(wrapper.get("main").text()).toContain(enUS.states.retry);
+    const toOverview = wrapper.get('main a[href="/"]');
+    expect(toOverview.text()).toBe(enUS.states.toOverview);
+    await toOverview.trigger("click");
+
+    await vi.waitFor(() => {
+      expect(router.currentRoute.value.fullPath).toBe("/");
+      expect(wrapper.text()).toContain(ITALY.title);
+    });
+  });
+
   test("shows the empty state of a section that has no screen yet", async () => {
     const wrapper = await mountAtWidth(WIDTHS.large, `/groups/${ITALY.id}/activity`);
 

@@ -1,5 +1,4 @@
 <script setup lang="ts">
-  import UButton from "@nuxt/ui/components/Button.vue";
   import { computed, useTemplateRef } from "vue";
   import { useI18n } from "vue-i18n";
   import { RouterView, useRoute, useRouter, type RouteLocationNormalizedLoaded } from "vue-router";
@@ -14,6 +13,7 @@
   import AppEmpty from "../components/states/AppEmpty.vue";
   import AppError from "../components/states/AppError.vue";
   import AppLoading from "../components/states/AppLoading.vue";
+  import OverviewButton from "../components/states/OverviewButton.vue";
   import { useGroupPanelVisibility } from "../composables/groups/groupPanelVisibility";
   import { useLayout } from "../composables/shell/layout";
   import { useGroupSync, useLocalGroup } from "../composables/groups/localGroup";
@@ -182,10 +182,14 @@
     :description="t('sync.goneDescription')"
   >
     <template #actions>
-      <UButton :icon="appIcons.overview" :label="t('states.toOverview')" :to="{ name: ROUTE_NAMES.home }" />
+      <OverviewButton />
     </template>
   </AppEmpty>
-  <AppError v-else-if="loaded === undefined" @retry="retry" />
+  <AppError v-else-if="loaded === undefined" title-element="h1" @retry="retry">
+    <template #actions>
+      <OverviewButton />
+    </template>
+  </AppError>
   <div v-else class="flex min-h-0 flex-1">
     <div class="flex min-w-0 flex-1 flex-col">
       <GroupHeader
