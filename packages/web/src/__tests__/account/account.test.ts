@@ -18,6 +18,7 @@ import { emptyLocalDatabase } from "../support/localDatabase";
 import { passwordToggleOf } from "../support/password";
 import {
   ITALY,
+  listItem,
   mountShellAt,
   PROFILE,
   SEVERAL_REQUESTS_WAIT,
@@ -45,6 +46,11 @@ const NEW_PASSWORD = "a long enough password";
 /** The whole document: dialogs are drawn outside of the mounted application. */
 function screen(): DOMWrapper<HTMLElement> {
   return new DOMWrapper(document.body);
+}
+
+/** Whether assistive technologies are kept from an element, by itself or by what holds it. */
+function isHidden({ element }: Pick<DOMWrapper<Element>, "element">): boolean {
+  return element.closest('[aria-hidden="true"]') !== null;
 }
 
 /** Replaces the parameters of a message with their values. */
@@ -786,6 +792,35 @@ describe("password", () => {
 
     await toggle.trigger("click");
     expect(shownPasswords(form)).toEqual([]);
+  });
+
+  test("hides what is behind its dialog, even when opened before the page and the settings are read", async () => {
+    setWindowWidth(WIDTHS.large);
+    const answered = Promise.withResolvers<void>();
+    server.use(
+      http.get(PROFILE_URL, async () => {
+        await answered.promise;
+
+        return HttpResponse.json(PROFILE);
+      }),
+      http.get(`${API_URL}/groups`, async () => {
+        await answered.promise;
+
+        return HttpResponse.json({ items: [listItem(ITALY, "0")], nextCursor: null });
+      }),
+      ...shellHandlers(),
+    );
+    const { wrapper } = await mountShellAt("/account?tab=account");
+    await press("change-password");
+    const form = await vi.waitFor(() => screen().get('[data-test="password-form"]'));
+
+    answered.resolve();
+
+    const profile = await vi.waitFor(() => screen().get('[data-test="profile"]'));
+    const group = await vi.waitFor(() => wrapper.get(`main a[href*="${ITALY.id}"]`));
+    expect(isHidden(profile)).toBe(true);
+    expect(isHidden(group)).toBe(true);
+    expect(isHidden(form)).toBe(false);
   });
 
   test("opens an empty form after a failure", async () => {
