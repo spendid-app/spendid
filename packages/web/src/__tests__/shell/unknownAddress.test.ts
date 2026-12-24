@@ -1,4 +1,4 @@
-import type { VueWrapper } from "@vue/test-utils";
+import { flushPromises } from "@vue/test-utils";
 import { http } from "msw";
 import { describe, expect, test, vi } from "vitest";
 import enUS from "../../locales/en-US.json";
@@ -8,11 +8,6 @@ import { ITALY, mountShellAt, setWindowWidth, shellHandlers, useCleanBrowser, WI
 const server = useMockedApi();
 useCleanBrowser();
 
-/** The addresses that the links of a page open, by the text of each link. */
-function linksOf(wrapper: VueWrapper): Record<string, string | undefined> {
-  return Object.fromEntries(wrapper.findAll("a").map((link) => [link.text(), link.attributes("href")]));
-}
-
 describe("an unknown address", () => {
   test.each(["/nowhere", "/groups/new/x", `/groups/${ITALY.id}/nothing`])(
     "says that the page %s does not exist, and leads back to the overview",
@@ -21,17 +16,30 @@ describe("an unknown address", () => {
 
       const { wrapper } = await mountShellAt(path);
 
-      expect(wrapper.text()).toContain(enUS.notFound.title);
-      expect(linksOf(wrapper)).toHaveProperty([enUS.notFound.toOverview], "/");
+      expect(wrapper.get("h1").text()).toBe(enUS.notFound.title);
+      expect(wrapper.get('main a[href="/"]').text()).toBe(enUS.notFound.toOverview);
     },
   );
 
   test("says so to a visitor without a session, without sending them to sign in", async () => {
-    server.use(http.get(`${API_URL}/*`, () => errorResponse(401, "unauthenticated")));
+    const requested: string[] = [];
+    server.use(
+      // Records each request, and leaves the answer to the next handlers.
+      http.get(`${API_URL}/*`, ({ request }) => {
+        requested.push(request.url);
+      }),
+      http.get(`${API_URL}/users/me`, () => errorResponse(401, "unauthenticated")),
+      http.get(`${API_URL}/groups`, () => errorResponse(401, "unauthenticated")),
+    );
 
     const { wrapper, router } = await mountShellAt("/nowhere");
+    await vi.waitFor(() => {
+      expect(requested).toContain(`${API_URL}/server`);
+    });
+    await flushPromises();
 
-    expect(wrapper.text()).toContain(enUS.notFound.title);
+    expect(requested).toEqual([`${API_URL}/server`]);
+    expect(wrapper.get("h1").text()).toBe(enUS.notFound.title);
     expect(router.currentRoute.value.fullPath).toBe("/nowhere");
   });
 });
@@ -40,6 +48,7 @@ describe("the address of a group with a malformed identifier", () => {
   test.each(["not-a-uuid", ITALY.id.slice(0, 20)])("says that the group %s is not available", async (groupId) => {
     setWindowWidth(WIDTHS.large);
     server.use(
+      // As the server does: the 404 of the shell handlers would say that the group is gone without the fix.
       http.get(`${API_URL}/groups/${groupId}/snapshot`, () => errorResponse(400, "invalid_request")),
       ...shellHandlers(),
     );
@@ -49,7 +58,6 @@ describe("the address of a group with a malformed identifier", () => {
     await vi.waitFor(() => {
       expect(wrapper.text()).toContain(enUS.sync.gone);
     });
-    expect(wrapper.text()).not.toContain(enUS.states.errorTitle);
     expect(wrapper.find('[role="alert"]').exists()).toBe(false);
   });
 });

@@ -10,7 +10,12 @@
 
 <template>
   <main class="flex flex-1 flex-col">
-    <AppEmpty :icon="appIcons.pageNotFound" :title="t('notFound.title')" :description="t('notFound.description')">
+    <AppEmpty
+      title-element="h1"
+      :icon="appIcons.pageNotFound"
+      :title="t('notFound.title')"
+      :description="t('notFound.description')"
+    >
       <template #actions>
         <UButton :icon="appIcons.overview" :label="t('notFound.toOverview')" :to="{ name: ROUTE_NAMES.home }" />
       </template>
