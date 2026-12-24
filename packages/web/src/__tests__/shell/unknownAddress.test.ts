@@ -17,7 +17,7 @@ describe("an unknown address", () => {
       const { wrapper } = await mountShellAt(path);
 
       expect(wrapper.get("h1").text()).toBe(enUS.notFound.title);
-      expect(wrapper.get('main a[href="/"]').text()).toBe(enUS.notFound.toOverview);
+      expect(wrapper.get('main a[href="/"]').text()).toBe(enUS.states.toOverview);
     },
   );
 
