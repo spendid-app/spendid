@@ -39,12 +39,30 @@ export async function synchronizeCopy(
   database: LocalDatabase,
   groupId: string,
   report: NoticeReporter = () => undefined,
+  synchronize: typeof synchronizeGroup = synchronizeGroup,
 ): Promise<SyncOutcome> {
-  return await synchronizeGroup({
+  return await synchronize({
     database,
     groupId,
     accountId: undefined,
     report,
     confirmAccount: async () => undefined,
   });
+}
+
+/**
+ * Loads what synchronizes a group once more, as the page of another tab does.
+ *
+ * The two share the local database, and the locks of a browser that has a lock manager, but no variable.
+ */
+export async function synchronizerOfOtherTab(): Promise<typeof synchronizeGroup> {
+  vi.resetModules();
+  const [{ client }, { configureApiClient }, otherTab] = await Promise.all([
+    import("@spendid/client"),
+    import("../../api/client"),
+    import("../../sync/synchronize"),
+  ]);
+  configureApiClient(client, window.location.origin);
+
+  return otherTab.synchronizeGroup;
 }

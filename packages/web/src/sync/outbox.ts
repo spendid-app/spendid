@@ -119,7 +119,8 @@ export class Outbox {
    * Takes the next batch: the first pending mutations in the order of the outbox, which become inflight.
    *
    * The batch holds at most {@link MAX_MUTATIONS_PER_BATCH} mutations and {@link MAX_MUTATION_BATCH_BYTES} bytes, and
-   * ends before the second mutation of an entity.
+   * ends before the second mutation of an entity. It also ends before a mutation that is on its way, which another tab
+   * sent: the later ones may need its answer for their base revision, or name what it creates.
    *
    * @returns The mutations to send, empty when nothing is pending.
    */
@@ -128,10 +129,10 @@ export class Outbox {
     const taken = new Set<string>();
     let bytes = EMPTY_BATCH_BYTES;
 
-    for (const entry of this.#entries.filter(({ state }) => state === "pending")) {
+    for (const entry of this.#entries.filter(({ state }) => state !== "acked")) {
       const key = this.#keyOf(entry.mutation);
 
-      if (keys.has(key) || taken.size === MAX_MUTATIONS_PER_BATCH) {
+      if (entry.state === "inflight" || keys.has(key) || taken.size === MAX_MUTATIONS_PER_BATCH) {
         break;
       }
 
@@ -176,7 +177,8 @@ export class Outbox {
    * Reads the results of a batch: an applied mutation is acknowledged, a refused one leaves the outbox.
    *
    * Each result settles what the outbox queued behind its mutation. A result of a status that this version does not
-   * know refuses its mutation, so that the outbox never sends it again and again.
+   * know refuses its mutation, so that the outbox never sends it again and again. The result of a mutation that is
+   * acknowledged or gone changes nothing: another tab sent it too, and read its answer first.
    *
    * @returns The mutations the server refused, in the order of the results.
    */
@@ -200,7 +202,7 @@ export class Outbox {
   #settleOne(result: MutationResult): RefusedMutation[] {
     const entry = this.#entries.find(({ mutationId }) => mutationId === result.mutationId);
 
-    if (entry === undefined) {
+    if (entry === undefined || entry.state === "acked") {
       return [];
     }
 
@@ -227,7 +229,12 @@ export class Outbox {
 
   #acknowledge(entry: OutboxEntry, result: MutationResult): void {
     this.#replace(entry, { ...entry, state: "acked", ackedSeq: result.seq, ackedRev: result.rev });
-    this.#rebaseNextFollower(entry.mutation, result.rev ?? undefined);
+    const [next] = this.#followersOf(entry.mutation);
+
+    // The server had applied it already: a base revision that the next mutation holds is this one, or a later one.
+    if (!result.replayed || next?.mutation.baseRev === undefined) {
+      this.#rebaseNextFollower(entry.mutation, result.rev ?? undefined);
+    }
   }
 
   #dropConflict(entry: OutboxEntry, result: MutationResult): RefusedMutation {
