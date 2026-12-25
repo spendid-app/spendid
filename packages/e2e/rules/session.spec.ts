@@ -87,6 +87,36 @@ test("a tab left open forgets its account once another one signs in elsewhere", 
   await expect(page.getByText("Secret of Alice")).toHaveCount(0);
 });
 
+test("a form left open closes once another account opens the group beside it", async ({ alice, newPerson }) => {
+  const { page } = alice;
+  const bob = await newPerson("Bob");
+  const group = await prepareGroup(alice, { title: "Lisbon" });
+
+  await bob.api.join(group.invitationToken, { participantId: participantId(group, "Bob") });
+  const { changeSeq } = await bob.api.readGroup(group.id);
+
+  await visitGroup(page, group.id);
+
+  const form = await openExpenseForm(page);
+
+  await fillExpense(form, { title: "Secret of Alice", amount: "12" });
+
+  const otherWindow = await page.context().newPage();
+
+  await otherWindow.goto("/sign-in");
+  await submitSignIn(otherWindow, bob.account);
+  await expect(otherWindow).toHaveURL(/\/$/u);
+  await visitGroup(otherWindow, group.id);
+  await expect(groupHeading(otherWindow, "Lisbon")).toBeVisible();
+  /* Both windows are in view: nothing tells the first one that the user came back to it. */
+  await expect(page).toHaveURL(/\/$/u);
+  await expect(form).toHaveCount(0);
+  await visitGroup(otherWindow, group.id);
+  await expect(groupHeading(otherWindow, "Lisbon")).toBeVisible();
+  await expect(otherWindow.getByText("Secret of Alice")).toHaveCount(0);
+  expect((await bob.api.readGroup(group.id)).changeSeq).toBe(changeSeq);
+});
+
 test("signing out leaves nothing of the account behind the back button", async ({ alice }) => {
   const { page } = alice;
   const group = await prepareGroup(alice, { title: "Lisbon" });
