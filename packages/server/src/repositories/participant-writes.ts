@@ -1,11 +1,11 @@
 import { sql } from "kysely";
 import type { Executor } from "../db/schema";
 import { nameKey } from "../utils/names";
+import { insertInChunks } from "./chunked-insert";
 
-/** Participant to insert. */
+/** Participant to insert into a group. */
 export type NewParticipant = {
   readonly id: string;
-  readonly groupId: string;
   /** Name, already trimmed; its case-insensitive key is derived from it. */
   readonly name: string;
   /** Whether it is created archived; active when left out. */
@@ -19,18 +19,27 @@ export type ParticipantChange = {
   readonly archived: boolean;
 };
 
-/** Inserts a participant, with the key that keeps its name unique among the active participants of the group. */
-export async function insertParticipant(executor: Executor, participant: NewParticipant): Promise<void> {
-  await executor
-    .insertInto("participants")
-    .values({
+/**
+ * Inserts participants into a group, with the keys that keep the names of its active participants unique.
+ *
+ * @param participants - Participants to insert, in as many statements as they need; none writes nothing.
+ */
+export async function insertParticipants(
+  executor: Executor,
+  groupId: string,
+  participants: readonly NewParticipant[],
+): Promise<void> {
+  await insertInChunks(
+    executor,
+    "participants",
+    participants.map((participant) => ({
       id: participant.id,
-      group_id: participant.groupId,
+      group_id: groupId,
       name: participant.name,
       name_key: nameKey(participant.name),
       archived: participant.archived ?? false,
-    })
-    .execute();
+    })),
+  );
 }
 
 /**

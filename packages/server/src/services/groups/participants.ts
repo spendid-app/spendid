@@ -12,7 +12,7 @@ import {
   readParticipant,
 } from "../../repositories/participant-reads";
 import type { StoredParticipant } from "../../repositories/participant-reads";
-import { deleteParticipant, insertParticipant, updateParticipant } from "../../repositories/participant-writes";
+import { deleteParticipant, insertParticipants, updateParticipant } from "../../repositories/participant-writes";
 import type { ParticipantChange } from "../../repositories/participant-writes";
 import { MutationRejection } from "../../utils/errors";
 import { changedKeys, logEntry } from "./log-entries";
@@ -51,7 +51,7 @@ async function createParticipant(
     throw nameTakenRejection();
   }
 
-  await insertParticipant(trx, { id: upsert.entityId, groupId, name: upsert.name, archived });
+  await insertParticipants(trx, groupId, [{ id: upsert.entityId, name: upsert.name, archived }]);
 
   const { seq } = await appendLogEntry(trx, groupId, logEntry("participant", upsert.entityId, "upsert", context));
 

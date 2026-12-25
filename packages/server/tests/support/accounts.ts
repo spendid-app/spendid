@@ -224,6 +224,8 @@ export async function getProfileWith(app: OpenAPIHono, token: string): Promise<R
 /** Account signed up and signed in by a test, with the bearer token of its session. */
 export type TestAccount = {
   readonly userId: string;
+  /** Display name, which the participant of the account takes in the groups it creates. */
+  readonly name: string;
   readonly token: string;
 };
 
@@ -246,7 +248,7 @@ export async function signUpAccount(
 
   await signUp(app, { email, password: PASSWORD, name, ...(locale === undefined ? {} : { locale }) });
 
-  return { userId: await userIdOf(database.db, email), token: await signInForToken(app, email) };
+  return { userId: await userIdOf(database.db, email), name, token: await signInForToken(app, email) };
 }
 
 /**

@@ -57,6 +57,7 @@ export 'groups/models/activity_participant.dart';
 export 'groups/models/activity_person.dart';
 export 'groups/models/group.dart';
 export 'groups/models/group_create.dart';
+export 'groups/models/group_create_participant.dart';
 export 'groups/models/group_list_item.dart';
 export 'groups/models/group_page.dart';
 export 'groups/models/group_role.dart';

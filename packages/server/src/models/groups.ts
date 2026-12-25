@@ -6,7 +6,9 @@ import {
   GROUP_TITLE_LENGTH,
   ICON_MAX_LENGTH,
   MEMBER_ROLES,
+  SERVER_LIMIT_MAXIMUMS,
 } from "@spendid/shared";
+import { hasDuplicates } from "../utils/sequence";
 import { activityEntrySchema } from "./activity";
 import { signedAggregateMinorUnitsSchema, totalMinorUnitsSchema } from "./aggregates";
 import {
@@ -19,14 +21,21 @@ import {
   trimmedTextSchema,
 } from "./fields";
 import type { PageQuery } from "./fields";
-import { participantSchema, withoutParticipantSchema } from "./participants";
+import { givesOneChoice, participantNameSchema, participantSchema, withoutParticipantSchema } from "./participants";
 
 export const groupTitleSchema = trimmedTextSchema("title", GROUP_TITLE_LENGTH);
 
 /** Path of a route of one group. */
 export const groupParamsSchema = z.object({ groupId: z.uuid() });
 
-/** Group to create, with the identifier the client generated. */
+/** Participant of a group to create, with the identifier the client generated. */
+const groupCreateParticipantSchema = z
+  .object({ id: clientIdSchema, name: participantNameSchema })
+  .openapi("GroupCreateParticipant");
+
+export type GroupCreateParticipant = z.infer<typeof groupCreateParticipantSchema>;
+
+/** Group to create with its participants, under the identifiers the client generated. */
 export const groupCreateSchema = z
   .object({
     id: clientIdSchema,
@@ -34,9 +43,24 @@ export const groupCreateSchema = z
     description: descriptionSchema.nullable().default(null),
     icon: iconSchema.nullable().default(null),
     currencyCode: currencyCodeSchema,
-    /** Whether the creator is none of the participants; left out, a participant named after them is created. */
+    /** Every participant of the group, that of its creator included; a group may have none. */
+    participants: z.array(groupCreateParticipantSchema).max(SERVER_LIMIT_MAXIMUMS.participantsPerGroup),
+    /** Identifier, among the participants, of the one that the creator is. */
+    participantId: clientIdSchema.optional(),
+    /** Whether the creator is none of the participants. */
     withoutParticipant: withoutParticipantSchema,
   })
+  .refine(givesOneChoice, {
+    error: "The creation must give exactly one of participantId and withoutParticipant.",
+  })
+  .refine(({ participants }) => !hasDuplicates(participants.map(({ id }) => id)), {
+    error: "Two participants of the group have the same identifier.",
+  })
+  .refine(
+    ({ participants, participantId }) =>
+      participantId === undefined || participants.some(({ id }) => id === participantId),
+    { error: "The participant of the creator is not among those of the group." },
+  )
   .openapi("GroupCreate");
 
 export type GroupCreate = z.infer<typeof groupCreateSchema>;

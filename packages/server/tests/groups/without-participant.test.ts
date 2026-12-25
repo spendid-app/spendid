@@ -51,6 +51,7 @@ describe.each(DATABASE_KINDS)("members who are none of the participants on %s", 
       id,
       title: "Trip",
       currencyCode: "EUR",
+      participants: [],
       withoutParticipant: true,
     });
 
@@ -107,6 +108,25 @@ describe.each(DATABASE_KINDS)("members who are none of the participants on %s", 
   });
 
   describe("creation", () => {
+    test("creates a group with participants, whose creator is none of them", async () => {
+      const names = ["Zoe", "Tom"];
+      const response = await requestAs(app, "POST", `${API_PREFIX}/groups`, owner.token, {
+        id: nextId(),
+        title: "Kids",
+        currencyCode: "EUR",
+        participants: names.map((name) => ({ id: nextId(), name })),
+        withoutParticipant: true,
+      });
+      const group = groupSchema.parse(await jsonOf(response, 201));
+
+      expect(group).toMatchObject({ role: "owner", userId: owner.userId, participantId: null });
+      expect((await participantsOf(group.id)).map(({ name, linked }) => [name, linked])).toEqual([
+        ["Tom", false],
+        ["Zoe", false],
+      ]);
+      expect(await lastSummary(group.id)).toEqual({ participantId: null, role: "owner" });
+    });
+
     test("creates a group without any participant, whose creator is its owner, and answers a replay alike", async () => {
       const group = await createWithoutParticipant();
       const log = await readLog(database.db, group.id);

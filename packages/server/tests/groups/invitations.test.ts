@@ -338,7 +338,7 @@ describe.each(DATABASE_KINDS)("invitation links on %s", (kind) => {
 
     test("the first account that joins a group emptied by deleted accounts becomes its owner", async () => {
       const kim = await signUp("Kim");
-      const group = await createGroupAs(app, kim.token, { id: nextId(), title: "Orphan", currencyCode: "EUR" });
+      const group = await createGroupAs(app, kim, { id: nextId(), title: "Orphan", currencyCode: "EUR" });
       const { join_token: token } = await database.db
         .selectFrom("groups")
         .select("join_token")

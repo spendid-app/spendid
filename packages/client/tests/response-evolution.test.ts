@@ -209,7 +209,7 @@ describe("requests of this client", () => {
   });
 
   test("keep their lengths checked", () => {
-    const group = { id: ID, title: "Trip", currencyCode: "EUR" };
+    const group = { id: ID, title: "Trip", currencyCode: "EUR", participants: [], withoutParticipant: true };
 
     expect(zGroupCreate.safeParse(group).success).toBe(true);
     expect(zGroupCreate.safeParse({ ...group, title: LONG_TITLE }).success).toBe(false);

@@ -12,7 +12,7 @@ Choisissez **Create a group** dans la barre latérale ou dans la vue d'ensemble,
 - **Description** : jusqu'à 1024 caractères, facultative.
 - **Participants** : vous êtes le premier, sous le nom de votre compte. Ajoutez les autres par leur nom ; vous pouvez alors changer votre nom, ou choisir **This is me** sur un autre participant. Si vous tenez les comptes sans partager les dépenses, appuyez sur **Me** pour n'être aucun des participants : le vôtre peut alors être retiré. Deux participants ne peuvent pas porter le même nom, majuscules comprises.
 
-**Create** l'ouvre. Si la connexion échoue, envoyez à nouveau le formulaire : il ne crée le groupe qu'une fois.
+**Create** l'ouvre. Si la connexion échoue, envoyez à nouveau le formulaire tel quel : il ne crée le groupe qu'une fois. Si vous le modifiez ou le fermez d'abord, vérifiez la liste de vos groupes : le premier s'y trouve peut-être déjà, et le créer à nouveau en ferait un second.
 
 ## Parcourir les dépenses
 

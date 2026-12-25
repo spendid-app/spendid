@@ -304,12 +304,19 @@ export const zGroupPage = z.object({
     nextCursor: z.string().nullable()
 });
 
+export const zGroupCreateParticipant = z.object({
+    id: z.uuid(),
+    name: z.string().min(1).max(60)
+});
+
 export const zGroupCreate = z.object({
     id: z.uuid(),
     title: z.string().min(1).max(80),
     description: z.string().min(1).max(1024).nullish().default(null),
     icon: z.string().min(1).max(32).nullish().default(null),
     currencyCode: zCurrencyCode,
+    participants: z.array(zGroupCreateParticipant).max(1000),
+    participantId: z.uuid().optional(),
     withoutParticipant: z.boolean().optional()
 });
 

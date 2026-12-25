@@ -1,17 +1,8 @@
 import type { Executor } from "../db/schema";
 import type { ExpenseFields, ExpenseParts } from "../models/expenses";
-import { nameKey } from "../utils/names";
 import { insertInChunks } from "./chunked-insert";
 import { expenseColumns, payerRows, shareRows } from "./expense-writes";
 import type { EpochMs } from "../utils/time";
-
-/** Participant of an imported group, under its new identifier. */
-export type ImportedParticipant = {
-  readonly id: string;
-  /** Name, already trimmed; its case-insensitive key is derived from it. */
-  readonly name: string;
-  readonly archived: boolean;
-};
 
 /** Expense of an imported group, under its new identifier, with its payers and the shares the server computed. */
 export type ImportedExpense = ExpenseFields &
@@ -24,29 +15,6 @@ export type ImportOrigin = {
   readonly userId: string;
   readonly now: EpochMs;
 };
-
-/**
- * Inserts the participants of an imported group, archived ones included.
- *
- * @param participants - Participants, the names of the active ones unique, case-insensitive.
- */
-export async function insertImportedParticipants(
-  executor: Executor,
-  groupId: string,
-  participants: readonly ImportedParticipant[],
-): Promise<void> {
-  await insertInChunks(
-    executor,
-    "participants",
-    participants.map((participant) => ({
-      id: participant.id,
-      group_id: groupId,
-      name: participant.name,
-      name_key: nameKey(participant.name),
-      archived: participant.archived,
-    })),
-  );
-}
 
 /**
  * Inserts the expenses of an imported group at revision 1, with their payers and their shares.

@@ -24,7 +24,7 @@ import { DATABASE_KINDS, openEmptyDatabase } from "../db/databases";
 import type { TestDatabase } from "../db/databases";
 import { generatedOperationSchema, readExportedOperations } from "../support/exported-document";
 import type { ExportedOperation } from "../support/exported-document";
-import { createGroupAs } from "../support/group-api";
+import { createGroupAs, soloGroupBody } from "../support/group-api";
 import { insertGroup, asMember, asOwner } from "../support/groups";
 import { photoWithGps, sendForm, uploadForm } from "../support/images";
 import { jsonOf } from "../support/json-response";
@@ -226,14 +226,14 @@ const CASES_BY_OPERATION: Readonly<Record<string, ContractCase>> = {
   },
   readRecentActivity: {
     prepare: async ({ app, owner }) => {
-      await createGroupAs(app, owner.token, { id: Bun.randomUUIDv7(), title: "Recently active", currencyCode: "EUR" });
+      await createGroupAs(app, owner, { id: Bun.randomUUIDv7(), title: "Recently active", currencyCode: "EUR" });
 
       return {};
     },
   },
   createGroup: {
     prepare: async () => ({
-      body: { id: Bun.randomUUIDv7(), title: "Created", currencyCode: "EUR" },
+      body: soloGroupBody("Owner", { id: Bun.randomUUIDv7(), title: "Created", currencyCode: "EUR" }),
     }),
   },
   listPaymentMethods: {

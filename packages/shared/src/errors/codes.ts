@@ -14,7 +14,7 @@ export const ERROR_CODES = {
    * A participant or category name is already used in the group, case-insensitive.
    *
    * Carried by a rejected mutation result, and by HTTP 409 when joining through an invitation link creates a
-   * participant whose name is taken.
+   * participant whose name is taken, or when two participants of a group to create have the same name.
    */
   name_taken: { httpStatus: 409, mutationStatus: "rejected" },
   /**
@@ -28,8 +28,9 @@ export const ERROR_CODES = {
   /**
    * A limit of the instance (participants, expenses, categories, photos) would be exceeded.
    *
-   * Carried by a rejected mutation result, and by HTTP 409 when an upload exceeds the photo limit of an expense or
-   * when joining through an invitation link creates a participant beyond the participant limit of the group.
+   * Carried by a rejected mutation result, and by HTTP 409 when an upload exceeds the photo limit of an expense, when
+   * joining through an invitation link creates a participant beyond the participant limit of the group, or when a group
+   * to create has more participants than that limit.
    */
   limit_reached: { httpStatus: 409, mutationStatus: "rejected" },
   /** The currency of an expense is not the currency of its group. */

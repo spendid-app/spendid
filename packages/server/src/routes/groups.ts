@@ -9,6 +9,7 @@ import type { GroupLogListener } from "../models/group-log";
 import { groupCreateSchema, groupPageSchema, groupParamsSchema, groupSchema } from "../models/groups";
 import { pageQuerySchema } from "../models/fields";
 import { createGroup } from "../services/groups/group-creation";
+import type { GroupCreationDependencies } from "../services/groups/group-creation";
 import { deleteGroup } from "../services/groups/group-deletion";
 import { listGroups, readMemberGroup } from "../services/groups/groups";
 import { createRouter } from "../utils/router";
@@ -47,7 +48,9 @@ const createGroupRoute = defineRoute(
     operationId: "createGroup",
     path: "/groups",
     summary: "Create a group",
-    description: "Create a group (the client generates the id).",
+    description:
+      "Create a group with its participants (the client generates the identifiers), and say which one the creator is, " +
+      "or that they are none of them. Everything is written, or nothing.",
     tags: [API_TAGS.groups.name],
     request: {
       body: { required: true, content: { "application/json": { schema: groupCreateSchema } } },
@@ -59,6 +62,10 @@ const createGroupRoute = defineRoute(
       },
       400: errorResponse(
         "The group is invalid, or its identifier is already used by another group (code invalid_request).",
+      ),
+      409: errorResponse(
+        "Two participants have the same name (code name_taken), or there are more of them than a group of the " +
+          "instance may have (code limit_reached).",
       ),
     },
   },
@@ -105,15 +112,17 @@ export type GroupsRouterDependencies = {
 };
 
 /** Creates the routes of the groups of the signed-in account: the list and the creation. */
-export function createGroupsRouter(dependencies: GroupsRouterDependencies): OpenAPIHono<AccountEnv & ClientEnv> {
-  const { db, now, onGroupLogAdvanced } = dependencies;
+export function createGroupsRouter(
+  dependencies: GroupsRouterDependencies & GroupCreationDependencies,
+): OpenAPIHono<AccountEnv & ClientEnv> {
+  const { db, now } = dependencies;
 
   return createRouter<AccountEnv & ClientEnv>()
     .openapi(listGroupsRoute, async function handleListGroups(c) {
       return c.json(await listGroups(db, c.var.account.userId, c.req.valid("query"), c.var.knownValues), 200);
     })
     .openapi(createGroupRoute, async function handleCreateGroup(c) {
-      return c.json(await createGroup(db, c.var.account.userId, c.req.valid("json"), now(), onGroupLogAdvanced), 201);
+      return c.json(await createGroup(dependencies, c.var.account.userId, c.req.valid("json"), now()), 201);
     });
 }
 

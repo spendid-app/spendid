@@ -10,7 +10,7 @@ import type { TestAccount } from "../support/accounts";
 import { DATABASE_KINDS, openEmptyDatabase } from "../db/databases";
 import type { TestDatabase } from "../db/databases";
 import { errorCode } from "../support/error-body";
-import { groupPath, ownerGroup } from "../support/group-api";
+import { groupPath, ownerGroup, soloGroupBody } from "../support/group-api";
 import { fixedIdSequence } from "../support/ids";
 import { previewPath } from "../support/invitation-api";
 import { type CapturedLogs, captureLogs, stopCapturingLogs } from "../support/logs";
@@ -133,9 +133,8 @@ describe.each(DATABASE_KINDS)("client errors on %s", (kind) => {
     test("in a body field answers 400 and writes nothing", async () => {
       const groups = await countRows("groups");
       const response = await requestAs(app, "POST", GROUPS_PATH, owner.token, {
-        id: nextId(),
+        ...soloGroupBody(owner.name, { id: nextId(), title: "Trip", currencyCode: "EUR" }),
         title: `Trip${NUL}`,
-        currencyCode: "EUR",
       });
 
       expect(response.status).toBe(400);

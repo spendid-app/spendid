@@ -25,8 +25,8 @@ export type Account = Credentials & { readonly name: string };
 /** Group as the API gives it to a member. */
 export type ApiGroup = z.infer<typeof schemas.zGroup>;
 
-/** Group to create, with a new identifier unless one is given. */
-export type NewGroup = Partial<GroupCreate> & { readonly title: string };
+/** Group to create, whose only participant is its creator, unless it is told to have none. */
+export type NewGroup = Partial<Omit<GroupCreate, "participants" | "participantId">> & { readonly title: string };
 
 /** Expense paid by one participant and split evenly, unless told otherwise. */
 export type NewExpense = Partial<ExpenseInput> & {
@@ -38,6 +38,11 @@ export type NewExpense = Partial<ExpenseInput> & {
 
 /** Expense as the server stores it. */
 export type StoredExpense = z.infer<typeof schemas.zExpense>;
+
+/** What the journeys read of the account of a session. */
+const PROFILE = z.object({ id: z.string(), displayName: z.string() });
+
+type Profile = z.infer<typeof PROFILE>;
 
 /** Date of the expenses that do not give one. */
 const DEFAULT_DATE = "2026-03-14";
@@ -83,8 +88,17 @@ export class Api {
     await this.#call("POST", "/auth/sign-in/email", { email: account.email, password: account.password });
   }
 
+  /** Creates a group, whose creator is a participant under the name of their account. */
   async createGroup(group: NewGroup): Promise<ApiGroup> {
-    const body = { id: crypto.randomUUID(), currencyCode: "EUR", ...group };
+    const participants =
+      group.withoutParticipant === true ? [] : [{ id: crypto.randomUUID(), name: await this.#name() }];
+    const body = {
+      id: crypto.randomUUID(),
+      currencyCode: "EUR",
+      participants,
+      participantId: participants[0]?.id,
+      ...group,
+    };
     const response = await this.#call("POST", "/v1/groups", body);
 
     return schemas.zGroup.parse(await response.json());
@@ -117,9 +131,18 @@ export class Api {
   }
 
   async userId(): Promise<string> {
+    return (await this.#profile()).id;
+  }
+
+  /** Name of the account of the session. */
+  async #name(): Promise<string> {
+    return (await this.#profile()).displayName;
+  }
+
+  async #profile(): Promise<Profile> {
     const response = await this.#call("GET", "/v1/users/me");
 
-    return z.object({ id: z.string() }).parse(await response.json()).id;
+    return PROFILE.parse(await response.json());
   }
 
   async removeMember(groupId: string, userId: string): Promise<void> {

@@ -185,7 +185,7 @@ export const listGroupsQuery = defineQueryOptions<Options<ListGroupsData>, ListG
 /**
  * Create a group
  *
- * Create a group (the client generates the id).
+ * Create a group with its participants (the client generates the identifiers), and say which one the creator is, or that they are none of them. Everything is written, or nothing.
  */
 export const createGroupMutation = (options?: Partial<Options<CreateGroupData>>): UseMutationOptions<CreateGroupResponse, Options<CreateGroupData>, CreateGroupError> => ({
     mutation: async (vars) => {

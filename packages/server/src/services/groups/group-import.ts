@@ -6,8 +6,9 @@ import type { Group } from "../../models/groups";
 import { insertCategories } from "../../repositories/category-writes";
 import { appendLogEntryBlock } from "../../repositories/change-log";
 import type { LogEntry } from "../../repositories/change-log";
-import { insertImportedExpenses, insertImportedParticipants } from "../../repositories/group-import";
+import { insertImportedExpenses } from "../../repositories/group-import";
 import { insertMembership } from "../../repositories/membership-writes";
+import { insertParticipants } from "../../repositories/participant-writes";
 import { createLogger } from "../../utils/logger";
 import { expenseLogEntry } from "../expenses/expense-log";
 import { planImport } from "./group-import-plan";
@@ -68,7 +69,7 @@ async function writeImportedGroup(
     throw new Error(`The new identifier ${groupId} of an imported group is already taken.`);
   }
 
-  await insertImportedParticipants(trx, groupId, plan.participants);
+  await insertParticipants(trx, groupId, plan.participants);
   await insertCategories(trx, groupId, plan.categories);
   await insertImportedExpenses(trx, groupId, plan.expenses, importer);
   await insertMembership(trx, {

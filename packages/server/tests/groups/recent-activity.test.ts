@@ -94,7 +94,7 @@ describe.each(DATABASE_KINDS)("recent activity route on %s", (kind) => {
   }
 
   async function createGroup(owner: TestAccount, title: string): Promise<LinkedGroup> {
-    return await createGroupAs(app, owner.token, { id: nextId(), title, currencyCode: "EUR" });
+    return await createGroupAs(app, owner, { id: nextId(), title, currencyCode: "EUR" });
   }
 
   async function sharedGroup(

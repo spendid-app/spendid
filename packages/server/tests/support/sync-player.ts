@@ -248,7 +248,7 @@ export async function playScenario(context: PlayerContext, scenario: SyncScenari
   const accounts = await signUpAccounts(context, scenario);
   const owner = accountNamed(accounts, scenario, scenario.accounts[0]?.name ?? "");
 
-  const group = await createGroupAs(context.app, owner.token, {
+  const group = await createGroupAs(context.app, owner, {
     id: context.groupId,
     title: scenario.name,
     currencyCode: scenario.currency,

@@ -4,9 +4,11 @@ import type { ExpenseInput } from "../../models/expenses";
 import type { ExportedExpense, ExportedParticipant, GroupExport } from "../../models/group-export";
 import type { GroupImport } from "../../models/group-import";
 import type { NewCategory } from "../../repositories/category-writes";
-import type { ImportedExpense, ImportedParticipant } from "../../repositories/group-import";
+import type { ImportedExpense } from "../../repositories/group-import";
+import type { NewParticipant } from "../../repositories/participant-writes";
 import { ApiError, CoreRuleRejection } from "../../utils/errors";
 import { nameKey } from "../../utils/names";
+import { hasDuplicates } from "../../utils/sequence";
 import { computeExpenseParts } from "../expenses/expense-parts";
 import { fieldsOf } from "../expenses/expenses";
 
@@ -25,7 +27,7 @@ type ImportedSettings = {
 /** Everything an import writes, under new identifiers, once the export passed every check. */
 export type ImportPlan = {
   readonly settings: ImportedSettings;
-  readonly participants: readonly ImportedParticipant[];
+  readonly participants: readonly NewParticipant[];
   readonly categories: readonly NewCategory[];
   readonly expenses: readonly ImportedExpense[];
   /** New participant linked to the importing account, `null` when it is none of them. */
@@ -49,13 +51,13 @@ function invalidExport(message: string): ApiError {
 }
 
 function assertUniqueIds(kind: string, items: readonly IdentifiedRow[]): void {
-  if (new Set(items.map((item) => item.id)).size !== items.length) {
+  if (hasDuplicates(items.map((item) => item.id))) {
     throw invalidExport(`Two ${kind} of the export have the same identifier.`);
   }
 }
 
 function assertUniqueNames(kind: string, names: readonly string[]): void {
-  if (new Set(names.map(nameKey)).size !== names.length) {
+  if (hasDuplicates(names.map(nameKey))) {
     throw invalidExport(`Two ${kind} of the export have the same name.`);
   }
 }
@@ -91,7 +93,7 @@ function participantToLink(participants: readonly ExportedParticipant[], partici
   return participant;
 }
 
-function participantToCreate(participants: readonly ExportedParticipant[], name: string): ImportedParticipant {
+function participantToCreate(participants: readonly ExportedParticipant[], name: string): NewParticipant {
   const key = nameKey(name);
 
   if (participants.some((participant) => !participant.archived && nameKey(participant.name) === key)) {
@@ -222,7 +224,7 @@ function newIdOf(newIds: ReadonlyMap<string, string>, id: string): string {
 }
 
 /** Gives each exported participant a new identifier, in the order of the exported ones. */
-function importParticipants(participants: readonly ExportedParticipant[]): Map<string, ImportedParticipant> {
+function importParticipants(participants: readonly ExportedParticipant[]): Map<string, NewParticipant> {
   const newIds = newIdsInSameOrder(participants.map(({ id }) => id));
 
   return new Map(
@@ -248,10 +250,7 @@ function idMapOf<Row extends IdentifiedRow>(rows: ReadonlyMap<string, Row>): Map
 }
 
 /** Finds the participant that the account is linked to: an active one of the export, a new one, or none. */
-function importerParticipant(
-  input: GroupImport,
-  imported: ReadonlyMap<string, ImportedParticipant>,
-): ImportedParticipant | null {
+function importerParticipant(input: GroupImport, imported: ReadonlyMap<string, NewParticipant>): NewParticipant | null {
   const { participants } = input.export;
 
   if (input.newParticipantName !== undefined) {
