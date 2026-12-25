@@ -12,7 +12,7 @@ The server is configured only through environment variables, read and checked on
 | `BASE_URL`     | `http://…` or `https://…` URL                                                         | Public URL of the instance, as browsers and the app reach it         |
 | `SECRET_KEY`   | text of at least 32 bytes                                                             | Signatures and encryption of payment methods. Can be given as a file |
 
-Browsers only keep the session cookie of an `https://` instance (`http://localhost` aside).
+`BASE_URL` must be the address that browsers open, and its scheme decides on the session cookie: `Secure` with `https://`, not with `http://`, which is only meant for a private network. See [network access](./network-access).
 
 Generate a key with `openssl rand -base64 48`. Keep it apart from your backups: without it, stored payment methods cannot be decrypted.
 
@@ -27,7 +27,7 @@ Generate a key with `openssl rand -base64 48`. Keep it apart from your backups: 
 
 The server answers [CORS](https://fetch.spec.whatwg.org/#http-cors-protocol) to the origin of `BASE_URL` and those of `WEB_URLS`, with credentials: a web client served from one of them can call the API from a browser, and any other origin gets no CORS header. The session cookie only travels between a client and an instance of the same site (the same scheme and registrable domain, such as `app.example.com` and `spendid.example.com`); a client on another site signs in with the bearer token instead.
 
-A write (any method but `GET`, `HEAD` and `OPTIONS`) whose `Origin` is neither that of `BASE_URL` nor one of `WEB_URLS` is refused with 403, as is a write that carries the session cookie without an `Origin`. Sign-in, sign-up, password change and reset, and the resend of the verification e-mail are limited per IP address (per /64 network for IPv6) and per account, in the memory of the server; beyond the limit they answer 429 with a `retry-after` header. Behind a reverse proxy, set `TRUST_PROXY` so that the limit counts each client rather than the proxy.
+A write (any method but `GET`, `HEAD` and `OPTIONS`) whose `Origin` is neither that of `BASE_URL` nor one of `WEB_URLS` is refused with 403 `origin_not_allowed`, as is a write that carries the session cookie without an `Origin`. Sign-in, sign-up, password change and reset, and the resend of the verification e-mail are limited per IP address (per /64 network for IPv6) and per account, in the memory of the server; beyond the limit they answer 429 with a `retry-after` header. Behind a reverse proxy, set `TRUST_PROXY` so that the limit counts each client rather than the proxy.
 
 Routes that cost the server more are limited the same way, per account and per IP address:
 
@@ -77,7 +77,7 @@ The server creates its tables itself: at each start, before it accepts requests,
 | `SMTP_URL`  | none    | `smtp://user:password@host:587` or `smtps://…`      | SMTP server. Can be given as a file |
 | `SMTP_FROM` | none    | an address, such as `spendid <noreply@example.com>` | Sender of the e-mails               |
 
-Set both or neither. Without them, no e-mail is sent: addresses are not verified, and a forgotten password is reset by the administrator with [the reset command](./operations#reset-a-forgotten-password). With them, a new account confirms its address through the link of an e-mail before it can sign in, and a forgotten password is reset through an e-mailed link, which signs out every device of the account. The web app always shows "Forgot password?"; without them, its page tells the user to ask the administrator.
+Set both or neither. Without them, no e-mail is sent: addresses are not verified, and a forgotten password is reset by the administrator with [the reset command](./operations#reset-a-forgotten-password). With them, a new account confirms its address through the link of an e-mail before it can sign in (the link lasts one hour, and the web app sends another on request), and a forgotten password is reset through an e-mailed link, which signs out every device of the account. The web app never tells that an e-mail could not be sent, as this would reveal which addresses have an account: when none arrives, look for `An e-mail could not be sent.` in the logs of the server. The web app always shows "Forgot password?"; without them, its page tells the user to ask the administrator.
 
 ## Storage and limits
 

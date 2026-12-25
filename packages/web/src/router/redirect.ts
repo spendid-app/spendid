@@ -1,4 +1,10 @@
-import type { LocationQueryValue, RouteLocationNormalizedLoaded, Router } from "vue-router";
+import type {
+  LocationQuery,
+  LocationQueryRaw,
+  LocationQueryValue,
+  RouteLocationNormalizedLoaded,
+  Router,
+} from "vue-router";
 import { REDIRECT_QUERY, ROUTE_NAMES } from "./names";
 
 /** Page that a sign-in opens when it was not sent from another one. */
@@ -16,6 +22,11 @@ export function redirectTarget(value: LocationQueryValue | LocationQueryValue[] 
   }
 
   return value;
+}
+
+/** The part of a query that names the page to return to once signed in, for a link to another page of the account. */
+export function redirectQueryOf(query: LocationQuery): LocationQueryRaw {
+  return { [REDIRECT_QUERY]: query[REDIRECT_QUERY] };
 }
 
 /**

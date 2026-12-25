@@ -154,7 +154,7 @@ describe.each(DATABASE_KINDS)("payment methods of the account on %s", (kind) => 
     ]);
   });
 
-  test("refuses a write from an origin that is not allowed with 403 forbidden", async () => {
+  test("refuses a write from an origin that is not allowed with 403 origin_not_allowed", async () => {
     const response = await app.request(OWN_PAYMENT_METHODS_PATH, {
       method: "POST",
       headers: { ...bearer(owner.token), origin: FOREIGN_ORIGIN, "content-type": "application/json" },
@@ -162,6 +162,6 @@ describe.each(DATABASE_KINDS)("payment methods of the account on %s", (kind) => 
     });
 
     expect(response.status).toBe(403);
-    expect(await errorCode(response)).toBe("forbidden");
+    expect(await errorCode(response)).toBe("origin_not_allowed");
   });
 });

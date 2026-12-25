@@ -1,3 +1,4 @@
+import type { Locator, Page } from "playwright/test";
 import { signOut, submitSignIn } from "../support/auth-screens";
 import { expireSessions } from "../support/database";
 import {
@@ -12,13 +13,33 @@ import {
 import { expect, participantId, prepareGroup, test } from "../support/test";
 import { text } from "../support/text";
 
-test("a visitor is sent to sign in, and told why", async ({ page }) => {
+function lostSessionMessage(page: Page): Locator {
+  return page.getByText(text("toasts.sessionLost.title"), { exact: true });
+}
+
+test("a first visit opens the sign-in page, without a word of a lost session", async ({ page }) => {
   await page.goto("/");
   await expect(page).toHaveURL(/\/sign-in/u);
-  await expect(page.getByText(text("toasts.sessionLost.title"), { exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: text("auth.signIn"), exact: true })).toBeVisible();
+  await expect(lostSessionMessage(page)).toHaveCount(0);
 });
 
-test("a session that expired opens the sign-in page, then the same page again", async ({ alice, serverName }) => {
+test("a browser whose account signed out is a new visitor again", async ({ alice }) => {
+  const { page } = alice;
+
+  await page.goto("/");
+  await expect(page.getByText(text("home.emptyTitle"))).toBeVisible();
+  await signOut(page);
+  await expect(page).toHaveURL(/\/sign-in$/u);
+  await page.goto("/");
+  await expect(page).toHaveURL(/\/sign-in\?/u);
+  await expect(lostSessionMessage(page)).toHaveCount(0);
+});
+
+test("a session that expired opens the sign-in page, says so, then the same page again", async ({
+  alice,
+  serverName,
+}) => {
   const { page, account } = alice;
   const group = await prepareGroup(alice, { title: "Lisbon" });
 
@@ -27,6 +48,7 @@ test("a session that expired opens the sign-in page, then the same page again", 
   await expireSessions(serverName, account.email);
   await page.reload();
   await expect(page).toHaveURL(/\/sign-in\?/u);
+  await expect(lostSessionMessage(page)).toBeVisible();
   await submitSignIn(page, account);
   await expect(page).toHaveURL(new RegExp(`/groups/${group.id}/participants$`, "u"));
   await expect(page.getByTestId("participant")).toHaveCount(3);

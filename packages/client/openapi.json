@@ -515,12 +515,13 @@
           "invalid_request",
           "unauthenticated",
           "forbidden",
+          "origin_not_allowed",
           "not_found",
           "payload_too_large",
           "rate_limited",
           "internal_error"
         ],
-        "description": "Stable business code. HTTP errors (ErrorBody), with their HTTP status: name_taken (409), limit_reached (409), participant_taken (409), already_member (409), ownership_transfer_required (409), group_deleted (410), account_mismatch (412), client_too_old (426), invalid_request (400), unauthenticated (401), forbidden (403), not_found (404), payload_too_large (413), rate_limited (429), internal_error (500). Mutation results (MutationResult), with their status: name_taken (rejected), invalid_reference (rejected), possible_duplicate (conflict), limit_reached (rejected), currency_mismatch (rejected), currency_locked (rejected), participant_in_use (rejected), invalid_mutation (rejected)."
+        "description": "Stable business code. HTTP errors (ErrorBody), with their HTTP status: name_taken (409), limit_reached (409), participant_taken (409), already_member (409), ownership_transfer_required (409), group_deleted (410), account_mismatch (412), client_too_old (426), invalid_request (400), unauthenticated (401), forbidden (403), origin_not_allowed (403), not_found (404), payload_too_large (413), rate_limited (429), internal_error (500). Mutation results (MutationResult), with their status: name_taken (rejected), invalid_reference (rejected), possible_duplicate (conflict), limit_reached (rejected), currency_mismatch (rejected), currency_locked (rejected), participant_in_use (rejected), invalid_mutation (rejected)."
       },
       "User": {
         "type": "object",
@@ -2495,6 +2496,10 @@
           "registrationCode": {
             "type": "string",
             "description": "INVITE_CODE of the instance or token of a group invitation link, when registration is by invite."
+          },
+          "callbackURL": {
+            "type": "string",
+            "description": "Page of an allowed origin that the link of the e-mail opens: once the address is confirmed, or with an error in its query when the link is no longer valid."
           }
         },
         "required": [
@@ -2615,7 +2620,7 @@
           },
           "callbackURL": {
             "type": "string",
-            "description": "Page of an allowed origin that the link of the e-mail opens once the address is confirmed."
+            "description": "Page of an allowed origin that the link of the e-mail opens: once the address is confirmed, or with an error in its query when the link is no longer valid."
           }
         },
         "required": [
@@ -2772,7 +2777,7 @@
             }
           },
           "403": {
-            "description": "The request comes from an origin that is not allowed (code forbidden).",
+            "description": "The request comes from an origin that is not allowed (code origin_not_allowed).",
             "content": {
               "application/json": {
                 "schema": {
@@ -2825,7 +2830,7 @@
             }
           },
           "403": {
-            "description": "The request comes from an origin that is not allowed (code forbidden).",
+            "description": "The request comes from an origin that is not allowed (code origin_not_allowed).",
             "content": {
               "application/json": {
                 "schema": {
@@ -3035,7 +3040,7 @@
             }
           },
           "403": {
-            "description": "The request comes from an origin that is not allowed (code forbidden).",
+            "description": "The request comes from an origin that is not allowed (code origin_not_allowed).",
             "content": {
               "application/json": {
                 "schema": {
@@ -3098,7 +3103,7 @@
             }
           },
           "403": {
-            "description": "The request comes from an origin that is not allowed (code forbidden).",
+            "description": "The request comes from an origin that is not allowed (code origin_not_allowed).",
             "content": {
               "application/json": {
                 "schema": {
@@ -3252,7 +3257,7 @@
             }
           },
           "403": {
-            "description": "The request comes from an origin that is not allowed (code forbidden).",
+            "description": "The request comes from an origin that is not allowed (code origin_not_allowed).",
             "content": {
               "application/json": {
                 "schema": {
@@ -3354,7 +3359,7 @@
             }
           },
           "403": {
-            "description": "The request comes from an origin that is not allowed (code forbidden).",
+            "description": "The request comes from an origin that is not allowed (code origin_not_allowed).",
             "content": {
               "application/json": {
                 "schema": {
@@ -3510,7 +3515,7 @@
             }
           },
           "403": {
-            "description": "Only the owner may perform this action, or the request comes from an origin that is not allowed (code forbidden).",
+            "description": "Only the owner may perform this action (code forbidden), or the request comes from an origin that is not allowed (code origin_not_allowed).",
             "content": {
               "application/json": {
                 "schema": {
@@ -3593,7 +3598,7 @@
             }
           },
           "403": {
-            "description": "Only the owner may perform this action, or the request comes from an origin that is not allowed (code forbidden).",
+            "description": "Only the owner may perform this action (code forbidden), or the request comes from an origin that is not allowed (code origin_not_allowed).",
             "content": {
               "application/json": {
                 "schema": {
@@ -3745,7 +3750,7 @@
             }
           },
           "403": {
-            "description": "The request comes from an origin that is not allowed (code forbidden).",
+            "description": "The request comes from an origin that is not allowed (code origin_not_allowed).",
             "content": {
               "application/json": {
                 "schema": {
@@ -3851,7 +3856,7 @@
             }
           },
           "403": {
-            "description": "The request comes from an origin that is not allowed (code forbidden).",
+            "description": "The request comes from an origin that is not allowed (code origin_not_allowed).",
             "content": {
               "application/json": {
                 "schema": {
@@ -3945,7 +3950,7 @@
             }
           },
           "403": {
-            "description": "The request comes from an origin that is not allowed (code forbidden).",
+            "description": "The request comes from an origin that is not allowed (code origin_not_allowed).",
             "content": {
               "application/json": {
                 "schema": {
@@ -4040,7 +4045,7 @@
             }
           },
           "403": {
-            "description": "Only the owner may perform this action, or the request comes from an origin that is not allowed (code forbidden).",
+            "description": "Only the owner may perform this action (code forbidden), or the request comes from an origin that is not allowed (code origin_not_allowed).",
             "content": {
               "application/json": {
                 "schema": {
@@ -4136,7 +4141,7 @@
             }
           },
           "403": {
-            "description": "Only the owner may perform this action, or the request comes from an origin that is not allowed (code forbidden).",
+            "description": "Only the owner may perform this action (code forbidden), or the request comes from an origin that is not allowed (code origin_not_allowed).",
             "content": {
               "application/json": {
                 "schema": {
@@ -4241,7 +4246,7 @@
             }
           },
           "403": {
-            "description": "Only the owner may perform this action, or the request comes from an origin that is not allowed (code forbidden).",
+            "description": "Only the owner may perform this action (code forbidden), or the request comes from an origin that is not allowed (code origin_not_allowed).",
             "content": {
               "application/json": {
                 "schema": {
@@ -4317,7 +4322,7 @@
             }
           },
           "403": {
-            "description": "The request comes from an origin that is not allowed (code forbidden).",
+            "description": "The request comes from an origin that is not allowed (code origin_not_allowed).",
             "content": {
               "application/json": {
                 "schema": {
@@ -4391,7 +4396,7 @@
             }
           },
           "403": {
-            "description": "The request comes from an origin that is not allowed (code forbidden).",
+            "description": "The request comes from an origin that is not allowed (code origin_not_allowed).",
             "content": {
               "application/json": {
                 "schema": {
@@ -5360,7 +5365,7 @@
             }
           },
           "403": {
-            "description": "The request comes from an origin that is not allowed (code forbidden).",
+            "description": "The request comes from an origin that is not allowed (code origin_not_allowed).",
             "content": {
               "application/json": {
                 "schema": {
@@ -5463,7 +5468,7 @@
             }
           },
           "403": {
-            "description": "The request comes from an origin that is not allowed (code forbidden).",
+            "description": "The request comes from an origin that is not allowed (code origin_not_allowed).",
             "content": {
               "application/json": {
                 "schema": {
@@ -5536,7 +5541,7 @@
             }
           },
           "403": {
-            "description": "The request comes from an origin that is not allowed (code forbidden).",
+            "description": "The request comes from an origin that is not allowed (code origin_not_allowed).",
             "content": {
               "application/json": {
                 "schema": {
@@ -5815,7 +5820,7 @@
             }
           },
           "403": {
-            "description": "The request comes from an origin that is not allowed (code forbidden).",
+            "description": "The request comes from an origin that is not allowed (code origin_not_allowed).",
             "content": {
               "application/json": {
                 "schema": {
@@ -5956,7 +5961,7 @@
             }
           },
           "403": {
-            "description": "The request comes from an origin that is not allowed (code forbidden).",
+            "description": "The request comes from an origin that is not allowed (code origin_not_allowed).",
             "content": {
               "application/json": {
                 "schema": {
@@ -6296,7 +6301,7 @@
             }
           },
           "403": {
-            "description": "The request comes from an origin that is not allowed (code forbidden).",
+            "description": "The request comes from an origin that is not allowed (code origin_not_allowed).",
             "content": {
               "application/json": {
                 "schema": {
@@ -6460,7 +6465,7 @@
             }
           },
           "403": {
-            "description": "The request comes from an origin that is not allowed (code forbidden).",
+            "description": "The request comes from an origin that is not allowed (code origin_not_allowed).",
             "content": {
               "application/json": {
                 "schema": {
@@ -6632,11 +6637,11 @@
             }
           },
           "403": {
-            "description": "The registration mode refuses the account, or the request comes from an origin that is not allowed (code forbidden).",
+            "description": "The registration mode refuses the account (code forbidden), callbackURL is a page of an origin that is not allowed (code INVALID_CALLBACK_URL), or the request comes from one (code origin_not_allowed).",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ErrorBody"
+                  "$ref": "#/components/schemas/AuthErrorBody"
                 }
               }
             }
@@ -6730,7 +6735,7 @@
             }
           },
           "403": {
-            "description": "The account has not confirmed its address yet (code EMAIL_NOT_VERIFIED), or the request comes from an origin that is not allowed (code forbidden).",
+            "description": "The account has not confirmed its address yet (code EMAIL_NOT_VERIFIED), or the request comes from an origin that is not allowed (code origin_not_allowed).",
             "content": {
               "application/json": {
                 "schema": {
@@ -6788,7 +6793,7 @@
             }
           },
           "403": {
-            "description": "The request comes from an origin that is not allowed (code forbidden).",
+            "description": "The request comes from an origin that is not allowed (code origin_not_allowed).",
             "content": {
               "application/json": {
                 "schema": {
@@ -6856,7 +6861,7 @@
             }
           },
           "403": {
-            "description": "redirectTo is a page of an origin that is not allowed (code INVALID_REDIRECT_URL), or the request comes from one (code forbidden).",
+            "description": "redirectTo is a page of an origin that is not allowed (code INVALID_REDIRECT_URL), or the request comes from one (code origin_not_allowed).",
             "content": {
               "application/json": {
                 "schema": {
@@ -6934,7 +6939,7 @@
             }
           },
           "403": {
-            "description": "The request comes from an origin that is not allowed (code forbidden).",
+            "description": "The request comes from an origin that is not allowed (code origin_not_allowed).",
             "content": {
               "application/json": {
                 "schema": {
@@ -7022,7 +7027,7 @@
             }
           },
           "403": {
-            "description": "The request comes from an origin that is not allowed (code forbidden).",
+            "description": "The request comes from an origin that is not allowed (code origin_not_allowed).",
             "content": {
               "application/json": {
                 "schema": {
@@ -7110,7 +7115,7 @@
             }
           },
           "403": {
-            "description": "callbackURL is a page of an origin that is not allowed (code INVALID_CALLBACK_URL), or the request comes from one (code forbidden).",
+            "description": "callbackURL is a page of an origin that is not allowed (code INVALID_CALLBACK_URL), or the request comes from one (code origin_not_allowed).",
             "content": {
               "application/json": {
                 "schema": {
@@ -7239,7 +7244,7 @@
             }
           },
           "403": {
-            "description": "The request comes from an origin that is not allowed (code forbidden).",
+            "description": "The request comes from an origin that is not allowed (code origin_not_allowed).",
             "content": {
               "application/json": {
                 "schema": {
@@ -7307,7 +7312,7 @@
             }
           },
           "403": {
-            "description": "The request comes from an origin that is not allowed (code forbidden).",
+            "description": "The request comes from an origin that is not allowed (code origin_not_allowed).",
             "content": {
               "application/json": {
                 "schema": {

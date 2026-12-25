@@ -227,7 +227,7 @@ describe.each(DATABASE_KINDS)("edit of a payment method on %s", (kind) => {
     expect(await errorCode(response)).toBe("unauthenticated");
   });
 
-  test("refuses an edit from an origin that is not allowed with 403 forbidden", async () => {
+  test("refuses an edit from an origin that is not allowed with 403 origin_not_allowed", async () => {
     const created = await addPaymentMethodAs(app, owner, PHONE);
     const response = await app.request(paymentMethodPath(created.id), {
       method: "PATCH",
@@ -236,7 +236,7 @@ describe.each(DATABASE_KINDS)("edit of a payment method on %s", (kind) => {
     });
 
     expect(response.status).toBe(403);
-    expect(await errorCode(response)).toBe("forbidden");
+    expect(await errorCode(response)).toBe("origin_not_allowed");
   });
 
   test("gives the debtor the new value, and keeps the earlier reads in the access log as they were", async () => {

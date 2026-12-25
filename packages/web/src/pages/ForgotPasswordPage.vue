@@ -9,7 +9,7 @@
   import { useRoute, useRouter } from "vue-router";
   import { requestPasswordReset } from "../api/auth";
   import AuthFailureAlert from "../components/auth/AuthFailureAlert.vue";
-  import { forgotPasswordSchema, type ForgotPasswordForm, type ForgotPasswordValues } from "../components/auth/schemas";
+  import { emailSchema, type EmailForm, type EmailValues } from "../components/auth/schemas";
   import { useAuthSubmit } from "../composables/auth/authSubmit";
   import AuthLayout from "../layouts/AuthLayout.vue";
   import { useServerInfo } from "../queries/serverInfo";
@@ -20,13 +20,13 @@
   const router = useRouter();
   const { sendsEmails } = useServerInfo();
 
-  const state = reactive<ForgotPasswordForm>({ email: "" });
+  const state = reactive<EmailForm>({ email: "" });
   const sent = shallowRef(false);
 
-  const schema = forgotPasswordSchema(t);
+  const schema = emailSchema(t);
 
   const { pending, failure, submit } = useAuthSubmit(
-    async (values: ForgotPasswordValues) => {
+    async (values: EmailValues) => {
       const resetPage = new URL(router.resolve({ name: ROUTE_NAMES.resetPassword }).href, window.location.origin);
 
       await requestPasswordReset(values.email, resetPage.href);

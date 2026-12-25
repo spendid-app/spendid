@@ -15,3 +15,6 @@ export const PHOTO_NUDGE_PIXELS = 16;
 
 /** Colors of the initials that stand for an account without a photo, one picked for each account. */
 export const MEMBER_INITIALS_COLORS = ["primary", "secondary", "success", "warning", "error"] as const;
+
+/** Key of the browser storage that tells whether an account is signed in on this browser, without naming it. */
+export const KNOWN_ACCOUNT_STORAGE_KEY = "spendid-known-account";

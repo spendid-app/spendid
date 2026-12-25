@@ -5,15 +5,17 @@
   import UFormField from "@nuxt/ui/components/FormField.vue";
   import UInput from "@nuxt/ui/components/Input.vue";
   import { ACCOUNT_DELETION_DELAY_DAYS } from "@spendid/shared";
-  import { computed, reactive } from "vue";
+  import { computed, reactive, shallowRef } from "vue";
   import { useI18n } from "vue-i18n";
   import { useRoute } from "vue-router";
   import { signIn } from "../api/auth";
   import InvitedNotice from "../components/auth/InvitedNotice.vue";
   import PasswordInput from "../components/auth/PasswordInput.vue";
   import AuthFailureAlert from "../components/auth/AuthFailureAlert.vue";
+  import ResendLinkButton from "../components/auth/ResendLinkButton.vue";
   import { signInSchema, type SignInForm, type SignInValues } from "../components/auth/schemas";
   import { useAuthSubmit } from "../composables/auth/authSubmit";
+  import { useConfirmationLink } from "../composables/auth/confirmationLink";
   import { useSession } from "../composables/auth/session";
   import { appIcons } from "../config/icons";
   import AuthLayout from "../layouts/AuthLayout.vue";
@@ -29,9 +31,16 @@
   const schema = signInSchema(t);
   const state = reactive<SignInForm>({ email: "", password: "" });
 
+  const confirmation = useConfirmationLink();
+  /** Address of the last sign-in, which the field may no longer hold. */
+  const triedEmail = shallowRef("");
+
   const { pending, failure, submit } = useAuthSubmit(async (values: SignInValues) => {
+    confirmation.dismiss();
+    triedEmail.value = values.email;
     await signIn(values);
   }, session.start);
+  const shownFailure = computed(() => confirmation.failure.value ?? failure.value);
 </script>
 
 <template>
@@ -65,7 +74,19 @@
           class="w-full"
         />
       </UFormField>
-      <AuthFailureAlert v-if="failure !== null" :failure="failure" />
+      <UAlert
+        v-if="confirmation.sentTo.value !== null"
+        role="status"
+        color="success"
+        variant="subtle"
+        :title="t('auth.confirmationResent', { email: confirmation.sentTo.value })"
+        data-test="confirmation-resent"
+      />
+      <AuthFailureAlert v-else-if="shownFailure !== null" :failure="shownFailure">
+        <template v-if="failure === 'emailNotVerified'" #actions>
+          <ResendLinkButton :pending="confirmation.pending.value" @resend="confirmation.sendTo(triedEmail)" />
+        </template>
+      </AuthFailureAlert>
       <UButton type="submit" block :loading="pending" :label="t('auth.signIn')" />
     </UForm>
     <div class="flex flex-col items-center">

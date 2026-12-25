@@ -1,8 +1,11 @@
+import { createHmac } from "node:crypto";
 import { readdir, readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { expect } from "playwright/test";
+import { z } from "zod";
 import { TIMEOUTS_MS } from "./config";
 import { readStack } from "./stack";
+import type { ServerName } from "./stack";
 
 const LINK = /https?:\/\/\S+/u;
 
@@ -46,4 +49,24 @@ export async function linkMailedTo(address: string, index = 0): Promise<string> 
   }
 
   return link;
+}
+
+/**
+ * Makes a confirmation link one that expired, as hours without opening the e-mail would.
+ *
+ * @param link - Link that the server sent.
+ * @param serverName - Server that sent it, whose key signs the token.
+ * @returns The same link, whose token expired a minute ago.
+ */
+export function expiredLinkOf(link: string, serverName: ServerName): string {
+  const url = new URL(link);
+  const [header = "", payload = ""] = (url.searchParams.get("token") ?? "").split(".");
+  const claims = z.looseObject({}).parse(JSON.parse(Buffer.from(payload, "base64url").toString()));
+  const expired = { ...claims, exp: Math.floor(Date.now() / 1000) - 60 };
+  const signed = `${header}.${Buffer.from(JSON.stringify(expired)).toString("base64url")}`;
+  const signature = createHmac("sha256", readStack().servers[serverName].secretKey).update(signed).digest("base64url");
+
+  url.searchParams.set("token", `${signed}.${signature}`);
+
+  return url.href;
 }

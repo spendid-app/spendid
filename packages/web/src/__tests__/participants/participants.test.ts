@@ -157,6 +157,11 @@ function stubNavigator(member: string, value: unknown): void {
   stubbed.push(member);
 }
 
+/** The copy command of the document, which the test environment lacks, until the end of the test. */
+function stubCopyCommand(command: () => boolean): void {
+  Object.defineProperty(document, "execCommand", { value: command, configurable: true });
+}
+
 /** A clipboard that takes images, answering each write as given. */
 function stubImageClipboard(write: (items: ClipboardItem[]) => Promise<void>): void {
   vi.stubGlobal(
@@ -722,6 +727,8 @@ describe("inviting to a group", () => {
     for (const member of stubbed.splice(0)) {
       Reflect.deleteProperty(navigator, member);
     }
+
+    Reflect.deleteProperty(document, "execCommand");
   });
 
   test("the Invite button of the header opens the link", async () => {
@@ -777,6 +784,42 @@ describe("inviting to a group", () => {
     await flushPromises();
 
     expect(written).toEqual([{ data: { "image/png": expect.any(Promise) } }]);
+  });
+
+  test("copies the link from its field where the page has no clipboard", async () => {
+    const selected: string[] = [];
+    stubCopyCommand(() => {
+      const { activeElement } = document;
+
+      if (activeElement instanceof HTMLInputElement) {
+        selected.push(activeElement.value);
+      }
+
+      return true;
+    });
+    await openInvite(await databaseWith());
+
+    await screen().get('[data-test="copy-invitation"]').trigger("click");
+    await flushPromises();
+
+    expect(selected).toEqual([screen().get<HTMLInputElement>('[data-test="invitation-link"]').element.value]);
+    expect(screen().get('[data-test="copy-invitation"]').text()).toBe(enUS.invitation.copied);
+  });
+
+  test.each([
+    ["over plain HTTP", false, enUS.invitation.copyByHandOverHttp],
+    ["on a secure page", true, enUS.invitation.copyByHand],
+  ])("tells to copy the link by hand when the browser refuses it %s", async (_page, secure, help) => {
+    vi.stubGlobal("isSecureContext", secure);
+    stubCopyCommand(() => false);
+    await openInvite(await databaseWith());
+
+    await screen().get('[data-test="copy-invitation"]').trigger("click");
+
+    const toast = await untilToastOf("error");
+    expect(toastText(toast, "title")).toBe(enUS.invitation.copyLinkFailed);
+    expect(toastText(toast, "description")).toBe(help);
+    expect(screen().get('[data-test="copy-invitation"]').text()).toBe(enUS.invitation.copy);
   });
 
   test("says that the QR code could not be copied", async () => {

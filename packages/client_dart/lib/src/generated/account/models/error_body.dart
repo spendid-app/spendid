@@ -4,7 +4,7 @@ import 'error_code.dart';
 
 class ErrorBody {
   const ErrorBody({
-    /// Stable business code. HTTP errors (ErrorBody), with their HTTP status: name_taken (409), limit_reached (409), participant_taken (409), already_member (409), ownership_transfer_required (409), group_deleted (410), account_mismatch (412), client_too_old (426), invalid_request (400), unauthenticated (401), forbidden (403), not_found (404), payload_too_large (413), rate_limited (429), internal_error (500). Mutation results (MutationResult), with their status: name_taken (rejected), invalid_reference (rejected), possible_duplicate (conflict), limit_reached (rejected), currency_mismatch (rejected), currency_locked (rejected), participant_in_use (rejected), invalid_mutation (rejected).
+    /// Stable business code. HTTP errors (ErrorBody), with their HTTP status: name_taken (409), limit_reached (409), participant_taken (409), already_member (409), ownership_transfer_required (409), group_deleted (410), account_mismatch (412), client_too_old (426), invalid_request (400), unauthenticated (401), forbidden (403), origin_not_allowed (403), not_found (404), payload_too_large (413), rate_limited (429), internal_error (500). Mutation results (MutationResult), with their status: name_taken (rejected), invalid_reference (rejected), possible_duplicate (conflict), limit_reached (rejected), currency_mismatch (rejected), currency_locked (rejected), participant_in_use (rejected), invalid_mutation (rejected).
     required this.code,
     required this.message,
     this.additionalProperties = const {},
@@ -19,7 +19,7 @@ class ErrorBody {
     },
   );
 
-  /// Stable business code. HTTP errors (ErrorBody), with their HTTP status: name_taken (409), limit_reached (409), participant_taken (409), already_member (409), ownership_transfer_required (409), group_deleted (410), account_mismatch (412), client_too_old (426), invalid_request (400), unauthenticated (401), forbidden (403), not_found (404), payload_too_large (413), rate_limited (429), internal_error (500). Mutation results (MutationResult), with their status: name_taken (rejected), invalid_reference (rejected), possible_duplicate (conflict), limit_reached (rejected), currency_mismatch (rejected), currency_locked (rejected), participant_in_use (rejected), invalid_mutation (rejected).
+  /// Stable business code. HTTP errors (ErrorBody), with their HTTP status: name_taken (409), limit_reached (409), participant_taken (409), already_member (409), ownership_transfer_required (409), group_deleted (410), account_mismatch (412), client_too_old (426), invalid_request (400), unauthenticated (401), forbidden (403), origin_not_allowed (403), not_found (404), payload_too_large (413), rate_limited (429), internal_error (500). Mutation results (MutationResult), with their status: name_taken (rejected), invalid_reference (rejected), possible_duplicate (conflict), limit_reached (rejected), currency_mismatch (rejected), currency_locked (rejected), participant_in_use (rejected), invalid_mutation (rejected).
   final ErrorCode code;
 
   final String message;

@@ -4,9 +4,10 @@ import { createPinia, getActivePinia, type Pinia } from "pinia";
 import type { Plugin } from "vue";
 import { useRouter, type Router } from "vue-router";
 import { REDIRECT_QUERY, ROUTE_NAMES } from "../router/names";
-import { ApiError } from "../api/errors";
+import { ApiError, isSessionLost } from "../api/errors";
 import { invitationTokenOf } from "../router/redirect";
 import { useApiErrorStore } from "../stores/apiErrors";
+import { useKnownAccountStore } from "../stores/knownAccount";
 
 type ApiErrorHandler = (error: unknown) => Promise<void>;
 
@@ -42,7 +43,8 @@ function isExplainedByPage(error: unknown, meta: { explainedCodes?: readonly Err
 /**
  * Reports the failure of a query or a mutation, and sends to the sign-in page a user whose session was lost.
  *
- * A visitor who opens an invitation without a session lost none: they go to sign in, with no failure reported.
+ * A visitor whose browser never had an account lost no session, nor did one who opens an invitation: they go to sign in,
+ * with no failure reported.
  *
  * @param pinia - The store of the application, which holds the reported failure.
  * @param router - The router, to go to the sign-in page and come back afterwards.
@@ -50,13 +52,15 @@ function isExplainedByPage(error: unknown, meta: { explainedCodes?: readonly Err
 function apiErrorHandler(pinia: Pinia | undefined, router: Router): ApiErrorHandler {
   return async function handleApiError(error: unknown): Promise<void> {
     const current = router.currentRoute.value;
-    const isSessionLost = error instanceof ApiError && error.failure.kind === "sessionLost";
+    const sessionLost = isSessionLost(error);
+    const isVisitor = !useKnownAccountStore(pinia).known || invitationTokenOf(router, current) !== undefined;
+    const isSilent = sessionLost && isVisitor;
 
-    if (!isSessionLost || invitationTokenOf(router, current) === undefined) {
+    if (!isSilent) {
       useApiErrorStore(pinia).report(error);
     }
 
-    if (!isSessionLost || current.name === ROUTE_NAMES.signIn) {
+    if (!sessionLost || current.name === ROUTE_NAMES.signIn) {
       return;
     }
 

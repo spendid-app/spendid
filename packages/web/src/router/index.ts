@@ -2,6 +2,7 @@ import { createRouter, createWebHistory, type Router, type RouteRecordRaw, type 
 import AppShell from "../layouts/AppShell.vue";
 import GroupLayout from "../layouts/GroupLayout.vue";
 import AccountPage from "../pages/AccountPage.vue";
+import ConfirmEmailPage from "../pages/ConfirmEmailPage.vue";
 import ForgotPasswordPage from "../pages/ForgotPasswordPage.vue";
 import GroupSectionPage from "../pages/GroupSectionPage.vue";
 import HomePage from "../pages/HomePage.vue";
@@ -28,6 +29,7 @@ const routes: RouteRecordRaw[] = [
   { path: "/sign-up", name: ROUTE_NAMES.signUp, component: SignUpPage },
   { path: "/forgot-password", name: ROUTE_NAMES.forgotPassword, component: ForgotPasswordPage },
   { path: "/reset-password", name: ROUTE_NAMES.resetPassword, component: ResetPasswordPage },
+  { path: "/confirm-email", name: ROUTE_NAMES.confirmEmail, component: ConfirmEmailPage },
   {
     path: "/",
     component: AppShell,

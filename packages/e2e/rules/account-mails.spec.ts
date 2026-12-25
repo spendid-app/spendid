@@ -1,7 +1,7 @@
 import type { Page } from "playwright/test";
 import { registerConfirmed, registerUnconfirmed, submitSignIn } from "../support/auth-screens";
 import { NEW_PASSWORD } from "../support/config";
-import { linkMailedTo, mailsTo } from "../support/mails";
+import { expiredLinkOf, linkMailedTo, mailsTo } from "../support/mails";
 import { field } from "../support/screens";
 import { expect, newAccount, test } from "../support/test";
 import { text } from "../support/text";
@@ -26,12 +26,61 @@ test("an account signs in only once its address is confirmed", async ({ page }) 
 
   await page.goto("/sign-in");
   await submitSignIn(page, account);
-  await expect(page.getByTestId("auth-failure")).toHaveText(text("auth.errors.emailNotVerified"));
+  await expect(page.getByTestId("auth-failure")).toContainText(text("auth.errors.emailNotVerified"));
 
   await page.goto(await linkMailedTo(account.email));
-  await page.goto("/sign-in");
+  await expect(page.getByTestId("email-confirmed")).toBeVisible();
+  await expect(page.getByText(text("toasts.sessionLost.title"), { exact: true })).toHaveCount(0);
+  await page.getByRole("link", { name: text("auth.signIn"), exact: true }).click();
   await submitSignIn(page, account);
   await expect(page.getByText(text("home.emptyTitle"))).toBeVisible();
+});
+
+test("an expired link offers another one, which confirms the address", async ({ page, serverName }) => {
+  const account = await registerUnconfirmed(page, "Alice");
+
+  await page.goto(expiredLinkOf(await linkMailedTo(account.email), serverName));
+  await expect(page.getByTestId("auth-failure")).toHaveText(text("auth.errors.invalidToken"));
+  await field(page, text("auth.fields.email")).fill(account.email);
+  await page.getByRole("button", { name: text("auth.sendConfirmationLink") }).click();
+  await expect(page.getByTestId("confirmation-resent")).toContainText(account.email);
+
+  await page.goto(await linkMailedTo(account.email, 1));
+  await expect(page.getByTestId("email-confirmed")).toBeVisible();
+  await page.getByRole("link", { name: text("auth.signIn"), exact: true }).click();
+  await submitSignIn(page, account);
+  await expect(page.getByText(text("home.emptyTitle"))).toBeVisible();
+});
+
+test("an expired link offers another one while another account is signed in", async ({ page, serverName }) => {
+  const waiting = await registerUnconfirmed(page, "Bob");
+  const signedIn = await registerConfirmed(page, "Alice");
+
+  await page.goto("/sign-in");
+  await submitSignIn(page, signedIn);
+  await expect(page.getByText(text("home.emptyTitle"))).toBeVisible();
+
+  await page.goto(expiredLinkOf(await linkMailedTo(waiting.email), serverName));
+  await field(page, text("auth.fields.email")).fill(waiting.email);
+  await page.getByRole("button", { name: text("auth.sendConfirmationLink") }).click();
+  await expect(page.getByTestId("confirmation-resent")).toContainText(waiting.email);
+  await page.goto(await linkMailedTo(waiting.email, 1));
+  await expect(page.getByTestId("email-confirmed")).toBeVisible();
+});
+
+test("a sign-up and a refused sign-in both send the link again", async ({ page }) => {
+  const account = await registerUnconfirmed(page, "Alice");
+
+  await page.getByTestId("resend-confirmation").click();
+  await expect(page.getByTestId("resend-confirmation")).toHaveCount(0);
+  await linkMailedTo(account.email, 1);
+
+  await page.goto("/sign-in");
+  await submitSignIn(page, account);
+  await page.getByTestId("resend-confirmation").click();
+  await expect(page.getByTestId("confirmation-resent")).toContainText(account.email);
+  await page.goto(await linkMailedTo(account.email, 2));
+  await expect(page.getByTestId("email-confirmed")).toBeVisible();
 });
 
 test("a forgotten password is replaced with the link of the e-mail, which works once", async ({ page }) => {

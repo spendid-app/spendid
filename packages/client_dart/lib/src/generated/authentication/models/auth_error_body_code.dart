@@ -66,6 +66,7 @@ bool _matches77(Object? value) =>
       "invalid_request",
       "unauthenticated",
       "forbidden",
+      "origin_not_allowed",
       "not_found",
       "payload_too_large",
       "rate_limited",

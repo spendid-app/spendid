@@ -1,9 +1,10 @@
 <script setup lang="ts">
   import UButton from "@nuxt/ui/components/Button.vue";
   import UInput from "@nuxt/ui/components/Input.vue";
-  import { useClipboard, useShare } from "@vueuse/core";
-  import { computed, shallowRef } from "vue";
+  import { useShare } from "@vueuse/core";
+  import { computed, shallowRef, useTemplateRef } from "vue";
   import { useI18n } from "vue-i18n";
+  import { useLinkCopy } from "../../composables/groups/linkCopy";
   import { useQrCodeExport } from "../../composables/groups/qrCodeExport";
   import { appIcons } from "../../config/icons";
   import { QR_QUIET_ZONE, qrCodeDrawing } from "../../lib/qrCode";
@@ -34,13 +35,10 @@
   });
 
   const qrExport = useQrCodeExport(qrCode);
-  const { copy, copied } = useClipboard({ legacy: true });
+  const linkField = useTemplateRef("linkField");
+  const { copy: copyLink, copied } = useLinkCopy(() => linkField.value?.inputRef);
   const { share, isSupported: canShare } = useShare();
   const confirming = shallowRef(false);
-
-  async function copyLink(): Promise<void> {
-    await copy(link.value);
-  }
 
   async function shareLink(): Promise<void> {
     try {
@@ -101,6 +99,7 @@
     <div class="flex flex-col gap-3 rounded-md border border-default p-3">
       <h3 class="text-xs font-semibold text-muted">{{ t("invitation.linkTitle") }}</h3>
       <UInput
+        ref="linkField"
         :model-value="link"
         readonly
         :aria-label="t('invitation.link')"

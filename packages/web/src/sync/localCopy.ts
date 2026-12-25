@@ -1,6 +1,13 @@
 import { entitiesOf } from "./entityNames";
 import type { NamedEntity } from "./notices";
-import { schemas, type Change, type ChangesPage, type MutationResult, type SnapshotPage } from "@spendid/client";
+import {
+  schemas,
+  type Change,
+  type ChangesPage,
+  type Group,
+  type MutationResult,
+  type SnapshotPage,
+} from "@spendid/client";
 import type { Table } from "dexie";
 import type { GroupRow, LocalDatabase, LocalGroup } from "./database";
 import type { MutationTarget } from "./mutations";
@@ -120,13 +127,18 @@ async function applyChangeList(
   await applyChangeList(database, groupId, changes, index + 1);
 }
 
-/** Records the log entry the copy reached, and lets the acknowledged mutations that the log reached leave the outbox. */
+/** Lets the acknowledged mutations that the log of the copy reached leave the outbox. */
+async function releaseReached(database: LocalDatabase, groupId: string, lastSeq: number): Promise<void> {
+  const entries = await database.outbox.where("groupId").equals(groupId).sortBy("order");
+  const outbox = new Outbox(groupId, entries);
+  outbox.completePull(lastSeq);
+  await database.outbox.bulkDelete([...outbox.removedOrders]);
+}
+
+/** Records the log entry the copy reached, and releases the mutations that the log reached. */
 async function advanceTo(database: LocalDatabase, local: LocalGroup, last: ChangesPage): Promise<void> {
   await database.groups.put({ ...local, lastSeq: last.nextSeq, lastEntryId: last.nextEntryId });
-  const entries = await database.outbox.where("groupId").equals(local.id).sortBy("order");
-  const outbox = new Outbox(local.id, entries);
-  outbox.completePull(last.nextSeq);
-  await database.outbox.bulkDelete([...outbox.removedOrders]);
+  await releaseReached(database, local.id, last.nextSeq);
 }
 
 function writeTables(database: LocalDatabase): Table[] {
@@ -138,7 +150,9 @@ function writeTables(database: LocalDatabase): Table[] {
  *
  * Each state is written unless the copy holds the same revision or a newer one; `null` removes the entity, and the
  * photos of a removed expense go with it. The copy then records `nextSeq` and `nextEntryId` of the last page, together.
- * Nothing is written when the copy was cleared while the pages were read.
+ * Nothing is written when the copy was cleared while the pages were read. Nor are they applied when the copy is already
+ * past them: without the Web Locks API, another tab may have caught up further meanwhile, and older pages would bring
+ * back what later ones deleted.
  *
  * @param database - The local database.
  * @param groupId - The group, whose copy was loaded when the pages were asked for.
@@ -161,6 +175,12 @@ export async function applyChangePages(
     const local = await database.groups.get(groupId);
 
     if (local === undefined || database.generation !== generation) {
+      return;
+    }
+
+    if (local.lastSeq > last.nextSeq) {
+      await releaseReached(database, groupId, local.lastSeq);
+
       return;
     }
 
@@ -201,19 +221,41 @@ export interface SnapshotTarget {
   readonly reload: boolean;
 }
 
-async function mayWriteSnapshot(database: LocalDatabase, groupId: string, target: SnapshotTarget): Promise<boolean> {
+/**
+ * Whether a snapshot may be written: a reload needs a copy to replace, and a first load must not move one back.
+ *
+ * @param lastSeq - Number of the last log entry that the snapshot reaches with the catch-up that follows it.
+ */
+async function mayWriteSnapshot(
+  database: LocalDatabase,
+  group: Group,
+  lastSeq: number,
+  target: SnapshotTarget,
+): Promise<boolean> {
   if (database.generation !== target.generation) {
     return false;
   }
 
-  return !target.reload || (await database.groups.get(groupId)) !== undefined;
+  const local = await database.groups.get(group.id);
+
+  if (local === undefined) {
+    return !target.reload;
+  }
+
+  if (target.reload) {
+    return true;
+  }
+
+  // Without the Web Locks API, another tab may have loaded the group meanwhile, and caught up further.
+  return local.group.userId !== group.userId || local.lastSeq <= lastSeq;
 }
 
 /**
  * Replaces the local copy of a group with its snapshot, then applies the catch-up that follows it, in one transaction.
  *
  * A snapshot that replaces a copy does not tell whether it holds the acknowledged mutations of the outbox: they are
- * pending again. Nothing is written when the copy was cleared while the snapshot was read.
+ * pending again. Nothing is written when the copy was cleared while the snapshot was read, nor when another tab loaded
+ * a later state of the group meanwhile.
  *
  * @param database - The local database.
  * @param pages - Every page of the snapshot, in order; the first one carries the group, its `seq` and its `entryId`.
@@ -236,7 +278,7 @@ export async function replaceWithSnapshot(
   }
 
   return await database.transaction("rw", writeTables(database), async () => {
-    if (!(await mayWriteSnapshot(database, group.id, target))) {
+    if (!(await mayWriteSnapshot(database, group, changes.at(-1)?.nextSeq ?? first.seq, target))) {
       return false;
     }
 

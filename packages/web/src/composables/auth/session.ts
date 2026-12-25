@@ -2,13 +2,14 @@ import { useQueryCache, type QueryCache } from "@pinia/colada";
 import { onScopeDispose } from "vue";
 import { useRoute, useRouter, type LocationQueryRaw } from "vue-router";
 import { apiFailureOf, AuthError, signOut } from "../../api/auth";
-import { ApiError } from "../../api/errors";
+import { ApiError, isSessionLost } from "../../api/errors";
 import { SESSION_LOST_TOAST_ID } from "../../config/toasts";
 import { useApiErrorHandler } from "../../plugins/data";
 import { useLocalDatabase } from "../../plugins/localDatabase";
 import { REDIRECT_QUERY, ROUTE_NAMES } from "../../router/names";
 import { redirectTarget } from "../../router/redirect";
 import { useApiErrorStore } from "../../stores/apiErrors";
+import { useKnownAccountStore } from "../../stores/knownAccount";
 import { useSyncNoticeStore } from "../../stores/syncNotices";
 import { useToasts } from "../shell/toasts";
 import { useAccountConfirmation } from "./accountConfirmation";
@@ -20,6 +21,7 @@ interface Session {
    *
    * What another account left in the browser is forgotten first; the same account finds the changes it had not sent. A
    * failure to read the account is reported in the alert, and the sign-in page shows: whose changes wait is not known.
+   * Reading it without a session means that the browser refused the cookie, which the alert explains.
    */
   start: () => Promise<void>;
   /**
@@ -75,6 +77,7 @@ export function useSession(): Session {
   const errors = useApiErrorStore();
   const database = useLocalDatabase();
   const notices = useSyncNoticeStore();
+  const knownAccount = useKnownAccountStore();
   const { dismissToast, clearToasts } = useToasts();
   const { readSessionAccount } = useAccountConfirmation();
   const handleApiError = useApiErrorHandler();
@@ -108,8 +111,9 @@ export function useSession(): Session {
     try {
       const { id } = await readSessionAccount();
       handOver(id);
+      knownAccount.remember();
     } catch (error) {
-      errors.report(error);
+      errors.report(isSessionLost(error) ? new ApiError({ kind: "sessionNotKept" }) : error);
 
       /* The session is open: a sign-up sent again would only find its address taken. */
       if (route.name !== ROUTE_NAMES.signIn) {
@@ -197,6 +201,7 @@ export function useSession(): Session {
       return;
     }
 
+    knownAccount.forget();
     await router.push({ name: ROUTE_NAMES.signIn, query });
     await forgetAccountData(cache);
     await database.forgetAccount(accountId);

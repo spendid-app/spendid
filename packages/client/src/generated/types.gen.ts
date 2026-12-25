@@ -116,9 +116,9 @@ export type ErrorBody = {
 };
 
 /**
- * Stable business code. HTTP errors (ErrorBody), with their HTTP status: name_taken (409), limit_reached (409), participant_taken (409), already_member (409), ownership_transfer_required (409), group_deleted (410), account_mismatch (412), client_too_old (426), invalid_request (400), unauthenticated (401), forbidden (403), not_found (404), payload_too_large (413), rate_limited (429), internal_error (500). Mutation results (MutationResult), with their status: name_taken (rejected), invalid_reference (rejected), possible_duplicate (conflict), limit_reached (rejected), currency_mismatch (rejected), currency_locked (rejected), participant_in_use (rejected), invalid_mutation (rejected).
+ * Stable business code. HTTP errors (ErrorBody), with their HTTP status: name_taken (409), limit_reached (409), participant_taken (409), already_member (409), ownership_transfer_required (409), group_deleted (410), account_mismatch (412), client_too_old (426), invalid_request (400), unauthenticated (401), forbidden (403), origin_not_allowed (403), not_found (404), payload_too_large (413), rate_limited (429), internal_error (500). Mutation results (MutationResult), with their status: name_taken (rejected), invalid_reference (rejected), possible_duplicate (conflict), limit_reached (rejected), currency_mismatch (rejected), currency_locked (rejected), participant_in_use (rejected), invalid_mutation (rejected).
  */
-export type ErrorCode = 'name_taken' | 'invalid_reference' | 'possible_duplicate' | 'limit_reached' | 'currency_mismatch' | 'currency_locked' | 'participant_in_use' | 'invalid_mutation' | 'participant_taken' | 'already_member' | 'ownership_transfer_required' | 'group_deleted' | 'account_mismatch' | 'client_too_old' | 'invalid_request' | 'unauthenticated' | 'forbidden' | 'not_found' | 'payload_too_large' | 'rate_limited' | 'internal_error' | (string & {});
+export type ErrorCode = 'name_taken' | 'invalid_reference' | 'possible_duplicate' | 'limit_reached' | 'currency_mismatch' | 'currency_locked' | 'participant_in_use' | 'invalid_mutation' | 'participant_taken' | 'already_member' | 'ownership_transfer_required' | 'group_deleted' | 'account_mismatch' | 'client_too_old' | 'invalid_request' | 'unauthenticated' | 'forbidden' | 'origin_not_allowed' | 'not_found' | 'payload_too_large' | 'rate_limited' | 'internal_error' | (string & {});
 
 export type User = {
     id: string;
@@ -576,6 +576,10 @@ export type SignUp = {
      * INVITE_CODE of the instance or token of a group invitation link, when registration is by invite.
      */
     registrationCode?: string;
+    /**
+     * Page of an allowed origin that the link of the e-mail opens: once the address is confirmed, or with an error in its query when the link is no longer valid.
+     */
+    callbackURL?: string;
 };
 
 export type SessionToken = {
@@ -622,7 +626,7 @@ export type PasswordChange = {
 export type VerificationRequest = {
     email: string;
     /**
-     * Page of an allowed origin that the link of the e-mail opens once the address is confirmed.
+     * Page of an allowed origin that the link of the e-mail opens: once the address is confirmed, or with an error in its query when the link is no longer valid.
      */
     callbackURL?: string;
 };
@@ -663,7 +667,7 @@ export type DeleteAccountErrors = {
      */
     401: ErrorBody;
     /**
-     * The request comes from an origin that is not allowed (code forbidden).
+     * The request comes from an origin that is not allowed (code origin_not_allowed).
      */
     403: ErrorBody;
     /**
@@ -729,7 +733,7 @@ export type UpdateProfileErrors = {
      */
     401: ErrorBody;
     /**
-     * The request comes from an origin that is not allowed (code forbidden).
+     * The request comes from an origin that is not allowed (code origin_not_allowed).
      */
     403: ErrorBody;
     /**
@@ -838,7 +842,7 @@ export type RemoveAvatarErrors = {
      */
     401: ErrorBody;
     /**
-     * The request comes from an origin that is not allowed (code forbidden).
+     * The request comes from an origin that is not allowed (code origin_not_allowed).
      */
     403: ErrorBody;
     /**
@@ -877,7 +881,7 @@ export type ReplaceAvatarErrors = {
      */
     401: ErrorBody;
     /**
-     * The request comes from an origin that is not allowed (code forbidden).
+     * The request comes from an origin that is not allowed (code origin_not_allowed).
      */
     403: ErrorBody;
     /**
@@ -962,7 +966,7 @@ export type CreateGroupErrors = {
      */
     401: ErrorBody;
     /**
-     * The request comes from an origin that is not allowed (code forbidden).
+     * The request comes from an origin that is not allowed (code origin_not_allowed).
      */
     403: ErrorBody;
     /**
@@ -1011,7 +1015,7 @@ export type ImportGroupErrors = {
      */
     401: ErrorBody;
     /**
-     * The request comes from an origin that is not allowed (code forbidden).
+     * The request comes from an origin that is not allowed (code origin_not_allowed).
      */
     403: ErrorBody;
     /**
@@ -1058,7 +1062,7 @@ export type DeleteGroupErrors = {
      */
     401: ErrorBody;
     /**
-     * Only the owner may perform this action, or the request comes from an origin that is not allowed (code forbidden).
+     * Only the owner may perform this action (code forbidden), or the request comes from an origin that is not allowed (code origin_not_allowed).
      */
     403: ErrorBody;
     /**
@@ -1140,7 +1144,7 @@ export type RegenerateInvitationErrors = {
      */
     401: ErrorBody;
     /**
-     * Only the owner may perform this action, or the request comes from an origin that is not allowed (code forbidden).
+     * Only the owner may perform this action (code forbidden), or the request comes from an origin that is not allowed (code origin_not_allowed).
      */
     403: ErrorBody;
     /**
@@ -1222,7 +1226,7 @@ export type LeaveGroupErrors = {
      */
     401: ErrorBody;
     /**
-     * The request comes from an origin that is not allowed (code forbidden).
+     * The request comes from an origin that is not allowed (code origin_not_allowed).
      */
     403: ErrorBody;
     /**
@@ -1269,7 +1273,7 @@ export type UnlinkParticipantErrors = {
      */
     401: ErrorBody;
     /**
-     * The request comes from an origin that is not allowed (code forbidden).
+     * The request comes from an origin that is not allowed (code origin_not_allowed).
      */
     403: ErrorBody;
     /**
@@ -1316,7 +1320,7 @@ export type LinkParticipantErrors = {
      */
     401: ErrorBody;
     /**
-     * The request comes from an origin that is not allowed (code forbidden).
+     * The request comes from an origin that is not allowed (code origin_not_allowed).
      */
     403: ErrorBody;
     /**
@@ -1372,7 +1376,7 @@ export type UnlinkMemberParticipantErrors = {
      */
     401: ErrorBody;
     /**
-     * Only the owner may perform this action, or the request comes from an origin that is not allowed (code forbidden).
+     * Only the owner may perform this action (code forbidden), or the request comes from an origin that is not allowed (code origin_not_allowed).
      */
     403: ErrorBody;
     /**
@@ -1419,7 +1423,7 @@ export type TransferOwnershipErrors = {
      */
     401: ErrorBody;
     /**
-     * Only the owner may perform this action, or the request comes from an origin that is not allowed (code forbidden).
+     * Only the owner may perform this action (code forbidden), or the request comes from an origin that is not allowed (code origin_not_allowed).
      */
     403: ErrorBody;
     /**
@@ -1471,7 +1475,7 @@ export type RemoveMemberErrors = {
      */
     401: ErrorBody;
     /**
-     * Only the owner may perform this action, or the request comes from an origin that is not allowed (code forbidden).
+     * Only the owner may perform this action (code forbidden), or the request comes from an origin that is not allowed (code origin_not_allowed).
      */
     403: ErrorBody;
     /**
@@ -1514,7 +1518,7 @@ export type UnarchiveGroupErrors = {
      */
     401: ErrorBody;
     /**
-     * The request comes from an origin that is not allowed (code forbidden).
+     * The request comes from an origin that is not allowed (code origin_not_allowed).
      */
     403: ErrorBody;
     /**
@@ -1557,7 +1561,7 @@ export type ArchiveGroupErrors = {
      */
     401: ErrorBody;
     /**
-     * The request comes from an origin that is not allowed (code forbidden).
+     * The request comes from an origin that is not allowed (code origin_not_allowed).
      */
     403: ErrorBody;
     /**
@@ -2026,7 +2030,7 @@ export type AddPaymentMethodErrors = {
      */
     401: ErrorBody;
     /**
-     * The request comes from an origin that is not allowed (code forbidden).
+     * The request comes from an origin that is not allowed (code origin_not_allowed).
      */
     403: ErrorBody;
     /**
@@ -2069,7 +2073,7 @@ export type DeletePaymentMethodErrors = {
      */
     401: ErrorBody;
     /**
-     * The request comes from an origin that is not allowed (code forbidden).
+     * The request comes from an origin that is not allowed (code origin_not_allowed).
      */
     403: ErrorBody;
     /**
@@ -2112,7 +2116,7 @@ export type UpdatePaymentMethodErrors = {
      */
     401: ErrorBody;
     /**
-     * The request comes from an origin that is not allowed (code forbidden).
+     * The request comes from an origin that is not allowed (code origin_not_allowed).
      */
     403: ErrorBody;
     /**
@@ -2237,7 +2241,7 @@ export type ApplyMutationsErrors = {
      */
     401: ErrorBody;
     /**
-     * The request comes from an origin that is not allowed (code forbidden).
+     * The request comes from an origin that is not allowed (code origin_not_allowed).
      */
     403: ErrorBody;
     /**
@@ -2341,7 +2345,7 @@ export type UploadAttachmentErrors = {
      */
     401: ErrorBody;
     /**
-     * The request comes from an origin that is not allowed (code forbidden).
+     * The request comes from an origin that is not allowed (code origin_not_allowed).
      */
     403: ErrorBody;
     /**
@@ -2402,7 +2406,7 @@ export type DeleteAttachmentErrors = {
      */
     401: ErrorBody;
     /**
-     * The request comes from an origin that is not allowed (code forbidden).
+     * The request comes from an origin that is not allowed (code origin_not_allowed).
      */
     403: ErrorBody;
     /**
@@ -2534,7 +2538,7 @@ export type JoinGroupErrors = {
      */
     401: ErrorBody;
     /**
-     * The request comes from an origin that is not allowed (code forbidden).
+     * The request comes from an origin that is not allowed (code origin_not_allowed).
      */
     403: ErrorBody;
     /**
@@ -2628,9 +2632,9 @@ export type SignUpErrors = {
      */
     400: AuthErrorBody;
     /**
-     * The registration mode refuses the account, or the request comes from an origin that is not allowed (code forbidden).
+     * The registration mode refuses the account (code forbidden), callbackURL is a page of an origin that is not allowed (code INVALID_CALLBACK_URL), or the request comes from one (code origin_not_allowed).
      */
-    403: ErrorBody;
+    403: AuthErrorBody;
     /**
      * The body is larger than 1048576 bytes (code payload_too_large).
      */
@@ -2673,7 +2677,7 @@ export type SignInErrors = {
      */
     401: AuthErrorBody;
     /**
-     * The account has not confirmed its address yet (code EMAIL_NOT_VERIFIED), or the request comes from an origin that is not allowed (code forbidden).
+     * The account has not confirmed its address yet (code EMAIL_NOT_VERIFIED), or the request comes from an origin that is not allowed (code origin_not_allowed).
      */
     403: AuthErrorBody;
     /**
@@ -2706,7 +2710,7 @@ export type SignOutData = {
 
 export type SignOutErrors = {
     /**
-     * The request comes from an origin that is not allowed (code forbidden).
+     * The request comes from an origin that is not allowed (code origin_not_allowed).
      */
     403: ErrorBody;
     /**
@@ -2739,7 +2743,7 @@ export type RequestPasswordResetErrors = {
      */
     400: AuthErrorBody;
     /**
-     * redirectTo is a page of an origin that is not allowed (code INVALID_REDIRECT_URL), or the request comes from one (code forbidden).
+     * redirectTo is a page of an origin that is not allowed (code INVALID_REDIRECT_URL), or the request comes from one (code origin_not_allowed).
      */
     403: AuthErrorBody;
     /**
@@ -2776,7 +2780,7 @@ export type ResetPasswordErrors = {
      */
     400: AuthErrorBody;
     /**
-     * The request comes from an origin that is not allowed (code forbidden).
+     * The request comes from an origin that is not allowed (code origin_not_allowed).
      */
     403: ErrorBody;
     /**
@@ -2817,7 +2821,7 @@ export type ChangePasswordErrors = {
      */
     401: ErrorBody;
     /**
-     * The request comes from an origin that is not allowed (code forbidden).
+     * The request comes from an origin that is not allowed (code origin_not_allowed).
      */
     403: ErrorBody;
     /**
@@ -2858,7 +2862,7 @@ export type SendVerificationEmailErrors = {
      */
     400: AuthErrorBody;
     /**
-     * callbackURL is a page of an origin that is not allowed (code INVALID_CALLBACK_URL), or the request comes from one (code forbidden).
+     * callbackURL is a page of an origin that is not allowed (code INVALID_CALLBACK_URL), or the request comes from one (code origin_not_allowed).
      */
     403: AuthErrorBody;
     /**
@@ -2924,7 +2928,7 @@ export type RevokeSessionErrors = {
      */
     401: AuthErrorBody;
     /**
-     * The request comes from an origin that is not allowed (code forbidden).
+     * The request comes from an origin that is not allowed (code origin_not_allowed).
      */
     403: ErrorBody;
     /**
@@ -2961,7 +2965,7 @@ export type RevokeOtherSessionsErrors = {
      */
     401: AuthErrorBody;
     /**
-     * The request comes from an origin that is not allowed (code forbidden).
+     * The request comes from an origin that is not allowed (code origin_not_allowed).
      */
     403: ErrorBody;
     /**

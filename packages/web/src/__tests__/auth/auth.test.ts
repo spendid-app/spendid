@@ -1,6 +1,7 @@
 import { flushPromises, type VueWrapper } from "@vue/test-utils";
 import { http, HttpResponse, type HttpHandler, type JsonBodyType } from "msw";
 import { afterEach, describe, expect, test, vi } from "vitest";
+import { KNOWN_ACCOUNT_STORAGE_KEY } from "../../config/account";
 import { AUTH_BASE_PATH } from "../../config/api";
 import { localeAutonym } from "../../i18n";
 import enUS from "../../locales/en-US.json";
@@ -35,7 +36,11 @@ const AUTH_ROUTES = {
   signOut: "/sign-out",
   requestPasswordReset: "/request-password-reset",
   resetPassword: "/reset-password",
+  sendVerificationEmail: "/send-verification-email",
 } as const;
+
+/** Page that the link of a confirmation e-mail opens. */
+const CONFIRMATION_PAGE = new URL("/confirm-email", window.location.origin).href;
 
 const EMAIL = "ana@example.org";
 const PASSWORD = "a long enough password";
@@ -110,6 +115,7 @@ describe("sign-in", () => {
   });
 
   test("takes away the toast that says the session ended", async () => {
+    localStorage.setItem(KNOWN_ACCOUNT_STORAGE_KEY, "true");
     let signedIn = false;
     server.use(
       authRoute(AUTH_ROUTES.signIn, () => {
@@ -186,8 +192,43 @@ describe("sign-in", () => {
     await fill(wrapper, { email: EMAIL, password: PASSWORD });
     await submit(wrapper);
 
-    expect(await failureText(wrapper)).toBe(message);
+    expect(await failureText(wrapper)).toContain(message);
     expect(wrapper.vm.$router.currentRoute.value.name).toBe(ROUTE_NAMES.signIn);
+  });
+
+  test("tells a page at another address than that of the server which one it is, and what to do", async () => {
+    server.use(authRoute(AUTH_ROUTES.signIn, () => errorResponse(403, "origin_not_allowed")));
+    const wrapper = await mountAt("/sign-in");
+
+    await fill(wrapper, { email: EMAIL, password: PASSWORD });
+    await submit(wrapper);
+
+    const report = await failureText(wrapper);
+    expect(report).toContain(enUS.errors.codes.originNotAllowed);
+    expect(report).toContain(window.location.origin);
+  });
+
+  test.each([
+    ["over plain HTTP", true, enUS.errors.sessionNeedsHttps],
+    ["that refuses every cookie", false, enUS.errors.sessionNeedsCookies],
+  ])("tells a browser %s why it did not keep the session, and what to do", async (_case, acceptsCookies, help) => {
+    vi.spyOn(navigator, "cookieEnabled", "get").mockReturnValue(acceptsCookies);
+    const wrapper = await mountAt(
+      "/sign-in",
+      authRoute(AUTH_ROUTES.signIn, () => HttpResponse.json({ token: "token" })),
+      http.get(`${API_URL}/users/me`, () => errorResponse(401, "unauthenticated")),
+    );
+
+    await fill(wrapper, { email: EMAIL, password: PASSWORD });
+    await submit(wrapper);
+
+    await vi.waitFor(() => {
+      expect(wrapper.find(PAGE_ALERT).exists()).toBe(true);
+    });
+    expect(wrapper.get(PAGE_ALERT).text()).toContain(enUS.errors.sessionNotKept);
+    expect(wrapper.get(PAGE_ALERT).text()).toContain(help);
+    expect(wrapper.vm.$router.currentRoute.value.name).toBe(ROUTE_NAMES.signIn);
+    expect(toastElements()).toHaveLength(0);
   });
 
   test("reports an unreachable server", async () => {
@@ -235,7 +276,8 @@ describe("registration modes", () => {
     await submit(wrapper);
 
     await untilPathIs(wrapper, "/account");
-    expect(received).toEqual([{ name: "Ana", email: EMAIL, password: PASSWORD, locale: "en-US" }]);
+    const callbackURL = `${CONFIRMATION_PAGE}?${REDIRECT_QUERY}=/account`;
+    expect(received).toEqual([{ name: "Ana", email: EMAIL, password: PASSWORD, locale: "en-US", callbackURL }]);
   });
 
   test("invite: asks for the code, sends it, and reports a code that is not valid", async () => {
@@ -262,6 +304,28 @@ describe("registration modes", () => {
     expect(received[0]).toMatchObject({ registrationCode: "the-code" });
   });
 
+  test("invite: does not blame the code of a page at another address than that of the server", async () => {
+    server.use(
+      serverInfoHandler(serverInfo({ registration: "invite" })),
+      authRoute(AUTH_ROUTES.signUp, () => errorResponse(403, "origin_not_allowed")),
+    );
+    const wrapper = await mountAt("/sign-up");
+    await vi.waitFor(() => {
+      expect(wrapper.find('[name="registrationCode"]').exists()).toBe(true);
+    });
+
+    await fill(wrapper, {
+      name: "Ana",
+      email: EMAIL,
+      password: PASSWORD,
+      passwordConfirmation: PASSWORD,
+      registrationCode: "the-code",
+    });
+    await submit(wrapper);
+
+    expect(await failureText(wrapper)).toContain(enUS.errors.codes.originNotAllowed);
+  });
+
   test("unknown mode: offers the code and sends it, so that an invitation instance gets it", async () => {
     const received: Received = [];
     server.use(
@@ -283,7 +347,14 @@ describe("registration modes", () => {
 
     await vi.waitFor(() => {
       expect(received).toEqual([
-        { name: "Ana", email: EMAIL, password: PASSWORD, locale: "en-US", registrationCode: "the-code" },
+        {
+          name: "Ana",
+          email: EMAIL,
+          password: PASSWORD,
+          locale: "en-US",
+          callbackURL: CONFIRMATION_PAGE,
+          registrationCode: "the-code",
+        },
       ]);
     });
   });
@@ -422,6 +493,146 @@ describe("password visibility", () => {
   });
 });
 
+/** Refuses a sign-in for an address still to confirm, and brings the button that asks for another link. */
+async function signInUnconfirmed(...handlers: HttpHandler[]): Promise<VueWrapper> {
+  const wrapper = await mountAt(
+    "/sign-in",
+    authRoute(AUTH_ROUTES.signIn, () => authError(403, "EMAIL_NOT_VERIFIED")),
+    ...handlers,
+  );
+  await fill(wrapper, { email: EMAIL, password: PASSWORD });
+  await submit(wrapper);
+  await failureText(wrapper);
+
+  return wrapper;
+}
+
+describe("confirmation of the address", () => {
+  const RESEND = '[data-test="resend-confirmation"]';
+  const RESENT = '[data-test="confirmation-resent"]';
+
+  test("a refused sign-in sends the link again to the address it tried", async () => {
+    const received: Received = [];
+    const wrapper = await signInUnconfirmed(
+      authRoute(AUTH_ROUTES.sendVerificationEmail, () => HttpResponse.json({ status: true }), received),
+    );
+    await fill(wrapper, { email: "typed-since@example.org" });
+
+    await wrapper.get(RESEND).trigger("click");
+
+    await vi.waitFor(() => {
+      expect(wrapper.get(RESENT).text()).toContain(EMAIL);
+    });
+    expect(received).toEqual([{ email: EMAIL, callbackURL: CONFIRMATION_PAGE }]);
+    expect(wrapper.find('[data-test="auth-failure"]').exists()).toBe(false);
+  });
+
+  test("a link that could not be sent says why, and can be asked for again", async () => {
+    const wrapper = await signInUnconfirmed(
+      authRoute(AUTH_ROUTES.sendVerificationEmail, () => errorResponse(429, "rate_limited")),
+    );
+
+    await wrapper.get(RESEND).trigger("click");
+
+    await vi.waitFor(() => {
+      expect(wrapper.get('[data-test="auth-failure"]').text()).toContain(enUS.errors.codes.rateLimited);
+    });
+    expect(wrapper.find(RESEND).exists()).toBe(true);
+  });
+
+  test("asks for the link without the session of another account, which the server would refuse", async () => {
+    const wrapper = await signInUnconfirmed(
+      authRoute(AUTH_ROUTES.sendVerificationEmail, () => HttpResponse.json({ status: true })),
+    );
+    const fetched = vi.spyOn(globalThis, "fetch");
+
+    await wrapper.get(RESEND).trigger("click");
+
+    await vi.waitFor(() => {
+      expect(wrapper.find(RESENT).exists()).toBe(true);
+    });
+    expect(fetched).toHaveBeenCalledExactlyOnceWith(
+      `${AUTH_URL}${AUTH_ROUTES.sendVerificationEmail}`,
+      expect.objectContaining({ credentials: "omit" }),
+    );
+    fetched.mockRestore();
+  });
+
+  test("a wrong password offers no link", async () => {
+    server.use(authRoute(AUTH_ROUTES.signIn, () => authError(401, "INVALID_EMAIL_OR_PASSWORD")));
+    const wrapper = await mountAt("/sign-in");
+
+    await fill(wrapper, { email: EMAIL, password: PASSWORD });
+    await submit(wrapper);
+    await failureText(wrapper);
+
+    expect(wrapper.find(RESEND).exists()).toBe(false);
+  });
+
+  test("a sign-up sends the link again, without telling whether the address had an account", async () => {
+    const received: Received = [];
+    const wrapper = await mountAt(
+      "/sign-up",
+      serverInfoHandler(serverInfo({ sendsEmails: true })),
+      authRoute(AUTH_ROUTES.signUp, () => HttpResponse.json({ token: null })),
+      authRoute(AUTH_ROUTES.sendVerificationEmail, () => HttpResponse.json({ status: true }), received),
+    );
+    await fill(wrapper, { name: "Ana", email: EMAIL, password: PASSWORD, passwordConfirmation: PASSWORD });
+    await submit(wrapper);
+    const button = await vi.waitFor(() => wrapper.get(RESEND));
+
+    await button.trigger("click");
+
+    await vi.waitFor(() => {
+      expect(wrapper.find(RESEND).exists()).toBe(false);
+    });
+    expect(wrapper.get('[data-test="confirm-email"]').text()).toContain("you can already sign in");
+    expect(received).toEqual([{ email: EMAIL, callbackURL: CONFIRMATION_PAGE }]);
+  });
+
+  test("the page of a valid link says that the address is confirmed", async () => {
+    const wrapper = await mountAt("/confirm-email");
+
+    expect(wrapper.get('[data-test="email-confirmed"]').text()).toBe(enUS.auth.emailConfirmed);
+    expect(wrapper.find("form").exists()).toBe(false);
+  });
+
+  test("the page of a link leads to the sign-in with the page to return to", async () => {
+    const wrapper = await mountAt("/confirm-email?redirect=/join/the-token");
+
+    expect(wrapper.get('a[href^="/sign-in"]').attributes("href")).toBe("/sign-in?redirect=/join/the-token");
+  });
+
+  test("the page of an expired link sends another one that keeps the page to return to", async () => {
+    const received: Received = [];
+    server.use(authRoute(AUTH_ROUTES.sendVerificationEmail, () => HttpResponse.json({ status: true }), received));
+    const wrapper = await mountAt("/confirm-email?redirect=/join/the-token&error=TOKEN_EXPIRED");
+
+    await fill(wrapper, { email: EMAIL });
+    await submit(wrapper);
+
+    await vi.waitFor(() => {
+      expect(received).toEqual([{ email: EMAIL, callbackURL: `${CONFIRMATION_PAGE}?redirect=/join/the-token` }]);
+    });
+    expect(wrapper.get('[data-test="back-to-sign-in"]').attributes("href")).toBe("/sign-in?redirect=/join/the-token");
+  });
+
+  test("the page of an expired link says so and sends another one", async () => {
+    const received: Received = [];
+    server.use(authRoute(AUTH_ROUTES.sendVerificationEmail, () => HttpResponse.json({ status: true }), received));
+    const wrapper = await mountAt("/confirm-email?error=TOKEN_EXPIRED");
+
+    expect(await failureText(wrapper)).toBe(enUS.auth.errors.invalidToken);
+    await fill(wrapper, { email: EMAIL });
+    await submit(wrapper);
+
+    await vi.waitFor(() => {
+      expect(wrapper.get(RESENT).text()).toContain(EMAIL);
+    });
+    expect(received).toEqual([{ email: EMAIL, callbackURL: CONFIRMATION_PAGE }]);
+  });
+});
+
 describe("forgotten password", () => {
   test("is offered even when the server sends no e-mails, and then tells to ask the administrator", async () => {
     const wrapper = await mountAt("/sign-in");
@@ -505,6 +716,7 @@ describe("sign-out", () => {
 
     await untilPathIs(wrapper, "/sign-in");
     expect(received).toEqual([null]);
+    expect(localStorage.getItem(KNOWN_ACCOUNT_STORAGE_KEY)).toBe("false");
   });
 
   test("forgets the local copy of the groups", async () => {

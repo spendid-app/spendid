@@ -17,7 +17,6 @@ import {
 } from "../models/auth";
 import {
   accountMismatchResponse,
-  errorResponse,
   foreignOriginResponse,
   payloadTooLargeResponse,
   rateLimitedResponse,
@@ -94,9 +93,9 @@ const signUpRoute = createRoute({
   responses: {
     200: { description: "The account is created.", content: jsonContent(signUpResultSchema) },
     400: invalidInputResponse,
-    403: errorResponse(
-      "The registration mode refuses the account, or the request comes from an origin that is not allowed " +
-        "(code forbidden).",
+    403: authError(
+      "The registration mode refuses the account (code forbidden), callbackURL is a page of an origin that is not " +
+        "allowed (code INVALID_CALLBACK_URL), or the request comes from one (code origin_not_allowed).",
     ),
     413: payloadTooLargeResponse,
     422: authError(
@@ -124,7 +123,7 @@ const signInRoute = createRoute({
     401: authError("Unknown address or wrong password (code INVALID_EMAIL_OR_PASSWORD)."),
     403: authError(
       "The account has not confirmed its address yet (code EMAIL_NOT_VERIFIED), or the request comes from an origin " +
-        "that is not allowed (code forbidden).",
+        "that is not allowed (code origin_not_allowed).",
     ),
     413: payloadTooLargeResponse,
     429: rateLimitedResponse,
@@ -162,7 +161,7 @@ const requestPasswordResetRoute = createRoute({
     400: authError("A field is invalid, or the server sends no e-mails (code VALIDATION_ERROR or INVALID_EMAIL)."),
     403: authError(
       "redirectTo is a page of an origin that is not allowed (code INVALID_REDIRECT_URL), or the request comes from " +
-        "one (code forbidden).",
+        "one (code origin_not_allowed).",
     ),
     413: payloadTooLargeResponse,
     429: rateLimitedResponse,
@@ -234,7 +233,7 @@ const sendVerificationEmailRoute = createRoute({
     ),
     403: authError(
       "callbackURL is a page of an origin that is not allowed (code INVALID_CALLBACK_URL), or the request comes from " +
-        "one (code forbidden).",
+        "one (code origin_not_allowed).",
     ),
     413: payloadTooLargeResponse,
     429: rateLimitedResponse,

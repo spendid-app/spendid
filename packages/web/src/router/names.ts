@@ -23,6 +23,7 @@ export const ROUTE_NAMES = {
   signUp: "signUp",
   forgotPassword: "forgotPassword",
   resetPassword: "resetPassword",
+  confirmEmail: "confirmEmail",
   join: "join",
   joinWithLink: "joinWithLink",
   account: "account",
@@ -192,5 +193,5 @@ export function settlementPrefillOf(query: LocationQuery): SettlementPrefill | u
 /** Query parameter of the reset page that holds the token of the link of the e-mail. */
 export const RESET_TOKEN_QUERY = "token";
 
-/** Query parameter of the reset page that the server sets instead of the token when the link is no longer valid. */
-export const RESET_ERROR_QUERY = "error";
+/** Query parameter that the server adds to the page of the link of an e-mail when the link is no longer valid. */
+export const LINK_ERROR_QUERY = "error";

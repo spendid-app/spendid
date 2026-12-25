@@ -4,6 +4,7 @@ import {
   createConfig,
   requestPasswordReset as requestPasswordResetCall,
   resetPassword as resetPasswordCall,
+  sendVerificationEmail as sendVerificationEmailCall,
   signIn as signInCall,
   signOut as signOutCall,
   signUp as signUpCall,
@@ -27,6 +28,7 @@ export type AuthFailure =
   | "emailNotVerified"
   | "emailTaken"
   | "registrationRefused"
+  | "wrongAddress"
   | "invalidInput"
   | "invalidToken"
   | "rateLimited"
@@ -66,7 +68,7 @@ function codeOf(body: unknown): string | undefined {
 }
 
 /**
- * The failure of a code of the server (`forbidden`, `rate_limited`) or of its authentication library.
+ * The failure of a code of the server (`forbidden`, `origin_not_allowed`) or of its authentication library.
  *
  * A sign-up is the only request the server refuses with `forbidden`, when its registration policy does not let it in.
  */
@@ -83,6 +85,8 @@ function failureOfCode(code: string): AuthFailure {
       return "emailTaken";
     case "forbidden":
       return "registrationRefused";
+    case "origin_not_allowed":
+      return "wrongAddress";
     case "INVALID_TOKEN":
       return "invalidToken";
     case "VALIDATION_ERROR":
@@ -201,6 +205,26 @@ export async function signOut(accountId: string | undefined): Promise<void> {
 }
 
 /**
+ * Asks for another link that confirms the address of an account.
+ *
+ * It leaves without the session cookie: the server refuses the address of another account than that of the session, and
+ * the browser may well be signed in to another one.
+ *
+ * The server answers the same whether it sends one or not: it sends none to an address without an account, nor to one
+ * that is already confirmed.
+ *
+ * @param email - Address of the account.
+ * @param confirmationPage - Page that the link of the e-mail opens.
+ */
+export async function sendConfirmationLink(email: string, confirmationPage: string): Promise<void> {
+  await sendVerificationEmailCall({
+    ...authOptions(),
+    credentials: "omit",
+    body: { email, callbackURL: confirmationPage },
+  });
+}
+
+/**
  * Asks for a password reset e-mail; the server answers the same whether the address has an account or not.
  *
  * @param email - Address of the account.
@@ -234,6 +258,10 @@ export function apiFailureOf(failure: AuthFailure): ApiFailure {
     return { kind: "rejected", code: "rate_limited" };
   }
 
+  if (failure === "wrongAddress") {
+    return { kind: "rejected", code: "origin_not_allowed" };
+  }
+
   return { kind: "unexpected" };
 }
 
@@ -243,6 +271,7 @@ const AUTH_FAILURE_KEYS: Record<Exclude<AuthFailure, "registrationRefused">, str
   wrongPassword: "auth.errors.wrongPassword",
   emailNotVerified: "auth.errors.emailNotVerified",
   emailTaken: "auth.errors.emailTaken",
+  wrongAddress: "errors.codes.originNotAllowed",
   invalidInput: "auth.errors.invalidInput",
   invalidToken: "auth.errors.invalidToken",
   rateLimited: "errors.codes.rateLimited",

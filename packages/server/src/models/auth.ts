@@ -35,6 +35,15 @@ export const signInSchema = z
   })
   .openapi("SignIn");
 
+const confirmationPageSchema = z
+  .string()
+  .optional()
+  .openapi({
+    description:
+      "Page of an allowed origin that the link of the e-mail opens: once the address is confirmed, or with an error in " +
+      "its query when the link is no longer valid.",
+  });
+
 export const signUpRequestSchema = z
   .object({
     name: z.string().min(DISPLAY_NAME_LENGTH.min).max(DISPLAY_NAME_LENGTH.max).openapi({
@@ -48,6 +57,7 @@ export const signUpRequestSchema = z
     registrationCode: z.string().optional().openapi({
       description: "INVITE_CODE of the instance or token of a group invitation link, when registration is by invite.",
     }),
+    callbackURL: confirmationPageSchema,
   })
   .openapi("SignUp");
 
@@ -97,9 +107,7 @@ export const passwordChangeSchema = z
 export const verificationRequestSchema = z
   .object({
     email: z.email(),
-    callbackURL: z.string().optional().openapi({
-      description: "Page of an allowed origin that the link of the e-mail opens once the address is confirmed.",
-    }),
+    callbackURL: confirmationPageSchema,
   })
   .openapi("VerificationRequest");
 

@@ -68,6 +68,12 @@ export const ERROR_CODES = {
   unauthenticated: { httpStatus: 401, mutationStatus: null },
   /** The account is authenticated but its role does not allow the action, for example an owner-only action. */
   forbidden: { httpStatus: 403, mutationStatus: null },
+  /**
+   * The write comes from a page whose origin is neither that of `BASE_URL` nor one of `WEB_URLS`; it was not carried out.
+   *
+   * Also answered to a write that carries a cookie without telling its origin.
+   */
+  origin_not_allowed: { httpStatus: 403, mutationStatus: null },
   /** The route or the resource does not exist, or the account is not allowed to know that it exists. */
   not_found: { httpStatus: 404, mutationStatus: null },
   /** The request body is larger than the limit of its route. */

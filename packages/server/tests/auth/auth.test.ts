@@ -4,6 +4,7 @@ import { PASSWORD_LENGTH } from "@spendid/shared";
 import type { RegistrationPolicy } from "../../src/services/accounts/registration";
 import { requestAccountDeletion } from "../../src/services/accounts/users";
 import { migrateToLatest } from "../../src/db/migrator";
+import type { Mailer } from "../../src/mail/mailer";
 import { SESSION_LIFETIME_DAYS } from "../../src/auth/auth";
 import { MS_PER_DAY, MS_PER_MINUTE } from "../../src/utils/time";
 import { UserStreams } from "../../src/services/events/user-streams";
@@ -22,8 +23,9 @@ import {
   sessionTokenOf,
   signUp,
 } from "../support/accounts";
-import type { RecordingMailer, SignUpBody } from "../support/accounts";
+import type { SignUpBody } from "../support/accounts";
 import { errorCode } from "../support/error-body";
+import { captureLogs, stopCapturingLogs } from "../support/logs";
 
 const INVITE_CODE = "let-me-in-2026";
 
@@ -48,6 +50,18 @@ const NO_RATE_LIMITS = {};
 
 const UUID_V7 = /^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
 
+/** Mailer whose server is down. */
+const REFUSING_MAILER: Mailer = { send: async () => await Promise.reject(new Error("The SMTP server is down.")) };
+
+/** Mailers whose server does not take the e-mails, by what it does. */
+const BROKEN_MAILERS: readonly [string, Mailer][] = [
+  ["refuses them", REFUSING_MAILER],
+  ["never answers", { send: async () => await Promise.withResolvers<never>().promise }],
+];
+
+/** Requests that send an e-mail only to an address with an account. */
+const EMAIL_REQUESTS = ["/auth/send-verification-email", "/auth/request-password-reset"];
+
 let accountNumber = 0;
 
 /** A new address for each sign-up, so that the tests of a file share its database without colliding. */
@@ -69,7 +83,7 @@ async function signUpWith(app: OpenAPIHono, registrationCode?: string): Promise<
 describe.each(DATABASE_KINDS)("authentication on %s", (kind) => {
   let database: TestDatabase;
 
-  function appWith(registration: RegistrationPolicy, mailer?: RecordingMailer): OpenAPIHono {
+  function appWith(registration: RegistrationPolicy, mailer?: Mailer): OpenAPIHono {
     return createAccountsApp(database, { registration, mailer, rateLimits: NO_RATE_LIMITS });
   }
 
@@ -312,6 +326,27 @@ describe.each(DATABASE_KINDS)("authentication on %s", (kind) => {
       expect(response.headers.get("set-auth-token")).not.toBeNull();
     });
 
+    test("an instance served over plain HTTP gives a session cookie that is not Secure, which opens the account", async () => {
+      const privateAddress = "http://192.168.1.10:3000";
+      const plain = createAccountsApp(database, { baseUrl: privateAddress, allowedOrigins: [privateAddress] });
+      const response = await postJson(
+        plain,
+        "/auth/sign-in/email",
+        { email: ALICE.email, password: PASSWORD },
+        { origin: privateAddress },
+      );
+      const cookie = response.headers.get("set-cookie") ?? "";
+      const [pair = ""] = cookie.split(";");
+      const profile = await plain.request("/v1/users/me", { headers: { cookie: pair } });
+
+      expect(response.status).toBe(200);
+      expect(cookie).toStartWith("better-auth.session_token=");
+      expect(cookie).toContain("; HttpOnly");
+      expect(cookie).not.toContain("Secure");
+      expect(cookie).toContain("; SameSite=Lax");
+      expect(profile.status).toBe(200);
+    });
+
     test("the session cookie and the bearer token both authenticate a route that needs an account", async () => {
       const signIn = await postJson(app, "/auth/sign-in/email", { email: ALICE.email, password: PASSWORD });
       const [cookie = ""] = (signIn.headers.get("set-cookie") ?? "").split(";");
@@ -321,7 +356,7 @@ describe.each(DATABASE_KINDS)("authentication on %s", (kind) => {
       expect([withCookie.status, withToken.status]).toEqual([200, 200]);
     });
 
-    test("a write from an origin that is not allowed answers 403 forbidden", async () => {
+    test("a write from an origin that is not allowed answers 403 origin_not_allowed", async () => {
       const response = await postJson(
         app,
         "/auth/sign-in/email",
@@ -330,17 +365,17 @@ describe.each(DATABASE_KINDS)("authentication on %s", (kind) => {
       );
 
       expect(response.status).toBe(403);
-      expect(await errorCode(response)).toBe("forbidden");
+      expect(await errorCode(response)).toBe("origin_not_allowed");
     });
 
-    test("a write that carries the session cookie without an Origin answers 403 forbidden", async () => {
+    test("a write that carries the session cookie without an Origin answers 403 origin_not_allowed", async () => {
       const response = await app.request("/auth/sign-out", {
         method: "POST",
         headers: { cookie: "__Secure-better-auth.session_token=anything" },
       });
 
       expect(response.status).toBe(403);
-      expect(await errorCode(response)).toBe("forbidden");
+      expect(await errorCode(response)).toBe("origin_not_allowed");
     });
 
     test("a write without Origin nor cookie, as the mobile app sends it, passes the origin check", async () => {
@@ -572,6 +607,78 @@ describe.each(DATABASE_KINDS)("authentication on %s", (kind) => {
       expect(verify.status).toBeLessThan(400);
       expect(await isEmailVerified(email)).toBe(true);
       expect(await signInForToken(app, email)).not.toBe("");
+    });
+
+    test("the link of a sign-up opens the page it names, and one sent again confirms the address", async () => {
+      const mailer = recordingMailer();
+      const app = appWith({ mode: "open" }, mailer);
+      const email = newEmail();
+      const callbackURL = "https://spendid.example.com/confirm-email";
+      await postJson(app, "/auth/sign-up/email", { email, password: PASSWORD, name: "Bob", callbackURL });
+      const resent = await postJson(app, "/auth/send-verification-email", { email, callbackURL });
+      const paths = mailer.sent.map(({ text }) => /https:\/\/[^/]+(\/\S+)/.exec(text)?.[1] ?? "");
+      const opened = await Promise.all(paths.map(async (path) => await app.request(path)));
+
+      expect(resent.status).toBe(200);
+      expect(opened.map((response) => response.headers.get("location"))).toEqual([callbackURL, callbackURL]);
+      expect(await isEmailVerified(email)).toBe(true);
+    });
+
+    test("a link that is no longer valid opens its page with an error, and confirms nothing", async () => {
+      const mailer = recordingMailer();
+      const app = appWith({ mode: "open" }, mailer);
+      const email = newEmail();
+      const page = "https://spendid.example.com/confirm-email";
+      await signUp(app, { email, password: PASSWORD, name: "Bob" });
+      const response = await app.request(`/auth/verify-email?token=forged&callbackURL=${encodeURIComponent(page)}`);
+
+      expect(response.headers.get("location")).toBe(`${page}?error=INVALID_TOKEN`);
+      expect(await isEmailVerified(email)).toBe(false);
+    });
+
+    describe.each(BROKEN_MAILERS)("with an SMTP server that %s", (_name, mailer) => {
+      test.each(EMAIL_REQUESTS)("%s answers the same with and without an account", async (path) => {
+        const app = appWith({ mode: "open" }, mailer);
+        const email = newEmail();
+        await signUp(app, { email, password: PASSWORD, name: "Bob" });
+
+        const known = await postJson(app, path, { email });
+        const unknown = await postJson(app, path, { email: newEmail() });
+
+        expect(known.status).toBe(200);
+        expect(unknown.status).toBe(200);
+        expect(await known.json()).toEqual(await unknown.json());
+      });
+    });
+
+    test("an e-mail that could not be sent is logged", async () => {
+      const app = appWith({ mode: "open" }, REFUSING_MAILER);
+      const email = newEmail();
+      await signUp(app, { email, password: PASSWORD, name: "Bob" });
+      const logs = captureLogs("error");
+
+      try {
+        await postJson(app, "/auth/send-verification-email", { email });
+
+        expect(logs.parsed()).toMatchObject([{ level: "ERROR", message: "An e-mail could not be sent." }]);
+        expect(logs.lines.join()).toContain("The SMTP server is down.");
+      } finally {
+        stopCapturingLogs();
+      }
+    });
+
+    test("a sign-up whose link would open a page of another site is refused", async () => {
+      const app = appWith({ mode: "open" }, recordingMailer());
+      const email = newEmail();
+      const response = await postJson(app, "/auth/sign-up/email", {
+        email,
+        password: PASSWORD,
+        name: "Bob",
+        callbackURL: `${FOREIGN_ORIGIN}/confirm-email`,
+      });
+
+      expect(response.status).toBe(403);
+      expect(await response.json()).toMatchObject({ code: "INVALID_CALLBACK_URL" });
     });
 
     test("with a mailer, a password reset sends its link and revokes every session", async () => {

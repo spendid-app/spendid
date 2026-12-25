@@ -36,7 +36,7 @@ type SignUpSchema = z.ZodObject<{
   registrationCode: z.ZodString;
 }>;
 
-type ForgotPasswordSchema = z.ZodObject<{ email: EmailField }>;
+type EmailSchema = z.ZodObject<{ email: EmailField }>;
 
 type ResetPasswordSchema = z.ZodObject<{ newPassword: z.ZodString; newPasswordConfirmation: z.ZodString }>;
 
@@ -126,8 +126,8 @@ export function signUpSchema(t: Translate, needsCode: boolean): SignUpSchema {
   return withConfirmation(form, "password", "passwordConfirmation", t);
 }
 
-/** The form that asks for a reset link: the address of the account. */
-export function forgotPasswordSchema(t: Translate): ForgotPasswordSchema {
+/** The form that asks for the link of an e-mail: the address of the account. */
+export function emailSchema(t: Translate): EmailSchema {
   const { email } = fields(t);
 
   return z.object({ email });
@@ -172,9 +172,9 @@ export type SignInValues = z.output<SignInSchema>;
 export type SignUpForm = z.input<SignUpSchema>;
 export type SignUpValues = z.output<SignUpSchema>;
 
-/** Values of the form that asks for a reset link. */
-export type ForgotPasswordForm = z.input<ForgotPasswordSchema>;
-export type ForgotPasswordValues = z.output<ForgotPasswordSchema>;
+/** Values of the form that asks for the link of an e-mail. */
+export type EmailForm = z.input<EmailSchema>;
+export type EmailValues = z.output<EmailSchema>;
 
 /** Values of the form that sets a new password. */
 export type ResetPasswordForm = z.input<ResetPasswordSchema>;

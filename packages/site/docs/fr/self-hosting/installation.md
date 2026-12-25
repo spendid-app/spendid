@@ -41,7 +41,7 @@ Deux fichiers Compose sont fournis. Choisissez-en un : [SQLite ou PostgreSQL](./
 sed -i "s|^SECRET_KEY=.*|SECRET_KEY=$(openssl rand -base64 48)|" minimal.env
 ```
 
-Gardez une copie de cette clé à part de vos [sauvegardes](./backup#quoi-sauvegarder). `BASE_URL` vaut `http://localhost:3000`, ce qui convient à un essai : donnez-lui l'URL publique de votre instance, comme `https://spendid.example.com`, avant que d'autres ne l'utilisent.
+Gardez une copie de cette clé à part de vos [sauvegardes](./backup#quoi-sauvegarder). `BASE_URL` vaut `http://localhost:3000`, ce qui convient à un essai : avant que d'autres appareils n'utilisent l'instance, donnez-lui l'adresse qu'ils ouvrent, comme `http://192.168.1.10:3000` sur un réseau privé ou `https://spendid.example.com` (voir [accès réseau](./network-access)).
 
 Démarrez le serveur et vérifiez qu'il répond, puis qu'il sert l'application web :
 
@@ -119,7 +119,7 @@ Les deux fichiers Compose appartiennent au même projet et utilisent le même vo
 
 ## Avant d'ouvrir l'instance à d'autres
 
-- Placez devant elle un [reverse proxy](./reverse-proxy) avec HTTPS, et voyez [derrière un reverse proxy](./operations#derriere-un-reverse-proxy).
+- Choisissez comment ils l'atteignent : [accès réseau](./network-access) couvre un réseau privé, Tailscale et un tunnel Cloudflare. Avec votre propre domaine, placez devant elle un [reverse proxy](./reverse-proxy) avec HTTPS, et voyez [derrière un reverse proxy](./operations#derriere-un-reverse-proxy).
 - Quiconque atteint le serveur peut s'inscrire : donnez à [`REGISTRATION`](./configuration#inscription) la valeur `invite` ou `closed`.
 - Configurez l'[e-mail](./configuration#e-mail) si vous voulez des adresses vérifiées et la réinitialisation des mots de passe.
 - Mettez en place des [sauvegardes](./backup), et testez une restauration.

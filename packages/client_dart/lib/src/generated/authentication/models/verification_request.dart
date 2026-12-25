@@ -4,7 +4,7 @@ class VerificationRequest {
   const VerificationRequest({
     required this.email,
 
-    /// Page of an allowed origin that the link of the e-mail opens once the address is confirmed.
+    /// Page of an allowed origin that the link of the e-mail opens: once the address is confirmed, or with an error in its query when the link is no longer valid.
     this.callbackURL,
     this.additionalProperties = const {},
   });
@@ -20,7 +20,7 @@ class VerificationRequest {
 
   final String email;
 
-  /// Page of an allowed origin that the link of the e-mail opens once the address is confirmed.
+  /// Page of an allowed origin that the link of the e-mail opens: once the address is confirmed, or with an error in its query when the link is no longer valid.
   final String? callbackURL;
 
   static const _knownKeys = <String>{"email", "callbackURL"};

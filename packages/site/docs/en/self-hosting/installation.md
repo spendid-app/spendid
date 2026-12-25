@@ -41,7 +41,7 @@ Two Compose files are provided. Pick one: [SQLite or PostgreSQL](./operations#sq
 sed -i "s|^SECRET_KEY=.*|SECRET_KEY=$(openssl rand -base64 48)|" minimal.env
 ```
 
-Keep a copy of that key apart from your [backups](./backup#what-to-back-up). `BASE_URL` is `http://localhost:3000`, which suits a trial: set it to the public URL of your instance, such as `https://spendid.example.com`, before others use it.
+Keep a copy of that key apart from your [backups](./backup#what-to-back-up). `BASE_URL` is `http://localhost:3000`, which suits a trial: before other devices use the instance, set it to the address they open, such as `http://192.168.1.10:3000` on a private network or `https://spendid.example.com` (see [network access](./network-access)).
 
 Start the server and check that it answers, then that it serves the web app:
 
@@ -119,7 +119,7 @@ Both Compose files belong to the same project and use the same `spendid-data` vo
 
 ## Before opening the instance to others
 
-- Put a [reverse proxy](./reverse-proxy) with HTTPS in front of it, and see [behind a reverse proxy](./operations#behind-a-reverse-proxy).
+- Choose how they reach it: [network access](./network-access) covers a private network, Tailscale and a Cloudflare tunnel. With a domain of your own, put a [reverse proxy](./reverse-proxy) with HTTPS in front of it, and see [behind a reverse proxy](./operations#behind-a-reverse-proxy).
 - Anyone who reaches the server can sign up: set [`REGISTRATION`](./configuration#registration) to `invite` or `closed`.
 - Configure [e-mail](./configuration#e-mail) if you want verified addresses and password resets.
 - Set up [backups](./backup), and test a restore.

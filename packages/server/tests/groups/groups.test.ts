@@ -406,7 +406,7 @@ describe.each(DATABASE_KINDS)("group creation and reads on %s", (kind) => {
       expect(await errorCode(response)).toBe("invalid_request");
     });
 
-    test("answers 401 unauthenticated without a session, and 403 forbidden from a foreign origin", async () => {
+    test("answers 401 unauthenticated without a session, and 403 origin_not_allowed from a foreign origin", async () => {
       const anonymous = await requestAs(app, "POST", GROUPS_PATH, undefined, tripBody());
       const foreign = await app.request(GROUPS_PATH, {
         method: "POST",
@@ -415,7 +415,7 @@ describe.each(DATABASE_KINDS)("group creation and reads on %s", (kind) => {
       });
 
       expect([anonymous.status, foreign.status]).toEqual([401, 403]);
-      expect([await errorCode(anonymous), await errorCode(foreign)]).toEqual(["unauthenticated", "forbidden"]);
+      expect([await errorCode(anonymous), await errorCode(foreign)]).toEqual(["unauthenticated", "origin_not_allowed"]);
     });
   });
 

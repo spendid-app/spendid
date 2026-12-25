@@ -11,6 +11,8 @@ interface AuthSubmit<T> {
   failure: Readonly<Ref<AuthFailure | null>>;
   /** Handles the submission of the form, with the values its schema parsed. */
   submit: (event: FormSubmitEvent<T>) => Promise<void>;
+  /** Sends values that no form holds, as a submission does. */
+  send: (values: T) => Promise<void>;
   /** Forgets the failure, for a form that closes. */
   dismiss: () => void;
 }
@@ -33,7 +35,7 @@ export function useAuthSubmit<T, R>(
   const pending = shallowRef(false);
   const failure = shallowRef<AuthFailure | null>(null);
 
-  async function submit(event: FormSubmitEvent<T>): Promise<void> {
+  async function send(values: T): Promise<void> {
     if (pending.value) {
       return;
     }
@@ -43,7 +45,7 @@ export function useAuthSubmit<T, R>(
     let answer: R;
 
     try {
-      answer = await request(event.data);
+      answer = await request(values);
     } catch (error) {
       if (!(error instanceof AccountChangedError)) {
         failure.value = error instanceof AuthError ? error.failure : "unexpected";
@@ -54,12 +56,16 @@ export function useAuthSubmit<T, R>(
       pending.value = false;
     }
 
-    await onSuccess(answer, event.data);
+    await onSuccess(answer, values);
+  }
+
+  async function submit(event: FormSubmitEvent<T>): Promise<void> {
+    await send(event.data);
   }
 
   function dismiss(): void {
     failure.value = null;
   }
 
-  return { pending, failure, submit, dismiss };
+  return { pending, failure, submit, send, dismiss };
 }

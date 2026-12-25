@@ -1,4 +1,4 @@
-import type { ViewportSize } from "playwright/test";
+import type { LaunchOptions, ViewportSize } from "playwright/test";
 
 /** Window of the large layout, which shows the expenses beside the rest of the group. */
 export const DESKTOP_WINDOW: ViewportSize = { width: 1600, height: 900 };
@@ -8,6 +8,12 @@ export const PHONE_WINDOW: ViewportSize = { width: 390, height: 844 };
 
 /** Window of the layout between the two, where each section of a group is a page. */
 export const LAPTOP_WINDOW: ViewportSize = { width: 1024, height: 768 };
+
+/** Address of a private network, that of the servers a browser reaches over plain HTTP without `localhost`. */
+export const PRIVATE_HOST = "192.168.77.10";
+
+/** Options of a browser that finds the servers of {@link PRIVATE_HOST} on this machine; the API helper does not. */
+export const PRIVATE_NETWORK: LaunchOptions = { args: [`--host-resolver-rules=MAP ${PRIVATE_HOST} 127.0.0.1`] };
 
 /** Language of the browsers, in which the journeys read the texts, the amounts and the dates. */
 export const LOCALE = "en-US";

@@ -12,6 +12,9 @@ class SignUp {
 
     /// INVITE_CODE of the instance or token of a group invitation link, when registration is by invite.
     this.registrationCode,
+
+    /// Page of an allowed origin that the link of the e-mail opens: once the address is confirmed, or with an error in its query when the link is no longer valid.
+    this.callbackURL,
     this.additionalProperties = const {},
   });
 
@@ -21,6 +24,7 @@ class SignUp {
     password: json["password"] as String,
     locale: json.containsKey("locale") ? json["locale"] as String : null,
     registrationCode: json.containsKey("registrationCode") ? json["registrationCode"] as String : null,
+    callbackURL: json.containsKey("callbackURL") ? json["callbackURL"] as String : null,
     additionalProperties: {
       for (final entry in json.entries)
         if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
@@ -40,7 +44,10 @@ class SignUp {
   /// INVITE_CODE of the instance or token of a group invitation link, when registration is by invite.
   final String? registrationCode;
 
-  static const _knownKeys = <String>{"name", "email", "password", "locale", "registrationCode"};
+  /// Page of an allowed origin that the link of the e-mail opens: once the address is confirmed, or with an error in its query when the link is no longer valid.
+  final String? callbackURL;
+
+  static const _knownKeys = <String>{"name", "email", "password", "locale", "registrationCode", "callbackURL"};
 
   final Map<String, Object?> additionalProperties;
 
@@ -52,5 +59,6 @@ class SignUp {
     "password": this.password,
     if (this.locale != null) "locale": this.locale,
     if (this.registrationCode != null) "registrationCode": this.registrationCode,
+    if (this.callbackURL != null) "callbackURL": this.callbackURL,
   };
 }

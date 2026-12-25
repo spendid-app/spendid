@@ -12,7 +12,7 @@ Le serveur se configure uniquement par des variables d'environnement, lues et v�
 | `BASE_URL`     | URL `http://…` ou `https://…`                                                        | URL publique de l'instance, telle que les navigateurs et l'app l'atteignent                |
 | `SECRET_KEY`   | texte d'au moins 32 octets                                                           | Signatures et chiffrement des moyens de paiement. Peut être donnée par fichier             |
 
-Les navigateurs ne gardent le cookie de session que pour une instance en `https://` (`http://localhost` excepté).
+`BASE_URL` doit être l'adresse que les navigateurs ouvrent, et son protocole décide du cookie de session : `Secure` avec `https://`, sans `Secure` avec `http://`, réservé à un réseau privé. Voir [accès réseau](./network-access).
 
 Générez une clé avec `openssl rand -base64 48`. Conservez-la à part de vos sauvegardes : sans elle, les moyens de paiement enregistrés ne peuvent plus être déchiffrés.
 
@@ -27,7 +27,7 @@ Générez une clé avec `openssl rand -base64 48`. Conservez-la à part de vos s
 
 Le serveur répond au [CORS](https://fetch.spec.whatwg.org/#http-cors-protocol) pour l'origine de `BASE_URL` et celles de `WEB_URLS`, avec les identifiants : un client web servi depuis l'une d'elles peut appeler l'API depuis un navigateur, et toute autre origine ne reçoit aucun en-tête CORS. Le cookie de session ne circule qu'entre un client et une instance du même site (même schéma et même domaine enregistrable, comme `app.example.com` et `spendid.example.com`) ; un client d'un autre site se connecte avec le jeton porteur à la place.
 
-Une écriture (toute méthode sauf `GET`, `HEAD` et `OPTIONS`) dont l'`Origin` n'est ni celle de `BASE_URL` ni l'une de `WEB_URLS` est refusée avec un 403, de même qu'une écriture qui porte le cookie de session sans `Origin`. La connexion, l'inscription, le changement et la réinitialisation du mot de passe et le renvoi de l'e-mail de vérification sont limités par adresse IP (par réseau /64 en IPv6) et par compte, dans la mémoire du serveur ; au-delà de la limite, elles répondent 429 avec un en-tête `retry-after`. Derrière un reverse proxy, activez `TRUST_PROXY` pour que la limite compte chaque client et non le proxy.
+Une écriture (toute méthode sauf `GET`, `HEAD` et `OPTIONS`) dont l'`Origin` n'est ni celle de `BASE_URL` ni l'une de `WEB_URLS` est refusée avec un 403 `origin_not_allowed`, de même qu'une écriture qui porte le cookie de session sans `Origin`. La connexion, l'inscription, le changement et la réinitialisation du mot de passe et le renvoi de l'e-mail de vérification sont limités par adresse IP (par réseau /64 en IPv6) et par compte, dans la mémoire du serveur ; au-delà de la limite, elles répondent 429 avec un en-tête `retry-after`. Derrière un reverse proxy, activez `TRUST_PROXY` pour que la limite compte chaque client et non le proxy.
 
 Les routes qui coûtent davantage au serveur sont limitées de la même façon, par compte et par adresse IP :
 
@@ -77,7 +77,7 @@ Le serveur crée lui-même ses tables : à chaque démarrage, avant d'accepter d
 | `SMTP_URL`  | aucune | `smtp://user:password@host:587` ou `smtps://…`     | Serveur SMTP. Peut être donnée par fichier |
 | `SMTP_FROM` | aucune | une adresse, comme `spendid <noreply@example.com>` | Expéditeur des e-mails                     |
 
-À définir ensemble ou pas du tout. Sans elles, aucun e-mail n'est envoyé : les adresses ne sont pas vérifiées et un mot de passe oublié est réinitialisé par l'administrateur avec [la commande de réinitialisation](./operations#reinitialiser-un-mot-de-passe-oublie). Avec elles, un nouveau compte confirme son adresse par le lien d'un e-mail avant de pouvoir se connecter, et un mot de passe oublié se réinitialise par un lien envoyé par e-mail, ce qui déconnecte tous les appareils du compte. L'app web affiche toujours « Mot de passe oublié ? » ; sans elles, sa page invite l'utilisateur à s'adresser à l'administrateur.
+À définir ensemble ou pas du tout. Sans elles, aucun e-mail n'est envoyé : les adresses ne sont pas vérifiées et un mot de passe oublié est réinitialisé par l'administrateur avec [la commande de réinitialisation](./operations#reinitialiser-un-mot-de-passe-oublie). Avec elles, un nouveau compte confirme son adresse par le lien d'un e-mail avant de pouvoir se connecter (le lien est valable une heure, et l'app web en renvoie un autre à la demande), et un mot de passe oublié se réinitialise par un lien envoyé par e-mail, ce qui déconnecte tous les appareils du compte. L'app web ne signale jamais qu'un e-mail n'a pas pu partir, car cela révélerait quelles adresses ont un compte : si rien n'arrive, cherchez `An e-mail could not be sent.` dans les journaux du serveur. L'app web affiche toujours « Mot de passe oublié ? » ; sans elles, sa page invite l'utilisateur à s'adresser à l'administrateur.
 
 ## Stockage et limites
 
