@@ -63,9 +63,7 @@
       @update:open="closeModal"
     >
       <template #body>
-        <div class="flex min-h-full flex-col">
-          <AccountSettings class="flex-1" />
-        </div>
+        <AccountSettings />
       </template>
     </UModal>
     <GroupCreationModal

@@ -37,9 +37,7 @@
     @update:open="emit('close')"
   >
     <template #body>
-      <div class="flex min-h-full flex-col">
-        <GroupCreationForm :pending="pending" @create="create" @cancel="emit('close')" />
-      </div>
+      <GroupCreationForm :pending="pending" @create="create" @cancel="emit('close')" />
     </template>
   </UModal>
 </template>

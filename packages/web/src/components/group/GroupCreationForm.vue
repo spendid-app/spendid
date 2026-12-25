@@ -128,7 +128,7 @@
 </script>
 
 <template>
-  <UForm ref="form" :schema="schema" :state="state" class="flex flex-1 flex-col gap-6" @submit="submit">
+  <UForm ref="form" :schema="schema" :state="state" class="flex min-h-full flex-col gap-6" @submit="submit">
     <div class="grid gap-6 lg:grid-cols-2">
       <div class="flex flex-col gap-4">
         <UFormField name="title" :label="t('groupForm.fields.title')">
