@@ -5,9 +5,9 @@ import { describe, expect, test, vi } from "vitest";
 import enUS from "../../locales/en-US.json";
 import type { LocalDatabase } from "../../sync/database";
 import { readGroupView } from "../../sync/projection";
-import { synchronizeGroup } from "../../sync/synchronize";
 import { useMockedApi } from "../support/api";
 import { ANA, ANA_WITHOUT_PARTICIPANT, BEN, CHLOE, expenseOf, reimbursementOf } from "../support/expenses";
+import { synchronizeCopy } from "../support/localDatabase";
 import { mountShellAt, setWindowWidth, untilGroupShown, useCleanBrowser, WIDTHS } from "../support/shell";
 import { applied, changesPage, participantChange, possibleDuplicate } from "../support/sync";
 import { screen, type Found } from "../support/screen";
@@ -155,7 +155,7 @@ describe("marking a transfer as reimbursed", () => {
     const benPaidBack = reimbursementOf(9, 3000);
     const delivered = { ...participantChange(2, BEN), entity: "expense", entityId: benPaidBack.id, data: benPaidBack };
     server.use(http.get(`${TRIP_URL}/changes`, () => HttpResponse.json(changesPage(2, [delivered]))));
-    await synchronizeGroup({ database, groupId: TRIP.id, report: () => undefined });
+    await synchronizeCopy(database, TRIP.id);
 
     await vi.waitFor(() => {
       expect(amount.element.value).toBe("");

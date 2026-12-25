@@ -7,10 +7,9 @@ import type { GroupCreationValues } from "../../components/group/schemas";
 import { useLocalDatabase } from "../../plugins/localDatabase";
 import { invalidateGroupList } from "../../queries/groups";
 import { ROUTE_NAMES } from "../../router/names";
-import { useSyncNoticeStore } from "../../stores/syncNotices";
 import type { LocalChange } from "../../sync/mutations";
-import { synchronizeGroup } from "../../sync/synchronize";
 import { writeCreations, writeGroupSettings, writeParticipantDeletion, writeParticipantName } from "../../sync/write";
+import { useGroupSynchronizer } from "./groupSynchronization";
 
 /** Creates a group from the values of its form. */
 interface GroupCreation {
@@ -63,7 +62,7 @@ function participantCreations(values: GroupCreationValues, exceptId: string | un
  */
 export function useGroupCreation(): GroupCreation {
   const database = useLocalDatabase();
-  const notices = useSyncNoticeStore();
+  const synchronize = useGroupSynchronizer();
   const cache = useQueryCache();
   const router = useRouter();
   let groupId = uuidv7();
@@ -105,7 +104,7 @@ export function useGroupCreation(): GroupCreation {
         await unlinkParticipant({ path: { groupId: id }, throwOnError: true });
       }
 
-      await synchronizeGroup({ database, groupId: id, report: notices.report });
+      await synchronize(id);
       await writeGroupSettings(database, id, { type: "group.update", title, icon, description, currencyCode });
 
       /* Before the other participants, one of whom may take the name that this one leaves. */
@@ -115,7 +114,7 @@ export function useGroupCreation(): GroupCreation {
 
       if (values.meId !== null && me === undefined && values.meId !== participantId) {
         /* The server only links the creator to a participant that it holds. */
-        await synchronizeGroup({ database, groupId: id, report: notices.report });
+        await synchronize(id);
         await linkParticipant({ path: { groupId: id }, body: { participantId: values.meId }, throwOnError: true });
       }
 

@@ -12,7 +12,7 @@ import { createAppRouter } from "../../router";
 import type { LocalDatabase } from "../../sync/database";
 import { API_URL } from "./api";
 import { emptyLocalDatabase } from "./localDatabase";
-import { changesPage, snapshotPage } from "./sync";
+import { changesPage, GROUP, snapshotPage } from "./sync";
 
 /** Widths of the three layouts, those of the wireframes, and one between the phone and the filter column. */
 export const WIDTHS = { large: 1920, normal: 1280, drawer: 900, phone: 390 } as const;
@@ -26,7 +26,7 @@ export const ITALY: Group = {
   role: "owner",
   archived: false,
   participantId: "01900000-0000-7000-8000-000000000011",
-  userId: "01900000-0000-7000-8000-000000000021",
+  userId: GROUP.userId,
   invitationToken: "token",
   changeSeq: 0,
   rev: 1,
@@ -56,7 +56,7 @@ const GROUP_PAGE: GroupPage = {
 };
 
 export const PROFILE: User = {
-  id: "01900000-0000-7000-8000-000000000021",
+  id: GROUP.userId,
   displayName: "Ana",
   email: "ana@example.org",
   locale: "en-US",

@@ -1,7 +1,7 @@
 import { signOut, submitSignIn } from "../support/auth-screens";
 import { expireSessions } from "../support/database";
-import { fillExpense, groupHeading, openExpenseForm, visitGroup } from "../support/screens";
-import { expect, prepareGroup, test } from "../support/test";
+import { fillExpense, groupHeading, openExpenseForm, returnToWindow, visitGroup } from "../support/screens";
+import { expect, participantId, prepareGroup, test } from "../support/test";
 import { text } from "../support/text";
 
 test("a visitor is sent to sign in, and told why", async ({ page }) => {
@@ -39,6 +39,82 @@ test("an expense saved after the session was lost is sent once signed in again",
   await submitSignIn(page, account);
   await expect(page.getByTestId("expense")).toContainText("Dinner");
   await expect.poll(async () => (await api.readGroup(group.id)).changeSeq).toBeGreaterThan(group.changeSeq + 2);
+});
+
+test("another account of the group never sends the expense saved after the session was lost", async ({
+  alice,
+  newPerson,
+}) => {
+  const { page } = alice;
+  const bob = await newPerson("Bob");
+  const group = await prepareGroup(alice, { title: "Lisbon" });
+
+  await bob.api.join(group.invitationToken, { participantId: participantId(group, "Bob") });
+  const { changeSeq } = await bob.api.readGroup(group.id);
+
+  await visitGroup(page, group.id);
+
+  const form = await openExpenseForm(page);
+
+  await fillExpense(form, { title: "Secret of Alice", amount: "12" });
+  await page.context().clearCookies();
+  await form.getByTestId("save").click();
+  await expect(page).toHaveURL(/\/sign-in/u);
+  await submitSignIn(page, bob.account);
+  await expect(groupHeading(page, "Lisbon")).toBeVisible();
+  await visitGroup(page, group.id);
+  await expect(groupHeading(page, "Lisbon")).toBeVisible();
+  await expect(page.getByText("Secret of Alice")).toHaveCount(0);
+  expect((await bob.api.readGroup(group.id)).changeSeq).toBe(changeSeq);
+});
+
+test("a tab left open forgets its account once another one signs in elsewhere", async ({ alice, newPerson }) => {
+  const { page } = alice;
+  const bob = await newPerson("Bob");
+  const group = await prepareGroup(alice, { title: "Secret of Alice" });
+
+  await visitGroup(page, group.id);
+  await expect(groupHeading(page, "Secret of Alice")).toBeVisible();
+
+  const otherTab = await page.context().newPage();
+
+  await otherTab.goto("/sign-in");
+  await submitSignIn(otherTab, bob.account);
+  await expect(otherTab.getByText(text("home.emptyTitle"))).toBeVisible();
+  await returnToWindow(page);
+  await expect(page).toHaveURL(/\/$/u);
+  await expect(page.getByText(text("home.emptyTitle"))).toBeVisible();
+  await expect(page.getByText("Secret of Alice")).toHaveCount(0);
+});
+
+test("a form left open closes once another account opens the group beside it", async ({ alice, newPerson }) => {
+  const { page } = alice;
+  const bob = await newPerson("Bob");
+  const group = await prepareGroup(alice, { title: "Lisbon" });
+
+  await bob.api.join(group.invitationToken, { participantId: participantId(group, "Bob") });
+  const { changeSeq } = await bob.api.readGroup(group.id);
+
+  await visitGroup(page, group.id);
+
+  const form = await openExpenseForm(page);
+
+  await fillExpense(form, { title: "Secret of Alice", amount: "12" });
+
+  const otherWindow = await page.context().newPage();
+
+  await otherWindow.goto("/sign-in");
+  await submitSignIn(otherWindow, bob.account);
+  await expect(otherWindow).toHaveURL(/\/$/u);
+  await visitGroup(otherWindow, group.id);
+  await expect(groupHeading(otherWindow, "Lisbon")).toBeVisible();
+  /* Both windows are in view: nothing tells the first one that the user came back to it. */
+  await expect(page).toHaveURL(/\/$/u);
+  await expect(form).toHaveCount(0);
+  await visitGroup(otherWindow, group.id);
+  await expect(groupHeading(otherWindow, "Lisbon")).toBeVisible();
+  await expect(otherWindow.getByText("Secret of Alice")).toHaveCount(0);
+  expect((await bob.api.readGroup(group.id)).changeSeq).toBe(changeSeq);
 });
 
 test("signing out leaves nothing of the account behind the back button", async ({ alice }) => {

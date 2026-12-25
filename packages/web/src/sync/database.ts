@@ -58,6 +58,8 @@ export class LocalDatabase extends Dexie {
   media!: Table<GroupRow<Media>, [string, string]>;
   outbox!: Table<OutboxEntry, number>;
   #generation = 0;
+  /** Account that this page shows, `undefined` until it shows one. */
+  #accountId: string | undefined;
 
   /**
    * @param name - Name of the IndexedDB database.
@@ -76,7 +78,11 @@ export class LocalDatabase extends Dexie {
     });
   }
 
-  /** Changes each time this page clears the database, so that an answer asked for before is not written after. */
+  /**
+   * Changes each time this page clears the database or gives it to another account.
+   *
+   * An answer asked for before is then not written after.
+   */
   get generation(): number {
     return this.#generation;
   }
@@ -86,9 +92,61 @@ export class LocalDatabase extends Dexie {
     return [this.participants, this.categories, this.memberships, this.expenses, this.media];
   }
 
-  /** Removes every group and every outbox, in one transaction. */
+  /**
+   * Removes the groups that another account copied, with their outboxes; those of the account stay.
+   *
+   * @param accountId - The account of the session, as the server tells it.
+   */
+  async forgetOtherAccounts(accountId: string): Promise<void> {
+    const groupTables = [this.outbox, ...this.entityTables()];
+
+    await this.transaction("rw", [this.groups, ...groupTables], async () => {
+      const groupIds = await this.groups.filter(({ group }) => group.userId !== accountId).primaryKeys();
+
+      if (groupIds.length === 0) {
+        return;
+      }
+
+      await Promise.all(groupTables.map(async (table) => await table.where("groupId").anyOf(groupIds).delete()));
+      await this.groups.bulkDelete(groupIds);
+    });
+  }
+
+  /**
+   * Account that this page shows, `undefined` until it shows one.
+   *
+   * The session may belong to another one since: every tab shares it, and the database too.
+   */
+  get accountId(): string | undefined {
+    return this.#accountId;
+  }
+
+  /** Tells the first account that this page shows, by its profile or a group it copied; a later one changes nothing. */
+  showFirst(accountId: string): void {
+    this.#accountId ??= accountId;
+  }
+
+  /**
+   * Gives the page to the account of the session, once no screen shows another one.
+   *
+   * @param accountId - The account of the session, as the server tells it.
+   * @returns Whether the page showed another account until then: what was read for it is not written after.
+   */
+  handOver(accountId: string): boolean {
+    const changed = this.#accountId !== undefined && this.#accountId !== accountId;
+    this.#accountId = accountId;
+
+    if (changed) {
+      this.#generation += 1;
+    }
+
+    return changed;
+  }
+
+  /** Removes every group and every outbox, in one transaction: the page shows no account any more. */
   async clearAll(): Promise<void> {
     this.#generation += 1;
+    this.#accountId = undefined;
     const tables = [this.groups, this.outbox, ...this.entityTables()];
 
     await this.transaction("rw", tables, async () => {

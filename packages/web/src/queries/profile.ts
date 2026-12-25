@@ -1,5 +1,5 @@
 import { useQuery, type DataStateStatus } from "@pinia/colada";
-import { getProfileQuery, type User } from "@spendid/client";
+import { getProfile, getProfileQuery, type User } from "@spendid/client";
 import { computed, type ComputedRef, type Ref } from "vue";
 
 /** The profile of the signed-in account and the state of its read. */
@@ -17,4 +17,11 @@ export function useProfile(): ProfileState {
   const photoUrl = computed(() => data.value?.avatarUrl ?? undefined);
 
   return { profile: data, photoUrl, status, refetch };
+}
+
+/** Asks the server which account the session of the browser belongs to now, whatever the page last read. */
+export async function readAccount(): Promise<User> {
+  const { data } = await getProfile({ throwOnError: true });
+
+  return data;
 }

@@ -9,6 +9,7 @@
   import JoinLinkModal from "../components/join/JoinLinkModal.vue";
   import AppSidebar from "../components/shell/AppSidebar.vue";
   import PhoneTopBar from "../components/shell/PhoneTopBar.vue";
+  import { useAccountFollowing } from "../composables/auth/accountFollowing";
   import { useLayout } from "../composables/shell/layout";
   import { useRouteModal } from "../composables/shell/routeModal";
   import { provideScrollArea } from "../composables/shell/scrollArea";
@@ -22,6 +23,8 @@
   const main = useTemplateRef("main");
   /* The pages that scroll in this area hold no long list: none observes the size of their content. */
   provideScrollArea("page", { area: main, content: main });
+
+  useAccountFollowing();
 
   /* The item of the account menu that opens the modal is gone once it closes: its button takes the focus back. */
   function focusAccountMenu(event: Event): void {

@@ -8,12 +8,11 @@ import enUS from "../../locales/en-US.json";
 import { REDIRECT_QUERY, ROUTE_NAMES } from "../../router/names";
 import { usePreferencesStore } from "../../stores/preferences";
 import type { LocalDatabase } from "../../sync/database";
-import { synchronizeGroup } from "../../sync/synchronize";
 import { writeChange } from "../../sync/write";
 import { API_URL, errorResponse, useMockedApi } from "../support/api";
 import { useNodeFiles } from "../support/files";
 import { ANA, ANA_USER, tripEntities, tripIn } from "../support/expenses";
-import { emptyLocalDatabase } from "../support/localDatabase";
+import { emptyLocalDatabase, synchronizeCopy } from "../support/localDatabase";
 import {
   ITALY,
   mountShellAt,
@@ -277,7 +276,7 @@ async function openParticipantsWith(account: () => User): Promise<MountedShell> 
     http.get(`${API_URL}/groups/${group.id}/changes`, () => HttpResponse.json(changesPage(1))),
     ...shellHandlers(),
   );
-  await synchronizeGroup({ database, groupId: group.id, report: () => undefined });
+  await synchronizeCopy(database, group.id);
   const mounted = await mountShellAt(`/groups/${group.id}/participants`, undefined, database);
   await vi.waitFor(() => {
     expect(screen().find('[data-test="participant"] [data-test="member-avatar"]').exists()).toBe(true);
@@ -759,7 +758,7 @@ const MUTATIONS_URL = `${API_URL}/groups/${ITALY.id}/mutations`;
 
 /** Leaves in the local copy of a group a change that the server has not received. */
 async function writeUnsentChange(database: LocalDatabase): Promise<void> {
-  await synchronizeGroup({ database, groupId: ITALY.id, report: () => undefined });
+  await synchronizeCopy(database, ITALY.id);
   await writeChange(database, ITALY.id, { type: "group.update", title: "Unsent" });
 }
 

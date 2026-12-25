@@ -11,6 +11,7 @@ import { createAppRouter } from "../../router";
 import { API_URL, useMockedApi } from "../support/api";
 import { BEN_USER, tripIn } from "../support/expenses";
 import { emptyLocalDatabase } from "../support/localDatabase";
+import { PROFILE } from "../support/shell";
 
 const server = useMockedApi();
 
@@ -44,6 +45,7 @@ describe("actions of the owner", () => {
   test("a request the server took stays a success when the group cannot be synchronized after it", async () => {
     let synchronizations = 0;
     server.use(
+      http.get(`${API_URL}/users/me`, () => HttpResponse.json(PROFILE)),
       http.get(`${GROUP_URL}/snapshot`, () => {
         synchronizations += 1;
 

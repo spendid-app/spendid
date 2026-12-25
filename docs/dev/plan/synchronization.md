@@ -113,6 +113,7 @@ Every error answers one body, `ErrorBody` (`code`, `message`), and every rejecte
 ### Edge cases and guarantees
 
 - Clock: the server never relies on the client's time for ordering (only `seq` counts); the outbox's `createdAt` is only used for display.
+- Account: the local copy and the outbox belong to the account that read and wrote them. A client confirms the account of its session before it sends anything, and removes what another account left without sending it. A page that still shows another account than that of the session writes and sends nothing: it opens the overview of the new account. After a lost session, the same account finds its outbox and sends it.
 - Order: a client's mutations are applied in sending order; between clients, the order is that of the group lock.
 - Retention: the log is kept in full. The 90-day purge removes only the data of deleted entities (tombstones), `applied_mutations` and deleted groups; the `delete` row of a purged entity stays, without data, which is enough for a client to catch up, so the purge does not require `resetRequired`. `min_valid_seq` stays for the restore case and for a purge of old log rows if one is ever added: a client whose `since` is below it receives `resetRequired`.
 - Recovery after a crash: any `inflight` state at startup goes back to `pending`.

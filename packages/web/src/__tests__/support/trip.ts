@@ -2,11 +2,10 @@ import type { Category, Expense, Group, Membership, Mutation, MutationResult, Pa
 import { http, HttpResponse } from "msw";
 import type { SetupServer } from "msw/node";
 import type { LocalDatabase } from "../../sync/database";
-import { synchronizeGroup } from "../../sync/synchronize";
 import { API_URL } from "./api";
 import { tripEntities, tripIn } from "./expenses";
-import { emptyLocalDatabase } from "./localDatabase";
-import { shellHandlers } from "./shell";
+import { emptyLocalDatabase, synchronizeCopy } from "./localDatabase";
+import { PROFILE, shellHandlers } from "./shell";
 import { applied, batchOf, changesPage, snapshotPage } from "./sync";
 
 /** The group of the tests that open one, which Ana owns. */
@@ -23,12 +22,13 @@ export interface TripContent {
   categories?: Category[] | undefined;
 }
 
-/** A local copy that holds the group, which the server answers from then on, with the reads of the shell. */
+/** A local copy that the account of the group read, which the server answers from then on, with the reads of the shell. */
 export async function tripDatabase(server: SetupServer, content: TripContent = {}): Promise<LocalDatabase> {
   const { group = TRIP, expenses = [], participants, memberships, categories } = content;
   const entities = tripEntities(expenses, participants, memberships);
   const database = emptyLocalDatabase();
   server.use(
+    http.get(`${API_URL}/users/me`, () => HttpResponse.json({ ...PROFILE, id: group.userId })),
     http.get(`${TRIP_URL}/snapshot`, () =>
       HttpResponse.json(snapshotPage(group, 1, categories === undefined ? entities : { ...entities, categories })),
     ),
@@ -36,7 +36,7 @@ export async function tripDatabase(server: SetupServer, content: TripContent = {
     http.get(`${TRIP_URL}/activity`, () => HttpResponse.json({ entries: [], nextBefore: null })),
     ...shellHandlers(),
   );
-  await synchronizeGroup({ database, groupId: group.id, report: () => undefined });
+  await synchronizeCopy(database, group.id);
 
   return database;
 }

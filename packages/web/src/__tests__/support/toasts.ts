@@ -70,9 +70,13 @@ export function toastDurations(): (number | undefined)[] {
   return createApp({}).runWithContext(() => useToast().toasts.value.map(({ duration }) => duration));
 }
 
-/** Removes the toasts that a test left: Nuxt UI keeps them in a state shared by every application. */
-export function clearToasts(): void {
-  createApp({}).runWithContext(() => {
-    useToast().clear();
-  });
+/**
+ * Removes the toasts that a test left: Nuxt UI keeps them in a state shared by every application.
+ *
+ * It removes a toast that was taken away after a delay, by its identifier: the next test would lose its own one.
+ */
+export async function clearToasts(): Promise<void> {
+  const { toasts, clear } = createApp({}).runWithContext(() => useToast());
+  await vi.waitUntil(() => toasts.value.every(({ open }) => open !== false));
+  clear();
 }

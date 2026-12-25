@@ -8,7 +8,7 @@ import { detailOf } from "./refusalDetail";
 import type { NoticeReporter, RefusalNotice, SyncNotice } from "./notices";
 import { Outbox, type RefusedMutation } from "./outbox";
 import { isGroupGone, readChangesFrom, readSnapshotFrom, sendBatch } from "./remote";
-import { withGroupLock } from "./lock";
+import { withGroupLock, withSessionLock } from "./lock";
 
 /** What a synchronization of a group ended with: the copy is current, or the group is gone for the account. */
 export type SyncOutcome = "current" | "gone";
@@ -19,6 +19,12 @@ export interface SyncContext {
   readonly groupId: string;
   /** Receives the refusals of the server and the changes a gone group lost. */
   readonly report: NoticeReporter;
+  /**
+   * Removes from the database what another account than that of the session left.
+   *
+   * It throws when it cannot tell that account, or when the synchronization was asked for another one.
+   */
+  readonly confirmAccount: () => Promise<void>;
 }
 
 /** A synchronization that started, with the generation of the database it started on. */
@@ -248,6 +254,9 @@ async function pull(context: RunningSync): Promise<boolean> {
 async function synchronizeLocked(context: RunningSync): Promise<SyncOutcome> {
   const { database, groupId } = context;
 
+  // Holding the locks, and before anything is sent: the session may have changed hands during the wait.
+  await context.confirmAccount();
+
   try {
     // Holding the lock, no batch of this group is on its way: an inflight mutation is left from an interrupted one, and
     // an acknowledged one from a synchronization whose catch-up did not reach it.
@@ -284,12 +293,16 @@ async function synchronizeLocked(context: RunningSync): Promise<SyncOutcome> {
 /**
  * Synchronizes a group: sends its outbox, then brings its local copy up to date.
  *
+ * Nothing is sent before the account of the session is confirmed, as the outbox may be that of another one. No tab opens
+ * another session until the synchronization ends.
+ *
  * One synchronization of a group runs at a time; the next one waits for it. A group deleted or out of reach of the
  * account (410, 404) loses its local copy and its outbox, and the changes never sent are reported. An identifier that
  * the API does not accept, such as one cut in the middle of an address, names no group: it is gone without a request.
  *
- * @param context - The database, the group, and what receives the notices.
+ * @param context - The database, the group, what receives the notices and what confirms the account.
  * @returns Whether the copy is current or the group is gone.
+ * @throws {AccountChangedError} The session belongs to another account than the one that asked; nothing was sent.
  * @throws {ApiError} Another failure of a request; the outbox keeps every mutation the server did not answer.
  */
 export async function synchronizeGroup(context: SyncContext): Promise<SyncOutcome> {
@@ -300,5 +313,8 @@ export async function synchronizeGroup(context: SyncContext): Promise<SyncOutcom
   // Read before waiting for the lock: a synchronization that waited through a sign-out writes nothing either.
   const running: RunningSync = { ...context, generation: context.database.generation };
 
-  return await withGroupLock(context.groupId, async () => await synchronizeLocked(running));
+  return await withGroupLock(
+    context.groupId,
+    async () => await withSessionLock("shared", async () => await synchronizeLocked(running)),
+  );
 }
