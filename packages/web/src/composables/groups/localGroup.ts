@@ -5,11 +5,11 @@ import { GROUP_SYNC_KEY, GROUP_SYNC_STALE_MS } from "../../config/sync";
 import { useLocalDatabase } from "../../plugins/localDatabase";
 import { invalidateGroupList } from "../../queries/groups";
 import { useApiErrorStore } from "../../stores/apiErrors";
-import { useSyncNoticeStore } from "../../stores/syncNotices";
 import type { LocalChange } from "../../sync/mutations";
 import { readGroupView, type LocalGroupView } from "../../sync/projection";
-import { synchronizeGroup, type SyncOutcome } from "../../sync/synchronize";
+import type { SyncOutcome } from "../../sync/synchronize";
 import { writeChange } from "../../sync/write";
+import { useGroupSynchronizer } from "./groupSynchronization";
 
 /** Key of the query that synchronizes a group. */
 export function groupSyncKey(groupId: string): [string, string] {
@@ -64,12 +64,11 @@ export function useLocalGroup(groupId: MaybeRefOrGetter<string>): ComputedRef<Lo
  * @returns The query, whose data says whether the copy is current or the group is gone.
  */
 export function useGroupSync(groupId: MaybeRefOrGetter<string>): UseQueryReturn<SyncOutcome> {
-  const database = useLocalDatabase();
-  const notices = useSyncNoticeStore();
+  const synchronizeCopy = useGroupSynchronizer();
   const cache = useQueryCache();
 
   async function synchronize(id: string): Promise<SyncOutcome> {
-    const outcome = await synchronizeGroup({ database, groupId: id, report: notices.report });
+    const outcome = await synchronizeCopy(id);
 
     if (outcome === "gone") {
       void invalidateGroupList(cache).catch(() => undefined);

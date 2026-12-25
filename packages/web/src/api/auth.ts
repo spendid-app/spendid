@@ -15,6 +15,7 @@ import {
 } from "@spendid/client";
 import { GATEWAY_STATUSES } from "../config/api";
 import type { SignUpMode } from "../queries/serverInfo";
+import { withSessionLock } from "../sync/lock";
 import { isNetworkFailure, type ApiFailure } from "./errors";
 
 /** Why a request to the authentication routes failed, as the screens of the account report it. */
@@ -145,19 +146,28 @@ function authOptions(): AuthCallOptions {
   return { client: authClient, baseUrl: window.location.origin };
 }
 
-/** Opens a session with an e-mail and a password; the server sets the session cookie. */
+/**
+ * Opens a session with an e-mail and a password; the server sets the session cookie.
+ *
+ * It waits for the synchronizations that other tabs run for the account of the previous session.
+ */
 export async function signIn(request: SignIn): Promise<void> {
-  await signInCall({ ...authOptions(), body: request });
+  await withSessionLock("exclusive", async () => await signInCall({ ...authOptions(), body: request }));
 }
 
 /**
  * Creates an account.
  *
+ * As it may open a session, it waits for the synchronizations that other tabs run, as {@link signIn} does.
+ *
  * @returns `signedIn` when the server opened a session, `confirmEmail` when it sent a link to confirm the address
  *   first.
  */
 export async function signUp(request: SignUp): Promise<SignUpOutcome> {
-  const { data } = await signUpCall({ ...authOptions(), body: request });
+  const { data } = await withSessionLock(
+    "exclusive",
+    async () => await signUpCall({ ...authOptions(), body: request }),
+  );
 
   return typeof data?.token === "string" ? "signedIn" : "confirmEmail";
 }

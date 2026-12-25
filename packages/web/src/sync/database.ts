@@ -58,6 +58,8 @@ export class LocalDatabase extends Dexie {
   media!: Table<GroupRow<Media>, [string, string]>;
   outbox!: Table<OutboxEntry, number>;
   #generation = 0;
+  /** Account that this page last read the database for, `undefined` before the first one. */
+  #accountId: string | undefined;
 
   /**
    * @param name - Name of the IndexedDB database.
@@ -76,7 +78,11 @@ export class LocalDatabase extends Dexie {
     });
   }
 
-  /** Changes each time this page clears the database, so that an answer asked for before is not written after. */
+  /**
+   * Changes each time this page clears the database or gives it to another account.
+   *
+   * An answer asked for before is then not written after.
+   */
   get generation(): number {
     return this.#generation;
   }
@@ -84,6 +90,45 @@ export class LocalDatabase extends Dexie {
   /** The tables that hold the entities of the groups. */
   entityTables(): Table[] {
     return [this.participants, this.categories, this.memberships, this.expenses, this.media];
+  }
+
+  /**
+   * Removes the groups that another account copied, with their outboxes; those of the account stay.
+   *
+   * @param accountId - The account of the session, as the server tells it.
+   */
+  async forgetOtherAccounts(accountId: string): Promise<void> {
+    const groupTables = [this.outbox, ...this.entityTables()];
+
+    await this.transaction("rw", [this.groups, ...groupTables], async () => {
+      const groupIds = await this.groups.filter(({ group }) => group.userId !== accountId).primaryKeys();
+
+      if (groupIds.length === 0) {
+        return;
+      }
+
+      await Promise.all(groupTables.map(async (table) => await table.where("groupId").anyOf(groupIds).delete()));
+      await this.groups.bulkDelete(groupIds);
+    });
+  }
+
+  /**
+   * Gives the database to the account of the session: what any other one left is forgotten, and not written after.
+   *
+   * @param accountId - The account of the session, as the server tells it.
+   * @returns Whether this page read the database for another account until then.
+   */
+  async handOver(accountId: string): Promise<boolean> {
+    const changed = this.#accountId !== undefined && this.#accountId !== accountId;
+    this.#accountId = accountId;
+
+    if (changed) {
+      this.#generation += 1;
+    }
+
+    await this.forgetOtherAccounts(accountId);
+
+    return changed;
   }
 
   /** Removes every group and every outbox, in one transaction. */

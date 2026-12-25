@@ -4,6 +4,7 @@ import { apiFailureOf, AuthError, signOut } from "../../api/auth";
 import { ApiError } from "../../api/errors";
 import { SESSION_LOST_TOAST_ID } from "../../config/toasts";
 import { useLocalDatabase } from "../../plugins/localDatabase";
+import { readAccount } from "../../queries/profile";
 import { REDIRECT_QUERY, ROUTE_NAMES } from "../../router/names";
 import { redirectTarget } from "../../router/redirect";
 import { useApiErrorStore } from "../../stores/apiErrors";
@@ -12,8 +13,21 @@ import { useToasts } from "../shell/toasts";
 
 /** What starts and ends the session of this browser. */
 interface Session {
-  /** Opens the page that sent the user to sign in, once the server opened a session. */
+  /**
+   * Opens the page that sent the user to sign in, once the server opened a session.
+   *
+   * What another account left in the browser is forgotten first; the same account finds the changes it had not sent. A
+   * failure to read the account is reported in the alert, and the sign-in page stays: whose changes wait is not known.
+   */
   start: () => Promise<void>;
+  /**
+   * Follows the account of the session, which another tab may have changed by signing in.
+   *
+   * When it is no longer that of the page, the page forgets what it read and opens the overview.
+   *
+   * @param accountId - The account of the session, as the server tells it.
+   */
+  follow: (accountId: string) => Promise<void>;
   /**
    * Signs out, forgets what the account read and opens the sign-in page; a failure is reported in the alert.
    *
@@ -41,6 +55,13 @@ async function forgetAccountData(cache: QueryCache): Promise<void> {
   await cache.invalidateQueries();
 }
 
+/** Empties what the screens still show of another account, so that they load again rather than keep it meanwhile. */
+function emptyShownData(cache: QueryCache): void {
+  for (const entry of cache.getEntries({ active: true })) {
+    cache.setEntryState(entry, { status: "pending", data: undefined, error: null });
+  }
+}
+
 /** Starts and ends the session, from the authentication screens and the account menu. */
 export function useSession(): Session {
   const router = useRouter();
@@ -51,11 +72,40 @@ export function useSession(): Session {
   const notices = useSyncNoticeStore();
   const { dismissToast } = useToasts();
 
+  /** Forgets what another account left in the browser, and resolves whether this page was open for it. */
+  async function handOver(accountId: string): Promise<boolean> {
+    const changed = await database.handOver(accountId);
+
+    if (changed) {
+      notices.clear();
+    }
+
+    return changed;
+  }
+
   async function start(): Promise<void> {
     errors.dismiss();
     dismissToast(SESSION_LOST_TOAST_ID);
+
+    try {
+      const { id } = await readAccount();
+      await handOver(id);
+    } catch (error) {
+      errors.report(error);
+
+      return;
+    }
+
     await forgetAccountData(cache);
     await router.replace(redirectTarget(route.query[REDIRECT_QUERY]));
+  }
+
+  async function follow(accountId: string): Promise<void> {
+    if (await handOver(accountId)) {
+      await router.replace({ name: ROUTE_NAMES.home });
+      emptyShownData(cache);
+      await forgetAccountData(cache);
+    }
   }
 
   async function end(): Promise<void> {
@@ -77,5 +127,5 @@ export function useSession(): Session {
     notices.clear();
   }
 
-  return { start, end, leave };
+  return { start, follow, end, leave };
 }

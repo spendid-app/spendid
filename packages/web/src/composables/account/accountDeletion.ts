@@ -5,9 +5,8 @@ import { succeeded } from "../../lib/requests";
 import { useLocalDatabase } from "../../plugins/localDatabase";
 import { ACCOUNT_DELETION_QUERY } from "../../router/names";
 import { useApiErrorStore } from "../../stores/apiErrors";
-import { useSyncNoticeStore } from "../../stores/syncNotices";
-import { synchronizeGroup } from "../../sync/synchronize";
 import { useSession } from "../auth/session";
+import { useGroupSynchronizer } from "../groups/groupSynchronization";
 
 /** What asks for the deletion of the account. */
 interface AccountDeletion {
@@ -26,15 +25,13 @@ export function useAccountDeletion(): AccountDeletion {
   const errors = useApiErrorStore();
   const session = useSession();
   const database = useLocalDatabase();
-  const notices = useSyncNoticeStore();
+  const synchronize = useGroupSynchronizer();
 
   async function sendUnsentChanges(): Promise<void> {
     const keys = await database.outbox.orderBy("groupId").uniqueKeys();
     const groupIds = keys.filter((key) => typeof key === "string");
 
-    await Promise.all(
-      groupIds.map(async (groupId) => await synchronizeGroup({ database, groupId, report: notices.report })),
-    );
+    await Promise.all(groupIds.map(async (groupId) => await synchronize(groupId)));
   }
 
   const { mutateAsync, isLoading } = useMutation({

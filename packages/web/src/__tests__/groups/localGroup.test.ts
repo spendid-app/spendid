@@ -16,6 +16,7 @@ import { emptyLocalDatabase } from "../support/localDatabase";
 import {
   listItem,
   mountShellAt,
+  PROFILE,
   setWindowWidth,
   shellHandlers,
   untilGroupShown,
@@ -43,6 +44,7 @@ const GROUP_PATH = `/groups/${GROUP.id}/expenses`;
 
 function serveSnapshot(): void {
   server.use(
+    http.get(`${API_URL}/users/me`, () => HttpResponse.json(PROFILE)),
     http.get(`${GROUP_URL}/snapshot`, () => HttpResponse.json(snapshotPage(GROUP, 2, { participants: [ANN] }))),
     http.get(`${GROUP_URL}/changes`, () => HttpResponse.json(changesPage(2))),
   );
@@ -51,7 +53,12 @@ function serveSnapshot(): void {
 async function loadedDatabase(): Promise<LocalDatabase> {
   const database = emptyLocalDatabase();
   serveSnapshot();
-  await synchronizeGroup({ database, groupId: GROUP.id, report: () => undefined });
+  await synchronizeGroup({
+    database,
+    groupId: GROUP.id,
+    report: () => undefined,
+    confirmAccount: async () => undefined,
+  });
 
   return database;
 }

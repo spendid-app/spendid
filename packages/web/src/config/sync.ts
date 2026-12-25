@@ -4,6 +4,9 @@ export const LOCAL_DATABASE_NAME = "spendid";
 /** Prefix of the browser lock that lets one tab at a time synchronize a group. */
 export const GROUP_LOCK_PREFIX = "spendid-sync:";
 
+/** Name of the browser lock that keeps a tab from opening a session while another one synchronizes a group. */
+export const SESSION_LOCK_NAME = "spendid-session";
+
 /**
  * How long a synchronized group stays fresh: not at all.
  *

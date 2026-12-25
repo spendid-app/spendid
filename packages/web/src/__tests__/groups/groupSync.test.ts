@@ -32,6 +32,9 @@ import {
   type ChangesQuery,
 } from "../support/sync";
 
+/** What runs once a lock is given. */
+type LockTask = () => Promise<unknown>;
+
 const server = useMockedApi();
 
 const EXPENSE_ID = "01900000-0000-7000-8000-0000000000d1";
@@ -48,7 +51,12 @@ interface Synchronized {
 
 async function synchronize(database: LocalDatabase): Promise<Synchronized> {
   const notices: SyncNotice[] = [];
-  const outcome = await synchronizeGroup({ database, groupId: GROUP.id, report: (notice) => notices.push(notice) });
+  const outcome = await synchronizeGroup({
+    database,
+    groupId: GROUP.id,
+    report: (notice) => notices.push(notice),
+    confirmAccount: async () => undefined,
+  });
 
   return { outcome, notices };
 }
@@ -596,11 +604,11 @@ describe("sending the outbox", () => {
     Object.defineProperty(navigator, "locks", {
       configurable: true,
       value: {
-        request: async (name: string, task: () => Promise<unknown>): Promise<unknown> => {
+        request: async (name: string, options: LockOptions | LockTask, task?: LockTask): Promise<unknown> => {
           asked.push(name);
           await released.promise;
 
-          return await task();
+          return await (typeof options === "function" ? options() : task?.());
         },
       },
     });
@@ -949,6 +957,7 @@ describe("refusals", () => {
       report: (notice) => {
         asked.resolve(notice.kind === "unsent" ? undefined : notice.keepable);
       },
+      confirmAccount: async () => undefined,
     });
     const kept = await asked.promise;
 

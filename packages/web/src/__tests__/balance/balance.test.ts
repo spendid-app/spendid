@@ -155,7 +155,12 @@ describe("marking a transfer as reimbursed", () => {
     const benPaidBack = reimbursementOf(9, 3000);
     const delivered = { ...participantChange(2, BEN), entity: "expense", entityId: benPaidBack.id, data: benPaidBack };
     server.use(http.get(`${TRIP_URL}/changes`, () => HttpResponse.json(changesPage(2, [delivered]))));
-    await synchronizeGroup({ database, groupId: TRIP.id, report: () => undefined });
+    await synchronizeGroup({
+      database,
+      groupId: TRIP.id,
+      report: () => undefined,
+      confirmAccount: async () => undefined,
+    });
 
     await vi.waitFor(() => {
       expect(amount.element.value).toBe("");

@@ -1,5 +1,5 @@
 import type { Category, Expense, Group, Membership, Participant, SnapshotPage } from "@spendid/client";
-import { participantOf } from "./sync";
+import { GROUP, participantOf } from "./sync";
 
 /** A fixed identifier, distinct for each kind and number. */
 function idOf(kind: string, number: number): string {
@@ -12,8 +12,8 @@ export const CHLOE = participantOf(idOf("aaaa", 3), "Chloé");
 /** A participant who left the group, archived. */
 export const DAN: Participant = { ...participantOf(idOf("aaaa", 4), "Dan"), archived: true };
 
-/* Accounts of Ana and Ben; Chloé has none in the group until she joins. */
-export const ANA_USER = idOf("bbbb", 1);
+/* Accounts of Ana, who is signed in, and Ben; Chloé has none in the group until she joins. */
+export const ANA_USER = GROUP.userId;
 export const BEN_USER = idOf("bbbb", 2);
 export const CHLOE_USER = idOf("bbbb", 3);
 
