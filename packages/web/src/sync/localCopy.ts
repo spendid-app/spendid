@@ -12,6 +12,7 @@ import type { Table } from "dexie";
 import type { GroupRow, LocalDatabase, LocalGroup } from "./database";
 import type { MutationTarget } from "./mutations";
 import { Outbox } from "./outbox";
+import { isUnsent } from "./unsent";
 
 /** Revision of a state of an entity, `undefined` for an entity without one (a membership, a photo). */
 function revisionOf(entity: object): number | undefined {
@@ -306,11 +307,7 @@ export interface LostChanges {
  */
 export async function purgeGroup(database: LocalDatabase, groupId: string): Promise<LostChanges> {
   return await database.transaction("rw", writeTables(database), async () => {
-    const unsent = await database.outbox
-      .where("groupId")
-      .equals(groupId)
-      .filter((entry) => entry.state !== "acked" && entry.ackedSeq === null)
-      .sortBy("order");
+    const unsent = await database.outbox.where("groupId").equals(groupId).filter(isUnsent).sortBy("order");
     const entities = await entitiesOf(
       database,
       groupId,

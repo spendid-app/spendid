@@ -23,7 +23,6 @@ function viewIn(currencyCode: string, expenses: Expense[] = []): LocalGroupView 
     memberships: [],
     expenses,
     media: [],
-    unsentCount: 0,
   };
 }
 

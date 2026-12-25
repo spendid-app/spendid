@@ -56,7 +56,6 @@ function authorsProbe(expense: Expense, memberships: Membership[]): Component {
     memberships,
     expenses: [expense],
     media: [],
-    unsentCount: 0,
   };
 
   return defineComponent({

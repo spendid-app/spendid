@@ -8,6 +8,8 @@ import enUS from "../../locales/en-US.json";
 import { REDIRECT_QUERY, ROUTE_NAMES } from "../../router/names";
 import { redirectTarget } from "../../router/redirect";
 import { useSyncNoticeStore } from "../../stores/syncNotices";
+import type { LocalDatabase } from "../../sync/database";
+import { writeChange } from "../../sync/write";
 import { API_URL, errorResponse, serverInfo, serverInfoHandler, useMockedApi } from "../support/api";
 import { emptyLocalDatabase } from "../support/localDatabase";
 import { passwordToggleOf } from "../support/password";
@@ -21,7 +23,8 @@ import {
   WIDTHS,
 } from "../support/shell";
 import { toastElements, toastTexts, untilOnlyToastIs, untilToastOf } from "../support/toasts";
-import { fill, pickInMenu, submit } from "../support/screen";
+import { confirmDialog, fill, pickInMenu, screen, submit } from "../support/screen";
+import { TRIP, TRIP_URL, tripDatabase } from "../support/trip";
 
 const server = useMockedApi();
 useCleanBrowser();
@@ -700,6 +703,27 @@ describe("forgotten password", () => {
   });
 });
 
+/** The application of an account whose changes the server never took, which records the sign-outs it receives. */
+interface UnsentPage {
+  wrapper: VueWrapper;
+  database: LocalDatabase;
+  received: Received;
+}
+
+async function mountWithUnsentChanges(): Promise<UnsentPage> {
+  const received: Received = [];
+  const database = await tripDatabase(server);
+  await writeChange(database, TRIP.id, { type: "group.update", title: "Lisbon" });
+  await writeChange(database, TRIP.id, { type: "group.update", description: "In May" });
+  server.use(
+    http.post(`${TRIP_URL}/mutations`, () => HttpResponse.error()),
+    authRoute(AUTH_ROUTES.signOut, () => HttpResponse.json({ success: true }), received),
+  );
+  const { wrapper } = await mountShellAt("/", undefined, database);
+
+  return { wrapper, database, received };
+}
+
 describe("sign-out", () => {
   test("ends the session from the account menu and opens the sign-in page", async () => {
     const received: Received = [];
@@ -727,6 +751,41 @@ describe("sign-out", () => {
     await vi.waitFor(async () => {
       expect(await database.groups.count()).toBe(0);
     });
+  });
+
+  test("asks before it loses changes that the server never received, then forgets them", async () => {
+    const { wrapper, database, received } = await mountWithUnsentChanges();
+
+    await pickInMenu(wrapper.get("[data-account-menu]"), enUS.nav.signOut);
+
+    await vi.waitFor(() => {
+      expect(screen().get('[role="dialog"]').text()).toContain("Sign out and lose 2 changes?");
+    });
+    expect(received).toEqual([]);
+    await confirmDialog();
+    await untilPathIs(wrapper, "/sign-in");
+    expect(received).toHaveLength(1);
+    await vi.waitFor(async () => {
+      expect(await database.outbox.count()).toBe(0);
+    });
+  });
+
+  test("keeps the session and the changes when the user gives up, and gives the focus back", async () => {
+    const { wrapper, database, received } = await mountWithUnsentChanges();
+    const menu = wrapper.get<HTMLElement>("[data-account-menu]");
+    await pickInMenu(menu, enUS.nav.signOut);
+    const dialog = await vi.waitFor(() => screen().get('[role="dialog"]'));
+    const cancel = dialog.findAll("button").find((button) => button.text() === enUS.participants.cancel);
+
+    await cancel?.trigger("click");
+
+    await vi.waitFor(() => {
+      expect(screen().find('[role="dialog"]').exists()).toBe(false);
+      expect(document.activeElement).toBe(menu.element);
+    });
+    expect(wrapper.vm.$router.currentRoute.value.fullPath).toBe("/");
+    expect(received).toEqual([]);
+    expect(await database.outbox.count()).toBe(2);
   });
 
   test("takes away the toasts of the account, whose actions the next one could use", async () => {

@@ -15,8 +15,6 @@ export interface LocalGroupView {
   readonly memberships: readonly Membership[];
   readonly expenses: readonly Expense[];
   readonly media: readonly Media[];
-  /** Mutations the server has not answered yet. */
-  readonly unsentCount: number;
 }
 
 /** The entities of a group while the outbox is replayed on them. */
@@ -231,7 +229,6 @@ export async function readGroupView(database: LocalDatabase, groupId: string): P
       memberships: memberships.map(({ entity }) => entity),
       expenses: [...state.expenses.values()].toSorted(newestFirst),
       media: state.media,
-      unsentCount: outbox.filter(({ state: entryState }) => entryState !== "acked").length,
     };
   });
 }

@@ -494,6 +494,28 @@ describe("a page of the previous account beside a tab of the new one", () => {
     await expectOnlyChangeOfBen(tabOfBen);
   });
 
+  test("does not sign the new account out once the page went to it while it asked about the changes", async () => {
+    const { database, session } = await browserOfAna(ANA_USER);
+    server.use(http.post(`${TRIP_URL}/mutations`, () => HttpResponse.error()));
+    const signOuts = serveEnding(session, "post", SIGN_OUT_URL);
+    const { wrapper } = await mountShellAt("/account", undefined, database);
+    await untilPageIsOf(database, ANA_USER);
+    await pickInMenu(wrapper.get("[data-account-menu]"), enUS.nav.signOut);
+    await vi.waitFor(() => {
+      expect(screen().find('[role="dialog"]').exists()).toBe(true);
+    });
+    const tabOfBen = await openTabOfBen(session);
+    comeBackToWindow();
+    await untilPageIsOf(database, BEN_USER);
+
+    await confirmDialog();
+
+    await vi.waitFor(() => {
+      expect(signOuts).toEqual({ done: 0, refused: 1 });
+    });
+    await expectOnlyChangeOfBen(tabOfBen);
+  });
+
   test("keeps the changes of the account that signs in while the previous one is being deleted", async () => {
     const { database, session } = await browserOfAna(ANA_USER);
     server.use(

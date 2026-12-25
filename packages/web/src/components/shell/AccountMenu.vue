@@ -8,9 +8,10 @@
   import { useI18n } from "vue-i18n";
   import { appIcons } from "../../config/icons";
   import { usePreferenceMenus } from "../../composables/shell/preferenceMenus";
-  import { useSession } from "../../composables/auth/session";
+  import { useSignOut } from "../../composables/auth/signOut";
   import { useProfile } from "../../queries/profile";
   import { ROUTE_NAMES } from "../../router/names";
+  import ConfirmModal from "../ConfirmModal.vue";
 
   interface AccountMenuProps {
     /** Shows the avatar alone, as in the icon rail. */
@@ -23,7 +24,7 @@
 
   const { t } = useI18n();
   const { themeItems, languageItems } = usePreferenceMenus();
-  const session = useSession();
+  const { request: requestSignOut, asking, lostCount, confirm: confirmSignOut, cancel: cancelSignOut } = useSignOut();
   const { profile, photoUrl } = useProfile();
 
   const displayName = computed(() => profile.value?.displayName);
@@ -41,14 +42,26 @@
     closedFromOutside = true;
   }
 
-  function onCloseAutoFocus(): void {
+  function focusTrigger(): void {
     const button: unknown = trigger.value?.$el;
 
-    if (closedFromOutside && button instanceof HTMLElement) {
+    if (button instanceof HTMLElement) {
       button.focus();
+    }
+  }
+
+  function onCloseAutoFocus(): void {
+    if (closedFromOutside) {
+      focusTrigger();
     }
 
     closedFromOutside = false;
+  }
+
+  /** The item that opened the question is gone once it closes: the button of the menu takes the focus back. */
+  function onQuestionCloseAutoFocus(event: Event): void {
+    event.preventDefault();
+    focusTrigger();
   }
 
   const items = computed<DropdownMenuItem[][]>(() => [
@@ -61,7 +74,7 @@
         children: languageItems.value,
       },
     ],
-    [{ label: t("nav.signOut"), icon: appIcons.signOut, onSelect: session.end }],
+    [{ label: t("nav.signOut"), icon: appIcons.signOut, onSelect: requestSignOut }],
   ]);
 </script>
 
@@ -104,4 +117,15 @@
       </UButton>
     </UTooltip>
   </UDropdownMenu>
+  <ConfirmModal
+    :open="asking"
+    :title="t('signOut.title', lostCount)"
+    :description="t('signOut.description', lostCount)"
+    :confirm-label="t('nav.signOut')"
+    :confirm-icon="appIcons.signOut"
+    destructive
+    @confirm="confirmSignOut"
+    @close="cancelSignOut"
+    @close-auto-focus="onQuestionCloseAutoFocus"
+  />
 </template>

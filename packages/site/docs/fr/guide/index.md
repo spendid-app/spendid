@@ -88,6 +88,8 @@ Le propriétaire peut choisir **Regenerate the link**, en ligne : l'ancien lien 
 
 **Delete**, à côté de **Delete my account**, demande une confirmation, puis déconnecte tous les appareils. Le compte est supprimé 30 jours plus tard : se connecter avant annule la suppression, et rien d'autre ne le fait. Vos participants et vos dépenses restent dans leurs groupes, sans compte. Si vous étiez propriétaire d'un groupe, son plus ancien autre membre en devient le propriétaire.
 
+**Sign out**, dans le menu de votre compte, retire de cet appareil la copie de vos groupes. Si le serveur n'a pas reçu toutes vos modifications, une confirmation dit combien seraient perdues : choisissez **Cancel** et reconnectez-vous au serveur pour les envoyer.
+
 ## Rejoindre un groupe
 
 Ouvrez le lien d'invitation, ou scannez son QR code. Déjà dans l'application, par exemple dans l'application installée, qui n'a pas de barre d'adresse, choisissez **Join a group** dans la barre latérale ou dans la vue d'ensemble, puis collez le lien : **Continue** ouvre la même page que le lien. Un texte qui n'est pas un lien d'invitation de votre serveur est refusé, avec la raison ; le lien d'un autre serveur s'ouvre dans un navigateur. Sans session, connectez-vous ou inscrivez-vous d'abord : l'invitation s'ouvre juste après. Sur un serveur où l'inscription se fait sur invitation, le lien tient lieu de code d'invitation. Si le serveur vous demande de confirmer votre adresse e-mail, faites-le, puis connectez-vous depuis la page où vous vous êtes inscrit, ou ouvrez de nouveau le lien.

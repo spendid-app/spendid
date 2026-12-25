@@ -1,8 +1,17 @@
 import type { Page } from "playwright/test";
 import { expectAccessible, expectReadable } from "../support/accessibility";
-import { registerUnconfirmed } from "../support/auth-screens";
-import { GROUP_REQUESTS, INVITATION_REQUESTS, UNKNOWN_ID } from "../support/config";
-import { dialog, isPhone, stateHeading, visitGroup } from "../support/screens";
+import { registerUnconfirmed, signOut } from "../support/auth-screens";
+import { GROUP_REQUESTS, INVITATION_REQUESTS, MUTATION_REQUESTS, UNKNOWN_ID } from "../support/config";
+import {
+  dialog,
+  expenseRow,
+  fillExpense,
+  isPhone,
+  openExpenseForm,
+  saveExpense,
+  stateHeading,
+  visitGroup,
+} from "../support/screens";
 import type { GroupSection } from "../support/screens";
 import { expect, participantId, prepareGroup, test } from "../support/test";
 import type { Person, PreparedGroup } from "../support/test";
@@ -211,6 +220,23 @@ const MEMBER_SCREENS: readonly Screen<Content>[] = [
       await visitGroup(page, UNKNOWN_ID);
       await expect(stateHeading(page, text("states.errorTitle"))).toBeVisible();
       await page.unroute(GROUP_REQUESTS);
+    },
+  },
+  {
+    name: "the question before a sign-out that loses an expense",
+    open: async (page, { group }) => {
+      await page.route(MUTATION_REQUESTS, async (route) => await route.abort());
+      await visitGroup(page, group.id);
+      const form = await openExpenseForm(page);
+
+      await fillExpense(form, { title: "Museum", amount: "12" });
+      await saveExpense(form);
+      await expect(expenseRow(page, "Museum")).toBeVisible();
+      // A phone shows the account menu on the overview only.
+      await page.goto("/");
+      await signOut(page);
+      await expect(dialog(page).getByTestId("confirm")).toBeVisible();
+      await page.unroute(MUTATION_REQUESTS);
     },
   },
 ];

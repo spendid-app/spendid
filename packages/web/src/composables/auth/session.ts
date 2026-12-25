@@ -32,12 +32,15 @@ interface Session {
    */
   follow: () => Promise<void>;
   /**
-   * Signs the account of the page out, forgets what it read and opens the sign-in page.
+   * Signs an account out, forgets what it read and opens the sign-in page.
    *
-   * The local copy of its groups goes too, with any change it had not sent yet and what its synchronizations told. A
-   * failure is reported in a toast. A session that belongs to another account goes on, and the page follows it.
+   * The local copy of its groups goes too, with any change it had not sent yet, which `useSignOut` asks about first, and
+   * what its synchronizations told. A failure is reported in a toast. A session that belongs to another account goes
+   * on, and the page follows it.
+   *
+   * @param accountId - The account that the page showed when the user acted, `undefined` when it showed none yet.
    */
-  end: () => Promise<void>;
+  end: (accountId: string | undefined) => Promise<void>;
   /**
    * Forgets what an account read, its local copy included, and opens the sign-in page: the server ended its session.
    *
@@ -182,9 +185,7 @@ export function useSession(): Session {
     await following;
   }
 
-  async function end(): Promise<void> {
-    const { accountId } = database;
-
+  async function end(accountId: string | undefined): Promise<void> {
     try {
       await signOut(accountId);
     } catch (error) {

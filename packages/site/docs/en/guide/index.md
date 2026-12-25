@@ -88,6 +88,8 @@ The owner can **Regenerate the link**, online: the previous link and its QR code
 
 **Delete**, beside **Delete my account**, asks for a confirmation, then signs out every device. The account is deleted 30 days later: signing in before then cancels the deletion, and nothing else does. Your participants and your expenses stay in their groups, with no account. If you owned a group, its oldest other member becomes the owner.
 
+**Sign out**, in the menu of your account, removes the copy of your groups from this device. If the server has not received all of your changes, a confirmation says how many would be lost: choose **Cancel** and reconnect to the server to send them.
+
 ## Join a group
 
 Open the invitation link, or scan its QR code. Already in the application, for instance in the installed app, which has no address bar, choose **Join a group** in the sidebar or on the overview, then paste the link: **Continue** opens the same page as the link. A text that is not an invitation link of your server is refused, with the reason; the link of another server opens in a browser. Without a session, sign in or sign up first: the invitation opens right after. On a server that registers by invitation, the link takes the place of the invitation code. If the server asks you to confirm your e-mail address, do it, then sign in from the page you signed up on, or open the link again.
