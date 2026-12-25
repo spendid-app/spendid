@@ -33,3 +33,6 @@ export const REVOKE_SESSION_PATH = "/revoke-session";
 
 /** Path of the route of better-auth that ends every session of the signed-in account but that of the request. */
 export const REVOKE_OTHER_SESSIONS_PATH = "/revoke-other-sessions";
+
+/** Path of the route of better-auth that ends every session of the signed-in account; no client calls it. */
+export const REVOKE_SESSIONS_PATH = "/revoke-sessions";

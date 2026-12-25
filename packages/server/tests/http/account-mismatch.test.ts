@@ -5,6 +5,8 @@ import {
   CHANGE_PASSWORD_PATH,
   REVOKE_OTHER_SESSIONS_PATH,
   REVOKE_SESSION_PATH,
+  REVOKE_SESSIONS_PATH,
+  SIGN_OUT_PATH,
 } from "../../src/auth/paths";
 import { migrateToLatest } from "../../src/db/migrator";
 import { createDocumentOnlyApp } from "../../src/dev/openapi-document";
@@ -40,10 +42,16 @@ const MISMATCH_STATUS = 412;
 /** Value of every path parameter: a refused request never reads it. */
 const UNREAD_ID = "0190a5c0-0000-7000-8000-0000000000ff";
 
-/** Routes of better-auth that change the account of the session. */
-const AUTH_WRITE_PATHS = [CHANGE_PASSWORD_PATH, REVOKE_SESSION_PATH, REVOKE_OTHER_SESSIONS_PATH].map(
-  (path) => `${AUTH_PREFIX}${path}`,
-);
+/** Routes of better-auth that change the account of the session, and that the clients call. */
+const DESCRIBED_AUTH_WRITE_PATHS = [
+  SIGN_OUT_PATH,
+  CHANGE_PASSWORD_PATH,
+  REVOKE_SESSION_PATH,
+  REVOKE_OTHER_SESSIONS_PATH,
+].map((path) => `${AUTH_PREFIX}${path}`);
+
+/** The same with the route that no client calls, which the document leaves out. */
+const AUTH_WRITE_PATHS = [...DESCRIBED_AUTH_WRITE_PATHS, `${AUTH_PREFIX}${REVOKE_SESSIONS_PATH}`];
 
 describe.each(DATABASE_KINDS)("a request meant for another account than that of the session, on %s", (kind) => {
   let database: TestDatabase;
@@ -142,7 +150,18 @@ describe.each(DATABASE_KINDS)("a request meant for another account than that of 
 
     expect(answers).toEqual(AUTH_WRITE_PATHS.map(() => "account_mismatch"));
     expect((await getProfileWith(app, otherDevice)).status).toBe(200);
+    expect((await getProfileWith(app, bob.token)).status).toBe(200);
     expect(await signInForToken(app, BOB_EMAIL)).toBeString();
+  });
+
+  test("signs out the account it names, and succeeds once its session has already ended", async () => {
+    const device = await signInForToken(app, BOB_EMAIL);
+    const headers = { ...bearer(device), [ACCOUNT_HEADER]: bob.userId };
+    const signOutPath = `${AUTH_PREFIX}${SIGN_OUT_PATH}`;
+
+    expect((await postJson(app, signOutPath, {}, headers)).status).toBe(200);
+    expect((await getProfileWith(app, device)).status).toBe(401);
+    expect((await postJson(app, signOutPath, {}, headers)).status).toBe(200);
   });
 });
 
@@ -156,7 +175,7 @@ describe("the refusal of a request meant for another account", () => {
       .map((operation) => `${operation.method.toUpperCase()} ${servedPath(operation)}`);
 
     expect(declared.toSorted()).toEqual(
-      [...needingSession, ...AUTH_WRITE_PATHS.map((path) => `POST ${path}`)].toSorted(),
+      [...needingSession, ...DESCRIBED_AUTH_WRITE_PATHS.map((path) => `POST ${path}`)].toSorted(),
     );
   });
 });

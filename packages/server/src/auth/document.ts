@@ -142,6 +142,7 @@ const signOutRoute = createRoute({
   responses: {
     200: { description: "The session is over, or there was none.", content: jsonContent(signOutResultSchema) },
     403: foreignOriginResponse,
+    412: accountMismatchResponse,
   },
 });
 

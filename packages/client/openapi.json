@@ -6756,6 +6756,16 @@
                 }
               }
             }
+          },
+          "412": {
+            "description": "The account named in x-spendid-account is not that of the session (code account_mismatch).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
           }
         }
       }

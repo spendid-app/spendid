@@ -5,7 +5,14 @@ import type { Context } from "hono";
 import type { Kysely } from "kysely";
 import { createAuth } from "./auth/auth";
 import { describeAuthRoutes } from "./auth/document";
-import { AUTH_PREFIX, CHANGE_PASSWORD_PATH, REVOKE_OTHER_SESSIONS_PATH, REVOKE_SESSION_PATH } from "./auth/paths";
+import {
+  AUTH_PREFIX,
+  CHANGE_PASSWORD_PATH,
+  REVOKE_OTHER_SESSIONS_PATH,
+  REVOKE_SESSION_PATH,
+  REVOKE_SESSIONS_PATH,
+  SIGN_OUT_PATH,
+} from "./auth/paths";
 import type { AuthSettings, ServerAuth } from "./auth/auth";
 import { bodyLimitResolver } from "./body-limits";
 import type { OpenDatabase } from "./db/database";
@@ -27,7 +34,7 @@ import { rejectNulCharacters } from "./middlewares/nul-characters";
 import { rejectForeignOrigins } from "./middlewares/origin";
 import { logRequests } from "./middlewares/request-log";
 import { sendSecurityHeaders } from "./middlewares/security-headers";
-import { identifyAccount, requireAccount } from "./middlewares/session";
+import { checkNamedAccount, identifyAccount, requireAccount } from "./middlewares/session";
 import { errorBodySchema } from "./models/error";
 import { createArchiveRouter } from "./routes/archive";
 import { createAttachmentsRouter } from "./routes/attachments";
@@ -345,9 +352,12 @@ function mountAuth(app: OpenAPIHono, accounts: Accounts): void {
   );
   app.on(
     "POST",
-    [CHANGE_PASSWORD_PATH, REVOKE_SESSION_PATH, REVOKE_OTHER_SESSIONS_PATH].map((path) => `${AUTH_PREFIX}${path}`),
+    [CHANGE_PASSWORD_PATH, REVOKE_SESSION_PATH, REVOKE_OTHER_SESSIONS_PATH, REVOKE_SESSIONS_PATH].map(
+      (path) => `${AUTH_PREFIX}${path}`,
+    ),
     identifyAccount(auth),
   );
+  app.on("POST", `${AUTH_PREFIX}${SIGN_OUT_PATH}`, checkNamedAccount(auth));
   app.on(
     "POST",
     `${AUTH_PREFIX}${CHANGE_PASSWORD_PATH}`,

@@ -26,7 +26,8 @@ export type AccountEnv = {
 /**
  * Refuses a request meant for another account than that of its session, before anything else is checked.
  *
- * A request without the header passes: a bearer token, unlike the cookie of a browser, belongs to one account.
+ * A request without the header passes, whether it carries a bearer token or the cookie of a browser: only a client that
+ * names the account is protected.
  */
 function requireNamedAccount(c: Context, userId: string): void {
   const named = c.req.header(ACCOUNT_HEADER);
@@ -55,6 +56,26 @@ export function identifyAccount(auth: Auth): MiddlewareHandler<AccountEnv> {
 
     requireNamedAccount(c, session.user.id);
     c.set("account", { userId: session.user.id, sessionId: session.session.id });
+    await next();
+  });
+}
+
+/**
+ * Refuses a request that better-auth then handles itself when it is meant for another account than that of its session.
+ *
+ * Unlike {@link identifyAccount}, it lets a request without a session through: signing out succeeds when the session has
+ * already ended.
+ *
+ * @returns The middleware, which throws `account_mismatch` when the request is meant for another account.
+ */
+export function checkNamedAccount(auth: Auth): MiddlewareHandler {
+  return createMiddleware(async function checkAccount(c, next): Promise<void> {
+    const session = await auth.api.getSession({ headers: c.req.raw.headers, query: { disableRefresh: true } });
+
+    if (session !== null) {
+      requireNamedAccount(c, session.user.id);
+    }
+
     await next();
   });
 }

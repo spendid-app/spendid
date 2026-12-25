@@ -2698,6 +2698,10 @@ export type SignOutErrors = {
      * The request comes from an origin that is not allowed (code forbidden).
      */
     403: ErrorBody;
+    /**
+     * The account named in x-spendid-account is not that of the session (code account_mismatch).
+     */
+    412: ErrorBody;
 };
 
 export type SignOutError = SignOutErrors[keyof SignOutErrors];
