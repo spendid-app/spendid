@@ -5,6 +5,7 @@ import {
   TOAST_STYLES,
   type ToastType,
 } from "../../config/toasts";
+import { useAnnouncementStore } from "../../stores/announcements";
 
 /** What a toast offers to do, as a button under its text. */
 interface ToastAction {
@@ -57,6 +58,7 @@ interface Toasts {
  */
 export function useToasts(): Toasts {
   const toast = useToast();
+  const { announce } = useAnnouncementStore();
 
   function showToast(appToast: AppToast): void {
     const { type, title, description, action, id, onClose } = appToast;
@@ -76,6 +78,11 @@ export function useToasts(): Toasts {
         }
       },
     });
+    /* The live region that Nuxt UI gives a toast is hidden from the screen readers, and under a dialog with the page. */
+    announce(
+      [title, description].filter((text) => text !== undefined).join(" "),
+      style.announcement === "foreground" ? "assertive" : "polite",
+    );
   }
 
   function dismissToast(id: string): void {

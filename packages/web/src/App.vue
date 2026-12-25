@@ -6,6 +6,7 @@
   import { useI18n } from "vue-i18n";
   import { RouterView } from "vue-router";
   import OutdatedBanner from "./components/OutdatedBanner.vue";
+  import ScreenReaderAnnouncer from "./components/shell/ScreenReaderAnnouncer.vue";
   import { useFailureToasts } from "./composables/shell/failureToasts";
   import { useDocumentTitle } from "./composables/shell/pageTitle";
   import { usePressEnd } from "./composables/shell/pressEnd";
@@ -50,6 +51,7 @@
         <OutdatedBanner class="shrink-0" />
         <RouterView />
       </div>
+      <ScreenReaderAnnouncer />
     </UApp>
   </UTheme>
 </template>

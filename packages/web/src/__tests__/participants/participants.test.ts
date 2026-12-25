@@ -19,7 +19,15 @@ import {
 } from "../support/expenses";
 import { mountShellAt, setWindowWidth, untilGroupShown, useCleanBrowser, WIDTHS } from "../support/shell";
 import { applied, changesPage, entryIdOf, rejected } from "../support/sync";
-import { closeToast, toastElements, toastText, toastTexts, untilOnlyToastIs, untilToastOf } from "../support/toasts";
+import {
+  announcerOf,
+  closeToast,
+  toastElements,
+  toastText,
+  toastTexts,
+  untilOnlyToastIs,
+  untilToastOf,
+} from "../support/toasts";
 import { comeBackToWindow } from "../support/browser";
 import { confirmDialog, itemLabelled, openMenu, screen } from "../support/screen";
 import { serveMutations, TRIP, TRIP_URL, tripDatabase, type TripContent } from "../support/trip";
@@ -703,7 +711,13 @@ describe("actions of the owner", () => {
     server.use(http.post(`${TRIP_URL}/invitation/regenerate`, () => HttpResponse.error()));
     await openInvite(await databaseWith());
 
+    const announcer = announcerOf("assertive");
+    expect(announcer.textContent).toBe("");
+
     await failToRegenerate();
+    expect(announcer.isConnected).toBe(true);
+    expect(announcer.textContent).toBe(enUS.errors.unreachable);
+    expect(announcer.closest('[aria-hidden="true"]')).toBeNull();
     const [toast] = toastElements();
     toast?.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, button: 0, pointerType: "mouse" }));
     closeToast(toast);

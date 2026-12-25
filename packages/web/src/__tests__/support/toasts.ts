@@ -32,6 +32,17 @@ export async function untilOnlyToastIs(text: string): Promise<void> {
   });
 }
 
+/** The element that tells the toasts of an urgency to a screen reader. */
+export function announcerOf(urgency: "assertive" | "polite"): HTMLElement {
+  const [announcer, ...others] = document.querySelectorAll<HTMLElement>(`body > [aria-live="${urgency}"]`);
+
+  if (announcer === undefined || others.length > 0) {
+    throw new Error(`The page does not have one ${urgency} announcer.`);
+  }
+
+  return announcer;
+}
+
 /** Closes a toast with its own button. */
 export function closeToast(toast: HTMLElement | undefined): void {
   toast?.querySelector<HTMLElement>('[data-slot="close"]')?.click();
