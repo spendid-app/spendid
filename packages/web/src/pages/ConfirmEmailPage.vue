@@ -12,12 +12,15 @@
   import { useConfirmationLink } from "../composables/auth/confirmationLink";
   import AuthLayout from "../layouts/AuthLayout.vue";
   import { LINK_ERROR_QUERY, ROUTE_NAMES } from "../router/names";
+  import { redirectQueryOf } from "../router/redirect";
 
   const { t } = useI18n();
   const route = useRoute();
 
   /** The server confirms the address before it opens this page, and names an error when it could not. */
   const confirmed = computed(() => route.query[LINK_ERROR_QUERY] === undefined);
+
+  const signInPage = computed(() => ({ name: ROUTE_NAMES.signIn, query: redirectQueryOf(route.query) }));
 
   const state = reactive<EmailForm>({ email: "" });
   const schema = emailSchema(t);
@@ -35,7 +38,7 @@
         data-test="email-confirmed"
         :title="t('auth.emailConfirmed')"
       />
-      <UButton block :to="{ name: ROUTE_NAMES.signIn }" :label="t('auth.signIn')" />
+      <UButton block :to="signInPage" :label="t('auth.signIn')" />
     </template>
     <template v-else>
       <UAlert
@@ -64,7 +67,7 @@
         color="neutral"
         class="self-center"
         data-test="back-to-sign-in"
-        :to="{ name: ROUTE_NAMES.signIn }"
+        :to="signInPage"
         :label="t('auth.backToSignIn')"
       />
     </template>

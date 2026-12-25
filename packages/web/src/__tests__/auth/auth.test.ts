@@ -276,9 +276,8 @@ describe("registration modes", () => {
     await submit(wrapper);
 
     await untilPathIs(wrapper, "/account");
-    expect(received).toEqual([
-      { name: "Ana", email: EMAIL, password: PASSWORD, locale: "en-US", callbackURL: CONFIRMATION_PAGE },
-    ]);
+    const callbackURL = `${CONFIRMATION_PAGE}?${REDIRECT_QUERY}=/account`;
+    expect(received).toEqual([{ name: "Ana", email: EMAIL, password: PASSWORD, locale: "en-US", callbackURL }]);
   });
 
   test("invite: asks for the code, sends it, and reports a code that is not valid", async () => {
@@ -541,6 +540,24 @@ describe("confirmation of the address", () => {
     expect(wrapper.find(RESEND).exists()).toBe(true);
   });
 
+  test("asks for the link without the session of another account, which the server would refuse", async () => {
+    const wrapper = await signInUnconfirmed(
+      authRoute(AUTH_ROUTES.sendVerificationEmail, () => HttpResponse.json({ status: true })),
+    );
+    const fetched = vi.spyOn(globalThis, "fetch");
+
+    await wrapper.get(RESEND).trigger("click");
+
+    await vi.waitFor(() => {
+      expect(wrapper.find(RESENT).exists()).toBe(true);
+    });
+    expect(fetched).toHaveBeenCalledExactlyOnceWith(
+      `${AUTH_URL}${AUTH_ROUTES.sendVerificationEmail}`,
+      expect.objectContaining({ credentials: "omit" }),
+    );
+    fetched.mockRestore();
+  });
+
   test("a wrong password offers no link", async () => {
     server.use(authRoute(AUTH_ROUTES.signIn, () => authError(401, "INVALID_EMAIL_OR_PASSWORD")));
     const wrapper = await mountAt("/sign-in");
@@ -578,6 +595,26 @@ describe("confirmation of the address", () => {
 
     expect(wrapper.get('[data-test="email-confirmed"]').text()).toBe(enUS.auth.emailConfirmed);
     expect(wrapper.find("form").exists()).toBe(false);
+  });
+
+  test("the page of a link leads to the sign-in with the page to return to", async () => {
+    const wrapper = await mountAt("/confirm-email?redirect=/join/the-token");
+
+    expect(wrapper.get('a[href^="/sign-in"]').attributes("href")).toBe("/sign-in?redirect=/join/the-token");
+  });
+
+  test("the page of an expired link sends another one that keeps the page to return to", async () => {
+    const received: Received = [];
+    server.use(authRoute(AUTH_ROUTES.sendVerificationEmail, () => HttpResponse.json({ status: true }), received));
+    const wrapper = await mountAt("/confirm-email?redirect=/join/the-token&error=TOKEN_EXPIRED");
+
+    await fill(wrapper, { email: EMAIL });
+    await submit(wrapper);
+
+    await vi.waitFor(() => {
+      expect(received).toEqual([{ email: EMAIL, callbackURL: `${CONFIRMATION_PAGE}?redirect=/join/the-token` }]);
+    });
+    expect(wrapper.get('[data-test="back-to-sign-in"]').attributes("href")).toBe("/sign-in?redirect=/join/the-token");
   });
 
   test("the page of an expired link says so and sends another one", async () => {

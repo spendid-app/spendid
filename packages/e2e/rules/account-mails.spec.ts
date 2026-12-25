@@ -52,6 +52,22 @@ test("an expired link offers another one, which confirms the address", async ({ 
   await expect(page.getByText(text("home.emptyTitle"))).toBeVisible();
 });
 
+test("an expired link offers another one while another account is signed in", async ({ page, serverName }) => {
+  const waiting = await registerUnconfirmed(page, "Bob");
+  const signedIn = await registerConfirmed(page, "Alice");
+
+  await page.goto("/sign-in");
+  await submitSignIn(page, signedIn);
+  await expect(page.getByText(text("home.emptyTitle"))).toBeVisible();
+
+  await page.goto(expiredLinkOf(await linkMailedTo(waiting.email), serverName));
+  await field(page, text("auth.fields.email")).fill(waiting.email);
+  await page.getByRole("button", { name: text("auth.sendConfirmationLink") }).click();
+  await expect(page.getByTestId("confirmation-resent")).toContainText(waiting.email);
+  await page.goto(await linkMailedTo(waiting.email, 1));
+  await expect(page.getByTestId("email-confirmed")).toBeVisible();
+});
+
 test("a sign-up and a refused sign-in both send the link again", async ({ page }) => {
   const account = await registerUnconfirmed(page, "Alice");
 

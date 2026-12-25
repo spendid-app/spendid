@@ -1,15 +1,16 @@
 import type { FormSubmitEvent } from "@nuxt/ui";
-import { readonly, shallowRef, type Ref } from "vue";
-import { useRouter } from "vue-router";
+import { computed, readonly, shallowRef, type ComputedRef, type Ref } from "vue";
+import { useRoute, useRouter } from "vue-router";
 import { sendConfirmationLink, type AuthFailure } from "../../api/auth";
 import type { EmailValues } from "../../components/auth/schemas";
 import { ROUTE_NAMES } from "../../router/names";
+import { redirectQueryOf } from "../../router/redirect";
 import { useAuthSubmit } from "./authSubmit";
 
 /** What asks the server for the link that confirms the address of an account. */
 interface ConfirmationLink {
-  /** Address of the page that the link opens, which a sign-up gives too. */
-  pageUrl: string;
+  /** Address of the page that the link opens, which a sign-up gives too; it keeps the page to return to. */
+  pageUrl: ComputedRef<string>;
   /** Address that a new link was asked for, `null` until then. */
   sentTo: Readonly<Ref<string | null>>;
   /** True while the request runs. */
@@ -27,12 +28,17 @@ interface ConfirmationLink {
 /** Asks for another confirmation link, from the pages where an account learns that its address is not confirmed. */
 export function useConfirmationLink(): ConfirmationLink {
   const router = useRouter();
-  const pageUrl = new URL(router.resolve({ name: ROUTE_NAMES.confirmEmail }).href, window.location.origin).href;
+  const route = useRoute();
+  const pageUrl = computed(() => {
+    const page = router.resolve({ name: ROUTE_NAMES.confirmEmail, query: redirectQueryOf(route.query) });
+
+    return new URL(page.href, window.location.origin).href;
+  });
   const sentTo = shallowRef<string | null>(null);
 
   const request = useAuthSubmit(
     async ({ email }: EmailValues) => {
-      await sendConfirmationLink(email, pageUrl);
+      await sendConfirmationLink(email, pageUrl.value);
     },
     (_answer, { email }) => {
       sentTo.value = email;

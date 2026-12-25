@@ -374,7 +374,8 @@ describe("visitor without a session", () => {
 
     await untilPathIs(wrapper, invitationPath(TOKEN));
     await untilShown(wrapper, '[data-test="join-choices"]');
-    const callbackURL = new URL("/confirm-email", window.location.origin).href;
+    const callbackURL = new URL(`/confirm-email?${REDIRECT_QUERY}=${invitationPath(TOKEN)}`, window.location.origin)
+      .href;
     expect(received).toEqual([{ ...ACCOUNT, locale: "en-US", callbackURL, registrationCode: TOKEN }]);
   });
 

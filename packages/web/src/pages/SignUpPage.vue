@@ -68,7 +68,7 @@
         email,
         password,
         locale: preferences.locale,
-        callbackURL: confirmation.pageUrl,
+        callbackURL: confirmation.pageUrl.value,
         ...(registrationCode === "" ? {} : { registrationCode }),
       });
     },

@@ -207,6 +207,9 @@ export async function signOut(accountId: string | undefined): Promise<void> {
 /**
  * Asks for another link that confirms the address of an account.
  *
+ * It leaves without the session cookie: the server refuses the address of another account than that of the session, and
+ * the browser may well be signed in to another one.
+ *
  * The server answers the same whether it sends one or not: it sends none to an address without an account, nor to one
  * that is already confirmed.
  *
@@ -214,7 +217,11 @@ export async function signOut(accountId: string | undefined): Promise<void> {
  * @param confirmationPage - Page that the link of the e-mail opens.
  */
 export async function sendConfirmationLink(email: string, confirmationPage: string): Promise<void> {
-  await sendVerificationEmailCall({ ...authOptions(), body: { email, callbackURL: confirmationPage } });
+  await sendVerificationEmailCall({
+    ...authOptions(),
+    credentials: "omit",
+    body: { email, callbackURL: confirmationPage },
+  });
 }
 
 /**

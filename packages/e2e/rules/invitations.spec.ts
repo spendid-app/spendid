@@ -254,4 +254,23 @@ test.describe("registration by invitation", () => {
     await submitSignIn(visitor, account);
     await expect(visitor.getByRole("heading", { level: 1 })).toHaveText(text("join.title", { title: "Lisbon" }));
   });
+
+  test("a confirmation link that was sent again leads back to the invitation", async ({ page, openDevice, origin }) => {
+    const owner = new Api(page, origin);
+
+    await owner.signIn(await registerConfirmed(page, "Alice"));
+
+    const group = await owner.createGroup({ title: "Lisbon" });
+    const { page: visitor } = await openDevice();
+    const account = newAccount("Bob");
+
+    await visitor.goto(`/join/${group.invitationToken}`);
+    await visitor.getByTestId("to-sign-up").click();
+    await submitSignUp(visitor, account);
+    await visitor.getByTestId("resend-confirmation").click();
+    await visitor.goto(await linkMailedTo(account.email, 1));
+    await visitor.getByRole("link", { name: text("auth.signIn"), exact: true }).click();
+    await submitSignIn(visitor, account);
+    await expect(visitor.getByRole("heading", { level: 1 })).toHaveText(text("join.title", { title: "Lisbon" }));
+  });
 });
