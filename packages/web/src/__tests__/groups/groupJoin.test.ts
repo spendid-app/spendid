@@ -116,6 +116,7 @@ describe("invitation", () => {
       }, received),
     ]);
     await untilShown(wrapper, '[data-test="join-choices"]');
+    expect(document.title).toContain(wrapper.get("h1").text());
 
     await choose(wrapper, DAVID.name);
     await submit(wrapper);

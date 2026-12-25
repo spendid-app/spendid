@@ -7,6 +7,7 @@
   import AppLoading from "../components/states/AppLoading.vue";
   import OverviewButton from "../components/states/OverviewButton.vue";
   import { useGroupJoin } from "../composables/groups/groupJoin";
+  import { usePageTitle } from "../composables/shell/pageTitle";
   import { appIcons } from "../config/icons";
 
   interface JoinPageProps {
@@ -18,6 +19,14 @@
 
   const { t } = useI18n();
   const { status, preview, retry, join, pending } = useGroupJoin(() => token);
+
+  usePageTitle(() => {
+    if (status.value === "invalid") {
+      return [t("join.invalidTitle")];
+    }
+
+    return preview.value === undefined ? undefined : [t("join.title", { title: preview.value.title })];
+  });
 </script>
 
 <template>

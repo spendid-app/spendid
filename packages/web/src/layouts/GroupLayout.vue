@@ -17,6 +17,7 @@
   import { useGroupPanelVisibility } from "../composables/groups/groupPanelVisibility";
   import { useLayout } from "../composables/shell/layout";
   import { useGroupSync, useLocalGroup } from "../composables/groups/localGroup";
+  import { usePageTitle } from "../composables/shell/pageTitle";
   import { closeOverlay } from "../composables/shell/overlayHistory";
   import { usePageUnder } from "../composables/shell/routeModal";
   import { provideScrollArea } from "../composables/shell/scrollArea";
@@ -80,6 +81,12 @@
 
     return view.value === null && status.value === "error" && asyncStatus.value === "idle" ? undefined : "loading";
   });
+
+  usePageTitle(() =>
+    loaded.value === undefined
+      ? undefined
+      : [t(`group.sectionNames.${screen.value.section}`), loaded.value.group.title],
+  );
 
   /** A large window always shows the expenses, the others only on their own section. */
   const expensesListed = computed(

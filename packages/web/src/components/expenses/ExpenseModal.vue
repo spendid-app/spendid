@@ -7,6 +7,7 @@
   import type { LocationQuery, RouteLocationNormalizedLoaded } from "vue-router";
   import { useExpenseDeletion } from "../../composables/expenses/expenseDeletion";
   import { useGroupSyncing } from "../../composables/groups/localGroup";
+  import { usePageTitle } from "../../composables/shell/pageTitle";
   import { appIcons } from "../../config/icons";
   import { isReimbursement } from "./expenseList";
   import { expenseScreenKey, groupScreenOf, opensExpense } from "../../router/groupScreen";
@@ -115,6 +116,8 @@
 
     return expense.value?.title ?? t("expense.title");
   });
+
+  usePageTitle(() => (open.value ? [title.value, view.group.title] : undefined));
 
   /** The icon of an expense or of a reimbursement, beside the title. */
   const titleIcon = computed(() => (reimbursement.value ? appIcons.addReimbursement : appIcons.expenses));

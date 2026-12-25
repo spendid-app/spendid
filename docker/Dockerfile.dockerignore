@@ -11,6 +11,7 @@
 !packages/client/src/
 !packages/web/src/
 !packages/web/index.html
+!packages/web/public/
 !packages/web/tsconfig.json
 !packages/web/vite.config.ts
 packages/web/src/__tests__/

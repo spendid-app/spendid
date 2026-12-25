@@ -7,6 +7,7 @@
   import { RouterView } from "vue-router";
   import OutdatedBanner from "./components/OutdatedBanner.vue";
   import { useFailureToasts } from "./composables/shell/failureToasts";
+  import { useDocumentTitle } from "./composables/shell/pageTitle";
   import { usePressEnd } from "./composables/shell/pressEnd";
   import type { AppLocale } from "./config/i18n";
   import { TOAST_POSITION } from "./config/toasts";
@@ -25,6 +26,7 @@
 
   const uiLocale = computed(() => UI_LOCALES[preferences.locale]);
 
+  useDocumentTitle();
   useFailureToasts();
 
   const pressEnd = usePressEnd();
