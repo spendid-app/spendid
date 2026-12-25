@@ -7,11 +7,13 @@ import { localeAutonym } from "../../i18n";
 import enUS from "../../locales/en-US.json";
 import { REDIRECT_QUERY, ROUTE_NAMES } from "../../router/names";
 import { redirectTarget } from "../../router/redirect";
+import { useApiErrorStore } from "../../stores/apiErrors";
 import { useSyncNoticeStore } from "../../stores/syncNotices";
 import type { LocalDatabase } from "../../sync/database";
+import type { SyncNotice } from "../../sync/notices";
 import { writeChange } from "../../sync/write";
 import { API_URL, errorResponse, serverInfo, serverInfoHandler, useMockedApi } from "../support/api";
-import { emptyLocalDatabase } from "../support/localDatabase";
+import { emptyLocalDatabase, refuseToOpen } from "../support/localDatabase";
 import { passwordToggleOf } from "../support/password";
 import {
   ITALY,
@@ -726,6 +728,16 @@ async function mountWithUnsentChanges(): Promise<UnsentPage> {
   return { wrapper, database, received };
 }
 
+const REFUSED_NAME: SyncNotice = {
+  kind: "rejected",
+  groupId: ITALY.id,
+  entity: "participant",
+  name: "Ann",
+  code: "name_taken",
+  dropped: 0,
+  detail: null,
+};
+
 describe("sign-out", () => {
   test("ends the session from the account menu and opens the sign-in page", async () => {
     const received: Received = [];
@@ -790,6 +802,21 @@ describe("sign-out", () => {
     expect(await database.outbox.count()).toBe(2);
   });
 
+  test("stays signed in when the changes that it would lose cannot be counted", async () => {
+    const { wrapper, database, received } = await mountWithUnsentChanges();
+    vi.spyOn(database.outbox, "where").mockImplementation(() => {
+      throw new Error("The outbox is damaged.");
+    });
+
+    await pickInMenu(wrapper.get("[data-account-menu]"), enUS.nav.signOut);
+
+    await vi.waitFor(() => {
+      expect(useApiErrorStore(wrapper.vm.$pinia).failure).toEqual({ kind: "unexpected" });
+    });
+    expect(received).toEqual([]);
+    expect(await database.outbox.count()).toBe(2);
+  });
+
   test("takes away the toasts of the account, whose actions the next one could use", async () => {
     server.use(
       ...shellHandlers(),
@@ -817,18 +844,30 @@ describe("sign-out", () => {
     );
     const { wrapper } = await mountShellAt("/");
     const notices = useSyncNoticeStore(wrapper.vm.$pinia);
-    notices.report({
-      kind: "rejected",
-      groupId: ITALY.id,
-      entity: "participant",
-      name: "Ann",
-      code: "name_taken",
-      dropped: 0,
-      detail: null,
-    });
+    notices.report(REFUSED_NAME);
 
     await pickInMenu(wrapper.get("[data-account-menu]"), enUS.nav.signOut);
 
+    await vi.waitFor(() => {
+      expect(notices.notices).toEqual([]);
+    });
+  });
+
+  test("forgets it too when the browser refuses to store data and the page does not know its account", async () => {
+    server.use(
+      http.get(`${API_URL}/users/me`, () => HttpResponse.error()),
+      ...shellHandlers(),
+      authRoute(AUTH_ROUTES.signOut, () => HttpResponse.json({ success: true })),
+    );
+    const database = emptyLocalDatabase();
+    refuseToOpen();
+    const { wrapper } = await mountShellAt("/", undefined, database);
+    const notices = useSyncNoticeStore(wrapper.vm.$pinia);
+    notices.report(REFUSED_NAME);
+
+    await pickInMenu(wrapper.get("[data-account-menu]"), enUS.nav.signOut);
+
+    await untilPathIs(wrapper, "/sign-in");
     await vi.waitFor(() => {
       expect(notices.notices).toEqual([]);
     });

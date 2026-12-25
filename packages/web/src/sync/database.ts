@@ -195,9 +195,19 @@ export class LocalDatabase extends Dexie {
     return changed;
   }
 
-  /** Removes every group and every outbox, in one transaction: the page shows no account any more. */
+  /**
+   * Removes every group and every outbox, in one transaction: the page shows no account any more.
+   *
+   * A browser that refuses to open the database keeps what it holds until an account signs in: the groups of any other
+   * account go then.
+   */
   async clearAll(): Promise<void> {
     this.#leaveAccount();
+
+    if (!(await this.tryOpen())) {
+      return;
+    }
+
     const tables = [this.groups, this.outbox, ...this.entityTables()];
 
     await this.transaction("rw", tables, async () => {
