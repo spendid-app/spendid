@@ -8,6 +8,7 @@ import {
   MEMBER_ROLES,
   SERVER_LIMIT_MAXIMUMS,
 } from "@spendid/shared";
+import { hasDuplicates } from "../utils/sequence";
 import { activityEntrySchema } from "./activity";
 import { signedAggregateMinorUnitsSchema, totalMinorUnitsSchema } from "./aggregates";
 import {
@@ -32,6 +33,8 @@ const groupCreateParticipantSchema = z
   .object({ id: clientIdSchema, name: participantNameSchema })
   .openapi("GroupCreateParticipant");
 
+export type GroupCreateParticipant = z.infer<typeof groupCreateParticipantSchema>;
+
 /** Group to create with its participants, under the identifiers the client generated. */
 export const groupCreateSchema = z
   .object({
@@ -50,7 +53,7 @@ export const groupCreateSchema = z
   .refine(givesOneChoice, {
     error: "The creation must give exactly one of participantId and withoutParticipant.",
   })
-  .refine(({ participants }) => new Set(participants.map(({ id }) => id)).size === participants.length, {
+  .refine(({ participants }) => !hasDuplicates(participants.map(({ id }) => id)), {
     error: "Two participants of the group have the same identifier.",
   })
   .refine(

@@ -2,7 +2,7 @@ import { isWithdrawnCurrencyCode } from "@spendid/core";
 import type { Kysely, Transaction } from "kysely";
 import type { Database } from "../../db/schema";
 import type { GroupLogListener } from "../../models/group-log";
-import type { Group, GroupCreate } from "../../models/groups";
+import type { Group, GroupCreate, GroupCreateParticipant } from "../../models/groups";
 import type { NewCategory } from "../../repositories/category-writes";
 import { insertCategories } from "../../repositories/category-writes";
 import { isCreatorOf } from "../../repositories/groups";
@@ -13,6 +13,7 @@ import { readProfile } from "../../repositories/users";
 import { ApiError, accountGoneError } from "../../utils/errors";
 import { createLogger } from "../../utils/logger";
 import { nameKey } from "../../utils/names";
+import { hasDuplicates } from "../../utils/sequence";
 import { defaultCategories } from "./default-categories";
 import { runGroupWrite } from "./group-writes";
 import { readMemberGroup } from "./groups";
@@ -34,7 +35,7 @@ export type GroupCreationDependencies = {
 
 /** What a new group holds besides its settings: its participants, which one its creator is, and its categories. */
 type GroupContent = {
-  readonly participants: GroupCreate["participants"];
+  readonly participants: readonly GroupCreateParticipant[];
   /** `null` for a creator who is none of the participants. */
   readonly creatorParticipantId: string | null;
   readonly categories: readonly NewCategory[];
@@ -47,12 +48,12 @@ type CreationOutcome = {
 };
 
 /** Refuses more participants than a group may have, and two that have the same name. */
-function assertValidParticipants(participants: GroupCreate["participants"], limits: ParticipantLimits): void {
+function assertValidParticipants(participants: readonly GroupCreateParticipant[], limits: ParticipantLimits): void {
   if (participants.length > limits.participantsPerGroup) {
     throw new ApiError("limit_reached", "The group has more participants than a group of this instance may have.");
   }
 
-  if (new Set(participants.map(({ name }) => nameKey(name))).size !== participants.length) {
+  if (hasDuplicates(participants.map(({ name }) => nameKey(name)))) {
     throw new ApiError("name_taken", "Two participants of the group have the same name.");
   }
 }

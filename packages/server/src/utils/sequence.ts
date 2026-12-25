@@ -31,6 +31,11 @@ export function countTrue(results: readonly boolean[]): number {
   return results.filter(Boolean).length;
 }
 
+/** Tells whether two of the values are the same, compared as the members of a `Set` are. */
+export function hasDuplicates(values: readonly unknown[]): boolean {
+  return new Set(values).size !== values.length;
+}
+
 /** Lists a value that may be absent, as a list of one value, or of none for `null`. */
 export function listIfPresent<Value>(value: Value | null): Value[] {
   return value === null ? [] : [value];

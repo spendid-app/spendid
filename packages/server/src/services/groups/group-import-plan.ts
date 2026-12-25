@@ -8,6 +8,7 @@ import type { ImportedExpense } from "../../repositories/group-import";
 import type { NewParticipant } from "../../repositories/participant-writes";
 import { ApiError, CoreRuleRejection } from "../../utils/errors";
 import { nameKey } from "../../utils/names";
+import { hasDuplicates } from "../../utils/sequence";
 import { computeExpenseParts } from "../expenses/expense-parts";
 import { fieldsOf } from "../expenses/expenses";
 
@@ -50,13 +51,13 @@ function invalidExport(message: string): ApiError {
 }
 
 function assertUniqueIds(kind: string, items: readonly IdentifiedRow[]): void {
-  if (new Set(items.map((item) => item.id)).size !== items.length) {
+  if (hasDuplicates(items.map((item) => item.id))) {
     throw invalidExport(`Two ${kind} of the export have the same identifier.`);
   }
 }
 
 function assertUniqueNames(kind: string, names: readonly string[]): void {
-  if (new Set(names.map(nameKey)).size !== names.length) {
+  if (hasDuplicates(names.map(nameKey))) {
     throw invalidExport(`Two ${kind} of the export have the same name.`);
   }
 }
