@@ -1,7 +1,7 @@
 import { schemas, type ErrorCode } from "@spendid/client";
 import { GATEWAY_STATUSES } from "../config/api";
 
-/** The server could not be reached: no network, or a proxy without the server behind it. */
+/** The server could not be reached: no network, no answer in time, or a proxy without the server behind it. */
 interface UnreachableFailure {
   kind: "unreachable";
 }
@@ -85,13 +85,18 @@ export function classifyFailure(error: unknown, response: Response | undefined):
   return failureOfCode(body.data.code);
 }
 
-/** Whether ofetch got no answer, other than for a request that the application cancelled. */
+/** Whether ofetch got no answer, or not all of it in time, other than for a request that the application cancelled. */
 export function isNetworkFailure(error: unknown): boolean {
-  if (!(error instanceof Error) || error.name !== "FetchError") {
+  if (!(error instanceof Error)) {
     return false;
   }
 
-  return !(error.cause instanceof Error && error.cause.name === "AbortError");
+  /* The time limit may pass while the body is read, which ofetch does not wrap in an error of its own. */
+  if (error.name === "TimeoutError") {
+    return true;
+  }
+
+  return error.name === "FetchError" && !(error.cause instanceof Error && error.cause.name === "AbortError");
 }
 
 function failureOfCode(code: ErrorCode): ApiFailure {

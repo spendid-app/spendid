@@ -1,13 +1,13 @@
 import { useMutationCache, useQueryCache } from "@pinia/colada";
 import { updateProfile, type Group, type Mutation } from "@spendid/client";
 import { flushPromises, type VueWrapper } from "@vue/test-utils";
-import { http, HttpResponse } from "msw";
+import { delay, http, HttpResponse } from "msw";
 import { describe, expect, test, vi } from "vitest";
 import { defineComponent } from "vue";
 import { signIn } from "../../api/auth";
 import { useGroupSynchronizer, type GroupSynchronizer } from "../../composables/groups/groupSynchronization";
-import { ACCOUNT_HEADER, AUTH_BASE_PATH } from "../../config/api";
-import { GROUP_LOCK_PREFIX, SESSION_LOCK_NAME } from "../../config/sync";
+import { ACCOUNT_HEADER, AUTH_BASE_PATH, REQUEST_TIMEOUT_MS } from "../../config/api";
+import { GROUP_LOCK_PREFIX, SESSION_LOCK_NAME, SESSION_LOCK_TIMEOUT_MS } from "../../config/sync";
 import enUS from "../../locales/en-US.json";
 import { REDIRECT_QUERY, ROUTE_NAMES } from "../../router/names";
 import { useApiErrorStore } from "../../stores/apiErrors";
@@ -32,6 +32,7 @@ import {
   WIDTHS,
 } from "../support/shell";
 import { applied, batchOf, changesPage, entryIdOf, snapshotPage } from "../support/sync";
+import { useHeldTimeLimits } from "../support/timeLimits";
 import { toastElements, toastTexts, untilOnlyToastIs, untilToastOf } from "../support/toasts";
 import { serveMutations, TRIP, TRIP_URL, tripDatabase, type TripContent } from "../support/trip";
 
@@ -799,17 +800,38 @@ describe("opening a session", () => {
     await untilOnlyToastIs(enUS.errors.unreachable);
   });
 
+  test("follows a synchronization of another tab whose server did not answer in time", async () => {
+    useBrowserLocks();
+    const pass = useHeldTimeLimits();
+    const { database, session } = await browserOfAna(ANA_USER);
+    const received = Promise.withResolvers<void>();
+    server.use(
+      http.post(`${TRIP_URL}/mutations`, async () => {
+        received.resolve();
+        await delay("infinite");
+      }),
+    );
+    serveSignIn(session, BEN_USER);
+    await mountShellAt(TRIP_PATH, undefined, database);
+    await received.promise;
+    const signedIn = signIn({ email: "ben@example.org", password: "a long enough password" });
+
+    pass(REQUEST_TIMEOUT_MS);
+
+    await signedIn;
+    expect(session.accountId).toBe(BEN_USER);
+  });
+
   test("gives up when another tab keeps the session for too long", async () => {
     const locks = useBrowserLocks();
-    const delay = new AbortController();
-    vi.spyOn(AbortSignal, "timeout").mockReturnValue(delay.signal);
+    const pass = useHeldTimeLimits();
     const { database, session } = await browserOfAna(null);
     serveSignIn(session, BEN_USER);
     const { wrapper } = await mountShellAt("/sign-in", undefined, database);
     locks.hold(SESSION_LOCK_NAME);
 
     await signInAt(wrapper);
-    delay.abort(new DOMException("The wait took too long.", "TimeoutError"));
+    pass(SESSION_LOCK_TIMEOUT_MS);
 
     await vi.waitFor(() => {
       expect(wrapper.find('[data-test="auth-failure"]').text()).toBe(enUS.errors.unreachable);

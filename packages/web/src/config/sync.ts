@@ -1,3 +1,5 @@
+import { REQUEST_TIMEOUT_MS } from "./api";
+
 /** Name of the IndexedDB database that holds the local copy of the groups and their outboxes. */
 export const LOCAL_DATABASE_NAME = "spendid";
 
@@ -7,8 +9,12 @@ export const GROUP_LOCK_PREFIX = "spendid-sync:";
 /** Name of the browser lock that keeps a tab from opening a session while another one synchronizes a group. */
 export const SESSION_LOCK_NAME = "spendid-session";
 
-/** How long a tab waits at most for that lock, in milliseconds: the one that holds it may never get its answer. */
-export const SESSION_LOCK_TIMEOUT_MS = 10_000;
+/**
+ * How long a tab waits at most for that lock, in milliseconds.
+ *
+ * It outlasts a request: a tab whose server no longer answers releases the lock before the one that waits gives up.
+ */
+export const SESSION_LOCK_TIMEOUT_MS = REQUEST_TIMEOUT_MS + 5000;
 
 /**
  * How long a synchronized group stays fresh: not at all.

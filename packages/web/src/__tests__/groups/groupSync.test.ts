@@ -1,9 +1,10 @@
 import type { Expense, ExpenseInput, Mutation, MutationResult, Participant } from "@spendid/client";
 import { SplitError } from "@spendid/core";
 import { MAX_MUTATION_BATCH_BYTES, MAX_MUTATIONS_PER_BATCH } from "@spendid/shared";
-import { http, HttpResponse, type JsonBodyType } from "msw";
+import { delay, http, HttpResponse, type JsonBodyType } from "msw";
 import { describe, expect, test, vi } from "vitest";
 import { ApiError } from "../../api/errors";
+import { REQUEST_TIMEOUT_MS } from "../../config/api";
 import { GROUP_LOCK_PREFIX } from "../../config/sync";
 import type { LocalDatabase } from "../../sync/database";
 import { applyChangePages, replaceWithSnapshot } from "../../sync/localCopy";
@@ -34,6 +35,7 @@ import {
   snapshotPage,
   type ChangesQuery,
 } from "../support/sync";
+import { useHeldTimeLimits } from "../support/timeLimits";
 
 const server = useMockedApi();
 
@@ -594,6 +596,40 @@ describe("sending the outbox", () => {
     await synchronization;
 
     expect(batches).toHaveLength(1);
+  });
+
+  test("leaves the group to another tab once a request got no answer in time, which sends every change once", async () => {
+    const database = await loadedDatabase();
+    const otherTab = databaseOfOtherTab();
+    useBrowserLocks();
+    const pass = useHeldTimeLimits();
+    const unanswered: Mutation[] = [];
+    server.use(
+      http.post(
+        `${GROUP_URL}/mutations`,
+        async ({ request }) => {
+          unanswered.push(...(await batchOf(request)));
+          await delay("infinite");
+        },
+        { once: true },
+      ),
+    );
+    await writeChange(database, GROUP.id, rename(ANN, "Anna"));
+    const stuck = synchronize(database);
+    await vi.waitFor(() => {
+      expect(unanswered).toHaveLength(1);
+    });
+    await writeChange(otherTab, GROUP.id, rename(BEN, "Benjamin"));
+    const waiting = synchronize(otherTab);
+    const batches = serveMutations((batch) =>
+      batch.map((mutation, index) => applied(mutation.mutationId, 2, 4 + index)),
+    );
+
+    pass(REQUEST_TIMEOUT_MS);
+
+    await expect(stuck).rejects.toEqual(new ApiError({ kind: "unreachable" }));
+    await waiting;
+    expect(batches).toMatchObject([[unanswered[0], { name: "Benjamin" }]]);
   });
 });
 

@@ -16,5 +16,15 @@ export const DEFAULT_DEV_API_URL = "http://localhost:3000";
 /** Statuses of a reverse proxy that could not reach the server behind it. */
 export const GATEWAY_STATUSES: ReadonlySet<number> = new Set([502, 503, 504]);
 
+/**
+ * How long a request waits for the whole of its answer, in milliseconds.
+ *
+ * Past it, the server counts as unreachable: a network that drops may leave a request without an answer for ever.
+ */
+export const REQUEST_TIMEOUT_MS = 20_000;
+
+/** The same limit for a request that sends a file, which a slow network takes longer to carry. */
+export const UPLOAD_TIMEOUT_MS = 2 * 60 * 1000;
+
 /** How long the description of the instance stays fresh before it is read again. */
 export const SERVER_INFO_STALE_MS = 5 * 60 * 1000;
