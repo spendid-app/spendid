@@ -21,7 +21,7 @@ A request without the header passes, as before.
 
 The web client names the account that its page shows in every request to `/v1`, reads included, and in the password change. Only `GET /v1/users/me` goes without it, since it tells which account the session belongs to. An action of several requests names in each the account of the moment the user acted. A page that gets `account_mismatch` opens the overview of the account of the session.
 
-The client no longer reads the account before each synchronization, departure from a group or deletion of the account. A synchronization still does when the page does not know its account yet, or when the local copy is that of another account.
+The client no longer reads the account before each synchronization, departure from a group or deletion of the account. A synchronization still does when the local copy of the group is not known to be that of the account of the page: there is none, as when a group opens for the first time, or it is that of another account.
 
 The Android app has a bearer token, which belongs to one account, so nothing changes under its screens. It names the owner of its outbox in the header all the same, which spares it the read of the account before it sends, and handles `account_mismatch` as the web client does.
 

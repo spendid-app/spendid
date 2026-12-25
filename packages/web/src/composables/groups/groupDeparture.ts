@@ -2,12 +2,12 @@ import { useMutation, useQueryCache } from "@pinia/colada";
 import { deleteGroup, leaveGroup } from "@spendid/client";
 import { computed, toValue, type ComputedRef, type MaybeRefOrGetter } from "vue";
 import { useRouter } from "vue-router";
+import { accountHeaders } from "../../api/account";
 import { succeeded } from "../../lib/requests";
 import { invalidateGroupList } from "../../queries/groups";
 import { ROUTE_NAMES } from "../../router/names";
 import { isGroupGone } from "../../sync/remote";
 import { useLocalDatabase } from "../../plugins/localDatabase";
-import { useAccountConfirmation } from "../auth/accountConfirmation";
 import { useGroupSynchronizer } from "./groupSynchronization";
 import { groupSyncKey } from "./localGroup";
 
@@ -46,7 +46,6 @@ async function succeedIfGone(request: Promise<unknown>): Promise<void> {
 export function useGroupDeparture(groupId: MaybeRefOrGetter<string>): GroupDeparture {
   const database = useLocalDatabase();
   const synchronize = useGroupSynchronizer();
-  const { requestAs } = useAccountConfirmation();
   const cache = useQueryCache();
   const router = useRouter();
 
@@ -69,7 +68,7 @@ export function useGroupDeparture(groupId: MaybeRefOrGetter<string>): GroupDepar
 
       if (outcome === "current") {
         await succeedIfGone(
-          requestAs(accountId, async () => await leaveGroup({ path: { groupId: id }, throwOnError: true })),
+          leaveGroup({ path: { groupId: id }, headers: accountHeaders(accountId), throwOnError: true }),
         );
       }
     },

@@ -1,6 +1,14 @@
 import { signOut, submitSignIn } from "../support/auth-screens";
 import { expireSessions } from "../support/database";
-import { fillExpense, groupHeading, openExpenseForm, returnToWindow, visitGroup } from "../support/screens";
+import {
+  dialog,
+  field,
+  fillExpense,
+  groupHeading,
+  openExpenseForm,
+  returnToWindow,
+  visitGroup,
+} from "../support/screens";
 import { expect, participantId, prepareGroup, test } from "../support/test";
 import { text } from "../support/text";
 
@@ -115,6 +123,29 @@ test("a form left open closes once another account opens the group beside it", a
   await expect(groupHeading(otherWindow, "Lisbon")).toBeVisible();
   await expect(otherWindow.getByText("Secret of Alice")).toHaveCount(0);
   expect((await bob.api.readGroup(group.id)).changeSeq).toBe(changeSeq);
+});
+
+test("a page left open creates no group for the account that signed in after it", async ({ alice, newPerson }) => {
+  const { page } = alice;
+  const bob = await newPerson("Bob");
+
+  await page.goto("/groups/new");
+
+  const form = dialog(page);
+
+  /* The form names its first participant after the account of the page, once it is read. */
+  await expect(field(form, text("groupForm.participantName", { number: 1 }))).not.toHaveValue("");
+  await field(form, text("groupForm.fields.title")).fill("Secret of Alice");
+
+  const otherWindow = await page.context().newPage();
+
+  await otherWindow.goto("/sign-in");
+  await submitSignIn(otherWindow, bob.account);
+  await expect(otherWindow).toHaveURL(/\/$/u);
+  await form.getByRole("button", { name: text("groupForm.submit"), exact: true }).click();
+  await expect(page).toHaveURL(/\/$/u);
+  await expect(page.getByText(text("home.emptyTitle"))).toBeVisible();
+  expect(await bob.api.groupIds()).toEqual([]);
 });
 
 test("signing out leaves nothing of the account behind the back button", async ({ alice }) => {

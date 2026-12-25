@@ -3,6 +3,7 @@ import { createGroup, linkParticipant, unlinkParticipant } from "@spendid/client
 import { v7 as uuidv7 } from "uuid";
 import type { Ref } from "vue";
 import { useRouter } from "vue-router";
+import { accountHeaders } from "../../api/account";
 import type { GroupCreationValues } from "../../components/group/schemas";
 import { useLocalDatabase } from "../../plugins/localDatabase";
 import { invalidateGroupList } from "../../queries/groups";
@@ -88,9 +89,11 @@ export function useGroupCreation(): GroupCreation {
   const { mutate, isLoading } = useMutation({
     mutation: async ({ id, values }: Attempt): Promise<string> => {
       const { title, icon, description, currencyCode } = values;
+      const headers = accountHeaders();
 
       const { data: group } = await createGroup({
         body: { id, title, icon, description, currencyCode, ...(values.meId === null ? WITHOUT_PARTICIPANT : {}) },
+        headers,
         throwOnError: true,
       });
       const { participantId } = group;
@@ -101,7 +104,7 @@ export function useGroupCreation(): GroupCreation {
       }
 
       if (values.meId === null && participantId !== null) {
-        await unlinkParticipant({ path: { groupId: id }, throwOnError: true });
+        await unlinkParticipant({ path: { groupId: id }, headers, throwOnError: true });
       }
 
       await synchronize(id);
@@ -115,7 +118,12 @@ export function useGroupCreation(): GroupCreation {
       if (values.meId !== null && me === undefined && values.meId !== participantId) {
         /* The server only links the creator to a participant that it holds. */
         await synchronize(id);
-        await linkParticipant({ path: { groupId: id }, body: { participantId: values.meId }, throwOnError: true });
+        await linkParticipant({
+          path: { groupId: id },
+          body: { participantId: values.meId },
+          headers,
+          throwOnError: true,
+        });
       }
 
       groupId = uuidv7();
