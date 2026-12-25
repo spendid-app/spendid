@@ -20,8 +20,8 @@ interface Session {
    * Opens the page that sent the user to sign in, once the server opened a session.
    *
    * What another account left in the browser is forgotten first; the same account finds the changes it had not sent. A
-   * failure to read the account is reported in the alert, and the sign-in page shows: whose changes wait is not known.
-   * Reading it without a session means that the browser refused the cookie, which the alert explains.
+   * failure to read the account is reported in a toast, and the sign-in page shows: whose changes wait is not known.
+   * Reading it without a session means that the browser refused the cookie, which the toast explains.
    */
   start: () => Promise<void>;
   /**
@@ -35,7 +35,7 @@ interface Session {
    * Signs the account of the page out, forgets what it read and opens the sign-in page.
    *
    * The local copy of its groups goes too, with any change it had not sent yet and what its synchronizations told. A
-   * failure is reported in the alert. A session that belongs to another account goes on, and the page follows it.
+   * failure is reported in a toast. A session that belongs to another account goes on, and the page follows it.
    */
   end: () => Promise<void>;
   /**
@@ -94,6 +94,7 @@ export function useSession(): Session {
   /** Takes away what floats over the page about an account: its notices, and its toasts, whose actions are its own. */
   function clearMessages(): void {
     notices.clear();
+    errors.dismiss();
     clearToasts();
   }
 

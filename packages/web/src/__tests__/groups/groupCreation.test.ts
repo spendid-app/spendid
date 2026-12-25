@@ -25,6 +25,7 @@ import {
 } from "../support/shell";
 import { changesPage, snapshotPage } from "../support/sync";
 import { screen, submit } from "../support/screen";
+import { toastElements, toastTexts } from "../support/toasts";
 
 const server = useMockedApi();
 useCleanBrowser();
@@ -153,9 +154,9 @@ async function untilGroupOpens(wrapper: VueWrapper, groupId: string): Promise<vo
 }
 
 /** Waits until the creation failed and the form can be sent again. */
-async function untilAlertShows(): Promise<void> {
+async function untilFailureShows(): Promise<void> {
   await vi.waitFor(() => {
-    expect(screen().find('[role="alert"]').exists()).toBe(true);
+    expect(toastElements()).toHaveLength(1);
     expect(screen().get('[data-test="create-group"]').attributes("disabled")).toBeUndefined();
   });
 }
@@ -367,7 +368,7 @@ describe("creating a group", () => {
       await addParticipants(["Ben"]);
 
       await submit();
-      await untilAlertShows();
+      await untilFailureShows();
       expect(wrapper.vm.$router.currentRoute.value.name).toBe(ROUTE_NAMES.createGroup);
       await submit();
 
@@ -383,7 +384,7 @@ describe("creating a group", () => {
     await screen().get('input[name="title"]').setValue("Lisbon");
 
     await submit();
-    await untilAlertShows();
+    await untilFailureShows();
     await addParticipants(["Ben"]);
     await submit();
 
@@ -515,6 +516,6 @@ describe("a page that goes to another account while it creates a group", () => {
       const creations = useMutationCache(wrapper.vm.$pinia).getEntries();
       expect(creations.map(({ asyncStatus }) => asyncStatus.value)).toEqual(["idle"]);
     });
-    expect(wrapper.find('[role="alert"]').exists()).toBe(false);
+    expect(toastTexts()).toEqual([]);
   });
 });

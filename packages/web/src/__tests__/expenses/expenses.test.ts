@@ -17,6 +17,7 @@ import {
 import { changesPage, entryIdOf } from "../support/sync";
 import { comeBackToWindow } from "../support/browser";
 import { menuItems, openMenu, pickInMenu, screen, type Found } from "../support/screen";
+import { toastTexts } from "../support/toasts";
 import { serveMutations, TRIP, TRIP_URL, tripDatabase } from "../support/trip";
 
 const server = useMockedApi();
@@ -231,7 +232,7 @@ describe("detail of an expense", () => {
 
     expect(reads).toBeGreaterThan(0);
     expect(part("authors").text()).toContain("Dec 3, 2026");
-    expect(wrapper.find('[role="alert"]').exists()).toBe(false);
+    expect(toastTexts()).toEqual([]);
   });
 
   test("links to the forms that edit and copy the expense", async () => {

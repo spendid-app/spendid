@@ -1,7 +1,7 @@
 import { GROUP_TITLE_LENGTH, PARTICIPANT_NAME_LENGTH } from "@spendid/shared";
 import type { Locator, Page } from "playwright/test";
 import { LOW_LIMITS, PRESS_MS } from "../support/config";
-import { dialog, field, groupHeading, participantRow, visitGroup } from "../support/screens";
+import { dialog, field, groupHeading, participantRow, toast, visitGroup } from "../support/screens";
 import type { GroupSection } from "../support/screens";
 import { expect, test } from "../support/test";
 import { text } from "../support/text";
@@ -192,7 +192,7 @@ test("a creation whose answer was lost is sent again without a second group", as
     { times: 1 },
   );
   await submit(form);
-  await expect(form.getByRole("alert")).toContainText(text("errors.unreachable"));
+  await expect(toast(page)).toContainText(text("errors.unreachable"));
   await submit(form);
   await expect(groupHeading(page, "Lisbon")).toBeVisible();
   expect(await api.groupIds()).toHaveLength(1);

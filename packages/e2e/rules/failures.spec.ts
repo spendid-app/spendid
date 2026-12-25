@@ -9,6 +9,7 @@ import {
   openExpenseForm,
   returnToWindow,
   saveExpense,
+  toast,
   visitGroup,
 } from "../support/screens";
 import { expect, newAccount, participantId, prepareGroup, test } from "../support/test";
@@ -64,7 +65,7 @@ test("the overview says that the server failed, and tries again", async ({ alice
   await page.route(API, async (route) => await route.fulfill(FAILURE));
   await page.goto("/");
   await expect(page.getByText(text("states.errorTitle"))).toBeVisible();
-  await expect(page.getByRole("alert").first()).toContainText(text("errors.unexpected"));
+  await expect(toast(page).first()).toContainText(text("errors.unexpected"));
   await page.unroute(API);
   await page.getByRole("button", { name: text("states.retry") }).click();
   await expect(page.getByRole("main").getByRole("link", { name: "Lisbon" })).toBeVisible();
@@ -131,7 +132,7 @@ test("a change that the server failed to take stays on screen and is sent after 
 
   await page.route(MUTATIONS, async (route) => await route.fulfill(FAILURE));
   await addExpense(page, "Dinner", "12");
-  await expect(page.getByRole("alert").first()).toBeVisible();
+  await expect(toast(page).first()).toBeVisible();
   await expect(expenseRow(page, "Dinner")).toBeVisible();
   expect(await storedTitles(alice, group)).toEqual([]);
   await page.unroute(MUTATIONS);

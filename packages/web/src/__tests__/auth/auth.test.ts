@@ -1,6 +1,6 @@
 import { flushPromises, type VueWrapper } from "@vue/test-utils";
 import { http, HttpResponse, type HttpHandler, type JsonBodyType } from "msw";
-import { afterEach, describe, expect, test, vi } from "vitest";
+import { describe, expect, test, vi } from "vitest";
 import { KNOWN_ACCOUNT_STORAGE_KEY } from "../../config/account";
 import { AUTH_BASE_PATH } from "../../config/api";
 import { localeAutonym } from "../../i18n";
@@ -20,12 +20,11 @@ import {
   useCleanBrowser,
   WIDTHS,
 } from "../support/shell";
-import { PAGE_ALERT, clearToasts, toastElements, untilToastOf } from "../support/toasts";
+import { toastElements, toastTexts, untilOnlyToastIs, untilToastOf } from "../support/toasts";
 import { fill, pickInMenu, submit } from "../support/screen";
 
 const server = useMockedApi();
 useCleanBrowser();
-afterEach(clearToasts);
 
 /** The authentication routes, which the server serves at its root, outside the versioned API. */
 const AUTH_URL = new URL(AUTH_BASE_PATH, window.location.origin).href;
@@ -111,7 +110,7 @@ describe("sign-in", () => {
 
     await untilPathIs(wrapper, "/account?tab=1");
     expect(received).toEqual([{ email: EMAIL, password: PASSWORD }]);
-    expect(wrapper.find(PAGE_ALERT).exists()).toBe(false);
+    expect(toastTexts()).toEqual([]);
   });
 
   test("takes away the toast that says the session ended", async () => {
@@ -222,13 +221,8 @@ describe("sign-in", () => {
     await fill(wrapper, { email: EMAIL, password: PASSWORD });
     await submit(wrapper);
 
-    await vi.waitFor(() => {
-      expect(wrapper.find(PAGE_ALERT).exists()).toBe(true);
-    });
-    expect(wrapper.get(PAGE_ALERT).text()).toContain(enUS.errors.sessionNotKept);
-    expect(wrapper.get(PAGE_ALERT).text()).toContain(help);
+    await untilOnlyToastIs(`${enUS.errors.sessionNotKept} ${help}`);
     expect(wrapper.vm.$router.currentRoute.value.name).toBe(ROUTE_NAMES.signIn);
-    expect(toastElements()).toHaveLength(0);
   });
 
   test("reports an unreachable server", async () => {
@@ -785,9 +779,7 @@ describe("sign-out", () => {
 
     await pickInMenu(wrapper.get("[data-account-menu]"), enUS.nav.signOut);
 
-    await vi.waitFor(() => {
-      expect(wrapper.get('[role="alert"]').text()).toBe(enUS.errors.unreachable);
-    });
+    await untilOnlyToastIs(enUS.errors.unreachable);
     expect(wrapper.vm.$router.currentRoute.value.fullPath).toBe("/");
   });
 });

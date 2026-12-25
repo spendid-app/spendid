@@ -1,8 +1,17 @@
 import { Api } from "../support/api";
 import { registerConfirmed, signOut, submitSignIn, submitSignUp } from "../support/auth-screens";
-import { INVITATION_REQUESTS } from "../support/config";
+import { INVITATION_REQUESTS, PHONE_WINDOW } from "../support/config";
 import { linkMailedTo, mailsTo } from "../support/mails";
-import { confirm, dialog, field, groupHeading, joinChoice, participantRow, visitGroup } from "../support/screens";
+import {
+  confirm,
+  dialog,
+  field,
+  groupHeading,
+  joinChoice,
+  participantRow,
+  toast,
+  visitGroup,
+} from "../support/screens";
 import { expect, newAccount, participantId, prepareGroup, test } from "../support/test";
 import type { MessageKey } from "../support/text";
 import { text } from "../support/text";
@@ -50,6 +59,23 @@ test("the owner regenerates the link, and the former one no longer works", async
   await expect(bob.page.getByTestId("invalid-invitation")).toBeVisible();
   await bob.page.goto(await link.inputValue());
   await expect(bob.page.getByTestId("join-choices")).toBeVisible();
+});
+
+test("a regeneration that failed says so over the dialog of a phone", async ({ alice }) => {
+  const { page } = alice;
+  const group = await prepareGroup(alice, { title: "Lisbon" });
+
+  await page.setViewportSize(PHONE_WINDOW);
+  await page.goto(`/groups/${group.id}/expenses?dialog=invite`);
+  await expect(dialog(page).getByTestId("invitation-link")).toBeVisible();
+  await page.route("**/invitation/regenerate", async (route) => await route.abort());
+  await dialog(page).getByTestId("regenerate-invitation").click();
+  await confirm(page);
+  await expect(toast(page)).toContainText(text("errors.unreachable"));
+  // The click fails when something covers the toast.
+  await toast(page).locator('[data-slot="close"]').click();
+  await expect(toast(page)).toHaveCount(0);
+  await expect(dialog(page).getByTestId("invitation-link")).toBeVisible();
 });
 
 test("a link regenerated while the form is open is refused without joining", async ({ alice, newPerson }) => {
@@ -103,7 +129,7 @@ test("a participant taken in the meantime is refused, and no longer offered", as
   await joinChoice(dave.page, "Bob").click();
   await bob.api.join(group.invitationToken, { participantId: participantId(group, "Bob") });
   await dave.page.getByTestId("join").click();
-  await expect(dave.page.getByRole("alert")).toContainText(text("errors.codes.participantTaken"));
+  await expect(toast(dave.page)).toContainText(text("errors.codes.participantTaken"));
   await expect(joinChoice(dave.page, "Bob")).toHaveCount(0);
   await joinChoice(dave.page, "Carol").click();
   await dave.page.getByTestId("join").click();
@@ -129,7 +155,7 @@ test("the form refuses no choice, a missing name and a name already taken", asyn
   // The name of a participant who has an account is known to the server only.
   await name.fill("ALICE");
   await name.press("Enter");
-  await expect(page.getByRole("alert")).toContainText(text("errors.codes.nameTaken"));
+  await expect(toast(page)).toContainText(text("errors.codes.nameTaken"));
   await expect(name).toHaveValue("ALICE");
 });
 
@@ -151,7 +177,7 @@ test("a double click joins once", async ({ alice, newPerson }) => {
   await field(page, text("join.name")).fill("Dave");
   await page.getByTestId("join").dblclick();
   await expect(groupHeading(page, "Lisbon")).toBeVisible();
-  await expect(page.getByRole("alert")).toHaveCount(0);
+  await expect(toast(page)).toHaveCount(0);
   expect(await api.groupIds()).toHaveLength(1);
 });
 

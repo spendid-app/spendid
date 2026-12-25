@@ -1,5 +1,10 @@
 import { useToast } from "@nuxt/ui/composables";
-import { ACTION_TOAST_DURATION_MS, TOAST_STYLES, type ToastType } from "../../config/toasts";
+import {
+  ACTION_TOAST_DURATION_MS,
+  PERSISTENT_TOAST_DURATION_MS,
+  TOAST_STYLES,
+  type ToastType,
+} from "../../config/toasts";
 
 /** What a toast offers to do, as a button under its text. */
 interface ToastAction {
@@ -19,6 +24,19 @@ export interface AppToast {
   action?: ToastAction;
   /** Identifier of a message that may come again before it disappears, and then shows once, or that is taken away. */
   id?: string;
+  /** Keeps the toast until the user closes it or the page takes it away, for a message that must not be missed. */
+  persistent?: boolean;
+  /** Called when the user closes the toast, or when its delay ends. */
+  onClose?: () => void;
+}
+
+/** Milliseconds that a toast stays. */
+function durationOf({ type, action, persistent = false }: AppToast): number {
+  if (persistent) {
+    return PERSISTENT_TOAST_DURATION_MS;
+  }
+
+  return action === undefined ? TOAST_STYLES[type].durationMs : ACTION_TOAST_DURATION_MS;
 }
 
 /** What shows and takes away the toasts. */
@@ -40,7 +58,8 @@ interface Toasts {
 export function useToasts(): Toasts {
   const toast = useToast();
 
-  function showToast({ type, title, description, action, id }: AppToast): void {
+  function showToast(appToast: AppToast): void {
+    const { type, title, description, action, id, onClose } = appToast;
     const style = TOAST_STYLES[type];
     toast.add({
       ...(id === undefined ? {} : { id }),
@@ -49,8 +68,13 @@ export function useToasts(): Toasts {
       ...(action === undefined ? {} : { actions: [{ label: action.label, onClick: action.run }] }),
       icon: style.icon,
       color: style.color,
-      duration: action === undefined ? style.durationMs : ACTION_TOAST_DURATION_MS,
+      duration: durationOf(appToast),
       type: style.announcement,
+      "onUpdate:open": (open: boolean): void => {
+        if (!open) {
+          onClose?.();
+        }
+      },
     });
   }
 

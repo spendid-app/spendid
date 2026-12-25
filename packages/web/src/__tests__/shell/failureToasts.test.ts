@@ -1,10 +1,11 @@
 import { useMutation, useQuery } from "@pinia/colada";
 import { deleteAccountMutation, listGroupsQuery } from "@spendid/client";
-import { enableAutoUnmount, flushPromises, type VueWrapper } from "@vue/test-utils";
+import { enableAutoUnmount, flushPromises } from "@vue/test-utils";
 import { delay, http, HttpResponse } from "msw";
 import { afterEach, describe, expect, test, vi } from "vitest";
 import { defineComponent, h, type Component } from "vue";
 import { KNOWN_ACCOUNT_STORAGE_KEY } from "../../config/account";
+import { PERSISTENT_TOAST_DURATION_MS } from "../../config/toasts";
 import enUS from "../../locales/en-US.json";
 import { REDIRECT_QUERY, ROUTE_NAMES } from "../../router/names";
 import {
@@ -16,7 +17,16 @@ import {
   serverInfoHandler,
   useMockedApi,
 } from "../support/api";
-import { PAGE_ALERT, clearToasts, toastElements, untilToastOf } from "../support/toasts";
+import {
+  PAGE_ALERT,
+  clearToasts,
+  closeToast,
+  toastDurations,
+  toastElements,
+  toastTexts,
+  untilOnlyToastIs,
+  untilToastOf,
+} from "../support/toasts";
 
 const server = useMockedApi();
 
@@ -59,38 +69,38 @@ const MutationProbe: Component = defineComponent(function MutationProbe() {
   return () => h("p", "probe");
 });
 
-async function alertText(wrapper: VueWrapper): Promise<string> {
-  await vi.waitFor(() => {
-    expect(wrapper.find(PAGE_ALERT).exists()).toBe(true);
-  });
-
-  return wrapper.get(PAGE_ALERT).text();
-}
-
-describe("ApiErrorAlert", () => {
+describe("the toast of a failure", () => {
   test("shows the message of a code of the error catalogue", async () => {
     server.use(http.get(GROUPS_URL, () => errorResponse(403, "forbidden")));
-    const { wrapper } = await mountAppAt(QueryProbe);
+    await mountAppAt(QueryProbe);
 
-    expect(await alertText(wrapper)).toContain(enUS.errors.codes.forbidden);
+    await untilOnlyToastIs(enUS.errors.codes.forbidden);
   });
 
   test("tells which address to open when the page is not at that of the server", async () => {
     server.use(http.get(GROUPS_URL, () => errorResponse(403, "origin_not_allowed")));
-    const { wrapper } = await mountAppAt(QueryProbe);
+    await mountAppAt(QueryProbe);
 
-    const report = await alertText(wrapper);
-
-    expect(report).toContain(enUS.errors.codes.originNotAllowed);
-    expect(report).toContain(enUS.errors.wrongAddressHelp.replace("{address}", window.location.origin));
+    const help = enUS.errors.wrongAddressHelp.replace("{address}", window.location.origin);
+    await untilOnlyToastIs(`${enUS.errors.codes.originNotAllowed} ${help}`);
   });
 
-  test("reports an outdated version when the server runs another version", async () => {
-    server.use(serverInfoHandler(serverInfo({ version: "999.0.0" })));
-    const { wrapper } = await mountAppAt(defineComponent(() => () => h("p", "probe")));
+  test("tells in the page, for good, that the server runs another version, and blames it for a failure", async () => {
+    server.use(
+      serverInfoHandler(serverInfo({ version: "999.0.0" })),
+      http.delete(`${API_URL}/users/me`, async () => {
+        await delay();
 
-    expect(await alertText(wrapper)).toContain(enUS.errors.outdated);
-    expect(wrapper.find('[role="alert"] button').exists()).toBe(false);
+        return errorResponse(400, "invalid_request");
+      }),
+    );
+    const { wrapper } = await mountAppAt(MutationProbe);
+
+    await vi.waitFor(() => {
+      expect(wrapper.get(PAGE_ALERT).text()).toBe(enUS.errors.outdated);
+    });
+    expect(wrapper.find(`${PAGE_ALERT} button`).exists()).toBe(false);
+    await untilOnlyToastIs(enUS.errors.outdated);
   });
 
   test("shows nothing when a loading page is left", async () => {
@@ -111,25 +121,24 @@ describe("ApiErrorAlert", () => {
     await flushPromises();
 
     expect(wrapper.text()).toContain("elsewhere");
-    expect(wrapper.find(PAGE_ALERT).exists()).toBe(false);
+    expect(toastTexts()).toEqual([]);
   });
 
   test("sends a user whose session was lost to the sign-in page, then back, and says why in a toast", async () => {
     rememberAccount();
     server.use(http.get(GROUPS_URL, () => errorResponse(401, "unauthenticated")));
-    const { wrapper, router } = await mountAppAt(QueryProbe);
+    const { router } = await mountAppAt(QueryProbe);
 
     await vi.waitFor(() => {
       expect(router.currentRoute.value.name).toBe(ROUTE_NAMES.signIn);
     });
     expect(router.currentRoute.value.query[REDIRECT_QUERY]).toBe(PROBE_PATH);
     await untilToastOf("warning");
-    expect(wrapper.find(PAGE_ALERT).exists()).toBe(false);
   });
 
   test("sends a browser that never had an account to the sign-in page, without a word of a lost session", async () => {
     server.use(http.get(GROUPS_URL, () => errorResponse(401, "unauthenticated")));
-    const { wrapper, router } = await mountAppAt(QueryProbe);
+    const { router } = await mountAppAt(QueryProbe);
 
     await vi.waitFor(() => {
       expect(router.currentRoute.value.name).toBe(ROUTE_NAMES.signIn);
@@ -137,7 +146,6 @@ describe("ApiErrorAlert", () => {
     await flushPromises();
     expect(router.currentRoute.value.query[REDIRECT_QUERY]).toBe(PROBE_PATH);
     expect(toastElements()).toHaveLength(0);
-    expect(wrapper.find(PAGE_ALERT).exists()).toBe(false);
   });
 
   test("shows one toast when a later request finds the session lost too", async () => {
@@ -164,28 +172,31 @@ describe("ApiErrorAlert", () => {
 
   test("reports the failure of a mutation", async () => {
     server.use(http.delete(`${API_URL}/users/me`, () => errorResponse(409, "name_taken")));
-    const { wrapper } = await mountAppAt(MutationProbe);
+    await mountAppAt(MutationProbe);
 
-    expect(await alertText(wrapper)).toContain(enUS.errors.codes.nameTaken);
+    await untilOnlyToastIs(enUS.errors.codes.nameTaken);
   });
 
   test("sends a failing request once, with the session cookie", async () => {
     const fetchSpy = vi.spyOn(globalThis, "fetch");
     server.use(http.get(GROUPS_URL, () => HttpResponse.error()));
-    const { wrapper } = await mountAppAt(QueryProbe);
+    await mountAppAt(QueryProbe);
 
-    expect(await alertText(wrapper)).toContain(enUS.errors.unreachable);
+    await untilOnlyToastIs(enUS.errors.unreachable);
     const groupCalls = fetchSpy.mock.calls.filter(([url]) => url === GROUPS_URL);
     expect(groupCalls.map(([, init]) => init?.credentials)).toEqual(["include"]);
   });
 
-  test("hides a failure once the user dismisses it", async () => {
+  test("stays until the user closes it", async () => {
     server.use(http.get(GROUPS_URL, () => errorResponse(404, "not_found")));
-    const { wrapper } = await mountAppAt(QueryProbe);
-    await alertText(wrapper);
+    await mountAppAt(QueryProbe);
+    await untilOnlyToastIs(enUS.errors.codes.notFound);
+    expect(toastDurations()).toEqual([PERSISTENT_TOAST_DURATION_MS]);
 
-    await wrapper.get('[role="alert"] button').trigger("click");
+    closeToast(toastElements()[0]);
 
-    expect(wrapper.find(PAGE_ALERT).exists()).toBe(false);
+    await vi.waitFor(() => {
+      expect(toastTexts()).toEqual([]);
+    });
   });
 });

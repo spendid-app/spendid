@@ -248,7 +248,7 @@ export async function changePassword(request: PasswordChange): Promise<void> {
   await changePasswordCall({ ...authOptions(), headers: accountHeaders(shownAccountId()), body: request });
 }
 
-/** The failure of the API that an authentication failure amounts to, for the alert of the application. */
+/** The failure of the API that an authentication failure amounts to, for the toast of the application. */
 export function apiFailureOf(failure: AuthFailure): ApiFailure {
   if (failure === "unreachable" || failure === "outdated" || failure === "sessionLost") {
     return { kind: failure };

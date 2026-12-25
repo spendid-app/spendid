@@ -19,14 +19,13 @@ import {
 } from "../support/expenses";
 import { mountShellAt, setWindowWidth, untilGroupShown, useCleanBrowser, WIDTHS } from "../support/shell";
 import { applied, changesPage, entryIdOf, rejected } from "../support/sync";
-import { clearToasts, toastText, untilToastOf } from "../support/toasts";
+import { closeToast, toastElements, toastText, toastTexts, untilOnlyToastIs, untilToastOf } from "../support/toasts";
 import { comeBackToWindow } from "../support/browser";
 import { confirmDialog, itemLabelled, openMenu, screen } from "../support/screen";
 import { serveMutations, TRIP, TRIP_URL, tripDatabase, type TripContent } from "../support/trip";
 
 const server = useMockedApi();
 useCleanBrowser();
-afterEach(clearToasts);
 
 const PARTICIPANTS_PATH = `/groups/${TRIP.id}/participants`;
 const INVITE_PATH = `/groups/${TRIP.id}/expenses?dialog=invite`;
@@ -252,14 +251,14 @@ describe("participants of a group", () => {
     });
   });
 
-  test("shows the participants without the server, and no alert", async () => {
+  test("shows the participants without the server, and no failure", async () => {
     const database = await databaseWith();
     server.use(http.get(`${TRIP_URL}/members`, () => HttpResponse.error()));
     await openParticipants(database);
     await flushPromises();
 
     expect(rowOf("Ben").text()).toContain(enUS.participants.linked);
-    expect(screen().find('[role="alert"]').exists()).toBe(false);
+    expect(toastTexts()).toEqual([]);
   });
 
   test("takes away a photo that cannot be loaded, and loads it again once the accounts are read again", async () => {
@@ -311,7 +310,7 @@ describe("participants of a group", () => {
     });
     await flushPromises();
 
-    expect(screen().find('[role="alert"]').exists()).toBe(false);
+    expect(toastTexts()).toEqual([]);
   });
 
   test("reads the accounts again when one joins and when one leaves", async () => {
@@ -639,6 +638,24 @@ describe("being a participant or none", () => {
   });
 });
 
+/** Presses Escape where the focus is, as a keyboard does. */
+function pressEscape(): void {
+  document.activeElement?.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+}
+
+async function untilNoToast(): Promise<void> {
+  await vi.waitFor(() => {
+    expect(toastTexts()).toEqual([]);
+  });
+}
+
+/** Asks for a new invitation link in the open dialog, from a server that cannot be reached. */
+async function failToRegenerate(): Promise<void> {
+  await screen().get('[data-test="regenerate-invitation"]').trigger("click");
+  await confirmDialog();
+  await untilOnlyToastIs(enUS.errors.unreachable);
+}
+
 describe("actions of the owner", () => {
   const MEMBER_VIEW: Group = { ...TRIP, userId: BEN_USER, role: "member", participantId: BEN.id };
 
@@ -679,6 +696,28 @@ describe("actions of the owner", () => {
 
     await vi.waitFor(() => {
       expect(regenerations).toBe(1);
+    });
+  });
+
+  test("a failed regeneration is told over the dialog, which closing the message leaves open", async () => {
+    server.use(http.post(`${TRIP_URL}/invitation/regenerate`, () => HttpResponse.error()));
+    await openInvite(await databaseWith());
+
+    await failToRegenerate();
+    const [toast] = toastElements();
+    toast?.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, button: 0, pointerType: "mouse" }));
+    closeToast(toast);
+    await untilNoToast();
+    expect(screen().find('[data-test="regenerate-invitation"]').exists()).toBe(true);
+
+    await failToRegenerate();
+    pressEscape();
+    await untilNoToast();
+    expect(screen().find('[data-test="regenerate-invitation"]').exists()).toBe(true);
+
+    pressEscape();
+    await vi.waitFor(() => {
+      expect(screen().find('[data-test="regenerate-invitation"]').exists()).toBe(false);
     });
   });
 

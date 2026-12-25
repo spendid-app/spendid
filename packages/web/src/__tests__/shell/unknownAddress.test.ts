@@ -4,6 +4,7 @@ import { describe, expect, test, vi } from "vitest";
 import enUS from "../../locales/en-US.json";
 import { API_URL, errorResponse, useMockedApi } from "../support/api";
 import { ITALY, mountShellAt, setWindowWidth, shellHandlers, useCleanBrowser, WIDTHS } from "../support/shell";
+import { toastTexts } from "../support/toasts";
 
 const server = useMockedApi();
 useCleanBrowser();
@@ -59,6 +60,6 @@ describe("the address of a group with a malformed identifier", () => {
     await vi.waitFor(() => {
       expect(wrapper.text()).toContain(enUS.sync.gone);
     });
-    expect(wrapper.find('[role="alert"]').exists()).toBe(false);
+    expect(toastTexts()).toEqual([]);
   });
 });

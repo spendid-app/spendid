@@ -2,7 +2,7 @@ import { useMutationCache, useQueryCache } from "@pinia/colada";
 import { updateProfile, type Group, type Mutation } from "@spendid/client";
 import { flushPromises, type VueWrapper } from "@vue/test-utils";
 import { http, HttpResponse } from "msw";
-import { afterEach, describe, expect, test, vi } from "vitest";
+import { describe, expect, test, vi } from "vitest";
 import { defineComponent } from "vue";
 import { signIn } from "../../api/auth";
 import { useGroupSynchronizer, type GroupSynchronizer } from "../../composables/groups/groupSynchronization";
@@ -32,12 +32,11 @@ import {
   WIDTHS,
 } from "../support/shell";
 import { applied, batchOf, changesPage, entryIdOf, snapshotPage } from "../support/sync";
-import { clearToasts, toastElements, untilToastOf } from "../support/toasts";
+import { toastElements, toastTexts, untilOnlyToastIs, untilToastOf } from "../support/toasts";
 import { serveMutations, TRIP, TRIP_URL, tripDatabase, type TripContent } from "../support/trip";
 
 const server = useMockedApi();
 useCleanBrowser();
-afterEach(clearToasts);
 
 const SIGN_UP_URL = new URL(`${AUTH_BASE_PATH}/sign-up/email`, window.location.origin).href;
 const SIGN_IN_URL = new URL(`${AUTH_BASE_PATH}/sign-in/email`, window.location.origin).href;
@@ -185,9 +184,7 @@ describe("signing in after a lost session", () => {
 
     await signInAt(wrapper);
 
-    await vi.waitFor(() => {
-      expect(wrapper.get('[role="alert"]').text()).toBe(enUS.errors.unreachable);
-    });
+    await untilOnlyToastIs(enUS.errors.unreachable);
     expect(wrapper.vm.$router.currentRoute.value.name).toBe(ROUTE_NAMES.signIn);
     expect(await database.outbox.count()).toBe(1);
     expect(sent).toEqual([]);
@@ -492,7 +489,7 @@ describe("a page of the previous account beside a tab of the new one", () => {
       expect(signOuts).toEqual({ done: 0, refused: 1 });
     });
     await untilPathIs(wrapper, "/");
-    expect(wrapper.find('[role="alert"]').exists()).toBe(false);
+    expect(toastTexts()).toEqual([]);
     await expectOnlyChangeOfBen(tabOfBen);
   });
 
@@ -702,7 +699,7 @@ describe("a page of the previous account beside a tab of the new one", () => {
 
     await untilPathIs(wrapper, "/");
     expect(deletions).toEqual({ done: 0, refused: 1 });
-    expect(wrapper.find('[role="alert"]').exists()).toBe(false);
+    expect(toastTexts()).toEqual([]);
   });
 
   test("does not change the password of the new account, and follows it", async () => {
@@ -721,7 +718,7 @@ describe("a page of the previous account beside a tab of the new one", () => {
       expect(reads()).toBe(1);
     });
     await flushPromises();
-    expect(screen().find('[role="alert"]').exists()).toBe(false);
+    expect(toastTexts()).toEqual([]);
     release();
     await untilPathIs(wrapper, "/");
     expect(changes).toEqual({ done: 0, refused: 1 });
@@ -775,7 +772,7 @@ describe("opening a session", () => {
     await submit(wrapper);
 
     await untilPathIs(wrapper, `/sign-in?${REDIRECT_QUERY}=/account`);
-    expect(wrapper.get('[role="alert"]').text()).toBe(enUS.errors.unreachable);
+    await untilOnlyToastIs(enUS.errors.unreachable);
   });
 
   test("gives up when another tab keeps the session for too long", async () => {

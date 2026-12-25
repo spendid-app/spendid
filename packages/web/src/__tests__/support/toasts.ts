@@ -2,7 +2,7 @@ import UIcon from "@nuxt/ui/components/Icon.vue";
 import { useToast } from "@nuxt/ui/composables";
 import ui from "@nuxt/ui/vue-plugin";
 import { mount } from "@vue/test-utils";
-import { vi } from "vitest";
+import { expect, vi } from "vitest";
 import { createApp } from "vue";
 import { TOAST_STYLES, type ToastType } from "../../config/toasts";
 
@@ -16,6 +16,25 @@ export const PAGE_ALERT = '[role="alert"][data-slot="root"]';
 /** The toasts on the screen, which the toaster places in a viewport outside the application. */
 export function toastElements(): HTMLElement[] {
   return [...document.body.querySelectorAll<HTMLElement>('[data-slot="viewport"] > li[data-slot="base"]')];
+}
+
+/** Title and description of each toast on the screen. */
+export function toastTexts(): string[] {
+  return toastElements().map((toast) =>
+    [toastText(toast, "title"), toastText(toast, "description")].filter((text) => text !== undefined).join(" "),
+  );
+}
+
+/** Waits until the only toast on the screen shows a text, such as the message of a failure. */
+export async function untilOnlyToastIs(text: string): Promise<void> {
+  await vi.waitFor(() => {
+    expect(toastTexts()).toEqual([text]);
+  });
+}
+
+/** Closes a toast with its own button. */
+export function closeToast(toast: HTMLElement | undefined): void {
+  toast?.querySelector<HTMLElement>('[data-slot="close"]')?.click();
 }
 
 /** Drawing of the leading icon of a toast. */

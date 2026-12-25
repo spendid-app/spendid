@@ -5,7 +5,8 @@
   import { computed, watchEffect } from "vue";
   import { useI18n } from "vue-i18n";
   import { RouterView } from "vue-router";
-  import ApiErrorAlert from "./components/ApiErrorAlert.vue";
+  import OutdatedBanner from "./components/OutdatedBanner.vue";
+  import { useFailureToasts } from "./composables/shell/failureToasts";
   import { usePressEnd } from "./composables/shell/pressEnd";
   import type { AppLocale } from "./config/i18n";
   import { TOAST_POSITION } from "./config/toasts";
@@ -24,6 +25,8 @@
 
   const uiLocale = computed(() => UI_LOCALES[preferences.locale]);
 
+  useFailureToasts();
+
   const pressEnd = usePressEnd();
 
   /** Finds no error: every form waits for this before its schema checks a field, and so before an error moves it. */
@@ -40,9 +43,9 @@
 <template>
   <UTheme :props="componentDefaults">
     <UApp :locale="uiLocale" :toaster="{ position: TOAST_POSITION }">
-      <!-- One column for the alert and the page: the shell takes the height that the alert leaves in the window. -->
+      <!-- One column for the banner and the page: the shell takes the height that the banner leaves in the window. -->
       <div class="flex min-h-dvh flex-col has-[[data-layout]]:h-dvh">
-        <ApiErrorAlert class="shrink-0" />
+        <OutdatedBanner class="shrink-0" />
         <RouterView />
       </div>
     </UApp>

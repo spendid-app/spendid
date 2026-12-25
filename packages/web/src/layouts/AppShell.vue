@@ -3,7 +3,6 @@
   import { computed, useTemplateRef } from "vue";
   import { useI18n } from "vue-i18n";
   import { RouterView } from "vue-router";
-  import ApiErrorAlert from "../components/ApiErrorAlert.vue";
   import AccountSettings from "../components/account/AccountSettings.vue";
   import GroupCreationModal from "../components/group/GroupCreationModal.vue";
   import JoinLinkModal from "../components/join/JoinLinkModal.vue";
@@ -64,12 +63,7 @@
       @update:open="closeModal"
     >
       <template #body>
-        <div class="flex min-h-full flex-col gap-6">
-          <!-- The alert at the top of the application is out of reach under a modal. -->
-          <!-- It stays in view above an action further down, which would otherwise seem to do nothing. -->
-          <div class="sticky -top-4 z-20 rounded-md bg-default empty:hidden sm:-top-6">
-            <ApiErrorAlert class="rounded-md" />
-          </div>
+        <div class="flex min-h-full flex-col">
           <AccountSettings class="flex-1" />
         </div>
       </template>

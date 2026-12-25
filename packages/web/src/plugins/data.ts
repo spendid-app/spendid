@@ -16,11 +16,11 @@ declare module "@pinia/colada" {
     queryMeta: {
       /** The page shows without the data of the query, so being offline is no failure to report. */
       optionalOffline?: boolean;
-      /** Codes of the server that the page explains itself, in place of the alert of the application. */
+      /** Codes of the server that the page explains itself, in place of the toast of the application. */
       explainedCodes?: readonly ErrorCode[];
     };
     mutationMeta: {
-      /** Codes of the server that the page explains itself, in place of the alert of the application. */
+      /** Codes of the server that the page explains itself, in place of the toast of the application. */
       explainedCodes?: readonly ErrorCode[];
     };
   }

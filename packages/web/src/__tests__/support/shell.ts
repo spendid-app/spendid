@@ -13,6 +13,7 @@ import type { LocalDatabase } from "../../sync/database";
 import { API_URL } from "./api";
 import { emptyLocalDatabase } from "./localDatabase";
 import { changesPage, GROUP, snapshotPage } from "./sync";
+import { clearToasts } from "./toasts";
 
 /** Widths of the three layouts, those of the wireframes, and one between the phone and the filter column. */
 export const WIDTHS = { large: 1920, normal: 1280, drawer: 900, phone: 390 } as const;
@@ -114,9 +115,10 @@ export function setBrowserLanguages(languages: readonly string[]): void {
   Object.defineProperty(navigator, "languages", { configurable: true, get: () => languages });
 }
 
-/** Clears what a test left in the browser: storage, the theme class and the stubbed browser state. */
+/** Clears what a test left in the browser: toasts, storage, the theme class and the stubbed browser state. */
 export function useCleanBrowser(): void {
   enableAutoUnmount(afterEach);
+  afterEach(clearToasts);
   afterEach(() => {
     localStorage.clear();
     document.documentElement.className = "";

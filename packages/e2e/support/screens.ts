@@ -26,6 +26,11 @@ export function dialog(page: Page): Locator {
   return page.getByRole("dialog").last();
 }
 
+/** Toast on the screen, such as that of a failure; an open dialog hides it from the roles of the page. */
+export function toast(page: Page): Locator {
+  return page.locator('[data-slot="viewport"] > [data-slot="base"]');
+}
+
 /** Field of a form by its exact label. */
 export function field(scope: Locator | Page, label: string): Locator {
   return scope.getByLabel(label, { exact: true });

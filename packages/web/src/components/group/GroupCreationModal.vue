@@ -3,7 +3,6 @@
   import { watch } from "vue";
   import { useI18n } from "vue-i18n";
   import { useGroupCreation } from "../../composables/groups/groupCreation";
-  import ApiErrorAlert from "../ApiErrorAlert.vue";
   import GroupCreationForm from "./GroupCreationForm.vue";
 
   interface GroupCreationModalProps {
@@ -38,9 +37,7 @@
     @update:open="emit('close')"
   >
     <template #body>
-      <div class="flex min-h-full flex-col gap-4">
-        <!-- The alert of the application is under the modal. -->
-        <ApiErrorAlert />
+      <div class="flex min-h-full flex-col">
         <GroupCreationForm :pending="pending" @create="create" @cancel="emit('close')" />
       </div>
     </template>

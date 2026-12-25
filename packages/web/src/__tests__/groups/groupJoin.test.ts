@@ -20,6 +20,7 @@ import {
 import { followTraces } from "../support/browser";
 import { fill, submit } from "../support/screen";
 import { participantOf } from "../support/sync";
+import { toastTexts, untilOnlyToastIs } from "../support/toasts";
 
 const server = useMockedApi();
 useCleanBrowser();
@@ -99,12 +100,6 @@ async function choose(wrapper: VueWrapper, name: string): Promise<void> {
   const index = choiceNames(wrapper).findIndex((choice) => choice.startsWith(name));
   await wrapper.findAll('[role="radio"]')[index]?.trigger("click");
   await flushPromises();
-}
-
-async function untilAlertIs(wrapper: VueWrapper, message: string): Promise<void> {
-  await vi.waitFor(() => {
-    expect(wrapper.get('[role="alert"]').text()).toBe(message);
-  });
 }
 
 describe("invitation", () => {
@@ -201,7 +196,7 @@ describe("invitation", () => {
     await fill(wrapper, { name: "Ana" });
     await submit(wrapper);
 
-    await untilAlertIs(wrapper, enUS.errors.codes.nameTaken);
+    await untilOnlyToastIs(enUS.errors.codes.nameTaken);
     expect(wrapper.get<HTMLInputElement>('input[name="name"]').element.value).toBe("Ana");
   });
 
@@ -225,7 +220,7 @@ describe("invitation", () => {
     await choose(wrapper, CHLOE.name);
     await submit(wrapper);
 
-    await untilAlertIs(wrapper, enUS.errors.codes.participantTaken);
+    await untilOnlyToastIs(enUS.errors.codes.participantTaken);
     await vi.waitFor(() => {
       expect(choiceNames(wrapper)).toEqual([
         DAVID.name,
@@ -240,7 +235,7 @@ describe("invitation", () => {
 
     await untilPathIs(wrapper, GROUP_PATH);
     expect(received).toEqual([{ participantId: CHLOE.id }, { participantId: DAVID.id }]);
-    expect(wrapper.find('[role="alert"]').exists()).toBe(false);
+    expect(toastTexts()).toEqual([]);
   });
 
   test("opens the group at once for a member", async () => {
@@ -268,12 +263,12 @@ describe("invitation", () => {
     await untilPathIs(wrapper, GROUP_PATH);
   });
 
-  test("explains a link that is invalid or revoked, without the alert of the application", async () => {
+  test("explains a link that is invalid or revoked, without the toast of the application", async () => {
     const wrapper = await openAt([previewHandler(() => errorResponse(404, "not_found"))]);
     await untilShown(wrapper, '[data-test="invalid-invitation"]');
 
     expect(wrapper.find('main a[href="/"]').exists()).toBe(true);
-    expect(wrapper.find('[role="alert"]').exists()).toBe(false);
+    expect(toastTexts()).toEqual([]);
   });
 
   test("explains a link revoked while the user was choosing", async () => {
@@ -350,7 +345,7 @@ describe("visitor without a session", () => {
     await untilRouteIs(wrapper, ROUTE_NAMES.signIn);
 
     expect(wrapper.get('[data-test="invited"]').text()).toBe(enUS.auth.invited);
-    expect(wrapper.find('[role="alert"]').exists()).toBe(false);
+    expect(toastTexts()).toEqual([]);
     await fill(wrapper, { email: ACCOUNT.email, password: ACCOUNT.password });
     await submit(wrapper);
 
@@ -420,7 +415,7 @@ describe("secrecy of the token", () => {
     await untilShown(wrapper, '[data-test="join-choices"]');
     await choose(wrapper, CHLOE.name);
     await submit(wrapper);
-    await untilAlertIs(wrapper, enUS.errors.codes.internalError);
+    await untilOnlyToastIs(enUS.errors.codes.internalError);
 
     expect(traces()).not.toContain(TOKEN);
   });
