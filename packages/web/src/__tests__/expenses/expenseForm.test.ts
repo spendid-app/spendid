@@ -190,11 +190,15 @@ describe("adding an expense", () => {
     const sent = serveMutations(server);
     await field("title").setValue("Hotel");
     await field("amount").setValue("90");
+    /* A screen reader announces the text of a live region that was already there, empty. */
+    const issue = screen().get('[role="status"][data-test="payers-issue"]');
+    expect(issue.text()).toBe("");
 
     await choose("payer-mode", enUS.expenseForm.payerModes.several);
     await rowInput("Amount paid by Ana").setValue("60");
 
-    expect(screen().get('[data-test="payers-issue"]').text()).toBe("€30.00 paid by nobody yet.");
+    expect(issue.element.isConnected).toBe(true);
+    expect(issue.text()).toBe("€30.00 paid by nobody yet.");
 
     await check("payer-row", "Ben");
     await rowInput("Amount paid by Ben").setValue("30");
