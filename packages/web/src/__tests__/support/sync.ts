@@ -87,6 +87,11 @@ export function participantChange(seq: number, participant: Participant): Change
   };
 }
 
+/** A log entry that deletes a participant. */
+export function participantRemoval(seq: number, participant: Participant): Change {
+  return { ...participantChange(seq, participant), op: "delete", rev: null, data: null };
+}
+
 /** An applied result, as the server answers a mutation that wrote a log row. */
 export function applied(mutationId: string, rev: number | null, seq: number | null): MutationResult {
   return { mutationId, status: "applied", code: null, detail: null, rev, seq, current: null, replayed: false };

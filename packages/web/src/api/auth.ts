@@ -27,6 +27,7 @@ export type AuthFailure =
   | "emailNotVerified"
   | "emailTaken"
   | "registrationRefused"
+  | "wrongAddress"
   | "invalidInput"
   | "invalidToken"
   | "rateLimited"
@@ -66,7 +67,7 @@ function codeOf(body: unknown): string | undefined {
 }
 
 /**
- * The failure of a code of the server (`forbidden`, `rate_limited`) or of its authentication library.
+ * The failure of a code of the server (`forbidden`, `origin_not_allowed`) or of its authentication library.
  *
  * A sign-up is the only request the server refuses with `forbidden`, when its registration policy does not let it in.
  */
@@ -83,6 +84,8 @@ function failureOfCode(code: string): AuthFailure {
       return "emailTaken";
     case "forbidden":
       return "registrationRefused";
+    case "origin_not_allowed":
+      return "wrongAddress";
     case "INVALID_TOKEN":
       return "invalidToken";
     case "VALIDATION_ERROR":
@@ -234,6 +237,10 @@ export function apiFailureOf(failure: AuthFailure): ApiFailure {
     return { kind: "rejected", code: "rate_limited" };
   }
 
+  if (failure === "wrongAddress") {
+    return { kind: "rejected", code: "origin_not_allowed" };
+  }
+
   return { kind: "unexpected" };
 }
 
@@ -243,6 +250,7 @@ const AUTH_FAILURE_KEYS: Record<Exclude<AuthFailure, "registrationRefused">, str
   wrongPassword: "auth.errors.wrongPassword",
   emailNotVerified: "auth.errors.emailNotVerified",
   emailTaken: "auth.errors.emailTaken",
+  wrongAddress: "errors.codes.originNotAllowed",
   invalidInput: "auth.errors.invalidInput",
   invalidToken: "auth.errors.invalidToken",
   rateLimited: "errors.codes.rateLimited",

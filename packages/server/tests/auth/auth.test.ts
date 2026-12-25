@@ -312,6 +312,27 @@ describe.each(DATABASE_KINDS)("authentication on %s", (kind) => {
       expect(response.headers.get("set-auth-token")).not.toBeNull();
     });
 
+    test("an instance served over plain HTTP gives a session cookie that is not Secure, which opens the account", async () => {
+      const privateAddress = "http://192.168.1.10:3000";
+      const plain = createAccountsApp(database, { baseUrl: privateAddress, allowedOrigins: [privateAddress] });
+      const response = await postJson(
+        plain,
+        "/auth/sign-in/email",
+        { email: ALICE.email, password: PASSWORD },
+        { origin: privateAddress },
+      );
+      const cookie = response.headers.get("set-cookie") ?? "";
+      const [pair = ""] = cookie.split(";");
+      const profile = await plain.request("/v1/users/me", { headers: { cookie: pair } });
+
+      expect(response.status).toBe(200);
+      expect(cookie).toStartWith("better-auth.session_token=");
+      expect(cookie).toContain("; HttpOnly");
+      expect(cookie).not.toContain("Secure");
+      expect(cookie).toContain("; SameSite=Lax");
+      expect(profile.status).toBe(200);
+    });
+
     test("the session cookie and the bearer token both authenticate a route that needs an account", async () => {
       const signIn = await postJson(app, "/auth/sign-in/email", { email: ALICE.email, password: PASSWORD });
       const [cookie = ""] = (signIn.headers.get("set-cookie") ?? "").split(";");
@@ -321,7 +342,7 @@ describe.each(DATABASE_KINDS)("authentication on %s", (kind) => {
       expect([withCookie.status, withToken.status]).toEqual([200, 200]);
     });
 
-    test("a write from an origin that is not allowed answers 403 forbidden", async () => {
+    test("a write from an origin that is not allowed answers 403 origin_not_allowed", async () => {
       const response = await postJson(
         app,
         "/auth/sign-in/email",
@@ -330,17 +351,17 @@ describe.each(DATABASE_KINDS)("authentication on %s", (kind) => {
       );
 
       expect(response.status).toBe(403);
-      expect(await errorCode(response)).toBe("forbidden");
+      expect(await errorCode(response)).toBe("origin_not_allowed");
     });
 
-    test("a write that carries the session cookie without an Origin answers 403 forbidden", async () => {
+    test("a write that carries the session cookie without an Origin answers 403 origin_not_allowed", async () => {
       const response = await app.request("/auth/sign-out", {
         method: "POST",
         headers: { cookie: "__Secure-better-auth.session_token=anything" },
       });
 
       expect(response.status).toBe(403);
-      expect(await errorCode(response)).toBe("forbidden");
+      expect(await errorCode(response)).toBe("origin_not_allowed");
     });
 
     test("a write without Origin nor cookie, as the mobile app sends it, passes the origin check", async () => {

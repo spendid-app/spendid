@@ -46,6 +46,16 @@ const SYSTEM_VARIABLES = [
 /** Settings of a server, over those that every server shares. */
 export type ServerSettings = Readonly<Record<string, string>>;
 
+/** Where the browsers reach a server, which listens on this machine only. */
+export type PublicAddress = {
+  /** Name or address of the server in the pages: `localhost` unless a file maps another one to this machine. */
+  readonly host: string;
+  /** Origin that the server is set up for (`BASE_URL`), from that of its pages, which it also accepts. */
+  readonly baseUrlOf: (origin: string) => string;
+};
+
+const LOCAL_ADDRESS: PublicAddress = { host: "localhost", baseUrlOf: (origin) => origin };
+
 /** Process of a server that answers. */
 export type ServerProcess = {
   readonly url: string;
@@ -124,13 +134,19 @@ export function requireWebClient(): void {
  * Starts a server on a free port and waits until it is ready.
  *
  * @param name - Name of its log file, in the `logs` folder of the package.
- * @param settings - Environment variables of the server, `PORT` and `BASE_URL` excepted.
+ * @param settings - Environment variables of the server, `PORT`, `BASE_URL` and `WEB_URLS` excepted.
+ * @param address - Where the browsers reach it.
  * @returns The running server, to stop at the end of the run.
  * @throws {Error} The server exited or was not ready in time; the message holds its output.
  */
-export async function startServer(name: string, settings: ServerSettings): Promise<ServerProcess> {
+export async function startServer(
+  name: string,
+  settings: ServerSettings,
+  address: PublicAddress = LOCAL_ADDRESS,
+): Promise<ServerProcess> {
   const port = await freePort();
-  const url = `http://localhost:${port}`;
+  const localUrl = `http://localhost:${port}`;
+  const url = `http://${address.host}:${port}`;
   const logPath = join(LOG_FOLDER, `${name}.log`);
 
   await mkdir(LOG_FOLDER, { recursive: true });
@@ -138,7 +154,13 @@ export async function startServer(name: string, settings: ServerSettings): Promi
   const log = await open(logPath, "w");
   const child = spawn("bun", ["--no-env-file", SERVER_ENTRY], {
     cwd: SERVER_PACKAGE,
-    env: { ...systemEnvironment(), ...settings, PORT: String(port), BASE_URL: url },
+    env: {
+      ...systemEnvironment(),
+      ...settings,
+      PORT: String(port),
+      BASE_URL: address.baseUrlOf(url),
+      WEB_URLS: url,
+    },
     stdio: ["ignore", log.fd, log.fd],
   });
   const failure = new Promise<never>((_resolve, reject) => {
@@ -150,7 +172,7 @@ export async function startServer(name: string, settings: ServerSettings): Promi
   const deadline = Date.now() + TIMEOUTS_MS.serverStart;
 
   try {
-    while (!(await Promise.race([isReady(url), failure]))) {
+    while (!(await Promise.race([isReady(localUrl), failure]))) {
       if (hasExited(child) || Date.now() > deadline) {
         throw new Error(`The server "${name}" did not start:\n${await readFile(logPath, "utf8")}`);
       }

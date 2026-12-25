@@ -1,11 +1,9 @@
 import { refAutoReset } from "@vueuse/core";
 import type { ComputedRef, Ref } from "vue";
 import { useI18n } from "vue-i18n";
+import { COPIED_DELAY } from "../../config/groups";
 import { qrCodeImage, type QrCodeDrawing } from "../../lib/qrCode";
 import { useToasts } from "../shell/toasts";
-
-/** How long a button says that it has copied, in milliseconds. */
-const COPIED_DELAY = 1500;
 
 /** Name of the file of a shared QR code. */
 const FILE_NAME = "spendid-invitation.png";

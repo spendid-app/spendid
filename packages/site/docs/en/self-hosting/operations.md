@@ -58,7 +58,7 @@ After a change to an env file, recreate the container: `docker compose --file <f
 
 ## Behind a reverse proxy
 
-Terminate HTTPS in a reverse proxy: browsers only keep the session cookie over HTTPS. The [reverse proxy guide](./reverse-proxy) has a tested configuration for each of the three:
+Terminate HTTPS in a reverse proxy: over plain HTTP, the passwords and the session cookie travel in clear. To use the instance on a private network only, see [network access](./network-access). The [reverse proxy guide](./reverse-proxy) has a tested configuration for each of the three:
 
 | Proxy               | What it needs for spendid                                                                          |
 | ------------------- | -------------------------------------------------------------------------------------------------- |

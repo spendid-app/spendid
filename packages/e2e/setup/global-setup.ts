@@ -1,13 +1,13 @@
 import { mkdir, mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { LOW_LIMITS, REGISTRATION_CODE } from "../support/config";
+import { LOW_LIMITS, PRIVATE_HOST, REGISTRATION_CODE } from "../support/config";
 import { publishStack } from "../support/stack";
 import type { RunningServer, ServerName } from "../support/stack";
 import { createServerDatabase } from "./databases";
 import { startMailSink } from "./mail-sink";
 import { requireWebClient, startServer } from "./servers";
-import type { ServerSettings } from "./servers";
+import type { PublicAddress, ServerSettings } from "./servers";
 
 /** Undoes one step of the setup. */
 type Cleanup = () => Promise<void>;
@@ -39,19 +39,24 @@ async function startOnNewDatabase(
   settings: ServerSettings,
   folder: string,
   cleanups: Cleanup[],
+  address?: PublicAddress,
 ): Promise<RunningServer> {
   const database = await createServerDatabase();
 
   cleanups.push(database.drop);
 
-  const server = await startServer(name, {
-    DATABASE_URL: database.url,
-    SECRET_KEY: crypto.randomUUID().repeat(2),
-    STORAGE_DIR: join(folder, name),
-    // Each browser gives an address of its own, as the rate limits would otherwise count them together.
-    TRUST_PROXY: "true",
-    ...settings,
-  });
+  const server = await startServer(
+    name,
+    {
+      DATABASE_URL: database.url,
+      SECRET_KEY: crypto.randomUUID().repeat(2),
+      STORAGE_DIR: join(folder, name),
+      // Each browser gives an address of its own, as the rate limits would otherwise count them together.
+      TRUST_PROXY: "true",
+      ...settings,
+    },
+    address,
+  );
 
   cleanups.push(server.stop);
 
@@ -77,8 +82,8 @@ export default async function setUp(): Promise<Cleanup> {
 
     cleanups.push(sink.close);
 
-    const start = async (name: ServerName, settings: ServerSettings): Promise<RunningServer> =>
-      await startOnNewDatabase(name, settings, folder, cleanups);
+    const start = async (name: ServerName, settings: ServerSettings, address?: PublicAddress): Promise<RunningServer> =>
+      await startOnNewDatabase(name, settings, folder, cleanups, address);
 
     publishStack({
       servers: {
@@ -95,6 +100,16 @@ export default async function setUp(): Promise<Cleanup> {
           LIMIT_PARTICIPANTS: String(LOW_LIMITS.participants),
           LIMIT_EXPENSES: String(LOW_LIMITS.expenses),
         }),
+        network: await start(
+          "network",
+          { REGISTRATION: "open" },
+          { host: PRIVATE_HOST, baseUrlOf: (origin) => origin },
+        ),
+        secured: await start(
+          "secured",
+          { REGISTRATION: "open" },
+          { host: PRIVATE_HOST, baseUrlOf: (origin) => origin.replace("http:", "https:") },
+        ),
       },
       mailFolder,
     });

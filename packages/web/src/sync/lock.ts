@@ -46,7 +46,9 @@ export async function withSessionLock<T>(mode: LockMode, task: () => Promise<T>)
 /**
  * Runs a task while holding the lock of a group, so that one synchronization at a time runs for that group.
  *
- * The lock is shared by every tab of the application through the Web Locks API; without it, by the tasks of this page.
+ * The lock is shared by every tab of the application through the Web Locks API. Without it, as on a page opened over
+ * plain HTTP, it is shared by the tasks of this page only: two tabs may then synchronize the same group at once. The
+ * server applies once a mutation that both send, and the local copy never goes back to the older of their answers.
  *
  * @param groupId - The group.
  * @param task - The task, which starts once the previous holder released the lock.

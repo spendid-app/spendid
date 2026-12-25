@@ -190,6 +190,41 @@ describe("sign-in", () => {
     expect(wrapper.vm.$router.currentRoute.value.name).toBe(ROUTE_NAMES.signIn);
   });
 
+  test("tells a page at another address than that of the server which one it is, and what to do", async () => {
+    server.use(authRoute(AUTH_ROUTES.signIn, () => errorResponse(403, "origin_not_allowed")));
+    const wrapper = await mountAt("/sign-in");
+
+    await fill(wrapper, { email: EMAIL, password: PASSWORD });
+    await submit(wrapper);
+
+    const report = await failureText(wrapper);
+    expect(report).toContain(enUS.errors.codes.originNotAllowed);
+    expect(report).toContain(window.location.origin);
+  });
+
+  test.each([
+    ["over plain HTTP", true, enUS.errors.sessionNeedsHttps],
+    ["that refuses every cookie", false, enUS.errors.sessionNeedsCookies],
+  ])("tells a browser %s why it did not keep the session, and what to do", async (_case, acceptsCookies, help) => {
+    vi.spyOn(navigator, "cookieEnabled", "get").mockReturnValue(acceptsCookies);
+    const wrapper = await mountAt(
+      "/sign-in",
+      authRoute(AUTH_ROUTES.signIn, () => HttpResponse.json({ token: "token" })),
+      http.get(`${API_URL}/users/me`, () => errorResponse(401, "unauthenticated")),
+    );
+
+    await fill(wrapper, { email: EMAIL, password: PASSWORD });
+    await submit(wrapper);
+
+    await vi.waitFor(() => {
+      expect(wrapper.find(PAGE_ALERT).exists()).toBe(true);
+    });
+    expect(wrapper.get(PAGE_ALERT).text()).toContain(enUS.errors.sessionNotKept);
+    expect(wrapper.get(PAGE_ALERT).text()).toContain(help);
+    expect(wrapper.vm.$router.currentRoute.value.name).toBe(ROUTE_NAMES.signIn);
+    expect(toastElements()).toHaveLength(0);
+  });
+
   test("reports an unreachable server", async () => {
     server.use(http.post(`${AUTH_URL}${AUTH_ROUTES.signIn}`, () => HttpResponse.error()));
     const wrapper = await mountAt("/sign-in");
@@ -260,6 +295,28 @@ describe("registration modes", () => {
 
     expect(await failureText(wrapper)).toBe(enUS.auth.errors.invalidCode);
     expect(received[0]).toMatchObject({ registrationCode: "the-code" });
+  });
+
+  test("invite: does not blame the code of a page at another address than that of the server", async () => {
+    server.use(
+      serverInfoHandler(serverInfo({ registration: "invite" })),
+      authRoute(AUTH_ROUTES.signUp, () => errorResponse(403, "origin_not_allowed")),
+    );
+    const wrapper = await mountAt("/sign-up");
+    await vi.waitFor(() => {
+      expect(wrapper.find('[name="registrationCode"]').exists()).toBe(true);
+    });
+
+    await fill(wrapper, {
+      name: "Ana",
+      email: EMAIL,
+      password: PASSWORD,
+      passwordConfirmation: PASSWORD,
+      registrationCode: "the-code",
+    });
+    await submit(wrapper);
+
+    expect(await failureText(wrapper)).toContain(enUS.errors.codes.originNotAllowed);
   });
 
   test("unknown mode: offers the code and sends it, so that an invitation instance gets it", async () => {

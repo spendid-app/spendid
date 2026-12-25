@@ -144,6 +144,16 @@ export type ServerAuth = {
   readonly writeAccount: AccountWriter;
 };
 
+/**
+ * Whether the browsers reach the instance over HTTPS, so that its session cookie can be `Secure`.
+ *
+ * A browser drops a `Secure` cookie received over plain HTTP, except on localhost: nobody could sign in on a private
+ * network.
+ */
+function isServedOverHttps(baseUrl: string): boolean {
+  return new URL(baseUrl).protocol === "https:";
+}
+
 function writeAuthLog(logger: ScopedLogger, level: string, message: string, args: readonly unknown[]): void {
   const sentence = message.endsWith(".") ? message : `${message}.`;
 
@@ -282,9 +292,9 @@ function emailOptions(mailer: Mailer | undefined): Pick<BetterAuthOptions, "emai
 /**
  * Creates the better-auth instance of the server, on the server's own Kysely instance.
  *
- * Accounts sign up and sign in with an e-mail and a password. The web gets a `Secure`, `HttpOnly`, `SameSite=Lax`
- * session cookie, the mobile app the same session as a bearer token (`set-auth-token` header). Each sign-in opens a
- * session of its own; changing the password always revokes the other sessions, and a password reset revokes all of
+ * Accounts sign up and sign in with an e-mail and a password. The web gets an `HttpOnly`, `SameSite=Lax` session
+ * cookie, `Secure` when the instance is served over HTTPS, the mobile app the same session as a bearer token
+ * (`set-auth-token` header). Each sign-in opens a session of its own; changing the password always revokes the other sessions, and a password reset revokes all of
  * them. A session lasts {@link SESSION_LIFETIME_DAYS} days, extended each day it is used; each one that better-auth
  * deletes is told to `onSessionEnd`. A sign-up must pass the registration policy, and a sign-in cancels a pending
  * deletion of the account.
@@ -332,7 +342,7 @@ export function createAuth(
     plugins: [bearer({ requireSignature: true })],
     advanced: {
       ...AUTH_SCHEMA_OPTIONS.advanced,
-      useSecureCookies: true,
+      useSecureCookies: isServedOverHttps(settings.baseUrl),
       // better-auth skips this check under NODE_ENV=test: the pages that its e-mails open are checked everywhere.
       disableOriginCheck: false,
       ipAddress: settings.trustProxy ? { ipAddressHeaders: [FORWARDED_FOR_HEADER] } : { disableIpTracking: true },

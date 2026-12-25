@@ -2,7 +2,7 @@
   import UAlert from "@nuxt/ui/components/Alert.vue";
   import { computed, watch } from "vue";
   import { useI18n } from "vue-i18n";
-  import { failureMessageKey, type ApiFailure } from "../api/errors";
+  import { failureHelpKey, failureMessageKey, type ApiFailure } from "../api/errors";
   import { useToasts } from "../composables/shell/toasts";
   import { SESSION_LOST_TOAST_ID } from "../config/toasts";
   import { useServerInfo } from "../queries/serverInfo";
@@ -42,6 +42,12 @@
 
     return errors.failure?.kind === "sessionLost" ? null : errors.failure;
   });
+  /** What to do about a failure that its title does not tell. */
+  const help = computed(() => {
+    const key = shown.value === null ? undefined : failureHelpKey(shown.value);
+
+    return key === undefined ? undefined : t(key);
+  });
   const dismissible = computed(() => shown.value !== null && shown.value.kind !== "outdated");
 
   function onOpenChange(open: boolean): void {
@@ -58,6 +64,7 @@
     color="error"
     variant="subtle"
     :title="t(failureMessageKey(shown))"
+    :description="help"
     :close="dismissible"
     class="rounded-none"
     @update:open="onOpenChange"

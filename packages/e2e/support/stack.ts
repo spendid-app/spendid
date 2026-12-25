@@ -20,6 +20,10 @@ const stackSchema = z.object({
     closed: runningServerSchema,
     /** Registration is open and the groups have low limits. */
     limited: runningServerSchema,
+    /** Registration is open, over plain HTTP at the address of a private network. */
+    network: runningServerSchema,
+    /** Registration is open, and the server is set up for HTTPS while its pages open over plain HTTP. */
+    secured: runningServerSchema,
   }),
   /** Folder that holds one file per e-mail received. */
   mailFolder: z.string(),

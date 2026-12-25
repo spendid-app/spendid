@@ -104,12 +104,12 @@ describe.each(DATABASE_KINDS)("profile routes on %s", (kind) => {
     expect(userSchema.parse(await response.json()).displayName).toBe(displayName);
   });
 
-  test("PATCH /v1/users/me from an origin that is not allowed answers 403 forbidden", async () => {
+  test("PATCH /v1/users/me from an origin that is not allowed answers 403 origin_not_allowed", async () => {
     const foreign = await patchProfile({ displayName: "Mallory" }, { origin: FOREIGN_ORIGIN });
     const allowed = await patchProfile({ displayName: "Alice" }, { origin: WEB_ORIGIN });
 
     expect(foreign.status).toBe(403);
-    expect(await errorCode(foreign)).toBe("forbidden");
+    expect(await errorCode(foreign)).toBe("origin_not_allowed");
     expect(allowed.status).toBe(200);
   });
 

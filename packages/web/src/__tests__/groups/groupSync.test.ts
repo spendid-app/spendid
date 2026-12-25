@@ -6,6 +6,7 @@ import { describe, expect, test, vi } from "vitest";
 import { ApiError } from "../../api/errors";
 import { GROUP_LOCK_PREFIX } from "../../config/sync";
 import type { LocalDatabase } from "../../sync/database";
+import { applyChangePages, replaceWithSnapshot } from "../../sync/localCopy";
 import type { LocalChange } from "../../sync/mutations";
 import type { SyncNotice } from "../../sync/notices";
 import { Outbox } from "../../sync/outbox";
@@ -13,7 +14,7 @@ import { readGroupView, type LocalGroupView } from "../../sync/projection";
 import type { SyncOutcome } from "../../sync/synchronize";
 import { writeChange } from "../../sync/write";
 import { API_URL, errorResponse, useMockedApi } from "../support/api";
-import { emptyLocalDatabase, synchronizeCopy } from "../support/localDatabase";
+import { databaseOfOtherTab, emptyLocalDatabase, synchronizeCopy } from "../support/localDatabase";
 import { useBrowserLocks } from "../support/locks";
 import {
   ANN,
@@ -27,6 +28,7 @@ import {
   entryIdOf,
   GROUP,
   participantChange,
+  participantRemoval,
   possibleDuplicate,
   rejected,
   snapshotPage,
@@ -598,6 +600,51 @@ describe("sending the outbox", () => {
 function createChloe(database: LocalDatabase): Promise<string> {
   return writeChange(database, GROUP.id, { type: "participant.upsert", entityId: CHLOE.id, name: "Chloe" });
 }
+
+describe("two tabs that synchronize the group at once, without the Web Locks API", () => {
+  /** Reads what the server answers a tab, for it to write once the other tab is done. */
+  const OLDER_CHANGES = changesPage(4, [participantChange(4, { ...BEN, name: "Benjamin", rev: 2 })]);
+  const NEWER_CHANGES = changesPage(5, [...OLDER_CHANGES.changes, participantRemoval(5, BEN)]);
+
+  test("keeps the later state when the slower tab writes an older catch-up", async () => {
+    const database = await loadedDatabase();
+    const slowerTab = databaseOfOtherTab();
+
+    await applyChangePages(database, GROUP.id, [NEWER_CHANGES], database.generation);
+    await applyChangePages(slowerTab, GROUP.id, [OLDER_CHANGES], slowerTab.generation);
+
+    expect(await participantNames(database)).toEqual(["Ann"]);
+    expect(await database.groups.get(GROUP.id)).toMatchObject({ lastSeq: 5, lastEntryId: entryIdOf(5) });
+  });
+
+  test("drops an acknowledged change that the log already reached when the slower tab is done", async () => {
+    const database = await loadedDatabase();
+    const slowerTab = databaseOfOtherTab();
+    await writeChange(database, GROUP.id, rename(ANN, "Anna"));
+    await applyChangePages(database, GROUP.id, [NEWER_CHANGES], database.generation);
+    await database.outbox.toCollection().modify({ state: "acked", ackedSeq: 5, ackedRev: 2 });
+
+    await applyChangePages(slowerTab, GROUP.id, [OLDER_CHANGES], slowerTab.generation);
+
+    expect(await database.outbox.count()).toBe(0);
+  });
+
+  test("keeps the later state when the slower tab writes the first load it asked for earlier", async () => {
+    const database = await loadedDatabase();
+    const slowerTab = databaseOfOtherTab();
+    await applyChangePages(database, GROUP.id, [NEWER_CHANGES], database.generation);
+
+    const written = await replaceWithSnapshot(
+      slowerTab,
+      [snapshotPage(GROUP, 3, { participants: [ANN, BEN] })],
+      [OLDER_CHANGES],
+      { generation: slowerTab.generation, reload: false },
+    );
+
+    expect(written).toBe(false);
+    expect(await participantNames(database)).toEqual(["Ann"]);
+  });
+});
 
 describe("after a restore of the server", () => {
   test("sends again an acknowledged mutation whose log number another write took", async () => {

@@ -506,7 +506,7 @@ describe.each(DATABASE_KINDS)("group import on %s", (kind) => {
     LARGE_IMPORT_TIMEOUT_MS,
   );
 
-  test("answers 401 unauthenticated without a session, and 403 forbidden from a foreign origin", async () => {
+  test("answers 401 unauthenticated without a session, and 403 origin_not_allowed from a foreign origin", async () => {
     const anonymous = await requestAs(app, "POST", IMPORT_PATH, undefined, {
       export: exported,
       participantId: filled.zoeId,
@@ -518,7 +518,7 @@ describe.each(DATABASE_KINDS)("group import on %s", (kind) => {
     });
 
     expect([anonymous.status, await errorCode(anonymous)]).toEqual([401, "unauthenticated"]);
-    expect([foreign.status, await errorCode(foreign)]).toEqual([403, "forbidden"]);
+    expect([foreign.status, await errorCode(foreign)]).toEqual([403, "origin_not_allowed"]);
   });
 
   describe("rate limit of the imports", () => {

@@ -58,7 +58,7 @@ Après une modification d'un fichier env, recréez le conteneur : `docker compos
 
 ## Derrière un reverse proxy
 
-Confiez le HTTPS à un reverse proxy : les navigateurs ne gardent le cookie de session qu'en HTTPS. Le [guide du reverse proxy](./reverse-proxy) donne une configuration testée pour chacun des trois :
+Confiez le HTTPS à un reverse proxy : en HTTP simple, les mots de passe et le cookie de session passent en clair. Pour n'utiliser l'instance que sur un réseau privé, voyez [accès réseau](./network-access). Le [guide du reverse proxy](./reverse-proxy) donne une configuration testée pour chacun des trois :
 
 | Proxy             | Ce qu'il lui faut pour spendid                                                                                              |
 | ----------------- | --------------------------------------------------------------------------------------------------------------------------- |

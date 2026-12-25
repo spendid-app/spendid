@@ -32,6 +32,7 @@ const SECTIONS: Section[] = [
     pages: [
       { path: "", text: OVERVIEW },
       { path: "installation", text: { en: "Installation", fr: "Installation" } },
+      { path: "network-access", text: { en: "Network access", fr: "Accès réseau" } },
       { path: "operations", text: { en: "Operations", fr: "Exploitation" } },
       { path: "configuration", text: { en: "Configuration", fr: "Configuration" } },
       { path: "reverse-proxy", text: { en: "Reverse proxy", fr: "Reverse proxy" } },

@@ -19,11 +19,12 @@ export const accountMismatchResponse = errorResponse(
 );
 
 export const foreignOriginResponse = errorResponse(
-  "The request comes from an origin that is not allowed (code forbidden).",
+  "The request comes from an origin that is not allowed (code origin_not_allowed).",
 );
 
 export const ownerOnlyResponse = errorResponse(
-  "Only the owner may perform this action, or the request comes from an origin that is not allowed (code forbidden).",
+  "Only the owner may perform this action (code forbidden), or the request comes from an origin that is not allowed " +
+    "(code origin_not_allowed).",
 );
 
 export const groupNotFoundResponse = errorResponse(

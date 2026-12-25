@@ -20,6 +20,7 @@ interface Session {
    *
    * What another account left in the browser is forgotten first; the same account finds the changes it had not sent. A
    * failure to read the account is reported in the alert, and the sign-in page shows: whose changes wait is not known.
+   * Reading it without a session means that the browser refused the cookie, which the alert explains.
    */
   start: () => Promise<void>;
   /**
@@ -67,6 +68,10 @@ function emptyShownData(cache: QueryCache): void {
   }
 }
 
+function isSessionLost(error: unknown): boolean {
+  return error instanceof ApiError && error.failure.kind === "sessionLost";
+}
+
 /** Starts and ends the session, from the authentication screens and the account menu. */
 export function useSession(): Session {
   const router = useRouter();
@@ -109,7 +114,7 @@ export function useSession(): Session {
       const { id } = await readSessionAccount();
       handOver(id);
     } catch (error) {
-      errors.report(error);
+      errors.report(isSessionLost(error) ? new ApiError({ kind: "sessionNotKept" }) : error);
 
       /* The session is open: a sign-up sent again would only find its address taken. */
       if (route.name !== ROUTE_NAMES.signIn) {

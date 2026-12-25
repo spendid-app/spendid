@@ -18,6 +18,7 @@ enum ErrorCodeValue {
   invalidRequest("invalid_request"),
   unauthenticated("unauthenticated"),
   forbidden("forbidden"),
+  originNotAllowed("origin_not_allowed"),
   notFound("not_found"),
   payloadTooLarge("payload_too_large"),
   rateLimited("rate_limited"),
@@ -46,6 +47,7 @@ sealed class ErrorCode {
   static const invalidRequest = ErrorCodeKnown(ErrorCodeValue.invalidRequest);
   static const unauthenticated = ErrorCodeKnown(ErrorCodeValue.unauthenticated);
   static const forbidden = ErrorCodeKnown(ErrorCodeValue.forbidden);
+  static const originNotAllowed = ErrorCodeKnown(ErrorCodeValue.originNotAllowed);
   static const notFound = ErrorCodeKnown(ErrorCodeValue.notFound);
   static const payloadTooLarge = ErrorCodeKnown(ErrorCodeValue.payloadTooLarge);
   static const rateLimited = ErrorCodeKnown(ErrorCodeValue.rateLimited);

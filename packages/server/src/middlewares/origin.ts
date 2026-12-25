@@ -12,7 +12,7 @@ const SAFE_METHODS: ReadonlySet<string> = new Set(["GET", "HEAD", "OPTIONS"]);
  * app and API tools send it with a bearer token.
  *
  * @param allowedOrigins - Origins of the instance and of its web clients, such as `https://spendid.example.com`.
- * @returns The middleware, which throws `forbidden` for a refused write.
+ * @returns The middleware, which throws `origin_not_allowed` for a refused write.
  */
 export function rejectForeignOrigins(allowedOrigins: readonly string[]): MiddlewareHandler {
   const allowed: ReadonlySet<string> = new Set(allowedOrigins);
@@ -23,7 +23,7 @@ export function rejectForeignOrigins(allowedOrigins: readonly string[]): Middlew
       const refused = origin === undefined ? c.req.header("cookie") !== undefined : !allowed.has(origin);
 
       if (refused) {
-        throw new ApiError("forbidden", "Writes are only accepted from the origins of this instance.");
+        throw new ApiError("origin_not_allowed", "Writes are only accepted from the origins of this instance.");
       }
     }
 
