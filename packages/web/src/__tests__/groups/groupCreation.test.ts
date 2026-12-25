@@ -1,3 +1,4 @@
+import { useMutationCache } from "@pinia/colada";
 import {
   schemas,
   type Change,
@@ -13,11 +14,18 @@ import { describe, expect, test, vi } from "vitest";
 import TooltipButton from "../../components/TooltipButton.vue";
 import enUS from "../../locales/en-US.json";
 import { ROUTE_NAMES } from "../../router/names";
+import { ACCOUNT_HEADER } from "../../config/api";
+import { useApiErrorStore } from "../../stores/apiErrors";
+import { AccountChangedError } from "../../sync/accountChange";
+import type { LocalDatabase } from "../../sync/database";
 import { API_URL, errorResponse, useMockedApi } from "../support/api";
+import { ANA_USER, BEN_USER } from "../support/expenses";
+import { emptyLocalDatabase } from "../support/localDatabase";
 import { typeThenPress } from "../support/press";
 import {
   ITALY,
   mountShellAt,
+  PROFILE,
   setWindowWidth,
   shellHandlers,
   untilGroupShown,
@@ -184,10 +192,10 @@ function groupServer(received: Received, failures: FirstFailures = {}): HttpHand
   ];
 }
 
-async function mountForm(handlers: HttpHandler[]): Promise<VueWrapper> {
+async function mountForm(handlers: HttpHandler[], database?: LocalDatabase): Promise<VueWrapper> {
   setWindowWidth(WIDTHS.large);
   server.use(...handlers, ...shellHandlers());
-  const { wrapper } = await mountShellAt("/groups/new");
+  const { wrapper } = await mountShellAt("/groups/new", undefined, database);
   await vi.waitFor(() => {
     expect(screen().get<HTMLInputElement>('input[name="participants.0.name"]').element.value).toBe("Ana");
   });
@@ -741,5 +749,102 @@ describe("creating a group", () => {
     await untilGroupOpens(wrapper, received.creations[0]?.id ?? "");
     await untilParticipantsSent(received, 2);
     expect(new Set(sentParticipants(received).map(({ id }) => id)).size).toBe(2);
+  });
+});
+
+/** Has the page follow the account that signed in in another tab. */
+async function followBen(wrapper: VueWrapper, database: LocalDatabase): Promise<void> {
+  server.use(http.get(`${API_URL}/users/me`, () => HttpResponse.json({ ...PROFILE, id: BEN_USER })));
+  useApiErrorStore(wrapper.vm.$pinia).report(new AccountChangedError());
+  await vi.waitFor(() => {
+    expect(database.accountId).toBe(BEN_USER);
+  });
+}
+
+/** Refuses the change of the participant of the creator, and gives the account that each request names. */
+function refuseLinks(method: "put" | "delete"): (string | null)[] {
+  const named: (string | null)[] = [];
+  server.use(
+    http[method](`${API_URL}/groups/:groupId/members/me/participant`, ({ request }) => {
+      named.push(request.headers.get(ACCOUNT_HEADER));
+
+      return errorResponse(412, "account_mismatch");
+    }),
+  );
+
+  return named;
+}
+
+describe("a page that goes to another account while it creates a group", () => {
+  test("reports no failure to the new account, which cannot read the group", async () => {
+    const database = emptyLocalDatabase();
+    const received: Received = { creations: [], batches: [] };
+    const wrapper = await mountForm(groupServer(received), database);
+    server.use(
+      http.post(`${API_URL}/groups`, async () => {
+        await followBen(wrapper, database);
+
+        return undefined;
+      }),
+      http.get(`${API_URL}/groups/:groupId/snapshot`, () => errorResponse(404, "not_found")),
+    );
+    await screen().get('input[name="title"]').setValue("Lisbon");
+
+    await submit();
+
+    await vi.waitFor(() => {
+      expect(received.creations).toHaveLength(1);
+      expect(database.accountId).toBe(BEN_USER);
+      const creations = useMutationCache(wrapper.vm.$pinia).getEntries();
+      expect(creations.map(({ asyncStatus }) => asyncStatus.value)).toEqual(["idle"]);
+    });
+    expect(wrapper.find('[role="alert"]').exists()).toBe(false);
+  });
+
+  test("unlinks the creator from their participant in the name of the previous account", async () => {
+    const database = emptyLocalDatabase();
+    const wrapper = await mountForm(groupServer({ creations: [], batches: [] }, { response: true }), database);
+    await screen().get('input[name="title"]').setValue("Lisbon");
+    await submit();
+    await untilAlertShows();
+    const named = refuseLinks("delete");
+    server.use(
+      http.post(`${API_URL}/groups`, async () => {
+        await followBen(wrapper, database);
+
+        return undefined;
+      }),
+    );
+    await screen().get('[data-test="me"]').trigger("click");
+
+    await submit();
+
+    await vi.waitFor(() => {
+      expect(named).toEqual([ANA_USER]);
+    });
+  });
+
+  test("links the creator to their participant in the name of the previous account", async () => {
+    const database = emptyLocalDatabase();
+    const wrapper = await mountForm(groupServer({ creations: [], batches: [] }, { response: true }), database);
+    await screen().get('input[name="title"]').setValue("Lisbon");
+    await screen().get('[data-test="me"]').trigger("click");
+    await submit();
+    await untilAlertShows();
+    const named = refuseLinks("put");
+    server.use(
+      http.post(`${API_URL}/groups/:groupId/mutations`, async () => {
+        await followBen(wrapper, database);
+
+        return undefined;
+      }),
+    );
+    await screen().get('[data-test="select-me"]').trigger("click");
+
+    await submit();
+
+    await vi.waitFor(() => {
+      expect(named).toEqual([ANA_USER]);
+    });
   });
 });

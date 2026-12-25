@@ -28,5 +28,11 @@ export async function synchronizeCopy(
   groupId: string,
   report: NoticeReporter = () => undefined,
 ): Promise<SyncOutcome> {
-  return await synchronizeGroup({ database, groupId, report, confirmAccount: async () => undefined });
+  return await synchronizeGroup({
+    database,
+    groupId,
+    accountId: undefined,
+    report,
+    confirmAccount: async () => undefined,
+  });
 }

@@ -77,11 +77,12 @@ export function useLocalGroup(groupId: MaybeRefOrGetter<string>): ComputedRef<Lo
  * @returns The query, whose data says whether the copy is current or the group is gone.
  */
 export function useGroupSync(groupId: MaybeRefOrGetter<string>): UseQueryReturn<SyncOutcome> {
+  const database = useLocalDatabase();
   const synchronizeCopy = useGroupSynchronizer();
   const cache = useQueryCache();
 
   async function synchronize(id: string): Promise<SyncOutcome> {
-    const outcome = await synchronizeCopy(id);
+    const outcome = await synchronizeCopy(id, database.accountId);
 
     if (outcome === "gone") {
       void invalidateGroupList(cache).catch(() => undefined);

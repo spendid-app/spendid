@@ -61,6 +61,7 @@ bool _matches77(Object? value) =>
       "already_member",
       "ownership_transfer_required",
       "group_deleted",
+      "account_mismatch",
       "client_too_old",
       "invalid_request",
       "unauthenticated",

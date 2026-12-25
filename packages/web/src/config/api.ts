@@ -4,6 +4,12 @@ export const API_BASE_PATH = "/v1";
 /** Path under which the server serves its authentication routes, which the development server forwards too. */
 export const AUTH_BASE_PATH = "/auth";
 
+/** Path, under the versioned API, of the profile of the account that the session belongs to. */
+export const PROFILE_PATH = "/users/me";
+
+/** Header that names the account a request is meant for; the server refuses it when the session is another one's. */
+export const ACCOUNT_HEADER = "x-spendid-account";
+
 /** Server that the development server forwards the API to, unless `SPENDID_API_URL` names another one. */
 export const DEFAULT_DEV_API_URL = "http://localhost:3000";
 

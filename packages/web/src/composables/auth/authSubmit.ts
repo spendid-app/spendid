@@ -1,6 +1,7 @@
 import type { FormSubmitEvent } from "@nuxt/ui";
 import { shallowRef, type Ref } from "vue";
 import { AuthError, type AuthFailure } from "../../api/auth";
+import { AccountChangedError } from "../../sync/accountChange";
 
 /** State of a form of the authentication screens. */
 interface AuthSubmit<T> {
@@ -19,7 +20,8 @@ interface AuthSubmit<T> {
  *
  * Only a failure of the request is shown in the form. What the page does once it succeeded runs after, outside: a
  * failure there, once the server has opened a session for instance, is not an authentication failure, and the
- * application reports it as any other error.
+ * application reports it as any other error. A request refused because the session belongs to another account shows
+ * none either: the page goes to that account.
  *
  * @param request - The request, with the values that the schema of the form parsed.
  * @param onSuccess - What the page does with the answer, once the request succeeded.
@@ -43,7 +45,9 @@ export function useAuthSubmit<T, R>(
     try {
       answer = await request(event.data);
     } catch (error) {
-      failure.value = error instanceof AuthError ? error.failure : "unexpected";
+      if (!(error instanceof AccountChangedError)) {
+        failure.value = error instanceof AuthError ? error.failure : "unexpected";
+      }
 
       return;
     } finally {

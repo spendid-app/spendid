@@ -3,6 +3,7 @@ import type { OpenAPIHono, RouteConfig } from "@hono/zod-openapi";
 import type { Context } from "hono";
 import { matchedRoutes } from "hono/route";
 import {
+  accountMismatchResponse,
   clientTooOldResponse,
   foreignOriginResponse,
   groupDeletedResponse,
@@ -91,6 +92,7 @@ function policyResponses(policy: RoutePolicy, config: RouteConfig): RouteRespons
 
   if (policy.access !== "public") {
     responses[401] = unauthenticatedResponse;
+    responses[412] = accountMismatchResponse;
   }
 
   if (policy.access === "owner") {
@@ -124,7 +126,7 @@ function policyResponses(policy: RoutePolicy, config: RouteConfig): RouteRespons
 /**
  * Declares an API route with its policy.
  *
- * The 401, 403, 404, 410, 413, 426 and 429 responses that the policy implies are added to the route: it declares in
+ * The 401, 403, 404, 410, 412, 413, 426 and 429 responses that the policy implies are added to the route: it declares in
  * `responses` only its success, its own errors and those that differ from the derived ones, which replace them.
  *
  * @param policy - What the route requires of a request.

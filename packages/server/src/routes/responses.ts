@@ -14,6 +14,10 @@ export function errorResponse(description: string): ErrorResponse {
 
 export const unauthenticatedResponse = errorResponse("No valid session or token (code unauthenticated).");
 
+export const accountMismatchResponse = errorResponse(
+  "The account named in x-spendid-account is not that of the session (code account_mismatch).",
+);
+
 export const foreignOriginResponse = errorResponse(
   "The request comes from an origin that is not allowed (code forbidden).",
 );

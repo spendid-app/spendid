@@ -778,7 +778,7 @@ describe("deletion of the account", () => {
   test("leads to the sign-in page, which says how to cancel it, and forgets the local copy", async () => {
     const requests = serveDeletion();
     const database = emptyLocalDatabase();
-    const clear = vi.spyOn(database, "clearAll");
+    await database.groups.put({ id: ITALY.id, group: ITALY, lastSeq: 0, lastEntryId: null });
     const { wrapper, router } = await openAccount(PROFILE, WIDTHS.large, database);
 
     await press("delete-account");
@@ -787,7 +787,9 @@ describe("deletion of the account", () => {
     await vi.waitFor(() => {
       expect(router.currentRoute.value.name).toBe(ROUTE_NAMES.signIn);
       expect(wrapper.find('[data-test="deletion-requested"]').exists()).toBe(true);
-      expect(clear).toHaveBeenCalledOnce();
+    });
+    await vi.waitFor(async () => {
+      expect(await database.groups.count()).toBe(0);
     });
     expect(requests.count).toBe(1);
   });

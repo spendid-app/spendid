@@ -17,13 +17,6 @@ interface AccountConfirmation {
    * @throws {AccountChangedError} The session belongs to another account.
    */
   requireAccount: (accountId: string | undefined) => Promise<void>;
-  /**
-   * Sends a request for an account, unless the session belongs to another one: no tab signs in until the answer.
-   *
-   * @param accountId - The account that the page showed when the user acted, `undefined` when it showed none yet.
-   * @throws {AccountChangedError} The session belongs to another account; nothing was sent.
-   */
-  requestAs: <T>(accountId: string | undefined, request: () => Promise<T>) => Promise<T>;
 }
 
 /** Gives the one way the application learns the account of the session and forgets the data of the others. */
@@ -50,11 +43,5 @@ export function useAccountConfirmation(): AccountConfirmation {
   return {
     readSessionAccount: async () => await withSessionLock("shared", confirmAccount),
     requireAccount,
-    requestAs: async (accountId, request) =>
-      await withSessionLock("shared", async () => {
-        await requireAccount(accountId);
-
-        return await request();
-      }),
   };
 }

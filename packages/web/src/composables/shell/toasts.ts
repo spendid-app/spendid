@@ -26,6 +26,8 @@ interface Toasts {
   showToast: (toast: AppToast) => void;
   /** Takes away the toast of an identifier, if it is still on the screen. */
   dismissToast: (id: string) => void;
+  /** Takes away every toast, for a page that another account gets: they name its groups and act on them. */
+  clearToasts: () => void;
 }
 
 /**
@@ -56,5 +58,5 @@ export function useToasts(): Toasts {
     toast.remove(id);
   }
 
-  return { showToast, dismissToast };
+  return { showToast, dismissToast, clearToasts: toast.clear };
 }

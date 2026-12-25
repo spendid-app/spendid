@@ -386,6 +386,7 @@
       "alreadyMember": "You are already a member of this group.",
       "ownershipTransferRequired": "Transfer the ownership of the group before leaving it.",
       "groupDeleted": "This group has been deleted.",
+      "accountMismatch": "Another account is now signed in in this browser.",
       "invalidRequest": "The request was not valid.",
       "forbidden": "You are not allowed to do this.",
       "notFound": "This item cannot be found.",

@@ -510,6 +510,7 @@
           "already_member",
           "ownership_transfer_required",
           "group_deleted",
+          "account_mismatch",
           "client_too_old",
           "invalid_request",
           "unauthenticated",
@@ -519,7 +520,7 @@
           "rate_limited",
           "internal_error"
         ],
-        "description": "Stable business code. HTTP errors (ErrorBody), with their HTTP status: name_taken (409), limit_reached (409), participant_taken (409), already_member (409), ownership_transfer_required (409), group_deleted (410), client_too_old (426), invalid_request (400), unauthenticated (401), forbidden (403), not_found (404), payload_too_large (413), rate_limited (429), internal_error (500). Mutation results (MutationResult), with their status: name_taken (rejected), invalid_reference (rejected), possible_duplicate (conflict), limit_reached (rejected), currency_mismatch (rejected), currency_locked (rejected), participant_in_use (rejected), invalid_mutation (rejected)."
+        "description": "Stable business code. HTTP errors (ErrorBody), with their HTTP status: name_taken (409), limit_reached (409), participant_taken (409), already_member (409), ownership_transfer_required (409), group_deleted (410), account_mismatch (412), client_too_old (426), invalid_request (400), unauthenticated (401), forbidden (403), not_found (404), payload_too_large (413), rate_limited (429), internal_error (500). Mutation results (MutationResult), with their status: name_taken (rejected), invalid_reference (rejected), possible_duplicate (conflict), limit_reached (rejected), currency_mismatch (rejected), currency_locked (rejected), participant_in_use (rejected), invalid_mutation (rejected)."
       },
       "User": {
         "type": "object",
@@ -2679,6 +2680,16 @@
                 }
               }
             }
+          },
+          "412": {
+            "description": "The account named in x-spendid-account is not that of the session (code account_mismatch).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
           }
         }
       },
@@ -2740,6 +2751,16 @@
               }
             }
           },
+          "412": {
+            "description": "The account named in x-spendid-account is not that of the session (code account_mismatch).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
           "413": {
             "description": "The body is larger than 1048576 bytes (code payload_too_large).",
             "content": {
@@ -2782,6 +2803,16 @@
                 }
               }
             }
+          },
+          "412": {
+            "description": "The account named in x-spendid-account is not that of the session (code account_mismatch).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
           }
         }
       }
@@ -2807,6 +2838,16 @@
           },
           "401": {
             "description": "No valid session or token (code unauthenticated).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "412": {
+            "description": "The account named in x-spendid-account is not that of the session (code account_mismatch).",
             "content": {
               "application/json": {
                 "schema": {
@@ -2891,6 +2932,16 @@
                 }
               }
             }
+          },
+          "412": {
+            "description": "The account named in x-spendid-account is not that of the session (code account_mismatch).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
           }
         }
       }
@@ -2963,6 +3014,16 @@
               }
             }
           },
+          "412": {
+            "description": "The account named in x-spendid-account is not that of the session (code account_mismatch).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
           "413": {
             "description": "Larger than 5242880 bytes (code payload_too_large).",
             "content": {
@@ -3008,6 +3069,16 @@
           },
           "403": {
             "description": "The request comes from an origin that is not allowed (code forbidden).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "412": {
+            "description": "The account named in x-spendid-account is not that of the session (code account_mismatch).",
             "content": {
               "application/json": {
                 "schema": {
@@ -3080,6 +3151,16 @@
               }
             }
           },
+          "412": {
+            "description": "The account named in x-spendid-account is not that of the session (code account_mismatch).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
           "426": {
             "description": "The version in x-spendid-client is older than the minimum the server supports (code client_too_old).",
             "content": {
@@ -3142,6 +3223,16 @@
           },
           "403": {
             "description": "The request comes from an origin that is not allowed (code forbidden).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "412": {
+            "description": "The account named in x-spendid-account is not that of the session (code account_mismatch).",
             "content": {
               "application/json": {
                 "schema": {
@@ -3242,6 +3333,16 @@
               }
             }
           },
+          "412": {
+            "description": "The account named in x-spendid-account is not that of the session (code account_mismatch).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
           "413": {
             "description": "The body is larger than the largest export of a group within the limits of the instance (code payload_too_large).",
             "content": {
@@ -3323,6 +3424,16 @@
                 }
               }
             }
+          },
+          "412": {
+            "description": "The account named in x-spendid-account is not that of the session (code account_mismatch).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
           }
         }
       },
@@ -3380,6 +3491,16 @@
           },
           "410": {
             "description": "The group was deleted; only its former members learn it (code group_deleted).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "412": {
+            "description": "The account named in x-spendid-account is not that of the session (code account_mismatch).",
             "content": {
               "application/json": {
                 "schema": {
@@ -3460,6 +3581,16 @@
                 }
               }
             }
+          },
+          "412": {
+            "description": "The account named in x-spendid-account is not that of the session (code account_mismatch).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
           }
         }
       }
@@ -3519,6 +3650,16 @@
           },
           "410": {
             "description": "The group was deleted; only its former members learn it (code group_deleted).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "412": {
+            "description": "The account named in x-spendid-account is not that of the session (code account_mismatch).",
             "content": {
               "application/json": {
                 "schema": {
@@ -3595,6 +3736,16 @@
           },
           "410": {
             "description": "The group was deleted; only its former members learn it (code group_deleted).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "412": {
+            "description": "The account named in x-spendid-account is not that of the session (code account_mismatch).",
             "content": {
               "application/json": {
                 "schema": {
@@ -3699,6 +3850,16 @@
               }
             }
           },
+          "412": {
+            "description": "The account named in x-spendid-account is not that of the session (code account_mismatch).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
           "413": {
             "description": "The body is larger than 1048576 bytes (code payload_too_large).",
             "content": {
@@ -3765,6 +3926,16 @@
           },
           "410": {
             "description": "The group was deleted; only its former members learn it (code group_deleted).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "412": {
+            "description": "The account named in x-spendid-account is not that of the session (code account_mismatch).",
             "content": {
               "application/json": {
                 "schema": {
@@ -3857,6 +4028,16 @@
                 }
               }
             }
+          },
+          "412": {
+            "description": "The account named in x-spendid-account is not that of the session (code account_mismatch).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
           }
         }
       }
@@ -3936,6 +4117,16 @@
           },
           "410": {
             "description": "The group was deleted; only its former members learn it (code group_deleted).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "412": {
+            "description": "The account named in x-spendid-account is not that of the session (code account_mismatch).",
             "content": {
               "application/json": {
                 "schema": {
@@ -4038,6 +4229,16 @@
                 }
               }
             }
+          },
+          "412": {
+            "description": "The account named in x-spendid-account is not that of the session (code account_mismatch).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
           }
         }
       }
@@ -4104,6 +4305,16 @@
                 }
               }
             }
+          },
+          "412": {
+            "description": "The account named in x-spendid-account is not that of the session (code account_mismatch).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
           }
         }
       },
@@ -4161,6 +4372,16 @@
           },
           "410": {
             "description": "The group was deleted; only its former members learn it (code group_deleted).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "412": {
+            "description": "The account named in x-spendid-account is not that of the session (code account_mismatch).",
             "content": {
               "application/json": {
                 "schema": {
@@ -4234,6 +4455,16 @@
                 }
               }
             }
+          },
+          "412": {
+            "description": "The account named in x-spendid-account is not that of the session (code account_mismatch).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
           }
         }
       }
@@ -4300,6 +4531,16 @@
                 }
               }
             }
+          },
+          "412": {
+            "description": "The account named in x-spendid-account is not that of the session (code account_mismatch).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
           }
         }
       }
@@ -4356,6 +4597,16 @@
           },
           "410": {
             "description": "The group was deleted; only its former members learn it (code group_deleted).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "412": {
+            "description": "The account named in x-spendid-account is not that of the session (code account_mismatch).",
             "content": {
               "application/json": {
                 "schema": {
@@ -4459,6 +4710,16 @@
           },
           "410": {
             "description": "The group was deleted; only its former members learn it (code group_deleted).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "412": {
+            "description": "The account named in x-spendid-account is not that of the session (code account_mismatch).",
             "content": {
               "application/json": {
                 "schema": {
@@ -4580,6 +4841,16 @@
               }
             }
           },
+          "412": {
+            "description": "The account named in x-spendid-account is not that of the session (code account_mismatch).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
           "426": {
             "description": "The version in x-spendid-client is older than the minimum the server supports (code client_too_old).",
             "content": {
@@ -4646,6 +4917,16 @@
           },
           "401": {
             "description": "No valid session or token (code unauthenticated).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "412": {
+            "description": "The account named in x-spendid-account is not that of the session (code account_mismatch).",
             "content": {
               "application/json": {
                 "schema": {
@@ -4757,6 +5038,16 @@
               }
             }
           },
+          "412": {
+            "description": "The account named in x-spendid-account is not that of the session (code account_mismatch).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
           "426": {
             "description": "The version in x-spendid-client is older than the minimum the server supports (code client_too_old).",
             "content": {
@@ -4822,6 +5113,16 @@
           },
           "410": {
             "description": "The group was deleted; only its former members learn it (code group_deleted).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "412": {
+            "description": "The account named in x-spendid-account is not that of the session (code account_mismatch).",
             "content": {
               "application/json": {
                 "schema": {
@@ -4903,6 +5204,16 @@
               }
             }
           },
+          "412": {
+            "description": "The account named in x-spendid-account is not that of the session (code account_mismatch).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
           "429": {
             "description": "Too many requests from this account or address; retry after the delay of retry-after (code rate_limited).",
             "content": {
@@ -4940,6 +5251,16 @@
           },
           "401": {
             "description": "No valid session or token (code unauthenticated).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "412": {
+            "description": "The account named in x-spendid-account is not that of the session (code account_mismatch).",
             "content": {
               "application/json": {
                 "schema": {
@@ -5010,6 +5331,16 @@
           },
           "409": {
             "description": "The account already has the maximum number of payment methods (code limit_reached).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "412": {
+            "description": "The account named in x-spendid-account is not that of the session (code account_mismatch).",
             "content": {
               "application/json": {
                 "schema": {
@@ -5111,6 +5442,16 @@
               }
             }
           },
+          "412": {
+            "description": "The account named in x-spendid-account is not that of the session (code account_mismatch).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
           "413": {
             "description": "The body is larger than 1048576 bytes (code payload_too_large).",
             "content": {
@@ -5166,6 +5507,16 @@
           },
           "404": {
             "description": "The account has no payment method with this identifier (code not_found).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "412": {
+            "description": "The account named in x-spendid-account is not that of the session (code account_mismatch).",
             "content": {
               "application/json": {
                 "schema": {
@@ -5230,6 +5581,16 @@
           },
           "401": {
             "description": "No valid session or token (code unauthenticated).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "412": {
+            "description": "The account named in x-spendid-account is not that of the session (code account_mismatch).",
             "content": {
               "application/json": {
                 "schema": {
@@ -5305,6 +5666,16 @@
           },
           "410": {
             "description": "The group was deleted; only its former members learn it (code group_deleted).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "412": {
+            "description": "The account named in x-spendid-account is not that of the session (code account_mismatch).",
             "content": {
               "application/json": {
                 "schema": {
@@ -5425,6 +5796,16 @@
           },
           "410": {
             "description": "The group was deleted; only its former members learn it (code group_deleted).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "412": {
+            "description": "The account named in x-spendid-account is not that of the session (code account_mismatch).",
             "content": {
               "application/json": {
                 "schema": {
@@ -5574,6 +5955,16 @@
               }
             }
           },
+          "412": {
+            "description": "The account named in x-spendid-account is not that of the session (code account_mismatch).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
           "413": {
             "description": "Larger than the photo limit of the instance, LIMIT_PHOTO_MB (code payload_too_large).",
             "content": {
@@ -5668,6 +6059,16 @@
           },
           "410": {
             "description": "The group was deleted; only its former members learn it (code group_deleted).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "412": {
+            "description": "The account named in x-spendid-account is not that of the session (code account_mismatch).",
             "content": {
               "application/json": {
                 "schema": {
@@ -5782,6 +6183,16 @@
                 }
               }
             }
+          },
+          "412": {
+            "description": "The account named in x-spendid-account is not that of the session (code account_mismatch).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
           }
         }
       },
@@ -5873,6 +6284,16 @@
                 }
               }
             }
+          },
+          "412": {
+            "description": "The account named in x-spendid-account is not that of the session (code account_mismatch).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
           }
         }
       }
@@ -5918,6 +6339,16 @@
           },
           "404": {
             "description": "Unknown or revoked link, or the group was deleted (code not_found).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "412": {
+            "description": "The account named in x-spendid-account is not that of the session (code account_mismatch).",
             "content": {
               "application/json": {
                 "schema": {
@@ -6018,6 +6449,16 @@
               }
             }
           },
+          "412": {
+            "description": "The account named in x-spendid-account is not that of the session (code account_mismatch).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
           "413": {
             "description": "The body is larger than 1048576 bytes (code payload_too_large).",
             "content": {
@@ -6062,6 +6503,16 @@
           },
           "401": {
             "description": "No valid session or token (code unauthenticated).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "412": {
+            "description": "The account named in x-spendid-account is not that of the session (code account_mismatch).",
             "content": {
               "application/json": {
                 "schema": {
@@ -6305,6 +6756,16 @@
                 }
               }
             }
+          },
+          "412": {
+            "description": "The account named in x-spendid-account is not that of the session (code account_mismatch).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
           }
         }
       }
@@ -6530,6 +6991,16 @@
               }
             }
           },
+          "412": {
+            "description": "The account named in x-spendid-account is not that of the session (code account_mismatch).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
           "413": {
             "description": "The body is larger than 1048576 bytes (code payload_too_large).",
             "content": {
@@ -6737,6 +7208,16 @@
               }
             }
           },
+          "412": {
+            "description": "The account named in x-spendid-account is not that of the session (code account_mismatch).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
           "413": {
             "description": "The body is larger than 1048576 bytes (code payload_too_large).",
             "content": {
@@ -6787,6 +7268,16 @@
           },
           "403": {
             "description": "The request comes from an origin that is not allowed (code forbidden).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "412": {
+            "description": "The account named in x-spendid-account is not that of the session (code account_mismatch).",
             "content": {
               "application/json": {
                 "schema": {

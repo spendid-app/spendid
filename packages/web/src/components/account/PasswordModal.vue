@@ -10,6 +10,7 @@
   import { useToasts } from "../../composables/shell/toasts";
   import { appIcons } from "../../config/icons";
   import { useApiErrorHandler } from "../../plugins/data";
+  import { AccountChangedError } from "../../sync/accountChange";
   import AuthFailureAlert from "../auth/AuthFailureAlert.vue";
   import PasswordInput from "../auth/PasswordInput.vue";
   import { passwordChangeSchema, type PasswordChangeForm, type PasswordChangeValues } from "../auth/schemas";
@@ -28,13 +29,15 @@
 
   const handleApiError = useApiErrorHandler();
 
-  /* A session that the server ended leads to the sign-in page, as for any other request. */
+  /* A session that the server ended, or that another account opened, moves the page as for any other request. */
   async function change({ currentPassword, newPassword }: PasswordChangeValues): Promise<void> {
     try {
       await changePassword({ currentPassword, newPassword });
     } catch (error) {
       if (error instanceof AuthError && error.failure === "sessionLost") {
         await handleApiError(new ApiError(apiFailureOf(error.failure)));
+      } else if (error instanceof AccountChangedError) {
+        await handleApiError(error);
       }
 
       throw error;

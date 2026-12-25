@@ -15,7 +15,9 @@ import {
 } from "@spendid/client";
 import { GATEWAY_STATUSES } from "../config/api";
 import type { SignUpMode } from "../queries/serverInfo";
+import { AccountChangedError } from "../sync/accountChange";
 import { withSessionLock } from "../sync/lock";
+import { accountHeaders, shownAccountId } from "./account";
 import { ApiError, isNetworkFailure, type ApiFailure } from "./errors";
 
 /** Why a request to the authentication routes failed, as the screens of the account report it. */
@@ -127,11 +129,16 @@ function failureOf(error: unknown, response: Response | undefined): AuthFailure 
 /**
  * Client of the authentication routes, which the server serves at its root rather than under the versioned API.
  *
- * Requests carry the session cookie and are sent once, and every failure is thrown as an {@link AuthError}.
+ * Requests carry the session cookie and are sent once. Every failure is thrown as an {@link AuthError}, or as an
+ * {@link AccountChangedError} when the session belongs to another account than the one the request names.
  */
 const authClient = createClient(createConfig({ credentials: "include", retry: 0, throwOnError: true }));
 
-authClient.interceptors.error.use(function toAuthError(error, response): AuthError {
+authClient.interceptors.error.use(function toAuthError(error, response): Error {
+  if (codeOf(error) === "account_mismatch") {
+    return new AccountChangedError();
+  }
+
   return error instanceof AuthError ? error : new AuthError(failureOf(error, response));
 });
 
@@ -182,9 +189,15 @@ export async function signUp(request: SignUp): Promise<SignUpOutcome> {
   return typeof data?.token === "string" ? "signedIn" : "confirmEmail";
 }
 
-/** Ends the session of this browser. */
-export async function signOut(): Promise<void> {
-  await signOutCall(authOptions());
+/**
+ * Ends the session of this browser; it succeeds when there is none any more.
+ *
+ * @param accountId - The account to sign out, `undefined` when the page showed none yet: the session then ends whoever
+ *   it belongs to.
+ * @throws {AccountChangedError} The session belongs to another account, which stays signed in.
+ */
+export async function signOut(accountId: string | undefined): Promise<void> {
+  await signOutCall({ ...authOptions(), headers: accountHeaders(accountId) });
 }
 
 /**
@@ -202,9 +215,13 @@ export async function resetPassword(request: PasswordReset): Promise<void> {
   await resetPasswordCall({ ...authOptions(), body: request });
 }
 
-/** Changes the password of the signed-in account; every other session of the account ends. */
+/**
+ * Changes the password of the account that the page shows; every other session of the account ends.
+ *
+ * @throws {AccountChangedError} The session belongs to another account, whose password stays.
+ */
 export async function changePassword(request: PasswordChange): Promise<void> {
-  await changePasswordCall({ ...authOptions(), body: request });
+  await changePasswordCall({ ...authOptions(), headers: accountHeaders(shownAccountId()), body: request });
 }
 
 /** The failure of the API that an authentication failure amounts to, for the alert of the application. */

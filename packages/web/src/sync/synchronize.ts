@@ -7,22 +7,21 @@ import { isDeletion, targetOf, type LocalChange } from "./mutations";
 import { detailOf } from "./refusalDetail";
 import type { NoticeReporter, RefusalNotice, SyncNotice } from "./notices";
 import { Outbox, type RefusedMutation } from "./outbox";
-import { isGroupGone, readChangesFrom, readSnapshotFrom, sendBatch } from "./remote";
+import { isGroupGone, readChangesFrom, readSnapshotFrom, sendBatch, type GroupTarget } from "./remote";
 import { withGroupLock, withSessionLock } from "./lock";
 
 /** What a synchronization of a group ended with: the copy is current, or the group is gone for the account. */
 export type SyncOutcome = "current" | "gone";
 
 /** What a synchronization works on. */
-export interface SyncContext {
+export interface SyncContext extends GroupTarget {
   readonly database: LocalDatabase;
-  readonly groupId: string;
   /** Receives the refusals of the server and the changes a gone group lost. */
   readonly report: NoticeReporter;
   /**
-   * Removes from the database what another account than that of the session left.
+   * Makes sure that nothing of an account leaves under the session of another one.
    *
-   * It throws when it cannot tell that account, or when the synchronization was asked for another one.
+   * It throws when it cannot, or when it finds that the session belongs to another account than the one that asked.
    */
   readonly confirmAccount: () => Promise<void>;
 }
@@ -172,7 +171,7 @@ async function handleRefusals(
  * synchronization sends them again under the same identifiers, which the server applies once.
  */
 async function sendOutbox(context: SyncContext): Promise<void> {
-  const { database, groupId } = context;
+  const { database } = context;
   const batch = await database.transaction("rw", database.outbox, async () =>
     changeOutbox(context, (outbox) => outbox.takeBatch()),
   );
@@ -182,7 +181,7 @@ async function sendOutbox(context: SyncContext): Promise<void> {
   }
 
   try {
-    const results = await sendBatch(groupId, batch);
+    const results = await sendBatch(context, batch);
     const notices = await database.transaction("rw", allTables(database), async () => {
       const refusals = await changeOutbox(context, (outbox) => outbox.settle(results));
 
@@ -210,10 +209,11 @@ async function sendOutbox(context: SyncContext): Promise<void> {
  * @param reload - Whether the group has a copy to replace.
  * @returns Whether the copy was written: it is not when it was cleared in the meantime.
  */
-async function loadSnapshot({ database, groupId, generation }: RunningSync, reload: boolean): Promise<boolean> {
-  const pages = await readSnapshotFrom(groupId);
+async function loadSnapshot(context: RunningSync, reload: boolean): Promise<boolean> {
+  const { database, groupId, generation } = context;
+  const pages = await readSnapshotFrom(context);
   const [first] = pages;
-  const changes = await readChangesFrom(groupId, first?.seq ?? 0, first?.entryId ?? null);
+  const changes = await readChangesFrom(context, first?.seq ?? 0, first?.entryId ?? null);
 
   if (changes.some((page) => page.resetRequired)) {
     throw new Error(`The log of the group ${groupId} was reset while its snapshot was read.`);
@@ -240,7 +240,7 @@ async function pull(context: RunningSync): Promise<boolean> {
     return false;
   }
 
-  const pages = await readChangesFrom(groupId, local.lastSeq, local.lastEntryId);
+  const pages = await readChangesFrom(context, local.lastSeq, local.lastEntryId);
 
   if (pages.some((page) => page.resetRequired)) {
     return await loadSnapshot(context, true);
@@ -254,7 +254,7 @@ async function pull(context: RunningSync): Promise<boolean> {
 async function synchronizeLocked(context: RunningSync): Promise<SyncOutcome> {
   const { database, groupId } = context;
 
-  // Holding the locks, and before anything is sent: the session may have changed hands during the wait.
+  // Holding the locks, and before anything is sent: the copy may have changed hands during the wait.
   await context.confirmAccount();
 
   try {
@@ -293,8 +293,8 @@ async function synchronizeLocked(context: RunningSync): Promise<SyncOutcome> {
 /**
  * Synchronizes a group: sends its outbox, then brings its local copy up to date.
  *
- * Nothing is sent before the account of the session is confirmed, as the outbox may be that of another one. No tab opens
- * another session until the synchronization ends.
+ * The outbox may be that of another account than that of the session: `confirmAccount` runs before anything is sent, and
+ * the server refuses a request that names another account. No tab opens another session until the synchronization ends.
  *
  * One synchronization of a group runs at a time; the next one waits for it. A group deleted or out of reach of the
  * account (410, 404) loses its local copy and its outbox, and the changes never sent are reported. An identifier that
@@ -302,7 +302,7 @@ async function synchronizeLocked(context: RunningSync): Promise<SyncOutcome> {
  *
  * @param context - The database, the group, what receives the notices and what confirms the account.
  * @returns Whether the copy is current or the group is gone.
- * @throws {AccountChangedError} The session belongs to another account than the one that asked; nothing was sent.
+ * @throws {AccountChangedError} The session belongs to another account than the one that asked; nothing was applied.
  * @throws {ApiError} Another failure of a request; the outbox keeps every mutation the server did not answer.
  */
 export async function synchronizeGroup(context: SyncContext): Promise<SyncOutcome> {
