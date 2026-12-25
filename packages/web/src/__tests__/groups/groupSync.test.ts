@@ -11,7 +11,7 @@ import type { SyncNotice } from "../../sync/notices";
 import { Outbox } from "../../sync/outbox";
 import { readGroupView, type LocalGroupView } from "../../sync/projection";
 import type { SyncOutcome } from "../../sync/synchronize";
-import { writeChange, writeCreations } from "../../sync/write";
+import { writeChange } from "../../sync/write";
 import { API_URL, errorResponse, useMockedApi } from "../support/api";
 import { emptyLocalDatabase, synchronizeCopy } from "../support/localDatabase";
 import { useBrowserLocks } from "../support/locks";
@@ -410,7 +410,7 @@ describe("sending the outbox", () => {
   test("sends more changes than a batch may hold in several batches, in their order", async () => {
     const database = await loadedDatabase();
     const creations = Array.from({ length: MAX_MUTATIONS_PER_BATCH + 1 }, (_, index) => creationOf(index));
-    await writeCreations(database, GROUP.id, creations);
+    await Promise.all(creations.map(async (creation) => await writeChange(database, GROUP.id, creation)));
     const batches = serveMutations((batch) => batch.map((mutation) => applied(mutation.mutationId, 1, 4)));
 
     await synchronize(database);
@@ -557,22 +557,10 @@ describe("sending the outbox", () => {
     expect(await database.outbox.count()).toBe(0);
   });
 
-  test("writes creations once, leaving out each entity that the copy or the outbox already holds", async () => {
-    const database = await loadedDatabase();
-    const chloe: LocalChange = { type: "participant.upsert", entityId: CHLOE.id, name: "Chloe" };
-
-    expect(await writeCreations(database, GROUP.id, [rename(ANN, "Anna"), chloe])).toBe(1);
-    expect(await writeCreations(database, GROUP.id, [chloe])).toBe(0);
-    expect((await database.outbox.toArray()).map(({ mutation }) => mutation)).toMatchObject([chloe]);
-    expect(await participantNames(database)).toEqual(["Ann", "Ben", "Chloe"]);
-  });
-
-  test("writes no creation into a group without a local copy", async () => {
+  test("writes no change into a group without a local copy", async () => {
     const database = emptyLocalDatabase();
 
-    await expect(
-      writeCreations(database, GROUP.id, [{ type: "participant.upsert", entityId: CHLOE.id, name: "Chloe" }]),
-    ).rejects.toBeInstanceOf(Error);
+    await expect(writeChange(database, GROUP.id, rename(ANN, "Anna"))).rejects.toBeInstanceOf(Error);
     expect(await database.outbox.count()).toBe(0);
   });
 
