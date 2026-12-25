@@ -15,11 +15,13 @@ Two other ways for a request to say who it is meant for were rejected:
 
 ## Decision
 
-A request may carry `x-spendid-account`, the identifier of the account it is meant for. When it is not the account of the session, the server answers 412 `account_mismatch` and carries nothing out. The check belongs to the session check, so that it covers every route of `/v1` that needs a session, new ones included, and comes before the membership: a 404 would tell the client that the group is gone. The routes of better-auth that change the account of the session (password change, end of one session or of the others) check it too. Signing in, signing up and signing out do not: they are about the session of the browser, whoever it belongs to.
+A request may carry `x-spendid-account`, the identifier of the account it is meant for. When it is not the account of the session, the server answers 412 `account_mismatch` and carries nothing out. The check belongs to the session check, so that it covers every route of `/v1` that needs a session, new ones included, and comes before the membership: a 404 would tell the client that the group is gone. The routes of better-auth that change the account of the session (password change, end of one session, of the others or of all) check it too, and so does signing out: a page left open would otherwise end the session of the account that signed in since. Signing out without a session still succeeds, whatever account it names. Signing in and signing up do not check it: they open a session, whoever the previous one belongs to.
 
 A request without the header passes, as before.
 
-The web client names the account that its page shows in every request to `/v1`, reads included, and in the password change. Only `GET /v1/users/me` goes without it, since it tells which account the session belongs to. An action of several requests names in each the account of the moment the user acted. A page that gets `account_mismatch` opens the overview of the account of the session.
+The web client names the account that its page shows in every request to `/v1`, reads included, in the password change and when signing out. Only `GET /v1/users/me` goes without it, since it tells which account the session belongs to. An action of several requests names in each the account of the moment the user acted. A page that gets `account_mismatch` opens the overview of the account of the session, without an error and without the messages of the previous account, whose actions, such as "Undo", would act for the new one.
+
+What a page removes from the browser when its account signs out or is deleted is the data of that account only: another one may have signed in, and written changes, before the answer.
 
 The client no longer reads the account before each synchronization, departure from a group or deletion of the account. A synchronization still does when the local copy of the group is not known to be that of the account of the page: there is none, as when a group opens for the first time, or it is that of another account.
 
