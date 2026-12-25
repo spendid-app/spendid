@@ -550,6 +550,30 @@ describe("a page of the previous account beside a tab of the new one", () => {
     await untilPageIsOf(database, BEN_USER);
   });
 
+  test("does not tell the new account of an archiving that the previous one was answered late", async () => {
+    const { database, session } = await browserOfAna(ANA_USER);
+    const answer = Promise.withResolvers<void>();
+    server.use(
+      http.put(`${API_URL}/groups/:groupId/archive`, async () => {
+        await answer.promise;
+
+        return new HttpResponse(null, { status: 204 });
+      }),
+    );
+    const { wrapper } = await mountShellAt("/", undefined, database);
+    await untilPageIsOf(database, ANA_USER);
+    await archiveGroup(wrapper);
+    session.accountId = BEN_USER;
+    useApiErrorStore(wrapper.vm.$pinia).report(new AccountChangedError());
+    await untilPageIsOf(database, BEN_USER);
+
+    answer.resolve();
+
+    await untilActionsEnd(wrapper);
+    await flushPromises();
+    expect(toastElements()).toHaveLength(0);
+  });
+
   test("does not offer the new account to undo what the previous one did", async () => {
     const { database, session } = await browserOfAna(ANA_USER);
     server.use(http.put(`${API_URL}/groups/:groupId/archive`, () => new HttpResponse(null, { status: 204 })));

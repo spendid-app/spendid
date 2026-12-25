@@ -10,15 +10,13 @@
   import { computed, shallowRef } from "vue";
   import { useI18n } from "vue-i18n";
   import { RouterLink, type RouteLocationRaw } from "vue-router";
+  import { useArchiveToggle } from "../../composables/groups/archiveToggle";
   import type { Layout } from "../../composables/shell/layout";
   import { useLongPressMenu } from "../../composables/shell/longPressMenu";
-  import { useToasts } from "../../composables/shell/toasts";
   import { appIcons } from "../../config/icons";
   import type { SortColumn } from "./groupList";
   import { balanceSideOf, formatMinor, formatSignedMinor, type BalanceSide } from "../../lib/money";
-  import { useGroupArchiving } from "../../queries/groups";
   import { groupSectionLocation } from "../../router/names";
-  import { AccountChangedError } from "../../sync/accountChange";
   import TooltipButton from "../TooltipButton.vue";
   import BalanceAmount from "./BalanceAmount.vue";
   import { lastActivitySentence } from "./lastActivity";
@@ -72,32 +70,7 @@
   });
 
   const { t, locale } = useI18n();
-  const { setArchived, isArchiving } = useGroupArchiving();
-  const { showToast } = useToasts();
-
-  async function changeArchived(group: GroupListItem, archived: boolean): Promise<void> {
-    try {
-      await setArchived(group.id, archived);
-
-      if (archived) {
-        showToast({
-          type: "success",
-          title: t("home.archivedNotice", { group: group.title }),
-          action: { label: t("home.undo"), run: () => void changeArchived(group, false) },
-        });
-      }
-    } catch (error) {
-      if (error instanceof AccountChangedError) {
-        return;
-      }
-
-      // The data layer reports the failure at the top of the page, which may be scrolled away, and without the group.
-      showToast({
-        type: "error",
-        title: t(archived ? "home.archiveFailed" : "home.restoreFailed", { group: group.title }),
-      });
-    }
-  }
+  const { changeArchived, isArchiving } = useArchiveToggle();
 
   /** Items of the menu that a right click on a row opens, for the row that was clicked last. */
   const contextItems = shallowRef<ContextMenuItem[][]>([]);
