@@ -12,7 +12,7 @@ Choose **Create a group** in the sidebar or on the overview, then fill in the fo
 - **Description**: up to 1024 characters, optional.
 - **Participants**: you are the first one, under the name of your account. Add the others by name; you can then change your own name, or choose **This is me** on another participant. If you keep the accounts without sharing the expenses, press **Me** to be none of the participants: yours can then be removed. Two participants cannot have the same name, whatever the case.
 
-**Create** opens it. If the connection fails, send the form again as it is: it creates the group only once. If you change something first, check the list of your groups: the first one may already be there.
+**Create** opens it. If the connection fails, send the form again as it is: it creates the group only once. If you change something or close the form first, check the list of your groups: the first one may already be there, and creating it again would make a second one.
 
 ## Browse the expenses
 
