@@ -6,6 +6,31 @@ function isUpload(request: Request): boolean {
 }
 
 /**
+ * Gives a signal that aborts with the first of several, and for its reason.
+ *
+ * It does what `AbortSignal.any` does, which is newer than some of the browsers that the build targets.
+ */
+function firstOf(signals: readonly AbortSignal[]): AbortSignal {
+  const controller = new AbortController();
+
+  for (const signal of signals) {
+    if (signal.aborted) {
+      controller.abort(signal.reason);
+    }
+
+    signal.addEventListener(
+      "abort",
+      () => {
+        controller.abort(signal.reason);
+      },
+      { signal: controller.signal },
+    );
+  }
+
+  return controller.signal;
+}
+
+/**
  * Gives a request a time limit, which covers its answer until the last byte.
  *
  * Past it, the request fails with a `TimeoutError`. The signal of the caller stays apart: once aborted, it alone tells a
@@ -18,5 +43,5 @@ function isUpload(request: Request): boolean {
 export function limitTime(request: Request): Request {
   const limit = AbortSignal.timeout(isUpload(request) ? UPLOAD_TIMEOUT_MS : REQUEST_TIMEOUT_MS);
 
-  return new Request(request, { signal: AbortSignal.any([request.signal, limit]) });
+  return new Request(request, { signal: firstOf([request.signal, limit]) });
 }

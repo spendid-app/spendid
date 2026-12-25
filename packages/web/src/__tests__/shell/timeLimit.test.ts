@@ -1,6 +1,6 @@
 import { getProfile, replaceAvatar } from "@spendid/client";
 import { delay, http, HttpResponse, type HttpResponseResolver } from "msw";
-import { describe, expect, test } from "vitest";
+import { describe, expect, test, vi } from "vitest";
 import { AuthError, requestPasswordReset } from "../../api/auth";
 import { ApiError } from "../../api/errors";
 import { AUTH_BASE_PATH, REQUEST_TIMEOUT_MS, UPLOAD_TIMEOUT_MS } from "../../config/api";
@@ -81,6 +81,21 @@ describe("a request without an answer", () => {
     pass(REQUEST_TIMEOUT_MS);
 
     await expect(asked).rejects.toEqual(new AuthError("unreachable"));
+  });
+
+  test("counts the same in a browser without AbortSignal.any, which the build targets include", async () => {
+    vi.spyOn(AbortSignal, "any").mockImplementation(() => {
+      throw new TypeError("AbortSignal.any is not a function.");
+    });
+    const pass = useHeldTimeLimits();
+    const { resolver, received } = silentServer();
+    server.use(http.get(PROFILE_URL, resolver));
+    const read = getProfile({ throwOnError: true });
+    await Promise.race([received, read]);
+
+    pass(REQUEST_TIMEOUT_MS);
+
+    await expect(read).rejects.toEqual(UNREACHABLE);
   });
 
   test("rejects with the reason of its caller when it is cancelled", async () => {
