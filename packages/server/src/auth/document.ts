@@ -17,7 +17,6 @@ import {
 } from "../models/auth";
 import {
   accountMismatchResponse,
-  errorResponse,
   foreignOriginResponse,
   payloadTooLargeResponse,
   rateLimitedResponse,
@@ -94,9 +93,9 @@ const signUpRoute = createRoute({
   responses: {
     200: { description: "The account is created.", content: jsonContent(signUpResultSchema) },
     400: invalidInputResponse,
-    403: errorResponse(
-      "The registration mode refuses the account (code forbidden), or the request comes from an origin that is not " +
-        "allowed (code origin_not_allowed).",
+    403: authError(
+      "The registration mode refuses the account (code forbidden), callbackURL is a page of an origin that is not " +
+        "allowed (code INVALID_CALLBACK_URL), or the request comes from one (code origin_not_allowed).",
     ),
     413: payloadTooLargeResponse,
     422: authError(

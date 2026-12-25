@@ -45,7 +45,14 @@ const THEMES = ["light", "dark"] as const;
 
 /** Pages of a visitor, which show without an account. */
 const VISITOR_SCREENS: readonly Screen<void>[] = [
-  ...["/sign-in", "/sign-up", "/forgot-password", "/reset-password"].map((path) => ({
+  ...[
+    "/sign-in",
+    "/sign-up",
+    "/forgot-password",
+    "/reset-password",
+    "/confirm-email",
+    "/confirm-email?error=TOKEN_EXPIRED",
+  ].map((path) => ({
     name: `the page ${path}`,
     open: async (page: Page): Promise<void> => {
       await page.goto(path);

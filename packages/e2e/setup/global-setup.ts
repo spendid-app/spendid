@@ -42,6 +42,7 @@ async function startOnNewDatabase(
   address?: PublicAddress,
 ): Promise<RunningServer> {
   const database = await createServerDatabase();
+  const secretKey = crypto.randomUUID().repeat(2);
 
   cleanups.push(database.drop);
 
@@ -49,7 +50,7 @@ async function startOnNewDatabase(
     name,
     {
       DATABASE_URL: database.url,
-      SECRET_KEY: crypto.randomUUID().repeat(2),
+      SECRET_KEY: secretKey,
       STORAGE_DIR: join(folder, name),
       // Each browser gives an address of its own, as the rate limits would otherwise count them together.
       TRUST_PROXY: "true",
@@ -60,7 +61,7 @@ async function startOnNewDatabase(
 
   cleanups.push(server.stop);
 
-  return { url: server.url, databaseUrl: database.url };
+  return { url: server.url, databaseUrl: database.url, secretKey };
 }
 
 /**

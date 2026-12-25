@@ -678,7 +678,8 @@ export const zSignUp = z.object({
     email: z.email(),
     password: z.string().min(10).max(128),
     locale: z.string().max(35).optional(),
-    registrationCode: z.string().optional()
+    registrationCode: z.string().optional(),
+    callbackURL: z.string().optional()
 });
 
 export const zSessionToken = z.object({

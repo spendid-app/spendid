@@ -595,6 +595,47 @@ describe.each(DATABASE_KINDS)("authentication on %s", (kind) => {
       expect(await signInForToken(app, email)).not.toBe("");
     });
 
+    test("the link of a sign-up opens the page it names, and one sent again confirms the address", async () => {
+      const mailer = recordingMailer();
+      const app = appWith({ mode: "open" }, mailer);
+      const email = newEmail();
+      const callbackURL = "https://spendid.example.com/confirm-email";
+      await postJson(app, "/auth/sign-up/email", { email, password: PASSWORD, name: "Bob", callbackURL });
+      const resent = await postJson(app, "/auth/send-verification-email", { email, callbackURL });
+      const paths = mailer.sent.map(({ text }) => /https:\/\/[^/]+(\/\S+)/.exec(text)?.[1] ?? "");
+      const opened = await Promise.all(paths.map(async (path) => await app.request(path)));
+
+      expect(resent.status).toBe(200);
+      expect(opened.map((response) => response.headers.get("location"))).toEqual([callbackURL, callbackURL]);
+      expect(await isEmailVerified(email)).toBe(true);
+    });
+
+    test("a link that is no longer valid opens its page with an error, and confirms nothing", async () => {
+      const mailer = recordingMailer();
+      const app = appWith({ mode: "open" }, mailer);
+      const email = newEmail();
+      const page = "https://spendid.example.com/confirm-email";
+      await signUp(app, { email, password: PASSWORD, name: "Bob" });
+      const response = await app.request(`/auth/verify-email?token=forged&callbackURL=${encodeURIComponent(page)}`);
+
+      expect(response.headers.get("location")).toBe(`${page}?error=INVALID_TOKEN`);
+      expect(await isEmailVerified(email)).toBe(false);
+    });
+
+    test("a sign-up whose link would open a page of another site is refused", async () => {
+      const app = appWith({ mode: "open" }, recordingMailer());
+      const email = newEmail();
+      const response = await postJson(app, "/auth/sign-up/email", {
+        email,
+        password: PASSWORD,
+        name: "Bob",
+        callbackURL: `${FOREIGN_ORIGIN}/confirm-email`,
+      });
+
+      expect(response.status).toBe(403);
+      expect(await response.json()).toMatchObject({ code: "INVALID_CALLBACK_URL" });
+    });
+
     test("with a mailer, a password reset sends its link and revokes every session", async () => {
       const mailer = recordingMailer();
       const app = appWith({ mode: "open" }, mailer);

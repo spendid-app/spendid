@@ -13,7 +13,7 @@
   import { resetPasswordSchema, type ResetPasswordForm, type ResetPasswordValues } from "../components/auth/schemas";
   import { useAuthSubmit } from "../composables/auth/authSubmit";
   import AuthLayout from "../layouts/AuthLayout.vue";
-  import { RESET_ERROR_QUERY, RESET_TOKEN_QUERY, ROUTE_NAMES } from "../router/names";
+  import { LINK_ERROR_QUERY, RESET_TOKEN_QUERY, ROUTE_NAMES } from "../router/names";
 
   const { t } = useI18n();
   const passwordHelp = computed(() =>
@@ -25,7 +25,7 @@
   const token = computed(() => {
     const value = route.query[RESET_TOKEN_QUERY];
 
-    return typeof value === "string" && value !== "" && route.query[RESET_ERROR_QUERY] === undefined ? value : null;
+    return typeof value === "string" && value !== "" && route.query[LINK_ERROR_QUERY] === undefined ? value : null;
   });
 
   const state = reactive<ResetPasswordForm>({ newPassword: "", newPasswordConfirmation: "" });

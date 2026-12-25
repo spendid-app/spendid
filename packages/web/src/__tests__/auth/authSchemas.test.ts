@@ -1,7 +1,7 @@
 import { DISPLAY_NAME_LENGTH, PASSWORD_LENGTH } from "@spendid/shared";
 import { describe, expect, test } from "vitest";
 import {
-  forgotPasswordSchema,
+  emailSchema,
   resetPasswordSchema,
   signInSchema,
   signUpSchema,
@@ -88,10 +88,10 @@ describe("signUpSchema", () => {
   });
 });
 
-describe("forgotPasswordSchema", () => {
+describe("emailSchema", () => {
   test("asks for a valid address", () => {
-    expect(errorsOf(forgotPasswordSchema(keys), { email: "" })).toEqual({ email: "auth.fields.required" });
-    expect(errorsOf(forgotPasswordSchema(keys), { email: "ana@" })).toEqual({ email: "auth.fields.invalidEmail" });
+    expect(errorsOf(emailSchema(keys), { email: "" })).toEqual({ email: "auth.fields.required" });
+    expect(errorsOf(emailSchema(keys), { email: "ana@" })).toEqual({ email: "auth.fields.invalidEmail" });
   });
 });
 

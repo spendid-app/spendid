@@ -2496,6 +2496,10 @@
           "registrationCode": {
             "type": "string",
             "description": "INVITE_CODE of the instance or token of a group invitation link, when registration is by invite."
+          },
+          "callbackURL": {
+            "type": "string",
+            "description": "Page of an allowed origin that the link of the e-mail opens: once the address is confirmed, or with an error in its query when the link is no longer valid."
           }
         },
         "required": [
@@ -2616,7 +2620,7 @@
           },
           "callbackURL": {
             "type": "string",
-            "description": "Page of an allowed origin that the link of the e-mail opens once the address is confirmed."
+            "description": "Page of an allowed origin that the link of the e-mail opens: once the address is confirmed, or with an error in its query when the link is no longer valid."
           }
         },
         "required": [
@@ -6633,11 +6637,11 @@
             }
           },
           "403": {
-            "description": "The registration mode refuses the account (code forbidden), or the request comes from an origin that is not allowed (code origin_not_allowed).",
+            "description": "The registration mode refuses the account (code forbidden), callbackURL is a page of an origin that is not allowed (code INVALID_CALLBACK_URL), or the request comes from one (code origin_not_allowed).",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ErrorBody"
+                  "$ref": "#/components/schemas/AuthErrorBody"
                 }
               }
             }

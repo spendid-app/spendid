@@ -12,8 +12,10 @@
   import InvitedNotice from "../components/auth/InvitedNotice.vue";
   import AuthFailureAlert from "../components/auth/AuthFailureAlert.vue";
   import PasswordInput from "../components/auth/PasswordInput.vue";
+  import ResendLinkButton from "../components/auth/ResendLinkButton.vue";
   import { signUpSchema, type SignUpForm, type SignUpValues } from "../components/auth/schemas";
   import { useAuthSubmit } from "../composables/auth/authSubmit";
+  import { useConfirmationLink } from "../composables/auth/confirmationLink";
   import { useInvitationToken } from "../composables/auth/invitationToken";
   import { useSession } from "../composables/auth/session";
   import AuthLayout from "../layouts/AuthLayout.vue";
@@ -47,6 +49,15 @@
   const schema = computed(() => signUpSchema(t, needsCode.value));
   /** The address that the server sent a confirmation link to, once the account is created. */
   const confirmationSentTo = shallowRef<string | null>(null);
+  const confirmation = useConfirmationLink();
+  /** An address that already has an account gets no link, and the server does not tell: the second text covers it. */
+  const confirmationHelp = computed(() => {
+    if (confirmation.sentTo.value !== null) {
+      return "auth.confirmationResentIfNeeded";
+    }
+
+    return invitationToken.value === undefined ? "auth.confirmEmail" : "auth.confirmEmailInvited";
+  });
 
   const { pending, failure, submit } = useAuthSubmit(
     async (values: SignUpValues) => {
@@ -57,6 +68,7 @@
         email,
         password,
         locale: preferences.locale,
+        callbackURL: confirmation.pageUrl,
         ...(registrationCode === "" ? {} : { registrationCode }),
       });
     },
@@ -87,19 +99,22 @@
       <p class="text-sm text-muted" data-test="registration-closed">{{ t("auth.registrationClosed") }}</p>
       <UButton block :to="{ name: ROUTE_NAMES.signIn, query: route.query }" :label="t('auth.signIn')" />
     </template>
-    <UAlert
-      v-else-if="confirmationSentTo !== null"
-      role="status"
-      color="success"
-      variant="subtle"
-      data-test="confirm-email"
-      :title="t('auth.confirmEmailTitle')"
-      :description="
-        t(invitationToken === undefined ? 'auth.confirmEmail' : 'auth.confirmEmailInvited', {
-          email: confirmationSentTo,
-        })
-      "
-    />
+    <template v-else-if="confirmationSentTo !== null">
+      <UAlert
+        role="status"
+        color="success"
+        variant="subtle"
+        data-test="confirm-email"
+        :title="t('auth.confirmEmailTitle')"
+        :description="t(confirmationHelp, { email: confirmationSentTo })"
+        :ui="{ actions: 'justify-end' }"
+      >
+        <template v-if="confirmation.sentTo.value === null" #actions>
+          <ResendLinkButton :pending="confirmation.pending.value" @resend="confirmation.sendTo(confirmationSentTo)" />
+        </template>
+      </UAlert>
+      <AuthFailureAlert v-if="confirmation.failure.value !== null" :failure="confirmation.failure.value" />
+    </template>
     <UForm v-else :schema="schema" :state="state" class="flex flex-col gap-4" @submit="submit">
       <UFormField name="name" :label="t('auth.fields.name')" required>
         <UInput

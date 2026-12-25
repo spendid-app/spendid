@@ -8,6 +8,8 @@ const runningServerSchema = z.object({
   url: z.string(),
   /** Database of the server, for what only the passing of time would change. */
   databaseUrl: z.string(),
+  /** Key that signs what the server sends, for a link that only the passing of time would make expire. */
+  secretKey: z.string(),
 });
 
 const stackSchema = z.object({

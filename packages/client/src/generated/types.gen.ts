@@ -576,6 +576,10 @@ export type SignUp = {
      * INVITE_CODE of the instance or token of a group invitation link, when registration is by invite.
      */
     registrationCode?: string;
+    /**
+     * Page of an allowed origin that the link of the e-mail opens: once the address is confirmed, or with an error in its query when the link is no longer valid.
+     */
+    callbackURL?: string;
 };
 
 export type SessionToken = {
@@ -622,7 +626,7 @@ export type PasswordChange = {
 export type VerificationRequest = {
     email: string;
     /**
-     * Page of an allowed origin that the link of the e-mail opens once the address is confirmed.
+     * Page of an allowed origin that the link of the e-mail opens: once the address is confirmed, or with an error in its query when the link is no longer valid.
      */
     callbackURL?: string;
 };
@@ -2628,9 +2632,9 @@ export type SignUpErrors = {
      */
     400: AuthErrorBody;
     /**
-     * The registration mode refuses the account (code forbidden), or the request comes from an origin that is not allowed (code origin_not_allowed).
+     * The registration mode refuses the account (code forbidden), callbackURL is a page of an origin that is not allowed (code INVALID_CALLBACK_URL), or the request comes from one (code origin_not_allowed).
      */
-    403: ErrorBody;
+    403: AuthErrorBody;
     /**
      * The body is larger than 1048576 bytes (code payload_too_large).
      */

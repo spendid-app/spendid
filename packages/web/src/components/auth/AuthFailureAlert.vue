@@ -6,6 +6,8 @@
   import { useServerInfo } from "../../queries/serverInfo";
 
   const { failure } = defineProps<{ failure: AuthFailure }>();
+  /** What the user can do about the failure, at the right of the alert. */
+  const slots = defineSlots<{ actions?: () => unknown }>();
 
   const { t } = useI18n();
   const { signUpMode } = useServerInfo();
@@ -23,5 +25,10 @@
     data-test="auth-failure"
     :title="t(authFailureMessageKey(failure, signUpMode))"
     :description="help"
-  />
+    :ui="{ actions: 'justify-end' }"
+  >
+    <template v-if="slots.actions !== undefined" #actions>
+      <slot name="actions" />
+    </template>
+  </UAlert>
 </template>

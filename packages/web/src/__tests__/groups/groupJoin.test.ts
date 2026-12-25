@@ -374,7 +374,8 @@ describe("visitor without a session", () => {
 
     await untilPathIs(wrapper, invitationPath(TOKEN));
     await untilShown(wrapper, '[data-test="join-choices"]');
-    expect(received).toEqual([{ ...ACCOUNT, locale: "en-US", registrationCode: TOKEN }]);
+    const callbackURL = new URL("/confirm-email", window.location.origin).href;
+    expect(received).toEqual([{ ...ACCOUNT, locale: "en-US", callbackURL, registrationCode: TOKEN }]);
   });
 
   test("asks for a code once the server refused the one of the link", async () => {

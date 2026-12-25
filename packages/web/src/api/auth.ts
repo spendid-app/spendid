@@ -4,6 +4,7 @@ import {
   createConfig,
   requestPasswordReset as requestPasswordResetCall,
   resetPassword as resetPasswordCall,
+  sendVerificationEmail as sendVerificationEmailCall,
   signIn as signInCall,
   signOut as signOutCall,
   signUp as signUpCall,
@@ -201,6 +202,19 @@ export async function signUp(request: SignUp): Promise<SignUpOutcome> {
  */
 export async function signOut(accountId: string | undefined): Promise<void> {
   await signOutCall({ ...authOptions(), headers: accountHeaders(accountId) });
+}
+
+/**
+ * Asks for another link that confirms the address of an account.
+ *
+ * The server answers the same whether it sends one or not: it sends none to an address without an account, nor to one
+ * that is already confirmed.
+ *
+ * @param email - Address of the account.
+ * @param confirmationPage - Page that the link of the e-mail opens.
+ */
+export async function sendConfirmationLink(email: string, confirmationPage: string): Promise<void> {
+  await sendVerificationEmailCall({ ...authOptions(), body: { email, callbackURL: confirmationPage } });
 }
 
 /**

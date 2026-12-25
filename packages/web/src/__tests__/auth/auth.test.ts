@@ -35,7 +35,11 @@ const AUTH_ROUTES = {
   signOut: "/sign-out",
   requestPasswordReset: "/request-password-reset",
   resetPassword: "/reset-password",
+  sendVerificationEmail: "/send-verification-email",
 } as const;
+
+/** Page that the link of a confirmation e-mail opens. */
+const CONFIRMATION_PAGE = new URL("/confirm-email", window.location.origin).href;
 
 const EMAIL = "ana@example.org";
 const PASSWORD = "a long enough password";
@@ -186,7 +190,7 @@ describe("sign-in", () => {
     await fill(wrapper, { email: EMAIL, password: PASSWORD });
     await submit(wrapper);
 
-    expect(await failureText(wrapper)).toBe(message);
+    expect(await failureText(wrapper)).toContain(message);
     expect(wrapper.vm.$router.currentRoute.value.name).toBe(ROUTE_NAMES.signIn);
   });
 
@@ -270,7 +274,9 @@ describe("registration modes", () => {
     await submit(wrapper);
 
     await untilPathIs(wrapper, "/account");
-    expect(received).toEqual([{ name: "Ana", email: EMAIL, password: PASSWORD, locale: "en-US" }]);
+    expect(received).toEqual([
+      { name: "Ana", email: EMAIL, password: PASSWORD, locale: "en-US", callbackURL: CONFIRMATION_PAGE },
+    ]);
   });
 
   test("invite: asks for the code, sends it, and reports a code that is not valid", async () => {
@@ -340,7 +346,14 @@ describe("registration modes", () => {
 
     await vi.waitFor(() => {
       expect(received).toEqual([
-        { name: "Ana", email: EMAIL, password: PASSWORD, locale: "en-US", registrationCode: "the-code" },
+        {
+          name: "Ana",
+          email: EMAIL,
+          password: PASSWORD,
+          locale: "en-US",
+          callbackURL: CONFIRMATION_PAGE,
+          registrationCode: "the-code",
+        },
       ]);
     });
   });
@@ -476,6 +489,108 @@ describe("password visibility", () => {
     passwordToggleOf(wrapper, "password").element.dispatchEvent(press);
 
     expect(press.defaultPrevented).toBe(true);
+  });
+});
+
+/** Refuses a sign-in for an address still to confirm, and brings the button that asks for another link. */
+async function signInUnconfirmed(...handlers: HttpHandler[]): Promise<VueWrapper> {
+  const wrapper = await mountAt(
+    "/sign-in",
+    authRoute(AUTH_ROUTES.signIn, () => authError(403, "EMAIL_NOT_VERIFIED")),
+    ...handlers,
+  );
+  await fill(wrapper, { email: EMAIL, password: PASSWORD });
+  await submit(wrapper);
+  await failureText(wrapper);
+
+  return wrapper;
+}
+
+describe("confirmation of the address", () => {
+  const RESEND = '[data-test="resend-confirmation"]';
+  const RESENT = '[data-test="confirmation-resent"]';
+
+  test("a refused sign-in sends the link again to the address it tried", async () => {
+    const received: Received = [];
+    const wrapper = await signInUnconfirmed(
+      authRoute(AUTH_ROUTES.sendVerificationEmail, () => HttpResponse.json({ status: true }), received),
+    );
+    await fill(wrapper, { email: "typed-since@example.org" });
+
+    await wrapper.get(RESEND).trigger("click");
+
+    await vi.waitFor(() => {
+      expect(wrapper.get(RESENT).text()).toContain(EMAIL);
+    });
+    expect(received).toEqual([{ email: EMAIL, callbackURL: CONFIRMATION_PAGE }]);
+    expect(wrapper.find('[data-test="auth-failure"]').exists()).toBe(false);
+  });
+
+  test("a link that could not be sent says why, and can be asked for again", async () => {
+    const wrapper = await signInUnconfirmed(
+      authRoute(AUTH_ROUTES.sendVerificationEmail, () => errorResponse(429, "rate_limited")),
+    );
+
+    await wrapper.get(RESEND).trigger("click");
+
+    await vi.waitFor(() => {
+      expect(wrapper.get('[data-test="auth-failure"]').text()).toContain(enUS.errors.codes.rateLimited);
+    });
+    expect(wrapper.find(RESEND).exists()).toBe(true);
+  });
+
+  test("a wrong password offers no link", async () => {
+    server.use(authRoute(AUTH_ROUTES.signIn, () => authError(401, "INVALID_EMAIL_OR_PASSWORD")));
+    const wrapper = await mountAt("/sign-in");
+
+    await fill(wrapper, { email: EMAIL, password: PASSWORD });
+    await submit(wrapper);
+    await failureText(wrapper);
+
+    expect(wrapper.find(RESEND).exists()).toBe(false);
+  });
+
+  test("a sign-up sends the link again, without telling whether the address had an account", async () => {
+    const received: Received = [];
+    const wrapper = await mountAt(
+      "/sign-up",
+      serverInfoHandler(serverInfo({ sendsEmails: true })),
+      authRoute(AUTH_ROUTES.signUp, () => HttpResponse.json({ token: null })),
+      authRoute(AUTH_ROUTES.sendVerificationEmail, () => HttpResponse.json({ status: true }), received),
+    );
+    await fill(wrapper, { name: "Ana", email: EMAIL, password: PASSWORD, passwordConfirmation: PASSWORD });
+    await submit(wrapper);
+    const button = await vi.waitFor(() => wrapper.get(RESEND));
+
+    await button.trigger("click");
+
+    await vi.waitFor(() => {
+      expect(wrapper.find(RESEND).exists()).toBe(false);
+    });
+    expect(wrapper.get('[data-test="confirm-email"]').text()).toContain("you can already sign in");
+    expect(received).toEqual([{ email: EMAIL, callbackURL: CONFIRMATION_PAGE }]);
+  });
+
+  test("the page of a valid link says that the address is confirmed", async () => {
+    const wrapper = await mountAt("/confirm-email");
+
+    expect(wrapper.get('[data-test="email-confirmed"]').text()).toBe(enUS.auth.emailConfirmed);
+    expect(wrapper.find("form").exists()).toBe(false);
+  });
+
+  test("the page of an expired link says so and sends another one", async () => {
+    const received: Received = [];
+    server.use(authRoute(AUTH_ROUTES.sendVerificationEmail, () => HttpResponse.json({ status: true }), received));
+    const wrapper = await mountAt("/confirm-email?error=TOKEN_EXPIRED");
+
+    expect(await failureText(wrapper)).toBe(enUS.auth.errors.invalidToken);
+    await fill(wrapper, { email: EMAIL });
+    await submit(wrapper);
+
+    await vi.waitFor(() => {
+      expect(wrapper.get(RESENT).text()).toContain(EMAIL);
+    });
+    expect(received).toEqual([{ email: EMAIL, callbackURL: CONFIRMATION_PAGE }]);
   });
 });
 
