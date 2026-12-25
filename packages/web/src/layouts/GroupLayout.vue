@@ -64,22 +64,26 @@
   const groupId = computed(() => String(page.value.params["groupId"]));
   const screen = computed(() => groupScreenOf(page.value));
 
-  const view = useLocalGroup(groupId);
-  const { data: outcome, status, asyncStatus, refetch } = useGroupSync(groupId);
+  const { view, status: copyStatus, readAgain } = useLocalGroup(groupId);
+  const { data: outcome, status, asyncStatus, refetch } = useGroupSync(groupId, () => copyStatus.value === "read");
 
   /** The group, once its local copy holds it. */
   const loaded = computed(() => view.value ?? undefined);
-  /** Before the copy holds the group: gone for the account, failed (the error state), or still loading. */
+  /** Before the copy holds the group: not given by the browser, gone for the account, failed, or still loading. */
   const firstLoad = computed(() => {
     if (loaded.value !== undefined) {
       return undefined;
+    }
+
+    if (copyStatus.value === "unreadable") {
+      return "unreadable";
     }
 
     if (view.value === null && outcome.value === "gone") {
       return "gone";
     }
 
-    return view.value === null && status.value === "error" && asyncStatus.value === "idle" ? undefined : "loading";
+    return view.value === null && status.value === "error" && asyncStatus.value === "idle" ? "failed" : "loading";
   });
 
   usePageTitle(() =>
@@ -192,6 +196,17 @@
       <OverviewButton />
     </template>
   </AppEmpty>
+  <AppError
+    v-else-if="firstLoad === 'unreadable'"
+    title-element="h1"
+    :title="t('sync.unreadable')"
+    :description="t('sync.unreadableDescription')"
+    @retry="readAgain"
+  >
+    <template #actions>
+      <OverviewButton />
+    </template>
+  </AppError>
   <AppError v-else-if="loaded === undefined" title-element="h1" @retry="retry">
     <template #actions>
       <OverviewButton />

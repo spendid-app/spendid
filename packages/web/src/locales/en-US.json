@@ -156,6 +156,8 @@
     "dropped": "Your later change to it was dropped too. | Your {count} later changes to it were dropped too.",
     "gone": "This group is no longer available.",
     "goneDescription": "It was deleted, or you are no longer a member of it.",
+    "unreadable": "This group cannot be read on this device.",
+    "unreadableDescription": "Your browser did not open the data that spendid keeps here. Allow this site to store data, then try again.",
     "entities": {
       "group": "the group",
       "participant": "the participant “{name}”",

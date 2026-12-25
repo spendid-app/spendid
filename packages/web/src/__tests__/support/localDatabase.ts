@@ -1,5 +1,6 @@
 import { Dexie } from "dexie";
 import { IDBFactory, IDBKeyRange } from "fake-indexeddb";
+import { vi } from "vitest";
 import { LocalDatabase } from "../../sync/database";
 import type { NoticeReporter } from "../../sync/notices";
 import { synchronizeGroup, type SyncOutcome } from "../../sync/synchronize";
@@ -15,6 +16,17 @@ export function emptyLocalDatabase(): LocalDatabase {
   Dexie.dependencies.IDBKeyRange = IDBKeyRange;
 
   return new LocalDatabase("spendid-test", { indexedDB, IDBKeyRange });
+}
+
+/** Makes the browser refuse to open a database, as to a site that must not store data, and returns what allows it. */
+export function refuseToOpen(): () => void {
+  const opening = vi.spyOn(Dexie.dependencies.indexedDB, "open").mockImplementation(() => {
+    throw new DOMException("The operation is insecure.", "SecurityError");
+  });
+
+  return () => {
+    opening.mockRestore();
+  };
 }
 
 /** The local database as another tab of the browser opens it: the same content, for the account of that tab. */

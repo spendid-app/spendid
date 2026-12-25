@@ -26,7 +26,7 @@ function mountOwnerActions(): ReturnType<typeof useOwnerActions> {
   mount(
     defineComponent({
       setup() {
-        useGroupSync(GROUP.id);
+        useGroupSync(GROUP.id, true);
         actions = useOwnerActions(GROUP.id);
 
         return () => null;

@@ -11,7 +11,7 @@ import type { LocalDatabase } from "../../sync/database";
 import type { RefusalDetail, SyncNotice } from "../../sync/notices";
 import { writeChange } from "../../sync/write";
 import { API_URL, errorResponse, mountAppAt, useMockedApi } from "../support/api";
-import { emptyLocalDatabase, synchronizeCopy } from "../support/localDatabase";
+import { emptyLocalDatabase, refuseToOpen, synchronizeCopy } from "../support/localDatabase";
 import {
   listItem,
   mountShellAt,
@@ -19,6 +19,7 @@ import {
   setWindowWidth,
   shellHandlers,
   untilGroupShown,
+  untilReadsEnd,
   useCleanBrowser,
   WIDTHS,
 } from "../support/shell";
@@ -67,8 +68,8 @@ async function untilSynchronized(wrapper: VueWrapper): Promise<void> {
 
 /** A page that lists the participants of the group from its local copy, and renames Ann on demand. */
 const GroupProbe = defineComponent(function GroupProbe() {
-  const view = useLocalGroup(GROUP.id);
-  const { asyncStatus } = useGroupSync(GROUP.id);
+  const { view, status } = useLocalGroup(GROUP.id);
+  const { asyncStatus } = useGroupSync(GROUP.id, () => status.value === "read");
   const { write } = useGroupWrites(GROUP.id);
   const written = shallowRef(false);
 
@@ -362,6 +363,29 @@ describe("group screens", () => {
     await flushPromises();
 
     expect(wrapper.get('[data-test="sync-notices"]').text()).toContain("Emma");
+  });
+
+  test("say that the browser refuses to open the local copy, then show the group once it does", async () => {
+    const database = emptyLocalDatabase();
+    const allow = refuseToOpen();
+    server.use(...shellHandlers());
+    serveSnapshot();
+    const { wrapper } = await mountShellAt(GROUP_PATH, undefined, database);
+    await vi.waitFor(() => {
+      expect(wrapper.text()).toContain(enUS.sync.unreadable);
+    });
+    await untilReadsEnd(wrapper);
+    expect(toastElements()).toHaveLength(0);
+
+    allow();
+    await wrapper
+      .findAll("button")
+      .find((button) => button.text() === enUS.states.retry)
+      ?.trigger("click");
+
+    await vi.waitFor(() => {
+      expect(wrapper.get("h1").text()).toBe(GROUP.title);
+    });
   });
 
   test("show that the group is gone, and that changes were lost", async () => {

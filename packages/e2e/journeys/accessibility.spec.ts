@@ -8,6 +8,7 @@ import {
   fillExpense,
   isPhone,
   openExpenseForm,
+  refuseStorage,
   saveExpense,
   stateHeading,
   visitGroup,
@@ -237,6 +238,15 @@ const MEMBER_SCREENS: readonly Screen<Content>[] = [
       await signOut(page);
       await expect(dialog(page).getByTestId("confirm")).toBeVisible();
       await page.unroute(MUTATION_REQUESTS);
+    },
+  },
+  {
+    // The last one: the page cannot read a group afterwards.
+    name: "a group that the browser refuses to read",
+    open: async (page, { group }) => {
+      await refuseStorage(page);
+      await visitGroup(page, group.id);
+      await expect(stateHeading(page, text("sync.unreadable"))).toBeVisible();
     },
   },
 ];

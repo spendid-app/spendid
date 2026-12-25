@@ -8,6 +8,7 @@ import {
   field,
   fillExpense,
   openExpenseForm,
+  refuseStorage,
   returnToWindow,
   saveExpense,
   toast,
@@ -79,6 +80,18 @@ test("a group opened for the first time without the server tries again", async (
   await page.unroute(`**/v1/groups/${group.id}/**`);
   await page.getByRole("button", { name: text("states.retry") }).click();
   await expect(page.getByText(text("expenses.emptyTitle"))).toBeVisible();
+});
+
+test("a group says that the browser refuses to store data, without another error", async ({ alice }) => {
+  const { page } = alice;
+  const group = await prepareGroup(alice, { title: "Lisbon" });
+
+  await refuseStorage(page);
+  await visitGroup(page, group.id);
+  await expect(page.getByText(text("sync.unreadable"))).toBeVisible();
+  await expect(toast(page)).toHaveCount(0);
+  await page.getByRole("link", { name: text("states.toOverview") }).click();
+  await expect(page.getByRole("main").getByRole("link", { name: "Lisbon" })).toBeVisible();
 });
 
 test("expenses added offline show at once and are sent once when the network is back", async ({ alice }) => {

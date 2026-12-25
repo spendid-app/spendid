@@ -227,6 +227,15 @@ export async function returnToWindow(page: Page): Promise<void> {
   });
 }
 
+/** Makes the browser refuse to open what the pages that load next store in it, as to a site that must not store data. */
+export async function refuseStorage(page: Page): Promise<void> {
+  await page.addInitScript(() => {
+    IDBFactory.prototype.open = () => {
+      throw new DOMException("The operation is insecure.", "SecurityError");
+    };
+  });
+}
+
 /** Row of a category in the settings. */
 export function categoryRow(page: Page, name: string): Locator {
   return page.getByTestId("category").filter({ hasText: name });

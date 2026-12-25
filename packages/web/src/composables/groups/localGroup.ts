@@ -1,6 +1,6 @@
 import { useQuery, useQueryCache, useQueryState, type UseQueryReturn } from "@pinia/colada";
-import { liveQuery } from "dexie";
-import { computed, shallowRef, toValue, watch, type ComputedRef, type MaybeRefOrGetter } from "vue";
+import { liveQuery, type Subscription } from "dexie";
+import { computed, readonly, shallowRef, toValue, watch, type ComputedRef, type MaybeRefOrGetter, type Ref } from "vue";
 import { useLocalDatabase } from "../../plugins/localDatabase";
 import { invalidateGroupList } from "../../queries/groups";
 import { useApiErrorStore } from "../../stores/apiErrors";
@@ -11,6 +11,18 @@ import type { SyncOutcome } from "../../sync/synchronize";
 import { writeChange } from "../../sync/write";
 import { groupSyncKey, useGroupSyncQuery } from "./groupSynchronization";
 
+/** Where the reading of the local copy of a group stands: `unreadable` when the browser gives nothing to show. */
+type CopyStatus = "reading" | "read" | "unreadable";
+
+/** A group as its local copy gives it. */
+interface LocalGroupReading {
+  /** The group; `undefined` while the copy is read or cannot be, `null` when the copy does not hold the group. */
+  view: ComputedRef<LocalGroupView | null | undefined>;
+  status: Readonly<Ref<CopyStatus>>;
+  /** Opens the local database again and reads the group from it, after a failure. */
+  readAgain: () => void;
+}
+
 /**
  * Reads a group from its local copy, and follows every change of that copy.
  *
@@ -18,45 +30,82 @@ import { groupSyncKey, useGroupSyncQuery } from "./groupSynchronization";
  * on top, so a change of the user shows at once. The copy that another account made in another tab does not show: the
  * page follows that account.
  *
+ * A browser may refuse to open the local database: the screen then says so in place of the group.
+ *
  * @param groupId - The group.
- * @returns The group; `undefined` while the copy is read, `null` when the copy does not hold the group.
  */
-export function useLocalGroup(groupId: MaybeRefOrGetter<string>): ComputedRef<LocalGroupView | null | undefined> {
+export function useLocalGroup(groupId: MaybeRefOrGetter<string>): LocalGroupReading {
   const database = useLocalDatabase();
   const errors = useApiErrorStore();
   const view = shallowRef<LocalGroupView | null | undefined>(undefined);
+  const status = shallowRef<CopyStatus>("reading");
+  const attempts = shallowRef(0);
+
+  function show(next: LocalGroupView | null): void {
+    status.value = "read";
+
+    if (next !== null) {
+      /* Without a network, only the copy tells which account the page shows. */
+      database.showFirst(next.group.userId);
+
+      if (next.group.userId !== database.accountId) {
+        errors.report(new AccountChangedError());
+
+        return;
+      }
+    }
+
+    view.value = next;
+  }
+
+  /** The database opened, so what fails is not the refusal that the screen explains. */
+  function reportFailure(error: unknown): void {
+    errors.report(error);
+
+    if (view.value === undefined || view.value === null) {
+      status.value = "unreadable";
+    }
+  }
 
   watch(
-    () => toValue(groupId),
-    (id, _previous, onCleanup) => {
-      view.value = undefined;
-      const subscription = liveQuery(async () => await readGroupView(database, id)).subscribe({
-        next: (next) => {
-          if (next !== null) {
-            /* Without a network, only the copy tells which account the page shows. */
-            database.showFirst(next.group.userId);
-
-            if (next.group.userId !== database.accountId) {
-              errors.report(new AccountChangedError());
-
-              return;
-            }
-          }
-
-          view.value = next;
-        },
-        error: (error: unknown) => {
-          errors.report(error);
-        },
-      });
+    [(): string => toValue(groupId), attempts],
+    async ([id], _previous, onCleanup) => {
+      let isCurrent = true;
+      let subscription: Subscription | undefined;
       onCleanup(() => {
-        subscription.unsubscribe();
+        isCurrent = false;
+        subscription?.unsubscribe();
+      });
+      view.value = undefined;
+      status.value = "reading";
+
+      const isOpen = await database.tryOpen();
+
+      if (!isCurrent) {
+        return;
+      }
+
+      if (!isOpen) {
+        status.value = "unreadable";
+
+        return;
+      }
+
+      subscription = liveQuery(async () => await readGroupView(database, id)).subscribe({
+        next: show,
+        error: reportFailure,
       });
     },
     { immediate: true },
   );
 
-  return computed(() => view.value);
+  return {
+    view: computed(() => view.value),
+    status: readonly(status),
+    readAgain(): void {
+      attempts.value += 1;
+    },
+  };
 }
 
 /**
@@ -66,12 +115,16 @@ export function useLocalGroup(groupId: MaybeRefOrGetter<string>): ComputedRef<Lo
  * The screens keep showing the local copy when it fails.
  *
  * @param groupId - The group.
+ * @param isCopyRead - Whether the local copy was read, which nothing can be synchronized with until then.
  * @returns The query, whose data says whether the copy is current or the group is gone.
  */
-export function useGroupSync(groupId: MaybeRefOrGetter<string>): UseQueryReturn<SyncOutcome> {
+export function useGroupSync(
+  groupId: MaybeRefOrGetter<string>,
+  isCopyRead: MaybeRefOrGetter<boolean>,
+): UseQueryReturn<SyncOutcome> {
   const syncQueryOf = useGroupSyncQuery();
 
-  return useQuery(() => syncQueryOf(toValue(groupId)));
+  return useQuery(() => ({ ...syncQueryOf(toValue(groupId)), enabled: toValue(isCopyRead) }));
 }
 
 /** Whether the synchronization of a group is under way, for a screen that does not start it. */

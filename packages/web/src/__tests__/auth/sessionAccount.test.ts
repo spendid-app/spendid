@@ -18,7 +18,7 @@ import { writeChange } from "../../sync/write";
 import { API_URL, errorResponse, mountAppAt, useMockedApi } from "../support/api";
 import { comeBackToWindow } from "../support/browser";
 import { ANA_USER, BEN_USER, MEMBERSHIPS, tripEntities } from "../support/expenses";
-import { databaseOfOtherTab } from "../support/localDatabase";
+import { databaseOfOtherTab, emptyLocalDatabase, refuseToOpen } from "../support/localDatabase";
 import { useBrowserLocks } from "../support/locks";
 import { confirmDialog, fill, pickInMenu, press, screen, submit } from "../support/screen";
 import {
@@ -26,6 +26,7 @@ import {
   mountShellAt,
   PROFILE,
   setWindowWidth,
+  shellHandlers,
   untilGroupShown,
   untilPathIs,
   untilReadsEnd,
@@ -190,6 +191,25 @@ describe("signing in after a lost session", () => {
     expect(wrapper.vm.$router.currentRoute.value.name).toBe(ROUTE_NAMES.signIn);
     expect(await database.outbox.count()).toBe(1);
     expect(sent).toEqual([]);
+  });
+});
+
+describe("signing in when the browser refuses to store data", () => {
+  test("opens the overview, as nothing of another account can be read either", async () => {
+    const session: BrowserSession = { accountId: null };
+    server.use(...shellHandlers());
+    serveSession(session);
+    serveSignIn(session, ANA_USER);
+    const database = emptyLocalDatabase();
+    refuseToOpen();
+    const { wrapper } = await mountShellAt("/", undefined, database);
+
+    await signInAt(wrapper);
+
+    await untilPathIs(wrapper, "/");
+    await untilReadsEnd(wrapper);
+    expect(wrapper.text()).toContain(ITALY.title);
+    expect(toastElements()).toHaveLength(0);
   });
 });
 
