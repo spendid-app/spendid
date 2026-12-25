@@ -4,6 +4,7 @@ import { PASSWORD_LENGTH } from "@spendid/shared";
 import type { RegistrationPolicy } from "../../src/services/accounts/registration";
 import { requestAccountDeletion } from "../../src/services/accounts/users";
 import { migrateToLatest } from "../../src/db/migrator";
+import type { Mailer } from "../../src/mail/mailer";
 import { SESSION_LIFETIME_DAYS } from "../../src/auth/auth";
 import { MS_PER_DAY, MS_PER_MINUTE } from "../../src/utils/time";
 import { UserStreams } from "../../src/services/events/user-streams";
@@ -22,8 +23,9 @@ import {
   sessionTokenOf,
   signUp,
 } from "../support/accounts";
-import type { RecordingMailer, SignUpBody } from "../support/accounts";
+import type { SignUpBody } from "../support/accounts";
 import { errorCode } from "../support/error-body";
+import { captureLogs, stopCapturingLogs } from "../support/logs";
 
 const INVITE_CODE = "let-me-in-2026";
 
@@ -48,6 +50,18 @@ const NO_RATE_LIMITS = {};
 
 const UUID_V7 = /^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
 
+/** Mailer whose server is down. */
+const REFUSING_MAILER: Mailer = { send: async () => await Promise.reject(new Error("The SMTP server is down.")) };
+
+/** Mailers whose server does not take the e-mails, by what it does. */
+const BROKEN_MAILERS: readonly [string, Mailer][] = [
+  ["refuses them", REFUSING_MAILER],
+  ["never answers", { send: async () => await Promise.withResolvers<never>().promise }],
+];
+
+/** Requests that send an e-mail only to an address with an account. */
+const EMAIL_REQUESTS = ["/auth/send-verification-email", "/auth/request-password-reset"];
+
 let accountNumber = 0;
 
 /** A new address for each sign-up, so that the tests of a file share its database without colliding. */
@@ -69,7 +83,7 @@ async function signUpWith(app: OpenAPIHono, registrationCode?: string): Promise<
 describe.each(DATABASE_KINDS)("authentication on %s", (kind) => {
   let database: TestDatabase;
 
-  function appWith(registration: RegistrationPolicy, mailer?: RecordingMailer): OpenAPIHono {
+  function appWith(registration: RegistrationPolicy, mailer?: Mailer): OpenAPIHono {
     return createAccountsApp(database, { registration, mailer, rateLimits: NO_RATE_LIMITS });
   }
 
@@ -620,6 +634,37 @@ describe.each(DATABASE_KINDS)("authentication on %s", (kind) => {
 
       expect(response.headers.get("location")).toBe(`${page}?error=INVALID_TOKEN`);
       expect(await isEmailVerified(email)).toBe(false);
+    });
+
+    describe.each(BROKEN_MAILERS)("with an SMTP server that %s", (_name, mailer) => {
+      test.each(EMAIL_REQUESTS)("%s answers the same with and without an account", async (path) => {
+        const app = appWith({ mode: "open" }, mailer);
+        const email = newEmail();
+        await signUp(app, { email, password: PASSWORD, name: "Bob" });
+
+        const known = await postJson(app, path, { email });
+        const unknown = await postJson(app, path, { email: newEmail() });
+
+        expect(known.status).toBe(200);
+        expect(unknown.status).toBe(200);
+        expect(await known.json()).toEqual(await unknown.json());
+      });
+    });
+
+    test("an e-mail that could not be sent is logged", async () => {
+      const app = appWith({ mode: "open" }, REFUSING_MAILER);
+      const email = newEmail();
+      await signUp(app, { email, password: PASSWORD, name: "Bob" });
+      const logs = captureLogs("error");
+
+      try {
+        await postJson(app, "/auth/send-verification-email", { email });
+
+        expect(logs.parsed()).toMatchObject([{ level: "ERROR", message: "An e-mail could not be sent." }]);
+        expect(logs.lines.join()).toContain("The SMTP server is down.");
+      } finally {
+        stopCapturingLogs();
+      }
     });
 
     test("a sign-up whose link would open a page of another site is refused", async () => {

@@ -77,7 +77,7 @@ The server creates its tables itself: at each start, before it accepts requests,
 | `SMTP_URL`  | none    | `smtp://user:password@host:587` or `smtps://…`      | SMTP server. Can be given as a file |
 | `SMTP_FROM` | none    | an address, such as `spendid <noreply@example.com>` | Sender of the e-mails               |
 
-Set both or neither. Without them, no e-mail is sent: addresses are not verified, and a forgotten password is reset by the administrator with [the reset command](./operations#reset-a-forgotten-password). With them, a new account confirms its address through the link of an e-mail before it can sign in (the link lasts one hour, and the web app sends another on request), and a forgotten password is reset through an e-mailed link, which signs out every device of the account. The web app always shows "Forgot password?"; without them, its page tells the user to ask the administrator.
+Set both or neither. Without them, no e-mail is sent: addresses are not verified, and a forgotten password is reset by the administrator with [the reset command](./operations#reset-a-forgotten-password). With them, a new account confirms its address through the link of an e-mail before it can sign in (the link lasts one hour, and the web app sends another on request), and a forgotten password is reset through an e-mailed link, which signs out every device of the account. The web app never tells that an e-mail could not be sent, as this would reveal which addresses have an account: when none arrives, look for `An e-mail could not be sent.` in the logs of the server. The web app always shows "Forgot password?"; without them, its page tells the user to ask the administrator.
 
 ## Storage and limits
 

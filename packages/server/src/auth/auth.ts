@@ -179,9 +179,17 @@ function recipientOf(user: User): EmailRecipient {
   };
 }
 
+/**
+ * Sends the e-mails of better-auth in the background, and logs those that could not be sent.
+ *
+ * better-auth asks for an e-mail only when the address has an account: an answer that waited for the SMTP server, or
+ * failed with it, would tell so.
+ */
 function sendWith(mailer: Mailer, send: EmailSender): (data: AuthEmailData) => Promise<void> {
   return async function sendAuthEmail({ user, url }): Promise<void> {
-    await send(mailer, recipientOf(user), url);
+    send(mailer, recipientOf(user), url).catch((error: unknown) => {
+      log.error("An e-mail could not be sent.", error);
+    });
   };
 }
 
