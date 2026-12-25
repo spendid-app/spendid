@@ -16,7 +16,7 @@
   const emit = defineEmits<{ close: [] }>();
 
   const { t } = useI18n();
-  /* Here rather than in the form, which closing unmounts: a creation and its identifier outlive the form. */
+  /* Here rather than in the form, which closing unmounts: a creation under way outlives the form. */
   const { create, dismiss, pending } = useGroupCreation();
 
   watch(
