@@ -98,10 +98,33 @@ export class LocalDatabase extends Dexie {
    * @param accountId - The account of the session, as the server tells it.
    */
   async forgetOtherAccounts(accountId: string): Promise<void> {
+    await this.#removeGroups(({ group }) => group.userId !== accountId);
+  }
+
+  /**
+   * Removes the groups of the account that leaves the page, with their outboxes: the page shows no account any more.
+   *
+   * Those of another account, which may have signed in in another tab meanwhile, stay.
+   *
+   * @param accountId - The account, `undefined` when the page showed none: every group goes, whoever copied it.
+   */
+  async forgetAccount(accountId: string | undefined): Promise<void> {
+    if (accountId === undefined) {
+      await this.clearAll();
+
+      return;
+    }
+
+    this.#leaveAccount();
+    await this.#removeGroups(({ group }) => group.userId === accountId);
+  }
+
+  /** Removes the groups of a condition with their entities and their outboxes, in one transaction. */
+  async #removeGroups(isRemoved: (local: LocalGroup) => boolean): Promise<void> {
     const groupTables = [this.outbox, ...this.entityTables()];
 
     await this.transaction("rw", [this.groups, ...groupTables], async () => {
-      const groupIds = await this.groups.filter(({ group }) => group.userId !== accountId).primaryKeys();
+      const groupIds = await this.groups.filter(isRemoved).primaryKeys();
 
       if (groupIds.length === 0) {
         return;
@@ -110,6 +133,12 @@ export class LocalDatabase extends Dexie {
       await Promise.all(groupTables.map(async (table) => await table.where("groupId").anyOf(groupIds).delete()));
       await this.groups.bulkDelete(groupIds);
     });
+  }
+
+  /** Leaves the page without an account: what was read for the previous one is not written after. */
+  #leaveAccount(): void {
+    this.#generation += 1;
+    this.#accountId = undefined;
   }
 
   /**
@@ -145,8 +174,7 @@ export class LocalDatabase extends Dexie {
 
   /** Removes every group and every outbox, in one transaction: the page shows no account any more. */
   async clearAll(): Promise<void> {
-    this.#generation += 1;
-    this.#accountId = undefined;
+    this.#leaveAccount();
     const tables = [this.groups, this.outbox, ...this.entityTables()];
 
     await this.transaction("rw", tables, async () => {

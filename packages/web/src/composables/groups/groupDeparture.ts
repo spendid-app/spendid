@@ -64,7 +64,7 @@ export function useGroupDeparture(groupId: MaybeRefOrGetter<string>): GroupDepar
   const departure = useMutation({
     mutation: async (id: string): Promise<void> => {
       const { accountId } = database;
-      const outcome = await synchronize(id);
+      const outcome = await synchronize(id, accountId);
 
       if (outcome === "current") {
         await succeedIfGone(

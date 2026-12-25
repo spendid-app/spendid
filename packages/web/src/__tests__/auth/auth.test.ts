@@ -523,6 +523,26 @@ describe("sign-out", () => {
     });
   });
 
+  test("takes away the toasts of the account, whose actions the next one could use", async () => {
+    server.use(
+      ...shellHandlers(),
+      authRoute(AUTH_ROUTES.signOut, () => HttpResponse.json({ success: true })),
+      http.put(`${API_URL}/groups/:groupId/archive`, () => new HttpResponse(null, { status: 204 })),
+    );
+    setWindowWidth(WIDTHS.large);
+    const { wrapper } = await mountShellAt("/");
+    const archive = await vi.waitFor(() => wrapper.get(`main button[aria-label="Archive ${ITALY.title}"]`));
+    await archive.trigger("click");
+    await untilToastOf("success");
+
+    await pickInMenu(wrapper.get("[data-account-menu]"), enUS.nav.signOut);
+
+    await untilPathIs(wrapper, "/sign-in");
+    await vi.waitFor(() => {
+      expect(toastElements()).toHaveLength(0);
+    });
+  });
+
   test("forgets what the synchronizations told the account", async () => {
     server.use(
       ...shellHandlers(),

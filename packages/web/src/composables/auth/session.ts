@@ -26,21 +26,25 @@ interface Session {
    * Follows the account of the session, which another tab may have changed by signing in.
    *
    * When it is no longer that of the page, the page forgets what it read and opens the overview. A failure to read the
-   * account is reported as that of any request, and the page stays.
+   * account is reported as that of any request, and the page stays. Calls made while the page moves share that move.
    */
   follow: () => Promise<void>;
   /**
-   * Signs out, forgets what the account read and opens the sign-in page; a failure is reported in the alert.
+   * Signs the account of the page out, forgets what it read and opens the sign-in page.
    *
-   * The local copy of the groups goes too, with any change it had not sent yet and what its synchronizations told.
+   * The local copy of its groups goes too, with any change it had not sent yet and what its synchronizations told. A
+   * failure is reported in the alert. A session that belongs to another account goes on, and the page follows it.
    */
   end: () => Promise<void>;
   /**
-   * Forgets what the account read, its local copy included, and opens the sign-in page: the server ended the session.
+   * Forgets what an account read, its local copy included, and opens the sign-in page: the server ended its session.
    *
+   * What another account that signed in meanwhile keeps in the browser stays, and so does the page once it follows it.
+   *
+   * @param accountId - The account that the page showed when the user acted, `undefined` when it showed none yet.
    * @param query - Query of the sign-in page.
    */
-  leave: (query?: LocationQueryRaw) => Promise<void>;
+  leave: (accountId: string | undefined, query?: LocationQueryRaw) => Promise<void>;
 }
 
 /**
@@ -71,19 +75,29 @@ export function useSession(): Session {
   const errors = useApiErrorStore();
   const database = useLocalDatabase();
   const notices = useSyncNoticeStore();
-  const { dismissToast } = useToasts();
+  const { dismissToast, clearToasts } = useToasts();
   const { readSessionAccount } = useAccountConfirmation();
   const handleApiError = useApiErrorHandler();
   /** Whether the component that uses the session is still on the page. */
   let mounted = true;
+  /** The move of the page to the account of the session, while it is under way. */
+  let following: Promise<void> | undefined;
+  /** Whether the account of the session was found changed since that move started to read it. */
+  let changedMeanwhile = false;
   onScopeDispose(() => {
     mounted = false;
   });
 
-  /** Gives the page to an account; the notices of another one go. */
+  /** Takes away what floats over the page about an account: its notices, and its toasts, whose actions are its own. */
+  function clearMessages(): void {
+    notices.clear();
+    clearToasts();
+  }
+
+  /** Gives the page to an account; the messages of another one go. */
   function handOver(accountId: string): void {
     if (database.handOver(accountId)) {
-      notices.clear();
+      clearMessages();
     }
   }
 
@@ -109,7 +123,8 @@ export function useSession(): Session {
     await router.replace(redirectTarget(route.query[REDIRECT_QUERY]));
   }
 
-  async function follow(): Promise<void> {
+  /** Reads the account of the session and gives it the page; resolves whether the page changed account. */
+  async function moveToSessionAccount(): Promise<boolean> {
     let accountId: string;
 
     try {
@@ -117,38 +132,75 @@ export function useSession(): Session {
     } catch (error) {
       await handleApiError(error);
 
-      return;
+      return false;
     }
 
     /* The user may have left for the sign-in page meanwhile, which hands the page over itself. */
     if (!mounted || accountId === database.accountId) {
-      return;
+      return false;
     }
 
     /* The page stays that of the previous account until its forms are gone, so that none writes for the new one. */
     await router.replace({ name: ROUTE_NAMES.home });
     handOver(accountId);
     emptyShownData(cache);
-    await forgetAccountData(cache);
+
+    return true;
+  }
+
+  /** Moves the page as {@link moveToSessionAccount}, and again while a change was found that the answer may predate. */
+  async function moveToLatestAccount(): Promise<boolean> {
+    changedMeanwhile = false;
+    const moved = await moveToSessionAccount();
+
+    return moved || !changedMeanwhile ? moved : await moveToLatestAccount();
+  }
+
+  async function followSession(): Promise<void> {
+    let moved: boolean;
+
+    try {
+      moved = await moveToLatestAccount();
+    } finally {
+      /* The account may change again while the data is read below: that change starts another move. */
+      following = undefined;
+    }
+
+    if (moved) {
+      await forgetAccountData(cache);
+    }
+  }
+
+  async function follow(): Promise<void> {
+    changedMeanwhile = true;
+    following ??= followSession();
+    await following;
   }
 
   async function end(): Promise<void> {
+    const { accountId } = database;
+
     try {
-      await signOut();
+      await signOut(accountId);
     } catch (error) {
-      errors.report(new ApiError(error instanceof AuthError ? apiFailureOf(error.failure) : { kind: "unexpected" }));
+      errors.report(error instanceof AuthError ? new ApiError(apiFailureOf(error.failure)) : error);
 
       return;
     }
 
-    await leave();
+    await leave(accountId);
   }
 
-  async function leave(query: LocationQueryRaw = {}): Promise<void> {
+  async function leave(accountId: string | undefined, query: LocationQueryRaw = {}): Promise<void> {
+    /* The page went to another account while the server answered, which forgot the data of this one. */
+    if (accountId !== undefined && accountId !== database.accountId) {
+      return;
+    }
+
     await router.push({ name: ROUTE_NAMES.signIn, query });
     await forgetAccountData(cache);
-    await database.clearAll();
-    notices.clear();
+    await database.forgetAccount(accountId);
+    clearMessages();
   }
 
   return { start, follow, end, leave };

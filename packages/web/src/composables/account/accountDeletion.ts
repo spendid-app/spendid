@@ -16,7 +16,7 @@ interface AccountDeletion {
    *
    * The changes not sent yet are sent first, since the local copy goes with the session. A failure, theirs included,
    * is reported as any other, and the session goes on. The server refuses it when the session belongs to another account
-   * than the one the page shows.
+   * than the one the page shows, which the page then follows.
    */
   request: () => Promise<void>;
   pending: ComputedRef<boolean>;
@@ -29,21 +29,23 @@ export function useAccountDeletion(): AccountDeletion {
   const database = useLocalDatabase();
   const synchronize = useGroupSynchronizer();
 
-  async function sendUnsentChanges(): Promise<void> {
+  async function sendUnsentChanges(accountId: string | undefined): Promise<void> {
     const keys = await database.outbox.orderBy("groupId").uniqueKeys();
     const groupIds = keys.filter((key) => typeof key === "string");
 
-    await Promise.all(groupIds.map(async (groupId) => await synchronize(groupId)));
+    await Promise.all(groupIds.map(async (groupId) => await synchronize(groupId, accountId)));
   }
 
   const { mutateAsync, isLoading } = useMutation({
-    mutation: async (): Promise<void> => {
+    mutation: async (): Promise<string | undefined> => {
       const { accountId } = database;
-      await sendUnsentChanges();
+      await sendUnsentChanges(accountId);
       await deleteAccount({ headers: accountHeaders(accountId), throwOnError: true });
+
+      return accountId;
     },
-    onSuccess: async (): Promise<void> => {
-      await session.leave({ [ACCOUNT_DELETION_QUERY]: null });
+    onSuccess: async (accountId): Promise<void> => {
+      await session.leave(accountId, { [ACCOUNT_DELETION_QUERY]: null });
     },
   });
 

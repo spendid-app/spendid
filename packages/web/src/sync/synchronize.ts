@@ -7,18 +7,15 @@ import { isDeletion, targetOf, type LocalChange } from "./mutations";
 import { detailOf } from "./refusalDetail";
 import type { NoticeReporter, RefusalNotice, SyncNotice } from "./notices";
 import { Outbox, type RefusedMutation } from "./outbox";
-import { isGroupGone, readChangesFrom, readSnapshotFrom, sendBatch } from "./remote";
+import { isGroupGone, readChangesFrom, readSnapshotFrom, sendBatch, type GroupTarget } from "./remote";
 import { withGroupLock, withSessionLock } from "./lock";
 
 /** What a synchronization of a group ended with: the copy is current, or the group is gone for the account. */
 export type SyncOutcome = "current" | "gone";
 
 /** What a synchronization works on. */
-export interface SyncContext {
+export interface SyncContext extends GroupTarget {
   readonly database: LocalDatabase;
-  readonly groupId: string;
-  /** Account that the page showed when it asked, which every request names; `undefined` when it showed none yet. */
-  readonly accountId: string | undefined;
   /** Receives the refusals of the server and the changes a gone group lost. */
   readonly report: NoticeReporter;
   /**
@@ -174,7 +171,7 @@ async function handleRefusals(
  * synchronization sends them again under the same identifiers, which the server applies once.
  */
 async function sendOutbox(context: SyncContext): Promise<void> {
-  const { database, groupId, accountId } = context;
+  const { database } = context;
   const batch = await database.transaction("rw", database.outbox, async () =>
     changeOutbox(context, (outbox) => outbox.takeBatch()),
   );
@@ -184,7 +181,7 @@ async function sendOutbox(context: SyncContext): Promise<void> {
   }
 
   try {
-    const results = await sendBatch(groupId, accountId, batch);
+    const results = await sendBatch(context, batch);
     const notices = await database.transaction("rw", allTables(database), async () => {
       const refusals = await changeOutbox(context, (outbox) => outbox.settle(results));
 
@@ -212,13 +209,11 @@ async function sendOutbox(context: SyncContext): Promise<void> {
  * @param reload - Whether the group has a copy to replace.
  * @returns Whether the copy was written: it is not when it was cleared in the meantime.
  */
-async function loadSnapshot(
-  { database, groupId, accountId, generation }: RunningSync,
-  reload: boolean,
-): Promise<boolean> {
-  const pages = await readSnapshotFrom(groupId, accountId);
+async function loadSnapshot(context: RunningSync, reload: boolean): Promise<boolean> {
+  const { database, groupId, generation } = context;
+  const pages = await readSnapshotFrom(context);
   const [first] = pages;
-  const changes = await readChangesFrom(groupId, accountId, first?.seq ?? 0, first?.entryId ?? null);
+  const changes = await readChangesFrom(context, first?.seq ?? 0, first?.entryId ?? null);
 
   if (changes.some((page) => page.resetRequired)) {
     throw new Error(`The log of the group ${groupId} was reset while its snapshot was read.`);
@@ -236,7 +231,7 @@ async function loadSnapshot(
  * @returns Whether a reset replaced the copy.
  */
 async function pull(context: RunningSync): Promise<boolean> {
-  const { database, groupId, accountId, generation } = context;
+  const { database, groupId, generation } = context;
   const local = await database.groups.get(groupId);
 
   if (local === undefined) {
@@ -245,7 +240,7 @@ async function pull(context: RunningSync): Promise<boolean> {
     return false;
   }
 
-  const pages = await readChangesFrom(groupId, accountId, local.lastSeq, local.lastEntryId);
+  const pages = await readChangesFrom(context, local.lastSeq, local.lastEntryId);
 
   if (pages.some((page) => page.resetRequired)) {
     return await loadSnapshot(context, true);

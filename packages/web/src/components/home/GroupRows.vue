@@ -18,6 +18,7 @@
   import { balanceSideOf, formatMinor, formatSignedMinor, type BalanceSide } from "../../lib/money";
   import { useGroupArchiving } from "../../queries/groups";
   import { groupSectionLocation } from "../../router/names";
+  import { AccountChangedError } from "../../sync/accountChange";
   import TooltipButton from "../TooltipButton.vue";
   import BalanceAmount from "./BalanceAmount.vue";
   import { lastActivitySentence } from "./lastActivity";
@@ -85,7 +86,11 @@
           action: { label: t("home.undo"), run: () => void changeArchived(group, false) },
         });
       }
-    } catch {
+    } catch (error) {
+      if (error instanceof AccountChangedError) {
+        return;
+      }
+
       // The data layer reports the failure at the top of the page, which may be scrolled away, and without the group.
       showToast({
         type: "error",

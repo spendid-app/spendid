@@ -17,7 +17,7 @@ import { GATEWAY_STATUSES } from "../config/api";
 import type { SignUpMode } from "../queries/serverInfo";
 import { AccountChangedError } from "../sync/accountChange";
 import { withSessionLock } from "../sync/lock";
-import { accountHeaders } from "./account";
+import { accountHeaders, shownAccountId } from "./account";
 import { ApiError, isNetworkFailure, type ApiFailure } from "./errors";
 
 /** Why a request to the authentication routes failed, as the screens of the account report it. */
@@ -189,9 +189,15 @@ export async function signUp(request: SignUp): Promise<SignUpOutcome> {
   return typeof data?.token === "string" ? "signedIn" : "confirmEmail";
 }
 
-/** Ends the session of this browser. */
-export async function signOut(): Promise<void> {
-  await signOutCall(authOptions());
+/**
+ * Ends the session of this browser; it succeeds when there is none any more.
+ *
+ * @param accountId - The account to sign out, `undefined` when the page showed none yet: the session then ends whoever
+ *   it belongs to.
+ * @throws {AccountChangedError} The session belongs to another account, which stays signed in.
+ */
+export async function signOut(accountId: string | undefined): Promise<void> {
+  await signOutCall({ ...authOptions(), headers: accountHeaders(accountId) });
 }
 
 /**
@@ -215,7 +221,7 @@ export async function resetPassword(request: PasswordReset): Promise<void> {
  * @throws {AccountChangedError} The session belongs to another account, whose password stays.
  */
 export async function changePassword(request: PasswordChange): Promise<void> {
-  await changePasswordCall({ ...authOptions(), headers: accountHeaders(), body: request });
+  await changePasswordCall({ ...authOptions(), headers: accountHeaders(shownAccountId()), body: request });
 }
 
 /** The failure of the API that an authentication failure amounts to, for the alert of the application. */

@@ -1,5 +1,5 @@
-import { readShownAccountWith } from "../api/account";
 import { inject, type InjectionKey, type Plugin } from "vue";
+import { readShownAccountWith } from "../api/account";
 import type { LocalDatabase } from "../sync/database";
 
 const LOCAL_DATABASE_KEY: InjectionKey<LocalDatabase> = Symbol("localDatabase");

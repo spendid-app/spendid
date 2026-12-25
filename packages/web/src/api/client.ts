@@ -1,7 +1,7 @@
 import type { Client } from "@spendid/client";
-import { API_BASE_PATH, PROFILE_PATH } from "../config/api";
+import { ACCOUNT_HEADER, API_BASE_PATH, PROFILE_PATH } from "../config/api";
 import { AccountChangedError } from "../sync/accountChange";
-import { accountHeaders } from "./account";
+import { shownAccountId } from "./account";
 import { ApiError, classifyFailure } from "./errors";
 
 /**
@@ -10,14 +10,11 @@ import { ApiError, classifyFailure } from "./errors";
  * The read of the profile names none: it is how the page learns which account the session belongs to.
  */
 function nameAccount(request: Request, path: string): Request {
-  if (request.method === "GET" && path === PROFILE_PATH) {
-    return request;
-  }
+  const accountId = shownAccountId();
+  const isProfileRead = request.method === "GET" && path === PROFILE_PATH;
 
-  for (const [name, value] of Object.entries(accountHeaders())) {
-    if (!request.headers.has(name)) {
-      request.headers.set(name, value);
-    }
+  if (accountId !== undefined && !isProfileRead && !request.headers.has(ACCOUNT_HEADER)) {
+    request.headers.set(ACCOUNT_HEADER, accountId);
   }
 
   return request;
