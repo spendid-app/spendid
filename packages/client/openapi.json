@@ -1273,7 +1273,8 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/GroupCreateParticipant"
-            }
+            },
+            "maxItems": 1000
           },
           "participantId": {
             "type": "string",

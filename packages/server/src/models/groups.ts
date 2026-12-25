@@ -6,6 +6,7 @@ import {
   GROUP_TITLE_LENGTH,
   ICON_MAX_LENGTH,
   MEMBER_ROLES,
+  SERVER_LIMIT_MAXIMUMS,
 } from "@spendid/shared";
 import { activityEntrySchema } from "./activity";
 import { signedAggregateMinorUnitsSchema, totalMinorUnitsSchema } from "./aggregates";
@@ -40,7 +41,7 @@ export const groupCreateSchema = z
     icon: iconSchema.nullable().default(null),
     currencyCode: currencyCodeSchema,
     /** Every participant of the group, that of its creator included; a group may have none. */
-    participants: z.array(groupCreateParticipantSchema),
+    participants: z.array(groupCreateParticipantSchema).max(SERVER_LIMIT_MAXIMUMS.participantsPerGroup),
     /** Identifier, among the participants, of the one that the creator is. */
     participantId: clientIdSchema.optional(),
     /** Whether the creator is none of the participants. */

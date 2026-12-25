@@ -315,7 +315,7 @@ export const zGroupCreate = z.object({
     description: z.string().min(1).max(1024).nullish().default(null),
     icon: z.string().min(1).max(32).nullish().default(null),
     currencyCode: zCurrencyCode,
-    participants: z.array(zGroupCreateParticipant),
+    participants: z.array(zGroupCreateParticipant).max(1000),
     participantId: z.uuid().optional(),
     withoutParticipant: z.boolean().optional()
 });
