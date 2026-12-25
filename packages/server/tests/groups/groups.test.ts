@@ -32,6 +32,9 @@ const DEFAULT_CATEGORY_ICONS = ["🛒", "🍽️", "🏠", "🚗", "✈️", "�
 /** Identifier that no other group nor participant of the file has. */
 const SOME_ID = "01900000-0000-7000-8000-00000000abcd";
 
+/** How many times a creation is sent at once. */
+const SIMULTANEOUS_CREATIONS = 5;
+
 /** Most participants of a group on the instance with low limits. */
 const LOW_PARTICIPANT_LIMIT = 2;
 
@@ -301,6 +304,31 @@ describe.each(DATABASE_KINDS)("group creation and reads on %s", (kind) => {
       expect(again.status).toBe(201);
       expect(groupSchema.parse(await again.json())).toEqual(first);
       expect(await readLog(database.db, body.id)).toHaveLength(CREATION_LOG_ROWS);
+    });
+
+    test("creates one group when the same creation arrives several times at once", async () => {
+      const body = tripOf(["Alice", "Ben"]);
+      const responses = await Promise.all(Array.from({ length: SIMULTANEOUS_CREATIONS }, () => postGroup(body)));
+      const groups = await Promise.all(
+        responses.map(async (response) => groupSchema.parse(await jsonOf(response, 201))),
+      );
+      const stored = await createTrip(body);
+      const participants = await database.db
+        .selectFrom("participants")
+        .select(["id", "name"])
+        .where("group_id", "=", body.id)
+        .orderBy("id")
+        .execute();
+      const members = await database.db
+        .selectFrom("memberships")
+        .select("user_id")
+        .where("group_id", "=", body.id)
+        .execute();
+
+      expect(groups).toEqual(Array.from({ length: SIMULTANEOUS_CREATIONS }, () => stored));
+      expect(participants).toEqual(body.participants);
+      expect(members).toEqual([{ user_id: alice.userId }]);
+      expect(await readLog(database.db, body.id)).toHaveLength(CREATION_LOG_ROWS + 1);
     });
 
     test("answers the group as it stands when its identifier comes again with other participants", async () => {
