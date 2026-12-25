@@ -140,6 +140,8 @@ function codeMessageKey(code: ErrorCode): string {
       return "errors.codes.ownershipTransferRequired";
     case "group_deleted":
       return "errors.codes.groupDeleted";
+    case "account_mismatch":
+      return "errors.codes.accountMismatch";
     case "client_too_old":
       return "errors.outdated";
     case "invalid_request":

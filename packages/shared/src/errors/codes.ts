@@ -53,6 +53,12 @@ export const ERROR_CODES = {
   ownership_transfer_required: { httpStatus: 409, mutationStatus: null },
   /** The group was deleted; only sent to its former members. */
   group_deleted: { httpStatus: 410, mutationStatus: null },
+  /**
+   * The request names, in `x-spendid-account`, another account than that of its session; it was not carried out.
+   *
+   * The session of a browser may change account under a page left open: its client follows the account of the session.
+   */
+  account_mismatch: { httpStatus: 412, mutationStatus: null },
   /** The client version, sent in `x-spendid-client`, is below the minimum supported version. */
   client_too_old: { httpStatus: 426, mutationStatus: null },
   /** The request does not match the schema of its route: parameters, query, headers or body. */

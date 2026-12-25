@@ -13,6 +13,7 @@ enum ErrorCodeValue {
   alreadyMember("already_member"),
   ownershipTransferRequired("ownership_transfer_required"),
   groupDeleted("group_deleted"),
+  accountMismatch("account_mismatch"),
   clientTooOld("client_too_old"),
   invalidRequest("invalid_request"),
   unauthenticated("unauthenticated"),
@@ -40,6 +41,7 @@ sealed class ErrorCode {
   static const alreadyMember = ErrorCodeKnown(ErrorCodeValue.alreadyMember);
   static const ownershipTransferRequired = ErrorCodeKnown(ErrorCodeValue.ownershipTransferRequired);
   static const groupDeleted = ErrorCodeKnown(ErrorCodeValue.groupDeleted);
+  static const accountMismatch = ErrorCodeKnown(ErrorCodeValue.accountMismatch);
   static const clientTooOld = ErrorCodeKnown(ErrorCodeValue.clientTooOld);
   static const invalidRequest = ErrorCodeKnown(ErrorCodeValue.invalidRequest);
   static const unauthenticated = ErrorCodeKnown(ErrorCodeValue.unauthenticated);

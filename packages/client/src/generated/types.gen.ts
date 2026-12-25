@@ -116,9 +116,9 @@ export type ErrorBody = {
 };
 
 /**
- * Stable business code. HTTP errors (ErrorBody), with their HTTP status: name_taken (409), limit_reached (409), participant_taken (409), already_member (409), ownership_transfer_required (409), group_deleted (410), client_too_old (426), invalid_request (400), unauthenticated (401), forbidden (403), not_found (404), payload_too_large (413), rate_limited (429), internal_error (500). Mutation results (MutationResult), with their status: name_taken (rejected), invalid_reference (rejected), possible_duplicate (conflict), limit_reached (rejected), currency_mismatch (rejected), currency_locked (rejected), participant_in_use (rejected), invalid_mutation (rejected).
+ * Stable business code. HTTP errors (ErrorBody), with their HTTP status: name_taken (409), limit_reached (409), participant_taken (409), already_member (409), ownership_transfer_required (409), group_deleted (410), account_mismatch (412), client_too_old (426), invalid_request (400), unauthenticated (401), forbidden (403), not_found (404), payload_too_large (413), rate_limited (429), internal_error (500). Mutation results (MutationResult), with their status: name_taken (rejected), invalid_reference (rejected), possible_duplicate (conflict), limit_reached (rejected), currency_mismatch (rejected), currency_locked (rejected), participant_in_use (rejected), invalid_mutation (rejected).
  */
-export type ErrorCode = 'name_taken' | 'invalid_reference' | 'possible_duplicate' | 'limit_reached' | 'currency_mismatch' | 'currency_locked' | 'participant_in_use' | 'invalid_mutation' | 'participant_taken' | 'already_member' | 'ownership_transfer_required' | 'group_deleted' | 'client_too_old' | 'invalid_request' | 'unauthenticated' | 'forbidden' | 'not_found' | 'payload_too_large' | 'rate_limited' | 'internal_error' | (string & {});
+export type ErrorCode = 'name_taken' | 'invalid_reference' | 'possible_duplicate' | 'limit_reached' | 'currency_mismatch' | 'currency_locked' | 'participant_in_use' | 'invalid_mutation' | 'participant_taken' | 'already_member' | 'ownership_transfer_required' | 'group_deleted' | 'account_mismatch' | 'client_too_old' | 'invalid_request' | 'unauthenticated' | 'forbidden' | 'not_found' | 'payload_too_large' | 'rate_limited' | 'internal_error' | (string & {});
 
 export type User = {
     id: string;
@@ -659,6 +659,10 @@ export type DeleteAccountErrors = {
      * The request comes from an origin that is not allowed (code forbidden).
      */
     403: ErrorBody;
+    /**
+     * The account named in x-spendid-account is not that of the session (code account_mismatch).
+     */
+    412: ErrorBody;
 };
 
 export type DeleteAccountError = DeleteAccountErrors[keyof DeleteAccountErrors];
@@ -684,6 +688,10 @@ export type GetProfileErrors = {
      * No valid session or token (code unauthenticated).
      */
     401: ErrorBody;
+    /**
+     * The account named in x-spendid-account is not that of the session (code account_mismatch).
+     */
+    412: ErrorBody;
 };
 
 export type GetProfileError = GetProfileErrors[keyof GetProfileErrors];
@@ -718,6 +726,10 @@ export type UpdateProfileErrors = {
      */
     403: ErrorBody;
     /**
+     * The account named in x-spendid-account is not that of the session (code account_mismatch).
+     */
+    412: ErrorBody;
+    /**
      * The body is larger than 1048576 bytes (code payload_too_large).
      */
     413: ErrorBody;
@@ -746,6 +758,10 @@ export type ExportAccountErrors = {
      * No valid session or token (code unauthenticated).
      */
     401: ErrorBody;
+    /**
+     * The account named in x-spendid-account is not that of the session (code account_mismatch).
+     */
+    412: ErrorBody;
     /**
      * Too many requests from this account or address; retry after the delay of retry-after (code rate_limited).
      */
@@ -785,6 +801,10 @@ export type DownloadAvatarErrors = {
      * Unknown account, an account that shares no group with mine (a deleted group or one I left does not count), or an account without a profile photo (code not_found).
      */
     404: ErrorBody;
+    /**
+     * The account named in x-spendid-account is not that of the session (code account_mismatch).
+     */
+    412: ErrorBody;
 };
 
 export type DownloadAvatarError = DownloadAvatarErrors[keyof DownloadAvatarErrors];
@@ -814,6 +834,10 @@ export type RemoveAvatarErrors = {
      * The request comes from an origin that is not allowed (code forbidden).
      */
     403: ErrorBody;
+    /**
+     * The account named in x-spendid-account is not that of the session (code account_mismatch).
+     */
+    412: ErrorBody;
 };
 
 export type RemoveAvatarError = RemoveAvatarErrors[keyof RemoveAvatarErrors];
@@ -849,6 +873,10 @@ export type ReplaceAvatarErrors = {
      * The request comes from an origin that is not allowed (code forbidden).
      */
     403: ErrorBody;
+    /**
+     * The account named in x-spendid-account is not that of the session (code account_mismatch).
+     */
+    412: ErrorBody;
     /**
      * Larger than 5242880 bytes (code payload_too_large).
      */
@@ -890,6 +918,10 @@ export type ListGroupsErrors = {
      */
     401: ErrorBody;
     /**
+     * The account named in x-spendid-account is not that of the session (code account_mismatch).
+     */
+    412: ErrorBody;
+    /**
      * The version in x-spendid-client is older than the minimum the server supports (code client_too_old).
      */
     426: ErrorBody;
@@ -926,6 +958,10 @@ export type CreateGroupErrors = {
      * The request comes from an origin that is not allowed (code forbidden).
      */
     403: ErrorBody;
+    /**
+     * The account named in x-spendid-account is not that of the session (code account_mismatch).
+     */
+    412: ErrorBody;
     /**
      * The body is larger than 1048576 bytes (code payload_too_large).
      */
@@ -971,6 +1007,10 @@ export type ImportGroupErrors = {
      * An active participant of the export has the name of the participant to create (code name_taken), or the export holds more participants or expenses than a group of the instance may have, or more than 1000 categories (code limit_reached).
      */
     409: ErrorBody;
+    /**
+     * The account named in x-spendid-account is not that of the session (code account_mismatch).
+     */
+    412: ErrorBody;
     /**
      * The body is larger than the largest export of a group within the limits of the instance (code payload_too_large).
      */
@@ -1018,6 +1058,10 @@ export type DeleteGroupErrors = {
      * The group was deleted; only its former members learn it (code group_deleted).
      */
     410: ErrorBody;
+    /**
+     * The account named in x-spendid-account is not that of the session (code account_mismatch).
+     */
+    412: ErrorBody;
 };
 
 export type DeleteGroupError = DeleteGroupErrors[keyof DeleteGroupErrors];
@@ -1053,6 +1097,10 @@ export type GetGroupErrors = {
      * The group was deleted; only its former members learn it (code group_deleted).
      */
     410: ErrorBody;
+    /**
+     * The account named in x-spendid-account is not that of the session (code account_mismatch).
+     */
+    412: ErrorBody;
 };
 
 export type GetGroupError = GetGroupErrors[keyof GetGroupErrors];
@@ -1092,6 +1140,10 @@ export type RegenerateInvitationErrors = {
      * The group was deleted; only its former members learn it (code group_deleted).
      */
     410: ErrorBody;
+    /**
+     * The account named in x-spendid-account is not that of the session (code account_mismatch).
+     */
+    412: ErrorBody;
 };
 
 export type RegenerateInvitationError = RegenerateInvitationErrors[keyof RegenerateInvitationErrors];
@@ -1127,6 +1179,10 @@ export type ListMembersErrors = {
      * The group was deleted; only its former members learn it (code group_deleted).
      */
     410: ErrorBody;
+    /**
+     * The account named in x-spendid-account is not that of the session (code account_mismatch).
+     */
+    412: ErrorBody;
 };
 
 export type ListMembersError = ListMembersErrors[keyof ListMembersErrors];
@@ -1170,6 +1226,10 @@ export type LeaveGroupErrors = {
      * The group was deleted; only its former members learn it (code group_deleted).
      */
     410: ErrorBody;
+    /**
+     * The account named in x-spendid-account is not that of the session (code account_mismatch).
+     */
+    412: ErrorBody;
 };
 
 export type LeaveGroupError = LeaveGroupErrors[keyof LeaveGroupErrors];
@@ -1209,6 +1269,10 @@ export type UnlinkParticipantErrors = {
      * The group was deleted; only its former members learn it (code group_deleted).
      */
     410: ErrorBody;
+    /**
+     * The account named in x-spendid-account is not that of the session (code account_mismatch).
+     */
+    412: ErrorBody;
 };
 
 export type UnlinkParticipantError = UnlinkParticipantErrors[keyof UnlinkParticipantErrors];
@@ -1257,6 +1321,10 @@ export type LinkParticipantErrors = {
      */
     410: ErrorBody;
     /**
+     * The account named in x-spendid-account is not that of the session (code account_mismatch).
+     */
+    412: ErrorBody;
+    /**
      * The body is larger than 1048576 bytes (code payload_too_large).
      */
     413: ErrorBody;
@@ -1304,6 +1372,10 @@ export type UnlinkMemberParticipantErrors = {
      * The group was deleted; only its former members learn it (code group_deleted).
      */
     410: ErrorBody;
+    /**
+     * The account named in x-spendid-account is not that of the session (code account_mismatch).
+     */
+    412: ErrorBody;
 };
 
 export type UnlinkMemberParticipantError = UnlinkMemberParticipantErrors[keyof UnlinkMemberParticipantErrors];
@@ -1347,6 +1419,10 @@ export type TransferOwnershipErrors = {
      * The group was deleted; only its former members learn it (code group_deleted).
      */
     410: ErrorBody;
+    /**
+     * The account named in x-spendid-account is not that of the session (code account_mismatch).
+     */
+    412: ErrorBody;
     /**
      * The body is larger than 1048576 bytes (code payload_too_large).
      */
@@ -1395,6 +1471,10 @@ export type RemoveMemberErrors = {
      * The group was deleted; only its former members learn it (code group_deleted).
      */
     410: ErrorBody;
+    /**
+     * The account named in x-spendid-account is not that of the session (code account_mismatch).
+     */
+    412: ErrorBody;
 };
 
 export type RemoveMemberError = RemoveMemberErrors[keyof RemoveMemberErrors];
@@ -1434,6 +1514,10 @@ export type UnarchiveGroupErrors = {
      * The group was deleted; only its former members learn it (code group_deleted).
      */
     410: ErrorBody;
+    /**
+     * The account named in x-spendid-account is not that of the session (code account_mismatch).
+     */
+    412: ErrorBody;
 };
 
 export type UnarchiveGroupError = UnarchiveGroupErrors[keyof UnarchiveGroupErrors];
@@ -1473,6 +1557,10 @@ export type ArchiveGroupErrors = {
      * The group was deleted; only its former members learn it (code group_deleted).
      */
     410: ErrorBody;
+    /**
+     * The account named in x-spendid-account is not that of the session (code account_mismatch).
+     */
+    412: ErrorBody;
 };
 
 export type ArchiveGroupError = ArchiveGroupErrors[keyof ArchiveGroupErrors];
@@ -1508,6 +1596,10 @@ export type ListParticipantsErrors = {
      * The group was deleted; only its former members learn it (code group_deleted).
      */
     410: ErrorBody;
+    /**
+     * The account named in x-spendid-account is not that of the session (code account_mismatch).
+     */
+    412: ErrorBody;
 };
 
 export type ListParticipantsError = ListParticipantsErrors[keyof ListParticipantsErrors];
@@ -1543,6 +1635,10 @@ export type ListCategoriesErrors = {
      * The group was deleted; only its former members learn it (code group_deleted).
      */
     410: ErrorBody;
+    /**
+     * The account named in x-spendid-account is not that of the session (code account_mismatch).
+     */
+    412: ErrorBody;
 };
 
 export type ListCategoriesError = ListCategoriesErrors[keyof ListCategoriesErrors];
@@ -1578,6 +1674,10 @@ export type GetBalancesErrors = {
      * The group was deleted; only its former members learn it (code group_deleted).
      */
     410: ErrorBody;
+    /**
+     * The account named in x-spendid-account is not that of the session (code account_mismatch).
+     */
+    412: ErrorBody;
 };
 
 export type GetBalancesError = GetBalancesErrors[keyof GetBalancesErrors];
@@ -1621,6 +1721,10 @@ export type ReadChangesErrors = {
      * The group was deleted; only its former members learn it (code group_deleted).
      */
     410: ErrorBody;
+    /**
+     * The account named in x-spendid-account is not that of the session (code account_mismatch).
+     */
+    412: ErrorBody;
     /**
      * The version in x-spendid-client is older than the minimum the server supports (code client_too_old).
      */
@@ -1669,6 +1773,10 @@ export type ReadActivityErrors = {
      */
     410: ErrorBody;
     /**
+     * The account named in x-spendid-account is not that of the session (code account_mismatch).
+     */
+    412: ErrorBody;
+    /**
      * The version in x-spendid-client is older than the minimum the server supports (code client_too_old).
      */
     426: ErrorBody;
@@ -1704,6 +1812,10 @@ export type ReadRecentActivityErrors = {
      * No valid session or token (code unauthenticated).
      */
     401: ErrorBody;
+    /**
+     * The account named in x-spendid-account is not that of the session (code account_mismatch).
+     */
+    412: ErrorBody;
     /**
      * The version in x-spendid-client is older than the minimum the server supports (code client_too_old).
      */
@@ -1751,6 +1863,10 @@ export type ReadSnapshotErrors = {
      */
     410: ErrorBody;
     /**
+     * The account named in x-spendid-account is not that of the session (code account_mismatch).
+     */
+    412: ErrorBody;
+    /**
      * The version in x-spendid-client is older than the minimum the server supports (code client_too_old).
      */
     426: ErrorBody;
@@ -1789,6 +1905,10 @@ export type ExportGroupCsvErrors = {
      * The group was deleted; only its former members learn it (code group_deleted).
      */
     410: ErrorBody;
+    /**
+     * The account named in x-spendid-account is not that of the session (code account_mismatch).
+     */
+    412: ErrorBody;
     /**
      * Too many requests from this account or address; retry after the delay of retry-after (code rate_limited).
      */
@@ -1829,6 +1949,10 @@ export type ExportGroupJsonErrors = {
      */
     410: ErrorBody;
     /**
+     * The account named in x-spendid-account is not that of the session (code account_mismatch).
+     */
+    412: ErrorBody;
+    /**
      * Too many requests from this account or address; retry after the delay of retry-after (code rate_limited).
      */
     429: ErrorBody;
@@ -1857,6 +1981,10 @@ export type ListPaymentMethodsErrors = {
      * No valid session or token (code unauthenticated).
      */
     401: ErrorBody;
+    /**
+     * The account named in x-spendid-account is not that of the session (code account_mismatch).
+     */
+    412: ErrorBody;
 };
 
 export type ListPaymentMethodsError = ListPaymentMethodsErrors[keyof ListPaymentMethodsErrors];
@@ -1894,6 +2022,10 @@ export type AddPaymentMethodErrors = {
      * The account already has the maximum number of payment methods (code limit_reached).
      */
     409: ErrorBody;
+    /**
+     * The account named in x-spendid-account is not that of the session (code account_mismatch).
+     */
+    412: ErrorBody;
     /**
      * The body is larger than 1048576 bytes (code payload_too_large).
      */
@@ -1933,6 +2065,10 @@ export type DeletePaymentMethodErrors = {
      * The account has no payment method with this identifier (code not_found).
      */
     404: ErrorBody;
+    /**
+     * The account named in x-spendid-account is not that of the session (code account_mismatch).
+     */
+    412: ErrorBody;
 };
 
 export type DeletePaymentMethodError = DeletePaymentMethodErrors[keyof DeletePaymentMethodErrors];
@@ -1973,6 +2109,10 @@ export type UpdatePaymentMethodErrors = {
      */
     404: ErrorBody;
     /**
+     * The account named in x-spendid-account is not that of the session (code account_mismatch).
+     */
+    412: ErrorBody;
+    /**
      * The body is larger than 1048576 bytes (code payload_too_large).
      */
     413: ErrorBody;
@@ -2008,6 +2148,10 @@ export type ListPaymentMethodReadsErrors = {
      * No valid session or token (code unauthenticated).
      */
     401: ErrorBody;
+    /**
+     * The account named in x-spendid-account is not that of the session (code account_mismatch).
+     */
+    412: ErrorBody;
 };
 
 export type ListPaymentMethodReadsError = ListPaymentMethodReadsErrors[keyof ListPaymentMethodReadsErrors];
@@ -2044,6 +2188,10 @@ export type ReadParticipantPaymentMethodsErrors = {
      * The group was deleted; only its former members learn it (code group_deleted).
      */
     410: ErrorBody;
+    /**
+     * The account named in x-spendid-account is not that of the session (code account_mismatch).
+     */
+    412: ErrorBody;
 };
 
 export type ReadParticipantPaymentMethodsError = ReadParticipantPaymentMethodsErrors[keyof ReadParticipantPaymentMethodsErrors];
@@ -2089,6 +2237,10 @@ export type ApplyMutationsErrors = {
      * The group was deleted; only its former members learn it (code group_deleted).
      */
     410: ErrorBody;
+    /**
+     * The account named in x-spendid-account is not that of the session (code account_mismatch).
+     */
+    412: ErrorBody;
     /**
      * The body is larger than 1048576 bytes (code payload_too_large).
      */
@@ -2139,6 +2291,10 @@ export type ListAttachmentsErrors = {
      * The group was deleted; only its former members learn it (code group_deleted).
      */
     410: ErrorBody;
+    /**
+     * The account named in x-spendid-account is not that of the session (code account_mismatch).
+     */
+    412: ErrorBody;
 };
 
 export type ListAttachmentsError = ListAttachmentsErrors[keyof ListAttachmentsErrors];
@@ -2189,6 +2345,10 @@ export type UploadAttachmentErrors = {
      * The group was deleted; only its former members learn it (code group_deleted).
      */
     410: ErrorBody;
+    /**
+     * The account named in x-spendid-account is not that of the session (code account_mismatch).
+     */
+    412: ErrorBody;
     /**
      * Larger than the photo limit of the instance, LIMIT_PHOTO_MB (code payload_too_large).
      */
@@ -2242,6 +2402,10 @@ export type DeleteAttachmentErrors = {
      * The group was deleted; only its former members learn it (code group_deleted).
      */
     410: ErrorBody;
+    /**
+     * The account named in x-spendid-account is not that of the session (code account_mismatch).
+     */
+    412: ErrorBody;
 };
 
 export type DeleteAttachmentError = DeleteAttachmentErrors[keyof DeleteAttachmentErrors];
@@ -2288,6 +2452,10 @@ export type DownloadAttachmentErrors = {
      * The group was deleted; only its former members learn it (code group_deleted).
      */
     410: ErrorBody;
+    /**
+     * The account named in x-spendid-account is not that of the session (code account_mismatch).
+     */
+    412: ErrorBody;
 };
 
 export type DownloadAttachmentError = DownloadAttachmentErrors[keyof DownloadAttachmentErrors];
@@ -2319,6 +2487,10 @@ export type PreviewInvitationErrors = {
      * Unknown or revoked link, or the group was deleted (code not_found).
      */
     404: ErrorBody;
+    /**
+     * The account named in x-spendid-account is not that of the session (code account_mismatch).
+     */
+    412: ErrorBody;
 };
 
 export type PreviewInvitationError = PreviewInvitationErrors[keyof PreviewInvitationErrors];
@@ -2363,6 +2535,10 @@ export type JoinGroupErrors = {
      */
     409: ErrorBody;
     /**
+     * The account named in x-spendid-account is not that of the session (code account_mismatch).
+     */
+    412: ErrorBody;
+    /**
      * The body is larger than 1048576 bytes (code payload_too_large).
      */
     413: ErrorBody;
@@ -2395,6 +2571,10 @@ export type OpenEventsErrors = {
      * No valid session or token (code unauthenticated).
      */
     401: ErrorBody;
+    /**
+     * The account named in x-spendid-account is not that of the session (code account_mismatch).
+     */
+    412: ErrorBody;
 };
 
 export type OpenEventsError = OpenEventsErrors[keyof OpenEventsErrors];
@@ -2626,6 +2806,10 @@ export type ChangePasswordErrors = {
      */
     403: ErrorBody;
     /**
+     * The account named in x-spendid-account is not that of the session (code account_mismatch).
+     */
+    412: ErrorBody;
+    /**
      * The body is larger than 1048576 bytes (code payload_too_large).
      */
     413: ErrorBody;
@@ -2729,6 +2913,10 @@ export type RevokeSessionErrors = {
      */
     403: ErrorBody;
     /**
+     * The account named in x-spendid-account is not that of the session (code account_mismatch).
+     */
+    412: ErrorBody;
+    /**
      * The body is larger than 1048576 bytes (code payload_too_large).
      */
     413: ErrorBody;
@@ -2761,6 +2949,10 @@ export type RevokeOtherSessionsErrors = {
      * The request comes from an origin that is not allowed (code forbidden).
      */
     403: ErrorBody;
+    /**
+     * The account named in x-spendid-account is not that of the session (code account_mismatch).
+     */
+    412: ErrorBody;
 };
 
 export type RevokeOtherSessionsError = RevokeOtherSessionsErrors[keyof RevokeOtherSessionsErrors];

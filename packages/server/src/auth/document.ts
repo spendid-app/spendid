@@ -16,6 +16,7 @@ import {
   verificationRequestSchema,
 } from "../models/auth";
 import {
+  accountMismatchResponse,
   errorResponse,
   foreignOriginResponse,
   payloadTooLargeResponse,
@@ -209,6 +210,7 @@ const changePasswordRoute = createRoute({
     ),
     401: unauthenticatedResponse,
     403: foreignOriginResponse,
+    412: accountMismatchResponse,
     413: payloadTooLargeResponse,
     429: rateLimitedResponse,
   },
@@ -266,6 +268,7 @@ const revokeSessionRoute = createRoute({
     400: invalidInputResponse,
     401: noSessionResponse,
     403: foreignOriginResponse,
+    412: accountMismatchResponse,
     413: payloadTooLargeResponse,
   },
 });
@@ -282,6 +285,7 @@ const revokeOtherSessionsRoute = createRoute({
     200: { description: "The other sessions are over.", content: jsonContent(authStatusSchema) },
     401: noSessionResponse,
     403: foreignOriginResponse,
+    412: accountMismatchResponse,
   },
 });
 

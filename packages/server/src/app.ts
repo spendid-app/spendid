@@ -5,7 +5,7 @@ import type { Context } from "hono";
 import type { Kysely } from "kysely";
 import { createAuth } from "./auth/auth";
 import { describeAuthRoutes } from "./auth/document";
-import { AUTH_PREFIX, CHANGE_PASSWORD_PATH } from "./auth/paths";
+import { AUTH_PREFIX, CHANGE_PASSWORD_PATH, REVOKE_OTHER_SESSIONS_PATH, REVOKE_SESSION_PATH } from "./auth/paths";
 import type { AuthSettings, ServerAuth } from "./auth/auth";
 import { bodyLimitResolver } from "./body-limits";
 import type { OpenDatabase } from "./db/database";
@@ -327,8 +327,9 @@ function createApi(
 /**
  * Serves better-auth under its prefix, behind the rate limits.
  *
- * A password change is limited per account, which its body does not name: it goes through the session check first,
- * so that a request without a session gets 401 and a stolen session cannot guess the password at will.
+ * The routes that change the account of the session go through the session check first, which refuses a request meant
+ * for another account. A password change is also limited per account, which its body does not name, so that a stolen
+ * session cannot guess the password at will.
  */
 function mountAuth(app: OpenAPIHono, accounts: Accounts): void {
   const { config, auth, authLimiter: limiter } = accounts;
@@ -344,8 +345,12 @@ function mountAuth(app: OpenAPIHono, accounts: Accounts): void {
   );
   app.on(
     "POST",
-    `${AUTH_PREFIX}${CHANGE_PASSWORD_PATH}`,
+    [CHANGE_PASSWORD_PATH, REVOKE_SESSION_PATH, REVOKE_OTHER_SESSIONS_PATH].map((path) => `${AUTH_PREFIX}${path}`),
     identifyAccount(auth),
+  );
+  app.on(
+    "POST",
+    `${AUTH_PREFIX}${CHANGE_PASSWORD_PATH}`,
     limitAccountRequests(() => "change-password", {
       rules: config.accountRateRules,
       limiter,
