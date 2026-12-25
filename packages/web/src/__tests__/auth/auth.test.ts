@@ -1,6 +1,7 @@
 import { flushPromises, type VueWrapper } from "@vue/test-utils";
 import { http, HttpResponse, type HttpHandler, type JsonBodyType } from "msw";
 import { afterEach, describe, expect, test, vi } from "vitest";
+import { KNOWN_ACCOUNT_STORAGE_KEY } from "../../config/account";
 import { AUTH_BASE_PATH } from "../../config/api";
 import { localeAutonym } from "../../i18n";
 import enUS from "../../locales/en-US.json";
@@ -114,6 +115,7 @@ describe("sign-in", () => {
   });
 
   test("takes away the toast that says the session ended", async () => {
+    localStorage.setItem(KNOWN_ACCOUNT_STORAGE_KEY, "true");
     let signedIn = false;
     server.use(
       authRoute(AUTH_ROUTES.signIn, () => {
@@ -677,6 +679,7 @@ describe("sign-out", () => {
 
     await untilPathIs(wrapper, "/sign-in");
     expect(received).toEqual([null]);
+    expect(localStorage.getItem(KNOWN_ACCOUNT_STORAGE_KEY)).toBe("false");
   });
 
   test("forgets the local copy of the groups", async () => {

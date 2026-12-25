@@ -4,6 +4,7 @@ import { enableAutoUnmount, flushPromises, type VueWrapper } from "@vue/test-uti
 import { delay, http, HttpResponse } from "msw";
 import { afterEach, describe, expect, test, vi } from "vitest";
 import { defineComponent, h, type Component } from "vue";
+import { KNOWN_ACCOUNT_STORAGE_KEY } from "../../config/account";
 import enUS from "../../locales/en-US.json";
 import { REDIRECT_QUERY, ROUTE_NAMES } from "../../router/names";
 import {
@@ -20,7 +21,15 @@ import { PAGE_ALERT, clearToasts, toastElements, untilToastOf } from "../support
 const server = useMockedApi();
 
 enableAutoUnmount(afterEach);
-afterEach(clearToasts);
+afterEach(async () => {
+  localStorage.clear();
+  await clearToasts();
+});
+
+/** Makes the browser one where an account signed in earlier. */
+function rememberAccount(): void {
+  localStorage.setItem(KNOWN_ACCOUNT_STORAGE_KEY, "true");
+}
 
 const GROUPS_URL = `${API_URL}/groups`;
 
@@ -96,6 +105,7 @@ describe("ApiErrorAlert", () => {
   });
 
   test("sends a user whose session was lost to the sign-in page, then back, and says why in a toast", async () => {
+    rememberAccount();
     server.use(http.get(GROUPS_URL, () => errorResponse(401, "unauthenticated")));
     const { wrapper, router } = await mountAppAt(QueryProbe);
 
@@ -107,7 +117,21 @@ describe("ApiErrorAlert", () => {
     expect(wrapper.find(PAGE_ALERT).exists()).toBe(false);
   });
 
+  test("sends a browser that never had an account to the sign-in page, without a word of a lost session", async () => {
+    server.use(http.get(GROUPS_URL, () => errorResponse(401, "unauthenticated")));
+    const { wrapper, router } = await mountAppAt(QueryProbe);
+
+    await vi.waitFor(() => {
+      expect(router.currentRoute.value.name).toBe(ROUTE_NAMES.signIn);
+    });
+    await flushPromises();
+    expect(router.currentRoute.value.query[REDIRECT_QUERY]).toBe(PROBE_PATH);
+    expect(toastElements()).toHaveLength(0);
+    expect(wrapper.find(PAGE_ALERT).exists()).toBe(false);
+  });
+
   test("shows one toast when a later request finds the session lost too", async () => {
+    rememberAccount();
     // Leaving the page cancels its reads, not its writes: a late refusal is that of a mutation.
     const lateAnswer = Promise.withResolvers<Response>();
     const onFailure = vi.fn();

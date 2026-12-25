@@ -9,6 +9,7 @@ import { useLocalDatabase } from "../../plugins/localDatabase";
 import { REDIRECT_QUERY, ROUTE_NAMES } from "../../router/names";
 import { redirectTarget } from "../../router/redirect";
 import { useApiErrorStore } from "../../stores/apiErrors";
+import { useKnownAccountStore } from "../../stores/knownAccount";
 import { useSyncNoticeStore } from "../../stores/syncNotices";
 import { useToasts } from "../shell/toasts";
 import { useAccountConfirmation } from "./accountConfirmation";
@@ -80,6 +81,7 @@ export function useSession(): Session {
   const errors = useApiErrorStore();
   const database = useLocalDatabase();
   const notices = useSyncNoticeStore();
+  const knownAccount = useKnownAccountStore();
   const { dismissToast, clearToasts } = useToasts();
   const { readSessionAccount } = useAccountConfirmation();
   const handleApiError = useApiErrorHandler();
@@ -113,6 +115,7 @@ export function useSession(): Session {
     try {
       const { id } = await readSessionAccount();
       handOver(id);
+      knownAccount.remember();
     } catch (error) {
       errors.report(isSessionLost(error) ? new ApiError({ kind: "sessionNotKept" }) : error);
 
@@ -202,6 +205,7 @@ export function useSession(): Session {
       return;
     }
 
+    knownAccount.forget();
     await router.push({ name: ROUTE_NAMES.signIn, query });
     await forgetAccountData(cache);
     await database.forgetAccount(accountId);

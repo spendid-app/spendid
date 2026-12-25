@@ -2,6 +2,7 @@ import { watch } from "vue";
 import { useLocalDatabase } from "../../plugins/localDatabase";
 import { useProfile } from "../../queries/profile";
 import { useApiErrorStore } from "../../stores/apiErrors";
+import { useKnownAccountStore } from "../../stores/knownAccount";
 import { useSession } from "./session";
 
 /**
@@ -14,13 +15,20 @@ export function useAccountFollowing(): void {
   const { profile } = useProfile();
   const database = useLocalDatabase();
   const errors = useApiErrorStore();
+  const knownAccount = useKnownAccountStore();
   const session = useSession();
 
   watch(() => errors.accountChanges, session.follow);
   watch(
     () => profile.value?.id,
     async (accountId) => {
-      if (accountId !== undefined && accountId !== database.accountId) {
+      if (accountId === undefined) {
+        return;
+      }
+
+      knownAccount.remember();
+
+      if (accountId !== database.accountId) {
         database.showFirst(accountId);
         await session.follow();
       }

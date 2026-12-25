@@ -29,7 +29,9 @@ test("an account signs in only once its address is confirmed", async ({ page }) 
   await expect(page.getByTestId("auth-failure")).toContainText(text("auth.errors.emailNotVerified"));
 
   await page.goto(await linkMailedTo(account.email));
-  await page.goto("/sign-in");
+  await expect(page.getByTestId("email-confirmed")).toBeVisible();
+  await expect(page.getByText(text("toasts.sessionLost.title"), { exact: true })).toHaveCount(0);
+  await page.getByRole("link", { name: text("auth.signIn"), exact: true }).click();
   await submitSignIn(page, account);
   await expect(page.getByText(text("home.emptyTitle"))).toBeVisible();
 });
