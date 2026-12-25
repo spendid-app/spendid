@@ -1,26 +1,40 @@
+import { useMutationCache } from "@pinia/colada";
 import type { Group, Mutation } from "@spendid/client";
 import type { VueWrapper } from "@vue/test-utils";
 import { http, HttpResponse } from "msw";
-import { describe, expect, onTestFinished, test, vi } from "vitest";
+import { describe, expect, test, vi } from "vitest";
 import { signIn } from "../../api/auth";
 import { AUTH_BASE_PATH } from "../../config/api";
 import { SESSION_LOCK_NAME } from "../../config/sync";
 import enUS from "../../locales/en-US.json";
-import { ROUTE_NAMES } from "../../router/names";
+import { REDIRECT_QUERY, ROUTE_NAMES } from "../../router/names";
 import { useSyncNoticeStore } from "../../stores/syncNotices";
+import { AccountChangedError } from "../../sync/accountChange";
 import type { LocalDatabase } from "../../sync/database";
 import { writeChange } from "../../sync/write";
 import { API_URL, errorResponse, useMockedApi } from "../support/api";
 import { comeBackToWindow } from "../support/browser";
-import { ANA_USER, BEN_USER, tripEntities } from "../support/expenses";
-import { fill, submit } from "../support/screen";
-import { ITALY, mountShellAt, PROFILE, setWindowWidth, untilPathIs, useCleanBrowser, WIDTHS } from "../support/shell";
-import { applied, batchOf, changesPage, snapshotPage } from "../support/sync";
-import { serveMutations, TRIP, TRIP_URL, tripDatabase } from "../support/trip";
+import { ANA_USER, BEN_USER, MEMBERSHIPS, tripEntities } from "../support/expenses";
+import { databaseOfOtherTab } from "../support/localDatabase";
+import { useBrowserLocks } from "../support/locks";
+import { confirmDialog, fill, press, submit } from "../support/screen";
+import {
+  ITALY,
+  mountShellAt,
+  PROFILE,
+  setWindowWidth,
+  untilGroupShown,
+  untilPathIs,
+  useCleanBrowser,
+  WIDTHS,
+} from "../support/shell";
+import { applied, batchOf, changesPage, entryIdOf, snapshotPage } from "../support/sync";
+import { serveMutations, TRIP, TRIP_URL, tripDatabase, type TripContent } from "../support/trip";
 
 const server = useMockedApi();
 useCleanBrowser();
 
+const SIGN_UP_URL = new URL(`${AUTH_BASE_PATH}/sign-up/email`, window.location.origin).href;
 const SIGN_IN_URL = new URL(`${AUTH_BASE_PATH}/sign-in/email`, window.location.origin).href;
 const TRIP_PATH = `/groups/${TRIP.id}/expenses`;
 const UNSENT_TITLE = "Title of Ana";
@@ -56,45 +70,6 @@ function serveSignIn(session: BrowserSession, accountId: string): void {
   );
 }
 
-/** What runs once a lock is given. */
-type LockTask = () => Promise<unknown>;
-
-/**
- * Gives the page the lock of the session, which tasks share or hold alone, as a browser does and jsdom does not.
- *
- * @returns What resolves once a task waits to hold it alone.
- */
-function useSharedLocks(): Promise<void> {
-  const waiting = Promise.withResolvers<void>();
-  const held = new Map<string, Set<Promise<unknown>>>();
-
-  async function request(name: string, options: LockOptions | LockTask, task?: LockTask): Promise<unknown> {
-    const holders = held.get(name) ?? new Set();
-    const run = typeof options === "function" ? options : task;
-
-    async function runInTurn(): Promise<unknown> {
-      if (name === SESSION_LOCK_NAME && typeof options !== "function" && options.mode === "exclusive") {
-        waiting.resolve();
-        await Promise.allSettled(holders);
-      }
-
-      return await run?.();
-    }
-
-    const running = runInTurn();
-    held.set(name, new Set([...holders, running]));
-
-    return await running;
-  }
-
-  Object.defineProperty(navigator, "locks", { configurable: true, value: { request } });
-  onTestFinished(() => {
-    Reflect.deleteProperty(navigator, "locks");
-  });
-
-  return waiting.promise;
-}
-
 /** The browser that Ana left with a change of a group that the server has not received. */
 interface AnaBrowser {
   database: LocalDatabase;
@@ -103,9 +78,9 @@ interface AnaBrowser {
   sent: Mutation[];
 }
 
-async function browserOfAna(accountId: string | null): Promise<AnaBrowser> {
+async function browserOfAna(accountId: string | null, content?: TripContent): Promise<AnaBrowser> {
   setWindowWidth(WIDTHS.large);
-  const database = await tripDatabase(server);
+  const database = await tripDatabase(server, content);
   await writeChange(database, TRIP.id, { type: "group.update", title: UNSENT_TITLE });
   const sent = serveMutations(server);
   const session: BrowserSession = { accountId };
@@ -195,7 +170,9 @@ describe("a session that another account opened out of sight of the page", () =>
 
     await mountShellAt(TRIP_PATH, undefined, database);
 
-    await untilCopyIsOf(database, BEN_USER);
+    await vi.waitFor(async () => {
+      expect(await database.groups.filter(({ group }) => group.userId === ANA_USER).count()).toBe(0);
+    });
     expect(await database.outbox.count()).toBe(0);
     expect(sent).toEqual([]);
   });
@@ -235,7 +212,7 @@ describe("a session that another account opened out of sight of the page", () =>
   });
 
   test("opens only once the changes on their way for the previous account are answered", async () => {
-    const waiting = useSharedLocks();
+    const locks = useBrowserLocks();
     const { database, session } = await browserOfAna(ANA_USER);
     const answered = Promise.withResolvers<void>();
     const accounts: (string | null)[] = [];
@@ -257,7 +234,9 @@ describe("a session that another account opened out of sight of the page", () =>
     });
 
     const signedIn = signIn({ email: "ben@example.org", password: "a long enough password" });
-    await Promise.race([signedIn, waiting]);
+    await vi.waitFor(() => {
+      expect(locks.asked).toContainEqual({ name: SESSION_LOCK_NAME, mode: "exclusive" });
+    });
     answered.resolve();
     await signedIn;
 
@@ -277,5 +256,177 @@ describe("a session that another account opened out of sight of the page", () =>
       expect(await database.groups.toCollection().primaryKeys()).toEqual([groupOfBen.id]);
     });
     expect(await database.outbox.toArray()).toMatchObject([{ groupId: groupOfBen.id }]);
+  });
+});
+
+const TITLE_OF_BEN = "Title of Ben";
+const SETTINGS_PATH = `/groups/${TRIP.id}/settings`;
+
+/** Another tab where Ben signed in, with a copy of the group he shares with Ana and a change not sent yet. */
+async function openTabOfBen(session: BrowserSession): Promise<LocalDatabase> {
+  session.accountId = BEN_USER;
+  const database = databaseOfOtherTab();
+  await database.forgetOtherAccounts(BEN_USER);
+  await database.groups.put({
+    id: TRIP.id,
+    group: { ...TRIP, userId: BEN_USER },
+    lastSeq: 1,
+    lastEntryId: entryIdOf(1),
+  });
+  await writeChange(database, TRIP.id, { type: "group.update", title: TITLE_OF_BEN });
+
+  return database;
+}
+
+async function expectOnlyChangeOfBen(database: LocalDatabase): Promise<void> {
+  expect((await database.outbox.toArray()).map(({ mutation }) => mutation)).toMatchObject([{ title: TITLE_OF_BEN }]);
+}
+
+/** Counts the requests that end something for the account of the session, which succeed. */
+function serveEnding(method: "post" | "delete", url: string): { count: number } {
+  const requests = { count: 0 };
+  server.use(
+    http[method](url, () => {
+      requests.count += 1;
+
+      return new HttpResponse(null, { status: 204 });
+    }),
+  );
+
+  return requests;
+}
+
+/** Waits until no action of the page is under way, so that a request it should not send would have been received. */
+async function untilActionsEnd(wrapper: VueWrapper): Promise<void> {
+  const actions = useMutationCache(wrapper.vm.$pinia);
+  await vi.waitFor(() => {
+    const states = actions.getEntries().map(({ asyncStatus }) => asyncStatus.value);
+    expect(states).not.toHaveLength(0);
+    expect(states).not.toContain("loading");
+  });
+}
+
+describe("a page of the previous account beside a tab of the new one", () => {
+  test("erases no change of the new account when it shows again", async () => {
+    const { database, session } = await browserOfAna(ANA_USER);
+    const { wrapper, router } = await mountShellAt("/", undefined, database);
+    await vi.waitFor(() => {
+      expect(wrapper.text()).toContain(PROFILE.email);
+    });
+    await router.push({ name: ROUTE_NAMES.signIn });
+    const tabOfBen = await openTabOfBen(session);
+
+    await router.push(TRIP_PATH);
+
+    await untilPathIs(wrapper, "/");
+    await expectOnlyChangeOfBen(tabOfBen);
+  });
+
+  test("opens the overview once the new account opens the group, without waiting for the user", async () => {
+    const { database, session } = await browserOfAna(ANA_USER);
+    const { wrapper } = await mountShellAt(SETTINGS_PATH, undefined, database);
+    await untilGroupShown(wrapper);
+
+    const tabOfBen = await openTabOfBen(session);
+
+    await untilPathIs(wrapper, "/");
+    await expectOnlyChangeOfBen(tabOfBen);
+  });
+
+  test("opens the overview once the server answers, when it could not confirm its account before", async () => {
+    const { database, session } = await browserOfAna(ANA_USER);
+    server.use(http.get(`${API_URL}/users/me`, () => HttpResponse.error()));
+    const { wrapper } = await mountShellAt(SETTINGS_PATH, undefined, database);
+    await untilGroupShown(wrapper);
+    const tabOfBen = await openTabOfBen(session);
+
+    serveSession(session);
+    comeBackToWindow();
+
+    await untilPathIs(wrapper, "/");
+    await expectOnlyChangeOfBen(tabOfBen);
+  });
+
+  test("writes nothing among the changes of the new account", async () => {
+    const { database, session } = await browserOfAna(ANA_USER);
+    database.showFirst(ANA_USER);
+    const tabOfBen = await openTabOfBen(session);
+
+    await expect(
+      writeChange(database, TRIP.id, { type: "group.update", description: "Written by Ana" }),
+    ).rejects.toBeInstanceOf(AccountChangedError);
+
+    await expectOnlyChangeOfBen(tabOfBen);
+  });
+
+  test.each([
+    ["with a change of the previous account that waits", true],
+    ["without any change that waits", false],
+  ])("does not delete the new account, %s", async (_case, waiting) => {
+    const { database, session } = await browserOfAna(ANA_USER);
+    if (!waiting) {
+      await database.outbox.clear();
+    }
+    const deletions = serveEnding("delete", `${API_URL}/users/me`);
+    const { wrapper } = await mountShellAt("/account", undefined, database);
+    await press("delete-account");
+    session.accountId = BEN_USER;
+
+    await confirmDialog();
+
+    await untilActionsEnd(wrapper);
+    await untilPathIs(wrapper, "/");
+    expect(deletions.count).toBe(0);
+  });
+
+  test("does not make the new account leave the group", async () => {
+    const memberships = MEMBERSHIPS.filter(({ role }) => role === "owner");
+    const { database, session } = await browserOfAna(ANA_USER, { memberships });
+    const departures = serveEnding("post", `${TRIP_URL}/leave`);
+    const { wrapper } = await mountShellAt(SETTINGS_PATH, undefined, database);
+    await press("leave-group");
+    session.accountId = BEN_USER;
+
+    await confirmDialog();
+
+    await untilActionsEnd(wrapper);
+    await untilPathIs(wrapper, "/");
+    expect(departures.count).toBe(0);
+  });
+});
+
+describe("opening a session", () => {
+  test("goes to sign in when the account that signed up cannot be read, the page to return to kept", async () => {
+    const { database } = await browserOfAna(null);
+    server.use(
+      http.post(SIGN_UP_URL, () => HttpResponse.json({ token: "token" })),
+      http.get(`${API_URL}/users/me`, () => HttpResponse.error()),
+    );
+    const { wrapper } = await mountShellAt(`/sign-up?${REDIRECT_QUERY}=/account`, undefined, database);
+    const password = "a long enough password";
+    await fill(wrapper, { name: "Ben", email: "ben@example.org", password, passwordConfirmation: password });
+
+    await submit(wrapper);
+
+    await untilPathIs(wrapper, `/sign-in?${REDIRECT_QUERY}=/account`);
+    expect(wrapper.get('[role="alert"]').text()).toBe(enUS.errors.unreachable);
+  });
+
+  test("gives up when another tab keeps the session for too long", async () => {
+    const locks = useBrowserLocks();
+    const delay = new AbortController();
+    vi.spyOn(AbortSignal, "timeout").mockReturnValue(delay.signal);
+    const { database, session } = await browserOfAna(null);
+    serveSignIn(session, BEN_USER);
+    const { wrapper } = await mountShellAt("/sign-in", undefined, database);
+    locks.hold(SESSION_LOCK_NAME);
+
+    await signInAt(wrapper);
+    delay.abort(new DOMException("The wait took too long.", "TimeoutError"));
+
+    await vi.waitFor(() => {
+      expect(wrapper.find('[data-test="auth-failure"]').text()).toBe(enUS.errors.unreachable);
+    });
+    expect(session.accountId).toBeNull();
   });
 });

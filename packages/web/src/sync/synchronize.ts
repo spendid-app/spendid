@@ -19,7 +19,11 @@ export interface SyncContext {
   readonly groupId: string;
   /** Receives the refusals of the server and the changes a gone group lost. */
   readonly report: NoticeReporter;
-  /** Removes from the database what another account than that of the session left, or throws when it cannot tell. */
+  /**
+   * Removes from the database what another account than that of the session left.
+   *
+   * It throws when it cannot tell that account, or when the synchronization was asked for another one.
+   */
   readonly confirmAccount: () => Promise<void>;
 }
 
@@ -298,6 +302,7 @@ async function synchronizeLocked(context: RunningSync): Promise<SyncOutcome> {
  *
  * @param context - The database, the group, what receives the notices and what confirms the account.
  * @returns Whether the copy is current or the group is gone.
+ * @throws {AccountChangedError} The session belongs to another account than the one that asked; nothing was sent.
  * @throws {ApiError} Another failure of a request; the outbox keeps every mutation the server did not answer.
  */
 export async function synchronizeGroup(context: SyncContext): Promise<SyncOutcome> {

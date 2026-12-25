@@ -6,6 +6,8 @@ import { succeeded } from "../../lib/requests";
 import { invalidateGroupList } from "../../queries/groups";
 import { ROUTE_NAMES } from "../../router/names";
 import { isGroupGone } from "../../sync/remote";
+import { useLocalDatabase } from "../../plugins/localDatabase";
+import { useAccountConfirmation } from "../auth/accountConfirmation";
 import { useGroupSynchronizer } from "./groupSynchronization";
 import { groupSyncKey } from "./localGroup";
 
@@ -42,7 +44,9 @@ async function succeedIfGone(request: Promise<unknown>): Promise<void> {
  * @param groupId - The group.
  */
 export function useGroupDeparture(groupId: MaybeRefOrGetter<string>): GroupDeparture {
+  const database = useLocalDatabase();
   const synchronize = useGroupSynchronizer();
+  const { requestAs } = useAccountConfirmation();
   const cache = useQueryCache();
   const router = useRouter();
 
@@ -60,10 +64,13 @@ export function useGroupDeparture(groupId: MaybeRefOrGetter<string>): GroupDepar
 
   const departure = useMutation({
     mutation: async (id: string): Promise<void> => {
+      const { accountId } = database;
       const outcome = await synchronize(id);
 
       if (outcome === "current") {
-        await succeedIfGone(leaveGroup({ path: { groupId: id }, throwOnError: true }));
+        await succeedIfGone(
+          requestAs(accountId, async () => await leaveGroup({ path: { groupId: id }, throwOnError: true })),
+        );
       }
     },
     onSuccess: forget,

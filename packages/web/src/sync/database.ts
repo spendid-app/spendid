@@ -58,7 +58,7 @@ export class LocalDatabase extends Dexie {
   media!: Table<GroupRow<Media>, [string, string]>;
   outbox!: Table<OutboxEntry, number>;
   #generation = 0;
-  /** Account that this page last read the database for, `undefined` before the first one. */
+  /** Account that this page shows, `undefined` until it shows one. */
   #accountId: string | undefined;
 
   /**
@@ -113,12 +113,26 @@ export class LocalDatabase extends Dexie {
   }
 
   /**
-   * Gives the database to the account of the session: what any other one left is forgotten, and not written after.
+   * Account that this page shows, `undefined` until it shows one.
+   *
+   * The session may belong to another one since: every tab shares it, and the database too.
+   */
+  get accountId(): string | undefined {
+    return this.#accountId;
+  }
+
+  /** Tells the first account that this page shows, by its profile or a group it copied; a later one changes nothing. */
+  showFirst(accountId: string): void {
+    this.#accountId ??= accountId;
+  }
+
+  /**
+   * Gives the page to the account of the session, once no screen shows another one.
    *
    * @param accountId - The account of the session, as the server tells it.
-   * @returns Whether this page read the database for another account until then.
+   * @returns Whether the page showed another account until then: what was read for it is not written after.
    */
-  async handOver(accountId: string): Promise<boolean> {
+  handOver(accountId: string): boolean {
     const changed = this.#accountId !== undefined && this.#accountId !== accountId;
     this.#accountId = accountId;
 
@@ -126,14 +140,13 @@ export class LocalDatabase extends Dexie {
       this.#generation += 1;
     }
 
-    await this.forgetOtherAccounts(accountId);
-
     return changed;
   }
 
-  /** Removes every group and every outbox, in one transaction. */
+  /** Removes every group and every outbox, in one transaction: the page shows no account any more. */
   async clearAll(): Promise<void> {
     this.#generation += 1;
+    this.#accountId = undefined;
     const tables = [this.groups, this.outbox, ...this.entityTables()];
 
     await this.transaction("rw", tables, async () => {

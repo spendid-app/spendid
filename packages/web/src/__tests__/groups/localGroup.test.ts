@@ -9,10 +9,9 @@ import enUS from "../../locales/en-US.json";
 import { useSyncNoticeStore } from "../../stores/syncNotices";
 import type { LocalDatabase } from "../../sync/database";
 import type { RefusalDetail, SyncNotice } from "../../sync/notices";
-import { synchronizeGroup } from "../../sync/synchronize";
 import { writeChange } from "../../sync/write";
 import { API_URL, errorResponse, mountAppAt, useMockedApi } from "../support/api";
-import { emptyLocalDatabase } from "../support/localDatabase";
+import { emptyLocalDatabase, synchronizeCopy } from "../support/localDatabase";
 import {
   listItem,
   mountShellAt,
@@ -53,12 +52,7 @@ function serveSnapshot(): void {
 async function loadedDatabase(): Promise<LocalDatabase> {
   const database = emptyLocalDatabase();
   serveSnapshot();
-  await synchronizeGroup({
-    database,
-    groupId: GROUP.id,
-    report: () => undefined,
-    confirmAccount: async () => undefined,
-  });
+  await synchronizeCopy(database, GROUP.id);
 
   return database;
 }

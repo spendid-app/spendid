@@ -2,7 +2,7 @@ import type { Expense, ExpenseInput, Mutation, MutationResult, Participant } fro
 import { SplitError } from "@spendid/core";
 import { MAX_MUTATION_BATCH_BYTES, MAX_MUTATIONS_PER_BATCH } from "@spendid/shared";
 import { http, HttpResponse, type JsonBodyType } from "msw";
-import { describe, expect, onTestFinished, test, vi } from "vitest";
+import { describe, expect, test, vi } from "vitest";
 import { ApiError } from "../../api/errors";
 import { GROUP_LOCK_PREFIX } from "../../config/sync";
 import type { LocalDatabase } from "../../sync/database";
@@ -10,10 +10,11 @@ import type { LocalChange } from "../../sync/mutations";
 import type { SyncNotice } from "../../sync/notices";
 import { Outbox } from "../../sync/outbox";
 import { readGroupView, type LocalGroupView } from "../../sync/projection";
-import { synchronizeGroup, type SyncOutcome } from "../../sync/synchronize";
+import type { SyncOutcome } from "../../sync/synchronize";
 import { writeChange, writeCreations } from "../../sync/write";
 import { API_URL, errorResponse, useMockedApi } from "../support/api";
-import { emptyLocalDatabase } from "../support/localDatabase";
+import { emptyLocalDatabase, synchronizeCopy } from "../support/localDatabase";
+import { useBrowserLocks } from "../support/locks";
 import {
   ANN,
   applied,
@@ -32,9 +33,6 @@ import {
   type ChangesQuery,
 } from "../support/sync";
 
-/** What runs once a lock is given. */
-type LockTask = () => Promise<unknown>;
-
 const server = useMockedApi();
 
 const EXPENSE_ID = "01900000-0000-7000-8000-0000000000d1";
@@ -51,12 +49,7 @@ interface Synchronized {
 
 async function synchronize(database: LocalDatabase): Promise<Synchronized> {
   const notices: SyncNotice[] = [];
-  const outcome = await synchronizeGroup({
-    database,
-    groupId: GROUP.id,
-    report: (notice) => notices.push(notice),
-    confirmAccount: async () => undefined,
-  });
+  const outcome = await synchronizeCopy(database, GROUP.id, (notice) => notices.push(notice));
 
   return { outcome, notices };
 }
@@ -598,31 +591,16 @@ describe("sending the outbox", () => {
     const database = await loadedDatabase();
     await writeChange(database, GROUP.id, rename(ANN, "Anna"));
     const batches = serveMutations((batch) => batch.map((mutation) => applied(mutation.mutationId, 2, 4)));
-    const released = Promise.withResolvers<void>();
-    const asked: string[] = [];
-    /* jsdom has no lock manager: this one gives the lock once the other tab releases it. */
-    Object.defineProperty(navigator, "locks", {
-      configurable: true,
-      value: {
-        request: async (name: string, options: LockOptions | LockTask, task?: LockTask): Promise<unknown> => {
-          asked.push(name);
-          await released.promise;
-
-          return await (typeof options === "function" ? options() : task?.());
-        },
-      },
-    });
-    onTestFinished(() => {
-      Reflect.deleteProperty(navigator, "locks");
-    });
+    const locks = useBrowserLocks();
+    const release = locks.hold(`${GROUP_LOCK_PREFIX}${GROUP.id}`);
 
     const synchronization = synchronize(database);
     await vi.waitFor(() => {
-      expect(asked).toEqual([`${GROUP_LOCK_PREFIX}${GROUP.id}`]);
+      expect(locks.asked).toHaveLength(2);
     });
     expect(await database.outbox.toArray()).toMatchObject([{ state: "pending", attempts: 0 }]);
 
-    released.resolve();
+    release();
     await synchronization;
 
     expect(batches).toHaveLength(1);
@@ -951,13 +929,8 @@ describe("refusals", () => {
       }),
     );
 
-    const synchronized = synchronizeGroup({
-      database,
-      groupId: GROUP.id,
-      report: (notice) => {
-        asked.resolve(notice.kind === "unsent" ? undefined : notice.keepable);
-      },
-      confirmAccount: async () => undefined,
+    const synchronized = synchronizeCopy(database, GROUP.id, (notice) => {
+      asked.resolve(notice.kind === "unsent" ? undefined : notice.keepable);
     });
     const kept = await asked.promise;
 

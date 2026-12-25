@@ -16,7 +16,7 @@ import {
 import { GATEWAY_STATUSES } from "../config/api";
 import type { SignUpMode } from "../queries/serverInfo";
 import { withSessionLock } from "../sync/lock";
-import { isNetworkFailure, type ApiFailure } from "./errors";
+import { ApiError, isNetworkFailure, type ApiFailure } from "./errors";
 
 /** Why a request to the authentication routes failed, as the screens of the account report it. */
 export type AuthFailure =
@@ -147,12 +147,25 @@ function authOptions(): AuthCallOptions {
 }
 
 /**
+ * Sends a request that may open a session, once no other tab works for the account of the previous one.
+ *
+ * @throws {AuthError} The request failed, or another tab still waits for the server after a while.
+ */
+async function openSession<T>(request: () => Promise<T>): Promise<T> {
+  try {
+    return await withSessionLock("exclusive", request);
+  } catch (error) {
+    throw error instanceof ApiError ? new AuthError("unreachable") : error;
+  }
+}
+
+/**
  * Opens a session with an e-mail and a password; the server sets the session cookie.
  *
  * It waits for the synchronizations that other tabs run for the account of the previous session.
  */
 export async function signIn(request: SignIn): Promise<void> {
-  await withSessionLock("exclusive", async () => await signInCall({ ...authOptions(), body: request }));
+  await openSession(async () => await signInCall({ ...authOptions(), body: request }));
 }
 
 /**
@@ -164,10 +177,7 @@ export async function signIn(request: SignIn): Promise<void> {
  *   first.
  */
 export async function signUp(request: SignUp): Promise<SignUpOutcome> {
-  const { data } = await withSessionLock(
-    "exclusive",
-    async () => await signUpCall({ ...authOptions(), body: request }),
-  );
+  const { data } = await openSession(async () => await signUpCall({ ...authOptions(), body: request }));
 
   return typeof data?.token === "string" ? "signedIn" : "confirmEmail";
 }

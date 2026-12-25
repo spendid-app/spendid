@@ -1,15 +1,17 @@
 import { useQueryCache, type QueryCache } from "@pinia/colada";
+import { onScopeDispose } from "vue";
 import { useRoute, useRouter, type LocationQueryRaw } from "vue-router";
 import { apiFailureOf, AuthError, signOut } from "../../api/auth";
 import { ApiError } from "../../api/errors";
 import { SESSION_LOST_TOAST_ID } from "../../config/toasts";
+import { useApiErrorHandler } from "../../plugins/data";
 import { useLocalDatabase } from "../../plugins/localDatabase";
-import { readAccount } from "../../queries/profile";
 import { REDIRECT_QUERY, ROUTE_NAMES } from "../../router/names";
 import { redirectTarget } from "../../router/redirect";
 import { useApiErrorStore } from "../../stores/apiErrors";
 import { useSyncNoticeStore } from "../../stores/syncNotices";
 import { useToasts } from "../shell/toasts";
+import { useAccountConfirmation } from "./accountConfirmation";
 
 /** What starts and ends the session of this browser. */
 interface Session {
@@ -17,17 +19,16 @@ interface Session {
    * Opens the page that sent the user to sign in, once the server opened a session.
    *
    * What another account left in the browser is forgotten first; the same account finds the changes it had not sent. A
-   * failure to read the account is reported in the alert, and the sign-in page stays: whose changes wait is not known.
+   * failure to read the account is reported in the alert, and the sign-in page shows: whose changes wait is not known.
    */
   start: () => Promise<void>;
   /**
    * Follows the account of the session, which another tab may have changed by signing in.
    *
-   * When it is no longer that of the page, the page forgets what it read and opens the overview.
-   *
-   * @param accountId - The account of the session, as the server tells it.
+   * When it is no longer that of the page, the page forgets what it read and opens the overview. A failure to read the
+   * account is reported as that of any request, and the page stays.
    */
-  follow: (accountId: string) => Promise<void>;
+  follow: () => Promise<void>;
   /**
    * Signs out, forgets what the account read and opens the sign-in page; a failure is reported in the alert.
    *
@@ -71,16 +72,19 @@ export function useSession(): Session {
   const database = useLocalDatabase();
   const notices = useSyncNoticeStore();
   const { dismissToast } = useToasts();
+  const { readSessionAccount } = useAccountConfirmation();
+  const handleApiError = useApiErrorHandler();
+  /** Whether the component that uses the session is still on the page. */
+  let mounted = true;
+  onScopeDispose(() => {
+    mounted = false;
+  });
 
-  /** Forgets what another account left in the browser, and resolves whether this page was open for it. */
-  async function handOver(accountId: string): Promise<boolean> {
-    const changed = await database.handOver(accountId);
-
-    if (changed) {
+  /** Gives the page to an account; the notices of another one go. */
+  function handOver(accountId: string): void {
+    if (database.handOver(accountId)) {
       notices.clear();
     }
-
-    return changed;
   }
 
   async function start(): Promise<void> {
@@ -88,10 +92,15 @@ export function useSession(): Session {
     dismissToast(SESSION_LOST_TOAST_ID);
 
     try {
-      const { id } = await readAccount();
-      await handOver(id);
+      const { id } = await readSessionAccount();
+      handOver(id);
     } catch (error) {
       errors.report(error);
+
+      /* The session is open: a sign-up sent again would only find its address taken. */
+      if (route.name !== ROUTE_NAMES.signIn) {
+        await router.replace({ name: ROUTE_NAMES.signIn, query: route.query });
+      }
 
       return;
     }
@@ -100,12 +109,27 @@ export function useSession(): Session {
     await router.replace(redirectTarget(route.query[REDIRECT_QUERY]));
   }
 
-  async function follow(accountId: string): Promise<void> {
-    if (await handOver(accountId)) {
-      await router.replace({ name: ROUTE_NAMES.home });
-      emptyShownData(cache);
-      await forgetAccountData(cache);
+  async function follow(): Promise<void> {
+    let accountId: string;
+
+    try {
+      ({ id: accountId } = await readSessionAccount());
+    } catch (error) {
+      await handleApiError(error);
+
+      return;
     }
+
+    /* The user may have left for the sign-in page meanwhile, which hands the page over itself. */
+    if (!mounted || accountId === database.accountId) {
+      return;
+    }
+
+    /* The page stays that of the previous account until its forms are gone, so that none writes for the new one. */
+    await router.replace({ name: ROUTE_NAMES.home });
+    handOver(accountId);
+    emptyShownData(cache);
+    await forgetAccountData(cache);
   }
 
   async function end(): Promise<void> {

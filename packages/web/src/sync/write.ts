@@ -1,5 +1,6 @@
 import type { Table } from "dexie";
 import { v7 as uuidv7 } from "uuid";
+import { AccountChangedError } from "./accountChange";
 import type { LocalDatabase } from "./database";
 import { computeExpenseShares } from "./expenseShares";
 import { isDeletion, targetOf, type LocalChange, type MutationTarget } from "./mutations";
@@ -60,6 +61,7 @@ async function readOutbox(database: LocalDatabase, groupId: string): Promise<Out
 /**
  * Puts a change at the end of the outbox of a group, inside the transaction of the caller.
  *
+ * @throws {AccountChangedError} The copy of the group belongs to another account than the one the page shows.
  * @throws {Error} The copy of the group is not loaded, or the deletion targets an entity the copy does not show.
  */
 async function queueChange(
@@ -72,6 +74,11 @@ async function queueChange(
 
   if (local === undefined) {
     throw new Error(`The group ${groupId} has no local copy to write to.`);
+  }
+
+  // Another tab may have copied the group for the account it signed in with: the change would leave under its name.
+  if (database.accountId !== undefined && local.group.userId !== database.accountId) {
+    throw new AccountChangedError();
   }
 
   const outbox = await readOutbox(database, groupId);
@@ -107,6 +114,7 @@ function writeTables(database: LocalDatabase): Table[] {
  * @param change - The change.
  * @returns The identifier of the mutation, which a retry keeps.
  * @throws {SplitError | BalanceError | MoneyError} The expense breaks a rule of `core`.
+ * @throws {AccountChangedError} The copy of the group belongs to another account than the one the page shows.
  * @throws {Error} The copy of the group is not loaded, or the deletion targets an entity the copy does not show.
  */
 export async function writeChange(database: LocalDatabase, groupId: string, change: LocalChange): Promise<string> {

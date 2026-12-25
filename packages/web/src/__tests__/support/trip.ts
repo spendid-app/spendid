@@ -2,10 +2,9 @@ import type { Category, Expense, Group, Membership, Mutation, MutationResult, Pa
 import { http, HttpResponse } from "msw";
 import type { SetupServer } from "msw/node";
 import type { LocalDatabase } from "../../sync/database";
-import { synchronizeGroup } from "../../sync/synchronize";
 import { API_URL } from "./api";
 import { tripEntities, tripIn } from "./expenses";
-import { emptyLocalDatabase } from "./localDatabase";
+import { emptyLocalDatabase, synchronizeCopy } from "./localDatabase";
 import { PROFILE, shellHandlers } from "./shell";
 import { applied, batchOf, changesPage, snapshotPage } from "./sync";
 
@@ -37,12 +36,7 @@ export async function tripDatabase(server: SetupServer, content: TripContent = {
     http.get(`${TRIP_URL}/activity`, () => HttpResponse.json({ entries: [], nextBefore: null })),
     ...shellHandlers(),
   );
-  await synchronizeGroup({
-    database,
-    groupId: group.id,
-    report: () => undefined,
-    confirmAccount: async () => undefined,
-  });
+  await synchronizeCopy(database, group.id);
 
   return database;
 }

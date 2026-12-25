@@ -1,6 +1,6 @@
 <script setup lang="ts">
   import UModal from "@nuxt/ui/components/Modal.vue";
-  import { computed, useTemplateRef, watch } from "vue";
+  import { computed, useTemplateRef } from "vue";
   import { useI18n } from "vue-i18n";
   import { RouterView } from "vue-router";
   import ApiErrorAlert from "../components/ApiErrorAlert.vue";
@@ -9,11 +9,10 @@
   import JoinLinkModal from "../components/join/JoinLinkModal.vue";
   import AppSidebar from "../components/shell/AppSidebar.vue";
   import PhoneTopBar from "../components/shell/PhoneTopBar.vue";
-  import { useSession } from "../composables/auth/session";
+  import { useAccountFollowing } from "../composables/auth/accountFollowing";
   import { useLayout } from "../composables/shell/layout";
   import { useRouteModal } from "../composables/shell/routeModal";
   import { provideScrollArea } from "../composables/shell/scrollArea";
-  import { useProfile } from "../queries/profile";
   import { ROUTE_NAMES } from "../router/names";
   import { useSidebarStore } from "../stores/sidebar";
 
@@ -25,18 +24,7 @@
   /* The pages that scroll in this area hold no long list: none observes the size of their content. */
   provideScrollArea("page", { area: main, content: main });
 
-  const session = useSession();
-  const { profile } = useProfile();
-
-  watch(
-    () => profile.value?.id,
-    async (accountId) => {
-      if (accountId !== undefined) {
-        await session.follow(accountId);
-      }
-    },
-    { immediate: true },
-  );
+  useAccountFollowing();
 
   /* The item of the account menu that opens the modal is gone once it closes: its button takes the focus back. */
   function focusAccountMenu(event: Event): void {
