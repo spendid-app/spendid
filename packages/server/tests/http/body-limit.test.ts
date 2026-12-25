@@ -18,6 +18,7 @@ import type { TestAccount } from "../support/accounts";
 import { DATABASE_KINDS, openEmptyDatabase } from "../db/databases";
 import type { TestDatabase } from "../db/databases";
 import { errorCode } from "../support/error-body";
+import { soloGroupBody } from "../support/group-api";
 import { fixedIdSequence } from "../support/ids";
 import { SETUP_TIMEOUT_MS } from "../support/timeouts";
 
@@ -69,7 +70,7 @@ const nextId = fixedIdSequence();
 
 /** Body of the creation of a group, padded with spaces, which JSON allows, to the given size. */
 function groupBodyOf(bytes: number): string {
-  const body = JSON.stringify({ id: nextId(), title: "Padded", currencyCode: "EUR" });
+  const body = JSON.stringify(soloGroupBody("Owner", { id: nextId(), title: "Padded", currencyCode: "EUR" }));
 
   return body.padEnd(bytes, " ");
 }

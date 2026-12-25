@@ -7,7 +7,7 @@ import type { Invitation, InvitationJoin } from "../../models/invitations";
 import { countMembers, isMember } from "../../repositories/membership-reads";
 import { insertMembership } from "../../repositories/membership-writes";
 import { countParticipants, isParticipantNameTaken } from "../../repositories/participant-reads";
-import { insertParticipant } from "../../repositories/participant-writes";
+import { insertParticipants } from "../../repositories/participant-writes";
 import { ApiError } from "../../utils/errors";
 import { createLogger } from "../../utils/logger";
 import { runGroupWrite } from "./group-writes";
@@ -64,7 +64,7 @@ async function createParticipant(
 
   const id = Bun.randomUUIDv7();
 
-  await insertParticipant(trx, { id, groupId, name });
+  await insertParticipants(trx, groupId, [{ id, name }]);
 
   return { id, created: true };
 }

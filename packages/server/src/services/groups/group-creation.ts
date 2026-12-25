@@ -8,11 +8,11 @@ import { insertCategories } from "../../repositories/category-writes";
 import { isCreatorOf } from "../../repositories/groups";
 import { findMemberGroup } from "../../repositories/member-groups";
 import { insertMembership } from "../../repositories/membership-writes";
-import { insertParticipant } from "../../repositories/participant-writes";
+import { insertParticipants } from "../../repositories/participant-writes";
 import { readProfile } from "../../repositories/users";
 import { ApiError, accountGoneError } from "../../utils/errors";
 import { createLogger } from "../../utils/logger";
-import { listIfPresent } from "../../utils/sequence";
+import { nameKey } from "../../utils/names";
 import { defaultCategories } from "./default-categories";
 import { runGroupWrite } from "./group-writes";
 import { readMemberGroup } from "./groups";
@@ -20,21 +20,23 @@ import { appendLogEntries, logEntry } from "./log-entries";
 import type { LogContext } from "./log-entries";
 import { membershipLogEntry } from "./membership-log";
 import { insertNewGroup, upsertEntries } from "./new-group";
+import type { ParticipantLimits } from "./participants";
 
 const log = createLogger("groups");
 
-/** Account that creates a group: its participant, if any, is named after it, its categories in its language. */
-type Creator = {
-  readonly userId: string;
-  readonly displayName: string;
-  readonly locale: string;
-  readonly withoutParticipant: boolean;
+/** What a creation needs besides the database: the limits of the instance and the listener of the group logs. */
+export type GroupCreationDependencies = {
+  readonly db: Kysely<Database>;
+  readonly limits: ParticipantLimits;
+  /** Told after the commit of a new group, so that the other devices of its creator hear of it. */
+  readonly onGroupLogAdvanced: GroupLogListener;
 };
 
-/** What a new group holds besides its settings: the participant of its creator and its categories. */
+/** What a new group holds besides its settings: its participants, which one its creator is, and its categories. */
 type GroupContent = {
+  readonly participants: GroupCreate["participants"];
   /** `null` for a creator who is none of the participants. */
-  readonly participantId: string | null;
+  readonly creatorParticipantId: string | null;
   readonly categories: readonly NewCategory[];
 };
 
@@ -44,29 +46,33 @@ type CreationOutcome = {
   readonly replayed: boolean;
 };
 
+/** Refuses more participants than a group may have, and two that have the same name. */
+function assertValidParticipants(participants: GroupCreate["participants"], limits: ParticipantLimits): void {
+  if (participants.length > limits.participantsPerGroup) {
+    throw new ApiError("limit_reached", "The group has more participants than a group of this instance may have.");
+  }
+
+  if (new Set(participants.map(({ name }) => nameKey(name))).size !== participants.length) {
+    throw new ApiError("name_taken", "Two participants of the group have the same name.");
+  }
+}
+
 async function writeGroupContent(
   trx: Transaction<Database>,
   groupId: string,
-  creator: Creator,
+  creatorId: string,
+  content: GroupContent,
   now: number,
-): Promise<GroupContent> {
-  const participantId = creator.withoutParticipant ? null : Bun.randomUUIDv7();
-  const content: GroupContent = { participantId, categories: defaultCategories(creator.locale) };
-
-  if (participantId !== null) {
-    await insertParticipant(trx, { id: participantId, groupId, name: creator.displayName });
-  }
-
+): Promise<void> {
+  await insertParticipants(trx, groupId, content.participants);
   await insertCategories(trx, groupId, content.categories);
   await insertMembership(trx, {
     groupId,
-    userId: creator.userId,
-    participantId: content.participantId,
+    userId: creatorId,
+    participantId: content.creatorParticipantId,
     role: "owner",
     joinedAt: now,
   });
-
-  return content;
 }
 
 async function logGroupCreation(
@@ -78,13 +84,21 @@ async function logGroupCreation(
 ): Promise<void> {
   await appendLogEntries(trx, groupId, [
     logEntry("group", groupId, "upsert", context),
-    ...upsertEntries("participant", listIfPresent(content.participantId), context),
+    ...upsertEntries(
+      "participant",
+      content.participants.map((participant) => participant.id),
+      context,
+    ),
     ...upsertEntries(
       "category",
       content.categories.map((category) => category.id),
       context,
     ),
-    membershipLogEntry(creatorId, { op: "upsert", participantId: content.participantId, role: "owner" }, context),
+    membershipLogEntry(
+      creatorId,
+      { op: "upsert", participantId: content.creatorParticipantId, role: "owner" },
+      context,
+    ),
   ]);
 }
 
@@ -100,76 +114,71 @@ async function replayCreation(trx: Transaction<Database>, groupId: string, userI
 }
 
 /**
- * Creates a group with the identifier the client generated, its creator as owner, and the default categories.
+ * Creates a group with its participants, its creator as owner, and the default categories.
  *
- * The creator's participant is named after the account and linked to it, unless the creator asks for none; the
- * categories are named in its language.
- * Every row written gets its log row, under the group lock. The same creation sent again, after a lost response,
- * answers the group as it stands.
+ * The creator is linked to the participant they say they are, if any; the categories are named in the language of
+ * their account. Everything is written in one transaction, under the group lock, with one log row per row written. The
+ * same creation sent again, after a lost response, answers the group as it stands, whatever else the request holds.
  *
+ * @param dependencies - Database, limits of the instance and listener of the group logs.
  * @param userId - Signed-in account, which becomes the owner.
+ * @param input - Validated creation, whose participants have distinct identifiers.
  * @param now - Time of the creation, in milliseconds since the epoch.
- * @param onGroupLogAdvanced - Told after the commit of a new group, so that the other devices of its creator hear of it.
  * @returns The group as its creator sees it.
- * @throws {ApiError} `invalid_request` when another group already has the identifier, `unauthenticated` when the
- *   account no longer exists.
+ * @throws {ApiError} `invalid_request` when another group already has the identifier or the currency is withdrawn,
+ *   `limit_reached` for too many participants, `name_taken` for two of them with the same name, `unauthenticated` when
+ *   the account no longer exists.
  */
 export async function createGroup(
-  db: Kysely<Database>,
+  dependencies: GroupCreationDependencies,
   userId: string,
   input: GroupCreate,
   now: number,
-  onGroupLogAdvanced: GroupLogListener,
 ): Promise<Group> {
-  const creator = await readProfile(db, userId);
+  const creator = await readProfile(dependencies.db, userId);
 
   if (creator === undefined) {
     throw accountGoneError();
   }
 
-  const { group, replayed } = await runGroupWrite(
-    { db, onGroupLogAdvanced },
-    {
-      kind: "new",
-      groupId: input.id,
-      userId,
-      now,
-      work: async (scope): Promise<CreationOutcome> => {
-        const { trx } = scope;
-        const settings = {
-          title: input.title,
-          description: input.description,
-          icon: input.icon,
-          currency: input.currencyCode,
-        };
+  const { group, replayed } = await runGroupWrite(dependencies, {
+    kind: "new",
+    groupId: input.id,
+    userId,
+    now,
+    work: async (scope): Promise<CreationOutcome> => {
+      const { trx } = scope;
+      const settings = {
+        title: input.title,
+        description: input.description,
+        icon: input.icon,
+        currency: input.currencyCode,
+      };
 
-        if (!(await insertNewGroup(scope, settings, userId, now))) {
-          return { group: await replayCreation(trx, input.id, userId), replayed: true };
-        }
+      if (!(await insertNewGroup(scope, settings, userId, now))) {
+        return { group: await replayCreation(trx, input.id, userId), replayed: true };
+      }
 
-        // Checked once the creation is known not to be a replay, which still answers its group after a withdrawal.
-        if (isWithdrawnCurrencyCode(input.currencyCode)) {
-          throw new ApiError("invalid_request", "A new group cannot use a withdrawn currency.");
-        }
+      // Checked once the creation is known not to be a replay, which still answers its group after a withdrawal of the
+      // currency or a lower limit.
+      if (isWithdrawnCurrencyCode(input.currencyCode)) {
+        throw new ApiError("invalid_request", "A new group cannot use a withdrawn currency.");
+      }
 
-        const content = await writeGroupContent(
-          trx,
-          input.id,
-          {
-            userId,
-            displayName: creator.displayName,
-            locale: creator.locale,
-            withoutParticipant: input.withoutParticipant === true,
-          },
-          now,
-        );
+      assertValidParticipants(input.participants, dependencies.limits);
 
-        await logGroupCreation(trx, input.id, userId, content, scope.log);
+      const content: GroupContent = {
+        participants: input.participants,
+        creatorParticipantId: input.participantId ?? null,
+        categories: defaultCategories(creator.locale),
+      };
 
-        return { group: await readMemberGroup(trx, input.id, userId), replayed: false };
-      },
+      await writeGroupContent(trx, input.id, userId, content, now);
+      await logGroupCreation(trx, input.id, userId, content, scope.log);
+
+      return { group: await readMemberGroup(trx, input.id, userId), replayed: false };
     },
-  );
+  });
 
   log.debug("A group was created.", { groupId: input.id, userId, replayed });
 

@@ -1269,6 +1269,16 @@
           "currencyCode": {
             "$ref": "#/components/schemas/CurrencyCode"
           },
+          "participants": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/GroupCreateParticipant"
+            }
+          },
+          "participantId": {
+            "type": "string",
+            "format": "uuid"
+          },
           "withoutParticipant": {
             "type": "boolean"
           }
@@ -1276,7 +1286,26 @@
         "required": [
           "id",
           "title",
-          "currencyCode"
+          "currencyCode",
+          "participants"
+        ]
+      },
+      "GroupCreateParticipant": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 60
+          }
+        },
+        "required": [
+          "id",
+          "name"
         ]
       },
       "GroupImport": {
@@ -3176,7 +3205,7 @@
       "post": {
         "operationId": "createGroup",
         "summary": "Create a group",
-        "description": "Create a group (the client generates the id).",
+        "description": "Create a group with its participants (the client generates the identifiers), and say which one the creator is, or that they are none of them. Everything is written, or nothing.",
         "tags": [
           "Groups"
         ],
@@ -3223,6 +3252,16 @@
           },
           "403": {
             "description": "The request comes from an origin that is not allowed (code forbidden).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Two participants have the same name (code name_taken), or there are more of them than a group of the instance may have (code limit_reached).",
             "content": {
               "application/json": {
                 "schema": {

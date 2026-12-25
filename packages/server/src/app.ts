@@ -234,7 +234,7 @@ function mountAccountRoutes(
   api.use("*", requireOwner(accessOf));
   api.route("/", createUsersRouter({ db, writeAccount: accounts.writeAccount, now, userStreams }));
   api.route("/", createAvatarRouter({ db, files, imageEncodes }));
-  api.route("/", createGroupsRouter(groupDependencies));
+  api.route("/", createGroupsRouter({ ...groupDependencies, limits }));
   api.route("/", createGroupImportRouter({ ...groupDependencies, limits }));
   api.route("/", createGroupRouter(groupDependencies));
   api.route("/", createGroupInvitationRouter(groupDependencies));

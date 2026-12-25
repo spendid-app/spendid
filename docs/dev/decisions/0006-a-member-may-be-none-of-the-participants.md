@@ -22,8 +22,9 @@ A participant is still linked to one account at most, and an account to one part
 `MemberProfile` and the membership of an account export. Creating, joining and importing a group take
 `withoutParticipant: true`; a join and an import give exactly one of `participantId`, `newParticipantName` and
 `withoutParticipant`. A `null` `participantId` in a request was rejected: the generated Dart client leaves a null field
-out, so it could not tell that choice from a missing one. A creation without the flag creates the participant of the
-creator, as before.
+out, so it could not tell that choice from a missing one. A creation holds every participant of the group and gives
+exactly one of `participantId`, one of them, and `withoutParticipant` (#532, before the first release: a creation used
+to create the participant of the creator itself, named after their account, and the others came as mutations).
 
 **Changing the link.** `PUT /v1/groups/:id/members/me/participant` links the account to an active participant without an
 account, in place of the one it was linked to if any; `DELETE` unlinks it, whatever the balance of the participant,

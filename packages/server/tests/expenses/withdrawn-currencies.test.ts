@@ -13,7 +13,7 @@ import { DATABASE_KINDS, openEmptyDatabase } from "../db/databases";
 import type { TestDatabase } from "../db/databases";
 import { errorCode } from "../support/error-body";
 import { expenseInput } from "../support/expense-mutations";
-import { createGroupAs, groupPath, ownerGroup } from "../support/group-api";
+import { createGroupAs, groupPath, ownerGroup, soloGroupBody } from "../support/group-api";
 import { fixedIdSequence } from "../support/ids";
 import { jsonOf } from "../support/json-response";
 import { mutationOf } from "../support/mutation-batches";
@@ -89,7 +89,7 @@ describe.each(DATABASE_KINDS)("withdrawn currencies on %s", (kind) => {
 
   test("a new group in a withdrawn currency is refused", async () => {
     const id = nextId();
-    const body = { id, title: "Trip", currencyCode: WITHDRAWN_CODE };
+    const body = soloGroupBody(owner.name, { id, title: "Trip", currencyCode: WITHDRAWN_CODE });
     const response = await requestAs(app, "POST", `${API_PREFIX}/groups`, owner.token, body);
 
     expect([response.status, await errorCode(response)]).toEqual([400, "invalid_request"]);
@@ -98,7 +98,7 @@ describe.each(DATABASE_KINDS)("withdrawn currencies on %s", (kind) => {
 
   test("a creation sent again after the withdrawal still answers its group", async () => {
     const group = await withdrawnGroup();
-    const replayed = await createGroupAs(app, owner.token, {
+    const replayed = await createGroupAs(app, owner, {
       id: group.id,
       title: group.title,
       currencyCode: WITHDRAWN_CODE,

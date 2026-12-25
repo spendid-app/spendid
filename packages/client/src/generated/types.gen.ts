@@ -281,7 +281,14 @@ export type GroupCreate = {
     description?: string | null;
     icon?: string | null;
     currencyCode: CurrencyCode;
+    participants: Array<GroupCreateParticipant>;
+    participantId?: string;
     withoutParticipant?: boolean;
+};
+
+export type GroupCreateParticipant = {
+    id: string;
+    name: string;
 };
 
 export type GroupImport = {
@@ -958,6 +965,10 @@ export type CreateGroupErrors = {
      * The request comes from an origin that is not allowed (code forbidden).
      */
     403: ErrorBody;
+    /**
+     * Two participants have the same name (code name_taken), or there are more of them than a group of the instance may have (code limit_reached).
+     */
+    409: ErrorBody;
     /**
      * The account named in x-spendid-account is not that of the session (code account_mismatch).
      */

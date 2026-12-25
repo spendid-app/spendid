@@ -6,7 +6,7 @@ import type { Kysely, Selectable } from "kysely";
 import type { Database } from "../../src/db/schema";
 import { groupSchema } from "../../src/models/groups";
 import { z } from "@hono/zod-openapi";
-import type { Group } from "../../src/models/groups";
+import type { Group, groupCreateSchema } from "../../src/models/groups";
 import type { InvitationJoin } from "../../src/models/invitations";
 import { API_PREFIX } from "../../src/utils/openapi";
 import { bearer, requestAs } from "./accounts";
@@ -20,13 +20,13 @@ export const linkedGroupSchema = groupSchema.extend({ participantId: z.uuid() })
 export type LinkedGroup = z.infer<typeof linkedGroupSchema>;
 
 /** Body of `POST /v1/groups`. */
-export type GroupCreateBody = {
-  readonly id: string;
-  readonly title: string;
-  readonly currencyCode: string;
-  readonly description?: string | null;
-  readonly icon?: string | null;
-};
+export type GroupCreateBody = z.input<typeof groupCreateSchema>;
+
+/** Creation of a group whose creator is one of its participants. */
+export type LinkedGroupBody = GroupCreateBody & { readonly participantId: string };
+
+/** Group to create, without its participants. */
+export type NewGroupSettings = Omit<GroupCreateBody, "participants" | "participantId" | "withoutParticipant">;
 
 /** Account that joins a group, with the name of its new participant. */
 export type NewMember = {
@@ -59,16 +59,34 @@ export function groupPath(groupId: string, suffix = ""): string {
 }
 
 /**
- * Creates a group through the API.
+ * Builds the creation of a group whose only participant is its creator.
+ *
+ * @param creatorName - Name of the participant of the creator.
+ * @param settings - Group to create.
+ * @returns The body of the request.
+ */
+export function soloGroupBody(creatorName: string, settings: NewGroupSettings): LinkedGroupBody {
+  const participantId = Bun.randomUUIDv7();
+
+  return { ...settings, participants: [{ id: participantId, name: creatorName }], participantId };
+}
+
+/**
+ * Creates a group through the API, whose only participant is its creator, named after their account.
  *
  * @param app - Application to call.
- * @param token - Token of the creator's session.
- * @param body - Group to create.
+ * @param creator - Account that creates the group.
+ * @param settings - Group to create.
  * @returns The group as its creator, linked to its participant, sees it.
  * @throws {Error} The creation did not answer 201, or linked no participant.
  */
-export async function createGroupAs(app: OpenAPIHono, token: string, body: GroupCreateBody): Promise<LinkedGroup> {
-  const response = await requestAs(app, "POST", `${API_PREFIX}/groups`, token, body);
+export async function createGroupAs(
+  app: OpenAPIHono,
+  creator: TestAccount,
+  settings: NewGroupSettings,
+): Promise<LinkedGroup> {
+  const body = soloGroupBody(creator.name, settings);
+  const response = await requestAs(app, "POST", `${API_PREFIX}/groups`, creator.token, body);
 
   return linkedGroupSchema.parse(await jsonOf(response, 201));
 }
@@ -116,7 +134,7 @@ export async function ownerGroup(
   owner: TestAccount,
   id: string,
 ): Promise<[LinkedGroup, string]> {
-  const group = await createGroupAs(app, owner.token, { id, title: "Flat", currencyCode: "EUR" });
+  const group = await createGroupAs(app, owner, { id, title: "Flat", currencyCode: "EUR" });
 
   return [group, await joinTokenOf(db, group.id)];
 }

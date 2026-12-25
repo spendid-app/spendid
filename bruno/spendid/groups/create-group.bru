@@ -24,15 +24,24 @@ body:json {
     "title": "Trip to Lisbon",
     "description": "Four days in May",
     "icon": "🏖️",
-    "currencyCode": "EUR"
+    "currencyCode": "EUR",
+    "participants": [
+      { "id": "{{creatorParticipantId}}", "name": "Alice" },
+      { "id": "{{participantId}}", "name": "Bob" }
+    ],
+    "participantId": "{{creatorParticipantId}}"
   }
 }
 
 script:pre-request {
-  bru.setVar("groupId", require("uuid").v4());
+  for (const name of ["groupId", "creatorParticipantId", "participantId"]) {
+    bru.setVar(name, require("uuid").v4());
+  }
 }
 
 docs {
-  The client generates the identifier of the group; sending the same creation again answers the same group. Keeps the
-  identifier in the groupId variable, which the other group requests send.
+  The client generates the identifiers of the group and of its participants; sending the same creation again answers the
+  same group. participantId says which participant the creator is; send "withoutParticipant": true instead for a creator
+  who is none of them. Keeps the identifier of the group in the groupId variable and that of the participant without an
+  account in participantId, which the other requests send.
 }
