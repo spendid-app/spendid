@@ -4,7 +4,7 @@ import { createPinia, getActivePinia, type Pinia } from "pinia";
 import type { Plugin } from "vue";
 import { useRouter, type Router } from "vue-router";
 import { REDIRECT_QUERY, ROUTE_NAMES } from "../router/names";
-import { ApiError } from "../api/errors";
+import { ApiError, isSessionLost } from "../api/errors";
 import { invitationTokenOf } from "../router/redirect";
 import { useApiErrorStore } from "../stores/apiErrors";
 import { useKnownAccountStore } from "../stores/knownAccount";
@@ -52,15 +52,15 @@ function isExplainedByPage(error: unknown, meta: { explainedCodes?: readonly Err
 function apiErrorHandler(pinia: Pinia | undefined, router: Router): ApiErrorHandler {
   return async function handleApiError(error: unknown): Promise<void> {
     const current = router.currentRoute.value;
-    const isSessionLost = error instanceof ApiError && error.failure.kind === "sessionLost";
-
+    const sessionLost = isSessionLost(error);
     const isVisitor = !useKnownAccountStore(pinia).known || invitationTokenOf(router, current) !== undefined;
+    const isSilent = sessionLost && isVisitor;
 
-    if (!isSessionLost || !isVisitor) {
+    if (!isSilent) {
       useApiErrorStore(pinia).report(error);
     }
 
-    if (!isSessionLost || current.name === ROUTE_NAMES.signIn) {
+    if (!sessionLost || current.name === ROUTE_NAMES.signIn) {
       return;
     }
 

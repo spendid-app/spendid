@@ -52,6 +52,11 @@ export class ApiError extends Error {
   }
 }
 
+/** Whether a request failed because it had no valid session. */
+export function isSessionLost(error: unknown): boolean {
+  return error instanceof ApiError && error.failure.kind === "sessionLost";
+}
+
 /**
  * Classifies what the generated client threw.
  *

@@ -48,7 +48,9 @@ export async function withSessionLock<T>(mode: LockMode, task: () => Promise<T>)
  *
  * The lock is shared by every tab of the application through the Web Locks API. Without it, as on a page opened over
  * plain HTTP, it is shared by the tasks of this page only: two tabs may then synchronize the same group at once. The
- * server applies once a mutation that both send, and the local copy never goes back to the older of their answers.
+ * server applies once a mutation that both send, and the local copy ignores the older of their answers. A reload after a
+ * reset of the log is the exception: its numbers do not compare with those of the copy, so it always replaces it, and
+ * the next synchronization catches up.
  *
  * @param groupId - The group.
  * @param task - The task, which starts once the previous holder released the lock.

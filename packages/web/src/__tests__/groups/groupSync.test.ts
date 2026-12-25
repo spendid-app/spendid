@@ -602,8 +602,9 @@ function createChloe(database: LocalDatabase): Promise<string> {
 }
 
 describe("two tabs that synchronize the group at once, without the Web Locks API", () => {
-  /** Reads what the server answers a tab, for it to write once the other tab is done. */
+  /** What the server answered the slower tab, which writes it once the other tab is done. */
   const OLDER_CHANGES = changesPage(4, [participantChange(4, { ...BEN, name: "Benjamin", rev: 2 })]);
+  /** What it answered the other tab: Ben left the group since. */
   const NEWER_CHANGES = changesPage(5, [...OLDER_CHANGES.changes, participantRemoval(5, BEN)]);
 
   test("keeps the later state when the slower tab writes an older catch-up", async () => {

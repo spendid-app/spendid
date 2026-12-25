@@ -2,7 +2,7 @@ import { useQueryCache, type QueryCache } from "@pinia/colada";
 import { onScopeDispose } from "vue";
 import { useRoute, useRouter, type LocationQueryRaw } from "vue-router";
 import { apiFailureOf, AuthError, signOut } from "../../api/auth";
-import { ApiError } from "../../api/errors";
+import { ApiError, isSessionLost } from "../../api/errors";
 import { SESSION_LOST_TOAST_ID } from "../../config/toasts";
 import { useApiErrorHandler } from "../../plugins/data";
 import { useLocalDatabase } from "../../plugins/localDatabase";
@@ -67,10 +67,6 @@ function emptyShownData(cache: QueryCache): void {
   for (const entry of cache.getEntries({ active: true })) {
     cache.setEntryState(entry, { status: "pending", data: undefined, error: null });
   }
-}
-
-function isSessionLost(error: unknown): boolean {
-  return error instanceof ApiError && error.failure.kind === "sessionLost";
 }
 
 /** Starts and ends the session, from the authentication screens and the account menu. */

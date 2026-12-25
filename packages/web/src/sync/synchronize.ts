@@ -207,7 +207,8 @@ async function sendOutbox(context: SyncContext): Promise<void> {
  * Loads the snapshot of the group and the catch-up that follows it, then replaces the local copy with them.
  *
  * @param reload - Whether the group has a copy to replace.
- * @returns Whether the copy was written: it is not when it was cleared in the meantime.
+ * @returns Whether the copy was written: it is not when it was cleared in the meantime, nor, for a first load, when
+ *   another tab loaded a later state.
  */
 async function loadSnapshot(context: RunningSync, reload: boolean): Promise<boolean> {
   const { database, groupId, generation } = context;

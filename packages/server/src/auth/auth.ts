@@ -294,10 +294,10 @@ function emailOptions(mailer: Mailer | undefined): Pick<BetterAuthOptions, "emai
  *
  * Accounts sign up and sign in with an e-mail and a password. The web gets an `HttpOnly`, `SameSite=Lax` session
  * cookie, `Secure` when the instance is served over HTTPS, the mobile app the same session as a bearer token
- * (`set-auth-token` header). Each sign-in opens a session of its own; changing the password always revokes the other sessions, and a password reset revokes all of
- * them. A session lasts {@link SESSION_LIFETIME_DAYS} days, extended each day it is used; each one that better-auth
- * deletes is told to `onSessionEnd`. A sign-up must pass the registration policy, and a sign-in cancels a pending
- * deletion of the account.
+ * (`set-auth-token` header). Each sign-in opens a session of its own; changing the password always revokes the other
+ * sessions, and a password reset revokes all of them. A session lasts {@link SESSION_LIFETIME_DAYS} days, extended each
+ * day it is used; each one that better-auth deletes is told to `onSessionEnd`. A sign-up must pass the registration
+ * policy, and a sign-in cancels a pending deletion of the account.
  * Errors of spendid's checks (registration, sign-up fields) are thrown out of better-auth's handler, so that the
  * error handler of the server answers them with the error body.
  *

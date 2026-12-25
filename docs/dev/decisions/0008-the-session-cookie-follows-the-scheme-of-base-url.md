@@ -23,7 +23,7 @@ The cookie is `Secure`, with the `__Secure-` prefix, when `BASE_URL` is an `http
 
 A write from an origin that is neither that of `BASE_URL` nor one of `WEB_URLS` is refused with a code of its own, `origin_not_allowed` (403), so that a client can tell the user to open the right address. The answer does not name that address.
 
-The web client works without the features above. Without the Web Locks API, two tabs may synchronize the same group at once: the server applies once a mutation that both send, and the local copy ignores an answer older than what it already holds. What needs a missing feature is not offered, and the link of an invitation is copied with the older command of the browsers. When the browser did not keep the cookie of a session that just opened, the page says why and what to do.
+The web client works without the features above. Without the Web Locks API, two tabs may synchronize the same group at once: the server applies once a mutation that both send, and the local copy ignores an answer older than what it already holds. Only a reload after a reset of the log always replaces the copy, as its numbers do not compare with the previous ones: it may bring an older state back until the next synchronization. What needs a missing feature is not offered, and the link of an invitation is copied with the older command of the browsers. When the browser did not keep the cookie of a session that just opened, the page says why and what to do.
 
 ## Consequences
 

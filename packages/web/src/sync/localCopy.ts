@@ -238,8 +238,12 @@ async function mayWriteSnapshot(
 
   const local = await database.groups.get(group.id);
 
-  if (target.reload || local === undefined) {
-    return target.reload === (local !== undefined);
+  if (local === undefined) {
+    return !target.reload;
+  }
+
+  if (target.reload) {
+    return true;
   }
 
   // Without the Web Locks API, another tab may have loaded the group meanwhile, and caught up further.

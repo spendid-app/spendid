@@ -50,7 +50,7 @@ export type ServerSettings = Readonly<Record<string, string>>;
 export type PublicAddress = {
   /** Name or address of the server in the pages: `localhost` unless a file maps another one to this machine. */
   readonly host: string;
-  /** Origin that the server is set up for (`BASE_URL`), from that of its pages, which it also accepts. */
+  /** Origin that the server is set up for (`BASE_URL`), from that of its pages; when they differ, it accepts both. */
   readonly baseUrlOf: (origin: string) => string;
 };
 
@@ -147,6 +147,7 @@ export async function startServer(
   const port = await freePort();
   const localUrl = `http://localhost:${port}`;
   const url = `http://${address.host}:${port}`;
+  const baseUrl = address.baseUrlOf(url);
   const logPath = join(LOG_FOLDER, `${name}.log`);
 
   await mkdir(LOG_FOLDER, { recursive: true });
@@ -158,8 +159,8 @@ export async function startServer(
       ...systemEnvironment(),
       ...settings,
       PORT: String(port),
-      BASE_URL: address.baseUrlOf(url),
-      WEB_URLS: url,
+      BASE_URL: baseUrl,
+      ...(baseUrl === url ? {} : { WEB_URLS: url }),
     },
     stdio: ["ignore", log.fd, log.fd],
   });
