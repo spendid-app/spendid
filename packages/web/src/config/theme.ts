@@ -95,6 +95,15 @@ export const uiAlert = {
 } as const;
 
 /**
+ * Buttons of the toasts at their end, under the button that closes them.
+ *
+ * They reach past the column of the texts, over the width of that button and of the gap before it.
+ */
+export const uiToast = {
+  variants: { orientation: { vertical: { actions: "justify-end -me-7.5" } } },
+} as const;
+
+/**
  * Sizes of the menus on a phone, where a finger chooses in them, larger again where the window has room.
  *
  * Shared by the dropdown menus and the context menus, their submenus included.

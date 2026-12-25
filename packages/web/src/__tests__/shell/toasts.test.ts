@@ -4,7 +4,7 @@ import { defineComponent, h, type Component } from "vue";
 import { useToasts, type AppToast } from "../../composables/shell/toasts";
 import { ACTION_TOAST_DURATION_MS } from "../../config/toasts";
 import { mountAppAt, useMockedApi } from "../support/api";
-import { clearToasts, toastDurations, untilToastOf } from "../support/toasts";
+import { clearToasts, pressToastAction, toastDurations, untilToastOf } from "../support/toasts";
 
 useMockedApi();
 
@@ -31,9 +31,8 @@ describe("useToasts", () => {
   test("runs the action that a toast offers", async () => {
     const run = vi.fn();
     await mountAppAt(toastProbe({ type: "info", title: "Title", action: { label: "Undo", run } }));
-    const toast = await untilToastOf("info");
 
-    [...toast.querySelectorAll("button")].find((button) => button.textContent.trim() === "Undo")?.click();
+    pressToastAction(await untilToastOf("info"), "Undo");
 
     expect(run).toHaveBeenCalledOnce();
   });

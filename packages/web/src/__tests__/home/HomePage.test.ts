@@ -15,7 +15,7 @@ import {
   useCleanBrowser,
   type MountedShell,
 } from "../support/shell";
-import { toastTexts, untilToastOf } from "../support/toasts";
+import { pressToastAction, toastTexts, untilToastOf } from "../support/toasts";
 import { itemLabelled, menuItems, pickInMenu } from "../support/screen";
 
 const server = useMockedApi();
@@ -306,8 +306,7 @@ describe("archived groups", () => {
 
     await wrapper.get(`main button[aria-label="Archive Italy trip"]`).trigger("click");
 
-    const toast = await untilToastOf("success");
-    [...toast.querySelectorAll("button")].find((button) => button.textContent.trim() === enUS.home.undo)?.click();
+    pressToastAction(await untilToastOf("success"), enUS.home.undo);
 
     await vi.waitFor(() => {
       expect(requests).toEqual([`archive ${ITALY.id}`, `restore ${ITALY.id}`]);

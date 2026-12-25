@@ -84,6 +84,11 @@ export function toastText(toast: HTMLElement, part: "title" | "description"): st
   return toast.querySelector(`[data-slot="${part}"]`)?.textContent;
 }
 
+/** Presses the action that a toast offers, by its label. */
+export function pressToastAction(toast: HTMLElement, label: string): void {
+  [...toast.querySelectorAll("button")].find((button) => button.textContent.trim() === label)?.click();
+}
+
 /** Milliseconds that each toast on the screen stays, which the page does not show. */
 export function toastDurations(): (number | undefined)[] {
   return createApp({}).runWithContext(() => useToast().toasts.value.map(({ duration }) => duration));

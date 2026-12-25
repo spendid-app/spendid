@@ -1,11 +1,11 @@
 <script setup lang="ts">
   import { computed, shallowRef } from "vue";
   import { useI18n } from "vue-i18n";
+  import { useArchiveToggle } from "../../composables/groups/archiveToggle";
   import { useGroupDeparture } from "../../composables/groups/groupDeparture";
   import { useOwnerActions } from "../../composables/groups/participantWrites";
   import { appIcons } from "../../config/icons";
-  import { succeeded } from "../../lib/requests";
-  import { useGroupArchiving, useGroupList } from "../../queries/groups";
+  import { useGroupList } from "../../queries/groups";
   import type { LocalGroupView } from "../../sync/projection";
   import ActionRow from "../ActionRow.vue";
   import ConfirmModal from "../ConfirmModal.vue";
@@ -17,7 +17,7 @@
   const { t } = useI18n();
   const groupId = computed(() => view.group.id);
   const { groups } = useGroupList();
-  const { setArchived, isArchiving } = useGroupArchiving();
+  const { changeArchived, isArchiving } = useArchiveToggle();
   const ownerActions = useOwnerActions(groupId);
   const departure = useGroupDeparture(groupId);
 
@@ -61,7 +61,7 @@
     destructive: false,
     loading: isArchiving.value,
     refusal: undefined,
-    run: () => void succeeded(setArchived(groupId.value, !archived.value)),
+    run: () => void changeArchived(view.group, !archived.value),
   }));
 
   const transfer = computed((): GroupAction => ({
