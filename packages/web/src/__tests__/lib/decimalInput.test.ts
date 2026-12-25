@@ -19,7 +19,9 @@ describe("parseDecimalInput", () => {
     ["12,5", 2, "en-US", 1250n],
     ["1234,56", 2, "en-US", 123_456n],
     ["1,234", 2, "en-US", 123_400n],
-    ["1,234", 3, "en-US", 1_234_000n],
+    ["1,50", 3, "en-US", 1500n],
+    ["1,234.000", 3, "en-US", 1_234_000n],
+    ["1,234,567", 3, "en-US", 1_234_567_000n],
     ["0,500", 3, "en-US", 500n],
   ])("reads %s with %i decimals in %s", (text, exponent, locale, expected) => {
     expect(parseDecimalInput(text, exponent, locale)).toBe(expected);
@@ -40,6 +42,7 @@ describe("parseDecimalInput", () => {
     ["1,23,45", 2, "en-US"],
     ["1,23.45", 2, "en-US"],
     ["1.234,56", 2, "en-US"],
+    ["1,500", 3, "en-US"],
     ["42.10", 2, "de-DE"],
     ["1.234,56", 2, "fr-FR"],
   ])("refuses %s with %i decimals in %s rather than guess", (text, exponent, locale) => {

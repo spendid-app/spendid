@@ -64,10 +64,26 @@ function decimalSeparatorIn(text: string, { decimal, group }: NumberSeparators):
 }
 
 /**
+ * Whether a text has one comma that can as well separate a group of digits as a fraction: `1,500` with three decimals.
+ *
+ * With fewer decimals only the group is possible, and `0,500` can only be a fraction.
+ */
+function isAmbiguousComma(text: string, exponent: number, { decimal, group }: NumberSeparators): boolean {
+  return (
+    group === "," &&
+    exponent >= GROUP_SIZE &&
+    !text.includes(decimal) &&
+    text.split(group).length === 2 &&
+    integerDigits(text, group) !== undefined
+  );
+}
+
+/**
  * Reads a decimal number typed in a locale as an integer of its smallest units, without floating point.
  *
  * Spaces are ignored. The fraction is separated by the decimal separator of the locale, by a point where the locale
- * gives it no other meaning, or by a comma where it cannot separate groups (`12,50` in English, but `1,234` is 1234).
+ * gives it no other meaning, or by a comma where it cannot separate groups (`12,50` in English, but `1,234` is 1234,
+ * and refused where it could be a fraction of three digits too).
  * Group separators are accepted between groups of three digits only, so that a number is never read in a way the user
  * did not mean (`42.10` is refused in German rather than read as 4,210).
  *
@@ -79,6 +95,11 @@ function decimalSeparatorIn(text: string, { decimal, group }: NumberSeparators):
 export function parseDecimalInput(text: string, exponent: number, locale: string): bigint | undefined {
   const separators = separatorsOf(locale);
   const compact = text.replaceAll(WHITESPACE, "");
+
+  if (isAmbiguousComma(compact, exponent, separators)) {
+    return undefined;
+  }
+
   const separator = decimalSeparatorIn(compact, separators);
   const [integer = "", fraction = "", ...rest] = separator === undefined ? [compact] : compact.split(separator);
   const digits = integerDigits(integer, separators.group);

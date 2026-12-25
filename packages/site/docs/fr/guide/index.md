@@ -27,7 +27,7 @@ Choisissez une dépense pour ouvrir, dans une fenêtre au-dessus de la liste, sa
 **Add an expense**, dans l'en-tête du groupe, ouvre le formulaire dans une fenêtre au-dessus de la page, et la flèche à côté propose **Add a reimbursement**. Sur un téléphone, le bouton flottant **+** propose les deux ; **Edit** et **Duplicate** l'ouvrent rempli avec une dépense, un duplicata étant daté du jour.
 
 - Un remboursement va d'un participant (**From**) à un autre (**To**), sans catégorie ni répartition.
-- **Title**, **Amount** et **Date** : le montant se tape comme l'écrit votre langue (`42.10` en anglais, `42,10` en français), sans plus de décimales que la devise n'en a. La date est celle du jour par défaut.
+- **Title**, **Amount** et **Date** : le montant se tape comme l'écrit votre langue (`42.10` en anglais, `42,10` en français), sans plus de décimales que la devise n'en a. En anglais, la virgule convient aussi (`42,10`), mais `1,234` vaut mille deux cent trente-quatre. La date est celle du jour par défaut.
 - **Category** et **Description** : facultatives.
 - **Paid by** : vous par défaut ; si vous n'êtes aucun des participants, choisissez qui a payé. **Several**, à côté du libellé, permet de cocher qui a payé et de donner à chacun son montant, dont la somme doit faire le total.
 - **Paid for** : cochez les participants concernés, puis choisissez la répartition, à côté du libellé : **Even** (à parts égales), **Shares** (un nombre entier pour chacun, par exemple 2 pour un couple), **Amounts** (dont la somme fait le total) ou **Percentages** (dont la somme fait 100 %). La part de chaque participant s'affiche pendant la saisie, calculée comme le fera le serveur, de même que ce qui reste à répartir ou de combien les montants dépassent.
