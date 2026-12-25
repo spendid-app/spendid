@@ -43,6 +43,8 @@ function durationOf({ type, action, persistent = false }: AppToast): number {
 /** What shows and takes away the toasts. */
 interface Toasts {
   showToast: (toast: AppToast) => void;
+  /** Whether the toast of an identifier is on the screen: a newer one may have taken its place. */
+  isShown: (id: string) => boolean;
   /** Takes away the toast of an identifier, if it is still on the screen. */
   dismissToast: (id: string) => void;
   /** Takes away every toast, for a page that another account gets: they name its groups and act on them. */
@@ -85,9 +87,13 @@ export function useToasts(): Toasts {
     );
   }
 
+  function isShown(id: string): boolean {
+    return toast.toasts.value.some((each) => each.id === id && each.open !== false);
+  }
+
   function dismissToast(id: string): void {
     toast.remove(id);
   }
 
-  return { showToast, dismissToast, clearToasts: toast.clear };
+  return { showToast, isShown, dismissToast, clearToasts: toast.clear };
 }

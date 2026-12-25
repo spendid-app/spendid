@@ -735,6 +735,27 @@ describe("actions of the owner", () => {
     });
   });
 
+  test("a new attempt takes away the message of the failed one", async () => {
+    server.use(http.post(`${TRIP_URL}/invitation/regenerate`, () => HttpResponse.error()));
+    await openInvite(await databaseWith());
+    await failToRegenerate();
+    const answer = Promise.withResolvers<void>();
+    server.use(
+      http.post(`${TRIP_URL}/invitation/regenerate`, async () => {
+        await answer.promise;
+
+        return HttpResponse.error();
+      }),
+    );
+
+    await screen().get('[data-test="regenerate-invitation"]').trigger("click");
+    await confirmDialog();
+    await untilNoToast();
+
+    answer.resolve();
+    await untilOnlyToastIs(enUS.errors.unreachable);
+  });
+
   test("a member removes no account, and unlinks none but their own", async () => {
     await openParticipants(await databaseWith({ group: MEMBER_VIEW }));
 

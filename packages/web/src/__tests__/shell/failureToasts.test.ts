@@ -6,8 +6,10 @@ import { afterEach, describe, expect, test, vi } from "vitest";
 import { defineComponent, h, type Component } from "vue";
 import { KNOWN_ACCOUNT_STORAGE_KEY } from "../../config/account";
 import { PERSISTENT_TOAST_DURATION_MS } from "../../config/toasts";
+import { useToasts } from "../../composables/shell/toasts";
 import enUS from "../../locales/en-US.json";
 import { REDIRECT_QUERY, ROUTE_NAMES } from "../../router/names";
+import { usePreferencesStore } from "../../stores/preferences";
 import {
   API_URL,
   PROBE_PATH,
@@ -27,6 +29,13 @@ import {
   untilOnlyToastIs,
   untilToastOf,
 } from "../support/toasts";
+
+/** The translation of a failure, whatever the locale of the application has translated so far. */
+const { TRANSLATED_FAILURE } = vi.hoisted(() => ({ TRANSLATED_FAILURE: "Translated failure." }));
+
+vi.mock("../../locales/fr-FR.json", () => ({
+  default: { errors: { codes: { invalidRequest: TRANSLATED_FAILURE } } },
+}));
 
 const server = useMockedApi();
 
@@ -101,6 +110,54 @@ describe("the toast of a failure", () => {
     });
     expect(wrapper.find(`${PAGE_ALERT} button`).exists()).toBe(false);
     await untilOnlyToastIs(enUS.errors.outdated);
+  });
+
+  test("blames the version of the server once it is known, for a failure that came before", async () => {
+    const description = Promise.withResolvers<void>();
+    server.use(
+      http.get(`${API_URL}/server`, async () => {
+        await description.promise;
+
+        return HttpResponse.json(serverInfo({ version: "999.0.0" }));
+      }),
+      http.delete(`${API_URL}/users/me`, () => errorResponse(400, "invalid_request")),
+    );
+    await mountAppAt(MutationProbe);
+    await untilOnlyToastIs(enUS.errors.codes.invalidRequest);
+
+    description.resolve();
+
+    await untilOnlyToastIs(enUS.errors.outdated);
+  });
+
+  test("follows the language of the application", async () => {
+    server.use(http.delete(`${API_URL}/users/me`, () => errorResponse(400, "invalid_request")));
+    const { wrapper } = await mountAppAt(MutationProbe);
+    await untilOnlyToastIs(enUS.errors.codes.invalidRequest);
+
+    usePreferencesStore(wrapper.vm.$pinia).localePreference = "fr-FR";
+
+    await untilOnlyToastIs(TRANSLATED_FAILURE);
+  });
+
+  test("leaves Escape to the page once newer toasts took its place", async () => {
+    server.use(http.delete(`${API_URL}/users/me`, () => errorResponse(400, "invalid_request")));
+    const { wrapper } = await mountAppAt(MutationProbe);
+    await untilOnlyToastIs(enUS.errors.codes.invalidRequest);
+    const { showToast } = wrapper.vm.$.appContext.app.runWithContext(() => useToasts());
+    const newer = ["One", "Two", "Three", "Four", "Five"];
+    for (const title of newer) {
+      showToast({ type: "info", title });
+    }
+    await vi.waitFor(() => {
+      expect(toastTexts()).toEqual(newer);
+    });
+    const onKeydown = vi.fn();
+    document.addEventListener("keydown", onKeydown, { once: true });
+
+    document.body.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+
+    expect(onKeydown).toHaveBeenCalledOnce();
   });
 
   test("shows nothing when a loading page is left", async () => {

@@ -1,5 +1,5 @@
 import { useEventListener } from "@vueuse/core";
-import { watch } from "vue";
+import { computed, watch } from "vue";
 import { useI18n } from "vue-i18n";
 import { failureHelp, failureMessageKey, type ApiFailure } from "../../api/errors";
 import { SESSION_LOST_TOAST_ID } from "../../config/toasts";
@@ -30,7 +30,7 @@ export function useFailureToasts(): void {
   const { t } = useI18n();
   const errors = useApiErrorStore();
   const { outdated } = useServerInfo();
-  const { showToast, dismissToast } = useToasts();
+  const { showToast, isShown, dismissToast } = useToasts();
   let shown: ShownFailure | undefined;
   let shownCount = 0;
 
@@ -52,9 +52,7 @@ export function useFailureToasts(): void {
     }
   }
 
-  function show(failure: ApiFailure): void {
-    const message = messageOf(failure);
-
+  function show(message: FailureMessage): void {
     if (shown?.title !== message.title || shown.description !== message.description) {
       hide();
       /* An identifier of its own: a toast that was just taken away would take a later one of the same identifier. */
@@ -75,15 +73,28 @@ export function useFailureToasts(): void {
     errors.dismiss();
   }
 
+  /** Another object for each failure, and each time that the version of the server or the language changes its text. */
+  const message = computed(() =>
+    errors.failure === null || errors.failure.kind === "sessionLost" ? undefined : messageOf(errors.failure),
+  );
+
   watch(
-    () => errors.failure,
-    (failure) => {
-      if (failure === null) {
+    message,
+    (current) => {
+      if (current === undefined) {
         hide();
-      } else if (failure.kind === "sessionLost") {
-        showSessionLost();
       } else {
-        show(failure);
+        show(current);
+      }
+    },
+    { immediate: true },
+  );
+
+  watch(
+    () => errors.failure?.kind === "sessionLost",
+    (sessionLost) => {
+      if (sessionLost) {
+        showSessionLost();
       }
     },
     { immediate: true },
@@ -94,7 +105,7 @@ export function useFailureToasts(): void {
     window,
     "keydown",
     (event) => {
-      if (event.key === "Escape" && shown !== undefined) {
+      if (event.key === "Escape" && shown !== undefined && isShown(shown.id)) {
         event.stopPropagation();
         errors.dismiss();
       }

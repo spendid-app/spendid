@@ -97,6 +97,10 @@ export function dataLayer(router: Router): Plugin {
           }),
         ],
         mutationOptions: {
+          /* What the user does next replaces the failure on the screen, which may be that of the same action. */
+          onMutate(): void {
+            useApiErrorStore(pinia).dismiss();
+          },
           async onError(error, _vars, { entry }): Promise<void> {
             if (!isExplainedByPage(error, entry?.meta ?? {})) {
               await handleApiError(error);
