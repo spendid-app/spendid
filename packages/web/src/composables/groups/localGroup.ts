@@ -167,9 +167,9 @@ export function useGroupWrites(groupId: MaybeRefOrGetter<string>): GroupWrites {
 
   /** Sends a change; the list of groups, which shows the settings of each, is read again once the server has them. */
   async function synchronizeAfter(change: LocalChange, id: string): Promise<void> {
-    const query = { key: groupSyncKey(id), exact: true } as const;
-    await cache.invalidateQueries(query, "all");
-    const isSent = cache.getEntries({ ...query, status: "success" }).length > 0;
+    const key = groupSyncKey(id);
+    await cache.invalidateQueries({ key, exact: true }, "all");
+    const isSent = cache.get(key)?.state.value.status === "success";
 
     if (change.type === "group.update" && isSent) {
       await invalidateGroupList(cache);

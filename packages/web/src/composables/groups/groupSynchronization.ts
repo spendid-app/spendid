@@ -1,4 +1,4 @@
-import { useQueryCache } from "@pinia/colada";
+import { useQueryCache, type DefineQueryOptions } from "@pinia/colada";
 import { useI18n } from "vue-i18n";
 import { isTemporary } from "../../api/errors";
 import { GROUP_SYNC_KEY, GROUP_SYNC_STALE_MS } from "../../config/sync";
@@ -7,7 +7,7 @@ import { useLocalDatabase } from "../../plugins/localDatabase";
 import { invalidateGroupList } from "../../queries/groups";
 import { useSyncNoticeStore } from "../../stores/syncNotices";
 import { synchronizeGroup, type SyncOutcome } from "../../sync/synchronize";
-import { ChangesKeptError, readUnsent } from "../../sync/unsent";
+import { readUnsent } from "../../sync/unsent";
 import { useAccountConfirmation } from "../auth/accountConfirmation";
 import { useToasts } from "../shell/toasts";
 
@@ -52,13 +52,17 @@ export function groupSyncKey(groupId: string): [string, string] {
   return [GROUP_SYNC_KEY, groupId];
 }
 
-/** The query that synchronizes a group, as Pinia Colada takes it. */
-interface GroupSyncQuery {
-  key: [string, string];
-  query: () => Promise<SyncOutcome>;
-  staleTime: number;
-  refetchOnReconnect: "always";
-  refetchOnWindowFocus: "always";
+/**
+ * A synchronization could not send the changes of its group, which stay in the outbox for a later one.
+ *
+ * What synchronized the group told the user that they are kept: no other message does.
+ */
+export class ChangesKeptError extends Error {
+  /** @param cause - Why the changes could not be sent. */
+  constructor(cause: unknown) {
+    super("The changes of the group could not be sent, and stay on this device.", { cause });
+    this.name = "ChangesKeptError";
+  }
 }
 
 /**
@@ -68,7 +72,7 @@ interface GroupSyncQuery {
  * then says that they are kept. A group found gone is read again in the list of groups, which still holds it until then,
  * so that the sidebar and the overview drop it.
  */
-export function useGroupSyncQuery(): (groupId: string) => GroupSyncQuery {
+export function useGroupSyncQuery(): (groupId: string) => DefineQueryOptions<SyncOutcome> {
   const database = useLocalDatabase();
   const synchronizeCopy = useGroupSynchronizer();
   const cache = useQueryCache();

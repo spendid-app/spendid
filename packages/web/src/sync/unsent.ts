@@ -1,18 +1,5 @@
 import type { LocalDatabase, OutboxEntry } from "./database";
 
-/**
- * A synchronization could not send the changes of its group, which stay in the outbox for a later one.
- *
- * What synchronized the group told the user that they are kept: no other message does.
- */
-export class ChangesKeptError extends Error {
-  /** @param cause - Why the changes could not be sent. */
-  constructor(cause: unknown) {
-    super("The changes of the group could not be sent, and stay on this device.", { cause });
-    this.name = "ChangesKeptError";
-  }
-}
-
 /** Whether the server never applied a mutation, as far as this browser knows: the change is lost with the outbox. */
 export function isUnsent({ state, ackedSeq }: OutboxEntry): boolean {
   return state !== "acked" && ackedSeq === null;

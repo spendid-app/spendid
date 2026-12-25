@@ -3,12 +3,12 @@ import type { ErrorCode } from "@spendid/client";
 import { createPinia, getActivePinia, type Pinia } from "pinia";
 import type { Plugin } from "vue";
 import { useRouter, type Router } from "vue-router";
+import { ChangesKeptError } from "../composables/groups/groupSynchronization";
 import { REDIRECT_QUERY, ROUTE_NAMES } from "../router/names";
 import { ApiError, isSessionLost } from "../api/errors";
 import { invitationTokenOf } from "../router/redirect";
 import { useApiErrorStore } from "../stores/apiErrors";
 import { useKnownAccountStore } from "../stores/knownAccount";
-import { ChangesKeptError } from "../sync/unsent";
 
 type ApiErrorHandler = (error: unknown) => Promise<void>;
 
