@@ -155,12 +155,16 @@ describe("adding an expense", () => {
 
   test("shows while typing what the amounts leave to split", async () => {
     await openTrip(NEW_PATH);
+    /* A screen reader announces the text of a live region that was already there, empty. */
+    const issue = screen().get('[role="status"][data-test="shares-issue"]');
+    expect(issue.text()).toBe("");
     await field("amount").setValue("100");
     await choose("split-method", enUS.expenseForm.methods.amounts);
 
     await rowInput("Amount of Ana").setValue("50");
 
-    expect(screen().get('[data-test="shares-issue"]').text()).toBe("€50.00 left to split.");
+    expect(issue.element.isConnected).toBe(true);
+    expect(issue.text()).toBe("€50.00 left to split.");
 
     await rowInput("Amount of Ben").setValue("60");
 
