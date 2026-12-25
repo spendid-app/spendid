@@ -2,7 +2,7 @@
   import UAlert from "@nuxt/ui/components/Alert.vue";
   import { computed, watch } from "vue";
   import { useI18n } from "vue-i18n";
-  import { failureHelpKey, failureMessageKey, type ApiFailure } from "../api/errors";
+  import { failureHelp, failureMessageKey, type ApiFailure } from "../api/errors";
   import { useToasts } from "../composables/shell/toasts";
   import { SESSION_LOST_TOAST_ID } from "../config/toasts";
   import { useServerInfo } from "../queries/serverInfo";
@@ -44,9 +44,9 @@
   });
   /** What to do about a failure that its title does not tell. */
   const help = computed(() => {
-    const key = shown.value === null ? undefined : failureHelpKey(shown.value);
+    const message = shown.value === null ? undefined : failureHelp(shown.value);
 
-    return key === undefined ? undefined : t(key);
+    return message === undefined ? undefined : t(message.key, message.parameters);
   });
   const dismissible = computed(() => shown.value !== null && shown.value.kind !== "outdated");
 

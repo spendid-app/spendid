@@ -100,6 +100,12 @@ test("the invitation link is copied, and what the browser cannot do is not offer
   await invitation.getByTestId("copy-invitation").click();
   await expect(invitation.getByTestId("copy-invitation")).toHaveText(text("invitation.copied"));
 
+  await page.evaluate(() => {
+    document.execCommand = (): boolean => false;
+  });
+  await invitation.getByTestId("copy-invitation").click();
+  await expect(page.getByText(text("invitation.copyByHandOverHttp"), { exact: true })).toBeVisible();
+
   await page.goto("/join");
   await dialog(page).getByTestId("invitation-link").focus();
   await page.keyboard.press("ControlOrMeta+V");

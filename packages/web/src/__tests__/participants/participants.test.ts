@@ -806,13 +806,19 @@ describe("inviting to a group", () => {
     expect(screen().get('[data-test="copy-invitation"]').text()).toBe(enUS.invitation.copied);
   });
 
-  test("does not say that the link is copied when the browser refuses", async () => {
+  test.each([
+    ["over plain HTTP", false, enUS.invitation.copyByHandOverHttp],
+    ["on a secure page", true, enUS.invitation.copyByHand],
+  ])("tells to copy the link by hand when the browser refuses it %s", async (_page, secure, help) => {
+    vi.stubGlobal("isSecureContext", secure);
     stubCopyCommand(() => false);
     await openInvite(await databaseWith());
 
     await screen().get('[data-test="copy-invitation"]').trigger("click");
-    await flushPromises();
 
+    const toast = await untilToastOf("error");
+    expect(toastText(toast, "title")).toBe(enUS.invitation.copyLinkFailed);
+    expect(toastText(toast, "description")).toBe(help);
     expect(screen().get('[data-test="copy-invitation"]').text()).toBe(enUS.invitation.copy);
   });
 

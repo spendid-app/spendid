@@ -125,20 +125,30 @@ export function failureMessageKey(failure: ApiFailure): string {
   return GENERAL_FAILURE_KEYS[failure.kind];
 }
 
+/** Message of what to do about a failure, in the source locale. */
+interface FailureHelp {
+  key: string;
+  parameters: Record<string, string>;
+}
+
 /**
- * Message key of what to do about a failure, `undefined` when its message is enough.
+ * What to do about a failure, `undefined` when its message is enough.
  *
  * A browser that accepts cookies drops that of a session on a page opened over plain HTTP, when the server is set up for
  * HTTPS; otherwise it refuses every cookie of the site.
  */
-export function failureHelpKey(failure: ApiFailure): string | undefined {
+export function failureHelp(failure: ApiFailure): FailureHelp | undefined {
+  if (failure.kind === "rejected" && failure.code === "origin_not_allowed") {
+    return { key: "errors.wrongAddressHelp", parameters: { address: window.location.origin } };
+  }
+
   if (failure.kind !== "sessionNotKept") {
     return undefined;
   }
 
-  return window.location.protocol === "http:" && navigator.cookieEnabled
-    ? "errors.sessionNeedsHttps"
-    : "errors.sessionNeedsCookies";
+  const needsHttps = window.location.protocol === "http:" && navigator.cookieEnabled;
+
+  return { key: needsHttps ? "errors.sessionNeedsHttps" : "errors.sessionNeedsCookies", parameters: {} };
 }
 
 /** Message key of an error code; a code that a later server added gets the generic message. */

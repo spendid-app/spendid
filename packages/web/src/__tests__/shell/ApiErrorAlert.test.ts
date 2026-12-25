@@ -75,6 +75,16 @@ describe("ApiErrorAlert", () => {
     expect(await alertText(wrapper)).toContain(enUS.errors.codes.forbidden);
   });
 
+  test("tells which address to open when the page is not at that of the server", async () => {
+    server.use(http.get(GROUPS_URL, () => errorResponse(403, "origin_not_allowed")));
+    const { wrapper } = await mountAppAt(QueryProbe);
+
+    const report = await alertText(wrapper);
+
+    expect(report).toContain(enUS.errors.codes.originNotAllowed);
+    expect(report).toContain(enUS.errors.wrongAddressHelp.replace("{address}", window.location.origin));
+  });
+
   test("reports an outdated version when the server runs another version", async () => {
     server.use(serverInfoHandler(serverInfo({ version: "999.0.0" })));
     const { wrapper } = await mountAppAt(defineComponent(() => () => h("p", "probe")));
