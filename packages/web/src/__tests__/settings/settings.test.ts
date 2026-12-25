@@ -10,11 +10,19 @@ import { readGroupView } from "../../sync/projection";
 import { writeChange } from "../../sync/write";
 import { API_URL, errorResponse, serverInfo, useMockedApi } from "../support/api";
 import { ANA, ANA_USER, BEN, BEN_USER, CHLOE_USER, expenseOf, MEMBERSHIPS, RESTAURANT } from "../support/expenses";
-import { listItem, mountShellAt, setWindowWidth, untilGroupShown, useCleanBrowser, WIDTHS } from "../support/shell";
+import {
+  listItem,
+  mountShellAt,
+  setWindowWidth,
+  untilGroupShown,
+  untilReadsEnd,
+  useCleanBrowser,
+  WIDTHS,
+} from "../support/shell";
 import { applied, changesPage, entryIdOf, rejected } from "../support/sync";
 import { goOffline } from "../support/browser";
 import { confirmDialog, press, screen, selectOf } from "../support/screen";
-import { pressToastAction, toastTexts, untilToastOf } from "../support/toasts";
+import { pressToastAction, toastElements, toastText, toastTexts, untilToastOf } from "../support/toasts";
 import { serveMutations, TRIP, TRIP_URL, tripDatabase, type TripContent } from "../support/trip";
 
 const server = useMockedApi();
@@ -128,6 +136,21 @@ describe("settings of a group", () => {
     await vi.waitFor(() => {
       expect(wrapper.get(`nav[aria-label="${enUS.nav.label}"]`).text()).toContain("Porto");
     });
+  });
+
+  test("saved while the server cannot be reached, are said to be kept rather than failed", async () => {
+    const database = await databaseWith();
+    const { wrapper } = await openSettings(database);
+    await untilReadsEnd(wrapper);
+    server.use(http.all(`${API_URL}/*`, () => HttpResponse.error()));
+
+    await screen().get('[data-test="group-settings"] input').setValue("Porto");
+    await saveSettings();
+
+    expect(toastText(await untilToastOf("info"), "title")).toBe(enUS.toasts.changesKept.title);
+    await untilReadsEnd(wrapper);
+    expect(toastElements()).toHaveLength(1);
+    expect((await readGroupView(database, TRIP.id))?.group.title).toBe("Porto");
   });
 
   test("refuse an empty title, without writing", async () => {

@@ -57,6 +57,22 @@ export function isSessionLost(error: unknown): boolean {
   return error instanceof ApiError && error.failure.kind === "sessionLost";
 }
 
+/** Codes of a server that may take the same request later. */
+const TEMPORARY_CODES: ReadonlySet<ErrorCode> = new Set<ErrorCode>(["rate_limited", "internal_error"]);
+
+/** Whether the same request may succeed later, without the user changing anything: the server is unreachable or fails. */
+export function isTemporary(error: unknown): boolean {
+  if (!(error instanceof ApiError)) {
+    return false;
+  }
+
+  const { failure } = error;
+
+  return failure.kind === "rejected"
+    ? TEMPORARY_CODES.has(failure.code)
+    : failure.kind === "unreachable" || failure.kind === "unexpected";
+}
+
 /**
  * Classifies what the generated client threw.
  *

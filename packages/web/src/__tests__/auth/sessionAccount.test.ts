@@ -1,4 +1,4 @@
-import { useMutationCache, useQueryCache } from "@pinia/colada";
+import { useMutationCache } from "@pinia/colada";
 import { updateProfile, type Group, type Mutation } from "@spendid/client";
 import { flushPromises, type VueWrapper } from "@vue/test-utils";
 import { delay, http, HttpResponse } from "msw";
@@ -28,6 +28,7 @@ import {
   setWindowWidth,
   untilGroupShown,
   untilPathIs,
+  untilReadsEnd,
   useCleanBrowser,
   WIDTHS,
 } from "../support/shell";
@@ -399,12 +400,12 @@ async function archiveGroup(wrapper: VueWrapper): Promise<void> {
   await button.trigger("click");
 }
 
-/** Waits until the page reads nothing more, so that every read it makes is counted and none outlives the test. */
-async function untilReadsEnd(wrapper: VueWrapper): Promise<void> {
-  const queries = useQueryCache(wrapper.vm.$pinia);
+/** Waits until the application sent the change that Ana left, which it does as it opens, and read the groups again. */
+async function untilOpeningSent(wrapper: VueWrapper, sent: Mutation[]): Promise<void> {
   await vi.waitFor(() => {
-    expect(queries.getEntries().map(({ asyncStatus }) => asyncStatus.value)).not.toContain("loading");
+    expect(sent).toHaveLength(1);
   });
+  await untilReadsEnd(wrapper);
 }
 
 describe("a page of the previous account beside a tab of the new one", () => {
@@ -477,11 +478,10 @@ describe("a page of the previous account beside a tab of the new one", () => {
   });
 
   test("does not sign the new account out, and follows it", async () => {
-    const { database, session } = await browserOfAna(ANA_USER);
+    const { database, session, sent } = await browserOfAna(ANA_USER);
     const signOuts = serveEnding(session, "post", SIGN_OUT_URL);
     const { wrapper } = await mountShellAt("/account", undefined, database);
-    await untilPageIsOf(database, ANA_USER);
-    await untilReadsEnd(wrapper);
+    await untilOpeningSent(wrapper, sent);
     const tabOfBen = await openTabOfBen(session);
 
     await pickInMenu(wrapper.get("[data-account-menu]"), enUS.nav.signOut);
@@ -690,8 +690,11 @@ describe("a page of the previous account beside a tab of the new one", () => {
   });
 
   test("does not delete the new account once the page went to it while the changes were sent", async () => {
-    const { database, session } = await browserOfAna(ANA_USER);
+    const { database, session, sent } = await browserOfAna(ANA_USER);
     const { wrapper } = await mountShellAt("/account", undefined, database);
+    /* The first change leaves as the application opens, another one waits for the deletion. */
+    await untilOpeningSent(wrapper, sent);
+    await writeChange(database, TRIP.id, { type: "group.update", title: "Another title of Ana" });
     const deletions = serveEnding(session, "delete", PROFILE_URL);
     await press("delete-account");
     handOverAfterCatchUp(database, session);
@@ -704,10 +707,10 @@ describe("a page of the previous account beside a tab of the new one", () => {
 
   test("does not make the new account leave the group", async () => {
     const memberships = MEMBERSHIPS.filter(({ role }) => role === "owner");
-    const { database, session } = await browserOfAna(ANA_USER, { memberships });
+    const { database, session, sent } = await browserOfAna(ANA_USER, { memberships });
     const departures = serveEnding(session, "post", `${TRIP_URL}/leave`);
     const { wrapper } = await mountShellAt(SETTINGS_PATH, undefined, database);
-    await untilReadsEnd(wrapper);
+    await untilOpeningSent(wrapper, sent);
     await press("leave-group");
     session.accountId = BEN_USER;
 
@@ -720,10 +723,10 @@ describe("a page of the previous account beside a tab of the new one", () => {
 
   test("does not make the new account leave once the page went to it while the changes were sent", async () => {
     const memberships = MEMBERSHIPS.filter(({ role }) => role === "owner");
-    const { database, session } = await browserOfAna(ANA_USER, { memberships });
+    const { database, session, sent } = await browserOfAna(ANA_USER, { memberships });
     const departures = serveEnding(session, "post", `${TRIP_URL}/leave`);
     const { wrapper } = await mountShellAt(SETTINGS_PATH, undefined, database);
-    await untilReadsEnd(wrapper);
+    await untilOpeningSent(wrapper, sent);
     await press("leave-group");
     handOverAfterCatchUp(database, session);
 

@@ -1,7 +1,6 @@
 import { useQuery, useQueryCache, useQueryState, type UseQueryReturn } from "@pinia/colada";
 import { liveQuery } from "dexie";
 import { computed, shallowRef, toValue, watch, type ComputedRef, type MaybeRefOrGetter } from "vue";
-import { GROUP_SYNC_KEY, GROUP_SYNC_STALE_MS } from "../../config/sync";
 import { useLocalDatabase } from "../../plugins/localDatabase";
 import { invalidateGroupList } from "../../queries/groups";
 import { useApiErrorStore } from "../../stores/apiErrors";
@@ -10,12 +9,7 @@ import type { LocalChange } from "../../sync/mutations";
 import { readGroupView, type LocalGroupView } from "../../sync/projection";
 import type { SyncOutcome } from "../../sync/synchronize";
 import { writeChange } from "../../sync/write";
-import { useGroupSynchronizer } from "./groupSynchronization";
-
-/** Key of the query that synchronizes a group. */
-export function groupSyncKey(groupId: string): [string, string] {
-  return [GROUP_SYNC_KEY, groupId];
-}
+import { groupSyncKey, useGroupSyncQuery } from "./groupSynchronization";
 
 /**
  * Reads a group from its local copy, and follows every change of that copy.
@@ -69,41 +63,15 @@ export function useLocalGroup(groupId: MaybeRefOrGetter<string>): ComputedRef<Lo
  * Synchronizes a group while a screen shows it.
  *
  * It does so when the screen opens, when the window gets the focus again, when the network comes back and after a write.
- *
- * A failure reaches the error handler of every query; the screens keep showing the local copy. A group found gone is
- * read again in the list of groups, which still holds it until then, so that the sidebar and the overview drop it.
+ * The screens keep showing the local copy when it fails.
  *
  * @param groupId - The group.
  * @returns The query, whose data says whether the copy is current or the group is gone.
  */
 export function useGroupSync(groupId: MaybeRefOrGetter<string>): UseQueryReturn<SyncOutcome> {
-  const database = useLocalDatabase();
-  const synchronizeCopy = useGroupSynchronizer();
-  const cache = useQueryCache();
+  const syncQueryOf = useGroupSyncQuery();
 
-  async function synchronize(id: string): Promise<SyncOutcome> {
-    const outcome = await synchronizeCopy(id, database.accountId);
-
-    if (outcome === "gone") {
-      void invalidateGroupList(cache).catch(() => undefined);
-    }
-
-    return outcome;
-  }
-
-  return useQuery(() => {
-    const id = toValue(groupId);
-
-    return {
-      key: groupSyncKey(id),
-      query: async (): Promise<SyncOutcome> => await synchronize(id),
-      staleTime: GROUP_SYNC_STALE_MS,
-      /* A plain refresh joins the synchronization in flight, which may be failing for lack of a network. */
-      refetchOnReconnect: "always",
-      /* The server may be back without the browser having seen the network change. */
-      refetchOnWindowFocus: "always",
-    };
-  });
+  return useQuery(() => syncQueryOf(toValue(groupId)));
 }
 
 /** Whether the synchronization of a group is under way, for a screen that does not start it. */
@@ -119,7 +87,7 @@ interface GroupWrites {
    * Writes a change: the local copy shows it at once, then the synchronization of the group sends it.
    *
    * It resolves once the change is in the outbox, without waiting for the synchronization, which a slow network
-   * holds up; that one reports its failures to the error handler of every query.
+   * holds up; that one tells its failures itself.
    *
    * @returns The identifier of its mutation.
    * @throws {SplitError | BalanceError | MoneyError} The expense breaks a rule of `core`; nothing is written.
@@ -140,11 +108,13 @@ export function useGroupWrites(groupId: MaybeRefOrGetter<string>): GroupWrites {
   const cache = useQueryCache();
   const errors = useApiErrorStore();
 
-  /** Sends a change; the list of groups, which shows the settings of each, is read again once they changed. */
+  /** Sends a change; the list of groups, which shows the settings of each, is read again once the server has them. */
   async function synchronizeAfter(change: LocalChange, id: string): Promise<void> {
-    await cache.invalidateQueries({ key: groupSyncKey(id), exact: true }, "all");
+    const query = { key: groupSyncKey(id), exact: true } as const;
+    await cache.invalidateQueries(query, "all");
+    const isSent = cache.getEntries({ ...query, status: "success" }).length > 0;
 
-    if (change.type === "group.update") {
+    if (change.type === "group.update" && isSent) {
       await invalidateGroupList(cache);
     }
   }

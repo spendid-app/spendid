@@ -5,6 +5,7 @@ import { defineComponent } from "vue";
 import { createMemoryHistory } from "vue-router";
 import { useGroupSync } from "../../composables/groups/localGroup";
 import { useOwnerActions } from "../../composables/groups/participantWrites";
+import { createAppI18n } from "../../i18n";
 import { dataLayer } from "../../plugins/data";
 import { localDatabase } from "../../plugins/localDatabase";
 import { createAppRouter } from "../../router";
@@ -31,7 +32,7 @@ function mountOwnerActions(): ReturnType<typeof useOwnerActions> {
         return () => null;
       },
     }),
-    { global: { plugins: [router, dataLayer(router), localDatabase(emptyLocalDatabase())] } },
+    { global: { plugins: [router, dataLayer(router), localDatabase(emptyLocalDatabase()), createAppI18n()] } },
   );
 
   if (actions === undefined) {

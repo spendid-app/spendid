@@ -417,6 +417,10 @@
     "sessionLost": {
       "title": "Session ended",
       "description": "Sign in again to continue."
+    },
+    "changesKept": {
+      "title": "Saved on this device",
+      "description": "{count} change is not sent yet. It will be sent once the server answers again. | {count} changes are not sent yet. They will be sent once the server answers again."
     }
   },
   "expense": {

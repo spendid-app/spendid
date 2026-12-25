@@ -17,7 +17,7 @@ import {
 import { changesPage, entryIdOf } from "../support/sync";
 import { comeBackToWindow } from "../support/browser";
 import { menuItems, openMenu, pickInMenu, screen, type Found } from "../support/screen";
-import { toastTexts } from "../support/toasts";
+import { toastText, toastTexts, untilToastOf } from "../support/toasts";
 import { serveMutations, TRIP, TRIP_URL, tripDatabase } from "../support/trip";
 
 const server = useMockedApi();
@@ -555,15 +555,13 @@ describe("deleting an expense", () => {
     });
   });
 
-  test("keeps the deletion waiting when the server fails, tells the failure, and sends it later", async () => {
+  test("keeps the deletion waiting when the server fails, says that it is kept, and sends it later", async () => {
     const { wrapper } = await openTrip(WIDTHS.normal, pathOf(taxi), [taxi, museum]);
     server.use(http.post(`${TRIP_URL}/mutations`, () => errorResponse(500, "internal_error")));
 
     (await askToDelete()).click();
 
-    await vi.waitFor(() => {
-      expect(wrapper.text()).toContain(enUS.errors.codes.internalError);
-    });
+    expect(toastText(await untilToastOf("info"), "title")).toBe(enUS.toasts.changesKept.title);
     expect(rowTexts(wrapper).some((text) => text.includes("Taxi"))).toBe(false);
 
     const sent = serveMutations(server);

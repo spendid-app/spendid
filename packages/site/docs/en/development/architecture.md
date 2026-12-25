@@ -28,7 +28,7 @@ Synchronization cycle between a client, the server and the other devices of the 
 
 <!--@include: ../../../../../docs/dev/plan/synchronization.md#synchronization-cycle-->
 
-The web client keeps a copy of each group it opens in the browser (IndexedDB, through Dexie). The group screens read that copy only, with the outbox replayed on top, so a change shows at once. A group is synchronized when it opens, when the window gets the focus back and after each change; a change the server refuses, or that conflicts with another member's, is reported and the server's version is shown. Signing out removes the copy.
+The web client keeps a copy of each group it opens in the browser (IndexedDB, through Dexie). The group screens read that copy only, with the outbox replayed on top, so a change shows at once. A group is synchronized when it opens, when the window gets the focus back and after each change; a change the server refuses, or that conflicts with another member's, is reported and the server's version is shown. Whatever page shows, the changes that wait in any group are sent when the application opens, when the network comes back and when the window shows again. Signing out removes the copy, and asks first when changes would be lost with it.
 
 ## Notifications
 

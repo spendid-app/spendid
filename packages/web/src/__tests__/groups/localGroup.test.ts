@@ -1,5 +1,5 @@
 import type { GroupPage } from "@spendid/client";
-import { flushPromises } from "@vue/test-utils";
+import { flushPromises, type VueWrapper } from "@vue/test-utils";
 import { http, HttpResponse } from "msw";
 import { describe, expect, test, vi } from "vitest";
 import { defineComponent, h, shallowRef } from "vue";
@@ -34,6 +34,7 @@ import {
   snapshotPage,
 } from "../support/sync";
 import { comeBackToWindow } from "../support/browser";
+import { toastElements, toastText, untilOnlyToastIs, untilToastOf } from "../support/toasts";
 
 const server = useMockedApi();
 useCleanBrowser();
@@ -55,6 +56,13 @@ async function loadedDatabase(): Promise<LocalDatabase> {
   await synchronizeCopy(database, GROUP.id);
 
   return database;
+}
+
+/** Waits until no synchronization is under way: one that is would send a write itself, and leave the next to run late. */
+async function untilSynchronized(wrapper: VueWrapper): Promise<void> {
+  await vi.waitFor(() => {
+    expect(wrapper.get('[data-test="sync-status"]').text()).toBe("idle");
+  });
 }
 
 /** A page that lists the participants of the group from its local copy, and renames Ann on demand. */
@@ -142,6 +150,33 @@ describe("useLocalGroup", () => {
     });
   });
 
+  test("says that a write is kept on this device when the server does not take it", async () => {
+    const database = await loadedDatabase();
+    server.use(http.post(`${GROUP_URL}/mutations`, () => HttpResponse.error()));
+    const { wrapper } = await mountAppAt(GroupProbe, database);
+    await untilSynchronized(wrapper);
+
+    await wrapper.get('[data-test="rename"]').trigger("click");
+
+    const toast = await untilToastOf("info");
+    expect(toastText(toast, "title")).toBe(enUS.toasts.changesKept.title);
+    expect(toastText(toast, "description")).toContain("1 change is not sent yet.");
+    expect(await database.outbox.count()).toBe(1);
+    await untilSynchronized(wrapper);
+    expect(toastElements()).toHaveLength(1);
+  });
+
+  test("reports why the server refuses to take a write, which would not leave later either", async () => {
+    const database = await loadedDatabase();
+    server.use(http.post(`${GROUP_URL}/mutations`, () => errorResponse(403, "forbidden")));
+    const { wrapper } = await mountAppAt(GroupProbe, database);
+    await untilSynchronized(wrapper);
+
+    await wrapper.get('[data-test="rename"]').trigger("click");
+
+    await untilOnlyToastIs(enUS.errors.codes.forbidden);
+  });
+
   test("says how many later writes left with a conflict", async () => {
     const database = await loadedDatabase();
     await ["Anna", "Annie", "Anne"].reduce(async (previous, name) => {
@@ -207,10 +242,7 @@ describe("useLocalGroup", () => {
       }),
     );
     const { wrapper } = await mountAppAt(GroupProbe, database);
-    // The synchronization of the opening would send the write itself, and leave that of the write waiting behind it.
-    await vi.waitFor(() => {
-      expect(wrapper.get('[data-test="sync-status"]').text()).toBe("idle");
-    });
+    await untilSynchronized(wrapper);
     await wrapper.get('[data-test="rename"]').trigger("click");
     await started.promise;
 

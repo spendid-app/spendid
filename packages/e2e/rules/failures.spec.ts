@@ -1,5 +1,6 @@
 import type { Page } from "playwright/test";
 import { submitSignIn, submitSignUp } from "../support/auth-screens";
+import { MUTATION_REQUESTS } from "../support/config";
 import {
   dialog,
   editOpenExpense,
@@ -18,9 +19,6 @@ import { text } from "../support/text";
 
 /** Requests to the API of the server. */
 const API = "**/v1/**";
-
-/** Requests that send the changes of a group. */
-const MUTATIONS = "**/v1/groups/*/mutations";
 
 /** Answer of a server that fails. */
 const FAILURE = { status: 500, contentType: "text/html", body: "<h1>Internal Server Error</h1>" } as const;
@@ -97,6 +95,27 @@ test("expenses added offline show at once and are sent once when the network is 
   await expect(page.getByTestId("expense")).toHaveCount(2);
 });
 
+test("changes made offline in two groups are sent from another screen when the network is back", async ({ alice }) => {
+  const { page } = alice;
+  const lisbon = await openLisbon(alice);
+  const porto = await prepareGroup(alice, { title: "Porto" });
+
+  await page.route(MUTATION_REQUESTS, async (route) => await route.abort());
+  await addExpense(page, "Dinner", "12");
+  await expect(expenseRow(page, "Dinner")).toBeVisible();
+  await visitGroup(page, porto.id);
+  await expect(page.getByText(text("expenses.emptyTitle"))).toBeVisible();
+  await addExpense(page, "Taxi", "7.50");
+  await expect(expenseRow(page, "Taxi")).toBeVisible();
+  await page.goto("/");
+  await expect(page.getByRole("main").getByRole("link", { name: "Porto" })).toBeVisible();
+  await page.context().setOffline(true);
+  await page.unroute(MUTATION_REQUESTS);
+  await page.context().setOffline(false);
+  await expect.poll(async () => await storedTitles(alice, lisbon)).toEqual(["Dinner"]);
+  await expect.poll(async () => await storedTitles(alice, porto)).toEqual(["Taxi"]);
+});
+
 test("an expense edited then deleted offline is gone for everyone afterwards", async ({ alice }) => {
   const { page, api } = alice;
   const group = await prepareGroup(alice, { title: "Lisbon" });
@@ -130,12 +149,12 @@ test("a change that the server failed to take stays on screen and is sent after 
   const { page } = alice;
   const group = await openLisbon(alice);
 
-  await page.route(MUTATIONS, async (route) => await route.fulfill(FAILURE));
+  await page.route(MUTATION_REQUESTS, async (route) => await route.fulfill(FAILURE));
   await addExpense(page, "Dinner", "12");
-  await expect(toast(page).first()).toBeVisible();
+  await expect(page.getByText(text("toasts.changesKept.title"), { exact: true })).toBeVisible();
   await expect(expenseRow(page, "Dinner")).toBeVisible();
   expect(await storedTitles(alice, group)).toEqual([]);
-  await page.unroute(MUTATIONS);
+  await page.unroute(MUTATION_REQUESTS);
   await page.reload();
   await expect(expenseRow(page, "Dinner")).toBeVisible();
   await expect.poll(async () => await storedTitles(alice, group)).toEqual(["Dinner"]);
@@ -145,13 +164,13 @@ test("a change whose answer was lost is not added twice", async ({ alice }) => {
   const { page } = alice;
   const group = await openLisbon(alice);
 
-  await page.route(MUTATIONS, async (route) => {
+  await page.route(MUTATION_REQUESTS, async (route) => {
     await route.fetch();
     await route.abort();
   });
   await addExpense(page, "Dinner", "12");
   await expect.poll(async () => await storedTitles(alice, group)).toEqual(["Dinner"]);
-  await page.unroute(MUTATIONS);
+  await page.unroute(MUTATION_REQUESTS);
   await page.reload();
   await expect(page.getByTestId("expense")).toHaveCount(1);
   await addExpense(page, "Taxi", "7");

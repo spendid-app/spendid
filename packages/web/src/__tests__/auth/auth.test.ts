@@ -720,6 +720,8 @@ async function mountWithUnsentChanges(): Promise<UnsentPage> {
     authRoute(AUTH_ROUTES.signOut, () => HttpResponse.json({ success: true }), received),
   );
   const { wrapper } = await mountShellAt("/", undefined, database);
+  /* The application tries to send them as it opens: a test that ended before would leave its toast to the next one. */
+  await untilToastOf("info");
 
   return { wrapper, database, received };
 }

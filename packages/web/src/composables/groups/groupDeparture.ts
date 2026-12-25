@@ -8,8 +8,7 @@ import { invalidateGroupList } from "../../queries/groups";
 import { ROUTE_NAMES } from "../../router/names";
 import { isGroupGone } from "../../sync/remote";
 import { useLocalDatabase } from "../../plugins/localDatabase";
-import { useGroupSynchronizer } from "./groupSynchronization";
-import { groupSyncKey } from "./localGroup";
+import { groupSyncKey, useGroupSynchronizer } from "./groupSynchronization";
 
 /** What makes a group disappear for the user, online: each one resolves whether the server took it. */
 interface GroupDeparture {
