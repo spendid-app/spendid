@@ -11,8 +11,12 @@ import type { SyncOutcome } from "../../sync/synchronize";
 import { writeChange } from "../../sync/write";
 import { groupSyncKey, useGroupSyncQuery } from "./groupSynchronization";
 
-/** Where the reading of the local copy of a group stands: `unreadable` when the browser gives nothing to show. */
-type CopyStatus = "reading" | "read" | "unreadable";
+/**
+ * Where the reading of the local copy of a group stands.
+ *
+ * `refused` when the browser does not open the copy, `failed` when it does but the group cannot be read from it.
+ */
+type CopyStatus = "reading" | "read" | "refused" | "failed";
 
 /** A group as its local copy gives it. */
 interface LocalGroupReading {
@@ -58,12 +62,12 @@ export function useLocalGroup(groupId: MaybeRefOrGetter<string>): LocalGroupRead
     view.value = next;
   }
 
-  /** The database opened, so what fails is not the refusal that the screen explains. */
+  /** A group that shows already stays on the screen. */
   function reportFailure(error: unknown): void {
     errors.report(error);
 
     if (view.value === undefined || view.value === null) {
-      status.value = "unreadable";
+      status.value = "failed";
     }
   }
 
@@ -86,7 +90,7 @@ export function useLocalGroup(groupId: MaybeRefOrGetter<string>): LocalGroupRead
       }
 
       if (!isOpen) {
-        status.value = "unreadable";
+        status.value = "refused";
 
         return;
       }

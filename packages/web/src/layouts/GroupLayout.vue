@@ -69,21 +69,23 @@
 
   /** The group, once its local copy holds it. */
   const loaded = computed(() => view.value ?? undefined);
-  /** Before the copy holds the group: not given by the browser, gone for the account, failed, or still loading. */
+  /** Why the group does not show yet: not given by the browser, gone for the account, or loading; none for a failure. */
   const firstLoad = computed(() => {
     if (loaded.value !== undefined) {
       return undefined;
     }
 
-    if (copyStatus.value === "unreadable") {
-      return "unreadable";
+    if (copyStatus.value === "refused") {
+      return "refused";
     }
 
     if (view.value === null && outcome.value === "gone") {
       return "gone";
     }
 
-    return view.value === null && status.value === "error" && asyncStatus.value === "idle" ? "failed" : "loading";
+    const isLoadFailed = view.value === null && status.value === "error" && asyncStatus.value === "idle";
+
+    return copyStatus.value === "failed" || isLoadFailed ? undefined : "loading";
   });
 
   usePageTitle(() =>
@@ -177,7 +179,14 @@
     closeOverlay(router, page.value.fullPath, (previous) => previous.startsWith(`/groups/${groupId.value}/`));
   }
 
+  /** Tries again what failed: the reading of the copy, or else the synchronization that loads it. */
   async function retry(): Promise<void> {
+    if (copyStatus.value === "failed") {
+      readAgain();
+
+      return;
+    }
+
     await refetch();
   }
 </script>
@@ -197,7 +206,7 @@
     </template>
   </AppEmpty>
   <AppError
-    v-else-if="firstLoad === 'unreadable'"
+    v-else-if="firstLoad === 'refused'"
     title-element="h1"
     :title="t('sync.unreadable')"
     :description="t('sync.unreadableDescription')"

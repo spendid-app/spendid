@@ -391,6 +391,27 @@ describe("group screens", () => {
     });
   });
 
+  test("say that the group could not be loaded when its copy opens but cannot be read, then read it again", async () => {
+    const database = await loadedDatabase();
+    server.use(...shellHandlers());
+    const reading = vi.spyOn(database.groups, "get").mockRejectedValue(new Error("The copy is damaged."));
+    const { wrapper } = await mountShellAt(GROUP_PATH, undefined, database);
+    await vi.waitFor(() => {
+      expect(wrapper.text()).toContain(enUS.states.errorTitle);
+    });
+    expect(wrapper.text()).not.toContain(enUS.sync.unreadable);
+
+    reading.mockRestore();
+    await wrapper
+      .findAll("button")
+      .find((button) => button.text() === enUS.states.retry)
+      ?.trigger("click");
+
+    await vi.waitFor(() => {
+      expect(wrapper.get("h1").text()).toBe(GROUP.title);
+    });
+  });
+
   test("show that the group is gone, and that changes were lost", async () => {
     const database = await loadedDatabase();
     await writeChange(database, GROUP.id, { type: "participant.upsert", entityId: ANN.id, name: "Anna" });
