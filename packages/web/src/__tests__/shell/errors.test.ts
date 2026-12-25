@@ -1,6 +1,6 @@
 import openApi from "@spendid/client/openapi.json";
 import { describe, expect, test } from "vitest";
-import { ApiError, classifyFailure, failureMessageKey, type ApiFailure } from "../../api/errors";
+import { ApiError, classifyFailure, failureMessageKey, isTemporary, type ApiFailure } from "../../api/errors";
 import enUS from "../../locales/en-US.json";
 
 interface MessageTree {
@@ -94,7 +94,7 @@ describe("classifyFailure", () => {
   });
 
   test("reads another status without an error body as unexpected", () => {
-    expect(classifyFailure("Not found", responseOf(404))).toEqual({ kind: "unexpected" });
+    expect(classifyFailure("Not found", responseOf(404))).toEqual({ kind: "unexpected", status: 404 });
   });
 
   test("reads a successful response that fails its schema as unexpected", () => {
@@ -103,5 +103,33 @@ describe("classifyFailure", () => {
 
   test("keeps the failure of an error already classified", () => {
     expect(classifyFailure(new ApiError({ kind: "outdated" }), undefined)).toEqual({ kind: "outdated" });
+  });
+});
+
+/** Whether a request may succeed later, from what the client got of its answer. */
+function isTemporaryAnswer(body: unknown, response: Response | undefined): boolean {
+  return isTemporary(new ApiError(classifyFailure(body, response)));
+}
+
+describe("isTemporary", () => {
+  test.each([408, 429, 500, 502, 503, 504, 530])("tells that a status %i of a proxy may pass", (status) => {
+    expect(isTemporaryAnswer("<html></html>", responseOf(status))).toBe(true);
+  });
+
+  test.each([400, 403, 404, 413])("tells that a status %i of a proxy would come again", (status) => {
+    expect(isTemporaryAnswer("<html></html>", responseOf(status))).toBe(false);
+  });
+
+  test.each([
+    ["rate_limited", 429, true],
+    ["internal_error", 500, true],
+    ["forbidden", 403, false],
+  ])("reads the code %s of the server", (code, status, expected) => {
+    expect(isTemporaryAnswer({ code, message: "" }, responseOf(status))).toBe(expected);
+  });
+
+  test("tells that an answer or a request that the client cannot read or build would fail again", () => {
+    expect(isTemporaryAnswer(new Error("The response is invalid."), responseOf(200))).toBe(false);
+    expect(isTemporaryAnswer(new Error("The body is invalid."), undefined)).toBe(false);
   });
 });

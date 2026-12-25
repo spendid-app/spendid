@@ -167,15 +167,18 @@ describe("useLocalGroup", () => {
     expect(toastElements()).toHaveLength(1);
   });
 
-  test("reports why the server refuses to take a write, which would not leave later either", async () => {
+  test.each<[string, () => Response, string]>([
+    ["the server", (): Response => errorResponse(403, "forbidden"), enUS.errors.codes.forbidden],
+    ["a proxy", (): Response => HttpResponse.html("<h1>Forbidden</h1>", { status: 403 }), enUS.errors.unexpected],
+  ])("reports why %s refuses to take a write, which would not leave later either", async (_case, refuse, message) => {
     const database = await loadedDatabase();
-    server.use(http.post(`${GROUP_URL}/mutations`, () => errorResponse(403, "forbidden")));
+    server.use(http.post(`${GROUP_URL}/mutations`, refuse));
     const { wrapper } = await mountAppAt(GroupProbe, database);
     await untilSynchronized(wrapper);
 
     await wrapper.get('[data-test="rename"]').trigger("click");
 
-    await untilOnlyToastIs(enUS.errors.codes.forbidden);
+    await untilOnlyToastIs(message);
   });
 
   test("says how many later writes left with a conflict", async () => {

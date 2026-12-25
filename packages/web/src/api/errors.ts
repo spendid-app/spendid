@@ -1,5 +1,5 @@
 import { schemas, type ErrorCode } from "@spendid/client";
-import { GATEWAY_STATUSES } from "../config/api";
+import { FIRST_SERVER_FAILURE_STATUS, GATEWAY_STATUSES, LATER_STATUSES } from "../config/api";
 
 /** The server could not be reached: no network, no answer in time, or a proxy without the server behind it. */
 interface UnreachableFailure {
@@ -30,6 +30,8 @@ interface RejectedFailure {
 /** Anything else: a response the client cannot read, or a request it could not build. */
 interface UnexpectedFailure {
   kind: "unexpected";
+  /** Status of a refusal without a code of the server, such as that of a proxy; none for the other failures. */
+  status?: number;
 }
 
 /** Why a request to the API failed, as the application reports it. */
@@ -68,9 +70,19 @@ export function isTemporary(error: unknown): boolean {
 
   const { failure } = error;
 
-  return failure.kind === "rejected"
-    ? TEMPORARY_CODES.has(failure.code)
-    : failure.kind === "unreachable" || failure.kind === "unexpected";
+  if (failure.kind === "rejected") {
+    return TEMPORARY_CODES.has(failure.code);
+  }
+
+  if (failure.kind === "unexpected") {
+    return failure.status !== undefined && isTemporaryStatus(failure.status);
+  }
+
+  return failure.kind === "unreachable";
+}
+
+function isTemporaryStatus(status: number): boolean {
+  return status >= FIRST_SERVER_FAILURE_STATUS || LATER_STATUSES.has(status);
 }
 
 /**
@@ -95,7 +107,9 @@ export function classifyFailure(error: unknown, response: Response | undefined):
   const body = schemas.zErrorBody.safeParse(error);
 
   if (!body.success) {
-    return GATEWAY_STATUSES.has(response.status) ? { kind: "unreachable" } : { kind: "unexpected" };
+    return GATEWAY_STATUSES.has(response.status)
+      ? { kind: "unreachable" }
+      : { kind: "unexpected", status: response.status };
   }
 
   return failureOfCode(body.data.code);

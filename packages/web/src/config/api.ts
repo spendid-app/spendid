@@ -16,6 +16,12 @@ export const DEFAULT_DEV_API_URL = "http://localhost:3000";
 /** Statuses of a reverse proxy that could not reach the server behind it. */
 export const GATEWAY_STATUSES: ReadonlySet<number> = new Set([502, 503, 504]);
 
+/** First of the statuses by which a server, or a proxy, says that the failure is its own. */
+export const FIRST_SERVER_FAILURE_STATUS = 500;
+
+/** The other statuses of a request that may succeed later: it took too long, or came after too many others. */
+export const LATER_STATUSES: ReadonlySet<number> = new Set([408, 429]);
+
 /**
  * How long a request waits for the whole of its answer, in milliseconds.
  *
