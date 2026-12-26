@@ -253,8 +253,17 @@ const MEMBER_SCREENS: readonly Screen<Content>[] = [
       await expect(expenseRow(page, "Museum")).toBeVisible();
       // A phone shows the account menu on the overview only.
       await page.goto("/");
+
+      // The overview tries to send the expense and tells that it is kept: the check would catch that toast fading out.
+      const keptChange = page.getByText(text("toasts.changesKept.title"), { exact: true });
+
+      await expect(keptChange).toBeVisible();
+      await expect(keptChange).toHaveCount(0);
       await signOut(page);
       await expect(dialog(page).getByTestId("confirm")).toBeVisible();
+      await expect(dialog(page)).toHaveCSS("opacity", "1");
+      // The menu that asked for it closes under the dialog: the check would start on it, then find it gone.
+      await expect(page.getByRole("menu", { includeHidden: true })).toHaveCount(0);
       await page.unroute(MUTATION_REQUESTS);
     },
   },
