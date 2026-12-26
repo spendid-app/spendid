@@ -4,6 +4,7 @@
   import { useData } from "vitepress";
   import { computed, onBeforeUnmount, onMounted } from "vue";
   import openApi from "../../../client/openapi.json";
+  import StatusBanner from "./StatusBanner.vue";
 
   /** Example address of an instance: the document names no server, since each instance has its own. */
   const EXAMPLE_API_URL = "https://spendid.example.org/v1";
@@ -46,7 +47,16 @@
 
 <template>
   <!-- The router of VitePress leaves the links under .vp-raw to their own handler: Scalar's sidebar. -->
-  <div class="vp-raw">
+  <div class="vp-raw api-explorer">
+    <StatusBanner />
     <ApiReference :configuration="configuration" />
   </div>
 </template>
+
+<style scoped>
+  /* The page has no layout of the theme: it shows the status banner itself, and Scalar places its bars below it. */
+  .api-explorer {
+    --scalar-custom-header-height: var(--vp-layout-top-height);
+    padding-top: var(--vp-layout-top-height);
+  }
+</style>
