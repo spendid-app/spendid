@@ -260,13 +260,23 @@ describe("useLocalGroup", () => {
 });
 
 function conflictWith(detail: RefusalDetail, code: string | null = null): SyncNotice {
-  return { kind: "conflict", groupId: GROUP.id, entity: "participant", name: "Dave", code, dropped: 0, detail };
+  return {
+    kind: "conflict",
+    groupId: GROUP.id,
+    groupTitle: GROUP.title,
+    entity: "participant",
+    name: "Dave",
+    code,
+    dropped: 0,
+    detail,
+  };
 }
 
 function lost(names: string[]): SyncNotice {
   return {
     kind: "unsent",
     groupId: GROUP.id,
+    groupTitle: GROUP.title,
     count: names.length,
     entities: names.map((name) => ({ entity: "participant", name })),
   };

@@ -253,7 +253,7 @@ describe("a session that another account opened out of sight of the page", () =>
     await caughtUp.promise;
     expect(sent).toHaveLength(1);
     const notices = useSyncNoticeStore(wrapper.vm.$pinia);
-    notices.report({ kind: "unsent", groupId: TRIP.id, count: 1, entities: [] });
+    notices.report({ kind: "unsent", groupId: TRIP.id, groupTitle: TRIP.title, count: 1, entities: [] });
     await writeChange(database, TRIP.id, { type: "group.update", title: "Another title of Ana" });
 
     expect(wrapper.text()).toContain(ITALY.title);

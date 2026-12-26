@@ -34,7 +34,7 @@ Choose an expense to open, in a window over the list, its description, what each
 
 Archived participants are not offered for a new expense; an expense you edit keeps those it already names.
 
-**Create**, or **Save** for an expense you edit, puts the expense in the list at once, even offline. As long as the server cannot be reached, a message says that the expense is saved on this device; it is sent when the network comes back, when you return to the window or the next time you open spendid, whatever page is open. Closing the window or the page before that, or **Cancel**, gives up what you typed.
+**Create**, or **Save** for an expense you edit, puts the expense in the list at once, even offline. As long as the server cannot be reached, a message says that the expense is saved on this device; it is sent when the network comes back, when you return to the window or the next time you open spendid, whatever page is open. If someone else changed the expense in the meantime, or the group is no longer available, a message says that your change was not applied. Closing the window or the page before that, or **Cancel**, gives up what you typed.
 
 ## Read the balances and settle up
 

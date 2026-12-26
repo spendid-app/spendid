@@ -34,7 +34,7 @@ Choisissez une dépense pour ouvrir, dans une fenêtre au-dessus de la liste, sa
 
 Les participants archivés ne sont pas proposés pour une nouvelle dépense ; une dépense que vous modifiez garde ceux qu'elle nomme déjà.
 
-**Create**, ou **Save** pour une dépense modifiée, met la dépense dans la liste tout de suite, même hors ligne. Tant que le serveur est injoignable, un message indique que la dépense est enregistrée sur cet appareil ; elle part au retour du réseau, quand vous revenez à la fenêtre ou à la prochaine ouverture de spendid, quelle que soit la page ouverte. Fermer la fenêtre ou la page avant, ou **Cancel**, abandonne ce que vous avez saisi.
+**Create**, ou **Save** pour une dépense modifiée, met la dépense dans la liste tout de suite, même hors ligne. Tant que le serveur est injoignable, un message indique que la dépense est enregistrée sur cet appareil ; elle part au retour du réseau, quand vous revenez à la fenêtre ou à la prochaine ouverture de spendid, quelle que soit la page ouverte. Si quelqu'un d'autre a modifié la dépense entre-temps, ou si le groupe n'est plus disponible, un message indique que votre modification n'a pas été appliquée. Fermer la fenêtre ou la page avant, ou **Cancel**, abandonne ce que vous avez saisi.
 
 ## Lire les soldes et rembourser
 

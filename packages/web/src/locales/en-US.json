@@ -423,6 +423,15 @@
     "changesKept": {
       "title": "Saved on this device",
       "description": "{count} change is not sent yet. It will be sent once the server answers again. | {count} changes are not sent yet. They will be sent once the server answers again."
+    },
+    "changesRefused": {
+      "title": "Change not applied in “{group}” | {count} changes not applied in “{group}”",
+      "description": "Open the group to see what happened to them.",
+      "open": "Open the group"
+    },
+    "changesLost": {
+      "title": "Change lost | Changes lost",
+      "description": "{count} change to “{group}” was never sent: this group is no longer available. | {count} changes to “{group}” were never sent: this group is no longer available."
     }
   },
   "expense": {

@@ -129,13 +129,17 @@ async function handleRefusal(context: SyncContext, refused: RefusedMutation): Pr
     await applyConflictVersion(database, groupId, target, result);
   }
 
-  if (duplicate?.kind === "deleted") {
+  const local = await database.groups.get(groupId);
+
+  /* A group without a copy has no outbox, so nothing of it is ever refused. */
+  if (duplicate?.kind === "deleted" || local === undefined) {
     return undefined;
   }
 
   const notice: RefusalNotice = {
     kind,
     groupId,
+    groupTitle: local.group.title,
     entity: target.entity,
     name,
     code: result.code,
@@ -282,10 +286,10 @@ async function synchronizeLocked(context: RunningSync): Promise<SyncOutcome> {
       throw error;
     }
 
-    const { count, entities } = await purgeGroup(database, groupId);
+    const lost = await purgeGroup(database, groupId);
 
-    if (count > 0) {
-      context.report({ kind: "unsent", groupId, count, entities });
+    if (lost !== undefined) {
+      context.report({ kind: "unsent", groupId, ...lost });
     }
 
     return "gone";

@@ -11,6 +11,7 @@ import { useAnnouncementStore } from "../../stores/announcements";
 interface ToastAction {
   /** Translated label of the button. */
   label: string;
+  icon?: string;
   run: () => void;
 }
 
@@ -69,7 +70,7 @@ export function useToasts(): Toasts {
       ...(id === undefined ? {} : { id }),
       title,
       description,
-      ...(action === undefined ? {} : { actions: [{ label: action.label, onClick: action.run }] }),
+      ...(action === undefined ? {} : { actions: [{ label: action.label, icon: action.icon, onClick: action.run }] }),
       icon: style.icon,
       color: style.color,
       duration: durationOf(appToast),

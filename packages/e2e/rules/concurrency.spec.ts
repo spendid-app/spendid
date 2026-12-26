@@ -1,4 +1,5 @@
 import type { Page } from "playwright/test";
+import { MUTATION_REQUESTS } from "../support/config";
 import {
   deleteOpenExpense,
   dialog,
@@ -119,6 +120,31 @@ test("an expense deleted while someone edits it is not brought back", async ({ a
   );
   await expect(expenseRow(page, "Dinner")).toHaveCount(0);
   expect(await alice.api.storedExpenses(group.id)).toEqual([]);
+});
+
+test("a change refused while another screen shows is told there, and its group explains it", async ({
+  alice,
+  newPerson,
+}) => {
+  const { page } = alice;
+  const { group, bob } = await shareDinner(alice, newPerson);
+
+  await page.route(MUTATION_REQUESTS, async (route) => await route.abort());
+  await changeAmount(page, "Dinner", "80");
+  await expect(expenseRow(page, "Dinner")).toContainText("€80.00");
+  await changeAmount(bob.page, "Dinner", "100");
+  await expectStoredAmount(bob, group, 10_000);
+  await page.goto("/");
+  await expect(page.getByRole("main").getByRole("link", { name: "Lisbon" })).toBeVisible();
+  await page.unroute(MUTATION_REQUESTS);
+  await returnToWindow(page);
+  await expect(page.getByText("Change not applied in “Lisbon”", { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: text("toasts.changesRefused.open") }).click();
+  await expect(page).toHaveURL(new RegExp(`/groups/${group.id}/expenses$`, "u"));
+  await expect(page.getByTestId("sync-notices")).toContainText(
+    text("sync.details.amountChanged", { yours: "€80.00", theirs: "€100.00" }),
+  );
+  await expect(page.getByRole("button", { name: text("toasts.changesRefused.open") })).toHaveCount(0);
 });
 
 test("the detail of an expense deleted by someone else says so", async ({ alice, newPerson }) => {

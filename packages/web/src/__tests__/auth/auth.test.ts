@@ -731,6 +731,7 @@ async function mountWithUnsentChanges(): Promise<UnsentPage> {
 const REFUSED_NAME: SyncNotice = {
   kind: "rejected",
   groupId: ITALY.id,
+  groupTitle: ITALY.title,
   entity: "participant",
   name: "Ann",
   code: "name_taken",

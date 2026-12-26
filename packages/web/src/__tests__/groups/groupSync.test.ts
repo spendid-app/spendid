@@ -989,6 +989,7 @@ describe("refusals", () => {
       {
         kind: "conflict",
         groupId: GROUP.id,
+        groupTitle: GROUP.title,
         entity: "participant",
         name: "Hannah",
         code: null,
@@ -1083,6 +1084,7 @@ describe("refusals", () => {
       {
         kind: "conflict",
         groupId: GROUP.id,
+        groupTitle: GROUP.title,
         entity: "participant",
         name: "Ann",
         code: null,
@@ -1200,6 +1202,7 @@ describe("refusals", () => {
       {
         kind: "rejected",
         groupId: GROUP.id,
+        groupTitle: GROUP.title,
         entity: "participant",
         name: "Ann",
         code: "name_taken",
@@ -1252,7 +1255,13 @@ describe("a group gone for the account", () => {
 
     expect(outcome).toBe("gone");
     expect(notices).toEqual([
-      { kind: "unsent", groupId: GROUP.id, count: 1, entities: [{ entity: "participant", name: "Anna" }] },
+      {
+        kind: "unsent",
+        groupId: GROUP.id,
+        groupTitle: GROUP.title,
+        count: 1,
+        entities: [{ entity: "participant", name: "Anna" }],
+      },
     ]);
     expect(await viewOf(database)).toBeNull();
     expect(await database.outbox.count()).toBe(0);
@@ -1272,6 +1281,7 @@ describe("a group gone for the account", () => {
       {
         kind: "unsent",
         groupId: GROUP.id,
+        groupTitle: GROUP.title,
         count: 3,
         entities: [
           { entity: "participant", name: "Ben" },
