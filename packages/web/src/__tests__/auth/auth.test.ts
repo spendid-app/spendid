@@ -14,6 +14,7 @@ import type { SyncNotice } from "../../sync/notices";
 import { writeChange } from "../../sync/write";
 import { API_URL, errorResponse, serverInfo, serverInfoHandler, useMockedApi } from "../support/api";
 import { emptyLocalDatabase, refuseToOpen } from "../support/localDatabase";
+import { losePage } from "../support/lostPages";
 import { passwordToggleOf } from "../support/password";
 import {
   ITALY,
@@ -780,6 +781,22 @@ describe("sign-out", () => {
     await vi.waitFor(async () => {
       expect(await database.groups.count()).toBe(0);
     });
+  });
+
+  test("forgets the local copy even when the sign-in page cannot be loaded, and says why it does not open", async () => {
+    const { wrapper, database } = await mountWithUnsentChanges();
+    losePage(server, wrapper.vm.$router, ROUTE_NAMES.signIn);
+
+    await pickInMenu(wrapper.get("[data-account-menu]"), enUS.nav.signOut);
+    await confirmDialog();
+
+    await vi.waitFor(async () => {
+      expect(await database.groups.count()).toBe(0);
+      expect(await database.outbox.count()).toBe(0);
+    });
+    await untilOnlyToastIs(enUS.errors.unreachable);
+    expect(database.accountId).toBeUndefined();
+    expect(wrapper.vm.$router.currentRoute.value.fullPath).toBe("/");
   });
 
   test("asks before it loses changes that the server never received, then forgets them", async () => {

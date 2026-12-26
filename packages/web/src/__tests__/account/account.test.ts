@@ -13,6 +13,7 @@ import { API_URL, errorResponse, useMockedApi } from "../support/api";
 import { useNodeFiles } from "../support/files";
 import { ANA, ANA_USER, tripEntities, tripIn } from "../support/expenses";
 import { emptyLocalDatabase, synchronizeCopy } from "../support/localDatabase";
+import { losePage } from "../support/lostPages";
 import {
   ITALY,
   mountShellAt,
@@ -784,6 +785,23 @@ describe("deletion of the account", () => {
     await vi.waitFor(async () => {
       expect(await database.groups.count()).toBe(0);
     });
+    expect(requests.count).toBe(1);
+  });
+
+  test("forgets the local copy even when the sign-in page cannot be loaded, without a failure of the deletion", async () => {
+    const requests = serveDeletion();
+    const database = emptyLocalDatabase();
+    await database.groups.put({ id: ITALY.id, group: ITALY, lastSeq: 0, lastEntryId: null });
+    const { router } = await openAccount(PROFILE, WIDTHS.large, database);
+    losePage(server, router, ROUTE_NAMES.signIn);
+
+    await press("delete-account");
+    await press("confirm");
+
+    await vi.waitFor(async () => {
+      expect(await database.groups.count()).toBe(0);
+    });
+    await untilOnlyToastIs(enUS.errors.unreachable);
     expect(requests.count).toBe(1);
   });
 

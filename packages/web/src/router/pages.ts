@@ -43,6 +43,26 @@ export const PAGES = {
   notFound: onDemand(() => import("../pages/NotFoundPage.vue")),
 } satisfies Record<string, PageLoader>;
 
+/**
+ * Waits for a navigation, and resolves whether the file of its page could be loaded.
+ *
+ * A missing file is no failure of what the user did before the page opens, such as signing out or creating a group:
+ * `usePageFailures` tells about it, and the caller goes on. Any other error is thrown.
+ */
+export async function pageLoaded(navigation: Promise<unknown>): Promise<boolean> {
+  try {
+    await navigation;
+
+    return true;
+  } catch (error) {
+    if (error instanceof PageLoadError) {
+      return false;
+    }
+
+    throw error;
+  }
+}
+
 /** Loads every page that is not loaded yet. A failure is left to the navigation that needs the page. */
 export async function loadPages(): Promise<void> {
   await Promise.allSettled(Object.values(PAGES).map(async (load) => await load()));

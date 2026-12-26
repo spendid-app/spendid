@@ -21,6 +21,7 @@ import { comeBackToWindow } from "../support/browser";
 import { ANA_USER, BEN_USER, MEMBERSHIPS, tripEntities } from "../support/expenses";
 import { databaseOfOtherTab, emptyLocalDatabase, refuseToOpen } from "../support/localDatabase";
 import { useBrowserLocks } from "../support/locks";
+import { losePage } from "../support/lostPages";
 import { confirmDialog, fill, pickInMenu, press, screen, submit } from "../support/screen";
 import {
   ITALY,
@@ -677,6 +678,20 @@ describe("a page of the previous account beside a tab of the new one", () => {
     release();
 
     await untilPageIsOf(database, BEN_USER);
+  });
+
+  test("stays with the previous account while the overview of the new one cannot be loaded", async () => {
+    const { database, session } = await browserOfAna(ANA_USER);
+    const { wrapper, router } = await mountShellAt("/account", undefined, database);
+    await untilPageIsOf(database, ANA_USER);
+    await untilReadsEnd(wrapper);
+    losePage(server, router, ROUTE_NAMES.home);
+    session.accountId = BEN_USER;
+
+    useApiErrorStore(wrapper.vm.$pinia).report(new AccountChangedError());
+
+    await untilOnlyToastIs(enUS.errors.unreachable);
+    expect(database.accountId).toBe(ANA_USER);
   });
 
   test("does not rename the new account", async () => {
