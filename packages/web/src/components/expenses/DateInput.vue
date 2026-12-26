@@ -14,7 +14,8 @@
    * Its value is the day as the API writes it (`2026-12-05`), empty while a part is missing.
    *
    * Known limit of Reka UI before 2.13, which Nuxt UI pins: a day that the month still on screen does not have, such as
-   * the 31st typed while September shows, loses its first digit.
+   * the 31st typed while September shows, loses its first digit. It is accepted until Nuxt UI ships a fixed version
+   * (#554).
    */
   const date = defineModel<string>({ required: true });
 
