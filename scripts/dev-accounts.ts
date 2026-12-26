@@ -46,7 +46,7 @@ export function devAccount(number: number): DevAccount {
 
 function parseServer(address: string | undefined): URL {
   if (address === undefined || !URL.canParse(address)) {
-    throw new Error("Give the URL of the server, such as http://localhost:3100.");
+    throw new Error("Give the URL of the server, such as http://localhost:3000.");
   }
 
   const server = new URL(address);
