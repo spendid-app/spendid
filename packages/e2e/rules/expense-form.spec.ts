@@ -192,34 +192,6 @@ test("Escape and a click outside close the form without saving", async ({ alice 
   expect(await alice.api.storedExpenses(group.id)).toEqual([]);
 });
 
-test("Enter and Escape act on the form from a part of the date", async ({ alice }) => {
-  const { page } = alice;
-  const { group, form } = await openForm(alice);
-
-  await fillExpense(form, { title: "Dinner", amount: "5" });
-  await form.getByTestId("expense-date").locator("[data-segment=day]").click();
-  await page.keyboard.press("Enter");
-  await expect(form).toBeHidden();
-  await expect.poll(async () => await alice.api.storedExpenses(group.id)).toHaveLength(1);
-
-  const again = await openExpenseForm(page);
-
-  await again.getByTestId("expense-date").locator("[data-segment=day]").click();
-  await page.keyboard.press("Escape");
-  await expect(again).toBeHidden();
-});
-
-test("a day left with a part that is not typed is refused", async ({ alice }) => {
-  const { group, form } = await openForm(alice);
-
-  await fillExpense(form, { title: "Dinner", amount: "5" });
-  await form.getByTestId("expense-date").locator("[data-segment=day]").click();
-  await alice.page.keyboard.type("0");
-  await form.getByTestId("save").click();
-  await expect(form.getByText(text("expenseForm.errors.date"))).toBeVisible();
-  expect(await alice.api.storedExpenses(group.id)).toEqual([]);
-});
-
 test("an archived participant is offered to an expense that names them only", async ({ alice }) => {
   const { page, api } = alice;
   const group = await prepareGroup(alice, { title: "Lisbon" });

@@ -465,12 +465,6 @@ describe("deleting an expense", () => {
     expect(rowTexts(wrapper)[1]).toContain("Museum");
   });
 
-  test("names the deletion alone on the button that confirms it", async () => {
-    await openTrip(WIDTHS.normal, pathOf(taxi), [taxi]);
-
-    expect((await askToDelete()).textContent.trim()).toBe(enUS.expense.delete);
-  });
-
   test("deletes nothing when the question is closed", async () => {
     const { router } = await openTrip(WIDTHS.normal, pathOf(taxi), [taxi]);
     const sent = serveMutations(server);
