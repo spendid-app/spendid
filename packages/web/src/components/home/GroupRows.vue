@@ -110,7 +110,6 @@
       {
         label: group.archived ? t("home.restore") : t("home.archive"),
         icon: group.archived ? appIcons.restore : appIcons.archive,
-        color: group.archived ? "neutral" : "warning",
         onSelect: () => void changeArchived(group, !group.archived),
       },
     ];
@@ -273,7 +272,7 @@
             :aria-label="
               t(row.original.archived ? 'home.restoreGroup' : 'home.archiveGroup', { group: row.original.title })
             "
-            :color="row.original.archived ? 'neutral' : 'warning'"
+            color="neutral"
             variant="ghost"
             class="hidden xl:inline-flex"
             @click="row.original.toggleArchived()"
@@ -283,7 +282,7 @@
             :tooltip="
               t(row.original.archived ? 'home.restoreGroup' : 'home.archiveGroup', { group: row.original.title })
             "
-            :color="row.original.archived ? 'neutral' : 'warning'"
+            color="neutral"
             variant="ghost"
             class="hidden lg:inline-flex xl:hidden"
             @click="row.original.toggleArchived()"
