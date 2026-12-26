@@ -15,8 +15,8 @@ interface NoticeToast {
   readonly toast: AppToast;
 }
 
-/** A toast on the screen. */
-interface ToastOnScreen {
+/** A toast that was shown, and that newer ones may have driven away since. */
+interface ShownToast {
   readonly id: string;
   /** The number of changes and the language change it. */
   readonly title: string;
@@ -24,6 +24,12 @@ interface ToastOnScreen {
 
 /** How many toasts of notices were shown: Nuxt UI would take one away with an earlier one of the same identifier. */
 let shownCount = 0;
+
+function nextId(): string {
+  shownCount += 1;
+
+  return `sync-notice-${shownCount}`;
+}
 
 function isRefusal(shown: ShownNotice): shown is ShownNotice<RefusalNotice> {
   return shown.notice.kind !== "unsent";
@@ -37,16 +43,17 @@ function isLoss(shown: ShownNotice): shown is ShownNotice<UnsentNotice> {
  * Tells in toasts what the synchronizations report about a group whose screen does not show it.
  *
  * The user was told that the changes would be sent, and may be on any screen when they are not. A toast stays until it
- * is closed, or until the group opens and shows the notices itself.
+ * is closed, or until the group opens and shows the notices itself. It waits for room on a screen full of toasts, and
+ * comes back once there is some when newer ones took its place.
  */
 export function useNoticeToasts(): void {
   const { t } = useI18n();
   const router = useRouter();
   const store = useSyncNoticeStore();
-  const { showToast, dismissToast } = useToasts();
+  const { showToast, isShown, roomLeft, dismissToast } = useToasts();
   const { refusalTitle } = useNoticeTexts();
-  /** The toasts on the screen, by the identifier of their oldest notice. */
-  const onScreen = new Map<number, ToastOnScreen>();
+  /** The toasts shown, by the identifier of their oldest notice. */
+  const shownToasts = new Map<number, ShownToast>();
 
   /** Tells of the refusals of a group: quotes the only one, or counts them. */
   function refusalToast(oldest: ShownNotice<RefusalNotice>, refusals: readonly ShownNotice[]): NoticeToast {
@@ -106,37 +113,45 @@ export function useNoticeToasts(): void {
     return [...refusalToasts(untold.filter(isRefusal)), ...untold.filter(isLoss).map(lossToast)];
   });
 
-  function show({ oldestId, toast }: NoticeToast): void {
-    const shown = onScreen.get(oldestId);
-
-    if (shown?.title === toast.title) {
-      return;
-    }
-
-    if (shown === undefined) {
-      shownCount += 1;
-    }
-
-    const id = shown?.id ?? `sync-notice-${shownCount}`;
-    onScreen.set(oldestId, { id, title: toast.title });
+  /** Shows a toast, or changes the one of the same identifier. */
+  function show({ oldestId, toast }: NoticeToast, id: string): void {
+    shownToasts.set(oldestId, { id, title: toast.title });
     showToast({ ...toast, id });
   }
 
-  /** Takes away the toasts of the screen, except those of the given notices. */
+  /** Changes the toasts that are on the screen, and shows as many of the others as it has room for. */
+  function showAll(current: readonly NoticeToast[]): void {
+    let room = roomLeft();
+
+    for (const notice of current) {
+      const shown = shownToasts.get(notice.oldestId);
+
+      if (shown !== undefined && isShown(shown.id)) {
+        if (shown.title !== notice.toast.title) {
+          show(notice, shown.id);
+        }
+      } else if (room > 0) {
+        room -= 1;
+        show(notice, shown?.id ?? nextId());
+      }
+    }
+  }
+
+  /** Takes away the toasts shown, except those of the given notices. */
   function takeAwayAllBut(oldestIds: ReadonlySet<number>): void {
-    for (const [oldestId, { id }] of onScreen) {
+    for (const [oldestId, { id }] of shownToasts) {
       if (!oldestIds.has(oldestId)) {
         dismissToast(id);
-        onScreen.delete(oldestId);
+        shownToasts.delete(oldestId);
       }
     }
   }
 
   watch(
-    toasts,
-    (current) => {
+    [toasts, roomLeft],
+    ([current]) => {
       takeAwayAllBut(new Set(current.map(({ oldestId }) => oldestId)));
-      current.forEach(show);
+      showAll(current);
     },
     { immediate: true },
   );

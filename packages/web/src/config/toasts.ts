@@ -36,5 +36,12 @@ export const SESSION_LOST_TOAST_ID = "session-lost";
 /** Identifier of the toast of changes kept on this device, which each failed synchronization reports. */
 export const CHANGES_KEPT_TOAST_ID = "changes-kept";
 
+/**
+ * How many toasts the screen holds: a newer one takes the place of the oldest.
+ *
+ * It is what Nuxt UI does by default, as it does for the toasts that `App.vue` shows itself, out of its toaster.
+ */
+export const MAX_TOASTS = 5;
+
 /** Corner of the window where toasts float. */
 export const TOAST_POSITION = "bottom-right";

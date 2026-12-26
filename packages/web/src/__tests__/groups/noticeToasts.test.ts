@@ -1,11 +1,13 @@
 import type { VueWrapper } from "@vue/test-utils";
 import { http, HttpResponse } from "msw";
 import { describe, expect, test, vi } from "vitest";
+import { MAX_TOASTS } from "../../config/toasts";
 import enUS from "../../locales/en-US.json";
 import { useSyncNoticeStore } from "../../stores/syncNotices";
 import type { RefusalNotice, SyncNotice } from "../../sync/notices";
 import { writeChange } from "../../sync/write";
 import { errorResponse, useMockedApi } from "../support/api";
+import { useToasts } from "../../composables/shell/toasts";
 import { comeBackToWindow } from "../support/browser";
 import {
   ITALY,
@@ -69,6 +71,12 @@ function shownTexts(): (string | undefined)[][] {
   return toastElements().map((toast) => [toastText(toast, "title"), toastText(toast, "description")]);
 }
 
+async function untilTitlesAre(expected: string[]): Promise<void> {
+  await vi.waitFor(() => {
+    expect(toastElements().map((toast) => toastText(toast, "title"))).toEqual(expected);
+  });
+}
+
 async function untilTextsAre(expected: string[][]): Promise<void> {
   await vi.waitFor(() => {
     expect(shownTexts()).toEqual(expected);
@@ -119,12 +127,7 @@ describe("a change refused away from its group", () => {
 
     report(wrapper, refusal("Taxi"), refusal("Dinner", { groupId: TRIP.id, groupTitle: "Lisbon" }));
 
-    await vi.waitFor(() => {
-      expect(shownTexts().map(([title]) => title)).toEqual([
-        "Change not applied in “Italy trip”",
-        "Change not applied in “Lisbon”",
-      ]);
-    });
+    await untilTitlesAre(["Change not applied in “Italy trip”", "Change not applied in “Lisbon”"]);
   });
 
   test("is not told again once the user closed its toast, nor counted with the next ones", async () => {
@@ -155,9 +158,7 @@ describe("a change refused away from its group", () => {
     await router.push("/");
     report(wrapper, loss(1));
 
-    await vi.waitFor(() => {
-      expect(shownTexts().map(([title]) => title)).toEqual(["Change lost"]);
-    });
+    await untilTitlesAre(["Change lost"]);
   });
 
   test("is told over a section of its group that shows no notice", async () => {
@@ -182,6 +183,34 @@ describe("a change refused away from its group", () => {
     });
 
     expect(toastElements().map(({ dataset }) => dataset["state"])).toEqual(["open"]);
+  });
+
+  test("waits for room when more groups have one than the screen holds toasts", async () => {
+    const { wrapper } = await mountOverview();
+    const groups = ["Lisbon", "Porto", "Faro", "Braga", "Evora", "Sintra"];
+    const titles = groups.map((group) => `Change not applied in “${group}”`);
+
+    report(wrapper, ...groups.map((groupTitle) => refusal("Taxi", { groupId: groupTitle, groupTitle })));
+    await untilTitlesAre(titles.slice(0, MAX_TOASTS));
+    closeToast(toastElements()[0]);
+
+    await untilTitlesAre(titles.slice(1));
+  });
+
+  test("is told again once there is room, after newer toasts took the place of its own", async () => {
+    const { wrapper } = await mountOverview();
+    const { showToast } = wrapper.vm.$.appContext.app.runWithContext(() => useToasts());
+    const newer = ["First", "Second", "Third", "Fourth", "Fifth"];
+    report(wrapper, refusal("Taxi"));
+    await untilToastOf("warning");
+    newer.forEach((title) => {
+      showToast({ type: "info", title });
+    });
+    await untilTitlesAre(newer);
+
+    closeToast(toastElements()[0]);
+
+    await untilTitlesAre([...newer.slice(1), "Change not applied in “Italy trip”"]);
   });
 
   test("leaves the pages outside the application, and is told again when the user comes back", async () => {
