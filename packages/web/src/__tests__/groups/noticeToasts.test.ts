@@ -170,6 +170,20 @@ describe("a change refused away from its group", () => {
     await untilToastOf("warning");
   });
 
+  test("stays told by its toast when such a section opens, whose copy is read first", async () => {
+    setWindowWidth(WIDTHS.normal);
+    const { wrapper, router } = await mountShellAt("/", undefined, await tripDatabase(server));
+    report(wrapper, refusal("Taxi", { groupId: TRIP.id, groupTitle: TRIP.title }));
+    await untilToastOf("warning");
+
+    await router.push(`/groups/${TRIP.id}/stats`);
+    await vi.waitFor(() => {
+      expect(wrapper.get("h1").text()).toBe(TRIP.title);
+    });
+
+    expect(toastElements().map(({ dataset }) => dataset["state"])).toEqual(["open"]);
+  });
+
   test("leaves the pages outside the application, and is told again when the user comes back", async () => {
     const { wrapper, router } = await mountOverview();
     report(wrapper, refusal("Taxi"));

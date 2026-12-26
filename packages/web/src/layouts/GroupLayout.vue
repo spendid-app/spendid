@@ -192,7 +192,8 @@
 </script>
 
 <template>
-  <SyncNotices v-if="loaded === undefined" :group-id="groupId" />
+  <!-- Not while the copy is read: the section that shows next may have no place for the notices, told from then on. -->
+  <SyncNotices v-if="loaded === undefined && copyStatus !== 'reading'" :group-id="groupId" />
   <AppLoading v-if="firstLoad === 'loading'" />
   <AppEmpty
     v-else-if="firstLoad === 'gone'"
