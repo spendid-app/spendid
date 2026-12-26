@@ -6,6 +6,7 @@ import { useRouter, type Router } from "vue-router";
 import { ChangesKeptError } from "../composables/groups/groupSynchronization";
 import { REDIRECT_QUERY, ROUTE_NAMES } from "../router/names";
 import { ApiError, isSessionLost, isUnreachable } from "../api/errors";
+import { pageLoaded } from "../router/pages";
 import { invitationTokenOf } from "../router/redirect";
 import { useApiErrorStore } from "../stores/apiErrors";
 import { useKnownAccountStore } from "../stores/knownAccount";
@@ -70,7 +71,7 @@ function apiErrorHandler(pinia: Pinia | undefined, router: Router): ApiErrorHand
       return;
     }
 
-    await router.push({ name: ROUTE_NAMES.signIn, query: { [REDIRECT_QUERY]: current.fullPath } });
+    await pageLoaded(router.push({ name: ROUTE_NAMES.signIn, query: { [REDIRECT_QUERY]: current.fullPath } }));
   };
 }
 

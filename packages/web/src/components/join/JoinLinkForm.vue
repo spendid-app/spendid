@@ -9,6 +9,7 @@
   import { useRouter } from "vue-router";
   import { appIcons } from "../../config/icons";
   import { invitationPath } from "../../router/names";
+  import { pageLoaded } from "../../router/pages";
   import {
     joinLinkSchema,
     readInvitationLink,
@@ -35,7 +36,7 @@
 
   /** Opens the invitation in place of the dialog, so that Back returns to the page under it. */
   async function submit(event: FormSubmitEvent<JoinLinkValues>): Promise<void> {
-    await router.replace(invitationPath(event.data.link));
+    await pageLoaded(router.replace(invitationPath(event.data.link)));
   }
 </script>
 

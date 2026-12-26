@@ -12,6 +12,7 @@ import type { LocalDatabase } from "../../sync/database";
 import { API_URL, errorResponse, useMockedApi } from "../support/api";
 import { BEN_USER } from "../support/expenses";
 import { emptyLocalDatabase } from "../support/localDatabase";
+import { losePage } from "../support/lostPages";
 import { typeThenPress } from "../support/press";
 import {
   ITALY,
@@ -25,7 +26,7 @@ import {
 } from "../support/shell";
 import { changesPage, snapshotPage } from "../support/sync";
 import { screen, submit } from "../support/screen";
-import { toastElements, toastTexts } from "../support/toasts";
+import { toastElements, toastTexts, untilOnlyToastIs } from "../support/toasts";
 
 const server = useMockedApi();
 useCleanBrowser();
@@ -377,6 +378,23 @@ describe("creating a group", () => {
       await untilGroupOpens(wrapper, first?.id ?? "");
     },
   );
+
+  test("creates a single group when its page cannot be loaded, which is no failure of the creation", async () => {
+    const received: GroupCreate[] = [];
+    const wrapper = await mountForm(groupServer(received));
+    losePage(server, wrapper.vm.$router, ROUTE_NAMES.groupExpenses);
+    await submitGroupOfNobody();
+    await untilOnlyToastIs(enUS.errors.unreachable);
+    await vi.waitFor(() => {
+      expect(screen().get('[data-test="create-group"]').attributes("disabled")).toBeUndefined();
+    });
+
+    await submit();
+
+    const [first, second] = await untilReceived(received, 2);
+    expect(second).toEqual(first);
+    await untilOnlyToastIs(enUS.errors.unreachable);
+  });
 
   test("creates another group, with the values sent last, when they changed after a failure", async () => {
     const received: GroupCreate[] = [];

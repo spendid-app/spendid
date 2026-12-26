@@ -11,6 +11,7 @@ import { useRouter } from "vue-router";
 import { ApiError } from "../../api/errors";
 import { invalidateGroupList, useGroupList } from "../../queries/groups";
 import { groupSectionLocation } from "../../router/names";
+import { pageLoaded } from "../../router/pages";
 import { groupSyncKey } from "./groupSynchronization";
 
 /** What the page of an invitation shows. */
@@ -70,7 +71,7 @@ export function useGroupJoin(token: MaybeRefOrGetter<string>): GroupJoin {
 
   /** Opens a group in place of its invitation, so that Back does not return to it. */
   async function open(groupId: string): Promise<void> {
-    await router.replace(groupSectionLocation(groupId, "expenses"));
+    await pageLoaded(router.replace(groupSectionLocation(groupId, "expenses")));
   }
 
   watch(
