@@ -497,6 +497,7 @@
       "reimbursement": "Reimbursement",
       "participant": "Choose a participant"
     },
+    "openCalendar": "Choose in a calendar",
     "meOption": "{name} (me)",
     "payerModes": {
       "one": "One",

@@ -325,6 +325,31 @@ describe("editing an expense", () => {
     });
   });
 
+  test("refuses a day with a missing part, then takes the one chosen in the calendar", async () => {
+    const lunch = expenseOf(1, { title: "Lunch", date: "2026-12-03" });
+    await openTrip(`${EXPENSES_PATH}/${lunch.id}/edit`, [lunch]);
+    const sent = serveMutations(server);
+
+    await screen().get('[data-test="expense-date"] [data-segment="day"]').trigger("keydown", { key: "Backspace" });
+    await save();
+    await vi.waitFor(() => {
+      expect(screen().text()).toContain(enUS.expenseForm.errors.date);
+    });
+    expect(sent).toEqual([]);
+
+    await screen().get('[data-test="open-calendar"]').trigger("click");
+    const day = await vi.waitFor(() => screen().get('[data-test="calendar"] [data-value="2026-12-15"]'));
+    await day.trigger("click");
+    await vi.waitFor(() => {
+      expect(screen().text()).not.toContain(enUS.expenseForm.errors.date);
+    });
+    await save();
+
+    await vi.waitFor(() => {
+      expect(sent).toMatchObject([{ entityId: lunch.id, expense: { date: "2026-12-15" } }]);
+    });
+  });
+
   test("copies an expense into a new one", async () => {
     await openTrip(`${NEW_PATH}?duplicate=${taxi.id}`, [taxi]);
     const sent = serveMutations(server);

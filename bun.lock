@@ -107,6 +107,7 @@
       "name": "@spendid/web",
       "dependencies": {
         "@iconify/vue": "5.0.6",
+        "@internationalized/date": "3.12.4",
         "@nuxt/ui": "4.13.2",
         "@pinia/colada": "2.0.3",
         "@spendid/client": "workspace:*",

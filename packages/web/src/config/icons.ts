@@ -106,6 +106,7 @@ export const appIcons = {
   addReimbursement: "i-tabler-arrows-exchange",
   otherAdditions: "i-tabler-chevron-down",
   noCategory: "i-tabler-tag-off",
+  openCalendar: "i-tabler-calendar",
   balance: "i-tabler-scale",
   stats: "i-tabler-chart-bar",
   activity: "i-tabler-activity",
