@@ -9,7 +9,12 @@
 
 import { Lexer, type Token, type Tokens } from "marked";
 
-import { DOC_COMMANDS_LANGUAGE, DOC_COMMANDS_REFUSED_LANGUAGES, DOC_COMMANDS_SKIP_MARKER } from "./config";
+import {
+  DOC_COMMANDS_DOWNLOAD_PATTERN,
+  DOC_COMMANDS_LANGUAGE,
+  DOC_COMMANDS_REFUSED_LANGUAGES,
+  DOC_COMMANDS_SKIP_MARKER,
+} from "./config";
 
 /** End marker of the heredoc that prints a block before it runs. */
 const ECHO_END = "END_OF_COMMANDS";
@@ -103,4 +108,15 @@ export function toShellScript(blocks: readonly string[]): string {
   );
 
   return ["set -euo pipefail", ...steps, ""].join("\n");
+}
+
+/**
+ * Makes a script read the files of the repository from a folder, where the page downloads them from GitHub.
+ *
+ * @param script - Script returned by {@link toShellScript}.
+ * @param repositoryUrl - `file:` URL of the folder that holds the repository, ending with a slash.
+ * @returns The script, whose download commands are otherwise unchanged.
+ */
+export function readFilesFrom(script: string, repositoryUrl: string): string {
+  return script.replaceAll(DOC_COMMANDS_DOWNLOAD_PATTERN, () => repositoryUrl);
 }

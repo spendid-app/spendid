@@ -2,8 +2,9 @@
  * Runs the shell commands of documentation pages, each page in a throwaway copy of the repository of its own.
  *
  * Usage: `bun scripts/run-doc-commands.ts <page.md>...`. It needs Bash, and what the commands of the pages need. The
- * pages run in the order given and stop at the first failure. A copy keeps the files that the commands change, such as
- * env files that receive a secret, out of the working tree.
+ * pages run in the order given and stop at the first failure; what the last one starts keeps running. A copy keeps the
+ * files that the commands change, such as env files that receive a secret, out of the working tree, and gives the pages
+ * the files that they download from GitHub.
  *
  * @module
  */
@@ -11,9 +12,10 @@
 import { cpSync, existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
+import { pathToFileURL } from "node:url";
 
 import { REPO_ROOT } from "./config";
-import { readCommandBlocks, toShellScript } from "./doc-commands";
+import { readCommandBlocks, readFilesFrom, toShellScript } from "./doc-commands";
 
 /** Copies the files that git tracks or would track, so that nothing ignored, such as a local `.env`, comes along. */
 function copyRepository(destination: string): void {
@@ -40,7 +42,9 @@ function runInCopy(script: string): number {
   try {
     copyRepository(copy);
 
-    return Bun.spawnSync(["bash", "-c", script], { cwd: copy, stdio: ["ignore", "inherit", "inherit"] }).exitCode;
+    const localScript = readFilesFrom(script, `${pathToFileURL(copy).href}/`);
+
+    return Bun.spawnSync(["bash", "-c", localScript], { cwd: copy, stdio: ["ignore", "inherit", "inherit"] }).exitCode;
   } finally {
     rmSync(copy, { recursive: true, force: true });
   }

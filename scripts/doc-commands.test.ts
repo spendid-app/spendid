@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 
-import { readCommandBlocks, toShellScript } from "./doc-commands";
+import { readCommandBlocks, readFilesFrom, toShellScript } from "./doc-commands";
 
 describe("readCommandBlocks", () => {
   test("keeps every sh block in the order of the page, those of lists and containers included", () => {
@@ -47,5 +47,23 @@ describe("toShellScript", () => {
 
     expect(script.startsWith("set -euo pipefail\n")).toBe(true);
     expect(script).toContain('cat <<\'END_OF_COMMANDS\'\necho "$HOME"\nEND_OF_COMMANDS\necho "$HOME"\n');
+  });
+});
+
+describe("readFilesFrom", () => {
+  test("replaces the address of every downloaded file of the repository, and no other address", () => {
+    const script = [
+      "curl -O https://raw.githubusercontent.com/spendid-app/spendid/v1.2.3/docker/minimal.env",
+      "curl -O https://raw.githubusercontent.com/spendid-app/spendid/v1.2.3/docker/compose.yaml",
+      "curl http://localhost:3000/health",
+    ].join("\n");
+
+    expect(readFilesFrom(script, "file:///copy/")).toBe(
+      [
+        "curl -O file:///copy/docker/minimal.env",
+        "curl -O file:///copy/docker/compose.yaml",
+        "curl http://localhost:3000/health",
+      ].join("\n"),
+    );
   });
 });

@@ -20,7 +20,7 @@
     "check:adrs": "bun scripts/check-adrs.ts",
     "check:translations": "bun scripts/check-site-translations.ts",
     "check:currencies": "bun scripts/check-currencies.ts",
-    "check:install": "bun scripts/run-doc-commands.ts packages/site/docs/en/development/build-image.md packages/site/docs/en/self-hosting/installation.md",
+    "check:install": "bun scripts/run-doc-commands.ts packages/site/docs/en/development/build-image.md packages/site/docs/en/self-hosting/quick-start.md packages/site/docs/en/self-hosting/postgresql.md",
     "fixtures:oracle": "bun packages/fixtures/oracle/main.ts",
     "openapi:export": "bun packages/server/src/dev/export-openapi.ts",
     "client:generate": "bun run openapi:export && bun run --filter @spendid/client generate",

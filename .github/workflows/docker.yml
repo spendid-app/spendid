@@ -15,7 +15,8 @@ on:
       - "bun.lock"
       - ".github/workflows/docker.yml"
       - "packages/site/docs/en/development/build-image.md"
-      - "packages/site/docs/en/self-hosting/installation.md"
+      - "packages/site/docs/en/self-hosting/quick-start.md"
+      - "packages/site/docs/en/self-hosting/postgresql.md"
       - "scripts/config.ts"
       - "scripts/doc-commands.ts"
       - "scripts/run-doc-commands.ts"
@@ -32,7 +33,8 @@ on:
       - "bun.lock"
       - ".github/workflows/docker.yml"
       - "packages/site/docs/en/development/build-image.md"
-      - "packages/site/docs/en/self-hosting/installation.md"
+      - "packages/site/docs/en/self-hosting/quick-start.md"
+      - "packages/site/docs/en/self-hosting/postgresql.md"
       - "scripts/config.ts"
       - "scripts/doc-commands.ts"
       - "scripts/run-doc-commands.ts"
@@ -128,8 +130,15 @@ jobs:
       - run: bun install --frozen-lockfile
       - name: Build the image, then install with SQLite and PostgreSQL, with the commands read from the pages
         run: bun run check:install
+      - name: Sign up on the instance left running, with PostgreSQL
+        run: |
+          token="$(curl --fail --silent --show-error --dump-header - --output /dev/null \
+            --header "Content-Type: application/json" \
+            --data '{"email":"ci@example.org","password":"correct horse battery staple","name":"CI"}' \
+            "$SERVER_URL/auth/sign-up/email" | tr -d '\r' | sed -n 's/^set-auth-token: //Ip')"
+          test -n "$token"
+          curl --fail --silent --show-error --header "Authorization: Bearer $token" "$SERVER_URL/v1/users/me" \
+            | grep --quiet '"displayName":"CI"'
       - name: Show the server logs
         if: failure()
-        env:
-          COMPOSE_FILE: docker/compose.yaml
-        run: docker compose logs
+        run: docker compose --project-name spendid logs

@@ -42,7 +42,8 @@ const SECTIONS: Section[] = [
     title: { en: "Self-hosting", fr: "Auto-hébergement" },
     pages: [
       { path: "", text: OVERVIEW },
-      { path: "installation", text: { en: "Installation", fr: "Installation" } },
+      { path: "quick-start", text: { en: "Quick start", fr: "Démarrage rapide" } },
+      { path: "postgresql", text: { en: "Install with PostgreSQL", fr: "Installer avec PostgreSQL" } },
       { path: "network-access", text: { en: "Network access", fr: "Accès réseau" } },
       { path: "operations", text: { en: "Operations", fr: "Exploitation" } },
       { path: "configuration", text: { en: "Configuration", fr: "Configuration" } },

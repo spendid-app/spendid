@@ -97,6 +97,14 @@ export const DOC_COMMANDS_REFUSED_LANGUAGES: readonly string[] = ["bash", "conso
 /** Comment on the line before a block that tells a reader what to do but must not run, such as a clone. */
 export const DOC_COMMANDS_SKIP_MARKER = "<!-- not-run-in-ci -->";
 
+/**
+ * Address of the files of the repository at the Git tag of a version, as the installation pages download them.
+ *
+ * CI reads them from its own copy of the repository instead: the tag of a version does not exist before its release.
+ */
+export const DOC_COMMANDS_DOWNLOAD_PATTERN =
+  /https:\/\/raw\.githubusercontent\.com\/spendid-app\/spendid\/v\d+\.\d+\.\d+\//g;
+
 /** Directory of the pages of the documentation site, one folder per language, relative to the repository root. */
 export const SITE_DOCS_DIRECTORY = "packages/site/docs";
 

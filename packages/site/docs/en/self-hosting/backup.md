@@ -1,6 +1,6 @@
 # Backup and restore
 
-The commands below run from the `docker/` folder of the sources, as in the [installation](./installation).
+The commands below run from the `docker/` folder of the sources, as in the [installation](./quick-start).
 
 ## What to back up
 
@@ -92,7 +92,7 @@ The backups hold the personal data of your users: protect them as you protect th
 
 You need the backup, the `SECRET_KEY` of the instance and an image of spendid **of the same version or a newer one**: the server applies the newer migrations when it starts, and never goes back.
 
-On a new machine, first follow the [installation](./installation) without starting the server, and put the saved secret key in `minimal.env` or `secrets/secret_key` instead of generating one. A backup taken before a [key rotation](./configuration#rotating-the-secret-key) needs the former secret in `SECRET_KEY_PREVIOUS`.
+On a new machine, first follow the [installation](./quick-start) without starting the server, and put the saved secret key in `minimal.env` or `secrets/secret_key` instead of generating one. A backup taken before a [key rotation](./configuration#rotating-the-secret-key) needs the former secret in `SECRET_KEY_PREVIOUS`.
 
 Neither procedure deletes anything: the current database and media are set aside, so that you can come back to them.
 

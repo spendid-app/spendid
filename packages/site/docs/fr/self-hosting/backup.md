@@ -1,6 +1,6 @@
 # Sauvegarde et restauration
 
-Les commandes ci-dessous se lancent depuis le dossier `docker/` des sources, comme dans l'[installation](./installation).
+Les commandes ci-dessous se lancent depuis le dossier `docker/` des sources, comme dans l'[installation](./quick-start).
 
 ## Quoi sauvegarder
 
@@ -92,7 +92,7 @@ Les sauvegardes contiennent les données personnelles de vos utilisateurs : prot
 
 Il vous faut la sauvegarde, la `SECRET_KEY` de l'instance et une image de spendid **de la même version ou d'une version plus récente** : le serveur applique les migrations plus récentes à son démarrage, et ne revient jamais en arrière.
 
-Sur une nouvelle machine, suivez d'abord l'[installation](./installation) sans démarrer le serveur, et mettez la clé secrète sauvegardée dans `minimal.env` ou `secrets/secret_key` au lieu d'en générer une. Une sauvegarde faite avant une [rotation de la clé](./configuration#rotation-de-la-cle-secrete) a besoin de l'ancien secret dans `SECRET_KEY_PREVIOUS`.
+Sur une nouvelle machine, suivez d'abord l'[installation](./quick-start) sans démarrer le serveur, et mettez la clé secrète sauvegardée dans `minimal.env` ou `secrets/secret_key` au lieu d'en générer une. Une sauvegarde faite avant une [rotation de la clé](./configuration#rotation-de-la-cle-secrete) a besoin de l'ancien secret dans `SECRET_KEY_PREVIOUS`.
 
 Aucune des deux procédures ne supprime quoi que ce soit : la base et les médias actuels sont mis de côté, pour que vous puissiez y revenir.
 

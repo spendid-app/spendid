@@ -1,6 +1,6 @@
 # Network access
 
-After the [installation](./installation), the instance only works in a browser of its own machine, at `http://localhost:3000`. There are several ways to use it from other devices:
+After the [installation](./quick-start), the instance only works in a browser of its own machine, at `http://localhost:3000`. There are several ways to use it from other devices:
 
 | Way                                                  | Who reaches the instance        | HTTPS | What it takes                       |
 | ---------------------------------------------------- | ------------------------------- | ----- | ----------------------------------- |

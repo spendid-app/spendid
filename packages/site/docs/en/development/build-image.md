@@ -23,7 +23,7 @@ docker build --file docker/Dockerfile --tag ghcr.io/spendid-app/spendid:0.1.0 .
 
 The build also compiles the web app, and the image holds it: no other container serves it. The image is made for the architecture of your machine, amd64 or arm64.
 
-Then start it with either Compose file, as in the installation. After another build, `docker compose up --detach --wait` recreates the server with the new image.
+Then start it with either Compose file, as in the [quick start](../self-hosting/quick-start) or the [installation with PostgreSQL](../self-hosting/postgresql), without downloading anything. After another build, `docker compose up --detach --wait` recreates the server with the new image.
 
 ## Distroless variant
 

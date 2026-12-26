@@ -1,5 +1,5 @@
 # spendid with PostgreSQL. Before the first start, set BASE_URL in complete.env and create the three files of
-# secrets/, which stay out of git (see the installation page of the documentation).
+# secrets/, which stay out of git (see the page of the documentation on PostgreSQL).
 name: spendid
 
 services:

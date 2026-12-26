@@ -65,7 +65,7 @@ described in [AGENTS.md](AGENTS.md); the step-by-step procedure is in the [check
 
 The image is `ghcr.io/spendid-app/spendid`, for amd64 and arm64. The minimal Compose file starts it alone, with its data in
 SQLite on a Docker volume; `docker/compose.yaml` adds PostgreSQL. Follow the
-[installation page](packages/site/docs/en/self-hosting/installation.md), or
+[quick start](packages/site/docs/en/self-hosting/quick-start.md), or
 [build the image](packages/site/docs/en/development/build-image.md) from the sources:
 
 ```sh

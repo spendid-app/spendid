@@ -1,22 +1,6 @@
 # Operations
 
-What an instance is made of and how to run it day to day. To set one up, follow the [installation](./installation).
-
-An instance is one server container, `spendid`, that listens on plain HTTP on port 3000, keeps its media on a volume and its data in SQLite or PostgreSQL. **Run exactly one server per instance**: the real-time streams, the rate limits and the change signals live in its memory.
-
-## SQLite or PostgreSQL
-
-|              | SQLite                                | PostgreSQL                  |
-| ------------ | ------------------------------------- | --------------------------- |
-| Meant for    | a family or a small team              | an instance with many users |
-| Containers   | one                                   | two                         |
-| Writes       | one at a time                         | concurrent                  |
-| Compose file | `compose.minimal.yaml`                | `compose.yaml`              |
-| Backup       | one database file, with `VACUUM INTO` | `pg_dump`                   |
-
-Both are fully supported and the server behaves the same on either. **There is no automatic migration from one to the other.** The <a target="_blank" href="../api/explorer#tag/import-and-export/GET/groups/{groupId}/export.json" v-pre>JSON export</a> of a group can be imported into another instance, group by group, but it carries no account, membership, payment method or photo.
-
-Keep a SQLite database on a local disk, since its write-ahead log does not work over a network filesystem, and do not share its file between servers.
+How to run an instance day to day. To set one up, follow the [quick start](./quick-start).
 
 ## Environment variables
 

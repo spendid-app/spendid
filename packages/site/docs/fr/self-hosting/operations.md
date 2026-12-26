@@ -1,22 +1,6 @@
 # Exploitation
 
-De quoi se compose une instance et comment la faire tourner au quotidien. Pour en mettre une en place, suivez l'[installation](./installation).
-
-Une instance, c'est un conteneur serveur, `spendid`, qui écoute en HTTP simple sur le port 3000, garde ses médias sur un volume et ses données dans SQLite ou PostgreSQL. **Faites tourner exactement un serveur par instance** : les flux temps réel, les limites de débit et les signaux de changement vivent dans sa mémoire.
-
-## SQLite ou PostgreSQL
-
-|                 | SQLite                                       | PostgreSQL                                |
-| --------------- | -------------------------------------------- | ----------------------------------------- |
-| Destiné à       | une famille ou une petite équipe             | une instance avec beaucoup d'utilisateurs |
-| Conteneurs      | un                                           | deux                                      |
-| Écritures       | une à la fois                                | concurrentes                              |
-| Fichier Compose | `compose.minimal.yaml`                       | `compose.yaml`                            |
-| Sauvegarde      | un fichier de base de données, `VACUUM INTO` | `pg_dump`                                 |
-
-Les deux sont entièrement pris en charge et le serveur se comporte de la même façon avec l'un ou l'autre. **Il n'y a pas de migration automatique de l'un vers l'autre.** L'<a target="_blank" href="../api/explorer#tag/import-and-export/GET/groups/{groupId}/export.json" v-pre>export JSON</a> d'un groupe peut être importé dans une autre instance, groupe par groupe, mais il ne contient ni compte, ni membre, ni moyen de paiement, ni photo.
-
-Gardez une base SQLite sur un disque local, car son journal d'écriture anticipée (WAL) ne fonctionne pas sur un système de fichiers en réseau, et ne partagez pas son fichier entre plusieurs serveurs.
+Comment faire tourner une instance au quotidien. Pour en mettre une en place, suivez le [démarrage rapide](./quick-start).
 
 ## Variables d'environnement
 
