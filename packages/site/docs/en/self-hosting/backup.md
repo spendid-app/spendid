@@ -76,6 +76,7 @@ docker compose run --rm backup once
 <!-- not-run-in-ci -->
 
 ```sh
+mkdir -p -m 700 "$HOME/spendid-backups"
 docker compose cp backup:/backups/20261203-033000 "$HOME/spendid-backups/"
 ```
 
@@ -116,7 +117,7 @@ docker compose exec -T spendid \
 
 You need the backup, the `SECRET_KEY` of the instance and an image of spendid **of the same version or a newer one**: the server applies the newer migrations when it starts, and never goes back.
 
-On a new machine, first follow the [quick start](./quick-start) or the [installation with PostgreSQL](./postgresql), without starting the server, and put the saved secret key in `.env` instead of a new one. A backup taken before a [key rotation](./maintenance#rotate-the-secret-key) needs the former secret in `SECRET_KEY_PREVIOUS`.
+On a new machine, first follow the [quick start](./quick-start) or the [installation with PostgreSQL](./postgresql), without starting the server, and put the saved secret key in `.env` instead of a new one, with its `SECRET_KEY_VERSION` if you ever rotated it. A backup taken before a [key rotation](./maintenance#rotate-the-secret-key) needs the former secret in `SECRET_KEY_PREVIOUS`.
 
 Neither procedure deletes anything: the current database and media are set aside, so that you can come back to them.
 

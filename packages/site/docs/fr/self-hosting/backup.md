@@ -76,6 +76,7 @@ docker compose run --rm backup once
 <!-- not-run-in-ci -->
 
 ```sh
+mkdir -p -m 700 "$HOME/spendid-backups"
 docker compose cp backup:/backups/20261203-033000 "$HOME/spendid-backups/"
 ```
 
@@ -116,7 +117,7 @@ docker compose exec -T spendid \
 
 Il vous faut la sauvegarde, la `SECRET_KEY` de l'instance et une image de spendid **de la même version ou d'une version plus récente** : le serveur applique les migrations plus récentes à son démarrage, et ne revient jamais en arrière.
 
-Sur une nouvelle machine, suivez d'abord le [démarrage rapide](./quick-start) ou l'[installation avec PostgreSQL](./postgresql), sans démarrer le serveur, et mettez la clé secrète sauvegardée dans `.env` au lieu d'une nouvelle. Une sauvegarde faite avant une [rotation de la clé](./maintenance#remplacer-la-cle-secrete) a besoin de l'ancien secret dans `SECRET_KEY_PREVIOUS`.
+Sur une nouvelle machine, suivez d'abord le [démarrage rapide](./quick-start) ou l'[installation avec PostgreSQL](./postgresql), sans démarrer le serveur, et mettez la clé secrète sauvegardée dans `.env` au lieu d'une nouvelle, avec sa `SECRET_KEY_VERSION` si vous avez déjà fait une rotation. Une sauvegarde faite avant une [rotation de la clé](./maintenance#remplacer-la-cle-secrete) a besoin de l'ancien secret dans `SECRET_KEY_PREVIOUS`.
 
 Aucune des deux procédures ne supprime quoi que ce soit : la base et les médias actuels sont mis de côté, pour que vous puissiez y revenir.
 
