@@ -123,7 +123,7 @@
     :description="t('signOut.description', lostCount)"
     :confirm-label="t('nav.signOut')"
     :confirm-icon="appIcons.signOut"
-    destructive
+    color="error"
     @confirm="confirmSignOut"
     @close="cancelSignOut"
     @close-auto-focus="onQuestionCloseAutoFocus"

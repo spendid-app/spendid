@@ -12,8 +12,8 @@
     description: string;
     confirmLabel: string;
     confirmIcon: string;
-    /** A confirmation that loses something shows in the color of errors. */
-    destructive?: boolean;
+    /** The color of errors for a confirmation that loses something, that of warnings for one that matters without loss. */
+    color?: "primary" | "warning" | "error";
     /** Whether what was confirmed is under way, for a dialog that stays open meanwhile. */
     loading?: boolean;
     /** Identifier of the form of the body: confirming submits it, and `confirm` is not emitted. */
@@ -26,7 +26,7 @@
     description,
     confirmLabel,
     confirmIcon,
-    destructive = false,
+    color = "primary",
     loading = false,
     form = undefined,
   } = defineProps<ConfirmModalProps>();
@@ -80,7 +80,7 @@
         <UButton
           :icon="confirmIcon"
           :label="confirmLabel"
-          :color="destructive ? 'error' : 'primary'"
+          :color="color"
           :type="form === undefined ? 'button' : 'submit'"
           :form="form"
           :loading="loading"

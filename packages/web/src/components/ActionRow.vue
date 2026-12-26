@@ -11,8 +11,8 @@
     /** Text of the button. */
     label: string;
     icon: string;
-    /** An action that loses something shows in the color of errors. */
-    destructive?: boolean;
+    /** The color of errors for an action that loses something, that of warnings for one that matters without loss. */
+    color?: "neutral" | "warning" | "error";
     loading?: boolean;
     /** Why the action cannot be used, being offline aside. */
     refusal?: string | undefined;
@@ -25,7 +25,7 @@
     description,
     label,
     icon,
-    destructive = false,
+    color = "neutral",
     loading = false,
     refusal = undefined,
     buttonTest,
@@ -57,7 +57,7 @@
       :label="label"
       :tooltip="block ?? title"
       :tooltip-disabled="block === undefined"
-      :color="destructive ? 'error' : 'neutral'"
+      :color="color"
       :loading="loading"
       :aria-disabled="block !== undefined"
       variant="outline"

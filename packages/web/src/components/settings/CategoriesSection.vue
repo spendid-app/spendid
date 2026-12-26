@@ -139,7 +139,7 @@
       :description="t('settings.deleteCategoryDescription', expenseCounts.get(deleting?.id ?? '') ?? 0)"
       :confirm-label="t('settings.delete')"
       :confirm-icon="appIcons.deleteCategory"
-      destructive
+      color="error"
       @confirm="confirmDeletion"
       @close="deleting = undefined"
     />

@@ -26,7 +26,7 @@
     :description="t('expense.deleteDescription')"
     :confirm-label="t('expense.confirmDelete')"
     :confirm-icon="appIcons.deleteExpense"
-    destructive
+    color="error"
     @confirm="confirm"
     @close="emit('close')"
   />

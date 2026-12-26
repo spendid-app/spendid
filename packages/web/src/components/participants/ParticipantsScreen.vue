@@ -464,7 +464,7 @@
       :description="confirmation?.description ?? ''"
       :confirm-label="confirmation?.action.label ?? ''"
       :confirm-icon="confirmation?.action.icon ?? ''"
-      :destructive="confirmation?.action.color === 'error'"
+      :color="confirmation?.action.color === 'error' ? 'error' : 'primary'"
       @confirm="confirm"
       @close="confirming = false"
     />
