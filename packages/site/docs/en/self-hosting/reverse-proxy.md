@@ -1,5 +1,9 @@
 # Reverse proxy
 
+::: warning spendid is in beta
+Exposing your instance to the internet through a reverse proxy is strongly discouraged. On a private network, a reverse proxy can serve it over HTTPS.
+:::
+
 With a domain of your own, put a reverse proxy in front of spendid: it holds the certificate, so that browsers reach the instance over HTTPS. This page has a tested configuration for Caddy, nginx and Traefik. Without a domain, see the other ways of [network access](./network-access).
 
 | Proxy               | What it needs for spendid                                                                          |
@@ -7,10 +11,6 @@ With a domain of your own, put a reverse proxy in front of spendid: it holds the
 | Caddy (recommended) | nothing beyond the route: HTTPS is automatic and the real-time stream goes through                 |
 | Traefik             | nothing for the stream either; never set a write timeout on its entry point                        |
 | nginx               | buffering and compression off and a read timeout above 25 s on `/v1/events`, a larger request body |
-
-::: warning spendid is in beta
-Do not expose your instance to the internet. A reverse proxy can serve it over HTTPS on a private network.
-:::
 
 ## Prepare spendid
 

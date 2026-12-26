@@ -23,7 +23,7 @@ Run exactly one server per instance, with PostgreSQL too: the real-time streams,
 
 ## Once it runs
 
-- **Open it to others**: [network access](./network-access) compares a private network, Tailscale, a Cloudflare tunnel and a [reverse proxy](./reverse-proxy) of your own.
+- **Open it to others**: [network access](./network-access) compares a private network, Tailscale, a Cloudflare tunnel with Access and a [reverse proxy](./reverse-proxy) of your own.
 - **Configure it**: [configuration](./configuration) lists every variable, and [Compose files](./compose-files) shows what Docker starts.
 - **Keep it running**: [backup and restore](./backup), then [maintenance](./maintenance) for the updates, the logs and the forgotten passwords.
 - **Call it**: the [API reference](../api/reference).
