@@ -17,7 +17,14 @@ import {
   DAN,
   expenseOf,
 } from "../support/expenses";
-import { mountShellAt, setWindowWidth, untilGroupShown, useCleanBrowser, WIDTHS } from "../support/shell";
+import {
+  mountShellAt,
+  setWindowWidth,
+  untilGroupShown,
+  untilReadsEnd,
+  useCleanBrowser,
+  WIDTHS,
+} from "../support/shell";
 import { applied, changesPage, entryIdOf, rejected } from "../support/sync";
 import {
   announcerOf,
@@ -118,6 +125,12 @@ function linkedTo(name: string): string {
   return enUS.participants.linkedTo.replace("{name}", name);
 }
 
+/**
+ * Opens the participants of the group.
+ *
+ * The synchronization of the opening is over by then: it would send a change written meanwhile, which the mocked server
+ * never lists among its changes, so the next synchronization would send it again.
+ */
 async function openParticipants(database: LocalDatabase, width: number = WIDTHS.phone): Promise<VueWrapper> {
   setWindowWidth(width);
   const { wrapper } = await mountShellAt(PARTICIPANTS_PATH, undefined, database);
@@ -125,6 +138,7 @@ async function openParticipants(database: LocalDatabase, width: number = WIDTHS.
   await vi.waitFor(() => {
     expect(screen().find('[data-test="participant"]').exists()).toBe(true);
   });
+  await untilReadsEnd(wrapper);
 
   return wrapper;
 }

@@ -10,6 +10,7 @@ import {
   mountShellAt,
   setWindowWidth,
   untilGroupShown,
+  untilReadsEnd,
   useCleanBrowser,
   WIDTHS,
   type MountedShell,
@@ -32,7 +33,12 @@ function pathOf(expense: Expense): string {
   return `${EXPENSES_PATH}/${expense.id}`;
 }
 
-/** Opens a page of the group, in a browser history, with some expenses in its local copy. */
+/**
+ * Opens a page of the group, in a browser history, with some expenses in its local copy.
+ *
+ * The synchronization of the opening is over by then: it would send a change written meanwhile, which the mocked server
+ * never lists among its changes, so the next synchronization would send it again.
+ */
 async function openTrip(
   width: number,
   path: string,
@@ -46,6 +52,7 @@ async function openTrip(
   window.history.pushState(null, "", "/");
   const mounted = await mountShellAt(path, createWebHistory(), database);
   await untilGroupShown(mounted.wrapper);
+  await untilReadsEnd(mounted.wrapper);
 
   return mounted;
 }
