@@ -125,3 +125,21 @@ export const ROOT_PUBSPEC_FILE = "pubspec.yaml";
 
 /** Class of the OpenAPI routers, which only `createRouter` may instantiate. */
 export const ROUTER_CLASS_NAME = "OpenAPIHono";
+
+/** Hosts whose server may receive the development accounts: this machine only, as `URL.hostname` writes them. */
+export const DEV_ACCOUNTS_HOSTS: readonly string[] = ["localhost", "127.0.0.1", "[::1]"];
+
+/** The same hosts as `NO_PROXY` lists them, so that a request to this machine never goes through a proxy. */
+export const DEV_ACCOUNTS_NO_PROXY = "localhost,127.0.0.1,::1";
+
+/** Number of development accounts created when the command does not give one. */
+export const DEV_ACCOUNTS_DEFAULT_COUNT = 3;
+
+/** Path of the route of the server that creates an account. */
+export const SIGN_UP_ROUTE = "/auth/sign-up/email";
+
+/** Error code of a sign-up whose address already has an account. */
+export const ACCOUNT_EXISTS_CODE = "USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL";
+
+/** Maximum time, in milliseconds, to wait for the answer to a sign-up before giving up. */
+export const SIGN_UP_TIMEOUT_MS = 30_000;

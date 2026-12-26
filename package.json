@@ -35,6 +35,7 @@
     "site:dev": "bun run --filter @spendid/site dev",
     "site:build": "bun run --filter @spendid/site build",
     "smoke:sse-proxy": "bun packages/server/spikes/sse-proxy/smoke.ts",
+    "db:seed": "bun scripts/seed-accounts.ts",
     "db:test:up": "docker compose --file docker/compose.test.yaml up --detach --wait",
     "db:test:down": "docker compose --file docker/compose.test.yaml down"
   },

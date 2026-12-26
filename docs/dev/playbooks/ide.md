@@ -25,6 +25,14 @@ Follow it once after cloning. The repository versions the shared settings of VS 
 
    To run the server, copy `packages/server/.env.example` to `packages/server/.env` (ignored by Git) and set `SECRET_KEY` (at least 32 bytes, for example `openssl rand -base64 48`). The `DATABASE_URL` of the example works on every system: on Windows, `sqlite:///tmp/spendid-dev.db` is `\tmp\spendid-dev.db` on the drive of the repository, and the server creates the folder. To develop on PostgreSQL instead, point `DATABASE_URL` to a `postgres://` server of your own, never to the test PostgreSQL.
 
+   Once the server runs, create the development accounts with its URL, and their number if 3 is not enough:
+
+   ```sh
+   bun run db:seed http://localhost:3000
+   ```
+
+   They are `Dev 1` (`dev-1@example.com`, password `spendid-dev-1`), `Dev 2` and so on. The command only accepts a server on this machine: never run it on a real instance. The command cannot tell a real instance on this machine, or behind a tunnel, from a development server.
+
    The server tests run every database test on SQLite and on PostgreSQL. Start the test PostgreSQL once (`bun run db:test:up`, or the `Test database (start)` task or run configuration) before running them from the editor; it keeps running until `bun run db:test:down`.
 
 2. **VS Code**: open the repository root.
