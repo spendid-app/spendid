@@ -97,24 +97,26 @@ export const DOC_COMMANDS_REFUSED_LANGUAGES: readonly string[] = ["bash", "conso
 /** Comment on the line before a block that tells a reader what to do but must not run, such as a clone. */
 export const DOC_COMMANDS_SKIP_MARKER = "<!-- not-run-in-ci -->";
 
+/** Include of a file under a name, which a page asks its readers to create: `<<< path{lang} [name]`. */
+export const DOC_COMMANDS_FILE_PATTERN = /^<<< (\S+?)(?:\{[^}]*\})? \[([^\]]+)\]\s*$/gm;
+
+/** Variables of an env file that a page asks its readers to fill with a secret of their own. */
+export const DOC_COMMANDS_SECRET_VARIABLES: readonly string[] = ["POSTGRES_PASSWORD", "SECRET_KEY"];
+
 /** Directory of the pages of the documentation site, one folder per language, relative to the repository root. */
 export const SITE_DOCS_DIRECTORY = "packages/site/docs";
 
 /** Languages in which every page of the site is written: the source language, then its translation. */
 export const SITE_LANGUAGES = ["en", "fr"] as const;
 
-/**
- * Fenced block languages whose content may differ between a page and its translation.
- *
- * A diagram holds labels that readers read. The block itself must still be in both pages. Everything else, commands
- * first, must be identical.
- */
-export const SITE_TRANSLATED_BLOCK_LANGUAGES: readonly string[] = ["mermaid"];
-
 /** Root manifest whose `version` is the version of the server and of its image. */
 export const ROOT_MANIFEST_FILE = "package.json";
 
-/** Files (glob patterns relative to the repository root) whose image tags must name the version of the root manifest. */
+/**
+ * Files whose image tags and links to the repository must name the version of the root manifest.
+ *
+ * Glob patterns, relative to the repository root.
+ */
 export const IMAGE_VERSION_FILES: readonly string[] = ["README.md", "docker/*.yaml", `${SITE_DOCS_DIRECTORY}/**/*.md`];
 
 /** fvm configuration whose `flutter` field pins the Flutter SDK of the Dart packages. */

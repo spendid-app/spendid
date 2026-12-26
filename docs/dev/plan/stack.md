@@ -4,8 +4,6 @@ Exact versions are frozen when the repository is initialized, on the latest stab
 
 Overview (dashed arrows are optional or asynchronous):
 
-<!-- #region architecture-overview -->
-
 ```mermaid
 flowchart LR
   subgraph Clients
@@ -36,8 +34,6 @@ flowchart LR
   RELAY -.->|"FCM"| M
   JOBS -.-> SMTP
 ```
-
-<!-- #endregion architecture-overview -->
 
 ### Common to the monorepo
 

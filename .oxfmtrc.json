@@ -10,6 +10,7 @@
     "packages/core_dart/**",
     "packages/client_dart/**",
     "packages/client/openapi.json",
+    "docker/backup.*.yaml",
     "packages/client/src/generated/**"
   ]
 }

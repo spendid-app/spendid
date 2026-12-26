@@ -15,41 +15,93 @@ type PageLink = {
   link: string;
 };
 
-/** A directory of pages: one entry of the navigation bar, which leads to the first page, and one sidebar. */
-type Section = {
-  directory: string;
+/** Pages listed together in the sidebar, under a title. */
+type PageGroup = {
   title: Translations;
   pages: [Page, ...Page[]];
 };
 
-const OVERVIEW: Translations = { en: "Overview", fr: "Présentation" };
+/** A directory of pages: one entry of the navigation bar, which leads to the first page, and one sidebar. */
+type Section = {
+  directory: string;
+  title: Translations;
+  groups: [PageGroup, ...PageGroup[]];
+};
+
+const GUIDE: Translations = { en: "Guide", fr: "Guide" };
+const API: Translations = { en: "API", fr: "API" };
+const DEVELOPMENT: Translations = { en: "Development", fr: "Développement" };
 
 const SECTIONS: Section[] = [
-  { directory: "guide/", title: { en: "Guide", fr: "Guide" }, pages: [{ path: "", text: OVERVIEW }] },
+  {
+    directory: "guide/",
+    title: GUIDE,
+    groups: [
+      {
+        title: GUIDE,
+        pages: [
+          { path: "", text: { en: "First steps", fr: "Premiers pas" } },
+          { path: "groups", text: { en: "Groups", fr: "Groupes" } },
+          { path: "expenses", text: { en: "Expenses", fr: "Dépenses" } },
+          { path: "balances", text: { en: "Balances and reimbursements", fr: "Soldes et remboursements" } },
+          { path: "participants", text: { en: "Participants and invitations", fr: "Participants et invitations" } },
+          { path: "account", text: { en: "Your account", fr: "Votre compte" } },
+        ],
+      },
+    ],
+  },
   {
     directory: "self-hosting/",
     title: { en: "Self-hosting", fr: "Auto-hébergement" },
-    pages: [
-      { path: "", text: OVERVIEW },
-      { path: "installation", text: { en: "Installation", fr: "Installation" } },
-      { path: "network-access", text: { en: "Network access", fr: "Accès réseau" } },
-      { path: "operations", text: { en: "Operations", fr: "Exploitation" } },
-      { path: "configuration", text: { en: "Configuration", fr: "Configuration" } },
-      { path: "reverse-proxy", text: { en: "Reverse proxy", fr: "Reverse proxy" } },
-      { path: "backup", text: { en: "Backup and restore", fr: "Sauvegarde et restauration" } },
+    groups: [
+      {
+        title: { en: "Install", fr: "Installer" },
+        pages: [
+          { path: "", text: { en: "Overview", fr: "Présentation" } },
+          { path: "quick-start", text: { en: "Quick start", fr: "Démarrage rapide" } },
+          { path: "postgresql", text: { en: "Install with PostgreSQL", fr: "Installer avec PostgreSQL" } },
+        ],
+      },
+      {
+        title: { en: "Open to others", fr: "Ouvrir aux autres" },
+        pages: [
+          { path: "network-access", text: { en: "Network access", fr: "Accès réseau" } },
+          { path: "reverse-proxy", text: { en: "Reverse proxy", fr: "Reverse proxy" } },
+        ],
+      },
+      {
+        title: { en: "Configure", fr: "Configurer" },
+        pages: [
+          { path: "configuration", text: { en: "Environment variables", fr: "Variables d'environnement" } },
+          { path: "compose-files", text: { en: "Compose files", fr: "Fichiers Compose" } },
+        ],
+      },
+      {
+        title: { en: "Day to day", fr: "Au quotidien" },
+        pages: [
+          { path: "backup", text: { en: "Backup and restore", fr: "Sauvegarde et restauration" } },
+          { path: "maintenance", text: { en: "Updates and maintenance", fr: "Mises à jour et maintenance" } },
+        ],
+      },
     ],
   },
   {
     directory: "api/",
-    title: { en: "API", fr: "API" },
-    pages: [{ path: "reference", text: { en: "Reference", fr: "Référence" } }],
+    title: API,
+    groups: [{ title: API, pages: [{ path: "reference", text: { en: "Reference", fr: "Référence" } }] }],
   },
   {
     directory: "development/",
-    title: { en: "Development", fr: "Développement" },
-    pages: [
-      { path: "", text: { en: "Run the project", fr: "Lancer le projet" } },
-      { path: "architecture", text: { en: "Architecture", fr: "Architecture" } },
+    title: DEVELOPMENT,
+    groups: [
+      {
+        title: DEVELOPMENT,
+        pages: [
+          { path: "", text: { en: "Run the project", fr: "Lancer le projet" } },
+          { path: "build-image", text: { en: "Build the image", fr: "Construire l'image" } },
+          { path: "architecture", text: { en: "Architecture", fr: "Architecture" } },
+        ],
+      },
     ],
   },
 ];
@@ -63,13 +115,14 @@ export function siteNavigation(language: Language, localeRoot: string): Pick<Def
   const nav: DefaultTheme.NavItem[] = [];
   const sidebar: DefaultTheme.SidebarMulti = {};
 
-  for (const { directory, title, pages } of SECTIONS) {
+  for (const { directory, title, groups } of SECTIONS) {
     const sectionRoot = `${localeRoot}${directory}`;
 
-    nav.push({ text: title[language], link: pageItem(sectionRoot, pages[0], language).link });
-    sidebar[sectionRoot] = [
-      { text: title[language], items: pages.map((page) => pageItem(sectionRoot, page, language)) },
-    ];
+    nav.push({ text: title[language], link: pageItem(sectionRoot, groups[0].pages[0], language).link });
+    sidebar[sectionRoot] = groups.map((group) => ({
+      text: group.title[language],
+      items: group.pages.map((page) => pageItem(sectionRoot, page, language)),
+    }));
   }
 
   return { nav, sidebar };

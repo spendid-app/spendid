@@ -14,7 +14,9 @@ on:
       - "package.json"
       - "bun.lock"
       - ".github/workflows/docker.yml"
-      - "packages/site/docs/en/self-hosting/installation.md"
+      - "packages/site/docs/en/development/build-image.md"
+      - "packages/site/docs/en/self-hosting/quick-start.md"
+      - "packages/site/docs/en/self-hosting/postgresql.md"
       - "scripts/config.ts"
       - "scripts/doc-commands.ts"
       - "scripts/run-doc-commands.ts"
@@ -30,7 +32,9 @@ on:
       - "package.json"
       - "bun.lock"
       - ".github/workflows/docker.yml"
-      - "packages/site/docs/en/self-hosting/installation.md"
+      - "packages/site/docs/en/development/build-image.md"
+      - "packages/site/docs/en/self-hosting/quick-start.md"
+      - "packages/site/docs/en/self-hosting/postgresql.md"
       - "scripts/config.ts"
       - "scripts/doc-commands.ts"
       - "scripts/run-doc-commands.ts"
@@ -70,6 +74,8 @@ jobs:
             suffix: "-distroless"
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Write the .env of the minimal compose, with a secret key
+        run: sed "s|^SECRET_KEY=.*|SECRET_KEY=$(openssl rand -hex 32)|" docker/minimal.env > docker/.env
       - name: Build the image under the tag the compose file expects
         run: |
           image="$(docker compose config --images)"
@@ -88,8 +94,6 @@ jobs:
             const jpeg = await sharp({ create: { width: 8, height: 8, channels: 3, background: "#808080" } }).jpeg().toBuffer();
             const { format } = await sharp(await sharp(jpeg).webp().toBuffer()).metadata();
             if (format !== "webp") process.exit(1);'
-      - name: Generate the secret key of the minimal compose
-        run: sed --in-place "s|^SECRET_KEY=.*|SECRET_KEY=$(openssl rand -base64 48)|" docker/minimal.env
       - name: Start the minimal compose
         run: docker compose up --detach --wait --wait-timeout 60
       - name: Request /health
@@ -115,7 +119,7 @@ jobs:
         run: docker compose down --volumes
 
   installation:
-    name: Commands of the installation page
+    name: Commands of the installation pages
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
@@ -124,10 +128,17 @@ jobs:
         with:
           bun-version-file: package.json
       - run: bun install --frozen-lockfile
-      - name: Run the commands read from the page, with SQLite then PostgreSQL
+      - name: Build the image, then install with SQLite and PostgreSQL, with the commands read from the pages
         run: bun run check:install
+      - name: Sign up on the instance left running, with PostgreSQL
+        run: |
+          token="$(curl --fail --silent --show-error --dump-header - --output /dev/null \
+            --header "Content-Type: application/json" \
+            --data '{"email":"ci@example.org","password":"correct horse battery staple","name":"CI"}' \
+            "$SERVER_URL/auth/sign-up/email" | tr -d '\r' | sed -n 's/^set-auth-token: //Ip')"
+          test -n "$token"
+          curl --fail --silent --show-error --header "Authorization: Bearer $token" "$SERVER_URL/v1/users/me" \
+            | grep --quiet '"displayName":"CI"'
       - name: Show the server logs
         if: failure()
-        env:
-          COMPOSE_FILE: docker/compose.yaml
-        run: docker compose logs
+        run: docker compose --project-name spendid logs

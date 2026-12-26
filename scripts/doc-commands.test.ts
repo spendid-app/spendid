@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 
-import { readCommandBlocks, toShellScript } from "./doc-commands";
+import { fillEmptyVariables, readCommandBlocks, readPageFiles, toShellScript } from "./doc-commands";
 
 describe("readCommandBlocks", () => {
   test("keeps every sh block in the order of the page, those of lists and containers included", () => {
@@ -47,5 +47,37 @@ describe("toShellScript", () => {
 
     expect(script.startsWith("set -euo pipefail\n")).toBe(true);
     expect(script).toContain('cat <<\'END_OF_COMMANDS\'\necho "$HOME"\nEND_OF_COMMANDS\necho "$HOME"\n');
+  });
+});
+
+describe("readPageFiles", () => {
+  test("lists the files that a page includes under a name, and no other include", () => {
+    const page = [
+      "::: code-group",
+      "",
+      "<<< ../docker/compose.minimal.yaml{yaml} [compose.yaml]",
+      "",
+      ":::",
+      "",
+      "<<< ../docker/minimal.env{ini} [.env]",
+      "",
+      "<<< ../docker/backup.sh{sh}",
+      "",
+    ].join("\n");
+
+    expect(readPageFiles(page)).toEqual([
+      { source: "../docker/compose.minimal.yaml", name: "compose.yaml" },
+      { source: "../docker/minimal.env", name: ".env" },
+    ]);
+  });
+});
+
+describe("fillEmptyVariables", () => {
+  test("gives a value to each named variable that is empty, and changes no other line", () => {
+    const env = ["SECRET_KEY=", "BASE_URL=", "POSTGRES_PASSWORD=kept", ""].join("\n");
+
+    expect(fillEmptyVariables(env, ["SECRET_KEY", "POSTGRES_PASSWORD"], () => "random")).toBe(
+      ["SECRET_KEY=random", "BASE_URL=", "POSTGRES_PASSWORD=kept", ""].join("\n"),
+    );
   });
 });

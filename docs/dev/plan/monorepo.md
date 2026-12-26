@@ -10,7 +10,7 @@ spendid/
 ├─ .github/workflows/       quality, apps, audit, docker, docs, mutation, currencies, sse-proxy, web-push; later release-android
 ├─ bruno/spendid/           request collection, kept up to date with the API
 ├─ docs/dev/                plan (the reference), ADRs (deviations from the plan), playbooks, glossary
-├─ docker/                  Dockerfile, compose.yaml, compose.minimal.yaml, compose.test.yaml, minimal.env, complete.env
+├─ docker/                  Dockerfile, compose.yaml, compose.minimal.yaml, compose.test.yaml, minimal.env, complete.env, backup.sh, backup.*.yaml
 ├─ AGENTS.md                instructions for agents and humans; CLAUDE.md, GEMINI.md and the others point to it
 ├─ package.json             Bun workspaces, lint/format/typecheck/knip scripts
 ├─ pubspec.yaml             Dart workspace (core_dart, client_dart, mobile)
@@ -88,8 +88,6 @@ spendid/
 
 Dependencies between packages (dashed arrows are produced or shared files, not imports):
 
-<!-- #region package-dependencies -->
-
 ```mermaid
 flowchart TD
   shared --> core
@@ -112,5 +110,3 @@ flowchart TD
   site["site (VitePress)"]
   relay["push-relay (deployed separately)"]
 ```
-
-<!-- #endregion package-dependencies -->

@@ -1,0 +1,24 @@
+  backup:
+    image: postgres:19.0@sha256:4ea94de574c17f0372722806c949757050fbb1cd7648410fe45d6bba275cc00e
+    restart: unless-stopped
+    environment:
+      BACKUP_TIME: "03:30"
+      BACKUP_RETENTION_DAYS: "14"
+      TZ: UTC
+      DATABASE_URL: postgres://spendid:${POSTGRES_PASSWORD}@postgres:5432/spendid
+      STORAGE_DIR: /data/media
+    entrypoint: ["sh", "/opt/spendid/backup.sh"]
+    command: ["schedule"]
+    volumes:
+      - spendid-data:/data:ro
+      - backups:/backups
+      - ./backup.sh:/opt/spendid/backup.sh:ro
+    healthcheck:
+      test: ["CMD", "sh", "/opt/spendid/backup.sh", "health"]
+      interval: 1m
+      start_period: 10s
+      start_interval: 1s
+      retries: 1
+    depends_on:
+      postgres:
+        condition: service_healthy

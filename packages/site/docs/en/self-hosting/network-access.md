@@ -1,13 +1,17 @@
 # Network access
 
-After the [installation](./installation), the instance only works in a browser of its own machine, at `http://localhost:3000`. There are several ways to use it from other devices:
+::: warning spendid is in beta
+Do not expose your instance to the internet without protection. Keep it on a private network, your own or a [tailnet](#https-with-tailscale), or behind [Cloudflare Access](#https-with-a-cloudflare-tunnel).
+:::
 
-| Way                                                  | Who reaches the instance        | HTTPS | What it takes                       |
-| ---------------------------------------------------- | ------------------------------- | ----- | ----------------------------------- |
-| [Plain HTTP](#plain-http-on-a-private-network)       | the devices of the same network | no    | nothing                             |
-| [Tailscale](#https-with-tailscale)                   | the devices of your tailnet     | yes   | a Tailscale account, on each device |
-| [Cloudflare tunnel](#https-with-a-cloudflare-tunnel) | anyone on the internet          | yes   | a Cloudflare account and a domain   |
-| [Reverse proxy](./reverse-proxy) of your own         | anyone who reaches the proxy    | yes   | a domain and an open port           |
+After the [quick start](./quick-start) with the default address, the instance only works in a browser of its own machine, at `http://localhost:3000`. There are several ways to use it from other devices:
+
+| Way                                                                         | Who reaches the instance        | HTTPS | What it takes                       |
+| --------------------------------------------------------------------------- | ------------------------------- | ----- | ----------------------------------- |
+| [Plain HTTP](#plain-http-on-a-private-network)                              | the devices of the same network | no    | nothing                             |
+| [Tailscale](#https-with-tailscale)                                          | the devices of your tailnet     | yes   | a Tailscale account, on each device |
+| [Cloudflare tunnel](#https-with-a-cloudflare-tunnel) with Access            | the people you allow            | yes   | a Cloudflare account and a domain   |
+| [Reverse proxy](./reverse-proxy) <Badge type="danger" text="Discouraged" /> | anyone who reaches the proxy    | yes   | a domain and an open port           |
 
 ## Set BASE_URL to the address you open
 
@@ -17,17 +21,17 @@ The scheme of `BASE_URL` also decides on the session cookie: `Secure` with `http
 
 What a browser has not sent yet stays at the address where it was typed: before you change `BASE_URL`, open spendid online on each device.
 
-After a change in the env file, recreate the container:
+After a change in `.env`, recreate the container:
 
-```txt
-docker compose --file <file> up --detach --wait
+```sh
+docker compose up --detach --wait
 ```
 
 ## Plain HTTP on a private network
 
-Give `BASE_URL` the address of the machine on the network, with the port, for example in `minimal.env`:
+Give `BASE_URL` the address of the machine on the network, with the port:
 
-```txt
+```ini
 BASE_URL=http://192.168.1.10:3000
 ```
 
@@ -36,7 +40,6 @@ Give that machine a fixed address in your router, as the address would otherwise
 This has limits:
 
 - **The traffic is in clear.** Anyone on the network can read the passwords, the session cookie and the expenses. Keep it for a network whose devices you trust, or for a VPN that encrypts the traffic, such as WireGuard. Never open the port on the internet.
-- **The web app can neither be installed nor opened offline.** Browsers only allow it over HTTPS. A page that is already open keeps your changes when the connection drops, and sends them once it is back.
 - **Browsers keep some buttons for HTTPS.** The QR code of an invitation cannot be copied or shared; its link can be copied.
 
 ## HTTPS with Tailscale
@@ -47,19 +50,19 @@ This has limits:
 2. In the [DNS page](https://login.tailscale.com/admin/dns) of the admin console, enable MagicDNS, then HTTPS certificates. The names of the machines that get a certificate are published in public logs: choose one that says nothing private.
 3. On the machine of the server, share port 3000 over HTTPS:
 
-```txt
+```sh
 tailscale serve --bg 3000
 tailscale serve status
 ```
 
-4. The second command shows the address, such as `https://server.tailnet-name.ts.net`. Set it in the env file, and trust the address of the client that Tailscale forwards:
+4. The second command shows the address, such as `https://server.tailnet-name.ts.net`. Set it in `.env`, and trust the address of the client that Tailscale forwards:
 
-```txt
+```ini
 BASE_URL=https://server.tailnet-name.ts.net
 TRUST_PROXY=true
 ```
 
-5. In the Compose file, publish the port on the machine only, so that nobody goes around Tailscale: `"127.0.0.1:3000:3000"` instead of `"3000:3000"`. Then recreate the container.
+5. In `compose.yaml`, publish the port on the machine only, so that nobody goes around Tailscale: `"127.0.0.1:3000:3000"` instead of `"3000:3000"`. Then recreate the container.
 
 The sharing resumes after a restart of the machine. `tailscale serve reset` ends it.
 
@@ -67,21 +70,33 @@ The sharing resumes after a restart of the machine. `tailscale serve reset` ends
 
 A [Cloudflare tunnel](https://developers.cloudflare.com/tunnel/) publishes the instance under your domain without opening a port: `cloudflared`, on your machine, calls Cloudflare, which forwards the requests. Cloudflare decrypts the traffic on the way, and can therefore read it.
 
+While spendid is in beta, put [Cloudflare Access](https://developers.cloudflare.com/cloudflare-one/access-controls/applications/http-apps/self-hosted-public-app/), of Cloudflare Zero Trust, in front of it: Access asks for a sign-in before a request reaches your server, and only lets through the people you name.
+
 1. Add your domain to Cloudflare.
 2. In the dashboard, under **Networking** > **Tunnels**, create a tunnel, and run on the machine of the server the installation command that it shows.
-3. Add a route of the type **Published application**: a subdomain, your domain, and `http://localhost:3000` as the service URL.
-4. Set the address in the env file, and trust the address of the client that Cloudflare forwards:
+3. So that the people you name can sign in with a code sent to their e-mail address, add **One-time PIN** under **Zero Trust** > **Integrations** > **Identity providers**.
+4. Protect the address before you publish it. Under **Zero Trust** > **Access controls** > **Applications**, select **Create new application**, then **Self-hosted and private**, and **Add public hostname** with the subdomain and the domain of the instance. Give it a policy whose action is **Allow**, with an **Include** rule of the selector **Emails** that lists the address of each person.
+5. In the tunnel, add a route of the type **Published application**: the same subdomain and domain, and `http://localhost:3000` as the service URL.
+6. Set the address in `.env`, and trust the address of the client that Cloudflare forwards:
 
-```txt
+```ini
 BASE_URL=https://spendid.example.com
 TRUST_PROXY=true
 ```
 
-5. In the Compose file, publish the port on the machine only: `"127.0.0.1:3000:3000"` instead of `"3000:3000"`. Then recreate the container.
+7. In `compose.yaml`, publish the port on the machine only: `"127.0.0.1:3000:3000"` instead of `"3000:3000"`. Then recreate the container.
+
+Open the address in a private window: the sign-in page of Cloudflare must show before spendid.
+
+With Access:
+
+- Add the e-mail address of a new member to the policy before you send them an invitation link.
+- An Access session lasts 24 hours by default, and you can make it longer. When it ends, reload the page to sign in again.
+- The sign-in of Access is made for a browser: a script that calls the API, and the Android app in development, need more setup to pass it.
 
 Before you share the address:
 
-- Anyone can now reach the page: set [`REGISTRATION`](./configuration#registration) to `invite` or `closed`.
+- Set [`REGISTRATION`](./configuration#registration) to `invite` or `closed`, as a second barrier.
 - Block `/ready` with a security rule of Cloudflare: it is [not meant for the public](./reverse-proxy#private-routes).
 - Leave off the options of Cloudflare that add scripts to the pages, such as Rocket Loader: the [security policy](./reverse-proxy#security-headers) of spendid blocks them.
 - Create a named tunnel, as above. A quick tunnel (`trycloudflare.com`) does not carry the [real-time stream](./reverse-proxy#what-the-real-time-stream-needs).

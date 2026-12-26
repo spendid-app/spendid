@@ -2,8 +2,8 @@
 
 Free, open source and self-hostable app to share expenses in a group: who paid what, who owes whom, and how to settle up.
 
-> **Status: early development.** The design is written and the foundations of the repository are in place, but spendid is
-> not usable yet. Nothing here is a release.
+> **Status: beta.** The server and the web app cover the groups, the expenses, the balances and the
+> reimbursements. Other features are still missing: back up your data.
 
 ## What it is
 
@@ -14,16 +14,19 @@ spendid follows the workflow of apps like Tricount: you create a group, add expe
 - **No advertising, no analytics, no tracking**, and no mandatory third-party service.
 - **The server is the source of truth.** Clients send what the user entered; the server computes and stores the result.
 
-## Planned features
+## Features
 
 - Groups with participants, including people without an account who can claim their name later.
 - Expenses with several payers, split equally, by shares, by amounts or by percentages.
 - Balances and a settlement plan, and reimbursements recorded as expenses.
 - One currency per group, amounts stored as integers in minor units.
-- Writing offline, with an outbox and synchronization when the network returns.
+- Changes made without a network, kept in an outbox and sent when it returns.
+
+Planned, some of it already in the API:
+
+- An installable web app that opens offline, and an Android app.
+- Receipt photos, CSV and JSON exports, statistics, payment methods.
 - Activity feed, optional e-mail, Web Push, then UnifiedPush and FCM through an optional relay.
-- Receipt photos, CSV and JSON exports.
-- A web app (installable as a PWA) and an Android app.
 
 The full list of decisions, and what is left out, is in the [design plan](docs/dev/plan/README.md).
 
@@ -60,22 +63,14 @@ described in [AGENTS.md](AGENTS.md); the step-by-step procedure is in the [check
 
 ## Running with Docker
 
-The minimal Compose file starts the server alone, with its data in SQLite on a Docker volume. It reads its three
-required variables from `docker/minimal.env`: set `SECRET_KEY` there first (`openssl rand -base64 48`). The
-[installation page](packages/site/docs/en/self-hosting/installation.md) also covers `docker/compose.yaml`, with PostgreSQL.
-
-```sh
-docker compose --file docker/compose.minimal.yaml up --detach --wait
-curl http://localhost:3000/health
-```
-
-Until the first release is published, build the image under the name the Compose file expects:
+The image is `ghcr.io/spendid-app/spendid`, for amd64 and arm64. The minimal Compose file starts it alone, with its data in
+SQLite on a Docker volume; `docker/compose.yaml` adds PostgreSQL. Follow the
+[quick start](packages/site/docs/en/self-hosting/quick-start.md), or
+[build the image](packages/site/docs/en/development/build-image.md) from the sources:
 
 ```sh
 docker build --file docker/Dockerfile --tag ghcr.io/spendid-app/spendid:0.1.0 .
 ```
-
-The image is `ghcr.io/spendid-app/spendid`, built from [`docker/Dockerfile`](docker/Dockerfile) for amd64 and arm64. Its `-distroless` variant (`SPENDID_TAG=0.1.0-distroless`) is smaller, with no shell.
 
 ## Documentation
 

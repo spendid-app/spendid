@@ -12,9 +12,19 @@ describe("imageVersionsIn", () => {
 
     expect(imageVersionsIn(text)).toEqual(["1.2.3", "1.2.4", "1.2.5"]);
   });
+
+  test("finds the version of a link to a file of the repository, shown or raw", () => {
+    const text = [
+      "curl -O https://raw.githubusercontent.com/spendid-app/spendid/v1.2.3/docker/minimal.env",
+      "[compose.yaml](https://github.com/spendid-app/spendid/blob/v1.2.4/docker/compose.yaml)",
+      "https://github.com/spendid-app/spendid/blob/main/LICENSE names no version.",
+    ].join("\n");
+
+    expect(imageVersionsIn(text)).toEqual(["1.2.3", "1.2.4"]);
+  });
 });
 
-describe("image tags of the repository", () => {
+describe("image tags and links of the repository", () => {
   test("name the version of the root package.json, the version the server reports", () => {
     const version = readServerVersion();
     const tagged = readTaggedVersions();

@@ -2,8 +2,6 @@
 
 Three ideas structure the model: identifiers are UUID v7 created by the client (so offline creation is possible), amounts are integers in minor units, and every write in a group leaves a row in a log numbered per group. The server is the source of truth: it validates, computes the shares, assigns `rev` and `seq`; clients only send intents.
 
-<!-- #region data-model -->
-
 ```mermaid
 erDiagram
   users ||--o{ memberships : "is a member"
@@ -24,8 +22,6 @@ erDiagram
   session ||--o| devices : "authenticates"
   users ||--o{ payment_methods : "owns"
 ```
-
-<!-- #endregion data-model -->
 
 ### Computation and retention constraints
 

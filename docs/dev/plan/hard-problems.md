@@ -39,8 +39,6 @@ hey-api only produces TypeScript. The hard cases are the union of mutations tagg
 
 Web Push and UnifiedPush encrypt their payload for the device (RFC 8291): the push service, Google's for Chrome among them, sees only metadata (device, time, size, origin instance). Their payload therefore carries the group, the log number and a summary already written in the language of the account (author, title, amount), so that the notification shows without waiting for a synchronization, which a service worker has little time to run. FCM messages are readable by Google: through the FCM relay, the payload carries only the group identifier and the log number, and the device synchronizes then writes the notification itself. Either way the device synchronizes after a push. The optional FCM relay records nothing and its code is in the repository. On Android, notifications are sorted into type channels (new expense, edit, reimbursement), adjustable in the system settings.
 
-<!-- #region notifications -->
-
 ```mermaid
 sequenceDiagram
   participant A as Author's device
@@ -55,8 +53,6 @@ sequenceDiagram
   B->>S: GET /changes?since=lastSeq
   S-->>B: changes
 ```
-
-<!-- #endregion notifications -->
 
 ## Real-time SSE
 

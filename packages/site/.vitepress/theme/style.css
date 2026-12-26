@@ -1,5 +1,3 @@
-@import "vitepress-mermaid-renderer/css";
-
 .footer-links {
   display: flex;
   flex-wrap: wrap;
@@ -18,4 +16,65 @@
   display: flex;
   justify-content: center;
   margin: 1.5rem 0;
+}
+
+/* Height of the status banner, up to four lines on a phone and two above. */
+:root {
+  --vp-layout-top-height: 4.5rem;
+}
+
+@media (min-width: 640px) {
+  :root {
+    --vp-layout-top-height: 2.5rem;
+  }
+}
+
+/* Help in case of a problem, a `details` block of the class `help`: in the colors of a warning. */
+.vp-doc .custom-block.help {
+  border-color: var(--vp-custom-block-warning-border);
+  background-color: var(--vp-custom-block-warning-bg);
+  color: var(--vp-custom-block-warning-text);
+}
+
+.vp-doc .custom-block.help :not(pre) > code {
+  background-color: var(--vp-custom-block-warning-code-bg);
+}
+
+/* Icon before the title of a callout, a Lucide SVG that the configuration writes into a variable. */
+.vp-doc .custom-block.warning > .custom-block-title {
+  --spendid-callout-icon: var(--spendid-icon-warning);
+}
+
+.vp-doc .custom-block.danger > .custom-block-title {
+  --spendid-callout-icon: var(--spendid-icon-danger);
+}
+
+.vp-doc .custom-block.help > summary {
+  --spendid-callout-icon: var(--spendid-icon-help);
+}
+
+.vp-doc .custom-block.warning > .custom-block-title::before,
+.vp-doc .custom-block.danger > .custom-block-title::before,
+.vp-doc .custom-block.help > summary::before {
+  content: "";
+  display: inline-block;
+  width: 1.15em;
+  height: 1.15em;
+  margin-right: 0.5em;
+  vertical-align: -0.2em;
+  background-color: currentColor;
+  mask: var(--spendid-callout-icon) center / contain no-repeat;
+}
+
+/* A badge in a table stays on the line of what it marks, however narrow the column would get. */
+.vp-doc td:has(> .VPBadge) {
+  white-space: nowrap;
+}
+
+/* The names and the pairs of links of the dependency tables stay on one line each, where the window has the width. */
+@media (width >= 640px) {
+  .architecture-page .vp-doc td:has(> code:only-child),
+  .architecture-page .vp-doc td:has(> a + a) {
+    white-space: nowrap;
+  }
 }

@@ -1,19 +1,15 @@
-# spendid with PostgreSQL. Before the first start, set BASE_URL in complete.env and create the three files of
-# secrets/, which stay out of git (see the installation page of the documentation).
+# spendid with PostgreSQL. Before the first start, set POSTGRES_PASSWORD, BASE_URL and SECRET_KEY in the .env file
+# beside this one (see the PostgreSQL page of the documentation).
 name: spendid
 
 services:
   spendid:
     image: ghcr.io/spendid-app/spendid:${SPENDID_TAG:-0.1.0}
     restart: unless-stopped
-    env_file: complete.env
+    env_file: .env
     environment:
-      DATABASE_URL_FILE: /run/secrets/database_url
-      SECRET_KEY_FILE: /run/secrets/secret_key
+      DATABASE_URL: postgres://spendid:${POSTGRES_PASSWORD}@postgres:5432/spendid
       STORAGE_DIR: /data/media
-    secrets:
-      - database_url
-      - secret_key
     ports:
       - "3000:3000"
     volumes:
@@ -28,9 +24,7 @@ services:
     environment:
       POSTGRES_USER: spendid
       POSTGRES_DB: spendid
-      POSTGRES_PASSWORD_FILE: /run/secrets/postgres_password
-    secrets:
-      - postgres_password
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set it in the .env file.}
     volumes:
       - pgdata:/var/lib/postgresql
     healthcheck:
@@ -42,42 +36,6 @@ services:
       start_interval: 1s
       retries: 10
 
-  backup:
-    image: postgres:19.0@sha256:4ea94de574c17f0372722806c949757050fbb1cd7648410fe45d6bba275cc00e
-    profiles:
-      - backup
-    restart: unless-stopped
-    env_file: backup.env
-    environment:
-      DATABASE_URL_FILE: /run/secrets/database_url
-      STORAGE_DIR: /data/media
-    secrets:
-      - database_url
-    entrypoint: ["sh", "/opt/spendid/backup.sh"]
-    command: ["schedule"]
-    volumes:
-      - spendid-data:/data:ro
-      - backups:/backups
-      - ./backup.sh:/opt/spendid/backup.sh:ro
-    healthcheck:
-      test: ["CMD", "sh", "/opt/spendid/backup.sh", "health"]
-      interval: 1m
-      start_period: 10s
-      start_interval: 1s
-      retries: 1
-    depends_on:
-      postgres:
-        condition: service_healthy
-
-secrets:
-  database_url:
-    file: ./secrets/database_url
-  secret_key:
-    file: ./secrets/secret_key
-  postgres_password:
-    file: ./secrets/postgres_password
-
 volumes:
   spendid-data:
   pgdata:
-  backups:
