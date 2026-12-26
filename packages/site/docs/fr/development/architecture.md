@@ -1,3 +1,7 @@
+---
+pageClass: architecture-page
+---
+
 # Architecture
 
 Cette page décrit ce que le dépôt contient aujourd'hui. La destination du projet est écrite dans le

@@ -70,3 +70,11 @@
 .vp-doc td:has(> .VPBadge) {
   white-space: nowrap;
 }
+
+/* The names and the pairs of links of the dependency tables stay on one line each, where the window has the width. */
+@media (width >= 640px) {
+  .architecture-page .vp-doc td:has(> code:only-child),
+  .architecture-page .vp-doc td:has(> a + a) {
+    white-space: nowrap;
+  }
+}

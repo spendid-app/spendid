@@ -1,3 +1,7 @@
+---
+pageClass: architecture-page
+---
+
 # Architecture
 
 This page describes what the repository holds today. Where the project is going is written in the
