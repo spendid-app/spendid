@@ -46,6 +46,7 @@ const SECTIONS: Section[] = [
       { path: "network-access", text: { en: "Network access", fr: "Accès réseau" } },
       { path: "operations", text: { en: "Operations", fr: "Exploitation" } },
       { path: "configuration", text: { en: "Configuration", fr: "Configuration" } },
+      { path: "compose-files", text: { en: "Compose files", fr: "Fichiers Compose" } },
       { path: "reverse-proxy", text: { en: "Reverse proxy", fr: "Reverse proxy" } },
       { path: "backup", text: { en: "Backup and restore", fr: "Sauvegarde et restauration" } },
     ],

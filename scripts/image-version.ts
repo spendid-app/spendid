@@ -6,10 +6,13 @@ import { isJsonObject } from "./json";
 /** A tag of the image `ghcr.io/spendid-app/spendid`, also as the default of a variable (`${SPENDID_TAG:-x.y.z}`). */
 const IMAGE_TAG_PATTERN = /spendid-app\/spendid:(?:\$\{\w+:-)*(?<version>\d+\.\d+\.\d+)/g;
 
+/** A file of the repository at the Git tag of a version, such as `spendid-app/spendid/blob/vx.y.z/docker/…`. */
+const REPOSITORY_FILE_PATTERN = /spendid-app\/spendid\/(?:(?:blob|raw|tree)\/)?v(?<version>\d+\.\d+\.\d+)\//g;
+
 /** A tag given to `SPENDID_TAG`, such as `SPENDID_TAG=x.y.z-distroless`. */
 const TAG_VARIABLE_PATTERN = /SPENDID_(?:BACKUP_)?TAG=(?<version>\d+\.\d+\.\d+)/g;
 
-/** A version that a file names in an image tag. */
+/** A version that a file names in an image tag or in a link to the repository. */
 export type TaggedVersion = {
   /** Path of the file, relative to the repository root. */
   readonly file: string;
@@ -17,13 +20,14 @@ export type TaggedVersion = {
 };
 
 /**
- * Lists the versions that the image tags of a text name.
+ * Lists the versions that the image tags of a text name, and its links to the files of the repository.
  *
  * @param text - Content of a file.
  * @returns Each version, in the order of the text.
  */
 export function imageVersionsIn(text: string): string[] {
-  return [...text.matchAll(IMAGE_TAG_PATTERN), ...text.matchAll(TAG_VARIABLE_PATTERN)]
+  return [IMAGE_TAG_PATTERN, REPOSITORY_FILE_PATTERN, TAG_VARIABLE_PATTERN]
+    .flatMap((pattern) => Array.from(text.matchAll(pattern)))
     .toSorted((first, second) => first.index - second.index)
     .map((match) => match.groups?.["version"] ?? "");
 }
@@ -45,7 +49,7 @@ export function readServerVersion(root: string = REPO_ROOT): string {
 }
 
 /**
- * Lists the image tags of the files of {@link IMAGE_VERSION_FILES}.
+ * Lists the image tags and the links to the repository of the files of {@link IMAGE_VERSION_FILES}.
  *
  * @param root - Repository root.
  * @returns Each version named, with its file.

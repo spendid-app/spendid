@@ -2,7 +2,7 @@
 
 Le serveur se configure uniquement par des variables d'environnement, lues et vérifiées une seule fois au démarrage. Si une valeur manque ou est invalide, le serveur refuse de démarrer, journalise les variables en cause (jamais leurs valeurs) et quitte avec le code 1.
 
-`docker/minimal.env` contient les trois variables obligatoires, pour `compose.minimal.yaml`, et `docker/complete.env` les liste toutes, pour `compose.yaml` (voir [exploitation](./operations#fichiers-compose)). Une valeur vide, comme `LIMIT_EXPENSES=` dans un fichier env, compte comme absente : la valeur par défaut s'applique.
+`docker/minimal.env` contient les trois variables obligatoires, pour `compose.minimal.yaml`, et `docker/complete.env` les liste toutes, pour `compose.yaml` (voir les [fichiers Compose](./compose-files)). Une valeur vide, comme `LIMIT_EXPENSES=` dans un fichier env, compte comme absente : la valeur par défaut s'applique.
 
 ## Variables obligatoires
 

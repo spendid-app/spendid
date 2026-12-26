@@ -18,35 +18,9 @@ Both are fully supported and the server behaves the same on either. **There is n
 
 Keep a SQLite database on a local disk, since its write-ahead log does not work over a network filesystem, and do not share its file between servers.
 
-## Compose files
-
-Both files are in `docker/`. They run the image `ghcr.io/spendid-app/spendid:0.1.0`. `SPENDID_TAG` selects another tag of that image.
-
-### Minimal: SQLite
-
-`compose.minimal.yaml`, with its `minimal.env`:
-
-<<< ../../../../../docker/compose.minimal.yaml{yaml}
-
-<<< ../../../../../docker/minimal.env{ini}
-
-### Complete: PostgreSQL
-
-`compose.yaml`, with its `complete.env` and the three files of `docker/secrets/`:
-
-<<< ../../../../../docker/compose.yaml{yaml}
-
-### The distroless variant
-
-The default image has a shell. A smaller one, without shell or package manager, is published under the same tag with the suffix `-distroless`: start it with `SPENDID_TAG=0.1.0-distroless`. The [backup and restore](./backup) commands that run `sh`, and the [backup service](./backup#schedule-it), need the default image: give its tag in `SPENDID_BACKUP_TAG`.
-
 ## Environment variables
 
-The server is configured only through environment variables. [Configuration](./configuration) describes each one, with its default and its limits. `complete.env` lists them all by name; an empty one counts as unset:
-
-<<< ../../../../../docker/complete.env{ini}
-
-With `compose.yaml`, `DATABASE_URL` and `SECRET_KEY` come from the files of `docker/secrets/`: leave them empty in `complete.env`, since giving both is refused.
+The server is configured only through environment variables. [Configuration](./configuration) describes each one, with its default and its limits.
 
 After a change to an env file, recreate the container: `docker compose --file <file> up --detach --wait`. After a change to the content of a secret file only, add `--force-recreate`.
 

@@ -24,7 +24,7 @@ cd spendid
 cd docker
 ```
 
-Two Compose files are provided. Pick one: [SQLite or PostgreSQL](./operations#sqlite-or-postgresql) explains the choice, and there is no automatic migration from one to the other.
+Two [Compose files](./compose-files) are provided. Pick one: [SQLite or PostgreSQL](./operations#sqlite-or-postgresql) explains the choice, and there is no automatic migration from one to the other.
 
 ## Install with SQLite
 

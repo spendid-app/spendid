@@ -114,7 +114,11 @@ export const SITE_TRANSLATED_BLOCK_LANGUAGES: readonly string[] = ["mermaid"];
 /** Root manifest whose `version` is the version of the server and of its image. */
 export const ROOT_MANIFEST_FILE = "package.json";
 
-/** Files (glob patterns relative to the repository root) whose image tags must name the version of the root manifest. */
+/**
+ * Files whose image tags and links to the repository must name the version of the root manifest.
+ *
+ * Glob patterns, relative to the repository root.
+ */
 export const IMAGE_VERSION_FILES: readonly string[] = ["README.md", "docker/*.yaml", `${SITE_DOCS_DIRECTORY}/**/*.md`];
 
 /** fvm configuration whose `flutter` field pins the Flutter SDK of the Dart packages. */

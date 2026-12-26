@@ -18,35 +18,9 @@ Les deux sont entièrement pris en charge et le serveur se comporte de la même 
 
 Gardez une base SQLite sur un disque local, car son journal d'écriture anticipée (WAL) ne fonctionne pas sur un système de fichiers en réseau, et ne partagez pas son fichier entre plusieurs serveurs.
 
-## Fichiers Compose
-
-Les deux fichiers sont dans `docker/`. Ils font tourner l'image `ghcr.io/spendid-app/spendid:0.1.0`. `SPENDID_TAG` choisit un autre tag de cette image.
-
-### Minimal : SQLite
-
-`compose.minimal.yaml`, avec son `minimal.env` :
-
-<<< ../../../../../docker/compose.minimal.yaml{yaml}
-
-<<< ../../../../../docker/minimal.env{ini}
-
-### Complet : PostgreSQL
-
-`compose.yaml`, avec son `complete.env` et les trois fichiers de `docker/secrets/` :
-
-<<< ../../../../../docker/compose.yaml{yaml}
-
-### La variante distroless
-
-L'image par défaut a un shell. Une image plus petite, sans shell ni gestionnaire de paquets, est publiée sous le même tag avec le suffixe `-distroless` : démarrez-la avec `SPENDID_TAG=0.1.0-distroless`. Les commandes de [sauvegarde et restauration](./backup) qui lancent `sh`, ainsi que le [service de sauvegarde](./backup#planifier), demandent l'image par défaut : donnez son tag dans `SPENDID_BACKUP_TAG`.
-
 ## Variables d'environnement
 
-Le serveur se configure uniquement par des variables d'environnement. [Configuration](./configuration) décrit chacune d'elles, avec sa valeur par défaut et ses limites. `complete.env` les liste toutes par leur nom ; une variable vide compte comme absente :
-
-<<< ../../../../../docker/complete.env{ini}
-
-Avec `compose.yaml`, `DATABASE_URL` et `SECRET_KEY` viennent des fichiers de `docker/secrets/` : laissez-les vides dans `complete.env`, car donner les deux est refusé.
+Le serveur se configure uniquement par des variables d'environnement. [Configuration](./configuration) décrit chacune d'elles, avec sa valeur par défaut et ses limites.
 
 Après une modification d'un fichier env, recréez le conteneur : `docker compose --file <file> up --detach --wait`. Après une modification du seul contenu d'un fichier de secret, ajoutez `--force-recreate`.
 
