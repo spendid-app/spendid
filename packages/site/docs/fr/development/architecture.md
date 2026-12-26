@@ -144,6 +144,7 @@ fichiers.
 | `pinia`                       | État partagé entre les écrans                         | [Site](https://pinia.vuejs.org) · [npm](https://www.npmjs.com/package/pinia)                                                       |
 | `@pinia/colada`               | Requêtes au serveur et leur cache                     | [Site](https://pinia-colada.esm.dev) · [npm](https://www.npmjs.com/package/@pinia/colada)                                          |
 | `@nuxt/ui`                    | Composants d'interface                                | [Site](https://ui.nuxt.com) · [npm](https://www.npmjs.com/package/@nuxt/ui)                                                        |
+| `@internationalized/date`     | Jours du champ date et de son calendrier              | [GitHub](https://github.com/adobe/react-spectrum) · [npm](https://www.npmjs.com/package/@internationalized/date)                   |
 | `tailwindcss`                 | Styles                                                | [Site](https://tailwindcss.com) · [npm](https://www.npmjs.com/package/tailwindcss)                                                 |
 | `@iconify/vue`                | Dessine les icônes                                    | [Site](https://iconify.design) · [npm](https://www.npmjs.com/package/@iconify/vue)                                                 |
 | `@iconify-json/tabler`        | Icônes Tabler                                         | [Site](https://icon-sets.iconify.design/tabler/) · [npm](https://www.npmjs.com/package/@iconify-json/tabler)                       |
