@@ -13,7 +13,11 @@ docker compose up --detach --wait
 ## Update
 
 1. [Back up](./backup) your instance: **there is no downgrade**.
-2. In `compose.yaml`, replace the version of the image, `ghcr.io/spendid-app/spendid:0.1.0`, with the new one. If the [release](https://github.com/spendid-app/spendid/releases) says that the Compose file or the [backup script](./backup#back-up-every-day) changed, copy those of that version, from the `docker/` folder of the repository, and keep your own changes.
+2. In `compose.yaml`, replace the version in the line `image: ghcr.io/spendid-app/spendid:${SPENDID_TAG:-0.1.0}` with the new one. With SQLite, the [backup service](./backup#back-up-every-day) has such a line too.
+
+   If `.env` sets `SPENDID_TAG` or `SPENDID_BACKUP_TAG`, it wins over `compose.yaml`: change the version there.
+
+   If the [release](https://github.com/spendid-app/spendid/releases) says that the Compose file or the backup script changed, take those of the tag `vX.Y.Z`, from the `docker/` folder of the repository, and keep your own changes: above all the `ports` line, as the file of the repository publishes port 3000 on every address, and the block of the backup service.
 
 3. Download the image and recreate the server:
 

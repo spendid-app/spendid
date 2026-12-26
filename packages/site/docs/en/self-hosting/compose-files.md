@@ -30,7 +30,7 @@ Neither file has a backup service: [back up every day](./backup#back-up-every-da
 
 The Compose files name the image of their own version, `ghcr.io/spendid-app/spendid:0.1.0`. There is no `latest` tag: an instance changes version only when you [update it](./maintenance#update).
 
-`SPENDID_TAG`, in `.env`, selects another tag. The `-distroless` one is a smaller image, without shell or package manager:
+`SPENDID_TAG`, in `.env`, selects another tag, and wins over the version of `compose.yaml`: change it there too when you [update](./maintenance#update). The `-distroless` one is a smaller image, without shell or package manager:
 
 ```ini
 SPENDID_TAG=0.1.0-distroless

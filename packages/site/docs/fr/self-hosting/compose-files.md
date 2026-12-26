@@ -30,7 +30,7 @@ Aucun des deux fichiers n'a de service de sauvegarde : [sauvegarder chaque jour]
 
 Les fichiers Compose nomment l'image de leur propre version, `ghcr.io/spendid-app/spendid:0.1.0`. Il n'y a pas de tag `latest` : une instance ne change de version que lorsque vous la [mettez à jour](./maintenance#mettre-a-jour).
 
-`SPENDID_TAG`, dans `.env`, choisit un autre tag. Celui en `-distroless` est une image plus petite, sans shell ni gestionnaire de paquets :
+`SPENDID_TAG`, dans `.env`, choisit un autre tag, et l'emporte sur la version de `compose.yaml` : changez-le aussi quand vous [mettez à jour](./maintenance#mettre-a-jour). Celui en `-distroless` est une image plus petite, sans shell ni gestionnaire de paquets :
 
 ```ini
 SPENDID_TAG=0.1.0-distroless
