@@ -76,6 +76,10 @@
     }
   }
 
+  /** The line under a card but the last one. */
+  const CARD_LINE =
+    "after:pointer-events-none after:absolute after:inset-x-2 after:bottom-0 after:h-px after:bg-(--ui-border)/60";
+
   async function confirmDeletion(expenseId: string): Promise<void> {
     await removeExpense(expenseId);
   }
@@ -124,7 +128,8 @@
           <RouterLink
             v-else
             :to="expenseLocation(view.group.id, row.expense.id)"
-            class="relative mx-2 flex flex-col gap-0.5 rounded-lg border-b border-transparent px-2 after:pointer-events-none after:absolute after:inset-x-2 after:bottom-0 after:h-px after:bg-(--ui-border)/60 py-2.5 select-none [-webkit-touch-callout:none] active:bg-elevated focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary"
+            class="relative mx-2 flex flex-col gap-0.5 rounded-lg border-b border-transparent px-2 py-2.5 select-none [-webkit-touch-callout:none] active:bg-elevated focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary"
+            :class="index < rows.length - 1 && CARD_LINE"
           >
             <span class="flex items-baseline justify-between gap-3">
               <span class="min-w-0 truncate font-semibold text-highlighted">{{ row.expense.title }}</span>

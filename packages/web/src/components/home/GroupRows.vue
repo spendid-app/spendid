@@ -87,15 +87,17 @@
   }
 
   /**
-   * The lines of the table stop short of its edges, and those under the rows are lighter than the other lines.
+   * The lines of the table stop short of its edges.
+   *
+   * That of the header stands out, those between the rows are light, and the last row has none.
    *
    * The first cell of a row draws its line, placed by the row.
    */
   const TABLE_UI = {
     base: "w-full",
-    tbody: "divide-y-0",
+    tbody: "divide-y-0 [&>tr:last-child>td]:after:hidden",
     td: "first:after:pointer-events-none first:after:absolute first:after:inset-x-4 first:after:bottom-0 first:after:h-px first:after:bg-(--ui-border)/60",
-    separator: "start-4 end-4 w-auto bg-(--ui-border)",
+    separator: "start-4 end-4 w-auto bg-(--ui-border-accented)",
   };
 
   /** Classes of the avatar of a group: no tile behind the icon, an emoji larger than initials. */

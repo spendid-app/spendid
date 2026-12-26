@@ -196,8 +196,9 @@
    * The first cell draws it, placed by the row: drawn by the row itself, it would add a cell to it.
    */
   const LINE = "after:pointer-events-none after:absolute after:inset-x-4 after:bottom-0 after:h-px sm:after:inset-x-6";
-  const HEADER_LINE = `${LINE} after:bg-(--ui-border)`;
-  /** The line under a row, lighter than the other lines of the interface. */
+  /** The line under the header, which stands out from those of the rows. */
+  const HEADER_LINE = `${LINE} after:bg-(--ui-border-accented)`;
+  /** The line under a row but the last one, lighter than the other lines of the interface. */
   const ROW_LINE = `${LINE} after:bg-(--ui-border)/60`;
   /** A button of a row, which shows only its icon and names itself in a tooltip. */
   const ICON_BUTTON = "inline-flex rounded-md p-1 focus-visible:outline-2 focus-visible:outline-primary";
@@ -306,7 +307,7 @@
               class="group relative hover:bg-elevated/50 [&:has(a:active)>td]:bg-elevated [&:has(a:active)>td:first-child]:rounded-s-lg [&:has(a:active)>td:last-child]:rounded-e-lg"
               data-test="expense"
             >
-              <td :class="[CELL, ROW_LINE]">
+              <td :class="[CELL, index < rows.length - 1 && ROW_LINE]">
                 <RouterLink
                   :to="expenseLocation(view.group.id, row.expense.id)"
                   class="font-semibold text-highlighted outline-none after:absolute after:inset-0 focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 focus-visible:after:outline-primary"
