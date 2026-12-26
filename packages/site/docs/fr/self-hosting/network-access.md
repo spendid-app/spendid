@@ -6,12 +6,12 @@ N'exposez pas votre instance sur internet sans protection. Gardez-la sur un rés
 
 Après le [démarrage rapide](./quick-start) avec l'adresse par défaut, l'instance ne fonctionne que dans un navigateur de sa propre machine, à `http://localhost:3000`. Il y a plusieurs façons de l'utiliser depuis d'autres appareils :
 
-| Moyen                                                                                                      | Qui atteint l'instance           | HTTPS | Ce qu'il faut                            |
-| ---------------------------------------------------------------------------------------------------------- | -------------------------------- | ----- | ---------------------------------------- |
-| [HTTP simple](#http-simple-sur-un-reseau-prive)                                                            | les appareils du même réseau     | non   | rien                                     |
-| [Tailscale](#https-avec-tailscale)                                                                         | les appareils de votre tailnet   | oui   | un compte Tailscale, sur chaque appareil |
-| [Tunnel Cloudflare](#https-avec-un-tunnel-cloudflare) avec Access                                          | les personnes que vous autorisez | oui   | un compte Cloudflare et un domaine       |
-| Votre propre [reverse proxy](./reverse-proxy) <Badge type="danger" text="Fortement déconseillé en bêta" /> | quiconque atteint le proxy       | oui   | un domaine et un port ouvert             |
+| Moyen                                                                       | Qui atteint l'instance           | HTTPS | Ce qu'il faut                            |
+| --------------------------------------------------------------------------- | -------------------------------- | ----- | ---------------------------------------- |
+| [HTTP simple](#http-simple-sur-un-reseau-prive)                             | les appareils du même réseau     | non   | rien                                     |
+| [Tailscale](#https-avec-tailscale)                                          | les appareils de votre tailnet   | oui   | un compte Tailscale, sur chaque appareil |
+| [Tunnel Cloudflare](#https-avec-un-tunnel-cloudflare) avec Access           | les personnes que vous autorisez | oui   | un compte Cloudflare et un domaine       |
+| [Reverse proxy](./reverse-proxy) <Badge type="danger" text="Déconseillé" /> | quiconque atteint le proxy       | oui   | un domaine et un port ouvert             |
 
 ## Donner à BASE_URL l'adresse que vous ouvrez
 

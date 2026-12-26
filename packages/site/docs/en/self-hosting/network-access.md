@@ -6,12 +6,12 @@ Do not expose your instance to the internet without protection. Keep it on a pri
 
 After the [quick start](./quick-start) with the default address, the instance only works in a browser of its own machine, at `http://localhost:3000`. There are several ways to use it from other devices:
 
-| Way                                                                                                      | Who reaches the instance        | HTTPS | What it takes                       |
-| -------------------------------------------------------------------------------------------------------- | ------------------------------- | ----- | ----------------------------------- |
-| [Plain HTTP](#plain-http-on-a-private-network)                                                           | the devices of the same network | no    | nothing                             |
-| [Tailscale](#https-with-tailscale)                                                                       | the devices of your tailnet     | yes   | a Tailscale account, on each device |
-| [Cloudflare tunnel](#https-with-a-cloudflare-tunnel) with Access                                         | the people you allow            | yes   | a Cloudflare account and a domain   |
-| [Reverse proxy](./reverse-proxy) of your own <Badge type="danger" text="Strongly discouraged in beta" /> | anyone who reaches the proxy    | yes   | a domain and an open port           |
+| Way                                                                         | Who reaches the instance        | HTTPS | What it takes                       |
+| --------------------------------------------------------------------------- | ------------------------------- | ----- | ----------------------------------- |
+| [Plain HTTP](#plain-http-on-a-private-network)                              | the devices of the same network | no    | nothing                             |
+| [Tailscale](#https-with-tailscale)                                          | the devices of your tailnet     | yes   | a Tailscale account, on each device |
+| [Cloudflare tunnel](#https-with-a-cloudflare-tunnel) with Access            | the people you allow            | yes   | a Cloudflare account and a domain   |
+| [Reverse proxy](./reverse-proxy) <Badge type="danger" text="Discouraged" /> | anyone who reaches the proxy    | yes   | a domain and an open port           |
 
 ## Set BASE_URL to the address you open
 
