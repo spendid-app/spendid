@@ -24,7 +24,7 @@ L'URL de la base, son mot de passe et la clé secrète sont des fichiers de `sec
 
 ## Service de sauvegarde
 
-Les deux fichiers Compose ont un service `backup`, désactivé tant que vous ne l'[activez](./backup#planifier) pas. Il lit [backup.env](https://github.com/spendid-app/spendid/blob/v0.1.0/docker/backup.env) et lance [backup.sh](https://github.com/spendid-app/spendid/blob/v0.1.0/docker/backup.sh) :
+Les deux fichiers Compose ont un service `backup`, désactivé tant que vous ne l'[activez](./backup#sauvegarder-chaque-jour) pas. Il lit [backup.env](https://github.com/spendid-app/spendid/blob/v0.1.0/docker/backup.env) et lance [backup.sh](https://github.com/spendid-app/spendid/blob/v0.1.0/docker/backup.sh) :
 
 <<< ../../../../../docker/backup.env{ini}
 
@@ -36,7 +36,7 @@ Les deux fichiers Compose ont un service `backup`, désactivé tant que vous ne 
 
 ## Choisir une autre image
 
-Les fichiers Compose nomment l'image de leur propre version, `ghcr.io/spendid-app/spendid:0.1.0`. Il n'y a pas de tag `latest` : une instance ne change de version que lorsque vous la [mettez à jour](./operations#mettre-a-jour).
+Les fichiers Compose nomment l'image de leur propre version, `ghcr.io/spendid-app/spendid:0.1.0`. Il n'y a pas de tag `latest` : une instance ne change de version que lorsque vous la [mettez à jour](./maintenance#mettre-a-jour).
 
 `SPENDID_TAG`, dans un fichier nommé `.env` à côté du fichier Compose, choisit un autre tag. Celui en `-distroless` est une image plus petite, sans shell ni gestionnaire de paquets :
 

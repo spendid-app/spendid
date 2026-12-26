@@ -84,7 +84,7 @@ docker compose down
 Your data stays on the volume of the instance, and step 4 starts it again.
 
 ::: danger
-`docker compose down --volumes` deletes the volumes, and with them every account, group and photo.
+`docker compose down --volumes` deletes the volumes, and with them every account, group, photo and backup.
 :::
 
 ## Then
@@ -93,7 +93,7 @@ Before you give the address to others:
 
 1. **[Use HTTPS](./network-access).** Over plain HTTP, passwords travel in clear.
 2. **[Choose who can sign up](./configuration#registration).** By default, anyone who reaches the server can.
-3. **[Turn on the backups](./backup#schedule-it)**, and test a restore.
+3. **[Turn on the backups](./backup#back-up-every-day)**, and test a restore.
 4. **[Set up the e-mails](./configuration#e-mail)**, if you want verified addresses and password resets.
 
 A setting goes in `minimal.env`, on a line of its own. The command of step 4 then applies it.

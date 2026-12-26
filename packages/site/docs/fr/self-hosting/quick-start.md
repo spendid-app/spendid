@@ -84,7 +84,7 @@ docker compose down
 Vos données restent sur le volume de l'instance, et l'étape 4 la redémarre.
 
 ::: danger
-`docker compose down --volumes` supprime les volumes, et avec eux tous les comptes, groupes et photos.
+`docker compose down --volumes` supprime les volumes, et avec eux tous les comptes, groupes, photos et sauvegardes.
 :::
 
 ## Ensuite
@@ -93,7 +93,7 @@ Avant de donner l'adresse à d'autres :
 
 1. **[Passez en HTTPS](./network-access).** En HTTP simple, les mots de passe passent en clair.
 2. **[Choisissez qui peut s'inscrire](./configuration#inscription).** Par défaut, quiconque atteint le serveur le peut.
-3. **[Activez les sauvegardes](./backup#planifier)**, et testez une restauration.
+3. **[Activez les sauvegardes](./backup#sauvegarder-chaque-jour)**, et testez une restauration.
 4. **[Configurez les e-mails](./configuration#e-mail)**, si vous voulez des adresses vérifiées et la réinitialisation des mots de passe.
 
 Un réglage s'écrit dans `minimal.env`, sur sa propre ligne. La commande de l'étape 4 l'applique ensuite.

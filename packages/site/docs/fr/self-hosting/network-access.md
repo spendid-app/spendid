@@ -1,6 +1,6 @@
 # Accès réseau
 
-Après l'[installation](./quick-start), l'instance ne fonctionne que dans un navigateur de sa propre machine, à `http://localhost:3000`. Il y a plusieurs façons de l'utiliser depuis d'autres appareils :
+Après le [démarrage rapide](./quick-start) avec l'adresse par défaut, l'instance ne fonctionne que dans un navigateur de sa propre machine, à `http://localhost:3000`. Il y a plusieurs façons de l'utiliser depuis d'autres appareils :
 
 | Moyen                                                 | Qui atteint l'instance         | HTTPS | Ce qu'il faut                            |
 | ----------------------------------------------------- | ------------------------------ | ----- | ---------------------------------------- |
@@ -17,17 +17,17 @@ Le protocole de `BASE_URL` décide aussi du cookie de session : `Secure` avec `h
 
 Ce qu'un navigateur n'a pas encore envoyé reste à l'adresse où il a été saisi : avant de changer `BASE_URL`, ouvrez spendid en ligne sur chaque appareil.
 
-Après une modification du fichier env, recréez le conteneur :
+Après une modification du fichier env (`minimal.env` avec SQLite, `complete.env` avec PostgreSQL), recréez le conteneur :
 
-```txt
-docker compose --file <file> up --detach --wait
+```sh
+docker compose up --detach --wait
 ```
 
 ## HTTP simple sur un réseau privé
 
-Donnez à `BASE_URL` l'adresse de la machine sur le réseau, avec le port, par exemple dans `minimal.env` :
+Donnez à `BASE_URL` l'adresse de la machine sur le réseau, avec le port :
 
-```txt
+```ini
 BASE_URL=http://192.168.1.10:3000
 ```
 
@@ -36,7 +36,6 @@ Attribuez à cette machine une adresse fixe dans votre routeur, sans quoi l'adre
 Cet accès a des limites :
 
 - **Les échanges passent en clair.** Quiconque est sur le réseau peut lire les mots de passe, le cookie de session et les dépenses. Réservez-le à un réseau dont vous connaissez les appareils, ou à un VPN qui chiffre les échanges, comme WireGuard. N'ouvrez jamais le port sur internet.
-- **L'application web ne peut être ni installée ni ouverte hors ligne.** Les navigateurs ne le permettent qu'en HTTPS. Une page déjà ouverte garde vos modifications quand la connexion tombe, et les envoie à son retour.
 - **Les navigateurs réservent certains boutons au HTTPS.** Le QR code d'une invitation ne peut être ni copié ni partagé ; son lien peut être copié.
 
 ## HTTPS avec Tailscale
@@ -47,19 +46,19 @@ Cet accès a des limites :
 2. Dans la [page DNS](https://login.tailscale.com/admin/dns) de la console d'administration, activez MagicDNS, puis les certificats HTTPS. Les noms des machines qui obtiennent un certificat sont publiés dans des journaux publics : choisissez-en un qui ne révèle rien de privé.
 3. Sur la machine du serveur, partagez le port 3000 en HTTPS :
 
-```txt
+```sh
 tailscale serve --bg 3000
 tailscale serve status
 ```
 
 4. La seconde commande affiche l'adresse, comme `https://server.tailnet-name.ts.net`. Indiquez-la dans le fichier env, et faites confiance à l'adresse du client que Tailscale transmet :
 
-```txt
+```ini
 BASE_URL=https://server.tailnet-name.ts.net
 TRUST_PROXY=true
 ```
 
-5. Dans le fichier Compose, ne publiez le port que sur la machine, pour que personne ne contourne Tailscale : `"127.0.0.1:3000:3000"` au lieu de `"3000:3000"`. Recréez ensuite le conteneur.
+5. Dans `compose.yaml`, ne publiez le port que sur la machine, pour que personne ne contourne Tailscale : `"127.0.0.1:3000:3000"` au lieu de `"3000:3000"`. Recréez ensuite le conteneur.
 
 Le partage reprend après un redémarrage de la machine. `tailscale serve reset` y met fin.
 
@@ -72,12 +71,12 @@ Un [tunnel Cloudflare](https://developers.cloudflare.com/tunnel/) publie l'insta
 3. Ajoutez une route de type **Published application** : un sous-domaine, votre domaine, et `http://localhost:3000` comme URL du service.
 4. Indiquez l'adresse dans le fichier env, et faites confiance à l'adresse du client que Cloudflare transmet :
 
-```txt
+```ini
 BASE_URL=https://spendid.example.com
 TRUST_PROXY=true
 ```
 
-5. Dans le fichier Compose, ne publiez le port que sur la machine : `"127.0.0.1:3000:3000"` au lieu de `"3000:3000"`. Recréez ensuite le conteneur.
+5. Dans `compose.yaml`, ne publiez le port que sur la machine : `"127.0.0.1:3000:3000"` au lieu de `"3000:3000"`. Recréez ensuite le conteneur.
 
 Avant de donner l'adresse :
 

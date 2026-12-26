@@ -24,7 +24,7 @@ The database URL, the database password and the secret key are files of `secrets
 
 ## Backup service
 
-Both Compose files have a `backup` service, off until you [turn it on](./backup#schedule-it). It reads [backup.env](https://github.com/spendid-app/spendid/blob/v0.1.0/docker/backup.env) and runs [backup.sh](https://github.com/spendid-app/spendid/blob/v0.1.0/docker/backup.sh):
+Both Compose files have a `backup` service, off until you [turn it on](./backup#back-up-every-day). It reads [backup.env](https://github.com/spendid-app/spendid/blob/v0.1.0/docker/backup.env) and runs [backup.sh](https://github.com/spendid-app/spendid/blob/v0.1.0/docker/backup.sh):
 
 <<< ../../../../../docker/backup.env{ini}
 
@@ -36,7 +36,7 @@ Both Compose files have a `backup` service, off until you [turn it on](./backup#
 
 ## Choose another image
 
-The Compose files name the image of their own version, `ghcr.io/spendid-app/spendid:0.1.0`. There is no `latest` tag: an instance changes version only when you [update it](./operations#update).
+The Compose files name the image of their own version, `ghcr.io/spendid-app/spendid:0.1.0`. There is no `latest` tag: an instance changes version only when you [update it](./maintenance#update).
 
 `SPENDID_TAG`, in a file named `.env` beside the Compose file, selects another tag. The `-distroless` one is a smaller image, without shell or package manager:
 

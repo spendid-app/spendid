@@ -1,6 +1,6 @@
 # Network access
 
-After the [installation](./quick-start), the instance only works in a browser of its own machine, at `http://localhost:3000`. There are several ways to use it from other devices:
+After the [quick start](./quick-start) with the default address, the instance only works in a browser of its own machine, at `http://localhost:3000`. There are several ways to use it from other devices:
 
 | Way                                                  | Who reaches the instance        | HTTPS | What it takes                       |
 | ---------------------------------------------------- | ------------------------------- | ----- | ----------------------------------- |
@@ -17,17 +17,17 @@ The scheme of `BASE_URL` also decides on the session cookie: `Secure` with `http
 
 What a browser has not sent yet stays at the address where it was typed: before you change `BASE_URL`, open spendid online on each device.
 
-After a change in the env file, recreate the container:
+After a change in the env file (`minimal.env` with SQLite, `complete.env` with PostgreSQL), recreate the container:
 
-```txt
-docker compose --file <file> up --detach --wait
+```sh
+docker compose up --detach --wait
 ```
 
 ## Plain HTTP on a private network
 
-Give `BASE_URL` the address of the machine on the network, with the port, for example in `minimal.env`:
+Give `BASE_URL` the address of the machine on the network, with the port:
 
-```txt
+```ini
 BASE_URL=http://192.168.1.10:3000
 ```
 
@@ -36,7 +36,6 @@ Give that machine a fixed address in your router, as the address would otherwise
 This has limits:
 
 - **The traffic is in clear.** Anyone on the network can read the passwords, the session cookie and the expenses. Keep it for a network whose devices you trust, or for a VPN that encrypts the traffic, such as WireGuard. Never open the port on the internet.
-- **The web app can neither be installed nor opened offline.** Browsers only allow it over HTTPS. A page that is already open keeps your changes when the connection drops, and sends them once it is back.
 - **Browsers keep some buttons for HTTPS.** The QR code of an invitation cannot be copied or shared; its link can be copied.
 
 ## HTTPS with Tailscale
@@ -47,19 +46,19 @@ This has limits:
 2. In the [DNS page](https://login.tailscale.com/admin/dns) of the admin console, enable MagicDNS, then HTTPS certificates. The names of the machines that get a certificate are published in public logs: choose one that says nothing private.
 3. On the machine of the server, share port 3000 over HTTPS:
 
-```txt
+```sh
 tailscale serve --bg 3000
 tailscale serve status
 ```
 
 4. The second command shows the address, such as `https://server.tailnet-name.ts.net`. Set it in the env file, and trust the address of the client that Tailscale forwards:
 
-```txt
+```ini
 BASE_URL=https://server.tailnet-name.ts.net
 TRUST_PROXY=true
 ```
 
-5. In the Compose file, publish the port on the machine only, so that nobody goes around Tailscale: `"127.0.0.1:3000:3000"` instead of `"3000:3000"`. Then recreate the container.
+5. In `compose.yaml`, publish the port on the machine only, so that nobody goes around Tailscale: `"127.0.0.1:3000:3000"` instead of `"3000:3000"`. Then recreate the container.
 
 The sharing resumes after a restart of the machine. `tailscale serve reset` ends it.
 
@@ -72,12 +71,12 @@ A [Cloudflare tunnel](https://developers.cloudflare.com/tunnel/) publishes the i
 3. Add a route of the type **Published application**: a subdomain, your domain, and `http://localhost:3000` as the service URL.
 4. Set the address in the env file, and trust the address of the client that Cloudflare forwards:
 
-```txt
+```ini
 BASE_URL=https://spendid.example.com
 TRUST_PROXY=true
 ```
 
-5. In the Compose file, publish the port on the machine only: `"127.0.0.1:3000:3000"` instead of `"3000:3000"`. Then recreate the container.
+5. In `compose.yaml`, publish the port on the machine only: `"127.0.0.1:3000:3000"` instead of `"3000:3000"`. Then recreate the container.
 
 Before you share the address:
 
