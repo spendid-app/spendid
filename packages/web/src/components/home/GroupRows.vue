@@ -3,7 +3,6 @@
   import UAvatar from "@nuxt/ui/components/Avatar.vue";
   import UButton from "@nuxt/ui/components/Button.vue";
   import UContextMenu from "@nuxt/ui/components/ContextMenu.vue";
-  import UIcon from "@nuxt/ui/components/Icon.vue";
   import UDropdownMenu from "@nuxt/ui/components/DropdownMenu.vue";
   import UTable from "@nuxt/ui/components/Table.vue";
   import type { ActivityEntry, GroupListItem } from "@spendid/client";
@@ -14,12 +13,13 @@
   import type { Layout } from "../../composables/shell/layout";
   import { useLongPressMenu } from "../../composables/shell/longPressMenu";
   import { appIcons } from "../../config/icons";
-  import type { SortColumn } from "./groupList";
+  import { AMOUNT_COLUMNS, SORT_COLUMNS, type SortColumn } from "./groupList";
   import { balanceSideOf, formatMinor, formatSignedMinor, type BalanceSide } from "../../lib/money";
   import { groupSectionLocation } from "../../router/names";
   import TooltipButton from "../TooltipButton.vue";
   import BalanceAmount from "./BalanceAmount.vue";
   import { lastActivitySentence } from "./lastActivity";
+  import SortableHeader from "./SortableHeader.vue";
   import type { ColumnSort } from "./sorting";
 
   interface GroupRowsProps {
@@ -166,22 +166,14 @@
   const TITLE_CELL = "max-w-56 truncate";
   const LAST_ACTIVITY_CELL = "w-full max-w-0 min-w-40 whitespace-normal wrap-break-word";
 
-  /** Icon of the sort state of a column in its header. */
-  function sortIcon(direction: false | "asc" | "desc"): string {
-    if (direction === false) {
-      return appIcons.sortable;
-    }
-
-    return direction === "asc" ? appIcons.sortAscending : appIcons.sortDescending;
-  }
-
-  function sortState(direction: false | "asc" | "desc"): string {
-    if (direction === false) {
-      return "";
-    }
-
-    return t(`home.sort.${direction === "asc" ? "ascending" : "descending"}`);
-  }
+  /** Message key of the header of each column. */
+  const HEADER_KEYS: Record<SortColumn, string> = {
+    title: "home.columns.group",
+    participants: "home.columns.participants",
+    totalSpent: "home.columns.totalSpent",
+    balance: "home.columns.balance",
+    lastActivity: "home.columns.lastActivity",
+  };
 
   function compareAmounts(a: bigint, b: bigint): number {
     if (a === b) {
@@ -196,13 +188,13 @@
       id: "title",
       accessorFn: (row) => row.title,
       sortingFn: (a, b) => a.original.title.localeCompare(b.original.title, locale.value, { sensitivity: "base" }),
-      header: t("home.columns.group"),
+      header: t(HEADER_KEYS.title),
       meta: { class: { th: TITLE_CELL, td: TITLE_CELL } },
     },
     {
       id: "participants",
       accessorFn: (row) => row.participantCount,
-      header: t("home.columns.participants"),
+      header: t(HEADER_KEYS.participants),
       meta: { class: { th: CELL, td: CELL } },
     },
     {
@@ -210,7 +202,7 @@
       accessorFn: (row) => row.totalSpentMinor,
       sortingFn: (a, b) => compareAmounts(a.original.totalSpentMinor, b.original.totalSpentMinor),
       enableSorting: sortable.includes("totalSpent"),
-      header: t("home.columns.totalSpent"),
+      header: t(HEADER_KEYS.totalSpent),
       meta: { class: { th: NUMBER_HEADER, td: NUMBER_CELL } },
     },
     {
@@ -219,14 +211,14 @@
       sortUndefined: "last",
       sortingFn: (a, b) => compareAmounts(a.original.balanceMinor ?? 0n, b.original.balanceMinor ?? 0n),
       enableSorting: sortable.includes("balance"),
-      header: t("home.columns.balance"),
+      header: t(HEADER_KEYS.balance),
       meta: { class: { th: NUMBER_HEADER, td: NUMBER_CELL } },
     },
     {
       id: "lastActivity",
       accessorFn: (row) => row.lastActivityAt,
       sortUndefined: "last",
-      header: t("home.columns.lastActivity"),
+      header: t(HEADER_KEYS.lastActivity),
       meta: { class: { th: LAST_ACTIVITY_CELL, td: LAST_ACTIVITY_CELL } },
     },
     { id: "actions", enableSorting: false, header: () => "", meta: { class: { td: "text-end" } } },
@@ -253,120 +245,14 @@
       }"
       :ui="TABLE_UI"
     >
-      <template #title-header="{ column }">
-        <UButton
-          v-if="column.getCanSort()"
-          color="neutral"
-          variant="ghost"
-          class="group -mx-2.5 gap-1 font-semibold"
-          :aria-label="t('home.sort.by', { column: t('home.columns.group') })"
-          @click="column.getToggleSortingHandler()?.($event)"
-        >
-          {{ t("home.columns.group") }}
-          <UIcon
-            :name="sortIcon(column.getIsSorted())"
-            class="size-4"
-            :class="
-              column.getIsSorted()
-                ? 'text-highlighted'
-                : 'text-dimmed opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100'
-            "
-          />
-          <span class="sr-only">{{ sortState(column.getIsSorted()) }}</span>
-        </UButton>
-        <template v-else>{{ t("home.columns.group") }}</template>
-      </template>
-      <template #participants-header="{ column }">
-        <UButton
-          v-if="column.getCanSort()"
-          color="neutral"
-          variant="ghost"
-          class="group -mx-2.5 gap-1 font-semibold"
-          :aria-label="t('home.sort.by', { column: t('home.columns.participants') })"
-          @click="column.getToggleSortingHandler()?.($event)"
-        >
-          {{ t("home.columns.participants") }}
-          <UIcon
-            :name="sortIcon(column.getIsSorted())"
-            class="size-4"
-            :class="
-              column.getIsSorted()
-                ? 'text-highlighted'
-                : 'text-dimmed opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100'
-            "
-          />
-          <span class="sr-only">{{ sortState(column.getIsSorted()) }}</span>
-        </UButton>
-        <template v-else>{{ t("home.columns.participants") }}</template>
-      </template>
-      <template #totalSpent-header="{ column }">
-        <UButton
-          v-if="column.getCanSort()"
-          color="neutral"
-          variant="ghost"
-          class="group -mx-2.5 gap-1 font-semibold flex-row-reverse"
-          :aria-label="t('home.sort.by', { column: t('home.columns.totalSpent') })"
-          @click="column.getToggleSortingHandler()?.($event)"
-        >
-          {{ t("home.columns.totalSpent") }}
-          <UIcon
-            :name="sortIcon(column.getIsSorted())"
-            class="size-4"
-            :class="
-              column.getIsSorted()
-                ? 'text-highlighted'
-                : 'text-dimmed opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100'
-            "
-          />
-          <span class="sr-only">{{ sortState(column.getIsSorted()) }}</span>
-        </UButton>
-        <template v-else>{{ t("home.columns.totalSpent") }}</template>
-      </template>
-      <template #balance-header="{ column }">
-        <UButton
-          v-if="column.getCanSort()"
-          color="neutral"
-          variant="ghost"
-          class="group -mx-2.5 gap-1 font-semibold flex-row-reverse"
-          :aria-label="t('home.sort.by', { column: t('home.columns.balance') })"
-          @click="column.getToggleSortingHandler()?.($event)"
-        >
-          {{ t("home.columns.balance") }}
-          <UIcon
-            :name="sortIcon(column.getIsSorted())"
-            class="size-4"
-            :class="
-              column.getIsSorted()
-                ? 'text-highlighted'
-                : 'text-dimmed opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100'
-            "
-          />
-          <span class="sr-only">{{ sortState(column.getIsSorted()) }}</span>
-        </UButton>
-        <template v-else>{{ t("home.columns.balance") }}</template>
-      </template>
-      <template #lastActivity-header="{ column }">
-        <UButton
-          v-if="column.getCanSort()"
-          color="neutral"
-          variant="ghost"
-          class="group -mx-2.5 gap-1 font-semibold"
-          :aria-label="t('home.sort.by', { column: t('home.columns.lastActivity') })"
-          @click="column.getToggleSortingHandler()?.($event)"
-        >
-          {{ t("home.columns.lastActivity") }}
-          <UIcon
-            :name="sortIcon(column.getIsSorted())"
-            class="size-4"
-            :class="
-              column.getIsSorted()
-                ? 'text-highlighted'
-                : 'text-dimmed opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100'
-            "
-          />
-          <span class="sr-only">{{ sortState(column.getIsSorted()) }}</span>
-        </UButton>
-        <template v-else>{{ t("home.columns.lastActivity") }}</template>
+      <template v-for="name in SORT_COLUMNS" :key="name" #[`${name}-header`]="{ column }">
+        <SortableHeader
+          :label="t(HEADER_KEYS[name])"
+          :sortable="column.getCanSort()"
+          :direction="column.getIsSorted()"
+          :aligned-to-end="AMOUNT_COLUMNS.has(name)"
+          @toggle="column.getToggleSortingHandler()?.($event)"
+        />
       </template>
       <template #title-cell="{ row }">
         <RouterLink
