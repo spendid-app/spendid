@@ -51,6 +51,9 @@ export const UNKNOWN_ID = "01a2a4df-0000-7000-8000-000000000000";
 /** Requests that read or change one group. */
 export const GROUP_REQUESTS = "**/v1/groups/*/**";
 
+/** Requests that read what changed in a group since its last synchronization. */
+export const CHANGES_REQUESTS = "**/v1/groups/*/changes?*";
+
 /** Requests that send the changes of a group. */
 export const MUTATION_REQUESTS = "**/v1/groups/*/mutations";
 

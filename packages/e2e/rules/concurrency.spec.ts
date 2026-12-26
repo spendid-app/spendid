@@ -1,5 +1,5 @@
 import type { Page } from "playwright/test";
-import { MUTATION_REQUESTS } from "../support/config";
+import { CHANGES_REQUESTS, MUTATION_REQUESTS } from "../support/config";
 import {
   deleteOpenExpense,
   dialog,
@@ -170,7 +170,11 @@ test("two members who add the same name keep one participant, and the other is t
   const { page } = alice;
   const { group, bob } = await shareDinner(alice, newPerson);
 
+  // The form refuses a name that it knows: the synchronization of the opening must be read before Bob adds the name.
+  const opening = page.waitForResponse(CHANGES_REQUESTS);
+
   await visitGroup(page, group.id, "participants");
+  await opening;
   await expect(page.getByTestId("participant")).toHaveCount(3);
   await bob.api.addParticipants(group.id, ["Dave"]);
   await page.getByTestId("new-participant-name").fill("dave");
