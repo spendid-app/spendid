@@ -41,6 +41,8 @@ Chacune ressemble à `k7Qm2xVd…9aLp`, avec 64 caractères. Un gestionnaire de 
 
 Laissez `DATABASE_URL` vide : `compose.yaml` l'écrit.
 
+`.env` contient désormais des secrets : n'en laissez la lecture qu'à votre compte (`chmod 600 .env`).
+
 ## 3. Indiquer l'adresse
 
 `BASE_URL`, dans `.env`, est l'adresse que vous taperez dans le navigateur. Gardez `http://localhost:3000` pour un essai sur cette même machine, ou donnez-lui l'adresse voulue.

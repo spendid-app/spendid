@@ -41,6 +41,8 @@ Each looks like `k7Qm2xVd…9aLp`, with 64 characters. A password manager can ge
 
 Leave `DATABASE_URL` empty: `compose.yaml` writes it.
 
+`.env` now holds secrets: let only your account read it (`chmod 600 .env`).
+
 ## 3. Set the address
 
 `BASE_URL`, in `.env`, is the address that you will type in the browser. Keep `http://localhost:3000` for a trial on this same machine, or give it the address you want.

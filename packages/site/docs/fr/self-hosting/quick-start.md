@@ -32,6 +32,8 @@ Dans `.env`, donnez à `SECRET_KEY` une longue valeur aléatoire faite de lettre
 
 Cette clé protège les sessions et les moyens de paiement. Gardez-en une copie dans un gestionnaire de mots de passe.
 
+`.env` contient désormais un secret : n'en laissez la lecture qu'à votre compte (`chmod 600 .env`).
+
 ## 3. Indiquer l'adresse
 
 `BASE_URL`, dans `.env`, est l'adresse que vous taperez dans le navigateur. À toute autre adresse, spendid refuse les inscriptions et les connexions d'un navigateur.

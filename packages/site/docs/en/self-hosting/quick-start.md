@@ -32,6 +32,8 @@ In `.env`, give `SECRET_KEY` a long random value of letters and digits. It looks
 
 This key protects the sessions and the payment methods. Keep a copy of it in a password manager.
 
+`.env` now holds a secret: let only your account read it (`chmod 600 .env`).
+
 ## 3. Set the address
 
 `BASE_URL`, in `.env`, is the address that you will type in the browser. At any other address, spendid refuses the sign-ups and sign-ins of a browser.
