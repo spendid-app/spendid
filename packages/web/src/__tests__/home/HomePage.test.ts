@@ -2,7 +2,7 @@ import type { GroupListItem, GroupPage } from "@spendid/client";
 import { flushPromises } from "@vue/test-utils";
 import type { VueWrapper } from "@vue/test-utils";
 import { http, HttpResponse } from "msw";
-import { afterEach, describe, expect, test, vi } from "vitest";
+import { describe, expect, test, vi } from "vitest";
 import enUS from "../../locales/en-US.json";
 import { API_URL, useMockedApi } from "../support/api";
 import {
@@ -15,12 +15,11 @@ import {
   useCleanBrowser,
   type MountedShell,
 } from "../support/shell";
-import { clearToasts, toastText, untilToastOf } from "../support/toasts";
+import { pressToastAction, toastTexts, untilToastOf } from "../support/toasts";
 import { itemLabelled, menuItems, pickInMenu } from "../support/screen";
 
 const server = useMockedApi();
 useCleanBrowser();
-afterEach(clearToasts);
 
 /** Participant who paid the newest expense of the Italy trip, which Ben recorded. */
 const ANNA = { id: "01900000-0000-7000-8000-000000000011", name: "Anna" };
@@ -283,7 +282,9 @@ describe("archived groups", () => {
 
     await wrapper.get(`main button[aria-label="Archive Italy trip"]`).trigger("click");
 
-    expect(toastText(await untilToastOf("error"), "title")).toBe("“Italy trip” could not be archived.");
+    await vi.waitFor(() => {
+      expect(toastTexts()).toContain("“Italy trip” could not be archived.");
+    });
   });
 
   test("offer to undo archiving a group", async () => {
@@ -305,8 +306,7 @@ describe("archived groups", () => {
 
     await wrapper.get(`main button[aria-label="Archive Italy trip"]`).trigger("click");
 
-    const toast = await untilToastOf("success");
-    [...toast.querySelectorAll("button")].find((button) => button.textContent.trim() === enUS.home.undo)?.click();
+    pressToastAction(await untilToastOf("success"), enUS.home.undo);
 
     await vi.waitFor(() => {
       expect(requests).toEqual([`archive ${ITALY.id}`, `restore ${ITALY.id}`]);

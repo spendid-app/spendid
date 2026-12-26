@@ -3,6 +3,7 @@
   import { computed } from "vue";
   import { useI18n } from "vue-i18n";
   import { useOwnerActions } from "../../composables/groups/participantWrites";
+  import { usePageTitle } from "../../composables/shell/pageTitle";
   import type { LocalGroupView } from "../../sync/projection";
   import SyncNotices from "../group/SyncNotices.vue";
   import InvitationCard from "./InvitationCard.vue";
@@ -17,6 +18,8 @@
   const open = defineModel<boolean>("open", { required: true });
 
   const { t } = useI18n();
+
+  usePageTitle(() => (open.value ? [t("invitation.title"), view.group.title] : undefined));
 
   const ownerActions = useOwnerActions(computed(() => view.group.id));
 

@@ -14,6 +14,7 @@ import { listItem, mountShellAt, setWindowWidth, untilGroupShown, useCleanBrowse
 import { applied, changesPage, entryIdOf, rejected } from "../support/sync";
 import { goOffline } from "../support/browser";
 import { confirmDialog, press, screen, selectOf } from "../support/screen";
+import { pressToastAction, toastTexts, untilToastOf } from "../support/toasts";
 import { serveMutations, TRIP, TRIP_URL, tripDatabase, type TripContent } from "../support/trip";
 
 const server = useMockedApi();
@@ -327,6 +328,42 @@ describe("archiving a group", () => {
 
     await vi.waitFor(() => {
       expect(screen().text()).toContain(TEXTS.restoreTitle);
+    });
+  });
+});
+
+describe("the toast of an archiving", () => {
+  test("offers to undo it", async () => {
+    const requests: string[] = [];
+    const answer = (request: string) => (): HttpResponse<null> => {
+      requests.push(request);
+
+      return new HttpResponse(null, { status: 204 });
+    };
+    const database = await databaseWith();
+    server.use(
+      http.put(`${TRIP_URL}/archive`, answer("archive")),
+      http.delete(`${TRIP_URL}/archive`, answer("restore")),
+    );
+    await openSettings(database);
+
+    await press("archive-group");
+    pressToastAction(await untilToastOf("success"), enUS.home.undo);
+
+    await vi.waitFor(() => {
+      expect(requests).toEqual(["archive", "restore"]);
+    });
+  });
+
+  test("names the group that could not be archived", async () => {
+    const database = await databaseWith();
+    server.use(http.put(`${TRIP_URL}/archive`, () => HttpResponse.error()));
+    await openSettings(database);
+
+    await press("archive-group");
+
+    await vi.waitFor(() => {
+      expect(toastTexts()).toContain(enUS.home.archiveFailed.replace("{group}", TRIP.title));
     });
   });
 });

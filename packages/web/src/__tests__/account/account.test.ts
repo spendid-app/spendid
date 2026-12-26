@@ -2,7 +2,7 @@ import { AVATAR_MAX_BYTES, BYTES_PER_MIB } from "@spendid/shared";
 import { schemas, type User } from "@spendid/client";
 import { flushPromises, type DOMWrapper } from "@vue/test-utils";
 import { http, HttpResponse, type HttpHandler, type JsonBodyType } from "msw";
-import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
+import { beforeEach, describe, expect, test, vi } from "vitest";
 import { AUTH_BASE_PATH } from "../../config/api";
 import enUS from "../../locales/en-US.json";
 import { REDIRECT_QUERY, ROUTE_NAMES } from "../../router/names";
@@ -24,13 +24,12 @@ import {
   type MountedShell,
 } from "../support/shell";
 import { applied, batchOf, changesPage, snapshotPage } from "../support/sync";
-import { clearToasts } from "../support/toasts";
+import { toastTexts, untilOnlyToastIs } from "../support/toasts";
 import { goOffline } from "../support/browser";
 import { press, screen, selectOf, type Found } from "../support/screen";
 
 const server = useMockedApi();
 useCleanBrowser();
-afterEach(clearToasts);
 
 const TEXTS = enUS.account;
 const PROFILE_URL = `${API_URL}/users/me`;
@@ -81,10 +80,6 @@ function serveProfileChanges(): unknown[] {
   );
 
   return received;
-}
-
-async function alertText(): Promise<string> {
-  return await vi.waitFor(() => screen().get('[role="alert"]').text());
 }
 
 function nameInput(): Found<HTMLInputElement> {
@@ -173,15 +168,13 @@ describe("display name", () => {
     });
   });
 
-  test("keeps what was typed and reports a failure, in reach of a modal too", async () => {
+  test("keeps what was typed and reports a failure over the dialog", async () => {
     server.use(http.patch(PROFILE_URL, () => HttpResponse.error()));
     await openAccount(PROFILE, WIDTHS.large);
 
     await saveName("Ana Maria");
 
-    await vi.waitFor(() => {
-      expect(screen().get('[role="dialog"] [role="alert"]').text()).toContain(enUS.errors.unreachable);
-    });
+    await untilOnlyToastIs(enUS.errors.unreachable);
     expect(nameInput().element.value).toBe("Ana Maria");
   });
 
@@ -189,13 +182,13 @@ describe("display name", () => {
     server.use(http.patch(PROFILE_URL, () => HttpResponse.error()));
     await openAccount();
     await saveName("Ana Maria");
-    await alertText();
+    await untilOnlyToastIs(enUS.errors.unreachable);
     serveProfileChanges();
 
     await saveName("Ana Maria");
 
     await vi.waitFor(() => {
-      expect(screen().find('[role="alert"]').exists()).toBe(false);
+      expect(toastTexts()).toEqual([]);
     });
   });
 
@@ -479,14 +472,14 @@ describe("profile photo", () => {
     expect(screen().text()).not.toContain(enUS.errors.codes.payloadTooLarge);
   });
 
-  test("stays chosen after any other failure, reported in the alert of the application", async () => {
+  test("stays chosen after any other failure, reported in the toast of the application", async () => {
     server.use(http.put(PHOTO_URL, () => errorResponse(429, "rate_limited")));
     await openAccount();
 
     await choosePhoto(photoFile());
     await save();
 
-    expect(await alertText()).toContain(enUS.errors.codes.rateLimited);
+    await untilOnlyToastIs(enUS.errors.codes.rateLimited);
     expect(hasPreview()).toBe(true);
   });
 });
@@ -575,7 +568,7 @@ describe("language and theme", () => {
 
     selectOf(wrapper, "language").choose("fr-FR");
 
-    expect(await alertText()).toContain(enUS.errors.unreachable);
+    await untilOnlyToastIs(enUS.errors.unreachable);
     expect(usePreferencesStore().localePreference).toBe("system");
   });
 
@@ -801,7 +794,7 @@ describe("deletion of the account", () => {
     await press("delete-account");
     await press("confirm");
 
-    expect(await alertText()).toContain(enUS.errors.codes.internalError);
+    await untilOnlyToastIs(enUS.errors.codes.internalError);
     expect(router.currentRoute.value.name).toBe(ROUTE_NAMES.account);
   });
 
@@ -842,7 +835,7 @@ describe("deletion of the account", () => {
     await press("delete-account");
     await press("confirm");
 
-    expect(await alertText()).toContain(enUS.errors.unreachable);
+    await untilOnlyToastIs(enUS.errors.unreachable);
     expect(requests.count).toBe(0);
     expect(router.currentRoute.value.name).toBe(ROUTE_NAMES.account);
     expect(await database.outbox.count()).toBe(1);

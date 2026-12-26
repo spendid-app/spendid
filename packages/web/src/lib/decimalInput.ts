@@ -27,28 +27,65 @@ function escapeRegExp(text: string): string {
   return text.replaceAll(/[\\^$.*+?()[\]{}|]/gu, String.raw`\$&`);
 }
 
-/** The digits of an integer part, without its group separators; `undefined` when they are misplaced. */
+/**
+ * The digits of an integer part, without its group separators; `undefined` when they are misplaced.
+ *
+ * No group starts with a zero: `0,500` is no way to write 500.
+ */
 function integerDigits(text: string, group: string): string | undefined {
   if (/^\d+$/u.test(text)) {
     return text;
   }
 
-  const grouped = new RegExp(String.raw`^\d{1,${GROUP_SIZE}}(?:${escapeRegExp(group)}\d{${GROUP_SIZE}})+$`, "u");
+  const grouped = new RegExp(
+    String.raw`^[1-9]\d{0,${GROUP_SIZE - 1}}(?:${escapeRegExp(group)}\d{${GROUP_SIZE}})+$`,
+    "u",
+  );
 
   return group !== "" && grouped.test(text) ? text.replaceAll(group, "") : undefined;
 }
 
-/** The characters that a text may separate its fraction with: that of the locale, and a point if it means nothing else. */
-function decimalSeparators({ decimal, group }: NumberSeparators): string[] {
-  return decimal === "." || group === "." ? [decimal] : [decimal, "."];
+/**
+ * The character that separates the fraction in a text, `undefined` when it has none.
+ *
+ * It is that of the locale, or the point or the comma that the keypad of a phone offers in its place, unless it can
+ * separate groups there.
+ */
+function decimalSeparatorIn(text: string, { decimal, group }: NumberSeparators): string | undefined {
+  if (text.includes(decimal)) {
+    return decimal;
+  }
+
+  if (group === ",") {
+    return text.includes(",") && integerDigits(text, group) === undefined ? "," : undefined;
+  }
+
+  return group !== "." && text.includes(".") ? "." : undefined;
+}
+
+/**
+ * Whether a text has one comma that can as well separate a group of digits as a fraction: `1,500` with three decimals.
+ *
+ * With fewer decimals only the group is possible, and `0,500` can only be a fraction.
+ */
+function isAmbiguousComma(text: string, exponent: number, { decimal, group }: NumberSeparators): boolean {
+  return (
+    group === "," &&
+    exponent >= GROUP_SIZE &&
+    !text.includes(decimal) &&
+    text.split(group).length === 2 &&
+    integerDigits(text, group) !== undefined
+  );
 }
 
 /**
  * Reads a decimal number typed in a locale as an integer of its smallest units, without floating point.
  *
- * Spaces are ignored. The fraction is separated by the decimal separator of the locale, or by a point where the locale
- * gives it no other meaning; group separators are accepted between groups of three digits only, so that a number is
- * never read in a way the user did not mean (`42.10` is refused in German rather than read as 4,210).
+ * Spaces are ignored. The fraction is separated by the decimal separator of the locale, by a point where the locale
+ * gives it no other meaning, or by a comma where it cannot separate groups (`12,50` in English, but `1,234` is 1234,
+ * and refused where it could be a fraction of three digits too).
+ * Group separators are accepted between groups of three digits only, so that a number is never read in a way the user
+ * did not mean (`42.10` is refused in German rather than read as 4,210).
  *
  * @param text - The typed number, unsigned.
  * @param exponent - Number of decimal digits of the smallest unit: 2 for cents, 0 for a currency without them.
@@ -58,7 +95,12 @@ function decimalSeparators({ decimal, group }: NumberSeparators): string[] {
 export function parseDecimalInput(text: string, exponent: number, locale: string): bigint | undefined {
   const separators = separatorsOf(locale);
   const compact = text.replaceAll(WHITESPACE, "");
-  const separator = decimalSeparators(separators).find((candidate) => compact.includes(candidate));
+
+  if (isAmbiguousComma(compact, exponent, separators)) {
+    return undefined;
+  }
+
+  const separator = decimalSeparatorIn(compact, separators);
   const [integer = "", fraction = "", ...rest] = separator === undefined ? [compact] : compact.split(separator);
   const digits = integerDigits(integer, separators.group);
 

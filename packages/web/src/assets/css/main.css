@@ -36,7 +36,7 @@ html {
   scrollbar-gutter: stable;
 }
 
-/* The application shell (`AppShell`, the only element with `data-layout`) fills the window with the alert above it, and
+/* The application shell (`AppShell`, the only element with `data-layout`) fills the window with the banner above it, and
    scrolls inside its own areas: the window never scrolls there, and a gutter would only leave an empty strip on the
    right. */
 html:has([data-layout]) {

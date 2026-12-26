@@ -27,6 +27,9 @@ export const TOAST_STYLES: Record<ToastType, ToastStyle> = {
 /** Milliseconds that a toast with an action stays, whatever its type: the user needs the time to read it and to act. */
 export const ACTION_TOAST_DURATION_MS = 10_000;
 
+/** Duration of a toast that stays until it is closed: Nuxt UI starts no delay for it. */
+export const PERSISTENT_TOAST_DURATION_MS = 0;
+
 /** Identifier of the toast of a lost session, which several failing requests report and which a sign-in takes away. */
 export const SESSION_LOST_TOAST_ID = "session-lost";
 

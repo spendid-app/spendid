@@ -10,6 +10,7 @@ import {
   openExpenseForm,
   returnToWindow,
   saveExpense,
+  toast,
 } from "../support/screens";
 import { expect, newAccount, test } from "../support/test";
 import { text } from "../support/text";
@@ -129,7 +130,7 @@ test.describe("on a server set up for HTTPS", () => {
     await submitSignUp(page, newAccount("Alice"));
 
     await expect(page).toHaveURL(/\/sign-in/u);
-    await expect(page.getByRole("alert").filter({ hasText: text("errors.sessionNotKept") })).toContainText(
+    await expect(toast(page).filter({ hasText: text("errors.sessionNotKept") })).toContainText(
       text("errors.sessionNeedsHttps"),
     );
     expect(await page.context().cookies()).toEqual([]);

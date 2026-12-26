@@ -2,7 +2,7 @@ import UIcon from "@nuxt/ui/components/Icon.vue";
 import { useToast } from "@nuxt/ui/composables";
 import ui from "@nuxt/ui/vue-plugin";
 import { mount } from "@vue/test-utils";
-import { vi } from "vitest";
+import { expect, vi } from "vitest";
 import { createApp } from "vue";
 import { TOAST_STYLES, type ToastType } from "../../config/toasts";
 
@@ -16,6 +16,36 @@ export const PAGE_ALERT = '[role="alert"][data-slot="root"]';
 /** The toasts on the screen, which the toaster places in a viewport outside the application. */
 export function toastElements(): HTMLElement[] {
   return [...document.body.querySelectorAll<HTMLElement>('[data-slot="viewport"] > li[data-slot="base"]')];
+}
+
+/** Title and description of each toast on the screen. */
+export function toastTexts(): string[] {
+  return toastElements().map((toast) =>
+    [toastText(toast, "title"), toastText(toast, "description")].filter((text) => text !== undefined).join(" "),
+  );
+}
+
+/** Waits until the only toast on the screen shows a text, such as the message of a failure. */
+export async function untilOnlyToastIs(text: string): Promise<void> {
+  await vi.waitFor(() => {
+    expect(toastTexts()).toEqual([text]);
+  });
+}
+
+/** The element that tells the toasts of an urgency to a screen reader. */
+export function announcerOf(urgency: "assertive" | "polite"): HTMLElement {
+  const [announcer, ...others] = document.querySelectorAll<HTMLElement>(`body > [aria-live="${urgency}"]`);
+
+  if (announcer === undefined || others.length > 0) {
+    throw new Error(`The page does not have one ${urgency} announcer.`);
+  }
+
+  return announcer;
+}
+
+/** Closes a toast with its own button. */
+export function closeToast(toast: HTMLElement | undefined): void {
+  toast?.querySelector<HTMLElement>('[data-slot="close"]')?.click();
 }
 
 /** Drawing of the leading icon of a toast. */
@@ -63,6 +93,11 @@ export async function untilToastOf(type: ToastType): Promise<HTMLElement> {
 /** Text of a part of a toast. */
 export function toastText(toast: HTMLElement, part: "title" | "description"): string | undefined {
   return toast.querySelector(`[data-slot="${part}"]`)?.textContent;
+}
+
+/** Presses the action that a toast offers, by its label. */
+export function pressToastAction(toast: HTMLElement, label: string): void {
+  [...toast.querySelectorAll("button")].find((button) => button.textContent.trim() === label)?.click();
 }
 
 /** Milliseconds that each toast on the screen stays, which the page does not show. */

@@ -59,7 +59,7 @@ test("an amount that cannot be read, or that is out of bounds, says why", async 
     ["-5", EXAMPLE_IN_EUROS],
     ["1e3", EXAMPLE_IN_EUROS],
     ["1.234", EXAMPLE_IN_EUROS],
-    ["12,34", EXAMPLE_IN_EUROS],
+    ["1,23,45", EXAMPLE_IN_EUROS],
     ["1.2.3", EXAMPLE_IN_EUROS],
     ["٣", EXAMPLE_IN_EUROS],
     ["0", text("expenseForm.errors.amountZero")],
@@ -81,6 +81,7 @@ for (const [typed, shown, minor] of [
   ["0.01", "€0.01", 1],
   ["10,000,000,000.00", LARGEST_IN_EUROS, 1_000_000_000_000],
   [" 1,234.5 ", "€1,234.50", 123_450],
+  ["12,34", "€12.34", 1234],
   ["007", "€7.00", 700],
 ] as const) {
   test(`the amount "${typed}" is saved as ${shown}`, async ({ alice }) => {

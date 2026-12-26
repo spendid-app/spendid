@@ -111,7 +111,7 @@ test("amounts must add up to the total", async ({ alice }) => {
     text("expenseForm.errors.amountsOver", { amount: "€0.01" }),
   );
   await fillShares(form, { Carol: "3.00" });
-  await expect(form.getByTestId("shares-issue")).toHaveCount(0);
+  await expect(form.getByTestId("shares-issue")).toBeEmpty();
   await saveExpense(form);
   expect(await storedShares(alice, group)).toEqual([200, 300, 500]);
 });

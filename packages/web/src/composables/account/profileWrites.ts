@@ -11,7 +11,6 @@ import { ApiError } from "../../api/errors";
 import { succeeded } from "../../lib/requests";
 import { invalidateMemberProfiles } from "../../queries/memberProfiles";
 import { useProfile } from "../../queries/profile";
-import { useApiErrorStore } from "../../stores/apiErrors";
 import { usePreferencesStore, type LocalePreference } from "../../stores/preferences";
 
 /**
@@ -65,7 +64,6 @@ function photoRefusalOf(error: unknown): PhotoRefusal | undefined {
 /** Changes the profile of the signed-in account. */
 export function useProfileWrites(): ProfileWrites {
   const cache = useQueryCache();
-  const errors = useApiErrorStore();
   const preferences = usePreferencesStore();
   const { profile } = useProfile();
 
@@ -98,13 +96,10 @@ export function useProfileWrites(): ProfileWrites {
 
   return {
     async saveName(displayName: string): Promise<boolean> {
-      errors.dismiss();
-
       return await succeeded(naming.mutateAsync({ body: { displayName } }));
     },
     savingName: naming.isLoading,
     async chooseLanguage(choice: LocalePreference): Promise<void> {
-      errors.dismiss();
       const locale = preferences.localeOf(choice);
 
       if (profile.value?.locale === locale || (await succeeded(translation.mutateAsync({ body: { locale } })))) {
@@ -113,8 +108,6 @@ export function useProfileWrites(): ProfileWrites {
     },
     savingLanguage: translation.isLoading,
     async replacePhoto(file: File): Promise<PhotoOutcome> {
-      errors.dismiss();
-
       try {
         await replacement.mutateAsync({ body: { file } });
 
@@ -124,8 +117,6 @@ export function useProfileWrites(): ProfileWrites {
       }
     },
     async removePhoto(): Promise<PhotoOutcome> {
-      errors.dismiss();
-
       return (await succeeded(removal.mutateAsync({}))) ? "saved" : "failed";
     },
     savingPhoto: computed(() => replacement.isLoading.value || removal.isLoading.value),

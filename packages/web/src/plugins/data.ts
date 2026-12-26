@@ -16,11 +16,11 @@ declare module "@pinia/colada" {
     queryMeta: {
       /** The page shows without the data of the query, so being offline is no failure to report. */
       optionalOffline?: boolean;
-      /** Codes of the server that the page explains itself, in place of the alert of the application. */
+      /** Codes of the server that the page explains itself, in place of the toast of the application. */
       explainedCodes?: readonly ErrorCode[];
     };
     mutationMeta: {
-      /** Codes of the server that the page explains itself, in place of the alert of the application. */
+      /** Codes of the server that the page explains itself, in place of the toast of the application. */
       explainedCodes?: readonly ErrorCode[];
     };
   }
@@ -97,6 +97,10 @@ export function dataLayer(router: Router): Plugin {
           }),
         ],
         mutationOptions: {
+          /* What the user does next replaces the failure on the screen, which may be that of the same action. */
+          onMutate(): void {
+            useApiErrorStore(pinia).dismiss();
+          },
           async onError(error, _vars, { entry }): Promise<void> {
             if (!isExplainedByPage(error, entry?.meta ?? {})) {
               await handleApiError(error);

@@ -4,7 +4,7 @@ import { defineComponent, h, type Component } from "vue";
 import { useToasts, type AppToast } from "../../composables/shell/toasts";
 import { ACTION_TOAST_DURATION_MS } from "../../config/toasts";
 import { mountAppAt, useMockedApi } from "../support/api";
-import { clearToasts, toastDurations, untilToastOf } from "../support/toasts";
+import { announcerOf, clearToasts, pressToastAction, toastDurations, untilToastOf } from "../support/toasts";
 
 useMockedApi();
 
@@ -28,12 +28,34 @@ describe("useToasts", () => {
     expect(toastDurations()).toEqual([ACTION_TOAST_DURATION_MS]);
   });
 
+  test("tells a screen reader each toast, the same one again too", async () => {
+    const { wrapper } = await mountAppAt(toastProbe({ type: "success", title: "Title", description: "Description" }));
+    const announcer = announcerOf("polite");
+    await vi.waitFor(() => {
+      expect(announcer.textContent).toBe("Title Description");
+    });
+
+    wrapper.vm.$.appContext.app
+      .runWithContext(() => useToasts())
+      .showToast({
+        type: "success",
+        title: "Title",
+        description: "Description",
+      });
+
+    await vi.waitFor(() => {
+      expect([...announcer.children].map(({ textContent }) => textContent)).toEqual([
+        "Title Description",
+        "Title Description",
+      ]);
+    });
+  });
+
   test("runs the action that a toast offers", async () => {
     const run = vi.fn();
     await mountAppAt(toastProbe({ type: "info", title: "Title", action: { label: "Undo", run } }));
-    const toast = await untilToastOf("info");
 
-    [...toast.querySelectorAll("button")].find((button) => button.textContent.trim() === "Undo")?.click();
+    pressToastAction(await untilToastOf("info"), "Undo");
 
     expect(run).toHaveBeenCalledOnce();
   });

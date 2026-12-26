@@ -76,6 +76,12 @@
   const ROW_CLASS = "flex min-h-10 items-center gap-3";
   /** A heading of a part of the form, with the choice of how to fill it at its end, or below it when narrow. */
   const HEADER_CLASS = "flex flex-wrap items-center justify-between gap-x-4 gap-y-1";
+  /**
+   * An issue of the whole split, which a screen reader announces only if its element was there before its text.
+   *
+   * The empty element takes back the gap that comes before it.
+   */
+  const ISSUE_CLASS = "text-sm text-error empty:-mt-1";
   /** A radio group shown as a small row of buttons. */
   const COMPACT_TOGGLE_UI = { item: "px-2.5 py-1", legend: "sr-only" };
 
@@ -420,9 +426,6 @@
             </UFormField>
           </li>
         </ul>
-        <p v-if="payersIssue" class="text-sm text-error" aria-live="polite" data-test="payers-issue">
-          {{ payersIssue }}
-        </p>
       </template>
       <UFormField v-else name="payerId">
         <USelect
@@ -434,6 +437,7 @@
           data-test="payer"
         />
       </UFormField>
+      <p role="status" :class="ISSUE_CLASS" data-test="payers-issue">{{ state.severalPayers ? payersIssue : "" }}</p>
     </section>
 
     <section v-if="!reimbursement" aria-labelledby="paid-for-title" class="flex flex-col gap-1">
@@ -504,7 +508,7 @@
           </template>
         </li>
       </ul>
-      <p v-if="sharesIssue" class="text-sm text-error" aria-live="polite" data-test="shares-issue">{{ sharesIssue }}</p>
+      <p role="status" :class="ISSUE_CLASS" data-test="shares-issue">{{ sharesIssue }}</p>
     </section>
 
     <UFormField name="description" :label="t('expenseForm.fields.description')">

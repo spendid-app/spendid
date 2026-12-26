@@ -5,7 +5,6 @@ import { accountHeaders } from "../../api/account";
 import { succeeded } from "../../lib/requests";
 import { useLocalDatabase } from "../../plugins/localDatabase";
 import { ACCOUNT_DELETION_QUERY } from "../../router/names";
-import { useApiErrorStore } from "../../stores/apiErrors";
 import { useSession } from "../auth/session";
 import { useGroupSynchronizer } from "../groups/groupSynchronization";
 
@@ -24,7 +23,6 @@ interface AccountDeletion {
 
 /** Asks for the deletion of the signed-in account, which the server carries out after a delay. */
 export function useAccountDeletion(): AccountDeletion {
-  const errors = useApiErrorStore();
   const session = useSession();
   const database = useLocalDatabase();
   const synchronize = useGroupSynchronizer();
@@ -51,7 +49,6 @@ export function useAccountDeletion(): AccountDeletion {
 
   return {
     async request(): Promise<void> {
-      errors.dismiss();
       await succeeded(mutateAsync());
     },
     pending: isLoading,

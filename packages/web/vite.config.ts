@@ -6,7 +6,7 @@ import rootPackage from "../../package.json" with { type: "json" };
 import { API_BASE_PATH, AUTH_BASE_PATH, DEFAULT_DEV_API_URL } from "./src/config/api.ts";
 import { appIcons, uiIcons } from "./src/config/icons.ts";
 import { uiColorsPlugin } from "./src/build/uiColors.ts";
-import { uiAlert, uiButton, uiColors, uiMenu, uiTones } from "./src/config/theme.ts";
+import { uiAlert, uiButton, uiColors, uiMenu, uiToast, uiTones } from "./src/config/theme.ts";
 
 /** How long a test of the web client may last, in milliseconds: several waits in a row, on a loaded machine. */
 const TEST_TIMEOUT_MS = 20_000;
@@ -34,6 +34,7 @@ export default defineConfig(({ mode }) => {
           button: uiButton,
           dropdownMenu: uiMenu,
           contextMenu: uiMenu,
+          toast: uiToast,
         },
         // The application applies the color mode itself, without the inline style that VueUse adds by default.
         colorMode: false,

@@ -11,7 +11,6 @@ import { useRouter } from "vue-router";
 import { ApiError } from "../../api/errors";
 import { invalidateGroupList, useGroupList } from "../../queries/groups";
 import { groupSectionLocation } from "../../router/names";
-import { useApiErrorStore } from "../../stores/apiErrors";
 import { groupSyncKey } from "./localGroup";
 
 /** What the page of an invitation shows. */
@@ -45,7 +44,6 @@ function isInvalidLink(error: unknown): boolean {
 export function useGroupJoin(token: MaybeRefOrGetter<string>): GroupJoin {
   const router = useRouter();
   const cache = useQueryCache();
-  const errors = useApiErrorStore();
   const { groups, status: groupsStatus } = useGroupList();
   const { data, error, refetch } = useQuery(() => ({
     ...previewInvitationQuery({ path: { token: toValue(token) } }),
@@ -105,7 +103,6 @@ export function useGroupJoin(token: MaybeRefOrGetter<string>): GroupJoin {
 
   function join(choice: InvitationJoin): void {
     if (!isLoading.value) {
-      errors.dismiss();
       mutate({ path: { token: toValue(token) }, body: choice });
     }
   }

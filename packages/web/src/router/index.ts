@@ -25,20 +25,35 @@ const groupSectionRoutes: RouteRecordRaw[] = GROUP_SECTIONS.map((section): Route
 }));
 
 const routes: RouteRecordRaw[] = [
-  { path: "/sign-in", name: ROUTE_NAMES.signIn, component: SignInPage },
-  { path: "/sign-up", name: ROUTE_NAMES.signUp, component: SignUpPage },
-  { path: "/forgot-password", name: ROUTE_NAMES.forgotPassword, component: ForgotPasswordPage },
-  { path: "/reset-password", name: ROUTE_NAMES.resetPassword, component: ResetPasswordPage },
-  { path: "/confirm-email", name: ROUTE_NAMES.confirmEmail, component: ConfirmEmailPage },
+  { path: "/sign-in", name: ROUTE_NAMES.signIn, component: SignInPage, meta: { titleKey: "auth.signInTitle" } },
+  { path: "/sign-up", name: ROUTE_NAMES.signUp, component: SignUpPage, meta: { titleKey: "auth.signUpTitle" } },
+  {
+    path: "/forgot-password",
+    name: ROUTE_NAMES.forgotPassword,
+    component: ForgotPasswordPage,
+    meta: { titleKey: "auth.forgotPasswordTitle" },
+  },
+  {
+    path: "/reset-password",
+    name: ROUTE_NAMES.resetPassword,
+    component: ResetPasswordPage,
+    meta: { titleKey: "auth.resetPasswordTitle" },
+  },
+  {
+    path: "/confirm-email",
+    name: ROUTE_NAMES.confirmEmail,
+    component: ConfirmEmailPage,
+    meta: { titleKey: "auth.confirmEmailTitle" },
+  },
   {
     path: "/",
     component: AppShell,
     children: [
-      { path: "", name: ROUTE_NAMES.home, component: HomePage },
-      { path: "account", name: ROUTE_NAMES.account, component: AccountPage },
-      { path: JOIN_PATH, name: ROUTE_NAMES.joinWithLink, component: NoPage },
+      { path: "", name: ROUTE_NAMES.home, component: HomePage, meta: { titleKey: "home.title" } },
+      { path: "account", name: ROUTE_NAMES.account, component: AccountPage, meta: { titleKey: "account.title" } },
+      { path: JOIN_PATH, name: ROUTE_NAMES.joinWithLink, component: NoPage, meta: { titleKey: "joinLink.title" } },
       { path: JOIN_ROUTE_PATH, name: ROUTE_NAMES.join, component: JoinPage, props: true },
-      { path: "groups/new", name: ROUTE_NAMES.createGroup, component: NoPage },
+      { path: "groups/new", name: ROUTE_NAMES.createGroup, component: NoPage, meta: { titleKey: "groupForm.title" } },
       {
         path: "groups/:groupId",
         component: GroupLayout,
@@ -68,7 +83,7 @@ const routes: RouteRecordRaw[] = [
     ],
   },
   /* Outside the shell, whose requests would send a visitor without a session to sign in. */
-  { path: "/:path(.*)*", name: ROUTE_NAMES.notFound, component: NotFoundPage },
+  { path: "/:path(.*)*", name: ROUTE_NAMES.notFound, component: NotFoundPage, meta: { titleKey: "notFound.title" } },
 ];
 
 /**

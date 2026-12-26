@@ -14,6 +14,8 @@ declare module "vue-router" {
   interface RouteMeta {
     /** The section of a group that the route shows. */
     groupSection?: GroupSection;
+    /** Message key of the title of the page; without one, what the page shows names it (`usePageTitle`). */
+    titleKey?: string;
   }
 }
 

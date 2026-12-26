@@ -8,6 +8,7 @@ import {
   groupHeading,
   joinChoice,
   participantRow,
+  toast,
   visitGroup,
 } from "../support/screens";
 import { expect, participantId, prepareGroup, test } from "../support/test";
@@ -237,6 +238,6 @@ test.describe("on a server with low limits", () => {
     await joinChoice(page, text("join.someoneElse")).click();
     await field(page, text("join.name")).fill("Eve");
     await page.getByTestId("join").click();
-    await expect(page.getByRole("alert")).toContainText(text("errors.codes.limitReached"));
+    await expect(toast(page)).toContainText(text("errors.codes.limitReached"));
   });
 });
