@@ -18,7 +18,7 @@ A link that no longer works was replaced by the owner of the group: ask a member
 
 ## Manage the participants
 
-**Participants**, a section of the group beside the balance, lists its participants; on a phone it is in the **⋯** menu of the header. Above a phone, the participants button in the header of the group opens it too. A participant linked to an account shows the photo of that account, or colored initials without one, and the name of the account under its own. Both are read again each time the list opens; without a connection, the list shows the last ones read, or the initials of the participant. A badge marks the one whose account owns the group, and the archived participants, listed last. Your own participant is marked **(me)**.
+**Participants**, a section of the group beside the balance, lists its participants; on a phone it is in the **⋯** menu of the header. Above a phone, the participants button in the header of the group opens it too. A participant linked to an account shows the photo of that account, or colored initials without one, and the name of the account under its own. Both are read again each time the list opens; without a connection, the list shows the last ones read, or the initials of the participant. A participant without an account shows grey initials. A badge marks the one whose account owns the group, and the archived participants, listed last. Your own participant is marked **(me)**.
 
 - **Add participant**, below the list (**Add** where space is short), creates one. Two active participants cannot have the same name, whatever the case.
 - The pencil beside a name turns it into a field: press Enter to rename the participant in every expense that names it, or Escape to cancel.

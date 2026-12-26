@@ -1,5 +1,6 @@
 <script setup lang="ts">
   import type { DropdownMenuItem, FormSubmitEvent } from "@nuxt/ui";
+  import UAvatar from "@nuxt/ui/components/Avatar.vue";
   import UBadge from "@nuxt/ui/components/Badge.vue";
   import UButton from "@nuxt/ui/components/Button.vue";
   import UDropdownMenu from "@nuxt/ui/components/DropdownMenu.vue";
@@ -329,8 +330,8 @@
               :name="row.participant.name"
               :profile="profiles.get(row.userId)"
             />
-            <!-- Keeps the names in line with those of the participants linked to an account. -->
-            <span v-else class="size-8 shrink-0" aria-hidden="true" />
+            <!-- Grey initials, a color that no account takes. -->
+            <UAvatar v-else :alt="row.participant.name" aria-hidden="true" />
             <div class="flex min-w-0 flex-1 flex-col" data-test="participant-label">
               <ParticipantName :name="row.participant.name" :me="row.me" />
               <span v-if="row.userId !== null" class="truncate text-xs text-muted" data-test="participant-account">
