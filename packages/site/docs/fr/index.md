@@ -4,7 +4,7 @@ layout: home
 hero:
   name: spendid
   text: Partagez les dépenses de vos groupes
-  tagline: Une alternative à Tricount libre, open source et auto-hébergeable. spendid est en cours de développement et n'est pas encore publié.
+  tagline: Une alternative à Tricount libre, open source et auto-hébergeable.
   actions:
     - theme: brand
       text: Guide

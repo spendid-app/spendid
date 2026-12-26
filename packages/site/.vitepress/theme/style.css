@@ -19,3 +19,14 @@
   justify-content: center;
   margin: 1.5rem 0;
 }
+
+/* Height of the status banner, on two lines on a phone and on one above. */
+:root {
+  --vp-layout-top-height: 3.5rem;
+}
+
+@media (min-width: 640px) {
+  :root {
+    --vp-layout-top-height: 2.5rem;
+  }
+}

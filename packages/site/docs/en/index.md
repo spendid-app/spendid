@@ -4,7 +4,7 @@ layout: home
 hero:
   name: spendid
   text: Share expenses with your groups
-  tagline: A free, open-source and self-hostable alternative to Tricount. spendid is in development and not released yet.
+  tagline: A free, open-source and self-hostable alternative to Tricount.
   actions:
     - theme: brand
       text: Guide

@@ -1,7 +1,8 @@
 import { useData, type EnhanceAppContext, type Theme } from "vitepress";
 import DefaultTheme from "vitepress/theme";
 import type { MermaidToolbarOptions, ToolbarTextOverrides } from "vitepress-mermaid-renderer";
-import { defineAsyncComponent, watch } from "vue";
+import { defineAsyncComponent, h, watch, type VNode } from "vue";
+import StatusBanner from "./StatusBanner.vue";
 import "./style.css";
 
 const FRENCH_TOOLBAR_TEXT: ToolbarTextOverrides = {
@@ -73,7 +74,12 @@ function enhanceApp({ app }: EnhanceAppContext): void {
   );
 }
 
-/** Default VitePress theme, with interactive Mermaid diagrams that follow the page's language and color theme. */
-const theme: Theme = { extends: DefaultTheme, setup, enhanceApp };
+/** Layout of the default theme, with the status of the project above every page. */
+function layout(): VNode {
+  return h(DefaultTheme.Layout, null, { "layout-top": () => h(StatusBanner) });
+}
+
+/** Default VitePress theme, with a status banner and Mermaid diagrams that follow the language and the color theme. */
+const theme: Theme = { extends: DefaultTheme, Layout: layout, setup, enhanceApp };
 
 export default theme;
