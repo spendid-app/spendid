@@ -2,7 +2,7 @@
 
 ### Environment variables
 
-A variable is read in a single module (`utils/vars.ts`), validated by zod at startup (the server refuses to start with a clear message, for example for a limit above its maximum) and listed in `docker/complete.env`; the mandatory ones also in `docker/minimal.env`. An empty value counts as unset. `SECRET_KEY`, `SECRET_KEY_PREVIOUS`, `DATABASE_URL` (which carries the database password) and `SMTP_URL` can instead be given as `<name>_FILE`, the path of a file whose content is the value (Docker secrets); setting both a variable and its `_FILE` is refused.
+A variable is read in a single module (`utils/vars.ts`), validated by zod at startup (the server refuses to start with a clear message, for example for a limit above its maximum) and listed in `docker/complete.env` (except `DATABASE_URL`, which `compose.yaml` sets); the mandatory ones also in `docker/minimal.env`. An empty value counts as unset. `SECRET_KEY`, `SECRET_KEY_PREVIOUS`, `DATABASE_URL` (which carries the database password) and `SMTP_URL` can instead be given as `<name>_FILE`, the path of a file whose content is the value (Docker secrets); setting both a variable and its `_FILE` is refused.
 
 | Variable                                     | Required    | Role                                                                                                                                              |
 | -------------------------------------------- | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
