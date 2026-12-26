@@ -37,4 +37,4 @@ SPENDID_TAG=0.1.0-distroless
 SPENDID_BACKUP_TAG=0.1.0
 ```
 
-The [backup and restore](./backup) commands that run `sh`, and the backup service with SQLite, need the default image, which `SPENDID_BACKUP_TAG` gives to that service.
+`SPENDID_BACKUP_TAG` is for the [backup service](./backup#back-up-every-day), which needs the default image with SQLite.

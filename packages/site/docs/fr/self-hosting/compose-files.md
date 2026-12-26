@@ -37,4 +37,4 @@ SPENDID_TAG=0.1.0-distroless
 SPENDID_BACKUP_TAG=0.1.0
 ```
 
-Les commandes de [sauvegarde et restauration](./backup) qui lancent `sh`, ainsi que le service de sauvegarde avec SQLite, demandent l'image par défaut, que `SPENDID_BACKUP_TAG` donne à ce service.
+`SPENDID_BACKUP_TAG` sert au [service de sauvegarde](./backup#sauvegarder-chaque-jour), qui demande l'image par défaut avec SQLite.
