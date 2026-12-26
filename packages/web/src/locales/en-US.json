@@ -215,7 +215,7 @@
       "expensesPerGroup": "Expenses per group",
       "categoriesPerGroup": "Categories per group",
       "photosPerExpense": "Photos per expense",
-      "photoSize": "Size of a photo",
+      "photoSize": "Size of an expense photo",
       "mebibytes": "{size} MiB"
     },
     "errors": {
