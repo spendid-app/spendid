@@ -41,12 +41,12 @@ Générez une clé avec `openssl rand -hex 32`, ou avec un gestionnaire de mots 
 
 ## Serveur
 
-| Variable             | Défaut  | Min | Max     | Rôle                                                                                                                                                                 |
-| -------------------- | ------- | --- | ------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `PORT`               | `3000`  | `1` | `65535` | Port d'écoute du serveur                                                                                                                                             |
-| `WEB_URLS`           | vide    |     |         | Origines supplémentaires autorisées, URL `http(s)://` séparées par des virgules. Sans elle, seule `BASE_URL` est autorisée                                           |
-| `TRUST_PROXY`        | `false` |     |         | `true` lit l'IP réelle d'un client dans la dernière adresse de `X-Forwarded-For` ; à activer seulement [derrière un reverse proxy](./reverse-proxy#preparer-spendid) |
-| `MIN_CLIENT_VERSION` | aucune  |     |         | Plus ancienne version acceptée de l'application mobile, au format `major.minor.patch` (par exemple `1.4.0`). Sans elle, toutes sont acceptées                        |
+| Variable             | Défaut  | Min | Max     | Rôle                                                                                                                                                                             |
+| -------------------- | ------- | --- | ------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `PORT`               | `3000`  | `1` | `65535` | Port d'écoute du serveur. Ne la définissez pas avec les fichiers Compose, dont les `ports` attendent 3000 : pour servir un autre port, changez leur partie gauche, et `BASE_URL` |
+| `WEB_URLS`           | vide    |     |         | Origines supplémentaires autorisées, URL `http(s)://` séparées par des virgules. Sans elle, seule `BASE_URL` est autorisée                                                       |
+| `TRUST_PROXY`        | `false` |     |         | `true` lit l'IP réelle d'un client dans la dernière adresse de `X-Forwarded-For` ; à activer seulement [derrière un reverse proxy](./reverse-proxy#preparer-spendid)             |
+| `MIN_CLIENT_VERSION` | aucune  |     |         | Plus ancienne version acceptée de l'application mobile, au format `major.minor.patch` (par exemple `1.4.0`). Sans elle, toutes sont acceptées                                    |
 
 Le serveur répond au [CORS](https://fetch.spec.whatwg.org/#http-cors-protocol) pour l'origine de `BASE_URL` et celles de `WEB_URLS`, avec les identifiants : un client web servi depuis l'une d'elles peut appeler l'API depuis un navigateur, et toute autre origine ne reçoit aucun en-tête CORS. Le cookie de session ne circule qu'entre un client et une instance du même site (même schéma et même domaine enregistrable, comme `app.example.com` et `spendid.example.com`) ; un client d'un autre site se connecte avec le jeton porteur à la place.
 

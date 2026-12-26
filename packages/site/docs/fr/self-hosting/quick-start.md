@@ -61,8 +61,9 @@ Le premier démarrage télécharge l'image. La commande se termine quand le serv
 
 Ouvrez votre adresse dans un navigateur, `http://localhost:3000` par défaut, et choisissez **No account yet? Sign up**. Votre instance fonctionne : le [guide](../guide/) explique comment créer un premier groupe.
 
-::: details La page ne s'ouvre pas, ou refuse l'inscription {.help}
+::: details Le port est pris, la page ne s'ouvre pas, ou l'inscription est refusée {.help}
 
+- Si l'étape 4 dit que le port 3000 est déjà attribué ou utilisé, changez la partie gauche de `ports` dans `compose.yaml`, par exemple `"3001:3000"`, donnez le même port à `BASE_URL`, et utilisez-le dans les commandes de ces pages. Relancez ensuite l'étape 4.
 - Vérifiez que le serveur répond, sur sa propre machine :
 
   ```sh

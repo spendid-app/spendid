@@ -61,8 +61,9 @@ The first start downloads the image. The command ends once the server is ready.
 
 Open your address in a browser, `http://localhost:3000` by default, and choose **No account yet? Sign up**. Your instance works: the [guide](../guide/) explains how to create a first group.
 
-::: details The page does not open, or refuses the sign-up {.help}
+::: details The port is taken, the page does not open, or the sign-up is refused {.help}
 
+- If step 4 says that port 3000 is already allocated or in use, change the left part of `ports` in `compose.yaml`, such as `"3001:3000"`, give `BASE_URL` the same port, and use it in the commands of these pages. Then run step 4 again.
 - Check that the server answers, on its own machine:
 
   ```sh
