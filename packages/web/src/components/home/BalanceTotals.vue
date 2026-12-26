@@ -30,8 +30,8 @@
     currency: string;
     sides: CardSide[];
     net: string;
-    /** Share of the bar, in percent, that what I am owed takes; `undefined` when both sides are zero. */
-    owedShare: number | undefined;
+    /** Share of the bar, in percent, that what I am owed takes. */
+    owedShare: number;
   }
 
   /** What the template of a card is given, wherever it is drawn. */
@@ -58,10 +58,14 @@
   const headingId = useId();
   const layout = useLayout();
 
-  function owedShareOf(owed: bigint, owe: bigint): number | undefined {
-    const total = owed - owe;
+  /** Whether a currency has an amount to show: one where every group is settled only has zeros. */
+  function hasAmount({ owedCount, oweCount }: CurrencyTotals): boolean {
+    return owedCount > 0 || oweCount > 0;
+  }
 
-    return total === 0n ? undefined : Number((owed * SHARE_SCALE) / total) / 100;
+  /** One side at least is not zero. */
+  function owedShareOf(owed: bigint, owe: bigint): number {
+    return Number((owed * SHARE_SCALE) / (owed - owe)) / 100;
   }
 
   function sidesOf({ currency, owedMinor, oweMinor, owedCount, oweCount }: CurrencyTotals): CardSide[] {
@@ -84,17 +88,19 @@
   }
 
   const cards = computed<CurrencyCard[]>(() =>
-    totalsByCurrency(groups).map((totals) => {
-      const owed = BigInt(totals.owedMinor);
-      const owe = BigInt(totals.oweMinor);
+    totalsByCurrency(groups)
+      .filter(hasAmount)
+      .map((totals) => {
+        const owed = BigInt(totals.owedMinor);
+        const owe = BigInt(totals.oweMinor);
 
-      return {
-        currency: totals.currency,
-        sides: sidesOf(totals),
-        net: formatSignedMinor((owed + owe).toString(), totals.currency, locale.value),
-        owedShare: owedShareOf(owed, owe),
-      };
-    }),
+        return {
+          currency: totals.currency,
+          sides: sidesOf(totals),
+          net: formatSignedMinor((owed + owe).toString(), totals.currency, locale.value),
+          owedShare: owedShareOf(owed, owe),
+        };
+      }),
   );
 
   /** Whether the list shows exactly the groups that make up a side. */
@@ -136,20 +142,13 @@
       <svg class="my-2 h-2 w-full overflow-hidden rounded-full" aria-hidden="true" data-test="totals-bar">
         <rect width="100%" height="100%" fill="currentColor" fill-opacity="0.12" class="text-muted" />
         <rect
-          v-if="card.owedShare !== undefined"
           :x="`${card.owedShare}%`"
           :width="`${100 - card.owedShare}%`"
           height="100%"
           fill="currentColor"
           class="text-owe-fill"
         />
-        <rect
-          v-if="card.owedShare !== undefined"
-          :width="`${card.owedShare}%`"
-          height="100%"
-          fill="currentColor"
-          class="text-owed-fill"
-        />
+        <rect :width="`${card.owedShare}%`" height="100%" fill="currentColor" class="text-owed-fill" />
       </svg>
       <div class="@container -mx-2 flex justify-between gap-1">
         <UTooltip
@@ -201,7 +200,7 @@
   >
     <ReuseCard :card="item" />
   </UCarousel>
-  <div v-else class="grid grid-cols-[repeat(auto-fill,minmax(min(100%,19rem),1fr))] gap-3">
+  <div v-else-if="cards.length > 0" class="grid grid-cols-[repeat(auto-fill,minmax(min(100%,19rem),1fr))] gap-3">
     <ReuseCard v-for="card in cards" :key="card.currency" :card="card" />
   </div>
 </template>

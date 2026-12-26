@@ -127,6 +127,15 @@ describe("overview", () => {
     expect(totalsOf(wrapper, "USD")).toEqual(["$0.00", "-$45.00", "Net -$45.00"]);
   });
 
+  test("shows no totals for a currency where every group is settled", async () => {
+    const settled = listItem({ ...ITALY, id: "01900000-0000-7000-8000-000000000006", title: "Settled" }, "0");
+    useGroups([settled, NEW_YORK_ITEM]);
+    const wrapper = await mountOverview();
+
+    const currencies = wrapper.findAll("main section h2").map((heading) => heading.text());
+    expect(currencies).toEqual(["USD"]);
+  });
+
   test("shows my balance in each group on a phone", async () => {
     useGroups([ITALY_ITEM, FLATSHARE_ITEM]);
     const wrapper = await mountOverview(WIDTHS.phone);
