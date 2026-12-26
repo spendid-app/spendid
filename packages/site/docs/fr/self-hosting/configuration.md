@@ -13,11 +13,11 @@ Les valeurs sont lues et vérifiées une seule fois, au démarrage. Si l'une man
 
 ## Variables obligatoires
 
-| Variable       | Format                                                                               | Rôle                                                                                       |
-| -------------- | ------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------ |
-| `DATABASE_URL` | `postgres://user:password@host:5432/nom`, `postgresql://…` ou `sqlite:///data/db.db` | La base de données, voir [Base de données](#base-de-donnees). Peut être donnée par fichier |
-| `BASE_URL`     | URL `http://…` ou `https://…`                                                        | URL publique de l'instance, telle que les navigateurs et l'app l'atteignent                |
-| `SECRET_KEY`   | texte d'au moins 32 octets                                                           | Signatures et chiffrement des moyens de paiement. Peut être donnée par fichier             |
+| Variable       | Format                                                                                | Rôle                                                                                       |
+| -------------- | ------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
+| `DATABASE_URL` | `postgres://user:password@host:5432/name`, `postgresql://…` ou `sqlite:///data/db.db` | La base de données, voir [Base de données](#base-de-donnees). Peut être donnée par fichier |
+| `BASE_URL`     | URL `http://…` ou `https://…`                                                         | URL publique de l'instance, telle que les navigateurs et l'application l'atteignent        |
+| `SECRET_KEY`   | texte d'au moins 32 octets                                                            | Signatures et chiffrement des moyens de paiement. Peut être donnée par fichier             |
 
 `BASE_URL` doit être l'adresse que les navigateurs ouvrent, et son protocole décide du cookie de session : `Secure` avec `https://`, sans `Secure` avec `http://`, réservé à un réseau privé. Voir [accès réseau](./network-access).
 
@@ -37,7 +37,7 @@ Générez une clé avec `openssl rand -base64 48`. Conservez-la à part de vos s
 | `SMTP_URL`  | aucune | `smtp://user:password@host:587` ou `smtps://…`     | Serveur SMTP. Peut être donnée par fichier |
 | `SMTP_FROM` | aucune | une adresse, comme `spendid <noreply@example.com>` | Expéditeur des e-mails                     |
 
-À définir ensemble ou pas du tout. Sans elles, aucun e-mail n'est envoyé : les adresses ne sont pas vérifiées et un mot de passe oublié est réinitialisé par l'administrateur avec [la commande de réinitialisation](./maintenance#reinitialiser-un-mot-de-passe-oublie). Avec elles, un nouveau compte confirme son adresse par le lien d'un e-mail avant de pouvoir se connecter (le lien est valable une heure, et l'app web en renvoie un autre à la demande), et un mot de passe oublié se réinitialise par un lien envoyé par e-mail, ce qui déconnecte tous les appareils du compte. L'app web ne signale jamais qu'un e-mail n'a pas pu partir, car cela révélerait quelles adresses ont un compte : si rien n'arrive, cherchez `An e-mail could not be sent.` dans les journaux du serveur. L'app web affiche toujours « Mot de passe oublié ? » ; sans elles, sa page invite l'utilisateur à s'adresser à l'administrateur.
+À définir ensemble ou pas du tout. Sans elles, aucun e-mail n'est envoyé : les adresses ne sont pas vérifiées et un mot de passe oublié est réinitialisé par l'administrateur avec [la commande de réinitialisation](./maintenance#reinitialiser-un-mot-de-passe-oublie). Avec elles, un nouveau compte confirme son adresse par le lien d'un e-mail avant de pouvoir se connecter (le lien est valable une heure, et l'application web en renvoie un autre à la demande), et un mot de passe oublié se réinitialise par un lien envoyé par e-mail, ce qui déconnecte tous les appareils du compte. L'application web ne signale jamais qu'un e-mail n'a pas pu partir, car cela révélerait quelles adresses ont un compte : si rien n'arrive, cherchez `An e-mail could not be sent.` dans les journaux du serveur. L'application web affiche toujours « Mot de passe oublié ? » ; sans elles, sa page invite l'utilisateur à s'adresser à l'administrateur.
 
 ## Serveur
 
@@ -46,7 +46,7 @@ Générez une clé avec `openssl rand -base64 48`. Conservez-la à part de vos s
 | `PORT`               | `3000`  | `1` | `65535` | Port d'écoute du serveur                                                                                                                                             |
 | `WEB_URLS`           | vide    |     |         | Origines supplémentaires autorisées, URL `http(s)://` séparées par des virgules. Sans elle, seule `BASE_URL` est autorisée                                           |
 | `TRUST_PROXY`        | `false` |     |         | `true` lit l'IP réelle d'un client dans la dernière adresse de `X-Forwarded-For` ; à activer seulement [derrière un reverse proxy](./reverse-proxy#preparer-spendid) |
-| `MIN_CLIENT_VERSION` | aucune  |     |         | Plus ancienne version acceptée de l'app mobile, au format `major.minor.patch` (par exemple `1.4.0`). Sans elle, toutes sont acceptées                                |
+| `MIN_CLIENT_VERSION` | aucune  |     |         | Plus ancienne version acceptée de l'application mobile, au format `major.minor.patch` (par exemple `1.4.0`). Sans elle, toutes sont acceptées                        |
 
 Le serveur répond au [CORS](https://fetch.spec.whatwg.org/#http-cors-protocol) pour l'origine de `BASE_URL` et celles de `WEB_URLS`, avec les identifiants : un client web servi depuis l'une d'elles peut appeler l'API depuis un navigateur, et toute autre origine ne reçoit aucun en-tête CORS. Le cookie de session ne circule qu'entre un client et une instance du même site (même schéma et même domaine enregistrable, comme `app.example.com` et `spendid.example.com`) ; un client d'un autre site se connecte avec le jeton porteur à la place.
 
@@ -54,7 +54,7 @@ Une écriture (toute méthode sauf `GET`, `HEAD` et `OPTIONS`) dont l'`Origin` n
 
 `BETTER_AUTH_TELEMETRY`, lue par la bibliothèque d'authentification, doit rester absente ou valoir `false` : le serveur refuse de démarrer quand elle active la télémétrie.
 
-L'app envoie sa plateforme et sa version dans l'en-tête `x-spendid-client` (`android/1.4.0`). En dessous de `MIN_CLIENT_VERSION`, les routes de synchronisation répondent 426 `client_too_old` et l'app affiche « mise à jour requise » sans perdre ses modifications en attente. Une requête sans l'en-tête (web, scripts) est acceptée ; un en-tête mal formé est refusé avec un 400. La route publique `GET /v1/server` sert `MIN_CLIENT_VERSION`, avec la version, le mode d'inscription et les limites du serveur, à tout client, même trop ancien.
+L'application envoie sa plateforme et sa version dans l'en-tête `x-spendid-client` (`android/1.4.0`). En dessous de `MIN_CLIENT_VERSION`, les routes de synchronisation répondent 426 `client_too_old` et l'application affiche « mise à jour requise » sans perdre ses modifications en attente. Une requête sans l'en-tête (web, scripts) est acceptée ; un en-tête mal formé est refusé avec un 400. La route publique `GET /v1/server` sert `MIN_CLIENT_VERSION`, avec la version, le mode d'inscription et les limites du serveur, à tout client, même trop ancien.
 
 ### Limites de débit
 
@@ -65,7 +65,7 @@ Les routes qui coûtent davantage au serveur sont limitées de la même façon, 
 | Arrivées par un lien d'invitation                                               | 5 par minute      | 20 par minute      |
 | Imports d'un groupe                                                             | 10 par heure      | 30 par heure       |
 | Exports : exports JSON et CSV d'un groupe, export d'un compte, comptés ensemble | 30 par heure      | 100 par heure      |
-| Envois d'images : photos de justificatifs et photo de profil, comptés ensemble  | 50 par 10 minutes | 150 par 10 minutes |
+| Envois d'images : photos de reçus et photo de profil, comptés ensemble          | 50 par 10 minutes | 150 par 10 minutes |
 
 Un export lit son groupe en courtes transactions de 200 dépenses, tel que le groupe était au début de l'export : sur SQLite, le serveur répond aux autres requêtes entre deux d'entre elles. Une écriture dans le groupe pendant l'export le fait recommencer ; après trois recommencements, l'export lit le groupe en une seule transaction, pendant laquelle un serveur SQLite ne répond à rien d'autre.
 
@@ -88,7 +88,7 @@ Avec SQLite, le chemin suit la forme d'une URL de fichier : `sqlite:///data/spen
 
 :::
 
-Un chemin relatif (`sqlite:spendid.db`), un chemin qui se termine par `/` et, sous Linux et macOS, un hôte autre que `localhost` sont refusés : le serveur s'arrête et nomme `DATABASE_URL`, sans sa valeur. Il s'arrête aussi lorsque le fichier ne peut être ni créé ni ouvert. Écrivez une espace `%20`.
+Un chemin relatif (`sqlite:spendid.db`), un chemin qui se termine par `/` et, sous Linux et macOS, un hôte autre que `localhost` sont refusés : le serveur s'arrête et nomme `DATABASE_URL`, sans sa valeur. Il s'arrête aussi lorsque le fichier ne peut être ni créé ni ouvert. Écrivez `%20` pour une espace.
 
 Le serveur crée lui-même ses tables : à chaque démarrage, avant d'accepter des requêtes, il applique les migrations qui manquent à la base, si bien qu'une base vide comme une mise à jour ne demandent aucune étape. Quand une migration échoue, aucune n'est gardée et le serveur s'arrête avec une erreur ; il refuse aussi de démarrer quand une migration déjà appliquée a été modifiée. Avec PostgreSQL, deux serveurs démarrés en même temps s'attendent et appliquent chaque migration une seule fois.
 
@@ -106,7 +106,7 @@ Le serveur crée lui-même ses tables : à chaque démarrage, avant d'accepter d
 
 Chaque appareil d'un compte garde un flux d'événements, qui le prévient quand un groupe change. Ouvrir un flux de plus que `EVENT_STREAMS_PER_ACCOUNT` ferme le plus ancien, dont l'appareil attend une minute avant de se reconnecter.
 
-Le serveur réencode chaque image envoyée, photo de justificatif ou photo de profil, avant de la stocker, et décoder la plus grande image acceptée prend plus d'une centaine de Mio. Il réencode au plus `IMAGE_ENCODES` images à la fois, et les autres envois attendent leur tour : abaissez-la à 1 sur un serveur qui a peu de mémoire, augmentez-la sur un serveur qui a de la mémoire et des cœurs en réserve.
+Le serveur réencode chaque image envoyée, photo de reçu ou photo de profil, avant de la stocker, et décoder la plus grande image acceptée prend plus d'une centaine de Mio. Il réencode au plus `IMAGE_ENCODES` images à la fois, et les autres envois attendent leur tour : abaissez-la à 1 sur un serveur qui a peu de mémoire, augmentez-la sur un serveur qui a de la mémoire et des cœurs en réserve.
 
 Les fichiers Compose fixent `STORAGE_DIR` à `/data/media` pour le serveur et le service de sauvegarde : une valeur dans `minimal.env` ou `complete.env` n'y a donc aucun effet. Pour garder les photos ailleurs, montez un volume sur `/data/media` dans les deux services `spendid` et `backup`, accessible en écriture à l'utilisateur `65532`. Avec l'image et votre propre configuration, gardez `STORAGE_DIR` sous `/data`, le volume : un dossier ailleurs est perdu quand le conteneur est recréé.
 
@@ -122,7 +122,7 @@ L'import d'un groupe accepte tout export que le serveur écrit dans ces limites,
 | ----------- | ------ | ----------------------------------------------------- | ---------------------------------- |
 | `LOG_LEVEL` | `info` | `trace`, `debug`, `info`, `warning`, `error`, `fatal` | Niveau le plus bas écrit en sortie |
 
-Les journaux vont sur la sortie standard, sans donnée personnelle ni montant. Avec `NODE_ENV=production`, comme dans l’image Docker, ce sont des lignes JSON, un objet par ligne. Sinon, comme avec `bun run dev`, c’est du texte coloré, une ligne par événement avec ses champs sous la forme `nom=valeur`. Le niveau `debug` ajoute les étapes du serveur : configuration lue, base ouverte, migrations, une ligne par requête (méthode, motif de la route, statut et durée, jamais le chemin, la requête ni le corps) et les étapes de l’arrêt. Les valeurs des champs susceptibles de porter un secret (mots de passe, jetons, cookies, moyens de paiement, adresses e-mail, numéros de téléphone, URL de base de données et SMTP) sont remplacées par `[masked]`, à toute profondeur. Il en va de même pour les champs `detail`, `where`, `internalQuery` et `hint` d’une erreur journalisée, où la base de données cite des valeurs de lignes.
+Les journaux vont sur la sortie standard, sans donnée personnelle ni montant. Avec `NODE_ENV=production`, comme dans l'image Docker, ce sont des lignes JSON, un objet par ligne. Sinon, comme avec `bun run dev`, c'est du texte coloré, une ligne par événement avec ses champs sous la forme `name=value`. Le niveau `debug` ajoute les étapes du serveur : configuration lue, base ouverte, migrations, une ligne par requête (méthode, motif de la route, statut et durée, jamais le chemin, la requête ni le corps) et les étapes de l'arrêt. Les valeurs des champs susceptibles de porter un secret (mots de passe, jetons, cookies, moyens de paiement, adresses e-mail, numéros de téléphone, URL de base de données et SMTP) sont remplacées par `[masked]`, à toute profondeur. Il en va de même pour les champs `detail`, `where`, `internalQuery` et `hint` d'une erreur journalisée, où la base de données cite des valeurs de lignes.
 
 ## Notifications push
 
