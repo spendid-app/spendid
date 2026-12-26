@@ -86,15 +86,18 @@ export function useNoticeToasts(): void {
     };
   }
 
-  /** One toast for the refusals of each group. */
+  /** One toast for the refusals of each group, which its oldest one stands for. */
   function refusalToasts(refusals: readonly ShownNotice<RefusalNotice>[]): NoticeToast[] {
-    const groupIds = new Set(refusals.map(({ notice }) => notice.groupId));
+    const oldestOfGroups = refusals.filter(
+      ({ notice }, index) => refusals.findIndex((other) => other.notice.groupId === notice.groupId) === index,
+    );
 
-    return [...groupIds].flatMap((groupId) => {
-      const ofGroup = refusals.filter(({ notice }) => notice.groupId === groupId);
-
-      return ofGroup.slice(0, 1).map((oldest) => refusalToast(oldest, ofGroup));
-    });
+    return oldestOfGroups.map((oldest) =>
+      refusalToast(
+        oldest,
+        refusals.filter(({ notice }) => notice.groupId === oldest.notice.groupId),
+      ),
+    );
   }
 
   const toasts = computed((): NoticeToast[] => {
