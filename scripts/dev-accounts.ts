@@ -24,12 +24,8 @@ export type SeedRequest = {
   readonly count: number;
 };
 
-/**
- * What a sign-up did.
- *
- * A server that sends e-mails answers the same for a new and a known address, which it asks to confirm.
- */
-export type SeedOutcome = "created" | "already there" | "to confirm by e-mail";
+/** What a sign-up did. */
+export type SeedOutcome = "created" | "already there";
 
 /** Waits before a sign-up is sent again. */
 export type Wait = (milliseconds: number) => Promise<void>;
@@ -102,7 +98,7 @@ function parseJson(text: string): unknown {
  * @param account - Account to create.
  * @param wait - Waits before the sign-up is sent again.
  * @returns What the sign-up did.
- * @throws {Error} The server refused the account.
+ * @throws {Error} The server refused the account, or sends e-mails and waits for its address to be confirmed.
  */
 export async function seedAccount(server: URL, account: DevAccount, wait: Wait = Bun.sleep): Promise<SeedOutcome> {
   const response = await sendSignUp(server, account);
@@ -120,9 +116,13 @@ export async function seedAccount(server: URL, account: DevAccount, wait: Wait =
     return "already there";
   }
 
-  if (!response.ok || !isJsonObject(body)) {
+  if (response.ok && isJsonObject(body) && body["token"] === null) {
+    throw new Error("This server sends e-mails: use one without SMTP.");
+  }
+
+  if (!response.ok || !isJsonObject(body) || typeof body["token"] !== "string") {
     throw new Error(`The sign-up of ${account.email} answered ${response.status}: ${text}`);
   }
 
-  return typeof body["token"] === "string" ? "created" : "to confirm by e-mail";
+  return "created";
 }

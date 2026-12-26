@@ -90,10 +90,11 @@ describe("seedAccount", () => {
     expect(await seedAccount(server.url, devAccount(1))).toBe("already there");
   });
 
-  test("tells that a server that sends e-mails waits for a confirmation", async () => {
+  test("fails on a server that sends e-mails, whose accounts could not sign in", async () => {
     const server = startSignUpServer(Response.json({ token: null, user: {} }));
+    const failure = await seedAccount(server.url, devAccount(1)).catch((error: unknown) => error);
 
-    expect(await seedAccount(server.url, devAccount(1))).toBe("to confirm by e-mail");
+    expect(String(failure)).toContain("This server sends e-mails: use one without SMTP.");
   });
 
   test("waits as long as the server asks, then sends the sign-up again", async () => {
