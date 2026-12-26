@@ -54,6 +54,9 @@ export const GROUP_REQUESTS = "**/v1/groups/*/**";
 /** Requests that send the changes of a group. */
 export const MUTATION_REQUESTS = "**/v1/groups/*/mutations";
 
+/** Request that ends the session. */
+export const SIGN_OUT_REQUEST = "**/auth/sign-out";
+
 /** Requests that read an invitation or accept it. */
 export const INVITATION_REQUESTS = "**/v1/invitations/**";
 

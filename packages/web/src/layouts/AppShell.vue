@@ -8,6 +8,7 @@
   import JoinLinkModal from "../components/join/JoinLinkModal.vue";
   import AppSidebar from "../components/shell/AppSidebar.vue";
   import PhoneTopBar from "../components/shell/PhoneTopBar.vue";
+  import SigningOutModal from "../components/shell/SigningOutModal.vue";
   import { useAccountFollowing } from "../composables/auth/accountFollowing";
   import { useNoticeToasts } from "../composables/groups/noticeToasts";
   import { useOutboxSending } from "../composables/groups/outboxSending";
@@ -16,11 +17,13 @@
   import { provideScrollArea } from "../composables/shell/scrollArea";
   import { ROUTE_NAMES } from "../router/names";
   import { useSidebarStore } from "../stores/sidebar";
+  import { useSignOutStore } from "../stores/signOut";
 
   const { t } = useI18n();
   const layout = useLayout();
   const { open: openModal, page, close: closeModal } = useRouteModal(layout);
   const sidebar = useSidebarStore();
+  const signOut = useSignOutStore();
   const main = useTemplateRef("main");
   /* The pages that scroll in this area hold no long list: none observes the size of their content. */
   provideScrollArea("page", { area: main, content: main });
@@ -30,7 +33,7 @@
   useOutboxSending();
   useNoticeToasts();
 
-  /* The item of the account menu that opens the modal is gone once it closes: its button takes the focus back. */
+  /* The item of the account menu that opened a modal is gone once it closes: its button takes the focus back. */
   function focusAccountMenu(event: Event): void {
     event.preventDefault();
     document.querySelector<HTMLElement>("[data-account-menu]")?.focus();
@@ -77,5 +80,6 @@
       @close="closeModal"
     />
     <JoinLinkModal :open="openModal === ROUTE_NAMES.joinWithLink" @close="closeModal" />
+    <SigningOutModal :open="signOut.pending" @close-auto-focus="focusAccountMenu" />
   </div>
 </template>

@@ -1,7 +1,13 @@
 import type { Page } from "playwright/test";
 import { expectAccessible, expectReadable } from "../support/accessibility";
 import { registerUnconfirmed, signOut } from "../support/auth-screens";
-import { GROUP_REQUESTS, INVITATION_REQUESTS, MUTATION_REQUESTS, UNKNOWN_ID } from "../support/config";
+import {
+  GROUP_REQUESTS,
+  INVITATION_REQUESTS,
+  MUTATION_REQUESTS,
+  SIGN_OUT_REQUEST,
+  UNKNOWN_ID,
+} from "../support/config";
 import {
   dialog,
   expenseRow,
@@ -221,6 +227,18 @@ const MEMBER_SCREENS: readonly Screen<Content>[] = [
       await visitGroup(page, UNKNOWN_ID);
       await expect(stateHeading(page, text("states.errorTitle"))).toBeVisible();
       await page.unroute(GROUP_REQUESTS);
+    },
+  },
+  {
+    // Before the screen that leaves an expense to send: the sign-out would ask about it.
+    name: "a sign-out that the server does not answer",
+    open: async (page) => {
+      // The next screen leaves the page before the request reaches the server: the session goes on.
+      await page.route(SIGN_OUT_REQUEST, () => undefined);
+      await page.goto("/");
+      await signOut(page);
+      await expect(dialog(page)).toContainText(text("signOut.pending"));
+      await expect(dialog(page)).toHaveCSS("opacity", "1");
     },
   },
   {

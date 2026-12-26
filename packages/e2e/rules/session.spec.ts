@@ -1,6 +1,6 @@
 import type { Locator, Page } from "playwright/test";
 import { signOut, submitSignIn } from "../support/auth-screens";
-import { MUTATION_REQUESTS } from "../support/config";
+import { MUTATION_REQUESTS, SIGN_OUT_REQUEST } from "../support/config";
 import { expireSessions } from "../support/database";
 import {
   confirm,
@@ -212,6 +212,32 @@ test("signing out asks first when an expense was never sent, and keeps it until 
   await expect(page).toHaveURL(/\/$/u);
   await visitGroup(page, group.id);
   await expect(page.getByText(text("expenses.emptyTitle"))).toBeVisible();
+});
+
+test("a page that signs out stays out of reach until a slow server answers", async ({ alice }) => {
+  const { page, account } = alice;
+  const answered = Promise.withResolvers<void>();
+  const group = await prepareGroup(alice, { title: "Lisbon" });
+
+  await page.route(SIGN_OUT_REQUEST, async (route) => {
+    await answered.promise;
+    await route.continue();
+  });
+  await visitGroup(page, group.id);
+  await page.goto("/");
+  await signOut(page);
+
+  const waiting = page.getByRole("dialog", { name: text("signOut.pending") });
+
+  await expect(waiting).toHaveCSS("opacity", "1");
+  await page.keyboard.press("Escape");
+  await page.mouse.click(5, 5);
+  await expect(waiting).toBeVisible();
+  await expect(page).toHaveURL(/\/$/u);
+  answered.resolve();
+  await expect(page).toHaveURL(/\/sign-in$/u);
+  await submitSignIn(page, account);
+  await expect(page.getByRole("main").getByRole("link", { name: "Lisbon" })).toBeVisible();
 });
 
 test("the next account of the same browser sees nothing of the previous one", async ({ alice, newPerson }) => {

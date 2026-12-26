@@ -25,7 +25,7 @@ import {
   WIDTHS,
 } from "../support/shell";
 import { toastElements, toastTexts, untilOnlyToastIs, untilToastOf } from "../support/toasts";
-import { confirmDialog, fill, pickInMenu, screen, submit } from "../support/screen";
+import { confirmDialog, fill, pickInMenu, screen, submit, type Found } from "../support/screen";
 import { TRIP, TRIP_URL, tripDatabase } from "../support/trip";
 
 const server = useMockedApi();
@@ -53,13 +53,17 @@ const PASSWORD = "a long enough password";
 type Received = unknown[];
 
 /** Answers a route of the authentication API with a body or an error, and records what it received. */
-function authRoute(route: string, answer: () => HttpResponse<JsonBodyType>, received: Received = []): HttpHandler {
+function authRoute(
+  route: string,
+  answer: () => HttpResponse<JsonBodyType> | Promise<HttpResponse<JsonBodyType>>,
+  received: Received = [],
+): HttpHandler {
   return http.post(`${AUTH_URL}${route}`, async ({ request }) => {
     const body = await request.text();
 
     received.push(body === "" ? null : (JSON.parse(body) as unknown));
 
-    return answer();
+    return await answer();
   });
 }
 
@@ -739,6 +743,16 @@ const REFUSED_NAME: SyncNotice = {
   detail: null,
 };
 
+/** Waits for the dialog that covers the page while the account signs out. */
+async function untilSigningOut(): Promise<Found> {
+  return await vi.waitFor(() => {
+    const dialog = screen().get('[role="dialog"]');
+    expect(dialog.text()).toBe(enUS.signOut.pending);
+
+    return dialog;
+  });
+}
+
 describe("sign-out", () => {
   test("ends the session from the account menu and opens the sign-in page", async () => {
     const received: Received = [];
@@ -881,7 +895,41 @@ describe("sign-out", () => {
     await pickInMenu(wrapper.get("[data-account-menu]"), enUS.nav.signOut);
 
     await untilOnlyToastIs(enUS.errors.unreachable);
+    await vi.waitFor(() => {
+      expect(screen().find('[role="dialog"]').exists()).toBe(false);
+    });
     expect(wrapper.vm.$router.currentRoute.value.fullPath).toBe("/");
+  });
+
+  test("keeps the page out of reach until the server answers, wherever the back button leads", async () => {
+    setWindowWidth(WIDTHS.phone);
+    const answered = Promise.withResolvers<void>();
+    server.use(
+      ...shellHandlers(),
+      authRoute(AUTH_ROUTES.signOut, async () => {
+        await answered.promise;
+
+        return HttpResponse.json({ success: true });
+      }),
+    );
+    const { wrapper, router } = await mountShellAt(`/groups/${ITALY.id}/expenses`);
+    await router.push("/");
+
+    await pickInMenu(wrapper.get("[data-account-menu]"), enUS.nav.signOut);
+
+    const dialog = await untilSigningOut();
+    await dialog.trigger("keydown", { key: "Escape" });
+    router.back();
+    /* A phone shows no account menu in a group. */
+    await vi.waitFor(() => {
+      expect(wrapper.get("h1").text()).toBe(ITALY.title);
+    });
+    await untilSigningOut();
+    answered.resolve();
+    await untilPathIs(wrapper, "/sign-in");
+    await vi.waitFor(() => {
+      expect(screen().find('[role="dialog"]').exists()).toBe(false);
+    });
   });
 });
 
