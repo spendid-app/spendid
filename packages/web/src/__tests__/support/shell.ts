@@ -17,7 +17,7 @@ import { emptyLocalDatabase } from "./localDatabase";
 import { changesPage, GROUP, snapshotPage } from "./sync";
 import { clearToasts } from "./toasts";
 
-/** Widths of the three layouts, those of the wireframes, and one between the phone and the filter column. */
+/** Widths of the three layouts, those of the wireframes. */
 export const WIDTHS = { large: 1920, normal: 1280, phone: 390 } as const;
 
 export const ITALY: Group = {
