@@ -50,6 +50,12 @@ interface OpenedSettings {
   router: Router;
 }
 
+/**
+ * Opens the settings of the group.
+ *
+ * The synchronization of the opening is over by then: it would send a change written meanwhile, which the mocked server
+ * never lists among its changes, so the next synchronization would send it again.
+ */
 async function openSettings(database: LocalDatabase, width: number = WIDTHS.phone): Promise<OpenedSettings> {
   setWindowWidth(width);
   const mounted = await mountShellAt(SETTINGS_PATH, undefined, database);
@@ -57,6 +63,7 @@ async function openSettings(database: LocalDatabase, width: number = WIDTHS.phon
   await vi.waitFor(() => {
     expect(screen().find('[data-test="group-settings"]').exists()).toBe(true);
   });
+  await untilReadsEnd(mounted.wrapper);
 
   return mounted;
 }
@@ -141,7 +148,6 @@ describe("settings of a group", () => {
   test("saved while the server cannot be reached, are said to be kept rather than failed", async () => {
     const database = await databaseWith();
     const { wrapper } = await openSettings(database);
-    await untilReadsEnd(wrapper);
     server.use(http.all(`${API_URL}/*`, () => HttpResponse.error()));
 
     await screen().get('[data-test="group-settings"] input').setValue("Porto");
@@ -181,6 +187,20 @@ describe("settings of a group", () => {
   });
 });
 
+/** The log entry of the group once its title is changed. */
+const RENAMED: Change = {
+  seq: 2,
+  entryId: entryIdOf(2),
+  entity: "group",
+  entityId: TRIP.id,
+  op: "upsert",
+  rev: 2,
+  data: { ...TRIP, title: "Porto", rev: 2 },
+  summary: {},
+  actorUserId: ANA_USER,
+  at: "2026-12-01T10:00:00.000Z",
+};
+
 describe("currency of a group", () => {
   test("is locked once the group has an expense", async () => {
     const { wrapper } = await openSettings(await databaseWith({ expenses: [expenseOf(1)] }));
@@ -204,11 +224,16 @@ describe("currency of a group", () => {
 
   test("refused by the server for expenses since deleted, is put back without losing the title", async () => {
     const database = await databaseWith();
-    const sent = serveMutations(server, (mutation) =>
-      "currencyCode" in mutation
-        ? rejected(mutation.mutationId, "currency_locked")
-        : applied(mutation.mutationId, 2, 2),
-    );
+    const sent = serveMutations(server, (mutation) => {
+      if ("currencyCode" in mutation) {
+        return rejected(mutation.mutationId, "currency_locked");
+      }
+
+      /* Each of the two changes starts a synchronization: the second one sends again a title that no change lists. */
+      server.use(http.get(`${TRIP_URL}/changes`, () => HttpResponse.json(changesPage(2, [RENAMED]))));
+
+      return applied(mutation.mutationId, 2, 2);
+    });
     const { wrapper } = await openSettings(database);
 
     await screen().get('[data-test="group-settings"] input').setValue("Porto");
