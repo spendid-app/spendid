@@ -1,5 +1,6 @@
 import { setTimeout as pause } from "node:timers/promises";
 import type { Page } from "playwright/test";
+import { CHANGES_REQUESTS } from "../support/config";
 import {
   balanceRow,
   choose,
@@ -149,7 +150,7 @@ test("the choice to add a duplicate counts before the changes of the others are 
   const { page } = alice;
   const group = await recordTwice(alice, await newPerson("Bob"));
 
-  await page.route("**/changes?*", async (route) => {
+  await page.route(CHANGES_REQUESTS, async (route) => {
     await pause(SLOW_ANSWER_MS);
     await route.continue();
   });
