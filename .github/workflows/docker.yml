@@ -14,6 +14,7 @@ on:
       - "package.json"
       - "bun.lock"
       - ".github/workflows/docker.yml"
+      - "packages/site/docs/en/development/build-image.md"
       - "packages/site/docs/en/self-hosting/installation.md"
       - "scripts/config.ts"
       - "scripts/doc-commands.ts"
@@ -30,6 +31,7 @@ on:
       - "package.json"
       - "bun.lock"
       - ".github/workflows/docker.yml"
+      - "packages/site/docs/en/development/build-image.md"
       - "packages/site/docs/en/self-hosting/installation.md"
       - "scripts/config.ts"
       - "scripts/doc-commands.ts"
@@ -115,7 +117,7 @@ jobs:
         run: docker compose down --volumes
 
   installation:
-    name: Commands of the installation page
+    name: Commands of the installation pages
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
@@ -124,7 +126,7 @@ jobs:
         with:
           bun-version-file: package.json
       - run: bun install --frozen-lockfile
-      - name: Run the commands read from the page, with SQLite then PostgreSQL
+      - name: Build the image, then install with SQLite and PostgreSQL, with the commands read from the pages
         run: bun run check:install
       - name: Show the server logs
         if: failure()

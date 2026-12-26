@@ -1,10 +1,6 @@
 # Installation
 
-spendid is in development and nothing is released yet:
-
-- **No image is published.** You build it from the sources, which takes a minute or two.
-- **The web app is incomplete, and there is no mobile app yet.** What you install is the server, its [API](../api/reference) and the web app, which the server serves at the root of the instance.
-- Until the first release, an update may require a new database. Do not rely on it for data you cannot lose.
+The image `ghcr.io/spendid-app/spendid` holds the server, its [API](../api/reference) and the web app. To build it yourself, see [build the image](../development/build-image).
 
 ## Prerequisites
 
@@ -13,21 +9,18 @@ spendid is in development and nothing is released yet:
 
 The commands below use `docker` without `sudo`: add `sudo` if your user is not in the `docker` group.
 
-## Build the image
+## Get the files
 
-Get the sources:
+The Compose files are in the `docker/` folder of the sources. Every other command of this page runs from there.
 
 <!-- not-run-in-ci -->
 
 ```sh
-git clone https://github.com/spendid-app/spendid.git
+git clone --branch v0.1.0 https://github.com/spendid-app/spendid.git
 cd spendid
 ```
 
-Build the image under the name the Compose files expect, so that nothing is downloaded from a registry, then move to the folder of those files. Every other command of this page runs from there. The build also compiles the web app, and the image holds it: no other container serves it.
-
 ```sh
-docker build --file docker/Dockerfile --tag ghcr.io/spendid-app/spendid:0.1.0 .
 cd docker
 ```
 

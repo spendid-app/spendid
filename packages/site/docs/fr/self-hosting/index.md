@@ -1,8 +1,8 @@
 # Auto-hébergement
 
-Hébergez votre propre serveur spendid. Il est en cours de développement et pas encore publié : vous construisez l'image à partir des sources, et vous obtenez le serveur et son API, sans application web ni mobile pour l'instant.
+Hébergez votre propre serveur spendid : un conteneur qui sert l'application web et son API, à partir d'une image publiée.
 
-- [Installation](./installation) : construire l'image et la démarrer avec SQLite ou PostgreSQL.
+- [Installation](./installation) : démarrer le serveur avec SQLite ou PostgreSQL.
 - [Accès réseau](./network-access) : atteindre l'instance depuis d'autres appareils, en HTTP simple sur un réseau privé ou en HTTPS avec Tailscale ou un tunnel Cloudflare.
 - [Exploitation](./operations) : le choix de la base, les fichiers Compose, les variables d'environnement, le reverse proxy, les journaux, la réinitialisation des mots de passe et les mises à jour.
 - [Configuration](./configuration) : chaque variable d'environnement, avec sa valeur par défaut, ses limites et les secrets donnés par fichier.

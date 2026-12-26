@@ -20,7 +20,7 @@ Gardez une base SQLite sur un disque local, car son journal d'écriture anticip�
 
 ## Fichiers Compose
 
-Les deux fichiers sont dans `docker/`. Ils font tourner l'image `ghcr.io/spendid-app/spendid:0.1.0`, que vous [construisez vous-même](./installation#construire-l-image) tant qu'aucune version n'est publiée. `SPENDID_TAG` choisit un autre tag de cette image.
+Les deux fichiers sont dans `docker/`. Ils font tourner l'image `ghcr.io/spendid-app/spendid:0.1.0`. `SPENDID_TAG` choisit un autre tag de cette image.
 
 ### Minimal : SQLite
 
@@ -38,13 +38,7 @@ Les deux fichiers sont dans `docker/`. Ils font tourner l'image `ghcr.io/spendid
 
 ### La variante distroless
 
-L'image par défaut a un shell. Une image plus petite, sans shell ni gestionnaire de paquets, se construit avec l'autre cible :
-
-```txt
-docker build --file docker/Dockerfile --target runtime-distroless --tag ghcr.io/spendid-app/spendid:0.1.0-distroless .
-```
-
-Démarrez-la avec `SPENDID_TAG=0.1.0-distroless`. Les commandes de [sauvegarde et restauration](./backup) qui lancent `sh`, ainsi que le [service de sauvegarde](./backup#planifier), demandent l'image par défaut : construisez-la aussi et donnez son tag dans `SPENDID_BACKUP_TAG`.
+L'image par défaut a un shell. Une image plus petite, sans shell ni gestionnaire de paquets, est publiée sous le même tag avec le suffixe `-distroless` : démarrez-la avec `SPENDID_TAG=0.1.0-distroless`. Les commandes de [sauvegarde et restauration](./backup) qui lancent `sh`, ainsi que le [service de sauvegarde](./backup#planifier), demandent l'image par défaut : donnez son tag dans `SPENDID_BACKUP_TAG`.
 
 ## Variables d'environnement
 
@@ -102,11 +96,9 @@ Le mot de passe suit les règles d'une inscription (de 10 à 128 caractères). L
 ## Mettre à jour
 
 1. [Sauvegardez](./backup).
-2. Récupérez les nouvelles sources et [construisez de nouveau l'image](./installation#construire-l-image). `git` refuse d'écraser un fichier env que vous avez modifié quand une nouvelle version le change : mettez vos valeurs de côté, prenez le nouveau fichier et réinscrivez-les.
+2. Récupérez les sources de la nouvelle version, dont les fichiers Compose nomment l'image. `git` refuse d'écraser un fichier env que vous avez modifié quand une nouvelle version le change : mettez vos valeurs de côté, prenez le nouveau fichier et réinscrivez-les.
 3. `docker compose --file <file> up --detach --wait`, qui recrée le serveur avec la nouvelle image. `GET /v1/server` renvoie alors la nouvelle `version`.
 
 Le serveur applique les migrations de base de données manquantes à son démarrage, dans une seule transaction : si l'une échoue, la base reste telle qu'elle était et le serveur s'arrête avec une erreur. **Il n'y a pas de retour à une version antérieure** : pour revenir en arrière, [restaurez la sauvegarde](./backup#restaurer) faite avant la mise à jour, avec l'ancienne image.
-
-Jusqu'à la première version publiée, une nouvelle version peut ne pas lire du tout votre base ; le serveur refuse alors de démarrer et indique qu'une migration a été modifiée.
 
 Pour remplacer `SECRET_KEY`, suivez la [rotation de la clé secrète](./configuration#rotation-de-la-cle-secrete).

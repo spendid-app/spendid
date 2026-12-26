@@ -20,7 +20,7 @@ Keep a SQLite database on a local disk, since its write-ahead log does not work 
 
 ## Compose files
 
-Both files are in `docker/`. They run the image `ghcr.io/spendid-app/spendid:0.1.0`, which you [build yourself](./installation#build-the-image) until releases are published. `SPENDID_TAG` selects another tag of that image.
+Both files are in `docker/`. They run the image `ghcr.io/spendid-app/spendid:0.1.0`. `SPENDID_TAG` selects another tag of that image.
 
 ### Minimal: SQLite
 
@@ -38,13 +38,7 @@ Both files are in `docker/`. They run the image `ghcr.io/spendid-app/spendid:0.1
 
 ### The distroless variant
 
-The default image has a shell. A smaller one without shell or package manager is built with the other target:
-
-```txt
-docker build --file docker/Dockerfile --target runtime-distroless --tag ghcr.io/spendid-app/spendid:0.1.0-distroless .
-```
-
-Start it with `SPENDID_TAG=0.1.0-distroless`. The [backup and restore](./backup) commands that run `sh`, and the [backup service](./backup#schedule-it), need the default image: build it too and give its tag in `SPENDID_BACKUP_TAG`.
+The default image has a shell. A smaller one, without shell or package manager, is published under the same tag with the suffix `-distroless`: start it with `SPENDID_TAG=0.1.0-distroless`. The [backup and restore](./backup) commands that run `sh`, and the [backup service](./backup#schedule-it), need the default image: give its tag in `SPENDID_BACKUP_TAG`.
 
 ## Environment variables
 
@@ -102,11 +96,9 @@ The password follows the rules of a sign-up (10 to 128 characters). The command 
 ## Update
 
 1. [Back up](./backup).
-2. Get the new sources and [build the image](./installation#build-the-image) again. `git` refuses to overwrite an env file you edited when a new version changes it: keep your values aside, take the new file and set them again.
+2. Get the sources of the new version, whose Compose files name its image. `git` refuses to overwrite an env file you edited when a new version changes it: keep your values aside, take the new file and set them again.
 3. `docker compose --file <file> up --detach --wait`, which recreates the server with the new image. `GET /v1/server` then answers the new `version`.
 
 The server applies the missing database migrations when it starts, in one transaction: if one fails, the database is left as it was and the server stops with an error. **There is no downgrade**: to go back, [restore the backup](./backup#restore) taken before the update, with the former image.
-
-Until the first release, a new version may not read your database at all; the server then refuses to start and says that a migration was modified.
 
 To rotate `SECRET_KEY`, follow [rotating the secret key](./configuration#rotating-the-secret-key).

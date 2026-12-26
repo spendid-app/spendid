@@ -60,6 +60,7 @@ const SECTIONS: Section[] = [
     title: { en: "Development", fr: "Développement" },
     pages: [
       { path: "", text: { en: "Run the project", fr: "Lancer le projet" } },
+      { path: "build-image", text: { en: "Build the image", fr: "Construire l'image" } },
       { path: "architecture", text: { en: "Architecture", fr: "Architecture" } },
     ],
   },
