@@ -4,6 +4,10 @@ Deux conteneurs, le serveur et sa base de données PostgreSQL 19, pour une insta
 
 Il vous faut la même machine que pour le démarrage rapide : Linux, amd64 ou arm64, avec Docker Engine 25 ou plus récent et son plugin Compose.
 
+::: warning
+Ne suivez pas cette page sur une machine qui fait déjà tourner l'instance SQLite du démarrage rapide : les deux appartiennent au projet Compose `spendid` et partagent le volume des photos. Les comptes sembleraient perdus, et le serveur mettrait les photos de côté, puis les effacerait un mois plus tard. Il n'y a pas de [migration](./#sqlite-ou-postgresql) de SQLite vers PostgreSQL.
+:::
+
 ## 1. Créer les deux fichiers
 
 Créez un dossier nommé `spendid`, réservé à cette instance, et placez-y deux fichiers.

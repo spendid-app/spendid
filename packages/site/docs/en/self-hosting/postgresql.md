@@ -4,6 +4,10 @@ Two containers, the server and its PostgreSQL 19 database, for an instance with 
 
 You need the same machine as for the quick start: Linux, amd64 or arm64, with Docker Engine 25 or newer and its Compose plugin.
 
+::: warning
+Do not follow this page on a machine that already runs the SQLite instance of the quick start: both belong to the Compose project `spendid` and share the volume of the photos. The accounts would seem lost, and the server would set the photos aside, then erase them a month later. There is no [migration](./#sqlite-or-postgresql) from SQLite to PostgreSQL.
+:::
+
 ## 1. Create the two files
 
 Create a folder named `spendid`, only for this instance, and put two files in it.
