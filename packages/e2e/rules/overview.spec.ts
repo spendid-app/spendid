@@ -164,6 +164,25 @@ test("the filters show in a panel, as a number on their button and as chips", as
   await expect(page.getByTestId("filter-chips")).toHaveCount(0);
 });
 
+test("the number on the filters button does not keep a click from it", async ({ alice }) => {
+  const { page } = alice;
+  const owe = page.getByRole("radio", { name: text("home.filters.balances.owe") });
+
+  await prepareBalances(alice, { Owed: 500, Owing: -900 });
+  await page.goto("/");
+  await page.getByRole("button", { name: text("home.filters.open"), exact: true }).click();
+  await owe.click();
+  await page.getByRole("button", { name: countText("home.filters.show", 1), exact: true }).click();
+  await expect(owe).toBeHidden();
+
+  const filters = page.getByRole("button", { name: text("home.filters.openActive", { count: 1 }) });
+  const width = await filters.evaluate((button) => button.getBoundingClientRect().width);
+
+  // The corner of the button, under its number.
+  await filters.click({ position: { x: width - 3, y: 3 } });
+  await expect(owe).toBeVisible();
+});
+
 test("a filter opens the archived groups that it finds", async ({ alice }) => {
   const { page, api } = alice;
   const group = await prepareGroup(alice, { title: "Old trip" });

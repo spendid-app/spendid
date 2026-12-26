@@ -37,7 +37,7 @@
     activeFilters.value > 0 ? t("home.filters.openActive", { count: activeFilters.value }) : t("home.filters.open"),
   );
   /** A badge large enough for its number to be read. */
-  const BADGE_UI = { base: "h-4 min-w-4 px-1 text-[0.6875rem] font-semibold" };
+  const BADGE_UI = { base: "pointer-events-none h-4 min-w-4 px-1 text-[0.6875rem] font-semibold" };
 
   const found = computed(() => filterGroups(groups.value ?? [], filters.value, locale.value));
   const sortable = computed(() => sortableColumns(found.value));
