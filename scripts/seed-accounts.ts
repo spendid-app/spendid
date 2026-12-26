@@ -9,12 +9,19 @@
 
 import { devAccount, parseSeedArguments, seedAccount } from "./dev-accounts";
 
+const MS_PER_SECOND = 1000;
+
+async function announceWait(seconds: number): Promise<void> {
+  process.stdout.write(`The server limits the sign-ups: waiting ${seconds} s.\n`);
+  await Bun.sleep(seconds * MS_PER_SECOND);
+}
+
 async function main(): Promise<void> {
   const { server, count } = parseSeedArguments(process.argv.slice(2));
 
   for (let number = 1; number <= count; number += 1) {
     const account = devAccount(number);
-    const outcome = await seedAccount(server, account);
+    const outcome = await seedAccount(server, account, announceWait);
 
     process.stdout.write(`${account.name}   ${account.email}   ${account.password}   ${outcome}\n`);
   }

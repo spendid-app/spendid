@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, test } from "bun:test";
+import { join } from "node:path";
 
 import { ACCOUNT_EXISTS_CODE, SIGN_UP_ROUTE } from "./config";
 import { devAccount, parseSeedArguments, seedAccount } from "./dev-accounts";
@@ -8,6 +9,8 @@ type SignUpServer = {
   /** Bodies of the sign-ups received, in order. */
   readonly received: unknown[];
 };
+
+const SEED_COMMAND = join(import.meta.dir, "seed-accounts.ts");
 
 const CREATED = { token: "token", user: {} };
 
@@ -39,6 +42,21 @@ function startSignUpServer(...answers: Response[]): SignUpServer {
   cleanups.push(async () => await server.stop(true));
 
   return { url: new URL(`http://127.0.0.1:${server.port}`), received };
+}
+
+/** Fails a test whose server never limits the sign-ups. */
+async function refuseToWait(): Promise<void> {
+  throw new Error("No wait was expected.");
+}
+
+/** Runs the command and returns what it printed. */
+async function runSeedCommand(args: readonly string[], env: Readonly<Record<string, string>> = {}): Promise<string> {
+  const command = Bun.spawn([process.execPath, SEED_COMMAND, ...args], {
+    env: { ...process.env, ...env },
+    stderr: "inherit",
+  });
+
+  return await new Response(command.stdout).text();
 }
 
 describe("devAccount", () => {
@@ -80,19 +98,19 @@ describe("seedAccount", () => {
   test("signs the account up", async () => {
     const server = startSignUpServer(Response.json(CREATED));
 
-    expect(await seedAccount(server.url, devAccount(1))).toBe("created");
+    expect(await seedAccount(server.url, devAccount(1), refuseToWait)).toBe("created");
     expect(server.received).toEqual([devAccount(1)]);
   });
 
   test("accepts an account that already exists", async () => {
     const server = startSignUpServer(Response.json({ code: ACCOUNT_EXISTS_CODE }, { status: 422 }));
 
-    expect(await seedAccount(server.url, devAccount(1))).toBe("already there");
+    expect(await seedAccount(server.url, devAccount(1), refuseToWait)).toBe("already there");
   });
 
   test("fails on a server that sends e-mails, whose accounts could not sign in", async () => {
     const server = startSignUpServer(Response.json({ token: null, user: {} }));
-    const failure = await seedAccount(server.url, devAccount(1)).catch((error: unknown) => error);
+    const failure = await seedAccount(server.url, devAccount(1), refuseToWait).catch((error: unknown) => error);
 
     expect(String(failure)).toContain("This server sends e-mails: use one without SMTP.");
   });
@@ -104,18 +122,18 @@ describe("seedAccount", () => {
     );
     const waits: number[] = [];
 
-    const outcome = await seedAccount(server.url, devAccount(6), async (milliseconds) => {
-      waits.push(milliseconds);
+    const outcome = await seedAccount(server.url, devAccount(6), async (seconds) => {
+      waits.push(seconds);
     });
 
     expect(outcome).toBe("created");
-    expect(waits).toEqual([42_000]);
+    expect(waits).toEqual([42]);
     expect(server.received).toEqual([devAccount(6), devAccount(6)]);
   });
 
   test("fails with the answer of a server that refuses the account", async () => {
     const server = startSignUpServer(Response.json({ code: "forbidden" }, { status: 403 }));
-    const failure = await seedAccount(server.url, devAccount(1)).catch((error: unknown) => error);
+    const failure = await seedAccount(server.url, devAccount(1), refuseToWait).catch((error: unknown) => error);
 
     expect(String(failure)).toContain('dev-1@example.com answered 403: {"code":"forbidden"}');
   });
@@ -123,9 +141,23 @@ describe("seedAccount", () => {
   test("does not follow a redirection to another server", async () => {
     const other = startSignUpServer(Response.json(CREATED));
     const server = startSignUpServer(Response.redirect(new URL(SIGN_UP_ROUTE, other.url).href, 307));
-    const failure = await seedAccount(server.url, devAccount(1)).catch((error: unknown) => error);
+    const failure = await seedAccount(server.url, devAccount(1), refuseToWait).catch((error: unknown) => error);
 
     expect(failure).toBeInstanceOf(Error);
     expect(other.received).toEqual([]);
+  });
+});
+
+describe("the seed command", () => {
+  test("tells how long it waits when the server limits the sign-ups", async () => {
+    const server = startSignUpServer(
+      new Response(null, { status: 429, headers: { "retry-after": "1" } }),
+      Response.json(CREATED),
+    );
+    const output = await runSeedCommand([server.url.href, "1"]);
+
+    expect(output).toBe(
+      "The server limits the sign-ups: waiting 1 s.\nDev 1   dev-1@example.com   spendid-dev-1   created\n",
+    );
   });
 });

@@ -9,7 +9,6 @@ import { isJsonObject } from "./json";
 
 const HTTP_UNPROCESSABLE = 422;
 const HTTP_TOO_MANY_REQUESTS = 429;
-const MS_PER_SECOND = 1000;
 
 /** Name and credentials of a development account, as the sign-up takes them. */
 export type DevAccount = {
@@ -28,7 +27,7 @@ export type SeedRequest = {
 export type SeedOutcome = "created" | "already there";
 
 /** Waits before a sign-up is sent again. */
-export type Wait = (milliseconds: number) => Promise<void>;
+export type Wait = (seconds: number) => Promise<void>;
 
 /**
  * Builds a development account from its number.
@@ -100,14 +99,14 @@ function parseJson(text: string): unknown {
  * @returns What the sign-up did.
  * @throws {Error} The server refused the account, or sends e-mails and waits for its address to be confirmed.
  */
-export async function seedAccount(server: URL, account: DevAccount, wait: Wait = Bun.sleep): Promise<SeedOutcome> {
+export async function seedAccount(server: URL, account: DevAccount, wait: Wait): Promise<SeedOutcome> {
   const response = await sendSignUp(server, account);
   const text = await response.text();
   const body = parseJson(text);
   const retryAfterSeconds = Number(response.headers.get("retry-after"));
 
   if (response.status === HTTP_TOO_MANY_REQUESTS && retryAfterSeconds > 0) {
-    await wait(retryAfterSeconds * MS_PER_SECOND);
+    await wait(retryAfterSeconds);
 
     return await seedAccount(server, account, wait);
   }
