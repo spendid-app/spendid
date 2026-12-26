@@ -43,15 +43,15 @@ describe("matchLocale", () => {
 describe("theme", () => {
   test("keeps the dark theme chosen by the user", async () => {
     const first = await mountHome();
-    usePreferencesStore().theme = "dark";
+    usePreferencesStore(first.wrapper.vm.$pinia).theme = "dark";
     await flushPromises();
     expect(document.documentElement.classList.contains("dark")).toBe(true);
     first.wrapper.unmount();
     document.documentElement.className = "";
 
-    await mountHome();
+    const { wrapper } = await mountHome();
 
-    expect(usePreferencesStore().theme).toBe("dark");
+    expect(usePreferencesStore(wrapper.vm.$pinia).theme).toBe("dark");
     expect(document.documentElement.classList.contains("dark")).toBe(true);
   });
 });
@@ -70,7 +70,7 @@ describe("language", () => {
   test("keeps the language chosen by the user over the browser's", async () => {
     setBrowserLanguages(["fr-FR"]);
     const first = await mountHome();
-    usePreferencesStore().localePreference = "en-US";
+    usePreferencesStore(first.wrapper.vm.$pinia).localePreference = "en-US";
     first.wrapper.unmount();
 
     const { wrapper } = await mountHome();
@@ -84,9 +84,9 @@ describe("language", () => {
   test("follows the browser again when the stored choice is not a known locale", async () => {
     localStorage.setItem(LOCALE_STORAGE_KEY, "xx-XX");
     setBrowserLanguages(["fr-FR"]);
-    await mountHome();
+    const { wrapper } = await mountHome();
 
-    expect(usePreferencesStore().localePreference).toBe("system");
+    expect(usePreferencesStore(wrapper.vm.$pinia).localePreference).toBe("system");
     expect(document.documentElement.lang).toBe("fr-FR");
   });
 });

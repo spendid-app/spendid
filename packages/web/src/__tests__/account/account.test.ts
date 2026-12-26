@@ -557,7 +557,7 @@ describe("language and theme", () => {
     selectOf(wrapper, "language").choose("en-US");
 
     await vi.waitFor(() => {
-      expect(usePreferencesStore().localePreference).toBe("en-US");
+      expect(usePreferencesStore(wrapper.vm.$pinia).localePreference).toBe("en-US");
     });
     expect(received).toEqual([]);
   });
@@ -569,7 +569,7 @@ describe("language and theme", () => {
     selectOf(wrapper, "language").choose("fr-FR");
 
     await untilOnlyToastIs(enUS.errors.unreachable);
-    expect(usePreferencesStore().localePreference).toBe("system");
+    expect(usePreferencesStore(wrapper.vm.$pinia).localePreference).toBe("system");
   });
 
   test("says that the account has another language than this device, and applies that of the device", async () => {
