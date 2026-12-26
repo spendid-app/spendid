@@ -12,6 +12,8 @@ L'interface de spendid est en anglais pour l'instant : ce guide cite ses boutons
 
 Certains serveurs demandent un code d'invitation (**Invitation code**), que donne leur administrateur. Si quelqu'un vous a invité dans un groupe, ouvrez d'abord son lien : il tient lieu de code.
 
+Un serveur peut aussi n'accepter aucun nouveau compte : la page d'inscription le dit alors, et seul son administrateur peut le rouvrir.
+
 Mot de passe oublié ? **Forgot password?**, sur la page de connexion, vous envoie un lien pour en choisir un nouveau. Sur un serveur qui n'envoie pas d'e-mail, adressez-vous à son administrateur.
 
 ## Partager votre première dépense

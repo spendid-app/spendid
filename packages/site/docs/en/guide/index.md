@@ -10,6 +10,8 @@ You need the address of a spendid server: someone you know may run one, or you c
 
 Some servers ask for an **Invitation code**, which their administrator gives. If someone invited you to a group, open their link first: it takes the place of the code.
 
+A server can also accept no new account: the sign-up page then says so, and only its administrator can open it again.
+
 Forgot your password? **Forgot password?**, on the sign-in page, sends you a link to choose a new one. On a server that sends no e-mail, ask its administrator.
 
 ## Share your first expense
