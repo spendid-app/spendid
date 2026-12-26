@@ -4,32 +4,16 @@ Run the commands of this page from the folder of your `compose.yaml`.
 
 ## Change a setting
 
-Edit `minimal.env` with SQLite, or `complete.env` with PostgreSQL ([every variable](./configuration)), then recreate the container:
+Edit `.env` ([every variable](./configuration)), then recreate the container:
 
 ```sh
 docker compose up --detach --wait
 ```
 
-After a change to the content of a file of `secrets/` only, add `--force-recreate`.
-
 ## Update
 
 1. [Back up](./backup) your instance: **there is no downgrade**.
-2. Download the Compose file of the new version, which names its image. Replace `X.Y.Z` with that version. If you changed your `compose.yaml`, keep a copy and make the same changes in the new one. With the [backup service](./backup#back-up-every-day), download its `backup.sh` again too.
-
-   ::: code-group
-
-   ```sh [SQLite]
-   curl --fail --silent --show-error --location --output compose.yaml \
-     https://raw.githubusercontent.com/spendid-app/spendid/vX.Y.Z/docker/compose.minimal.yaml
-   ```
-
-   ```sh [PostgreSQL]
-   curl --fail --silent --show-error --location --output compose.yaml \
-     https://raw.githubusercontent.com/spendid-app/spendid/vX.Y.Z/docker/compose.yaml
-   ```
-
-   :::
+2. In `compose.yaml`, replace the version of the image, `ghcr.io/spendid-app/spendid:0.1.0`, with the new one. If the [release](https://github.com/spendid-app/spendid/releases) says that the Compose file or the [backup script](./backup#back-up-every-day) changed, copy those of that version, from the `docker/` folder of the repository, and keep your own changes.
 
 3. Download the image and recreate the server:
 
@@ -43,7 +27,7 @@ After a change to the content of a file of `secrets/` only, add `--force-recreat
    curl --fail http://localhost:3000/v1/server
    ```
 
-Your env file stays as it is: a variable that it lacks takes its default.
+Your `.env` stays as it is: a variable that it lacks takes its default.
 
 The server applies the missing database migrations when it starts, in one transaction: if one fails, the database is left as it was and the server stops with an error. To go back, [restore the backup](./backup#restore) taken before the update, with the former version.
 
@@ -71,7 +55,7 @@ The command exits with code 0. An unknown address, a refused password or a datab
 - **`GET /health`** answers `{"status":"ok"}` while the process is alive. It does not check the database. The image has a health check that calls it.
 - **`GET /ready`** answers 200 `{"status":"ready"}` when the database answers within 5 seconds and has every migration of the server applied, and 503 `{"status":"unavailable"}` otherwise. The cause is written in the logs only. Point a load balancer or an orchestrator at it, every few seconds at most, since each call queries the database.
 
-The server runs its own daily tasks: it purges data past its retention, [sets aside](./backup#photos-set-aside) the photos that nothing references, and deletes the accounts and empty groups that are due. Only the [backups](./backup#back-up-every-day) are yours to turn on.
+The server runs its own daily tasks: it purges data past its retention, [sets aside](./backup#photos-set-aside) the photos that nothing references, and deletes the accounts and empty groups that are due. Only the [backups](./backup#back-up-every-day) are yours to add.
 
 ## Stop the server
 
@@ -81,7 +65,7 @@ The server runs its own daily tasks: it purges data past its retention, [sets as
 
 Each payment method keeps the version of the key that encrypted it. To replace `SECRET_KEY`, for example after it leaked:
 
-1. In the env file, set `SECRET_KEY_PREVIOUS` to the current secret, `SECRET_KEY` to a new one, and raise `SECRET_KEY_VERSION` by one (`2` the first time). With PostgreSQL, the new key goes in `secrets/secret_key` instead of `SECRET_KEY`.
+1. In `.env`, set `SECRET_KEY_PREVIOUS` to the current secret, `SECRET_KEY` to a new one, and raise `SECRET_KEY_VERSION` by one (`2` the first time).
 2. Recreate the server. It encrypts with the new key and still reads the payment methods of the old one:
 
    ```sh

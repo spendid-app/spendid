@@ -52,18 +52,49 @@ describe("backup.sh", () => {
   });
 });
 
-describe("the Compose files", () => {
-  test.each(["compose.yaml", "compose.minimal.yaml"])(
-    "of %s fix STORAGE_DIR for the server and the backup service, which reads no env file of the server",
-    async (name) => {
-      const compose = Bun.YAML.parse(await Bun.file(join(DOCKER_DIR, name)).text());
+/** Database that the backup service of each Compose file must back up: the one of the server beside it. */
+const BACKUP_BLOCKS = [
+  { compose: "compose.minimal.yaml", block: "backup.sqlite.yaml", database: "sqlite:///data/spendid.db" },
+  {
+    compose: "compose.yaml",
+    block: "backup.postgresql.yaml",
+    database: "postgres://spendid:${POSTGRES_PASSWORD}@postgres:5432/spendid",
+  },
+];
 
-      expect(compose).toMatchObject({
+/** Reads the PostgreSQL image that a file of `docker/` names, which Dependabot updates in the Compose file only. */
+async function postgresImage(name: string): Promise<string | undefined> {
+  return /image: (postgres:\S+)/.exec(await Bun.file(join(DOCKER_DIR, name)).text())?.[1];
+}
+
+/** Reads a Compose file as its reader writes it: with the block of the backup service pasted under `services:`. */
+async function composeWithBackup(composeName: string, blockName: string): Promise<unknown> {
+  const compose = await Bun.file(join(DOCKER_DIR, composeName)).text();
+  const block = await Bun.file(join(DOCKER_DIR, blockName)).text();
+
+  return Bun.YAML.parse(compose.replace("\nvolumes:\n", () => `\n${block}\nvolumes:\n  backups:\n`));
+}
+
+describe("the Compose files", () => {
+  test.each(BACKUP_BLOCKS)(
+    "of $compose accept the backup service of $block, which backs up the database and media of the server",
+    async ({ compose, block, database }) => {
+      const file = await composeWithBackup(compose, block);
+
+      expect(file).toMatchObject({
         services: {
-          spendid: { environment: { STORAGE_DIR: "/data/media" } },
-          backup: { env_file: "backup.env", environment: { STORAGE_DIR: "/data/media" } },
+          spendid: { env_file: ".env", environment: { STORAGE_DIR: "/data/media" } },
+          backup: { environment: { DATABASE_URL: database, STORAGE_DIR: "/data/media" } },
         },
+        volumes: { backups: null, "spendid-data": null },
       });
     },
   );
+
+  test("name the same PostgreSQL image for the database and for its backup", async () => {
+    const [database, backup] = await Promise.all(["compose.yaml", "backup.postgresql.yaml"].map(postgresImage));
+
+    expect(database).toStartWith("postgres:");
+    expect(backup).toBe(database ?? "");
+  });
 });

@@ -14,7 +14,7 @@ Do not expose your instance to the internet. A reverse proxy can serve it over H
 
 ## Prepare spendid
 
-1. In the env file, set the public address, and trust the address of the client that the proxy forwards, so that the rate limits count each client rather than the proxy:
+1. In `.env`, set the public address, and trust the address of the client that the proxy forwards, so that the rate limits count each client rather than the proxy:
 
    ```ini
    BASE_URL=https://spendid.example.com

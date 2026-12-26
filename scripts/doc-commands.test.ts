@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 
-import { readCommandBlocks, readFilesFrom, toShellScript } from "./doc-commands";
+import { fillEmptyVariables, readCommandBlocks, readPageFiles, toShellScript } from "./doc-commands";
 
 describe("readCommandBlocks", () => {
   test("keeps every sh block in the order of the page, those of lists and containers included", () => {
@@ -50,20 +50,34 @@ describe("toShellScript", () => {
   });
 });
 
-describe("readFilesFrom", () => {
-  test("replaces the address of every downloaded file of the repository, and no other address", () => {
-    const script = [
-      "curl -O https://raw.githubusercontent.com/spendid-app/spendid/v1.2.3/docker/minimal.env",
-      "curl -O https://raw.githubusercontent.com/spendid-app/spendid/v1.2.3/docker/compose.yaml",
-      "curl http://localhost:3000/health",
+describe("readPageFiles", () => {
+  test("lists the files that a page includes under a name, and no other include", () => {
+    const page = [
+      "::: code-group",
+      "",
+      "<<< ../docker/compose.minimal.yaml{yaml} [compose.yaml]",
+      "",
+      ":::",
+      "",
+      "<<< ../docker/minimal.env{ini} [.env]",
+      "",
+      "<<< ../docker/backup.sh{sh}",
+      "",
     ].join("\n");
 
-    expect(readFilesFrom(script, "file:///copy/")).toBe(
-      [
-        "curl -O file:///copy/docker/minimal.env",
-        "curl -O file:///copy/docker/compose.yaml",
-        "curl http://localhost:3000/health",
-      ].join("\n"),
+    expect(readPageFiles(page)).toEqual([
+      { source: "../docker/compose.minimal.yaml", name: "compose.yaml" },
+      { source: "../docker/minimal.env", name: ".env" },
+    ]);
+  });
+});
+
+describe("fillEmptyVariables", () => {
+  test("gives a value to each named variable that is empty, and changes no other line", () => {
+    const env = ["SECRET_KEY=", "BASE_URL=", "POSTGRES_PASSWORD=kept", ""].join("\n");
+
+    expect(fillEmptyVariables(env, ["SECRET_KEY", "POSTGRES_PASSWORD"], () => "random")).toBe(
+      ["SECRET_KEY=random", "BASE_URL=", "POSTGRES_PASSWORD=kept", ""].join("\n"),
     );
   });
 });

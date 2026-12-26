@@ -8,7 +8,7 @@ Un seul conteneur, la base de données et les médias sur le volume `spendid-dat
 
 <<< ../../../../../docker/compose.minimal.yaml{yaml}
 
-Ses trois variables obligatoires sont dans [minimal.env](https://github.com/spendid-app/spendid/blob/v0.1.0/docker/minimal.env). Toute autre [variable](./configuration) peut y être ajoutée :
+Ses trois variables obligatoires sont dans `.env`, à côté de lui ([minimal.env](https://github.com/spendid-app/spendid/blob/v0.1.0/docker/minimal.env) dans le dépôt). Toute autre [variable](./configuration) peut y être ajoutée :
 
 <<< ../../../../../docker/minimal.env{ini}
 
@@ -18,27 +18,19 @@ Le serveur et PostgreSQL 19, la base de données sur le volume `pgdata` et les m
 
 <<< ../../../../../docker/compose.yaml{yaml}
 
-L'URL de la base, son mot de passe et la clé secrète sont des fichiers de `secrets/`. Toutes les autres variables sont dans [complete.env](https://github.com/spendid-app/spendid/blob/v0.1.0/docker/complete.env), où une variable vide compte comme absente. Laissez-y `DATABASE_URL` et `SECRET_KEY` vides : donner à la fois une variable et son fichier est refusé.
+Ses variables sont dans `.env`, à côté de lui ([complete.env](https://github.com/spendid-app/spendid/blob/v0.1.0/docker/complete.env) dans le dépôt), où une variable vide compte comme absente. Laissez `DATABASE_URL` vide : `compose.yaml` l'écrit à partir de `POSTGRES_PASSWORD`.
 
 <<< ../../../../../docker/complete.env{ini}
 
 ## Service de sauvegarde
 
-Les deux fichiers Compose ont un service `backup`, désactivé tant que vous ne l'[activez](./backup#sauvegarder-chaque-jour) pas. Il lit [backup.env](https://github.com/spendid-app/spendid/blob/v0.1.0/docker/backup.env) et lance [backup.sh](https://github.com/spendid-app/spendid/blob/v0.1.0/docker/backup.sh) :
-
-<<< ../../../../../docker/backup.env{ini}
-
-::: details backup.sh
-
-<<< ../../../../../docker/backup.sh{sh}
-
-:::
+Aucun des deux fichiers n'a de service de sauvegarde : [sauvegarder chaque jour](./backup#sauvegarder-chaque-jour) donne le bloc à y ajouter, et le script qu'il lance.
 
 ## Choisir une autre image
 
 Les fichiers Compose nomment l'image de leur propre version, `ghcr.io/spendid-app/spendid:0.1.0`. Il n'y a pas de tag `latest` : une instance ne change de version que lorsque vous la [mettez à jour](./maintenance#mettre-a-jour).
 
-`SPENDID_TAG`, dans un fichier nommé `.env` à côté du fichier Compose, choisit un autre tag. Celui en `-distroless` est une image plus petite, sans shell ni gestionnaire de paquets :
+`SPENDID_TAG`, dans `.env`, choisit un autre tag. Celui en `-distroless` est une image plus petite, sans shell ni gestionnaire de paquets :
 
 ```ini
 SPENDID_TAG=0.1.0-distroless

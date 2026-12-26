@@ -21,7 +21,7 @@ The scheme of `BASE_URL` also decides on the session cookie: `Secure` with `http
 
 What a browser has not sent yet stays at the address where it was typed: before you change `BASE_URL`, open spendid online on each device.
 
-After a change in the env file (`minimal.env` with SQLite, `complete.env` with PostgreSQL), recreate the container:
+After a change in `.env`, recreate the container:
 
 ```sh
 docker compose up --detach --wait
@@ -55,7 +55,7 @@ tailscale serve --bg 3000
 tailscale serve status
 ```
 
-4. The second command shows the address, such as `https://server.tailnet-name.ts.net`. Set it in the env file, and trust the address of the client that Tailscale forwards:
+4. The second command shows the address, such as `https://server.tailnet-name.ts.net`. Set it in `.env`, and trust the address of the client that Tailscale forwards:
 
 ```ini
 BASE_URL=https://server.tailnet-name.ts.net
@@ -73,7 +73,7 @@ A [Cloudflare tunnel](https://developers.cloudflare.com/tunnel/) publishes the i
 1. Add your domain to Cloudflare.
 2. In the dashboard, under **Networking** > **Tunnels**, create a tunnel, and run on the machine of the server the installation command that it shows.
 3. Add a route of the type **Published application**: a subdomain, your domain, and `http://localhost:3000` as the service URL.
-4. Set the address in the env file, and trust the address of the client that Cloudflare forwards:
+4. Set the address in `.env`, and trust the address of the client that Cloudflare forwards:
 
 ```ini
 BASE_URL=https://spendid.example.com

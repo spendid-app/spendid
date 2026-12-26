@@ -21,7 +21,7 @@ Le protocole de `BASE_URL` décide aussi du cookie de session : `Secure` avec `h
 
 Ce qu'un navigateur n'a pas encore envoyé reste à l'adresse où il a été saisi : avant de changer `BASE_URL`, ouvrez spendid en ligne sur chaque appareil.
 
-Après une modification du fichier env (`minimal.env` avec SQLite, `complete.env` avec PostgreSQL), recréez le conteneur :
+Après une modification de `.env`, recréez le conteneur :
 
 ```sh
 docker compose up --detach --wait
@@ -55,7 +55,7 @@ tailscale serve --bg 3000
 tailscale serve status
 ```
 
-4. La seconde commande affiche l'adresse, comme `https://server.tailnet-name.ts.net`. Indiquez-la dans le fichier env, et faites confiance à l'adresse du client que Tailscale transmet :
+4. La seconde commande affiche l'adresse, comme `https://server.tailnet-name.ts.net`. Indiquez-la dans `.env`, et faites confiance à l'adresse du client que Tailscale transmet :
 
 ```ini
 BASE_URL=https://server.tailnet-name.ts.net
@@ -73,7 +73,7 @@ Un [tunnel Cloudflare](https://developers.cloudflare.com/tunnel/) publie l'insta
 1. Ajoutez votre domaine à Cloudflare.
 2. Dans le tableau de bord, sous **Networking** > **Tunnels**, créez un tunnel, et lancez sur la machine du serveur la commande d'installation qu'il affiche.
 3. Ajoutez une route de type **Published application** : un sous-domaine, votre domaine, et `http://localhost:3000` comme URL du service.
-4. Indiquez l'adresse dans le fichier env, et faites confiance à l'adresse du client que Cloudflare transmet :
+4. Indiquez l'adresse dans `.env`, et faites confiance à l'adresse du client que Cloudflare transmet :
 
 ```ini
 BASE_URL=https://spendid.example.com

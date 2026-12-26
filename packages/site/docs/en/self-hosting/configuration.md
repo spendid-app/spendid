@@ -1,6 +1,6 @@
 # Environment variables
 
-The server is configured only through environment variables, in the env file beside your `compose.yaml`: `minimal.env` with SQLite, `complete.env`, which lists every variable, with PostgreSQL. Write one variable per line, then [apply the change](./maintenance#change-a-setting):
+The server is configured only through environment variables, in the `.env` file beside your `compose.yaml`. Write one variable per line, then [apply the change](./maintenance#change-a-setting):
 
 ```ini
 REGISTRATION=invite
@@ -21,7 +21,7 @@ The values are read and checked once, at startup. When one is missing or invalid
 
 `BASE_URL` must be the address that browsers open, and its scheme decides on the session cookie: `Secure` with `https://`, not with `http://`, which is only meant for a private network. See [network access](./network-access).
 
-Generate a key with `openssl rand -base64 48`. Keep it apart from your backups: without it, stored payment methods cannot be decrypted.
+Generate a key with `openssl rand -hex 32`, or with a password manager, as letters and digits only: Compose reads some symbols, such as `$`, as its own syntax. Keep it apart from your backups: without it, stored payment methods cannot be decrypted.
 
 ## Registration
 
@@ -108,7 +108,7 @@ Each device of an account holds one event stream, which tells it when a group ch
 
 The server re-encodes every uploaded image, receipt photo or profile photo, before it stores it, and decoding the largest accepted image takes over a hundred MiB. It re-encodes at most `IMAGE_ENCODES` images at once, and the other uploads wait their turn: lower it to 1 on a server with little memory, raise it on one with memory and cores to spare.
 
-The Compose files set `STORAGE_DIR` to `/data/media` for the server and the backup service, so a value in `minimal.env` or `complete.env` has no effect there. To keep the photos elsewhere, mount a volume on `/data/media` in both the `spendid` and `backup` services, writable by the user `65532`. With the image and your own setup, keep `STORAGE_DIR` under `/data`, the volume: a folder elsewhere is lost when the container is recreated.
+The Compose files, and the [backup service](./backup#back-up-every-day), set `STORAGE_DIR` to `/data/media`, so a value in `.env` has no effect there. To keep the photos elsewhere, mount a volume on `/data/media` in both the `spendid` and `backup` services, writable by the user `65532`. With the image and your own setup, keep `STORAGE_DIR` under `/data`, the volume: a folder elsewhere is lost when the container is recreated.
 
 A value above its maximum stops the startup, with a message that names the variable and its maximum (`LIMIT_EXPENSES must be at most 1000000.`). The maximums keep the balance of a group below 2^63.
 
@@ -151,6 +151,34 @@ secrets:
   spendid_secret_key:
     file: ./secret_key.txt
 ```
+
+The Compose file of [PostgreSQL](./postgresql) gives these values as variables. To give them as files instead, create the files `secrets/secret_key`, `secrets/postgres_password` and `secrets/database_url` (`postgres://spendid:<password>@postgres:5432/spendid`), empty `SECRET_KEY` and `POSTGRES_PASSWORD` in `.env`, then give the services of `compose.yaml` the `_FILE` variables in place of `DATABASE_URL` and `POSTGRES_PASSWORD`:
+
+```yaml
+services:
+  spendid:
+    environment:
+      DATABASE_URL_FILE: /run/secrets/database_url
+      SECRET_KEY_FILE: /run/secrets/secret_key
+    secrets:
+      - database_url
+      - secret_key
+  postgres:
+    environment:
+      POSTGRES_PASSWORD_FILE: /run/secrets/postgres_password
+    secrets:
+      - postgres_password
+
+secrets:
+  database_url:
+    file: ./secrets/database_url
+  secret_key:
+    file: ./secrets/secret_key
+  postgres_password:
+    file: ./secrets/postgres_password
+```
+
+The server runs as an unprivileged user (`65532`) and Docker hands it each file with its permissions on your machine: make the files readable by all (`chmod 644`), inside a folder that only you can enter (`chmod 700`). If you added the [backup service](./backup#back-up-every-day), give it `DATABASE_URL_FILE` and the `database_url` secret too. After a change to the content of a file only, run `docker compose up --detach --wait --force-recreate`.
 
 ## Version of the secret key
 

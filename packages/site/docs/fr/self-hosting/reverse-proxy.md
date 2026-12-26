@@ -14,7 +14,7 @@ N'exposez pas votre instance sur internet. Un reverse proxy peut la servir en HT
 
 ## Préparer spendid
 
-1. Dans le fichier env, indiquez l'adresse publique, et faites confiance à l'adresse du client que le proxy transmet, pour que les limites de débit comptent chaque client plutôt que le proxy :
+1. Dans `.env`, indiquez l'adresse publique, et faites confiance à l'adresse du client que le proxy transmet, pour que les limites de débit comptent chaque client plutôt que le proxy :
 
    ```ini
    BASE_URL=https://spendid.example.com

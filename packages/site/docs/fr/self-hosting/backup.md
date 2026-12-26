@@ -4,12 +4,12 @@ Lancez les commandes de cette page depuis le dossier de votre `compose.yaml`. El
 
 ## Quoi sauvegarder
 
-| Quoi                | Où cela se trouve                                                                      | Comment                                             |
-| ------------------- | -------------------------------------------------------------------------------------- | --------------------------------------------------- |
-| La base de données  | SQLite : `/data/spendid.db` sur `spendid-data`. PostgreSQL : le volume `pgdata`        | la commande de sauvegarde (SQLite) ou `pg_dump -Fc` |
-| Les médias          | `/data/media` sur `spendid-data` (`STORAGE_DIR`) : photos de reçus, photos de profil   | une archive du dossier                              |
-| La clé secrète      | `SECRET_KEY` dans `minimal.env`, ou `secrets/secret_key`                               | à la main, **à part des deux autres**               |
-| Votre configuration | `minimal.env` ou `complete.env`, les autres fichiers de `secrets/`, la config du proxy | à la main, quand vous la modifiez                   |
+| Quoi                | Où cela se trouve                                                                    | Comment                                             |
+| ------------------- | ------------------------------------------------------------------------------------ | --------------------------------------------------- |
+| La base de données  | SQLite : `/data/spendid.db` sur `spendid-data`. PostgreSQL : le volume `pgdata`      | la commande de sauvegarde (SQLite) ou `pg_dump -Fc` |
+| Les médias          | `/data/media` sur `spendid-data` (`STORAGE_DIR`) : photos de reçus, photos de profil | une archive du dossier                              |
+| La clé secrète      | `SECRET_KEY` dans `.env`                                                             | à la main, **à part des deux autres**               |
+| Votre configuration | `compose.yaml`, `.env` sans sa clé secrète, la config du proxy                       | à la main, quand vous la modifiez                   |
 
 - **La clé secrète** chiffre les moyens de paiement. Une sauvegarde restaurée sans elle conserve tout le reste, mais plus aucun moyen de paiement ne peut être lu et tous les appareils se reconnectent. Gardez-la dans un gestionnaire de mots de passe, pas à côté des sauvegardes : qui détient les deux peut lire les moyens de paiement. Gardez `SECRET_KEY_VERSION` avec elle si vous avez déjà [fait une rotation de la clé](./maintenance#remplacer-la-cle-secrete).
 - **Ne copiez jamais le fichier SQLite** d'un serveur en marche : une partie des dernières écritures est encore dans `spendid.db-wal`, et une copie faite pendant une écriture peut être corrompue.
@@ -18,29 +18,51 @@ Lancez les commandes de cette page depuis le dossier de votre `compose.yaml`. El
 
 ## Sauvegarder chaque jour
 
-Les deux fichiers Compose ont un service `backup`, désactivé par défaut, qui sauvegarde chaque jour la base puis les médias. Téléchargez ses deux fichiers, activez-le dans le fichier `.env` que lit Compose, puis démarrez-le :
+Un service `backup` sauvegarde chaque jour la base puis les médias. Il n'est pas dans les fichiers Compose de l'installation : ajoutez-le en trois étapes.
 
-```sh
-curl --fail --silent --show-error --location --remote-name-all \
-  https://raw.githubusercontent.com/spendid-app/spendid/v0.1.0/docker/backup.env \
-  https://raw.githubusercontent.com/spendid-app/spendid/v0.1.0/docker/backup.sh
-echo "COMPOSE_PROFILES=backup" >> .env
-docker compose up --detach --wait
-```
+1. À côté de votre `compose.yaml`, créez `backup.sh`, le script que lance le service ([sur GitHub](https://github.com/spendid-app/spendid/blob/v0.1.0/docker/backup.sh)) :
 
-Toutes les commandes `docker compose` concernent alors aussi ce service. Pour le désactiver, arrêtez-le avec `docker compose stop backup` et retirez la ligne de `.env`.
+   ::: details backup.sh
 
-Le service lit `backup.env`, où une variable vide prend sa valeur par défaut :
+   <<< ../../../../../docker/backup.sh{sh}
 
-| Variable                | Défaut  | Rôle                                                                          |
-| ----------------------- | ------- | ----------------------------------------------------------------------------- |
-| `BACKUP_TIME`           | `03:30` | Heure de la sauvegarde, `HH:MM`                                               |
-| `BACKUP_RETENTION_DAYS` | `14`    | Jours de conservation ; les plus anciennes sont supprimées après une réussite |
-| `TZ`                    | UTC     | Fuseau horaire de `BACKUP_TIME`, comme `Europe/Paris`                         |
+   :::
+
+2. Dans `compose.yaml`, collez le bloc de votre base de données à la fin de `services:`, avant la ligne `volumes:`, en gardant son indentation :
+
+   ::: code-group
+
+   <<< ../../../../../docker/backup.sqlite.yaml{yaml} [SQLite]
+
+   <<< ../../../../../docker/backup.postgresql.yaml{yaml} [PostgreSQL]
+
+   :::
+
+   Ajoutez ensuite le volume des sauvegardes à cette dernière liste `volumes:`, sur sa propre ligne, avec la même indentation que `spendid-data:` :
+
+   ```yaml
+   backups:
+   ```
+
+3. Démarrez le service :
+
+   ```sh
+   docker compose up --detach --wait
+   ```
+
+Pour le désactiver, lancez `docker compose rm --stop backup`, puis retirez son bloc de `compose.yaml`.
+
+Ses réglages sont dans le bloc, sous `environment:` :
+
+| Variable                | Valeur dans le bloc | Rôle                                                                          |
+| ----------------------- | ------------------- | ----------------------------------------------------------------------------- |
+| `BACKUP_TIME`           | `03:30`             | Heure de la sauvegarde, `HH:MM`                                               |
+| `BACKUP_RETENTION_DAYS` | `14`                | Jours de conservation ; les plus anciennes sont supprimées après une réussite |
+| `TZ`                    | `UTC`               | Fuseau horaire de `BACKUP_TIME`, comme `Europe/Paris`                         |
 
 - **Ce qu'il écrit.** Chaque sauvegarde est un dossier du volume `backups` nommé d'après sa date, `20261203-033000`, avec `spendid.db` (SQLite) ou `spendid.dump` (PostgreSQL) et `media.tar` : la même disposition qu'avec les [commandes à la main](#sauvegarder-a-la-main), pour que la [restauration](#restaurer) soit la même. Les fichiers sont lisibles par leur seul propriétaire. **`SECRET_KEY` n'y est pas** : gardez-la à part, comme indiqué [plus haut](#quoi-sauvegarder).
-- **Quelle image.** Avec SQLite, le service lance la commande de sauvegarde dans l'image spendid par défaut, au tag du serveur ; il a besoin d'un shell, que la variante distroless n'a pas : si `SPENDID_TAG` désigne un tag distroless, donnez à `SPENDID_BACKUP_TAG` le tag par défaut de la même version. Avec PostgreSQL, il lance `pg_dump --format=custom` dans l'image `postgres` de la base, épinglée par son empreinte (digest). Il n'installe rien et lance le script `backup.sh`, monté en lecture seule. Avec SQLite, la variable `DATABASE_URL` du service, dans `compose.yaml`, doit désigner le même fichier que celle de `minimal.env`.
-- **Quel dossier de médias.** `/data/media`, que les fichiers Compose définissent comme `STORAGE_DIR` : une valeur dans `minimal.env` ou `complete.env` n'a aucun effet. Pour garder les photos ailleurs, montez un volume sur `/data/media` dans les deux services `spendid` et `backup`, accessible en écriture à l'utilisateur `65532`. Un dossier monté ne peut pas être déplacé : dans les commandes de [restauration](#restaurer), mettez de côté son contenu plutôt que le dossier.
+- **Quelle image.** Avec SQLite, le service lance la commande de sauvegarde dans l'image spendid par défaut, au tag du serveur ; il a besoin d'un shell, que la variante distroless n'a pas : si `SPENDID_TAG` désigne un tag distroless, donnez à `SPENDID_BACKUP_TAG` le tag par défaut de la même version. Avec PostgreSQL, il lance `pg_dump --format=custom` dans l'image `postgres` de la base, épinglée par son empreinte (digest). Il n'installe rien et lance le script `backup.sh`, monté en lecture seule. Avec SQLite, la variable `DATABASE_URL` du service doit désigner le même fichier que celle de `.env`.
+- **Quel dossier de médias.** `/data/media`, que `compose.yaml` définit comme `STORAGE_DIR` : une valeur dans `.env` n'a aucun effet. Pour garder les photos ailleurs, montez un volume sur `/data/media` dans les deux services `spendid` et `backup`, accessible en écriture à l'utilisateur `65532`. Un dossier monté ne peut pas être déplacé : dans les commandes de [restauration](#restaurer), mettez de côté son contenu plutôt que le dossier.
 - **Quand il échoue.** L'erreur est dans ses journaux (`docker compose logs backup`), le service passe à `unhealthy` dans `docker compose ps` jusqu'à ce qu'une sauvegarde réussisse, et rien n'est supprimé : un dossier nommé d'après une date est toujours complet, et les plus anciens restent.
 
 Lancez une sauvegarde tout de suite, pour tester le service ou avant une mise à jour ; la commande quitte avec le code 1 quand la sauvegarde échoue :
@@ -94,7 +116,7 @@ docker compose exec -T spendid \
 
 Il vous faut la sauvegarde, la `SECRET_KEY` de l'instance et une image de spendid **de la même version ou d'une version plus récente** : le serveur applique les migrations plus récentes à son démarrage, et ne revient jamais en arrière.
 
-Sur une nouvelle machine, suivez d'abord le [démarrage rapide](./quick-start) ou l'[installation avec PostgreSQL](./postgresql), sans démarrer le serveur, et mettez la clé secrète sauvegardée dans `minimal.env` ou `secrets/secret_key` au lieu d'en générer une. Une sauvegarde faite avant une [rotation de la clé](./maintenance#remplacer-la-cle-secrete) a besoin de l'ancien secret dans `SECRET_KEY_PREVIOUS`.
+Sur une nouvelle machine, suivez d'abord le [démarrage rapide](./quick-start) ou l'[installation avec PostgreSQL](./postgresql), sans démarrer le serveur, et mettez la clé secrète sauvegardée dans `.env` au lieu d'une nouvelle. Une sauvegarde faite avant une [rotation de la clé](./maintenance#remplacer-la-cle-secrete) a besoin de l'ancien secret dans `SECRET_KEY_PREVIOUS`.
 
 Aucune des deux procédures ne supprime quoi que ce soit : la base et les médias actuels sont mis de côté, pour que vous puissiez y revenir.
 

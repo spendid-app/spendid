@@ -1,21 +1,21 @@
 /**
- * Runs the shell commands of documentation pages, each page in a throwaway copy of the repository of its own.
+ * Runs the shell commands of documentation pages, each page in a throwaway folder of its own.
  *
  * Usage: `bun scripts/run-doc-commands.ts <page.md>...`. It needs Bash, and what the commands of the pages need. The
- * pages run in the order given and stop at the first failure; what the last one starts keeps running. A copy keeps the
- * files that the commands change, such as env files that receive a secret, out of the working tree, and gives the pages
- * the files that they download from GitHub.
+ * pages run in the order given and stop at the first failure; what the last one starts keeps running. The folder of a
+ * page holds the files that the page gives its readers to create, their secrets filled in. A page that gives none, such
+ * as one that builds from the sources, runs in a copy of the repository.
  *
  * @module
  */
 
-import { cpSync, existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { randomBytes } from "node:crypto";
+import { cpSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join, resolve } from "node:path";
-import { pathToFileURL } from "node:url";
+import { basename, dirname, join, resolve } from "node:path";
 
-import { REPO_ROOT } from "./config";
-import { readCommandBlocks, readFilesFrom, toShellScript } from "./doc-commands";
+import { DOC_COMMANDS_SECRET_VARIABLES, REPO_ROOT } from "./config";
+import { fillEmptyVariables, type PageFile, readCommandBlocks, readPageFiles, toShellScript } from "./doc-commands";
 
 /** Copies the files that git tracks or would track, so that nothing ignored, such as a local `.env`, comes along. */
 function copyRepository(destination: string): void {
@@ -36,23 +36,42 @@ function copyRepository(destination: string): void {
   }
 }
 
-function runInCopy(script: string): number {
-  const copy = mkdtempSync(join(tmpdir(), "spendid-doc-commands-"));
+function randomSecret(): string {
+  return randomBytes(32).toString("hex");
+}
+
+/** Creates the files of a page in a folder, named after the Compose project as the pages ask. */
+function createPageFiles(folder: string, page: string, files: readonly PageFile[]): void {
+  for (const { source, name } of files) {
+    const content = readFileSync(resolve(REPO_ROOT, dirname(page), source), "utf8");
+
+    writeFileSync(
+      join(folder, basename(name)),
+      fillEmptyVariables(content, DOC_COMMANDS_SECRET_VARIABLES, randomSecret),
+    );
+  }
+}
+
+function runInFolder(script: string, page: string, files: readonly PageFile[]): number {
+  const folder = mkdtempSync(join(tmpdir(), "spendid-doc-commands-"));
 
   try {
-    copyRepository(copy);
+    if (files.length === 0) {
+      copyRepository(folder);
+    } else {
+      createPageFiles(folder, page, files);
+    }
 
-    const localScript = readFilesFrom(script, `${pathToFileURL(copy).href}/`);
-
-    return Bun.spawnSync(["bash", "-c", localScript], { cwd: copy, stdio: ["ignore", "inherit", "inherit"] }).exitCode;
+    return Bun.spawnSync(["bash", "-c", script], { cwd: folder, stdio: ["ignore", "inherit", "inherit"] }).exitCode;
   } finally {
-    rmSync(copy, { recursive: true, force: true });
+    rmSync(folder, { recursive: true, force: true });
   }
 }
 
 /** Runs the commands of a page, and returns the exit code of the first one that fails, or 0. */
 function runPage(page: string): number {
-  const blocks = readCommandBlocks(readFileSync(resolve(REPO_ROOT, page), "utf8"));
+  const markdown = readFileSync(resolve(REPO_ROOT, page), "utf8");
+  const blocks = readCommandBlocks(markdown);
 
   if (blocks.length === 0) {
     process.stderr.write(`The page ${page} has no command to run.\n`);
@@ -60,7 +79,7 @@ function runPage(page: string): number {
     return 1;
   }
 
-  const exitCode = runInCopy(toShellScript(blocks));
+  const exitCode = runInFolder(toShellScript(blocks), page, readPageFiles(markdown));
   process.stdout.write(
     exitCode === 0 ? `\nThe ${blocks.length} command blocks of ${page} ran.\n` : `\nA command of ${page} failed.\n`,
   );

@@ -4,32 +4,16 @@ Lancez les commandes de cette page depuis le dossier de votre `compose.yaml`.
 
 ## Changer un réglage
 
-Modifiez `minimal.env` avec SQLite, ou `complete.env` avec PostgreSQL ([toutes les variables](./configuration)), puis recréez le conteneur :
+Modifiez `.env` ([toutes les variables](./configuration)), puis recréez le conteneur :
 
 ```sh
 docker compose up --detach --wait
 ```
 
-Après une modification du seul contenu d'un fichier de `secrets/`, ajoutez `--force-recreate`.
-
 ## Mettre à jour
 
 1. [Sauvegardez](./backup) votre instance : **il n'y a pas de retour à une version antérieure**.
-2. Téléchargez le fichier Compose de la nouvelle version, qui nomme son image. Remplacez `X.Y.Z` par cette version. Si vous avez modifié votre `compose.yaml`, gardez-en une copie et refaites les mêmes changements dans le nouveau. Avec le [service de sauvegarde](./backup#sauvegarder-chaque-jour), téléchargez aussi de nouveau son `backup.sh`.
-
-   ::: code-group
-
-   ```sh [SQLite]
-   curl --fail --silent --show-error --location --output compose.yaml \
-     https://raw.githubusercontent.com/spendid-app/spendid/vX.Y.Z/docker/compose.minimal.yaml
-   ```
-
-   ```sh [PostgreSQL]
-   curl --fail --silent --show-error --location --output compose.yaml \
-     https://raw.githubusercontent.com/spendid-app/spendid/vX.Y.Z/docker/compose.yaml
-   ```
-
-   :::
+2. Dans `compose.yaml`, remplacez la version de l'image, `ghcr.io/spendid-app/spendid:0.1.0`, par la nouvelle. Si la [version publiée](https://github.com/spendid-app/spendid/releases) indique que le fichier Compose ou le [script de sauvegarde](./backup#sauvegarder-chaque-jour) ont changé, reprenez ceux de cette version, dans le dossier `docker/` du dépôt, et gardez vos propres changements.
 
 3. Téléchargez l'image et recréez le serveur :
 
@@ -43,7 +27,7 @@ Après une modification du seul contenu d'un fichier de `secrets/`, ajoutez `--f
    curl --fail http://localhost:3000/v1/server
    ```
 
-Votre fichier env reste tel quel : une variable qui n'y est pas prend sa valeur par défaut.
+Votre `.env` reste tel quel : une variable qui n'y est pas prend sa valeur par défaut.
 
 Le serveur applique les migrations de base de données manquantes à son démarrage, dans une seule transaction : si l'une échoue, la base reste telle qu'elle était et le serveur s'arrête avec une erreur. Pour revenir en arrière, [restaurez la sauvegarde](./backup#restaurer) faite avant la mise à jour, avec l'ancienne version.
 
@@ -71,7 +55,7 @@ La commande quitte avec le code 0. Une adresse inconnue, un mot de passe refusé
 - **`GET /health`** répond `{"status":"ok"}` tant que le processus est vivant. Il ne vérifie pas la base de données. L'image a un contrôle de santé qui l'appelle.
 - **`GET /ready`** répond 200 `{"status":"ready"}` quand la base de données répond en moins de 5 secondes et a toutes les migrations du serveur appliquées, et 503 `{"status":"unavailable"}` sinon. La cause n'est écrite que dans les journaux. Faites-le appeler par un répartiteur de charge ou un orchestrateur, toutes les quelques secondes au plus, puisque chaque appel interroge la base.
 
-Le serveur lance lui-même ses tâches quotidiennes : il purge les données qui ont dépassé leur durée de conservation, [met de côté](./backup#photos-mises-de-cote) les photos auxquelles plus rien ne fait référence, et efface les comptes et les groupes vides arrivés à échéance. Seules les [sauvegardes](./backup#sauvegarder-chaque-jour) sont à activer par vous.
+Le serveur lance lui-même ses tâches quotidiennes : il purge les données qui ont dépassé leur durée de conservation, [met de côté](./backup#photos-mises-de-cote) les photos auxquelles plus rien ne fait référence, et efface les comptes et les groupes vides arrivés à échéance. Seules les [sauvegardes](./backup#sauvegarder-chaque-jour) sont à ajouter par vous.
 
 ## Arrêter le serveur
 
@@ -81,7 +65,7 @@ Le serveur lance lui-même ses tâches quotidiennes : il purge les données qui 
 
 Chaque moyen de paiement garde la version de la clé qui l'a chiffré. Pour remplacer `SECRET_KEY`, par exemple après une fuite :
 
-1. Dans le fichier env, donnez à `SECRET_KEY_PREVIOUS` le secret actuel, à `SECRET_KEY` un nouveau, et augmentez `SECRET_KEY_VERSION` de un (`2` la première fois). Avec PostgreSQL, la nouvelle clé va dans `secrets/secret_key` au lieu de `SECRET_KEY`.
+1. Dans `.env`, donnez à `SECRET_KEY_PREVIOUS` le secret actuel, à `SECRET_KEY` un nouveau, et augmentez `SECRET_KEY_VERSION` de un (`2` la première fois).
 2. Recréez le serveur. Il chiffre avec la nouvelle clé et lit encore les moyens de paiement de l'ancienne :
 
    ```sh

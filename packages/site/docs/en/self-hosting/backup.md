@@ -4,12 +4,12 @@ Run the commands of this page from the folder of your `compose.yaml`. They are t
 
 ## What to back up
 
-| What               | Where it is                                                                      | How                                          |
-| ------------------ | -------------------------------------------------------------------------------- | -------------------------------------------- |
-| The database       | SQLite: `/data/spendid.db` on `spendid-data`. PostgreSQL: the `pgdata` volume    | the backup command (SQLite) or `pg_dump -Fc` |
-| The media          | `/data/media` on `spendid-data` (`STORAGE_DIR`): receipt photos, profile photos  | an archive of the folder                     |
-| The secret key     | `SECRET_KEY` in `minimal.env`, or `secrets/secret_key`                           | by hand, **apart from the other two**        |
-| Your configuration | `minimal.env` or `complete.env`, the other files of `secrets/`, the proxy config | by hand, when you change it                  |
+| What               | Where it is                                                                     | How                                          |
+| ------------------ | ------------------------------------------------------------------------------- | -------------------------------------------- |
+| The database       | SQLite: `/data/spendid.db` on `spendid-data`. PostgreSQL: the `pgdata` volume   | the backup command (SQLite) or `pg_dump -Fc` |
+| The media          | `/data/media` on `spendid-data` (`STORAGE_DIR`): receipt photos, profile photos | an archive of the folder                     |
+| The secret key     | `SECRET_KEY` in `.env`                                                          | by hand, **apart from the other two**        |
+| Your configuration | `compose.yaml`, `.env` without its secret key, the proxy config                 | by hand, when you change it                  |
 
 - **The secret key** encrypts the payment methods. A backup restored without it keeps everything else, but no payment method can be read again and every device signs in again. Keep it in a password manager, not next to the backups: whoever holds both can read the payment methods. Keep `SECRET_KEY_VERSION` with it if you ever [rotated the key](./maintenance#rotate-the-secret-key).
 - **Never copy the SQLite file** of a running server: part of the last writes is still in `spendid.db-wal`, and a copy taken during a write can be corrupted.
@@ -18,29 +18,51 @@ Run the commands of this page from the folder of your `compose.yaml`. They are t
 
 ## Back up every day
 
-Both Compose files have a `backup` service, off by default, that backs up the database then the media every day. Download its two files, turn it on in the `.env` file that Compose reads, then start it:
+A `backup` service backs up the database then the media every day. It is not in the Compose files of the installation: add it in three steps.
 
-```sh
-curl --fail --silent --show-error --location --remote-name-all \
-  https://raw.githubusercontent.com/spendid-app/spendid/v0.1.0/docker/backup.env \
-  https://raw.githubusercontent.com/spendid-app/spendid/v0.1.0/docker/backup.sh
-echo "COMPOSE_PROFILES=backup" >> .env
-docker compose up --detach --wait
-```
+1. Beside your `compose.yaml`, create `backup.sh`, the script that the service runs ([on GitHub](https://github.com/spendid-app/spendid/blob/v0.1.0/docker/backup.sh)):
 
-Every `docker compose` command then covers the service too. To turn it off, stop it with `docker compose stop backup` and remove the line from `.env`.
+   ::: details backup.sh
 
-The service reads `backup.env`, where an empty variable takes its default:
+   <<< ../../../../../docker/backup.sh{sh}
 
-| Variable                | Default | Role                                                                    |
-| ----------------------- | ------- | ----------------------------------------------------------------------- |
-| `BACKUP_TIME`           | `03:30` | Time of day of the backup, `HH:MM`                                      |
-| `BACKUP_RETENTION_DAYS` | `14`    | Days a backup is kept; older ones are removed after a successful backup |
-| `TZ`                    | UTC     | Time zone of `BACKUP_TIME`, such as `Europe/Paris`                      |
+   :::
+
+2. In `compose.yaml`, paste the block of your database at the end of `services:`, before the line `volumes:`, keeping its indentation:
+
+   ::: code-group
+
+   <<< ../../../../../docker/backup.sqlite.yaml{yaml} [SQLite]
+
+   <<< ../../../../../docker/backup.postgresql.yaml{yaml} [PostgreSQL]
+
+   :::
+
+   Then add the volume of the backups to that last `volumes:` list, on a line of its own, with the same indentation as `spendid-data:`:
+
+   ```yaml
+   backups:
+   ```
+
+3. Start the service:
+
+   ```sh
+   docker compose up --detach --wait
+   ```
+
+To turn it off, run `docker compose rm --stop backup`, then remove its block from `compose.yaml`.
+
+Its settings are in the block, under `environment:`:
+
+| Variable                | Value in the block | Role                                                                    |
+| ----------------------- | ------------------ | ----------------------------------------------------------------------- |
+| `BACKUP_TIME`           | `03:30`            | Time of day of the backup, `HH:MM`                                      |
+| `BACKUP_RETENTION_DAYS` | `14`               | Days a backup is kept; older ones are removed after a successful backup |
+| `TZ`                    | `UTC`              | Time zone of `BACKUP_TIME`, such as `Europe/Paris`                      |
 
 - **What it writes.** Each backup is a folder of the `backups` volume named after its date, `20261203-033000`, with `spendid.db` (SQLite) or `spendid.dump` (PostgreSQL) and `media.tar`: the layout of the [commands by hand](#back-up-by-hand), so that the [restore](#restore) is the same. The files are readable by their owner only. **`SECRET_KEY` is not in them**: keep it apart, as said [above](#what-to-back-up).
-- **Which image.** With SQLite, the service runs the backup command in the default spendid image, the tag of the server; it needs a shell, which the distroless variant lacks: with `SPENDID_TAG` on a distroless tag, set `SPENDID_BACKUP_TAG` to the default tag of the same version. With PostgreSQL, it runs `pg_dump --format=custom` in the `postgres` image of the database, pinned by digest. It installs nothing and runs the script `backup.sh`, mounted read-only. With SQLite, the `DATABASE_URL` of the service, in `compose.yaml`, must name the same file as `minimal.env`.
-- **Which media folder.** `/data/media`, which the Compose files set as `STORAGE_DIR`: a value in `minimal.env` or `complete.env` has no effect. To keep the photos elsewhere, mount a volume on `/data/media` in both the `spendid` and `backup` services, writable by the user `65532`. A mounted folder cannot be moved: in the [restore](#restore) commands, set its content aside instead of the folder.
+- **Which image.** With SQLite, the service runs the backup command in the default spendid image, the tag of the server; it needs a shell, which the distroless variant lacks: with `SPENDID_TAG` on a distroless tag, set `SPENDID_BACKUP_TAG` to the default tag of the same version. With PostgreSQL, it runs `pg_dump --format=custom` in the `postgres` image of the database, pinned by digest. It installs nothing and runs the script `backup.sh`, mounted read-only. With SQLite, the `DATABASE_URL` of the service must name the same file as the one in `.env`.
+- **Which media folder.** `/data/media`, which `compose.yaml` sets as `STORAGE_DIR`: a value in `.env` has no effect. To keep the photos elsewhere, mount a volume on `/data/media` in both the `spendid` and `backup` services, writable by the user `65532`. A mounted folder cannot be moved: in the [restore](#restore) commands, set its content aside instead of the folder.
 - **When it fails.** The error is in its logs (`docker compose logs backup`), the service turns `unhealthy` in `docker compose ps` until a backup succeeds, and nothing is removed: a folder named after a date is always complete, and the older ones stay.
 
 Run a backup at once, to test the service or before an update; it exits with code 1 when it fails:
@@ -94,7 +116,7 @@ docker compose exec -T spendid \
 
 You need the backup, the `SECRET_KEY` of the instance and an image of spendid **of the same version or a newer one**: the server applies the newer migrations when it starts, and never goes back.
 
-On a new machine, first follow the [quick start](./quick-start) or the [installation with PostgreSQL](./postgresql), without starting the server, and put the saved secret key in `minimal.env` or `secrets/secret_key` instead of generating one. A backup taken before a [key rotation](./maintenance#rotate-the-secret-key) needs the former secret in `SECRET_KEY_PREVIOUS`.
+On a new machine, first follow the [quick start](./quick-start) or the [installation with PostgreSQL](./postgresql), without starting the server, and put the saved secret key in `.env` instead of a new one. A backup taken before a [key rotation](./maintenance#rotate-the-secret-key) needs the former secret in `SECRET_KEY_PREVIOUS`.
 
 Neither procedure deletes anything: the current database and media are set aside, so that you can come back to them.
 

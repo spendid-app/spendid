@@ -1,6 +1,6 @@
 # Variables d'environnement
 
-Le serveur se configure uniquement par des variables d'environnement, dans le fichier env à côté de votre `compose.yaml` : `minimal.env` avec SQLite, `complete.env`, qui liste toutes les variables, avec PostgreSQL. Écrivez une variable par ligne, puis [appliquez le changement](./maintenance#changer-un-reglage) :
+Le serveur se configure uniquement par des variables d'environnement, dans le fichier `.env` à côté de votre `compose.yaml`. Écrivez une variable par ligne, puis [appliquez le changement](./maintenance#changer-un-reglage) :
 
 ```ini
 REGISTRATION=invite
@@ -21,7 +21,7 @@ Les valeurs sont lues et vérifiées une seule fois, au démarrage. Si l'une man
 
 `BASE_URL` doit être l'adresse que les navigateurs ouvrent, et son protocole décide du cookie de session : `Secure` avec `https://`, sans `Secure` avec `http://`, réservé à un réseau privé. Voir [accès réseau](./network-access).
 
-Générez une clé avec `openssl rand -base64 48`. Conservez-la à part de vos sauvegardes : sans elle, les moyens de paiement enregistrés ne peuvent plus être déchiffrés.
+Générez une clé avec `openssl rand -hex 32`, ou avec un gestionnaire de mots de passe, en lettres et chiffres seulement : Compose lit certains symboles, comme `$`, comme sa propre syntaxe. Conservez-la à part de vos sauvegardes : sans elle, les moyens de paiement enregistrés ne peuvent plus être déchiffrés.
 
 ## Inscription
 
@@ -108,7 +108,7 @@ Chaque appareil d'un compte garde un flux d'événements, qui le prévient quand
 
 Le serveur réencode chaque image envoyée, photo de reçu ou photo de profil, avant de la stocker, et décoder la plus grande image acceptée prend plus d'une centaine de Mio. Il réencode au plus `IMAGE_ENCODES` images à la fois, et les autres envois attendent leur tour : abaissez-la à 1 sur un serveur qui a peu de mémoire, augmentez-la sur un serveur qui a de la mémoire et des cœurs en réserve.
 
-Les fichiers Compose fixent `STORAGE_DIR` à `/data/media` pour le serveur et le service de sauvegarde : une valeur dans `minimal.env` ou `complete.env` n'y a donc aucun effet. Pour garder les photos ailleurs, montez un volume sur `/data/media` dans les deux services `spendid` et `backup`, accessible en écriture à l'utilisateur `65532`. Avec l'image et votre propre configuration, gardez `STORAGE_DIR` sous `/data`, le volume : un dossier ailleurs est perdu quand le conteneur est recréé.
+Les fichiers Compose, et le [service de sauvegarde](./backup#sauvegarder-chaque-jour), fixent `STORAGE_DIR` à `/data/media` : une valeur dans `.env` n'y a donc aucun effet. Pour garder les photos ailleurs, montez un volume sur `/data/media` dans les deux services `spendid` et `backup`, accessible en écriture à l'utilisateur `65532`. Avec l'image et votre propre configuration, gardez `STORAGE_DIR` sous `/data`, le volume : un dossier ailleurs est perdu quand le conteneur est recréé.
 
 Une valeur au-dessus de son maximum interrompt le démarrage, avec un message qui nomme la variable et son maximum (`LIMIT_EXPENSES must be at most 1000000.`). Les maximums gardent le solde d'un groupe sous 2^63.
 
@@ -151,6 +151,34 @@ secrets:
   spendid_secret_key:
     file: ./secret_key.txt
 ```
+
+Le fichier Compose avec [PostgreSQL](./postgresql) donne ces valeurs comme variables. Pour les donner par des fichiers, créez les fichiers `secrets/secret_key`, `secrets/postgres_password` et `secrets/database_url` (`postgres://spendid:<password>@postgres:5432/spendid`), videz `SECRET_KEY` et `POSTGRES_PASSWORD` dans `.env`, puis donnez aux services de `compose.yaml` les variables `_FILE` à la place de `DATABASE_URL` et de `POSTGRES_PASSWORD` :
+
+```yaml
+services:
+  spendid:
+    environment:
+      DATABASE_URL_FILE: /run/secrets/database_url
+      SECRET_KEY_FILE: /run/secrets/secret_key
+    secrets:
+      - database_url
+      - secret_key
+  postgres:
+    environment:
+      POSTGRES_PASSWORD_FILE: /run/secrets/postgres_password
+    secrets:
+      - postgres_password
+
+secrets:
+  database_url:
+    file: ./secrets/database_url
+  secret_key:
+    file: ./secrets/secret_key
+  postgres_password:
+    file: ./secrets/postgres_password
+```
+
+Le serveur tourne avec un utilisateur non privilégié (`65532`) et Docker lui remet chaque fichier avec les permissions qu'il a sur votre machine : rendez les fichiers lisibles par tous (`chmod 644`), dans un dossier où vous seul pouvez entrer (`chmod 700`). Si vous avez ajouté le [service de sauvegarde](./backup#sauvegarder-chaque-jour), donnez-lui aussi `DATABASE_URL_FILE` et le secret `database_url`. Après une modification du seul contenu d'un fichier, lancez `docker compose up --detach --wait --force-recreate`.
 
 ## Version de la clé secrète
 

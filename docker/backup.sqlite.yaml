@@ -1,0 +1,21 @@
+  backup:
+    image: ghcr.io/spendid-app/spendid:${SPENDID_BACKUP_TAG:-${SPENDID_TAG:-0.1.0}}
+    restart: unless-stopped
+    environment:
+      BACKUP_TIME: "03:30"
+      BACKUP_RETENTION_DAYS: "14"
+      TZ: UTC
+      DATABASE_URL: sqlite:///data/spendid.db
+      STORAGE_DIR: /data/media
+    entrypoint: ["sh", "/opt/spendid/backup.sh"]
+    command: ["schedule"]
+    volumes:
+      - spendid-data:/data
+      - backups:/backups
+      - ./backup.sh:/opt/spendid/backup.sh:ro
+    healthcheck:
+      test: ["CMD", "sh", "/opt/spendid/backup.sh", "health"]
+      interval: 1m
+      start_period: 10s
+      start_interval: 1s
+      retries: 1

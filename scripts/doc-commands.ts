@@ -10,7 +10,7 @@
 import { Lexer, type Token, type Tokens } from "marked";
 
 import {
-  DOC_COMMANDS_DOWNLOAD_PATTERN,
+  DOC_COMMANDS_FILE_PATTERN,
   DOC_COMMANDS_LANGUAGE,
   DOC_COMMANDS_REFUSED_LANGUAGES,
   DOC_COMMANDS_SKIP_MARKER,
@@ -18,6 +18,13 @@ import {
 
 /** End marker of the heredoc that prints a block before it runs. */
 const ECHO_END = "END_OF_COMMANDS";
+
+export type PageFile = {
+  /** Path of the file that the page includes, relative to the folder of the page. */
+  source: string;
+  /** Name under which the page tells its readers to create it. */
+  name: string;
+};
 
 function isCode(token: Token): token is Tokens.Code {
   return token.type === "code";
@@ -111,12 +118,25 @@ export function toShellScript(blocks: readonly string[]): string {
 }
 
 /**
- * Makes a script read the files of the repository from a folder, where the page downloads them from GitHub.
+ * Lists the files that a page gives its readers to create.
  *
- * @param script - Script returned by {@link toShellScript}.
- * @param repositoryUrl - `file:` URL of the folder that holds the repository, ending with a slash.
- * @returns The script, whose download commands are otherwise unchanged.
+ * They are those that it includes under a name, as `<<< path{lang} [name]` does.
+ *
+ * @param markdown - Source of the page.
+ * @returns The files, in the order of the page.
  */
-export function readFilesFrom(script: string, repositoryUrl: string): string {
-  return script.replaceAll(DOC_COMMANDS_DOWNLOAD_PATTERN, () => repositoryUrl);
+export function readPageFiles(markdown: string): PageFile[] {
+  return Array.from(markdown.matchAll(DOC_COMMANDS_FILE_PATTERN), ([, source = "", name = ""]) => ({ source, name }));
+}
+
+/**
+ * Fills empty variables of an env file, as a reader does with the secrets that a page asks for.
+ *
+ * @param env - Content of the env file.
+ * @param names - Variables to fill; one that already has a value keeps it.
+ * @param generate - Gives the value of one variable.
+ * @returns The content with these variables filled.
+ */
+export function fillEmptyVariables(env: string, names: readonly string[], generate: () => string): string {
+  return env.replace(/^(\w+)=$/gm, (line, name: string) => (names.includes(name) ? `${name}=${generate()}` : line));
 }
