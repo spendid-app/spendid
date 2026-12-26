@@ -1,4 +1,5 @@
 import { create } from "qrcode";
+import { QR_CODE_IMAGE } from "../config/groups";
 
 /** A QR code drawn as one SVG path of unit squares, on a square grid of `size` modules. */
 export interface QrCodeDrawing {
@@ -67,6 +68,6 @@ export function qrCodeImage({ size, path }: QrCodeDrawing): Promise<Blob> {
       }
 
       resolve(image);
-    }, "image/png");
+    }, QR_CODE_IMAGE.type);
   });
 }

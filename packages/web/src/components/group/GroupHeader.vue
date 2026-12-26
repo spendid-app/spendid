@@ -9,7 +9,7 @@
   import { computed } from "vue";
   import { useI18n } from "vue-i18n";
   import type { Layout } from "../../composables/shell/layout";
-  import { HEADER_INITIALS_MAX } from "../../config/expenses";
+  import { HEADER_INITIALS_MAX } from "../../config/groups";
   import { appIcons } from "../../config/icons";
   import {
     groupSectionLocation,

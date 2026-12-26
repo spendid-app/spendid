@@ -1,14 +1,9 @@
 import { refAutoReset } from "@vueuse/core";
 import type { ComputedRef, Ref } from "vue";
 import { useI18n } from "vue-i18n";
-import { COPIED_DELAY } from "../../config/groups";
+import { COPIED_DELAY, QR_CODE_IMAGE } from "../../config/groups";
 import { qrCodeImage, type QrCodeDrawing } from "../../lib/qrCode";
 import { useToasts } from "../shell/toasts";
-
-/** Name of the file of a shared QR code. */
-const FILE_NAME = "spendid-invitation.png";
-
-const IMAGE_TYPE = "image/png";
 
 /** Copy and share of the image of a QR code, each only where the browser can. */
 export interface QrCodeExport {
@@ -29,7 +24,7 @@ function sharesImages(): boolean {
 }
 
 function imageFile(image: Blob): File {
-  return new File([image], FILE_NAME, { type: IMAGE_TYPE });
+  return new File([image], QR_CODE_IMAGE.fileName, { type: QR_CODE_IMAGE.type });
 }
 
 /** Copies and shares the image of a QR code, and tells the user when the browser refuses. */
@@ -45,7 +40,7 @@ export function useQrCodeExport(drawing: ComputedRef<QrCodeDrawing>): QrCodeExpo
   async function copy(): Promise<void> {
     try {
       // The pending image keeps the click of the user, which some browsers require to write to the clipboard.
-      await navigator.clipboard.write([new ClipboardItem({ [IMAGE_TYPE]: qrCodeImage(drawing.value) })]);
+      await navigator.clipboard.write([new ClipboardItem({ [QR_CODE_IMAGE.type]: qrCodeImage(drawing.value) })]);
       copied.value = true;
     } catch {
       reportFailure(t("invitation.copyQrFailed"));

@@ -21,6 +21,3 @@ export const ROW_TOOLTIP_DELAYS = { show: 700, skip: 300 } as const;
 
 /** Rows drawn above and below those on screen, so that a fast scroll shows no gap. */
 export const EXPENSE_ROWS_OVERSCAN = 12;
-
-/** Participants whose initials the header of a group shows before it counts the others. */
-export const HEADER_INITIALS_MAX = 4;
