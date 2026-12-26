@@ -109,14 +109,6 @@ export const SITE_DOCS_DIRECTORY = "packages/site/docs";
 /** Languages in which every page of the site is written: the source language, then its translation. */
 export const SITE_LANGUAGES = ["en", "fr"] as const;
 
-/**
- * Fenced block languages whose content may differ between a page and its translation.
- *
- * A diagram holds labels that readers read. The block itself must still be in both pages. Everything else, commands
- * first, must be identical.
- */
-export const SITE_TRANSLATED_BLOCK_LANGUAGES: readonly string[] = ["mermaid"];
-
 /** Root manifest whose `version` is the version of the server and of its image. */
 export const ROOT_MANIFEST_FILE = "package.json";
 

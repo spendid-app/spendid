@@ -3,7 +3,7 @@
  *
  * A pair is two Markdown files with the same path under the two language folders. Their fenced blocks and the
  * files they include with `<<<` must match one for one and in order: a reader runs the same commands in both
- * languages. The blocks of the languages in {@link SITE_TRANSLATED_BLOCK_LANGUAGES} may differ in content only.
+ * languages.
  *
  * @module
  */
@@ -13,13 +13,7 @@ import { extname, join, posix } from "node:path";
 
 import { Lexer, type Token, type Tokens } from "marked";
 
-import {
-  MARKDOWN_EXTENSION,
-  REPO_ROOT,
-  SITE_DOCS_DIRECTORY,
-  SITE_LANGUAGES,
-  SITE_TRANSLATED_BLOCK_LANGUAGES,
-} from "./config";
+import { MARKDOWN_EXTENSION, REPO_ROOT, SITE_DOCS_DIRECTORY, SITE_LANGUAGES } from "./config";
 import { walk } from "./links";
 
 /** A page that breaks the translation rule. */
@@ -62,9 +56,7 @@ function isFencedBlock(token: Token): token is Tokens.Code {
 }
 
 function fencedBlock(token: Tokens.Code): string {
-  const language = token.lang ?? "";
-
-  return SITE_TRANSLATED_BLOCK_LANGUAGES.includes(language) ? language : `${language}\n${token.text}`;
+  return `${token.lang ?? ""}\n${token.text}`;
 }
 
 /**

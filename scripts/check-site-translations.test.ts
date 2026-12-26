@@ -118,18 +118,6 @@ describe("findTranslationProblems", () => {
     expect(problems()).toEqual([]);
   });
 
-  test("lets a diagram be translated", async () => {
-    await writePair(fence("mermaid", "graph LR; Client-->Server"), fence("mermaid", "graph LR; Client-->Serveur"));
-
-    expect(problems()).toEqual([]);
-  });
-
-  test("still requires a translated diagram to be there", async () => {
-    await writePair(fence("mermaid", "graph LR; Client-->Server"), ["Pas de schéma."]);
-
-    expect(problems()).toEqual([differingBlock(1, 1, 0)]);
-  });
-
   test("accepts two paths to the same included file", async () => {
     await writePair(["<<< ./proxy/Caddyfile{txt}"], ["<<< ../../en/self-hosting/proxy/Caddyfile{txt}"]);
 
