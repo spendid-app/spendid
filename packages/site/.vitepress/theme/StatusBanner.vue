@@ -3,11 +3,11 @@
   import { computed } from "vue";
 
   const ENGLISH_TEXT =
-    "spendid is in beta. Do not expose your instance to the internet. With real data, automatic backups are recommended.";
+    "spendid is in beta. Do not expose it to the internet without protection. With real data, automatic backups are recommended.";
 
   /** Texts of the other locales, by their key in the configuration of the site. */
   const TRANSLATIONS: Record<string, string> = {
-    fr: "spendid est en bêta. N'exposez pas votre instance sur internet. Avec de vraies données, les sauvegardes automatiques sont recommandées.",
+    fr: "spendid est en bêta. Ne l'exposez pas sur internet sans protection. Avec de vraies données, les sauvegardes automatiques sont recommandées.",
   };
 
   const { localeIndex } = useData();

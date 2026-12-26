@@ -2,7 +2,7 @@
 
 Free, open source and self-hostable app to share expenses in a group: who paid what, who owes whom, and how to settle up.
 
-> **Status: early stage.** The server and the web app cover the groups, the expenses, the balances and the
+> **Status: beta.** The server and the web app cover the groups, the expenses, the balances and the
 > reimbursements. Other features are still missing: back up your data.
 
 ## What it is
