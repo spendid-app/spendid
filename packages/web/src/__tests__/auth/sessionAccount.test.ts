@@ -11,11 +11,12 @@ import { GROUP_LOCK_PREFIX, SESSION_LOCK_NAME, SESSION_LOCK_TIMEOUT_MS } from ".
 import enUS from "../../locales/en-US.json";
 import { REDIRECT_QUERY, ROUTE_NAMES } from "../../router/names";
 import { useApiErrorStore } from "../../stores/apiErrors";
+import { useSignOutStore } from "../../stores/signOut";
 import { useSyncNoticeStore } from "../../stores/syncNotices";
 import { AccountChangedError } from "../../sync/accountChange";
 import type { LocalDatabase } from "../../sync/database";
 import { writeChange } from "../../sync/write";
-import { API_URL, errorResponse, mountAppAt, useMockedApi } from "../support/api";
+import { API_URL, errorResponse, mountAppAt, serverInfo, useMockedApi } from "../support/api";
 import { comeBackToWindow } from "../support/browser";
 import { ANA_USER, BEN_USER, MEMBERSHIPS, tripEntities } from "../support/expenses";
 import { databaseOfOtherTab, emptyLocalDatabase, refuseToOpen } from "../support/localDatabase";
@@ -793,6 +794,37 @@ describe("a page of the previous account beside a tab of the new one", () => {
     release();
     await untilPathIs(wrapper, "/");
     expect(changes).toEqual({ done: 0, refused: 1 });
+  });
+});
+
+describe("signing out while the server is slow to answer the sign-in page", () => {
+  test("forgets the account at once, as another tab may open its next session meanwhile", async () => {
+    const { database, session, sent } = await browserOfAna(ANA_USER);
+    const { wrapper } = await mountShellAt("/", undefined, database);
+    await untilOpeningSent(wrapper, sent);
+    const notices = useSyncNoticeStore(wrapper.vm.$pinia);
+    notices.report({ kind: "unsent", groupId: TRIP.id, groupTitle: TRIP.title, count: 1, entities: [] });
+    serveEnding(session, "post", SIGN_OUT_URL);
+    const answered = Promise.withResolvers<void>();
+    server.use(
+      http.get(`${API_URL}/server`, async () => {
+        await answered.promise;
+
+        return HttpResponse.json(serverInfo());
+      }),
+    );
+
+    await pickInMenu(wrapper.get("[data-account-menu]"), enUS.nav.signOut);
+    await untilPathIs(wrapper, "/sign-in");
+
+    await vi.waitFor(async () => {
+      expect(await database.groups.count()).toBe(0);
+      expect(notices.notices).toEqual([]);
+      /* The page of the next session would open under the dialog that covers a sign-out. */
+      expect(useSignOutStore(wrapper.vm.$pinia).pending).toBe(false);
+    });
+    answered.resolve();
+    await untilReadsEnd(wrapper);
   });
 });
 

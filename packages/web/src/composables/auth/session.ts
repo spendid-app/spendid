@@ -44,6 +44,9 @@ interface Session {
   /**
    * Forgets what an account read, its local copy included, and opens the sign-in page: the server ended its session.
    *
+   * It resolves without waiting for what the sign-in page reads: the next session may open meanwhile, here or in
+   * another tab, and what it copies and writes must stay.
+   *
    * What another account that signed in meanwhile keeps in the browser stays, and so does the page once it follows it.
    *
    * @param accountId - The account that the page showed when the user acted, `undefined` when it showed none yet.
@@ -53,9 +56,11 @@ interface Session {
 }
 
 /**
- * Forgets what another session read: entries no page shows are dropped, the others read again.
+ * Forgets what another session read: entries no page shows are dropped at once, the others read again.
  *
  * Called once the screens of the account are gone, so that no data of an account outlives its session.
+ *
+ * @returns Resolves once the others are read, which lasts as long as the server takes to answer.
  */
 async function forgetAccountData(cache: QueryCache): Promise<void> {
   for (const entry of cache.getEntries({ active: false })) {
@@ -205,7 +210,7 @@ export function useSession(): Session {
 
     knownAccount.forget();
     await router.push({ name: ROUTE_NAMES.signIn, query });
-    await forgetAccountData(cache);
+    void forgetAccountData(cache);
     await database.forgetAccount(accountId);
     clearMessages();
   }
