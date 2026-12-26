@@ -488,12 +488,9 @@ describe("deleting an expense", () => {
     await vi.waitFor(() => {
       expect(part("amount").text()).toBe("€90.00");
     });
-    let deletionSent = false;
     server.use(
-      http.get(`${TRIP_URL}/changes`, () => {
-        deletionSent = true;
-
-        return HttpResponse.json(
+      http.get(`${TRIP_URL}/changes`, () =>
+        HttpResponse.json(
           changesPage(2, [
             {
               seq: 2,
@@ -508,16 +505,12 @@ describe("deleting an expense", () => {
               at: "2026-12-06T10:00:00.000Z",
             },
           ]),
-        );
-      }),
+        ),
+      ),
     );
+    comeBackToWindow();
 
     await vi.waitFor(() => {
-      // Repeated until it has an effect: coming back while the page still synchronizes starts no other synchronization.
-      if (!deletionSent) {
-        comeBackToWindow();
-      }
-
       expect(screen().text()).toContain(enUS.expense.gone);
     });
     expect(screen().find('[data-test="amount"]').exists()).toBe(false);
