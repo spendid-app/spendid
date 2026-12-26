@@ -375,6 +375,31 @@ describe("editing an expense", () => {
     });
   });
 
+  test.each([
+    ["the day is left", async (): Promise<void> => field("title").element.focus()],
+    [
+      "a 0 is erased and the day left",
+      async (): Promise<void> => {
+        await daySegment().trigger("keydown", { key: "Backspace" });
+        field("title").element.focus();
+      },
+    ],
+  ])("refuses a day where only a 0 was typed once %s", async (_, leave) => {
+    await openTrip(`${EXPENSES_PATH}/${taxi.id}/edit`, [taxi]);
+    const sent = serveMutations(server);
+
+    daySegment().element.focus();
+    await daySegment().trigger("keydown", { key: "0" });
+    await leave();
+    await flushPromises();
+    await save();
+
+    await vi.waitFor(() => {
+      expect(screen().text()).toContain(enUS.expenseForm.errors.date);
+    });
+    expect(sent).toEqual([]);
+  });
+
   test("copies an expense into a new one", async () => {
     await openTrip(`${NEW_PATH}?duplicate=${taxi.id}`, [taxi]);
     const sent = serveMutations(server);

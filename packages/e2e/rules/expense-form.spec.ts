@@ -201,6 +201,17 @@ test("Escape closes the form from a part of the date", async ({ alice }) => {
   await expect(form).toBeHidden();
 });
 
+test("a day left with a part that is not typed is refused", async ({ alice }) => {
+  const { group, form } = await openForm(alice);
+
+  await fillExpense(form, { title: "Dinner", amount: "5" });
+  await form.getByTestId("expense-date").locator("[data-segment=day]").click();
+  await alice.page.keyboard.type("0");
+  await form.getByTestId("save").click();
+  await expect(form.getByText(text("expenseForm.errors.date"))).toBeVisible();
+  expect(await alice.api.storedExpenses(group.id)).toEqual([]);
+});
+
 test("an archived participant is offered to an expense that names them only", async ({ alice }) => {
   const { page, api } = alice;
   const group = await prepareGroup(alice, { title: "Lisbon" });

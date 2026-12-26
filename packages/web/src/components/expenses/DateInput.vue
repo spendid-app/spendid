@@ -11,7 +11,8 @@
   /**
    * A day typed part by part in the order of the locale, or chosen in a calendar.
    *
-   * Its value is the day as the API writes it (`2026-12-05`), empty while a part is missing.
+   * Its value is the day as the API writes it (`2026-12-05`), empty once a part is erased or the field is left with one
+   * that is not typed.
    *
    * Known limit of Reka UI before 2.13, which Nuxt UI pins: a day that the month still on screen does not have, such as
    * the 31st typed while September shows, loses its first digit. It is accepted until Nuxt UI ships a fixed version
@@ -30,7 +31,24 @@
 
   /** A part of the date that is typed, as Nuxt UI marks it. */
   const PART = "[data-segment]";
+  /** A part that shows what to type in it rather than a number. */
+  const UNTYPED_PART = `${PART}[data-placeholder]`;
   const FUNCTION_KEY = /^F\d+$/u;
+
+  /** Empties the day while a part is not typed, as Reka keeps the one it had once a 0 starts a day or a month. */
+  function forgetUntypedDay(field: HTMLElement): void {
+    if (field.querySelector(UNTYPED_PART) !== null) {
+      date.value = "";
+    }
+  }
+
+  function onFocusout({ currentTarget, relatedTarget }: FocusEvent): void {
+    const field = currentTarget as HTMLElement;
+
+    if (!field.contains(relatedTarget as Node | null)) {
+      forgetUntypedDay(field);
+    }
+  }
 
   /**
    * Gives back the keys that a part has no use for, which Reka keeps from everyone.
@@ -70,6 +88,7 @@
     :ui="{ trailing: 'pe-1' }"
     @update:model-value="write"
     @keydown.capture="onKeydown"
+    @focusout="onFocusout"
   >
     <template #trailing>
       <UPopover v-model:open="open" :content="{ align: 'end' }">
