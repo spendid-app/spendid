@@ -31,7 +31,7 @@ Follow it once after cloning. The repository versions the shared settings of VS 
    bun run db:seed http://localhost:3000
    ```
 
-   They are `Dev 1` (`dev-1@example.com`, password `spendid-dev-1`), `Dev 2` and so on. The command only accepts a server on this machine: never run it on a real instance.
+   They are `Dev 1` (`dev-1@example.com`, password `spendid-dev-1`), `Dev 2` and so on. The command only accepts a server on this machine: never run it on a real instance. The command cannot tell a real instance on this machine, or behind a tunnel, from a development server.
 
    The server tests run every database test on SQLite and on PostgreSQL. Start the test PostgreSQL once (`bun run db:test:up`, or the `Test database (start)` task or run configuration) before running them from the editor; it keeps running until `bun run db:test:down`.
 
