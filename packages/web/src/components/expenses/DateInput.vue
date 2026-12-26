@@ -28,6 +28,29 @@
   const open = shallowRef(false);
   const day = computed(() => (date.value === "" ? undefined : parseDate(date.value)));
 
+  /** A part of the date that is typed, as Nuxt UI marks it. */
+  const PART = "[data-segment]";
+  const FUNCTION_KEY = /^F\d+$/u;
+
+  /**
+   * Gives back the keys that a part has no use for, which Reka keeps from everyone.
+   *
+   * Escape closes a dialog and F5 or Ctrl+R reloads the page. It listens before Reka does, and
+   * only to the parts: the button of the calendar keeps its own keys.
+   */
+  function onKeydown(event: KeyboardEvent): void {
+    const { key, ctrlKey, metaKey, altKey } = event;
+    const part = event.target as HTMLElement;
+
+    if (!part.matches(PART)) {
+      return;
+    }
+
+    if (key === "Escape" || FUNCTION_KEY.test(key) || ctrlKey || metaKey || altKey) {
+      event.preventDefault = (): void => undefined;
+    }
+  }
+
   function write(value: unknown): void {
     date.value = value === undefined || value === null ? "" : String(value);
   }
@@ -46,6 +69,7 @@
     :aria-label="label"
     :ui="{ trailing: 'pe-1' }"
     @update:model-value="write"
+    @keydown.capture="onKeydown"
   >
     <template #trailing>
       <UPopover v-model:open="open" :content="{ align: 'end' }">

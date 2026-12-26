@@ -48,6 +48,11 @@ async function openTrip(
   return { ...mounted, database };
 }
 
+/** The part of the date of the form where its day is typed. */
+function daySegment(): Found<HTMLElement> {
+  return screen().get<HTMLElement>('[data-test="expense-date"] [data-segment="day"]');
+}
+
 function field(name: string): Found<HTMLInputElement> {
   return screen().get<HTMLInputElement>(`input[name="${name}"]`);
 }
@@ -347,6 +352,26 @@ describe("editing an expense", () => {
 
     await vi.waitFor(() => {
       expect(sent).toMatchObject([{ entityId: lunch.id, expense: { date: "2026-12-15" } }]);
+    });
+  });
+
+  test.each(["F5", "r"])("leaves the key %s to the browser while the day has the focus", async (key) => {
+    await openTrip(`${EXPENSES_PATH}/${taxi.id}/edit`, [taxi]);
+
+    const pressed = new KeyboardEvent("keydown", { key, ctrlKey: key === "r", bubbles: true, cancelable: true });
+    daySegment().element.dispatchEvent(pressed);
+
+    expect(pressed.defaultPrevented).toBe(false);
+  });
+
+  test("closes on Escape while the day has the focus", async () => {
+    const { router } = await openTrip(`${EXPENSES_PATH}/${taxi.id}/edit`, [taxi]);
+
+    daySegment().element.focus();
+    await daySegment().trigger("keydown", { key: "Escape" });
+
+    await vi.waitFor(() => {
+      expect(router.currentRoute.value.path).not.toContain("/edit");
     });
   });
 

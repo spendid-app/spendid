@@ -192,6 +192,15 @@ test("Escape and a click outside close the form without saving", async ({ alice 
   expect(await alice.api.storedExpenses(group.id)).toEqual([]);
 });
 
+test("Escape closes the form from a part of the date", async ({ alice }) => {
+  const { page } = alice;
+  const { form } = await openForm(alice);
+
+  await form.getByTestId("expense-date").locator("[data-segment=day]").click();
+  await page.keyboard.press("Escape");
+  await expect(form).toBeHidden();
+});
+
 test("an archived participant is offered to an expense that names them only", async ({ alice }) => {
   const { page, api } = alice;
   const group = await prepareGroup(alice, { title: "Lisbon" });
