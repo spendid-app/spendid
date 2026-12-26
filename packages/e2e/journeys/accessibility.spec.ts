@@ -1,8 +1,24 @@
 import type { Page } from "playwright/test";
 import { expectAccessible, expectReadable } from "../support/accessibility";
-import { registerUnconfirmed } from "../support/auth-screens";
-import { GROUP_REQUESTS, INVITATION_REQUESTS, UNKNOWN_ID } from "../support/config";
-import { dialog, isPhone, stateHeading, visitGroup } from "../support/screens";
+import { registerUnconfirmed, signOut } from "../support/auth-screens";
+import {
+  GROUP_REQUESTS,
+  INVITATION_REQUESTS,
+  MUTATION_REQUESTS,
+  SIGN_OUT_REQUEST,
+  UNKNOWN_ID,
+} from "../support/config";
+import {
+  dialog,
+  expenseRow,
+  fillExpense,
+  isPhone,
+  openExpenseForm,
+  refuseStorage,
+  saveExpense,
+  stateHeading,
+  visitGroup,
+} from "../support/screens";
 import type { GroupSection } from "../support/screens";
 import { expect, participantId, prepareGroup, test } from "../support/test";
 import type { Person, PreparedGroup } from "../support/test";
@@ -211,6 +227,53 @@ const MEMBER_SCREENS: readonly Screen<Content>[] = [
       await visitGroup(page, UNKNOWN_ID);
       await expect(stateHeading(page, text("states.errorTitle"))).toBeVisible();
       await page.unroute(GROUP_REQUESTS);
+    },
+  },
+  {
+    // Before the screen that leaves an expense to send: the sign-out would ask about it.
+    name: "a sign-out that the server does not answer",
+    open: async (page) => {
+      // The next screen leaves the page before the request reaches the server: the session goes on.
+      await page.route(SIGN_OUT_REQUEST, () => undefined);
+      await page.goto("/");
+      await signOut(page);
+      await expect(dialog(page)).toContainText(text("signOut.pending"));
+      await expect(dialog(page)).toHaveCSS("opacity", "1");
+    },
+  },
+  {
+    name: "the question before a sign-out that loses an expense",
+    open: async (page, { group }) => {
+      await page.route(MUTATION_REQUESTS, async (route) => await route.abort());
+      await visitGroup(page, group.id);
+      const form = await openExpenseForm(page);
+
+      await fillExpense(form, { title: "Museum", amount: "12" });
+      await saveExpense(form);
+      await expect(expenseRow(page, "Museum")).toBeVisible();
+      // A phone shows the account menu on the overview only.
+      await page.goto("/");
+
+      // The overview tries to send the expense and tells that it is kept: the check would catch that toast fading out.
+      const keptChange = page.getByText(text("toasts.changesKept.title"), { exact: true });
+
+      await expect(keptChange).toBeVisible();
+      await expect(keptChange).toHaveCount(0);
+      await signOut(page);
+      await expect(dialog(page).getByTestId("confirm")).toBeVisible();
+      await expect(dialog(page)).toHaveCSS("opacity", "1");
+      // The menu that asked for it closes under the dialog: the check would start on it, then find it gone.
+      await expect(page.getByRole("menu", { includeHidden: true })).toHaveCount(0);
+      await page.unroute(MUTATION_REQUESTS);
+    },
+  },
+  {
+    // The last one: the page cannot read a group afterwards.
+    name: "a group that the browser refuses to read",
+    open: async (page, { group }) => {
+      await refuseStorage(page);
+      await visitGroup(page, group.id);
+      await expect(stateHeading(page, text("sync.unreadable"))).toBeVisible();
     },
   },
 ];

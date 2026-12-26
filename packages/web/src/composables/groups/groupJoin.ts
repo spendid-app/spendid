@@ -11,7 +11,7 @@ import { useRouter } from "vue-router";
 import { ApiError } from "../../api/errors";
 import { invalidateGroupList, useGroupList } from "../../queries/groups";
 import { groupSectionLocation } from "../../router/names";
-import { groupSyncKey } from "./localGroup";
+import { groupSyncKey } from "./groupSynchronization";
 
 /** What the page of an invitation shows. */
 type JoinStatus = "loading" | "invalid" | "failed" | "ready";

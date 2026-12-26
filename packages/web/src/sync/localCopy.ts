@@ -12,6 +12,7 @@ import type { Table } from "dexie";
 import type { GroupRow, LocalDatabase, LocalGroup } from "./database";
 import type { MutationTarget } from "./mutations";
 import { Outbox } from "./outbox";
+import { isUnsent } from "./unsent";
 
 /** Revision of a state of an entity, `undefined` for an entity without one (a membership, a photo). */
 function revisionOf(entity: object): number | undefined {
@@ -294,6 +295,8 @@ export async function replaceWithSnapshot(
 
 /** The mutations of an outbox that the server never applied, lost with it. */
 export interface LostChanges {
+  /** Title of the group in the copy that is removed. */
+  readonly groupTitle: string;
   readonly count: number;
   /** The entities they wrote, each once. */
   readonly entities: readonly NamedEntity[];
@@ -302,15 +305,13 @@ export interface LostChanges {
 /**
  * Removes the local copy of a group and its outbox.
  *
- * @returns What the server never applied, named before the copy that names it is removed.
+ * @returns What the server never applied, named before the copy that names it is removed; `undefined` when nothing is
+ *   lost, as for a group without a copy, which has no outbox.
  */
-export async function purgeGroup(database: LocalDatabase, groupId: string): Promise<LostChanges> {
+export async function purgeGroup(database: LocalDatabase, groupId: string): Promise<LostChanges | undefined> {
   return await database.transaction("rw", writeTables(database), async () => {
-    const unsent = await database.outbox
-      .where("groupId")
-      .equals(groupId)
-      .filter((entry) => entry.state !== "acked" && entry.ackedSeq === null)
-      .sortBy("order");
+    const local = await database.groups.get(groupId);
+    const unsent = await database.outbox.where("groupId").equals(groupId).filter(isUnsent).sortBy("order");
     const entities = await entitiesOf(
       database,
       groupId,
@@ -320,7 +321,9 @@ export async function purgeGroup(database: LocalDatabase, groupId: string): Prom
     await database.outbox.where("groupId").equals(groupId).delete();
     await database.groups.delete(groupId);
 
-    return { count: unsent.length, entities };
+    return local === undefined || unsent.length === 0
+      ? undefined
+      : { groupTitle: local.group.title, count: unsent.length, entities };
   });
 }
 

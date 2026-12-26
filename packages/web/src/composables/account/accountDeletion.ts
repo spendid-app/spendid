@@ -5,6 +5,7 @@ import { accountHeaders } from "../../api/account";
 import { succeeded } from "../../lib/requests";
 import { useLocalDatabase } from "../../plugins/localDatabase";
 import { ACCOUNT_DELETION_QUERY } from "../../router/names";
+import { readGroupsToSend } from "../../sync/unsent";
 import { useSession } from "../auth/session";
 import { useGroupSynchronizer } from "../groups/groupSynchronization";
 
@@ -28,8 +29,7 @@ export function useAccountDeletion(): AccountDeletion {
   const synchronize = useGroupSynchronizer();
 
   async function sendUnsentChanges(accountId: string | undefined): Promise<void> {
-    const keys = await database.outbox.orderBy("groupId").uniqueKeys();
-    const groupIds = keys.filter((key) => typeof key === "string");
+    const groupIds = await readGroupsToSend(database, accountId);
 
     await Promise.all(groupIds.map(async (groupId) => await synchronize(groupId, accountId)));
   }

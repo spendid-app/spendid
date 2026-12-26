@@ -1,8 +1,9 @@
-import { PiniaColada, PiniaColadaQueryHooksPlugin } from "@pinia/colada";
+import { PiniaColada, PiniaColadaQueryHooksPlugin, type QueryMeta } from "@pinia/colada";
 import type { ErrorCode } from "@spendid/client";
 import { createPinia, getActivePinia, type Pinia } from "pinia";
 import type { Plugin } from "vue";
 import { useRouter, type Router } from "vue-router";
+import { ChangesKeptError } from "../composables/groups/groupSynchronization";
 import { REDIRECT_QUERY, ROUTE_NAMES } from "../router/names";
 import { ApiError, isSessionLost } from "../api/errors";
 import { invitationTokenOf } from "../router/redirect";
@@ -38,6 +39,11 @@ function isExplainedByPage(error: unknown, meta: { explainedCodes?: readonly Err
     error.failure.kind === "rejected" &&
     meta.explainedCodes?.includes(error.failure.code) === true
   );
+}
+
+/** Whether the user already knows of a failure of a query, or does not need to. */
+function isToldOtherwise(error: unknown, meta: QueryMeta): boolean {
+  return error instanceof ChangesKeptError || isOptionalOffline(error, meta) || isExplainedByPage(error, meta);
 }
 
 /**
@@ -90,7 +96,7 @@ export function dataLayer(router: Router): Plugin {
         plugins: [
           PiniaColadaQueryHooksPlugin({
             async onError(error, entry): Promise<void> {
-              if (!isOptionalOffline(error, entry.meta) && !isExplainedByPage(error, entry.meta)) {
+              if (!isToldOtherwise(error, entry.meta)) {
                 await handleApiError(error);
               }
             },

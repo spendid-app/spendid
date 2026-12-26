@@ -7,9 +7,13 @@
   interface AppErrorProps {
     /** Element of the title: `h1` where the state is the whole page, without another title. */
     titleElement?: "h1" | "h2";
+    /** What failed, when the page knows more than that it could not be loaded. */
+    title?: string;
+    /** What to do about it, when checking the connection would not help. */
+    description?: string;
   }
 
-  const { titleElement = "h2" } = defineProps<AppErrorProps>();
+  const { titleElement = "h2", title, description } = defineProps<AppErrorProps>();
   const emit = defineEmits<{ retry: [] }>();
   const { t } = useI18n();
 </script>
@@ -18,8 +22,8 @@
   <AppEmpty
     :title-element="titleElement"
     :icon="appIcons.error"
-    :title="t('states.errorTitle')"
-    :description="t('states.errorDescription')"
+    :title="title ?? t('states.errorTitle')"
+    :description="description ?? t('states.errorDescription')"
   >
     <template #actions>
       <UButton

@@ -44,6 +44,8 @@ export type RefusalDetail = RenamedDetail | AmountChangedDetail | DuplicateDetai
 export interface RefusalNotice {
   readonly kind: "rejected" | "conflict";
   readonly groupId: string;
+  /** Title of the group once the refusal is handled, for a screen that does not show the group. */
+  readonly groupTitle: string;
   readonly entity: MutationEntity;
   /**
    * Name or title of the entity as the user sees it once the refusal is handled.
@@ -62,9 +64,11 @@ export interface RefusalNotice {
 }
 
 /** The group is gone for the account, with changes that were never sent. */
-interface UnsentNotice {
+export interface UnsentNotice {
   readonly kind: "unsent";
   readonly groupId: string;
+  /** Title that the group had in the local copy, which is gone. */
+  readonly groupTitle: string;
   readonly count: number;
   /** The entities of those changes, each once. */
   readonly entities: readonly NamedEntity[];

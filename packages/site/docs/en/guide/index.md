@@ -34,7 +34,7 @@ Choose an expense to open, in a window over the list, its description, what each
 
 Archived participants are not offered for a new expense; an expense you edit keeps those it already names.
 
-**Create**, or **Save** for an expense you edit, puts the expense in the list at once, even offline: it is sent with the next synchronization. Closing the window or the page before that, or **Cancel**, gives up what you typed.
+**Create**, or **Save** for an expense you edit, puts the expense in the list at once, even offline. As long as the server cannot be reached, a message says that the expense is saved on this device; it is sent when the network comes back, when you return to the window or the next time you open spendid, whatever page is open. If someone else changed the expense in the meantime, or the group is no longer available, a message says that your change was not applied. Closing the window or the page before that, or **Cancel**, gives up what you typed.
 
 ## Read the balances and settle up
 
@@ -87,6 +87,8 @@ The owner can **Regenerate the link**, online: the previous link and its QR code
 - **About**: the address and the version of the server, what it offers (sign-up, e-mails, push notifications) and its limits, the license, the source code and the documentation.
 
 **Delete**, beside **Delete my account**, asks for a confirmation, then signs out every device. The account is deleted 30 days later: signing in before then cancels the deletion, and nothing else does. Your participants and your expenses stay in their groups, with no account. If you owned a group, its oldest other member becomes the owner.
+
+**Sign out**, in the menu of your account, removes the copy of your groups from this device. If the server has not received all of your changes, a confirmation says how many would be lost: choose **Cancel** and reconnect to the server to send them.
 
 ## Join a group
 

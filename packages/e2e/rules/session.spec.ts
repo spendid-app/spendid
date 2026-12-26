@@ -1,17 +1,21 @@
 import type { Locator, Page } from "playwright/test";
 import { signOut, submitSignIn } from "../support/auth-screens";
+import { MUTATION_REQUESTS, SIGN_OUT_REQUEST } from "../support/config";
 import { expireSessions } from "../support/database";
 import {
+  confirm,
   dialog,
+  expenseRow,
   field,
   fillExpense,
   groupHeading,
   openExpenseForm,
   returnToWindow,
+  saveExpense,
   visitGroup,
 } from "../support/screens";
 import { expect, participantId, prepareGroup, test } from "../support/test";
-import { text } from "../support/text";
+import { countText, text } from "../support/text";
 
 function lostSessionMessage(page: Page): Locator {
   return page.getByText(text("toasts.sessionLost.title"), { exact: true });
@@ -181,6 +185,59 @@ test("signing out leaves nothing of the account behind the back button", async (
   await page.goBack();
   await expect(page).toHaveURL(/\/sign-in/u);
   await expect(page.getByText("Lisbon")).toHaveCount(0);
+});
+
+test("signing out asks first when an expense was never sent, and keeps it until the answer", async ({ alice }) => {
+  const { page, account } = alice;
+  const group = await prepareGroup(alice, { title: "Lisbon" });
+
+  await page.route(MUTATION_REQUESTS, async (route) => await route.abort());
+  await visitGroup(page, group.id);
+  const form = await openExpenseForm(page);
+
+  await fillExpense(form, { title: "Dinner", amount: "12" });
+  await saveExpense(form);
+  await signOut(page);
+  await expect(dialog(page)).toContainText(countText("signOut.title", 1));
+  await dialog(page)
+    .getByRole("button", { name: text("participants.cancel") })
+    .click();
+  await expect(page.locator("[data-account-menu]")).toBeFocused();
+  await expect(expenseRow(page, "Dinner")).toBeVisible();
+  await signOut(page);
+  await confirm(page);
+  await expect(page).toHaveURL(/\/sign-in$/u);
+  await page.unroute(MUTATION_REQUESTS);
+  await submitSignIn(page, account);
+  await expect(page).toHaveURL(/\/$/u);
+  await visitGroup(page, group.id);
+  await expect(page.getByText(text("expenses.emptyTitle"))).toBeVisible();
+});
+
+test("a page that signs out stays out of reach until a slow server answers", async ({ alice }) => {
+  const { page, account } = alice;
+  const answered = Promise.withResolvers<void>();
+  const group = await prepareGroup(alice, { title: "Lisbon" });
+
+  await page.route(SIGN_OUT_REQUEST, async (route) => {
+    await answered.promise;
+    await route.continue();
+  });
+  await visitGroup(page, group.id);
+  await page.goto("/");
+  await signOut(page);
+
+  const waiting = page.getByRole("dialog", { name: text("signOut.pending") });
+
+  await expect(waiting).toHaveCSS("opacity", "1");
+  await page.keyboard.press("Escape");
+  await page.mouse.click(5, 5);
+  await expect(waiting).toBeVisible();
+  await expect(page).toHaveURL(/\/$/u);
+  answered.resolve();
+  await expect(page).toHaveURL(/\/sign-in$/u);
+  await submitSignIn(page, account);
+  await expect(page.getByRole("main").getByRole("link", { name: "Lisbon" })).toBeVisible();
 });
 
 test("the next account of the same browser sees nothing of the previous one", async ({ alice, newPerson }) => {

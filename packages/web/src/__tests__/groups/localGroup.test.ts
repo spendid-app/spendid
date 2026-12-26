@@ -1,5 +1,5 @@
 import type { GroupPage } from "@spendid/client";
-import { flushPromises } from "@vue/test-utils";
+import { flushPromises, type VueWrapper } from "@vue/test-utils";
 import { http, HttpResponse } from "msw";
 import { describe, expect, test, vi } from "vitest";
 import { defineComponent, h, shallowRef } from "vue";
@@ -11,7 +11,7 @@ import type { LocalDatabase } from "../../sync/database";
 import type { RefusalDetail, SyncNotice } from "../../sync/notices";
 import { writeChange } from "../../sync/write";
 import { API_URL, errorResponse, mountAppAt, useMockedApi } from "../support/api";
-import { emptyLocalDatabase, synchronizeCopy } from "../support/localDatabase";
+import { emptyLocalDatabase, refuseToOpen, synchronizeCopy } from "../support/localDatabase";
 import {
   listItem,
   mountShellAt,
@@ -19,6 +19,7 @@ import {
   setWindowWidth,
   shellHandlers,
   untilGroupShown,
+  untilReadsEnd,
   useCleanBrowser,
   WIDTHS,
 } from "../support/shell";
@@ -34,6 +35,7 @@ import {
   snapshotPage,
 } from "../support/sync";
 import { comeBackToWindow } from "../support/browser";
+import { toastElements, toastText, untilOnlyToastIs, untilToastOf } from "../support/toasts";
 
 const server = useMockedApi();
 useCleanBrowser();
@@ -57,10 +59,17 @@ async function loadedDatabase(): Promise<LocalDatabase> {
   return database;
 }
 
+/** Waits until no synchronization is under way: one that is would send a write itself, and leave the next to run late. */
+async function untilSynchronized(wrapper: VueWrapper): Promise<void> {
+  await vi.waitFor(() => {
+    expect(wrapper.get('[data-test="sync-status"]').text()).toBe("idle");
+  });
+}
+
 /** A page that lists the participants of the group from its local copy, and renames Ann on demand. */
 const GroupProbe = defineComponent(function GroupProbe() {
-  const view = useLocalGroup(GROUP.id);
-  const { asyncStatus } = useGroupSync(GROUP.id);
+  const { view, status } = useLocalGroup(GROUP.id);
+  const { asyncStatus } = useGroupSync(GROUP.id, () => status.value === "read");
   const { write } = useGroupWrites(GROUP.id);
   const written = shallowRef(false);
 
@@ -142,6 +151,36 @@ describe("useLocalGroup", () => {
     });
   });
 
+  test("says that a write is kept on this device when the server does not take it", async () => {
+    const database = await loadedDatabase();
+    server.use(http.post(`${GROUP_URL}/mutations`, () => HttpResponse.error()));
+    const { wrapper } = await mountAppAt(GroupProbe, database);
+    await untilSynchronized(wrapper);
+
+    await wrapper.get('[data-test="rename"]').trigger("click");
+
+    const toast = await untilToastOf("info");
+    expect(toastText(toast, "title")).toBe(enUS.toasts.changesKept.title);
+    expect(toastText(toast, "description")).toContain("1 change is not sent yet.");
+    expect(await database.outbox.count()).toBe(1);
+    await untilSynchronized(wrapper);
+    expect(toastElements()).toHaveLength(1);
+  });
+
+  test.each<[string, () => Response, string]>([
+    ["the server", (): Response => errorResponse(403, "forbidden"), enUS.errors.codes.forbidden],
+    ["a proxy", (): Response => HttpResponse.html("<h1>Forbidden</h1>", { status: 403 }), enUS.errors.unexpected],
+  ])("reports why %s refuses to take a write, which would not leave later either", async (_case, refuse, message) => {
+    const database = await loadedDatabase();
+    server.use(http.post(`${GROUP_URL}/mutations`, refuse));
+    const { wrapper } = await mountAppAt(GroupProbe, database);
+    await untilSynchronized(wrapper);
+
+    await wrapper.get('[data-test="rename"]').trigger("click");
+
+    await untilOnlyToastIs(message);
+  });
+
   test("says how many later writes left with a conflict", async () => {
     const database = await loadedDatabase();
     await ["Anna", "Annie", "Anne"].reduce(async (previous, name) => {
@@ -207,10 +246,7 @@ describe("useLocalGroup", () => {
       }),
     );
     const { wrapper } = await mountAppAt(GroupProbe, database);
-    // The synchronization of the opening would send the write itself, and leave that of the write waiting behind it.
-    await vi.waitFor(() => {
-      expect(wrapper.get('[data-test="sync-status"]').text()).toBe("idle");
-    });
+    await untilSynchronized(wrapper);
     await wrapper.get('[data-test="rename"]').trigger("click");
     await started.promise;
 
@@ -224,13 +260,23 @@ describe("useLocalGroup", () => {
 });
 
 function conflictWith(detail: RefusalDetail, code: string | null = null): SyncNotice {
-  return { kind: "conflict", groupId: GROUP.id, entity: "participant", name: "Dave", code, dropped: 0, detail };
+  return {
+    kind: "conflict",
+    groupId: GROUP.id,
+    groupTitle: GROUP.title,
+    entity: "participant",
+    name: "Dave",
+    code,
+    dropped: 0,
+    detail,
+  };
 }
 
 function lost(names: string[]): SyncNotice {
   return {
     kind: "unsent",
     groupId: GROUP.id,
+    groupTitle: GROUP.title,
     count: names.length,
     entities: names.map((name) => ({ entity: "participant", name })),
   };
@@ -330,6 +376,50 @@ describe("group screens", () => {
     await flushPromises();
 
     expect(wrapper.get('[data-test="sync-notices"]').text()).toContain("Emma");
+  });
+
+  test("say that the browser refuses to open the local copy, then show the group once it does", async () => {
+    const database = emptyLocalDatabase();
+    const allow = refuseToOpen();
+    server.use(...shellHandlers());
+    serveSnapshot();
+    const { wrapper } = await mountShellAt(GROUP_PATH, undefined, database);
+    await vi.waitFor(() => {
+      expect(wrapper.text()).toContain(enUS.sync.unreadable);
+    });
+    await untilReadsEnd(wrapper);
+    expect(toastElements()).toHaveLength(0);
+
+    allow();
+    await wrapper
+      .findAll("button")
+      .find((button) => button.text() === enUS.states.retry)
+      ?.trigger("click");
+
+    await vi.waitFor(() => {
+      expect(wrapper.get("h1").text()).toBe(GROUP.title);
+    });
+  });
+
+  test("say that the group could not be loaded when its copy opens but cannot be read, then read it again", async () => {
+    const database = await loadedDatabase();
+    server.use(...shellHandlers());
+    const reading = vi.spyOn(database.groups, "get").mockRejectedValue(new Error("The copy is damaged."));
+    const { wrapper } = await mountShellAt(GROUP_PATH, undefined, database);
+    await vi.waitFor(() => {
+      expect(wrapper.text()).toContain(enUS.states.errorTitle);
+    });
+    expect(wrapper.text()).not.toContain(enUS.sync.unreadable);
+
+    reading.mockRestore();
+    await wrapper
+      .findAll("button")
+      .find((button) => button.text() === enUS.states.retry)
+      ?.trigger("click");
+
+    await vi.waitFor(() => {
+      expect(wrapper.get("h1").text()).toBe(GROUP.title);
+    });
   });
 
   test("show that the group is gone, and that changes were lost", async () => {

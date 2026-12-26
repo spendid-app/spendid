@@ -7,9 +7,13 @@ import { localeAutonym } from "../../i18n";
 import enUS from "../../locales/en-US.json";
 import { REDIRECT_QUERY, ROUTE_NAMES } from "../../router/names";
 import { redirectTarget } from "../../router/redirect";
+import { useApiErrorStore } from "../../stores/apiErrors";
 import { useSyncNoticeStore } from "../../stores/syncNotices";
+import type { LocalDatabase } from "../../sync/database";
+import type { SyncNotice } from "../../sync/notices";
+import { writeChange } from "../../sync/write";
 import { API_URL, errorResponse, serverInfo, serverInfoHandler, useMockedApi } from "../support/api";
-import { emptyLocalDatabase } from "../support/localDatabase";
+import { emptyLocalDatabase, refuseToOpen } from "../support/localDatabase";
 import { passwordToggleOf } from "../support/password";
 import {
   ITALY,
@@ -21,7 +25,8 @@ import {
   WIDTHS,
 } from "../support/shell";
 import { toastElements, toastTexts, untilOnlyToastIs, untilToastOf } from "../support/toasts";
-import { fill, pickInMenu, submit } from "../support/screen";
+import { confirmDialog, fill, pickInMenu, screen, submit, type Found } from "../support/screen";
+import { TRIP, TRIP_URL, tripDatabase } from "../support/trip";
 
 const server = useMockedApi();
 useCleanBrowser();
@@ -48,13 +53,17 @@ const PASSWORD = "a long enough password";
 type Received = unknown[];
 
 /** Answers a route of the authentication API with a body or an error, and records what it received. */
-function authRoute(route: string, answer: () => HttpResponse<JsonBodyType>, received: Received = []): HttpHandler {
+function authRoute(
+  route: string,
+  answer: () => HttpResponse<JsonBodyType> | Promise<HttpResponse<JsonBodyType>>,
+  received: Received = [],
+): HttpHandler {
   return http.post(`${AUTH_URL}${route}`, async ({ request }) => {
     const body = await request.text();
 
     received.push(body === "" ? null : (JSON.parse(body) as unknown));
 
-    return answer();
+    return await answer();
   });
 }
 
@@ -700,6 +709,50 @@ describe("forgotten password", () => {
   });
 });
 
+/** The application of an account whose changes the server never took, which records the sign-outs it receives. */
+interface UnsentPage {
+  wrapper: VueWrapper;
+  database: LocalDatabase;
+  received: Received;
+}
+
+async function mountWithUnsentChanges(): Promise<UnsentPage> {
+  const received: Received = [];
+  const database = await tripDatabase(server);
+  await writeChange(database, TRIP.id, { type: "group.update", title: "Lisbon" });
+  await writeChange(database, TRIP.id, { type: "group.update", description: "In May" });
+  server.use(
+    http.post(`${TRIP_URL}/mutations`, () => HttpResponse.error()),
+    authRoute(AUTH_ROUTES.signOut, () => HttpResponse.json({ success: true }), received),
+  );
+  const { wrapper } = await mountShellAt("/", undefined, database);
+  /* The application tries to send them as it opens: a test that ended before would leave its toast to the next one. */
+  await untilToastOf("info");
+
+  return { wrapper, database, received };
+}
+
+const REFUSED_NAME: SyncNotice = {
+  kind: "rejected",
+  groupId: ITALY.id,
+  groupTitle: ITALY.title,
+  entity: "participant",
+  name: "Ann",
+  code: "name_taken",
+  dropped: 0,
+  detail: null,
+};
+
+/** Waits for the dialog that covers the page while the account signs out. */
+async function untilSigningOut(): Promise<Found> {
+  return await vi.waitFor(() => {
+    const dialog = screen().get('[role="dialog"]');
+    expect(dialog.text()).toBe(enUS.signOut.pending);
+
+    return dialog;
+  });
+}
+
 describe("sign-out", () => {
   test("ends the session from the account menu and opens the sign-in page", async () => {
     const received: Received = [];
@@ -729,6 +782,56 @@ describe("sign-out", () => {
     });
   });
 
+  test("asks before it loses changes that the server never received, then forgets them", async () => {
+    const { wrapper, database, received } = await mountWithUnsentChanges();
+
+    await pickInMenu(wrapper.get("[data-account-menu]"), enUS.nav.signOut);
+
+    await vi.waitFor(() => {
+      expect(screen().get('[role="dialog"]').text()).toContain("Sign out and lose 2 changes?");
+    });
+    expect(received).toEqual([]);
+    await confirmDialog();
+    await untilPathIs(wrapper, "/sign-in");
+    expect(received).toHaveLength(1);
+    await vi.waitFor(async () => {
+      expect(await database.outbox.count()).toBe(0);
+    });
+  });
+
+  test("keeps the session and the changes when the user gives up, and gives the focus back", async () => {
+    const { wrapper, database, received } = await mountWithUnsentChanges();
+    const menu = wrapper.get<HTMLElement>("[data-account-menu]");
+    await pickInMenu(menu, enUS.nav.signOut);
+    const dialog = await vi.waitFor(() => screen().get('[role="dialog"]'));
+    const cancel = dialog.findAll("button").find((button) => button.text() === enUS.participants.cancel);
+
+    await cancel?.trigger("click");
+
+    await vi.waitFor(() => {
+      expect(screen().find('[role="dialog"]').exists()).toBe(false);
+      expect(document.activeElement).toBe(menu.element);
+    });
+    expect(wrapper.vm.$router.currentRoute.value.fullPath).toBe("/");
+    expect(received).toEqual([]);
+    expect(await database.outbox.count()).toBe(2);
+  });
+
+  test("stays signed in when the changes that it would lose cannot be counted", async () => {
+    const { wrapper, database, received } = await mountWithUnsentChanges();
+    vi.spyOn(database.outbox, "where").mockImplementation(() => {
+      throw new Error("The outbox is damaged.");
+    });
+
+    await pickInMenu(wrapper.get("[data-account-menu]"), enUS.nav.signOut);
+
+    await vi.waitFor(() => {
+      expect(useApiErrorStore(wrapper.vm.$pinia).failure).toEqual({ kind: "unexpected" });
+    });
+    expect(received).toEqual([]);
+    expect(await database.outbox.count()).toBe(2);
+  });
+
   test("takes away the toasts of the account, whose actions the next one could use", async () => {
     server.use(
       ...shellHandlers(),
@@ -756,18 +859,30 @@ describe("sign-out", () => {
     );
     const { wrapper } = await mountShellAt("/");
     const notices = useSyncNoticeStore(wrapper.vm.$pinia);
-    notices.report({
-      kind: "rejected",
-      groupId: ITALY.id,
-      entity: "participant",
-      name: "Ann",
-      code: "name_taken",
-      dropped: 0,
-      detail: null,
-    });
+    notices.report(REFUSED_NAME);
 
     await pickInMenu(wrapper.get("[data-account-menu]"), enUS.nav.signOut);
 
+    await vi.waitFor(() => {
+      expect(notices.notices).toEqual([]);
+    });
+  });
+
+  test("forgets it too when the browser refuses to store data and the page does not know its account", async () => {
+    server.use(
+      http.get(`${API_URL}/users/me`, () => HttpResponse.error()),
+      ...shellHandlers(),
+      authRoute(AUTH_ROUTES.signOut, () => HttpResponse.json({ success: true })),
+    );
+    const database = emptyLocalDatabase();
+    refuseToOpen();
+    const { wrapper } = await mountShellAt("/", undefined, database);
+    const notices = useSyncNoticeStore(wrapper.vm.$pinia);
+    notices.report(REFUSED_NAME);
+
+    await pickInMenu(wrapper.get("[data-account-menu]"), enUS.nav.signOut);
+
+    await untilPathIs(wrapper, "/sign-in");
     await vi.waitFor(() => {
       expect(notices.notices).toEqual([]);
     });
@@ -780,7 +895,41 @@ describe("sign-out", () => {
     await pickInMenu(wrapper.get("[data-account-menu]"), enUS.nav.signOut);
 
     await untilOnlyToastIs(enUS.errors.unreachable);
+    await vi.waitFor(() => {
+      expect(screen().find('[role="dialog"]').exists()).toBe(false);
+    });
     expect(wrapper.vm.$router.currentRoute.value.fullPath).toBe("/");
+  });
+
+  test("keeps the page out of reach until the server answers, wherever the back button leads", async () => {
+    setWindowWidth(WIDTHS.phone);
+    const answered = Promise.withResolvers<void>();
+    server.use(
+      ...shellHandlers(),
+      authRoute(AUTH_ROUTES.signOut, async () => {
+        await answered.promise;
+
+        return HttpResponse.json({ success: true });
+      }),
+    );
+    const { wrapper, router } = await mountShellAt(`/groups/${ITALY.id}/expenses`);
+    await router.push("/");
+
+    await pickInMenu(wrapper.get("[data-account-menu]"), enUS.nav.signOut);
+
+    const dialog = await untilSigningOut();
+    await dialog.trigger("keydown", { key: "Escape" });
+    router.back();
+    /* A phone shows no account menu in a group. */
+    await vi.waitFor(() => {
+      expect(wrapper.get("h1").text()).toBe(ITALY.title);
+    });
+    await untilSigningOut();
+    answered.resolve();
+    await untilPathIs(wrapper, "/sign-in");
+    await vi.waitFor(() => {
+      expect(screen().find('[role="dialog"]').exists()).toBe(false);
+    });
   });
 });
 

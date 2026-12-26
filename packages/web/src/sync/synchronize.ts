@@ -129,13 +129,17 @@ async function handleRefusal(context: SyncContext, refused: RefusedMutation): Pr
     await applyConflictVersion(database, groupId, target, result);
   }
 
-  if (duplicate?.kind === "deleted") {
+  const local = await database.groups.get(groupId);
+
+  /* A group without a copy has no outbox, so nothing of it is ever refused. */
+  if (duplicate?.kind === "deleted" || local === undefined) {
     return undefined;
   }
 
   const notice: RefusalNotice = {
     kind,
     groupId,
+    groupTitle: local.group.title,
     entity: target.entity,
     name,
     code: result.code,
@@ -260,7 +264,8 @@ async function synchronizeLocked(context: RunningSync): Promise<SyncOutcome> {
 
   try {
     // Holding the lock, no batch of this group is on its way: an inflight mutation is left from an interrupted one, and
-    // an acknowledged one from a synchronization whose catch-up did not reach it.
+    // an acknowledged one from a synchronization whose catch-up did not reach it. Without the Web Locks API, either may
+    // be that of another tab: it is sent twice, which the server applies once.
     await database.transaction("rw", database.outbox, async () =>
       changeOutbox(context, (outbox) => {
         outbox.returnInflight();
@@ -281,10 +286,10 @@ async function synchronizeLocked(context: RunningSync): Promise<SyncOutcome> {
       throw error;
     }
 
-    const { count, entities } = await purgeGroup(database, groupId);
+    const lost = await purgeGroup(database, groupId);
 
-    if (count > 0) {
-      context.report({ kind: "unsent", groupId, count, entities });
+    if (lost !== undefined) {
+      context.report({ kind: "unsent", groupId, ...lost });
     }
 
     return "gone";

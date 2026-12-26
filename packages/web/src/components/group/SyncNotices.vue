@@ -1,10 +1,11 @@
 <script setup lang="ts">
   import type { ButtonProps } from "@nuxt/ui";
   import UAlert from "@nuxt/ui/components/Alert.vue";
-  import { computed } from "vue";
+  import { computed, watch } from "vue";
   import { useI18n } from "vue-i18n";
   import { failureMessageKey } from "../../api/errors";
   import { useGroupWrites } from "../../composables/groups/localGroup";
+  import { useNoticeTexts } from "../../composables/groups/noticeTexts";
   import { appIcons } from "../../config/icons";
   import { formatCalendarDate } from "../../lib/dates";
   import { formatMinor } from "../../lib/money";
@@ -19,6 +20,7 @@
   const store = useSyncNoticeStore();
   const errors = useApiErrorStore();
   const { write } = useGroupWrites(() => groupId);
+  const { entityText, refusalTitle } = useNoticeTexts();
 
   /** How many entities an alert names before it only counts the others. */
   const MAX_NAMED_ENTITIES = 3;
@@ -31,14 +33,13 @@
 
   const shown = computed(() => store.notices.filter(({ notice }) => notice.groupId === groupId));
 
-  /** Names the entity of a refused change, by its name when the copy knows it. */
-  function entityText({ entity, name }: NamedEntity): string {
-    if (entity === "group") {
-      return t("sync.entities.group");
-    }
-
-    return name === null ? t(`sync.entities.${entity}Unnamed`) : t(`sync.entities.${entity}`, { name });
-  }
+  watch(
+    () => groupId,
+    (id, _previous, onCleanup) => {
+      onCleanup(store.showOnScreen(id));
+    },
+    { immediate: true },
+  );
 
   function amountText(minor: number, currencyCode: string): string {
     return formatMinor(String(minor), currencyCode, locale.value);
@@ -150,18 +151,6 @@
     const list = new Intl.ListFormat(locale.value, { type: "conjunction" }).format(items);
 
     return t("sync.unsentEntities", { entities: list }, entities.length);
-  }
-
-  function refusalTitle(notice: RefusalNotice): string {
-    if (notice.kind === "rejected") {
-      return t("sync.rejected", { entity: entityText(notice) });
-    }
-
-    if (notice.code === "possible_duplicate") {
-      return t("sync.duplicate");
-    }
-
-    return t(notice.detail?.kind === "deleted" ? "sync.deleted" : "sync.conflict", { entity: entityText(notice) });
   }
 
   function textOf(notice: SyncNotice): NoticeText {

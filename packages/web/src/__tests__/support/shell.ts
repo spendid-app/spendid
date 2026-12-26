@@ -1,4 +1,5 @@
 import ui from "@nuxt/ui/vue-plugin";
+import { useQueryCache } from "@pinia/colada";
 import type { Group, GroupListItem, GroupPage, User } from "@spendid/client";
 import { enableAutoUnmount, flushPromises, mount, type VueWrapper } from "@vue/test-utils";
 import { http, HttpResponse, type HttpHandler } from "msw";
@@ -166,5 +167,13 @@ export async function mountShellAt(
 export async function untilPathIs(wrapper: VueWrapper, path: string): Promise<void> {
   await vi.waitFor(() => {
     expect(wrapper.vm.$router.currentRoute.value.fullPath).toBe(path);
+  });
+}
+
+/** Waits until the page reads nothing more, so that every read it makes is counted and none outlives the test. */
+export async function untilReadsEnd(wrapper: VueWrapper): Promise<void> {
+  const queries = useQueryCache(wrapper.vm.$pinia);
+  await vi.waitFor(() => {
+    expect(queries.getEntries().map(({ asyncStatus }) => asyncStatus.value)).not.toContain("loading");
   });
 }

@@ -11,7 +11,7 @@
   import { useDocumentTitle } from "./composables/shell/pageTitle";
   import { usePressEnd } from "./composables/shell/pressEnd";
   import type { AppLocale } from "./config/i18n";
-  import { TOAST_POSITION } from "./config/toasts";
+  import { MAX_TOASTS, TOAST_POSITION } from "./config/toasts";
   import { usePreferencesStore } from "./stores/preferences";
 
   /** Messages of the Nuxt UI components for each locale of the application. */
@@ -45,7 +45,7 @@
 
 <template>
   <UTheme :props="componentDefaults">
-    <UApp :locale="uiLocale" :toaster="{ position: TOAST_POSITION }">
+    <UApp :locale="uiLocale" :toaster="{ position: TOAST_POSITION, max: MAX_TOASTS }">
       <!-- One column for the banner and the page: the shell takes the height that the banner leaves in the window. -->
       <div class="flex min-h-dvh flex-col has-[[data-layout]]:h-dvh">
         <OutdatedBanner class="shrink-0" />

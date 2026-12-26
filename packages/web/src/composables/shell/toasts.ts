@@ -1,6 +1,7 @@
 import { useToast } from "@nuxt/ui/composables";
 import {
   ACTION_TOAST_DURATION_MS,
+  MAX_TOASTS,
   PERSISTENT_TOAST_DURATION_MS,
   TOAST_STYLES,
   type ToastType,
@@ -11,6 +12,7 @@ import { useAnnouncementStore } from "../../stores/announcements";
 interface ToastAction {
   /** Translated label of the button. */
   label: string;
+  icon?: string;
   run: () => void;
 }
 
@@ -45,6 +47,8 @@ interface Toasts {
   showToast: (toast: AppToast) => void;
   /** Whether the toast of an identifier is on the screen: a newer one may have taken its place. */
   isShown: (id: string) => boolean;
+  /** How many more toasts the screen holds before a new one takes the place of the oldest. */
+  roomLeft: () => number;
   /** Takes away the toast of an identifier, if it is still on the screen. */
   dismissToast: (id: string) => void;
   /** Takes away every toast, for a page that another account gets: they name its groups and act on them. */
@@ -69,7 +73,7 @@ export function useToasts(): Toasts {
       ...(id === undefined ? {} : { id }),
       title,
       description,
-      ...(action === undefined ? {} : { actions: [{ label: action.label, onClick: action.run }] }),
+      ...(action === undefined ? {} : { actions: [{ label: action.label, icon: action.icon, onClick: action.run }] }),
       icon: style.icon,
       color: style.color,
       duration: durationOf(appToast),
@@ -91,9 +95,13 @@ export function useToasts(): Toasts {
     return toast.toasts.value.some((each) => each.id === id && each.open !== false);
   }
 
+  function roomLeft(): number {
+    return MAX_TOASTS - toast.toasts.value.length;
+  }
+
   function dismissToast(id: string): void {
     toast.remove(id);
   }
 
-  return { showToast, isShown, dismissToast, clearToasts: toast.clear };
+  return { showToast, isShown, roomLeft, dismissToast, clearToasts: toast.clear };
 }

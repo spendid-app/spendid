@@ -51,6 +51,12 @@ export const UNKNOWN_ID = "01a2a4df-0000-7000-8000-000000000000";
 /** Requests that read or change one group. */
 export const GROUP_REQUESTS = "**/v1/groups/*/**";
 
+/** Requests that send the changes of a group. */
+export const MUTATION_REQUESTS = "**/v1/groups/*/mutations";
+
+/** Request that ends the session. */
+export const SIGN_OUT_REQUEST = "**/auth/sign-out";
+
 /** Requests that read an invitation or accept it. */
 export const INVITATION_REQUESTS = "**/v1/invitations/**";
 

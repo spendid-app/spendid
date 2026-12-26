@@ -87,6 +87,21 @@ export class LocalDatabase extends Dexie {
     return this.#generation;
   }
 
+  /**
+   * Opens the database, and resolves whether the browser did: it may refuse to a site that must not store data.
+   *
+   * A live query needs it first, as it says nothing of a database that does not open. Each call tries again.
+   */
+  async tryOpen(): Promise<boolean> {
+    try {
+      await this.open();
+
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
   /** The tables that hold the entities of the groups. */
   entityTables(): Table[] {
     return [this.participants, this.categories, this.memberships, this.expenses, this.media];
@@ -119,8 +134,16 @@ export class LocalDatabase extends Dexie {
     await this.#removeGroups(({ group }) => group.userId === accountId);
   }
 
-  /** Removes the groups of a condition with their entities and their outboxes, in one transaction. */
+  /**
+   * Removes the groups of a condition with their entities and their outboxes, in one transaction.
+   *
+   * A browser that refuses to open the database shows no group of it: what waits there goes the next time it opens.
+   */
   async #removeGroups(isRemoved: (local: LocalGroup) => boolean): Promise<void> {
+    if (!(await this.tryOpen())) {
+      return;
+    }
+
     const groupTables = [this.outbox, ...this.entityTables()];
 
     await this.transaction("rw", [this.groups, ...groupTables], async () => {
@@ -172,9 +195,19 @@ export class LocalDatabase extends Dexie {
     return changed;
   }
 
-  /** Removes every group and every outbox, in one transaction: the page shows no account any more. */
+  /**
+   * Removes every group and every outbox, in one transaction: the page shows no account any more.
+   *
+   * A browser that refuses to open the database keeps what it holds until an account signs in: the groups of any other
+   * account go then.
+   */
   async clearAll(): Promise<void> {
     this.#leaveAccount();
+
+    if (!(await this.tryOpen())) {
+      return;
+    }
+
     const tables = [this.groups, this.outbox, ...this.entityTables()];
 
     await this.transaction("rw", tables, async () => {

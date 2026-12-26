@@ -12,7 +12,8 @@ import { v7 as uuidv7 } from "uuid";
 import { computed, toValue, type ComputedRef, type MaybeRefOrGetter } from "vue";
 import { succeeded } from "../../lib/requests";
 import { invalidateGroupList } from "../../queries/groups";
-import { groupSyncKey, useGroupWrites } from "./localGroup";
+import { groupSyncKey } from "./groupSynchronization";
+import { useGroupWrites } from "./localGroup";
 
 /**
  * What changes the participants of a group, through its outbox: each change shows at once, even offline.

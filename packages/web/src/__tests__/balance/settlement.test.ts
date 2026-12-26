@@ -18,7 +18,6 @@ function viewOf(expenses: Expense[], participants: Participant[] = [ANA, BEN, CH
     memberships: [],
     expenses,
     media: [],
-    unsentCount: 0,
   };
 }
 

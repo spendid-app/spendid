@@ -30,10 +30,22 @@
     loading = false,
     form = undefined,
   } = defineProps<ConfirmModalProps>();
-  const emit = defineEmits<{ confirm: []; close: [] }>();
+  const emit = defineEmits<{
+    confirm: [];
+    close: [];
+    /** The dialog is gone and gives the focus back, which preventing the event leaves to the parent. */
+    closeAutoFocus: [event: Event];
+  }>();
 
   const { t } = useI18n();
   const descriptionId = useId();
+
+  const content = {
+    ...describedBy(descriptionId),
+    onCloseAutoFocus: (event: Event): void => {
+      emit("closeAutoFocus", event);
+    },
+  };
 
   function onOpenChange(next: boolean): void {
     if (!next) {
@@ -49,7 +61,7 @@
 </script>
 
 <template>
-  <UModal :open="open" :title="title" :content="describedBy(descriptionId)" @update:open="onOpenChange">
+  <UModal :open="open" :title="title" :content="content" @update:open="onOpenChange">
     <template #body>
       <div class="flex flex-col gap-4">
         <p :id="descriptionId" class="text-sm text-muted">{{ description }}</p>

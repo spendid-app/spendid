@@ -97,6 +97,11 @@ export function applied(mutationId: string, rev: number | null, seq: number | nu
   return { mutationId, status: "applied", code: null, detail: null, rev, seq, current: null, replayed: false };
 }
 
+/** An applied result that the server answers again, to a mutation it already applied. */
+export function replayed(mutationId: string, rev: number, seq: number): MutationResult {
+  return { ...applied(mutationId, rev, seq), replayed: true };
+}
+
 /** A conflict, with the version the server holds. */
 export function conflict(mutationId: string, current: MutationResult["current"]): MutationResult {
   const rev = current !== null && "rev" in current ? current.rev : null;

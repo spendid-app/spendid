@@ -17,7 +17,6 @@ const VIEW: LocalGroupView = {
   memberships: [],
   expenses: [],
   media: [],
-  unsentCount: 0,
 };
 
 /** A cell of 100 pixels, which cuts a text that needs more. */

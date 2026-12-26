@@ -1,24 +1,25 @@
-import { useMutationCache, useQueryCache } from "@pinia/colada";
+import { useMutationCache } from "@pinia/colada";
 import { updateProfile, type Group, type Mutation } from "@spendid/client";
 import { flushPromises, type VueWrapper } from "@vue/test-utils";
-import { http, HttpResponse } from "msw";
+import { delay, http, HttpResponse } from "msw";
 import { describe, expect, test, vi } from "vitest";
 import { defineComponent } from "vue";
 import { signIn } from "../../api/auth";
 import { useGroupSynchronizer, type GroupSynchronizer } from "../../composables/groups/groupSynchronization";
-import { ACCOUNT_HEADER, AUTH_BASE_PATH } from "../../config/api";
-import { GROUP_LOCK_PREFIX, SESSION_LOCK_NAME } from "../../config/sync";
+import { ACCOUNT_HEADER, AUTH_BASE_PATH, REQUEST_TIMEOUT_MS } from "../../config/api";
+import { GROUP_LOCK_PREFIX, SESSION_LOCK_NAME, SESSION_LOCK_TIMEOUT_MS } from "../../config/sync";
 import enUS from "../../locales/en-US.json";
 import { REDIRECT_QUERY, ROUTE_NAMES } from "../../router/names";
 import { useApiErrorStore } from "../../stores/apiErrors";
+import { useSignOutStore } from "../../stores/signOut";
 import { useSyncNoticeStore } from "../../stores/syncNotices";
 import { AccountChangedError } from "../../sync/accountChange";
 import type { LocalDatabase } from "../../sync/database";
 import { writeChange } from "../../sync/write";
-import { API_URL, errorResponse, mountAppAt, useMockedApi } from "../support/api";
+import { API_URL, errorResponse, mountAppAt, serverInfo, useMockedApi } from "../support/api";
 import { comeBackToWindow } from "../support/browser";
 import { ANA_USER, BEN_USER, MEMBERSHIPS, tripEntities } from "../support/expenses";
-import { databaseOfOtherTab } from "../support/localDatabase";
+import { databaseOfOtherTab, emptyLocalDatabase, refuseToOpen } from "../support/localDatabase";
 import { useBrowserLocks } from "../support/locks";
 import { confirmDialog, fill, pickInMenu, press, screen, submit } from "../support/screen";
 import {
@@ -26,12 +27,15 @@ import {
   mountShellAt,
   PROFILE,
   setWindowWidth,
+  shellHandlers,
   untilGroupShown,
   untilPathIs,
+  untilReadsEnd,
   useCleanBrowser,
   WIDTHS,
 } from "../support/shell";
 import { applied, batchOf, changesPage, entryIdOf, snapshotPage } from "../support/sync";
+import { useHeldTimeLimits } from "../support/timeLimits";
 import { toastElements, toastTexts, untilOnlyToastIs, untilToastOf } from "../support/toasts";
 import { serveMutations, TRIP, TRIP_URL, tripDatabase, type TripContent } from "../support/trip";
 
@@ -191,6 +195,25 @@ describe("signing in after a lost session", () => {
   });
 });
 
+describe("signing in when the browser refuses to store data", () => {
+  test("opens the overview, as nothing of another account can be read either", async () => {
+    const session: BrowserSession = { accountId: null };
+    server.use(...shellHandlers());
+    serveSession(session);
+    serveSignIn(session, ANA_USER);
+    const database = emptyLocalDatabase();
+    refuseToOpen();
+    const { wrapper } = await mountShellAt("/", undefined, database);
+
+    await signInAt(wrapper);
+
+    await untilPathIs(wrapper, "/");
+    await untilReadsEnd(wrapper);
+    expect(wrapper.text()).toContain(ITALY.title);
+    expect(toastElements()).toHaveLength(0);
+  });
+});
+
 describe("a session that another account opened out of sight of the page", () => {
   test("sends nothing of the previous account when the application starts", async () => {
     const { database, sent } = await browserOfAna(BEN_USER);
@@ -231,7 +254,7 @@ describe("a session that another account opened out of sight of the page", () =>
     await caughtUp.promise;
     expect(sent).toHaveLength(1);
     const notices = useSyncNoticeStore(wrapper.vm.$pinia);
-    notices.report({ kind: "unsent", groupId: TRIP.id, count: 1, entities: [] });
+    notices.report({ kind: "unsent", groupId: TRIP.id, groupTitle: TRIP.title, count: 1, entities: [] });
     await writeChange(database, TRIP.id, { type: "group.update", title: "Another title of Ana" });
 
     expect(wrapper.text()).toContain(ITALY.title);
@@ -398,12 +421,12 @@ async function archiveGroup(wrapper: VueWrapper): Promise<void> {
   await button.trigger("click");
 }
 
-/** Waits until the page reads nothing more, so that every read it makes is counted and none outlives the test. */
-async function untilReadsEnd(wrapper: VueWrapper): Promise<void> {
-  const queries = useQueryCache(wrapper.vm.$pinia);
+/** Waits until the application sent the change that Ana left, which it does as it opens, and read the groups again. */
+async function untilOpeningSent(wrapper: VueWrapper, sent: Mutation[]): Promise<void> {
   await vi.waitFor(() => {
-    expect(queries.getEntries().map(({ asyncStatus }) => asyncStatus.value)).not.toContain("loading");
+    expect(sent).toHaveLength(1);
   });
+  await untilReadsEnd(wrapper);
 }
 
 describe("a page of the previous account beside a tab of the new one", () => {
@@ -476,11 +499,10 @@ describe("a page of the previous account beside a tab of the new one", () => {
   });
 
   test("does not sign the new account out, and follows it", async () => {
-    const { database, session } = await browserOfAna(ANA_USER);
+    const { database, session, sent } = await browserOfAna(ANA_USER);
     const signOuts = serveEnding(session, "post", SIGN_OUT_URL);
     const { wrapper } = await mountShellAt("/account", undefined, database);
-    await untilPageIsOf(database, ANA_USER);
-    await untilReadsEnd(wrapper);
+    await untilOpeningSent(wrapper, sent);
     const tabOfBen = await openTabOfBen(session);
 
     await pickInMenu(wrapper.get("[data-account-menu]"), enUS.nav.signOut);
@@ -490,6 +512,29 @@ describe("a page of the previous account beside a tab of the new one", () => {
     });
     await untilPathIs(wrapper, "/");
     expect(toastTexts()).toEqual([]);
+    await expectOnlyChangeOfBen(tabOfBen);
+  });
+
+  test("does not sign the new account out once the page went to it while it asked about the changes", async () => {
+    const { database, session } = await browserOfAna(ANA_USER);
+    server.use(http.post(`${TRIP_URL}/mutations`, () => HttpResponse.error()));
+    const signOuts = serveEnding(session, "post", SIGN_OUT_URL);
+    /* The page of a group notices at once that its copy went to another account. */
+    const { wrapper } = await mountShellAt(TRIP_PATH, undefined, database);
+    await untilPageIsOf(database, ANA_USER);
+    await untilReadsEnd(wrapper);
+    await pickInMenu(wrapper.get("[data-account-menu]"), enUS.nav.signOut);
+    await vi.waitFor(() => {
+      expect(screen().find('[role="dialog"]').exists()).toBe(true);
+    });
+    const tabOfBen = await openTabOfBen(session);
+    await untilPageIsOf(database, BEN_USER);
+
+    await confirmDialog();
+
+    await vi.waitFor(() => {
+      expect(signOuts).toEqual({ done: 0, refused: 1 });
+    });
     await expectOnlyChangeOfBen(tabOfBen);
   });
 
@@ -667,8 +712,11 @@ describe("a page of the previous account beside a tab of the new one", () => {
   });
 
   test("does not delete the new account once the page went to it while the changes were sent", async () => {
-    const { database, session } = await browserOfAna(ANA_USER);
+    const { database, session, sent } = await browserOfAna(ANA_USER);
     const { wrapper } = await mountShellAt("/account", undefined, database);
+    /* The first change leaves as the application opens, another one waits for the deletion. */
+    await untilOpeningSent(wrapper, sent);
+    await writeChange(database, TRIP.id, { type: "group.update", title: "Another title of Ana" });
     const deletions = serveEnding(session, "delete", PROFILE_URL);
     await press("delete-account");
     handOverAfterCatchUp(database, session);
@@ -681,10 +729,10 @@ describe("a page of the previous account beside a tab of the new one", () => {
 
   test("does not make the new account leave the group", async () => {
     const memberships = MEMBERSHIPS.filter(({ role }) => role === "owner");
-    const { database, session } = await browserOfAna(ANA_USER, { memberships });
+    const { database, session, sent } = await browserOfAna(ANA_USER, { memberships });
     const departures = serveEnding(session, "post", `${TRIP_URL}/leave`);
     const { wrapper } = await mountShellAt(SETTINGS_PATH, undefined, database);
-    await untilReadsEnd(wrapper);
+    await untilOpeningSent(wrapper, sent);
     await press("leave-group");
     session.accountId = BEN_USER;
 
@@ -697,10 +745,10 @@ describe("a page of the previous account beside a tab of the new one", () => {
 
   test("does not make the new account leave once the page went to it while the changes were sent", async () => {
     const memberships = MEMBERSHIPS.filter(({ role }) => role === "owner");
-    const { database, session } = await browserOfAna(ANA_USER, { memberships });
+    const { database, session, sent } = await browserOfAna(ANA_USER, { memberships });
     const departures = serveEnding(session, "post", `${TRIP_URL}/leave`);
     const { wrapper } = await mountShellAt(SETTINGS_PATH, undefined, database);
-    await untilReadsEnd(wrapper);
+    await untilOpeningSent(wrapper, sent);
     await press("leave-group");
     handOverAfterCatchUp(database, session);
 
@@ -746,6 +794,37 @@ describe("a page of the previous account beside a tab of the new one", () => {
     release();
     await untilPathIs(wrapper, "/");
     expect(changes).toEqual({ done: 0, refused: 1 });
+  });
+});
+
+describe("signing out while the server is slow to answer the sign-in page", () => {
+  test("forgets the account at once, as another tab may open its next session meanwhile", async () => {
+    const { database, session, sent } = await browserOfAna(ANA_USER);
+    const { wrapper } = await mountShellAt("/", undefined, database);
+    await untilOpeningSent(wrapper, sent);
+    const notices = useSyncNoticeStore(wrapper.vm.$pinia);
+    notices.report({ kind: "unsent", groupId: TRIP.id, groupTitle: TRIP.title, count: 1, entities: [] });
+    serveEnding(session, "post", SIGN_OUT_URL);
+    const answered = Promise.withResolvers<void>();
+    server.use(
+      http.get(`${API_URL}/server`, async () => {
+        await answered.promise;
+
+        return HttpResponse.json(serverInfo());
+      }),
+    );
+
+    await pickInMenu(wrapper.get("[data-account-menu]"), enUS.nav.signOut);
+    await untilPathIs(wrapper, "/sign-in");
+
+    await vi.waitFor(async () => {
+      expect(await database.groups.count()).toBe(0);
+      expect(notices.notices).toEqual([]);
+      /* The page of the next session would open under the dialog that covers a sign-out. */
+      expect(useSignOutStore(wrapper.vm.$pinia).pending).toBe(false);
+    });
+    answered.resolve();
+    await untilReadsEnd(wrapper);
   });
 });
 
@@ -799,17 +878,38 @@ describe("opening a session", () => {
     await untilOnlyToastIs(enUS.errors.unreachable);
   });
 
+  test("follows a synchronization of another tab whose server did not answer in time", async () => {
+    useBrowserLocks();
+    const pass = useHeldTimeLimits();
+    const { database, session } = await browserOfAna(ANA_USER);
+    const received = Promise.withResolvers<void>();
+    server.use(
+      http.post(`${TRIP_URL}/mutations`, async () => {
+        received.resolve();
+        await delay("infinite");
+      }),
+    );
+    serveSignIn(session, BEN_USER);
+    await mountShellAt(TRIP_PATH, undefined, database);
+    await received.promise;
+    const signedIn = signIn({ email: "ben@example.org", password: "a long enough password" });
+
+    pass(REQUEST_TIMEOUT_MS);
+
+    await signedIn;
+    expect(session.accountId).toBe(BEN_USER);
+  });
+
   test("gives up when another tab keeps the session for too long", async () => {
     const locks = useBrowserLocks();
-    const delay = new AbortController();
-    vi.spyOn(AbortSignal, "timeout").mockReturnValue(delay.signal);
+    const pass = useHeldTimeLimits();
     const { database, session } = await browserOfAna(null);
     serveSignIn(session, BEN_USER);
     const { wrapper } = await mountShellAt("/sign-in", undefined, database);
     locks.hold(SESSION_LOCK_NAME);
 
     await signInAt(wrapper);
-    delay.abort(new DOMException("The wait took too long.", "TimeoutError"));
+    pass(SESSION_LOCK_TIMEOUT_MS);
 
     await vi.waitFor(() => {
       expect(wrapper.find('[data-test="auth-failure"]').text()).toBe(enUS.errors.unreachable);

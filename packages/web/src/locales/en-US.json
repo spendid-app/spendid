@@ -156,6 +156,8 @@
     "dropped": "Your later change to it was dropped too. | Your {count} later changes to it were dropped too.",
     "gone": "This group is no longer available.",
     "goneDescription": "It was deleted, or you are no longer a member of it.",
+    "unreadable": "This group cannot be read on this device.",
+    "unreadableDescription": "Your browser did not open the data that spendid keeps here. Allow this site to store data, then try again.",
     "entities": {
       "group": "the group",
       "participant": "the participant “{name}”",
@@ -373,6 +375,11 @@
       "name": "Alex"
     }
   },
+  "signOut": {
+    "pending": "Signing out…",
+    "title": "Sign out and lose {count} change? | Sign out and lose {count} changes?",
+    "description": "It is saved on this device only: the server has not received it yet. Signing out deletes it. To keep it, stay signed in and reconnect to the server: it will then be sent. | They are saved on this device only: the server has not received them yet. Signing out deletes them. To keep them, stay signed in and reconnect to the server: they will then be sent."
+  },
   "errors": {
     "unreachable": "The server cannot be reached. Check your connection and try again.",
     "outdated": "A new version of spendid is available. Reload the page to use it.",
@@ -413,6 +420,19 @@
     "sessionLost": {
       "title": "Session ended",
       "description": "Sign in again to continue."
+    },
+    "changesKept": {
+      "title": "Saved on this device",
+      "description": "{count} change is not sent yet. It will be sent once the server answers again. | {count} changes are not sent yet. They will be sent once the server answers again."
+    },
+    "changesRefused": {
+      "title": "Change not applied in “{group}” | {count} changes not applied in “{group}”",
+      "description": "Open the group to see what happened to them.",
+      "open": "Open the group"
+    },
+    "changesLost": {
+      "title": "Change lost | Changes lost",
+      "description": "{count} change to “{group}” was never sent: this group is no longer available. | {count} changes to “{group}” were never sent: this group is no longer available."
     }
   },
   "expense": {

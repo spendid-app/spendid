@@ -20,6 +20,7 @@ import { AccountChangedError } from "../sync/accountChange";
 import { withSessionLock } from "../sync/lock";
 import { accountHeaders, shownAccountId } from "./account";
 import { ApiError, isNetworkFailure, type ApiFailure } from "./errors";
+import { limitTime } from "./timeLimit";
 
 /** Why a request to the authentication routes failed, as the screens of the account report it. */
 export type AuthFailure =
@@ -133,11 +134,13 @@ function failureOf(error: unknown, response: Response | undefined): AuthFailure 
 /**
  * Client of the authentication routes, which the server serves at its root rather than under the versioned API.
  *
- * Requests carry the session cookie and are sent once. Every failure is thrown as an {@link AuthError}, or as an
- * {@link AccountChangedError} when the session belongs to another account than the one the request names.
+ * Requests carry the session cookie, are sent once and have the time limit of those of the API. Every failure is thrown
+ * as an {@link AuthError}, or as an {@link AccountChangedError} when the session belongs to another account than the one
+ * the request names.
  */
 const authClient = createClient(createConfig({ credentials: "include", retry: 0, throwOnError: true }));
 
+authClient.interceptors.request.use(limitTime);
 authClient.interceptors.error.use(function toAuthError(error, response): Error {
   if (codeOf(error) === "account_mismatch") {
     return new AccountChangedError();

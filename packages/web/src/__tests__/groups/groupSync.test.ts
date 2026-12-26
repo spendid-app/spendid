@@ -1,9 +1,10 @@
-import type { Expense, ExpenseInput, Mutation, MutationResult, Participant } from "@spendid/client";
+import type { Change, Expense, ExpenseInput, Mutation, MutationResult, Participant } from "@spendid/client";
 import { SplitError } from "@spendid/core";
 import { MAX_MUTATION_BATCH_BYTES, MAX_MUTATIONS_PER_BATCH } from "@spendid/shared";
-import { http, HttpResponse, type JsonBodyType } from "msw";
+import { delay, http, HttpResponse, type JsonBodyType } from "msw";
 import { describe, expect, test, vi } from "vitest";
 import { ApiError } from "../../api/errors";
+import { REQUEST_TIMEOUT_MS } from "../../config/api";
 import { GROUP_LOCK_PREFIX } from "../../config/sync";
 import type { LocalDatabase } from "../../sync/database";
 import { applyChangePages, replaceWithSnapshot } from "../../sync/localCopy";
@@ -14,7 +15,12 @@ import { readGroupView, type LocalGroupView } from "../../sync/projection";
 import type { SyncOutcome } from "../../sync/synchronize";
 import { writeChange } from "../../sync/write";
 import { API_URL, errorResponse, useMockedApi } from "../support/api";
-import { databaseOfOtherTab, emptyLocalDatabase, synchronizeCopy } from "../support/localDatabase";
+import {
+  databaseOfOtherTab,
+  emptyLocalDatabase,
+  synchronizeCopy,
+  synchronizerOfOtherTab,
+} from "../support/localDatabase";
 import { useBrowserLocks } from "../support/locks";
 import {
   ANN,
@@ -31,9 +37,11 @@ import {
   participantRemoval,
   possibleDuplicate,
   rejected,
+  replayed,
   snapshotPage,
   type ChangesQuery,
 } from "../support/sync";
+import { useHeldTimeLimits } from "../support/timeLimits";
 
 const server = useMockedApi();
 
@@ -434,6 +442,7 @@ describe("sending the outbox", () => {
     }
 
     expect(outbox.takeBatch().map(({ mutationId }) => mutationId)).toEqual([EXPENSE_ID]);
+    outbox.settle([applied(EXPENSE_ID, 1, 4)]);
     expect(outbox.takeBatch().map(({ mutationId }) => mutationId)).toEqual([OTHER_EXPENSE_ID]);
   });
 
@@ -595,13 +604,175 @@ describe("sending the outbox", () => {
 
     expect(batches).toHaveLength(1);
   });
+
+  test("leaves the group to another tab once a request got no answer in time, which sends every change once", async () => {
+    const database = await loadedDatabase();
+    const otherTab = databaseOfOtherTab();
+    useBrowserLocks();
+    const pass = useHeldTimeLimits();
+    const unanswered: Mutation[] = [];
+    server.use(
+      http.post(
+        `${GROUP_URL}/mutations`,
+        async ({ request }) => {
+          unanswered.push(...(await batchOf(request)));
+          await delay("infinite");
+        },
+        { once: true },
+      ),
+    );
+    await writeChange(database, GROUP.id, rename(ANN, "Anna"));
+    const stuck = synchronize(database);
+    await vi.waitFor(() => {
+      expect(unanswered).toHaveLength(1);
+    });
+    await writeChange(otherTab, GROUP.id, rename(BEN, "Benjamin"));
+    const waiting = synchronize(otherTab);
+    const batches = serveMutations((batch) =>
+      batch.map((mutation, index) => applied(mutation.mutationId, 2, 4 + index)),
+    );
+
+    pass(REQUEST_TIMEOUT_MS);
+
+    await expect(stuck).rejects.toEqual(new ApiError({ kind: "unreachable" }));
+    await waiting;
+    expect(batches).toMatchObject([[unanswered[0], { name: "Benjamin" }]]);
+  });
 });
 
 function createChloe(database: LocalDatabase): Promise<string> {
   return writeChange(database, GROUP.id, { type: "participant.upsert", entityId: CHLOE.id, name: "Chloe" });
 }
 
+/** A server that holds Ann: it applies each rename once, and refuses one made on an older revision. */
+interface AnnServer {
+  /** The name of Ann on the server. */
+  name: () => string;
+}
+
+function serveAnn(): AnnServer {
+  const results = new Map<string, MutationResult>();
+  const changes: Change[] = [];
+  let ann = ANN;
+
+  function answer({ mutationId, ...change }: Mutation): MutationResult {
+    const known = results.get(mutationId);
+
+    if (known !== undefined) {
+      return { ...known, replayed: true };
+    }
+
+    if (change.type !== "participant.upsert" || change.baseRev !== ann.rev) {
+      return conflict(mutationId, ann);
+    }
+
+    ann = { ...ann, name: change.name, rev: ann.rev + 1 };
+    const seq = 4 + changes.length;
+    changes.push(participantChange(seq, ann));
+    const result = applied(mutationId, ann.rev, seq);
+    results.set(mutationId, result);
+
+    return result;
+  }
+
+  serveMutations((batch) => batch.map(answer));
+  server.use(
+    http.get(`${GROUP_URL}/changes`, ({ request }) => {
+      const { since } = changesQueryOf(request);
+
+      return HttpResponse.json(
+        changesPage(
+          3 + changes.length,
+          changes.filter(({ seq }) => seq > since),
+        ),
+      );
+    }),
+  );
+
+  return { name: () => ann.name };
+}
+
+/** An outbox with three changes of the name of Ann, made on the first revision, with their identifiers. */
+function outboxOfRenames(): { outbox: Outbox; ids: [string, string, string] } {
+  const outbox = new Outbox(GROUP.id, []);
+  const ids: [string, string, string] = ["first", "second", "third"];
+
+  for (const mutationId of ids) {
+    outbox.queue(rename(ANN, mutationId), {
+      mutationId,
+      createdAt: "2026-12-01T10:00:00.000Z",
+      knownRev: 1,
+      lastSeq: 3,
+    });
+  }
+
+  return { outbox, ids };
+}
+
 describe("two tabs that synchronize the group at once, without the Web Locks API", () => {
+  test("send every change of an entity, each on the revision of the one before", async () => {
+    const database = await loadedDatabase();
+    const otherTab = databaseOfOtherTab();
+    const synchronizeOther = await synchronizerOfOtherTab();
+    await writeChange(database, GROUP.id, rename(ANN, "Anna"));
+    await writeChange(database, GROUP.id, rename(ANN, "Annie"));
+    const ann = serveAnn();
+    const notices: SyncNotice[] = [];
+
+    await Promise.all([
+      synchronizeCopy(database, GROUP.id, (notice) => notices.push(notice)),
+      synchronizeCopy(otherTab, GROUP.id, (notice) => notices.push(notice), synchronizeOther),
+    ]);
+
+    expect(notices).toEqual([]);
+    expect(ann.name()).toBe("Annie");
+    expect(await participantNames(database)).toEqual(["Annie", "Ben"]);
+  });
+
+  test("send nothing behind a change that is on its way, which may create what the next one names", () => {
+    const { outbox } = outboxOfRenames();
+    outbox.takeBatch();
+    outbox.queue(rename(BEN, "Benjamin"), {
+      mutationId: "other",
+      createdAt: "2026-12-01T10:00:00.000Z",
+      knownRev: 1,
+      lastSeq: 3,
+    });
+
+    expect(outbox.takeBatch()).toEqual([]);
+  });
+
+  test("keep the revision of a change when the slower tab gets the answer to an earlier one last", () => {
+    const { outbox, ids } = outboxOfRenames();
+    const [first, second, third] = ids;
+    outbox.takeBatch();
+    // The slower tab sent it first, but the other one, which sent it again, reads its answer before.
+    outbox.settle([replayed(first, 2, 4)]);
+    outbox.takeBatch();
+    outbox.settle([applied(second, 3, 5)]);
+
+    outbox.settle([applied(first, 2, 4)]);
+
+    expect(outbox.takeBatch()).toMatchObject([{ mutationId: third, baseRev: 3 }]);
+  });
+
+  test("keep the revision of a change when an earlier one is sent again after the answer of a later one", () => {
+    const { outbox, ids } = outboxOfRenames();
+    const [first, second, third] = ids;
+    outbox.takeBatch();
+    outbox.settle([applied(first, 2, 4)]);
+    outbox.takeBatch();
+    // The other tab starts while the second change is on its way.
+    outbox.returnInflight();
+    outbox.returnAcknowledged();
+    expect(outbox.takeBatch()).toMatchObject([{ mutationId: first }]);
+    outbox.settle([applied(second, 3, 5)]);
+
+    outbox.settle([replayed(first, 2, 4)]);
+
+    expect(outbox.takeBatch()).toMatchObject([{ mutationId: third, baseRev: 3 }]);
+  });
+
   /** What the server answered the slower tab, which writes it once the other tab is done. */
   const OLDER_CHANGES = changesPage(4, [participantChange(4, { ...BEN, name: "Benjamin", rev: 2 })]);
   /** What it answered the other tab: Ben left the group since. */
@@ -648,6 +819,19 @@ describe("two tabs that synchronize the group at once, without the Web Locks API
 });
 
 describe("after a restore of the server", () => {
+  test("bases the next change of an entity on the revision that the restored server gives", () => {
+    const { outbox, ids } = outboxOfRenames();
+    const [first, second] = ids;
+    outbox.takeBatch();
+    outbox.settle([applied(first, 5, 9)]);
+    outbox.returnAcknowledged();
+    outbox.takeBatch();
+
+    outbox.settle([applied(first, 2, 4)]);
+
+    expect(outbox.takeBatch()).toMatchObject([{ mutationId: second, baseRev: 2 }]);
+  });
+
   test("sends again an acknowledged mutation whose log number another write took", async () => {
     const database = await loadedDatabase();
     const mutationId = await createChloe(database);
@@ -805,6 +989,7 @@ describe("refusals", () => {
       {
         kind: "conflict",
         groupId: GROUP.id,
+        groupTitle: GROUP.title,
         entity: "participant",
         name: "Hannah",
         code: null,
@@ -899,6 +1084,7 @@ describe("refusals", () => {
       {
         kind: "conflict",
         groupId: GROUP.id,
+        groupTitle: GROUP.title,
         entity: "participant",
         name: "Ann",
         code: null,
@@ -1016,6 +1202,7 @@ describe("refusals", () => {
       {
         kind: "rejected",
         groupId: GROUP.id,
+        groupTitle: GROUP.title,
         entity: "participant",
         name: "Ann",
         code: "name_taken",
@@ -1068,7 +1255,13 @@ describe("a group gone for the account", () => {
 
     expect(outcome).toBe("gone");
     expect(notices).toEqual([
-      { kind: "unsent", groupId: GROUP.id, count: 1, entities: [{ entity: "participant", name: "Anna" }] },
+      {
+        kind: "unsent",
+        groupId: GROUP.id,
+        groupTitle: GROUP.title,
+        count: 1,
+        entities: [{ entity: "participant", name: "Anna" }],
+      },
     ]);
     expect(await viewOf(database)).toBeNull();
     expect(await database.outbox.count()).toBe(0);
@@ -1088,6 +1281,7 @@ describe("a group gone for the account", () => {
       {
         kind: "unsent",
         groupId: GROUP.id,
+        groupTitle: GROUP.title,
         count: 3,
         entities: [
           { entity: "participant", name: "Ben" },

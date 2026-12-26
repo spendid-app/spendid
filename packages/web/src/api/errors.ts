@@ -1,7 +1,7 @@
 import { schemas, type ErrorCode } from "@spendid/client";
-import { GATEWAY_STATUSES } from "../config/api";
+import { FIRST_SERVER_FAILURE_STATUS, GATEWAY_STATUSES, LATER_STATUSES } from "../config/api";
 
-/** The server could not be reached: no network, or a proxy without the server behind it. */
+/** The server could not be reached: no network, no answer in time, or a proxy without the server behind it. */
 interface UnreachableFailure {
   kind: "unreachable";
 }
@@ -30,6 +30,8 @@ interface RejectedFailure {
 /** Anything else: a response the client cannot read, or a request it could not build. */
 interface UnexpectedFailure {
   kind: "unexpected";
+  /** Status of a refusal without a code of the server, such as that of a proxy; none for the other failures. */
+  status?: number;
 }
 
 /** Why a request to the API failed, as the application reports it. */
@@ -57,6 +59,32 @@ export function isSessionLost(error: unknown): boolean {
   return error instanceof ApiError && error.failure.kind === "sessionLost";
 }
 
+/** Codes of a server that may take the same request later. */
+const TEMPORARY_CODES: ReadonlySet<ErrorCode> = new Set<ErrorCode>(["rate_limited", "internal_error"]);
+
+/** Whether the same request may succeed later, without the user changing anything: the server is unreachable or fails. */
+export function isTemporary(error: unknown): boolean {
+  if (!(error instanceof ApiError)) {
+    return false;
+  }
+
+  const { failure } = error;
+
+  if (failure.kind === "rejected") {
+    return TEMPORARY_CODES.has(failure.code);
+  }
+
+  if (failure.kind === "unexpected") {
+    return failure.status !== undefined && isTemporaryStatus(failure.status);
+  }
+
+  return failure.kind === "unreachable";
+}
+
+function isTemporaryStatus(status: number): boolean {
+  return status >= FIRST_SERVER_FAILURE_STATUS || LATER_STATUSES.has(status);
+}
+
 /**
  * Classifies what the generated client threw.
  *
@@ -79,19 +107,26 @@ export function classifyFailure(error: unknown, response: Response | undefined):
   const body = schemas.zErrorBody.safeParse(error);
 
   if (!body.success) {
-    return GATEWAY_STATUSES.has(response.status) ? { kind: "unreachable" } : { kind: "unexpected" };
+    return GATEWAY_STATUSES.has(response.status)
+      ? { kind: "unreachable" }
+      : { kind: "unexpected", status: response.status };
   }
 
   return failureOfCode(body.data.code);
 }
 
-/** Whether ofetch got no answer, other than for a request that the application cancelled. */
+/** Whether ofetch got no answer, or not all of it in time, other than for a request that the application cancelled. */
 export function isNetworkFailure(error: unknown): boolean {
-  if (!(error instanceof Error) || error.name !== "FetchError") {
+  if (!(error instanceof Error)) {
     return false;
   }
 
-  return !(error.cause instanceof Error && error.cause.name === "AbortError");
+  /* The time limit may pass while the body is read, which ofetch does not wrap in an error of its own. */
+  if (error.name === "TimeoutError") {
+    return true;
+  }
+
+  return error.name === "FetchError" && !(error.cause instanceof Error && error.cause.name === "AbortError");
 }
 
 function failureOfCode(code: ErrorCode): ApiFailure {
