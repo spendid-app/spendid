@@ -41,7 +41,7 @@
     "quoted": "“{text}”",
     "filters": {
       "open": "Filters",
-      "openActive": "Filters ({count})",
+      "openActive": "Filters, {count} active",
       "title": "Filters",
       "show": "Show {count} groups | Show {count} group | Show {count} groups",
       "currency": "Currency",

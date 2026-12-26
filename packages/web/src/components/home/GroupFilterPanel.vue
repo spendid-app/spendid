@@ -141,12 +141,7 @@
         </span>
       </template>
     </URadioGroup>
-    <!-- In a panel, which has actions of its own, the buttons stay pinned under the filters. -->
-    <component
-      :is="$slots['actions'] ? ModalActions : 'div'"
-      v-if="isFiltering(filters) || $slots['actions']"
-      class="flex gap-2"
-    >
+    <ModalActions>
       <UButton
         v-if="isFiltering(filters)"
         :icon="appIcons.resetFilters"
@@ -157,6 +152,6 @@
         @click="filters = { ...NO_FILTERS }"
       />
       <slot name="actions" />
-    </component>
+    </ModalActions>
   </div>
 </template>
