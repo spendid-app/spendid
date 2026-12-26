@@ -150,7 +150,10 @@ test("an expense edited then deleted offline is gone for everyone afterwards", a
   await dialog(page)
     .getByRole("button", { name: text("expense.delete"), exact: true })
     .click();
-  await page.getByRole("button", { name: text("expense.confirmDelete") }).click();
+  await page
+    .getByRole("dialog", { name: text("expense.deleteTitle", { title: "Supper" }) })
+    .getByRole("button", { name: text("expense.delete"), exact: true })
+    .click();
   await expect(page.getByTestId("expense")).toHaveCount(1);
   await page.context().setOffline(false);
   await returnToWindow(page);
