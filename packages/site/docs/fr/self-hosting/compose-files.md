@@ -18,7 +18,7 @@ Le serveur et PostgreSQL 19, la base de données sur le volume `pgdata` et les m
 
 <<< ../../../../../docker/compose.yaml{yaml}
 
-Ses variables sont dans `.env`, à côté de lui ([complete.env](https://github.com/spendid-app/spendid/blob/v0.1.0/docker/complete.env) dans le dépôt), où une variable vide compte comme absente. Laissez `DATABASE_URL` vide : `compose.yaml` l'écrit à partir de `POSTGRES_PASSWORD`.
+Ses variables sont dans `.env`, à côté de lui ([complete.env](https://github.com/spendid-app/spendid/blob/v0.1.0/docker/complete.env) dans le dépôt), où une variable vide compte comme absente. `DATABASE_URL` n'en fait pas partie : `compose.yaml` la construit à partir de `POSTGRES_PASSWORD`.
 
 <<< ../../../../../docker/complete.env{ini}
 

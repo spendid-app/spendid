@@ -18,7 +18,7 @@ The server and PostgreSQL 19, the database on the `pgdata` volume and the media 
 
 <<< ../../../../../docker/compose.yaml{yaml}
 
-Its variables are in `.env`, beside it ([complete.env](https://github.com/spendid-app/spendid/blob/v0.1.0/docker/complete.env) in the repository), where an empty one counts as unset. Leave `DATABASE_URL` empty: `compose.yaml` writes it from `POSTGRES_PASSWORD`.
+Its variables are in `.env`, beside it ([complete.env](https://github.com/spendid-app/spendid/blob/v0.1.0/docker/complete.env) in the repository), where an empty one counts as unset. `DATABASE_URL` is not among them: `compose.yaml` builds it from `POSTGRES_PASSWORD`.
 
 <<< ../../../../../docker/complete.env{ini}
 

@@ -20,7 +20,7 @@ Créez un dossier nommé `spendid`, réservé à cette instance, et placez-y deu
 
 :::
 
-`.env` liste toutes les [variables](./configuration) du serveur ([sur GitHub](https://github.com/spendid-app/spendid/blob/v0.1.0/docker/complete.env)). Une variable vide compte comme absente :
+`.env` liste les [variables](./configuration) du serveur ([sur GitHub](https://github.com/spendid-app/spendid/blob/v0.1.0/docker/complete.env)). Une variable vide compte comme absente :
 
 ::: code-group
 
@@ -34,12 +34,12 @@ Lancez toutes les commandes de cette page depuis ce dossier.
 
 Dans `.env`, donnez à deux variables une longue valeur aléatoire faite de lettres et de chiffres, différente pour chacune :
 
-- `POSTGRES_PASSWORD`, le mot de passe de la base de données. Compose l'écrit dans l'adresse de la base : n'utilisez aucun autre caractère.
+- `POSTGRES_PASSWORD`, le mot de passe de la base de données. Compose le place dans l'adresse de la base : n'utilisez aucun autre caractère.
 - `SECRET_KEY`, qui protège les sessions et les moyens de paiement. Gardez-en une copie dans un gestionnaire de mots de passe.
 
 Chacune ressemble à `k7Qm2xVd…9aLp`, avec 64 caractères. Un gestionnaire de mots de passe peut les générer, ou la commande `openssl rand -hex 32`.
 
-Laissez `DATABASE_URL` vide : `compose.yaml` l'écrit.
+`.env` n'a pas de `DATABASE_URL` : `compose.yaml` construit cette adresse de la base à partir de `POSTGRES_PASSWORD`. Pour utiliser un serveur PostgreSQL que vous avez déjà, écrivez-y son adresse, puis retirez le service `postgres` et les lignes `depends_on` qui le nomment.
 
 `.env` contient désormais des secrets : n'en laissez la lecture qu'à votre compte (`chmod 600 .env`).
 

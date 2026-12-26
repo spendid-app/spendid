@@ -20,7 +20,7 @@ Create a folder named `spendid`, only for this instance, and put two files in it
 
 :::
 
-`.env` lists every [variable](./configuration) of the server ([on GitHub](https://github.com/spendid-app/spendid/blob/v0.1.0/docker/complete.env)). An empty one counts as unset:
+`.env` lists the [variables](./configuration) of the server ([on GitHub](https://github.com/spendid-app/spendid/blob/v0.1.0/docker/complete.env)). An empty one counts as unset:
 
 ::: code-group
 
@@ -34,12 +34,12 @@ Run every command of this page from this folder.
 
 In `.env`, give two variables a long random value of letters and digits, a different one each:
 
-- `POSTGRES_PASSWORD`, the password of the database. Compose writes it into the address of the database, so use no other character.
+- `POSTGRES_PASSWORD`, the password of the database. Compose puts it in the address of the database, so use no other character.
 - `SECRET_KEY`, which protects the sessions and the payment methods. Keep a copy of it in a password manager.
 
 Each looks like `k7Qm2xVd…9aLp`, with 64 characters. A password manager can generate them, or the command `openssl rand -hex 32`.
 
-Leave `DATABASE_URL` empty: `compose.yaml` writes it.
+`.env` has no `DATABASE_URL`: `compose.yaml` builds this address of the database from `POSTGRES_PASSWORD`. To use a PostgreSQL server that you already run, write its address there, then remove the `postgres` service and the `depends_on` lines that name it.
 
 `.env` now holds secrets: let only your account read it (`chmod 600 .env`).
 
