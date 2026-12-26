@@ -148,7 +148,6 @@
         :label="t('home.filters.reset')"
         color="neutral"
         variant="outline"
-        class="flex-1 justify-center"
         @click="filters = { ...NO_FILTERS }"
       />
       <slot name="actions" />

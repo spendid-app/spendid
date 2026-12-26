@@ -138,7 +138,6 @@
         :icon="appIcons.editExpense"
         :label="t('expense.edit')"
         :size="buttonSize"
-        class="max-md:flex-1 max-md:justify-center"
       />
     </ModalActions>
 

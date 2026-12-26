@@ -544,7 +544,6 @@
         :size="buttonSize"
         :loading="saving"
         :label="t(target.kind === 'edit' ? 'expenseForm.save' : 'expenseForm.create')"
-        class="max-md:flex-1 max-md:justify-center"
         data-test="save"
       />
     </ModalActions>

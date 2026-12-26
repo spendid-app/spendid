@@ -164,12 +164,7 @@
     <AppPanel v-model:open="filtersOpen" :title="t('home.filters.title')" :layout="layout">
       <GroupFilterPanel v-model="filters" :groups="groups">
         <template #actions>
-          <UButton
-            :icon="appIcons.groups"
-            :label="t('home.filters.show', found.length)"
-            class="flex-1 justify-center"
-            @click="filtersOpen = false"
-          />
+          <UButton :icon="appIcons.groups" :label="t('home.filters.show', found.length)" @click="filtersOpen = false" />
         </template>
       </GroupFilterPanel>
     </AppPanel>

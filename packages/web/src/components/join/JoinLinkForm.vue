@@ -66,13 +66,7 @@
         :label="t('app.cancel')"
         @click="emit('cancel')"
       />
-      <UButton
-        type="submit"
-        :icon="appIcons.join"
-        :label="t('joinLink.submit')"
-        class="max-md:flex-1 max-md:justify-center"
-        data-test="open-invitation"
-      />
+      <UButton type="submit" :icon="appIcons.join" :label="t('joinLink.submit')" data-test="open-invitation" />
     </div>
   </UForm>
 </template>

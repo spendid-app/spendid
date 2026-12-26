@@ -258,7 +258,6 @@
         :size="buttonSize"
         :loading="pending"
         :label="t('groupForm.submit')"
-        class="max-md:flex-1 max-md:justify-center"
         data-test="create-group"
       />
     </ModalActions>
