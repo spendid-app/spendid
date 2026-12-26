@@ -4,6 +4,7 @@ Complements the root `AGENTS.md` without repeating it.
 
 - VitePress 2 (`.vitepress/config.ts`, theme in `.vitepress/theme/`), pages in `docs/en/` and `docs/fr/`. English pages are served from the root (a rewrite drops `en/`), French pages from `/fr/`. A page is added in both languages at once, with its entry in the navigation table (`.vitepress/navigation.ts`), which gives the navigation bar and the sidebars of both locales. A French heading has its own anchor (accents dropped), so a link between French pages names that one.
 - The red banner above every page is `.vitepress/theme/StatusBanner.vue`, which holds its text in each language. Its height is `--vp-layout-top-height` (`style.css`), from which the theme places the navigation: keep the text within two lines from 640px and four on a phone, down to 320px wide.
+- A warning and a danger block carry a Lucide icon by themselves; a help box for a problem is written `::: details <title> {.help}`.
 - A home page feature names its icon as `lucide:<name>`; `.vitepress/icons.ts` writes the SVG into the page at build time.
 - `bun run check:translations` fails on a page of one language only, and on a pair whose fenced blocks or `<<<` includes differ: copy code blocks unchanged, comments included, and from a French page include the English file rather than a copy of it. Only the content of a `mermaid` block may be translated.
 - The site imports no workspace package. It documents the project; it does not run its code.

@@ -30,3 +30,40 @@
     --vp-layout-top-height: 2.5rem;
   }
 }
+
+/* Help in case of a problem, a `details` block of the class `help`: in the colors of a warning. */
+.vp-doc .custom-block.help {
+  border-color: var(--vp-custom-block-warning-border);
+  background-color: var(--vp-custom-block-warning-bg);
+  color: var(--vp-custom-block-warning-text);
+}
+
+.vp-doc .custom-block.help :not(pre) > code {
+  background-color: var(--vp-custom-block-warning-code-bg);
+}
+
+/* Icon before the title of a callout, a Lucide SVG that the configuration writes into a variable. */
+.vp-doc .custom-block.warning > .custom-block-title {
+  --spendid-callout-icon: var(--spendid-icon-warning);
+}
+
+.vp-doc .custom-block.danger > .custom-block-title {
+  --spendid-callout-icon: var(--spendid-icon-danger);
+}
+
+.vp-doc .custom-block.help > summary {
+  --spendid-callout-icon: var(--spendid-icon-help);
+}
+
+.vp-doc .custom-block.warning > .custom-block-title::before,
+.vp-doc .custom-block.danger > .custom-block-title::before,
+.vp-doc .custom-block.help > summary::before {
+  content: "";
+  display: inline-block;
+  width: 1.15em;
+  height: 1.15em;
+  margin-right: 0.5em;
+  vertical-align: -0.2em;
+  background-color: currentColor;
+  mask: var(--spendid-callout-icon) center / contain no-repeat;
+}
