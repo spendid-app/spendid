@@ -53,7 +53,7 @@
   /**
    * Gives back the keys that a part has no use for, which Reka keeps from everyone.
    *
-   * Escape closes a dialog and F5 or Ctrl+R reloads the page. It listens before Reka does, and
+   * Escape closes a dialog, F5 or Ctrl+R reloads the page and Enter submits the form. It listens before Reka does, and
    * only to the parts: the button of the calendar keeps its own keys.
    */
   function onKeydown(event: KeyboardEvent): void {
@@ -64,7 +64,10 @@
       return;
     }
 
-    if (key === "Escape" || FUNCTION_KEY.test(key) || ctrlKey || metaKey || altKey) {
+    if (key === "Enter") {
+      forgetUntypedDay(event.currentTarget as HTMLElement);
+      part.closest("form")?.requestSubmit();
+    } else if (key === "Escape" || FUNCTION_KEY.test(key) || ctrlKey || metaKey || altKey) {
       event.preventDefault = (): void => undefined;
     }
   }

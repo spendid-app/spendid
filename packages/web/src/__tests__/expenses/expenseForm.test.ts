@@ -375,8 +375,21 @@ describe("editing an expense", () => {
     });
   });
 
+  test("saves on Enter while the day has the focus", async () => {
+    await openTrip(`${EXPENSES_PATH}/${taxi.id}/edit`, [taxi]);
+    const sent = serveMutations(server);
+
+    daySegment().element.focus();
+    await daySegment().trigger("keydown", { key: "Enter" });
+
+    await vi.waitFor(() => {
+      expect(sent).toMatchObject([{ entityId: taxi.id }]);
+    });
+  });
+
   test.each([
     ["the day is left", async (): Promise<void> => field("title").element.focus()],
+    ["Enter is pressed", async (): Promise<void> => daySegment().trigger("keydown", { key: "Enter" })],
     [
       "a 0 is erased and the day left",
       async (): Promise<void> => {

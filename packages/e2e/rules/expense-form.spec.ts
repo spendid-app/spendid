@@ -192,13 +192,21 @@ test("Escape and a click outside close the form without saving", async ({ alice 
   expect(await alice.api.storedExpenses(group.id)).toEqual([]);
 });
 
-test("Escape closes the form from a part of the date", async ({ alice }) => {
+test("Enter and Escape act on the form from a part of the date", async ({ alice }) => {
   const { page } = alice;
-  const { form } = await openForm(alice);
+  const { group, form } = await openForm(alice);
 
+  await fillExpense(form, { title: "Dinner", amount: "5" });
   await form.getByTestId("expense-date").locator("[data-segment=day]").click();
-  await page.keyboard.press("Escape");
+  await page.keyboard.press("Enter");
   await expect(form).toBeHidden();
+  await expect.poll(async () => await alice.api.storedExpenses(group.id)).toHaveLength(1);
+
+  const again = await openExpenseForm(page);
+
+  await again.getByTestId("expense-date").locator("[data-segment=day]").click();
+  await page.keyboard.press("Escape");
+  await expect(again).toBeHidden();
 });
 
 test("a day left with a part that is not typed is refused", async ({ alice }) => {
