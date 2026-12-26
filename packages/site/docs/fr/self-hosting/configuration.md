@@ -9,7 +9,7 @@ INVITE_CODE=a-code-of-your-choice
 
 Seules les trois [variables obligatoires](#variables-obligatoires) sont à définir. Une valeur vide, comme `LIMIT_EXPENSES=`, compte comme absente : la valeur par défaut s'applique. Les booléens acceptent `true`, `false`, `1`, `0`, `yes`, `no`, `on` et `off`.
 
-Les valeurs sont lues et vérifiées une seule fois, au démarrage. Si l'une manque ou est invalide, le serveur refuse de démarrer, journalise les variables en cause (jamais leurs valeurs) et quitte avec le code 1.
+Les valeurs sont lues et vérifiées une seule fois, au démarrage. Si l'une manque ou est invalide, le serveur refuse de démarrer, journalise les variables en cause (jamais leurs valeurs) et se termine avec le code 1.
 
 ## Variables obligatoires
 
@@ -37,7 +37,7 @@ Générez une clé avec `openssl rand -hex 32`, ou avec un gestionnaire de mots 
 | `SMTP_URL`  | aucune | `smtp://user:password@host:587` ou `smtps://…`     | Serveur SMTP. Peut être donnée par fichier |
 | `SMTP_FROM` | aucune | une adresse, comme `spendid <noreply@example.com>` | Expéditeur des e-mails                     |
 
-À définir ensemble ou pas du tout. Sans elles, aucun e-mail n'est envoyé : les adresses ne sont pas vérifiées et un mot de passe oublié est réinitialisé par l'administrateur avec [la commande de réinitialisation](./maintenance#reinitialiser-un-mot-de-passe-oublie). Avec elles, un nouveau compte confirme son adresse par le lien d'un e-mail avant de pouvoir se connecter (le lien est valable une heure, et l'application web en renvoie un autre à la demande), et un mot de passe oublié se réinitialise par un lien envoyé par e-mail, ce qui déconnecte tous les appareils du compte. L'application web ne signale jamais qu'un e-mail n'a pas pu partir, car cela révélerait quelles adresses ont un compte : si rien n'arrive, cherchez `An e-mail could not be sent.` dans les journaux du serveur. L'application web affiche toujours « Mot de passe oublié ? » ; sans elles, sa page invite l'utilisateur à s'adresser à l'administrateur.
+À définir ensemble ou pas du tout. Sans elles, aucun e-mail n'est envoyé : les adresses ne sont pas vérifiées et un mot de passe oublié est réinitialisé par l'administrateur avec [la commande de réinitialisation](./maintenance#reinitialiser-un-mot-de-passe-oublie). Avec elles, un nouveau compte confirme son adresse par le lien d'un e-mail avant de pouvoir se connecter (le lien est valable une heure, et l'application web en renvoie un autre à la demande), et un mot de passe oublié se réinitialise par un lien envoyé par e-mail, ce qui déconnecte tous les appareils du compte. L'application web ne signale jamais qu'un e-mail n'a pas pu partir, car cela révélerait quelles adresses ont un compte : si rien n'arrive, cherchez `An e-mail could not be sent.` dans les journaux du serveur. L'application web affiche toujours **Forgot password?** ; sans elles, sa page invite l'utilisateur à s'adresser à l'administrateur.
 
 ## Serveur
 

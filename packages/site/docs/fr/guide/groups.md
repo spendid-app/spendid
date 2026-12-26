@@ -6,9 +6,9 @@ Un groupe rassemble les dépenses d'un voyage, d'une colocation ou d'un événem
 
 Choisissez **Create a group** dans la barre latérale ou dans la vue d'ensemble, puis remplissez le formulaire :
 
-- **Titre** : jusqu'à 80 caractères.
-- **Icône** : facultative. Le bouton à côté du titre ouvre les icônes par catégorie, avec une recherche.
-- **Devise** : tous les montants du groupe sont dans cette devise. Elle peut changer tant que le groupe n'a aucune dépense.
+- **Title** : jusqu'à 80 caractères.
+- **Icon** : facultative. Le bouton à côté du titre ouvre les icônes par catégorie, avec une recherche.
+- **Currency** : tous les montants du groupe sont dans cette devise. Elle peut changer tant que le groupe n'a aucune dépense.
 - **Description** : jusqu'à 1024 caractères, facultative.
 - **Participants** : vous êtes le premier, sous le nom de votre compte. Ajoutez les autres par leur nom ; vous pouvez alors changer votre nom, ou choisir **This is me** sur un autre participant. Si vous tenez les comptes sans partager les dépenses, appuyez sur **Me** pour n'être aucun des participants : le vôtre peut alors être retiré. Deux participants ne peuvent pas porter le même nom, quelle que soit la casse.
 

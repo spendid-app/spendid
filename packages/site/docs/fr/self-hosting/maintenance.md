@@ -51,7 +51,7 @@ Un script écrit plutôt le mot de passe sur l'entrée standard, comme première
 docker compose exec --no-TTY spendid bun src/commands/reset-password.ts alice@example.org < new-password.txt
 ```
 
-La commande quitte avec le code 0. Une adresse inconnue, un mot de passe refusé ou une base que le serveur n'a pas encore migrée se terminent par un message et le code 1. Les journaux reçoivent l'identifiant du compte et le nombre de sessions révoquées, jamais le mot de passe ni l'adresse.
+La commande se termine avec le code 0. Une adresse inconnue, un mot de passe refusé ou une base que le serveur n'a pas encore migrée se terminent par un message et le code 1. Les journaux reçoivent l'identifiant du compte et le nombre de sessions révoquées, jamais le mot de passe ni l'adresse.
 
 ## Santé et journaux
 
@@ -63,7 +63,7 @@ Le serveur lance lui-même ses tâches quotidiennes : il purge les données qui 
 
 ## Arrêter le serveur
 
-`docker compose stop` et `docker compose down` envoient `SIGTERM` : le serveur cesse d'accepter des requêtes, ferme les flux temps réel ouverts, attend les requêtes en cours, ferme la base de données, puis quitte avec le code 0. Les données restent sur les volumes, sauf si vous ajoutez `--volumes`.
+`docker compose stop` et `docker compose down` envoient `SIGTERM` : le serveur cesse d'accepter des requêtes, ferme les flux temps réel ouverts, attend les requêtes en cours, ferme la base de données, puis se termine avec le code 0. Les données restent sur les volumes, sauf si vous ajoutez `--volumes`.
 
 ## Remplacer la clé secrète
 

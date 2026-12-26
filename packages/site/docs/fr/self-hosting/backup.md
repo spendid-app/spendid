@@ -65,7 +65,7 @@ Ses réglages sont dans le bloc, sous `environment:` :
 - **Quel dossier de médias.** `/data/media`, que `compose.yaml` définit comme `STORAGE_DIR` : une valeur dans `.env` n'a aucun effet. Pour garder les photos ailleurs, montez un volume sur `/data/media` dans les deux services `spendid` et `backup`, accessible en écriture à l'utilisateur `65532`. Un dossier monté ne peut pas être déplacé : dans les commandes de [restauration](#restaurer), mettez de côté son contenu plutôt que le dossier.
 - **Quand il échoue.** L'erreur est dans ses journaux (`docker compose logs backup`), le service passe à `unhealthy` dans `docker compose ps` jusqu'à ce qu'une sauvegarde réussisse, et rien n'est supprimé : un dossier nommé d'après une date est toujours complet, et les plus anciens restent.
 
-Lancez une sauvegarde tout de suite, pour tester le service ou avant une mise à jour ; la commande quitte avec le code 1 quand la sauvegarde échoue :
+Lancez une sauvegarde tout de suite, pour tester le service ou avant une mise à jour ; la commande se termine avec le code 1 quand la sauvegarde échoue :
 
 ```sh
 docker compose run --rm backup once
@@ -100,7 +100,7 @@ docker compose exec -T spendid \
   sh -c 'mkdir -p /data/media && tar -C /data -cf - media' > "$backup/media.tar"
 ```
 
-Les trois premières commandes `docker compose` fonctionnent aussi avec l'image distroless ; l'archive des médias demande l'image par défaut. La commande de sauvegarde quitte avec le code 1 et dit pourquoi quand la copie échoue, ainsi que sur une base PostgreSQL.
+Les trois premières commandes `docker compose` fonctionnent aussi avec l'image distroless ; l'archive des médias demande l'image par défaut. La commande de sauvegarde se termine avec le code 1 et dit pourquoi quand la copie échoue, ainsi que sur une base PostgreSQL.
 
 ### PostgreSQL
 

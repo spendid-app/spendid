@@ -83,7 +83,7 @@ Deux routes hors de l'API servent à la supervision, pas aux navigateurs ni à l
 | Route     | À travers le proxy | Pourquoi                                                                                                |
 | --------- | ------------------ | ------------------------------------------------------------------------------------------------------- |
 | `/health` | transmise          | elle dit seulement que le processus est vivant, et une sonde de disponibilité extérieure peut l'appeler |
-| `/ready`  | répondue par 404   | elle interroge la base de données à chaque appel, et dit si l'instance a un problème                    |
+| `/ready`  | reçoit un 404      | elle interroge la base de données à chaque appel, et dit si l'instance a un problème                    |
 
 Chaque exemple répond lui-même 404 à `/ready`, sans rien transmettre. Un répartiteur de charge ou un orchestrateur l'appelle sur `spendid:3000`, depuis le réseau interne que le proxy partage avec le serveur (voir [la supervision](./maintenance#sante-et-journaux)).
 
