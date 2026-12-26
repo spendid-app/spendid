@@ -47,6 +47,10 @@ Leave `DATABASE_URL` empty: `compose.yaml` writes it.
 
 ## 4. Start the server
 
+::: warning
+On a machine that the internet reaches, such as a rented server, this command opens port 3000 to everyone, and anyone can sign up. A firewall such as `ufw` does not stop a port that Docker publishes. There, first publish the port on the machine only, in `compose.yaml`: `"127.0.0.1:3000:3000"` instead of `"3000:3000"`. [Network access](./network-access) then shows how to reach it from your devices.
+:::
+
 ```sh
 docker compose up --detach --wait
 ```

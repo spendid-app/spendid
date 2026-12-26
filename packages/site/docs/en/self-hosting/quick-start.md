@@ -34,7 +34,7 @@ This key protects the sessions and the payment methods. Keep a copy of it in a p
 
 ## 3. Set the address
 
-`BASE_URL`, in `.env`, is the address that you will type in the browser. At any other address, spendid refuses sign-ups and sign-ins.
+`BASE_URL`, in `.env`, is the address that you will type in the browser. At any other address, spendid refuses the sign-ups and sign-ins of a browser.
 
 - **On this same machine**, change nothing: it is already `http://localhost:3000`.
 - **From another device of your network**, replace `localhost` with the IP address of the machine:
@@ -44,6 +44,10 @@ BASE_URL=http://192.168.1.10:3000
 ```
 
 ## 4. Start the server
+
+::: warning
+On a machine that the internet reaches, such as a rented server, this command opens port 3000 to everyone, and anyone can sign up. A firewall such as `ufw` does not stop a port that Docker publishes. There, first publish the port on the machine only, in `compose.yaml`: `"127.0.0.1:3000:3000"` instead of `"3000:3000"`. [Network access](./network-access) then shows how to reach it from your devices.
+:::
 
 ```sh
 docker compose up --detach --wait
