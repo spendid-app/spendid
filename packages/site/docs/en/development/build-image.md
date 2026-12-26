@@ -23,7 +23,15 @@ docker build --file docker/Dockerfile --tag ghcr.io/spendid-app/spendid:0.1.0 .
 
 The build also compiles the web app, and the image holds it: no other container serves it. The image is made for the architecture of your machine, amd64 or arm64.
 
-Then start it with either Compose file, as in the [quick start](../self-hosting/quick-start) or the [installation with PostgreSQL](../self-hosting/postgresql), without downloading anything. After another build, `docker compose up --detach --wait` recreates the server with the new image.
+Then start it, with the files of the [quick start](../self-hosting/quick-start) or of the [installation with PostgreSQL](../self-hosting/postgresql) in a folder of their own, or from the sources. From the sources, create `docker/.env` with the content of `docker/minimal.env`, set its `SECRET_KEY`, then name the Compose file: in `docker/`, `docker compose` alone takes `compose.yaml`, which starts PostgreSQL.
+
+<!-- not-run-in-ci -->
+
+```sh
+docker compose --file docker/compose.minimal.yaml up --detach --wait
+```
+
+After another build, the same command recreates the server with the new image.
 
 ## Distroless variant
 
