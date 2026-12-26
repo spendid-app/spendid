@@ -18,6 +18,7 @@ Run from the repository root; the other scripts are in `package.json`.
 - `bun run db:test:up` (Docker), then `bun run test:scripts` and `bun run test`.
 - `bun run test:e2e`: the journeys of the web client in Chromium (`packages/e2e/AGENTS.md`), after `bun run db:test:up`.
 - `bun run client:generate` after an API change.
+- `bun run db:seed <server URL> [count]`: creates the development accounts on a running local server.
 - Dart packages: `fvm flutter pub get` at the root, then `fvm flutter analyze`, `fvm flutter test` (`fvm dart test` without Flutter) and `fvm dart format --set-exit-if-changed .` in each. oxlint and oxfmt do not cover them. `.fvmrc` and `environment.flutter` of `pubspec.yaml` pin the same version.
 
 Playbooks in `docs/dev/playbooks/`: `check`, `new-endpoint`, `tests`, `i18n`, `review`.
@@ -36,6 +37,7 @@ Playbooks in `docs/dev/playbooks/`: `check`, `new-endpoint`, `tests`, `i18n`, `r
 - Prefer platform APIs and libraries already in use over home-grown code (parsing, dates, escaping).
 - All user-visible text goes through i18n (English complete, the other languages optional); only the source language is edited unless asked.
 - The pages of the documentation site (`packages/site/docs`) are not covered by the rule above: every page is written in English and in French, and a change to a page changes both. Code blocks are identical in the two (`bun run check:translations`).
+- A database seeded for development or manual testing holds only the accounts `Dev N`, `dev-N@example.com`, password `spendid-dev-N` (N from 1): create them with `bun run db:seed`, never on a real instance. Automated tests keep their own accounts.
 - Amounts: integers in minor units; the API is camelCase, the database snake_case.
 - Rules specific to a package live in its own `AGENTS.md` (`packages/<name>/AGENTS.md`), without repeating this one.
 
