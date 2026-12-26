@@ -10,8 +10,6 @@ This protocol is the same for the web (Dexie) and the mobile app (Drift): a clie
 
 States of a mutation in the outbox:
 
-<!-- #region outbox-states -->
-
 ```mermaid
 stateDiagram-v2
   [*] --> pending: local action
@@ -27,8 +25,6 @@ stateDiagram-v2
   rejected --> [*]: removed from the queue
 ```
 
-<!-- #endregion outbox-states -->
-
 ### Synchronization cycle
 
 1. Triggers: app opening, network back, SSE signal, end of a local action, Android background job (workmanager, every 15 min at best), notification received.
@@ -36,8 +32,6 @@ stateDiagram-v2
 3. Response: one result per mutation, `applied` (with the log number and the new `rev`), `conflict` (stale `baseRev`, with the current version) or `rejected` (business error code). A `mutationId` already seen returns the stored result with `replayed: true`. On a network error, or without an answer in the time a request is given, `inflight` mutations go back to `pending` and the local lock is released: idempotency on `mutationId` makes resending safe.
 4. Catching up: `GET /changes?since=lastSeq&sinceEntryId=lastEntryId` returns the paginated log entries (500), each with its `entryId`, with the current state of the entities mentioned, or their tombstone, and `nextSeq` with `nextEntryId`, the number and the `entryId` of the last log entry the page covers. That entry may be missing from the page: an app gets no entry of an entity kind it does not know. A page that covers no log entry repeats the `since` and `sinceEntryId` received. `nextEntryId` is `null` when `nextSeq` is 0, as on `resetRequired`. While `hasMore` is true, the client requests the next page with `since=nextSeq&sinceEntryId=nextEntryId` and keeps the pages in memory; once `hasMore` is false, it applies every page in one local transaction and stores `nextSeq` and `nextEntryId` of the last page as `lastSeq` and `lastEntryId`, always the two together and never read from the last entry. An interrupted catch-up leaves the local copy unchanged. Photos follow their expense: deleting an expense writes no `media` log row, so a client that removes an expense from its copy also removes the photos of that expense. A `media` entry whose expense is deleted carries no state, and the snapshot holds the photos of live expenses only. Participants follow the memberships in the same way: joining by claiming a participant, leaving and removing a member log only a `membership` row and leave the `rev` of the participant unchanged, so a client derives `linked` (a participant is linked when one of its memberships names it) and ignores the stored value.
 5. If the response is `resetRequired` (`since` is below `min_valid_seq`, or the log has no entry at `since` with this `entryId`: see [restore detection](#restore-detection)), load `/snapshot` page by page (the `seq` and `entryId` of the first page are kept), replace the group's local data in one local transaction, catch up with `/changes?since=<seq of the first page>` (applying is an idempotent upsert: a state is ignored if the local `rev` is greater than or equal), then replay the outbox on top. Its `acked` mutations are `pending` again: the client sends the outbox and catches up once more.
-
-<!-- #region synchronization-cycle -->
 
 ```mermaid
 sequenceDiagram
@@ -57,8 +51,6 @@ sequenceDiagram
   end
   O->>O: apply, advance lastSeq, replay the outbox
 ```
-
-<!-- #endregion synchronization-cycle -->
 
 ### Applying a mutation on the server
 
