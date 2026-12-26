@@ -129,6 +129,9 @@ export const ROUTER_CLASS_NAME = "OpenAPIHono";
 /** Hosts whose server may receive the development accounts: this machine only, as `URL.hostname` writes them. */
 export const DEV_ACCOUNTS_HOSTS: readonly string[] = ["localhost", "127.0.0.1", "[::1]"];
 
+/** The same hosts as `NO_PROXY` lists them, so that a request to this machine never goes through a proxy. */
+export const DEV_ACCOUNTS_NO_PROXY = "localhost,127.0.0.1,::1";
+
 /** Number of development accounts created when the command does not give one. */
 export const DEV_ACCOUNTS_DEFAULT_COUNT = 3;
 

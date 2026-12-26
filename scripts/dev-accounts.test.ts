@@ -160,4 +160,16 @@ describe("the seed command", () => {
       "The server limits the sign-ups: waiting 1 s.\nDev 1   dev-1@example.com   spendid-dev-1   created\n",
     );
   });
+
+  test("reaches the server directly when a proxy is configured", async () => {
+    const proxy = startSignUpServer();
+    const server = startSignUpServer(Response.json(CREATED));
+    const output = await runSeedCommand([server.url.href, "1"], {
+      HTTP_PROXY: proxy.url.href,
+      NO_PROXY: "",
+    });
+
+    expect(output).toContain("created");
+    expect(server.received).toEqual([devAccount(1)]);
+  });
 });

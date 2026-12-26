@@ -7,6 +7,7 @@
  * @module
  */
 
+import { DEV_ACCOUNTS_NO_PROXY } from "./config";
 import { devAccount, parseSeedArguments, seedAccount } from "./dev-accounts";
 
 const MS_PER_SECOND = 1000;
@@ -18,6 +19,10 @@ async function announceWait(seconds: number): Promise<void> {
 
 async function main(): Promise<void> {
   const { server, count } = parseSeedArguments(process.argv.slice(2));
+
+  // Bun would send the accounts to the proxy of HTTP_PROXY, even for localhost. It reads both spellings.
+  process.env["NO_PROXY"] = DEV_ACCOUNTS_NO_PROXY;
+  process.env["no_proxy"] = DEV_ACCOUNTS_NO_PROXY;
 
   for (let number = 1; number <= count; number += 1) {
     const account = devAccount(number);
