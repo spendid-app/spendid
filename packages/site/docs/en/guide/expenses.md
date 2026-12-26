@@ -1,0 +1,27 @@
+# Expenses
+
+## Browse the expenses
+
+A group opens on its expenses, the most recent day first. Each one shows its title, its amount, who paid it and its date; as the width allows, the list also shows who it was paid for, its category and how it is split. Your own participant stands out in bold, here and everywhere else in the group. The heading of each day gives what was spent that day, reimbursements excluded, and stays at the top while its expenses scroll, until the next day pushes it away. Rest the pointer on a cell to read what it cuts, or what the row leaves out: what each participant owes, what each payer paid, the description of the expense.
+
+## Open, edit, duplicate or delete an expense
+
+Choose an expense to open, in a window over the list, its description, what each participant paid and owes, who added it and who last edited it. **Edit** and **Duplicate** open the form below. **Delete** asks for a confirmation, then removes the expense for every member: it cannot be undone.
+
+On a wide screen, the end of a row offers to edit, duplicate or delete the expense: a button for each when the list is wide enough, and a **⋯** menu otherwise. A right click or a long press on a row, or on a card of a phone, opens the same menu.
+
+## Add or edit an expense
+
+**Add an expense**, in the header of the group, opens the form in a window over the page, and the arrow beside it offers **Add a reimbursement**. On a phone, the floating **+** button offers both; **Edit** and **Duplicate** open it filled with an expense, a duplicate dated today.
+
+- A reimbursement goes from one participant (**From**) to another (**To**), without category or split.
+- **Title**, **Amount** and **Date**: the amount is typed as your language writes it (`42.10` in English, `42,10` in French), with no more decimals than the currency has. In English, a comma works too (`42,10`), but `1,234` is one thousand two hundred thirty-four. The date is today's by default.
+- **Category** and **Description**: optional.
+- **Paid by**: you by default; if you are none of the participants, choose who paid. **Several**, beside the label, lets you tick who paid and give each one their amount, which must add up to the total.
+- **Paid for**: tick the participants concerned, then choose how to split, beside the label: **Even**, **Shares** (a whole number for each, such as 2 for a couple), **Amounts** (which add up to the total) or **Percentages** (which add up to 100%). The share of each participant shows as you type, worked out as the server will, and so does what is left to split or by how much the amounts go over.
+
+Archived participants are not offered for a new expense; an expense you edit keeps those it already names.
+
+## Save, even offline
+
+**Create**, or **Save** for an expense you edit, puts the expense in the list at once, even offline. As long as the server cannot be reached, a message says that the expense is saved on this device; it is sent when the network comes back, when you return to the window or the next time you open spendid, whatever page is open. If someone else changed the expense in the meantime, or the group is no longer available, a message says that your change was not applied. Closing the window or the page before that, or **Cancel**, gives up what you typed.

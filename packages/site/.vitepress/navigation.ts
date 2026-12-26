@@ -25,7 +25,18 @@ type Section = {
 const OVERVIEW: Translations = { en: "Overview", fr: "Présentation" };
 
 const SECTIONS: Section[] = [
-  { directory: "guide/", title: { en: "Guide", fr: "Guide" }, pages: [{ path: "", text: OVERVIEW }] },
+  {
+    directory: "guide/",
+    title: { en: "Guide", fr: "Guide" },
+    pages: [
+      { path: "", text: { en: "First steps", fr: "Premiers pas" } },
+      { path: "groups", text: { en: "Groups", fr: "Groupes" } },
+      { path: "expenses", text: { en: "Expenses", fr: "Dépenses" } },
+      { path: "balances", text: { en: "Balances and reimbursements", fr: "Soldes et remboursements" } },
+      { path: "participants", text: { en: "Participants and invitations", fr: "Participants et invitations" } },
+      { path: "account", text: { en: "Your account", fr: "Votre compte" } },
+    ],
+  },
   {
     directory: "self-hosting/",
     title: { en: "Self-hosting", fr: "Auto-hébergement" },
